@@ -1,32 +1,41 @@
-//! The player's folder (E28 M1 T1, built with E22 M4): where the three programs keep what is the
-//! player's own: the settings, the keys, the scores, the accounts' keys, the servers' pinned keys,
-//! the saves (`h3_client::saves`) and the installation remembered ([`crate::install`]).
+//! The player's files (E28 M1 T1, built with E22 M4): where the three programs keep what is the
+//! player's own: the settings, the keys, the scores, the saves (`h3_client::saves`), the installation
+//! remembered ([`crate::install`]), the accounts' keys and the servers' pinned keys.
 //!
-//! - **The folder** ([`own`]) is one per user, the system's choice (`h3_sdl::user_folder`:
+//! - **In an install** ([`home`]; the user, 2026-12-28: "Settings and saves should also live in the
+//!   install dir"), the folder of an unpacked package that is set up ([`crate::package`]), they lie
+//!   beside the program, in plain sight, and go where the folder goes. An update leaves them alone
+//!   ([`PLAYERS`]). When it cannot be written any more, this is told and the user's own folder stands
+//!   in; what lies in the install stays there.
+//! - **What is secret never lies there** ([`SECRETS`]; the seats' tokens and the keys of servers'
+//!   saves beside them): an install on another drive is readable by every user of the computer, and
+//!   gets packed and passed on. It lies in the user's own folder.
+//! - **The user's own folder** ([`own`]) is one per user, the system's choice (`h3_sdl::user_folder`:
 //!   `%APPDATA%\homm3` on Windows, `$XDG_DATA_HOME/homm3`, else `~/.local/share/homm3`, on Linux;
 //!   made at its first use, for the user alone), or what `$H3_PLAYER_DIR` names (the gates', so
 //!   that a test never reads the settings of whoever runs it; a test started without it takes the
-//!   build output's `player`). It is outside the program's own folder: an update or a removal of
-//!   the program leaves it alone.
+//!   build output's `player`). That variable moves all of the player's files, an install's too; and
+//!   without an install (a checkout's build, a package not set up) all of them lie here.
 //! - **A file in the working directory wins** ([`file`]): when `settings.toml` is there, it is the
 //!   one read *and the one written*; when it is not, both are the folder's, and nothing is ever
 //!   made in the working directory. Each name is settled on its own, as it is asked for; a
 //!   command line's (`--settings <file>`, [`settled`]) comes before both. So the kits, the
-//!   captures and the tests, which bring their files, stay as they are.
+//!   captures and the tests, which bring their files, stay as they are. In the program's own install
+//!   the working directory does not count: what lies where is settled there.
 //! - **Without the folder nothing starts** that keeps a file of the player's: when the system
 //!   names none or it cannot be made, that is the error, told with the way out
-//!   (`$H3_PLAYER_DIR`). The working directory never stands in: it may be the unpacked package,
-//!   which an update deletes.
+//!   (`$H3_PLAYER_DIR`). The working directory never stands in.
 //! - **Never in the installation** ([`crate::writes`]): with a working directory in one, the
 //!   folder's is taken whatever lies there (the original's own `Games` is `games` to Windows), for
 //!   reading too; a command line's file, or the folder itself, in one is refused.
 //!
 //! *Provisional*: the folder's name (`homm3`, the project's until Q2 is decided) and the
-//! variable's.
+//! variable's; the names in an install.
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
-use crate::writes;
+use crate::{install, package, writes};
 
 /// The settings (`[battle]`, `[system]`, `[graphics]`).
 pub const SETTINGS: &str = "settings.toml";
@@ -39,6 +48,26 @@ pub const SCORES: &str = "scores.toml";
 pub const ACCOUNTS: &str = "accounts.txt";
 /// The servers' keys as first seen.
 pub const PINS: &str = "pins.txt";
+/// The saves' folder in an install.
+pub const SAVES: &str = "saves";
+
+/// What never lies in an install: the accounts' keys, and the servers' beside which the seats'
+/// tokens lie.
+const SECRETS: [&str; 2] = [ACCOUNTS, PINS];
+
+/// The files in an install's folder that are the player's, the saves and the copy of the game (each a
+/// folder of its own) apart; and those of the user's own folder, which nobody shall take for the
+/// program's either. No package may have one of these names ([`crate::package`]).
+pub const PLAYERS: [&str; 8] = [
+    SETTINGS,
+    KEYS,
+    SCORES,
+    install::REMEMBERED,
+    ACCOUNTS,
+    PINS,
+    "seats.toml",
+    package::INSTALLS,
+];
 
 /// The variable that names the folder in the system's place.
 pub const FOLDER_VAR: &str = "H3_PLAYER_DIR";
@@ -46,7 +75,67 @@ pub const FOLDER_VAR: &str = "H3_PLAYER_DIR";
 /// The program's name in the system's folder of its users' files.
 const APP: &str = "homm3";
 
-/// The player's folder, made if it is not there yet.
+/// The project's name as a player reads it, in the questions of a first start (Q2: provisional).
+pub const NAME: &str = "homm3";
+
+/// This program's own install, where the player's files lie once it is set up: none for a build in a
+/// checkout, nor when `$H3_PLAYER_DIR` names another place for them.
+#[must_use]
+pub fn install() -> Option<PathBuf> {
+    // An adapter's ambient input.
+    let named = std::env::var_os(FOLDER_VAR).is_some_and(|v| !v.is_empty());
+    package::here().filter(|_| !named)
+}
+
+/// The folder of the player's files that are not secret: the install's, else the user's own
+/// ([`own`]).
+///
+/// # Errors
+/// [`own`]'s, where that is the one.
+pub fn home() -> Result<PathBuf, String> {
+    /// Whether the install could be written at the first look: one start keeps to one folder.
+    static WRITABLE: OnceLock<Result<(), String>> = OnceLock::new();
+    let writable = |here: &Path| {
+        WRITABLE
+            .get_or_init(|| {
+                package::writable(here).inspect_err(|why| {
+                    let own = own().map_or_else(|e| e, |own| own.display().to_string());
+                    eprintln!("{}", stands_in(why, &own));
+                })
+            })
+            .clone()
+    };
+    home_of(install(), writable, own)
+}
+
+/// What is told when the install cannot be written, `why`: `own` stands in.
+#[must_use]
+pub fn stands_in(why: &str, own: &str) -> String {
+    format!(
+        "{why}\nSo your settings, scores and saves are read from and kept in\n{own}\nuntil it can be \
+         written again. Those that lie in it stay there as they are."
+    )
+}
+
+fn home_of(
+    install: Option<PathBuf>,
+    writable: impl FnOnce(&Path) -> Result<(), String>,
+    own: impl FnOnce() -> Result<PathBuf, String>,
+) -> Result<PathBuf, String> {
+    match install.filter(|here| package::is_set_up(here) && writable(here).is_ok()) {
+        Some(here) => Ok(here),
+        None => own(),
+    }
+}
+
+/// Whether the player's files lie in this program's install now ([`home`]), and which that is.
+#[must_use]
+pub fn in_install() -> Option<PathBuf> {
+    let here = install()?;
+    (home().as_ref() == Ok(&here)).then_some(here)
+}
+
+/// The user's own folder, made if it is not there yet.
 ///
 /// # Errors
 /// The system names none (no home), it cannot be made, or it is in an installation of the
@@ -108,12 +197,13 @@ fn of_the_tests() -> Option<PathBuf> {
 }
 
 /// Where the player's file `name` is read and written: in the working directory when it is there,
-/// else in the player's folder, whether it is there yet or not.
+/// else in the player's folder ([`home`], a secret one's [`own`]), whether it is there yet or not.
 ///
 /// # Errors
 /// [`own`]'s, or the one in the working directory is a link into an installation.
 pub fn file(name: &str) -> Result<PathBuf, String> {
-    settle(name, Path::new(name).is_file(), in_installation, own)
+    let folder = if SECRETS.contains(&name) { own } else { home };
+    settle(name, Path::new(name).is_file(), foreign, folder)
 }
 
 /// The file a command line named (`given`), else the player's `name` ([`file`]): where a path of
@@ -163,10 +253,17 @@ pub fn settle(
     Ok(own()?.join(name))
 }
 
-/// Whether the working directory is an installation of the original's, or in one.
+/// Whether the working directory does not count for the player's files: it is, or is in, an
+/// installation of the original's or this program's own install.
 #[must_use]
-pub fn in_installation() -> bool {
-    std::env::current_dir().is_ok_and(|here| writes::within_installation(&here))
+pub fn foreign() -> bool {
+    std::env::current_dir().is_ok_and(|here| is_foreign(&here, install().as_deref()))
+}
+
+fn is_foreign(dir: &Path, install: Option<&Path>) -> bool {
+    writes::within_installation(dir)
+        || install
+            .is_some_and(|install| dir.ancestors().any(|folder| package::same(folder, install)))
 }
 
 #[cfg(test)]
@@ -237,7 +334,36 @@ mod tests {
         assert_eq!(settled(Some(elsewhere.clone()), PINS), Ok(elsewhere));
         fs::remove_dir_all(&root).unwrap();
         // Nor is the working directory one: the tests' and the checkout's files count.
-        assert!(!in_installation());
+        assert!(!foreign());
+    }
+
+    #[test]
+    fn an_install_holds_the_player_s_files_once_it_is_set_up() {
+        let root = scratch("home");
+        let (here, own) = (root.join("homm3"), root.join("own"));
+        fs::create_dir_all(&here).unwrap();
+        let at = |install: Option<&PathBuf>, writable: Result<(), String>| {
+            home_of(install.cloned(), |_| writable, || Ok(own.clone()))
+        };
+        // Not set up, and no install.
+        assert_eq!(at(Some(&here), Ok(())), Ok(own.clone()));
+        assert_eq!(at(None, Ok(())), Ok(own.clone()));
+        fs::write(here.join(install::REMEMBERED), "").unwrap();
+        assert_eq!(at(Some(&here), Ok(())), Ok(here.clone()));
+        // It cannot be written any more: told, and the user's own folder.
+        assert_eq!(at(Some(&here), Err("read-only".to_owned())), Ok(own));
+        let told = stands_in("read-only", "/own");
+        assert!(
+            told.contains("read-only") && told.contains("/own"),
+            "{told}"
+        );
+        // The working directory in it does not count, one beside it does.
+        fs::create_dir_all(here.join("data")).unwrap();
+        assert!(is_foreign(&here, Some(&here)));
+        assert!(is_foreign(&here.join("data"), Some(&here)));
+        assert!(is_foreign(&root.join("homm3/../homm3"), Some(&here)));
+        assert!(!is_foreign(&root, Some(&here)) && !is_foreign(&here, None));
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

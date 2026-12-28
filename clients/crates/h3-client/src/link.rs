@@ -98,6 +98,20 @@ pub fn run(register: bool, args: &[String]) -> ExitCode {
     }
 }
 
+/// The program `from` is `to` now (an update, `crate::first`): links that ran the one run the other.
+/// What there is to tell; nothing when they did not.
+#[must_use]
+pub fn follow(from: &std::path::Path, to: &std::path::Path) -> Vec<String> {
+    let (Some(from), Some(to)) = (from.to_str(), to.to_str()) else {
+        return Vec::new();
+    };
+    if from == to {
+        return Vec::new();
+    }
+    system::follow(from, to)
+        .unwrap_or_else(|e| vec![format!("the {SCHEME}:// links still run {from}: {e}")])
+}
+
 /// This program's path as text the system can keep.
 fn program() -> Result<String, String> {
     let exe = std::env::current_exe().map_err(|e| format!("this program's path: {e}"))?;
@@ -142,6 +156,11 @@ mod desktop {
     /// The line that tells the entry as this program's own.
     pub const OURS: &str = "X-Homm3-Link=1";
 
+    /// The line of the entry that names its program.
+    pub fn runs(exe: &str) -> String {
+        format!("TryExec={}", value(exe))
+    }
+
     /// The kind of thing the entry opens.
     pub fn kind() -> String {
         format!("x-scheme-handler/{SCHEME}")
@@ -152,9 +171,9 @@ mod desktop {
     pub fn entry(exe: &str) -> String {
         format!(
             "[Desktop Entry]\nType=Application\nName=homm3 (unofficial), {SCHEME}:// links\n\
-             Comment=Opens the links of an h3 server's pages\nTryExec={}\nExec={} open %u\n\
+             Comment=Opens the links of an h3 server's pages\n{}\nExec={} open %u\n\
              Terminal=false\nNoDisplay=true\nMimeType={};\n{OURS}\n",
-            value(exe),
+            runs(exe),
             value(&word(exe)),
             kind()
         )
@@ -315,15 +334,7 @@ mod registry {
         if whose(reg)? == Whose::Another {
             return Err(format!("{key}: another program's, left"));
         }
-        let deepest = format!("{key}{}", UNDER[0]);
-        for (at, value, data) in [
-            (&key, &["/ve"][..], OURS),
-            (&key, &["/v", MARK], ""),
-            (&deepest, &["/ve"], &command),
-        ] {
-            let what = ["/t", "REG_SZ", "/d", data, "/f"];
-            done(reg, &[&["add", at], value, &what].concat())?;
-        }
+        set(&command, reg)?;
         let mut lines = vec![format!("{key} runs {exe}"), super::registered()];
         if reg(&["query", &of_all()])?.is_some() {
             lines.push(format!(
@@ -333,6 +344,36 @@ mod registry {
             ));
         }
         Ok(lines)
+    }
+
+    /// Writes the registration with the command line `command`.
+    fn set(command: &str, reg: Reg<'_>) -> Result<(), String> {
+        let key = key();
+        let deepest = format!("{key}{}", UNDER[0]);
+        for (at, value, data) in [
+            (&key, &["/ve"][..], OURS),
+            (&key, &["/v", MARK], ""),
+            (&deepest, &["/ve"], command),
+        ] {
+            let what = ["/t", "REG_SZ", "/d", data, "/f"];
+            done(reg, &[&["add", at], value, &what].concat())?;
+        }
+        Ok(())
+    }
+
+    /// Registers `to` where `from` is registered now: told by its whole path, so that it is this
+    /// project's whatever either is called.
+    ///
+    /// # Errors
+    /// [`command`]'s, or `reg.exe`.
+    pub fn follow(from: &str, to: &str, reg: Reg<'_>) -> Result<Vec<String>, String> {
+        let now = reg(&["query", &format!("{}{}", key(), UNDER[0]), "/ve"])?;
+        let runs = now.as_deref().and_then(unnamed);
+        if runs.is_none() || runs != command(from).ok().as_deref() {
+            return Ok(Vec::new());
+        }
+        set(&command(to)?, reg)?;
+        Ok(vec![format!("{} runs {to}", key())])
     }
 
     /// Takes back what [`register`] wrote: its values, then each key with nothing left in it.
@@ -457,6 +498,27 @@ mod linux {
         unregister_in(&Places::find()?, &ran)
     }
 
+    pub fn follow(from: &str, to: &str) -> Result<Vec<String>, String> {
+        follow_in(&Places::find()?, from, to, &ran)
+    }
+
+    /// Registers `to` where `from` is registered now.
+    pub fn follow_in(
+        places: &Places,
+        from: &str,
+        to: &str,
+        ran: Ran<'_>,
+    ) -> Result<Vec<String>, String> {
+        let file = places.applications().join(desktop::FILE);
+        let now = fs::read_to_string(&file).unwrap_or_default();
+        let has = |line: &str| now.lines().any(|l| l == line);
+        if has(desktop::OURS) && has(&desktop::runs(from)) {
+            register_in(places, to, ran)
+        } else {
+            Ok(Vec::new())
+        }
+    }
+
     /// The entry at `file`: ours, another's, or none.
     fn entry_at(file: &Path) -> Result<Option<bool>, String> {
         match fs::read_to_string(file) {
@@ -571,6 +633,10 @@ mod windows {
 
     pub fn unregister() -> Result<Vec<String>, String> {
         registry::unregister(&reg)
+    }
+
+    pub fn follow(from: &str, to: &str) -> Result<Vec<String>, String> {
+        registry::follow(from, to, &reg)
     }
 }
 
@@ -748,6 +814,10 @@ mod tests {
         fn unregister(&self) -> Result<Vec<String>, String> {
             registry::unregister(&|args| Ok(self.run(args)))
         }
+
+        fn follow(&self, from: &str, to: &str) -> Result<Vec<String>, String> {
+            registry::follow(from, to, &|args| Ok(self.run(args)))
+        }
     }
 
     const EXE: &str = r"C:\Games\homm3 client\h3-client.exe";
@@ -777,6 +847,27 @@ mod tests {
         assert_eq!(hive.links(), before);
         let nothing = hive.unregister();
         assert_eq!(nothing, Ok(vec!["nothing registered".to_owned()]));
+    }
+
+    /// E22 M4 T8: an update may give the program another name, and the links go with it.
+    #[test]
+    fn the_registry_s_links_follow_an_updated_program() {
+        let hive = Hive::default();
+        let to = r"C:\Games\homm3 client\another.exe";
+        // Nothing registered, another copy of the program, another program: left.
+        assert_eq!(hive.follow(EXE, to), Ok(Vec::new()));
+        assert!(hive.links().is_empty());
+        hive.register(r"D:\h3\h3-client.exe").unwrap();
+        let before = hive.links();
+        assert_eq!(hive.follow(EXE, to), Ok(Vec::new()));
+        assert_eq!(hive.links(), before);
+        hive.register(EXE).unwrap();
+        assert_eq!(hive.follow(EXE, to).unwrap().len(), 1);
+        assert!(hive.links()[6].contains(r"\another.exe"));
+        // A path the registry cannot keep leaves the links as they are.
+        let before = hive.links();
+        assert!(hive.follow(to, r"C:\100%1\x.exe").is_err());
+        assert_eq!(hive.links(), before);
     }
 
     #[test]
@@ -882,6 +973,17 @@ mod tests {
                 .unwrap()
                 .contains("/opt/new/h3-client open %u")
         );
+        // An update's program follows the one the entry runs, and no other.
+        let (one, other) = ("/opt/new/h3-client", "/opt/new/another");
+        let nothing = linux::follow_in(&places, "/opt/h3-client", other, &ran);
+        assert_eq!(nothing, Ok(Vec::new()));
+        assert!(
+            !linux::follow_in(&places, one, other, &ran)
+                .unwrap()
+                .is_empty()
+        );
+        let entry = fs::read_to_string(&file).unwrap();
+        assert!(entry.contains("/opt/new/another open %u") && !entry.contains(one));
         let said = linux::unregister_in(&places, &ran).unwrap();
         assert_eq!(said.len(), 2, "{said:?}");
         assert!(!file.exists());

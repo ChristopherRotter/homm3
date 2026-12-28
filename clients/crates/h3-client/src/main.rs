@@ -13,17 +13,27 @@ const USAGE: &str = "\
 usage: h3-client [<command> [options]]
 
 Without a command: the game, in its window (`shell --window`). It needs your own installation of
-Heroes of Might and Magic III Complete, which it only reads: the one of
-$H3_INSTALL, else the one remembered, else one found in the usual places; the first start asks for
-it when there is none. The settings, keys, scores, saves and accounts are kept in your own folder
-(Windows: %APPDATA%\\homm3; Linux: ~/.local/share/homm3), but a file of theirs in the working
-directory is used in place of the folder's: settings.toml, keys.toml, scores.toml, accounts.txt,
-pins.txt, and games with saves in it. seats.toml, the seats you hold in servers' games, lies
-beside pins.txt.
+Heroes of Might and Magic III Complete, which it only reads: the one of $H3_INSTALL, else the copy
+in the program's folder (`game`), else the one remembered, else one found in the usual places. The
+first start from an unpacked package asks: a new install or the update of an older one, where
+Heroes III is, and whether to copy the files it needs. It asks nothing without a person at a
+console.
+
+The settings, keys, scores and saves of an install lie in its own folder: settings.toml, keys.toml,
+scores.toml, saves. What is secret lies in your own folder (Windows: %APPDATA%\\homm3; Linux:
+~/.local/share/homm3): accounts.txt, pins.txt, seats.toml, and games with the saves of servers'
+games. A build in a checkout keeps all of them there, and a file of theirs in the working directory
+is used in place of the folder's. $H3_PLAYER_DIR names one folder for all of them.
 
 commands:
-  install [<folder>]
-          remembers the installation in <folder>; without it, prints the one in use.
+  install prints the installation in use, and where your files lie.
+  install [--new] [--copy] [<folder>]
+          what the first start asks, without a question: a new install in the program's folder that
+          reads the installation in <folder> (else the one found); --copy copies the files it needs
+          into the program's folder first and reads those.
+  install --update <folder> [--force]
+          puts this package's program in place of the older install's in <folder>; its settings,
+          saves and copy of the game stay. --force also over the same or a newer version.
   check   reads the program's own files (its tables, layouts, texts and packs) and says whether
           they are whole; it needs no installation.
   register-link

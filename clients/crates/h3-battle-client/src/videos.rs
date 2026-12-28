@@ -17,6 +17,9 @@ use h3_assets::vid::{VidEntry, directory, directory_bytes};
 
 use crate::gate::find_ci;
 
+/// The video archives of an installation's `Data`, in the order the game searches them.
+pub const ARCHIVES: [&str; 2] = ["Video.vid", "h3ab_ahd.vid"];
+
 /// The video archives found, in the order the game searches them.
 #[derive(Debug, Clone, Default)]
 pub struct Videos {
@@ -60,8 +63,8 @@ impl Videos {
 
     fn open_with(install: &Path, stand_ins: &[PathBuf]) -> Self {
         let data = find_ci(install, "Data").unwrap_or_else(|_| install.join("Data"));
-        let main = find_ci(&data, "Video.vid").map_or_else(|_| stand_ins.to_vec(), |p| vec![p]);
-        let expansion = find_ci(&data, "h3ab_ahd.vid").ok();
+        let main = find_ci(&data, ARCHIVES[0]).map_or_else(|_| stand_ins.to_vec(), |p| vec![p]);
+        let expansion = find_ci(&data, ARCHIVES[1]).ok();
         let archives = main
             .into_iter()
             .chain(expansion)

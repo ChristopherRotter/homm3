@@ -47,16 +47,51 @@ use h3_battle_client::writes;
 /// The saves' folder, in the player's folder or in the working directory ([`folder`]).
 pub const GAMES: &str = "games";
 
-/// The window's saves' folder without `--games` (E22 M4): `games` in the working directory when a
-/// save of the client's lies in it, else in the player's folder (`h3_battle_client::folder`).
-/// Another program's `games`, or the original's own in its installation, never counts: a folder of
-/// that name is common where a file of the player's is not.
+/// The folders of the saves. They are one but in an install (E22 M4 T8), whose own folder holds this
+/// machine's: a server's game's file is its player's key to it (`h3_map_client::saved`), a secret, and
+/// so lies in the user's own folder ([`h3_battle_client::folder`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Folders {
+    /// This machine's saves.
+    pub games: PathBuf,
+    /// The files of servers' games.
+    pub servers: PathBuf,
+}
+
+impl Folders {
+    /// The one folder `dir` for both.
+    #[must_use]
+    pub fn one(dir: PathBuf) -> Self {
+        Self {
+            servers: dir.clone(),
+            games: dir,
+        }
+    }
+}
+
+/// The window's saves' folders without `--games` (E22 M4): `games` in the working directory when a
+/// save of the client's lies in it, else the player's: `saves` in an install, and `games` in the
+/// user's own folder (`h3_battle_client::folder`). Another program's `games`, or the original's own in
+/// its installation, never counts: a folder of that name is common where a file of the player's is not.
 ///
 /// # Errors
-/// There is no folder of the player's, and the working directory is an installation's.
-pub fn folder() -> Result<PathBuf, String> {
-    let (here, own) = (holds_a_save(Path::new(GAMES)), folder::own);
-    folder::settle(GAMES, here, folder::in_installation, own)
+/// There is no folder of the user's, or the working directory's is a link into an installation.
+pub fn folder() -> Result<Folders, String> {
+    if holds_a_save(Path::new(GAMES)) && !folder::foreign() {
+        return writes::settled(PathBuf::from(GAMES)).map(Folders::one);
+    }
+    folders(folder::in_install().as_deref(), &folder::own()?)
+}
+
+fn folders(here: Option<&Path>, own: &Path) -> Result<Folders, String> {
+    let servers = own.join(GAMES);
+    Ok(match here {
+        Some(here) => Folders {
+            games: writes::settled(here.join(folder::SAVES))?,
+            servers,
+        },
+        None => Folders::one(servers),
+    })
 }
 
 /// Whether a save of the client's lies in `dir`: a listed file ([`listed`]) that begins as one,
@@ -111,6 +146,26 @@ pub enum Which {
     Own,
     /// Every one, servers' games' among them (Save's screen: E24 M8).
     All,
+    /// Servers' games' alone (E22 M4 T8: Save's screen, where they have a folder of their own).
+    Servers,
+}
+
+/// The saves of both of `folders` listed: every one, as [`Which::All`] of one folder.
+#[must_use]
+pub fn every(
+    (games, servers): (&Path, &Path),
+    install: &Path,
+    rules: &GameRuleset,
+    broken: &Broken,
+) -> Listing {
+    let mut listing = listing(games, install, rules, broken, Which::All);
+    if servers != games {
+        let theirs = self::listing(servers, install, rules, broken, Which::Servers);
+        listing.entries.extend(theirs.entries);
+        listing.unread.extend(theirs.unread);
+        scenario::sort(&mut listing.entries);
+    }
+    listing
 }
 
 /// This machine's saves in `dir` listed ([`listing`]): their entries alone.
@@ -158,8 +213,8 @@ pub fn listing(
     let mut entries: Vec<Entry> = files
         .into_iter()
         .filter_map(|(name, path)| match (kept(&name, &path), which) {
-            (Some(_), Which::Own) => None,
-            (Some(Some(entry)), Which::All) => Some(entry),
+            (Some(_), Which::Own) | (None, Which::Servers) => None,
+            (Some(Some(entry)), _) => Some(entry),
             _ => Some(entry_told(name, &path)),
         })
         .collect();

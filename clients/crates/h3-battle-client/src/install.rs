@@ -2,10 +2,13 @@
 //! never writes into it (`docs/adr` 0009; [`crate::folder`] keeps the player's files elsewhere).
 //!
 //! The order ([`find`]): the command line's `--install`, `$H3_INSTALL`, a checkout's staged copy
-//! (`original-data/install`; a package has none), the one remembered ([`remember`]: `install.txt`
-//! in the player's folder, written by `h3-client install <dir>` or by the question at the first
-//! start), then the usual places ([`usual`]: what the original's installers wrote in the
-//! registry, then their default folders). The first two are the player's word: one that is no
+//! (`original-data/install`; a package has none), the player's copy beside the program
+//! ([`crate::copy`]), the one remembered ([`remember`]: `install.txt` in the install's folder, else in
+//! the user's own, written by the command `install` or by the questions of a first start), then the
+//! usual places
+//! ([`usual`]: what the original's installers wrote in the registry, then their default folders).
+//! What is found in a usual place is a guess: a first start asks whether it is the one
+//! (`h3_client::first`). The first two are the player's word: one that is no
 //! installation is told, never passed over. The others count only when they are one.
 //!
 //! An installation is a folder with `Heroes3.exe` (some of the game's texts are in it) whose
@@ -19,17 +22,19 @@ use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 
 use crate::assets;
+use crate::copy;
 use crate::folder;
 use crate::lods::Lods;
 
 /// The variable that names the installation.
 pub const INSTALL_VAR: &str = "H3_INSTALL";
 
-/// The file of the player's folder that remembers the installation: its path, a line.
+/// The file that remembers the installation, its path a line: in the folder of an install, which is set
+/// up by it ([`crate::package::is_set_up`]), or in the user's own.
 pub const REMEMBERED: &str = "install.txt";
 
 /// The first line [`remember`] writes.
-const HEADER: &str = "# The installation of Heroes III the client reads (`h3-client install`).";
+const HEADER: &str = "# The installation of Heroes III this program reads (its command `install`).";
 
 /// The most bytes of the remembered file read.
 const MOST: u64 = 64 << 10;
@@ -43,7 +48,9 @@ pub enum How {
     Variable,
     /// A checkout's staged copy.
     Staged,
-    /// The one remembered in the player's folder.
+    /// The copy beside the program ([`crate::copy`]).
+    Copied,
+    /// The one remembered ([`kept_in`]).
     Remembered,
     /// What an installer left, or its default folder.
     Usual,
@@ -55,6 +62,7 @@ impl fmt::Display for How {
             Self::Given => "named on the command line",
             Self::Variable => "named by H3_INSTALL",
             Self::Staged => "the checkout's copy",
+            Self::Copied => "the copy in this program's own folder",
             Self::Remembered => "remembered",
             Self::Usual => "found where its installer puts it",
         })
@@ -108,21 +116,39 @@ pub fn find(given: Option<&Path>) -> Result<(PathBuf, How), Missing> {
             Err(why) => Err(Missing::Wrong(how, why)),
         };
     }
-    let kept = folder::own()
-        .ok()
-        .map(|own| own.join(REMEMBERED))
-        .and_then(|file| remembered(&file));
-    search(staged(), kept, usual)
+    search(staged(), copy::place(), kept(), usual)
 }
 
-/// The rest of the order: the first of `staged`, `kept` and `usual`'s that is an installation.
-fn search(
+/// The installation remembered, there or not; none when none is.
+fn kept() -> Option<PathBuf> {
+    kept_in(folder::install().as_deref(), &folder::own().ok()?)
+}
+
+/// The installation remembered in the install `here`, else in the user's folder `own` (an install
+/// that could not be written); the first that is there, else the one gone.
+#[must_use]
+pub fn kept_in(here: Option<&Path>, own: &Path) -> Option<PathBuf> {
+    let kept = [here.and_then(remembered), remembered(own)];
+    let there = kept.iter().flatten().find(|dir| check(dir).is_ok());
+    there.or_else(|| kept.iter().flatten().next()).cloned()
+}
+
+/// The rest of the order: the first of `staged`, `copied`, `kept` and `usual`'s that is an
+/// installation.
+///
+/// # Errors
+/// [`Missing::Unknown`].
+pub fn search(
     staged: PathBuf,
+    copied: Option<PathBuf>,
     kept: Option<PathBuf>,
     usual: impl FnOnce() -> Vec<PathBuf>,
 ) -> Result<(PathBuf, How), Missing> {
     if check(&staged).is_ok() {
         return Ok((staged, How::Staged));
+    }
+    if let Some(dir) = copied.filter(|dir| check(dir).is_ok()) {
+        return Ok((dir, How::Copied));
     }
     let mut gone = None;
     if let Some(dir) = kept {
@@ -178,19 +204,29 @@ pub fn check(dir: &Path) -> Result<(), String> {
         })
 }
 
-/// The installation the player's words name: quotes and spaces around them left out (a folder
-/// dragged into a console), a `~` before it the user's home as in a shell (which has not read what
-/// is typed at the question), the folder of a file named in it (`Heroes3.exe`), the parent of its
-/// `Data`; whole from the root.
+/// The installation the player's words name ([`chosen`]): quotes and spaces around them left out (a
+/// folder dragged into a console), a `~` before it the user's home as in a shell (which has not read
+/// what is typed at the question).
 ///
 /// # Errors
 /// [`check`]'s, or no such folder.
 pub fn typed(words: &str) -> Result<PathBuf, String> {
+    chosen(&path_typed(words).ok_or("no folder named")?)
+}
+
+/// The path that words typed at a console name, as [`typed`] takes them; none for none.
+#[must_use]
+pub fn path_typed(words: &str) -> Option<PathBuf> {
     let words = words.trim().trim_matches(['"', '\'']).trim();
-    if words.is_empty() {
-        return Err("no folder named".to_owned());
-    }
-    let named = &from_home(words, std::env::var_os("HOME"));
+    (!words.is_empty()).then(|| from_home(words, std::env::var_os("HOME")))
+}
+
+/// The installation `named` leads to: that folder, or the folder of a file named in it
+/// (`Heroes3.exe`), or the parent of its `Data`; whole from the root.
+///
+/// # Errors
+/// [`check`]'s, or no such folder.
+pub fn chosen(named: &Path) -> Result<PathBuf, String> {
     let dir = std::path::absolute(named).map_err(|e| format!("{}: {e}", named.display()))?;
     let dir = if dir.is_file() {
         dir.parent().unwrap_or(&dir).to_path_buf()
@@ -219,29 +255,35 @@ fn from_home(words: &str, home: Option<std::ffi::OsString>) -> PathBuf {
     }
 }
 
-/// Keeps `dir` as the installation in the player's folder; the file written.
+/// Marks the install in the folder `here` as set up but for the installation it reads.
 ///
 /// # Errors
-/// A path that is no text, no folder of the player's, or the file does not write.
-pub fn remember(dir: &Path) -> Result<PathBuf, String> {
-    keep(&folder::own()?.join(REMEMBERED), dir)
+/// The file does not write.
+pub fn begin(here: &Path) -> Result<(), String> {
+    crate::connect::write(&here.join(REMEMBERED), &format!("{HEADER}\n"))
 }
 
-fn keep(file: &Path, dir: &Path) -> Result<PathBuf, String> {
+/// Keeps `dir` as the installation in the folder `home` ([`folder::home`]); the file written.
+///
+/// # Errors
+/// A path that is no text, or the file does not write.
+pub fn remember(home: &Path, dir: &Path) -> Result<PathBuf, String> {
+    let file = home.join(REMEMBERED);
     let path = dir
         .to_str()
         .filter(|p| !p.contains(['\n', '\r']))
         .ok_or_else(|| format!("{}: a path that cannot be kept as text", dir.display()))?;
-    crate::connect::write(file, &format!("{HEADER}\n{path}\n"))?;
-    Ok(file.to_path_buf())
+    crate::connect::write(&file, &format!("{HEADER}\n{path}\n"))?;
+    Ok(file)
 }
 
-/// The installation `file` remembers: its first line that is no comment; none for a file that is
-/// not there or does not read.
-fn remembered(file: &Path) -> Option<PathBuf> {
+/// The installation remembered in the folder `home`: its file's first line that is no
+/// comment; none for a file that is not there or does not read.
+#[must_use]
+pub fn remembered(home: &Path) -> Option<PathBuf> {
     use std::io::Read as _;
     let mut text = String::new();
-    std::fs::File::open(file)
+    std::fs::File::open(home.join(REMEMBERED))
         .ok()?
         .take(MOST)
         .read_to_string(&mut text)
@@ -412,7 +454,7 @@ fn quoted(line: &str) -> Option<(String, &str)> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::fs;
     use std::io::Cursor;
 
@@ -428,7 +470,7 @@ mod tests {
         (root, game)
     }
 
-    fn installation(game: &Path) {
+    pub(crate) fn installation(game: &Path) {
         let data = game.join("Data");
         fs::create_dir_all(&data).unwrap();
         fs::write(game.join("HEROES3.EXE"), "MZ").unwrap();
@@ -481,6 +523,14 @@ mod tests {
         }
         assert_eq!(typed(" \"\" "), Err("no folder named".to_owned()));
         assert!(typed(&root.display().to_string()).is_err());
+        // One chosen in a dialog is a path as it is: no quote or space of it is left out.
+        assert_eq!(chosen(&game.join("Data")), Ok(game.clone()));
+        #[cfg(unix)]
+        {
+            let spaced = root.join(" \"HoMM\" ");
+            installation(&spaced);
+            assert_eq!(chosen(&spaced), Ok(spaced.clone()));
+        }
         // Asked again until one is, none at the end or on an empty line.
         let mut said = Vec::new();
         let answers = format!("{}\n{shown}\n", root.display());
@@ -504,31 +554,52 @@ mod tests {
         // The usual places' first that is one.
         let places = || vec![root.join("a"), other.clone(), game.clone()];
         assert_eq!(
-            search(staged.clone(), None, places),
+            search(staged.clone(), None, None, places),
             Ok((other.clone(), How::Usual))
         );
         // The one remembered before them; one that is gone told when nothing else is found.
         assert_eq!(
-            search(staged.clone(), Some(game.clone()), places),
+            search(staged.clone(), None, Some(game.clone()), places),
             Ok((game.clone(), How::Remembered))
         );
         let gone = Some(root.join("gone"));
         assert_eq!(
-            search(staged.clone(), gone.clone(), places),
+            search(staged.clone(), None, gone.clone(), places),
             Ok((other.clone(), How::Usual))
         );
-        let missing = search(staged.clone(), gone, none).unwrap_err();
+        let missing = search(staged.clone(), None, gone, none).unwrap_err();
         let said = missing.to_string();
         assert!(said.contains("remembered is gone"), "{said}");
         assert!(said.contains("needs your own installation"), "{said}");
         assert_eq!(
-            search(staged.clone(), None, none),
+            search(staged.clone(), None, None, none),
             Err(Missing::Unknown(None))
+        );
+        // The copy beside the program before both; one that is not whole is passed over.
+        let copied = root.join("copied");
+        assert_eq!(
+            search(
+                staged.clone(),
+                Some(copied.clone()),
+                Some(game.clone()),
+                places
+            ),
+            Ok((game.clone(), How::Remembered))
+        );
+        installation(&copied);
+        assert_eq!(
+            search(
+                staged.clone(),
+                Some(copied.clone()),
+                Some(game.clone()),
+                places
+            ),
+            Ok((copied, How::Copied))
         );
         // A checkout's copy first.
         installation(&staged);
         assert_eq!(
-            search(staged.clone(), Some(game.clone()), places),
+            search(staged.clone(), None, Some(game.clone()), places),
             Ok((staged, How::Staged))
         );
         // The player's word is never passed over.
@@ -546,17 +617,30 @@ mod tests {
     #[test]
     fn the_installation_is_remembered_as_a_line() {
         let (root, game) = scratch("kept");
-        let file = root.join("own").join(REMEMBERED);
-        assert_eq!(remembered(&file), None);
-        assert_eq!(keep(&file, &game), Ok(file.clone()));
-        assert_eq!(remembered(&file), Some(game));
+        let own = root.join("own");
+        assert_eq!(remembered(&own), None);
+        assert_eq!(remember(&own, &game), Ok(own.join(REMEMBERED)));
+        assert_eq!(remembered(&own), Some(game));
         // Over the one before.
         let next = root.join("a # path with spaces");
-        keep(&file, &next).unwrap();
-        assert_eq!(remembered(&file), Some(next));
-        assert!(keep(&file, Path::new("a\nb")).is_err());
-        fs::write(&file, "# nothing\n\n").unwrap();
-        assert_eq!(remembered(&file), None);
+        remember(&own, &next).unwrap();
+        assert_eq!(remembered(&own), Some(next));
+        assert!(remember(&own, Path::new("a\nb")).is_err());
+        begin(&own).unwrap();
+        assert!(own.join(REMEMBERED).is_file());
+        assert_eq!(remembered(&own), None);
+        // An install's before the user's own, but for one that is gone.
+        let here = root.join("homm3");
+        let game = root.join("HoMM 3 Complete");
+        assert_eq!(kept_in(Some(&here), &own), None);
+        remember(&own, &game).unwrap();
+        remember(&here, &root.join("gone")).unwrap();
+        assert_eq!(kept_in(Some(&here), &own), Some(game.clone()));
+        remember(&own, &root.join("gone too")).unwrap();
+        assert_eq!(kept_in(Some(&here), &own), Some(root.join("gone")));
+        remember(&here, &game).unwrap();
+        assert_eq!(kept_in(Some(&here), &own), Some(game));
+        assert_eq!(kept_in(None, &own), Some(root.join("gone too")));
         fs::remove_dir_all(&root).unwrap();
     }
 
@@ -620,7 +704,7 @@ mod tests {
         let (root, _) = scratch("usual");
         let game = root.join(".wine/drive_c/GOG Games/HoMM 3 Complete");
         installation(&game);
-        let found = search(root.join("staged"), None, || usual_under(&root));
+        let found = search(root.join("staged"), None, None, || usual_under(&root));
         assert_eq!(found, Ok((game, How::Usual)));
         fs::remove_dir_all(&root).unwrap();
     }

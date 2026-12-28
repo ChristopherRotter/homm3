@@ -14,6 +14,11 @@
 //! followed, one that leads nowhere yet too; and the folder the entry lies in counts as well as
 //! where the entry leads.
 //!
+//! **A copy the program makes for the player** ([`crate::copy`]) is an installation to this check too,
+//! and rightly: once it is there, nothing is written into it. It needs no exception while it is made:
+//! the archive that tells an installation gets its name by the copy's very last write
+//! ([`rename_new`]), and until then the folder is one like any other.
+//!
 //! **What it cannot know:** a folder from below an installation that the system shows elsewhere
 //! without a link (a bind mount, a network share of `Games` alone: no folder up from it holds the
 //! archive); an installation whose folders cannot be listed; and a place that another program
@@ -32,7 +37,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 
 /// The archive that tells an installation, and its folder.
-const MARK: (&str, &str) = ("Data", "H3bitmap.lod");
+pub(crate) const MARK: (&str, &str) = ("Data", "H3bitmap.lod");
 
 /// The links followed at most from one that leads nowhere (the system's own limit is 40).
 const LINKS: usize = 40;
@@ -144,11 +149,13 @@ fn clear(path: &Path) -> io::Result<()> {
     lies_clear(path)
 }
 
+/// The folder [`lies_clear`] last found clear, as named and as the system resolves it.
+static CLEAR: Mutex<Option<(PathBuf, PathBuf)>> = Mutex::new(None);
+
 /// [`guard`] for the folder the entry `path` lies in, wherever the entry itself leads. The folder
 /// last found clear is remembered, as named and as the system resolves it now, so that one swapped
 /// for a link is looked at again: a viewer writes thousands of frames into one.
 fn lies_clear(path: &Path) -> io::Result<()> {
-    static CLEAR: Mutex<Option<(PathBuf, PathBuf)>> = Mutex::new(None);
     let named = std::path::absolute(path)?;
     let folder = named.parent().unwrap_or(&named);
     let now = (folder.canonicalize().ok()).map(|there| (folder.to_path_buf(), there));
@@ -201,6 +208,128 @@ pub fn create_private_dir(dir: &Path) -> io::Result<()> {
     #[cfg(unix)]
     std::os::unix::fs::DirBuilderExt::mode(&mut make, 0o700);
     make.create(dir)
+}
+
+/// A new file at `path`, open for writing and for reading back what was written, never in an
+/// installation: for what is written piece by piece (the copy's files, [`crate::copy`]). Nothing may
+/// have that name yet, so no link is followed and no file that is there is written into.
+///
+/// # Errors
+/// [`guard`]'s, or the file's (one of that name is there).
+pub fn create_new(path: &Path) -> io::Result<fs::File> {
+    lies_clear(path)?;
+    let mut open = fs::OpenOptions::new();
+    open.read(true).write(true).create_new(true).open(path)
+}
+
+/// Marks the file this program holds open as one that is only read; `file` is [`create_new`]'s, never
+/// a name another file could have taken since.
+///
+/// # Errors
+/// The file's.
+pub fn read_only(file: &fs::File) -> io::Result<()> {
+    let mut permissions = file.metadata()?.permissions();
+    permissions.set_readonly(true);
+    file.set_permissions(permissions)
+}
+
+/// Gives the file this program holds open ([`create_new`]'s) the `like` file's permissions: a program
+/// copied stays one that can be started.
+///
+/// # Errors
+/// Either file's.
+pub fn permissions_of(file: &fs::File, like: &fs::File) -> io::Result<()> {
+    file.set_permissions(like.metadata()?.permissions())
+}
+
+/// Whether the program `path` runs just now: the systems let nobody write into it then. It is
+/// opened as if to be written, and nothing is.
+///
+/// # Errors
+/// [`guard`]'s, or it cannot be written for another reason.
+pub fn runs(path: &Path) -> io::Result<bool> {
+    /// Windows' `ERROR_SHARING_VIOLATION`.
+    const SHARED: i32 = 32;
+    clear(path)?;
+    match fs::OpenOptions::new().write(true).open(path) {
+        Ok(_) => Ok(false),
+        Err(e) if e.kind() == io::ErrorKind::ExecutableFileBusy => Ok(true),
+        Err(e) if cfg!(windows) && e.raw_os_error() == Some(SHARED) => Ok(true),
+        Err(e) => Err(e),
+    }
+}
+
+/// Whether the folder `dir` can be written and, on Windows, whether its disk has room for `bytes`:
+/// asked by a file of that size made and removed at once, for which Windows sets the room aside
+/// without writing it. Other systems promise a room they may not have, so there the file stays empty
+/// and a full disk is told when it is full.
+///
+/// # Errors
+/// [`guard`]'s, the folder cannot be written, or there is no such room.
+pub fn room(dir: &Path, bytes: u64) -> io::Result<()> {
+    let path = dir.join(ROOM);
+    let file = create_new(&path)?;
+    let done = if cfg!(windows) {
+        file.set_len(bytes)
+    } else {
+        Ok(())
+    };
+    drop(file);
+    fs::remove_file(&path)?;
+    done
+}
+
+/// The file [`room`] makes for a moment.
+pub const ROOM: &str = "room.part";
+
+/// How often, and after what wait, Windows is asked again to rename what it refuses to: another
+/// program looks into the new files for a moment (a virus scanner does).
+const TRIES: (u32, std::time::Duration) = (20, std::time::Duration::from_millis(250));
+
+/// Gives the file or folder `from` the name `to`, which nothing has yet. Neither may be in an
+/// installation, and `from` may not be one itself, so none is ever moved. `to` may become one by it
+/// ([`crate::copy`]'s last step): from then on nothing is written there.
+///
+/// # Errors
+/// [`guard`]'s, `to` is there, or the system's.
+pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
+    for path in [from, to] {
+        if let Some(why) = refusal(path) {
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied, why));
+        }
+    }
+    if to.symlink_metadata().is_ok() {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    let mut left = if cfg!(windows) { TRIES.0 } else { 0 };
+    let done = loop {
+        match fs::rename(from, to) {
+            Err(e) if left > 0 && e.kind() == io::ErrorKind::PermissionDenied => {
+                left -= 1;
+                std::thread::sleep(TRIES.1);
+            }
+            done => break done,
+        }
+    };
+    // The folder found clear may be in an installation now.
+    *CLEAR
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    done
+}
+
+/// `std::fs::remove_dir`: an empty folder, never one in an installation or an installation itself.
+///
+/// # Errors
+/// [`guard`]'s, or the folder's (it is not empty, or no folder: a link to one stays too).
+pub fn remove_dir(dir: &Path) -> io::Result<()> {
+    if let Some(why) = refusal(dir) {
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, why));
+    }
+    if dir.is_symlink() {
+        return Err(io::ErrorKind::NotADirectory.into());
+    }
+    fs::remove_dir(dir)
 }
 
 /// `std::fs::remove_file`, never in an installation. A link is removed itself: only the folder it
@@ -440,6 +569,98 @@ mod tests {
             remove_file(own.join("link")).unwrap();
             assert_eq!(names(&game), before);
         }
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_new_file_is_never_one_that_is_there_nor_in_an_installation() {
+        use std::io::{Read as _, Seek as _, Write as _};
+        let (root, game) = scratch("new");
+        let before = names(&game);
+        let own = root.join("own");
+        let mut file = create_new(&own.join("a")).unwrap();
+        file.write_all(b"abc").unwrap();
+        file.rewind().unwrap();
+        let mut back = String::new();
+        file.read_to_string(&mut back).unwrap();
+        assert_eq!(back, "abc");
+        read_only(&file).unwrap();
+        drop(file);
+        assert!(own.join("a").metadata().unwrap().permissions().readonly());
+        // What is there stays: a file, and a link whoever made it.
+        let there = create_new(&own.join("a")).unwrap_err();
+        assert_eq!(there.kind(), io::ErrorKind::AlreadyExists);
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(game.join("Games/new"), own.join("link")).unwrap();
+            assert!(create_new(&own.join("link")).is_err());
+            fs::remove_file(own.join("link")).unwrap();
+        }
+        for inside in [game.join("a"), game.join("Games/a"), game.join("DATA/a")] {
+            let refused = create_new(&inside).unwrap_err();
+            assert_eq!(refused.kind(), io::ErrorKind::PermissionDenied);
+        }
+        assert_eq!(room(&own, 1000).map_err(|e| e.kind()), Ok(()));
+        assert_eq!(names(&own), [own.join("a")]);
+        // A read-only file may go, on every system.
+        remove_file(own.join("a")).unwrap();
+        assert_eq!(names(&game), before);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn no_installation_is_renamed_or_removed_and_one_that_becomes_one_is_closed() {
+        let (root, game) = scratch("rename");
+        let before = names(&game);
+        let own = root.join("own");
+        let refused = |done: io::Result<()>| {
+            assert_eq!(done.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+        };
+        // The installation, what is in it, and a place in it.
+        fs::create_dir_all(own.join("copy/Data")).unwrap();
+        refused(rename_new(&game, &root.join("moved")));
+        refused(rename_new(&game.join("Games"), &own.join("Games")));
+        refused(rename_new(&game.join("DATA"), &own.join("DATA")));
+        refused(rename_new(&own.join("copy"), &game.join("copy")));
+        refused(remove_dir(&game));
+        refused(remove_dir(&game.join("Games")));
+        // Links to it: neither followed nor taken for a folder.
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&game, own.join("link")).unwrap();
+            refused(rename_new(&own.join("link"), &own.join("other")));
+            refused(rename_new(&own.join("copy"), &own.join("link/copy")));
+            refused(remove_dir(&own.join("link/Games")));
+            fs::remove_file(own.join("link")).unwrap();
+            std::os::unix::fs::symlink(own.join("copy"), own.join("link")).unwrap();
+            assert!(remove_dir(&own.join("link")).is_err());
+            fs::remove_file(own.join("link")).unwrap();
+        }
+        assert_eq!(names(&game), before);
+        // Never over what is there; a folder that is not empty stays.
+        fs::create_dir(own.join("there")).unwrap();
+        let there = rename_new(&own.join("copy"), &own.join("there")).unwrap_err();
+        assert_eq!(there.kind(), io::ErrorKind::AlreadyExists);
+        assert!(remove_dir(&own.join("copy")).is_err());
+        remove_dir(&own.join("there")).unwrap();
+        // A folder that becomes an installation: open until its last name, closed right after it,
+        // though it was the folder found clear last.
+        let data = own.join("made/Data");
+        rename_new(&own.join("copy"), &own.join("made")).unwrap();
+        write(data.join("h3bitmap.part"), "x").unwrap();
+        rename_new(&data.join("h3bitmap.part"), &data.join("H3bitmap.lod")).unwrap();
+        for file in [
+            data.join("y"),
+            own.join("made/y"),
+            data.join("h3bitmap.lod"),
+        ] {
+            refused(write(&file, "y"));
+        }
+        refused(remove_file(data.join("H3bitmap.lod")));
+        refused(rename_new(&own.join("made"), &own.join("away")));
+        // What lies beside it stays the player's.
+        write(own.join("settings.toml"), "x").unwrap();
+        create_dir_all(own.join("games")).unwrap();
         fs::remove_dir_all(&root).unwrap();
     }
 
