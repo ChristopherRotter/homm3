@@ -1,0 +1,221 @@
+//! A right press on the adventure screen (E24 L3, `docs/epics/E24-design-last.md` §9.32) laid out
+//! by `crate::popup_play` in a hot seat's view and over a server alike: each press at its point of
+//! the screen, asked as the loop asks it, on the viewer's own turn and on another player's. What a
+//! seat's popup tells is the view's and the engine's for that seat alone. On the installation's
+//! archives (skipped without them).
+
+use std::time::Duration;
+
+use h3_contracts::PlayerId;
+use h3_map_view::popup::text::Help;
+use h3_map_view::popup::{PopupAsked, PopupOf, Stand, TileOf, TownOf};
+use h3_map_view::status::id;
+use h3_map_view::timeline::{Loop, Rules, Start};
+use h3_ui::message::{self, MessageBox};
+
+use super::end::{kept as kept_of, seen};
+use super::hosted::BEGAN;
+use super::town::{Drawn, with_game};
+use super::{Kept, online_view};
+use crate::hot_seat::UNLIMITED;
+use crate::paint::{self, Assets, Painter, Setup};
+use crate::popup_play;
+use crate::remote::tests::{rules as host_rules, uploaded_pair};
+use crate::window::Session;
+
+/// About Red's hero an Abandoned Mine and a Crypt with their guards, a garrison and a town of Red's
+/// and of Blue's.
+const PRESSES: &str = include_str!("../../../../../map/situations/game-right-press.toml");
+const RED: PlayerId = PlayerId::new(0);
+
+/// A view's adventure screen, pressed.
+pub(super) struct Pressed<'a> {
+    painter: Painter<'a>,
+    start: Start,
+    at: Loop,
+}
+
+impl<'a> Pressed<'a> {
+    /// `viewed`'s view, as the window begins it.
+    pub(super) fn new(assets: &'a Assets<'a>, viewed: &dyn Session) -> Self {
+        let (record, live) = viewed.record().unwrap();
+        let label = "a view".to_owned();
+        let (setup, _) = paint::for_live(assets, (record, viewed.rules(), live), label).unwrap();
+        let Setup { painter, start, .. } = setup;
+        let rules = Rules::new(assets.tables, assets.layout, assets.bugs);
+        let at = Loop::start(rules, &start).unwrap();
+        Self { painter, start, at }
+    }
+
+    /// What a right press at `point` asks.
+    fn of(&self, point: [i32; 2]) -> Option<(Stand, PopupOf)> {
+        self.at.popup_of(point)
+    }
+
+    /// The popup `asked` of `s` laid out, and whether it waited for the server.
+    pub(super) fn laid(
+        &mut self,
+        s: &mut dyn Session,
+        fixed: popup_play::Fixed<'_>,
+        asked: &PopupAsked,
+    ) -> (Result<MessageBox, String>, bool) {
+        for pass in 0..500 {
+            let texts = (&mut self.painter, self.start.hover.as_deref());
+            if let Some(laid) = popup_play::lay(s, fixed, texts, asked).unwrap() {
+                return (laid, pass > 0);
+            }
+            s.tick(BEGAN).unwrap();
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("no answer to {asked:?}");
+    }
+}
+
+/// The game of the situation `text`'s map (written as `name`), Red's view given to `test` with what
+/// the adventure screen and the windows are drawn with; nothing without the installation.
+pub(super) fn with_pressed(
+    text: &str,
+    name: &str,
+    test: impl FnOnce(&Assets<'_>, &Drawn<'_>, &mut dyn Session),
+) {
+    crate::script::tests::with_assets(|assets| {
+        with_game(text, name, UNLIMITED, |drawn, s| test(assets, drawn, s));
+    });
+}
+
+/// What a popup is laid out of on `drawn`'s map.
+pub(super) fn fixed<'a>(drawn: &'a Drawn<'_>) -> popup_play::Fixed<'a> {
+    popup_play::Fixed {
+        layout: drawn.layout,
+        tables: drawn.battle,
+        art: drawn.tables,
+        catalogue: drawn.texts,
+        manifest: drawn.manifest,
+        picks: None,
+    }
+}
+
+/// The middle of the view's cell of the tile `(x, y)`, the view's corner at (3, 6).
+const fn cell(x: i32, y: i32) -> [i32; 2] {
+    [32 * (x - 3) + 16, 32 * (y - 6) + 16]
+}
+
+/// The lines of a text's box.
+fn line(laid: &MessageBox) -> String {
+    laid.shown.texts[&message::TEXT].clone()
+}
+
+/// Whether a quick view's army tells its numbers.
+fn numbered(laid: &MessageBox) -> bool {
+    let told = |id: u16| laid.shown.texts.get(&id).cloned().unwrap_or_default();
+    (0..7)
+        .map(|n| told(id::COUNTS + n))
+        .any(|text| !text.is_empty() && text.chars().all(|c| c.is_ascii_digit() || c == 'k'))
+}
+
+#[test]
+fn every_right_press_tells_the_same_in_the_hot_seat_and_over_a_server() {
+    with_pressed(PRESSES, "right-presses", |assets, drawn, s| {
+        let map = s.map().to_path_buf();
+        let (mut online, blue, _host) = uploaded_pair("right-presses", &map, None);
+        let rules = host_rules();
+        let mut kept = Kept::default();
+        let mut served = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
+        let manifest = served.record().unwrap().0.header.manifest;
+        let drawn = &Drawn {
+            manifest: &manifest,
+            ..*drawn
+        };
+        let fixed = fixed(drawn);
+        // The mine, the crypt, the ground beside the hero, the dark; Blue's town and Red's, the
+        // garrisons; the town list's first row, End Turn, the date, the status window.
+        let points = [
+            cell(9, 12),
+            cell(13, 18),
+            cell(10, 15),
+            cell(20, 22),
+            cell(16, 12),
+            cell(6, 20),
+            cell(12, 10),
+            cell(16, 18),
+            [771, 228],
+            [711, 372],
+            [700, 586],
+            [700, 480],
+        ];
+        let told = |s: &mut dyn Session| {
+            let mut pressed = Pressed::new(assets, s);
+            points.map(|point| {
+                let (stand, of) = pressed.of(point).unwrap_or_else(|| panic!("{point:?}"));
+                let asked = PopupAsked {
+                    at: 0,
+                    stand,
+                    selected: None,
+                    of,
+                };
+                let (laid, waited) = pressed.laid(s, fixed, &asked);
+                let laid = laid.unwrap_or_else(|why| panic!("{point:?} {of:?}: {why}"));
+                (of, laid, waited)
+            })
+        };
+        let here = told(s);
+        let there = told(&mut served);
+        for (n, ((of, laid, waited), (of_served, served, late))) in
+            here.iter().zip(&there).enumerate()
+        {
+            assert_eq!((of, laid), (of_served, served), "press {n}");
+            assert!(!waited);
+            // The engine is asked of a tile that lies there and is seen alone.
+            assert_eq!(
+                *late,
+                matches!(of, PopupOf::Tile(TileOf::Tile(..))),
+                "{of:?}"
+            );
+        }
+        let texts = drawn.texts;
+        let plain = |key: &str| texts.text(key, &h3_ui::text::Args::new());
+        // The mine's guards by their word, never their number; the ground can be dug.
+        let mine = line(&here[0].1);
+        assert!(mine.contains(&plain("creature.70_other")), "{mine}");
+        assert!(!mine.contains(|c: char| c.is_ascii_digit()), "{mine}");
+        let ground = line(&here[2].1);
+        assert!(ground.ends_with(&plain("map.popup.diggable")), "{ground}");
+        assert_eq!(here[3].0, PopupOf::Tile(TileOf::Unexplored));
+        assert_eq!(line(&here[3].1), plain("map.popup.unexplored"));
+        for town in [4, 5] {
+            assert!(matches!(here[town].0, PopupOf::Town(TownOf::Map(_))));
+        }
+        // Red's own garrison tells its numbers, Blue's its words alone or less.
+        assert!(numbered(&here[6].1) && !numbered(&here[7].1));
+        assert!(numbered(&here[5].1) && !numbered(&here[4].1));
+        assert_eq!(here[8].0, PopupOf::Town(TownOf::Listed(0)));
+        assert_eq!(here[8].1.shown, here[5].1.shown);
+        assert!(matches!(here[9].0, PopupOf::Help(Help::Item(_))));
+        assert_eq!(here[11].0, PopupOf::Help(Help::StatusWindow));
+
+        // Blue's seat, whose turn it is not: its own town whole, Red's garrison, which it does
+        // not see, nothing.
+        let mut blue = blue.seated();
+        seen(&mut blue);
+        let mut kept_blue = kept_of(&blue);
+        let seat = (PlayerId::new(1), 1);
+        let mut other = online_view(&mut blue, (&map, &rules), seat, &mut kept_blue);
+        let mut pressed = Pressed::new(assets, &other);
+        let own = PopupAsked {
+            at: 0,
+            stand: Stand::Row(228),
+            selected: None,
+            of: PopupOf::Town(TownOf::Listed(0)),
+        };
+        let laid = pressed.laid(&mut other, fixed, &own).0.unwrap();
+        assert!(numbered(&laid));
+        let PopupOf::Garrison(red_s) = here[6].0 else {
+            panic!("{:?}", here[6].0);
+        };
+        let red_s = PopupAsked {
+            of: PopupOf::Garrison(red_s),
+            ..own
+        };
+        assert!(pressed.laid(&mut other, fixed, &red_s).0.is_err());
+    });
+}

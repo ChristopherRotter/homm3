@@ -588,7 +588,14 @@ DOORS_CAST, FLY_LEVEL, WATER_WALK_LEVEL = 0x10D, 0x112, 0x116
 # item 2003, its stacks' pictures cprsmall.def at the creature + 2).
 DISGUISE_LEVEL, VISIONS_LEVEL = 0x10E, 0x129
 MONSTER_POPUP_VTABLE, HERO_POPUP_VTABLE = 0x6406CC, 0x6406A8
-POPUP_VTABLES = {MONSTER_POPUP_VTABLE: "monster", HERO_POPUP_VTABLE: "hero"}
+# E24 L3 (design-last §9.31): a town's and a map garrison's (town_quick_view_create 0x530120,
+# garrison_quick_view_create 0x5307D0: one vtable, the town's picture the item 2001, its hall the
+# item 2003 at the level 3 alone).
+QUICK_VIEW_VTABLE, QUICK_PICTURE, QUICK_HALL = 0x6406F4, 2001, 2003
+POPUP_VTABLES = {MONSTER_POPUP_VTABLE: "monster", HERO_POPUP_VTABLE: "hero",
+                 QUICK_VIEW_VTABLE: "quick"}
+# The style of a right press's text (message_box 0x4F6570).
+POPUP_STYLE = 4
 POPUP_SKILL, POPUP_STACK, POPUP_FIRST_FRAME = 2003, "cprsmall.def", 2
 MOVE_HERO, NEXT_HERO, QUEST_LOG = 7, 11, 5
 # A path arrow's frame: 0 none, 1 to 25 a move today (green), 26 to 50 a later one (red).
@@ -2027,7 +2034,10 @@ class Mem:
     def popup(self):
         """The popup a right press on the map holds (E24 M6 T9, design-m6 §6.58), None for none: whose
         (`of`: `monster` or `hero`), the view's `cell` under the mouse, its box, its texts from the
-        top down, its items' ids and the stacks' creatures it shows (a hero's, in order)."""
+        top down, its items' ids and the stacks' creatures it shows (a hero's, in order). Since E24
+        L3 a town's too, and a garrison's (`town` with its `picture`'s frame, or `garrison`; its
+        silo's resources `silo` and its `level`: 3 with its hall or its counts, 2 with its words, 1
+        with its creatures, else 0)."""
         shown = self.dialog()
         if shown is None or shown["vtable"] not in POPUP_VTABLES:
             return None
@@ -2036,8 +2046,19 @@ class Mem:
         stacks = [i["frame"] - POPUP_FIRST_FRAME for i in items
                   if i["vtable"] == PICTURE_VTABLE and i["def"]
                   and self.c_string(i["def"] + DEF_NAME, 13).lower() == POPUP_STACK]
-        return {"of": POPUP_VTABLES[shown["vtable"]], "cell": list(self.view_cell()),
+        of, quick = POPUP_VTABLES[shown["vtable"]], {}
+        if of == "quick":
+            frames = {i["id"]: i["frame"] for i in items if i["vtable"] == PICTURE_VTABLE}
+            of = "town" if QUICK_PICTURE in frames else "garrison"
+            counts = [i["text"] for i in items if i["vtable"] == TEXT_VTABLE
+                      and i["text"] is not None and i["box"][1] > shown["box"][1] + 100]
+            whole = QUICK_HALL in frames or any(c[0].isdigit() for c in counts)
+            quick = {"picture": frames.get(QUICK_PICTURE),
+                     "silo": [i["frame"] for i in items if i["id"] == STATUS_SILO],
+                     "level": 3 if whole else 2 if counts else 1 if stacks else 0}
+        return {**quick, "of": of, "cell": list(self.view_cell()),
                 "box": shown["box"], "ids": [i["id"] for i in items], "stacks": stacks,
+                "labels": [i["text"] for i in items],
                 # A hero's morale and luck as drawn (its DEFs' frames less 3).
                 "bonuses": [i["frame"] - 3 for i in items
                             if i["id"] in (STATUS_MORALE, STATUS_LUCK)],
@@ -2131,6 +2152,13 @@ class Mem:
         return {"at": record, "faction": struct.unpack_from("<b", raw, TOWN_FACTION)[0],
                 "fort": int(built & FORT_BIT != 0), "built": int(raw[TOWN_BUILT_TODAY] != 0),
                 "place": list(raw[TOWN_PLACE:TOWN_PLACE + 3])}
+
+    def hero_list(self, colour):
+        """A player's heroes by their indices in the game's heroes, in the hero list's order (E24
+        L3: a list row's popup)."""
+        raw = self.read(self.game() + PLAYERS + PLAYER_SIZE * colour, PLAYER_SIZE)
+        count = struct.unpack_from("<b", raw, 0x1)[0]
+        return list(struct.unpack_from(f"<{count}i", raw, 0x8))
 
     def town_list(self, colour):
         """A player's towns by their indices in the game's towns, in the town list's order."""

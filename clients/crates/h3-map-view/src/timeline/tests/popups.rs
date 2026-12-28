@@ -6,10 +6,13 @@ use super::*;
 use h3_ui::message::Style;
 
 use crate::clock::Said;
-use crate::popup::{Popup, PopupAsked, PopupOf};
+use crate::levels::Offer;
+use crate::popup::text::Help;
+use crate::popup::{Popup, PopupAsked, PopupOf, Stand, TileOf, TownOf};
 use crate::replay::Replay;
 
 use super::casts::{casting, tile};
+use super::levels::{levelling, run as run_start};
 use super::turns::laid;
 use super::waiting::{waiting, waiting_start};
 
@@ -60,7 +63,7 @@ fn a_right_press_asks_whose_popup_and_holds_the_map_until_the_release() {
     let blue = l.hover.as_ref().unwrap().current([8, 11, 0], None).unwrap();
     let asked = PopupAsked {
         at: 2,
-        cell: [5, 5],
+        stand: Stand::Cell([5, 5]),
         selected: l.selected_id,
         of: PopupOf::Hero(blue.hero.unwrap()),
     };
@@ -127,20 +130,13 @@ fn a_left_press_or_release_ends_it_and_does_nothing_more() {
 }
 
 #[test]
-fn the_other_tiles_and_a_host_without_popups_show_nothing() {
+fn a_host_without_popups_and_one_that_lays_none_out_show_nothing() {
     let nothing = |start: &Start, at: [i32; 2]| {
         let mut l = Loop::start(rules(Bugs::Fixed), start).unwrap();
         l.run(1, &right(at)).unwrap();
         assert!(l.popup_asked().is_none() && l.idle(), "{at:?}");
     };
-    // Plain ground, off the view (a list's slot), an unexplored tile (hidden from (24, 24) on),
-    // no mouse-over.
-    nothing(&hosted(true), cell([1, 1]));
-    nothing(&hosted(true), [640, 230]);
-    let mut hidden = hosted(true);
-    hidden.view.x = 18;
-    hidden.view.y = 18;
-    nothing(&hidden, cell([10, 10]));
+    // No mouse-over.
     let mut bare = hosted(true);
     bare.hover = None;
     nothing(&bare, cell([5, 5]));
@@ -262,4 +258,162 @@ fn a_recordings_press_shows_its_own_popup_or_fails() {
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
     l.run(1, &right(cell([5, 5]))).unwrap();
     assert_eq!(l.drawn().message.as_deref(), Some(&*popup));
+}
+
+/// What a right press at `at` asks under `start`, and where it stands.
+fn asks(start: &Start, at: [i32; 2]) -> Option<(Stand, PopupOf)> {
+    let mut l = Loop::start(rules(Bugs::Fixed), start).unwrap();
+    l.run(1, &right(at)).unwrap();
+    assert_eq!(l.popup_asked().is_none(), l.idle(), "{at:?}");
+    l.popup_asked().map(|asked| (asked.stand, asked.of))
+}
+
+#[test]
+fn every_tile_of_the_view_tells_something() {
+    let start = hosted(true);
+    let on = |start: &Start, c: [i32; 2]| {
+        let (stand, of) = asks(start, cell(c)).unwrap();
+        assert_eq!(stand, Stand::Cell(c));
+        of
+    };
+    // Plain ground: the tile itself.
+    let PopupOf::Tile(TileOf::Tile(tile, at)) = on(&start, [1, 1]) else {
+        panic!("no tile");
+    };
+    assert_eq!((tile.class, tile.object, at), (0, None, [4, 7, 0]));
+    // A tile hidden (from (24, 24) on) and one past the map's edge.
+    let mut corner = start.clone();
+    corner.view.x = 24;
+    corner.view.y = 24;
+    assert_eq!(on(&corner, [2, 2]), PopupOf::Tile(TileOf::Unexplored));
+    assert_eq!(on(&corner, [15, 2]), PopupOf::Tile(TileOf::Off));
+    // A town's and a garrison's object, whatever part of it lies there.
+    let mut seen = start;
+    seen.hover = seen.hover.map(|hover| {
+        let mut hover = Arc::unwrap_or_clone(hover);
+        for (object, x, class) in [(98, 5, 98), (97, 6, 33)] {
+            hover.come(&Added {
+                object,
+                at: super::casts::tile(x, 12),
+                class: hover::MONSTER,
+                subclass: 0,
+            });
+            hover.became(object, class, 0);
+        }
+        Arc::new(hover)
+    });
+    assert_eq!(on(&seen, [2, 6]), PopupOf::Town(TownOf::Map(98)));
+    assert_eq!(on(&seen, [3, 6]), PopupOf::Garrison(97));
+}
+
+#[test]
+fn the_panels_items_tell_their_help_and_the_rows_their_heroes_and_towns() {
+    let start = hosted(true);
+    let help = |at| match asks(&start, at) {
+        Some((_, PopupOf::Help(help))) => Some(help),
+        None => None,
+        other => panic!("{at:?}: {other:?}"),
+    };
+    // The minimap, the kingdom's button, the underground's (disabled on one level), end turn, the
+    // hero list's down arrow (disabled), the status window's rim and the window, the resource
+    // bar's gold, its picture's area, the wood's and the date; the status bar's edit and the frame
+    // nothing.
+    for (at, item) in [
+        ([700, 98], 0),
+        ([695, 212], 2),
+        ([727, 212], 3),
+        ([711, 372], 11),
+        ([641, 380], 13),
+        ([607, 395], 1),
+        ([545, 586], 18),
+        ([520, 586], 18),
+        ([45, 586], 19),
+        ([700, 586], 25),
+        ([771, 204], 15),
+        ([771, 380], 16),
+    ] {
+        assert_eq!(help(at), Some(Help::Item(item)), "{at:?}");
+    }
+    assert_eq!(help([700, 480]), Some(Help::StatusWindow));
+    for at in [[300, 565], [604, 180], [10, 578]] {
+        assert_eq!(help(at), None, "{at:?}");
+    }
+    // The first row's hero, its bars' help; the last row empty.
+    let luna = Loop::start(rules(Bugs::Fixed), &start).unwrap().selected_id;
+    let row = asks(&start, [641, 228]);
+    assert_eq!(row, Some((Stand::Row(228), PopupOf::Hero(luna.unwrap()))));
+    assert_eq!(help([613, 228]), Some(Help::Item(14)));
+    assert_eq!(help([669, 228]), Some(Help::Item(14)));
+    assert_eq!(help([641, 356]), None);
+    assert_eq!(help([613, 356]), None);
+    // The town list's first town; an empty slot.
+    let mut towns = start.clone();
+    towns.kingdom.towns = vec![crate::live::KingdomTown::default(); 2];
+    let row = asks(&towns, [771, 260]);
+    assert_eq!(
+        row,
+        Some((Stand::Row(260), PopupOf::Town(TownOf::Listed(1))))
+    );
+    assert_eq!(asks(&towns, [771, 292]), None);
+}
+
+#[test]
+fn a_level_ups_offer_holds_its_description_over_the_dialog() {
+    let (mut start, actions, ..) = levelling("level-up");
+    start.live = true;
+    start.host = Some(Hosted {
+        popups: true,
+        ..Hosted::default()
+    });
+    let mut l = run_start(&start, &actions, 1200);
+    let left = [351, 413];
+    let dialog = l.drawn().message.clone().unwrap();
+    // Beside the offers a right press does nothing.
+    l.run(1210, &right([390, 300])).unwrap();
+    assert!(l.popup_asked().is_none() && l.cursor.shown);
+    l.run(1220, &right(left)).unwrap();
+    let asked = l.popup_asked().unwrap();
+    let PopupOf::Skill(Offer { .. }) = asked.of else {
+        panic!("{asked:?}");
+    };
+    assert!(!l.cursor.shown && l.drawn().described.is_none());
+    let popup = laid("a skill", Style::Popup);
+    let give = |l: &mut Loop, asked, laid| {
+        l.give_popup(Popup {
+            asked,
+            at: asked,
+            laid,
+        });
+    };
+    give(&mut l, 1220, Some(popup.clone()));
+    // Held while the mouse moves away: an offer's key and Enter dropped, the dialog under it.
+    let dropped = [
+        Action::Pointer([448, 413]),
+        Action::Offer(1),
+        Action::BoxKey(Key::Ok),
+    ];
+    l.run(1230, &dropped).unwrap();
+    assert_eq!(l.drawn().described.as_deref(), Some(&*popup));
+    assert_eq!(l.drawn().message.as_deref(), Some(&*dialog));
+    l.run(1240, &[Action::RightRelease]).unwrap();
+    assert!(l.drawn().described.is_none() && l.cursor.shown);
+    assert_eq!(l.cursor.at, l.rules.drawn_at([448, 413]));
+    // A left press ends it and chooses nothing.
+    l.run(1250, &right([448, 413])).unwrap();
+    give(&mut l, 1250, Some(popup));
+    l.run(1251, &[Action::Click([448, 413])]).unwrap();
+    assert!(l.drawn().described.is_none());
+    assert_eq!(l.drawn().message.as_deref(), Some(&*dialog));
+    // One the host lays none out for is gone at once.
+    l.run(1260, &right([448, 413])).unwrap();
+    give(&mut l, 1260, None);
+    l.run(1261, &[]).unwrap();
+    assert!(l.drawn().described.is_none() && l.cursor.shown);
+    // Without a host that takes popups nothing holds.
+    if let Some(host) = &mut start.host {
+        host.popups = false;
+    }
+    let mut l = run_start(&start, &actions, 1200);
+    l.run(1220, &right(left)).unwrap();
+    assert!(l.cursor.shown && l.popup_asked().is_none());
 }

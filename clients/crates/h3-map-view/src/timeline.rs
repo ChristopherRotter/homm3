@@ -2335,6 +2335,8 @@ pub struct Draw {
     pub pressed: Vec<u16>,
     /// The message box over the map, its buttons' states (E24 M4 T1a); none without one.
     pub message: Option<Arc<MessageBox>>,
+    /// A description held over the box by a right press (E24 L3: a level-up's offer's, `popups`).
+    pub described: Option<Arc<MessageBox>>,
     /// A computer player's turn shown (E24 M4 T1b2, design §5.2: four buttons disabled, the
     /// minimap's place the shield; [`crate::live::Live::computer`]).
     pub computer: bool,
@@ -2779,6 +2781,8 @@ pub struct Loop {
     /// millisecond, and the one asked of the host ([`Loop::popup_asked`]).
     popups: Arc<Vec<Popup>>,
     popup_asked: Option<PopupAsked>,
+    /// The right press's millisecond of the description held over a level-up's dialog (E24 L3).
+    describing: Option<u32>,
     next_cast: usize,
     book: bool,
     /// The hosted book closed by the host at this millisecond with its cast given (E24 M6 T5f1,
@@ -3622,6 +3626,7 @@ impl Loop {
                 selected: start.index,
                 pressed: Vec::new(),
                 message: None,
+                described: None,
                 computer: false,
                 waiting: false,
                 replaying: false,
@@ -3770,6 +3775,7 @@ impl Loop {
             cast_boxes: Arc::new(start.cast_boxes.clone()),
             popups: Arc::new(start.popups.clone()),
             popup_asked: None,
+            describing: None,
             next_cast: 0,
             book: false,
             book_closing: false,
@@ -7390,6 +7396,9 @@ impl Loop {
     fn box_act(&mut self, t: u32, action: Action, fresh: bool) -> Result<(), Unplayable> {
         if self.popup_held() {
             return self.popup_act(t, action, fresh);
+        }
+        if self.described_act(t, action, fresh)? {
+            return Ok(());
         }
         if fresh
             && let Action::Pointer(at) | Action::Click(at) | Action::Press(at) | Action::Release(at) =
@@ -12614,6 +12623,7 @@ impl Loop {
             selected: self.index,
             pressed: core::mem::take(&mut self.drawn.pressed),
             message: self.drawn.message.take(),
+            described: self.drawn.described.take(),
             computer: self.drawn.computer,
             waiting: self.drawn.waiting,
             replaying: self.drawn.replaying,

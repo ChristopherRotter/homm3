@@ -307,7 +307,7 @@ fn hero_status(hero: &MapHero, info: &HeroInfo, looks: &HeroLooks, creatures: &C
 
 /// A town's status window (`live::TownStatus`): its name, its hall and fort, its garrison's
 /// mark and army (by `creatures`' numbers), its silo and its gold.
-fn town_status(town: &Town, picks: Option<u64>, creatures: &Creatures) -> Table {
+pub(super) fn town_status(town: &Town, picks: Option<u64>, creatures: &Creatures) -> Table {
     let mut t = Table::new();
     t.insert("kind".into(), Value::Integer(TOWN));
     // E09 T88 (MCL-Q67 (a)): the engine's name, a listed one by its record.

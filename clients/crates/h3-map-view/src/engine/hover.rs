@@ -88,6 +88,9 @@ pub(super) struct Sight<'a> {
     pub views: Vec<Option<&'a Object>>,
     /// Each map object's class as the game loads it, and its subclass.
     pub classes: Vec<(u32, u32)>,
+    /// The viewer's selected hero, by its type (E24 L3: a popup's), whose marks and lore the hints
+    /// tell, none without one; outside none: the first of its list, a start's.
+    pub selected: Option<Option<u16>>,
 }
 
 /// The `[hover]` table of `observation` (its art `art`; since E24 M8 T2b3b2 no map file's: the
@@ -146,7 +149,11 @@ pub(super) fn table(
         .iter()
         .map(|&(t, _, h)| row(&[i64::from(t), class_of(t), i64::from(own_name(h.id, t))]))
         .collect();
-    let selected = mine.first().map(|&(_, _, h)| h);
+    let selected = match sight.selected {
+        None => mine.first(),
+        Some(chosen) => mine.iter().find(|&&(t, ..)| Some(t) == chosen),
+    };
+    let selected = selected.map(|&(_, _, h)| h);
     let own = selected.and_then(|h| h.own.as_ref());
     let details = selected
         .and_then(|h| info(h.id))

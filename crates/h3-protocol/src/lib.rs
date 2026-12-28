@@ -788,7 +788,13 @@ pub mod wire;
 /// more: `ClientMessage::Pause` is a battle's alone, `ServerMessage::GamePauseAsked` and
 /// `GameReject::AlreadyAsked` an older record's; one nobody is in stops, its spectators told
 /// `GoodbyeReason::Abandoned`.
-pub const PROTOCOL_VERSION: u32 = 168;
+///
+/// v169 (E24 L3, the map client's sub-lane, `cross-lane` adventure and server; ADV-INF-009): what a
+/// right press on a tile tells beside the view, the original's popup of a tile:
+/// `wire::game::GameQuery::Tile` answered by `GameAnswer::Tile` (`wire::game::TileGlance`,
+/// `GuardKind`): whether the ground can be dug and the kinds of the guards the viewer's hint
+/// shows, each with the word of its count.
+pub const PROTOCOL_VERSION: u32 = 169;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

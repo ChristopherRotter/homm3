@@ -639,6 +639,12 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The mouse-over's facts as far as the loop ran (E24 L3: play's popup of a tile).
+    #[must_use]
+    pub fn hover(&self) -> Option<&crate::hover::Hover> {
+        self.l.hover()
+    }
+
     /// The popup asked of the host as far as the loop ran (E24 M6 T9, [`Loop::popup_asked`]).
     #[must_use]
     pub const fn popup_asked(&self) -> Option<PopupAsked> {

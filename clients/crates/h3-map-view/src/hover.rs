@@ -212,6 +212,26 @@ enum WrittenName {
 }
 
 impl Facts {
+    /// The guards the contents of object `object` hold kind by kind (E24 L3: `army_add_stack`
+    /// 0x44ACE0 brings a kind's stacks together at the first of them): each kind's creature and
+    /// count, none for an object without guards.
+    #[must_use]
+    pub fn guards(&self, object: usize) -> Vec<(u32, u32)> {
+        let (Some(Content::Mine { guards, .. }) | Some(Content::Bank { guards, .. })) =
+            self.contents.get(&object)
+        else {
+            return Vec::new();
+        };
+        let mut kinds: Vec<(u32, u32)> = Vec::new();
+        for &(creature, count) in guards {
+            match kinds.iter_mut().find(|(kind, _)| *kind == creature) {
+                Some((_, all)) => *all = all.saturating_add(count),
+                None => kinds.push((creature, count)),
+            }
+        }
+        kinds
+    }
+
     /// Each town whose name is [`MAP_TOWN_NAME`] named as its map names it, `names` the map's in
     /// its order of towns (`MapArt::town_names`: the game's towns are the map's, E24 M4 T3b2);
     /// a town the map leaves unnamed keeps the mark (no text).
@@ -1186,25 +1206,36 @@ impl Hover {
         middle: bool,
         selected: Option<Selection>,
     ) -> Option<Tile> {
+        self.hint_place(at, middle, selected).map(|(tile, _)| tile)
+    }
+
+    /// [`Hover::hint_tile`]'s tile with where it lies: `at`, or its object's entrance.
+    #[must_use]
+    pub fn hint_place(
+        &self,
+        at: [i32; 3],
+        middle: bool,
+        selected: Option<Selection>,
+    ) -> Option<(Tile, [i32; 3])> {
         if middle && let Some(s) = selected.filter(|s| s.lifted) {
             let shown = Selection { lifted: false, ..s };
-            return self.current(at, Some(shown));
+            return self.current(at, Some(shown)).map(|tile| (tile, at));
         }
         let tile = self.current(at, selected)?;
         let Some(door) = self.entrance(at, &tile) else {
-            return Some(tile);
+            return Some((tile, at));
         };
         if door == at {
-            return Some(tile);
+            return Some((tile, at));
         }
         let there = self.current(door, selected).unwrap_or(tile);
         if there.class == tile.class {
-            return Some(there);
+            return Some((there, door));
         }
         if there.class == crate::live::HERO_CLASS || there.class == crate::live::BOAT_CLASS {
-            return self.base(door);
+            return self.base(door).map(|tile| (tile, door));
         }
-        Some(there)
+        Some((there, door))
     }
 
     /// Whether `at` lies on the map and the viewer has explored it (`position_on_map` 0x4B1330,
@@ -1245,9 +1276,13 @@ impl Hover {
     /// ([`Hover::hint_tile`]).
     #[must_use]
     pub fn hint(&self, at: [i32; 3], middle: bool, selected: Option<Selection>) -> Hint {
-        let Some(tile) = self.hint_tile(at, middle, selected) else {
-            return Hint::Empty;
-        };
+        self.hint_tile(at, middle, selected)
+            .map_or(Hint::Empty, |tile| self.hint_of(&tile))
+    }
+
+    /// The hint of the hint tile `tile` by its class.
+    #[must_use]
+    pub fn hint_of(&self, tile: &Tile) -> Hint {
         match tile.class {
             0 | 3 | 26 | 36 => match tile.ground {
                 0 => Hint::Empty,
@@ -1281,9 +1316,21 @@ impl Hover {
             // message buffer (0x40C33E, 0x40C342), so its bar shows the buffer's last text; the
             // client's fix shows nothing (MCL-Q27 (a), as MCL-Q21's family; T7b2, F3-2).
             MONSTER => Hint::Empty,
-            class if tile.entrance && VISITS.contains(&class) => self.visits(class, &tile),
-            class => self.contents(class, &tile),
+            class if tile.entrance && VISITS.contains(&class) => self.visits(class, tile),
+            class => self.contents(class, tile),
         }
+    }
+
+    /// This mouse-over with the game's facts `facts` in its own's place and object `object`'s owner
+    /// `owner` (E24 L3: play's popup of a tile, from the view as it stands at the press).
+    #[must_use]
+    pub fn with_facts(&self, facts: Facts, (object, owner): (usize, Option<u8>)) -> Self {
+        let mut fresh = Self {
+            facts,
+            ..self.clone()
+        };
+        fresh.own(object, owner);
+        fresh
     }
 
     /// The hint of a class of the owners' and contents' cases (E24 M3 T6a2b, design §4.12): the
@@ -1826,6 +1873,22 @@ pub struct PanelItems {
     /// The status window's box (its picture 2000's: E24 M3 T6b2, design §4.14): its items, the
     /// dialog's newest, take a press before every other.
     status: Option<[i32; 4]>,
+    /// The resource bar's items that have a right-click text (E24 L3: the amounts, each one's
+    /// picture's area and the date): their pair ([`bar_pair`]) and box, taking a press before the
+    /// dialog's own items.
+    bar: Vec<(u8, [i32; 4])>,
+}
+
+/// The resource bar's item `item`'s pair of texts (`panel_hint_index` 0x402C50: the amounts' and
+/// their areas', gold's first, then the date's); none for its picture and the client's own.
+const fn bar_pair(item: u16) -> Option<u8> {
+    match item {
+        1001..=1006 => Some((item - 1001) as u8 + 19),
+        1009..=1014 => Some((item - 1009) as u8 + 19),
+        1007 | 1015 => Some(18),
+        1008 => Some(25),
+        _ => None,
+    }
 }
 
 impl PanelItems {
@@ -1858,7 +1921,23 @@ impl PanelItems {
                 let (x, y) = (sx.saturating_add(x), sy.saturating_add(y));
                 [x, y, x.saturating_add(w), y.saturating_add(h)]
             });
-        Self { items, status }
+        let [bx, by] = layout.resource_bar.place;
+        let bar = (layout.resource_bar.items.iter())
+            .filter_map(|item| {
+                let ([x, y], [w, h]) = item.area()?;
+                let (x, y) = (bx.saturating_add(x), by.saturating_add(y));
+                Some((bar_pair(item.id())?, [x, y, x + w, y + h]))
+            })
+            .collect();
+        Self { items, status, bar }
+    }
+
+    /// The pair of texts of the resource bar's item under `point`, if one with a text lies there.
+    #[must_use]
+    pub fn in_bar(&self, [x, y]: [i32; 2]) -> Option<u8> {
+        (self.bar.iter())
+            .find(|(_, [l, t, r, b])| (*l..*r).contains(&x) && (*t..*b).contains(&y))
+            .map(|&(pair, _)| pair)
     }
 
     /// The box of item `id` (left, top, right, bottom; the last two exclusive), if the dialog

@@ -128,6 +128,7 @@ pub use state::{
     WalkPlan, Weekly, WhirlpoolTile, WorldShown, hire_price,
 };
 pub use state::{FlatObject, SightKind, WorldGround, WorldMark, WorldSight, WorldView};
+pub use state::{GuardKind, TileGlance};
 pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
 pub use visions::VisionsReach;
 

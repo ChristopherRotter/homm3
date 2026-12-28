@@ -74,8 +74,8 @@ use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, ArtifactPlace, BookSpell, Decision, GameAnswer,
     GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeldStep, HeroFacts,
-    MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Route, Rumour, ThievesGuild, TownCommand,
-    TownOffer, TownScreen, TradeHeld,
+    MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Route, Rumour, ThievesGuild, TileGlance,
+    TownCommand, TownOffer, TownScreen, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -1699,6 +1699,15 @@ where
         }))
     }
 
+    fn tile_glance(&mut self, at: WirePos) -> Result<Option<Option<TileGlance>>, String> {
+        // E24 L3: a look, whatever holds the turn; asked without waiting as the book.
+        let asked = self.hot.ask(self.player, GameQuery::Tile { at })?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Tile { glance, .. }) => glance,
+            _ => None,
+        }))
+    }
+
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
         // E24 M6 T6c2a: the tavern's rumour, the engine's (`h3_game::rumour`); asked without
         // waiting as the book.
@@ -3249,6 +3258,7 @@ pub(crate) mod tests {
     mod missed;
     mod opened;
     mod over;
+    mod popups;
     mod rejoin;
     mod saves;
     mod screens;

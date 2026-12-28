@@ -1,0 +1,22 @@
+# Every other right press on the adventure screen in play (E24 L3; clients/map/games/
+# right-press.window.txt, `play/tests/popups.rs`; docs/epics/E24-design-last.md §9.32): about Red's
+# hero an Abandoned Mine and a Crypt with their guards, Red's and Blue's garrison, Blue's town and
+# Red's; Blue's hero far off. The view's corner at the start (3, 6).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [12, 14], class = 17, map_army = [[13, 50], [0, 7]] },
+    { at = [15, 16], class = 0, map_army = [[0, 10], [13, 2]] },
+    { at = [30, 30], owner = 1, map_army = [[0, 12]] },
+]
+towns = [
+    { at = [8, 20], faction = 0, owner = 0, buildings = "fort", garrison = [[0, 30], [2, 4]] },
+    { at = [18, 12], faction = 1, owner = 1, buildings = "citadel", garrison = [[14, 30], [18, 4]] },
+]
+objects = [
+    { def = "AVXabnd0.def", at = [9, 12] },
+    { def = "AVXgyds0.def", at = [13, 18] },
+    { def = "AVCgar10.def", at = [13, 10], owner = 0, guards = { army = [[0, 25], [2, 3]] } },
+    { def = "AVCgar10.def", at = [17, 18], owner = 1, guards = { army = [[14, 60], [18, 260]] } },
+]
+view = [3, 6, 0]

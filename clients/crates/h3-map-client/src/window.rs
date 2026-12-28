@@ -75,8 +75,8 @@ use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ArtifactPlace, BookSpell, CastReject,
     ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameObservation, HeldStep,
     HeroFacts, HeroInfo, HireTarget, MapHero, MonsterGlance, MovedArtifact, Moves, Pos as WirePos,
-    Route, Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen,
-    Trade, TradeHeld,
+    Route, Rumour, SchoolChoice, SkillOffer, ThievesGuild, TileGlance, TownCommand, TownOffer,
+    TownScreen, Trade, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -785,6 +785,16 @@ pub(crate) trait Session {
         _hero: u16,
         _at: WirePos,
     ) -> Result<Option<Option<MonsterGlance>>, String> {
+        Ok(Some(None))
+    }
+    /// What the tile `at` tells the viewer beside its view now (`GameQuery::Tile`, protocol v169,
+    /// ADV-INF-009; E24 L3: its popup's): none where the engine tells nothing, and without a host.
+    /// Asked without waiting, as [`Session::book`]: none outside while its answer has not come; a
+    /// look, so on any player's turn.
+    ///
+    /// # Errors
+    /// The session's.
+    fn tile_glance(&mut self, _at: WirePos) -> Result<Option<Option<TileGlance>>, String> {
         Ok(Some(None))
     }
     /// The tavern's rumour as the viewer is told it now (`GameQuery::Rumour`, protocol v149,
@@ -4791,13 +4801,15 @@ pub(crate) fn reported(
                 art: &tables.map,
                 catalogue: &tables.texts,
                 manifest,
+                picks,
             };
-            if let Some(laid) = popup_play::lay(&mut *s, fixed, &asked)? {
+            let texts = (&mut painter, replay.hover());
+            if let Some(laid) = popup_play::lay(&mut *s, fixed, texts, &asked)? {
                 lines.push(format!(
-                    "{} ms: the popup of {:?} at the cell {:?} {}",
+                    "{} ms: the popup of {:?} at {} {}",
                     asked.at,
                     asked.of,
-                    asked.cell,
+                    popup_play::place(asked.stand),
                     match &laid {
                         Ok(_) => "shown".to_owned(),
                         Err(why) => format!("not shown: {why}"),

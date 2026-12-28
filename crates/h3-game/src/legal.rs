@@ -16,7 +16,7 @@ use core::ops::RangeInclusive;
 
 use h3_adventure::{
     AdventureCommand, ArmyCommand, ArmyRef, ArmySlot, Beside, ChoiceKind, MonsterGlance, Pos,
-    Reach, Route,
+    Reach, Route, TileGlance,
 };
 use h3_battle::LegalCommands;
 use h3_content::{CreatureTypeId, Formation, SpellId};
@@ -405,6 +405,26 @@ pub fn monster_glance(
         player,
         (hero, at),
     )
+}
+
+/// What a right press on the tile `at` tells `actor` beside its view (E24 L3, ADV-INF-009; the
+/// original's `object_popup_text` 0x4137C0): whether the ground can be dug and the kinds of the
+/// guards its hint shows, each with the word of its count
+/// ([`h3_adventure::AdventureState::tile_glance`]). `None`, every failure alike, for an actor that
+/// is no player and a tile it has not explored that belongs to no object it sees. A look, as
+/// [`monster_glance`]: at any time, outside the actor's turn and with a decision open too; it
+/// changes nothing.
+// rule: ADV-INF-009
+pub fn tile_glance(
+    state: &GameState,
+    rules: &GameRuleset,
+    actor: Actor,
+    at: Pos,
+) -> Option<TileGlance> {
+    let Actor::Player(player) = actor else {
+        return None;
+    };
+    state.adventure().tile_glance(rules.adventure(), player, at)
 }
 
 /// Where `actor` may cast `spell`, Scuttle Boat or Dimension Door, by its hero `hero` now

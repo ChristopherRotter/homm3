@@ -21,10 +21,10 @@ use super::{
 };
 use crate::map::{castable, query as battle_query};
 use crate::wire::game::{
-    ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held, HeldDetails,
-    HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED,
-    PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour, SpellTargets,
-    TownOffer, TownScreen, TradeHeld, UpgradeOffer,
+    ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, GuardKind, Held,
+    HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves,
+    PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour,
+    SpellTargets, TileGlance, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
 };
 use crate::wire::{Query, WireU64};
 
@@ -37,7 +37,8 @@ use crate::wire::{Query, WireU64};
 /// town's screen (`h3_game::town_screen`, v139), a monster by its hero's Visions
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
 /// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145), the tavern's rumour
-/// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v161).
+/// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v161), what a
+/// tile tells beside the view (`h3_game::tile_glance`, v169).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -133,6 +134,16 @@ pub fn answer(
                 at,
                 glance: h3_game::monster_glance(state, rules, Actor::Player(player), asked)
                     .map(glance),
+            }
+        }
+        // rule: ADV-INF-009
+        GameQuery::Tile { at } => {
+            let Pos { x, y, level } = at;
+            let asked = h3_adventure::Pos::new(x, y, level);
+            GameAnswer::Tile {
+                at,
+                glance: h3_game::tile_glance(state, rules, Actor::Player(player), asked)
+                    .map(|glance| tile_glance(&glance)),
             }
         }
         // rule: GAM-HER-004, HER-ART-001
@@ -247,6 +258,20 @@ pub fn glance(glance: h3_game::MonsterGlance) -> MonsterGlance {
             h3_game::GlanceAnswer::Join => GlanceAnswer::Join,
             h3_game::GlanceAnswer::JoinForGold { price } => GlanceAnswer::JoinForGold { price },
         },
+    }
+}
+
+/// What a tile tells beside the view on the wire ([`TileGlance`], v169; E24 L3): the engine's.
+#[must_use]
+pub fn tile_glance(glance: &h3_game::TileGlance) -> TileGlance {
+    TileGlance {
+        diggable: glance.diggable,
+        guards: (glance.guards.iter())
+            .map(|kind| GuardKind {
+                creature: kind.creature.raw(),
+                count_word: kind.count_word,
+            })
+            .collect(),
     }
 }
 

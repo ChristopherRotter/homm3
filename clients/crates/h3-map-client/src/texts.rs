@@ -45,8 +45,11 @@ use crate::files;
 /// screen's labels (`hero-specialty.5`, `hero-screen.0`, §6.6); since E24 M6 T3b2b1 a specialty's
 /// and a secondary skill's descriptions (`hero-specialty-text.5`, `secondary-skill-text.7`, §6.8);
 /// since E24 M6 T3b2b2 a hero type's biography and an artifact's description (`hero-biography.5`,
-/// `artifact-text.7`, §6.9).
-pub const FAMILIES: [&str; 40] = [
+/// `artifact-text.7`, §6.9); since E24 L3 the panels' items' right-click texts and the terrains'
+/// names (`map-help.7`, `terrain-name.2`, `docs/epics/E24-design-last.md` §9.30).
+pub const FAMILIES: [&str; 42] = [
+    "map-help",
+    "terrain-name",
     "artifact-slot",
     "hero",
     "town-name",
@@ -234,6 +237,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(hill_fort::KEYS)
         .chain(altar::KEYS)
         .chain(popup::KEYS)
+        .chain(popup::text::KEYS)
         .chain(world::TEXTS.map(|(_, key)| key))
     {
         let key = all
@@ -471,6 +475,7 @@ mod tests {
                 .chain(hill_fort::KEYS)
                 .chain(altar::KEYS)
                 .chain(popup::KEYS)
+                .chain(popup::text::KEYS)
                 .chain(world::TEXTS.map(|(_, key)| key))
                 .collect();
             // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids; T3b2b1

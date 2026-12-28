@@ -411,6 +411,17 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 43,
             query: game::GameQuery::TownScreen { town: 2 },
         },
+        // E24 L3 (v169).
+        ClientMessage::GameQuery {
+            seq: 44,
+            query: game::GameQuery::Tile {
+                at: game::Pos {
+                    x: 12,
+                    y: 7,
+                    level: 1,
+                },
+            },
+        },
         // E12 T31 (v144).
         ClientMessage::GameQuery {
             seq: 44,
@@ -1713,6 +1724,37 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             answer: game::GameAnswer::TownScreen {
                 town: 3,
                 screen: None,
+            },
+        },
+        // E24 L3 (v169): a tile beside the view, one with guards and none.
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 45,
+            answer: game::GameAnswer::Tile {
+                at: game::Pos {
+                    x: 12,
+                    y: 7,
+                    level: 1,
+                },
+                glance: Some(game::TileGlance {
+                    diggable: true,
+                    guards: vec![game::GuardKind {
+                        creature: 13,
+                        count_word: 4,
+                    }],
+                }),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 45,
+            answer: game::GameAnswer::Tile {
+                at: game::Pos {
+                    x: 0,
+                    y: 0,
+                    level: 0,
+                },
+                glance: None,
             },
         },
         // E12 T31 (v144): a monster by a hero's Visions, each answer, and none.

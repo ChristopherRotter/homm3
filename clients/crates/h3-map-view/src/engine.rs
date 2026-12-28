@@ -85,6 +85,7 @@ mod gains;
 mod hover;
 mod panels;
 mod played;
+pub mod popups;
 pub mod visits;
 
 pub(crate) use changes::word as first_count_of;
@@ -559,6 +560,7 @@ pub fn start(
             .iter()
             .map(|&(c, s)| (records.game_class(c), s))
             .collect(),
+        selected: None,
     };
     let facts = hover::table(observation, picks, art, rules, &sight);
     table.insert("hover".to_string(), Value::Table(facts));
