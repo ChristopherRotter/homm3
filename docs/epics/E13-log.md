@@ -91,3 +91,41 @@ Grep the task id (`## T1`); never read whole.
   list itself a sixth of the policy's instructions. The computer's own turn is unchanged:
   `computer-turns-towns-36` 19 972 246 069 Ir for `master`'s 20 105 607 487 (−0.66 %; +0.09 % before
   the last edits of the list; the baseline 19 973 219 355).
+
+## T3 — the game as an environment (2026-12-28, increment 1)
+
+- **Built** (`h3_sim::goals::GoalEnv`, ADR-0034 point 5): one game played from goal question to goal
+  question. `step` answers the open question with a row's number, then every seat's commands and every
+  battle are the env's own until the next question or the episode's end. The learner's seats are any of
+  the game's players (both: self-play), marked human whatever the setup says, every other marked a
+  computer; all play as the fair variant. The day limit is a parameter (0: none). `outcome` gives each
+  player won, lost or drawn; `questions` and `commands` count.
+- **On the one host.** `Host::next_or_ask` is `Host::next` with some seats asked; `next` is it with
+  none, so there is one order of seats, streams and battles, not two. A seat in the faithful variant is
+  asked nothing, whoever wants it: it reads what its player may not know.
+- **An ended game without a winner** is a loss for the player it beat (defeated while another stands, or
+  its team's special loss), else a draw, as is the day limit's cut. T5's reward reads this.
+- **Tested** (`goals/tests.rs`): the first row's game is the host's, command for command and in its last
+  state, on the five committed maps and on random towns at every difficulty, with the learner on either
+  seat, both and none; a fork at a question plays on alike and leaves its env alone; random rows never
+  fault; refusals change nothing; the outcomes.
+- **Measured** on generated 1v1 S maps, release build, a throwaway program, four threads at once; one
+  seat the learner's, by the seed's parity, but in the last column both:
+
+  | | first row, Hard | first row, Expert | the same maps, `strict-fixed` | random rows, all five | first row on both seats, all five, `strict-fixed` |
+  |---|---|---|---|---|---|
+  | games (map seeds) | 140 (from 11100 and 11400) | 70 (from 11100) | 70 (from 11100) | 60 (from 11200) | 24 (from 11300) |
+  | questions a seat and game, mean (median, 95 %, most) | 140 (102 and 105, 308 and 340, 712) | 154 (127, 408, 781) | 142 (114, 356, 712) | 164 (94, 541, 678) | 159 (120, 518, 715) |
+  | a seat and day, mean | 5.0 | 4.2 | 4.2 | 3.6 | 4.6 |
+  | won, lost, drawn | 79, 59, 2 | 13, 56, 1 | 16, 50, 4 | 0, 50, 10 | (both the learner's) |
+  | differs from the host's game | none | none | none | (not compared) | none |
+
+  Every draw is the day limit's. 67 games forked at their fiftieth question ended alike.
+- **The baseline to beat.** The fair player's own goals in the learner's seat score **0.57 ± 0.08 at
+  Hard** (a draw a half), near level with its 5 000 more gold, and **0.19 ± 0.09 at Expert**, where the
+  computer has more gold a day, movement and starting goods (GAM-DIF-001, -002, ADV-MOV-014). That the
+  computer's battles are simulated there is not the main reason: with every battle fought
+  (`strict-fixed`) it is 0.26 on the same maps. So decision 12 holds, and T7 reports the first row beside every score, difficulty by
+  difficulty.
+- **What it costs:** 0.83 s a game at Hard (median 0.55) for the host's 0.73 on the same maps; a fork
+  13 µs. `POLICY_VERSION`, the encodings and the replays are untouched.

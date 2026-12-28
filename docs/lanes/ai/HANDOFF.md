@@ -18,8 +18,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** E13 T1 and T2 with their shared documents, from
-  `claude/kind-lovelace-kl98gw` (`cross-lane`, 2026-12-28).
+- **Open pull requests:** none (2026-12-28; E13 T1 and T2 merged as #1839). E13 T3 is on
+  `claude/kind-lovelace-kl98gw`, restarted from `master`, without a pull request yet.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 43 (39 the
@@ -39,10 +39,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **E13 in progress** (the adventure agent, `docs/epics/E13-adventure-ai.md`, record `E13-log.md`; the
   user, AI-Q105): the policy chooses each hero's goal, E31's fair player carries it out and does the
   rest; training on generated maps. Its contract: **ADR-0034** (AI-Q106). Increment 1 is the
-  environment (T1 to T8), T1 and T2 done (`h3_game::computer::choose_or_ask`). **Next: T3**, the game
-  as an environment in `h3-sim` (`QUEUE.md`). The branch `claude/kind-lovelace-kl98gw` holds T1, T2 and
-  the shared documents' lines (ADR-0034, the backlog, the README), its pull request open. E25's
-  increment 11 stays paused.
+  environment (T1 to T8), T1 to T3 done (`h3_game::computer::choose_or_ask`,
+  `h3_sim::goals::GoalEnv`). **Next: T4**, what the agent sees (`QUEUE.md`). The score to beat: the fair
+  player's own goals in the learner's seat, 0.57 ± 0.08 at Hard. E25's increment 11 stays paused.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
 ## Standing traps
@@ -50,6 +49,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-28 — E13 T3: the game as an environment
+
+- `GoalEnv` in `h3-sim`, on `Host::next_or_ask`; record and numbers `E13-log.md` T3. The first row's game
+  is the host's on 304 generated games too. No behaviour, encoding or replay changed.
 
 ### 2026-12-28 — E13 T2: the goal question
 
@@ -65,17 +69,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   the image's `stable` is 1.100.1, the pin 1.97.0, which `rustup` then installed by itself (run the
   script again). Measured whole games on generated maps with a throwaway program (`E13-log.md` T1), four
   questions answered (AI-Q105), increment 1 cut in eight tasks, the ADR draft written. No code changed.
-
-### 2026-12-22 and 23 — E31 T7c to T7f: the fair player mended, made fast and measured; E31 closed
-
-- A cloud clone at `master` 8a3bfd0, `master` merged in often; the executable, the maps and the text
-  tables staged, no LODs (the original-data step cannot run here). Up to eight workers at once, one
-  worktree each, one integration branch (`wip/e31-int`). The user: AI-Q96 to AI-Q104. The fair variant's lost
-  games gave four faults, an ablation one bad guess: 0.242 to parity on generated maps. Its turns broke
-  the budget, so the world and the planning were cut by instruction counts (the wall clock of the shared
-  machine was no measure). Merged: #1804, #1805, #1809, #1812.
-  **The closure** (T7f, docs only): the audit (`E31-archive.md`) found nothing of the exit missing, with three
-  notes: the score by difficulty is policy 40's, the turn times are 41's, and five parts of the fair
-  variant were never measured alone. Increment 7 archived, the stubs handed on, survey §5.3 and §5.4
-  marked, the queue cut to what is open. Beside it T7f6 (AI-Q104): the map's AI tactic sets a computer's
-  kind (ADV-QUIRK-95; map import v43); 37 of 170 games on the 17 maps that set one play differently.
