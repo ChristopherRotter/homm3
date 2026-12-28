@@ -629,16 +629,7 @@ reworked (a state-hash change anyway). Blocks nothing.
 
 ### WoG lane (`WOG-Q<n>`)
 
-#### WOG-Q8 — T2b's small changes in other lanes' files (E35 T2b, 2026-12-29)
-
-`wog/e35-t2b` is ready but for the consent its label `cross-lane` needs. Outside the lane it changes:
-`h3-harvest`'s `lib.rs` (the creature table's reader for any row count) and `main.rs` (`--wog`), the
-`wog` row of `packs/README.md` (battle); one test in `h3-files`, a game with `wog` loads and replays
-(adventure); one entry of `packaging/archive_files.py`, the unfinished pack left out of the server's
-download (server; a change of `packaging/` is the user's to approve, SRV-Q44).
-
-(a) **All of it in the wog pull request, labelled `cross-lane`** (recommended: five small edits, each
-needed by the pack). (b) Inbox items for the three lanes, the pack waiting for them.
+(no open questions)
 
 ### Web lane (`WEB-Q<n>`)
 
