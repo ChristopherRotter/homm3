@@ -286,7 +286,9 @@ scenario screen (New Game) or the load (Load Game) to follow. Positions here are
     session, its password GENRLTXT 454, 456 on a failure, 458 a wrong password), 109 **Search**
     (`multiplayer_search` 0x511660, *inferred*: `MuDialog.pcx`, the host's address GENRLTXT 179, a
     password 462, 463 when not found, 456 and 459 on failures). Their success closes the dialog;
-    a failure in Host or Join goes back to stage 1.
+    (*corrected*: E24 M8 T7a, design-m8 §8.40) a failed Join under TCP/IP stays in stage 2, a
+    failed Host there, other than its Cancel (which stays too), closes the whole dialog (New Game's
+    menu, no box); only Modem's and Direct Connect's go back to stage 1.
   - 110 to 121 a row: the session at the list's top + (id − 110) selected (when it exists), the
     list redrawn.
   - 124 **Cancel:** in stage 2 the network closed (`network_close` 0x5544B0) and stage 1; in stage 1
@@ -1513,9 +1515,10 @@ are 10 ms earlier (the Smacker copy's open fell inside a clock step; its kept li
 - The loading bar's steps, the lost screen's 1.5 s wait and Restart's bar run while the game reads
   no clock or by real time: their shots show the bar full, and a key inside the wait cannot be
   timed.
-- Wine: after a network mode is tried, its stage 2's Host, Join and Search and stage 1's modes
-  (Hot Seat included) are disabled until the dialog reopens, likely Wine's DirectPlay (not built,
-  §2.10); TCP/IP's stage 2 shows the sandbox's address (192.0.2.2: since M2 T4 its line is
+- Wine: the greyed Host and Join of TCP/IP's stage 2 (`mp-tcp`) come from its **empty name edit**,
+  not from a network mode tried before or Wine's DirectPlay, as this note had it (*corrected*: E24
+  M8 T7a, design-m8 §8.40): with a name typed Host and Search are enabled, Join without a
+  selected row is not. TCP/IP's stage 2 shows the sandbox's address (192.0.2.2: since M2 T4 its line is
   masked in `mp-tcp`'s digests, `mask:180,96,620,124`); Online ends the game.
 
 ### 6.3 What the recordings add to or correct in the readings
@@ -2606,6 +2609,9 @@ at the **release** (drawn pressed meanwhile, no repeat while held); the track pa
 press; the thumb drags; the callback (`scenario_list_scrolled` 0x57C990: the top the value, then
 `scenario_select` with the selection and the redraw flag) only on a change since the last report
 (+0x38: a set by the screen counts as one, so the next press reports even unchanged).
+No function of the bar plays a sample (the sound ledger has no site in it): silent arrows, CLT-Q198.
+**The mouse wheel** (the client's profile alone, 2026-12-28; the original takes none): over the rows
+or the bar three rows a notch, the selection kept, as the bar moves the list (`Scenario::wheel`).
 
 ### 19.3 The list's commands (§3.3, §3.4 corrected)
 
@@ -3213,7 +3219,7 @@ Enter, Back's is the screen's and every other key is taken. The name lives in th
 flag's press and the edit's piece are stale rectangles in the original's profile (the piece: the
 screen, the bar shifted, the edit over it, in its rectangle); the client's profile draws whole and
 keeps the name hidden under the open edit (CLT-Q143 (b), decision 58). The handicap stays drawn
-up and takes no press; the record's handicap reaches no game (`CLT-STUB-10`).
+up and takes no press; the record's handicap reaches the game's setup since E10 T15c (`CLT-STUB-10` lifted).
 
 ### 26.4 The recordings and the comparisons
 
@@ -3224,7 +3230,7 @@ ten) exact, `hidden` too; its other 26 T3c2's; every other group as recorded.
 
 The hot seat's flags, handicap and names (T4); the name written to `Network Default Name` and read
 at the next opening and by the Multiplayer dialog (M4: the settings); the handicap's effect
-(`CLT-STUB-10`); Begin pressed by the mouse while the edit is open (the original's path not read; the client's
+(built since: E10 T15c); Begin pressed by the mouse while the edit is open (the original's path not read; the client's
 takes the edit's text since M3 T7, §33.2).
 
 ## 27. The advanced options: the duration's bar and the hints (M3 T3c2, 2026-11-18)

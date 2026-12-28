@@ -2859,3 +2859,18 @@ combination completed at the start (part 6). **Parts 1 to 5: ok**; part 6 as des
   frame read back exact.
 - **The lane's quirks ledger** moved to `docs/rules/quirks-map-client.md` (the queue's "E24 M7's rest").
 - **Sounds:** none.
+
+### M6 — the specialists' Upgrade away from a town (2026-12-24 to 28, branch `map-client/e24-m6-specialist-upgrade`)
+
+Gelu's and Dracon's Upgrade in the hero screen, the meeting, the army dialog and a garrison's exchange (GAM-MAN-004; design §6.71).
+Told in the lane's inbox by E12 T46 after the windows were built and on no list since; found as M6's leftovers were looked over,
+and built before the closure (no milestone closes with a known difference open).
+
+- **Built:** the town's path made the one path: the offer, the question, the command (`creature::Upgrade`, `open_away`,
+  `Answer::Command`); the price on the resource bar at once.
+- **Recorded:** 32 entries in three sets, exact twice; `differing = 0` in all at the first try.
+- **A trap:** a situation with `resources` and one hero needs `select` a town and `reselect` the hero (the turn start's
+  selection redraws nothing); a meeting's right-hand slots begin at x 503, not beside the left's.
+- **With it:** a loaded game asks nothing of its start's combination again (`Game::loaded`; §6.70): saved in its first turn
+  after a No, it had asked at the load.
+- **Sounds:** none new.

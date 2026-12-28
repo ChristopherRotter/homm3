@@ -1,0 +1,18 @@
+# Two specialists met (E24 M6; docs/epics/E24-design-m6.md §6.71, GAM-MAN-004): Red's Gelu (a
+# campaign hero, type 148, a Ranger) steps right onto Red's Dracon (147, a Wizard) beside him, each
+# with twelve Archers and four Monks: each hero's own specialty raises its own stacks alone. Red's
+# town out of the way, so that no visit's scenario test warns of a town lost. `resources` a normal
+# game's start, which the engine's game begins with too.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2, type = 148, experience = 300, map_army = [[2, 12], [8, 4], [0, 10]], worn = [] },
+    { at = [11, 10], class = 5, type = 147, experience = 300, map_army = [[2, 12], [8, 4], [0, 10]], worn = [] },
+    { at = [32, 32], owner = 1, class = 9 },
+]
+towns = [{ at = [16, 22], faction = 0, owner = 0, buildings = "fort" }]
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [10, 10] }
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

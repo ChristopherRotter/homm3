@@ -381,3 +381,19 @@ fn a_new_count_of_ticks_keeps_the_value_clamped() {
     bar.set_ticks(-3);
     assert_eq!((bar.ticks(), bar.value()), (1, 0));
 }
+
+#[test]
+fn the_wheel_moves_the_value_and_a_drag_back_is_reported() {
+    let mut bar = at_value(10);
+    assert_eq!((bar.wheel(3), bar.value()), (Some(13), 13));
+    assert_eq!(frames(&bar).1, 92 + 16 + 432 * 13 / 141);
+    // Counted as reported: the arrow back from it is a change, whatever the value before was.
+    let _ = bar.press([383, 99]);
+    assert_eq!(bar.release(), Some(12));
+    // A key's move leaves the value before as reported; the wheel back to it still tells.
+    bar.set_value(15);
+    assert_eq!(bar.wheel(-3), Some(12));
+    // Clamped at either end, nothing when it stays.
+    assert_eq!((bar.wheel(-50), bar.wheel(-1)), (Some(0), None));
+    assert_eq!((bar.wheel(i32::MAX), bar.wheel(1)), (Some(141), None));
+}

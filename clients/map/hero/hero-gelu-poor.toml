@@ -1,0 +1,13 @@
+# hero-gelu.toml's Gelu without any gold (E24 M6; design-m6 §6.71): his Upgrade disabled whatever
+# the stack (an impossible game's start, which the engine's game begins with too).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2, type = 148, experience = 300, map_army = [[2, 1], [18, 5]], worn = [] },
+    { at = [12, 10], class = 0, experience = 100, map_army = [[0, 3]], worn = [] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+resources = [0, 0, 0, 0, 0, 0, 0]
+bonus = "gold"
+select = { hero = [10, 10] }
+view = [0, 0, 0]
