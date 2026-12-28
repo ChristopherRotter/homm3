@@ -16,9 +16,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   between computer players bear that out is increment 7's question; its pilot has not shown it.
 - **Next:** **increment 5** (the obstacles, decision 24) on `e30/thicket`: its review's findings are mended but for one way round a guard
   (2 of 619 maps), its presets by map size are proposed; then **increment 7**, whose prerequisites are there, refined with
-  the user. Its pilot (5 716 games, `h3 rmg games`, `e30/verdict`, `E30-log-verdict.md`): the measure foretells the
-  winner weakly (rank correlation +0.14), and the lower colour's start wins 55 to 60 % of the games by every generator,
-  which the measure does not see. The cause is being sought (T7b) before the criteria are set.
+  the user. Its pilots (`h3 rmg games`, `e30/verdict`, `E30-log-verdict.md`): the measure foretells the winner weakly
+  (over 10 % unfair the better start wins 59 of 100 games, below that about half), and the custom maps are not shown to
+  play more evenly than the original's. The better start of the lower colour that the first pilot reported was the
+  tool's error (game seeds shared between the maps; T7b). The criteria are the user's to set; a draft is in that log.
 - **The E30 branches on GitHub** (backups without pull requests; the user allowed all of `e30/*`, 2026-12-22), each with its
   record `docs/epics/E30-log-<name>.md`: `borders`, `optimisers`, `look`, `balance`, `research` (increments 3 and 4's
   research), `obstacles`, `objects`, `joined`, `joined-fill`, `joined-flood` (the prototypes of increments 5 and 6, one lab in
