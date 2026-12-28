@@ -7,13 +7,16 @@
 //! engine's own in the replay's choices since its v35, E10 T15c; since version 2, E27 M4 T6,
 //! each colour's town and first hero as the game drew them,
 //! [`Drawn`], which the hot seat's load shows where the choice was Random; since E24 M8 the
-//! humans' heroes' destinations, [`Goal`]), with its own [`VERSION`]. The original's save file (`game_save` 0x4BEEA0, the
+//! humans' heroes' destinations, [`Goal`]; since E24 L2 who plays the other colours, with each
+//! computer's memory, [`Computers`]), with its own [`VERSION`]. The original's save file (`game_save` 0x4BEEA0, the
 //! game's whole memory) is not this one: the original's saves stay the original's (decision 8).
 //!
 //! - **The file** ([`Save::write`], [`Save::read`]; *provisional*): the replay's text as
 //!   `h3_files::adventure::replay_to_toml` writes it, then, from the line `[save]` on, the client's
 //!   table and its eight `[[save.colours]]`, red first, and a `[[save.goals]]` for each hero with a
-//!   destination (E24 M8, design-m8 §8.62: a file without any reads as before). The replay part is the engine's file
+//!   destination (E24 M8, design-m8 §8.62: a file without any reads as before); since E24 L2
+//!   `computer` with the variant's word and a `[[save.computers]]` for each computer's memory, in
+//!   hexadecimal (a file without them: the fair computer player, no memories). The replay part is the engine's file
 //!   whole, read by `h3_files::adventure::parse_replay`; the replay names its map by the file's
 //!   name in the installation's `Maps`, the folder it is resolved against ([`map`]).
 //! - **The load** ([`load`]): the replay's header checked against the rules before anything is
@@ -36,6 +39,7 @@ use std::path::Path;
 use h3_contracts::PlayerId;
 use h3_game::{Actor, GameCommand, GameRuleset, GameSetup, GameState};
 use h3_map::Limits;
+use h3_map_client::computers::Computers;
 use h3_map_client::play::Goal;
 use h3_sim::adventure::replay::{MapRef, Replay, ReplayError};
 use h3_view::shell::scenario::{Bonus, UNLIMITED};
@@ -89,6 +93,9 @@ pub struct Save {
     pub drawn: [Drawn; 8],
     /// The humans' heroes' destinations at the save ([`h3_map_client::play::Game::goals`]).
     pub goals: Vec<Goal>,
+    /// Who plays the colours no human holds, with the computers' memories at the save
+    /// ([`h3_map_client::play::Game::computers`]).
+    pub computers: Computers,
     /// The engine's record of the game: its map, seed, difficulty, players' choices, commands and
     /// hashes.
     pub replay: Replay,
@@ -119,6 +126,7 @@ impl Save {
             duration: game.duration,
             drawn: [Drawn::default(); COLOURS],
             goals: Vec::new(),
+            computers: game.computers.clone(),
             replay,
         }
     }
@@ -137,6 +145,13 @@ impl Save {
         self
     }
 
+    /// The save with who plays the colours no human holds, their memories with them.
+    #[must_use]
+    pub fn with_computers(mut self, computers: &Computers) -> Self {
+        self.computers = computers.clone();
+        self
+    }
+
     /// The save's file: the replay's text, then the client's table ([`Save::read`]).
     ///
     /// # Errors
@@ -150,9 +165,10 @@ impl Save {
             text.push('\n');
         }
         text.push_str(&format!(
-            "\n{TABLE}\nversion = {VERSION}\nname = {}\nduration = {}\n",
+            "\n{TABLE}\nversion = {VERSION}\nname = {}\nduration = {}\ncomputer = \"{}\"\n",
             quoted(&self.name),
-            self.duration
+            self.duration,
+            self.computers.name()
         ));
         for colour in 0..COLOURS {
             text.push_str("\n[[save.colours]]\n");
@@ -176,6 +192,12 @@ impl Save {
                 "\n[[save.goals]]\ncolour = {colour}\nhero = {hero}\nto = {to:?}\n"
             ));
         }
+        for (colour, memory) in &self.computers.memories {
+            text.push_str(&format!(
+                "\n[[save.computers]]\ncolour = {colour}\nmemory = \"{}\"\n",
+                hexadecimal(memory)
+            ));
+        }
         Ok(text)
     }
 
@@ -184,7 +206,9 @@ impl Save {
     /// `duration` (at most unlimited's), eight `colours`, each with a `bonus` (`artifact`, `gold`,
     /// `resource` or `random`), a `handicap` (0 to 2), for a human's its `name`, and the `town`
     /// and `hero` the game drew, where it drew them ([`Drawn`]); the `goals`, at most a hero type's
-    /// number of them, each a `colour`, a `hero` and the tile `to`.
+    /// number of them, each a `colour`, a `hero` and the tile `to`; the `computer` that plays the
+    /// other colours, by its word (none, a save of before E24 L2: the fair one), and the `computers`'
+    /// memories, at most one a colour, each a `colour` and its `memory`.
     ///
     /// # Errors
     /// No line `[save]`; the table not TOML, of another version or none, not as above; the
@@ -241,9 +265,23 @@ impl Save {
             hero: g.hero,
             to: g.to,
         });
+        let mut computers = match &table.computer {
+            None => Computers::default(),
+            Some(word) => Computers::told(word).map_err(|e| format!("[save]: {e}"))?,
+        };
+        if table.computers.len() > COLOURS {
+            let n = table.computers.len();
+            return Err(format!("[save]: {n} computers, past {COLOURS}"));
+        }
+        for ComputerEntry { colour, memory } in &table.computers {
+            let memory = bytes(memory)
+                .ok_or_else(|| format!("[save]: colour {colour}: its memory does not read"))?;
+            computers.memories.push((*colour, memory));
+        }
         let replay = h3_files::adventure::parse_replay(replay).map_err(|e| e.to_string())?;
         Ok(Self {
             goals: goals.collect(),
+            computers,
             name: table.name,
             drawn: colours.each_ref().map(|c| Drawn {
                 town: c.town,
@@ -289,6 +327,18 @@ struct Table {
     colours: Vec<Colour>,
     #[serde(default)]
     goals: Vec<GoalEntry>,
+    #[serde(default)]
+    computer: Option<String>,
+    #[serde(default)]
+    computers: Vec<ComputerEntry>,
+}
+
+/// A computer's memory in the table ([`Computers::memories`]).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ComputerEntry {
+    colour: u8,
+    memory: String,
 }
 
 /// A hero's destination in the table ([`Goal`]).
@@ -312,6 +362,20 @@ struct Colour {
     town: Option<u8>,
     #[serde(default)]
     hero: Option<u8>,
+}
+
+/// `bytes` in hexadecimal, two digits each.
+fn hexadecimal(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The bytes of hexadecimal `text` ([`hexadecimal`]); none for another text.
+fn bytes(text: &str) -> Option<Vec<u8>> {
+    let digits: Option<Vec<u8>> = (text.chars())
+        .map(|c| c.to_digit(16).and_then(|d| u8::try_from(d).ok()))
+        .collect();
+    let digits = digits.filter(|d| d.len() % 2 == 0)?;
+    Some(digits.chunks(2).map(|d| d[0] << 4 | d[1]).collect())
 }
 
 /// A bonus's word in the file.
@@ -549,10 +613,12 @@ impl Recorded {
             bonuses,
             handicaps,
             duration: game.duration,
+            computers: game.computers.begun(),
         };
         Save::of(name, &begun, self.replay.clone())
             .with_drawn(drawn(&game.setup, &self.state))
             .with_goals(&game.goals)
+            .with_computers(&game.computers)
     }
 }
 
@@ -582,6 +648,8 @@ pub struct Loaded {
     pub played: Vec<(Actor, GameCommand)>,
     /// The heroes' destinations ([`Save::goals`]).
     pub goals: Vec<Goal>,
+    /// Who plays the colours no human holds, with the memories ([`Save::computers`]).
+    pub computers: Computers,
 }
 
 /// Who is human in a loaded game, as the scenario screen's Load hands it on (E27 M4 T6): the
@@ -609,6 +677,7 @@ impl Loaded {
         h3_map_client::play::Game {
             played: self.played.clone(),
             goals: self.goals.clone(),
+            computers: self.computers.clone(),
             loaded: true,
             ..self.game.for_play(install, self.seed)
         }
@@ -732,11 +801,13 @@ pub fn load(save: &Save, install: &Path, rules: &GameRuleset) -> Result<Loaded, 
             bonuses: save.bonuses,
             handicaps: save.handicaps,
             duration: save.duration,
+            computers: save.computers.begun(),
         },
         state,
         seed: replay.seed,
         played: replay.commands.clone(),
         goals: save.goals.clone(),
+        computers: save.computers.clone(),
     })
 }
 
