@@ -51,14 +51,14 @@ accepted the same day) in one docs pull request; T1b (kept whole by the user) do
 Its 19 items built the night of 2026-12-22 (the entry in `QUEUE-ARCHIVE.md`; design-m8 §8.55 to §8.60, the log's
 "M8 T10" entries), and the user's answers of 2026-12-23 after it (the task bar's flash, no shield in a server's game, an
 ally's town screen from afar). Left of it, each a stub: a town's own window open as a view opens (`MCL-STUB-93`), the
-attacker's time under the 417 box and the result window (`-90`), a battle's spell book's page turns (`-96`, the client
-lane), what an ally's town serves (`-85`, MCL-Q180) and its garrison hero (`-86`, after M7's T9). Never compared: the audit's
+attacker's time under the 417 box and the result window (`-90`) and the hero in an ally's
+garrison (`-86`). Never compared: the audit's
 table (d) for M8; the kit `m8-net` settles most.
 
 ### E24 M8 T11 — the others' turns shown at the start of one's own (**done** 2026-12-24)
 
-The user's design (MCL-Q336), built the night of 2026-12-23 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.64). Questions:
-MCL-Q179, MCL-Q193.
+The user's design (MCL-Q336), built the night of 2026-12-23 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.64);
+amended 2026-12-28 (MCL-Q193: attacked while waiting, the walks missed so far come before the battle).
 
 ### E24 M8 T9 — the closure (left: the user's part)
 
