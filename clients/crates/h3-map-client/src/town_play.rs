@@ -2572,7 +2572,7 @@ impl<'f, 's> Hosted<'f, 's> {
     /// The town shown's tavern dialog laid out at the model's `at` and the host's `now` (E24 M7
     /// T6e2, design-m7 §7.71): M6's `tavern_play::Tavern` at the town's place (its visitor's
     /// refusal, on another player's turn no rumour and Recruit disabled, in an ally's town no hero
-    /// visits Recruit disabled: `MCL-STUB-85`), its rumour asked of the
+    /// visits Recruit disabled: MCL-Q180 (a)), its rumour asked of the
     /// session (it opens once the answer came, the screen's window meanwhile shown without it).
     fn tavern_open(&mut self, at: u32, now: u64) {
         let place = self.shown();
@@ -2580,7 +2580,8 @@ impl<'f, 's> Hosted<'f, 's> {
         let visitor = (self.s.view())
             .and_then(|view| Bars::of(&view, self.facts, place))
             .is_some_and(|bars| bars.heroes[1].is_some());
-        // stub: MCL-STUB-85 (the original's hires in an ally's town: MCL-Q180)
+        // An ally's town is read from afar, nothing served (MCL-Q180 (a), the user, 2026-12-28; the
+        // original hires there: `town_tavern_click` 0x5D82B0).
         let ally = self.of_ally(place) && !visitor;
         let fixed = tavern_play::Fixed {
             layout: self.fixed.layout,

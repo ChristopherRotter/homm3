@@ -6626,8 +6626,7 @@ impl Loop {
                 && let Some(defend) = ai.defends.pop_front()
             {
                 ai.defended += 1;
-                self.defend_start(t, defend)?;
-                return Ok(Some(false));
+                return self.defend_start(t, defend).map(|()| Some(false));
             }
             if let Some((to, unseen, sea)) = ai.steps.pop_front() {
                 ai.done += 1;

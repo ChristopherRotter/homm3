@@ -366,7 +366,7 @@ fn the_parts_of_a_turn_s_walks() {
             defended: 1,
         })
     };
-    let cut = |from, to| between(&walks, from, to, |_| true);
+    let cut = |from, to| between(&walks, from, to, &|_| true);
     // Whole, but for the battles.
     let whole = cut(None, None);
     assert_eq!(whole.len(), 3);

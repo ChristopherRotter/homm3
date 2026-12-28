@@ -259,9 +259,9 @@ impl Loop {
             .map_while(|i| self.turns.get(i).map(|n| (i, n)))
             .take_while(|(_, n)| matches!(n.turn.status, Status::Turn(_)))
             .flat_map(|(i, n)| {
-                parts::between(&n.walks, from.at(i), to.and_then(|to| to.at(i)), sees)
+                parts::between(&n.walks, from.at(i), to.and_then(|to| to.at(i)), &sees)
             })
-            .map(|walk| parts::seen(&walk, sees))
+            .map(|walk| parts::seen(&walk, &sees))
             .sum()
     }
 
@@ -288,19 +288,18 @@ impl Loop {
     /// The map put back for the others' walks to show again ([`Loop::again_on`]), the first `skip`
     /// steps of them taken at once, `then` after them.
     pub(super) fn show_again(&mut self, then: Next, skip: usize) {
-        let after = Arc::new(self.ground());
-        let before = self.missed.as_deref_mut().map(|missed| {
+        let after = self.ground();
+        let now = after.clone();
+        let before = self.missed.as_deref_mut().map_or(now, |missed| {
             missed.stage = Stage::Again(Again {
                 next: missed.from,
                 skip,
-                after,
+                after: Arc::new(after),
                 then,
             });
             (*missed.before).clone()
         });
-        if let Some(before) = before {
-            self.lay(before);
-        }
+        self.lay(before);
         // What the mouse or a hotkey held down when they begin is let go.
         let held = self.held.take().map(|(id, _)| id);
         let keyed = core::mem::take(&mut self.keyed);
@@ -342,9 +341,12 @@ impl Loop {
                 None => Ok(true),
             },
             Next::Battle(delayed) => {
-                if let Some(missed) = &mut self.missed {
-                    missed.stage = Stage::Told { undrawn: true };
-                }
+                self.missed = self.missed.take().map(|missed| {
+                    Box::new(Missed {
+                        stage: Stage::Told { undrawn: true },
+                        ..*missed
+                    })
+                });
                 self.battle_now(t, *delayed);
                 Ok(true)
             }
@@ -387,8 +389,8 @@ impl Loop {
             ..status
         };
         let sees = |step: &Hero| self.sees(step.at);
-        let walks = parts::between(&walks, from.at(i), to.and_then(|to| to.at(i)), sees);
-        if walks.iter().any(|w| parts::seen(w, sees) > 0) {
+        let walks = parts::between(&walks, from.at(i), to.and_then(|to| to.at(i)), &sees);
+        if walks.iter().any(|w| parts::seen(w, &sees) > 0) {
             self.show_status(Status::Turn(status));
         }
         self.ai = Some(AiTurn {

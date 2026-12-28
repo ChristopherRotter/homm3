@@ -27,7 +27,7 @@ impl Place {
 }
 
 /// How many steps of a hero's `walk` shows to a viewer that sees the tiles `sees` tells.
-pub(super) fn seen(walk: &Steps, sees: impl Fn(&Hero) -> bool) -> usize {
+pub(super) fn seen(walk: &Steps, sees: &dyn Fn(&Hero) -> bool) -> usize {
     let steps = walk.steps.iter().enumerate();
     steps
         .filter(|(i, step)| !walk.unseen.contains(i) && (walk.seen.is_some() || sees(step)))
@@ -40,7 +40,7 @@ pub(super) fn between(
     walks: &[Steps],
     from: Option<Mark>,
     to: Option<Mark>,
-    sees: impl Fn(&Hero) -> bool,
+    sees: &dyn Fn(&Hero) -> bool,
 ) -> Vec<Steps> {
     let from = from.unwrap_or_default();
     let last = to.map_or(walks.len(), |to| to.walks);
@@ -58,7 +58,7 @@ pub(super) fn between(
                 Some(to) if i + 1 == to.walks => [to.steps, to.ends],
                 _ => [walk.steps.len(), walk.ends.len()],
             };
-            part(walk, [step, steps], [end, ends], &sees)
+            part(walk, [step, steps], [end, ends], sees)
         })
         .collect()
 }
@@ -70,7 +70,7 @@ fn part(
     walk: &Steps,
     [step, steps]: [usize; 2],
     [end, ends]: [usize; 2],
-    sees: impl Fn(&Hero) -> bool,
+    sees: &dyn Fn(&Hero) -> bool,
 ) -> Steps {
     let taken: Vec<Hero> = walk.steps.iter().take(steps).skip(step).copied().collect();
     let within = |i: usize| i.checked_sub(step).filter(|&i| i < taken.len());
@@ -90,7 +90,7 @@ fn part(
                 ..e.clone()
             })
             .collect(),
-        seen: walk.seen.map(|seen| before.map_or(seen, &sees)),
+        seen: walk.seen.map(|seen| before.map_or(seen, sees)),
         defends: Vec::new(),
         steps: taken,
     }

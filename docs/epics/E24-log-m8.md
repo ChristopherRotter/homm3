@@ -2536,3 +2536,18 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   `defend`'s walk looked at.
 - **New:** MCL-Q179, MCL-Q193. `MCL-STUB-84` not needed. **Sounds:** none new.
 - **Left:** the two answers; the Adventure Options' button (`MCL-STUB-7`).
+
+### M8, MCL-Q193: attacked while waiting, the walks before the battle (2026-12-28)
+
+- **The user's answers of 2026-12-28:** MCL-Q193, a third way of his (the walks missed so far before the battle, the
+  attacker's last; only the later ones at his own turn), built here; MCL-Q179 (a), MCL-Q181 (a) and MCL-Q180 (a), each as
+  built. `map-client/e24-m8-attack-walks`, the map client alone; no server, engine or protocol change.
+- **Built** (design-m8 §8.64, "Attacked while waiting"): `timeline/before.rs` (the battle that waits for the walks, their
+  share of a limited battle's time), `timeline/parts.rs` (a place in a turn, a turn's walks from one place to another),
+  `timeline/missed.rs` (what is missed begins anew after each battle; the walks end at the turn or the battle),
+  `timeline/defend.rs` (the battle at once or after them, after a hot seat's box too); `Hosted::battle_ms` from the listed
+  clock (`Session::battle_limit`); the window's report says which walks show. `Loop::defended_again` gone.
+- **Read:** nothing of the original; the server's clocks (`session/game/clock.rs`): a limited battle's side to act pays from
+  the battle's start, no wait for its player's screen.
+- **Tests:** `timeline/tests/before.rs`, `play/tests/before.rs`; `defends` and `clips` told anew.
+- **Stubs:** `MCL-STUB-85` lifted (MCL-Q180's answer is what it did). **Sounds:** none new.
