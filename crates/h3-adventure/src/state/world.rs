@@ -92,7 +92,9 @@ use crate::command::Offer;
 use crate::fog;
 use crate::persistent::{BitGrid, Table};
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, RiverId, RoadId};
-use crate::setup::{EventSetup, HUMAN_KIND, Holds, Pos, RewardRecord, Scenery, TileMask};
+use crate::setup::{
+    EventSetup, HUMAN_KIND, Holds, Pos, RewardRecord, Scenery, TOWN_CLASS, TileMask,
+};
 
 /// What the game shows a viewer of the adventure map beside the map's observation, which its
 /// world keeps (E31 T6e2, AI-Q84: the caller's; `GameState::world` passes the game's at T6e4).
@@ -815,6 +817,7 @@ fn placeholder(town_type: Option<ObjectTypeId>) -> MapObject {
         monster: None,
         guards: None,
         scenery: Scenery::Ownable,
+        class: TOWN_CLASS,
         holds: Holds::Town {
             formation: Formation::Loose,
         },

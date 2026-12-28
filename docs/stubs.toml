@@ -481,12 +481,6 @@ reason = "The original's computer player (E31 T3a): its run's purchase (ai_army_
 epic   = "E13"
 
 [[stub]]
-id     = "AI-STUB-30"
-where  = "crates/h3-game/src/computer/armies/join.rs::Join::next"
-reason = "The original's computer player (E31 T3b): a reward's creatures (grant_rewards 0x49FA90, 0x4A09D4) are joined one stack at a time in slot order, each with no room going straight to ai_join_without_room 0x52BC60 before the next stack's room is tried; the engine joins every stack with room first and opens one army dialog with the rest (ADV-RWD-001, the human's path), which the policy then answers in slot order (CPU-ARM-008): where an earlier stack's join replaces the stack a later one would have merged into, the two differ. The adventure lane's (the reward's giving is shared by the human and the computer). Handed on to E13 at E31's closure (2026-12-23); the adventure lane's rule first (its inbox)"
-epic   = "E13"
-
-[[stub]]
 id     = "AI-STUB-37"
 where  = "crates/h3-game/src/computer/equip.rs::Held::builds"
 reason = "The original's computer player (E31 T3f; narrowed when CPU-ART-015 ported the builds and the arrangements after every gain as the policy's commands): hero_give_artifact 0x4E3070 builds a combination inside the gain itself (0x4E30A6 to 0x4E323C), before the next artifact of the same reward, purchase or battle is given, and ai_artifact_received 0x433B40 arranges per artifact of a Pandora's Box's or an event's reward (0x4A04DD); the engine builds nothing by itself at a computer's gain and takes no management command while a decision is open or in another player's turn (GAM-MAN-001), so the policy builds and arranges after the whole step: several artifacts given at once find the parts still in their positions (more of them in the backpack), a Black Market's later purchases are valued with the parts still worn, a defending hero's captures are built only at its player's next turn's start, a level-up of the same step is answered first. Lifted by a game rule: the engine building at the gain for a player not human (the adventure lane's, as the original does; an asymmetry of the rules), if wanted. Handed on to E13 at E31's closure (2026-12-23)"
@@ -496,12 +490,6 @@ epic   = "E13"
 id     = "AI-STUB-38"
 where  = "crates/h3-game/src/computer/shop.rs::purchase"
 reason = "The original's computer player (E31 T4b): at a map dwelling and a Refugee Camp the original's run (ai_dwelling_visit 0x527B00, ai_refugee_camp_hire 0x527E10: ai_army_plan_run 0x42D690 with trades) merges the hero's stacks of one creature, pays with trades and replaces the hero's weakest stack inside the visit; the engine takes only answers while the hire question and its dialog are open (GAM-DEC-001), so the policy does the three before the step that visits (CPU-ARM-010, E09 decision 325). What that order leaves: a guarded dwelling's merges and replaced stack at the visit that beats its guards (the army is kept for the fight; the next visit does them), and its trades made before the fight; the payments of the run's later purchases at a dwelling of several creatures (each offer is paid once, for its whole count, before the first purchase); the fair variant's trades and replaced stacks (its world tells no object's stock before its window opens, so no purchase is certain: the merges alone); a replaced stack where a free level the plan would not take joins first (no shipped dwelling sells a free and a paid level). There a purchase that would replace a stack, or that finds no room, ends the visit as before. Handed on to E13 at E31's closure (2026-12-23)"
-epic   = "E13"
-
-[[stub]]
-id     = "AI-STUB-41"
-where  = "crates/h3-game/src/computer/grail.rs::Cells::object"
-reason = "The original's computer player (E31 T5g, AI-Q69): the Grail target's cells (puzzle_cell_build 0x52C770, compared by puzzle_target_pick 0x52CF10) key the object a tile records by its class (the template's +0x38); the engine keeps no class for a decoration (a blocker has its Scenery only) and none of the original's for a typed object, so a typed object's type and a decoration's scenery stand in: two decorations of one scenery and different classes match where the original's differ, two typed objects of one class and different types differ where the original's match. Lifted when the static map keeps each object's original class (the adventure lane's import, cross-lane). Handed on to E13 at E31's closure (2026-12-23); the adventure lane's import first (its inbox)"
 epic   = "E13"
 
 [[stub]]
