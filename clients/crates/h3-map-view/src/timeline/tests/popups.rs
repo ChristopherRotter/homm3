@@ -335,7 +335,7 @@ fn the_panels_items_tell_their_help_and_the_rows_their_heroes_and_towns() {
         assert_eq!(help(at), Some(Help::Item(item)), "{at:?}");
     }
     assert_eq!(help([700, 480]), Some(Help::StatusWindow));
-    for at in [[300, 565], [604, 180], [10, 578]] {
+    for at in [[300, 565], [604, 180], [602, 300]] {
         assert_eq!(help(at), None, "{at:?}");
     }
     // The first row's hero, its bars' help; the last row empty.
@@ -357,15 +357,20 @@ fn the_panels_items_tell_their_help_and_the_rows_their_heroes_and_towns() {
     assert_eq!(asks(&towns, [771, 292]), None);
 }
 
+/// The recorded run `l` in play from here on, its host taking popups when `taken`.
+fn takes_popups(l: &mut Loop, taken: bool) {
+    l.live = true;
+    l.host = Some(Arc::new(Hosted {
+        popups: taken,
+        ..Hosted::default()
+    }));
+}
+
 #[test]
 fn a_level_ups_offer_holds_its_description_over_the_dialog() {
-    let (mut start, actions, ..) = levelling("level-up");
-    start.live = true;
-    start.host = Some(Hosted {
-        popups: true,
-        ..Hosted::default()
-    });
+    let (start, actions, ..) = levelling("level-up");
     let mut l = run_start(&start, &actions, 1200);
+    takes_popups(&mut l, true);
     let left = [351, 413];
     let dialog = l.drawn().message.clone().unwrap();
     // Beside the offers a right press does nothing.
@@ -414,10 +419,8 @@ fn a_level_ups_offer_holds_its_description_over_the_dialog() {
     l.close_box(1271, boxes::OK).unwrap();
     assert!(l.popup_asked().is_none() && l.describing.is_none() && l.cursor.shown);
     // Without a host that takes popups nothing holds.
-    if let Some(host) = &mut start.host {
-        host.popups = false;
-    }
     let mut l = run_start(&start, &actions, 1200);
+    takes_popups(&mut l, false);
     l.run(1220, &right(left)).unwrap();
     assert!(l.cursor.shown && l.popup_asked().is_none());
 }
@@ -426,14 +429,10 @@ fn a_level_ups_offer_holds_its_description_over_the_dialog() {
 fn a_boxes_pictures_hold_their_texts_over_it() {
     // A chest's choice (its two pictures the gold's): each held over the box, which stays as it
     // was; beside them nothing.
-    let (mut start, mut actions, ..) = levelling("level-up-twice");
-    start.live = true;
-    start.host = Some(Hosted {
-        popups: true,
-        ..Hosted::default()
-    });
+    let (start, mut actions, ..) = levelling("level-up-twice");
     actions.retain(|&t, _| t < 500);
     let mut l = run_start(&start, &actions, 900);
+    takes_popups(&mut l, true);
     let shown = l.drawn().message.clone().unwrap();
     l.run(910, &right([400, 200])).unwrap();
     assert!(l.popup_asked().is_none() && l.cursor.shown);
