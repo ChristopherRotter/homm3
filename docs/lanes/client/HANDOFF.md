@@ -18,8 +18,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   E24. **E22 M4, the player's package, is built**, in the release too (2026-12-22, `E22-log.md`;
   `clients/README.md`, "The player's program, its folders and its package"): the user's Windows machine
   (T6) is open. **The first public release waits for `h3-client` on a server** (SRV-Q47: New Game's TCP/IP
-  joins one since 53e2e8ebc, the user's hand test open; Online, accounts and ranked play are your E28's) and
-  for the project's name (Q2), which the links' scheme and the player's folder then take (CLT-Q190). Merged
+  joins one since 53e2e8ebc, the user's hand test open; Online, accounts and ranked play are your E28's). The
+  project is called **HoMMage** (Q2, 2026-12-28), an unofficial rules engine for Heroes III: `hommage://` links,
+  the folder `hommage`, the package's program `hommage` (cargo's stays `h3-client`; E22, decision 16). Merged
   with #1771 and #1787, with the server lane's E22 (its HANDOFF); a pull request that changes `packaging/` waits for the user's approval (SRV-Q44). E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
   the closure", the queue's inbox). Workspace `clients/` (`clients/README.md`), gates
   `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`), ADR-0024; the harness
@@ -57,7 +58,7 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 - **2026-12-21/22, E22 M4 T1 to T5, T7 (`cross-lane`, with the server lane's E22; `E22-log.md`).** The
   player's folder (E28 M1 T1), the program's own files without a build path, the installation found
-  or asked once, `h3://` registered, the packages for Windows and Linux with their notices, in the
+  or asked once, the links registered, the packages for Windows and Linux with their notices, in the
   release's workflow. No original data: nothing of it was seen with the game; GitHub's Windows started
   it without a window. Two fresh reviews' findings fixed: no write into an installation, whatever names the
   place (`writes`, and `clients/clippy.toml`, which bans one around it).

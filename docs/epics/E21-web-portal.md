@@ -140,7 +140,7 @@ pick; no original art, text or font.
 - **The match**: the queue, the countdown with a sound and a notification, "Start the game"
   (browsers want a click to open a link), then the result and the rating's change; a player who
   comes back finds the unfinished match.
-- **The links** (`h3://…`, the name provisional with Q2): one to allow a browser, one to play. Their
+- **The links** (`hommage://…`; Q2): one to allow a browser, one to play. Their
   form is this epic's; the client's `open <link>` is the client lane's, on the command line first,
   refusing a server key other than its pinned one. The client keeps no key unless the player ticked
   "Stay logged in" (E28 decision 10), so `open <link>` may first ask for the password; the ADR-0019
@@ -177,7 +177,7 @@ pick; no original art, text or font.
   through the website"); whichever comes first asks the server lane for the wire both use (E28 M2's
   list), once.
 - **E22** gets `web/dist/` from one command and the proxy examples; it ships them with the server of
-  the same commit, registers `h3://` by a command of the unpacked client, and backs up the
+  the same commit, registers `hommage://` by a command of the unpacked client, and backs up the
   operator's keys' list with the configuration. E21 needs nothing of E22: until then an operator
   builds from a checkout.
 - **Server lane**: M1 T4, M2's key, M3's listener. **Client lane**: M2's `open <link>`.
