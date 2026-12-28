@@ -37,9 +37,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   hot seat's hidden question in no record), `-50`
   (Random Map in a network game), `-54` (the transfer's shares), `-70`, `-71` (objects added in play), `-83` (the sound's), `-85`, `-86`, `-88`, `-89`, `-90`, `-93`, `-96` (T10's rest, the queue), `-212`, `-216`,
   `-219`, `-220` (M7's rest, the queue). Free ids: none below Q200 (a new range is due), **MCL-STUB-84** (-97 the network load's).
-- **Open pull requests** (2026-12-24), to merge in this order: `map-client/e24-m8-look2` (#1827, the second look's six
-  points), `map-client/e24-m8-load` (Load Game over the network, §8.63, protocol v168), `map-client/e24-m8-t11-merged` (T11,
-  §8.64); each holds the one before, all `cross-lane`. The review branches
+- **Open pull request** (2026-12-28): `map-client/e24-m8-t11-merged` (#1830: T11, §8.64; `cross-lane`; its CI's red of
+  2026-12-24 was a latent case of `h3-map`'s play property, the check corrected there). #1827 and #1829 are merged. The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review`, `-m8-t9-review` and the scratch branches
   `map-client/fm1-cov-tmp`, `-scratch-win-net` are not for merging; merged branches are the user's to delete.
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
