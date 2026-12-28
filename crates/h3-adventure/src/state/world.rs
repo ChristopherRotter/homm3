@@ -363,6 +363,7 @@ impl AdventureState {
         let mut world = StaticMap::bare((map.width, map.height, map.levels), (tiles, coast), 0);
         world.put_all(objects);
         world.list_objects(core, part);
+        world.quest_words = self.world_quest_words(&world, &old_of);
         world.teams = map.teams;
         // Each computer's kind (survey §5.2 row 46, E31 T6e4b1: GAM-SET-005's draw, for
         // its movement bonus): the viewer's own and a human's (public) kept, another's the

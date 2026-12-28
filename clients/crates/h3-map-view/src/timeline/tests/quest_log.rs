@@ -7,6 +7,7 @@ use crate::replay::Replay;
 
 use super::director::record_start;
 use super::played::closing;
+use super::visits::run;
 use super::waiting::{waiting, waiting_start};
 
 /// Where the record's walk goes.

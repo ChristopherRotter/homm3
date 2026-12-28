@@ -59,7 +59,6 @@ mod legal;
 mod looks;
 mod manage;
 mod observe;
-mod quest_log;
 mod ruleset;
 mod rumour;
 mod setup;
@@ -171,7 +170,6 @@ pub use observe::{
     HillFortState, HillFortView, HireCreature, HireSeen, HireView, LevelUpView, MarketSeen,
     MarketView, PlayerView, Viewer, decision, observe, project, reveal,
 };
-pub use quest_log::quest_log;
 pub use ruleset::{GameRuleset, RulesetMismatch};
 pub use rumour::{LeaderStatistic, Region, Rumour, rumour};
 pub use setup::{

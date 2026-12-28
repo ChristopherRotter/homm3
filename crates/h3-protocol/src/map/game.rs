@@ -90,11 +90,11 @@ pub fn decision(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> Optio
 }
 
 /// `viewer`'s quest log, on the wire (ADV-QST-011; E12 T17, v136;
-/// `h3_game::quest_log`): what [`observe`] gives as its `quests`, from the
+/// `h3_adventure::AdventureState::quest_log`): what [`observe`] gives as its `quests`, from the
 /// adventure alone (no whole observation).
 pub fn quests(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> Vec<QuestLogEntry> {
     let Viewer::Player(player) = viewer;
-    quest_log(&h3_game::quest_log(state, rules, player))
+    quest_log(&(state.adventure()).quest_log(rules.adventure(), state.heroes(), player))
 }
 
 /// `viewer`'s own heroes' facts, on the wire, by hero (`h3_game::own_facts`; E24 M8 T3c): what

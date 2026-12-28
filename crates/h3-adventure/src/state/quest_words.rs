@@ -2,8 +2,9 @@
 //! text variants its quest keeps and, for a Seer's Hut, its seer's name. Both are drawn when the
 //! game is built, as the original draws them when it reads the map (`quest_init` 0x56CB80 the
 //! variant, `seer_hut_load` 0x574610 the name), kept for the whole game and the same for every
-//! player: the texts themselves are the client's (E12's increment 2 design note §25). No rule
-//! reads them.
+//! player: the texts themselves are the client's (E12's increment 2 design note §25). Beside them
+//! the hero its mission names, where the map gives it a look of its own, so that the log names it
+//! by it (ADV-QST-011). No rule reads them.
 //!
 //! The setup stream's last draws, after the towns' names (TWN-NAM-001), so no earlier draw moves;
 //! none on a map without quest objects. Kept in the static map beside the quest objects, in the
@@ -12,11 +13,13 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
+use h3_contracts::HeroId;
 use h3_kernel::{Rng, StateHasher};
 
-use super::AdventureState;
 use super::quests::is_guard;
+use super::{AdventureState, StaticMap};
 use crate::ruleset::AdventureRuleset;
+use crate::setup::Mission;
 
 /// The seers' names of the original (`SeerHut.txt`'s last 48 records, `seer_names_pointer`
 /// 0x69FAB8): a name is its place among them, the text the client's.
@@ -33,6 +36,9 @@ pub struct QuestWords {
     /// A Seer's Hut's seer, by its place among the names, below [`SEER_NAMES`]; none for a Quest
     /// Guard.
     pub seer: Option<u8>,
+    /// The hero its quest's mission names, only where the map gives it a look of its own in the
+    /// game's (GAM-HER-006); fixed by the map, no draw.
+    pub hero: Option<HeroId>,
 }
 
 /// The names not given yet, in the names' order.
@@ -51,9 +57,15 @@ impl AdventureState {
     /// static map's object order, a quest's variant uniform below 3 (none for an object without
     /// a quest), then a Seer's Hut's seer uniform among the names no hut before it has, a hut
     /// without a quest too. Once every name is given they start again (ADV-QUIRK-79: the original
-    /// divides by zero at the 49th hut).
+    /// divides by zero at the 49th hut). `named` gives the hero a mission names where the map gives
+    /// it a look of its own (`h3_game`'s, which keeps the looks).
     // rule: ADV-QST-014
-    pub fn draw_quest_words(&mut self, part: &AdventureRuleset, draws: &mut Rng) {
+    pub fn draw_quest_words(
+        &mut self,
+        part: &AdventureRuleset,
+        named: impl Fn(&Mission) -> Option<HeroId>,
+        draws: &mut Rng,
+    ) {
         if self.map.quests.is_empty() {
             return;
         }
@@ -71,22 +83,45 @@ impl AdventureState {
                     }
                     left.remove(pick(left.len(), draws))
                 });
-                QuestWords { variant, seer }
+                let hero = object.quest().and_then(|quest| named(&quest.mission));
+                QuestWords {
+                    variant,
+                    seer,
+                    hero,
+                }
             })
             .collect();
         Arc::make_mut(&mut self.map).quest_words = words;
     }
 
+    /// The words of a player's world `map` (`world.rs`; E31 T6e4a), whose object at each index was
+    /// this map's at `old_of`'s: a quest of the viewer's log's (the only quests a world's objects
+    /// hold), which its log tells, as they are; every other object's none.
+    pub(super) fn world_quest_words(
+        &self,
+        map: &StaticMap,
+        old_of: &[Option<usize>],
+    ) -> Vec<QuestWords> {
+        (map.quests.iter())
+            .map(|&index| {
+                (map.objects[index].quest())
+                    .and(old_of[index])
+                    .and_then(|old| self.map.quest_index(old))
+                    .map_or_else(QuestWords::default, |place| self.quest_words(place))
+            })
+            .collect()
+    }
+
     /// What the quest object at `place` among the static map's speaks with
-    /// ([`Self::draw_quest_words`]); before the draw, and in a player's world, the first variant
-    /// and no name.
+    /// ([`Self::draw_quest_words`]); before the draw the first variant and no name.
     pub(super) fn quest_words(&self, place: usize) -> QuestWords {
         (self.map.quest_words.get(place).copied()).unwrap_or_default()
     }
 
     /// The quest objects' words in the state's hash, after the quests' block: each one's variant
-    /// and seer (255 for none); nothing before the draw and on a map without quest objects, whose
-    /// encoding stays v34's.
+    /// and seer (255 for none; its hero follows from the heroes and their looks, hashed by the
+    /// game); nothing before the draw and on a map without quest objects, whose encoding stays
+    /// v34's.
     pub(super) fn hash_quest_words(&self, h: &mut StateHasher) {
         for words in &self.map.quest_words {
             h.write_u8(words.variant);

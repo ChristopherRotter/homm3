@@ -95,7 +95,8 @@ The view's `quests` (ADV-QST-011) had every fact but three, each now told with t
   (`AdventureState::draw_quest_words`), keeps them in the static map and hashes them after the quests'
   block, on a map with quest objects alone: no other draw, hash or version moves.
 - **`hero`**: the id of the hero a mission names, only where the map gives it a look of its own
-  (`h3_game::quest_log`), so that its own name shows (`GameObservation::hero_looks`).
+  (`h3_game::HeroLooks::named`, kept with
+  the words), so that its own name shows (`GameObservation::hero_looks`).
 
 An ally's quests (MCL-Q331 (b)) are L5's: `AllySeen::Held::quests`, laid into the screen's view by
 `town::played::lay_in`.

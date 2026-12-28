@@ -56,7 +56,7 @@ fn each_quest_draws_a_variant_and_each_hut_a_name_no_earlier_hut_has() {
     assert_eq!(words(&state), vec![QuestWords::default(); 56]);
     let before = hash_of(&state);
     let mut draws = Rng::from_seed(9);
-    state.draw_quest_words(&rules.1, &mut draws);
+    state.draw_quest_words(&rules.1, |_| None, &mut draws);
     let drawn = words(&state);
     assert_ne!(hash_of(&state), before);
 
@@ -80,9 +80,9 @@ fn each_quest_draws_a_variant_and_each_hut_a_name_no_earlier_hut_has() {
     }
     // The same draws give the same words; others another state.
     let mut again = map(&rules, objects.clone());
-    again.draw_quest_words(&rules.1, &mut Rng::from_seed(9));
+    again.draw_quest_words(&rules.1, |_| None, &mut Rng::from_seed(9));
     assert_eq!(hash_of(&again), hash_of(&state));
-    again.draw_quest_words(&rules.1, &mut Rng::from_seed(10));
+    again.draw_quest_words(&rules.1, |_| None, &mut Rng::from_seed(10));
     assert_ne!(hash_of(&again), hash_of(&state));
 }
 
@@ -97,7 +97,7 @@ fn the_log_tells_a_quest_s_words_and_a_map_without_one_draws_nothing() {
             ("t:seer", quest(Mission::Level(2))),
         ],
     );
-    state.draw_quest_words(&rules.1, &mut Rng::from_seed(4));
+    state.draw_quest_words(&rules.1, |_| None, &mut Rng::from_seed(4));
     let drawn = words(&state);
     for quest in Arc::make_mut(state.quests.as_mut().unwrap()) {
         quest.visited = 1;
@@ -111,7 +111,7 @@ fn the_log_tells_a_quest_s_words_and_a_map_without_one_draws_nothing() {
 
     let mut bare = map(&rules, vec![]);
     let (before, mut draws) = (hash_of(&bare), Rng::from_seed(4));
-    bare.draw_quest_words(&rules.1, &mut draws);
+    bare.draw_quest_words(&rules.1, |_| None, &mut draws);
     assert_eq!(draws, Rng::from_seed(4));
     assert_eq!(hash_of(&bare), before);
 }

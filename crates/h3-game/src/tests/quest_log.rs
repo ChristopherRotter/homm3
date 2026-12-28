@@ -96,9 +96,9 @@ fn a_quest_s_hero_is_told_by_its_id_only_where_the_map_gives_it_a_look() {
         setup.heroes[1].details.look.name = named.then(|| "Ser Bob".into());
         let mut state = GameState::new(&rules, &setup, 7).unwrap();
         play(&mut state, &rules, RED, move_hero(0, &[AT])).unwrap();
-        let log = seen(&state, &rules, RED).quests;
-        assert_eq!(log, quest_log(&state, &rules, RED));
-        log[0].hero
+        // Red's world tells the same log (E31 T6e4a).
+        world::holds(&state, &rules);
+        seen(&state, &rules, RED).quests[0].hero
     };
     let blue_s = HeroId::new(1);
     assert_eq!(told(Mission::DefeatHero(Some(blue_s)), true), Some(blue_s));

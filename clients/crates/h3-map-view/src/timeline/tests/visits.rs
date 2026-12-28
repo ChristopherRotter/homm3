@@ -79,7 +79,11 @@ fn wood(n: i32) -> Gain {
 }
 
 /// The loop of `start` with each of `actions` at its millisecond, run to `until`.
-fn run(start: &Start, actions: &[(u32, Action)], until: u32) -> Result<Loop, Unplayable> {
+pub(super) fn run(
+    start: &Start,
+    actions: &[(u32, Action)],
+    until: u32,
+) -> Result<Loop, Unplayable> {
     let mut l = Loop::start(rules(Bugs::Fixed), start)?;
     for t in 1..=until {
         let given: Vec<Action> = actions
