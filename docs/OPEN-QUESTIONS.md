@@ -166,22 +166,6 @@ client's standard error (built); (b) the client's profile keeps the entry and sh
 (c) (b) without the message. **Recommended (a)** (a failure is rare, and the next opening shows
 the truth; (b) adds a box of the client's own). Built as (a). Blocks nothing.
 
-#### CLT-Q199 — A fought battle that names a hero its player has not seen (E31 T7d6's note of 2026-12-22; for the client, map-client, server and adventure lanes)
-
-At a jump's exit where an enemy hero stands out of sight, `BattleStarted` names that hero before any
-event has shown it; the player's `GameReveal`, which holds it, comes after the command's events. The
-quick battle tells `HeroSighted` first (ADV-FOG-004), a fought one does not. **What the clients do
-there (read, not played):** the battle takes both heroes, their names and portraits, from its own
-`Snapshot` (`h3-battle-client`'s `boxes.rs`), never from the map's view; `h3_view::game_record` keeps
-the two ids unread; the map client asks of the defender only whether there is one
-(`h3-map-client`'s `paint.rs`, the visit's battle) and takes the tile from the event; by the
-battle's end the reveal has come, so the beaten hero is known when it leaves the map. Nothing looks
-the hero up at the start, so nothing shows wrong. Options: (a) leave the events as they are, with the
-rule for clients that `BattleStarted`'s ids need not be in the view yet; (b) the adventure lane tells
-`HeroSighted` before a fought battle too, as the quick one: one order for both, but the events and
-replays of human games change, with no visible gain. **Recommended (a)**; (b) once a client wants to
-show the hero on the map before the battle's screen. Built as (a). Blocks nothing.
-
 ### Map client lane (`MCL-Q<n>`)
 
 #### MCL-Q29 — The Deity's week names the Imp's growth for the Familiar (E24 M4 T1a, a reading)

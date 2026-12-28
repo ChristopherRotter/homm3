@@ -13,6 +13,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **No freeze for loading content** (the user, at E24 M5's closure, 2026-12-05): the window's loop never stops to
   load or decode (a battle, its sounds, a screen, a clip) while the screen should move or answer. Such work is
   done ahead of time or off the loop, and measured (the window's report: the frames after their time).
+- **`BattleStarted` may name a hero the player's view does not hold yet** (at a jump's exit; the reveal comes after
+  the command's events; CLT-Q199 (a)): take names and portraits from the battle's own snapshot, never look the ids up
+  on the map at the battle's start.
 - **A scroll bar takes its profile** (`Scrollbar::new(look, bugs)`; CLT-Q198 (c)): after a caller's `set_value` the
   original's tells no one of a drag back to the value before, the client's always tells the next move. A caller passes
   its own `Bugs`, never a constant outside the comparisons.

@@ -2,6 +2,29 @@
 
 The lane's answered questions, newest first, moved here from `docs/OPEN-QUESTIONS.md` ("Answered") on 2026-10-24 so that session start reads only the open ones. A decision recorded here is read when a doc, a code comment or a queue entry cites its id (`git grep 'CLT-Q12'`). When a question is answered, move its entry from `docs/OPEN-QUESTIONS.md` to the **top** of this file. Entries are kept as written.
 
+- *(E31 T7d6's note, CLT-Q199; asked and answered 2026-12-28; for the client, map-client, server and adventure lanes)* **A fought battle that names a hero its player has not seen: left as it is, with a note.** **Context.** At a jump's exit where an enemy hero stands out of sight, `BattleStarted` names that hero before any
+  event has shown it; the player's `GameReveal`, which holds it, comes after the command's events. The
+  quick battle tells `HeroSighted` first (ADV-FOG-004), a fought one does not. **What the clients do
+  there (read, not played):** the battle takes both heroes, their names and portraits, from its own
+  `Snapshot` (`h3-battle-client`'s `boxes.rs`), never from the map's view; `h3_view::game_record` keeps
+  the two ids unread; the map client asks of the defender only whether there is one
+  (`h3-map-client`'s `paint.rs`, the visit's battle) and takes the tile from the event; by the
+  battle's end the reveal has come, so the beaten hero is known when it leaves the map. Nothing looks
+  the hero up at the start, so nothing shows wrong. Options: (a) leave the events as they are, with the
+  rule for clients that `BattleStarted`'s ids need not be in the view yet; (b) the adventure lane tells
+  `HeroSighted` before a fought battle too, as the quick one: one order for both, but the events and
+  replays of human games change, with no visible gain. **Recommended (a)**; (b) once a client wants to
+  show the hero on the map before the battle's screen. Built as (a). Blocks nothing.
+
+  **Answer** (the user, 2026-12-28, in the inbox sweep's coordinating session, handed on by it): "Leave CLT-Q199 as-is, with a note
+  in appropriate places explaining this nuance": **(a)**. The note for clients stands in `clients/README.md` and this lane's
+  `TRAPS.md`; the one at the event and in ADV-FOG-004 is the coordinator's. **Added to the context the same day** (by the
+  coordinator): played on the engine in a test not kept, a human's hero jumping onto an unseen enemy hero gives `BattleStarted`
+  naming it with no `HeroSighted` before, and after the command the view holds the hero. The original shows it to the player the
+  same way: `reveal_disk` 0x49D160 at the exit with radius 1, then `visit_hero` 0x4A2800 at once (survey `E08-teleporters.md` §4).
+  *One exception* to "by the battle's end the reveal has come" (by reading only, not met in 3 000 tries): a battle over before its
+  first command (every creature frozen, then a Ballista kills the last stack) takes the hero off the map before any view shows it;
+  `GameObservation::fold` ignores the removal of a hero it does not hold, and the battle's own last snapshot still has both heroes.
 - *(the inbox sweep, CLT-Q198; asked and answered 2026-12-28)* **The scroll bars: silent arrows and the paging click the original's, its lost report fixed.** **Context.** The user's notes from the kit `m5`: the bar's arrow buttons play no click sound; a click in the bar
   puts the indicator somewhere other than under the mouse. Both are **the original's, as its code
   reads** (one source; not compared with a run by ear or by hand):
