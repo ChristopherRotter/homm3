@@ -353,6 +353,18 @@ fn the_parts_of_a_turn_s_walks() {
     walk.seen = Some(false);
     walk.unseen = vec![0, 4, 6];
     walk.sea = vec![(1, Sea::Board(1)), (6, Sea::Land(boat))];
+    // A hero come into sight since the view's start.
+    walk.came = Some(SeenHero {
+        hero: LiveHero {
+            at: walk.steps[0].at,
+            class: 3,
+            owner: 1,
+            facing: Facing::Right,
+            boat: None,
+        },
+        id: 7,
+        own_name: false,
+    });
     let none = Steps {
         steps: Vec::new(),
         ..walk.clone()
@@ -374,11 +386,13 @@ fn the_parts_of_a_turn_s_walks() {
     assert_eq!(whole[0].steps, walk.steps);
     assert_eq!((whole[0].seen, whole[1].bare()), (Some(false), true));
     assert_eq!(whole[1].ends, walk.ends);
+    assert_eq!((whole[0].came, whole[1].came), (walk.came, None));
     // From the fifth step on, of the third walk to its seventh: places from there, the hero in sight
     // where he stands.
     let parts = cut(mark(1, 5, 1), mark(3, 7, 1));
     assert_eq!(parts.len(), 3);
     assert_eq!(parts[0].steps, walk.steps[5..]);
+    assert_eq!(parts[0].came, walk.came);
     assert_eq!(
         (&parts[0].unseen[..], parts[0].seen),
         (&[1][..], Some(true))
