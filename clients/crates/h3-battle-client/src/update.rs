@@ -4,8 +4,9 @@
 //!
 //! - **What is touched** in the install's folder: the files the new package's list names
 //!   ([`crate::package`]) are replaced, those the old package's list names and the new one's does not
-//!   are removed; so a program that is called otherwise now takes the old one's place. The copy of the game's files ([`crate::copy`]) and whatever else lies there stay.
-//!   Where a link, or a folder, has the place of one of those files, nothing is done.
+//!   are removed; so a program that is called otherwise now takes the old one's place. The copy of the
+//!   game's files ([`crate::copy`]) and whatever else lies there stay. Where a link, or a folder, has
+//!   the place of one of those files, nothing is done.
 //! - **How** ([`Update::make`]): in the folder [`WORK`] in it. First every new file is copied there,
 //!   read back and compared (`new`); then, one by one, the old file moves to `old` and the new one to
 //!   its place; the list of the files moves last. Until that last step everything can go back by
@@ -326,7 +327,8 @@ fn half(work: &Path) -> bool {
 }
 
 /// Moves every new file of the update in `work` back out of the folder `to`, and every old one back
-/// to its place.
+/// to its place; then the list of the new files goes, and it is no [`half`] update any more: an old
+/// file at its place must not be taken for a new one while the rest is removed.
 fn back(to: &Path, work: &Path) -> Result<(), String> {
     let (new, old) = (work.join(NEW), work.join(OLD));
     for name in Package::read(&new.join(FILES))?.files {
@@ -355,7 +357,8 @@ fn back(to: &Path, work: &Path) -> Result<(), String> {
             }
         }
     }
-    Ok(())
+    let list = new.join(FILES);
+    writes::remove_file(&list).map_err(|e| format!("{}: {e}", list.display()))
 }
 
 fn entries(dir: &Path) -> Result<Vec<PathBuf>, String> {
@@ -500,6 +503,25 @@ mod tests {
         }));
         std::panic::set_hook(hook);
         assert!(done.is_err());
+    }
+
+    #[test]
+    fn a_machine_stopped_while_it_is_put_back_loses_no_old_file() {
+        let (root, old, new) = scratch("twice");
+        let before = tree(&old);
+        let update = Update::of(&new, &old).unwrap();
+        stopped(&update, FILES);
+        let work = old.join(WORK);
+        assert!(half(&work));
+        back(&old, &work).unwrap();
+        // The old files are at their places, and part of the new ones is removed: stopped here.
+        assert!(!half(&work));
+        for name in ["data/clients/b.toml", "NOTICES.txt"] {
+            fs::remove_file(work.join(NEW).join(name)).unwrap();
+        }
+        assert_eq!(clean(&old), Ok(true));
+        assert_eq!(tree(&old), before);
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

@@ -961,6 +961,8 @@ How it is built: `clients/README.md`, "The player's program, its folders and its
   remove those on a drive of an older format. The mark is taken off first now, for the copy's own files alone. The first
   form of that fix would have taken the guard's refusal for the system's and then unmarked a file *of the installation*;
   seen on reading it again, before it ran; a test holds it.
+- An update rolled back and stopped once more, while its staged files were being removed, would have taken an old file,
+  back at its place, for a new one and removed it. The staged list goes first now, right after the old files are back.
 - Two starts of Wine in two mount namespaces have two servers and see no lock of each other: "the program runs just now"
   can only be tried in one.
 
