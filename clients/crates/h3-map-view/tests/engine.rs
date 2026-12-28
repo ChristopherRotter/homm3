@@ -266,6 +266,13 @@ fn numbers(value: &Value) -> Vec<i64> {
         .collect()
 }
 
+/// An object taken and nothing given.
+fn taken_alone() -> h3_map_view::engine::visits::Told {
+    h3_map_view::engine::visits::Told::Taken {
+        gain: h3_map_view::finds::Gain::default(),
+    }
+}
+
 #[test]
 fn a_start_as_the_original_s_live_part() {
     let g = game();
@@ -4275,7 +4282,7 @@ fn what_a_record_s_visits_tell() {
         find(found(5, vec![removed.clone(), artifact.clone()])).map(|f| (f.0, f.2)),
         Some((Find::Artifact { artifact: 108 }, true))
     );
-    assert_eq!(found(5, vec![removed.clone()]), Some(Told::Taken));
+    assert_eq!(found(5, vec![removed.clone()]), Some(taken_alone()));
     // A random artifact's (65 to 69: the view draws its random template, MCL-STUB-1) as an
     // artifact's, by the record's `AddArtifact` (E24 M5 T4c, T4's game: no box before).
     for class in 65..=69 {
@@ -4284,8 +4291,8 @@ fn what_a_record_s_visits_tell() {
             Some((Find::Artifact { artifact: 108 }, true))
         );
     }
-    assert_eq!(found(69, vec![removed.clone()]), Some(Told::Taken));
-    assert_eq!(found(70, vec![removed, artifact]), Some(Told::Taken));
+    assert_eq!(found(69, vec![removed.clone()]), Some(taken_alone()));
+    assert_eq!(found(70, vec![removed, artifact]), Some(taken_alone()));
     assert_eq!(found(91, vec![visited]), None);
     // The questions: no answer, none; the answer another class's, none.
     let asked = |class, answer, after: Vec<GameEvent>| {
@@ -4999,7 +5006,7 @@ fn a_record_s_object_taken_alone() {
         battle: None,
         scholar: None,
     };
-    assert_eq!(visits::told(&visit, [81, 0], "Rion"), Some(Told::Taken));
+    assert_eq!(visits::told(&visit, [81, 0], "Rion"), Some(taken_alone()));
     assert_eq!(visits::told(&visit, [26, 0], "Rion"), None);
     let text = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
@@ -5015,7 +5022,7 @@ fn a_record_s_object_taken_alone() {
     );
     let [
         Laid {
-            told: Told::Taken,
+            told: Told::Taken { .. },
             object: 3,
             kept,
             blocks: true,

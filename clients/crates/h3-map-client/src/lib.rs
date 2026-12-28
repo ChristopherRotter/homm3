@@ -69,6 +69,7 @@ mod page_turn;
 mod paint;
 pub mod play;
 pub mod popup_play;
+mod purse;
 pub mod records;
 pub mod recruit;
 mod recruit_play;

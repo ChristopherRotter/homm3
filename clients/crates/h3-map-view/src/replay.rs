@@ -396,6 +396,20 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The viewer's treasury `have` as the engine tells it from `t` on (E24 L1, [`Loop::treasury`]):
+    /// known to the loop from 0 on, it runs again from the latest change kept before `t`.
+    pub fn treasury(&mut self, t: u32, have: [i32; 7]) {
+        self.each(|l| l.treasury(t, have));
+        self.again_from(t.max(1));
+    }
+
+    /// The earliest question the host is asked as far as the loop ran (E24 L1,
+    /// [`Loop::asked_at`]).
+    #[must_use]
+    pub fn asked_at(&self) -> Option<u32> {
+        self.l.asked_at()
+    }
+
     /// The lines typed in the view as far as the loop ran (E24 M8 T5b2c4b, [`Loop::typed`]).
     #[must_use]
     pub fn typed(&self) -> &[(u32, Typed)] {

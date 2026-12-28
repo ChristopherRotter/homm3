@@ -4263,6 +4263,59 @@ impl Loop {
         Arc::make_mut(host).equipped.push((t, hero));
     }
 
+    /// The viewer's treasury `have` as the engine tells it from `t` on (E24 L1, design §9.10: after
+    /// every reply of the host's that changed it), kept with the host's facts: every visit's end shows
+    /// it on the resource bar ([`Loop::purse`]).
+    pub fn treasury(&mut self, t: u32, have: [i32; 7]) {
+        let host = self.host.get_or_insert_with(Arc::default);
+        Arc::make_mut(host).treasury.push((t, have));
+    }
+
+    /// The millisecond of the earliest question the host is asked that may change the treasury (E24
+    /// L1: every one but the reach's and the popups'), none without one.
+    #[must_use]
+    pub fn asked_at(&self) -> Option<u32> {
+        [
+            self.turns_asked,
+            self.dialog_asked,
+            self.world_asked,
+            self.town_asked.map(|a| a.at),
+            self.hero_asked.map(|a| a.at),
+            self.book_asked.map(|a| a.at),
+            self.thieves_asked.as_ref().map(|a| a.at),
+            self.target_asked.map(|a| a.at),
+            self.walk_asked.as_ref().map(|a| a.at),
+            self.answer_asked.map(|a| a.at),
+            self.level_asked.map(|a| a.at),
+            self.revisit_asked.map(|a| a.at),
+            self.shipyard_asked.map(|a| a.at),
+            self.battle_asked.map(|a| a.at),
+            self.hidden_asked.map(|a| a.at),
+        ]
+        .into_iter()
+        .flatten()
+        .min()
+    }
+
+    /// The kingdom's resources as the engine told them last ([`Loop::treasury`]), what the visits
+    /// gave shown or not, on the resource bar; whether it told any (E24 L1, design §9.10).
+    fn purse(&mut self, t: u32) -> bool {
+        let Some(have) = self.host.as_ref().and_then(|h| h.treasury_at(t)) else {
+            return false;
+        };
+        self.kingdom.resources = have;
+        self.draw_bar();
+        true
+    }
+
+    /// The resource bar drawn as memory holds the kingdom's resources (`resource_bar_update`
+    /// 0x403F00).
+    fn draw_bar(&mut self) {
+        if self.drawn.kingdom.resources != self.kingdom.resources {
+            Arc::make_mut(&mut self.drawn.kingdom).resources = self.kingdom.resources;
+        }
+    }
+
     /// The host's [`Loop::equipped`] heroes of `t`: their windows and their choices, the window the
     /// start still to come after its boxes shows too.
     fn equip(&mut self, t: u32) {
@@ -7858,6 +7911,8 @@ impl Loop {
     /// boxes at every visit, until its OK is taken; then it tells nothing.
     fn tell_find(&mut self, t: u32) -> bool {
         let Some(i) = self.find_here() else {
+            // A visit that tells nothing here: the bar its end's all the same (E24 L1).
+            self.purse(t);
             return false;
         };
         self.tell_found(t, i)
@@ -7955,12 +8010,12 @@ impl Loop {
                     let after = self.level_up(t, After::Found(i));
                     return after.is_ok_and(|after| after.is_none());
                 }
-                // A record's flag raised alone (E24 M4 T6, the reviewers' R3-4: what the visit
-                // shows besides is not built): the minimap drawn after the visit
-                // (`visit_and_update` 0x4AAAA0), the view at its next draw.
-                if found.flag.is_some() {
-                    self.draw_minimap();
-                }
+                // A visit with no box (a record's flag raised alone, E24 M4 T6, the reviewers' R3-4,
+                // or what it gives alone): what the panels show, whatever it is (E24 L1, design
+                // §9.10), then the visit's end's redraws (`visit_and_update` 0x4AAAA0), the view at
+                // its next draw.
+                self.gain(found.gain);
+                self.visit_redraws(t);
                 false
             }
         }
@@ -8391,6 +8446,7 @@ impl Loop {
         self.beside_start(t, direction, next);
         self.before_visit(t, false);
         self.visit_sound(t, Some(next));
+        self.purse(t);
         self.finish_beside(t);
         self.idle_message(t);
     }
@@ -12556,15 +12612,16 @@ impl Loop {
     /// the next whole screen's show); the quest log's button set and shown (`quest_log_state` with
     /// 1); the cast's and sleep's set by the selected hero, drawn at the next show (their states the
     /// same hero's); the status window built again and shown (`status_window_choose` with 1, 1, 1);
-    /// the resource bar drawn and shown (`resource_bar_update` with 1, 1).
+    /// the resource bar drawn and shown (`resource_bar_update` with 1, 1): since E24 L1 (design
+    /// §9.10) the engine's treasury in play, whatever the visit told.
     fn visit_redraws(&mut self, t: u32) {
         self.draw_minimap();
         if self.drawn.kingdom.quests != self.kingdom.quests {
             Arc::make_mut(&mut self.drawn.kingdom).quests = self.kingdom.quests;
         }
         self.choose(t, true);
-        if self.drawn.kingdom.resources != self.kingdom.resources {
-            Arc::make_mut(&mut self.drawn.kingdom).resources = self.kingdom.resources;
+        if !self.purse(t) {
+            self.draw_bar();
         }
     }
 
