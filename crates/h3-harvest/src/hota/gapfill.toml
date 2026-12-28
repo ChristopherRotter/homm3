@@ -22,8 +22,44 @@ url = "https://h3hota.com/"
 retrieved = "2026-12-29"
 
 # ---------------------------------------------------------------------------------------------
-# Towns: the factions, by the number of HotA.dat's tables (`casrndname10` holds town 9's name).
+# Towns, by the number of HotA.dat's tables (`casrndname10` holds town 9's name). A building is its
+# id in the game's tables (0 to 43; HotA.dat's too), a slot the map's (`map_building_ids`).
 # ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dll-town-rows"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, 0x1015A980: the new towns' rows of the per-town tables, first copies of Castle's (the moat's damage 70 and the map's building slots among them), then their own: the slots' buildings (0x1015AFD0, 0x1015B3CF, 0x1015B7DD), the Blacksmith's machine (0x1015AE2A, 0x1015B1E6, 0x1015B5F7: the Cannon, the Ammo Cart, the First Aid Tent); the Resource Silo's rows (0x1015C9C0: Dungeon's, Rampart's, Castle's)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-bulwark-walls"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, 0x1010C160 (hook of battle_obstacles 0x4663AB, after the Castle's bonus): at a Bulwark town every part of the walls that stands gets one more hit point; h3hota.com gives the same 3, 4 with a Castle"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-vault"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, 0x101625ED to 0x101629AF: Conflux's Vault of Ashes, building 24 (its upgrade 25) in the map's slot 19: requires the Pyre and what it does (25 the upgraded Pyre), costs 5 mercury and 5000 gold, one more Firebird or Phoenix a week"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dat-towns"
+kind = "original-data"
+ref = "HotA.dat, casspcost10 to -12 and casdwcost10 to -12: each building's line on what it does; casdep: the Blacksmith's and the Resource Silo's; firebrdhorde0: the Vault of Ashes"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "site-towns"
+kind = "wiki"
+ref = "HotA's own feature list (h3hota.com), the three towns' buildings: costs and requirements as HotA.dat's; the Mana Generator's cost (1000 gold, 5 ore), 20 spell points to the defending garrison's hero; the Gunpowder Warehouse's Sea Dogs; the Spirits of the Forebears' +20 Defense to it; the Couatls become Bone Dragons at the Skeleton Transformer"
+url = "https://h3hota.com/"
+retrieved = "2026-12-29"
 
 [[faction]]
 name = "Cove"
@@ -39,6 +75,129 @@ sources = ["dll-towns"]
 name = "Bulwark"
 native_terrain = "snow"
 sources = ["dll-towns"]
+
+# The map's slot of each building in Castle's row (0x6888C0 of the game), which the new towns' rows
+# start from; -1 is none.
+[towns.castle_slots]
+row = [11, 12, 13, 7, 8, 9, 5, 16, 14, 15, -1, 0, 1, 2, 3, 4, 6, 26, 17, 22, 21, -1, 30, 37, -1, 31, 38, -1, 32, 39, 18, 33, 40, -1, 34, 41, -1, 35, 42, 36, 43]
+sources = ["dll-town-rows"]
+
+[[towns.town]]
+name = "Cove"
+silo = { "base:sulfur" = 1 }
+moat_damage = 70
+war_machine = "cannon"
+puzzle = "cov"
+slots = [[10, -1], [16, 6], [18, 22], [19, 23], [20, 21], [21, -1], [24, -1], [27, 18], [30, -1], [33, 24], [36, -1]]
+dwellings = [{ building = 21, line = 3, step = 2 }]
+roles = [{ building = 26, role = { grail = true } }]
+sources = ["dll-town-rows", "dat-towns", "site-towns"]
+
+[[towns.town]]
+name = "Factory"
+silo = { "base:crystal" = 1 }
+moat_damage = 70
+war_machine = "base:ammo_cart"
+puzzle = "fac"
+slots = [[10, 17], [16, 6], [18, 21], [19, 22], [20, 23], [21, -1], [24, -1], [27, -1], [30, 18], [33, -1], [36, -1]]
+# The Shipyard's id is the Mana Generator here: Factory builds no ships.
+special_6 = { "base:ore" = 5, "base:gold" = 1000 }
+dwellings = [{ building = 22, line = 8, step = 0 }, { building = 23, line = 8, step = 1 }]
+roles = [
+    { building = 6, role = { defender = { mana = 20 } } },
+    { building = 17, role = { artifact_merchants = true } },
+    { building = 26, role = { grail = true } },
+]
+# The game's Halfling (creature 138) is the town's first.
+first_creature = 138
+sources = ["dll-town-rows", "dat-towns", "site-towns"]
+
+[[towns.town]]
+name = "Bulwark"
+silo = { "base:wood" = 1, "base:ore" = 1 }
+moat_damage = 70
+wall_bonus = 1
+war_machine = "base:first_aid_tent"
+puzzle = "bul"
+slots = [[10, -1], [16, 6], [18, 17], [19, 21], [20, 22], [21, 18], [24, -1], [27, -1], [30, -1], [33, -1], [36, -1]]
+roles = [
+    { building = 26, role = { grail = true } },
+    { building = 26, role = { defender = { defense = 20 } } },
+]
+sources = ["dll-town-rows", "dll-bulwark-walls", "dat-towns", "site-towns"]
+
+[towns.transformer]
+dragons = ["Couatl", "Crimson Couatl"]
+sources = ["site-towns"]
+
+# Conflux's Vault of Ashes, onto the game's record.
+[towns.vault]
+faction = "ab:conflux"
+entry = "firebrdhorde0"
+line = 7
+creatures = ["ab:firebird", "ab:phoenix"]
+growth = 1
+buildings = [24, 25]
+requires = ["pyre", "upg_pyre"]
+slot = 19
+cost = { "base:mercury" = 5, "base:gold" = 5000 }
+sources = ["dll-vault", "dat-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Thieves' Guild"]
+what = "two more levels of what the Tavern's guild tells, and the towns' garrisons"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Grotto"]
+what = "sacrifices creatures and artifacts for experience, as an Altar of Sacrifice"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Lodestar"]
+what = "every land terrain is native to the Cove's creatures"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Bank"]
+what = "a loan of 2500 gold for 500 a day less from the town for 5 days"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Lightning Rod"]
+what = "lightning on every enemy stack in the first round of each battle of the owner's heroes, 7 x (4 + the town's buildings)"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Fair"]
+what = "a better rate at the Marketplaces, as two of them"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Sieidi of the Runes"]
+what = "teaches the town's own heroes, and those with Scholar, Runes"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Altar of the Runes"]
+what = "the owner's stacks start a battle with one rune level"
+sources = ["dat-towns", "site-towns"]
 
 # ---------------------------------------------------------------------------------------------
 # Creatures: what a creature does beyond its record's numbers and flags, in the packs' terms. A

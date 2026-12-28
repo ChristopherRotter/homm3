@@ -2,6 +2,36 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M2 T2c2 — The three towns (2026-12-29, `hota/e34-t2c2`, on `hota/e34-t2c1`)
+
+- **`h3_harvest::hota::towns`** writes `packs/hota/towns.toml` and the pack's `[[siege]]` rows from
+  `HotA.dat`'s tables `cas…10` to `-12` (towns 9 to 11), all in the game's layouts:
+  `casrorder` the drawn buildings (less 20, 27 to 29; the Village Hall added), `casdep` and `casdrp`
+  the masks of **every** building behind one, written as the direct ones (a building another needed
+  one supersedes is not asked for again: the Fair's Village Hall), `casspcost` and `casdwcost` costs
+  and names, `cashordes`, `casspells`, `caspuzzle` and `caspuzind` (places from the view's corner,
+  unlike the game's), `casrndname`, `casbattle` (the ninth number of a part its hit points).
+- **Neutral buildings** (0 to 16) are the `base` pack's records with the town's own requirements:
+  Factory's and Bulwark's 6 needs a Fort. Factory's 6 is the Mana Generator (no Shipyard).
+- **Creature lines** come from the creature records (town, level, upgrade): Factory's eight, its
+  first the game's Halfling (a `[[creature_override]]`: faction and upgrade), Cove's Pirate line of
+  three steps. That settles E18's L3: the Sea Dog is the chain's next step (`HotA.dat` gives it as
+  the Corsair's upgrade; HotA's site has the Warehouse sell and upgrade to all three).
+- **From code** (`gapfill.toml` `[towns]`): the map's slots, the Blacksmith's machine, the silo's
+  resource, the moat's damage, **Bulwark's walls one hit point stronger** (0x1010C160: its file says
+  2 like every town's, HotA's site 3 and 4), the Vault of Ashes (built in code, 0x101625ED on).
+- **The Taverns:** the six new classes weigh 5 in each of the game's nine towns; the old classes'
+  weights there are the game's.
+- **Checks:** the pieces of each puzzle fill the view of 592 × 544 and cover every tile; Castle's row
+  of slots is compared with the `base` pack's record, each horde's growth with its creature's; the
+  committed towns compile under both profiles with the packs below; the game of `h3-files`'
+  `tests/hota.rs` plays with them.
+- **For T2d** (read on the way, 0x1016BA17 to 0x1016BC6C): HotA changes requirements in the game's
+  towns: Tower's 34, 35, 36, 42 and 43 no longer need 33 and 0, 41 not 33, while 35 and 42 need 34;
+  Inferno's 41 not 1; Rampart's 36 and 43 not 35 and 33; Dungeon's 36 and 43 not 35 and 34;
+  Conflux's 37 also 18 and 0, 19 also 0. Changing a record's building needs a term
+  `[[town_override]]` has not (it only appends).
+
 ## M2 T2c1 — The core and battle content (2026-12-29, `hota/e34-t2c1`, on `hota/e34-t2b`)
 
 - **`h3_harvest::hota::content`** writes creatures, skills, spells, classes, heroes and artifacts

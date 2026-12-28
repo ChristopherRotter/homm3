@@ -101,6 +101,8 @@ fn refuses_a_file_that_is_not_as_expected() {
     let inputs = |lng| Inputs {
         dat: b"HDAT\x02\0\0\0\0\0\0\0",
         lng,
+        lod: b"",
+        base_towns: "",
         below: &below,
     };
     let gap = GapFill::parse(GAP).unwrap();
@@ -199,6 +201,39 @@ fn the_committed_pack_compiles_and_its_numbers_resolve() {
     }
 }
 
+/// The committed towns compile on the packs below, each new faction's record whole, and Conflux has
+/// the Vault of Ashes after the game's buildings.
+#[test]
+fn the_committed_towns_compile() {
+    let texts: Vec<(String, String)> = BELOW
+        .into_iter()
+        .chain([ID])
+        .map(|id| {
+            let file = |name: &str| read_text(&packs().join(id).join(name)).unwrap();
+            (file("core.toml"), file("towns.toml"))
+        })
+        .collect();
+    let pairs: Vec<(&str, &str)> = texts
+        .iter()
+        .map(|(c, t)| (c.as_str(), t.as_str()))
+        .collect();
+    for profile in ["base:faithful", "base:strict-fixed"] {
+        h3_pack_towns::compile(&pairs, profile).unwrap();
+    }
+    let towns: toml::Table = texts[3].1.parse().unwrap();
+    let records = towns["town"].as_array().unwrap();
+    let of = |i: usize, field: &str| records[i][field].as_array().unwrap().len();
+    // Creature lines and buildings: Factory has eight lines and the guild's fifth level.
+    let counts: Vec<(usize, usize)> = (0..records.len())
+        .map(|i| (of(i, "creatures"), of(i, "building")))
+        .collect();
+    assert_eq!(counts, [(7, 38), (8, 38), (7, 36)]);
+    let overrides = towns["town_override"].as_array().unwrap();
+    assert_eq!(overrides.len(), GAME_TOWNS);
+    let vault = overrides[8]["building"].as_array().unwrap();
+    assert_eq!(vault[0]["key"].as_str(), Some("vault_of_ashes"));
+}
+
 #[test]
 fn the_check_names_every_difference() {
     let dir = std::env::temp_dir().join(format!("h3-harvest-hota-pack-{}", std::process::id()));
@@ -216,11 +251,12 @@ fn the_check_names_every_difference() {
 fn what_is_not_built_is_a_stub_and_named_in_the_pack() {
     let gap = GapFill::parse(GAPFILL).unwrap();
     let stubs = read_text(&packs().join("../docs/stubs.toml")).unwrap();
-    let core = read_text(&packs().join(ID).join("core.toml")).unwrap();
+    let file = |name: &str| read_text(&packs().join(ID).join(name)).unwrap();
+    let pack = file("core.toml") + &file("towns.toml");
     for u in &gap.unbuilt {
         assert!(stubs.contains(&format!("\"{}\"", u.stub)), "{}", u.stub);
         assert!(
-            core.contains(&format!("({}): {}\n", u.stub, u.what)),
+            pack.contains(&format!("({}): {}\n", u.stub, u.what)),
             "{}",
             u.what
         );

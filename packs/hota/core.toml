@@ -1628,3 +1628,16 @@ class = "relic"
 cost = { "base:gold" = 10000 }
 slot = "base:misc"
 effects = [{ kind = "mind_immunity" }]
+
+[[creature_override]]
+target = "ab:firebird"
+horde_growth = 1
+
+[[creature_override]]
+target = "ab:phoenix"
+horde_growth = 1
+
+[[creature_override]]
+target = "ab:halfling"
+faction = "factory"
+upgrades = ["halfling_grenadier"]

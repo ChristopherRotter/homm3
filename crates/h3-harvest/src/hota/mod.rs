@@ -20,6 +20,7 @@ pub mod names;
 pub mod numbers;
 pub mod pack;
 pub mod sources;
+pub mod towns;
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};

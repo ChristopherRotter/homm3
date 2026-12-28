@@ -95,6 +95,21 @@ impl<'a> Dat<'a> {
         Ok(out)
     }
 
+    /// The record of the entry `key` as `N` bytes.
+    ///
+    /// # Errors
+    /// No such entry, no record, or one of another size.
+    pub fn bytes<const N: usize>(&self, key: &str) -> Result<[u8; N], String> {
+        let record = self.entry(key)?.record.unwrap_or_default();
+        record.try_into().map_err(|_| {
+            format!(
+                "{}: the record of `{key}` has {} bytes, expected {N}",
+                super::DAT,
+                record.len()
+            )
+        })
+    }
+
     /// The trailing numbers of the entry `key`.
     ///
     /// # Errors

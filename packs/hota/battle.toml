@@ -476,3 +476,18 @@ casts = 99
 [[spell]]
 id = "freezing"  # original id 81
 polarity = "negative"
+
+[[siege]]
+faction = "cove"
+moat_damage = 70
+hit_points = [2, 2, 2, 2, 2, 2, 2, 2]
+
+[[siege]]
+faction = "factory"
+moat_damage = 70
+hit_points = [2, 2, 2, 2, 2, 2, 2, 2]
+
+[[siege]]
+faction = "bulwark"
+moat_damage = 70
+hit_points = [3, 3, 3, 3, 3, 3, 3, 3]
