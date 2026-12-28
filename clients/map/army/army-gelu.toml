@@ -11,7 +11,8 @@ heroes = [
 ]
 towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
 resources = [20, 10, 20, 10, 10, 10, 20000]
-select = { hero = [4, 4] }
+select = { town = [16, 12] }
+reselect = [4, 4]
 bonus = "gold"
 view = [0, 0, 0]
 hidden = [[20, 16, 35, 35]]

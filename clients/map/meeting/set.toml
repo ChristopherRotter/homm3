@@ -1353,6 +1353,7 @@ situation = "meeting-specialists"
 hero = 1
 step = "right"
 inputs = ["click:85,147", "click:85,147"]
+differing = 0
 why = "Gelu's Archers' creature dialog: Dismiss and Upgrade."
 
 [[screen]]
@@ -1361,6 +1362,7 @@ situation = "meeting-specialists"
 hero = 1
 step = "right"
 inputs = ["click:85,147", "click:85,147", "click:217,273"]
+differing = 0
 why = "The Upgrade's question over it."
 
 [[screen]]
@@ -1369,6 +1371,7 @@ situation = "meeting-specialists"
 hero = 1
 step = "right"
 inputs = ["click:85,147", "click:85,147", "click:217,273", "click:440,445"]
+differing = 0
 why = "Its No: the dialog again."
 
 [[screen]]
@@ -1377,6 +1380,7 @@ situation = "meeting-specialists"
 hero = 1
 step = "right"
 inputs = ["click:85,147", "click:85,147", "click:217,273", "click:358,445"]
+differing = 0
 why = "Its Yes: twelve Sharpshooters, 3 600 gold paid, nothing selected."
 
 [[screen]]
@@ -1385,6 +1389,7 @@ situation = "meeting-specialists"
 hero = 1
 step = "right"
 inputs = ["click:121,147", "click:121,147"]
+differing = 0
 why = "His Monks: none, though the met hero's would be."
 
 [[screen]]
@@ -1393,6 +1398,7 @@ situation = "meeting-specialists"
 hero = 1
 step = "right"
 inputs = ["click:539,147", "click:539,147", "click:217,273"]
+differing = 0
 why = "Dracon's Monks, the met hero's own: his question."
 
 [[screen]]
@@ -1401,6 +1407,7 @@ situation = "meeting-specialists"
 hero = 1
 step = "right"
 inputs = ["click:539,147", "click:539,147", "click:217,273", "click:358,445"]
+differing = 0
 why = "Four Enchanters on the right."
 
 [[screen]]
@@ -1409,4 +1416,5 @@ situation = "meeting-specialists"
 hero = 1
 step = "right"
 inputs = ["click:503,147", "click:503,147"]
+differing = 0
 why = "His Archers: none."

@@ -1557,28 +1557,28 @@ impl Situation {
             if *count > 8 {
                 return Err(format!("hero at {:?}: a ninth of colour {owner}", h.at));
             }
-            let nth = of_class.get(usize::from(h.class)).copied().unwrap_or(0);
-            let next = hero_type(h.class, nth).ok_or_else(|| {
-                if h.class < 18 {
-                    format!("hero at {:?}: a ninth of class {}", h.at, h.class)
-                } else {
-                    format!(
-                        "hero at {:?}: class {} is no hero class (0-17)",
-                        h.at, h.class
-                    )
-                }
-            })?;
             let hero_type = match h.hero_type {
-                None => {
-                    of_class[usize::from(h.class)] += 1;
-                    next
-                }
-                Some(named) if CAMPAIGN_HEROES.contains(&named) => named,
+                Some(named) if h.class < 18 && CAMPAIGN_HEROES.contains(&named) => named,
                 Some(named) => {
                     return Err(format!(
-                        "hero at {:?}: type {named} is no campaign's (144-155)",
-                        h.at
+                        "hero at {:?}: type {named} of class {} is no campaign's hero (144-155)",
+                        h.at, h.class
                     ));
+                }
+                None => {
+                    let nth = of_class.get(usize::from(h.class)).copied().unwrap_or(0);
+                    let next = hero_type(h.class, nth).ok_or_else(|| {
+                        if h.class < 18 {
+                            format!("hero at {:?}: a ninth of class {}", h.at, h.class)
+                        } else {
+                            format!(
+                                "hero at {:?}: class {} is no hero class (0-17)",
+                                h.at, h.class
+                            )
+                        }
+                    })?;
+                    of_class[usize::from(h.class)] += 1;
+                    next
                 }
             };
             players[owner] = Some(Player {

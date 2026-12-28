@@ -1369,6 +1369,7 @@ id = "upgrade"
 situation = "hero-gelu"
 hero = 1
 inputs = ["click:44,517", "click:44,517"]
+differing = 0
 why = "Gelu's Archers' creature dialog: Dismiss and Upgrade."
 
 [[screen]]
@@ -1376,6 +1377,7 @@ id = "upgrade-asks"
 situation = "hero-gelu"
 hero = 1
 inputs = ["click:44,517", "click:44,517", "click:153,266"]
+differing = 0
 why = "The Upgrade's click: GENRLTXT 208 over gold's picture with twelve times 300."
 
 [[screen]]
@@ -1383,6 +1385,7 @@ id = "upgrade-no"
 situation = "hero-gelu"
 hero = 1
 inputs = ["click:44,517", "click:44,517", "click:153,266", "click:376,438"]
+differing = 0
 why = "The question's No: the dialog again."
 
 [[screen]]
@@ -1390,6 +1393,7 @@ id = "upgrade-yes"
 situation = "hero-gelu"
 hero = 1
 inputs = ["click:44,517", "click:44,517", "click:153,266", "click:294,438"]
+differing = 0
 why = "Its Yes: twelve Sharpshooters in the slot, 3 600 gold paid, nothing selected."
 
 [[screen]]
@@ -1397,6 +1401,7 @@ id = "upgrade-elves"
 situation = "hero-gelu"
 hero = 1
 inputs = ["click:110,517", "click:110,517", "click:153,266", "click:294,438"]
+differing = 0
 why = "The Wood Elves likewise (200 each): a second stack of Sharpshooters, nothing merged."
 
 [[screen]]
@@ -1404,6 +1409,7 @@ id = "upgrade-poor"
 situation = "hero-gelu"
 hero = 1
 inputs = ["click:242,517", "click:242,517"]
+differing = 0
 why = "A hundred Marksmen, 25 000 gold past the treasury: the Upgrade disabled."
 
 [[screen]]
@@ -1411,6 +1417,7 @@ id = "upgrade-poor-click"
 situation = "hero-gelu"
 hero = 1
 inputs = ["click:242,517", "click:242,517", "click:153,266"]
+differing = 0
 why = "The disabled Upgrade clicked: nothing."
 
 [[screen]]
@@ -1418,6 +1425,7 @@ id = "upgrade-none"
 situation = "hero-gelu"
 hero = 1
 inputs = ["click:176,517", "click:176,517"]
+differing = 0
 why = "The Pikemen: none of his creatures, no Upgrade."
 
 [[screen]]
@@ -1425,6 +1433,7 @@ id = "upgrade-sharpshooters"
 situation = "hero-gelu"
 hero = 1
 inputs = ["click:308,517", "click:308,517"]
+differing = 0
 why = "The Sharpshooters themselves: no Upgrade."
 
 [[screen]]
@@ -1432,6 +1441,7 @@ id = "upgrade-held"
 situation = "hero-gelu"
 hero = 1
 inputs = ["rpress:44,517"]
+differing = 0
 why = "The right button's held dialog: no buttons."
 
 [[screen]]
@@ -1439,6 +1449,7 @@ id = "upgrade-dracon"
 situation = "hero-dracon"
 hero = 1
 inputs = ["click:44,517", "click:44,517", "click:153,266"]
+differing = 0
 why = "Dracon's Monks: his own question, four times 350."
 
 [[screen]]
@@ -1446,6 +1457,7 @@ id = "upgrade-dracon-yes"
 situation = "hero-dracon"
 hero = 1
 inputs = ["click:44,517", "click:44,517", "click:153,266", "click:294,438"]
+differing = 0
 why = "Four Enchanters."
 
 [[screen]]
@@ -1453,6 +1465,7 @@ id = "upgrade-dracon-mages"
 situation = "hero-dracon"
 hero = 1
 inputs = ["click:242,517", "click:242,517", "click:153,266", "click:294,438"]
+differing = 0
 why = "His Arch Mages (an upgrade of the Mages) likewise."
 
 [[screen]]
@@ -1460,6 +1473,7 @@ id = "upgrade-dracon-none"
 situation = "hero-dracon"
 hero = 1
 inputs = ["click:308,517", "click:308,517"]
+differing = 0
 why = "His Archers: none, though Gelu's would be."
 
 [[screen]]
@@ -1467,5 +1481,6 @@ id = "upgrade-no-gold"
 situation = "hero-gelu-poor"
 hero = 1
 inputs = ["click:44,517", "click:44,517"]
+differing = 0
 why = "One Archer and no gold: the Upgrade disabled."
 

@@ -3243,6 +3243,7 @@ pub(crate) mod tests {
     mod rejoin;
     mod saves;
     mod screens;
+    mod specialist;
     pub(crate) mod start;
     mod town;
     mod trade;

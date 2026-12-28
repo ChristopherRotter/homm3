@@ -162,7 +162,7 @@ pub(super) fn screen<'a>(drawn: &'a Drawn<'a>) -> hero_play::Fixed<'a> {
     }
 }
 
-fn army<'s>(
+pub(super) fn army<'s>(
     drawn: &'s Drawn<'s>,
     s: &'s mut dyn Session,
     _hero: u16,
@@ -200,7 +200,7 @@ fn recruit<'s>(
     recruit_play::Hosted::open(s, fixed, BEGAN).map(|d| Box::new(d) as Box<dyn Attended + 's>)
 }
 
-fn meeting<'s>(
+pub(super) fn meeting<'s>(
     drawn: &'s Drawn<'s>,
     s: &'s mut dyn Session,
     _hero: u16,
@@ -272,7 +272,7 @@ fn book<'s>(
     book_play::Hosted::open(s, screen(drawn), hero).map(|d| Box::new(d) as Box<dyn Attended + 's>)
 }
 
-fn hero<'s>(
+pub(super) fn hero<'s>(
     drawn: &'s Drawn<'s>,
     s: &'s mut dyn Session,
     hero: u16,

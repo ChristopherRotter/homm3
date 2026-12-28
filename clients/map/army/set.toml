@@ -595,6 +595,7 @@ id = "upgrade"
 situation = "army-gelu"
 step = "right"
 inputs = ["click:lower:0", "click:lower:0"]
+differing = 0
 why = "Gelu's Archers' creature dialog: Dismiss and Upgrade."
 
 [[dialog]]
@@ -602,6 +603,7 @@ id = "upgrade-asks"
 situation = "army-gelu"
 step = "right"
 inputs = ["click:lower:0", "click:lower:0", "click:92,171"]
+differing = 0
 why = "The Upgrade's question over it."
 
 [[dialog]]
@@ -609,6 +611,7 @@ id = "upgrade-no"
 situation = "army-gelu"
 step = "right"
 inputs = ["click:lower:0", "click:lower:0", "click:92,171", "click:no"]
+differing = 0
 why = "Its No: the dialog again."
 
 [[dialog]]
@@ -616,6 +619,7 @@ id = "upgrade-yes"
 situation = "army-gelu"
 step = "right"
 inputs = ["click:lower:0", "click:lower:0", "click:92,171", "click:yes"]
+differing = 0
 why = "Its Yes: twelve Sharpshooters below, the click's end."
 
 [[dialog]]
@@ -623,6 +627,7 @@ id = "upgrade-group"
 situation = "army-gelu"
 step = "right"
 inputs = ["click:upper:0", "click:upper:0"]
+differing = 0
 why = "The group's Marksmen: no hero passed, no Upgrade."
 
 [[dialog]]
@@ -630,6 +635,7 @@ id = "upgrade-garrison"
 situation = "garrison-gelu"
 step = "up"
 inputs = ["click:lower:0", "click:lower:0", "click:92,171"]
+differing = 0
 why = "A garrison's exchange: the hero's Archers' question."
 
 [[dialog]]
@@ -637,6 +643,7 @@ id = "upgrade-garrison-yes"
 situation = "garrison-gelu"
 step = "up"
 inputs = ["click:lower:0", "click:lower:0", "click:92,171", "click:yes"]
+differing = 0
 why = "Its Yes."
 
 [[dialog]]
@@ -644,6 +651,7 @@ id = "upgrade-garrison-own"
 situation = "garrison-gelu"
 step = "up"
 inputs = ["click:upper:0", "click:upper:0"]
+differing = 0
 why = "The garrison's Archers: none."
 
 [[dialog]]

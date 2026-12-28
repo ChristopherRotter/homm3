@@ -5740,3 +5740,38 @@ question should only appear inside the game, at the start of the player's turn" 
   view (`remote/tests/setups/link/seat.rs`). *Played:* `clients/map/games/start-gain.window.txt` and
   `start-gain-seat.window.txt`; two real windows on `h3-server` (`connect --host`, `--join`, `--bonus artifact`): the guest,
   Red, asked over his map as it opened, the host, Blue, over hers as her turn came, each yes assembled. **Sounds:** none.
+
+## 6.71 A specialist's Upgrade away from a town (M6, found at the closure, built 2026-12-24 to 28)
+
+GAM-MAN-004 (E12 T46) in the windows that show an own hero's stacks: found on no list when M6's leftovers were looked
+over, so built before it closed. Client alone; no protocol.
+
+- **The original** (`creature_dialog` 0x4C6C50, read whole; survey `E09-hero-buildings.md` §8.5): whatever the town argument,
+  the dialog tests the specialty of the hero it is passed (type 6: 0x4C6D5B to 0x4C6DEB); on the button's result 0x12C it
+  pays and writes the slot (0x4C6EDF to 0x4C6F19), then returns: each caller goes on as after its OK or its dismissal. Who passes
+  a hero and no town: the hero screen (0x4DDA3F, a garrison hero's from the town too; then `hero_screen_refresh`), the meeting
+  (0x5AF459, the hero of the stack's side, 0x5AF427; then `swap_selection_reset`), the army dialog and a garrison's exchange
+  (0x5D4D21, the row's hero +0x74, none for the upper row; then the click's end 0x5D4D80), and the Kingdom Overview
+  (0x51F02A, `MCL-STUB-7`'s).
+- **One path** with the town's bars: `creature::Upgrade` (the target, the price, whether the treasury holds it, the
+  engine's command), its question laid out once (`crate::hero::upgrade_box`), its Yes the dialog's `Answer::Command` as the
+  dismissal's. Where the offer comes from differs alone: a town's bars the engine's answer (`GameQuery::TownScreen`), away
+  from a town `creature::specialty`, from the view by the engine's own `h3_heroes::upgrade_specialty` and
+  `h3_towns::upgrade_price`. `creature::open_away` opens the three windows' dialogs.
+- **None** for an ally's hero (A-87: the original's hot seat offers a team-mate's; the engine takes no change of an ally's,
+  GAM-TEM-003), a group's or a garrison's stack, the held dialog, on another player's turn (the hero screen's slots take no
+  press then), and for a trade's visited hero's player, as his Dismiss (GAM-TEM-005). Any hero of the type has it, whichever map
+  or scenario gave him.
+- **The price on the map's resource bar at once** (`hero_play::price_of`, `Dialog::enlisted`; on the town screen's too under its
+  hero's screen): the original draws the bar again only as the window closes (recorded: `upgrade-yes` of the army dialog,
+  3 600 gold paid, no pixel of the bar changed), a slip as the boat's from afar, decided so by MCL-Q287 (b); the original's
+  profile keeps it. The window's own slot and the hero's figures are the engine's view after the command.
+- **Situations** may name a campaign's hero (`type = 147` Dracon, `148` Gelu, beside `class`), who is none of his class's
+  eight.
+- **Recorded**, each exact twice, the army and the treasury after compared too: the hero screen's 15 (`upgrade…`: the button, the
+  question with twelve times 300, No, Yes, a second kind of creature, a stack past the treasury and its click, no gold at
+  all, creatures not his, the held dialog; Dracon's Monks and Arch Mages), the meeting's 8 (each of two specialists' own stacks
+  alone), the army dialog's and the exchange's 9 (the group's and the garrison's rows none).
+- **Tested:** the offer (`tests/creature.rs`), the three models, and play in every window, over a server and at the turn's
+  end (`play/tests/specialist.rs`). *Played:* `clients/map/games/specialist.window.txt` (Gelu's screen, then Dracon met).
+- **Sounds:** none new: the Upgrade and the question press through `h3-ui`'s standard button (`button.wav`).
