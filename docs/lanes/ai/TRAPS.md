@@ -463,6 +463,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   player's game. A difficulty is a number from 0: **Hard is 2**, 3 is Expert, where the computer has
   more gold, movement and starting goods, so the same policy scores 0.19 there and 0.57 at Hard; name
   the difficulty beside every score.
+- **The goal observation** (E13 T4, `goals/observation.rs`) reads the player's observation, never the
+  state: a new column from anywhere else fails `two_games_alike_to_a_player_are_seen_alike` at best
+  and leaks at worst. The fair player's numbers hold sentinels (a lost fight is about −1 000 000 000):
+  a new one of them gets a flag, not the raw number. A changed column raises
+  `GOAL_OBSERVATION_VERSION`.
 - **The env's computer seats** (E31 T5c, `AdventureEnv::with_computers`): the env plays them
   inside `step`, `reset` and its build (`settle`), so a step can span a computer's whole turn and
   a reset its start: their commands are the step's events and journal (a recorder of a game's start

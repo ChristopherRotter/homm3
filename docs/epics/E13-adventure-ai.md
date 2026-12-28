@@ -116,8 +116,9 @@ baselines have a score with its interval on the held-out maps.
 - **T3** the game as an environment in `h3-sim`. *Done 2026-12-28 (`E13-log.md` T3):
   `h3_sim::goals::GoalEnv`, one game from question to question; about 140 questions a seat and game at
   Hard, where the first row scores 0.57 ± 0.08 against the fair player (0.19 at Expert).*
-- **T4** the observation v1 and the goals' rows (point 6), with the test that two games alike to a
-  player encode alike.
+- **T4** the observation v1 and the goals' rows (point 6). *Done 2026-12-28 (`E13-log.md` T4):
+  `h3_sim::goals::observation`, 4 250 numbers in five blocks, each column named and documented there;
+  two games alike to a player are seen alike.*
 - **T5** the reward, the potential and its weights (point 7), and the batch: many games, automatic
   reset, threads, a bench workload in `benches/ai/`.
 - **T6** the C ABI v39 and `h3env`'s binding, maps given as files (point 8), the held-out check.

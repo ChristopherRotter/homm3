@@ -18,12 +18,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** none (2026-12-28; E13 T1 and T2 merged as #1839). E13 T3 is on
+- **Open pull requests:** none (2026-12-28; E13 T1 and T2 merged as #1839). E13 T3 and T4 are on
   `claude/kind-lovelace-kl98gw`, restarted from `master`, without a pull request yet.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 43 (39 the
-  batch of 2026-12-22, 40 AI-Q101, 41 AI-Q102, 42 AI-Q98, 43 T7f5) and memory encoding v26 (`MEMORY_ENCODING_VERSION`; E13 T2)
+  batch of 2026-12-22, 40 AI-Q101, 41 AI-Q102, 42 AI-Q98, 43 T7f5) and memory encoding v26 (`MEMORY_ENCODING_VERSION`; E13 T2); the goal observation v1
+  (`GOAL_OBSERVATION_VERSION`; E13 T4)
   (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q107, AI-QUIRK-8
   (AI-QUIRK-1 reserved for the slips), AI-STUB-46; CPU-SIM-015, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-016,
   CPU-ARM-011, CPU-TWN-030, CPU-OBJ-018, CPU-PTH-010, CPU-PLN-013, CPU-WLK-016, CPU-TRN-008,
@@ -39,8 +40,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **E13 in progress** (the adventure agent, `docs/epics/E13-adventure-ai.md`, record `E13-log.md`; the
   user, AI-Q105): the policy chooses each hero's goal, E31's fair player carries it out and does the
   rest; training on generated maps. Its contract: **ADR-0034** (AI-Q106). Increment 1 is the
-  environment (T1 to T8), T1 to T3 done (`h3_game::computer::choose_or_ask`,
-  `h3_sim::goals::GoalEnv`). **Next: T4**, what the agent sees (`QUEUE.md`). The score to beat: the fair
+  environment (T1 to T8), T1 to T4 done (`h3_game::computer::choose_or_ask`,
+  `h3_sim::goals::GoalEnv` and its `observation`). **Next: T5**, the reward and the batch (`QUEUE.md`). The score to beat: the fair
   player's own goals in the learner's seat, 0.57 ± 0.08 at Hard. E25's increment 11 stays paused.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -49,6 +50,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-28 — E13 T4: what the agent sees
+
+- `h3_sim::goals::observation`, version 1; record and numbers `E13-log.md` T4. Only `h3-sim` changed.
 
 ### 2026-12-28 — E13 T3: the game as an environment
 
@@ -61,11 +66,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   and keeps the question in the memory (v26); the first row is the fair player's game, on 159 generated
   games too. Record and numbers: `E13-log.md` T2; for the next change there: `TRAPS.md`, "The computer
   player (E31)", the goal question. `computer-turns-towns-36` as its baseline.
-
-### 2026-12-28 — E13 T1: the start (docs only)
-
-- A cloud session on `master` 8c19b39 (the branch `claude/kind-lovelace-kl98gw`), no computer linked, so
-  no original data; the setup's light gates on CI's fingerprint. `sandbox-setup.sh` stopped at first:
-  the image's `stable` is 1.100.1, the pin 1.97.0, which `rustup` then installed by itself (run the
-  script again). Measured whole games on generated maps with a throwaway program (`E13-log.md` T1), four
-  questions answered (AI-Q105), increment 1 cut in eight tasks, the ADR draft written. No code changed.

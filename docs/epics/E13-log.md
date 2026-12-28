@@ -129,3 +129,29 @@ Grep the task id (`## T1`); never read whole.
   difficulty.
 - **What it costs:** 0.83 s a game at Hard (median 0.55) for the host's 0.73 on the same maps; a fork
   13 µs. `POLICY_VERSION`, the encodings and the replays are untouched.
+
+## T4 — what the agent sees (2026-12-28, increment 1)
+
+- **Built** (`h3_sim::goals::observation`, `GoalEnv::observe_into`; ADR-0034 point 6), version 1: 4 250
+  numbers in five blocks, the globals (34), 16 own heroes (22 each, the asked one first), 8 other heroes
+  (15), 16 towns (18), the question's 128 rows (27, an answer the row's number). Each column is a named
+  constant with its meaning beside it (`global`, `hero`, `other`, `town`, `goal`): that is the
+  description, not repeated here. Raw numbers, as the battle observation's; places relative to the asked
+  hero.
+- **Nothing the player may not know**: all of it is read from `h3_game::observe`, the player's own day's
+  income and the question. A count known by its word is the word's middle, as in the player's world.
+  Another player's garrison hero is not told: the world cannot show it (its property 1's gap).
+- **The fair player's lost fights are flags.** It writes a lost fight as −1 000 000 000, and that reaches
+  a goal's value, danger and fight: in games of random rows about half of the dangers that are not 0. A network
+  fed that number learns nothing else from the column. Each has a flag beside it (`VALUE_LOST`,
+  `DANGER_LOST`, `FIGHT_LOST`) and is 0 there; what is left is at most about 5 000 000 (a goal that
+  wins or loses the game).
+- **Tested** (`goals/observation/tests.rs`): at every question of games on the five town maps and seven
+  object maps, and on random towns at every difficulty, each block against the game it was read from,
+  and the player's world of the game (`GameState::world`, another seed) giving the same numbers.
+- **Measured** on 40 generated 1v1 S maps at Hard (seeds from 11600, the first row, 7 312 questions):
+  0.11 ms an observation (95 %: 0.16), beside about 6 ms of game a question. At most 5 own heroes, 5
+  others and 7 towns at once, so no row is left out on S. The median value is 576, the 95 % 100 000 (a tile
+  that uncovers fog, when the fair player is set on exploring), the danger and the fight some thousands: the trainer needs a logarithmic scale.
+- **Left out of version 1**, for a measurement to ask for: a hero's skills, artifacts and spells, a
+  town's buildings, the objects no hero reaches, where an enemy hero was last seen, a picture of the map.

@@ -13,8 +13,10 @@
 //! 6), and the game gives each side its kind's resources and difficulty (E13 decision 12: level at
 //! Hard but for the starting gold).
 //!
-//! What an agent sees, its reward and the batch of many games come on top (E13 T4, T5).
+//! What the asked player sees is [`GoalEnv::observe_into`]'s, rows of numbers ([`observation`], E13
+//! T4). The reward and the batch of many games come on top (E13 T5).
 
+pub mod observation;
 #[cfg(test)]
 mod tests;
 
@@ -27,6 +29,7 @@ use h3_game::{EndReason, GameResult, GameRuleset, GameSetup, GameState, NoopSink
 
 use crate::adventure::{Fault, Journal, Players, SeatsError};
 use crate::computer::{Host, Next};
+use observation::GOAL_OBSERVATION_LEN;
 
 /// Why a step was refused; the environment is unchanged.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -224,6 +227,21 @@ impl GoalEnv {
     /// over.
     pub fn question(&self) -> Option<&GoalQuestion> {
         self.host.memory(self.asked?).and_then(Memory::question)
+    }
+
+    /// Writes what the asked player sees at the open question over `out` ([`observation`]), zeros
+    /// once the episode is over; whether a question is open.
+    pub fn observe_into(&self, out: &mut [f32; GOAL_OBSERVATION_LEN]) -> bool {
+        match (self.asked, self.question()) {
+            (Some(player), Some(question)) => {
+                observation::encode(&self.state, &self.rules, player, question, out);
+                true
+            }
+            _ => {
+                out.fill(0.0);
+                false
+            }
+        }
     }
 
     /// Whether the episode is over: the game ended (GAM-END-007), its day limit passed, or it could
