@@ -40,6 +40,7 @@ use super::defence::Fold;
 use super::equip::Held;
 use super::errand::Errand;
 use super::fight::Factors;
+use super::goals::{GoalQuestion, Open};
 use super::grail::Grail;
 use super::left::Left;
 use super::plan::Danger;
@@ -81,8 +82,10 @@ use super::walk::Walk;
 /// v24 (E31, AI-Q102): the tiles the turn's heroes came out at from a teleporter with one exit
 /// (after the towns left by a Castle Gate: the count, each hero u16 and tile in ascending order);
 /// v25 (E31 T7f3, AI-Q98): the tiles the player was refused a dig on this week (after what the
-/// week's visits left: the count, each tile in ascending order).
-pub const MEMORY_ENCODING_VERSION: u32 = 25;
+/// week's visits left: the count, each tile in ascending order); v26 (E13 T2): the goal question
+/// open (last in the turn, `super::goals::Open::encode`) and the walk to a goal an agent chose, the
+/// heroes in sight as it started.
+pub const MEMORY_ENCODING_VERSION: u32 = 26;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -158,7 +161,8 @@ pub enum MemoryError {
     /// point count of 0, a walk's index past its path or its move's end before the index or past
     /// the path, a walk's phase or outcome code, an errand's routine, step, bar, shape, slot or
     /// phase tag, a building past a record's most, a run's best past its offers or the slots, the
-    /// plans' heroes not in ascending order, a must-go not 0 or 1) or go on after the memory.
+    /// plans' heroes not in ascending order, a must-go not 0 or 1, an open goal question without a
+    /// choice or of more places than one lists) or go on after the memory.
     Malformed,
 }
 
@@ -213,6 +217,9 @@ pub(super) struct Turn {
     /// ascending order, until its next turn's start builds what the battles between completed
     /// (CPU-ART-015): none but after a turn's end.
     pub(super) held: Vec<(HeroId, (u32, Held))>,
+    /// The goal question open until its answer ([`super::choose_or_ask`], ADR-0034): the hero's
+    /// turn goes on from it. None in a turn no agent plays.
+    pub(super) goal: Option<Open>,
 }
 
 /// The player's selected hero (its record's +4) and what stands with its selection
@@ -481,6 +488,20 @@ impl Memory {
         self.turn.as_ref().map(|turn| &turn.record)
     }
 
+    /// The goal question open in the memory, which [`super::choose_or_ask`] opened and its next
+    /// call with an answer closes (ADR-0034): none for none.
+    #[must_use]
+    pub fn question(&self) -> Option<&GoalQuestion> {
+        let open = (self.turn.as_ref()).and_then(|turn| turn.goal.as_ref());
+        open.map(|open| &open.question)
+    }
+
+    /// The goal question open in the turn of `day`.
+    pub(super) fn question_on(&self, day: u32) -> Option<&GoalQuestion> {
+        self.question()
+            .filter(|_| (self.turn.as_ref()).is_some_and(|turn| turn.day == day))
+    }
+
     /// The Grail target and the team's Obelisk count of the memory's last record (CPU-STA-009;
     /// E31 T5h, for `h3 ai trace`'s trace T-B): none before its first turn. A read for tools; no
     /// choice reads it here.
@@ -547,7 +568,8 @@ impl Memory {
     /// teleporter with one exit (their number u32, each in ascending order the hero's id u16 and
     /// the tile's column and row u16 each and its level u8) and the heroes' artifacts at the turn's
     /// end (their number u32, each hero's id u16 in ascending order, its experience u32 and its
-    /// artifacts, `Held::encode`);
+    /// artifacts, `Held::encode`) and the open goal question (u8 0 none, else 1 and it,
+    /// `Open::encode`);
     /// last the kept plans, their number (u32)
     /// and each in ascending hero order: the hero's id (u16), the destination's column and row
     /// (u16 each) and level (u8), the cost beyond (u16) and the must-go (u8: 0 or 1).
@@ -754,6 +776,11 @@ impl Reader<'_> {
             let (hero, experience) = (reader.hero()?, reader.word()?);
             Some((hero, (experience, Held::decode(reader)?)))
         })?;
+        let goal = if self.flag()? {
+            Some(Open::decode(self)?)
+        } else {
+            None
+        };
         Some(Turn {
             day,
             pass,
@@ -771,6 +798,7 @@ impl Reader<'_> {
             gated,
             crossed,
             held,
+            goal,
         })
     }
 
@@ -1014,4 +1042,6 @@ fn encode_frame(out: &mut Vec<u8>, turn: &Turn) {
         out.extend_from_slice(&experience.to_le_bytes());
         held.encode(out);
     }
+    out.push(u8::from(turn.goal.is_some()));
+    turn.goal.iter().for_each(|goal| goal.encode(out));
 }

@@ -914,7 +914,7 @@ pub fn open(
         artifacts,
         amounts: [0; SLOT_COUNT],
         selected: None,
-        bar: Scrollbar::new(layout_of.bar.clone()),
+        bar: Scrollbar::new(layout_of.bar.clone(), bugs),
         total: 0,
         next: 0,
         texts: texts(texts_of, &name),

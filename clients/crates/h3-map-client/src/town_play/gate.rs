@@ -7,6 +7,7 @@ use h3_map_view::town::gate;
 use h3_map_view::town::sequence::{Input, Key};
 use h3_map_view::town::visit::VisitedTown;
 use h3_protocol::wire::game::{GameCommand, GameObservation, TownCommand};
+use h3_render::Bugs;
 use h3_ui::message;
 use h3_ui::text::Catalogue;
 use h3_ui::town_gate::{self, Answer, GateLayout, Open};
@@ -25,13 +26,13 @@ pub(crate) struct Gate {
 impl Gate {
     /// The list of the town at `place` of `facts` laid out by `layout` with `texts` from the view
     /// `view` under `rules`, in the colours of `player`; on another player's turn (`waiting`) its
-    /// OK never enabled. None when the engine would refuse the visitor (another player's hero:
+    /// OK never enabled; in the profile `bugs`. None when the engine would refuse the visitor (another player's hero:
     /// [`gate::sends`]).
     pub fn lay(
         (view, rules): (&GameObservation, &h3_game::GameRuleset),
         (facts, place): (&Facts, usize),
         (layout, texts): (&GateLayout, &Catalogue),
-        (player, waiting): (u8, bool),
+        (player, waiting, bugs): (u8, bool, Bugs),
     ) -> Option<Self> {
         let listed = facts.list.get(place)?;
         if !gate::sends(view, listed, rules) {
@@ -42,7 +43,7 @@ impl Gate {
         let targets: Vec<(usize, u16)> = places.iter().map(|&p| (p, own[p].town)).collect();
         let list = gate::list(texts, places.iter().map(|&p| own[p].name.clone()));
         let window = town_gate::layout(layout, &list, (town_gate::PLACE, player));
-        let mut open = Open::new(window, &list, layout.bar.clone());
+        let mut open = Open::new(window, &list, (layout.bar.clone(), bugs));
         if waiting {
             open.wait();
         }
@@ -174,7 +175,7 @@ impl<'f> Hosted<'f, '_> {
             (&view, self.s.rules()),
             (self.facts, place),
             (&fixed.layout.town_gate, fixed.texts),
-            (fixed.colour, fixed.waiting),
+            (fixed.colour, fixed.waiting, fixed.bugs),
         );
         match laid {
             Some(gate) => {

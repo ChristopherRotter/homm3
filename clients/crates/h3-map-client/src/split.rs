@@ -319,12 +319,13 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         catalogue: &catalogue,
     };
     let at = (hero, options.from, options.to).into();
-    let mut open = split::open(&sources, &view, at, (&layout.split, 0)).ok_or_else(|| {
-        format!(
-            "no split of slot {} onto slot {} of Red's hero {hero}",
-            options.from, options.to
-        )
-    })?;
+    let mut open = split::open(&sources, &view, at, (&layout.split, 0, Bugs::Original))
+        .ok_or_else(|| {
+            format!(
+                "no split of slot {} onto slot {} of Red's hero {hero}",
+                options.from, options.to
+            )
+        })?;
     let mut lines = Vec::new();
     let mut draws = Vec::new();
     match play(&mut open, &options.inputs)? {

@@ -123,6 +123,9 @@ fn two_humans_heroes_meet_on_both_machines_of_a_network_game() {
             GameEvent::TradeClosed { player: BLUE },
         ]
     );
+    // Each is told its own close alone.
+    assert_eq!(told(&events, RED), events[..2]);
+    assert_eq!(told(&events, BLUE), events[2..]);
     assert_eq!((game.trade(RED), game.trade(BLUE)), (None, None));
     let seen = observe(&game, &rules, Viewer::Player(BLUE));
     let info = seen.heroes.iter().find(|info| info.id == RED_HERO).unwrap();
@@ -251,6 +254,9 @@ fn each_gives_its_own_hero_s_things_while_it_acts() {
     let passed = |visited| [RED, BLUE].map(|player| GameEvent::TradePassed { player, visited });
     assert_eq!(events, passed(true));
     for player in [RED, BLUE] {
+        let visited = true;
+        let own = GameEvent::TradePassed { player, visited };
+        assert_eq!(told(&events, player), [own]);
         let seen = observe(&game, &rules, Viewer::Player(player)).trade;
         assert_eq!(seen, Some(trade(true)));
         assert_eq!(seen.unwrap().acts(), BLUE);
