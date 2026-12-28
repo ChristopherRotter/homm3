@@ -85,38 +85,39 @@ const panel = (p, l, x) => `${x ? `<button class="la-x" aria-label="Close">${ico
   <p class="la-big num">${p.rating}<span class="dev">\u00b1${p.deviation}</span></p><p class="fine">${span(p)}</p>${facts(p, l)}`;
 
 /* ---- the ladder ---- */
-const row = (p, i) => `<li class="la-row${p.rank < 4 ? ' r' + p.rank : ''}" data-n="${esc(p.name)}"><div class="la-r"><span class="rk num">${p.rank ?? ''}</span>${H.move(p.move)}<button class="nm" aria-expanded="false">${H.name(p.name, false)}</button><span class="rt num">${p.rating}</span><span class="pm num">\u00b1${p.deviation}</span>${H.emblem(p.tier, 16, true)}${H.form(p.form)}<span class="ch">${H.delta(p.last.change)}</span><span class="age">${H.ago(p.last.age)}</span>${icon('more', 'mo')}</div></li>`;
+const beam = d => `<i class="la-beam" style="--l:${Math.min(1, (31 / d) ** .8).toFixed(3)};--h:${F(H.clamp(d / 4.5, 5, 20))}px"></i>`;
+const row = (p, i) => `<li class="la-row${p.rank < 4 ? ' r' + p.rank : ''}" data-n="${esc(p.name)}"><div class="la-r">${beam(p.deviation)}<span class="rk num">${p.rank ?? ''}</span>${H.move(p.move)}<button class="nm" aria-expanded="false">${H.name(p.name, false)}</button><span class="rt num">${p.rating}</span><span class="pm num">\u00b1${p.deviation}</span>${H.emblem(p.tier, 16, true)}${H.form(p.form)}<span class="ch">${H.delta(p.last.change)}</span><span class="age">${H.ago(p.last.age)}</span>${icon('more', 'mo')}</div></li>`;
 const HEADS = '<p class="la-r la-heads" aria-hidden="true"><span class="rk"></span><span class="mv"></span><span></span><span class="rt">Rating</span><span class="pm">\u00b1</span><span class="em"></span><span class="form">Last five</span><span class="ch">Last game</span><span class="age"></span><span></span></p>';
-const geo = (W, b) => W >= 1240 ? { k: 'wide', ax: 306, L: 112, z: 104, row: b ? 452 : 358, right: b ? W : W - 326 } : W >= 660 ? { k: 'mid', ax: b ? 226 : 244, L: b ? 56 : 62, z: b ? 72 : 90, row: b ? 322 : 296, right: W } : { k: 'small', ax: 24, L: 22, z: 60, row: b ? 66 : 58, right: W };
+const geo = W => W >= 1240 ? { k: 'wide', ax: 306, L: 112, z: 104, row: 358, right: W - 326 } : W >= 660 ? { k: 'mid', ax: 244, L: 62, z: 90, row: 296, right: W } : { k: 'small', ax: 24, L: 22, z: 60, row: 58, right: W };
 
 H.screen('ladder', {
-  title: a => (H.ladder(a) || D.ladders[0]).name, theme: 'dark', light: { at: [.2, .5], dim: .5, cold: { at: [.88, .55], dim: .8 } }, lightPhone: { at: [.1, .62], dim: .46 }, versions: [['a', 'To scale'], ['b', 'Even rows']],
+  title: a => (H.ladder(a) || D.ladders[0]).name, theme: 'dark', light: { at: [.2, .5], dim: .5, cold: { at: [.88, .55], dim: .8 } }, lightPhone: { at: [.1, .62], dim: .46 },
   html(arg) {
-    const l = H.ladder(arg) || D.ladders[0], all = l.live ? H.standings(l.id) : [], R = all.filter(p => p.rank), U = all.filter(p => !p.rank), b = H.version('ladder') === 'b';
+    const l = H.ladder(arg) || D.ladders[0], all = l.live ? H.standings(l.id) : [], R = all.filter(p => p.rank), U = all.filter(p => !p.rank);
     const seg = D.ladders.map(x => `<a href="#ladder${x.id === 'open-field' ? '' : '/' + x.id}"${x === l ? ' aria-current="page"' : ''}>${esc(x.name)}${x.live ? '' : '<small><span class="la-w">not open yet</span><span class="la-n" aria-hidden="true">later</span></small>'}</a>`).join('');
     const facts = l.live ? `${esc(l.format)}, season ${l.season}. ${H.cap(count(R.length))} ranked${U.length ? `, ${count(U.length)} not yet` : ''}; ${l.waiting ? count(l.waiting) : 'nobody'} waiting in the queue.` : `${esc(l.format)}. Not open yet.`;
     return `<div class="page top la-page"><header class="la-head"><div class="la-v"><h1${l.name.length > 12 ? ' class="la-long"' : ''}>${esc(l.name)}</h1><p class="lead">${facts}</p></div>
       <div class="la-act la-v">${l.live ? `<a class="btn go" href="#queue">Queue for ${esc(l.name)}</a>` : '<button class="btn go" disabled>Not open yet</button>'}<p><a href="#tiers">What the emblems mean</a><a href="#season/2">Closed seasons</a></p><p class="la-rules">Rules <code>${esc(l.rules)}</code>${l.hash ? `, <code>${esc(l.hash)}</code>` : ''}</p></div>
       <nav class="seg la-seg" aria-label="Ladders">${seg}</nav></header>
-      <section class="la-stage ${l.live ? (b ? 'even' : 'true') : 'dark'}" aria-label="Standings of ${esc(l.name)}"><div class="la-pole"></div>${l.live ? `<div class="la-list">${HEADS}<ol>${R.map(row).join('')}</ol></div>${b ? '' : '<aside class="la-side" aria-live="polite"></aside>'}`
+      <section class="la-stage ${l.live ? 'true' : 'dark'}" aria-label="Standings of ${esc(l.name)}"><div class="la-pole"></div>${l.live ? `<div class="la-list"><p class="la-key">The longer and narrower the beam under a name, the surer the rating.</p>${HEADS}<ol>${R.map(row).join('')}</ol></div><aside class="la-side" aria-live="polite"></aside>`
       : `<div class="la-list la-none"><h2>The mast is up. The lamps are still in the box.</h2><p>${esc(l.name)} will rate whole games, ${esc(l.format.split(' ')[0])}: map, towns, heroes and every battle on the way. Nobody stands here because nobody can, so there is nobody to be impressed by.</p>
         <dl class="la-dl"><div><dt>Will rate</dt><dd>${esc(l.format)}, rules <code>${esc(l.rules)}</code></dd></div><div><dt>Tiers</dt><dd>The four of the other ladders, at the same heights</dd></div><div><dt>Starts at</dt><dd>${H.rating(1500, 350)} for everybody, ranked from \u00b1${D.threshold}</dd></div><div><dt>Opens</dt><dd>When the hall can host a rated whole game. There is no date, so none is given.</dd></div></dl>
         <p>Until then whole games are played unrated, and the hall keeps no opinion on them.</p><a class="btn" href="#lobby">To the tables</a></div>`}</section>
       ${U.length ? `<section class="la-un"><h2>Not on the mast yet</h2><p>A rank needs \u00b1${D.threshold} or less. The hall has a number for ${U.length === 1 ? 'this one' : 'these ' + count(U.length)} and does not believe it yet.</p><div class="la-list"><ol>${U.map(row).join('')}</ol></div></section>` : ''}</div>${H.foot()}`;
   },
   ready(main, arg) {
-    const l = H.ladder(arg) || D.ladders[0], b = H.version('ladder') === 'b' && l.live, all = l.live ? H.standings(l.id) : [], R = all.filter(p => p.rank), page = $('.la-page', main), stage = $('.la-stage', main), pole = $('.la-pole', main), list = $('.la-list', stage), side = $('.la-side', main), of = n => all.find(p => p.name === n);
-    const rows = $$('.la-row', stage), hi = R.length ? R[0].rating : 1960; let g, sc, sel = null, W = 0, stick = 0;
+    const l = H.ladder(arg) || D.ladders[0], all = l.live ? H.standings(l.id) : [], R = all.filter(p => p.rank), page = $('.la-page', main), stage = $('.la-stage', main), pole = $('.la-pole', main), list = $('.la-list', stage), side = $('.la-side', main), of = n => all.find(p => p.name === n);
+    const rows = $$('.la-row', stage), hi = R.length ? R[0].rating : 1960; let g, sc, sel = null, W = 0;
     const rungs = BANDS.map(x => ({ ...x, n: R.filter(p => p.tier === x.tier).length }));
-    const lamps = () => R.map(p => ({ n: p.name, r: p.rating, d: p.deviation, bot: p.bot, size: g.k === 'small' ? (p.rank < 2 ? 9 : 5.5) : p.rank === 1 ? 13 : p.rank < 4 ? 9 : b ? 5.5 : 7, cl: p.rank === 1 ? 'first' : p.rank < 4 ? 'high' : '' }));
+    const lamps = () => R.map(p => ({ n: p.name, r: p.rating, d: p.deviation, bot: p.bot, size: g.k === 'small' ? (p.rank < 2 ? 9 : 5.5) : p.rank === 1 ? 13 : p.rank < 4 ? 9 : 7, cl: p.rank === 1 ? 'first' : p.rank < 4 ? 'high' : '' }));
     const common = () => ({ ax: g.ax, L: g.L, lamps: lamps(), nums: g.k !== 'small' });
     function draw() {
-      W = stage.clientWidth; g = geo(W, b); stage.dataset.k = g.k; stage.style.setProperty('--row', g.row + 'px'); stage.style.setProperty('--right', W - g.right + 'px');
-      if (b || !l.live) { // the whole scale in one window; the rows go past it
-        const h = H.clamp(innerHeight - (g.k === 'small' ? 120 : 136), 520, 880), y0 = g.k === 'small' ? 34 : 46, z = g.z; stick = h; sc = scale([], { hi, lo: 1000, S: (h - y0 - 34) / (hi - 1000), y0 });
-        pole.style.height = h + 'px'; pole.innerHTML = mast({ ...common(), sc, h, W: g.row, foot: h - 16, rungs, x0: g.k === 'small' ? 4 : 0, x1: g.ax + (g.k === 'small' ? 20 : 34) }) + (g.k === 'small' ? '' : rungs.map(x => station(x, sc.y(x.low), z, l.live ? x.n : null)).join('')); fan();
+      W = stage.clientWidth; g = geo(W); stage.dataset.k = page.dataset.k = g.k; stage.style.setProperty('--row', g.row + 'px'); stage.style.setProperty('--right', W - g.right + 'px');
+      if (!l.live) { // the whole scale in one window, and nobody on it
+        const h = H.clamp(innerHeight - (g.k === 'small' ? 120 : 136), 520, 880), y0 = g.k === 'small' ? 34 : 46, z = g.z; sc = scale([], { hi, lo: 1000, S: (h - y0 - 34) / (hi - 1000), y0 });
+        pole.style.height = h + 'px'; pole.innerHTML = mast({ ...common(), sc, h, W: g.row, foot: h - 16, rungs, x0: g.k === 'small' ? 4 : 0, x1: g.ax + (g.k === 'small' ? 20 : 34) }) + (g.k === 'small' ? '' : rungs.map(x => station(x, sc.y(x.low), z, null)).join(''));
       } else {
-        const big = g.k === 'small' ? [0, 66, 58, 54, 48] : [0, 92, 78, 70, 56], S = g.k === 'small' ? 1.9 : 1.92, y0 = g.k === 'small' ? 62 : H.clamp(R[0].deviation * S * .72, 86, 124); sc = scale([...R.map(p => p.rating), ...BANDS.map(x => x.low)], { hi, lo: 1000, S, y0, fold: 125 });
+        const big = g.k === 'small' ? [0, 66, 58, 54, 48] : [0, 92, 78, 70, 56], S = g.k === 'small' ? 1.9 : 1.92, y0 = g.k === 'small' ? 118 : H.clamp(R[0].deviation * S * .72, 86, 124); sc = scale([...R.map(p => p.rating), ...BANDS.map(x => x.low)], { hi, lo: 1000, S, y0, fold: 125 });
         const items = [...R.map((p, i) => ({ p, el: rows[i], y: sc.y(p.rating), up: big[Math.min(4, p.rank)] / 2, down: big[Math.min(4, p.rank)] / 2 })), ...rungs.map(x => ({ x, y: sc.y(x.low), fixed: 1, up: g.k === 'small' ? 72 : 9, down: g.k === 'small' ? 8 : 9 }))].sort((a, c) => a.y - c.y || (a.x ? 1 : -1));
         settle(items); const h = sc.foot + 70; stage.style.height = h + 'px';
         for (const it of items) if (it.p) it.el.style.top = F(it.at) + 'px';
@@ -126,42 +127,41 @@ H.screen('ladder', {
       }
       if (l.live) H.light({ on: $('.la-lamp.first', pole) }); mark();
     }
-    /* Even rows: the leaders fan out from the mast to where the rows are now. */
-    function fan() {
-      if (!l.live) return; const o = pole.getBoundingClientRect().top;
-      $('.la-wires', pole).innerHTML = rows.map((li, i) => { const r = li.firstElementChild.getBoundingClientRect(), y = r.top + r.height / 2 - o, off = y < -8 || y > stick + 8; return off ? '' : wire(g.ax + 8, sc.y(R[i].rating), g.row - 6, y, R[i].name, g.k === 'small' ? .5 : .5); }).join(''); mark();
-    }
     let hot = null;
     function mark() { const at = hot || sel; page.classList.toggle('la-dim', !!at); $$('[data-n]', page).forEach(e => { e.classList.toggle('hot', e.dataset.n === at); if (e.matches('.la-row')) { const on = e.dataset.n === sel; e.classList.toggle('sel', on); $('.nm', e).setAttribute('aria-expanded', on); } }); }
     function open(n, by) {
-      const was = sel; sel = n === sel && by !== 'first' && (g.k !== 'wide' || b) ? null : n; $$('.la-in', page).forEach(e => e.remove());
+      const was = sel; sel = n === sel && by !== 'first' && g.k !== 'wide' ? null : n; $$('.la-in', page).forEach(e => e.remove());
       const li = sel && $$('.la-row', page).find(e => e.dataset.n === sel), p = sel && of(sel);
-      if (b || li?.closest('.la-un')) { if (side) { side.hidden = !side.innerHTML || g.k !== 'wide'; } if (li) { li.insertAdjacentHTML('beforeend', `<div class="la-in">${facts(p, l)}</div>`); } }
+      if (li?.closest('.la-un')) { if (side) { side.hidden = !side.innerHTML || g.k !== 'wide'; } if (li) { li.insertAdjacentHTML('beforeend', `<div class="la-in">${facts(p, l)}</div>`); } }
       else if (side) {
         const sheet = g.k !== 'wide'; side.hidden = !sel; side.className = 'la-side glass ' + (sheet ? 'soft sheet' : 'cut'); side.dataset.bend = 60; if (sel) side.innerHTML = panel(p, l, sheet); H.glass(page);
         if (!sel && was && by === 'close') $$('.la-row', page).find(e => e.dataset.n === was)?.querySelector('.nm').focus();
       }
-      if (b) fan(); mark();
+      mark();
     }
     const el = page, over = e => { const n = e.target.closest?.('[data-n]')?.dataset.n || null; if (n !== hot) { hot = n; mark(); } };
     el.addEventListener('click', e => {
       if (e.target.closest('.la-x')) return open(null, 'close'); if (e.target.closest('a,.la-in')) return;
       const n = e.target.closest('[data-n]')?.dataset.n; if (!n) return; open(n);
-      if (e.target.closest('.la-pole') && b && sel) $$('.la-row', page).find(x => x.dataset.n === n)?.scrollIntoView({ block: 'center', behavior: H.still.matches ? 'auto' : 'smooth' });
     });
     el.addEventListener('pointerover', over); el.addEventListener('pointerleave', () => { hot = null; mark(); });
     el.addEventListener('focusin', over); el.addEventListener('focusout', () => { hot = null; mark(); });
     const key = e => { if (e.key === 'Escape' && sel && side?.classList.contains('sheet')) open(null, 'close'); }; addEventListener('keydown', key);
-    let raf = 0; const scr = () => { if (b && !raf) raf = requestAnimationFrame(() => { raf = 0; fan(); }); }; addEventListener('scroll', scr, { passive: true });
     draw(); if (side) { side.hidden = true; if (g.k === 'wide') open(R[0].name, 'first'); }
-    const ro = new ResizeObserver(() => { if (stage.clientWidth === W) { if (b) fan(); return; } const k = g.k; draw(); if (side && k !== g.k) { sel = null; open(g.k === 'wide' ? R[0].name : null, 'first'); } }); ro.observe(stage);
-    return () => { ro.disconnect(); removeEventListener('keydown', key); removeEventListener('scroll', scr); cancelAnimationFrame(raf); };
+    const ro = new ResizeObserver(() => { if (stage.clientWidth === W) return; const k = g.k; draw(); if (side && k !== g.k) { sel = null; open(g.k === 'wide' ? R[0].name : null, 'first'); } }); ro.observe(stage);
+    return () => { ro.disconnect(); removeEventListener('keydown', key); };
   },
 });
 
 /* ---- a player ---- */
 const share = (a, n) => `<span class="num">${n ? Math.round(a / n * 100) : 0}</span>&nbsp;%`;
-const bar = (w, n, c) => `<i class="la-bar ${c || ''}" style="--v:${n ? F(w / n * 100) : 0}%" aria-hidden="true"></i>`;
+/* Games as hexagons, one each: filled is won. An army stands in ranks behind its front line, a tally in one row. */
+const army = (won, n, most, w, right, c) => { // `most`: the larger of the two armies sets the scale of both
+  const small = innerWidth < 760, high = small ? 118 : 200; let r = small ? 15 : 20, rows = 6; const cols = (k = most) => Math.ceil(k / rows) + .5; while (r > 3 && cols() * r * S3 > w) { r -= .25; rows = Math.max(3, Math.floor((high - r) / (1.5 * r))); } if (small) while (rows > 3 && Math.ceil(most / (rows - 1)) * r * S3 + r <= w) rows--;
+  const mid = Math.ceil(rows / 2) - 1, order = Array.from({ length: rows }, (_, i) => mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2)).map(y => (y + rows) % rows), h = 1.5 * r * (rows - 1) + 2 * r + 2, at = i => { const row = order[i % rows], x = (Math.floor(i / rows) + .5 + (row % 2 ? .5 : 0)) * r * S3; return H.hexPts(right ? x + 1 : w - 1 - x, 1 + r + row * 1.5 * r, r * .86); };
+  return `<svg class="la-army ${c}" width="${w}" height="${F(h)}" aria-hidden="true"><defs><linearGradient id="la-g${c}" gradientUnits="userSpaceOnUse" x1="${right ? 0 : w}" x2="${right ? cols(n) * r * S3 : w - cols(n) * r * S3}"><stop offset="0" class="f0"/><stop offset="1" class="f1"/></linearGradient></defs><g fill="url(#la-g${c})">${Array.from({ length: n }, (_, i) => `<polygon${i < won ? '' : ' class="not"'} points="${at(i)}"/>`).join('')}</g></svg>`;
+};
+const S3 = Math.sqrt(3), tally = (won, n) => { const r = 7; return `<svg class="la-tally" viewBox="0 0 ${F(n * r * S3 + 2)} ${2 * r + 2}" style="max-width:${F(n * r * S3 + 2)}px" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<polygon${i < won ? '' : ' class="not"'} points="${H.hexPts(1 + (i + .5) * r * S3, r + 1, r * .84)}"/>`).join('')}</svg>`; };
 /* The history on the mast's own scale: the past runs from the left into the mast, where the player's lamp stands today. The ± is
    the light around the line. */
 function chart(box, p, q) {
@@ -201,24 +201,26 @@ H.screen('player', {
     const lin = p.bot && D.lineage.some(c => c.name === p.name), log = logOf(p), [opp, short] = opponentsOf(p), n = p.sides.attack[1] + p.sides.defend[1], ends = p.ends.filter(e => e[1]), en = ends.reduce((a, e) => a + e[1], 0);
     const others = H.everyone.filter(q => q !== p), fact = [p.rank ? `Rank ${p.rank} of ${D.ladder.length} on Open Field${p.move ? `, ${p.move < 0 ? 'up' : 'down'} ${Math.abs(p.move)}` : ''}` : `No rank: ranked from \u00b1${D.threshold} down`,
       p.bot ? `${H.mark(true)} A bot${lin && p.name === 'ckpt-41' ? ', its weights frozen on 22 December' : p.name === 'random' ? ', and it picks its moves by lot' : ''}` : 'A person, as far as the hall can tell', `Here since ${H.date(p.since)}`, `${H.plural(p.games, 'game')}: ${num(p.wins)} won, ${num(p.losses)} lost, ${p.draws} drawn`];
-    const stand = D.ladders.map(l => { const s = l.live && H.standings(l.id)?.find(q => q.name === p.name); return `<tr${s ? '' : ' class="none"'}><th scope="row">${l.live ? `<a class="pl" href="#ladder${l.id === 'open-field' ? '' : '/' + l.id}">${esc(l.name)}</a>` : esc(l.name)}</th>${s ? `<td class="r num">${s.rank ?? '\u2013'}</td><td class="r">${H.rating(s.rating, s.deviation)}</td><td>${H.emblem(s.tier, 16, true)}</td><td class="r num">${num(s.games)}</td><td class="r num wide">${num(s.wins)} / ${num(s.losses)} / ${s.draws}</td><td class="wide">${H.form(s.form)}</td>` : `<td colspan="6" class="dim">${l.live ? 'Has not played here' : 'Not open yet'}</td>`}</tr>`; }).join('');
-    const sides = [['attack', 'Attacking', 'w'], ['defend', 'Defending', 'c']].map(([k, t, c]) => { const [w, m] = p.sides[k]; return `<li><p><b>${t}</b><span>${share(w, m)} <span class="dim">won, ${num(w)} of ${H.plural(m, 'game')}</span></span></p>${bar(w, m, c)}</li>`; }).join('');
+    const on = D.ladders.map(l => [l, l.live && H.standings(l.id)?.find(q => q.name === p.name)]), off = on.filter(([, s]) => !s).map(([l]) => l), said = L => L.map(l => esc(l.name)).join(' and ');
+    const stand = on.filter(([, s]) => s).map(([l, s]) => `<li>${H.emblem(s.tier, 104, true)}<div><h3><a class="pl" href="#ladder${l.id === 'open-field' ? '' : '/' + l.id}">${esc(l.name)}</a></h3><p class="la-r2 num">${s.rating}<span class="dev">\u00b1${s.deviation}</span></p><p>${s.rank ? `Rank ${s.rank}` : 'No rank yet'}, ${H.plural(s.games, 'game')}</p><p class="dim">${num(s.wins)} won, ${num(s.losses)} lost, ${s.draws} drawn</p>${H.form(s.form)}</div></li>`).join('');
+    const idle = off.filter(l => l.live), later = off.filter(l => !l.live), rest = [idle.length ? `Has not played ${said(idle)}.` : '', later.length ? `${said(later)} ${later.length > 1 ? 'are' : 'is'} not open yet.` : ''].filter(Boolean).join(' ');
+    const sides = [['attack', 'Attacking'], ['defend', 'Defending']].map(([k, t]) => { const [w, m] = p.sides[k]; return `<div class="la-half ${k}"><p><b>${share(w, m)}</b><span>${t}, ${num(w)} of ${H.plural(m, 'game')} won</span></p><div class="la-field" data-side="${k}"></div></div>`; }).join('');
+    const HOW = ends.map(([t, k], i) => `<b class="num">${num(k)}</b> ${i ? '' : 'ended with '}${{ 'army wiped out': 'an army wiped out', retreat: 'a retreat', surrender: 'a surrender', 'clock ran out': 'the clock running out' }[t] || t}`), how = HOW.length > 1 ? HOW.slice(0, -1).join(', ') + ' and ' + HOW.at(-1) : HOW[0];
     return `<div class="page top la-page la-player"><h1 class="la-name"><span class="la-v">${esc(p.name)}</span></h1>
       <div class="la-open"><div class="la-id la-v">${H.emblem(p.tier, 160, true)}<p class="la-huge num">${p.rating}<span class="dev">\u00b1${p.deviation}</span></p><ul>${fact.map(f => `<li>${f}</li>`).join('')}</ul></div>
       <figure class="la-hist"><figcaption><output class="la-read"></output><label class="la-cmp"><span>Compare with</span><select id="la-cmp"><option value="">nobody</option>${others.map(q => `<option>${esc(q.name)}</option>`).join('')}</select></label></figcaption><div class="la-box" tabindex="0" role="slider" aria-label="Rating on Open Field by day" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="${p.history.length - 1}"></div></figure></div>
       ${lin ? lineage(p) : ''}
-      <div class="la-cols"><section class="la-sec"><h2>Standings</h2><table class="la-t"><thead><tr><th>Ladder</th><th class="r">Rank</th><th class="r">Rating</th><th><span class="vh">Tier</span></th><th class="r">Games</th><th class="r wide">Won / lost / drawn</th><th class="wide">Last five</th></tr></thead><tbody>${stand}</tbody></table></section>
-      <section class="la-sec"><h2>By side</h2><ul class="la-bars">${sides}</ul><p class="fine">The mark is 50 %. On all of Open Field the attacker wins ${H.pct(...day)} of ${num(day[1])} decided games, so the seat is worth a little by itself.</p></section>
-      <section class="la-sec la-games"><h2>Last games</h2><div class="la-flt"><div class="seg" role="group" aria-label="Ladder" data-f="ladder">${['', ...new Set(log.map(g => g.ladder))].map(x => `<button data-v="${esc(x)}" aria-pressed="${!x}">${esc(x || 'All ladders')}</button>`).join('')}</div><div class="seg" role="group" aria-label="Result" data-f="result">${['', 'W', 'L', 'D'].map(x => `<button data-v="${x}" aria-pressed="${!x}">${x ? OUT[x] : 'All results'}</button>`).join('')}</div></div>
+      <section class="la-sec"><h2>On the ladders</h2><ul class="la-stands">${stand}${rest ? `<li class="la-rest">${rest}</li>` : ''}</ul></section>
+      <section class="la-sec"><h2>Every game on Open Field</h2><div class="la-face">${sides}</div><p class="la-how">One hexagon is one game; the filled ones were won. ${how ? `Of ${num(en)}, ${how}.` : ''}</p><p class="fine">On all of Open Field the attacker wins ${H.pct(...day)} of ${num(day[1])} decided games, so the seat is worth a little by itself.</p></section>
+      <div class="la-cols">      <section class="la-sec la-games"><h2>Last games</h2><div class="la-flt"><div class="seg" role="group" aria-label="Ladder" data-f="ladder">${['', ...new Set(log.map(g => g.ladder))].map(x => `<button data-v="${esc(x)}" aria-pressed="${!x}">${esc(x || 'All ladders')}</button>`).join('')}</div><div class="seg" role="group" aria-label="Result" data-f="result">${['', 'W', 'L', 'D'].map(x => `<button data-v="${x}" aria-pressed="${!x}">${x ? OUT[x] : 'All results'}</button>`).join('')}</div></div>
         <table class="la-t"><thead><tr><th>Date</th><th>Against</th><th class="wide">Ladder</th><th class="wide">Side</th><th class="r wide">Rounds</th><th>Result</th><th class="r">Change</th><th><span class="vh">Replay</span></th></tr></thead><tbody id="la-log"></tbody></table><p class="fine la-cnt"></p></section>
-      <div><section class="la-sec"><h2>Met most often</h2><table class="la-t la-opp"><thead><tr><th>Opponent</th><th class="r">Won of games</th><th></th><th class="r">Share</th></tr></thead><tbody>${opp.map(([o, w, m]) => `<tr><th scope="row">${H.name(o)}</th><td class="r num">${w} of ${m}</td><td>${bar(w, m)}</td><td class="r">${share(w, m)}</td></tr>`).join('')}</tbody></table><p class="fine">${short ? `From the last ${H.plural(log.length, 'game')}.` : 'All ladders. The mark is 50 %.'}</p></section>
-        <section class="la-sec"><h2>How it ends</h2><table class="la-t la-opp"><tbody>${ends.map(([t, k]) => `<tr><th scope="row">${H.cap(t)}</th><td class="r num">${num(k)}</td><td>${bar(k, en, 'plain')}</td><td class="r">${share(k, en)}</td></tr>`).join('')}</tbody></table><p class="fine">Won or lost, ${H.plural(en, 'game')} of Open Field.</p></section></div></div></div>${H.foot()}`;
+      <section class="la-sec"><h2>Met most often</h2><ul class="la-met">${opp.map(([o, w, m]) => `<li><p>${H.name(o)}<span><b class="num">${w}</b> of <b class="num">${m}</b> won</span></p>${tally(w, m)}</li>`).join('')}</ul><p class="fine">${short ? `From the last ${H.plural(log.length, 'game')}.` : 'All ladders together.'}</p></section></div></div>${H.foot()}`;
   },
   ready(main, arg) {
     const p = H.who(arg); if (!p) return; const nm = $('.la-name', main), box = $('.la-box', main), out = $('.la-read', main), sel = $('#la-cmp', main); let C, q = null, i = p.history.length - 1, w = 0;
     const fit = () => { const s = nm.firstElementChild; s.style.fontSize = '100px'; const z = Math.min(nm.clientWidth / s.offsetWidth * 100, innerWidth < 760 ? 76 : 148); s.style.fontSize = F(z * .995) + 'px'; };
     const read = (on) => { let e, f; if (on) [e, f] = C.at(i); else { C.off(); e = p.history.at(-1); f = q && q.history.at(-1); } const t = `<b>${dayOf(e[0])}</b> <span class="k1">${q ? esc(p.name) + ' ' : ''}${H.rating(e[1], e[2])}</span>${f ? ` <span class="k2">${esc(q.name)} ${H.rating(f[1], f[2])}</span>` : ''}`; out.innerHTML = t; box.setAttribute('aria-valuenow', i); box.setAttribute('aria-valuetext', out.textContent); };
-    const draw = () => { w = box.clientWidth; C = chart(box, p, q); read(document.activeElement === box); };
+    const draw = () => { w = box.clientWidth; C = chart(box, p, q); read(document.activeElement === box); $$('.la-field', main).forEach(f => { const k = f.dataset.side, [a, n] = p.sides[k]; f.innerHTML = army(a, n, Math.max(p.sides.attack[1], p.sides.defend[1]), Math.floor(f.clientWidth), k === 'defend' || innerWidth < 760, k === 'attack' ? 'warm' : 'cold'); }); };
     fit(); draw(); document.fonts?.ready.then(() => nm.isConnected && fit());
     box.addEventListener('pointermove', e => { i = C.find(e.clientX - box.getBoundingClientRect().left); read(true); }); box.addEventListener('pointerleave', () => { if (document.activeElement !== box) i = p.history.length - 1; read(document.activeElement === box); });
     box.addEventListener('focus', () => read(true)); box.addEventListener('blur', () => { i = p.history.length - 1; read(false); });

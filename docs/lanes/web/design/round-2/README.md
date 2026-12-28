@@ -1,8 +1,9 @@
 # Design round 2 — one hall, every screen
 
 Epic E21, M0. Round 1 (`../round-1/`) had six directions; the user chose from it on 2026-12-28.
-Round 2 is **one** design over every screen, in one page (`index.html`), with two versions only
-where the choice is really open. What binds it: `../BRIEF.md`.
+Round 2 is **one** design over every screen, in one page (`index.html`). It began with two versions of
+the lobby and of the ladder; the user chose one of each, and the page is refined in place since then
+("The user's verdict on round 2"). What binds it: `../BRIEF.md`.
 
 ## The user's verdict on round 1
 
@@ -17,6 +18,20 @@ where the choice is really open. What binds it: `../BRIEF.md`.
 
 So, for every later round: **nothing moves behind text unless something happened; no dial, gauge or
 ring; readability before atmosphere wherever data stands.**
+
+## The user's verdict on round 2 (2026-12-28)
+
+"Match first, to scale": the lobby **opens with the featured match**, the hall comes below it; the ladder
+is **true to scale**. The other versions (the hall as the page, even rows) are gone from the code; the
+commit `db13d964` still has them. Refined after it:
+
+- **A player's page** speaks the design's own forms below the history: the emblems of the ladders played,
+  every game as a hexagon in two armies that face each other (attacking, defending; filled is won, both
+  at one scale), the opponents as tallies of hexagons. No bars, no percentage column.
+- **The ladder on a phone** has a beam under every name: long and narrow is sure, short and wide is
+  doubtful, by the same formula as on the mast.
+- **The hall with 200 tables** fits a window from 1200 px: its five blocks stand side by side, and the
+  floor is as high as the window allows.
 
 ## The design in four sentences
 
@@ -36,9 +51,9 @@ square; what you press is round; what you can sit on is a hexagon.
 
 | Hash | Screen | File |
 |---|---|---|
-| `#lobby` | the hall: the opening, the ranked queue, the tables from above or as a list; version A opens with the featured match, B with the hall itself | `lobby.js` |
+| `#lobby` | the hall: the opening, the ranked queue, the tables from above or as a list | `lobby.js` |
 | `#queue` | the wait, the match found, start, declined, result | `lobby.js` |
-| `#ladder` | the standings on a mast; version A true to scale, B even rows beside it | `ladder.js` |
+| `#ladder` | the standings on a mast, true to scale | `ladder.js` |
 | `#player/<name>` | a player: standings per ladder, history, record, games, opponents; a bot's lineage | `ladder.js` |
 | `#tiers`, `#season` | what the emblems mean; a closed season's archive | `ladder.js` |
 | `#stats` | the numbers of a server's games; the faction matrix | `records.js` |
@@ -75,7 +90,7 @@ square; what you press is round; what you can sit on is a hexagon.
 ## The review
 
 Online for the user (private): https://claude.ai/artifact/GEAGCNv4CtbhcKNLmEjyyJ. The black strip on top
-is the prototype's: screen, version, a quiet or a busy night, theme.
+is the prototype's: screen, a quiet or a busy night, theme (and a version, where a screen has two).
 
 **Checked** (Chromium): every screen in dark and light at 390, 1024 and 1440 px, no script error, nothing
 wider than the window; every inner link leads to a page; search, join, create, the queue's seven steps;
@@ -83,13 +98,9 @@ contrast of all page text against what lies behind it (the canvas of the hall is
 **Not checked:** Firefox, Safari, a screen reader, a real phone, a real graphics card (the hall with 200
 tables is drawn in software here).
 
-**Recommended:** the lobby's version B (the hall is the page, the match a banner in it) and the ladder's
-version A (to scale: a gap in rating is a gap on the page).
-
 **Known weak spots:** the small distance numbers on the dark griffin page (about 3.4:1 without their
-outline); between 760 and 940 px version B's hall has to be dragged; the ladder's ± is only a glow on a
-phone; the lower half of a player's page and the 28 days of `#stats` are the plainest parts; one replay,
-one post and one creature are written out, the others say so.
+outline); the 28 days of `#stats` are the plainest part; one replay, one post and one creature are
+written out, the others say so.
 
 **Invented here, to be decided before they are built:** the queue's rating window (±100, 50 more every
 10 s, at most ±350); what happens after a declined or missed match; a rank from ±150 on.

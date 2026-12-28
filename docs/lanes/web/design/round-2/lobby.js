@@ -3,7 +3,7 @@
    1 the tables, 2 the floor (WebGL, drawn when something changed), 3 its lettering, 4 what one touches, 5 the lobby, 6 the queue. */
 {
 const D = H.D, $ = H.$, $$ = H.$$, esc = H.esc, clamp = H.clamp, S3 = Math.sqrt(3), mix = (a, b, t) => a + (b - a) * t;
-const phone = () => innerWidth < 760, roomy = () => innerWidth >= 1200;
+const phone = () => innerWidth < 760;
 
 /* ---- 1 the tables ---- */
 const copy = T => T.map(t => ({ ...t, seats: t.seats.map(s => ({ ...s })) }));
@@ -40,16 +40,16 @@ function cluster(t) {
 }
 /* Where the tables stand, in columns and rows of the hex field. Free seats are in front, near the visitor. A phone gets one long band to walk along. */
 const SPOT = {
-  stage: { 417: [1, 0], 412: [5, 1], 418: [9, 0], 407: [16, 1], 410: [12, 2], 409: [1, 3], 416: [9, 3], 413: [5, 5], 408: [5, 8], 414: [1, 7], 415: [9, 7], 411: [12, 6], 419: [12, 10] },
   broad: { 417: [1, 0], 412: [5, 1], 418: [9, 0], 407: [13, 1], 409: [1, 3], 416: [9, 3], 413: [5, 5], 411: [13, 6], 414: [1, 7], 408: [5, 8], 415: [9, 7], 410: [13, 10], 419: [5, 11] },
   band: { 416: [1, 0], 413: [1, 3], 408: [5, 5], 415: [5, 1], 414: [9, 1], 418: [9, 5], 411: [13, 1], 417: [13, 5], 407: [17, 1], 409: [17, 5], 412: [22, 1], 410: [22, 5], 419: [1, 6] },
 };
-/* The busy night stands in blocks by format: [format, column, row, tables a row, width, height of one]. */
+/* The busy night stands in blocks by format: [format, column, row, tables a row, width, height of one]. A wide window sees all of them at once. */
 const BLOCKS = {
+  wide: [['1v1', 0, 0, 7, 4, 2], ['Free for all', 30, 0, 5, 5, 4], ['2v2', 57, 0, 4, 4, 4], ['3v3', 75, 0, 3, 4, 4], ['2v2v2', 75, 22, 3, 4, 4]],
   broad: [['1v1', 0, 0, 7, 4, 2], ['2v2v2', 0, 41, 7, 4, 4], ['Free for all', 30, 0, 5, 5, 4], ['3v3', 30, 35, 6, 4, 4], ['2v2', 57, 0, 5, 4, 4]],
   band: [['1v1', 0, 0, 17, 4, 2], ['2v2', 70, 0, 10, 4, 4], ['Free for all', 112, 0, 12, 5, 4], ['2v2v2', 174, 0, 3, 4, 4], ['3v3', 188, 0, 4, 4, 4]],
 };
-BLOCKS.stage = BLOCKS.broad;
+SPOT.wide = SPOT.broad;
 const cellX = (c, r) => S3 * (c + (r & 1 ? 0 : .5)), cellOf = (x, y) => { const r = Math.round(y / 1.5); return [Math.round(x / S3 - (r & 1 ? 0 : .5)), r]; }, key = (c, r) => c * 4096 + r;
 
 /* ---- 2 the floor ---- */
@@ -59,7 +59,7 @@ const floor = { dead: false, plates: [], zones: [], taken: new Set(), box: [0, 0
 const cv = document.createElement('canvas'), ck = document.createElement('canvas'), ink = ck.getContext('2d'); let gl = null; const P = {}, G = {};
 cv.className = 'lo-gl'; ck.className = 'lo-ink'; cv.setAttribute('aria-hidden', 'true'); ck.setAttribute('aria-hidden', 'true');
 
-const shapeNow = () => phone() ? 'band' : H.version('lobby') === 'b' && roomy() ? 'stage' : 'broad';
+const shapeNow = () => phone() ? 'band' : innerWidth >= 1200 ? 'wide' : 'broad';
 function lay() {
   const T = tables(), busy = H.night === 'busy', shape = floor.shape = shapeNow();
   floor.zones = []; floor.taken = new Set(); floor.plates = []; floor.idleKey = '';
@@ -98,7 +98,6 @@ const level = () => cam.z >= 31 ? 2 : cam.z >= 19 ? 1 : 0;
 /* The part of the canvas nothing floats over; the field is fitted into it. */
 function safe() {
   const e = floor.el; if (!e) return [0, 0, cam.W, cam.H]; const o = e.getBoundingClientRect(), r = [14, phone() ? 30 : 66, cam.W - 14, cam.H - 40];
-  if (H.version('lobby') === 'b' && !phone()) { const b = $('.lo-tools')?.getBoundingClientRect(), t = $('.lo-third')?.getBoundingClientRect(); if (b) r[1] = b.bottom - o.top + 14; r[3] = roomy() && t ? t.top - o.top - 12 : cam.H - 296; }
   return r;
 }
 function home() {
@@ -125,7 +124,7 @@ function zoom(d, at) {
   goTo({ x, y, z }, 420);
 }
 function zoneView(z) {
-  const [l, t, d] = [0, 1, 3].map(i => safe()[i]), q = floor.shape === 'stage' && $('.lo-q')?.getBoundingClientRect(), r = q ? q.left - floor.el.getBoundingClientRect().left - 16 : cam.W - 14, k = clamp(Math.min((r - l) / (z.w + 3), (d - t) / ((z.bottom - z.y + 4) * COS)), steps()[0], 34);
+  const [l, t, d] = [0, 1, 3].map(i => safe()[i]), r = cam.W - 14, k = clamp(Math.min((r - l) / (z.w + 3), (d - t) / ((z.bottom - z.y + 4) * COS)), steps()[0], 34);
   return { x: z.w > cam.W / k ? z.x + (cam.W / 2 - 12) / k : z.x + z.w / 2 + (cam.W / 2 - (l + r) / 2) / k, y: (z.y + z.bottom) / 2 - .8 - ((t + d) / 2 - cam.cy) / k, z: k };
 }
 
@@ -253,7 +252,7 @@ function drawGL() {
   gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.lm.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.sm.t);
   // the lamps hang above the two upper corners; seen from below the opening they hang higher
-  const up = H.version('lobby') === 'b' ? -.03 : -.22, lx = phone() ? -.04 : .045, away = s => { const [x, y] = unproject(cam.W * s, cam.H * (up - .25), 0), dx = aim.x - x, dy = Math.max(aim.y - y, 2), l = Math.hypot(dx, dy); return [dx / l, dy / l]; }, da = away(lx), db = away(1 - lx);
+  const up = -.22, lx = phone() ? -.04 : .045, away = s => { const [x, y] = unproject(cam.W * s, cam.H * (up - .25), 0), dx = aim.x - x, dy = Math.max(aim.y - y, 2), l = Math.hypot(dx, dy); return [dx / l, dy / l]; }, da = away(lx), db = away(1 - lx);
   const light = u => { gl.uniform4f(u.uPA, aim.x, aim.y, ...da); gl.uniform4f(u.uPB, aim.x, aim.y, ...db); gl.uniform1f(u.uPR, aim.r); gl.uniform1f(u.uDay, day); };
   const use = q => { gl.useProgram(q.p); const u = q.u; gl.uniform4f(u.uCam, cam.x, cam.y, cam.z * dpr, LENS / cam.z); gl.uniform4f(u.uScr, cv.width, cv.height, cam.cx * dpr, cam.cy * dpr); gl.uniform2f(u.uTilt, SIN, COS); gl.uniform1i(u.uLM, 0); gl.uniform1i(u.uSM, 1); gl.uniform4f(u.uBox, ...b); light(u); };
   const hexes = (from, m) => { gl.bindVertexArray(G.hex); gl.bindBuffer(gl.ARRAY_BUFFER, G.inst); G.at(from); use(P.hex); gl.drawArraysInstanced(gl.TRIANGLES, 0, G.n, m); };
@@ -368,11 +367,11 @@ function fillCard() {
     <dl><div><dt>State</dt><dd><span data-state="${t.id}">${a}, ${b}</span></dd></div><div><dt>Rules</dt><dd><code>${esc(t.rules)}</code></dd></div></dl><div class="lo-act">${actions(t, true)}</div>`;
   el.hidden = false; H.glass(el.parentNode); drawCard();
 }
-/* The card stands beside its table, never on it and never on the queue. */
+/* The card stands beside its table, never on it. */
 function drawCard() {
   const el = $('.lo-card'), t = floor.pin; if (!el || !t || el.hidden) return; if (phone()) { el.style.transform = ''; return; }
-  const r = boxOf(t), w = el.offsetWidth, h = el.offsetHeight, o = floor.el.getBoundingClientRect(), [, top, , bot] = safe(), q = H.version('lobby') === 'b' && $('.lo-q')?.getBoundingClientRect(), clear = (x, y) => !q || x + w < q.left - o.left - 10 || y + h < q.top - o.top - 10;
-  const y = clamp((r[1] + r[3]) / 2 - h / 2, top, Math.max(top, bot - h)), at = [[r[2] + 18, y], [r[0] - w - 18, y], [r[2] + 18, top], [clamp(r[0], 14, cam.W - w - 14), r[3] + 14], [clamp(r[0], 14, cam.W - w - 14), r[1] - h - 14]].find(([x, y]) => x > 10 && x + w < cam.W - 10 && y > 4 && y + h < cam.H - 6 && clear(x, y)) || [14, y];
+  const r = boxOf(t), w = el.offsetWidth, h = el.offsetHeight, o = floor.el.getBoundingClientRect(), [, top, , bot] = safe();
+  const y = clamp((r[1] + r[3]) / 2 - h / 2, top, Math.max(top, bot - h)), at = [[r[2] + 18, y], [r[0] - w - 18, y], [r[2] + 18, top], [clamp(r[0], 14, cam.W - w - 14), r[3] + 14], [clamp(r[0], 14, cam.W - w - 14), r[1] - h - 14]].find(([x, y]) => x > 10 && x + w < cam.W - 10 && y > 4 && y + h < cam.H - 6) || [14, y];
   el.style.transform = `translate(${Math.round(at[0])}px,${Math.round(at[1])}px)`;
 }
 function drawZoom() { const s = steps(), i = s.findIndex(z => Math.abs(z - goal.z) < .3), a = $('[data-zoom="-1"]'), b = $('[data-zoom="1"]'); if (a) { a.disabled = goal.z <= s[0] * 1.01; b.disabled = goal.z >= s.at(-1) * .99; } }
@@ -421,7 +420,6 @@ const big = p => `<span class="num">${p.rating}<span class="dev">\u00b1${p.devia
 const slabs = (a, b, label) => `<section class="lo-face" aria-label="${label}">${[a, b].map((s, i) => `<div class="lo-half glass ${i ? 'cold' : 'warm'}" data-bend="40"><div class="lo-in"><p class="lo-role">${s[0]}</p><p class="lo-mega" data-fit>${s[1]}</p><div class="lo-rt">${s[2]}<p>${s[3]}<br><span class="dim">${s[4]}</span></p></div></div></div>`).join('')}<i class="lo-slit"></i></section>`;
 function faceoff() { const [a, b] = star.seats.map(s => H.who(s.name)), side = (p, r) => [r, `<a class="pl" href="#player/${p.name}">${esc(p.name)}</a>`, H.emblem(p.tier, 92, true), big(p), `Open Field, ${H.plural(p.games, 'game')}`]; return slabs(side(a, 'Attacks'), side(b, 'Defends'), 'The featured match'); }
 const third = () => `<section class="lo-third cut" aria-label="Now on table ${star.id}"><p class="t1">${esc(star.name)}<small>table ${star.id}</small></p><p class="t2">${H.cap(now(star))}</p><p class="t3">${esc(place(star).replace('Siege, ', ''))}, ${H.mins(star.minutes)} in<br>${star.spectators} watching</p><button class="btn" data-watch="${star.id}">${H.icon('play')}Watch</button></section>`;
-const line = () => `<section class="lo-third cut one" aria-label="The featured match"><p class="t1"><button class="pl" data-find="${star.id}" title="Show it in the hall">${esc(star.seats[0].name)} <span>v</span> ${esc(star.seats[1].name)}</button></p><p class="t3">${esc(star.name)}, ${now(star)}<span class="lo-wide">, ${star.spectators} watching</span></p><button class="btn" data-watch="${star.id}">${H.icon('play')}Watch</button></section>`;
 const upnext = () => `<p class="lo-next"><span>Next, ${esc(next.name)}, table ${next.id}<br><b>Player v Player</b> <span data-state="${next.id}">${status(next)[0].toLowerCase()}</span></span></p>`;
 function queuePanel() {
   const l = H.ladder(S.pick), live = D.ladders.filter(l => l.live);
@@ -437,21 +435,18 @@ function below() {
 }
 const count = () => { const n = tables().filter(fits).length, o = tables().filter(t => fits(t) && open(t)).length; return n && n === o ? `${H.plural(n, 'table')} with a free seat` : `${H.plural(n, 'table')}, ${o ? `${o} with a free seat` : 'no free seat'}`; };
 H.screen('lobby', {
-  title: () => 'The hall', theme: 'dark', light: { at: [.5, .36], dim: 1 }, lightPhone: { at: [.5, .2], dim: .7 }, versions: [['a', 'Match first'], ['b', 'Hall first']],
+  title: () => 'The hall', theme: 'dark', light: { at: [.5, .36], dim: 1 }, lightPhone: { at: [.5, .2], dim: .7 },
   html() {
-    const b = H.version('lobby') === 'b', bar = `<div class="lo-tools${b ? ' glass pill' : ''}">${tools()}</div>`;
-    return `<div class="lo ${b ? 'b' : 'a'} is-${mode()} n-${H.night}"><h1 class="vh">The hall of ${esc(D.server.name)}</h1>` + (b
-      ? `<div class="lo-first">${line()}${queue()}${bar}<div class="lo-stage">${stage()}</div></div>`
-      : `<div class="lo-open">${faceoff()}<div class="lo-under">${third()}${upnext()}</div><div class="page">${queue()}</div></div><section class="lo-tables" aria-label="Tables"><div class="page lo-hd"><h2 class="lo-count">${count()}</h2>${bar}</div><div class="lo-stage">${stage()}</div></section>`) + `${below()}${H.foot()}</div>`;
+    return `<div class="lo a is-${mode()} n-${H.night}"><h1 class="vh">The hall of ${esc(D.server.name)}</h1>
+      <div class="lo-open">${faceoff()}<div class="lo-under">${third()}${upnext()}</div><div class="page">${queue()}</div></div><section class="lo-tables" aria-label="Tables"><div class="page lo-hd"><h2 class="lo-count">${count()}</h2><div class="lo-tools">${tools()}</div></div><div class="lo-stage">${stage()}</div></section>${below()}${H.foot()}</div>`;
   },
   ready(main) {
     const root = main.firstElementChild, on = (e, t, f, o) => { e.addEventListener(t, f, o); off.push(() => e.removeEventListener(t, f, o)); }, off = []; enter(); fit(root);
-    if (H.version('lobby') === 'a') { const e = $('.lo-slit', root).getBoundingClientRect(); H.light({ at: [.5, (e.top + e.height / 2) / innerHeight] }); } else H.light(mode() === 'hall' ? { at: [.5, .3], dim: .55 } : { at: phone() ? [.5, .1] : [.7, .3], dim: phone() ? .5 : .8 });
+    const slit = $('.lo-slit', root).getBoundingClientRect(); H.light({ at: [.5, (slit.top + slit.height / 2) / innerHeight] });
     on(root, 'click', e => {
       const b = e.target.closest('button, a'), d = b?.dataset; if (!b) return;
       if (d.mode) { S.mode = d.mode; floor.pin = null; relight(); } if (d.format) { S.format = d.format; refilter(); } if (d.only != null) { S.join = !S.join; refilter(); }
       if (d.zoom) zoom(+d.zoom); if (d.create != null) create(); if (d.join) join(d.join); if (d.watch) watchTable(d.watch); if (d.more) { S.more[d.more] = true; $('.lo-list').innerHTML = list(); }
-      if (d.find) { if (mode() === 'hall') { select(star); $('.lo-floor').scrollIntoView({ block: 'nearest' }); } else location.hash = 'player/' + star.seats[0].name; }
       if (d.pick) { S.pick = d.pick; $('.lo-q').innerHTML = queuePanel(); $(`[data-pick="${d.pick}"]`).focus(); } if (d.queue != null) { Q.go('search', S.pick); location.hash = 'queue'; } if (d.leave != null) { Q.go('idle'); redrawQueue(); }
       if (d.closeCard != null) { const i = tables().indexOf(floor.pin); select(null); spotEls[i]?.focus({ preventScroll: true }); }
     });
