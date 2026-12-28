@@ -782,7 +782,7 @@ fn a_bank_s_popup_names_each_kind_of_its_guards_to_the_team_that_visited_it() {
     s.end_unowned_battle(context, (HERO, AT), (&[], true), &mut Vec::new());
     assert_eq!(told(&s, RED), glance(&[]));
     // The land beside it can be dug, a tile off the map tells nothing.
-    let free = Pos::new(AT.x, AT.y + 2, AT.level);
+    let free = Pos::new(AT.x + 5, AT.y + 1, AT.level);
     reveal(&mut s.explored[usize::from(RED.raw())], free, 1);
     let dug = TileGlance {
         diggable: true,

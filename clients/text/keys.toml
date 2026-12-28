@@ -5741,6 +5741,7 @@ table = "TERRNAME"
 first = 0
 count = 10
 column = 0
+optional = true
 
 # The adventure screen's items' right-click texts (E24 L3; `panel_right_click` 0x402E70), the pairs'
 # second texts, `map-help.<n>` for `map-hint.<n>`'s item. Only the map viewer lists it.
