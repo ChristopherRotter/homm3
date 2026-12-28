@@ -5535,6 +5535,12 @@ message (0x48101A).
   (`WalkAsked::settle`).
 - *An event on the last tile before such a step* ended a record's walk one step short of its path, which read as a visit from
   beside: `Halt::Event`.
+- *Proof.* Three recordings of the original (`game-road`, `game-road-first`, `game-road-key`): a road of 75 a step, 85 points
+  left at its end, the grass past it 100. The walk past the road leaves 0 in its last step's millisecond (160, then 0; the
+  85 never shows), its cross red; the step clicked by itself and the arrow key's leave 0 and the hero where he stood, the
+  key's neighbour with a red cross. The engine's record of each, its last step tried, plays in the viewer without a gap: 263,
+  276 and 273 lines of the timelines and 220 frames, all exact.
+- *Sounds:* none new.
 
 ### 8.63 A network game saved and loaded: the original's way, and the design (M8, the second look, 2026-12-23)
 

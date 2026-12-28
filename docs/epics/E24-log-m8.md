@@ -2536,3 +2536,20 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   `defend`'s walk looked at.
 - **New:** MCL-Q179, MCL-Q193. `MCL-STUB-84` not needed. **Sounds:** none new.
 - **Left:** the two answers; the Adventure Options' button (`MCL-STUB-7`).
+
+### M8: a path's next step that is not paid takes the points left, MCL-Q189 (a) (2026-12-28)
+
+- **The start:** the user's answer of 2026-12-28, 20:20; `map-client/e24-m8-unpaid-step`, `cross-lane` adventure.
+- **Read** (`exe.py`; design-m8 §8.62's table): `hero_move_step`'s price test and what comes after it, `hero_move_loop` whole, the
+  path's bound for a flyer and a water walker (0x407D53, 0x56A288), the direction key's step, the click's and Move Hero's tests,
+  the network's step.
+- **Built:** the rule in `h3-adventure` (ADV-MOV-006, `PlanEnd::Unpaid`); the client's `timeline/unpaid.rs`, `Move::halt`,
+  `Reach::cut`, `WalkAsked::tried`; the record's reader tells such a step from a visit from beside and from an event's stop. No
+  message changed: protocol v168.
+- **Recorded in the original:** `game-road`, `game-road-first`, `game-road-key`: 220 frames of ours exact.
+- **Tests:** `h3-adventure`'s `state/tests/unpaid.rs` and `events.rs`, the reach's property; `h3-game`'s `tests/walks.rs`;
+  `h3-map`'s play property; `h3-map-view`'s `timeline/tests/unpaid.rs`, `goals.rs` and `engine.rs`; `h3-map-client`'s
+  `play/tests/ways.rs`, in a hot seat and over a server.
+- **Checks:** @CHECKS@
+- **Sounds:** none new.
+- **Left:** a message between two steps does not stop our walk (`MCL-STUB-24`), so it does not save the points either.
