@@ -2790,6 +2790,137 @@ inputs = [
     { at = 800, rpress = [448, 413] }, { at = 860, rrelease = [448, 413] },
 ]
 
+# A right press on a message box's pictures (E24 L3; design-last §9.34, `choice_frame_popup` 0x4F0B20):
+# each picture's text held over its box; the last popup of each kind of picture.
+[[sequence]]
+id = "popup-box-chest"
+situation = "seq-choose-chest"
+ms = 1800
+hero_speed = 4
+seed = 7
+why = "a chest's choice: the experience's text, the gold's ended by the left button (nothing chosen), a press beside the pictures (nothing), the experience's again once the gold is chosen"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 380, pointer = [338, 380] },
+    { at = 400, rpress = [338, 380] }, { at = 460, rrelease = [338, 380] },
+    { at = 500, pointer = [462, 380] },
+    { at = 520, rpress = [462, 380] }, { at = 580, press = [462, 380] },
+    { at = 620, release = [462, 380] }, { at = 640, rrelease = [462, 380] },
+    { at = 700, click = [462, 380] },
+    { at = 780, pointer = [338, 380] },
+    { at = 800, rpress = [338, 380] }, { at = 860, rrelease = [338, 380] },
+    { at = 880, pointer = [400, 200] },
+    { at = 900, rpress = [400, 200] }, { at = 960, rrelease = [400, 200] },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-event"
+situation = "seq-find-event"
+ms = 2600
+hero_speed = 4
+seed = 7
+why = "an event's boxes: the luck's text, the spell points', the gold's, the creature's (nothing)"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 380, pointer = [338, 330] },
+    { at = 400, rpress = [338, 330] }, { at = 460, rrelease = [338, 330] },
+    { at = 500, pointer = [462, 330] },
+    { at = 520, rpress = [462, 330] }, { at = 580, rrelease = [462, 330] },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 1180, pointer = [400, 330] },
+    { at = 1200, rpress = [400, 330] }, { at = 1260, rrelease = [400, 330] },
+    { at = 1600, keydown = "Return" }, { at = 1660, keyup = "Return" },
+    { at = 1780, pointer = [400, 300] },
+    { at = 1800, rpress = [400, 300] }, { at = 1860, rrelease = [400, 300] },
+    { at = 2200, keydown = "Return" }, { at = 2260, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-hut"
+situation = "seq-find-witch-hut"
+ms = 1300
+hero_speed = 4
+seed = 7
+why = "a Witch Hut's box: the skill's description at its level"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 380, pointer = [400, 362] },
+    { at = 400, rpress = [400, 362] }, { at = 460, rrelease = [400, 362] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-shrine"
+situation = "seq-find-shrine"
+ms = 1300
+hero_speed = 4
+seed = 7
+why = "a Shrine's box: the spell's description"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 380, pointer = [400, 362] },
+    { at = 400, rpress = [400, 362] }, { at = 460, rrelease = [400, 362] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-artifact"
+situation = "seq-find-artifact"
+ms = 1300
+hero_speed = 4
+seed = 7
+why = "an artifact's box: its description"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 380, pointer = [400, 362] },
+    { at = 400, rpress = [400, 362] }, { at = 460, rrelease = [400, 362] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-school"
+situation = "seq-choose-school"
+ms = 1300
+hero_speed = 4
+seed = 7
+why = "a School of Magic's choice: a primary skill's description"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 380, pointer = [338, 364] },
+    { at = 400, rpress = [338, 364] }, { at = 460, rrelease = [338, 364] },
+    { at = 600, click = [462, 364] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-temple"
+situation = "seq-find-temple"
+ms = 1300
+hero_speed = 4
+seed = 7
+why = "a Temple's box: good morale's description"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 380, pointer = [400, 330] },
+    { at = 400, rpress = [400, 330] }, { at = 460, rrelease = [400, 330] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-fortune"
+situation = "seq-find-fortune-bad"
+ms = 1300
+hero_speed = 4
+seed = 7
+why = "a Fountain of Fortune's box: bad luck's description"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 380, pointer = [400, 364] },
+    { at = 400, rpress = [400, 364] }, { at = 460, rrelease = [400, 364] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
 # The scripted games (E24 M4 T4a1, design §5.12; played from their engine records since T4a2, §5.13):
 # sequences on situations the engine imports, with their explored tiles the new game's (`explored =
 # "start"`) and their heroes' armies in the map, so that the original's new game and the engine's

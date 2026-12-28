@@ -1,0 +1,108 @@
+# E24 L3 (design-last §9.32): the right mouse button of two seats of a server's game, by
+# `right-press.online.window.sh`: on Red's turn Red presses the mine, the crypt and the ground of
+# `game-right-press.toml` (asked of the server), a town, the garrisons and the panels; Blue, waiting, its
+# own ground, the dark, its town's and hero's rows, its status window. Cells: 32 x (column, row) +
+# 16 from each view's corner, Red's (3, 6), Blue's (21, 22).
+# the covers
+red await 5 5 ad9252 300
+blue await 5 5 ad9252 300
+red wait 2
+red key Return
+red wait 2
+red rdown 208 208
+red wait 1
+red shot red-mine
+red rup
+red wait 0.5
+red rdown 336 400
+red wait 1
+red shot red-crypt
+red rup
+red wait 0.5
+red rdown 240 304
+red wait 1
+red shot red-ground
+red rup
+red wait 0.5
+red rdown 560 528
+red wait 1
+red shot red-dark
+red rup
+red wait 0.5
+red rdown 432 208
+red wait 1
+red shot red-blue-town
+red rup
+red wait 0.5
+red rdown 304 144
+red wait 1
+red shot red-garrison
+red rup
+red wait 0.5
+red rdown 432 400
+red wait 1
+red shot red-blue-garrison
+red rup
+red wait 0.5
+red rdown 771 228
+red wait 1
+red shot red-town-row
+red rup
+red wait 0.5
+red rdown 711 372
+red wait 1
+red shot red-end-turn
+red rup
+red wait 0.5
+# Blue waits for Red's turn
+blue rdown 336 304
+blue wait 1
+blue shot blue-ground
+blue rup
+blue wait 0.5
+blue rdown 48 48
+blue wait 1
+blue shot blue-dark
+blue rup
+blue wait 0.5
+blue rdown 641 228
+blue wait 1
+blue shot blue-hero-row
+blue rup
+blue wait 0.5
+blue rdown 771 228
+blue wait 1
+blue shot blue-town-row
+blue rup
+blue wait 0.5
+blue rdown 700 480
+blue wait 1
+blue shot blue-status-window
+blue rup
+blue wait 0.5
+# a level-up's offer over a server
+red key Right
+red wait 3
+red key Return
+red wait 2
+red rdown 351 413
+red wait 1
+red shot red-offer
+red rup
+red wait 0.5
+red click 448 413
+red wait 0.5
+red key Return
+red wait 2
+red shot red-levelled
+red key Escape
+blue key Escape
+red report ^main-menu
+blue report ^main-menu
+red await 548 190 ffffb5 60
+blue await 548 190 ffffb5 60
+red click 643 520
+blue click 643 520
+red wait 1
+red key Return
+blue key Return

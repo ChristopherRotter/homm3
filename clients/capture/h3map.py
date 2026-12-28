@@ -1666,10 +1666,13 @@ def quick_view_toml(mem, popup, index):
             f"picture = {popup['picture']}, level = {popup['level']}, owner = {owner} }}\n")
 
 
-def held_text_toml(text, level):
+def held_text_toml(text, level, picture=None):
     """A right press's text (style 4, E24 L3) as `popup_toml` writes it: `text`, whether GENRLTXT
     331 (the ground can be dug) stands in it; over a level-up's dialog (`level`) the offer it
-    describes, `skill = [skill, level]`, SSTRAITS.TXT's row and column."""
+    describes, `skill = [skill, level]`, SSTRAITS.TXT's row and column; over a message box the
+    `picture` it tells of, its type and subtype."""
+    if picture is not None:
+        return f"picture = [{picture[0]}, {picture[1]}]\n"
     if level:
         for row, fields in enumerate(h3lod.table("SSTRAITS.TXT")):
             for column in (1, 2, 3):
@@ -1695,7 +1698,7 @@ def popup_toml(mem, popup, t, pointer=None):
     if pointer is not None:
         out += f"point = [{pointer[0]}, {pointer[1]}]\n"
     if popup["of"] == "text":
-        return out + held_text_toml(popup["texts"][0], popup["level"])
+        return out + held_text_toml(popup["texts"][0], popup["level"], popup["picture"])
     # Over a list's row (E24 L3) the row's hero or town, else the pressed tile's.
     listed = None if pointer is None or pointer[0] < 608 else (pointer[1] - 212) // 32
     tops = [0, 0] if listed is None else mem.kingdom(mem.shown_player())["tops"]
@@ -2256,6 +2259,7 @@ def sequence(entry, out, sparse=False):
         # Each message box opened and each status window of a resource found built (E24 M4
         # T2a1, design §5.3): their facts in the millisecond they first show, after the turns'.
         shown_box, shown_found, finds = None, mem.status_shown() == 6, []
+        shown_frames = []
         shown_popup = False
         shown_level_up = None
         # The hero who won the last battle played (E24 M5 T6c: `level_up_of`), None for none.
@@ -2345,12 +2349,16 @@ def sequence(entry, out, sparse=False):
             if key is not None and key != shown_box:
                 finds.append(message_toml(box, t - t0, own))
                 opened = box
-            shown_box = key
+            # Under a picture's text (E24 L3) the box stands as it was.
+            if text is None:
+                shown_box, shown_frames = key, [] if box is None else box["frames"]
             # E24 M6 T9 (design-m6 §6.58): a popup a right press holds, a table as it opens.
             popup = None if away else mem.popup()
             if text is not None:
+                over = [f[1:] for f in shown_frames
+                        if all(a <= p < a + n for a, n, p in zip(f[0][:2], f[0][2:], pointer))]
                 popup = {"of": "text", "cell": list(mem.view_cell()), "texts": text["texts"],
-                         "level": shown_level_up is not None}
+                         "level": shown_level_up is not None, "picture": (over + [None])[0]}
             if popup is not None and not shown_popup:
                 finds.append(popup_toml(mem, popup, t - t0, pointer))
             shown_popup = popup is not None

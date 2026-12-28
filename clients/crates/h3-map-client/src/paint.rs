@@ -3624,6 +3624,14 @@ impl<'a> Painter<'a> {
         Ok(popup::text::help_at((*laid).clone(), help))
     }
 
+    /// A box's picture's text laid out, its type `kind` and `subtype` (E24 L3).
+    pub(crate) fn popup_picture(&mut self, kind: u32, subtype: i32) -> Result<MessageBox, String> {
+        let told = popup::pictures::told(&self.assets.tables.texts, kind, subtype)
+            .ok_or_else(|| format!("a picture of type {kind} tells nothing"))?;
+        let laid = self.told_in(&told, Style::Popup)?;
+        Ok((*laid).clone())
+    }
+
     /// The live part's popups laid out (E24 M6 T9, design-m6 §6.58; E24 L3): each `[[popup]]`
     /// table's monster's box, hero's, town's or garrison's quick view or text, where the loop of
     /// `start` puts what its press asks (`Loop::popup_of`, the view as at 0).
@@ -3699,6 +3707,7 @@ impl<'a> Painter<'a> {
                 let laid = self.held(&offer.description(texts))?;
                 Some((*laid).clone())
             }
+            popup::Facts::Picture(kind, subtype) => Some(self.popup_picture(*kind, *subtype)?),
             popup::Facts::Text { diggable } => match asked {
                 Some((_, PopupOf::Help(help))) => Some(self.popup_help(help)?),
                 Some((_, PopupOf::Tile(of))) => {

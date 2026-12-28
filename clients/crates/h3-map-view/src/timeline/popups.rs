@@ -23,7 +23,7 @@ use crate::hover::{COUNT, GARRISON, MONSTER, Tile};
 use crate::live::{HERO_CLASS, TOWN_CLASS};
 use crate::panels::id;
 use crate::popup::text::Help;
-use crate::popup::{Popup, PopupAsked, PopupOf, Stand, TileOf, TownOf};
+use crate::popup::{Popup, PopupAsked, PopupOf, Stand, TileOf, TownOf, pictures};
 
 use super::{Action, Boxed, Loop, Told, Unplayable};
 use crate::levels;
@@ -221,8 +221,8 @@ impl Loop {
         given.map(|p| p.laid.clone())
     }
 
-    /// A held popup's turn at `t`: its box drawn once the host gave it, a level-up's description
-    /// over its dialog. Whether the popup is gone, none laid out.
+    /// A held popup's turn at `t`: its box drawn once the host gave it, a box's own
+    /// popup over it. Whether the popup is gone, none laid out.
     pub(super) fn popup_step(&mut self, t: u32) -> bool {
         if let Some(laid) = self.describing.and_then(|asked| self.given(asked, t)) {
             if laid.is_none() {
@@ -259,11 +259,23 @@ impl Loop {
         }
     }
 
-    /// A right press on an offer of a level-up's dialog (E24 L3; `level_up_dialog_proc` 0x4F9780's
-    /// subtype 14 on 2010 to 2013): the skill's description at the level the offer reaches held over
-    /// the dialog, the mouse hidden, until the right button's release or the left button's press or
-    /// release, which does nothing more; every other message dropped meanwhile. Whether the action
-    /// was the description's.
+    /// What a right press on the open box holds (E24 L3): over a level-up's dialog the description of
+    /// the offer there at the level it reaches (`level_up_dialog_proc` 0x4F9780's subtype 14 on 2010 to
+    /// 2013), over another box its picture's ([`pictures`]); nothing while the mouse holds a button.
+    fn box_popup(&self) -> Option<PopupOf> {
+        let boxed = self.boxed.as_ref().filter(|b| !b.open.holds_mouse())?;
+        let message = &boxed.open.message;
+        if let Told::Level(leveling) = &boxed.told {
+            let offer = levels::offer_at(message, self.pointer)?;
+            return leveling.open.offers.get(offer).copied().map(PopupOf::Skill);
+        }
+        let (def, frame) = message.picture_at(self.pointer)?;
+        pictures::kind(&self.rules.finds, def, frame).map(|(k, s)| PopupOf::Picture(k, s))
+    }
+
+    /// A right press over an open box (E24 L3, [`Loop::box_popup`]): its text held over the box, the
+    /// mouse hidden, until the right button's release or the left button's press or release, which
+    /// does nothing more; every other message dropped meanwhile. Whether the action was the text's.
     pub(super) fn described_act(
         &mut self,
         t: u32,
@@ -271,19 +283,11 @@ impl Loop {
         fresh: bool,
     ) -> Result<bool, Unplayable> {
         if self.describing.is_none() {
-            let offer = self.boxed.as_ref().and_then(|boxed| match &boxed.told {
-                Told::Level(leveling)
-                    if action == Action::RightPress && !boxed.open.holds_mouse() =>
-                {
-                    let offer = levels::offer_at(&boxed.open.message, self.pointer)?;
-                    leveling.open.offers.get(offer).copied()
-                }
-                _ => None,
-            });
-            let Some(offer) = offer else {
+            let of = (action == Action::RightPress).then(|| self.box_popup());
+            let Some(of) = of.flatten() else {
                 return Ok(false);
             };
-            if self.ask_popup(t, Stand::Cell([0; 2]), PopupOf::Skill(offer))? {
+            if self.ask_popup(t, Stand::Cell([0; 2]), of)? {
                 self.describing = Some(t);
                 self.cursor.shown = false;
                 self.popup_step(t);
@@ -299,8 +303,8 @@ impl Loop {
         Ok(true)
     }
 
-    /// The description over a level-up's dialog gone: the mouse shown again where it is.
-    fn described_gone(&mut self) {
+    /// The text over a box gone: the mouse shown again where it is.
+    pub(super) fn described_gone(&mut self) {
         self.popup_asked = None;
         self.describing = None;
         self.drawn.described = None;

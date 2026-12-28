@@ -196,6 +196,7 @@ fn a_comparisons_tables_of_every_other_press_read() {
     }
     let skill = Offer { skill: 3, level: 2 };
     assert_eq!(table("skill = [3, 2]"), Some(Facts::Skill(skill)));
+    assert_eq!(table("picture = [8, 7]"), Some(Facts::Picture(8, 7)));
     // A town's: its window a town's, its level up to the whole, its owner a colour.
     let town = |status: &str, level: u8, owner: u8| {
         table(&alloc::format!(

@@ -4806,10 +4806,10 @@ pub(crate) fn reported(
             let texts = (&mut painter, replay.hover());
             if let Some(laid) = popup_play::lay(&mut *s, fixed, texts, &asked)? {
                 lines.push(format!(
-                    "{} ms: the popup of {:?} at {} {}",
+                    "{} ms: the popup of {:?}{} {}",
                     asked.at,
                     asked.of,
-                    popup_play::place(asked.stand),
+                    popup_play::place(&asked),
                     match &laid {
                         Ok(_) => "shown".to_owned(),
                         Err(why) => format!("not shown: {why}"),

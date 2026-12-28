@@ -5720,6 +5720,21 @@ original = [{ at = "GENRLTXT:238" }]
 id = "map.popup.status-window"
 original = [{ at = "GENRLTXT:110" }]
 
+# A right press on a message box's picture (E24 L3; docs/epics/E24-design-last.md §9.34;
+# `choice_frame_popup` 0x4F0B20): the resources' and gold's text, the experience's, the spell points'
+# (the other pictures' are the artifacts', the spells', the skills', luck's and morale's own).
+[[key]]
+id = "map.popup.picture.resource"
+original = [{ at = "GENRLTXT:243" }]
+
+[[key]]
+id = "map.popup.picture.experience"
+original = [{ at = "GENRLTXT:242" }]
+
+[[key]]
+id = "map.popup.picture.spell-points"
+original = [{ at = "GENRLTXT:150" }]
+
 [[family]]
 id = "terrain-name"
 table = "TERRNAME"

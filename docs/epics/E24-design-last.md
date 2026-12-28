@@ -113,6 +113,26 @@ the right button's release, or the left one's press or release, which chooses no
 town screen (`town_play::levels::Shown::describe`) and over the Altar of Sacrifice (`altar::LevelBox`). **Recorded:**
 `level-up-help` (both offers, before and after a choice, the release by either button).
 
+## 9.34 A message box's pictures
+
+Each picture of a message box has a hidden frame one pixel out around it (`choice_frame_vtable` 0x63FE1C, §5.4; hidden, but
+it takes the mouse in every style), whose right press is `choice_frame_popup` 0x4F0B20, read whole: a box of style 4 over the
+message box, centred, by the picture's type and subtype (`message_box_picture` 0x4F4EB0's, §5.3):
+
+| Type | Text |
+|---|---|
+| 0 to 6, 36: resources, gold | GENRLTXT 243 |
+| 8: an artifact | its description (`artifact_description_text` 0x4DB3E0); a Spell Scroll's with its spell's picture |
+| 9: a spell | its description without a school's skill (the spell table's +0x78) |
+| 11 to 13, 14 to 16: luck, morale | ARRAYTXT's good, neutral and bad |
+| 17, 35: experience, spell points | GENRLTXT 242, 150 |
+| 20: a secondary skill | its description at its level |
+| 31 to 34: a primary skill | ARRAYTXT 2 to 5 |
+| 7, 10, 18, 19, 21 to 30: a crest, a creature, a town's building … | nothing |
+
+**Built** for the boxes over the map: `h3_ui`'s `MessageBox::picture_at` (the frame under the mouse), `popup::pictures` (the
+type by the picture's DEF and frame, its text), held as a level-up's offer's (§9.33). **Recorded:** `popup-box-*`.
+
 ## L4 — After a battle (§9.40 to §9.49)
 
 *Nothing yet.*

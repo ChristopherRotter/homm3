@@ -124,6 +124,7 @@ pub(crate) fn lay(
             let text = offer.description(texts);
             Ok(Some(painter.held(&text).map(|laid| (*laid).clone())))
         }
+        PopupOf::Picture(kind, subtype) => Ok(Some(painter.popup_picture(kind, subtype))),
     }
 }
 
@@ -183,11 +184,12 @@ fn town_or_garrison(
     Ok(towns::town((quick, art), texts, &facts, asked.stand))
 }
 
-/// Where a popup stands, in the words of play's report.
-pub(crate) fn place(stand: Stand) -> String {
-    match stand {
-        Stand::Cell(cell) => format!("the cell {cell:?}"),
-        Stand::Row(y) => format!("the row's line {y}"),
+/// Where the popup `asked` stands, in the words of play's report; nothing for one centred.
+pub(crate) fn place(asked: &PopupAsked) -> String {
+    match (asked.of, asked.stand) {
+        (PopupOf::Help(_) | PopupOf::Skill(_) | PopupOf::Picture(..), _) => String::new(),
+        (_, Stand::Cell(cell)) => format!(" at the cell {cell:?}"),
+        (_, Stand::Row(y)) => format!(" at the row's line {y}"),
     }
 }
 

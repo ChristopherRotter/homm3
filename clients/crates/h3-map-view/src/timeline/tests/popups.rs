@@ -409,6 +409,10 @@ fn a_level_ups_offer_holds_its_description_over_the_dialog() {
     give(&mut l, 1260, None);
     l.run(1261, &[]).unwrap();
     assert!(l.drawn().described.is_none() && l.cursor.shown);
+    // The dialog closed by the game under it: it goes too.
+    l.run(1270, &right([448, 413])).unwrap();
+    l.close_box(1271, boxes::OK).unwrap();
+    assert!(l.popup_asked().is_none() && l.describing.is_none() && l.cursor.shown);
     // Without a host that takes popups nothing holds.
     if let Some(host) = &mut start.host {
         host.popups = false;
@@ -416,4 +420,35 @@ fn a_level_ups_offer_holds_its_description_over_the_dialog() {
     let mut l = run_start(&start, &actions, 1200);
     l.run(1220, &right(left)).unwrap();
     assert!(l.cursor.shown && l.popup_asked().is_none());
+}
+
+#[test]
+fn a_boxes_pictures_hold_their_texts_over_it() {
+    // A chest's choice (its two pictures the gold's): each held over the box, which stays as it
+    // was; beside them nothing.
+    let (mut start, mut actions, ..) = levelling("level-up-twice");
+    start.live = true;
+    start.host = Some(Hosted {
+        popups: true,
+        ..Hosted::default()
+    });
+    actions.retain(|&t, _| t < 500);
+    let mut l = run_start(&start, &actions, 900);
+    let shown = l.drawn().message.clone().unwrap();
+    l.run(910, &right([400, 200])).unwrap();
+    assert!(l.popup_asked().is_none() && l.cursor.shown);
+    l.run(920, &right([462, 380])).unwrap();
+    let asked = l.popup_asked().unwrap();
+    assert_eq!(asked.of, PopupOf::Picture(6, 0));
+    let popup = laid("a picture", Style::Popup);
+    l.give_popup(Popup {
+        asked: 920,
+        at: 920,
+        laid: Some(popup.clone()),
+    });
+    l.run(930, &[Action::Pointer([338, 380])]).unwrap();
+    assert_eq!(l.drawn().described.as_deref(), Some(&*popup));
+    l.run(940, &[Action::Click([338, 380])]).unwrap();
+    assert!(l.drawn().described.is_none() && l.cursor.shown);
+    assert_eq!(l.drawn().message.as_deref(), Some(&*shown));
 }

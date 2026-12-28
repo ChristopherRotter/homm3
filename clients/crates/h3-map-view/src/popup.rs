@@ -22,6 +22,7 @@
 //! ([`towns`]), the hero list's and the town list's rows the heroes' and the towns' beside their row
 //! ([`Stand::Row`]: `panel_right_click` 0x402E70).
 
+pub mod pictures;
 pub mod text;
 pub mod towns;
 
@@ -144,6 +145,8 @@ pub enum PopupOf {
     Help(Help),
     /// A level-up's offer's description.
     Skill(Offer),
+    /// A message box's picture's text, by its type and subtype ([`pictures`]).
+    Picture(u32, i32),
 }
 
 /// What tells a tile's text.
@@ -209,6 +212,8 @@ pub enum Facts {
     Garrison(GarrisonFacts),
     /// A level-up's offer's description.
     Skill(Offer),
+    /// A message box's picture's text, by its type and subtype ([`pictures`]).
+    Picture(u32, i32),
 }
 
 /// What a hero's popup shows in a comparison: its window's facts, its army as the popup's items
@@ -242,6 +247,7 @@ struct Table {
     town: Option<TownTable>,
     garrison: Option<GarrisonTable>,
     skill: Option<[u8; 2]>,
+    picture: Option<(u32, i32)>,
 }
 
 impl HeroTable {
@@ -333,8 +339,8 @@ impl Told {
     /// the price]` under Visions, or `hero = { window = <its status window's table>, portrait,
     /// mana, level, owner }`; since E24 L3 with `point = [x, y]`, the mouse's, `text = { diggable
     /// }`, `town = { window = <its status window's table>, picture, level, owner }` or `garrison = {
-    /// army = [[creature, count], ...], level }` or `skill = [skill, level]`; none for anything
-    /// else.
+    /// army = [[creature, count], ...], level }`, `skill = [skill, level]` or `picture = [type,
+    /// subtype]`; none for anything else.
     #[must_use]
     pub fn read_all(value: &toml::Value) -> Option<Vec<Self>> {
         let tables: Vec<Table> = value.clone().try_into().unwrap_or_default();
@@ -357,6 +363,7 @@ impl Told {
             table.town.map(TownTable::facts),
             table.garrison.map(GarrisonTable::facts),
             (table.skill).map(|[skill, level]| Some(Facts::Skill(Offer { skill, level }))),
+            (table.picture).map(|(kind, subtype)| Some(Facts::Picture(kind, subtype))),
         ];
         // One of them, and one alone.
         let mut shows = shows.into_iter().flatten();

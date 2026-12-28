@@ -369,6 +369,8 @@ TILE_TERRAIN, WATER = 0x4, 8
 # the right 0x780A), the window's result when chosen. The box's frame pieces are pictures of
 # dialgbox.def.
 CHOICE_VTABLE, CHOICE_FIRST, TEXT_VTABLE = 0x63FE1C, 0x7809, 0x642DB0
+# Such a frame's picture's type and subtype (choice_frame_popup 0x4F0B20; E24 L3).
+CHOICE_KIND, CHOICE_SUBTYPE = 0x38, 0x3C
 FRAME_DEFS = ("dialgbox.def",)
 # Player: the selected hero (i32 +0x4, -1 none), the hero count (i8 +0x1) and the heroes (i32[8]
 # +0x8, the hero list's order), the resources (i32[7] +0x9C).
@@ -2029,7 +2031,11 @@ class Mem:
                 "style": self.i32(MESSAGE_BOX_STYLE),
                 "chosen": self.i32(MESSAGE_BOX_CHOSEN),
                 "marks": [[i["id"], *i["box"], i["state"]] for i in items
-                          if i["id"] in BOX_BUTTONS]}
+                          if i["id"] in BOX_BUTTONS],
+                # Each picture's hidden frame (E24 L3): its place, the picture's type and subtype.
+                "frames": [[i["box"], self.i32(i["at"] + CHOICE_KIND),
+                            self.i32(i["at"] + CHOICE_SUBTYPE)]
+                           for i in items if i["vtable"] == CHOICE_VTABLE]}
 
     def popup(self):
         """The popup a right press on the map holds (E24 M6 T9, design-m6 §6.58), None for none: whose

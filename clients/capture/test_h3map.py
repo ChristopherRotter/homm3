@@ -480,6 +480,26 @@ class ShipyardDialog(unittest.TestCase):
         self.assertEqual(box["box"], [235, 106, 329, 388])
 
 
+class HeldTexts(unittest.TestCase):
+    """E24 L3 (docs/epics/E24-design-last.md §9.30, §9.34): a right press's text as its popup's
+    table tells it, and a message box's pictures' hidden frames."""
+
+    def test_a_picture_s_text_tells_its_type(self):
+        self.assertEqual(h3map.held_text_toml("any", False, [8, 7]), "picture = [8, 7]\n")
+
+    def test_a_box_s_frames(self):
+        class Memory(ShipyardDialog.Memory):
+            def dialog_items(self):
+                return [{"at": 0x200, "id": 0x7809, "vtable": h3mem.CHOICE_VTABLE, "text": None,
+                         "box": [295, 332, 86, 97], "state": 2}]
+
+            def i32(self, address):
+                return {0x238: 17, 0x23C: 500}.get(address, 0)
+
+        box = Memory(0x123456).message_box()
+        self.assertEqual(box["frames"], [[[295, 332, 86, 97], 17, 500]])
+
+
 class TownStills(unittest.TestCase):
     """E24 M7 T1b1 (docs/epics/E24-design-m7.md §7.12): the town screen's reads, its stills'
     digest and their list and situations."""

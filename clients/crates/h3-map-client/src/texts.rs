@@ -238,6 +238,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(altar::KEYS)
         .chain(popup::KEYS)
         .chain(popup::text::KEYS)
+        .chain(popup::pictures::KEYS)
         .chain(world::TEXTS.map(|(_, key)| key))
     {
         let key = all
@@ -476,6 +477,7 @@ mod tests {
                 .chain(altar::KEYS)
                 .chain(popup::KEYS)
                 .chain(popup::text::KEYS)
+                .chain(popup::pictures::KEYS)
                 .chain(world::TEXTS.map(|(_, key)| key))
                 .collect();
             // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids; T3b2b1

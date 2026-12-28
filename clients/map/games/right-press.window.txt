@@ -1,0 +1,149 @@
+# E24 L3 (design-last §9.32): every other right press on the adventure screen in play, on
+# `game-right-press.toml`: write its map with `h3-map-view situation
+# map/situations/game-right-press.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/right-press.window.txt --map <m>.gz --humans 0,1 --drawn-cursor --seed 7`. On Red's turn an
+# Abandoned Mine's guards and a Crypt's text, ground that can be dug, a tile in the dark, both towns
+# and both garrisons, the lists' rows and an empty one, the minimap, a disabled button, End Turn, the
+# amounts, the date, the status window and the status bar (nothing); a level-up's two offers over its
+# dialog. Then on Blue's turn its own town and hero by their rows. Cells: 32 x (column, row) + 16 from
+# the view's corner (3, 6).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+rdown 208 208
+wait 0.7
+shot mine
+rup
+wait 0.5
+rdown 336 400
+wait 0.7
+shot crypt
+rup
+wait 0.5
+rdown 240 304
+wait 0.7
+shot ground
+rup
+wait 0.5
+rdown 560 528
+wait 0.7
+shot dark
+rup
+wait 0.5
+rdown 432 208
+wait 0.7
+shot blue-town
+rup
+wait 0.5
+rdown 112 464
+wait 0.7
+shot red-town
+rup
+wait 0.5
+rdown 304 144
+wait 0.7
+shot red-garrison
+rup
+wait 0.5
+rdown 432 400
+wait 0.7
+shot blue-garrison
+rup
+wait 0.5
+rdown 641 228
+wait 0.7
+shot hero-row
+rup
+wait 0.5
+rdown 641 324
+wait 0.7
+shot empty-row
+rup
+wait 0.5
+rdown 771 228
+wait 0.7
+shot town-row
+rup
+wait 0.5
+rdown 700 98
+wait 0.7
+shot minimap
+rup
+wait 0.5
+rdown 727 212
+wait 0.7
+shot underground
+rup
+wait 0.5
+rdown 711 372
+wait 0.7
+shot end-turn
+rup
+wait 0.5
+rdown 545 586
+wait 0.7
+shot gold
+rup
+wait 0.5
+rdown 700 586
+wait 0.7
+shot date
+rup
+wait 0.5
+rdown 700 480
+wait 0.7
+shot status-window
+rup
+wait 0.5
+rdown 300 565
+wait 0.7
+shot status-bar
+rup
+wait 0.5
+# a step right onto the Learning Stone, its box, the level-up's dialog
+key Right
+wait 2.5
+shot stone
+key Return
+wait 1.5
+shot level-up
+rdown 351 413
+wait 0.7
+shot offer-left
+rup
+wait 0.5
+rdown 448 413
+wait 0.7
+shot offer-right
+# the left button ends it and chooses nothing
+click 448 413
+wait 0.7
+shot offer-right-gone
+rup
+wait 0.3
+click 448 413
+wait 0.5
+key Return
+wait 1.5
+shot levelled
+key e
+wait 1
+key Return
+wait 4
+key Return
+wait 3
+shot blue
+rdown 771 228
+wait 0.7
+shot blue-town-row
+rup
+wait 0.5
+rdown 641 228
+wait 0.7
+shot blue-hero-row
+rup
+wait 0.5
+quit

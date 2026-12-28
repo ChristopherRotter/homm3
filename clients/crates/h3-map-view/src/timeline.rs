@@ -7481,6 +7481,10 @@ impl Loop {
             return Ok(());
         };
         self.drawn.message = None;
+        // What the right button held over it goes with it (E24 L3: closed by the game's own hand).
+        if self.describing.is_some() {
+            self.described_gone();
+        }
         // The cursor before it set again where the mouse manager last drew it (the poll moves
         // it: recorded, `level-up-right`'s OK clicked at 2000, the cursor at its old place until
         // 2013; E24 M4 T2c).

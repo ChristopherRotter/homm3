@@ -1251,6 +1251,44 @@ inputs = [
     { at = 1700, pointer = [233, 470] },
 ]
 
+# E24 L3 (design-last §9.33): a right press on a level-up's offers over the town screen.
+[[sequence]]
+id = "dungeon-level-help"
+situation = "dungeon-levels"
+town = [20, 20]
+seed = 1
+ms = 1900
+why = "As dungeon-levels; each offer's description held by a right press over the first level-up's dialog, before and after a choice, nothing beside the offers."
+visit = [
+    { kind = "vortex" },
+    { kind = "scholars", points = 1000 },
+    { kind = "level", hero = 1, level = 2 },
+    { kind = "scholars", points = 1000 },
+    { kind = "level", hero = 0, level = 2 },
+]
+engine_seed = 11156
+inputs = [
+    { at = 500, keydown = "Return" },
+    { at = 510, keyup = "Return" },
+    { at = 700, keydown = "Return" },
+    { at = 710, keyup = "Return" },
+    { at = 780, rpress = [351, 413] },
+    { at = 820, rrelease = [351, 413] },
+    { at = 840, click = [351, 413] },
+    { at = 860, rpress = [448, 413] },
+    { at = 900, rrelease = [448, 413] },
+    { at = 920, rpress = [390, 300] },
+    { at = 940, rrelease = [390, 300] },
+    { at = 1000, keydown = "Return" },
+    { at = 1010, keyup = "Return" },
+    { at = 1200, keydown = "Return" },
+    { at = 1210, keyup = "Return" },
+    { at = 1400, click = [351, 413] },
+    { at = 1500, keydown = "Return" },
+    { at = 1510, keyup = "Return" },
+    { at = 1700, pointer = [233, 470] },
+]
+
 # E24 M7 T6e1 (design-m7 §7.65): the Shipyard's boat dialog and the Conflux's Magic University
 # over the town screen (M6's dialogs: `h3_ui::shipyard`, `h3_map_view::university`). The Castle's
 # Shipyard (6) at (552, 210) (its click zone with the ship (20) not standing); the boat dialog at
