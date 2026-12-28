@@ -2143,4 +2143,11 @@ M8's second look, saved network games, the starting combination's question, the 
   as the look at it reset it found none).
 - **Registered:** `MCL-STUB-223` (crest's finding: another human's turn in a server's game has the crest and the
   hourglass, not the line over it and his name).
-- **Checked:** RESULTS
+- **Checked** (the tree with `master` at #1840): clippy, both crates' tests with the original's files (455 and the view's
+  30 programs), `h3map.py drawn` whole (56 situations, every sequence and dialog set: 0 not the same), the 32 town
+  games, `choice-garrison`, `choice-event`, `choice.online` (new: a level-up run out before a Pandora's Box's Gold Dragon),
+  `judgement-day` (128 commands, the pinned hash), `quick.online` as before and with `AGAIN=1` (the server started again
+  with the retreat question open), every frame exact; `clients/scripts/check.sh` whole without the original's files
+  (coverage 100 %); the docs', stubs', rules', lane's, `exe.py`'s and the harness's own checks. The games and `drawn` ran
+  before the merge of #1836 to #1841, nine of the games, `choice.online`,
+  `quick.online` with `AGAIN=1` and `levelup.online` once more after it.
