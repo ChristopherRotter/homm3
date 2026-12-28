@@ -104,11 +104,11 @@ toml = { version = "1.1", default-features = false, features = ["parse", "serde"
 serde_json = { version = "1", default-features = false, features = ["alloc"] }
 # The platform adapter's (E17 M2 T5a, ADR-0024): SDL 3 built from its sources by `sdl3-src` (CMake
 # and a C compiler) and linked statically, one executable; the subsystems the client does not use
-# left out (audio stays: T5b). Only `h3-sdl` names it.
+# left out (audio stays: T5b; the folder dialog: the first start's question, E22 M4). Only `h3-sdl`
+# names it.
 sdl3-sys = { version = "0.7.2", default-features = false, features = [
     "build-from-source-static",
     "no-sdl-camera",
-    "no-sdl-dialog",
     "no-sdl-gpu",
     "no-sdl-haptic",
     "no-sdl-hidapi",
