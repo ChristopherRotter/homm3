@@ -10,7 +10,9 @@
 # 0. Makes the clone track every branch name: a single-branch clone (`--depth 1`) stores no
 #    `origin/<branch>` for a pushed lane branch, and the session's stop hook then reports pushed
 #    commits as unpushed (docs/08-work-process.md, "Cloud sandbox"). Fetches stay explicit.
-# 1. Links the image's `stable` toolchain as the pinned one (static.rust-lang.org is blocked).
+# 1. Links the image's `stable` toolchain as the pinned one when it is that version; otherwise
+#    installs the pinned one with rust-toolchain.toml's components (from static.rust-lang.org,
+#    which a sandbox's network may block: then the script stops here; toolchain.log).
 # 2. Copies the staged original-data files into this clone's gitignored original-data/.
 # 3. In the background: installs the toolchain's llvm-tools-preview and llvm-20 (coverage, picked
 #    by scripts/llvm-tools.sh), cargo-deny and cargo-llvm-cov (their release binaries from
@@ -53,11 +55,15 @@ triple="x86_64-unknown-linux-gnu"
 toolchains="$HOME/.rustup/toolchains"
 if [ ! -e "$toolchains/$channel-$triple" ]; then
     stable="$("$toolchains/stable-$triple/bin/rustc" --version | awk '{print $2}')"
-    if [ "$stable" != "$channel" ]; then
-        echo "toolchain: the image's stable is $stable, rust-toolchain.toml pins $channel" >&2
+    if [ "$stable" = "$channel" ]; then
+        ln -s "$toolchains/stable-$triple" "$toolchains/$channel-$triple"
+    # Without a name rustup installs what rust-toolchain.toml says: channel, components, profile.
+    elif ! (cd "$root" && rustup toolchain install --no-self-update) > "$logs/toolchain.log" 2>&1; then
+        tail -n 5 "$logs/toolchain.log" >&2
+        echo "toolchain: the image's stable is $stable, rust-toolchain.toml pins $channel, and" \
+            "installing it failed (target/sandbox/toolchain.log)" >&2
         exit 1
     fi
-    ln -s "$toolchains/stable-$triple" "$toolchains/$channel-$triple"
 fi
 echo "toolchain: $(cd "$root" && rustc --version)"
 

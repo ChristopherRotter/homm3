@@ -364,7 +364,9 @@ Agents usually work in a cloud sandbox cloned from GitHub.
    the text tables, `Objects.txt` among them (untar it into the staged `original-data`). Without
    the link, the user may upload them; otherwise the session only prepares (Q48).
 3. **Setup:** `scripts/sandbox-setup.sh --lane <lane>` makes the clone track every branch name
-   first, links the image's `stable` toolchain as the pinned one, copies the staged files into
+   first, links the image's `stable` toolchain as the pinned one (when the image's is another
+   version, it installs the pinned one with `rustup`, and stops if that fails, for example
+   because the network blocks `static.rust-lang.org`), copies the staged files into
    `original-data/` and starts the tool installs (the apt packages, the client lane's SDL build
    dependencies among them: `target/sandbox/apt.log` ends with `apt: installed`; cargo-deny's
    and cargo-llvm-cov's release binaries; the toolchain's `llvm-tools-preview`, whose
