@@ -6,6 +6,51 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ### The sweep of 2026-12-28 (`client/inbox-2026-12-28-shell`): each entry verbatim, how it was closed first
 
+*Closed 2026-12-28: `MCL-STUB-108` lifted on `client/inbox-2026-12-28-book`: the map and the battle share one book memory (design-m6 §6.22); `MCL-STUB-125` narrowed, the entry below; synthetic data alone, not yet seen with the original's files.*
+
+- 2026-12-23 (`map-client-sub1`; **two stubs of the map's that only your battle can lift**, so that they are
+  named here both): `MCL-STUB-108`, the map's spell book does not remember the page the battle's was left on,
+  nor the battle's the map's (the original's 0x684B40 is one for both, design-m6 §6.22), and `MCL-STUB-125`
+  (the entry of 2026-12-22 below).
+
+*Closed 2026-12-28: `MCL-STUB-96` lifted on `client/inbox-2026-12-28-book`: the battle's book plays the page turns' clips, `page_turn` moved to `h3-view` (design-m6 §6.58); synthetic data alone, not yet seen with the original's files.*
+
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-casts`; **yours to plan; the battle's
+  book behaves as before**): the spell book's page turns play their clips on the map (design-m6 §6.58),
+  with "Animate SpellBook" on, as the original's battle book does too (`spell_book_proc` 0x59D040 is one
+  for both). `h3_ui::book::Open` has a new field, `turned: Option<Turn>` (which clip the last turn
+  plays: `PgTrnLft` or `PgTrnRgh`), which your viewer does not read: its turns show at once. To build it
+  in the battle: `h3_map_view::page_turn` has the clip's time and its frames' pictures over
+  `h3_smacker` and your `shell::start::smack_wait` (it would move to `h3-view` or `h3-ui` then), and
+  `h3_map_view::book::Book` the old page under the clip, the hidden mouse and the input that stops it;
+  the setting is your `options`' `animate_spellbook`. The clips are in `Video.vid`
+  (`original-data/battle-videos.vid` has both).
+
+*Closed 2026-12-28: built on `client/inbox-2026-12-28-book` for a battle shown in play (design-m6 §6.48); a hidden battle's and a record's stay with the narrowed `MCL-STUB-125`; synthetic data alone, not yet seen with the original's files.*
+
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **a step the
+  hosted battle lacks, for you to plan; nothing changed in your crates**): `MCL-STUB-125`. In SoD
+  the original gives a beaten hero's artifacts one by one at the battle's end
+  (`battle_capture_artifacts` 0x46A070 from `battle_end` 0x477782) and asks the viewing winner
+  whether to assemble a combination they complete (GENRLTXT 733 with its picture, once per player
+  and combination) **over the battle's screen, before its result window**. Needed of
+  `h3-battle-client`'s hosted battle: the question taken from its host (the combination's number
+  and its box) after the battle's last frame, shown before the result window, its answer given
+  back; play then sends the engine's `Manage::Assemble`, as `h3-map-client`'s `gain_play` does
+  after every other gain (design-m6 §6.48).
+
+*Closed 2026-12-28 in part: M6 T5e, the captured artifacts' message, built on `client/inbox-2026-12-28-book` (`E17-design.md` §12.21; synthetic data alone, not yet seen with the original's files); CLT-Q4's variants stay in the queue.*
+
+- **With E24 M4 T5** (the map client's battles; its inbox told, 2026-11-12): M6 T5e, the captured
+  artifacts' message after Eagle Eye's (deferred by the user, 2026-11-07;
+  `captured_artifacts_message` 0x4772B0, design §12.21: GENRLTXT 31, eight artifact pictures a
+  box through `h3_view::message::pictures`, a pickup sound each), its list the adventure's
+  capture (HER-ART-004) told to the winner's owner, a server's seat with it; CLT-Q4, the
+  background variants 0 and 1 (read from the wire since M7 T3b1; recorded once a battle has trees,
+  mountains or dead vegetation around it; NOTES, "Battlefields and boats"). (`CLT-STUB-4`, Auto
+  Combat in a live game's battle, and `CLT-STUB-5`, a hot-seat battle between two of the host's
+  humans, lifted by the map-client lane: E24 M5 T6d and T6c, 2026-12-01; `QUEUE-ARCHIVE.md`.)
+
 *Closed 2026-12-28: built on `client/inbox-2026-12-28-battle`: `window::Setup::wait_for_sounds`, read by the battles without a map too; HD's menu stays as a line in the queue.*
 
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-waits`; **for E29, whose HD features you

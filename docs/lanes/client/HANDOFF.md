@@ -20,9 +20,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   for** the user's hand test of `h3-client` on a server (SRV-Q47) and for the project's name (Q2), which the links'
   scheme and the player's folder then take (CLT-Q190). A pull request that changes `packaging/` or a workflow waits
   for the user's approval (SRV-Q44).
-- **Open pull requests of the lane:** none on 2026-12-28. The inbox sweep's three branches (`client/inbox-2026-12-28-shell`,
-  `-battle`, `-book`) are merged and opened by its coordinator; `shared/clients-windows-net` (CI's Windows job) waits
-  for the user's approval.
+- **Open pull request of the lane:** the inbox sweep's, `client/inbox-2026-12-28` (`cross-lane`; its three branches
+  `-shell`, `-battle` and `-book` in one), opened by the sweep's coordinator. `shared/clients-windows-net` (CI's
+  Windows job) waits for the user's approval.
 - Workspace `clients/` (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
   ADR-0024; the harness `clients/capture/README.md`.
 - **Captures** (the user, 2026-10-20): `h3drive.py drawn` first (no Wine); capture what it lists or the task changes, all at a milestone's closure or a harness change (runbook); a capture not as recorded leaves `kept/` (T9b: record, then `--reuse`); later tasks' detail in `NOTES.md`.
@@ -36,7 +36,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Stubs** (comments in `docs/stubs.toml` until `check-stubs` scans `clients/`, a `shared/` change): `CLT-STUB-6` (Multiplayer's IPX,
   Modem, Direct Connect and Online), `-7` and `-8` (Campaign, Tutorial), `-12` (the random map at Begin: CLT-S1),
   `-13` (a load whose names change the save's humans: CLT-S2), `-19` (a human's side not asked at its automatic
-  Ballista's turn in a whole game or a server's duel: CLT-S4). `CLT-STUB-1` is lifted (the sweep's battle branch). An engine change the lane needs goes as a small
+  Ballista's turn in a whole game or a server's duel: CLT-S4), `-22` (after a hidden
+  battle's window neither Eagle Eye's nor the captured artifacts' boxes: the queue's "E17's leftovers"). An engine change the lane needs goes as a small
   cross-lane PR with the user's consent. **Next ids: CLT-Q200, CLT-STUB-25** (the sweep's sessions hold CLT-Q191 to
   Q199 and CLT-STUB-19 to -24, used or not; `-16` to `-18` are not free either).
 - Stage 64 files (one large file per call; the user's computer online): `original-data/install/Data/`'s four LODs (one call each), `original-data/shell-videos.vid` (184 MB, alone); in one call `install/`'s `Heroes3.exe`, `h3maped.exe`, the five DLLs (`MP3DEC.ASI` among them), `README.TXT`, the two GOG files, `Data/`'s both `.snd` and `H3ab_ahd.vid`, `original-data/`'s `battle-videos.vid`, `extracted.tar`, `maps.tar` and `games/`'s three saves; in one call the 40 non-campaign MP3s (`Lose Campain.mp3` among them). Check them against `sha256sum` run in the PC's shell (each call ≤ 180 s); `cp -rn` into the clone's `original-data/`, untar `extracted.tar` there and `maps.tar` in `install/`. Never `install/Data/VIDEO.VID` (629 MB). Frames stay in the sandbox.
@@ -58,11 +59,13 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
-- **2026-12-28, the inbox sweep, the shell's part (`client/inbox-2026-12-28-shell`; no original data).** Built: the
-  scenario list's mouse wheel; a save replayed by the engine's `Replay::play`. The music behind another window was
-  mended already (E24 M8). Asked: CLT-Q198, Q199. The inbox's closed entries are in the archive, each
-  with how it closed (the battle branch's too); four tasks cut (CLT-S1 to S4). The network play's merged code in `h3-client` read whole, no
-  fault. To look at with the game: the queue's "next Windows hand test".
+- **2026-12-28, the inbox sweep (three sessions, `client/inbox-2026-12-28`, `cross-lane`; no original data, so
+  nothing of it was seen with the game).** *Shell:* the scenario list's mouse wheel; a save replayed by the engine's
+  `Replay::play`; CLT-Q198, Q199 asked. *Battle:* a battle's rules from its manifest's ranking and options,
+  `wait_for_sounds` for the start sound, the silent buttons' press samples, the lost cursor, `CLT-STUB-1` lifted, the
+  question at the automatic Ballista's turn in a battle fought here (`E17-log.md`). *Book:* the page turns' clips and
+  one book memory with the map, the captured artifacts' message, a combination asked over the battle. The inbox's
+  closed entries are in the archive, each with how it closed; four tasks cut (CLT-S1 to S4).
 - **2026-12-21/22, E22 M4 T1 to T5, T7 (`cross-lane`, with the server lane's E22; `E22-log.md`).** The
   player's folder (E28 M1 T1), the program's own files without a build path, the installation found
   or asked once, `h3://` registered, the packages for Windows and Linux with their notices, in the

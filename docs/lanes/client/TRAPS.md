@@ -8,6 +8,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   gates on such code (nothing to kill before Wine runs). Before a pull request `clients/scripts/check.sh
   --no-coverage` with the originals staged is enough (the tests CI cannot run); `cargo llvm-cov -p <crate>
   --all-targets --summary-only` only for a pure crate whose coverage is in question.
+- **A hosted battle without the original's files** (2026-12-28): `battle::tests::synthetic` (over `lods::synthetic`)
+  runs one in its window on tiny made assets, on CI too; a `staged` test skips there and passes, which proves nothing.
 - **No freeze for loading content** (the user, at E24 M5's closure, 2026-12-05): the window's loop never stops to
   load or decode (a battle, its sounds, a screen, a clip) while the screen should move or answer. Such work is
   done ahead of time or off the loop, and measured (the window's report: the frames after their time).

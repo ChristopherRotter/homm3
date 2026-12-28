@@ -7320,7 +7320,7 @@ whole, `eagle_eye_learn` 0x469FE0 whole again, `message_box_pictures` 0x4F7690 w
 `message_box_layout` 0x4F5D80's pictures (0x4F5D9D to 0x4F5EC0, 0x4F5FFE to 0x4F6282),
 `message_box_build` 0x4F6990's picture items (0x4F7154 to 0x4F7377), `hero_gain_experience`
 0x4E33B0's calls, `battle_side_setup` 0x4639F0's player flags (0x463AA3 to 0x463ABD),
-`captured_artifacts_message` 0x4772B0 in part.
+`captured_artifacts_message` 0x4772B0 in part (whole on 2026-12-28).
 
 - **The branch** (0x477891): a winner (not −1) whose owner (+0x54A8) is a human here
   (`player_id_is_human_here` 0x4CE970) is shown the window (§7.20); when it closed (0x47791F) and
@@ -7386,7 +7386,7 @@ whole, `eagle_eye_learn` 0x469FE0 whole again, `message_box_pictures` 0x4F7690 w
   place and size, the DEF's + 2; id −1, its frame, flags 0x10), its caption (`smalfont.fnt`,
   colour 1, centred, id −1; only a caption that is not empty), then a frame item around it (one
   pixel out, id 0x7809 + slot) hidden at once (a choice's mark: not drawn).
-- **The captured artifacts' message** (0x4772B0, for T5e; read in part): over the artifacts
+- **The captured artifacts' message** (0x4772B0, for T5e; read whole 2026-12-28): over the artifacts
   `battle_capture_artifacts` 0x46A070 took (before the window), in boxes of eight artifact
   pictures (type 8), each box GENRLTXT 31 and its own pickup sound as above, through 0x4F7690.
   **Built** (T5e, 2026-12-28; never yet seen with the original's files): `h3_view::captured`, the boxes after

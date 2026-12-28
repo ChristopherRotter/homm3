@@ -90,6 +90,9 @@ Other lanes add entries here, the newest first. The client lane turns each into 
 
 - 2026-12-28 (the sweep): **a Windows run of the `net` tests in CI** is one commit on `shared/clients-windows-net`
   (a job of `clients.yml`, and `docs/05-testing.md`): it waits for the user's approval (SRV-Q44).
+- 2026-12-28 (the sweep): **to see with the original's files**, since all was built on synthetic data: the lists in
+  `E17-log.md` ("The inbox's battle window"), `E17-design.md` §12.21 and `E24-design-m6.md` §6.22, §6.48, §6.58;
+  `h3drive.py drawn` and `h3shell.py drawn` first.
 - 2026-12-28 (the sweep): **the next Windows hand test** looks at the shell's hand-over of its window at Begin: a
   focus lost and regained in play's first lines (E24 M5 T10a; the music was mended around it, design §5.48); the
   menus' music behind another window, on the scenario screen and after play ended with an error; the list's wheel.
@@ -97,22 +100,6 @@ Other lanes add entries here, the newest first. The client lane turns each into 
   (`settings.toml`'s `[sound]` table; built, on by default; the archive, 2026-12-23, E24 M6 T9).
 - 2026-12-28 (the sweep): **a spectator's screen** for whole games, if one is planned (E28's "Later"): the wire has
   it since v66 and v68 (the archive, 2026-11-14 and -15, E16 M5 T21a and T24).
-
-- 2026-12-23 (`map-client-sub1`; **two stubs of the map's that only your battle can lift**, so that they are
-  named here both): `MCL-STUB-108`, the map's spell book does not remember the page the battle's was left on,
-  nor the battle's the map's (the original's 0x684B40 is one for both, design-m6 §6.22), and `MCL-STUB-125`
-  (the entry of 2026-12-22 below).
-
-- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-casts`; **yours to plan; the battle's
-  book behaves as before**): the spell book's page turns play their clips on the map (design-m6 §6.58),
-  with "Animate SpellBook" on, as the original's battle book does too (`spell_book_proc` 0x59D040 is one
-  for both). `h3_ui::book::Open` has a new field, `turned: Option<Turn>` (which clip the last turn
-  plays: `PgTrnLft` or `PgTrnRgh`), which your viewer does not read: its turns show at once. To build it
-  in the battle: `h3_map_view::page_turn` has the clip's time and its frames' pictures over
-  `h3_smacker` and your `shell::start::smack_wait` (it would move to `h3-view` or `h3-ui` then), and
-  `h3_map_view::book::Book` the old page under the clip, the hidden mouse and the input that stops it;
-  the setting is your `options`' `animate_spellbook`. The clips are in `Video.vid`
-  (`original-data/battle-videos.vid` has both).
 
 - 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **for your planning with the map-client lane's
   `MCL-STUB-5`; nothing blocks**): the computer player has two variants
@@ -124,17 +111,6 @@ Other lanes add entries here, the newest first. The client lane turns each into 
   original has neither, so its place is yours and the user's) and in the save, fixed for the
   game's life. `h3-battle-client`'s `--sight` is fair by default already.
   *Its host: `h3_sim::computer::Host` (the archive, 2026-12-08, E31 T5c).*
-
-- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **a step the
-  hosted battle lacks, for you to plan; nothing changed in your crates**): `MCL-STUB-125`. In SoD
-  the original gives a beaten hero's artifacts one by one at the battle's end
-  (`battle_capture_artifacts` 0x46A070 from `battle_end` 0x477782) and asks the viewing winner
-  whether to assemble a combination they complete (GENRLTXT 733 with its picture, once per player
-  and combination) **over the battle's screen, before its result window**. Needed of
-  `h3-battle-client`'s hosted battle: the question taken from its host (the combination's number
-  and its box) after the battle's last frame, shown before the result window, its answer given
-  back; play then sends the engine's `Manage::Assemble`, as `h3-map-client`'s `gain_play` does
-  after every other gain (design-m6 §6.48).
 
 - 2026-12-21 (E21's refinement; the ground laid by E22 M4 T4, 2026-12-22): E21 M2 needs `open <link>` on the
   command line (allow a browser's key; play a match by account), refusing a server key other than the
@@ -156,15 +132,11 @@ Other lanes add entries here, the newest first. The client lane turns each into 
 **E17's leftovers** (placed at its closure, M7 T4, with the user): each waits for the work named;
 the battle client's code is this lane's, so the lane builds it then.
 
-- **With E24 M4 T5** (the map client's battles; its inbox told, 2026-11-12): M6 T5e, the captured
-  artifacts' message after Eagle Eye's (deferred by the user, 2026-11-07;
-  `captured_artifacts_message` 0x4772B0, design §12.21: GENRLTXT 31, eight artifact pictures a
-  box through `h3_view::message::pictures`, a pickup sound each), its list the adventure's
-  capture (HER-ART-004) told to the winner's owner, a server's seat with it; CLT-Q4, the
-  background variants 0 and 1 (read from the wire since M7 T3b1; recorded once a battle has trees,
-  mountains or dead vegetation around it; NOTES, "Battlefields and boats"). (`CLT-STUB-4`, Auto
-  Combat in a live game's battle, and `CLT-STUB-5`, a hot-seat battle between two of the host's
-  humans, lifted by the map-client lane: E24 M5 T6d and T6c, 2026-12-01; `QUEUE-ARCHIVE.md`.)
+- **CLT-Q4**, the background variants 0 and 1 (read from the wire since M7 T3b1): recorded once a battle has trees,
+  mountains or dead vegetation around it (NOTES, "Battlefields and boats").
+- **After a hidden battle's window** (Quick Combat) neither Eagle Eye's nor the captured artifacts' boxes show
+  (`CLT-STUB-22`), nor is a combination asked before it (`MCL-STUB-125`, the map-client lane's stub): the timeline's
+  `Hidden` takes the boxes, for both at once, with the map-client lane.
 - **Waiting on other lanes** (their inboxes, 2026-11-05 and 2026-11-10): CLT-Q65 (b) (a whole game's
   learned spells), CLT-Q69 (a) (the start split: the engine's half is built, the server's hold of the session
   and the start marked on the wire are not); the client's side follows each. (CLT-Q63 (a): CLT-S4.)
