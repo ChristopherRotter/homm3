@@ -1,9 +1,8 @@
 # E13 — Adventure AI (hierarchical)
 
-Status: **refined in shape, not started** (the user, 2026-11-21, AI-Q21) · Lane: **ai** (moved
-from the adventure lane by AI-Q21) · It waited for **E10 whole** (done 2026-12-05) and **E31** (the
-original's computer player, done 2026-12-23), so it can start when the user names it; its increments
-are cut at its start, with the measurements of that time.
+Status: **in progress**, increment 1 (started 2026-12-28, AI-Q105; refined in shape 2026-11-21,
+AI-Q21) · Lane: **ai** · Record: `E13-log.md` · The environment's contract: the ADR draft
+`docs/lanes/ai/adr-drafts/adventure-agent-env.md` (waits for the user's review)
 
 ## Goal
 
@@ -41,7 +40,8 @@ its player's projection (`docs/06-security.md`, "Information hiding"), as the ba
    sequencing, a visit's answers) carries it out as the game's legal commands, so every step is
    still validated by the game. The flat per-tile action encoding (v17 today) stays for replays,
    tools and the random agent. The macro set, its masks and the executor's design are the first
-   increment's.
+   increment's. *Amended 2026-12-28 (decision 10): the executor is E31's fair player, in
+   `h3_game::computer`, not a new one in `h3-sim`.*
 6. **Battles: the fair system actor in training, the battle agent at evaluation.** During
    training the fair system actor (the battle lane's, E26) plays every side of every battle,
    inside the engine's step. At evaluation the battle agent (E25's current best, `e25-structure-1`
@@ -56,7 +56,26 @@ its player's projection (`docs/06-security.md`, "Information hiding"), as the ba
    the others closed, a held-out set for evaluation. More players, teams and larger maps come in
    later increments; generated maps join when there are generators: E14 (the original's random
    map generator, the rmg lane) and E30 (the custom objective-driven generator, built on
-   E14). The epic is no longer titled "training on generated maps".
+   E14). The epic is no longer titled "training on generated maps". *Amended 2026-12-28
+   (decision 9): generated maps from the start, the shipped ones held out.*
+
+## Decisions at the start (the user, 2026-12-28, AI-Q105; the measurements: `E13-log.md` T1)
+
+9. **Training on generated maps, the shipped ones held out.** 1v1 on S maps of the original's
+   generator (E14) from the start; the six shipped 1v1 S maps and a fixed set of generated ones are
+   for evaluation only. Not chosen: four of the six shipped maps to train on and two held out; both
+   kinds mixed in training.
+10. **The policy chooses goals, E31's fair player is its hands.** The policy picks each hero's goal
+    from a wide list that holds the fair player's own choice, later each town's build and hire; the
+    fair player's routines carry it out and do the rest. More choices are opened later. Not chosen:
+    only the fair player's own candidates re-ranked. **A new executor with everything learned enters
+    the backlog as a possible follow-up epic** (E36).
+11. **Hero goals end to end first.** Increment 1 brings the goals alone up to Python and an
+    evaluation, increment 2 trains on them, increment 3 opens the towns' choices. Not chosen: heroes
+    and towns opened together before the first training run.
+12. **The target is judged at Hard**, where the two seats' resources are the nearest to level (15 000
+    gold for the agent, 10 000 for the computer, the rest equal); the other four difficulties are
+    reported beside it. Not chosen: the mean over all five; Impossible.
 
 ## Prerequisites (each another epic's or lane's)
 
@@ -71,26 +90,45 @@ its player's projection (`docs/06-security.md`, "Information hiding"), as the ba
   epic, where that player still differs from the original.
 - **E09** (the town lane): the towns' economy far enough that a game is the original's. *Done
   2026-12-15.*
-- **The adventure observation encoding** (none exists, `docs/08-work-process.md`, "Versions"):
-  E13's first increment (E31's fair variant did without one: it plays on a world, not on an encoding).
 - The AI queue's inbox notes for E13 ("For E13": the env's ABI, both mask heads read in one step, the
   current state's queries in the env; what the observation should show).
 
-## Increments (sketch; cut at E13's start)
+## Increments
 
-1. The observation encoding, the macro-actions and their executor, the reward with its shaping,
-   the C ABI for the adventure batch (with the env's computer seats from its start,
-   `AdventureEnv::with_computers`, E31 T5c: AI-Q62 moved their C ABI and `h3env` here); scripted baselines (random goals, a greedy collector, a
-   rusher) and an evaluation runner against E31's computer player.
-2. A first training run of 1v1 on small maps; its reading at the checkpoint.
-3. Onwards as the measurements say: the network for the map (spatial and entity parts), the
-   league, more players and teams, larger maps, generated maps (E14, E30).
+| Increment | State | Content |
+|---|---|---|
+| 1 | in progress | the goals' environment, up to Python and an evaluation (below) |
+| 2 | sketch | the first training run on the user's machine and its reading: a network over the rows, the fair player's own choice as its start (a prior or a clone, decided then), self-play with the league and the gate of ADR-0026 |
+| 3 | sketch | the towns' choices opened the same way: build, hire, recruit |
+| 4 on | as measured | further choices (armies, answers, retreat), the battle agent in the agent's battles (decision 6), a richer observation, larger maps and more players, E30's maps |
 
-## Exit criteria (to set at E13's start)
+### Increment 1 — the goals' environment
 
-A win rate against E31's fair computer player above a target the user sets with the first
-measurements, on held-out shipped small maps, with the battle agent playing the agent's battles;
-the agent still beats every scripted baseline. Verified as E06 and E25 were (the evaluation gate,
+**Done when** a Python program can play a batch of games choosing hero goals against the fair player,
+the first row played throughout gives the fair player's own game command for command, and the scripted
+baselines have a score with its interval on the held-out maps.
+
+- **T1** the measurements, the decisions, the ADR draft, this cut. *Done 2026-12-28 (`E13-log.md`
+  T1); the ADR waits for the user's review.*
+- **T2** the goal question in `h3_game::computer` (the ADR draft's points 1 to 4): the entry that
+  asks, the list, the held goal, the first row's identity as a property test, random answers legal and
+  bounded on generated maps. The size of the list counted; its cap checked against it.
+- **T3** the game as an environment in `h3-sim`: one game played from question to question, the
+  learner's and the computer's seats, the result; the questions a game counted.
+- **T4** the observation v1 and the goals' rows (point 6), with the test that two games alike to a
+  player encode alike.
+- **T5** the reward, the potential and its weights (point 7), and the batch: many games, automatic
+  reset, threads, a bench workload in `benches/ai/`.
+- **T6** the C ABI v39 and `h3env`'s binding, maps given as files (point 8), the held-out check.
+- **T7** the scripted baselines (the first row, a random goal, a greedy collector, a rusher) and the
+  evaluation runner (point 9) with their scores.
+- **T8** the checkpoint: the exit criteria's target set, increment 2 refined.
+
+## Exit criteria (the target set at increment 1's checkpoint)
+
+A win rate against E31's fair computer player above a target the user sets with the baselines'
+scores, at Hard (decision 12), on the held-out maps (decision 9), with the battle agent playing the
+agent's battles; the agent still beats every scripted baseline. Verified as E06 and E25 were (the evaluation gate,
 ADR-0026 point 7).
 
 ## Not in E13
@@ -100,11 +138,12 @@ The original's computer player itself (E31). The game's end and setup (E10). The
 
 ## Risks
 
-- **Horizon and cost.** A small map's game runs for weeks of game days, with hundreds of steps on
-  the random agent (463 a game on `e08-trades-36` over 28 days, E08 T135b1). The executor and the
-  in-engine system actor keep the policy's decisions few. Sample throughput on the user's CPU and
-  GTX 1070 sets how far 1v1 on small maps goes.
+- **Horizon.** A game lasts about 20 to 40 days at the median, an estimated 150 questions a seat
+  (`E13-log.md` T1); its reward comes at the end. The simulation is about as fast as the network
+  trains on the user's machine, so neither waits long for the other.
+- **The fair player's limits become the agent's** (decision 10): what the policy may not choose stays
+  as the fair player does it. If increment 3 shows a plateau for that reason, E36 is the way on.
 - **Shaping that does not anneal away** can leave a collector that does not win: the shaping is
   potential-based and goes to zero by a fixed point of the run.
-- **The shipped small maps are few** (fewer than the 160 shipped maps in all) and fixed: they risk
-  overfitting until generated maps (E14, E30) arrive. A held-out set from the start makes this visible.
+- **The held-out shipped maps are six**, one of them drawn in every trial game: their score speaks
+  for these maps only, so the held-out generated maps carry the target.

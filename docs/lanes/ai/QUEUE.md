@@ -19,8 +19,17 @@ resumes (the epic file); its tasks are cut then. It can: E31 is done.
 **E31** (the original's computer player) closed 2026-12-23 (`docs/epics/E31-original-computer-player.md`);
 its tasks' history in `QUEUE-ARCHIVE.md` and `E31-archive.md`, their records in `E31-log.md`.
 
-**Next: the user's to name.** **E13** (`docs/epics/E13-adventure-ai.md`, the adventure agent): refined in
-shape, it waited for E31 alone; its increments are cut at its start. Or E25's increment 11.
+**E13** (the adventure agent, `docs/epics/E13-adventure-ai.md`, AI-Q105) is **in progress**: increment 1,
+the goals' environment, T1 done (`E13-log.md`); each task's scope is in the epic file.
+
+- **T2** — the goal question in `h3_game::computer` (the ADR draft
+  `adr-drafts/adventure-agent-env.md`, points 1 to 4). **Waits for the user's review of the draft.**
+  Read: the draft, ADR-0030 points 2 to 5 and 14, `E13-log.md` T1 ("Read for it"), `TRAPS.md` "The
+  computer player (E31)". Done when: the first row throughout gives `choose_fair`'s game command for
+  command (a property test on generated maps), random answers are never refused and a turn ends within
+  its bound, and the list's size is counted. The lane's own paths only.
+- **T3 to T8** in the epic file, in order. Then increment 2, the first training run.
+- **E25's increment 11** (expert iteration) stays paused.
 
 - **Left over from E31** (small, no order; each its own small pull request; the eight stubs handed on
   to E13 are in `docs/stubs.toml`):
