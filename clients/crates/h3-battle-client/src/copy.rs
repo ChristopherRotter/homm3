@@ -734,6 +734,7 @@ mod tests {
         fs::write(root.join("a file"), "x").unwrap();
         fs::create_dir_all(root.join("beside.part")).unwrap();
         fs::write(root.join("beside.part/x"), "x").unwrap();
+        #[cfg_attr(not(unix), allow(unused_mut))]
         let mut places = vec![
             // In it, and the program's own folder in it.
             game.clone(),
@@ -848,6 +849,15 @@ mod tests {
         fs::remove_dir_all(&root).unwrap();
     }
 
+    /// The file `path` of a copy gone, though it is marked as only read: a virus scanner's work.
+    fn lose(path: &Path) {
+        let mut permissions = path.metadata().unwrap().permissions();
+        #[expect(clippy::permissions_set_readonly_false, reason = "it goes at once")]
+        permissions.set_readonly(false);
+        fs::set_permissions(path, permissions).unwrap();
+        fs::remove_file(path).unwrap();
+    }
+
     /// E22 M4 T8, the review's 8: without the archive that tells an installation a finished copy looked
     /// like one broken off, and was cleared with the player's own maps in it; without another file it
     /// looked like an installation in the way.
@@ -859,7 +869,7 @@ mod tests {
         for lost in ["Data/H3bitmap.lod", "Data/H3sprite.lod", "HEROES3.EXE"] {
             make(&plan, &target, &mut all).unwrap();
             fs::write(target.join("Maps/mine.h3m"), "mine").unwrap();
-            fs::remove_file(target.join(lost)).unwrap();
+            lose(&target.join(lost));
             let before = tree(&target);
             let told = make(&plan, &target, &mut all).unwrap_err();
             for word in ["not whole any more", lost, "Maps/mine.h3m", "elsewhere"] {
@@ -868,27 +878,27 @@ mod tests {
             assert_eq!(free(&target), Err(told));
             assert_ne!(clean(&target), Ok(true));
             assert_eq!(tree(&target), before, "{lost}");
-            fs::remove_dir_all(&target).unwrap();
+            fs::rename(&target, root.join(lost.replace('/', " "))).unwrap();
         }
         // One of the player's under a name of the original's, and two more.
         make(&plan, &target, &mut all).unwrap();
         for name in ["Maps/a.h3m", "b.txt"] {
             fs::write(target.join(name), "mine").unwrap();
         }
-        fs::remove_file(target.join("Maps/Arrogance.h3m")).unwrap();
+        lose(&target.join("Maps/Arrogance.h3m"));
         fs::write(target.join("Maps/Arrogance.h3m"), "mine").unwrap();
-        fs::remove_file(target.join("Data/H3bitmap.lod")).unwrap();
+        lose(&target.join("Data/H3bitmap.lod"));
         let told = free(&target).unwrap_err();
         assert!(told.contains("Maps/Arrogance.h3m and 2 more"), "{told}");
-        fs::remove_dir_all(&target).unwrap();
+        fs::rename(&target, root.join("aside")).unwrap();
         // Nothing of the player's in it: made anew without the archive that tells an installation, and
         // told with it.
         make(&plan, &target, &mut all).unwrap();
         let whole = tree(&target);
-        fs::remove_file(target.join("Data/H3bitmap.lod")).unwrap();
+        lose(&target.join("Data/H3bitmap.lod"));
         assert_eq!(make(&plan, &target, &mut all), Ok(true));
         assert_eq!(tree(&target), whole);
-        fs::remove_file(target.join("HEROES3.EXE")).unwrap();
+        lose(&target.join("HEROES3.EXE"));
         let told = make(&plan, &target, &mut all).unwrap_err();
         assert!(told.contains("(HEROES3.EXE)") && told.contains("delete that folder"));
         // An installation that such a file came into stays one that nothing is written to.

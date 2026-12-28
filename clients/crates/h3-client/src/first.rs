@@ -1211,7 +1211,7 @@ mod tests {
         let mine = setup.copy().join("Maps/mine.h3m");
         fs::create_dir_all(mine.parent().unwrap()).unwrap();
         fs::write(&mine, "mine").unwrap();
-        fs::remove_file(setup.copy().join("Data/H3bitmap.lod")).unwrap();
+        fs::rename(setup.copy().join("Data/H3bitmap.lod"), root.join("lost")).unwrap();
         for answer in [Press(QUIT), Close, Press(IN_PLACE)] {
             let mut person = Script::new([
                 ("is gone", Press(USE)),
@@ -1224,7 +1224,7 @@ mod tests {
         }
         // One broken off stays until the copy is wanted.
         let part = setup.here.join("game.part");
-        fs::remove_dir_all(setup.copy()).unwrap();
+        fs::rename(setup.copy(), root.join("aside")).unwrap();
         fs::create_dir(&part).unwrap();
         fs::write(part.join(copy::ABOUT), "").unwrap();
         let ask = |answer| Script::new([("is gone", Press(USE)), ("Read in place", answer)]);

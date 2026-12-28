@@ -453,7 +453,11 @@ mod tests {
     /// E22 M4 T8, the review's 6 and 7, by a real start.
     #[test]
     fn a_program_started_in_its_own_install_keeps_to_one_folder() {
-        let root = scratch("start").canonicalize().unwrap();
+        let mut root = scratch("start");
+        if cfg!(unix) {
+            // As the program knows its own path there.
+            root = root.canonicalize().unwrap();
+        }
         let (here, own) = (root.join("install"), root.join("own"));
         let exe = here.join(if cfg!(windows) { "game.exe" } else { "game" });
         package::tests::package(&here, "0.1.0", "hommage", &[]);
