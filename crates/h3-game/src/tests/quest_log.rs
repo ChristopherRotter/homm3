@@ -6,7 +6,9 @@
 
 use alloc::boxed::Box;
 
-use h3_adventure::{Holds, Mission, MissionView, QuestLogEntry, QuestSetup};
+use h3_adventure::{
+    Holds, Mission, MissionView, QUEST_VARIANTS, QuestLogEntry, QuestSetup, SEER_NAMES,
+};
 
 use super::decisions::{ACCEPT, BLUE, DECLINE, RED, move_hero, play, revisit};
 use super::rewards::{AT, game, reward_at};
@@ -17,7 +19,7 @@ fn seen(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> GameObserva
     observe(state, rules, Viewer::Player(viewer))
 }
 
-// covers: ADV-QST-011
+// covers: ADV-QST-011, ADV-QST-014
 #[test]
 fn the_log_shows_the_viewer_s_visited_quests_until_anyone_completes_them() {
     let rules = rules();
@@ -32,12 +34,17 @@ fn the_log_shows_the_viewer_s_visited_quests_until_anyone_completes_them() {
     // Red's hero visits: blue's quest, so red is told the proposal and the hut is in red's log
     // alone; blue's log stays empty (red's visit is in no view of blue's).
     play(&mut state, &rules, RED, move_hero(0, &[AT])).unwrap();
+    // Its words are the game's draw (ADV-QST-014), the same in every log below.
+    let words = seen(&state, &rules, RED).quests[0].clone();
+    assert!(words.variant < QUEST_VARIANTS && words.seer.is_some_and(|seer| seer < SEER_NAMES));
     let logged = QuestLogEntry {
         object_type: seer,
         anchor: AT,
         mission: MissionView::Player(BLUE),
         deadline: Some(9),
         reward: None,
+        variant: words.variant,
+        seer: words.seer,
     };
     assert_eq!(
         seen(&state, &rules, RED).quests,

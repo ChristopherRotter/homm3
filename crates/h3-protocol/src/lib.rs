@@ -792,7 +792,11 @@ pub mod wire;
 /// v169 (E24 L5, the map client lane's sub-lane 1, `cross-lane`): what the engine tells of an
 /// ally's garrison hero at a visit of its town has its owner's quest log
 /// (`wire::game::AllySeen::Held`'s `quests`; TWN-VEW-009, ADV-QST-011, MCL-Q331 (b)).
-pub const PROTOCOL_VERSION: u32 = 169;
+///
+/// v170 (E24 L9, the map client lane's sub-lane 1, `cross-lane`): a quest log's entry tells which of
+/// its texts' variants the quest speaks with and a Seer's Hut's seer
+/// (`wire::game::QuestLogEntry`'s `variant` and `seer`; ADV-QST-014, MCL-Q564).
+pub const PROTOCOL_VERSION: u32 = 170;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

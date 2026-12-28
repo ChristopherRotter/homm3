@@ -1522,6 +1522,8 @@ fn quest_back(q: &QuestLogEntry) -> h3_adventure::QuestLogEntry {
         mission: mission_back(&q.mission),
         deadline: q.deadline,
         reward: q.reward.as_ref().map(reward_back),
+        variant: q.variant,
+        seer: q.seer,
     }
 }
 
@@ -1583,6 +1585,9 @@ pub(super) fn every_quest() -> Vec<h3_adventure::QuestLogEntry> {
             mission,
             deadline: (i % 2 == 0).then_some(u32::from(i) + 28),
             reward: (i % 3 == 0 && i < 9).then(|| reward.clone()),
+            // v170 (E24 L9): the three variants, a hut's seer and none.
+            variant: u8::try_from(i % 3).unwrap(),
+            seer: (i < 9).then(|| u8::try_from(i + 39).unwrap()),
         })
         .collect()
 }

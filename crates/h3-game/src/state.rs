@@ -605,6 +605,10 @@ impl GameState {
         // E09 T88 (the town epic's design note §162): each unnamed town's name, the setup
         // stream's last draws, after the Grail's place, in `TownId` order.
         towns.draw_names(rules.towns(), &mut draws);
+        // rule: ADV-QST-014
+        // E24 L9: the quests' text variants and the seers' names, the setup stream's last draws,
+        // after the towns' names.
+        adventure.draw_quest_words(rules.adventure(), &mut draws);
         let heroes: Arc<Vec<Arc<HeroDetails>>> =
             Arc::new(heroes.into_iter().map(Arc::new).collect());
         // ADR-0017 point 1 (E08 T40): the adventure's start of the game after the levels at

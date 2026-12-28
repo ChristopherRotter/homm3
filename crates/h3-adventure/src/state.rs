@@ -161,6 +161,7 @@ mod pool;
 mod portal;
 mod prisons;
 mod quest_log;
+mod quest_words;
 mod quests;
 mod records;
 mod revisits;
@@ -198,6 +199,7 @@ pub(crate) use occupancy::{Added, Occupancy};
 pub(crate) use passage::{Entry, Fog, Mode, Node, Side};
 pub(crate) use pool::{ArtifactMarks, ArtifactPool};
 pub use quest_log::{MissionView, QuestLogEntry};
+pub use quest_words::{QUEST_VARIANTS, QuestWords, SEER_NAMES};
 pub use quests::{QuestRecord, QuestState, QuestVisitor};
 pub use spells::{Cast, CastError, CastFailure, DaySpells};
 pub(crate) use spells::{DaySpellBook, spells_in};
@@ -424,6 +426,11 @@ pub struct StaticMap {
     /// design note §18: every Seer's Hut and Quest Guard, with a quest or none); the state's
     /// quests are by their place here. Follows from the objects.
     quests: Vec<usize>,
+    /// What each quest object speaks with, by its place among them (ADV-QST-014, E24 L9;
+    /// `quest_words.rs`): drawn by the new game after every other setup draw
+    /// ([`AdventureState::draw_quest_words`]), empty before it. Set after the build, so the content
+    /// hash leaves it out and the state hash writes it.
+    quest_words: Vec<quest_words::QuestWords>,
     /// The Fountains of Fortune's indices, in object order (E08 T115b; increment 12's design note
     /// §5: [`ObjectKind::FountainOfFortune`]); the state's fortunes are by their place here.
     /// Follows from the objects.
@@ -721,6 +728,7 @@ impl StaticMap {
             full_weeks: Vec::new(),
             camps: Vec::new(),
             quests: Vec::new(),
+            quest_words: Vec::new(),
             camp_levels: Vec::new(),
             channels: Channels::default(),
             teams: NO_TEAMS,
@@ -4202,7 +4210,8 @@ impl CanonicalHash for AdventureState {
     /// and, last, the Grail's place, 0 for none or 1, its tile and whether it lies buried
     /// (`town`'s `grail.rs`' `hash_grail`); the heroes' facings are left out (`facings.rs`:
     /// drawn, read by no rule); since v34 the static map's quests in the objects'
-    /// contents ([`Holds`]' tag 12) and, last, the quests' block (`quests.rs`' `hash_quests`).
+    /// contents ([`Holds`]' tag 12) and, last, the quests' block (`quests.rs`' `hash_quests`), after
+    /// it since E24 L9 what the quest objects speak with (`quest_words.rs`).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(ADVENTURE_STATE_HASH_VERSION);
         h.write_u64(self.map.content_hash());
@@ -4285,8 +4294,10 @@ impl CanonicalHash for AdventureState {
         self.hash_town_sea(h);
         // v33 (E09 T80b, the town lane's, `cross-lane`): the Grail's place and presence.
         self.hash_grail(h);
-        // v34 (E12 T14a): the quests.
+        // v34 (E12 T14a): the quests; since E24 L9 what their objects speak with, on a map that
+        // has one.
         self.hash_quests(h);
+        self.hash_quest_words(h);
     }
 }
 
