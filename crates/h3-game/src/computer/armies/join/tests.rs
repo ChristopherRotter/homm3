@@ -35,6 +35,7 @@ fn opened(rules: &GameRuleset, creatures: &[(CreatureTypeId, u32)]) -> GameState
     boxed.holds = Holds::Record(alloc::boxed::Box::new(record));
     let mut state = game(rules, vec![boxed], |setup| {
         setup.heroes[0].army = HeroArmy::Custom(army(&[(IMP, 1); 7]));
+        setup.players[0].human = false;
     });
     play(&mut state, rules, walk(&[AT]));
     let accept = GameCommand::Answer(crate::Answer::Offer(crate::Consent::Accept));
@@ -119,6 +120,21 @@ fn a_group_without_room_goes_where_the_plan_puts_it_after_the_merges() {
         choose(&state, &rules, RED, &mut memory, &mut rng),
         Some(GameCommand::EndTurn)
     );
+}
+
+// covers: CPU-ARM-008, ADV-RWD-001
+#[test]
+fn a_reward_s_stacks_join_one_at_a_time_in_slot_order() {
+    let rules = rules();
+    // A computer's box of gogs, then two imps: the gogs, without room, go first; the imps join
+    // the imps merged for them after it, where a human's join at once, before the dialog.
+    let creatures = [(GOG, 2), (IMP, 2)];
+    let mut state = opened(&rules, &creatures);
+    assert_eq!(state.army_dialog(RED).unwrap().1, army(&creatures));
+    let mut memory = memory(&state);
+    let commands = answer(&mut state, &rules, &mut memory);
+    assert_eq!(commands.len(), 6 + 3);
+    assert_eq!(stacks(&state), [(0, IMP, 9), (1, GOG, 2)]);
 }
 
 // covers: CPU-ARM-008
