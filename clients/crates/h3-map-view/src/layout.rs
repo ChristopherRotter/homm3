@@ -112,6 +112,8 @@ pub struct AdventureLayout {
     pub market: h3_ui::market::MarketLayout,
     /// A Hill Fort's window (E24 M6 T6e, design-m6 §6.41: `hill_fort_dialog_create` 0x4E75F0).
     pub hill_fort: h3_ui::hill_fort::HillFortLayout,
+    /// The Kingdom Overview (E24 L10, design-last §9.101: `kingdom_overview_open` 0x51E8D0).
+    pub overview: crate::overview::OverviewLayout,
     /// The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.43: `altar_dialog_create`
     /// 0x55FDD0).
     pub altar: crate::altar::AltarLayout,
@@ -532,6 +534,7 @@ impl AdventureLayout {
             (h.ok.as_str(), ".DEF"),
         ]);
         out.extend((h.rows.iter().chain(&h.all)).map(|b| (b.as_str(), ".DEF")));
+        out.extend(self.overview.assets()); // The Kingdom Overview (E24 L10).
         // The Altar of Sacrifice's window (E24 M6 T6f).
         let a = &self.altar;
         out.extend([
