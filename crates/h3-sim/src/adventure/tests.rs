@@ -106,6 +106,7 @@ fn beside(rules: &GameRuleset, difficulty: u8, key: &str) -> Arc<GameSetup> {
             .unwrap();
         setup.map.objects.push(ObjectSetup {
             scenery: Default::default(),
+            class: 0,
             anchor,
             blocked: TileMask::from_bits(1),
             visitable: TileMask::from_bits(1),

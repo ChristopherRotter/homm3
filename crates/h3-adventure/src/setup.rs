@@ -124,6 +124,10 @@ pub struct ObjectSetup {
     /// What it is among a battle's surroundings (GAM-BAT-011, E08 T54): the map's class, for the
     /// battlefield picture's variant ([`crate::AdventureState::background`]).
     pub scenery: Scenery,
+    /// The original's class of it once its map is loaded and its random objects are drawn, 0 where
+    /// the setup gives none: a random dwelling's is settled by its draw ([`DWELLING_CLASS`]). No
+    /// rule of the game reads it, only the computer player's Grail target (CPU-STA-009).
+    pub class: u16,
     /// What the map puts in an object of increment 7's kinds (E08 T61a; increment 7's design note
     /// §7): exactly the shape its type's kind takes ([`Holds`]), nothing for every other object.
     pub holds: Holds,
@@ -317,6 +321,22 @@ pub struct EventSetup {
     /// Whether it leaves the map after it fires.
     pub remove: bool,
 }
+
+/// The original's class of a dwelling of one creature.
+pub(crate) const DWELLING_CLASS: u16 = 17;
+
+/// The original's class of a dwelling of several creatures (the Elemental Conflux, the Golem
+/// Factory).
+pub(crate) const DWELLINGS_CLASS: u16 = 20;
+
+/// The original's class of a wandering monster.
+pub(crate) const MONSTER_CLASS: u16 = 54;
+
+/// The original's class of a town.
+pub(crate) const TOWN_CLASS: u16 = 98;
+
+/// The original's class of a dug Hole.
+pub(crate) const HOLE_CLASS: u16 = 124;
 
 /// What an object is among a battle's surroundings, by its class on the map (GAM-BAT-011, E08
 /// T54): the original records one object per tile (0x505610) and picks the battlefield picture's

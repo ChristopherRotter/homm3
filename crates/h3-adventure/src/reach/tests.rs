@@ -566,6 +566,7 @@ proptest! {
             placed.push(at);
             setup.map.objects.push(ObjectSetup {
                 scenery: Scenery::default(),
+                class: 0,
                 anchor: at,
                 blocked: TileMask::from_bits(1),
                 visitable: TileMask::from_bits(1),
@@ -590,6 +591,7 @@ proptest! {
             placed.push(anchor);
             setup.map.objects.push(ObjectSetup {
                 scenery: Scenery::Ownable,
+                class: 0,
                 anchor,
                 blocked: TileMask::from_bits(1),
                 visitable: TileMask::from_bits(1),

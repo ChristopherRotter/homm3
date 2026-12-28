@@ -359,6 +359,77 @@ pub(crate) const fn scenery(class: u32) -> Scenery {
     }
 }
 
+/// The classes the original loads as another (`object_class_values` 0x63A6E4, by
+/// `map_template_read` 0x503780), as harvested for the generator (`object_class_groups` in
+/// `packs/sod/rmg.toml`): the expansions' decorations as the base game's, the vertical garrison,
+/// the AB mine, the snow Trading Post and two special grounds.
+const LOADED: [(u32, u16); 46] = [
+    (165, 114),
+    (166, 115),
+    (167, 116),
+    (168, 117),
+    (169, 118),
+    (170, 119),
+    (171, 120),
+    (172, 121),
+    (173, 122),
+    (174, 123),
+    (175, 124),
+    (176, 125),
+    (177, 126),
+    (178, 127),
+    (179, 128),
+    (180, 129),
+    (181, 130),
+    (182, 131),
+    (183, 132),
+    (184, 133),
+    (185, 134),
+    (186, 135),
+    (187, 136),
+    (188, 137),
+    (189, 138),
+    (190, 143),
+    (191, 147),
+    (192, 148),
+    (193, 149),
+    (194, 150),
+    (195, 151),
+    (196, 152),
+    (197, 153),
+    (198, 154),
+    (199, 155),
+    (200, 156),
+    (201, 157),
+    (202, 158),
+    (203, 159),
+    (204, 160),
+    (205, 161),
+    (219, 33),
+    (220, 53),
+    (221, 99),
+    (223, 21),
+    (230, 46),
+];
+
+/// The original's class of an object of the template class `class` once the map is loaded
+/// ([`LOADED`]; any other its own) and the new game has made the random objects its (AI-Q69,
+/// CPU-STA-009): a random artifact 5, a random monster 54, a random resource 79
+/// (`resolve_random_objects` 0x4C9DD0), a random town 98 (`setup_towns` 0x4CAA70). A random
+/// dwelling's 17 or 20 comes with its draw, when the game is built.
+pub(crate) fn game_class(class: u32) -> u16 {
+    match class {
+        65..=69 => 5,
+        71..=75 | 162..=164 => 54,
+        76 => 79,
+        77 => 98,
+        _ => LOADED
+            .iter()
+            .find(|&&(file, _)| file == class)
+            .map_or(u16::try_from(class).unwrap_or(0), |&(_, game)| game),
+    }
+}
+
 /// The special grounds' pictures and their sizes in tiles, width then height (ADV-GRD-001, E08
 /// T20a2a): the first two bytes of each picture's `.msk` in the sprite archives (`H3sprite.lod`,
 /// `H3ab_spr.lod`; read 2026-10-15 for the pictures `Objects.txt` lists for classes 21, 46,

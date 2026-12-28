@@ -77,6 +77,7 @@ fn rules() -> Rules {
 fn town(rules: &Rules, anchor: Pos, owner: Option<u8>) -> ObjectSetup {
     ObjectSetup {
         scenery: Scenery::Ownable,
+        class: 0,
         anchor,
         blocked: TileMask::from_bits(0b11),
         visitable: TileMask::from_bits(1),

@@ -237,6 +237,10 @@ pub struct MapObject {
     pub guards: Option<Guards>,
     /// What it is among a battle's surroundings (GAM-BAT-011, E08 T54).
     pub scenery: Scenery,
+    /// The original's class of it as the setup gives it ([`ObjectSetup::class`]), a drawn random
+    /// dwelling's by its draw. Not in the state's hash: no rule of the game reads it, only the
+    /// computer player's Grail target (CPU-STA-009).
+    pub class: u16,
     /// What the map put in it (E08 T61a; [`Holds`]).
     pub holds: Holds,
     /// What the build drew for it beside what the map put in it (E08 T61b; [`Resolved`]).
@@ -1156,6 +1160,7 @@ impl StaticMap {
                 monster: None,
                 guards,
                 scenery: object.scenery,
+                class: object.class,
                 holds: object.holds.clone(),
                 resolved: Resolved::Nothing,
             },

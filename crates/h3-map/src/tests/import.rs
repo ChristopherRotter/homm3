@@ -1698,6 +1698,50 @@ fn a_maps_player_kinds_and_object_classes_carry_over() {
     }
 }
 
+// covers: CPU-STA-009
+#[test]
+fn an_objects_class_is_the_originals_once_loaded_and_drawn() {
+    // The classes the original loads as another, against their harvest (`object_class_groups`).
+    let harvest = include_str!("../../../../packs/sod/rmg.toml");
+    let groups = harvest
+        .lines()
+        .find_map(|line| line.strip_prefix("object_class_groups = "))
+        .unwrap();
+    let numbers: Vec<u32> = groups
+        .split(|c: char| !c.is_ascii_digit())
+        .filter_map(|n| n.parse().ok())
+        .collect();
+    assert_eq!(numbers.len(), 92);
+    let mut game: Vec<u32> = (0..232).collect();
+    for pair in numbers.chunks(2) {
+        game[usize::try_from(pair[0]).unwrap()] = pair[1];
+    }
+    // The random objects' at a new game (0x4C9DD0, 0x4CAA70).
+    for (random, class) in [
+        (65..70, 5),
+        (71..76, 54),
+        (162..165, 54),
+        (76..77, 79),
+        (77..78, 98),
+    ] {
+        game[random].fill(class);
+    }
+    for (class, expected) in (0..).zip(game) {
+        assert_eq!(
+            u32::from(codes::game_class(class)),
+            expected,
+            "class {class}"
+        );
+    }
+    // One past every class the original knows: itself; past the state's u16: none.
+    assert_eq!(codes::game_class(1_000), 1_000);
+    assert_eq!(codes::game_class(70_000), 0);
+    // The import gives an object its template's: a random monster's, a decoration's.
+    let mut m = map();
+    m.templates[0].class = 199;
+    assert_eq!(import_map(&m, &SOD).unwrap().objects[0].class, 155);
+}
+
 // covers: GAM-BAT-012
 #[test]
 fn a_placed_heros_sex_is_the_bodys_else_the_map_wide_entrys() {

@@ -58,6 +58,7 @@ fn game(rules: &Rules, first: Pos) -> AdventureState {
     );
     setup.map.objects = vec![ObjectSetup {
         scenery: Scenery::Ownable,
+        class: 0,
         anchor: ENTRANCE,
         blocked: TileMask::from_bits(0b11),
         visitable: TileMask::from_bits(1),

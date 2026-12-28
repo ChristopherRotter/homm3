@@ -53,6 +53,7 @@ fn guards(army: Vec<ArmyStack>, question: bool) -> Option<Guards> {
 fn pile_at(x: u16, object_type: ObjectTypeId, guards: Option<Guards>) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: Pos::new(x, 0, 0),
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),
