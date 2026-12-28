@@ -1555,6 +1555,10 @@ where
         })
     }
 
+    fn battle_limit(&self) -> Option<u32> {
+        self.hot.battle_base()
+    }
+
     fn army(&self, hero: u16) -> Option<Vec<ArmyStack>> {
         // The seat's view (E24 M8 T3d: its `GameArmies`, SRV-STUB-9 lifted).
         self.hot.army(self.player, hero)
@@ -3225,6 +3229,7 @@ pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     mod afar;
+    mod before;
     mod duel;
     mod end;
     mod facts;

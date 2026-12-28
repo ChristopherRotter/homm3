@@ -912,6 +912,12 @@ pub(crate) trait Session {
     fn side_clock(&mut self, _now: u64, _attacker: bool) -> Option<SideClock> {
         None
     }
+    /// Each side's time in a battle against another player's side where the server limits it (E24
+    /// M8, MCL-Q193, [`Hosted::battle_ms`]): of it the walks shown before such a battle take a part
+    /// at most. None without a limit and without a server.
+    fn battle_limit(&self) -> Option<u32> {
+        None
+    }
     /// The viewer's own level-up's time at the host's `now` (ms) while it holds the game (E24 M8
     /// T6b3, design-m8 §8.38: the server's `GameClock::level_up`): its base (the listed level-up
     /// time), the time left (as told, less what ran since it was read), whether it runs; the
@@ -1550,12 +1556,12 @@ fn window_s(command: Option<Command>) -> bool {
 
 /// The report's line at `ms` as the others' walks begin to show again (`now`) or are over, `told`
 /// what it said last (E24 M8 T11).
-fn again_told(now: bool, told: bool, ms: u32) -> Option<String> {
+fn again_told((now, own): (bool, bool), told: bool, ms: u32) -> Option<String> {
     (now != told).then(|| {
-        let how = if now {
-            "show again before the viewer's turn"
-        } else {
-            "are shown"
+        let how = match (now, own) {
+            (true, true) => "show again before the viewer's turn",
+            (true, false) => "show again before the battle against the viewer",
+            (false, _) => "are shown",
         };
         format!("{ms} ms: the others' walks {how}")
     })
@@ -2515,6 +2521,7 @@ pub(crate) fn reported(
             thieves: town_tables.is_some() && army_sources.is_some(),
             // A server's view takes the input on the others' turns (E24 M8 T5b2c1).
             others: session.as_deref().is_some_and(|s| s.online()),
+            battle_ms: session.as_deref().and_then(Session::battle_limit),
             ..Hosted::default()
         });
         // The host's system options (E24 M8 T10, design-m8 §8.60).
@@ -2818,10 +2825,11 @@ pub(crate) fn reported(
                 ));
             }
         }
-        // The others' walks shown again before the viewer's turn (E24 M8 T11, design-m8 §8.64), told
-        // in the report as they begin and end.
+        // The others' walks shown again before the viewer's turn (E24 M8 T11, design-m8 §8.64) or a
+        // battle against it (MCL-Q193), told in the report as they begin and end.
         let again = (shown.as_ref()).is_some_and(|f| f.change.drawn.replaying);
-        if let Some(line) = again_told(again, again_shown, clock.ms(now)) {
+        let own = !matches!(replay.turned(), Some((_, false)));
+        if let Some(line) = again_told((again, own), again_shown, clock.ms(now)) {
             lines.push(line);
             again_shown = again;
         }
@@ -7584,17 +7592,17 @@ mod tests {
         assert!(!window_s(Some(Command::Window(Own::Quit))));
         assert!(window_s(Some(Command::Window(Own::Fullscreen))));
         // The report's lines, one as they begin, one as they are over.
-        assert_eq!(again_told(false, false, 5), None);
-        assert_eq!(again_told(true, true, 5), None);
-        let begun = again_told(true, false, 5).unwrap();
-        assert_eq!(
-            begun,
-            "5 ms: the others' walks show again before the viewer's turn"
-        );
-        assert_eq!(
-            again_told(false, true, 9).unwrap(),
-            "9 ms: the others' walks are shown"
-        );
+        assert_eq!(again_told((false, true), false, 5), None);
+        assert_eq!(again_told((true, true), true, 5), None);
+        for (own, what) in [(true, "turn"), (false, "battle against the viewer")] {
+            let begun = again_told((true, own), false, 5).unwrap();
+            assert!(begun.starts_with("5 ms: the others' walks show again before the "));
+            assert!(begun.ends_with(what), "{begun}");
+            assert_eq!(
+                again_told((false, own), true, 9).unwrap(),
+                "9 ms: the others' walks are shown"
+            );
+        }
     }
 
     #[test]
