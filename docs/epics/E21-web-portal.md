@@ -67,6 +67,11 @@ The user, 2026-12-21 (WEB-Q2; the user's design brief of 2026-10-23 joined to th
 14. **No key fingerprint on a player** (a default; the brief asked for one): ADR-0019 point 1 shows
     a public key to its owner only, and the same password is the same key on every server, so a
     fingerprint would link a player's accounts. A server shows its key.
+15. **The tier bands and the starting rating are the operator's** (the user, 2026-12-28, WEB-Q3). The
+    defaults: Silver from 1200, Gold from 1500, Platinum from 1800, everybody starts at 1200. Bronze,
+    the lowest, has no floor: it holds everything below Silver (a default; the brief had it from 1000
+    and left open what stands below). The four tiers and their emblems are fixed, only their bounds
+    move. The server sends both with its ladders; no page has a number of its own.
 
 ## What is known (read in the code, 2026-12-21, protocol v150)
 
@@ -154,7 +159,8 @@ on synthetic packs over loopback: no original files, not the user's machine.
 - **T4 — The server's part** (server lane, by its inbox; one protocol step): `ReplayInfo` with the
   end's time, the ladder, the seats' display names and the result; the card's optional web address;
   a bound on connections without a login or a game, so that visitors never take the players' places;
-  no names on a ladder's game before it runs (decision 11).
+  no names on a ladder's game before it runs (decision 11); the operator's tier bands and starting
+  rating in the configuration and with the ladders (decision 15).
 - **T5 — The pages**, each with its Playwright test against a real `h3-server` on loopback: the
   server; ladders and leaderboards by season, bots flagged; games; replays by ladder and player,
   with their download; other servers, with who vouches, the card's age and version, and a link to

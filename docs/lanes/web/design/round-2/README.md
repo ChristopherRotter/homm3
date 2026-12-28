@@ -102,5 +102,10 @@ tables is drawn in software here).
 outline); the 28 days of `#stats` are the plainest part; one replay, one post and one creature are
 written out, the others say so.
 
+**The operator's numbers** (WEB-Q3): the tier bands and the starting rating are read from `data.js`
+(`bands`, `start`), nowhere else. Checked with other ones (bands 1400, 1600, 1800, a start of 1500): the
+masts, the tiers' page, the charts, the queue and the texts follow. The sample hall starts at 1200; one
+of its 22 ranked players stands in Platinum, nine in Bronze.
+
 **Invented here, to be decided before they are built:** the queue's rating window (±100, 50 more every
 10 s, at most ±350); what happens after a declined or missed match; a rank from ±150 on.

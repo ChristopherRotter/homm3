@@ -23,7 +23,8 @@ the game's owner and never looks as if it were.
   list; from `altitude` the vertical ladder. Out: `window` (distracting, hard to read), `reeded`
   (not inspiring), any dial or gauge, a background that keeps moving.
 - **From round 2 (the user, 2026-12-28):** the lobby opens with the featured match and the hall follows;
-  the ladder is true to scale.
+  the ladder is true to scale. The tier bands and the starting rating are the operator's (WEB-Q3): a
+  page takes both from the server; by default 1200, 1500, 1800 and a start of 1200.
 - **Corners:** neither sharp everywhere nor round everywhere. Each role has a reason, stated in a
   sentence.
 - **The accent** appears on links, focus, chart lines and the one primary action of a screen.

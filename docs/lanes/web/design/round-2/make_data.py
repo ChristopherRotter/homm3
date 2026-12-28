@@ -13,7 +13,9 @@ rnd = random.Random(21)
 FACTIONS = ["Castle", "Rampart", "Tower", "Inferno", "Necropolis", "Dungeon", "Stronghold",
             "Fortress", "Conflux"]
 THRESHOLD = 150  # a deviation above it: unranked (the brief's example)
-BANDS = [("platinum", 1800), ("gold", 1500), ("silver", 1200), ("bronze", 1000)]
+# The hall's operator sets both (the user, 2026-12-28); these are the defaults. The lowest tier has no floor.
+BANDS = [("platinum", 1800), ("gold", 1500), ("silver", 1200), ("bronze", 0)]
+START = 1200
 
 
 def tier(rating, deviation):
@@ -27,8 +29,8 @@ NAMES = [("Quillon", 0), ("ckpt-41", 1), ("mossback", 0), ("Ostrakon", 0), ("nul
          ("Ivory Gambit", 0), ("kestrel_9", 0), ("Brack", 0), ("third-from-left", 0),
          ("Marrow Lane", 0), ("Pell", 0), ("oubliette", 0), ("Fenwright", 0), ("random", 1),
          ("Sable & Sons", 0), ("Dunmarrow", 0), ("lowtide", 0), ("Orchard", 0), ("Wick", 0)]
-RATINGS = [2014, 1968, 1911, 1846, 1803, 1777, 1741, 1702, 1688, 1654, 1631, 1598, 1566, 1540,
-           1507, 1489, 1452, 1418, 1391, 1344, 1290, 1236, 1561, 1210]
+RATINGS = [1838, 1764, 1683, 1588, 1524, 1487, 1441, 1392, 1358, 1317, 1284, 1246, 1203, 1168,
+           1121, 1094, 1047, 1002, 951, 893, 842, 788, 1268, 1049]
 DEVS = [48, 31, 55, 62, 44, 71, 58, 66, 33, 80, 59, 74, 91, 63, 88, 70, 97, 84, 35, 102, 118, 126,
         182, 180]
 AGES = ["4 min", "16 min", "38 min", "2 h", "2 h", "5 h", "yesterday", "yesterday", "11 min",
@@ -47,7 +49,7 @@ def player(i):
     (name, bot), rating, dev = NAMES[i], RATINGS[i], DEVS[i]
     games = GAMES[i]
     draws = games // 40
-    share = 0.5 + (rating - 1520) / 1600
+    share = 0.5 + (rating - START - 50) / 1850
     wins = round((games - draws) * share)
     # The last nine games walk back from the rating: a win raises it, a loss lowers it.
     results = [("D" if rnd.random() < 0.05 else "W" if rnd.random() < share else "L")
@@ -69,7 +71,21 @@ def player(i):
                                                      age=AGES[i], change=trend[-1] - trend[-2]))
 
 
+def balance(rows):
+    """Every win on a ladder is somebody's loss: the surplus goes back to all, by the games they decided."""
+    if sum(r["draws"] for r in rows) % 2:
+        most = max(rows, key=lambda r: r["wins"])
+        most["draws"], most["wins"] = most["draws"] + 1, most["wins"] - 1
+    over = (sum(r["wins"] for r in rows) - sum(r["losses"] for r in rows)) // 2
+    decided = sum(r["wins"] + r["losses"] for r in rows)
+    shift = [round(over * (r["wins"] + r["losses"]) / decided) for r in rows]
+    shift[max(range(len(rows)), key=lambda i: rows[i]["wins"])] += over - sum(shift)
+    for r, d in zip(rows, shift):
+        r["wins"], r["losses"] = r["wins"] - d, r["losses"] + d
+
+
 players = [player(i) for i in range(len(NAMES))]
+balance(players)
 ranked = sorted((p for p in players if p["tier"] != "unranked"), key=lambda p: -p["rating"])
 for n, p in enumerate(ranked, 1):
     p["rank"] = n
@@ -207,13 +223,13 @@ for p in players:  # a ladder's battle fixes both armies: a side says something,
     p["since"] = {"ckpt-7": day(52), "ckpt-41": day(6)}.get(p["name"], p["since"])  # as LINEAGE says
     # A closed season's end: the ratings carry over, the deviations go back to 350.
     span = (TODAY - datetime.date.fromisoformat(p["since"])).days
-    points, now, target = [], 1500.0, p["rating"]
+    points, now, target = [], float(START), p["rating"]
     n = 44
     for k in range(n):
         back = round(span * (1 - k / (n - 1)))
         date = TODAY - datetime.timedelta(days=back)
         t = k / (n - 1)
-        now = 1500 + (target - 1500) * (1 - (1 - t) ** 1.7) + rnd.uniform(-1, 1) * 46 * (1 - t ** 3)
+        now = START + (target - START) * (1 - (1 - t) ** 1.7) + rnd.uniform(-1, 1) * 46 * (1 - t ** 3)
         since_reset = (date - (SEASON_3 if date >= SEASON_3 else datetime.date.fromisoformat(p["since"]))).days
         dev = p["deviation"] + (350 - p["deviation"]) * math.exp(-since_reset / 2.6)
         points.append([date.isoformat(), round(now), round(dev)])
@@ -268,10 +284,10 @@ for p in players:
     p["opponents"] = sorted(([q, min(round(w * fits), max(1, round(n * fits))), max(1, round(n * fits))] for q, w, n in rows), key=lambda r: -r[2])
     ends = [round(p["games"] * share / 100) for _, share in ENDS]
     p["ends"] = [[name, v] for (name, _), v in zip(ENDS, ends)]
-LINEAGE = [dict(name="ckpt-7", date=day(52), rating=1688, note="learned to wait"),
-           dict(name="ckpt-19", date=day(33), rating=1794, note="stopped shooting its own Unicorns"),
-           dict(name="ckpt-33", date=day(18), rating=1902, note="found the corner"),
-           dict(name="ckpt-41", date=day(6), rating=1968, note="current")]
+LINEAGE = [dict(name="ckpt-7", date=day(52), rating=1358, note="learned to wait"),
+           dict(name="ckpt-19", date=day(33), rating=1512, note="stopped shooting its own Unicorns"),
+           dict(name="ckpt-33", date=day(18), rating=1662, note="found the corner"),
+           dict(name="ckpt-41", date=day(6), rating=1764, note="current")]
 
 STANDINGS = {"open-field": None}  # its players are DATA.ladder
 for ladder, count, shift, total in (("siege", 17, 34, 602), ("small-stacks", 9, -60, 88)):
@@ -285,12 +301,13 @@ for ladder, count, shift, total in (("siege", 17, 34, 602), ("small-stacks", 9, 
         dev = clamp(p["deviation"] + rnd.randint(4, 60), 38, 200)
         rnd.uniform(.12, .5)
         draws = games // 45
-        wins = round((games - draws) * clamp(.5 + (rating - 1500) / 1600, .1, .9))
-        res = [("W" if rnd.random() < .5 + (rating - 1500) / 1600 else "L") for _ in range(5)]
+        wins = round((games - draws) * clamp(.5 + (rating - START) / 1850, .1, .9))
+        res = [("W" if rnd.random() < .5 + (rating - START) / 1850 else "L") for _ in range(5)]
         rows.append(dict(name=p["name"], bot=p["bot"], rating=rating, deviation=dev, tier=tier(rating, dev),
                          games=games, wins=wins, losses=games - draws - wins, draws=draws, form=res,
                          delta=rnd.randint(5, 13) * (1 if res[-1] == "W" else -1), move=rnd.choice([0, 0, 1, -1, 2]),
                          last=dict(opponent=rnd.choice(NAMES)[0], result=res[-1], age=rnd.choice(AGES), change=0)))
+    balance(rows)
     rows.sort(key=lambda r: -r["rating"])
     n = 0
     for r in rows:
@@ -305,10 +322,10 @@ for ladder in LADDERS:
     ladder["players"] = len(players) if ladder["id"] == "open-field" else len(STANDINGS.get(ladder["id"], []))
 
 SEASONS = [dict(ladder="Open Field", number=2, start="2026-11-06", end="2026-12-17", games=2874, players=21,
-                hash="91d2f07ab3c4e811", top=[["ckpt-33", 1931, 34], ["Quillon", 1925, 41], ["Ostrakon", 1880, 58]],
+                hash="91d2f07ab3c4e811", top=[["ckpt-33", 1698, 34], ["Quillon", 1690, 41], ["Ostrakon", 1627, 58]],
                 note="Closed when the ruleset's hash changed. Its replays still verify against the old rules."),
            dict(ladder="Open Field", number=1, start="2026-10-05", end="2026-11-05", games=1106, players=16,
-                hash="5e80c3d1207f9a46", top=[["mossback", 1842, 66], ["Quillon", 1837, 63], ["Halberdine", 1779, 71]],
+                hash="5e80c3d1207f9a46", top=[["mossback", 1561, 66], ["Quillon", 1554, 63], ["Halberdine", 1508, 71]],
                 note="Sixteen players and one bot that always waited.")]
 
 
@@ -366,7 +383,7 @@ def replay(id, back, clock, ladder, a, b, result, rounds, rules="base:faithful",
 
 
 REPLAYS = [
-    replay(4183, 0, "21:47", "Open Field", "Quillon", "Ostrakon", "attacker", 9, rating=[2008, 1854], change=[6, -8]),
+    replay(4183, 0, "21:47", "Open Field", "Quillon", "Ostrakon", "attacker", 9, rating=[1832, 1596], change=[6, -8]),
     replay(4179, 0, "21:35", "Open Field", "ckpt-41", "random", "attacker", 6),
     replay(4176, 0, "21:12", "Open Field", "mossback", "ckpt-41", "defender", 14),
     replay(4171, 0, "19:50", "Siege", "nullmove", "Halberdine", "defender", 17),
@@ -509,7 +526,7 @@ counts = {f: len(v) for f, v in index.items()}
 
 DATA = dict(
     note="Players, tables and results are invented. Rules, quirks and creature numbers are the project's.", today=TODAY.isoformat(),
-    server=SERVERS[0], servers=SERVERS, bands=[dict(tier=n, low=l) for n, l in reversed(BANDS)], threshold=THRESHOLD,
+    server=SERVERS[0], servers=SERVERS, bands=[dict(tier=n, low=l) for n, l in reversed(BANDS)], threshold=THRESHOLD, start=dict(rating=START, deviation=350),
     factions=FACTIONS, ladders=LADDERS, ladder=ranked, unranked=unranked, standings=STANDINGS, lineage=LINEAGE, seasons=SEASONS,
     tables=TABLES, busy=BUSY, stats=STATS, replays=REPLAYS, replay=REPLAY, news=NEWS, rulesets=RULESETS, wiki=WIKI, rule_counts=counts,
 )

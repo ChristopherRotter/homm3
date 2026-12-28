@@ -3,7 +3,9 @@
    history, a bot's lineage, the tiers and a closed season are all the same mast. */
 'use strict';
 {
-const D = H.D, { $, $$, esc, num, icon } = H, F = v => +v.toFixed(1), BANDS = [...D.bands].reverse(), TOP = 2100;   // platinum first
+const D = H.D, { $, $$, esc, num, icon } = H, F = v => +v.toFixed(1), BANDS = [...D.bands].reverse(), TOP = BANDS[0].low + 350, START = D.start.rating, NEW = H.rating(START, D.start.deviation);   // platinum first; the hall's operator sets the bands and the start
+/* The lowest tier has no floor: a scale that shows it puts its emblem on the scale's own foot. */
+const footOf = R => Math.floor((Math.min(BANDS.at(-2).low - 120, ...R.map(p => p.rating)) - 40) / 50) * 50, bandsTo = lo => BANDS.map((b, i) => i === BANDS.length - 1 ? { ...b, low: lo } : b), within = (lo, hi) => BANDS.filter(b => b.low > lo && b.low < hi), reach = i => !i ? `${BANDS[0].low} and up` : i === BANDS.length - 1 ? `below ${BANDS[i - 1].low}` : `${BANDS[i].low} to ${BANDS[i - 1].low - 1}`;
 const link = n => '#player/' + encodeURIComponent(n), day = D.stats.ladders['open-field'].attacker;
 const count = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] ?? num(n);
 
@@ -43,7 +45,7 @@ const lamp = (x, y, r, bot, cl = '') => `<g class="la-lamp ${cl}" transform="tra
 let uid = 0;
 function mast(o) {
   const { ax, L, sc, h, W, lamps, y0 = 0, foot = sc.foot + 14, wall = ax - L } = o, id = 'la' + ++uid, y = sc.y; let s = '', t = '';
-  for (let r = Math.ceil((o.lo ?? 1000) / 50) * 50; r <= TOP && y(r) > y0 + 8; r += 50) if (!sc.folded(r)) { const big = r % 100 === 0; t += `<path d="M${wall} ${F(y(r))}h${big ? -9 : -5}"/>`; if (big && o.nums && !BANDS.some(b => b.low === r || o.rungs?.length && r - b.low === 100 && y(b.low) - y(r) < 84)) s += `<text x="${wall - 14}" y="${F(y(r) + 4.5)}">${r}</text>`; }
+  for (let r = Math.ceil(o.lo / 50) * 50; r <= TOP && y(r) > y0 + 8; r += 50) if (!sc.folded(r)) { const big = r % 100 === 0; t += `<path d="M${wall} ${F(y(r))}h${big ? -9 : -5}"/>`; if (big && o.nums && !(o.rungs || []).some(b => b.low === r || r - b.low === 100 && y(b.low) - y(r) < 84)) s += `<text x="${wall - 14}" y="${F(y(r) + 4.5)}">${r}</text>`; }
   const cut = sc.folds.map(f => `<g class="la-fold"><path class="gap" d="M${ax - 20} ${F(f.y + 9)}L${ax + 20} ${F(f.y - 1)}V${F(f.y - 9)}L${ax - 20} ${F(f.y + 1)}z"/><path d="M${ax - 15} ${F(f.y + 8)}L${ax + 15} ${F(f.y - 0)}M${ax - 15} ${F(f.y)}L${ax + 15} ${F(f.y - 8)}"/>${o.nums ? `<text x="${ax - 22}" y="${F(f.y + 4.5)}">${f.n} points, nobody</text>` : o.fx ? `<text class="la-fs" x="${o.fx}" y="${F(f.y + 1)}">${f.n} points, nobody</text>` : ''}</g>`).join('');
   return `<svg class="la-mast" width="${W}" height="${F(h)}" aria-hidden="true"><defs>${DEFS}    <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="${F(Math.min(.5, 90 / h) * 100)}%" stop-color="#fff"/><stop offset="${F(Math.max(.5, 1 - 60 / h) * 100)}%" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="${id}t"><rect y="2" width="${W}" height="${F(h)}"/></clipPath><mask id="${id}k" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${F(h)}"><rect y="${y0}" width="${W}" height="${F(foot - y0)}" fill="url(#${id}m)"/></mask></defs>
     ${(o.rungs || []).map(b => `<path class="la-rung t-${b.tier}" d="M${o.x0} ${F(y(b.low))}H${o.x1}"/>`).join('')}
@@ -53,7 +55,7 @@ function mast(o) {
     ${lamps.map(p => `<g class="la-at" data-n="${esc(p.n)}">${lamp(ax, y(p.r), p.size, p.bot, p.cl)}${p.d && o.nums ? `<g class="la-ends"><path d="M${wall - 1} ${F(Math.max(2, y(p.r + p.d)))}V${F(y(p.r - p.d))}"/><text x="${wall + 7}" y="${F(Math.max(2, y(p.r + p.d)) + 5)}">${p.r + p.d}</text><text x="${wall + 7}" y="${F(y(p.r - p.d) + 5)}">${p.r - p.d}</text></g>` : ''}</g>`).reverse().join('')}</svg>`;
 }
 const wire = (x, y, x2, y2, n = '', f = .42) => `<path data-n="${esc(n)}" d="M${F(x)} ${F(y)}h${F((x2 - x) * .12)}C${F(x + (x2 - x) * f)} ${F(y)} ${F(x2 - (x2 - x) * f)} ${F(y2)} ${F(x2)} ${F(y2)}"/>`;
-const station = (b, y, z, n, x = 0) => `<div class="la-st" style="left:${x}px;top:${F(y - z * 1.08)}px">${H.emblem(b.tier, z, true)}<p><b class="tight">${H.cap(b.tier)}</b><span class="num">from ${b.low}</span>${n == null ? '' : `<span>${n ? H.plural(n, 'player') : 'nobody'}</span>`}</p></div>`;
+const station = (b, y, z, n, x = 0) => `<div class="la-st" style="left:${x}px;top:${F(y - z * 1.08)}px">${H.emblem(b.tier, z, true)}<p><b class="tight">${H.cap(b.tier)}</b><span class="num">${b.tier === BANDS.at(-1).tier ? reach(BANDS.length - 1) : `from ${b.low}`}</span>${n == null ? '' : `<span>${n ? H.plural(n, 'player') : 'nobody'}</span>`}</p></div>`;
 
 /* ---- one player in words: the panel beside the ladder, and the opened row ---- */
 const RES = { W: 'Beat', L: 'Lost to', D: 'Drew with' };
@@ -101,29 +103,30 @@ H.screen('ladder', {
       <nav class="seg la-seg" aria-label="Ladders">${seg}</nav></header>
       <section class="la-stage ${l.live ? 'true' : 'dark'}" aria-label="Standings of ${esc(l.name)}"><div class="la-pole"></div>${l.live ? `<div class="la-list"><p class="la-key">The longer and narrower the beam under a name, the surer the rating.</p>${HEADS}<ol>${R.map(row).join('')}</ol></div><aside class="la-side" aria-live="polite"></aside>`
       : `<div class="la-list la-none"><h2>The mast is up. The lamps are still in the box.</h2><p>${esc(l.name)} will rate whole games, ${esc(l.format.split(' ')[0])}: map, towns, heroes and every battle on the way. Nobody stands here because nobody can, so there is nobody to be impressed by.</p>
-        <dl class="la-dl"><div><dt>Will rate</dt><dd>${esc(l.format)}, rules <code>${esc(l.rules)}</code></dd></div><div><dt>Tiers</dt><dd>The four of the other ladders, at the same heights</dd></div><div><dt>Starts at</dt><dd>${H.rating(1500, 350)} for everybody, ranked from \u00b1${D.threshold}</dd></div><div><dt>Opens</dt><dd>When the hall can host a rated whole game. There is no date, so none is given.</dd></div></dl>
+        <dl class="la-dl"><div><dt>Will rate</dt><dd>${esc(l.format)}, rules <code>${esc(l.rules)}</code></dd></div><div><dt>Tiers</dt><dd>The four of the other ladders, at the same heights</dd></div><div><dt>Starts at</dt><dd>${NEW} for everybody, ranked from \u00b1${D.threshold}</dd></div><div><dt>Opens</dt><dd>When the hall can host a rated whole game. There is no date, so none is given.</dd></div></dl>
         <p>Until then whole games are played unrated, and the hall keeps no opinion on them.</p><a class="btn" href="#lobby">To the tables</a></div>`}</section>
       ${U.length ? `<section class="la-un"><h2>Not on the mast yet</h2><p>A rank needs \u00b1${D.threshold} or less. The hall has a number for ${U.length === 1 ? 'this one' : 'these ' + count(U.length)} and does not believe it yet.</p><div class="la-list"><ol>${U.map(row).join('')}</ol></div></section>` : ''}</div>${H.foot()}`;
   },
   ready(main, arg) {
     const l = H.ladder(arg) || D.ladders[0], all = l.live ? H.standings(l.id) : [], R = all.filter(p => p.rank), page = $('.la-page', main), stage = $('.la-stage', main), pole = $('.la-pole', main), list = $('.la-list', stage), side = $('.la-side', main), of = n => all.find(p => p.name === n);
-    const rows = $$('.la-row', stage), hi = R.length ? R[0].rating : 1960; let g, sc, sel = null, W = 0;
-    const rungs = BANDS.map(x => ({ ...x, n: R.filter(p => p.tier === x.tier).length }));
+    const rows = $$('.la-row', stage), hi = R.length ? R[0].rating : BANDS[0].low + 160, low = R.length ? footOf(R) : BANDS.at(-2).low - 200; let g, sc, sel = null, W = 0;
+    const rungs = bandsTo(low).map(x => ({ ...x, n: R.filter(p => p.tier === x.tier).length }));
     const lamps = () => R.map(p => ({ n: p.name, r: p.rating, d: p.deviation, bot: p.bot, size: g.k === 'small' ? (p.rank < 2 ? 9 : 5.5) : p.rank === 1 ? 13 : p.rank < 4 ? 9 : 7, cl: p.rank === 1 ? 'first' : p.rank < 4 ? 'high' : '' }));
-    const common = () => ({ ax: g.ax, L: g.L, lamps: lamps(), nums: g.k !== 'small' });
+    const common = () => ({ lo: low, ax: g.ax, L: g.L, lamps: lamps(), nums: g.k !== 'small' });
     function draw() {
       W = stage.clientWidth; g = geo(W); stage.dataset.k = page.dataset.k = g.k; stage.style.setProperty('--row', g.row + 'px'); stage.style.setProperty('--right', W - g.right + 'px');
       if (!l.live) { // the whole scale in one window, and nobody on it
-        const h = H.clamp(innerHeight - (g.k === 'small' ? 120 : 136), 520, 880), y0 = g.k === 'small' ? 34 : 46, z = g.z; sc = scale([], { hi, lo: 1000, S: (h - y0 - 34) / (hi - 1000), y0 });
+        const h = H.clamp(innerHeight - (g.k === 'small' ? 120 : 136), 520, 880), y0 = g.k === 'small' ? 34 : 46, z = g.z; sc = scale([], { hi, lo: low, S: (h - y0 - 34) / (hi - low), y0 });
         pole.style.height = h + 'px'; pole.innerHTML = mast({ ...common(), sc, h, W: g.row, foot: h - 16, rungs, x0: g.k === 'small' ? 4 : 0, x1: g.ax + (g.k === 'small' ? 20 : 34) }) + (g.k === 'small' ? '' : rungs.map(x => station(x, sc.y(x.low), z, null)).join(''));
       } else {
-        const big = g.k === 'small' ? [0, 66, 58, 54, 48] : [0, 92, 78, 70, 56], S = g.k === 'small' ? 1.9 : 1.92, y0 = g.k === 'small' ? 118 : H.clamp(R[0].deviation * S * .72, 86, 124); sc = scale([...R.map(p => p.rating), ...BANDS.map(x => x.low)], { hi, lo: 1000, S, y0, fold: 125 });
-        const items = [...R.map((p, i) => ({ p, el: rows[i], y: sc.y(p.rating), up: big[Math.min(4, p.rank)] / 2, down: big[Math.min(4, p.rank)] / 2 })), ...rungs.map(x => ({ x, y: sc.y(x.low), fixed: 1, up: g.k === 'small' ? 72 : 9, down: g.k === 'small' ? 8 : 9 }))].sort((a, c) => a.y - c.y || (a.x ? 1 : -1));
-        settle(items); const h = sc.foot + 70; stage.style.height = h + 'px';
+        const big = g.k === 'small' ? [0, 66, 58, 54, 48] : [0, 92, 78, 70, 56], S = g.k === 'small' ? 1.9 : 1.92; let y0 = g.k === 'small' ? 118 : H.clamp(R[0].deviation * S * .72, 86, 124), items;
+        const lay = () => { sc = scale([...R.flatMap(p => g.k === 'small' ? p.rating : [p.rating + p.deviation, p.rating, p.rating - p.deviation]), ...rungs.map(x => x.low)], { hi: Math.max(hi, rungs[0].low), lo: low, S, y0, fold: 125 }); items = [...R.map((p, i) => ({ p, el: rows[i], y: sc.y(p.rating), up: big[Math.min(4, p.rank)] / 2, down: big[Math.min(4, p.rank)] / 2 })), ...rungs.map(x => ({ x, y: sc.y(x.low), fixed: 1, up: g.k === 'small' ? 72 : 9, down: g.k === 'small' ? 8 : 9 }))].sort((a, c) => a.y - c.y || (a.x ? 1 : -1)); settle(items); };
+        // Nobody in the highest tier: its emblem still needs its height.
+        lay(); const bare = items[0].x, need = g.k === 'small' ? bare ? 184 : 118 : bare ? 126 : 86; if (items[0].at < need) { y0 += need - items[0].at; lay(); } const h = sc.foot + 70; stage.style.height = h + 'px';
         for (const it of items) if (it.p) it.el.style.top = F(it.at) + 'px';
         pole.innerHTML = mast({ ...common(), sc, h, W: g.right, fx: g.row, rungs, x0: g.k === 'small' ? g.row : 0, x1: g.right }) + rungs.map(x => station(x, sc.y(x.low), g.z, x.n, g.k === 'small' ? g.row : 0)).join('');
         $('.la-wires', pole).innerHTML = items.filter(it => it.p).map(it => wire(g.ax + 12, it.y, g.row - 8, it.at, it.p.name)).join('');
-        list.style.setProperty('--top', F(items[0].at) + 'px');
+        list.style.setProperty('--top', F(items[0].at - (bare && g.k === 'small' ? 66 : 0)) + 'px');
       }
       if (l.live) H.light({ on: $('.la-lamp.first', pole) }); mark();
     }
@@ -166,10 +169,10 @@ const S3 = Math.sqrt(3), tally = (won, n) => { const r = 7; return `<svg class="
    the light around the line. */
 function chart(box, p, q) {
   const all = [p, q].filter(Boolean), W = box.clientWidth, small = W < 620, h = small ? 420 : 500, mr = small ? 92 : 132, T = small ? 54 : 34, Bt = 34, ax = W - mr, x0 = small ? 2 : 6;
-  const v = all.flatMap(z => z.history.map(x => x[1])), pad = Math.max(46, (330 - Math.max(...v) + Math.min(...v)) / 2, p.deviation > 100 ? p.deviation * 1.08 : 0), hiR = Math.max(...v) + pad, loV = Math.min(...v) - pad, band = BANDS.find(b => b.low <= loV + 40), loR = band && loV - band.low < 90 ? band.low - 14 : loV;
+  const v = all.flatMap(z => z.history.map(x => x[1])), pad = Math.max(46, (330 - Math.max(...v) + Math.min(...v)) / 2, p.deviation > 100 ? p.deviation * 1.08 : 0), top = Math.max(...v) + pad, line0 = BANDS.find(b => b.low < top).low, hiR = Math.max(top, line0 + (top - Math.min(...v) + pad) * .09), loV = Math.min(...v) - pad, band = BANDS.find(b => b.low <= loV + 40), loR = band && loV - band.low < 90 ? band.low - 14 : loV;
   const sc = scale([], { hi: hiR, lo: loR, S: (h - T - Bt) / (hiR - loR), y0: T }), y = sc.y, a = Math.min(...all.map(z => ms(z.history[0][0]))), b = ms(D.today), X = d => x0 + (ms(d) - a) / (b - a) * (ax - x0), rungs = BANDS.filter(r => r.low > loR && r.low < hiR);
   const line = z => z.history.map((e, i) => `${i ? 'L' : 'M'}${F(X(e[0]))} ${F(y(e[1]))}`).join(''), haze = (z, f) => `M${z.history.map(e => `${F(X(e[0]))} ${F(y(e[1] + e[2] * f))}`).join('L')}L${[...z.history].reverse().map(e => `${F(X(e[0]))} ${F(y(e[1] - e[2] * f))}`).join('L')}Z`;
-  let grid = '', months = ''; for (let r = Math.ceil(loR / 100) * 100; r < hiR; r += 100) if (!BANDS.some(k => k.low === r)) grid += `<path d="M${x0} ${F(y(r))}H${ax}"/><text x="${ax + 18}" y="${F(y(r) + 4.5)}">${r}</text>`;
+  let grid = '', months = ''; for (let r = Math.ceil(loR / 100) * 100; r < hiR; r += 100) if (!rungs.some(k => k.low === r)) grid += `<path d="M${x0} ${F(y(r))}H${ax}"/><text x="${ax + 18}" y="${F(y(r) + 4.5)}">${r}</text>`;
   for (let d = new Date(a); d <= b; d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDate() === 1 || (d.getUTCDate() === 15 && !small) || +d === a) { const x = x0 + (d - a) / (b - a) * (ax - x0), iso = d.toISOString().slice(0, 10), near = (d.getUTCDate() !== 1 && +d !== a) || x > ax - 70 || (+d !== a && x < 110); if (x < ax - 60 && !(+d !== a && x < 110)) months += `<path d="M${F(x)} ${h - Bt}v6"/><text x="${F(x)}" y="${h - 9}"${+d === a ? ' class="s"' : ''}>${dayOf(iso)}</text>`; }
   const cut = resets(p.history)[0], cx = cut && X(p.history[cut][0]), pk = p.rank && p.peak, px = pk && X(pk[0]), py = pk && y(pk[1]), left = pk && px > ax - 190;
   box.innerHTML = `<svg class="la-chart" width="${W}" height="${h}" aria-hidden="true"><defs>${DEFS}<clipPath id="la-cp"><rect x="0" y="${T - 14}" width="${ax}" height="${h - T - Bt + 14}"/></clipPath></defs>
@@ -233,9 +236,9 @@ H.screen('player', {
     };
     list(); $('.la-flt', main).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; F0[b.parentNode.dataset.f] = b.dataset.v; $$('button', b.parentNode).forEach(x => x.setAttribute('aria-pressed', x === b)); list(true); });
     const ls = $('.la-line', main); function line() { // the checkpoints as lamps on the same mast
-      if (!ls) return; const small = ls.clientWidth < 660, ax = small ? 24 : 306, L = small ? 22 : 112, X = small ? 62 : 372, c = [...D.lineage].reverse(), S = small ? 1.45 : 1.5, sc = scale([], { hi: c[0].rating, lo: 1660, S, y0: 70 }), li = $$('li', ls), it = c.map((e, k) => ({ y: sc.y(e.rating), up: 44, down: 44, li: li[k], e }));
-      settle(it); const hh = sc.foot + 46, rung = { low: 1800, tier: 'platinum' }; ls.style.height = hh + 'px'; ls.style.setProperty('--row', X + 'px'); it.forEach(o => o.li.style.top = F(o.at) + 'px');
-      $('.la-pole', ls).innerHTML = mast({ ax, L, sc, h: hh, W: ls.clientWidth, lo: 1660, nums: !small, rungs: [rung], x0: small ? ax - 14 : 0, x1: ax + 34, lamps: c.map(e => ({ n: e.name, r: e.rating, d: H.who(e.name)?.deviation || 34, bot: true, size: e.name === p.name ? 13 : 8, cl: e.name === p.name ? 'first' : '' })) }) + (small ? '' : station(rung, sc.y(1800), 90, null)); $('.la-wires', ls).innerHTML = it.map(o => wire(ax + 12, o.y, X - 8, o.at, o.e.name)).join('');
+      if (!ls) return; const small = ls.clientWidth < 660, ax = small ? 24 : 306, L = small ? 22 : 112, X = small ? 62 : 372, c = [...D.lineage].reverse(), S = small ? 1.45 : 1.5, lo = c.at(-1).rating - 28, sc = scale([], { hi: c[0].rating, lo, S, y0: 70 }), li = $$('li', ls), it = c.map((e, k) => ({ y: sc.y(e.rating), up: 44, down: 44, li: li[k], e }));
+      settle(it); const hh = sc.foot + 46, rungs = within(lo + 20, c[0].rating); ls.style.height = hh + 'px'; ls.style.setProperty('--row', X + 'px'); it.forEach(o => o.li.style.top = F(o.at) + 'px');
+      $('.la-pole', ls).innerHTML = mast({ ax, L, sc, h: hh, W: ls.clientWidth, lo, nums: !small, rungs, x0: small ? ax - 14 : 0, x1: ax + 34, lamps: c.map(e => ({ n: e.name, r: e.rating, d: H.who(e.name)?.deviation || 34, bot: true, size: e.name === p.name ? 13 : 8, cl: e.name === p.name ? 'first' : '' })) }) + (small ? '' : rungs.map(r => station(r, sc.y(r.low), 90, null)).join('')); $('.la-wires', ls).innerHTML = it.map(o => wire(ax + 12, o.y, X - 8, o.at, o.e.name)).join('');
     }
     line(); const ro = new ResizeObserver(() => { if (box.clientWidth !== w) { fit(); draw(); line(); } }); ro.observe(box); if (innerWidth >= 760) H.light({ on: $('.la-id .em', main) });
     return () => ro.disconnect();
@@ -243,25 +246,26 @@ H.screen('player', {
 });
 
 /* ---- what the emblems mean ---- */
-const SAY = { platinum: 'Three steps, and something standing on them. It is the only tier with nothing above it, which its members mention.', gold: 'Three steps. Everybody starts at this height, which is why nobody is given it for starting.', silver: 'Two steps. The largest part of the evening is played here.', bronze: 'One step. A bad week ends here, and a good month begins.' };
+const SAY = { platinum: 'Three steps, and something standing on them. It is the only tier with nothing above it, which its members mention.', gold: 'Three steps. Whoever stands here beats most of the hall, and has a list of the exceptions.', silver: 'Two steps. The largest part of the evening is played here.', bronze: 'One step, and no floor below it. A bad week ends here, and a good month begins.' };
+const starts = BANDS.find(b => START >= b.low); SAY[starts.tier] += START === starts.low ? ' Everybody starts exactly on this line, and nobody is given the emblem for that.' : ' Everybody starts at this height, and nobody is given the emblem for that.';
 H.screen('tiers', {
   title: () => 'The tiers', theme: 'dark', light: { at: [.28, .5], dim: .45, cold: { at: [.86, .5], dim: .8 } }, lightPhone: { at: [.1, .6], dim: .46 },
   html() {
     const n = t => D.ladder.filter(p => p.tier === t).length, quick = [...D.ladder].map(p => [p, p.history.find(h => h[2] <= D.threshold)]).filter(x => x[1]).map(([p, h]) => [p, Math.round((ms(h[0]) - ms(p.history[0][0])) / 864e5)]).sort((a, b) => a[1] - b[1]), slow = quick.at(-1), wick = H.who('Wick');
     return `<div class="page top la-page"><div class="la-v"><h1>The tiers</h1><p class="lead la-tl">An emblem is a height on the mast and nothing else: no points to collect, no promotion games. Cross the line and it changes, in either direction.</p></div>
-      <section class="la-stage la-tiers la-dim"><div class="la-pole"></div><ol>${BANDS.map((b, i) => `<li>${H.emblem(b.tier, 150, true)}<div><h2>${H.cap(b.tier)}</h2><p class="num la-band">${i ? `${b.low} to ${BANDS[i - 1].low - 1}` : `${b.low} and up`}</p><p>${SAY[b.tier]}</p><p class="dim">${n(b.tier) ? `${H.plural(n(b.tier), 'player')} of Open Field` : 'Nobody on Open Field at the moment'}</p></div></li>`).join('')}</ol></section>
-      <section class="la-new"><div>${H.emblem('unranked', 150, true)}</div><div><h2>Unranked</h2><p class="num la-band">\u00b1 above ${D.threshold}, at any height</p><p>A newcomer gets a rating before the first game, because the arithmetic needs one: ${H.rating(1500, 350)}. The first number is a guess in the middle; the second says how bad the guess may be, and \u00b1350 means \u201canything from beginner to champion\u201d.</p>
-        <p>Every game narrows it, a surprising result moves the rating further than an expected one, and at \u00b1${D.threshold} the hall is willing to put the name on the mast. That took ${esc(quick[0][0].name)} ${count(quick[0][1])} days and ${esc(slow[0].name)} ${count(slow[1])}. ${wick.name}, at \u00b1${wick.deviation}, is still at it. A new season sets everybody's \u00b1 back to 350 and leaves the rating where it was.</p><p class="dim">${H.cap(count(D.unranked.length))} of Open Field's ${D.ladder.length + D.unranked.length} players have no rank.</p></div></section>
-      <p class="la-own"><b>The bands are this hall's own.</b> Another hall may draw them elsewhere, and this one may move them between seasons.</p><div class="acts"><a class="btn" href="#ladder">See who stands where</a></div></div>${H.foot()}`;
+      <section class="la-stage la-tiers la-dim"><div class="la-pole"></div><ol>${BANDS.map((b, i) => `<li>${H.emblem(b.tier, 150, true)}<div><h2>${H.cap(b.tier)}</h2><p class="num la-band">${reach(i)}</p><p>${SAY[b.tier]}</p><p class="dim">${n(b.tier) ? `${H.plural(n(b.tier), 'player')} of Open Field` : 'Nobody on Open Field at the moment'}</p></div></li>`).join('')}</ol></section>
+      <section class="la-new"><div>${H.emblem('unranked', 150, true)}</div><div><h2>Unranked</h2><p class="num la-band">\u00b1 above ${D.threshold}, at any height</p><p>A newcomer gets a rating before the first game, because the arithmetic needs one: ${NEW}. The first number is a guess, the same for everybody; the second says how bad the guess may be, and \u00b1350 means \u201canything from beginner to champion\u201d.</p>
+        <p>Every game narrows it, a surprising result moves the rating further than an expected one, and at \u00b1${D.threshold} the hall is willing to put the name on the mast. That took ${esc(quick[0][0].name)} ${quick[0][1] ? H.plural(quick[0][1], 'day') : 'less than a day'} and ${esc(slow[0].name)} ${count(slow[1])} days. ${wick.name}, at \u00b1${wick.deviation}, is still at it. A new season sets everybody's \u00b1 back to 350 and leaves the rating where it was.</p><p class="dim">${H.cap(count(D.unranked.length))} of Open Field's ${D.ladder.length + D.unranked.length} players have no rank.</p></div></section>
+      <p class="la-own"><b>The bands and the start are this hall's own.</b> Its operator sets both. Another hall may start you elsewhere, so a rating means something only here.</p><div class="acts"><a class="btn" href="#ladder">See who stands where</a></div></div>${H.foot()}`;
   },
   ready(main) {
     const st = $('.la-tiers', main), pole = $('.la-pole', st), li = $$('li', st); let W = 0;
     const draw = () => {
-      W = st.clientWidth; const wide = W >= 1000, small = W < 660, ax = small ? 24 : wide ? 470 : 250, X = small ? 58 : ax + 74, S = small ? 1.15 : 1.12, z = small ? 92 : 150, sc = scale([], { hi: 1900, lo: 1000, S, y0: z * 1.08 + 30 }), h = sc.foot + 60;
-      st.style.height = h + 'px'; st.style.setProperty('--row', X + 'px'); li.forEach((e, i) => { e.style.top = F(sc.y(BANDS[i].low)) + 'px'; const m = $('.em', e); m.setAttribute('width', z); m.setAttribute('height', Math.round(z * 1.08)); });
-      const L = small ? 22 : wide ? 330 : 170, lamps = [{ n: '1500', r: 1500, d: 350, size: small ? 9 : 13, cl: 'first' }, ...D.ladder.map(p => ({ n: p.name, r: p.rating, size: 4.5, bot: 0, cl: 'dot' }))];
-      pole.innerHTML = mast({ ax, L, sc, h, W, nums: !small, rungs: BANDS, x0: small ? X : ax - L, x1: W, lamps, even: 1 }) + (small ? '' : `<div class="la-first" style="top:${F(sc.y(1200) + 10)}px;left:${ax - 200}px;width:172px"><b class="tight">A newcomer</b><span>${H.rating(1500, 350)}:</span><span>somewhere in this light</span></div>`);
-      $$('[data-n="1500"]', pole).forEach(e => e.classList.add('hot')); if (W >= 660) H.light({ on: $('.la-lamp.first', pole) });
+      W = st.clientWidth; const wide = W >= 1000, small = W < 660, ax = small ? 24 : wide ? 470 : 250, X = small ? 58 : ax + 74, S = small ? .92 : 1, z = small ? 92 : 150, low = footOf(D.ladder), rungs = bandsTo(low), sc = scale([], { hi: BANDS[0].low + 100, lo: low, S, y0: z * 1.08 + 30 }), h = sc.foot + 60;
+      st.style.height = h + 'px'; st.style.setProperty('--row', X + 'px'); li.forEach((e, i) => { e.style.top = F(sc.y(rungs[i].low)) + 'px'; const m = $('.em', e); m.setAttribute('width', z); m.setAttribute('height', Math.round(z * 1.08)); });
+      const L = small ? 22 : wide ? 330 : 170, lamps = [{ n: 'start', r: START, d: D.start.deviation, size: small ? 9 : 13, cl: 'first' }, ...D.ladder.map(p => ({ n: p.name, r: p.rating, size: 4.5, bot: 0, cl: 'dot' }))];
+      pole.innerHTML = mast({ ax, L, sc, h, W, lo: low, nums: !small, rungs, x0: small ? X : ax - L, x1: W, lamps, even: 1 }) + (small ? '' : `<div class="la-first" style="top:${F(sc.y(START - 300) + 10)}px;left:${ax - 200}px;width:172px"><b class="tight">A newcomer</b><span>${NEW}:</span><span>somewhere in this light</span></div>`);
+      $$('[data-n="start"]', pole).forEach(e => e.classList.add('hot')); if (W >= 660) H.light({ on: $('.la-lamp.first', pole) });
     }; draw(); const ro = new ResizeObserver(() => st.clientWidth !== W && draw()); ro.observe(st); return () => ro.disconnect();
   },
 });
@@ -281,11 +285,11 @@ H.screen('season', {
   ready(main, arg) {
     const s = D.seasons.find(x => x.number === +arg) || D.seasons[0], st = $('.la-top', main), pole = $('.la-pole', st), li = $$('li', st), shut = $('.la-shut', main); let W = 0;
     const draw = () => {
-      W = st.clientWidth; const g = geo(W), w = g.k === 'wide'; shut.className = 'la-shut' + (w ? ' la-side glass cut' : ''); w ? st.append(shut) : st.after(shut); st.style.setProperty('--right', W - g.right + 'px'); const small = g.k === 'small', S = small ? 2.6 : 3, hi = s.top[0][1], lo = Math.min(1800, s.top[2][1] - 20) - 14, up = small ? [36, 32, 30] : [58, 48, 44], rung = { low: 1800, tier: 'platinum' }; let sc, it, y0 = small ? 60 : 100;
-      const lay = () => { sc = scale([], { hi, lo, S, y0 }); it = [...s.top.map(([n, r], i) => ({ n, y: sc.y(r), up: up[i], down: up[i], el: li[i] })), { y: sc.y(1800), fixed: 1, up: small ? 72 : 10, down: small ? 6 : 10 }].sort((a, b) => a.y - b.y); settle(it); };
+      W = st.clientWidth; const g = geo(W), w = g.k === 'wide'; shut.className = 'la-shut' + (w ? ' la-side glass cut' : ''); w ? st.append(shut) : st.after(shut); st.style.setProperty('--right', W - g.right + 'px'); const small = g.k === 'small', S = small ? 2.6 : 3, hi = s.top[0][1], rung = BANDS.find(b => b.low && b.low <= s.top[2][1]) || BANDS.at(-2), lo = Math.min(rung.low, s.top[2][1] - 20) - 14, up = small ? [36, 32, 30] : [58, 48, 44]; let sc, it, y0 = small ? 60 : 100;
+      const lay = () => { sc = scale([], { hi, lo, S, y0 }); it = [...s.top.map(([n, r], i) => ({ n, y: sc.y(r), up: up[i], down: up[i], el: li[i] })), { y: sc.y(rung.low), fixed: 1, up: small ? 72 : 10, down: small ? 6 : 10 }].sort((a, b) => a.y - b.y); settle(it); };
       lay(); if (it[0].at < up[0] + 4) { y0 += up[0] + 4 - it[0].at; lay(); } const end = Math.max(sc.foot + 50, it.at(-1).at + 60);
       st.style.height = end + 'px'; st.style.setProperty('--row', g.row + 'px'); it.forEach(o => o.el && (o.el.style.top = F(o.at) + 'px'));
-      pole.innerHTML = mast({ ax: g.ax, L: g.L, sc, h: end, foot: end, W, lo, nums: !small, rungs: [rung], x0: small ? g.row : 0, x1: g.right, lamps: s.top.map(([n, r, d], i) => ({ n, r, d, bot: /^ckpt/.test(n), size: small ? [9, 7, 6][i] : [12, 8, 8][i], cl: i ? 'high' : 'first' })) }) + station(rung, sc.y(1800), small ? 60 : 104, null, small ? g.row : 0);
+      pole.innerHTML = mast({ ax: g.ax, L: g.L, sc, h: end, foot: end, W, lo, nums: !small, rungs: [rung], x0: small ? g.row : 0, x1: g.right, lamps: s.top.map(([n, r, d], i) => ({ n, r, d, bot: /^ckpt/.test(n), size: small ? [9, 7, 6][i] : [12, 8, 8][i], cl: i ? 'high' : 'first' })) }) + station(rung, sc.y(rung.low), small ? 60 : 104, null, small ? g.row : 0);
       $('.la-wires', pole).innerHTML = it.filter(o => o.el).map(o => wire(g.ax + 12, o.y, g.row - 8, o.at, o.n)).join(''); if (!small) H.light({ on: $('.la-lamp.first', pole) });
     }; draw(); const ro = new ResizeObserver(() => st.clientWidth !== W && draw()); ro.observe(st);
     const over = e => { const n = e.target.closest('[data-n]')?.dataset.n; st.classList.toggle('la-dim', !!n); $$('[data-n]', st).forEach(x => x.classList.toggle('hot', x.dataset.n === n)); }; st.addEventListener('pointerover', over); st.addEventListener('pointerleave', () => { st.classList.remove('la-dim'); $$('.hot', st).forEach(x => x.classList.remove('hot')); });

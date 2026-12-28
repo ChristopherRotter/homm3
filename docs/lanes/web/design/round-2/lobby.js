@@ -497,7 +497,7 @@ function touch(el) {
 }
 
 /* ---- 6 the queue: one wait, wherever the visitor walks meanwhile. The prototype's visitor is Ostrakon; the game that follows is replay 4183. ---- */
-const me = { name: 'Ostrakon', rating: D.replay.rating[1], dev: 63 }, LO = 1000, HI = 2150, reach = s => 100 + 50 * Math.floor(Math.min(s, 59) / 10);
+const me = { name: 'Ostrakon', rating: D.replay.rating[1], dev: 63 }, LO = D.bands[1].low - 400, HI = D.bands.at(-1).low + 250, reach = s => 100 + 50 * Math.floor(Math.min(s, 59) / 10);
 const Q = {
   st: 'idle', ladder: 'open-field', t0: 0, bot: false, timer: 0, on: () => Q.st === 'search' || Q.st === 'found', s: () => (performance.now() - Q.t0) / 1000,
   go(st, ladder = Q.ladder, from = 0) {
@@ -514,7 +514,7 @@ const Q = {
 };
 const up = r => ((r - LO) / (HI - LO) * 100).toFixed(2), band = w => `--a:${up(me.rating - w)}%;--b:${up(Math.min(HI, me.rating + w))}%`;
 const range = w => { const n = H.ladder(Q.ladder).waiting; return `Looking for someone between <b class="num">${me.rating - w}</b> and <b class="num">${me.rating + w}</b>. ${w < 350 ? 'Every 10 s the window opens by 50 both ways.' : 'It opens no further.'} ${n ? `${n === 1 ? 'One other is' : `${n} others are`} waiting, outside of it so far.` : 'Nobody else is waiting.'}`; };
-const mast = w => `<figure class="lo-mast" style="${band(w)}" role="img" aria-label="Your rating, ${me.rating} plus or minus ${me.dev}, and the ratings the queue looks at, on a vertical scale"><i class="win"></i><i class="ax"></i>${D.bands.map(b => `<p class="bd" style="bottom:${up(b.low)}%">${H.emblem(b.tier, 16)}${H.cap(b.tier)}<span class="num">${b.low}</span></p>`).join('')}<p class="me" style="bottom:${up(me.rating)}%"><b>You</b> ${H.rating(me.rating, me.dev)}</p><span class="hi num">${me.rating + w}</span><span class="lo_ num">${me.rating - w}</span></figure>`;
+const mast = w => `<figure class="lo-mast" style="${band(w)}" role="img" aria-label="Your rating, ${me.rating} plus or minus ${me.dev}, and the ratings the queue looks at, on a vertical scale"><i class="win"></i><i class="ax"></i>${D.bands.map(b => `<p class="bd" style="bottom:${up(Math.max(b.low, LO))}%">${H.emblem(b.tier, 16)}${H.cap(b.tier)}<span class="num">${b.low || ''}</span></p>`).join('')}<p class="me" style="bottom:${up(me.rating)}%"><b>You</b> ${H.rating(me.rating, me.dev)}</p><span class="hi num">${me.rating + w}</span><span class="lo_ num">${me.rating - w}</span></figure>`;
 const STEPS = [['search', 'searching'], ['near', 'at 0:52'], ['found', 'found'], ['declined', 'declined'], ['late', 'ran out'], ['gone', 'in the client'], ['result', 'result']];
 const proto = () => `<p class="lo-proto fine">Prototype, the steps: ${STEPS.map(([k, n]) => `<button class="lnk" data-step="${k}"${k === Q.st ? ' aria-current="step"' : ''}>${n}</button>`).join(' ')}</p>`;
 const VIEW = {

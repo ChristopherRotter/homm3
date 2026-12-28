@@ -13,10 +13,19 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 - **The renaming**, once the user has chosen the name (Q2, whose entry lists what it takes; `cross-lane` with the client lane). Suggestions for a name may come before. Status: `waiting` (the user); blocks M3 T5.
 - **M3 T5, T6 — The first release and the closure**: an agent prepares the pull request (`docs/08-work-process.md`, "Releases"; with it `SECURITY.md`'s "no releases yet", at which `plan.sh` stops), the user does the epic's eleven steps; then the published page followed by a fresh reviewer, and the release's data directory as the upgrade test's next fixture. Depends on: **the user's word that the packaged client joins a server** (SRV-Q47: built since 53e2e8ebc; the hand test is M4 T6, step 6), the renaming, T4, M4 T6.
 
-**E21 M1 T4 — The web portal's part** (`docs/epics/E21-web-portal.md`, "M1"): `ReplayInfo` with the end's time, the ladder, the seats' display names and the result; an optional web address on `ServerCard`; a bound on connections without a login or a game, so that visitors never take the players' places. One protocol step. Depends on: nothing. Status: `ready`; the web lane's T5 waits for it.
+**E21 M1 T4 — The web portal's part** (`docs/epics/E21-web-portal.md`, "M1"): `ReplayInfo` with the end's time, the ladder, the seats' display names and the result; an optional web address on `ServerCard`; a bound on connections without a login or a game, so that visitors never take the players' places; the operator's tier bands and starting rating (Inbox, 2026-12-28). One protocol step. Depends on: nothing. Status: `ready`; the web lane's T5 waits for it.
 
 ## Inbox
 
+- 2026-12-28 (the web lane, WEB-Q3; **part of E21 M1 T4, the same protocol step**): the user: **the
+  operator decides the tier bands and the starting rating; the defaults are 1200, 1500 and 1800 (Silver,
+  Gold, Platinum; Bronze is everything below) and a start of 1200.** Today `rating::RATING` is a constant
+  1500. Needed: both in the configuration, server-wide, checked at start (finite, bands rising); both on
+  the wire with the ladders, for the portal and the native client. The deviation stays at 350. Yours to
+  decide, with a proposal: Glicko-2 counts differences only, so a changed start on a ladder with games
+  takes effect at a new season and moves every carried rating by the difference, and the `Season` line
+  keeps the start it opened with; else old and new accounts stand on two scales. ADR-0019 point 6 ("the
+  published defaults") needs its line in a `shared/` pull request.
 - 2026-12-23 (the map client lane, E24 M8's second look, `map-client/e24-m8-look2-load`, `cross-lane` with the user's
   consent, protocol v168; **for your review**): a whole game is saved and loaded over the network (`h3-server`'s
   `saves.rs`, `whole/saving.rs`, `whole/loading.rs`; `<data>/saves/`), and no longer pauses: nobody in it for
