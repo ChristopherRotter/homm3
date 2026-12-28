@@ -1284,12 +1284,33 @@ pub struct Move {
     /// does not show: [`Loop::pass_by`]); fewer, a walk stopped on the way (an event, a guard's
     /// battle) after that many, the rest of its path left shown. None: every tile stepped onto.
     pub stops: Option<usize>,
+    /// Why it ends on the tile before its path's last though nothing there is visited from beside
+    /// (E24 M8, MCL-Q189 (a)); none: it did not, or that visit ([`Move::beside`]).
+    pub halt: Option<Halt>,
     /// What its reveal shows of the map's objects (E24 M5 T8, R2-10: in play the engine's, not
     /// the map file's), laid over the map's at its first step with its reveal.
     pub sighted: Sighted,
     /// Its hero flies (E24 M6 T8, R4-5, design-m6 §6.51: Fly cast or Angel Wings worn, on land):
     /// the flying step sound ([`Sound::fly`]).
     pub flying: bool,
+}
+
+impl Move {
+    /// Whether its last tile is visited from beside, not stepped onto.
+    #[must_use]
+    pub fn beside(&self) -> bool {
+        self.halt.is_none() && self.stops.is_some_and(|n| n + 1 == self.tiles.len())
+    }
+}
+
+/// What ends a walk on the tile before its path's last ([`Move::halt`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Halt {
+    /// An event there, its guards' battle too (`move_interrupted`, 0x407F15): its points stay.
+    Event,
+    /// The points left do not pay the last step (`hero_move_step` 0x480864 to 0x48087A, ADV-MOV-006):
+    /// tried, not made, the points gone.
+    Unpaid,
 }
 
 /// What a reveal shows of the map's objects (E24 M5 T8, the reviewer's R2-10, *provisional*;
@@ -8370,7 +8391,7 @@ impl Loop {
             return Some(Beside::Find(found));
         }
         self.record_walk()
-            .is_some_and(|w| w.stops.is_some_and(|n| n + 1 == w.tiles.len()))
+            .is_some_and(Move::beside)
             .then_some(Beside::Unshown)
     }
 
@@ -11124,6 +11145,10 @@ impl Loop {
             self.step_objects(t);
         }
         self.aim(Some(next));
+        if self.last_unpaid() {
+            self.key_unpaid(t, direction, next);
+            return;
+        }
         // A pile or an artifact visited from beside (E24 M4 T2a2 part B); since E24 M5 T4a a
         // record's visit from beside the map does not show too ([`Loop::node`]).
         if let Some(node) = self.node(next) {
@@ -11377,10 +11402,12 @@ impl Loop {
         {
             return false;
         }
+        let tried = self.beyond_today(stand, &tiles);
         self.walk_asked.get_or_insert(WalkAsked {
             at: t,
             stand,
             tiles,
+            tried,
         });
         true
     }
@@ -11420,10 +11447,18 @@ impl Loop {
         // A record's walk stopped on the way (E24 M4 T6, [`Move::stops`]): the record's steps.
         if let Some(n) = self
             .record_walk()
+            .filter(|w| w.halt != Some(Halt::Unpaid) && !w.beside())
             .and_then(|w| w.stops)
-            .filter(|&n| n + 1 < steps.len())
+            .filter(|&n| n < steps.len())
         {
             steps.truncate(n.max(1));
+        }
+        // The first step not paid (MCL-Q189 (a)): tried all the same.
+        if steps.len() == 1 && self.last_unpaid() {
+            let tried = steps.pop_front();
+            tried
+                .into_iter()
+                .for_each(|(_, next)| self.try_in_vain(t, next));
         }
         match steps.pop_front() {
             Some((direction, next)) => self.walk_off(t, false, direction, next, steps),
@@ -11436,10 +11471,13 @@ impl Loop {
         }
     }
 
-    /// The path's steps a walk takes: onto its green arrows, in order.
+    /// The path's steps a walk takes: onto its green arrows, in order, then the one it tries
+    /// though the points left do not pay it ([`Loop::tried`]).
     fn path_steps(&self) -> VecDeque<(Direction, Pos)> {
         let green = self.path.iter().take_while(|(_, a)| a.arrow <= GREEN);
-        self.todays(green.map(|&(d, a)| (d, a.at)).collect())
+        let mut steps = self.todays(green.map(|&(d, a)| (d, a.at)).collect());
+        steps.extend(self.tried(&steps));
+        steps
     }
 
     /// A walk's start: the cursor hidden, the first step taken, its frames until the first wait (a
@@ -11596,8 +11634,10 @@ impl Loop {
                 moving.until = t.saturating_add(self.rules.walk.frame_ms);
                 continue;
             }
-            // The points the step left (0x48118C, after its frames).
+            // The points the step left (0x48118C, after its frames); none left make it the last
+            // (0x481198), whatever the walk still tries.
             self.spend_by(t, true);
+            moving.last |= moving.rest.len() == 1 && self.last_unpaid() && !self.points_left();
             if moving.last {
                 self.stand();
             }
@@ -11651,7 +11691,15 @@ impl Loop {
                     None => moving.queued.clear(),
                 }
             }
-            let Some((direction, next)) = moving.rest.pop_front() else {
+            let mut step = moving.rest.pop_front();
+            // The path's last step not paid (MCL-Q189 (a)): tried at once, then the walk's end.
+            if moving.rest.is_empty() && self.last_unpaid() {
+                let tried = step.take();
+                tried
+                    .into_iter()
+                    .for_each(|(_, next)| self.try_in_vain(t, next));
+            }
+            let Some((direction, next)) = step else {
                 self.finish(t, moving.key);
                 let inside = self.inside();
                 self.before_visit(t, inside);
@@ -11704,6 +11752,7 @@ impl Loop {
         // One of the engine's walks ends whole (E24 M4 T4a2): a step it does not take is off the
         // record (a walk a message ended).
         let mut army = None;
+        let unpaid = self.walking.is_some() && self.last_unpaid();
         self.owe();
         if let (Some(moves), Some((m, k))) = (&self.moves, self.walking.take()) {
             // The battle the walk began handed over at its end (E24 M4 T5b1, design §5.20); not
@@ -11749,7 +11798,13 @@ impl Loop {
         // the original's (`hero_can_move` 0x4E5F30 at 0x408193, a key's at 0x40913E; E24 M5 T9b,
         // design §5.42); a boat's visit has its own tail ([`Loop::board`], [`Loop::land`]).
         let engine = self.moves.is_some() && self.aboard.is_none();
-        self.walked_to(self.path.is_empty());
+        // Short of its destination after a step not paid, on a guarded start tile too: no guard
+        // attacks a hero that did not move (0x4800B8; MCL-Q189 (a)).
+        if unpaid {
+            self.path_due();
+        } else {
+            self.walked_to(self.path.is_empty());
+        }
         self.route_ends();
         if !key && self.path.is_empty() {
             // On its destination the path is cleared: move hero off (design §4.1; the walk keeps
@@ -13166,6 +13221,7 @@ mod shipyards;
 mod sounding;
 mod towns;
 mod turned;
+mod unpaid;
 
 #[cfg(test)]
 pub(crate) mod tests;

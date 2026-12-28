@@ -492,6 +492,9 @@ fn the_walks_frames_are_m2_t3bs() {
             "game-walk",
             "game-day",
             "game-path",
+            "game-road",
+            "game-road-first",
+            "game-road-key",
             "game-finds",
             "game-asks",
             "game-gain-yes",
@@ -3351,6 +3354,7 @@ mod told;
 mod towns;
 mod turned;
 mod turns;
+mod unpaid;
 mod visits;
 mod waiting;
 mod walk_music;

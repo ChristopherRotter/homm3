@@ -814,6 +814,7 @@ fn record_walk(to: Pos, battle: Option<u32>) -> Move {
         battle,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     }

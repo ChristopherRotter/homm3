@@ -878,6 +878,7 @@ fn a_record_s_visit_from_beside_takes_its_move() {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     };

@@ -69,7 +69,7 @@ use h3_ui::message::MessageBox;
 use crate::finds::HeroShown;
 use crate::live::{Arrow, Drawn, HeroStatus, KingdomHero, LiveBoat, Stack, TownListed};
 use crate::notice::Notice;
-use crate::timeline::{self, Answer, LevelBox, SeenHero};
+use crate::timeline::{self, Answer, Halt, LevelBox, Move, SeenHero};
 
 /// The selected hero standing between two of the engine's commands (E24 M5 T4a): its place among
 /// the map's heroes (`Start::heroes`), the engine's walks and the turns' starts the loop took.
@@ -102,6 +102,10 @@ pub struct Reach {
     /// T11d, `Moves::guarded` since protocol v109; MCL-Q37 (a) for them): the cursor's attack
     /// there (`Hover::cursor_in`).
     pub guarded: BTreeSet<(i32, i32)>,
+    /// Whether the original cuts its hero's walks to the steps the points pay (E24 M8, MCL-Q189
+    /// (a); 0x407D9E: a flyer's, a water walker's; [`crate::engine::cut`]), so that none past them
+    /// is tried.
+    pub cut: bool,
 }
 
 impl Reach {
@@ -705,9 +709,26 @@ pub struct WalkAsked {
     pub stand: Stand,
     /// The tiles, in order, as `MoveHero` takes them.
     pub tiles: Vec<Pos>,
+    /// Whether the last of them is a step the points left do not pay, as far as the loop knows
+    /// (E24 M8, MCL-Q189 (a)): one past today's reach.
+    pub tried: bool,
 }
 
 impl WalkAsked {
+    /// The walk's facts `moved`, the host's, by what the loop knew as it asked ([`WalkAsked::tried`]):
+    /// a last tile the record's reader could only take for one visited from beside was a step not
+    /// paid, whose walk tells no find. Whether it was.
+    pub fn settle(&self, moved: &mut Move) -> bool {
+        let unpaid = self.tried && moved.beside() && {
+            let last = moved.tiles.len().saturating_sub(1);
+            moved.battle.is_none() && moved.points.get(last) == Some(&Some(0))
+        };
+        if unpaid {
+            moved.halt = Some(Halt::Unpaid);
+        }
+        unpaid
+    }
+
     /// The tiles as the wire's (`MoveHero`'s path).
     #[must_use]
     pub fn path(&self) -> Vec<WirePos> {

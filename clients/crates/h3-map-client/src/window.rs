@@ -5065,18 +5065,20 @@ pub(crate) fn reported(
                 (start.hover.as_deref(), &opened),
                 label,
             )?;
-            let added = moves.get(known..).unwrap_or_default();
+            let mut added = moves.get(known..).unwrap_or_default().to_vec();
             if added.is_empty() {
                 return Err(format!(
                     "{t} ms: the session told no walk after the one taken"
                 ));
             }
+            // A last step not paid that the record could not tell from a visit (MCL-Q189 (a)).
+            let unpaid = added.last_mut().is_some_and(|m| asked.settle(m));
             // The walker's status after it as the engine's facts give it (E24 M6 T3a, MCL-Q65:
             // an artifact's skills, no client table), shown where the find's gain is.
             let status = status_of(s, visitor);
             let mut found: Vec<Found> = finds
                 .into_iter()
-                .filter(|f| f.walk.is_some_and(|w| w >= known))
+                .filter(|f| !unpaid && f.walk.is_some_and(|w| w >= known))
                 .map(|mut f| {
                     f.gain.shown = status;
                     f
@@ -5111,14 +5113,17 @@ pub(crate) fn reported(
                 load_began = Some(report.late_us.len());
                 loading = first_live(s, (list, audio.as_mut()), n);
             }
-            start.moves.get_or_insert_default().extend_from_slice(added);
+            start
+                .moves
+                .get_or_insert_default()
+                .extend_from_slice(&added);
             start.finds.extend_from_slice(&found);
             // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
             if let Some(grown) = painter.grown()? {
                 start.tell(&grown);
                 replay.tell(&grown);
             }
-            replay.add_walks(t, added, &found);
+            replay.add_walks(t, &added, &found);
             renew = true;
             continue;
         }
@@ -5968,7 +5973,9 @@ pub(crate) fn reported(
             // Not answered yet (E24 M8 T5a: a server's): the window draws on and asks again at
             // its next pass, soon.
             if let Some(moves) = moves {
-                let (reach, line) = reach_of(t, moves.as_ref(), &tables.map.walk.arrows)?;
+                let (mut reach, line) = reach_of(t, moves.as_ref(), &tables.map.walk.arrows)?;
+                reach.cut = (id.zip(s.view()))
+                    .is_some_and(|(id, view)| h3_map_view::engine::cut(&view, id, s.rules()));
                 lines.push(line);
                 let reach = Arc::new(reach);
                 hosted(&mut start).reaches.push((stand, Arc::clone(&reach)));

@@ -2557,3 +2557,24 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   the attacker eight tiles off, its battle shown and with Quick Combat, stills looked at: the walk, the map on the attacked hero,
   the battle or the result window, his dissolve, the attacker's walk on, the own turn.
 - **Stubs:** `MCL-STUB-85` lifted (MCL-Q180's answer is what it did). **Sounds:** none new.
+
+### M8: a path's next step that is not paid takes the points left, MCL-Q189 (a) (2026-12-28)
+
+- **The start:** the user's answer of 2026-12-28, 20:20; `map-client/e24-m8-unpaid-step`, `cross-lane` adventure.
+- **Read** (`exe.py`; design-m8 §8.62's table): `hero_move_step`'s price test and what comes after it, `hero_move_loop` whole, the
+  path's bound for a flyer and a water walker (0x407D53, 0x56A288), the direction key's step, the click's and Move Hero's tests,
+  the network's step.
+- **Built:** the rule in `h3-adventure` (ADV-MOV-006, `PlanEnd::Unpaid`); the client's `timeline/unpaid.rs`, `Move::halt`,
+  `Reach::cut`, `WalkAsked::tried`; the record's reader tells such a step from a visit from beside and from an event's stop. No
+  message changed: protocol v168.
+- **Recorded in the original:** `game-road`, `game-road-first`, `game-road-key`: 220 frames of ours exact; in the window
+  `map/games/road.window.txt`.
+- **Tests:** `h3-adventure`'s `state/tests/unpaid.rs` and `events.rs`, the reach's property; `h3-game`'s `tests/walks.rs`;
+  `h3-map`'s play property; `h3-map-view`'s `timeline/tests/unpaid.rs`, `goals.rs` and `engine.rs`; `h3-map-client`'s
+  `play/tests/ways.rs`, in a hot seat and over a server.
+- **Checks:** GitHub on the branch with that day's master merged (c53854dd3): `clients.yml` (52396491644, coverage with it) and
+  `ci.yml` (52396510593: gates, coverage, replays, bench; no golden replay recorded again). On the installation:
+  `h3-map-client`'s own tests (445, before the merge); `h3map.py drawn` whole on the merge, 0 not the same; the window's run
+  of `road.window.txt`, its 192 frames read back exact and its changes the headless loop's.
+- **Sounds:** none new.
+- **Left:** a message between two steps does not stop our walk (`MCL-STUB-24`), so it does not save the points either.

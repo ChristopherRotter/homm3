@@ -5503,8 +5503,45 @@ has the red arrows with too few points in one day, exact as before.
 
 **Sounds:** none new.
 
-**Left:** MCL-Q189 (the points a hero keeps when the path's next step is dearer); `MCL-STUB-89` (a network game's
-destinations live as long as the client runs).
+**Left:** `MCL-STUB-89` (a network game's destinations live as long as the client runs).
+
+**The step the points left do not pay** (MCL-Q189 (a), the user, 2026-12-28; ADV-MOV-006, `cross-lane` adventure). The
+original's walk goes on until a step ends it, so where a path goes on past today's reach it tries the next step:
+`hero_move_step` prices it first (0x4807DA), and one dearer than the points left sets them to 0 and ends the move
+(0x480864 to 0x480909), before the hero is lifted or turned, before the turn's record (0x48103A) and the network's
+message (0x48101A).
+
+| The case | The original | Built |
+|---|---|---|
+| a walk past today's reach | 0 in the last paid step's millisecond, the slot drawn (0x407EEF), the rest red (0x4080C9), Move Hero off, the lists and Next Hero (0x408193) | so |
+| not even the first step paid, the destination clicked again (the hero can move: 0x40A89D) | the same where he stands, facing as he did | so |
+| Move Hero, M | its button is off without a green arrow (0x4191A2) | so |
+| a direction key | tried too, by a flyer and a water walker as well (0x409056); its neighbour the destination, red (0x409029, 0x409153) | so; with no points left at all the engine refuses it, nothing moves |
+| Space | no step: the hero chosen again, his tile visited | as before |
+| an event, a guard, a visit before that step | the walk ends there (0x407F15, 0x407EF9), the points stay | so |
+| a message (a key, a button down) between two steps, Show Route on or off | the walk ends there (0x407FFA), the points stay | not yet: `MCL-STUB-24`, a walk is one command |
+| one that flies or walks on water, on land | his path is cut to the steps the points pay (0x407D9E, 0x56A288): none is tried, the points stay | so (`Reach::cut`) |
+| the computer | its walk loses them too (`ai_hero_step` 0x42FE53) | CPU-WLK-003 has it, in its turn's own points |
+| another machine's hero (message 0x41A) | told only of steps made, none of them priced again (0x480856) | other players see the steps, no points |
+
+- *The engine* (`h3-adventure`, `AdventureState::plan_by`, `PlanEnd::Unpaid`): `MoveHero` and `Walk` take a path whose last step
+  alone is not paid. It is checked as any step first (explored, free, a neighbour), so accepting it tells nothing the
+  path's planner did not. `legal_commands`, `Reach`, `move_points` and `h3-sim`'s actions know no such move. No message
+  changed, so the protocol stays v168; a server of before the rule refuses the path, and the client then walks it
+  without the step.
+- *The client* (`timeline/unpaid.rs`): today's part is sent with the red step after it, unless a guarded tile, a cut path or
+  the engine's refusal ends it. Once it is played `Move::halt` tells the walk's end from a visit from beside: by the
+  record (no points left before the step, or the hero not turned to it), else by what the loop knew as it asked
+  (`WalkAsked::settle`).
+- *An event on the last tile before such a step* ended a record's walk one step short of its path, which read as a visit from
+  beside: `Halt::Event`.
+- *Proof.* Three recordings of the original (`game-road`, `game-road-first`, `game-road-key`): a road of 75 a step, 85 points
+  left at its end, the grass past it 100. The walk past the road leaves 0 in its last step's millisecond (160, then 0; the
+  85 never shows), its cross red; the step clicked by itself and the arrow key's leave 0 and the hero where he stood, the
+  key's neighbour with a red cross. The engine's record of each, its last step tried, plays in the viewer without a gap: 263,
+  276 and 273 lines of the timelines and 220 frames, all exact. In our window (`map/games/road.window.txt`, `h3play.py
+  against`) the same walk's screens are the original's to the pixel but for the hero's waving flag, whose phase is the clock's.
+- *Sounds:* none new.
 
 ### 8.63 A network game saved and loaded: the original's way, and the design (M8, the second look, 2026-12-23)
 

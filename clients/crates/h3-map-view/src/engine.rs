@@ -97,7 +97,7 @@ pub use panels::{portal_towns, town_at, viewer_towns};
 
 pub use played::{
     Battled, Command, Defended, Held, Leveled, OPENED, OtherEnd, OtherStep, OtherTurn, OtherWalk,
-    Played, REVISIT, Visit, leveled, pickup, played, played_drawn, told_level,
+    Played, REVISIT, Visit, cut, leveled, pickup, played, played_drawn, told_level,
 };
 
 /// A random hero (class 70): the import places it as a hero, not a static object.
