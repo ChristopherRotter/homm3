@@ -1,8 +1,8 @@
 # E13 — Adventure AI (hierarchical)
 
 Status: **in progress**, increment 1 (started 2026-12-28, AI-Q105; refined in shape 2026-11-21,
-AI-Q21) · Lane: **ai** · Record: `E13-log.md` · The environment's contract: the ADR draft
-`docs/lanes/ai/adr-drafts/adventure-agent-env.md` (waits for the user's review)
+AI-Q21) · Lane: **ai** · Record: `E13-log.md` · The environment's contract: ADR-0034
+(`docs/adr/0034-adventure-agent-env.md`, accepted 2026-12-28, AI-Q106)
 
 ## Goal
 
@@ -109,10 +109,10 @@ the first row played throughout gives the fair player's own game command for com
 baselines have a score with its interval on the held-out maps.
 
 - **T1** the measurements, the decisions, the ADR draft, this cut. *Done 2026-12-28 (`E13-log.md`
-  T1); the ADR waits for the user's review.*
-- **T2** the goal question in `h3_game::computer` (the ADR draft's points 1 to 4): the entry that
-  asks, the list, the held goal, the first row's identity as a property test, random answers legal and
-  bounded on generated maps. The size of the list counted; its cap checked against it.
+  T1); the draft accepted as ADR-0034 (AI-Q106).*
+- **T2** the goal question in `h3_game::computer` (ADR-0034 points 1 to 4). *Done 2026-12-28
+  (`E13-log.md` T2): `choose_or_ask`; about 4.5 questions a turn, 33 to 43 rows at the mean, the cap of
+  128 enough for more than 95 % of them.*
 - **T3** the game as an environment in `h3-sim`: one game played from question to question, the
   learner's and the computer's seats, the result; the questions a game counted.
 - **T4** the observation v1 and the goals' rows (point 6), with the test that two games alike to a

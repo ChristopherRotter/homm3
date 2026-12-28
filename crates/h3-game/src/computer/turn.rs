@@ -44,6 +44,7 @@ use super::defence::Fold;
 use super::equip::{self, Held};
 use super::errand::{self, Errand, Routine};
 use super::fight::{Factors, Fighter};
+use super::goals::{self, OWN, Open};
 use super::hire::{self, Hiring};
 use super::left::Left;
 use super::meeting::{Meeting, Met};
@@ -64,6 +65,25 @@ use crate::{Answer, GameCommand, GameRuleset, GameState, HireAnswer, MarketAnswe
 /// town part's `most_heroes`, refuses the move too: [`h3_adventure::AdventureState::town_hero_moves`]).
 const HEROES_SENT_OUT_BELOW: usize = 8;
 
+/// Whether a call asks where the heroes go (E13 T2, ADR-0034; `super::goals`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Ask {
+    /// It never asks: the port's own choices ([`super::choose`], [`super::choose_fair`]).
+    Never,
+    /// It asks ([`super::choose_or_ask`]), with the answer to the open question, the row.
+    Goals(Option<usize>),
+}
+
+impl Ask {
+    /// The answer to the open question, if it gives one.
+    const fn answer(self) -> Option<usize> {
+        match self {
+            Self::Never => None,
+            Self::Goals(row) => row,
+        }
+    }
+}
+
 /// The command of `player`'s turn now, its frame in `memory`: the start's or the middle's defence
 /// recruits ([`fold`], CPU-TWN-006), the walk in progress's next command (CPU-WLK-001), a hero's
 /// garrison step or a garrison hero sent out, else, once both passes find no hero, `EndTurn`
@@ -71,6 +91,8 @@ const HEROES_SENT_OUT_BELOW: usize = 8;
 /// the kept plans of the heroes `player` no longer owns (on the map or in a town's garrison)
 /// dropped. The frame draws nothing (survey §1.1) but the first turn's start the heroes' fight
 /// factors ([`start`], CPU-SIM-014); the planning and the walk's replans draw from `rng` (T2i) and search with the variant's fog `fog` (the planner's, [`Planner::fog`]).
+/// None when it opened a goal question instead (`super::goals`, only where `ask` asks): the next
+/// call goes on from its answer, the port's own choice where `ask` has none.
 // rule: CPU-TRN-002
 pub(super) fn step(
     state: &GameState,
@@ -79,7 +101,8 @@ pub(super) fn step(
     memory: &mut Memory,
     (rng, fog): (&mut Rng, SearchFog),
     digs: &dyn Fn(HeroId) -> bool,
-) -> GameCommand {
+    ask: Ask,
+) -> Option<GameCommand> {
     let adventure = state.adventure();
     let owns = |hero| {
         let on_map = adventure.heroes().iter().filter(|h| h.owner == player);
@@ -92,12 +115,24 @@ pub(super) fn step(
         owns,
     );
     if let Some(command) = captured(state, rules, player, turn, fog) {
-        return command;
+        return Some(command);
     }
-    loop {
+    let answered = turn.goal.take().and_then(|open| {
+        let hero = adventure.hero(open.question.hero);
+        hero.filter(|hero| hero.owner == player).zip(Some(open))
+    });
+    if let Some((hero, open)) = answered {
+        let row = ask.answer().unwrap_or(OWN);
+        let walk = goals::answered((state, rules), fog, (turn, plans), (hero, open), row);
+        let command = goes(state, rules, player, turn, hero, walk);
+        if command.is_some() {
+            return command;
+        }
+    }
+    while turn.goal.is_none() {
         if matches!(turn.pass, Pass::Start | Pass::Middle) {
             if let Some(command) = fold(state, rules, player, turn, fog) {
-                return command;
+                return Some(command);
             }
             if turn.pass == Pass::First {
                 plans.trace(|_| trace::start(turn, rules));
@@ -110,7 +145,7 @@ pub(super) fn step(
             _ => None,
         };
         if let Some(command) = rest {
-            return command;
+            return Some(command);
         }
         if matches!(turn.pass, Pass::Shares) {
             continue;
@@ -148,7 +183,7 @@ pub(super) fn step(
                 }
             };
             if let Some(command) = after {
-                return command;
+                return Some(command);
             }
         }
         let pass = turn.pass;
@@ -160,7 +195,7 @@ pub(super) fn step(
             });
             turn.marks.next = build::marks(state, player);
             turn.held = held(state, player);
-            return GameCommand::EndTurn;
+            return Some(GameCommand::EndTurn);
         }
         let visited = turn.visit.take().and_then(|(hero, alone)| {
             let on_map = state.adventure().hero(hero);
@@ -168,7 +203,8 @@ pub(super) fn step(
         });
         if let Some(hero) = visited {
             let frame = (&mut *turn, &mut *plans);
-            if let Some(command) = hero_turn(state, rules, player, frame, hero, (rng, fog)) {
+            let command = hero_turn(state, rules, player, frame, hero, (rng, fog), ask);
+            if command.is_some() {
                 return command;
             }
             continue;
@@ -177,13 +213,14 @@ pub(super) fn step(
             Pick::Hero(hero, alone) => {
                 let frame = (&mut *turn, &mut *plans);
                 let hero = (hero, alone, false);
-                if let Some(command) = hero_turn(state, rules, player, frame, hero, (rng, fog)) {
+                let command = hero_turn(state, rules, player, frame, hero, (rng, fog), ask);
+                if command.is_some() {
                     return command;
                 }
             }
             Pick::SentOut(town, hero) => {
                 turn.next = Some(hero);
-                return heroes(town, TownHeroChange::Leave);
+                return Some(heroes(town, TownHeroChange::Leave));
             }
             Pick::None if pass == Pass::First => {
                 let mean = turn.record.mean;
@@ -193,6 +230,7 @@ pub(super) fn step(
             Pick::None => turn.pass = Pass::Over,
         }
     }
+    None
 }
 
 /// The experience and the artifacts of `player`'s heroes, on the map or in a town's garrison, by
@@ -337,6 +375,7 @@ pub(super) fn start(
         gated: Vec::new(),
         crossed: Vec::new(),
         held,
+        goal: None,
     }
 }
 
@@ -781,7 +820,9 @@ pub(super) fn counted(value: u8, floor: u16) -> u16 {
 /// ([`select`]), the boat marks (`walk::marks`) and the search ([`search_and_walk`]): a destination
 /// starts the walk, which the frame resumes, its garrison step after it; else the hero is done and
 /// [`garrison`]'s step. A pick on a town's entrance, the player's or an ally's,
-/// ends its visit with the selected hero shown on its tile (0x52596B; CPU-WLK-015).
+/// ends its visit with the selected hero shown on its tile (0x52596B; CPU-WLK-015). Where `ask`
+/// asks, the search's end is a goal question instead ([`goals::ask`], [`Turn::goal`]), unless it
+/// leaves nothing to choose.
 // rule: CPU-TRN-004
 fn hero_turn(
     state: &GameState,
@@ -790,6 +831,7 @@ fn hero_turn(
     (turn, plans): (&mut Turn, &mut Plans),
     (hero, alone, visited): (&HeroOnMap, bool, bool),
     (rng, fog): (&mut Rng, SearchFog),
+    ask: Ask,
 ) -> Option<GameCommand> {
     if !visited {
         let second = turn.pass == Pass::Second;
@@ -816,33 +858,57 @@ fn hero_turn(
     }
     let alone = select(state, rules, turn, (hero, alone));
     let marks = walk::marks(state, rules, player);
-    match search_and_walk(
+    let last = plans.get(hero.id).map(|plan| plan.destination);
+    let outcome = search_and_walk(
         state,
         rules,
         (turn, plans),
         (hero, alone, &marks),
         (rng, fog),
-    ) {
+    );
+    let mut own = None;
+    let walk = match outcome {
         Outcome::Walks(walking) => {
+            own = walking.destination.pos;
             plans.trace(|plans| TraceEvent::WalkStart(trace::hero(turn, plans, hero)));
             let points = turn.points(hero);
             let target = turn.record.grail.target;
-            let walk = Walk::start(
+            Some(Walk::start(
                 (state, rules),
                 (fog, &turn.record.left),
                 (hero, target),
                 walking,
                 (plans, points),
                 marks,
-            );
-            turn.walk = Some(walk);
-            None
+            ))
         }
-        Outcome::Nothing | Outcome::Waits => {
-            turn.sleep(hero.id);
-            garrison(state, rules, player, turn, hero)
-        }
+        Outcome::Nothing | Outcome::Waits => None,
+    };
+    if ask != Ask::Never
+        && let Some(question) = goals::ask((state, rules), fog, turn, hero, (last, own))
+    {
+        turn.goal = Some(Open { question, walk });
+        return None;
     }
+    goes(state, rules, player, turn, hero, walk)
+}
+
+/// What `hero`'s planning ends in (`ai_hero_turn` 0x5261F0 after 0x526571): its walk `walk`, which
+/// the frame resumes; none: the hero done and [`garrison`]'s step.
+fn goes(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    turn: &mut Turn,
+    hero: &HeroOnMap,
+    walk: Option<Walk>,
+) -> Option<GameCommand> {
+    if walk.is_none() {
+        turn.sleep(hero.id);
+        return garrison(state, rules, player, turn, hero);
+    }
+    turn.walk = walk;
+    None
 }
 
 /// The selection (`ai_hero_turn` 0x5261F0 at 0x526340..0x5263B1; survey §1.3 steps 3, 4;

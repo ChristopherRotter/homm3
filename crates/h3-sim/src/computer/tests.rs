@@ -8,7 +8,9 @@ use std::sync::{Arc, LazyLock};
 use h3_adventure::{AdventureCommand, Pos};
 use h3_content::ResourceId;
 use h3_contracts::{HeroId, PlayerId, TownId};
-use h3_game::computer::{Census, Memory, choose, choose_fair};
+use h3_game::computer::{
+    AnswerError, Census, Memory, OWN, PLACES, Reply, STAY, choose, choose_fair, choose_or_ask,
+};
 use h3_game::{
     Actor, GameCommand, GameRuleset, GameSetup, GameState, NoopSink, TimedEventSetup, apply,
 };
@@ -697,5 +699,194 @@ proptest! {
         let state = GameState::new(&FAITHFUL, &setup, seed);
         prop_assume!(state.is_ok());
         fair_days(state.unwrap().endless(), seed, days, map);
+    }
+}
+
+/// What [`asked_days`] saw of a game.
+#[derive(Debug, Default)]
+struct Questions {
+    /// The questions asked.
+    asked: usize,
+    /// The most places one listed.
+    most: usize,
+    /// The places left out, over all of them.
+    dropped: u32,
+    /// The most commands of one player's turn.
+    turn: u32,
+}
+
+/// `state` played to day `days` as [`fair_days`], every player by [`choose_or_ask`], each question
+/// answered by `answer` with one of its rows (E13 T2, ADR-0034): every command applied (the game
+/// accepts each), each turn within its bound ([`turn_bound`]). An open question stays the same without
+/// an answer and is refused one past its rows, the memory and the stream unchanged; its memory
+/// reads back from its encoding, and the world of the game asks the same. Where `own` the game is
+/// [`choose_fair`]'s too: its command, memory and stream at each command.
+fn asked_days(
+    mut state: GameState,
+    (seed, days, map): (u64, u32, usize),
+    own: bool,
+    mut answer: impl FnMut(usize) -> usize,
+) -> (Questions, u64) {
+    let mut host = Host::every(seed, state.players(), Variant::Fair);
+    let mut seen = Questions::default();
+    let (mut turn, mut bound) = (0, u32::MAX);
+    while state.day() <= days {
+        let place = (map, state.day(), turn);
+        if turn == 0 {
+            let mut players = (0..=u8::MAX).take(state.players()).map(PlayerId::new);
+            let acting = players.find(|&player| state.is_acting(player));
+            bound = acting.map_or(u32::MAX, |player| turn_bound(&state, player));
+        }
+        let (actor, command) = host.battle(&state, &FAITHFUL).unwrap_or_else(|| {
+            let players = (0..=u8::MAX).zip(&mut host.players);
+            players
+                .filter_map(|(index, computer)| {
+                    let Computer { memory, stream, .. } = computer.as_mut()?;
+                    let player = PlayerId::new(index);
+                    let mut fair = own.then(|| (memory.clone(), stream.clone()));
+                    let mut row = None;
+                    let command = loop {
+                        let before =
+                            (memory.question().is_none()).then(|| (memory.clone(), stream.clone()));
+                        let reply =
+                            choose_or_ask(&state, &FAITHFUL, player, memory, stream, row).unwrap();
+                        match reply? {
+                            Reply::Command(command) => break command,
+                            Reply::Question => {}
+                        }
+                        let question = memory.question().unwrap().clone();
+                        let rows = question.rows();
+                        assert!((2..=128).contains(&rows), "{rows} rows at {place:?}");
+                        assert!(question.own.is_some() || rows > PLACES);
+                        let costs = question.places.iter().map(|goal| (goal.cost, goal.pos));
+                        assert!(costs.is_sorted_by(|a, b| a < b), "{question:?}");
+                        assert_eq!(Memory::decode(&memory.encode()).as_ref(), Ok(&*memory));
+                        // Without an answer, and with one of no row: the same question.
+                        let open = (memory.clone(), stream.clone());
+                        let again = choose_or_ask(&state, &FAITHFUL, player, memory, stream, None);
+                        assert_eq!(again, Ok(Some(Reply::Question)));
+                        let past =
+                            choose_or_ask(&state, &FAITHFUL, player, memory, stream, Some(rows));
+                        assert_eq!(past, Err(AnswerError::NoSuchRow(rows)));
+                        assert_eq!((&open.0, &open.1), (&*memory, &*stream));
+                        if let Some((mut memory, mut stream)) =
+                            before.filter(|_| seen.asked.is_multiple_of(7))
+                        {
+                            let twin = state.world(&FAITHFUL, player, 0x5EED);
+                            let (memory, stream) = (&mut memory, &mut stream);
+                            let twice =
+                                choose_or_ask(&twin, &FAITHFUL, player, memory, stream, None);
+                            assert_eq!(twice, Ok(Some(Reply::Question)));
+                            assert_eq!((&open.0, &open.1), (&*memory, &*stream), "{place:?}");
+                        }
+                        seen.asked += 1;
+                        seen.most = seen.most.max(question.places.len());
+                        seen.dropped += question.dropped;
+                        row = Some(answer(rows));
+                    };
+                    if let Some((fair, drawn)) = &mut fair {
+                        let chosen = choose_fair(&state, &FAITHFUL, player, fair, drawn);
+                        assert_eq!(chosen.as_ref(), Some(&command), "{player:?} at {place:?}");
+                        assert_eq!((&*fair, &*drawn), (&*memory, &*stream), "at {place:?}");
+                    }
+                    Some((Actor::Player(player), command))
+                })
+                .next()
+                .unwrap_or_else(|| panic!("no command at {place:?}"))
+        });
+        turn += 1;
+        seen.turn = seen.turn.max(turn);
+        assert!(turn <= bound, "a turn past {bound} at {place:?}");
+        if command == GameCommand::EndTurn {
+            turn = 0;
+        }
+        apply(&mut state, &FAITHFUL, actor, command.clone(), &mut NoopSink)
+            .unwrap_or_else(|e| panic!("{command:?} at {place:?}: {e:?}"));
+    }
+    (seen, state.state_hash())
+}
+
+/// An agent's stream of `seed` as the answers' [`asked_days`]: any row.
+fn any_row(seed: u64) -> impl FnMut(usize) -> usize {
+    let mut rng = Rng::for_stream(seed, StreamId::AGENT);
+    move |rows| {
+        let last = u32::try_from(rows - 1).unwrap();
+        usize::try_from(rng.range_inclusive(0, last)).unwrap()
+    }
+}
+
+// covers: CPU-TRN-007
+#[test]
+fn an_agent_that_takes_the_first_row_plays_the_fair_player_s_game() {
+    for map in 0..MAPS.len() {
+        let start = || game(&setup(map, 1), 3);
+        let (seen, hash) = asked_days(start(), (3, 7, map), true, |_| OWN);
+        assert_eq!(hash, fair_days(start(), 3, 7, map), "map {map}");
+        assert!(seen.asked > 0, "map {map}: {seen:?}");
+    }
+}
+
+// covers: CPU-TRN-007
+#[test]
+fn an_agent_that_keeps_its_heroes_moves_none() {
+    let start = game(&setup(1, 1), 3);
+    let stood = |state: &GameState| -> Vec<(HeroId, Pos)> {
+        let heroes = state.adventure().heroes().iter();
+        heroes.map(|hero| (hero.id, hero.pos)).collect()
+    };
+    let before = stood(&start);
+    let mut state = start;
+    let mut host = Host::every(3, state.players(), Variant::Fair);
+    let Computer { memory, stream, .. } = host.players[0].as_mut().unwrap();
+    let mut row = None;
+    let mut asked = Vec::new();
+    loop {
+        let reply = choose_or_ask(&state, &FAITHFUL, PlayerId::new(0), memory, stream, row);
+        row = match reply.unwrap().unwrap() {
+            Reply::Question => {
+                asked.push(memory.question().unwrap().hero);
+                Some(STAY)
+            }
+            Reply::Command(GameCommand::EndTurn) => break,
+            Reply::Command(command) => {
+                let actor = Actor::Player(PlayerId::new(0));
+                apply(&mut state, &FAITHFUL, actor, command, &mut NoopSink).unwrap();
+                None
+            }
+        };
+    }
+    assert!(!asked.is_empty());
+    // Each hero is asked once a day; none left its tile but into its town's garrison.
+    let mut once = asked.clone();
+    once.sort_unstable();
+    once.dedup();
+    assert_eq!(once.len(), asked.len(), "{asked:?}");
+    assert!(stood(&state).iter().all(|hero| before.contains(hero)));
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(12))]
+
+    // covers: CPU-TRN-007
+    #[test]
+    fn an_agent_s_answers_play_random_towns_legally_and_the_first_row_the_fair_player_s_game(
+        map in 1..MAPS.len(),
+        difficulty in 0_u8..5,
+        seed in any::<u64>(),
+        days in 1_u32..8,
+        own in any::<bool>(),
+        built in proptest::collection::vec(any::<u64>(), 1..6),
+        garrisons in proptest::collection::vec(
+            proptest::collection::vec((1_u8..=7, any::<bool>(), 1_u32..40), 0..5),
+            1..6,
+        ),
+        gifts in proptest::collection::vec(gift(), 8),
+    ) {
+        let setup = random_towns(map, difficulty, &built, &garrisons, &gifts);
+        let state = GameState::new(&FAITHFUL, &setup, seed);
+        prop_assume!(state.is_ok());
+        let mut row = any_row(seed);
+        let answer = |rows| if own { OWN } else { row(rows) };
+        asked_days(state.unwrap().endless(), (seed, days, map), own, answer);
     }
 }

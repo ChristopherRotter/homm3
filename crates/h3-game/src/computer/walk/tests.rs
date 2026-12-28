@@ -70,6 +70,7 @@ fn walk(path: Vec<Node>) -> Walk {
         marks: Vec::new(),
         phase: Phase::Node,
         held: None,
+        chosen: None,
     }
 }
 
@@ -95,6 +96,7 @@ fn turn() -> Turn {
         gated: Vec::new(),
         crossed: Vec::new(),
         held: Vec::new(),
+        goal: None,
     }
 }
 
@@ -3257,6 +3259,7 @@ fn full(phase: Phase) -> Walk {
         marks: vec![p(1, 3), p(0, 3)],
         phase,
         held: None,
+        chosen: None,
     }
 }
 
@@ -3379,13 +3382,14 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     })
     .encode();
     // From the end, past the marks' two counts, the gate-left towns' count, the came-out tiles'
-    // count and the turn's end's artifacts' count (20) and the walk's artifacts' tag (1): the plans' count (4), the fold's tag
-    // (5), the errand's tag (6), the phase
-    // (7), the marks (15), the reveal's tag (27), the score (4), the must-go (32), near (33), the
-    // cost and value (8), the destination's tag (42), the budget (4), the first step's flag (47);
-    // a move's last (13), ending (12) and boat flag (7; its day maximum 8 to 11, E31 T4e2); at 6
-    // the artifacts' tag itself.
-    let edits: [(&[u8], usize, u8); 10] = [
+    // count, the turn's end's artifacts' count, the goal question's tag (21) and the walk's tags of
+    // its artifacts and of the heroes in sight (2): the plans' count (4), the fold's tag (5), the
+    // errand's tag (6), the phase (7), the marks (15), the reveal's tag (27), the score (4), the
+    // must-go (32), near (33), the cost and value (8), the destination's tag (42), the budget (4),
+    // the first step's flag (47); a move's last (13), ending (12) and boat flag (7; its day maximum
+    // 8 to 11, E31 T4e2); at 6 the artifacts' tag itself, at 5 the heroes' in sight.
+    let edits: [(&[u8], usize, u8); 11] = [
+        (&node, 5, 2),
         (&node, 6, 2),
         (&node, 7, 10),
         (&moved, 7, 2),
@@ -3399,7 +3403,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     ];
     for (bytes, back, value) in edits {
         let mut edited = bytes.to_vec();
-        let at = edited.len() - back - 21;
+        let at = edited.len() - back - 23;
         edited[at] = value;
         assert_eq!(Memory::decode(&edited), malformed, "{back}");
     }
