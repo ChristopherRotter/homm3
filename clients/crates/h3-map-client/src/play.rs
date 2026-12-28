@@ -93,6 +93,7 @@ use crate::saved::{NotSaved, SaveTold};
 use crate::start_gain::{self, Completed};
 use crate::window::before::Before;
 use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source, Traded};
+use h3_battle_client::version::program;
 use h3_battle_client::writes;
 use h3_map_view::clock::{ChatLine, Line, Said};
 use h3_map_view::timeline::Typed;
@@ -301,8 +302,9 @@ pub fn restarted(setup: &GameSetup, drawn: &[DrawnStart], rules: &GameRuleset) -
             // engine refuses a pick outside the offer, so the draw stays: told (E27 M5 T7, the
             // first review's item 3).
             eprintln!(
-                "h3-map-client play: restart: colour {colour}'s drawn hero {hero:?} is not in its \
-                 offer (or taken): drawn again"
+                "{} play: restart: colour {colour}'s drawn hero {hero:?} is not in its offer (or \
+                 taken): drawn again",
+                program()
             );
         }
     }
@@ -335,7 +337,7 @@ pub fn play(
     let host = (window, sound, dialogs);
     let (lines, _, end) = played(game, rules, &mut hot, host, &options)?;
     for line in lines {
-        eprintln!("h3-map-client play: {line}");
+        eprintln!("{} play: {line}", program());
     }
     Ok(end)
 }

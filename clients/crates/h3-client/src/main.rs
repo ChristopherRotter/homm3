@@ -1,22 +1,24 @@
-//! `h3-client`: the player's program (E27; E24 M5 T2b's agreement): the game shell's command line
-//! over this crate's library (`h3_client`). Until the shell's own crate its commands were
-//! `h3-view`'s (`h3-view shell`, `h3-view save`); nothing in them changed with the move. An
-//! adapter: it reads files, measures time, prints and opens the window (through `h3-sdl`).
+//! `h3-client`: the player's program (E27; E24 M5 T2b's agreement), `hommage` in its package
+//! (E22): the game shell's command line over this crate's library (`h3_client`). Until the shell's
+//! own crate its commands were `h3-view`'s (`h3-view shell`, `h3-view save`); nothing in them
+//! changed with the move. An adapter: it reads files, measures time, prints and opens the window
+//! (through `h3-sdl`).
 
 use std::io::{IsTerminal as _, Write as _};
 use std::process::ExitCode;
 
-use h3_battle_client::version::{LEGAL_NOTICE, line};
+use h3_battle_client::version::{LEGAL_NOTICE, line, program};
 use h3_client::{install, link, saves, shell};
 
+/// What stands behind the program's name.
 const USAGE: &str = "\
-usage: h3-client [<command> [options]]
+[<command> [options]]
 
 Without a command: the game, in its window (`shell --window`). It needs your own installation of
 Heroes of Might and Magic III Complete, which it only reads: the one of
 $H3_INSTALL, else the one remembered, else one found in the usual places; the first start asks for
 it when there is none. The settings, keys, scores, saves and accounts are kept in your own folder
-(Windows: %APPDATA%\\homm3; Linux: ~/.local/share/homm3), but a file of theirs in the working
+(Windows: %APPDATA%\\hommage; Linux: ~/.local/share/hommage), but a file of theirs in the working
 directory is used in place of the folder's: settings.toml, keys.toml, scores.toml, accounts.txt,
 pins.txt, and games with saves in it. seats.toml, the seats you hold in servers' games, lies
 beside pins.txt.
@@ -27,12 +29,12 @@ commands:
   check   reads the program's own files (its tables, layouts, texts and packs) and says whether
           they are whole; it needs no installation.
   register-link
-          has your system start this program for h3:// links (for you alone, no administrator's
-          rights); again after moving the program.
+          has your system start this program for hommage:// links (for you alone, no
+          administrator's rights); again after moving the program.
   unregister-link
           takes that back.
   open <link>
-          opens an h3:// link: not yet, a later version's.
+          opens a hommage:// link: not yet, a later version's.
   save --map <file> --difficulty <0-4> [--day <n>] [--player <p>]... [--duration <0-10>]
        --name <name> --out <file> [--install <dir>]
           a saved game of the shell (E27 M4 T4b1: the harness's made saves): a single game
@@ -108,12 +110,12 @@ fn main() -> ExitCode {
 
 /// The version's line, which scripts read, and the licence below it.
 fn version() -> String {
-    format!("{}\n{LEGAL_NOTICE}", line("h3-client"))
+    format!("{}\n{LEGAL_NOTICE}", line())
 }
 
 /// The usage, and the licence below it.
 fn usage() -> String {
-    format!("{USAGE}\n{LEGAL_NOTICE}\n")
+    format!("usage: {} {USAGE}\n{LEGAL_NOTICE}\n", program())
 }
 
 /// The player's start: the game in its window, the version and the licence on the console.
@@ -130,7 +132,7 @@ fn ended(command: &str, done: Result<(), String>) -> ExitCode {
     let Err(e) = done else {
         return ExitCode::SUCCESS;
     };
-    eprintln!("h3-client {command}: {e}");
+    eprintln!("{} {command}: {e}", program());
     if cfg!(windows) && std::io::stdin().is_terminal() {
         eprintln!("Press Enter to close.");
         let _ = std::io::stdin().read_line(&mut String::new());
@@ -144,24 +146,24 @@ fn help() -> ExitCode {
 }
 
 fn usage_error(message: &str) -> ExitCode {
-    eprint!("h3-client: {message}\n\n{}", usage());
+    eprint!("{}: {message}\n\n{}", program(), usage());
     ExitCode::from(2)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{LEGAL_NOTICE, line, usage, version};
+    use super::{LEGAL_NOTICE, line, program, usage, version};
 
     #[test]
     fn the_usage_and_the_version_end_with_the_licence() {
         let usage = usage();
-        assert!(usage.starts_with("usage: h3-client "));
+        assert!(usage.starts_with(&format!("usage: {} [", program())));
         assert!(usage.ends_with(&format!("\n\n{LEGAL_NOTICE}\n")));
         // Scripts read the version's first line.
         let version = version();
         assert_eq!(
             version.split_once('\n'),
-            Some((line("h3-client").as_str(), LEGAL_NOTICE))
+            Some((line().as_str(), LEGAL_NOTICE))
         );
     }
 }
