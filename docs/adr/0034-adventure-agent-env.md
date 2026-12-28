@@ -1,10 +1,11 @@
-# ADR draft: The adventure agent's environment: goals over the fair computer player
+# ADR-0034: The adventure agent's environment: goals over the fair computer player (E13)
 
-- Status: Proposed (E13 T1, 2026-12-28; the user reviews it before E13 T2 builds it)
+- Status: Accepted (user, 2026-12-28, AI-Q106; numbered and moved here the same day, points 2 and 3
+  worded as E13 T2 built them)
 - Date: 2026-12-28
-- Deciders: the user (the shape: AI-Q105); drafted by the ai lane's agent
-
-<!-- Working detail and the measurements: docs/epics/E13-log.md T1. Numbered in a `shared/` pull request. -->
+- Deciders: the user (the shape: AI-Q105) + the ai lane's session (E13 T1)
+- Builds on: ADR-0030 (the computer player), ADR-0025 (the battle environment's batch)
+- Working detail and the measurements: `docs/epics/E13-log.md` (`## T1`, `## T2`)
 
 ## Context
 
@@ -21,15 +22,18 @@ random agent.
 1. **A second entry that asks.** `h3_game::computer` gains an entry beside `choose_fair` that gives
    either the next command or a *goal question*, and takes the answer at its next call. It asks where
    a hero with points left would plan its walk (CPU-PLN-008), never inside a walk's replans. Only the
-   fair variant asks: the faithful one reads what its player may not know.
+   fair variant asks: the faithful one reads what its player may not know. A hero with no place to go
+   and no choice of the port's is not asked.
 2. **The question's list** (*goals*), in a fixed order: the fair player's own choice; staying for
    today; then each place the hero's search reaches in its world, by cost, then tile: the entrance of
-   every seen object, town and hero, whatever the port thinks it worth, and the tiles that uncover
-   fog. At most 128 rows; rows left out are counted in the output, never dropped silently. Each row
-   carries the port's numbers (value, cost, days, danger, its fight answer).
-3. **A chosen goal holds.** The port's walk goes to it without replans and ends when it arrives, the
-   day's points run out, a step is refused, or another player's hero comes into sight. A hero with
-   points left is asked again; the next day it is asked anew, its last goal marked in the list.
+   every seen object, town and hero, whatever the port thinks it worth, the tiles that uncover fog,
+   and the player's Grail target. At most 128 rows; the places left out, the furthest, are counted in
+   the question, never dropped silently. Each row carries the port's numbers (value, cost, days,
+   danger, its fight answer); the question names the hero's last goal.
+3. **A chosen goal holds.** The port's walk goes to it without replans and ends when it arrives, visits
+   an object or fights a guard on the way, the day's points run out, a step is refused, or another
+   player's hero comes into sight. A hero with points left is asked again; the next day it is asked
+   anew.
 4. **Two properties hold it to E31.** An agent that always takes the first row plays
    `choose_fair`'s game, command for command; `choose_fair` itself is unchanged (no `POLICY_VERSION`
    bump). Every answer gives legal commands only and a turn ends within a bound (ADR-0030 point 3).
@@ -63,11 +67,12 @@ random agent.
 - What the policy may not choose, it cannot improve: the towns, armies, trades and answers stay the
   fair player's until a later increment opens them the same way (a question, its list, the own choice
   first). An executor of its own, with all of it learned, is a possible follow-up epic (E36).
-- A question costs the port's planning (about 0.3 ms), so games against the computer and self-play
-  cost about the same.
+- A question costs the port's planning and the list, about twice the fair player's call there (1.3 ms
+  for 0.7), so games against the computer and self-play cost about the same.
 - A change of the fair player's choices changes the environment: a training record names
   `POLICY_VERSION`.
-- The memory's encoding moves if it holds an open question (v26), decided in T2.
+- The computer player's memory holds the open question (its encoding v26), so a game can be saved,
+  forked or sent while a question waits.
 
 ## Alternatives considered
 
