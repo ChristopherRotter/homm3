@@ -185,6 +185,7 @@ fn visit(state: &mut GameState, rules: &GameRuleset) {
         gated: Vec::new(),
         crossed: Vec::new(),
         held: Vec::new(),
+        goal: None,
     };
     let mut memory = Memory::new();
     let _ = memory.turn_of(state.day(), |_| turn, |_| true);

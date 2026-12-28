@@ -22,6 +22,7 @@ mod boxed;
 mod danger;
 mod field;
 pub(super) mod gates;
+pub(in crate::computer) mod goals;
 pub(in crate::computer) mod portal;
 mod reach;
 pub(in crate::computer) mod ways;
