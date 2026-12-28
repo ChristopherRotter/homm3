@@ -4105,6 +4105,7 @@ fn a_freed_prisoner_folds_as_a_hire_and_joins_the_end_of_its_owners_list() {
 
 /// v169 (TWN-LST-001): a town the viewer takes joins the end of its list, one it loses leaves it, the
 /// rest closing up; another player's capture from another leaves it.
+// covers: TWN-LST-001
 #[test]
 fn the_viewers_list_of_towns_follows_the_captures() {
     let captured = |town, owner| {

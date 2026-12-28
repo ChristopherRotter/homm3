@@ -864,7 +864,7 @@ fn a_town_s_garrison_without_a_hero_stands_loose_whatever_the_map_says() {
     }
 }
 
-// covers: TWN-SIE-001, TWN-CAP-003, TWN-VIS-001
+// covers: TWN-SIE-001, TWN-CAP-003, TWN-VIS-001, TWN-LST-001
 #[test]
 fn a_siege_a_step_started_is_played_and_captures_the_town_with_the_attacker_outside() {
     let rules = siege_rules();
@@ -876,7 +876,7 @@ fn a_siege_a_step_started_is_played_and_captures_the_town_with_the_attacker_outs
         assert!(captured(&events), "{events:?}");
         let adventure = game.adventure();
         assert_eq!(adventure.owner(1), Some(RED));
-        // rule: TWN-LST-001: the town taken last in red's list, and out of blue's.
+        // The town taken stands last in red's list, and in blue's no more (TWN-LST-001).
         let listed = |player| observe(&game, &rules, Viewer::Player(player)).town_list;
         assert_eq!(
             (listed(RED).last(), listed(BLUE).contains(&T1)),
