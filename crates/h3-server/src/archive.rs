@@ -48,7 +48,7 @@ impl Archived {
         let map = self.path.with_extension("h3m");
         match fs::remove_file(&map) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => {
-                eprintln!("h3-server: replay's map {}: {e}", map.display());
+                say!("replay's map {}: {e}", map.display());
             }
             _ => {}
         }
@@ -160,7 +160,7 @@ impl Archive {
                 && let Some(mut oldest) = part.pop_front()
             {
                 if let Err(e) = fs::remove_file(&oldest.path) {
-                    eprintln!("h3-server: replay {}: {e}", oldest.path.display());
+                    say!("replay {}: {e}", oldest.path.display());
                 }
                 oldest.drop_map();
             }

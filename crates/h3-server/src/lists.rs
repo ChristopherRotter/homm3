@@ -64,7 +64,7 @@ pub(crate) fn verify(signed: &SignedList, now: u64) -> Result<ServerList, CardEr
 /// The lists in `dir` that hold at `now`, in the order of their files' names; each file skipped is
 /// logged with why. No directory, no list.
 pub(crate) fn read(dir: &Path, now: u64) -> Vec<Held> {
-    read_saying(dir, now, &|text| eprintln!("h3-server: {text}"))
+    read_saying(dir, now, &|text| say!("{text}"))
 }
 
 /// [`read`], each file skipped told to `say` with why (E22 M1 T2: `h3-server check`'s report).
@@ -141,7 +141,7 @@ pub fn list_key(key: &Path) -> Result<String, Error> {
     let new = !key.exists();
     let public = ServerKey::at(key, true)?.key();
     if new {
-        eprintln!("h3-server: a new key in {}", key.display());
+        say!("a new key in {}", key.display());
     }
     Ok(account::to_hex(&public))
 }

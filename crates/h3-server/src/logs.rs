@@ -55,8 +55,9 @@ pub(crate) fn format(line: &str, known: u32) -> Result<Option<u32>, String> {
     Err(format!(
         "the log is in format {version} from here on, written by {by}; this build ({}) reads \
          formats up to {known}. Run that version or a newer one, or go back by restoring the \
-         backup taken before the upgrade (`h3-server restore`)",
-        crate::server_name()
+         backup taken before the upgrade (`{} restore`)",
+        crate::version::build(),
+        crate::program()
     ))
 }
 
@@ -118,7 +119,7 @@ mod tests {
         for part in [
             "format 3",
             "written by h3-server 0.4.0",
-            &crate::server_name(),
+            &crate::version::build(),
             "up to 2",
             "restoring the backup",
         ] {
