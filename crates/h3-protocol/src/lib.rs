@@ -788,7 +788,11 @@ pub mod wire;
 /// more: `ClientMessage::Pause` is a battle's alone, `ServerMessage::GamePauseAsked` and
 /// `GameReject::AlreadyAsked` an older record's; one nobody is in stops, its spectators told
 /// `GoodbyeReason::Abandoned`.
-pub const PROTOCOL_VERSION: u32 = 168;
+///
+/// v169 (E24 L10, the map client lane's sub-lane 1, `cross-lane` server; design-last §9.101): the
+/// player's day's income (GAM-RES-003), the Kingdom Overview's: `wire::game::GameQuery::Income`
+/// answered by `GameAnswer::Income` (amounts by resource).
+pub const PROTOCOL_VERSION: u32 = 169;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -443,6 +443,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
                 steps: held_steps(),
             },
         },
+        // E24 L10 (v169).
+        ClientMessage::GameQuery {
+            seq: 48,
+            query: game::GameQuery::Income,
+        },
     ]);
     out.extend(
         commands()
@@ -1793,6 +1798,22 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 refused: Some(game::CastReject::Adventure {
                     error: game::SpellReject::NoCastsLeft {},
                 }),
+            },
+        },
+        // E24 L10 (v169): the day's income, and none.
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 55,
+            answer: game::GameAnswer::Income { income: None },
+        },
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 56,
+            answer: game::GameAnswer::Income {
+                income: Some(vec![game::Amount {
+                    resource: 6,
+                    amount: u32::MAX,
+                }]),
             },
         },
         // E24 M6 T6c1a (v149): the tavern's rumour, each kind, and none.

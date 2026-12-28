@@ -612,6 +612,41 @@ fn the_rumour_is_the_engines_for_the_asking_player() {
     assert!(shown > 0 && none > 0, "{shown} {none}");
 }
 
+// covers: GAM-RES-003, GAM-RES-004, TWN-INC-001, GAM-HCP-002
+#[test]
+fn the_day_s_income_is_the_engines_for_the_asking_player() {
+    // E24 L10 (v169): each player's day's income as `GameState::day_income` gives it for a day that
+    // begins no week, the resources of no amount left out; none for a player not in the game;
+    // before each of the golden replays' first 30 commands.
+    let (mut shown, mut none) = (0, 0);
+    golden(|name, rules, setup, replay| {
+        let mut state = replay.new_game(rules, setup).unwrap();
+        for (actor, command) in replay.commands.iter().take(30) {
+            for player in (0..=u8::MAX).take(state.players() + 1).map(PlayerId::new) {
+                let GameAnswer::Income { income } =
+                    answer(&state, rules, player, GameQuery::Income)
+                else {
+                    panic!("{name}: no income");
+                };
+                let Some(income) = income else {
+                    assert_eq!(player.index(), state.players(), "{name}");
+                    none += 1;
+                    continue;
+                };
+                let mut by = vec![0; rules.core().resources().len()];
+                for amount in &income {
+                    assert!(amount.amount > 0, "{name}: {amount:?}");
+                    by[usize::from(amount.resource)] = amount.amount;
+                }
+                assert_eq!(by, state.day_income(rules, player, false), "{name}");
+                shown += usize::from(!income.is_empty());
+            }
+            apply(&mut state, rules, *actor, command.clone(), &mut NoopSink).unwrap();
+        }
+    });
+    assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
 // covers: GAM-HER-004, HER-ART-001
 #[test]
 fn a_held_artifact_is_the_engines_for_the_asking_player() {

@@ -14,7 +14,8 @@
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
 //! the tavern's rumour (`h3_game::rumour`, [`Rumour`]); since v161 what a screen shows while its
 //! player holds an artifact (`h3_game::held_artifact`, [`Held`]); since v163 (E24 M8 T10, MCL-Q171
-//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]).
+//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]); since v169 (E24 L10) the
+//! player's day's income (`h3_game::GameState::day_income`, [`GameQuery::Income`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -139,6 +140,11 @@ pub enum GameQuery {
         /// What was done with it so far, in order; empty: just taken up.
         steps: Vec<HeldStep>,
     },
+    /// What the player's kingdom gains a day as it stands now (`h3_game::GameState::day_income`
+    /// of a day that begins no week; GAM-RES-003, GAM-RES-004, TWN-INC-001, -002, GAM-HCP-002,
+    /// v169; E24 L10): asked as the Kingdom Overview opens, whose "Daily Income" is its gold, and
+    /// at any time.
+    Income,
 }
 
 /// The answer to a [`GameQuery`] (E16 M5 T11, v50), by the question's kind.
@@ -265,6 +271,12 @@ pub enum GameAnswer {
         /// an `onto` neither the player's nor its open meeting's ally's
         /// (`h3_game::held_artifact`).
         held: Option<Held>,
+    },
+    /// The player's day's income (v169).
+    Income {
+        /// Each resource it gains with its amount, in the core's order, none at 0; none for a
+        /// player not in the game.
+        income: Option<Vec<Amount>>,
     },
 }
 
