@@ -370,7 +370,9 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     let dir = scratch("preset");
     let original = generated(&s1_2p(&dir)).unwrap();
     assert_eq!(original.report, None);
-    let map = generated(&s1_2p_with(&dir, &["--preset", "sod:default"])).unwrap();
+    // With moves, of which a small map has none by the preset.
+    let args = ["--preset", "sod:default", "--moves", "300"];
+    let map = generated(&s1_2p_with(&dir, &args)).unwrap();
     assert_ne!(map.file, original.file);
     let names: Vec<&str> = (map.provenance.lines())
         .map(|l| l.split_once(':').map_or(l, |(name, _)| name))
@@ -407,7 +409,10 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     let preset = known.iter().find(|p| p.key == h3_pack_rmg::DEFAULT_PRESET);
     // By the rules of the profile, `base:faithful`: a sea in four small maps of ten.
     let faithful = Quirks::default().with(RMG_PARTITION_UNITS, true);
-    let objectives = preset.unwrap().objectives(faithful, MapSize::Small, false);
+    let objectives = Objectives {
+        moves: 300,
+        ..preset.unwrap().objectives(faithful, MapSize::Small, false)
+    };
     assert_eq!(map.settings.generator, Generator::Objective(objectives));
     let text = objective::options_line(&objectives);
     assert_eq!(format!("objectives: {}\n", line(&map, "objectives")), text);
@@ -1050,7 +1055,7 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         (
             "--recounts",
             "65535",
-            "the generation: settings: the attempts, tries, redraws, recounts, moves and work come to 5482451840 \
+            "the generation: settings: the attempts, tries, redraws, recounts, moves and work come to 5476231040 \
              site pairs: at most 4000000000",
         ),
         ("--look", "x", "--look: `x` is not a number in range"),

@@ -286,8 +286,8 @@ fn the_default_preset_is_the_labs() {
         [[1, 1], [2, 1], [2, 0], [0, 0]],
     ];
     let recounts = [
-        [[0, 15], [40, 50], [50, 50], [40, 50]],
-        [[40, 20], [50, 50], [50, 50], [40, 50]],
+        [[10, 20], [30, 30], [30, 15], [15, 40]],
+        [[50, 20], [30, 30], [30, 40], [30, 50]],
     ];
     assert_eq!((preset.redraws, preset.recounts), (redraws, recounts));
     // The original's look, a limit one in twenty of its own maps is beyond (E30 decision 14).
@@ -296,7 +296,12 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.gate_room, 60);
     // No guard between two zones is walked round (E30 decision 24).
     assert!(preset.passages_hold);
-    assert_eq!(preset.moves, [[[300; 2]; 4]; 2]);
+    // What the recounts leave of the price, nothing on small maps.
+    let moves = [
+        [[0, 0], [60, 130], [60, 0], [0, 90]],
+        [[0, 0], [100, 80], [70, 110], [60, 300]],
+    ];
+    assert_eq!(preset.moves, moves);
     let [off, on] = preset.work;
     assert!(on.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
     assert!(on.iter().all(|w| w[0] < w[1]));
@@ -324,6 +329,7 @@ fn the_fair_preset_tries_more_on_the_same_layouts() {
         key: default.key.clone(),
         redraws: default.redraws,
         recounts: default.recounts,
+        moves: default.moves,
         ..fair.clone()
     };
     assert_eq!(same, *default);
@@ -331,6 +337,9 @@ fn the_fair_preset_tries_more_on_the_same_layouts() {
     assert!(redraws(fair).iter().min() > redraws(default).iter().max());
     let recounts = |p: &Preset| p.recounts.as_flattened().as_flattened().to_vec();
     let mut both = recounts(fair).into_iter().zip(recounts(default));
+    assert!(both.all(|(more, less)| more >= less));
+    let moves = |p: &Preset| p.moves.as_flattened().as_flattened().to_vec();
+    let mut both = moves(fair).into_iter().zip(moves(default));
     assert!(both.all(|(more, less)| more >= less));
     // The cap on a run's work leaves room for both at every size, whoever plays and by either set of
     // rules.

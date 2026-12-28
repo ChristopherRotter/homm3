@@ -159,7 +159,7 @@ fn recounts_change_the_guards_counts_alone() {
         let run = |recounts| {
             // The moves come after them, and another map gets others.
             let mut s = tried(1, recounts, base);
-            if let h3_rmg::Generator::Objective(o) = &mut s.generator {
+            if let Generator::Objective(o) = &mut s.generator {
                 o.moves = 0;
             }
             generate(core, part, &s, seed, &mut NoTrace).unwrap()

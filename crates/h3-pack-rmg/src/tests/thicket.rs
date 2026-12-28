@@ -95,7 +95,7 @@ fn the_search_makes_a_map_fairer_and_nothing_else() {
     for s in small() {
         for seed in 10..13 {
             let (still, _) = made(s, seed, |o| o.moves = 0);
-            let (mut map, ways) = made(s, seed, |_| ());
+            let (mut map, ways) = made(s, seed, |o| o.moves = 300);
             let did = map.thicket.as_ref().unwrap().sought.unwrap();
             let total = |map: &GeneratedMap| {
                 map.finished

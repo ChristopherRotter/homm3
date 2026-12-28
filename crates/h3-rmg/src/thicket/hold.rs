@@ -21,8 +21,8 @@
 //! What still leads round one, on few maps: the way kept free to a place that has no other. So where
 //! boats carry one start to the other's land and never back, and the way back is left to chance.
 //! `why` shows of each such way that whatever else is opened cuts a place off or leads round a guard
-//! as well: on all of the 619 and 746 maps counted, and on all but a few in ten thousand of the
-//! tests' small ones, on which every choice is tried.
+//! as well: on each of those counted (one map in 939 by the presets), and on all but a few of the
+//! small ones of the tests, on which every choice is tried.
 
 use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
 use alloc::vec;
@@ -258,27 +258,28 @@ impl<'a> Plan<'a> {
     /// as what they open may spare another start one that does. Says for whom each was kept, and its
     /// cells.
     fn keep_all(&mut self, order: &[usize], starts: &[usize]) -> Vec<(usize, Vec<usize>)> {
-        // Each with the places he could get to, once that is asked, as for no other is a way to be
-        // sought; and with the way found for him that leads round a guard, which stands until another
-        // way is kept.
-        let mut left: Vec<(usize, Option<Vec<bool>>, Option<(usize, Way)>)> =
-            order.iter().map(|&start| (start, None, None)).collect();
+        let left = order.iter().map(|&start| Left {
+            start,
+            could: None,
+            found: None,
+        });
+        let mut left: Vec<Left> = left.collect();
         let mut round = false;
         let mut kept = Vec::new();
         while !left.is_empty() {
             let before = kept.len();
-            left.retain_mut(|(start, could, found)| {
+            left.retain_mut(|left| {
                 loop {
-                    let known = found.take().filter(|&(at, _)| at == kept.len());
+                    let known = left.found.take().filter(|&(at, _)| at == kept.len());
                     let way = known.map(|(_, way)| way);
-                    let Some(way) = way.or_else(|| self.way((*start, could), starts)) else {
+                    let Some(way) = way.or_else(|| self.way(left, starts)) else {
                         return false;
                     };
                     if way.round && !round {
-                        *found = Some((kept.len(), way));
+                        left.found = Some((kept.len(), way));
                         return true;
                     }
-                    kept.push((*start, self.keep(*start, way)));
+                    kept.push((left.start, self.keep(left.start, way)));
                 }
             });
             round = kept.len() == before;
@@ -368,6 +369,16 @@ fn gained(old: &(Realms, Spared), new: &(Realms, Spared), (start, starts): (usiz
     gained.iter().map(|g| g.count_ones()).sum()
 }
 
+/// A start for which ways are still to be kept.
+struct Left {
+    start: usize,
+    /// The places its heroes could get to, once that was asked: to no other is a way sought.
+    could: Option<Vec<bool>>,
+    /// The way found that leads round a guard, and how many were kept before: it stands until another
+    /// is.
+    found: Option<(usize, Way)>,
+}
+
 /// A way to a place.
 struct Way {
     /// The cells of it the plan's ways lack.
@@ -429,15 +440,11 @@ impl Plan<'_> {
         (realms, spared)
     }
 
-    /// The cells the plan's ways lack on the best way from where the heroes of `start`, one of the
-    /// `starts`, stand to one of the places they `could` get to, found if not known, but do not: that
-    /// which leads round the fewest guards, then joins the fewest realms no way of the plan joins past
-    /// the same guards, then has the fewest cells left to chance. None if there is none left.
-    fn way(
-        &self,
-        (start, could): (usize, &mut Option<Vec<bool>>),
-        starts: &[usize],
-    ) -> Option<Way> {
+    /// The cells the plan's ways lack on the best way from where the heroes of the start `left`, one of
+    /// the `starts`, stand to one of the places they could get to but do not: that which leads round
+    /// the fewest guards, then joins the fewest realms no way of the plan joins past the same guards,
+    /// then has the fewest cells left to chance. None if there is none left.
+    fn way(&self, left: &mut Left, starts: &[usize]) -> Option<Way> {
         let Self {
             open,
             plan,
@@ -445,12 +452,13 @@ impl Plan<'_> {
             places,
             ..
         } = self;
+        let start = left.start;
         let [stepped, stands] = plan.fronts(start);
         let mut lost: Vec<usize> = (0..places.len())
             .filter(|&place| !places[place].iter().any(|&i| stepped[i] || stands[i]))
             .collect();
         if !lost.is_empty() {
-            let could = could.get_or_insert_with(|| self.gets(open, start));
+            let could = (left.could).get_or_insert_with(|| self.gets(open, start));
             lost.retain(|&place| could[place]);
         }
         let lost = lost.into_iter().flat_map(|place| &places[place]);

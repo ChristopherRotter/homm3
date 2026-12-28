@@ -25,8 +25,8 @@ preset, `--passages hold|chance`; on in `sod:default`):
 | custom, before | 23.2 | 75.3 % | 14.9 % | 0 | 12 | 1.1 % |
 | custom, held | 22.7 | **0 %** | **0 %** | 0 | 89 | 1.1 % |
 
-About 40 cells a map get an obstacle and one or two are kept free. It costs 1.6 to 2.6 % of a run (24 maps, all sizes; "under
-0.1 %" stood here and was wrong).
+About 40 cells a map get an obstacle and one or two are kept free. What it costs is in T5e, 4 ("under 0.1 %" and "1.6 to 2.6 % of a
+run" stood here and were wrong).
 
 ### What is left, and why
 
@@ -285,8 +285,8 @@ of 148); none has a place cut off. The moves change none of them.
 | S islands, 2 players, template 27, seed 962588449 | 6 of 100 | forced, a way of 4 cells |
 | S islands, 2 players, template 17, seed 2061888320 (`fair`) | 67 of 152 | forced, a way of 3 cells |
 | L2 normal, 5 players, template 7, seed 1942188967 | 75 of 2 810 | forced, three ways of 1, 22 and 39 cells |
-| M2 normal, 2 players, template 4, seed 1623037278 (`strict-fixed`) | 521 of 948 | **a fault of `hold`** |
-| XL normal, 8 players, template 36, seed 1041395906 | 4 of 7 248 | **a fault of `hold`** |
+| M2 normal, 2 players, template 4, seed 1623037278 (`strict-fixed`) | 521 of 948 | **a fault of `hold`** (mended: T5e) |
+| XL normal, 8 players, template 36, seed 1041395906 | 4 of 7 248 | **a fault of `hold`** (mended: T5e) |
 
 - **Forced**, as the two known ones of the 746 with no redraws and recounts: a place the plan leaves to chance has no way that does not
   join two realms; the best is kept. Those two: XL2 normal, 2 players, template 43, seed 112789433: 570 of 2 093, two ways equally bad
@@ -298,10 +298,7 @@ of 148); none has a place cut off. The moves change none of them.
   a Keymaster's Tent is reached past nobody: so 521 ways at once. On XL the sea is opened to an entrance (11809) that leads on ashore
   behind the guards.
 - The fair line tried in 6 made one more on the same 148 maps: XL2 normal, 2 players, template 42, seed 561947441, 200 of 1 178, by
-  way of a shipyard no start gets to by the plan. Ways that join two realms were kept on its redraws too, so which of the two kinds it is
-  was not settled.
-- **What would mend it, not built and not tried:** to ask of a cell opened also what the unreached entrances and teleporters beside it
-  lead on to, up to the next cell some start gets to. It moves only maps on which such a way is kept. Two of 619 maps have the fault.
+  way of a shipyard no start gets to by the plan. It is forced (T5e).
 
 ### 6. One line a size, proposed
 
@@ -339,8 +336,111 @@ look worse (+0.86 ± 0.53, +0.61 ± 0.70), but the preset is above six there. So
 | moves | 300 | 300 | 300 | 300 | 300 | 300 | 300 | 300 |
 | times the old cost, about | 5.8 | 6.2 | 4.4 | 5.9 | 6.2 | 3.1 | 5.8 | 5.9 |
 
+## T5e — the passages hold wherever they can, and the table (2026-12-23 to -28)
+
+The promise is: a guard between two zones holds wherever the map can be finished at all.
+
+### 1. The fault, and four more
+
+A way kept free is judged now by whom it lets a start get past, not by the realms it touches. `hold/spared.rs` keeps for each realm
+the guards each start gets there without. A way leads round a guard if it gets a start past him to where every way of the plan
+passes him. What no start gets to by the plan (an entrance, a gate, a sea) counts by where it leads on to. Of all ways the one round
+the fewest guards is kept, then the one that joins the fewest realms, then the shortest. The two maps of T5d, 5 are tests.
+
+Found and mended on the way:
+
+- **Boats.** The cell of a shipyard's boat was always kept free and nobody asked where it led. It is closed now if it leads round a
+  guard and every start gets everywhere without it.
+- **The order of the starts.** A way kept for one start could leave the next none but round a guard. If guards are walked round, each
+  start it was for is taken first once, and the order with the fewest stays.
+- **Needless ways.** What one way opened a later one could make needless. Such are given up again.
+- **A panic** where no player has a start (settings only, no preset map).
+
+### 2. What stays is forced
+
+`why` (the lab's; `examples/thicket.rs` prints it) proves it for a map: it tries every boat's cell both ways, opens what no choice
+does without, and looks whether a guard is walked round then or some place is left without a clean way. It never says "forced"
+of a map on which a better choice exists: on 250 000 small random maps every choice was tried. There about 1 map in 120 keeps a way
+round a guard, and about 1 in 10 000 one that another choice would have spared (the search opens one way at a time).
+
+| maps | before: a way round | after | cut off |
+|---|---:|---:|---:|
+| the 619 of T5d | 5 | **0** | 0 |
+| the 746 fresh ones | 2 | **1, forced** | 0 |
+| 4 238 on layouts not searched (S and M, 2 to 6 players) | | 14, all forced | 0 |
+
+"After" is with increment 6 and the seas by the rules, so the maps are not all the same ones; on the old ones the same 5 and 2 stay,
+all forced. The one left is XL2 normal, 2 players, template 43, seed 112789433: 9 guards. The "sixth map" (XL2 normal, template 42,
+seed 561947441, `sod:fair`) was forced. **Forced** is a place that boats, gates or one-way ways lead a start to, but no clean way.
+
+**The same maps:** with both switches off 432 maps are as before the change, the original's always.
+
+### 3. What was joined
+
+`e30/inc4` as #1823 has it. With `hold` off and no moves 108 custom maps are its own to the byte, 108 of the original's too.
+`RMG_OBJECTIVE_VERSION` is 5.
+
+**`strict-fixed` with normal water:** with the seas by the rules none of 32 maps is above the look's limit (18 were), 1 of all 99. The
+moves win there now, too (300: −0.86 by the preset's armies, −0.38 ± 0.30 by the four others).
+
+### 4. The final table
+
+Counted as in `E30-log-fairest.md`, "The price": times the original's old cost by the same rules, DynamoRIO, 15, 9, 7 and 6 maps a
+water, the attempts from 120, 60, 51 to 153 and 108 to 216 more seeds a size. All that a run does is in it.
+
+| | S | S2 | M | M2 | L | L2 | XL | XL2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`base:faithful`:** redraws, recounts, moves | 1, 50, 0 | 1, 20, 0 | 2, 30, 100 | 1, 30, 80 | 2, 30, 70 | 0, 40, 110 | 0, 30, 60 | 0, 50, 300 |
+| `sod:default` | **1.93** | **1.97** | **1.96** | **1.97** | **1.98** | **1.98** | **1.97** | **1.94** |
+| on `budget.sh`'s maps alone | 1.93 | 1.92 | 1.94 | 1.97 | 2.04 | 2.12 | 1.95 | 2.29 |
+| `sod:fair` | 9, 100, 100 | 7, 100, 100 | 12, 100, 300 | 7, 100, 300 | 12, 100, 300 | 6, 100, 300 | 8, 100, 300 | 8, 100, 300 |
+| | **5.92** | **5.55** | **5.83** | **5.97** | **5.92** | **5.80** | **5.78** | **5.96** |
+| **`base:strict-fixed`:** the same | 1, 10, 0 | 0, 20, 0 | 1, 30, 60 | 0, 30, 130 | 1, 30, 60 | 0, 15, 0 | 0, 15, 0 | 0, 40, 90 |
+| `sod:default` | **2.03** | **1.96** | **1.98** | **1.98** | **1.98** | **1.96** | **1.99** | **1.98** |
+| on `budget.sh`'s maps alone | 1.97 | 1.96 | 1.98 | 2.01 | 2.05 | 2.28 | 2.40 | 1.84 |
+| `sod:fair` | 6, 100, 100 | 4, 100, 100 | 9, 100, 300 | 5, 100, 300 | 9, 100, 300 | 4, 100, 300 | 5, 100, 300 | 4, 50, 300 |
+| | **5.40** | **5.61** | **5.90** | **5.99** | **5.52** | **5.34** | **5.72** | **5.94** |
+
+`sod:fair` is counted on 6, 4, 3 and 3 maps a water, on L2, XL and XL2 with the attempts of 45 more. What the parts take, times the old cost,
+`base:faithful`:
+
+| | S | S2 | M | M2 | L | L2 | XL | XL2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| the passages held, all redraws (6 maps) | 0.04 | 0.06 | 0.13 | 0.07 | 0.06 | 0.04 | 0.01 | 0.04 |
+| 300 moves | 0.80 | 0.66 | 0.32 | 0.35 | 0.26 | 0.28 | 0.20 | 0.19 |
+| 10 recounts | 0.06 | 0.07 | 0.05 | 0.07 | 0.05 | 0.06 | 0.04 | 0.05 |
+
+By `strict-fixed` each is up to a third more, as the old cost is less there.
+
+- **`hold` floods once for all starts now** where no tent parts them: a third to a sixth less, the same maps (288).
+- **On L2 by `strict-fixed` holding costs attempts:** 1.16 for 1.07 on 105 maps, 6 more and none fewer. A start is found shut in there
+  that got out round a guard before, or the look is past its limit. So 15 recounts are left of 50, and 2.8 ± 1.0 points of
+  the balance with them (1.3 ± 0.4 by the four others).
+- **S by `strict-fixed` keeps decision 27's 10 recounts** and takes 2.03, not 2.15. The room holds 25 (counted: 2.15): −1.4 ± 0.1 points by the
+  preset's armies, −0.75 ± 0.12 by the four others (315 maps). 20 moves for it win 0.2.
+
+### 5. What the table wins
+
+The balance's total, 0 fair; the four others as before.
+
+| | maps | without the moves | by others | the moves | by others | against increment 6's table | by others |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `sod:default`, two players | 592 | 12.71 | 15.25 | **−0.47 ± 0.09** | **−0.44 ± 0.10** | −0.11 ± 0.10 | −0.21 ± 0.12 |
+| three to eight | 76 | 28.83 | 30.49 | **−0.52 ± 0.14** | **−0.45 ± 0.14** | −0.04 ± 0.18 | −0.27 ± 0.15 |
+| `strict-fixed`, two | 197 | 16.23 | 18.22 | **−0.60 ± 0.15** | **−0.50 ± 0.15** | +0.12 ± 0.21 | −0.24 ± 0.17 |
+| `sod:fair`, two | 74 | 5.87 | 8.75 | **−0.44 ± 0.07** | **−0.30 ± 0.07** | −0.25 ± 0.14 | −0.15 ± 0.17 |
+
+None of these 939 maps has a place cut off, one a way round a guard (the forced one), three are above the look's limit, with moves as
+without.
+
+- **At the same price moves win no more than recounts, and no less.** Increment 6's table had no moves and did not pay for `hold`. The
+  new one pays for both out of the recounts and is as fair. Tried on 592 maps as whole tables before: recounts only against half
+  moves +0.07 ± 0.11 (others −0.13 ± 0.12), against mostly moves worse, without recounts 3.2 worse.
+- **So the moves are no gain of the default as long as two times is the cap.** Above it they add what recounts beyond 50 no longer
+  do (T5d). One could leave them out and give their price to recounts: as fair, and a step less in a run.
+
 ### Still open
 
-- The fault of `hold` in 5.
-- `strict-fixed` with normal water, once the seas by the rules are merged here.
-- The prices of the lines above by `benches/rmg/budget.sh`, when the work is fitted.
+- Whether L2 and XL by `strict-fixed` do better with less search for the layout and more recounts: 15 recounts are few. Not tried.
+- The prices by `benches/rmg/budget.sh` with callgrind, on a quiet machine.
+- A redraw without a forced way round a guard could be kept before a fairer one with one. One map in 939 asks for it. Not built.
