@@ -296,6 +296,15 @@ pub(crate) fn here_in(dir: &Path) -> Result<Option<PathBuf>, String> {
     }
     let has = |name: &str| dir.join(name).symlink_metadata().is_ok();
     if has(FILES) || has(install::REMEMBERED) {
+        // Not the words for an older install: this one is asked to be mended, not left.
+        let why = if has(FILES) {
+            why
+        } else {
+            format!(
+                "{}: the list of its files, {FILES}, is missing",
+                dir.display()
+            )
+        };
         return Err(format!(
             "{why}\nThis is the program's own folder, and it is not whole. What is yours in it (settings, \
              saves) is untouched. Take the file {FILES} out of this version's archive and put it there \
@@ -518,7 +527,8 @@ pub(crate) mod tests {
         fs::remove_file(root.join(FILES)).unwrap();
         assert_eq!(here_in(&root), Ok(None));
         fs::write(root.join(install::REMEMBERED), "").unwrap();
-        lost("");
+        lost("is missing");
+        assert!(!here_in(&root).unwrap_err().contains("new install"));
         // An update broken off, whatever else is there.
         fs::remove_file(root.join(install::REMEMBERED)).unwrap();
         fs::create_dir(root.join(update::WORK)).unwrap();

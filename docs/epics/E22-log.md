@@ -1049,7 +1049,12 @@ texts, all fixed, each with a test that fails without the fix (taken out once ea
 told and asked again; the copy; a second start without a question; the update of 0.1.0 (`h3-client.exe`) by 0.2.0
 (`hommage.exe`, the same program under another name), the player's files and the copy the same bytes after it, the
 updated one started; an update refused while the old one runs; the links following it; the package unpacked into the
-game's folder, nothing written there; the copy deleted by Windows' `rd`. **On Linux**: the questions in SDL's own box, in
+game's folder, nothing written there; the copy deleted by Windows' `rd`. **Once more after the review and the rename**,
+with two whole packages, 0.1.0 and the same source as 0.2.0: twelve updates killed while they staged and ten between
+their moves or removals, each finished by the next start with the player's files and the copy the same bytes (one of them
+through the dialogs: the new start proposes the half-updated install and puts it right before it asks); a file held for
+1.5 s without sharing waited for, one held for good an error with the old version whole; a full disk told, and the copy
+made once there was room; settings and a save of before brought in, `accounts.txt` not. **On Linux**: the questions in SDL's own box, in
 the console without a display, none with nobody there. **Not seen:** a real Windows, its own look of the dialogs and its
 Explorer; zenity and the portal's folder dialog (the container that builds the Linux package has no D-Bus headers, so it
 knows zenity alone; without it the console asks); the game itself from a copy, since no original files were here.
