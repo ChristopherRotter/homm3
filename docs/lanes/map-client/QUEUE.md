@@ -127,9 +127,6 @@ wanted before.
 - **`MCL-STUB-219`:** a hot seat's ally's hero in a town an event builds in: his box at the turn's start (§7.95).
 - **`MCL-STUB-220`:** an ally's quests from its garrison hero's screen (MCL-Q331 (b)): with the quest log, the
   first inbox entry below.
-- **The quirks ledger's place:** `shared/e24-m7-close` names `docs/rules/quirks-map-client.md` in `lanes.toml`
-  as this lane's; once it is merged, the lane's next pull request moves `QUIRKS.md` there (`git mv`, its
-  paragraph "Its place" out) and turns its links (`git grep 'QUIRKS.md'`; the ids stay).
 - **For the user, when he has a minute:** six entries of M7's review list were never read with him singly; they
   stand as built until he says so (`docs/epics/E24-archive.md`, "M7's closure additions").
 

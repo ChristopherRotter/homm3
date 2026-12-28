@@ -5788,8 +5788,8 @@ from the text above, or says more:
 - **The file's name:** `<name>.GM<n>`, *n* the humans the game **began** with, for the named and the automatic alike
   (CLT-Q169 (b)); the original counts the humans still playing for a named one. The number is the server's word, the
   seat's automatic save's.
-- **A load's host is asked nothing at the start:** the question of a combination completed by the start's bonus
-  (design-m6 §6.69) is a new game's alone.
+- **A loaded game's players are asked nothing of its start:** the question of a combination completed by the start's
+  bonus (design-m6 §6.69, §6.70) is a new game's alone (`Shown::loaded`, from the setup's load).
 - **The automatic save** comes at the game's start and at the end of each own turn; the setting Autosave holds for it as
   in a single game. It is never dropped on the server: the seat has one, which the server moves.
 - **Overwriting** a named save drops the old one's mark on the server where both are the same server's; written over from
