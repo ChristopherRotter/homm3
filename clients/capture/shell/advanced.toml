@@ -360,7 +360,7 @@ steps = [
 ]
 
 # E27 M5 T5b (*provisional*, decision 107): the `load` clip and `map` masked as `scn-load`'s,
-# and the gold's number (the gold bonus: the original's draw, `CLT-STUB-9`); the original
+# and the gold's number (the gold bonus: the original's draw, the engine's its own since E10 T15c); the original
 # shows Arrogance's first box at the fade's end, play not yet (`MCL-STUB-8`): both wait on it.
 [[recipe]]
 id = "adv-begin"

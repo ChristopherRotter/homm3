@@ -8,9 +8,9 @@ use h3_map_view::timeline::{Computer, Options, Start};
 use super::{Settings, hosted};
 
 /// The settings the timeline reads. Quick Combat goes to the game (`Viewed::dialog_closed`), Town
-/// Outlines to the town screen as it opens, how loud each volume is to the sound; Video Subtitles has no
-/// reader on the map (`sub_488FB0`'s callers: the campaign's clips).
-// stub: MCL-STUB-96 (Animate SpellBook in a battle: its book's pages turn without their clip)
+/// Outlines to the town screen as it opens, Animate SpellBook to the map's books (a battle's reads
+/// the file itself), how loud each volume is to the sound; Video Subtitles has no reader on the map
+/// (`sub_488FB0`'s callers: the campaign's clips).
 const fn of(settings: Settings) -> Options {
     Options {
         hero_speed: settings.walk_speed as usize,

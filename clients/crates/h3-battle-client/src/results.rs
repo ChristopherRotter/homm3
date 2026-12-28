@@ -257,6 +257,19 @@ pub fn eagle_eye(
     )
 }
 
+/// The captured artifacts' message after Eagle Eye's (E17 M6 T5e, design §12.21;
+/// `h3_view::captured::boxes`): when the window showed the winner, the boxes of the artifacts `taken`
+/// (by number, the engine's order), their pictures from the artifacts' DEF, sized once it is read.
+pub fn captured(
+    sources: &Sources<'_>,
+    (opening, outcome): (&Observation, &BattleOutcome),
+    taken: &[u16],
+) -> Vec<h3_view::eagle_eye::Told> {
+    let (winner, shown) = winner_shown(opening, outcome);
+    let pictures = (sources.layout.result.artifacts.as_str(), [0, 0]);
+    h3_view::captured::boxes(sources.catalogue, winner == Some(shown), taken, pictures)
+}
+
 /// The window's tune, and so its clip (`h3_view::clip::of`), by the branches that pick its text
 /// (0x470B68 to 0x470CFF; `h3_view::sound::end_tune` picks the same from the record's outcome):
 /// the shown side won, [`Tune::DefendCastle`] for a town's defender, else [`Tune::Win`]; it lost,
