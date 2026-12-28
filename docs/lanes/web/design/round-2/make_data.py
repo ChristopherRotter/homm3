@@ -320,11 +320,18 @@ STATS = dict(
         "small-stacks": dict(games=88, rules="sod:strict-fixed", hash="7e10b2c4415d09aa", attacker=[45, 86], draws=2,
                              rounds=dict(zip(["1-3", "4-6", "7-9", "10-12", "13-15", "16-20", "21+"], shares(88, [18, 41, 24, 11, 4, 2, 0]))),
                              ends=dict(zip([e for e, _ in ENDS], shares(88, [88, 4, 6, 2]))),
-                             favourite=[[g, f, w, n] for g, f, w, n in zip(GAPS, [54, 60, 69, 81, 91], [12, 13, 15, 12, 10], [22, 20, 21, 14, 9])]),
+                             favourite=[[g, f, w, n] for g, f, w, n in zip(GAPS, [54, 60, 69, 81, 91], [12, 13, 15, 12, 9], [22, 20, 21, 14, 9])]),
     },
     days=[[day(27 - k), h, b, c] for k in range(28)
           for h, b, c in [(rnd.randint(9, 20) + (9 if (k + 1) % 7 in (5, 6) else 0) + (14 if k >= 17 else 0),
                            rnd.randint(14, 28) + (8 if k >= 17 else 0), rnd.randint(20, 34))]])
+
+# The days since season 3 opened hold exactly the games the three ladders count.
+season = [d for d in STATS["days"] if d[0] >= SEASON_3.isoformat()]
+total, have = sum(l["games"] for l in STATS["ladders"].values()), sum(sum(d[1:]) for d in season)
+for d in season:
+    d[1:] = [round(v * total / have) for v in d[1:]]
+season[-1][3] += total - sum(sum(d[1:]) for d in season)
 
 # The faction matrix needs ranked whole games, which do not exist yet: every number is invented.
 strength = dict(zip(FACTIONS, [2.4, 1.1, -1.5, -2.8, 4.6, 1.9, 0.4, -4.4, -1.7]))
