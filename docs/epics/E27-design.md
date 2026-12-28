@@ -2609,6 +2609,9 @@ at the **release** (drawn pressed meanwhile, no repeat while held); the track pa
 press; the thumb drags; the callback (`scenario_list_scrolled` 0x57C990: the top the value, then
 `scenario_select` with the selection and the redraw flag) only on a change since the last report
 (+0x38: a set by the screen counts as one, so the next press reports even unchanged).
+No function of the bar plays a sample (the sound ledger has no site in it): silent arrows, CLT-Q198.
+**The mouse wheel** (the client's profile alone, 2026-12-28; the original takes none): over the rows
+or the bar three rows a notch, the selection kept, as the bar moves the list (`Scenario::wheel`).
 
 ### 19.3 The list's commands (§3.3, §3.4 corrected)
 

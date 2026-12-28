@@ -974,10 +974,7 @@ fn the_wheel_scrolls_the_list_in_the_client_s_profile() {
     assert_eq!(s.rows(), (Some(0), 3));
     assert!(s.wheel(bar, -2).changed);
     assert_eq!(s.rows(), (Some(0), 9));
-    assert_eq!(
-        thumb(&s.draws("PLAYERS.PAL")),
-        Some(92 + 16 + 432 * 9 / 23)
-    );
+    assert_eq!(thumb(&s.draws("PLAYERS.PAL")), Some(92 + 16 + 432 * 9 / 23));
     // To either end, no further.
     assert!(s.wheel(row, 9).changed);
     assert!(!s.wheel(row, 1).changed);

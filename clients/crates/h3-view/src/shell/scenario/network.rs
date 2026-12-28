@@ -45,7 +45,6 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::mem;
 
-use h3_render::Bugs;
 use h3_ui::edit::Scan;
 use h3_ui::message::wait::{CREATURE, STEP, Wait};
 use h3_ui::ui::{Dialog, Draw, Shown, State};
