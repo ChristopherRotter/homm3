@@ -12,9 +12,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `h3_pack_towns::compile_setup` and handed E09's open stubs on (decision 335): `TWN-STUB-8` E11;
   `-13`, `-25`, `-32` E12; `-18` E31; `-26` E24; `-28`, `-29` E34. The **inbox** was
   worked off on 2026-12-28 (below) and is empty. **Next:** none queued; the user names the lane's next
-  work. Open for the lane, both blocking nothing: `TWN-Q53` (a seen hero's id tells its tavern
-  history; recommended leave it) and `TWN-Q54` (a dwelling beside its base horde on the town screen;
-  recommended the engine's set).
+  work. Open for the lane: `TWN-Q53` (a seen hero's id tells its tavern
+  history; recommended leave it; blocks nothing).
 - **Open pull requests:** none of the lane's own (T92's #1704 and #1705 merged 2026-12-15); the inbox
   sweep's branch `town/inbox-2026-12-28` is merged and opened by its coordinator (`cross-lane`:
   adventure, server, map-client).
@@ -29,7 +28,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   sweep's), the protocol **v169** (the sweep's), the game state hash **v51**, the map import **v43**, the
   adventure part **v38**, the adventure replay format **v46**, the env's action encoding **v31**, the ai
   lane's `POLICY_VERSION` **43**; shared: the core ruleset hash **v56**.
-- **Ids** (next): questions `TWN-Q55`; decisions 338; quirks `TWN-QUIRK-43` (`-34` unused); stubs
+- **Ids** (next): questions `TWN-Q54`; decisions 338; quirks `TWN-QUIRK-43` (`-34` unused); stubs
   `TWN-STUB-33`; experiment batch `TWN-10` (TWN-9 numbered, not run); disputes `TD-50`; quirk
   candidates `T-54`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
   TWN-GLD-007.
@@ -46,7 +45,8 @@ In `TRAPS.md`.
 
 - Built: each player's town list in the original's order (TWN-LST-001: the state, the owner's view, the
   wire, the client's `viewer_towns`; `MCL-STUB-216` lifted); a town's garrison without a hero always
-  loose (TWN-SIE-001, GAM-BAT-001). Asked: `TWN-Q54`. `E09-trades.md` corrected. The review entries
+  loose (TWN-SIE-001, GAM-BAT-001). The base horde beside its
+  dwelling: `TWN-QUIRK-5` confirmed by a reading, nothing built. `E09-trades.md` corrected. The review entries
   looked at as merged, no fault; the inbox archived, the client lane's standing note in `TRAPS.md`.
 - No original files at hand: the three replays in `fixtures/replays/adventure/original/` still carry the
   old adventure state hash (v36) and need a re-record with the maps staged.
