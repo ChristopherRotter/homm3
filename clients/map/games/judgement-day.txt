@@ -17,11 +17,12 @@
 # fought by Auto Combat (day 4), Red's hero attacking Blue's (day 8: the two humans' battle, each
 # side's commands its player's, the attacker winning). Every dwelling's offer is declined (T7b, the
 # user's choice: in play a dwelling's recruit question was then M7's notice, whose OK declined it,
-# MCL-STUB-7; since M6 T2b the hire question's No; T7a's game hired there). The game's report ends `88 lines: 103 commands accepted, 1
-# refused, 2 battles; day 8`; its replay (128 commands with the computer's End Turns and the
-# Griffins' turns, final hash 0x7bc83803742229d9 since E24 M8 T6c's game state hash v50,
-# 0x278e848b4b4d332a at E12 T14a's v34) verifies (`h3 adventure verify`) and is the window game's,
-# byte for byte.
+# MCL-STUB-7; since M6 T2b the hire question's No; T7a's game hired there). The game's report ends `89 lines: 106 commands accepted, 1
+# refused, 2 battles; day 8`; its replay (129 commands with the computer's End Turns and the
+# Griffins' turns; its final hash is pinned in `script/tests.rs`) verifies (`h3 adventure verify`).
+# Until 2026-12-28 it was the window game's, byte for byte: then the battles got the original's
+# obstacles (MCL-Q49), day 8's battle here was played again by the same plain player, and the
+# window file's run (`judgement-day.window.txt`) waits for a machine with the archives.
 #
 # Written with a simple policy's help (the nearest find, mine, dwelling or monster in today's reach;
 # from day 7 the heroes toward each other; the battle's lines a plain player's: shoot, strike, else
@@ -117,17 +118,18 @@
 0 to 0 23,23,0  # attack colour 1's hero
 0 battle move 144
 1 battle shoot 0 35
-0 battle move 23
-1 battle move 28
-0 battle attack 2 29
-1 battle shoot 0 23
-0 battle attack 2 44
-0 battle attack 2 29
+0 battle move 40
+1 battle move 44
+0 battle attack 2 45
+1 battle shoot 0 40
+1 battle shoot 0 40
+0 battle attack 2 61
+1 battle attack 0 77
+0 battle attack 2 94
+1 battle shoot 0 61
+0 battle move 81
 0 battle attack 3 168
-1 battle shoot 0 29
-0 battle move 116
-0 battle attack 3 168
-1 battle shoot 0 116
+1 battle shoot 0 81
 0 battle attack 3 168
 0 to 0 21,20,0  # AVMgosb0.def at 22,20
 0 end-turn

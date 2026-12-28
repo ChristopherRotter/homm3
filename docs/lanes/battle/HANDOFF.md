@@ -17,7 +17,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Versions** (2026-12-28, from the code): battle state hash v57, battle part hash v8, pack format
   v56, `h3_battle_ai::POLICY_VERSION` 22; the AI lane's battle replay format v33; shared: core ruleset
   hash v56, protocol v169, the quirk registry's 97 positions (next `QuirkFlag(97)`). Next ids:
-  BAT-Q78, BAT-QUIRK-31, BAT-STUB-20, BAT-AI-028, BAT-TER-007, BAT-SIE-030, BAT-WAR-010; survey
+  BAT-Q78, BAT-QUIRK-31, BAT-STUB-26 (20 to 24 unused), BAT-AI-028, BAT-TER-007, BAT-SIE-030, BAT-WAR-010; survey
   D-24, S-30.
 - Working agreement: increments with a user checkpoint (Q41); the user confirms seams and ADRs;
   batches by the user or an agent; small increments (2026-10-19).

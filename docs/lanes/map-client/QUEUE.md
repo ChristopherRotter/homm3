@@ -113,6 +113,12 @@ that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 lea
   machine with the archives (not done here: none staged). (2) MCL-Q96's opening sound is the tile's first draw, so it can
   be exact, not only varied: `CrtRand::new(110291 x + 167801 y + 81569)`, then `battle%02d.wav` with `rand() % 8` (0 to 7,
   0x462AEF); the track's draw (0x46305A) comes after the obstacles' and the setup's.
+  (3) **Games of your kit to play again**, with the archives (the sweep's coordinator, 2026-12-28): a map battle in
+  `faithful` runs otherwise now. `games/judgement-day.txt` is mended (day 8's battle, its counts and its pinned hash).
+  `judgement-day.online.sh` fails: day 4's and day 8's battle lines are refused in part (`Unreachable`,
+  `NotAdjacent`; run here, it needs the map alone). The window files whose clicks fight a battle on the map were not run:
+  `judgement-day`, `battle.online`, `defend.online`, `duel.online`, `levelup.online`, `rejoin.online` and those
+  with Auto Combat or a hidden battle where they pin a count or a hash.
 - 2026-12-23 (`map-client-sub1`, E24 M6's hand kit `m6b`, `map-client/e24-waiting-view-fix`; **M8's code, mended here;
   one open question of yours**): another player's walker stayed lifted after its walk in a server's view, so it was drawn
   over the viewer's own hero chosen in the list and vanished at a click on the minimap. It goes back on its tile at its
