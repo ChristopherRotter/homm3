@@ -23,7 +23,7 @@
 //!   host's reach, past it `Hover::guarded`), whether another team's town or
 //!   garrison holds an army at the viewer's level 0, a visited bank's guards: none written (no
 //!   guarded tile, no reach, no army, no guards). A Seer's Hut's and a Quest Guard's quest neither
-//!   (the engine's views show neither object yet: their hint is their name, as before a visit).
+//!   (the view tells no seer and no text's variant: their hint is their name).
 //!   No rule is copied into the client for them (the user, 2026-11-19).
 
 use alloc::collections::BTreeSet;
@@ -261,6 +261,7 @@ pub(super) fn table(
     t.insert("day_points".into(), Value::Integer(day_points));
     t.insert("visits".into(), Value::Array(visits));
     t.insert("scopes".into(), Value::Array(scopes));
+    // stub: MCL-STUB-160 — no `quests` row: a Seer's Hut and a Quest Guard show their name alone.
     contents.insert(&mut t);
     t
 }

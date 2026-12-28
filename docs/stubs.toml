@@ -372,6 +372,13 @@ epic   = "E16"
 # reason = "The puzzle map's button of the view of the world (item 19, its key P) shows play's notice over the window (`h3_map_view::notice::Notice::Puzzle`, the client's own words; E24 M6 T6g, design-m6 section 6.46), where the original fades out, shows the puzzle map and comes back to the window, the part drawn again (`view_world_proc` 0x5FCB10, item 0x13). Lifted with the puzzle map (the adventure options' screens without one, MCL-STUB-7)"
 # epic   = "E24"
 
+# MCL-STUB-160, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-160` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-160"
+# where  = "clients/crates/h3-map-view/src/engine/hover.rs::table"
+# reason = "In play a Seer's Hut's and a Quest Guard's hint and right press's popup show their name alone (E24 L3, design-last section 9.32), where the original adds the seer's name and, once the viewer visited it, the quest's text (`seer_hut_hint` 0x5741B0, `quest_guard_hint` 0x573040, `seer_hut_popup_text` 0x5743E0, `quest_guard_popup_text` 0x572E40; both built and compared from a recording's facts, `hover::contents::Quest`): the view told neither the seer nor the text's variant. E24 L9 tells both with the quest log (`QuestLogEntry::seer`, `variant`, protocol v170). Lifted when the `[hover]` table's `quests` rows are written from the view's quest log once L3 and L9 are joined"
+# epic   = "E24"
+
 # MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-152"

@@ -67,8 +67,8 @@ fn each_picture_tells_its_text() {
         assert_eq!(of(kind, subtype), None);
         assert_eq!(told(&texts, kind, subtype), None);
     }
-    assert_eq!(self::kind(&art, &art.skills, 6), None);
-    assert_eq!(self::kind(&art, &art.luck, 0), None);
+    assert_eq!(kind(&art, &art.skills, 6), None);
+    assert_eq!(kind(&art, &art.luck, 0), None);
     let told = told(&texts, SECONDARY, i32::MIN).unwrap();
     assert_eq!((told.text, told.pictures.len()), (String::new(), 0));
 }
