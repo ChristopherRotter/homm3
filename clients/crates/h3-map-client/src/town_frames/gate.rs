@@ -9,6 +9,7 @@ use h3_map_view::tables::ViewArt;
 use h3_map_view::town::visit::VisitedTown;
 use h3_protocol::map::game::{command_to_engine, events};
 use h3_protocol::wire::game::GameCommand;
+use h3_render::Bugs;
 use h3_ui::text::Catalogue;
 
 use super::{Engine, RED};
@@ -29,7 +30,7 @@ impl Engine {
             (&self.view(), &self.begun.rules),
             (&facts, self.place),
             (&given.0.town_gate, given.2),
-            (0, false),
+            (0, false, Bugs::Original),
         );
         let gate = laid.ok_or("a visitor the engine does not send")?;
         Ok(Over::Gate(Box::new(gate)))

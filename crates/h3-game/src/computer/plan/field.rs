@@ -168,7 +168,7 @@ impl Planner<'_> {
         (search, field, (asking, kept)): (&ComputerSearch, &Field, (Asking<'_, '_>, Option<Plan>)),
         softened: &mut Vec<Pos>,
     ) -> Unnoised {
-        let (state, rules) = (self.state, self.rules);
+        let rules = self.rules;
         let pos = c.pos.unwrap_or(node.pos);
         let at = self.at(pos);
         let visited_beside = from_neighbour(rules, at.as_ref());
@@ -192,14 +192,11 @@ impl Planner<'_> {
         if s >= REFUSED {
             s = s.wrapping_add(danger);
         }
-        if !visited_beside {
-            let adventure = state.adventure();
-            let guard = adventure
-                .guard_of(rules.adventure(), pos)
-                .and_then(|index| around(pos).find(|&t| adventure.tile_index(t) == Some(index)));
-            if let Some(guard) = guard.filter(|&g| node.guard != Some(g) && s >= REFUSED) {
-                s = s.wrapping_add(objects::value(asking, guard, &mut c.cost));
-            }
+        if !visited_beside
+            && s >= REFUSED
+            && let Some(guard) = self.unmet(pos, &node)
+        {
+            s = s.wrapping_add(objects::value(asking, guard, &mut c.cost));
         }
         if let Some(plan) = kept.filter(|plan| Some(plan.destination) == c.pos) {
             let f = SignedX87::int(s.into()).round(SINGLE_BITS);
@@ -213,6 +210,16 @@ impl Planner<'_> {
             return Unnoised::Kept(scaled.ftol().wrapping_add(KEPT_ADDED));
         }
         Unnoised::Drawn(s)
+    }
+
+    /// The tile of the monster that guards `pos` (`find_guarding_monster` 0x41A460:
+    /// `AdventureState::guard_of`'s) but the one the path to its node `node` met.
+    pub(super) fn unmet(&self, pos: Pos, node: &SearchNode) -> Option<Pos> {
+        let adventure = self.state.adventure();
+        let guard = adventure
+            .guard_of(self.rules.adventure(), pos)
+            .and_then(|index| around(pos).find(|&t| adventure.tile_index(t) == Some(index)));
+        guard.filter(|&guard| node.guard != Some(guard))
     }
 }
 

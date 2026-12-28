@@ -714,11 +714,7 @@ impl Planner<'_> {
                 i32::from(node.cost2)
             };
             let value = if unexplored {
-                if self.flag || !owns_town {
-                    UNEXPLORED.1
-                } else {
-                    UNEXPLORED.0
-                }
+                self.fog_value(owns_town)
             } else {
                 objects::value(asking, pos, &mut cost)
             };
@@ -734,9 +730,20 @@ impl Planner<'_> {
         }
         // 0x42F35D: the Grail step is skipped while one enemy hero threatens the hero's town.
         if threats == 0 {
-            list.extend(self.grail(search, claims));
+            let claimed = |target: Pos, cost: u16| cost > claims()[self.index(target)];
+            list.extend(self.grail(search, claimed));
         }
         (danger, list)
+    }
+
+    /// The value of a tile that uncovers fog ([`UNEXPLORED`]; CPU-PLN-003, CPU-TRN-007), the player
+    /// owning a town or not: the higher under the turn's flag and without a town.
+    pub(super) const fn fog_value(&self, owns_town: bool) -> i32 {
+        if self.flag || !owns_town {
+            UNEXPLORED.1
+        } else {
+            UNEXPLORED.0
+        }
     }
 
     /// The candidates' Grail step (`ai_hero_candidates` 0x42EDD0 at 0x42F35A..0x42F54E; CPU-PLN-009):
@@ -750,10 +757,13 @@ impl Planner<'_> {
     /// (`hero_max_movement` 0x4E4D90) plus its points left; kept above 0 (never below 10:
     /// CPU-ART-011's least).
     // rule: CPU-PLN-009
-    fn grail<'c>(
+    ///
+    /// The claim is asked of the caller: whether a colleague claims the target at less than the cost
+    /// given (none for an agent's goals, `super::goals`).
+    pub(super) fn grail(
         &self,
         search: &ComputerSearch,
-        claims: impl FnOnce() -> &'c [u16],
+        claimed: impl FnOnce(Pos, u16) -> bool,
     ) -> Option<Candidate> {
         let (state, rules) = (self.state, self.rules);
         let hero = self.on_map();
@@ -765,7 +775,7 @@ impl Planner<'_> {
             .iter()
             .any(|h| h.pos == target && h.id != hero.id);
         let outside = (self.patrol()).is_some_and(|patrol| !patrol.allows(hero.pos.level, target));
-        if other || outside || node.cost > claims()[self.index(target)] {
+        if other || outside || claimed(target, node.cost) {
             return None;
         }
         let value = if matches!(conditions::goal(state), Some(Goal::Grail { .. })) {

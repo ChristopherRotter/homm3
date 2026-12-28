@@ -991,6 +991,7 @@ fn holding(state: &GameState, errand: Errand) -> Memory {
         gated: Vec::new(),
         crossed: Vec::new(),
         held: Vec::new(),
+        goal: None,
     };
     let mut memory = Memory::new();
     let _ = memory.turn_of(state.day(), |_| turn, |_| true);
@@ -1127,6 +1128,7 @@ pub(in crate::computer) fn middle_on(
         gated: Vec::new(),
         crossed: Vec::new(),
         held: Vec::new(),
+        goal: None,
     };
     let mut memory = Memory::new();
     let _ = memory.turn_of(state.day(), |_| turn, |_| true);
@@ -1217,6 +1219,7 @@ fn a_mark_is_kept_only_on_the_day_after_and_read_by_the_trades() {
         gated: Vec::new(),
         crossed: Vec::new(),
         held: Vec::new(),
+        goal: None,
     };
     // Two days later: none kept.
     end_day(&mut state, &rules);

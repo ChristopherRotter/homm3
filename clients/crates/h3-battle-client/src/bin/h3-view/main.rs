@@ -72,6 +72,7 @@ commands:
          [--scale <n>] [--vsync] [--drawn-cursor] [--fullscreen] [--from <ms>] [--mute]
          [--check <s> | --measure <s>] [--leave retreat|surrender] [--auto <n>]
          [--auto-question cancel|retreat|surrender] [--close-result] [--sight fair|all-seeing]
+         [--wait-for-sounds on|off]
           a battle in a window (SDL 3, h3-sdl), as `play` loads it, at the original's frame
           times from --from ms: each frame is shown when it falls due, at the largest integer
           scale that fits the display (--scale), vsync off unless --vsync, the game's cursor as
@@ -94,7 +95,8 @@ commands:
           record`'s) plays its battle --battle (from 1, default the first its player saw) as a
           record, ending in its result window as one fought here. With sound
           (the installation's sound archives and MP3 folder; none with --mute): from the
-          battle's start its start sound plays while the clock waits, then the battle music
+          battle's start its start sound plays while the clock waits (not with --wait-for-sounds
+          off, else the settings file's [sound] wait_for_sounds = false), then the battle music
           loops and the creatures' sounds follow their animations. Every key goes through a table
           of commands (E24 M3 T1b, provisional): the window's own as the map window's, F2 the
           music, F3 the creatures' sounds, Ctrl+F5 pause, Ctrl+F6 a frame while paused, Ctrl+F7

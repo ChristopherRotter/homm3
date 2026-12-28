@@ -119,7 +119,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### AI lane (`AI-Q<n>`)
 
-(no open questions; next AI-Q105)
+(no open questions; next AI-Q107)
 
 ### Client lane (`CLT-Q<n>`)
 
@@ -566,10 +566,9 @@ the two that touch nothing of the ally's, the hire and the boat. **Recommended (
 of the owner it refuses, the rest is a missing test, and several of them change another player's town or
 heroes. Built (a). Blocks nothing.
 
-### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
+### Map client sub-lane 1, E24's last task (`MCL-Q200` to `MCL-Q299`, then `MCL-Q500` to `MCL-Q599`)
 
-The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
-from MCL-Q200.
+The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
 
 (no open questions)
 

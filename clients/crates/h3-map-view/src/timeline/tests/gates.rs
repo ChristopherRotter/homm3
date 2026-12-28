@@ -45,7 +45,7 @@ pub(super) fn opened(towns: &[GateTown]) -> Arc<TownGate> {
             .collect(),
     };
     let window = town_gate::layout(&layout, &gate, (town_gate::PLACE, 0));
-    Arc::new(TownGate::new(window, &gate, layout.bar))
+    Arc::new(TownGate::new(window, &gate, (layout.bar, Bugs::Original)))
 }
 
 /// The list shown at `t`, none without one.

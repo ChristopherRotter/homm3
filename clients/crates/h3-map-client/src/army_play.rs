@@ -35,7 +35,9 @@ use h3_formats::lod::LodArchive;
 use h3_map_view::army::{self, Answer, Child, Kit, Open};
 use h3_map_view::batch::Batch;
 use h3_map_view::creature::{self, Sources};
+use h3_map_view::finds::Gain;
 use h3_map_view::layout::AdventureLayout;
+use h3_map_view::tables::ViewArt;
 use h3_protocol::wire::game::{GameManifest, GameObservation};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
@@ -63,6 +65,8 @@ pub(crate) struct Fixed<'a> {
     pub layout: &'a AdventureLayout,
     pub archives: &'a [LodArchive<'a>],
     pub tables: &'a Tables,
+    /// The map's art (the pictures of an Upgrade's price: E24 M6, design-m6 §6.71).
+    pub art: &'a ViewArt,
     pub catalogue: &'a Catalogue,
     pub portraits: &'a [String],
     pub manifest: &'a GameManifest,
@@ -88,6 +92,8 @@ pub(crate) struct Hosted<'s, 'a> {
     sizes: [[i32; 2]; 2],
     hands: Hands,
     changed: bool,
+    /// What the last Upgrade made cost, not told yet (E24 M6, `price_of`).
+    paid: Option<Gain>,
     closed: Option<Closed>,
     /// The portrait's hero screen over the dialog (E24 M6 T3c1b), while it shows.
     hero: Option<HeroScreen<'a>>,
@@ -163,6 +169,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             sizes,
             hands: Hands::default(),
             changed: true,
+            paid: None,
             closed: None,
             hero: None,
             creature: Clock::default(),
@@ -214,11 +221,25 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 Answer::Open(opening) => {
                     let view = self.view()?;
                     let sources = sources(&self.fixed, &*self.s);
+                    let Fixed {
+                        archives,
+                        layout,
+                        art,
+                        catalogue,
+                        player,
+                        bugs,
+                        ..
+                    } = self.fixed;
+                    let parts = (archives, &layout.message, art, catalogue);
+                    let asks = |upgrade: &creature::Upgrade| {
+                        crate::hero::upgrade_box(parts, upgrade, (player, bugs)).ok()
+                    };
                     let kit = Kit {
                         sources: &sources,
                         stats: &self.fixed.layout.stats,
                         sizes: self.sizes,
                         question: &self.question,
+                        upgrade: &asks,
                         split: &self.fixed.layout.split,
                         hero: self.fixed.hero,
                         player: self.fixed.player,
@@ -250,7 +271,11 @@ impl<'s, 'a> Hosted<'s, 'a> {
                     answer
                 }
                 Answer::Command(command) => {
+                    let price = hero_play::price_of(&*self.s, &command, self.fixed.bugs);
                     let refused = self.s.manage(now, command.clone())?;
+                    if refused.is_none() {
+                        self.paid = price.or(self.paid);
+                    }
                     self.lines.push(match refused {
                         None => format!("the army dialog's {command:?} taken"),
                         Some(why) => format!("the army dialog's {command:?} refused: {why}"),
@@ -464,6 +489,10 @@ impl Dialog for Hosted<'_, '_> {
                 child => matches!(child, Some(Child::Held(_))),
             },
         }
+    }
+
+    fn enlisted(&mut self) -> Option<Gain> {
+        (self.paid.take()).or_else(|| self.hero.as_mut().and_then(HeroScreen::enlisted))
     }
 
     fn artifact(&self) -> Option<u32> {
