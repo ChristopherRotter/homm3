@@ -788,7 +788,11 @@ pub mod wire;
 /// more: `ClientMessage::Pause` is a battle's alone, `ServerMessage::GamePauseAsked` and
 /// `GameReject::AlreadyAsked` an older record's; one nobody is in stops, its spectators told
 /// `GoodbyeReason::Abandoned`.
-pub const PROTOCOL_VERSION: u32 = 168;
+///
+/// v169 (E24 L5, the map client lane's sub-lane 1, `cross-lane`): what the engine tells of an
+/// ally's garrison hero at a visit of its town has its owner's quest log
+/// (`wire::game::AllySeen::Held`'s `quests`; TWN-VEW-009, ADV-QST-011, MCL-Q331 (b)).
+pub const PROTOCOL_VERSION: u32 = 169;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

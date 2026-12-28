@@ -1683,6 +1683,18 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                 },
                                 formation: game::Formation::Tight,
                                 tactics: true,
+                                // v169 (E24 L5): its owner's quest log.
+                                quests: vec![game::QuestLogEntry {
+                                    object_type: 83,
+                                    anchor: game::Pos {
+                                        x: 3,
+                                        y: 4,
+                                        level: 0,
+                                    },
+                                    mission: game::QuestMission::Level { level: 12 },
+                                    deadline: Some(28),
+                                    reward: None,
+                                }],
                             },
                         },
                         game::AllyHero {

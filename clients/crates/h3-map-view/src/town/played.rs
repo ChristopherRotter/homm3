@@ -903,6 +903,7 @@ pub fn lay_in(view: &mut GameObservation, town: u16, ally: &AllyHero) {
             facts,
             formation,
             tactics,
+            ..
         } => {
             // What no screen shows is told by none: the levels last offered, the base primary
             // skills (the facts' hold what shows), the spells (the book's own question).

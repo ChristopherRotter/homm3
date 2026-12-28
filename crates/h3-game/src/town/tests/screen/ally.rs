@@ -3,13 +3,15 @@
 //! town's screen and only while they stand there: a visitor with its facts and army, a garrison
 //! hero whole as its owner sees it, its book told to the same player and no other.
 
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 use super::super::learn::{
     BESIDE_T1, BLUE_HERO, ENTRANCE, GUILD_SLOT, T1_ENTRANCE, rules, rules_with,
     visit_under_garrison,
 };
-use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot};
+use super::super::town_object;
+use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot, Holds, Mission, MissionView, QuestSetup};
 use h3_content::Formation;
 use h3_towns::BuildingRoles;
 
@@ -50,7 +52,10 @@ fn seen(
             facts,
             formation,
             tactics,
+            quests,
         } => {
+            // Its owner's quest log (E24 L5, MCL-Q331 (b)).
+            assert_eq!(quests, &view.quests);
             assert_eq!(own.details.as_ref(), Some(details));
             assert_eq!(own.facts.as_ref(), Some(facts));
             assert_eq!((*formation, *tactics), (on.formation, on.tactics));
@@ -156,6 +161,60 @@ fn an_ally_s_town_tells_its_garrison_hero_whole_at_the_visit_and_its_owner_the_v
     step(&rules, &mut game, BESIDE_T1);
     assert_eq!(told((&rules, &game), RED, T1), []);
     assert_eq!(game.book_spells(&rules, RED, BLUE_HERO), None);
+}
+
+// covers: TWN-VEW-009, ADV-QST-011
+#[test]
+fn an_ally_s_garrison_hero_is_told_with_its_owner_s_quest_log_during_the_visit() {
+    // E24 L5, MCL-Q331 (b): the hero screen's Quest Log opens the log of the hero's owner
+    // (`quest_log_open` 0x52E430 given the hero's +0x22 at 0x4DD5BB), an ally's nowhere else.
+    let rules = rules();
+    let mut setup = allied_setup(&rules, (&[], &[]), true, false);
+    setup.heroes[1].pos = T1_ENTRANCE;
+    let hut = Pos::new(2, 0, 0);
+    setup.map.objects.push(h3_adventure::ObjectSetup {
+        anchor: hut,
+        object_type: rules.adventure().object_type_by_key("t:seer"),
+        scenery: Default::default(),
+        holds: Holds::Quest(Box::new(QuestSetup {
+            mission: Mission::Level(30),
+            deadline: Some(20),
+            reward: None,
+        })),
+        owner: None,
+        ..town_object(&rules, (2, 0), None)
+    });
+    let mut game = game(&rules, &setup);
+    // Blue's hero visits the hut beside its town and returns; red's never does.
+    end_turn(&rules, &mut game, RED);
+    for to in [hut, T1_ENTRANCE] {
+        let step = AdventureCommand::MoveHero {
+            hero: BLUE_HERO,
+            path: [to].to_vec(),
+        };
+        run(&rules, &mut game, BLUE, GameCommand::Adventure(step)).unwrap();
+    }
+    end_turn(&rules, &mut game, BLUE);
+    assert_eq!(told((&rules, &game), RED, T1), []);
+    visit_under_garrison(&rules, &mut game);
+    let log = |game: &GameState| match &told((&rules, game), RED, T1)[..] {
+        [
+            AllyHeroView {
+                seen: AllySeen::Held { quests, .. },
+                ..
+            },
+        ] => quests.clone(),
+        other => panic!("{other:?}"),
+    };
+    let quests = log(&game);
+    assert_eq!(quests.len(), 1);
+    assert_eq!((quests[0].anchor, quests[0].deadline), (hut, Some(20)));
+    assert_eq!(quests[0].mission, MissionView::Level(30));
+    // Red's own log holds none of it, and the visit over red is told nothing.
+    let own = |player| observe(&game, &rules, Viewer::Player(player)).quests;
+    assert_eq!((own(RED), own(BLUE)), (Vec::new(), quests));
+    step(&rules, &mut game, BESIDE_T1);
+    assert_eq!(told((&rules, &game), RED, T1), []);
 }
 
 // covers: TWN-VEW-009, GAM-TEM-003

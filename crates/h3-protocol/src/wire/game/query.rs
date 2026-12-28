@@ -33,8 +33,8 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold,
-    Formation, HeldStep, HeroDetails, HeroFacts, Pos, SkillLevel, StackFacts, StockEntry,
-    TemplatePicture, ThievesGuild, TilePicture, TownArmy,
+    Formation, HeldStep, HeroDetails, HeroFacts, Pos, QuestLogEntry, SkillLevel, StackFacts,
+    StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
 };
 use crate::wire::{Query, Target, WireU64};
 
@@ -829,6 +829,9 @@ pub enum AllySeen {
         formation: Formation,
         /// Its tactics flag.
         tactics: bool,
+        /// Its owner's quest log (v169, E24 L5; ADV-QST-011, MCL-Q331 (b)): what the screen's Quest
+        /// Log opens, as [`super::GameObservation::quests`] tells the viewer its own.
+        quests: Vec<QuestLogEntry>,
     },
 }
 

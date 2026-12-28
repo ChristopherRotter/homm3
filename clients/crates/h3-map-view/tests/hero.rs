@@ -533,6 +533,7 @@ fn told(view: &GameObservation, hero: u16, (id, ty): (u16, u16)) -> AllyHero {
             facts: info.facts.clone().unwrap(),
             formation: Formation::Tight,
             tactics: true,
+            quests: Vec::new(),
         },
     }
 }

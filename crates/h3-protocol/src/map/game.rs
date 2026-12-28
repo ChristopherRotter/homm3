@@ -1354,6 +1354,7 @@ pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
                 facts,
                 formation,
                 tactics,
+                quests,
             } => {
                 let HeroDetails {
                     level,
@@ -1374,6 +1375,7 @@ pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
                     facts: hero_facts(facts),
                     formation: formation_of(*formation),
                     tactics: *tactics,
+                    quests: quest_log(quests),
                 }
             }
         },
