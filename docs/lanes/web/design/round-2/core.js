@@ -151,7 +151,7 @@ void main(){
   vec2 s=vec2(p.x/asp*5.2+p.y*1.5/ max(asp,.8)-.4,p.y);float col=fract(s.x)-.5,wi=floor(s.x);
   float win=smoothstep(.37,.33,abs(col))*smoothstep(1.02,.9,s.y+.05*wi)*smoothstep(-.1,.02,s.y);
   win*=1.-.55*smoothstep(.018,.006,abs(col))-.5*smoothstep(.012,.004,abs(fract(s.y*3.1)-.5));
-  day=mix(day,vec3(1.,.985,.955),win*.85);
+  day=mix(day,vec3(1.,.985,.955),win*.5);
   vec3 ws=mix(vec3(1.,.83,.6),vec3(1.,.63,.5),smoothstep(-.7,.8,A.y)),cs=mix(vec3(.5,.79,.8),vec3(.7,.9,.95),smoothstep(-.8,.6,B.y));
   float dw=clamp(w*1.15,0.,1.)*uDim,dc=clamp(c*1.15,0.,1.)*uDim;
   day*=mix(vec3(1.),ws,dw)*mix(vec3(1.),cs,dc);day=mix(day,vec3(1.,.94,.93),clamp(x*1.7,0.,.72)*uDim);

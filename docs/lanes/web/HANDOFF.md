@@ -5,8 +5,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 ## Current state
 
 - **E21** (the web portal; `docs/epics/E21-web-portal.md`, decisions 1 to 14): **M0, the design, in progress**. M1 the open portal (T1 to T7, refined), M2 a ranked match through the web, M3 the operator's page, M4 the library, M5 the records (sketched). No product code yet.
-- **The design:** `design/BRIEF.md` binds every round (the user's brief `design/brief-2026-10-23.md` joined with the epic, WEB-Q2). **Round 1** is in `design/round-1/` (README, six directions, `data.js` made by `make_data.py`, the gallery `index.html`, online for the user at https://claude.ai/artifact/PBVmAVMcsHf47k5peHXXon); built and reviewed, the user's choice is open. The art is drawn (vector) for now: the user, 2026-12-21, put generated pictures off (the key's billing).
-- **Next:** the user's choice from round 1, then round 2. Beside it M1 **T1**, the skeleton, and T2 do not depend on the design (`QUEUE.md`): T1's CI job in a `shared/` pull request first.
+- **The design:** `design/BRIEF.md` binds every round (the user's brief `design/brief-2026-10-23.md` joined with the epic, WEB-Q2). **Round 1** is in `design/round-1/` (README, six directions, `data.js` made by `make_data.py`, the gallery `index.html`, online for the user at https://claude.ai/artifact/PBVmAVMcsHf47k5peHXXon); the user chose on 2026-12-28 (the verdict: `design/round-2/README.md`). The art is drawn (vector) for now: the user, 2026-12-21, put generated pictures off (the key's billing). **Round 2** is in progress in `design/round-2/`: one design over every screen, `floodlight` as the base with `floor`'s hex hall, emblems and plain tables, `liquid`'s glass and table list, `altitude`'s vertical ladder; `core.js`/`core.css` are the foundation, one file pair per group of screens.
+- **Next:** round 2's screens built, reviewed and shown to the user; then their refinement. Beside it M1 **T1**, the skeleton, and T2 do not depend on the design (`QUEUE.md`): T1's CI job in a `shared/` pull request first.
 - **Open pull requests:** none.
 - **Owns** (`lanes.toml`): `web/` (made at T1), E21's epic files, this folder.
 - **Versions:** none yet. The portal is of its server's version (decision 8).
@@ -15,6 +15,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Working agreement** (a default; the user confirms it at T1): as the client lanes, a checkpoint with the user per milestone after a fresh reviewer agent, the agent deciding the inner structure; a dependency that ships, a change to another lane's paths and anything about keys or logins stops the line.
 
 ## Recent sessions
+
+### 2026-12-28 — Round 1 judged, round 2 (`claude/eager-fermat-qew505`)
+
+`master` merged (protocol v168; the server lane's inbox kept from both sides). The user's verdict recorded in `design/BRIEF.md` and `design/round-2/README.md`. Round 2: the data (`make_data.py`) and the foundation made and checked, then five builder agents, one per file pair (`lobby`, `ladder`, `records`, `wiki`, `states`). In progress: their screens; then the review, the published page, the user's word.
 
 ### 2026-12-21 — The brief joined to the epic, design round 1 (`claude/eager-fermat-qew505`)
 
