@@ -397,6 +397,12 @@ for name, side, result, change in (("Quillon", "attack", "W", 6), ("Ostrakon", "
     p["log"][0].update(id=4183, date=day(0), opponent="Ostrakon" if name == "Quillon" else "Quillon", ladder="Open Field", side=side,
                        result=result, rounds=9, end="army wiped out", change=change)
 
+taken, number = {r["id"] for r in REPLAYS}, 4182  # every logged game has a number of its own, newer above older
+for g in sorted((g for p in players for g in p["log"] if g["id"] != 4183), key=lambda g: g["date"], reverse=True):
+    while number in taken:
+        number -= 1
+    g["id"], number = number, number - 1
+
 NEWS = [
     dict(type="release", date="2026-12-19", title="Ruleset 0xc339…e30c: the human route slips again",
          by="the project", lead=True,

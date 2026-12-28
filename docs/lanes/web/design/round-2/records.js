@@ -221,7 +221,10 @@ function proofs(r) {
       <div class="acts"><button class="btn go" data-watch="${r.id}">Watch in the client</button><button class="btn" data-file>Download, ${r.kb} KB</button></div></div>
     <dl class="quiet re-dl">${dl.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>`;
 }
-const get = arg => { const r = D.replays.find(x => x.id === +(arg || D.replay.id)); return r && r.id === D.replay.id ? D.replay : r; };
+// A game of a player's log that the archive's sample does not hold: what the log knows, in the archive's form.
+const logged = id => { for (const p of [...D.ladder, ...D.unranked]) { const g = p.log.find(g => g.id === id); if (!g) continue; const a = g.side === 'attack', won = g.result === 'D' ? 'draw' : (g.result === 'W') === a ? 'attacker' : 'defender';
+  return { ...g, time: `${String(17 + id % 6).padStart(2, '0')}:${String(id * 7 % 60).padStart(2, '0')}`, attacker: a ? p.name : g.opponent, defender: a ? g.opponent : p.name, result: won, hash: g.date < D.replays[0].date.slice(0, 8) + '19' ? '91d2f07ab3c4e811' : D.replays[0].hash, kb: 9 + id % 40, minutes: Math.round(g.rounds * 1.6), verified: true }; } };
+const get = arg => { const n = +(arg || D.replay.id), r = D.replays.find(x => x.id === n) || logged(n); return r && r.id === D.replay.id ? D.replay : r; };
 H.screen('replay', {
   title: arg => { const r = get(arg); return r ? `Replay ${r.id}, ${r.attacker} ${VERB[r.result]} ${r.defender}` : 'No such replay'; }, theme: 'dark', light: { at: [.5, .36], dim: .84 }, lightPhone: { at: [.5, .3], dim: .5 },
   html(arg) {
