@@ -91,6 +91,8 @@ mod travel;
 /// Visions' reach told after a purchase (E12 T30): what [`check_hire`] accepts after the dialog's
 /// close, and its fixed case.
 mod visions;
+/// The hire oracle's terrain walker, whose hero can move again (ADV-MOV-018), with its fixed case.
+mod walkers;
 /// The walk streamed and stopped in the plans (F5): every move walked too, and stopped.
 mod walks;
 pub(super) use casts::{spell_plan, spell_steps};
@@ -6038,11 +6040,11 @@ fn hire_answers(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec
 /// takes them within a stack's most, else its first free slot; `CreaturesJoined` to the owner
 /// alone) and lowers the source's count by it, the dialog closing (`DecisionClosed`) exactly when
 /// its source sells one creature or, since E09 T87, is a town's dwelling or horde (GAM-DEC-008,
-/// MCL-Q308), after which a hero's first Visions creature alone tells more ([`visions::sights`],
-/// E12 T30); `Close` closes it and does nothing else, and nothing follows it
-/// (E08 T103d, decision 279: on a tile a monster guards, the dwelling's visit came after the
-/// guard's, ADV-MON-006, GAM-DEC-007; from E08 T96b1 to T103d the guard's visit followed the
-/// close).
+/// MCL-Q308), after which only a hero's first Visions creature ([`visions::sights`], E12 T30) or
+/// terrain walker ([`walkers::moves_again`]) tells more; `Close` closes it and does nothing else,
+/// and nothing follows it (E08 T103d, decision 279: on a tile a monster guards, the dwelling's
+/// visit came after the guard's, ADV-MON-006, GAM-DEC-007; from E08 T96b1 to T103d the guard's
+/// visit followed the close).
 fn check_hire(
     state: &GameState,
     rules: &GameRuleset,
@@ -6251,15 +6253,23 @@ fn check_hire(
             Some(close.as_slice())
         );
         // E08 T103d: nothing follows a purchase, but (E12 T30) a hero's first Visions creature
-        // shows the buyer the towns and map garrisons in his reach (TWN-VEW-003, ADV-GAR-006).
-        let sights = if visions::raises(state, rules, target, creature) {
+        // shows the buyer the towns and map garrisons in his reach (TWN-VEW-003, ADV-GAR-006),
+        // and (E24 M6 T9) his first terrain walker may let him move again (ADV-MOV-018).
+        let mut last = if visions::raises(state, rules, target, creature) {
             visions::sights((state, &after), rules, actor)?
         } else {
             Vec::new()
         };
+        let buyer = (actor, target);
+        last.extend(walkers::moves_again(
+            (state, &after),
+            rules,
+            buyer,
+            creature,
+        )?);
         prop_assert_eq!(
             &events[closed + usize::from(closes)..],
-            &sights[..],
+            &last[..],
             "{:?} after {:?}",
             events,
             command
