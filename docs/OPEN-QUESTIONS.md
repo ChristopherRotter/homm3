@@ -589,7 +589,19 @@ heroes. Built (a). Blocks nothing.
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
 
-(no open questions)
+#### MCL-Q516 — A right press betrays a buried event (E24 L3, design-last §9.32, an oddity of the original)
+
+A right press on ground names it and adds a line where it can be dug. Over a hidden event it cannot, so the line is missing
+and a careful player finds every event by it (`tile_diggable` 0x4FCCF0 reads the event's class; recorded, `popup-ground`).
+The dig itself betrays the event the same way since E09 T82 (`TWN-QUIRK-35`). Options: (a) as the original's; (b) the line
+shown over an event too, the dig's refusal alone telling it. **Recommended (a)**: it is the original's, for every player
+alike, and the dig tells it already. Built: (a). Blocks nothing.
+
+#### MCL-Q517 — The Lean To's mark on its name's line (E24 L3, design-last §9.30, a slip of the original)
+
+In the popups every object's mark (visited or not) stands under its name after a blank line; the Lean To's alone follows on
+the name's own line (0x414768 takes the hint's " %s" for "\n\n%s"). Options: (a) as the original's; (b) as every other
+object's. **Recommended (a)**: harmless. Built: (a). Blocks nothing.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

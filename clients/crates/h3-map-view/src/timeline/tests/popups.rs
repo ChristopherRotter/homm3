@@ -277,16 +277,16 @@ fn every_tile_of_the_view_tells_something() {
         of
     };
     // Plain ground: the tile itself.
-    let PopupOf::Tile(TileOf::Tile(tile, at)) = on(&start, [1, 1]) else {
+    let PopupOf::Tile(TileOf::Tile(ground, at)) = on(&start, [1, 1]) else {
         panic!("no tile");
     };
-    assert_eq!((tile.class, tile.object, at), (0, None, [4, 7, 0]));
+    assert_eq!((ground.class, ground.object, at), (0, None, [4, 7, 0]));
     // A tile hidden (from (24, 24) on) and one past the map's edge.
     let mut corner = start.clone();
     corner.view.x = 24;
     corner.view.y = 24;
     assert_eq!(on(&corner, [2, 2]), PopupOf::Tile(TileOf::Unexplored));
-    assert_eq!(on(&corner, [15, 2]), PopupOf::Tile(TileOf::Off));
+    assert_eq!(asks(&corner, cell([15, 2])), None);
     // A town's and a garrison's object, whatever part of it lies there.
     let mut seen = start;
     seen.hover = seen.hover.map(|hover| {

@@ -105,16 +105,14 @@ impl Loop {
     }
 
     /// Whose popup a right press on the view at `point` shows (`tile_click_path` 0x40A703 to
-    /// 0x40A85C): past the map's edge or on a tile the viewer has not explored that text; else the
+    /// 0x40A85C): nothing past the map's edge (0x40A610); on a tile the viewer has not explored that text; else the
     /// selected hero's at the view's middle on its own player's turn (lifted off its tile), a
     /// hero's, a wandering monster's, a town's or a garrison's on any tile of its class, and every
     /// other tile's text.
     fn tile_popup(&self, point: [i32; 2]) -> Option<PopupOf> {
         let hover = self.hover.as_ref()?;
         let tile = self.rules.tile_at(self.view, point);
-        if hover.base(tile).is_none() {
-            return Some(PopupOf::Tile(TileOf::Off));
-        }
+        hover.base(tile)?;
         if !hover.explored(tile) {
             return Some(PopupOf::Tile(TileOf::Unexplored));
         }

@@ -104,7 +104,7 @@ pub(crate) fn lay(
                     },
                     None => TileGlance::default(),
                 },
-                TileOf::Off | TileOf::Unexplored => TileGlance::default(),
+                TileOf::Unexplored => TileGlance::default(),
             };
             let told = tile_text(
                 &*s,

@@ -9,7 +9,8 @@
 //!   on a line, every kind of the guards named with the size word of its count
 //!   (`army_description_text` 0x40ABE0 with its argument set), without the hint's brackets. Land
 //!   without an object gives its special ground's or its terrain's name and, where it can be dug,
-//!   GENRLTXT 331; a tile past the map's edge 111, one not explored 62.
+//!   GENRLTXT 331; one not explored 62. A tile past the map's edge tells nothing: the click is dropped
+//!   before (0x40A610), so the text's own case of it (GENRLTXT 111) never shows (recorded).
 //! - **The place:** a tile's box has its corner on the pressed cell's, at (8, 8) or beyond, kept
 //!   left of 600 and above 552 (0x415B25 to 0x415B70); a panel's item's is centred on 592 × 600
 //!   and 10 higher (0x402F95 to 0x402FBB); the status window's is centred on the screen.
@@ -19,7 +20,6 @@
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
-
 use alloc::vec::Vec;
 
 use h3_ui::message::MessageBox;
@@ -31,8 +31,7 @@ use crate::hover::{BankMark, CLASSES, Hint, SIZES, Teach};
 
 /// The catalogue's keys the popups' texts take beside the hints' (the families `map-help` and
 /// `terrain-name` besides).
-pub const KEYS: [&str; 7] = [
-    "map.popup.off",
+pub const KEYS: [&str; 6] = [
     "map.popup.unexplored",
     "map.popup.diggable",
     "map.popup.line",
@@ -53,8 +52,6 @@ const CLASS_BANKS: u8 = 7;
 /// What a tile's popup tells, its facts known.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TileText {
-    /// A tile past the map's edge.
-    Off,
     /// A tile the viewer has not explored.
     Unexplored,
     /// Land without an object (the classes 0, 3, 26 and 36).
@@ -170,7 +167,6 @@ fn army(texts: &Catalogue, kinds: &[(u32, u32)]) -> String {
 #[must_use]
 pub fn tile(names: &BTreeMap<u8, String>, texts: &Catalogue, told: &TileText) -> String {
     match told {
-        TileText::Off => plain(texts, "map.popup.off"),
         TileText::Unexplored => plain(texts, "map.popup.unexplored"),
         TileText::Land {
             ground,

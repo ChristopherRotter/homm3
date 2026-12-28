@@ -12,7 +12,7 @@ use crate::hover::{Quest, contents::Mission};
 fn texts() -> Catalogue {
     let json = r#"{
         "map": {
-            "popup": { "off": "border", "unexplored": "uncharted", "diggable": "(dig)",
+            "popup": { "unexplored": "uncharted", "diggable": "(dig)",
                 "line": "\n{{text}}", "paragraph": "\n\n{{text}}", "and": "and ",
                 "status-window": "status" },
             "hint": { "visited": "(visited)", "not-visited": "(not visited)",
@@ -73,7 +73,6 @@ fn land_names_its_ground_or_its_terrain_and_the_dig() {
     // A terrain past the table's none.
     assert_eq!(land(0, 10, false), "");
     let plain = |told| tile(&BTreeMap::new(), &texts(), &told);
-    assert_eq!(plain(TileText::Off), "border");
     assert_eq!(plain(TileText::Unexplored), "uncharted");
 }
 

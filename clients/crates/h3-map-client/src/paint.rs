@@ -1245,7 +1245,7 @@ fn placed(
     // mine's entrance, a shrine's), a town's visitor alone on its town (whose capture the battle's
     // end tells).
     let tile = tile_of(visit.at);
-    let gate = tile.is_some_and(|t| t.entrance && t.class == h3_map_view::live::TOWN_CLASS);
+    let gate = tile.is_some_and(|t| t.entrance && t.class == TOWN_CLASS);
     let hero = visit
         .battle
         .as_ref()
@@ -2621,7 +2621,7 @@ impl<'a> Painter<'a> {
                 .ok_or("a battle the viewer defends: the record does not end it")?;
             let class = battle.tile.and_then(base).map(|b| b.class);
             let kind = match (class, battle.hero) {
-                (Some(h3_map_view::live::TOWN_CLASS), _) => turn::Attacked::Town,
+                (Some(TOWN_CLASS), _) => turn::Attacked::Town,
                 (_, Some(_)) => turn::Attacked::Hero,
                 _ => turn::Attacked::Garrison,
             };
@@ -3580,7 +3580,6 @@ impl<'a> Painter<'a> {
         hint: impl FnOnce(&Tile, [i32; 3]) -> Hint,
     ) -> TileText {
         let (tile, at) = match of {
-            TileOf::Off => return TileText::Off,
             TileOf::Unexplored => return TileText::Unexplored,
             TileOf::Tile(tile, at) => (tile, *at),
         };
@@ -4081,7 +4080,7 @@ impl<'a> Painter<'a> {
                     // attacking; won, the hero beaten leaves, the town is the viewer's (its
                     // beaten visitor gone first).
                     let defender = Defender::of(
-                        class == h3_map_view::live::TOWN_CLASS,
+                        class == TOWN_CLASS,
                         o == engine::visits::NO_OBJECT,
                         captured,
                         self.live.viewer,

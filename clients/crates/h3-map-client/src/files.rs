@@ -63,16 +63,14 @@ pub fn load_tables(map: &Path) -> Result<Tables, String> {
 /// Reads and checks `<map>/layouts/adventure.toml`, with the town's quick view of its own layout.
 pub fn load_layout(map: &Path) -> Result<AdventureLayout, String> {
     let path = map.join("layouts/adventure.toml");
-    let layout = fs::read_to_string(&path)
+    let mut layout = fs::read_to_string(&path)
         .map_err(|e| e.to_string())
         .and_then(|t| AdventureLayout::parse(&t))
         .map_err(|e| format!("{}: {e}", path.display()))?;
     // A town's popup is the town screen's list's (E24 L3).
     let town = crate::town::load_town_layout(map)?;
-    Ok(AdventureLayout {
-        town_quick_view: Some(town.quick_view),
-        ..layout
-    })
+    layout.town_quick_view = Some(town.quick_view);
+    Ok(layout)
 }
 
 /// Whether the program's own files that play reads are there and read, in the map client's data

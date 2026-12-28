@@ -5687,17 +5687,13 @@ id = "map.popup.word.8"
 original = [{ at = "ARRAYTXT:198" }]
 
 # A right press's popups of the adventure screen but the monsters' and the heroes' (E24 L3;
-# docs/epics/E24-design-last.md §9.30; `object_popup_text` 0x4137C0): a tile past the map's edge
-# (GENRLTXT 111) and one not explored (62); land's name (TerrName.txt, `terrain-name.<n>`, or its
+# docs/epics/E24-design-last.md §9.30; `object_popup_text` 0x4137C0): a tile not explored
+# (GENRLTXT 62; past the map's edge nothing, its 111 never reached: 0x40A610); land's name (TerrName.txt, `terrain-name.<n>`, or its
 # special ground's, `object.<class>`) with, where it can be dug, 331 on the next line; an object's
 # bonus on its next line, its mark, its owner's name, its guards or its quest after a blank one
 # ("\n%s" 0x6603C0, "\n\n%s" 0x6603C4); each kind of its guards, after the first behind ", " and
 # 238 (`army_description_text` 0x40ABE0). The status window's help (110). Only the map viewer lists
 # them.
-[[key]]
-id = "map.popup.off"
-original = [{ at = "GENRLTXT:111" }]
-
 [[key]]
 id = "map.popup.unexplored"
 original = [{ at = "GENRLTXT:62" }]

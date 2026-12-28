@@ -149,8 +149,6 @@ pub enum PopupOf {
 /// What tells a tile's text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TileOf {
-    /// A tile past the map's edge.
-    Off,
     /// One the viewer has not explored.
     Unexplored,
     /// One the viewer explored: the hint's tile (`hint_tile` 0x40AFB0) and where it lies.

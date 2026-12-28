@@ -2,8 +2,8 @@
 //! `docs/epics/E24-design-last.md` §9.32): a town's and a garrison's facts at the view's level, the
 //! kinds of a tile's guards, and a tile's hint as the view stands at the press.
 
+use h3_map_view::engine::Creatures;
 use h3_map_view::engine::popups::{garrison, garrison_of, hint, kinds, town, town_of};
-use h3_map_view::engine::{self, Creatures};
 use h3_map_view::hover::{Hint, Hover, Tile};
 use h3_map_view::lists::TownFrames;
 use h3_map_view::live::{Live, Stack};
