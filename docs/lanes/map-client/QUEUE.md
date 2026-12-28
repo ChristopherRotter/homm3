@@ -92,6 +92,14 @@ wanted before.
 
 ## Inbox
 
+- 2026-12-28 (the battle lane, `battle/inbox-2026-12-28-obstacles`; **MCL-Q49 is built: E24's last task can go on**): a map
+  battle's obstacles are the original's for the tile in `faithful` (BAT-GEO-004, GAM-BAT-001; every recorded battlefield
+  matches, `docs/formats/installation.md` §7.66). For you: (1) `battle-won`'s Peasants on (5, 4) now have the stump on hex
+  164, the rocks on 139 and 140 and the pond on 126 to 129 and 143 to 146, as recorded: its and the other battle
+  sequences' drawn frames (`clients/map/timelines/drawn.txt`), masks and gaps for the battlefield need a new run on a
+  machine with the archives (not done here: none staged). (2) MCL-Q96's opening sound is the tile's first draw, so it can
+  be exact, not only varied: `CrtRand::new(110291 x + 167801 y + 81569)`, then `battle%02d.wav` with `rand() % 8` (0 to 7,
+  0x462AEF); the track's draw (0x46305A) comes after the obstacles' and the setup's.
 - 2026-12-28 (E22's session, the server lane, from the user's hand test of the Windows client package built from
   89ef0a8b8, a single game; **a bug of the map's play, for you; nothing changed in your paths**): in the user's words,
   "The resource bar does not update when visiting a water wheel (probably applies to other visitables too)." It applies to them too.

@@ -61,14 +61,14 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 ### ADV-QUIRK-5 — A battle's obstacles follow from its tile
 - Class: fix-optional (the user, 2026-10-13, ADV-Q13: exploitable, if mildly)
 - Context / rules affected: game, GAM-BAT-001 (the battle's setup from the adventure map; E08 T19a)
-- Original behavior: before the battlefield and its obstacles are set up, `battle_side_setup` seeds the C runtime's generator with 110 291 x + 167 801 y + 81 569 (32-bit, the battle's tile, the level not included; 0x463A08, the coordinates from the position word at 0x4AE27C), so every battle on a tile gets the same obstacles whoever fights there and however often.
+- Original behavior: before the battlefield and its obstacles are set up, `battle_side_setup` seeds the C runtime's generator with 110 291 x + 167 801 y + 81 569 (32-bit, the battle's tile, the level not included; 0x463A08, the coordinates from the position word at 0x4AE27C), so every battle on a tile gets the same obstacles whoever fights there and however often. One draw lies between, a shown battle's opening sound (`random(1, 8)`, 0x462AEF); a hidden battle (Quick Combat, GAM-BAT-017) skips it, so a tile has one layout for its shown battles and another for its hidden ones (`installation.md` §7.66).
 - Intended/expected behavior: the obstacles are not known before the battle starts: drawn from the attacking player's stream, server-only (E08 decision 9).
 - Impact: exploit (mild): a defending hero can pick the tile it stands on for a layout that suits its army; an attacker, or an agent that has learned the tile's layout over many episodes, knows the battlefield before it commits. In the original the same is learnable by reloading, which the tile seed was probably meant to make useless.
 - Community status: not on the wiki's pages read (Wandering creature, Diplomacy); VCMI reproduces it (`BattleInfo::setupBattle` seeds its `RandGen` with the same expression).
-- Sources: code reading 0x463A08 (E08 T17a, survey `E08-battles.md` §4.2), re-read with the call site's arguments 2026-10-13 (E08 T17b); VCMI 1.7.5 `lib/battle/BattleInfo.cpp`.
+- Sources: code reading 0x463A08 (E08 T17a, survey `E08-battles.md` §4.2), re-read with the call site's arguments 2026-10-13 (E08 T17b), every draw from the seed to the last obstacle 2026-12-28 (`installation.md` §7.66); VCMI 1.7.5 `lib/battle/BattleInfo.cpp`.
 - Flag: `quirk.adventure.obstacles_from_tile` (flag 23 in `h3_content`'s registry, E08 T19a)
-- Defaults: faithful = on (from the tile; the layouts match the original's once the battle lane ports its generator), strict-fixed = off (the attacker's stream)
-- Regression test: `crates/h3-game/src/tests/battles.rs` (`the_obstacles_follow_the_tile_under_adv_quirk_5`; the strict draw in `a_visit_of_another_players_hero_opens_a_battle_both_own`), E08 T19a
+- Defaults: faithful = on (from the tile; since 2026-12-28, MCL-Q49, the original's own layouts: `h3_battle::generate_original_obstacles` makes the original's draws one by one, BAT-GEO-004; not in a ruleset without the `sod` pack, BAT-STUB-25), strict-fixed = off (the attacker's stream, the engine's draws)
+- Regression test: `crates/h3-game/src/tests/battles.rs` (`the_obstacles_follow_the_tile_under_adv_quirk_5`; the strict draw in `a_visit_of_another_players_hero_opens_a_battle_both_own`), E08 T19a; the original's layouts, every recorded one: `crates/h3-pack-battle/tests/original_obstacles.rs` (the battle lane's inbox, 2026-12-28)
 - Decided by / date: classified by the user 2026-10-13 (ADV-Q13; the epic's decision 26)
 
 ### ADV-QUIRK-6 — A monster's split follows from its tile
