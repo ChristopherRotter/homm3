@@ -141,7 +141,8 @@ Moved verbatim from the battle lane's inbox on 2026-11-30 (its triage before the
   wandering Peasants on (5, 4) give the original a pond, rocks and a stump (`monster_battle`
   0x4AC580 seeds from the tile) where the engine's battle has a ridge and rocks; the stacks and
   hexes agree. The map viewer's switch fades the record's first frame in, so its three frames
-  differ (`docs/OPEN-QUESTIONS.md`, MCL-Q49).
+  differ (`docs/OPEN-QUESTIONS.md`, MCL-Q49). *Answered by the user 2026-12-22: the original's, the
+  obstacles only; the battle lane's task BAT-OBS (its `QUEUE.md`).*
 - 2026-11-19 (the adventure lane, E08 T130, `adventure/e08-t130`, docs only; **a lead for E11
   T1's observation route; nothing to do now**): this build's game version (`map_kind`, game
   +0x1F698) is the scenario dialog's, the highest format every player slot's edition allows, never
