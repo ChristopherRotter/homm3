@@ -64,8 +64,9 @@ square; what you press is round; what you can sit on is a hexagon.
   `.btn.go` (one a screen), `.seg`, `.sw`, `.field`, `.code`, `H.emblem`, `H.seat`, `H.name`,
   `H.rating`, `H.form`, `H.move`, `H.delta`, `H.icon`, `H.date`, `H.handover`, `H.dialog`, `H.foot`.
 - **Light:** `H.light` points the beams at what the page is about. Text never stands bare where the
-  beams cross: aim beside it or put it on glass. The light rests when nothing happens; it sinks as
-  the page is scrolled.
+  beams cross: aim beside it or put it on glass. Where a crossing helps nothing, give the cold lamp
+  its own aim (`cold: { at, dim }`): a page with a picture on the left keeps its text dark that way.
+  The light rests when nothing happens; it sinks as the page is scrolled.
 - **Glass:** at most a dozen `.glass` surfaces a screen, never one per row. Data lies on `.quiet`.
 - Everything played is handed over to the client (`H.handover`). A ranked table that has not
   started shows "Player".
