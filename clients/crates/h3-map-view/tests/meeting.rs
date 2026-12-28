@@ -838,6 +838,7 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
         stats: &layout.stats,
         sizes: [[82, 93]; 2],
         question: &question,
+        upgrade: &|_| Some(question.clone()),
         split: &layout.split,
         quick: (&layout.hero_quick_view, &art),
         told: &told,
@@ -1142,6 +1143,7 @@ fn with_kit<R>(manifest: &GameManifest, f: impl FnOnce(&Kit<'_>) -> R) -> R {
         stats: &layout.stats,
         sizes: [[82, 93]; 2],
         question: &question,
+        upgrade: &|_| Some(question.clone()),
         split: &layout.split,
         quick: (&layout.hero_quick_view, &art),
         told: &told,
@@ -2844,4 +2846,54 @@ fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
     assert!(open.sounds().is_empty());
     open.release();
     assert!(open.sounds().is_empty());
+}
+
+/// At a meeting each specialist's own stacks are offered its own Upgrade (E24 M6, design-m6 §6.71;
+/// 0x5AF427 passes the hero of the stack's side); nothing of an ally's hero, and nothing for a
+/// trade's visited hero's player, whose turn it is not (GAM-TEM-005).
+#[test]
+fn each_specialist_met_raises_its_own_stacks_alone() {
+    let map = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2, type = 148, map_army = [[2, 3], [8, 2]] },
+    { at = [11, 10], class = 5, type = 147, map_army = [[2, 3], [8, 2]] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+view = [0, 0, 0]
+"#;
+    let (view, manifest) = met(map, (10, 10), [1, 0]);
+    let texts = catalogue();
+    let shown = meeting_of(&view, &manifest).unwrap();
+    with_kit(&manifest, |kit| {
+        let layout = AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml"));
+        let layout = layout.unwrap().meeting;
+        let offered = |shown: &Meeting, view: &GameObservation, side, slot| {
+            let laid = meeting::layout(&layout, shown, (0, true, Bugs::Fixed), &texts);
+            let mut open = Open::new(laid, shown.clone(), Memory::new(Bugs::Fixed));
+            let modal = Opening::View {
+                side,
+                slot,
+                dismiss: true,
+            };
+            let child = meeting::child(&mut open, kit, view, modal);
+            let Some(Child::Creature(c)) = child else {
+                panic!("{child:?}");
+            };
+            c.modal.open.message.dialog.item(stats::UPGRADE).is_some()
+        };
+        let each = |shown: &Meeting, view: &GameObservation| {
+            [(0, 0), (0, 1), (1, 0), (1, 1)].map(|(side, slot)| offered(shown, view, side, slot))
+        };
+        assert_eq!(each(&shown, &view), [true, false, false, true]);
+        let mut allied = view.clone();
+        let dracon = shown.heroes[1].hero;
+        let on = (allied.adventure.heroes.iter_mut()).find(|h| h.id == dracon);
+        on.unwrap().owner = 1;
+        assert_eq!(each(&shown, &allied), [true, false, false, false]);
+        let mut visited = shown.clone();
+        visited.ally = Some(0);
+        assert_eq!(each(&visited, &view), [false; 4]);
+    });
 }

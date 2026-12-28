@@ -52,7 +52,7 @@ pub(crate) struct Kit<'a> {
     /// The catalogue.
     pub texts: &'a Catalogue,
     /// The archives the parts are decoded from.
-    archives: &'a [LodArchive<'a>],
+    pub archives: &'a [LodArchive<'a>],
     /// The parts decoded so far.
     pub batch: Batch,
     /// The cursor's arrow and busy frames (`cradvntr.def`).

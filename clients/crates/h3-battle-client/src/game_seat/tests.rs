@@ -45,6 +45,8 @@ pub(crate) struct Host {
     ai: h3_kernel::Rng,
     pub(crate) ask_once: bool,
     pub(crate) answers: Vec<bool>,
+    /// How many artifacts the beaten hero's owner is told it lost with the battle's end.
+    pub(crate) lost: usize,
 }
 
 impl Host {
@@ -123,6 +125,7 @@ impl Host {
             ai: h3_kernel::Rng::for_stream(replay.seed, h3_kernel::StreamId::AGENT),
             ask_once: false,
             answers: Vec::new(),
+            lost: 0,
         };
         host.deliver(&out);
         let mut seq = 0;
@@ -163,6 +166,9 @@ impl Host {
         for frame in out.iter().filter(|o| self.players.contains(&o.to)) {
             let message: ServerMessage =
                 h3_protocol::codec::decode(frame.frame.as_bytes(), usize::MAX).unwrap();
+            if let ServerMessage::GameEvents { events, .. } = &message {
+                self.lost += lost_in(events);
+            }
             if let ServerMessage::GameEvents { n, events } = &message
                 && frame.to == PLAYER
             {
@@ -580,6 +586,184 @@ fn a_seat_over_both_humans_plays_each_side_s_turns() {
     }
     assert_eq!(seat.in_game(), Some(reds[0].at));
     assert_eq!((seat.turn(), seat.turn_opening()), (None, None));
+}
+
+#[test]
+fn a_hosted_battle_asks_the_assemblies_before_its_result_window() {
+    // E24 design-m6 §6.48 over a synthetic installation: at the battle's end the host asks two
+    // combinations; each box over the battle, the first answered no by Escape, the second yes by
+    // Enter, the result window only then, its tune held till then.
+    use crate::boxes::Asked;
+    use h3_sdl::{Event, Key};
+    let source = crate::battle::tests::synthetic(("asks", "seq-end.toml"), [false, false], &[]);
+    let mut host = Host::sea_monster();
+    let mut seat = GameSeat::new(&host.header());
+    host.serve(&mut seat);
+    let ground = crate::battle::Ground::load_game(&source, seat).unwrap();
+    let seat = ground.game_seat().unwrap();
+    let clock = std::cell::Cell::new(0_u64);
+    let ticks = || clock.get();
+    let width = host.session.manifest().field.width;
+    let mut hosted = crate::window::tests::attended(&ground, &source, &ticks);
+    let mut given = false;
+    for _ in 0..20_000 {
+        host.serve(&mut seat.borrow_mut());
+        if seat.borrow().over() && !given {
+            given = true;
+            seat.borrow_mut().assemble([131, 137]);
+        }
+        crate::window::tests::pass(&mut hosted, &ticks, &[]);
+        if hosted.battle().message_open() {
+            break;
+        }
+        let legal = {
+            let seat = seat.borrow();
+            seat.turn().map(|(legal, _)| legal.to_vec())
+        };
+        if let Some(legal) = legal {
+            let command = crate::connect::plain(&legal, seat.borrow().acting(), width).unwrap();
+            seat.borrow_mut().send(command).unwrap();
+        }
+        clock.set(clock.get() + 100_000_000);
+    }
+    assert!(given);
+    let asked = |hosted: &crate::window::Hosted<'_>| hosted.battle().message_asked();
+    assert_eq!(asked(&hosted), Some(Asked::Assemble(131)));
+    assert!(hosted.battle().assembling());
+    for (key, next) in [
+        (Key::Escape, Asked::Assemble(137)),
+        (Key::Return, Asked::Result),
+    ] {
+        clock.set(clock.get() + 5_000_000_000);
+        crate::window::tests::pass(&mut hosted, &ticks, &[Event::Key(key), Event::KeyUp(key)]);
+        assert_eq!(asked(&hosted), Some(next));
+    }
+    assert!(!hosted.battle().assembling());
+    let answers = seat.borrow_mut().take_assembled();
+    assert_eq!(answers, [(131, false), (137, true)]);
+    assert_eq!(hosted.battle().boxes_opened(), 3);
+    let key = Key::Return;
+    crate::window::tests::pass(&mut hosted, &ticks, &[Event::Key(key), Event::KeyUp(key)]);
+    assert!(hosted.closed());
+}
+
+/// How many artifacts `events` tell a hero's owner it lost after a battle's end in them (a war
+/// machine destroyed in the battle too: the fixtures' heroes lose none).
+fn lost_in(events: &[GameEvent]) -> usize {
+    use h3_protocol::wire::game::HeroChange;
+    let end = events
+        .iter()
+        .position(|e| matches!(e, GameEvent::BattleEnded { .. }));
+    events[end.unwrap_or(events.len())..]
+        .iter()
+        .filter(|e| {
+            matches!(
+                e,
+                GameEvent::HeroChanged {
+                    change: HeroChange::RemoveArtifact { .. },
+                    ..
+                }
+            )
+        })
+        .count()
+}
+
+#[test]
+fn a_hosted_battle_s_captured_artifacts_follow_its_result_window() {
+    // E17 M6 T5e over a synthetic installation: the beaten hero of the two boats carries more than
+    // eight times eight artifacts, which its owner is told it lost; the winner sees them eight a box
+    // after the result window. Against a monster nothing is taken: the window alone.
+    let source = crate::battle::tests::synthetic(("spoils", "seq-end.toml"), [false, false], &[]);
+    for heroes in [true, false] {
+        let (mut host, mut seat) = if heroes {
+            let host = Host::two_boats();
+            let seat = GameSeat::both(&host.header(), &host.header_of(OTHER));
+            (host, seat)
+        } else {
+            let host = Host::sea_monster();
+            let seat = GameSeat::new(&host.header());
+            (host, seat)
+        };
+        host.serve(&mut seat);
+        let ground = crate::battle::Ground::load_game(&source, seat).unwrap();
+        let serve = || host.serve(&mut ground.game_seat().unwrap().borrow_mut());
+        let (hosted, _) = crate::window::tests::hosted_to_close_with(&ground, &source, serve);
+        let seat = ground.game_seat().unwrap().borrow();
+        let taken = seat.captured().len();
+        assert_eq!(taken > 64, heroes);
+        if heroes {
+            assert_eq!(taken, host.lost);
+        }
+        let boxes = 1 + u32::try_from(taken.div_ceil(8)).unwrap();
+        assert_eq!(hosted.battle().boxes_opened(), boxes);
+    }
+}
+
+#[test]
+fn a_seat_tells_what_the_winning_human_s_hero_captured() {
+    // E17 M6 T5e: each owner is told its own hero's gains alone, so a seat over both humans finds the
+    // defender's in the other's record; a seat of one player its own.
+    let host = Host::two_boats();
+    let observation = (host.inbox.iter())
+        .find_map(|(_, m)| match m {
+            ServerMessage::Snapshot { observation, .. } => Some(observation.clone()),
+            _ => None,
+        })
+        .unwrap();
+    let heroes = [Some(1), Some(2)];
+    let gained = |player, hero| GameEvent::HeroChanged {
+        player,
+        hero,
+        change: h3_protocol::wire::game::HeroChange::AddArtifact {
+            artifact: h3_protocol::wire::game::Artifact {
+                artifact: 7,
+                spell: None,
+            },
+        },
+    };
+    for (side, player, hero) in [(Side::Attacker, 0, 1), (Side::Defender, 1, 2)] {
+        let battle = |told: bool| {
+            let tile = h3_protocol::wire::game::Pos {
+                x: 1,
+                y: 2,
+                level: 0,
+            };
+            let mut end = vec![GameEvent::BattleEnded {
+                heroes,
+                result: Outcome::Victory { side },
+            }];
+            end.extend(told.then(|| gained(player, hero)));
+            [
+                ServerMessage::GameEvents {
+                    n: 1,
+                    events: vec![GameEvent::BattleStarted {
+                        heroes,
+                        tile,
+                        hidden: false,
+                    }],
+                },
+                ServerMessage::Snapshot {
+                    n: 2,
+                    observation: observation.clone(),
+                },
+                ServerMessage::GameEvents { n: 3, events: end },
+            ]
+        };
+        let mut seat = GameSeat::both(&host.header(), &host.header_of(OTHER));
+        assert!(seat.captured().is_empty());
+        for message in battle(side == Side::Attacker) {
+            seat.receive(&message);
+        }
+        for message in battle(side == Side::Defender) {
+            seat.receive_other(&message);
+        }
+        assert_eq!(seat.captured(), [7]);
+        let mut loser = GameSeat::new(&host.header());
+        for message in battle(false) {
+            loser.receive(&message);
+        }
+        assert!(loser.captured().is_empty());
+    }
 }
 
 #[test]

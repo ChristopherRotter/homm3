@@ -117,6 +117,7 @@ fn a_loaded_game_is_play_s_to_restore() {
         played,
         h3_map_client::play::Game {
             played: save.replay.commands.clone(),
+            loaded: true,
             ..first
         }
     );

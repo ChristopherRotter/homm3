@@ -54,6 +54,7 @@ use h3_formats::lod::LodArchive;
 use h3_map_view::batch::Batch;
 use h3_map_view::book::{Book, Over};
 use h3_map_view::creature::{self, Sources};
+use h3_map_view::finds::Gain;
 use h3_map_view::hero::{self, Answer, Child, Held, Kit, Open, Opening, Portraits};
 use h3_map_view::keys::Keys;
 use h3_map_view::layout::AdventureLayout;
@@ -74,6 +75,7 @@ use crate::creature::popup;
 use crate::creature_steps::Clock;
 use crate::decoded::{self, decode};
 use crate::dialogs::{Attended, Closed, Dialog, Hands, Input, Telling};
+use crate::hero::BoxParts;
 use crate::page_turn::Turns;
 use crate::paint::Painter;
 use crate::window::Session;
@@ -117,6 +119,38 @@ pub(crate) struct Fixed<'a> {
     pub bugs: Bugs,
     pub waiting: bool,
     pub keys: &'a Keys,
+}
+
+impl<'a> Fixed<'a> {
+    /// What the boxes over the screen are laid out from.
+    pub(crate) const fn parts(&self) -> BoxParts<'a> {
+        (
+            self.archives,
+            &self.layout.message,
+            self.art,
+            self.catalogue,
+        )
+    }
+}
+
+/// What a specialist's Upgrade `command` will cost the viewer (E24 M6, design-m6 §6.71): the map's
+/// resource bar less its price, told as the engine takes it (`Dialog::enlisted`; the original draws
+/// the bar again only at the window's close, a slip as a boat's from afar: MCL-Q287 (b)); nothing for
+/// another command and in the original's profile.
+pub(crate) fn price_of(s: &dyn Session, command: &GameCommand, bugs: Bugs) -> Option<Gain> {
+    let GameCommand::Manage {
+        manage: Manage::Upgrade { hero, slot, .. },
+    } = *command
+    else {
+        return None;
+    };
+    let view = s.view().filter(|_| bugs == Bugs::Fixed)?;
+    let upgrade = creature::specialty(s.rules(), &view, (hero, slot).into())?;
+    let mut gain = Gain::default();
+    for (resource, amount) in upgrade.price {
+        *gain.resources.get_mut(usize::from(resource))? = -i32::try_from(amount).ok()?;
+    }
+    Some(gain)
 }
 
 /// The sources of `fixed` and the session's rules.
@@ -236,6 +270,8 @@ pub(crate) struct HeroScreen<'a> {
     /// Its spell book's turns' clips (E24 M6 T9, `crate::page_turn`).
     turns: Turns,
     changed: bool,
+    /// What the last Upgrade made cost, not told yet (E24 M6, `price_of`).
+    paid: Option<Gain>,
     closed: bool,
     dismissed: Option<u16>,
     moved: bool,
@@ -319,6 +355,7 @@ impl<'a> HeroScreen<'a> {
             book_asked: false,
             turns: Turns::default(),
             changed: true,
+            paid: None,
             closed: false,
             dismissed: None,
             moved: false,
@@ -383,23 +420,20 @@ impl<'a> HeroScreen<'a> {
                     };
                     let fixed = self.fixed;
                     let sources = sources(&fixed, &*s);
+                    let parts = fixed.parts();
+                    let whose = (fixed.player, fixed.bugs);
                     let told = |told: &hero::Told, style: Style| {
-                        crate::hero::told_box(
-                            (
-                                fixed.archives,
-                                &fixed.layout.message,
-                                fixed.art,
-                                fixed.catalogue,
-                            ),
-                            (told, style),
-                            (fixed.player, fixed.bugs),
-                        )
+                        crate::hero::told_box(parts, (told, style), whose)
+                    };
+                    let asks = |upgrade: &creature::Upgrade| {
+                        crate::hero::upgrade_box(parts, upgrade, whose).ok()
                     };
                     let kit = Kit {
                         sources: &sources,
                         stats: &fixed.layout.stats,
                         sizes: self.sizes,
                         question: &self.question,
+                        upgrade: &asks,
                         split: &fixed.layout.split,
                         quick: (&fixed.layout.hero_quick_view, &fixed.art.status),
                         told: &told,
@@ -626,9 +660,13 @@ impl<'a> HeroScreen<'a> {
         let texts = self.fixed.catalogue;
         for command in commands {
             self.moved = true;
+            let price = price_of(&*s, &command, self.fixed.bugs);
             let refused = s.manage(now, command.clone())?;
             if refused.is_some() && crate::held::moves(&command) {
                 self.open.move_refused();
+            }
+            if refused.is_none() {
+                self.paid = price.or(self.paid);
             }
             self.lines.push(match refused {
                 None => format!("the hero screen's {command:?} taken"),
@@ -809,6 +847,11 @@ impl<'a> HeroScreen<'a> {
         self.open.book()
     }
 
+    /// What an Upgrade just made cost ([`price_of`]), taken.
+    pub(crate) const fn enlisted(&mut self) -> Option<Gain> {
+        self.paid.take()
+    }
+
     /// Whether it closed.
     pub(crate) const fn closed(&self) -> bool {
         self.closed
@@ -914,6 +957,10 @@ impl Dialog for Hosted<'_, '_> {
 
     fn artifact(&self) -> Option<u32> {
         self.screen.artifact()
+    }
+
+    fn enlisted(&mut self) -> Option<Gain> {
+        self.screen.enlisted()
     }
 
     fn sounds(&mut self) -> Vec<String> {

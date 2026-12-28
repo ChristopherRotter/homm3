@@ -8,8 +8,9 @@
 //! keeps its buttons' own), notes each button that went down ([`Samples::did`] for the shared
 //! input's, [`Samples::press`] for a model's own button, [`Samples::press_at`] for a press a model
 //! takes at its release as a click) and its host takes them ([`Samples::take`]: the WAVs' names,
-//! each played once). The battle's and the shell's windows keep their own ways (their
-//! `Did::button_sound` read where the input runs).
+//! each played once). The battle's boxes, result window and stats dialog go this way too; its panel
+//! and options dialog and the shell's windows keep their own (their `Did::button_sound` read where
+//! the input runs), at the same [`VOLUME`].
 
 use alloc::string::String;
 use alloc::vec::Vec;

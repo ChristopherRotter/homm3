@@ -8,7 +8,9 @@ use std::fs;
 use std::path::Path;
 
 use h3_battle::{BattleSetup, BattleSide, BattleState, NoopSink, Viewer};
-use h3_content::{CompiledHeroEffect, HeroEffect, SpellCategory, SpellId};
+use h3_content::{
+    CompiledHeroEffect, HeroEffect, OptionValue, RulesetSetup, SpellCategory, SpellId,
+};
 use h3_content_battle::BattleRuleset;
 use h3_contracts::{
     BattleEffect, BattleHero, EagleEye, EffectSource, FortLevel, MachineControl, Siege,
@@ -16,7 +18,7 @@ use h3_contracts::{
 use h3_kernel::{Rng, StreamId};
 use h3_pack_battle::ScenarioDef;
 use h3_protocol::session::{ConnId, GameConfig, SeatKind, Session};
-use h3_protocol::wire::{ClientMessage, Command, Manifest, Observation, Seat, ServerMessage};
+use h3_protocol::wire::{self, ClientMessage, Command, Manifest, Observation, Seat, ServerMessage};
 use h3_protocol::{codec, map};
 use h3_render::Bugs;
 use h3_towns::{BuildingId, TownRuleset};
@@ -29,57 +31,92 @@ fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// The texts of the packs `ids`: `<packs>/<id>/core.toml` and, where it exists, the context's
-/// file `part` (`battle.toml`, `towns.toml`; empty where it does not), as `h3_files::load_ruleset`
-/// reads them.
-fn pack_texts(packs: &Path, ids: &[String], part: &str) -> Result<Vec<(String, String)>, String> {
+/// The texts of the packs `ids`: `<packs>/<id>/core.toml` and, where they exist, `options.toml`
+/// and the context's file `part` (`battle.toml`, `towns.toml`; empty where they do not), as
+/// `h3_files::load_ruleset_setup` reads them.
+fn pack_texts(packs: &Path, ids: &[String], part: &str) -> Result<Vec<[String; 3]>, String> {
     let mut texts = Vec::new();
     for id in ids {
         if id.is_empty() || id.contains(['/', '\\', '.', ':']) {
             return Err(format!("invalid pack id `{id}`"));
         }
         let dir = packs.join(id);
-        let file = dir.join(part);
-        let part = if file.is_file() {
-            read(&file)?
-        } else {
-            String::new()
+        let optional = |name: &str| {
+            let file = dir.join(name);
+            if file.is_file() {
+                read(&file)
+            } else {
+                Ok(String::new())
+            }
         };
-        texts.push((read(&dir.join("core.toml"))?, part));
+        texts.push([
+            read(&dir.join("core.toml"))?,
+            optional("options.toml")?,
+            optional(part)?,
+        ]);
     }
     Ok(texts)
 }
 
-/// The town part the packs `ids` (read from `packs`) compile to with `profile` (E17 M6 T3c3): the
+/// `texts` as the packs' compiles take them.
+fn borrowed(texts: &[[String; 3]]) -> Vec<[&str; 3]> {
+    texts
+        .iter()
+        .map(|pack| pack.each_ref().map(String::as_str))
+        .collect()
+}
+
+/// The town part the packs `ids` (read from `packs`) compile to with `setup` (E17 M6 T3c3): the
 /// town records whose building indices the wire names (`Siege.bonuses`, a hero's
 /// `Source::Building`: `h3_towns::BuildingId`), so that the client knows a building by its key and
 /// the original's map by its map editor slot.
-fn town_part(packs: &Path, ids: &[String], profile: &str) -> Result<TownRuleset, String> {
+fn town_part(packs: &Path, ids: &[String], setup: &RulesetSetup) -> Result<TownRuleset, String> {
     let texts = pack_texts(packs, ids, "towns.toml")?;
-    let refs: Vec<(&str, &str)> = texts
-        .iter()
-        .map(|(c, t)| (c.as_str(), t.as_str()))
-        .collect();
-    h3_pack_towns::compile(&refs, profile).map_err(|e| format!("{}: {e}", packs.display()))
+    h3_pack_towns::compile_setup(&borrowed(&texts), setup)
+        .map_err(|e| format!("{}: {e}", packs.display()))
+}
+
+/// The battle part the packs `ids` (read from `packs`) compile to with `setup`.
+fn battle_part(
+    packs: &Path,
+    ids: &[String],
+    setup: &RulesetSetup,
+) -> Result<BattleRuleset, String> {
+    let texts = pack_texts(packs, ids, "battle.toml")?;
+    h3_pack_battle::compile_setup(&borrowed(&texts), setup)
+        .map_err(|e| format!("{}: {e}", packs.display()))
+}
+
+/// The packs' ids and the ruleset setup `manifest` names (E16 M7 T4, ADR-0031 point 6;
+/// `docs/06-security.md`, "One ruleset, the server's"): its packs' load order as the ranking and
+/// the game options off their defaults.
+fn setup_of(manifest: &Manifest) -> (Vec<String>, RulesetSetup) {
+    let ids: Vec<String> = manifest.packs.iter().map(|p| p.id.clone()).collect();
+    let options = manifest.options.iter().map(|o| {
+        let value = match &o.value {
+            wire::OptionValue::Bool(on) => OptionValue::Bool(*on),
+            wire::OptionValue::Choice(name) => OptionValue::Choice(name.clone()),
+            wire::OptionValue::Int(v) => OptionValue::Int(i64::from(*v)),
+        };
+        (o.key.clone(), value)
+    });
+    let setup = RulesetSetup::new(manifest.profile.as_str())
+        .with_ranking(&ids)
+        .with_options(options);
+    (ids, setup)
 }
 
 /// The town part a record's `manifest` names, its packs read from `packs` (E17 M6 T3c3).
 pub fn towns(packs: &Path, manifest: &Manifest) -> Result<TownRuleset, String> {
-    let ids: Vec<String> = manifest.packs.iter().map(|p| p.id.clone()).collect();
-    town_part(packs, &ids, &manifest.profile)
+    let (ids, setup) = setup_of(manifest);
+    town_part(packs, &ids, &setup)
 }
 
 /// The ruleset a record's `manifest` names, its packs read from `packs` (E17 M3 T7b-2a: what a
 /// spell's effect is).
 pub fn ruleset(packs: &Path, manifest: &Manifest) -> Result<BattleRuleset, String> {
-    let ids: Vec<String> = manifest.packs.iter().map(|p| p.id.clone()).collect();
-    let texts = pack_texts(packs, &ids, "battle.toml")?;
-    let refs: Vec<(&str, &str)> = texts
-        .iter()
-        .map(|(c, b)| (c.as_str(), b.as_str()))
-        .collect();
-    h3_pack_battle::compile(&refs, &manifest.profile)
-        .map_err(|e| format!("{}: {e}", packs.display()))
+    let (ids, setup) = setup_of(manifest);
+    battle_part(packs, &ids, &setup)
 }
 
 /// The battle `scenario` sets up with `seed`, its packs read from `packs`: the ruleset its packs
@@ -101,14 +138,10 @@ pub fn definition(scenario: &Path) -> Result<ScenarioDef, String> {
         .map_err(|e| format!("{}: {e}", scenario.display()))
 }
 
-/// The ruleset `def`'s packs (read from `packs`) compile to with its profile.
+/// The ruleset `def`'s packs (read from `packs`) compile to with its setup (its profile, ranking
+/// and game options).
 pub fn compiled(def: &ScenarioDef, packs: &Path) -> Result<BattleRuleset, String> {
-    let texts = pack_texts(packs, &def.packs, "battle.toml")?;
-    let refs: Vec<(&str, &str)> = texts
-        .iter()
-        .map(|(c, b)| (c.as_str(), b.as_str()))
-        .collect();
-    h3_pack_battle::compile(&refs, &def.profile).map_err(|e| format!("{}: {e}", packs.display()))
+    battle_part(packs, &def.packs, &def.ruleset_setup())
 }
 
 /// The setup `def` resolves to in `ruleset` with `seed` (its obstacles generated from the seed
@@ -335,7 +368,7 @@ pub fn sides(scenario: &Path, packs: &Path) -> Result<Sides, String> {
     let def = definition(scenario)?;
     let ruleset = compiled(&def, packs)?;
     let setup = set_up(&def, &ruleset, 1).map_err(|e| format!("{}: {e}", scenario.display()))?;
-    let towns = town_part(packs, &def.packs, &def.profile)?;
+    let towns = town_part(packs, &def.packs, &def.ruleset_setup())?;
     let terrain = setup
         .terrain
         .and_then(|t| ruleset.terrains().get(t.index()))
@@ -750,9 +783,7 @@ pub fn opening_refusals(
         return Ok(Vec::new());
     };
     let own = map::observe(&state, &ruleset, Viewer::Side(side));
-    let [attacker, defender] = crate::aims::magic(&state, &ruleset);
-    let magic = [attacker.as_ref(), defender.as_ref()];
-    let facts = crate::boxes::Facts::of(&own, &own, magic, Some(&ruleset), names);
+    let facts = crate::boxes::Facts::of(&own, &own, Some(&ruleset), names);
     let refused = |handle: u16| {
         let mut found = h3_battle::CastTargets::new();
         let id = h3_kernel::Handle::from_raw(handle);
@@ -1113,7 +1144,7 @@ mod tests {
                 for seat in [Seat::Spectator, Seat::Attacker, Seat::Defender] {
                     let text = played_as(&scenario, &packs, seed, &commands, seat).unwrap();
                     let record = h3_view::record::parse(&text).unwrap();
-                    let told: Vec<(usize, &[h3_protocol::wire::Event])> = (record.messages.iter())
+                    let told: Vec<(usize, &[wire::Event])> = (record.messages.iter())
                         .enumerate()
                         .filter_map(|(i, m)| match m {
                             ServerMessage::Events { events, .. } => Some((i, events.as_slice())),
@@ -1296,6 +1327,69 @@ mod tests {
     }
 
     #[test]
+    fn a_manifest_s_ranking_and_options_compile_to_its_own_hashes() {
+        // E16 M7 T4 (ADR-0031 point 6; `docs/06-security.md`, "One ruleset, the server's"): a
+        // game on the synthetic pack with an option of each kind off its default and a pack that
+        // does not depend on it ranked first; what the manifest names compiles to its hashes
+        // here, the packs and the profile alone do not.
+        let packs = std::env::temp_dir().join(format!("h3-client-options-{}", std::process::id()));
+        let from = repo().join("packs/synthetic");
+        for id in ["synthetic", "zeta"] {
+            fs::create_dir_all(packs.join(id)).unwrap();
+        }
+        for part in ["core.toml", "battle.toml", "towns.toml"] {
+            fs::copy(from.join(part), packs.join("synthetic").join(part)).unwrap();
+        }
+        let write = |file: &str, text: &str| fs::write(packs.join(file), text).unwrap();
+        write(
+            "synthetic/options.toml",
+            "[[option]]\nname = \"growth\"\nkind = \"choice\"\n\
+             choices = [\"none\", \"weekly\", \"daily\"]\ndefault = \"weekly\"\n\n\
+             [[option]]\nname = \"guard\"\nkind = \"int\"\nmin = 50\nmax = 200\ndefault = 100\n",
+        );
+        write("zeta/core.toml", "[pack]\nid = \"zeta\"\nversion = \"1\"\n");
+        write(
+            "zeta/options.toml",
+            "[[option]]\nname = \"fast\"\nkind = \"bool\"\ndefault = false\n",
+        );
+        let skirmish = read(&from.join("scenarios/skirmish.toml")).unwrap();
+        let chosen = skirmish.replacen(
+            "packs = [\"synthetic\"]\n",
+            "packs = [\"synthetic\", \"zeta\"]\nranking = [\"zeta\", \"synthetic\"]\n\
+             options = { \"option.synthetic.growth\" = \"daily\", \"option.zeta.fast\" = true, \
+             \"option.synthetic.guard\" = 150 }\n",
+            1,
+        );
+        assert_ne!(chosen, skirmish);
+        write("skirmish.toml", &chosen);
+        // The scenario's own setup, as the host compiles it.
+        let (host, _) = battle(&packs.join("skirmish.toml"), &packs, 1).unwrap();
+        let manifest = map::manifest(&host);
+        let ids: Vec<&str> = manifest.packs.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(ids, ["zeta", "synthetic"]);
+        assert_eq!(manifest.options.len(), 3);
+        let hashes = |m: &Manifest| (m.ruleset_hash, m.battle_ruleset_hash);
+        let here = |m: &Manifest| map::manifest(&ruleset(&packs, m).unwrap());
+        assert_eq!(hashes(&here(&manifest)), hashes(&manifest));
+        assert_eq!(here(&manifest).options, manifest.options);
+        assert!(towns(&packs, &manifest).is_ok());
+        // Without its options, or in the other load order: another game's.
+        let bare = Manifest {
+            options: Vec::new(),
+            ..manifest.clone()
+        };
+        assert_ne!(hashes(&here(&bare)), hashes(&manifest));
+        let mut other = manifest.clone();
+        other.packs.reverse();
+        assert_ne!(hashes(&here(&other)), hashes(&manifest));
+        // An option its pack does not declare: no content here.
+        let mut unknown = manifest.clone();
+        unknown.options[0].key = "option.zeta.slow".to_owned();
+        assert!(ruleset(&packs, &unknown).is_err());
+        fs::remove_dir_all(&packs).unwrap();
+    }
+
+    #[test]
     fn a_siege_towns_buildings_become_its_map_bits() {
         // E17 M6 T3c3: stats-siege.toml's Citadel, its Brotherhood of the Sword (index 20) and
         // the defender's Colossus (21) by the Castle record's map editor slots 19 and 17;
@@ -1308,7 +1402,12 @@ mod tests {
         let town = sides(&tavern, &packs).unwrap().siege.unwrap();
         assert_eq!(town.built, [6]);
         let castle = siege_castle();
-        let towns = town_part(&packs, &["base".into()], "base:faithful").unwrap();
+        let towns = town_part(
+            &packs,
+            &["base".into()],
+            &RulesetSetup::new("base:faithful"),
+        )
+        .unwrap();
         let grail = |faction: u16, index: u8| BattleEffect::Morale {
             amount: 2,
             affects: h3_content::Affects::Own,

@@ -158,7 +158,9 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 - 2026-12-22 (`map-client-sub1`, E24 M6 T8; **one line of your survey, when you are next in it**):
   `docs/rules/surveys/E08-army.md`'s Scholar paragraph leaves its message's texts (GENRLTXT 140 to 143, 148
   and 149) to "batch E6"; `meeting_scholar` 0x4A2940 is read to its end now, the box with them:
-  `docs/epics/E24-design-m6.md` §6.54.
+  `docs/epics/E24-design-m6.md` §6.54. *(2026-12-23, M6's closure: and the reference of MCL-Q222 in
+  `docs/rules/catalog/game.toml` names the sub-lane's `sub1/QUEUE.md`: M6's entries of it are in
+  `docs/lanes/map-client/QUEUE-ARCHIVE.md`, "The sub-lane `map-client-sub1`".)*
 - 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **facts the client needs from
   your crates, the user's answers of the day: "as the original's"**; each decision in
   `docs/lanes/map-client/QUESTIONS-ANSWERED.md`). For E24 M8 T10: a hero's facing in the state and the view
@@ -170,15 +172,6 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   start to those who see him (Q45), the hero who takes an object beside him (Q46), the hourglass's level, no
   numbers (Q43, with the server lane). Nothing for you to build: that lane builds each `cross-lane` when it takes the
   task, for your review (your E12 decision 28). MCL-Q85 (a bank's strongest guard) is **not** wanted any more.
-
-- 2026-12-22 (`map-client-sub2`, found by E24 M7 R6's scoped verify; **a latent gap of `h3-map`'s
-  oracle, to fix**): `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the hire's
-  `held(rest)`) failed on a new random seed: a dwelling's purchase of creature #144, which closes
-  the dialog, is followed by another player's town told at its top level (`TownChanged` level 3
-  with its income), which the oracle does not allow there: a Visions creature joining flips it
-  (E12 T30, TWN-VEW-003). No event of R6's in it. Reproduce: append `cc
-  903e72c0ccb9db72260f09d4df4bbd08943709cff4becd8608ac2aff722eac26` to
-  `crates/h3-map/proptest-regressions/tests/play.txt` (left out of the branch: it fails there, and on `master` 22eb535ee's code the same).
 
 - 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
   consent; **changed in your paths, for your review; nothing to do**): `h3-game`'s
