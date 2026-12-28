@@ -971,6 +971,7 @@ mod spells;
 mod teams;
 mod teleporters;
 mod towns;
+mod unpaid;
 mod visitables;
 mod visits;
 mod walk;

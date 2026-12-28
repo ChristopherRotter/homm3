@@ -41,6 +41,7 @@ fn west() -> (Vec<Arrow>, Move) {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     };
@@ -155,6 +156,7 @@ fn a_box_declined_from_beside_then_opened() {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     };

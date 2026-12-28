@@ -9800,6 +9800,139 @@ fn red_hero(g: &Game) -> u16 {
 }
 
 #[test]
+fn a_record_tells_a_last_step_not_paid_from_a_visit_from_beside() {
+    // E24 M8 (ADV-MOV-006, MCL-Q189 (a)): Red's hero on (10, 10), facing east at first, walks
+    // north and tries a step its points left do not pay: nothing told but the points gone. A visit
+    // from beside pays its step, so never from no points, and turns the hero first; an event ends
+    // the walk on its own tile, with the points left there.
+    use h3_map_view::timeline::Halt;
+    use h3_protocol::wire::game::{AdventureCommand, AdventureEvent, GameCommand, GameEvent, Pos};
+    let g = game();
+    let red = red_hero(&g);
+    let p = |x, y| Pos { x, y, level: 0 };
+    let event = |event| GameEvent::Adventure { event };
+    let step = |from, to, left: u32| {
+        event(AdventureEvent::HeroStepped {
+            hero: red,
+            from: Some(from),
+            to: Some(to),
+            points: Some(left),
+        })
+    };
+    let points = |movement| {
+        event(AdventureEvent::MovementChanged {
+            hero: red,
+            movement,
+            max_movement: 2000,
+            can_move: movement > 0,
+        })
+    };
+    let turned = |facing| event(AdventureEvent::HeroTurned { hero: red, facing });
+    let fired = event(AdventureEvent::EventFired {
+        hero: red,
+        tile: p(10, 9),
+        text: None,
+    });
+    let battle = |at: Pos| GameEvent::BattleStarted {
+        heroes: [Some(red), None],
+        tile: at,
+        hidden: false,
+    };
+    let read = |path: &[Pos], told: Vec<GameEvent>| {
+        let walk = accepted(GameCommand::Adventure {
+            command: AdventureCommand::MoveHero {
+                hero: red,
+                path: path.to_vec(),
+            },
+        });
+        let record = text(&g.header, &[snapshot(&g.observation), walk, events(told)]);
+        let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+        let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+        let walk = played.moves[0].clone();
+        (walk.halt, walk.points, played.visits[0].at)
+    };
+    let at = |x, y| h3_map::model::Pos { x, y, z: 0 };
+    let first = || step(p(10, 10), p(10, 9), 80);
+    let (north, ahead, aside) = (p(10, 9), p(10, 8), p(11, 8));
+    let unpaid = Some(Halt::Unpaid);
+    // The step past (10, 9) not paid: not turned to it; from no points left, straight ahead too.
+    let told = read(&[north, aside], vec![first(), points(0)]);
+    assert_eq!(told, (unpaid, vec![Some(80), Some(0)], at(10, 9)));
+    let spent = step(p(10, 10), p(10, 9), 0);
+    let told = read(&[north, ahead], vec![spent, points(0)]);
+    assert_eq!(told, (unpaid, vec![Some(0), Some(0)], at(10, 9)));
+    // Straight ahead from points left: onto a bare tile too; toward an object, one come in play or
+    // a hero read as the visit it may be (play knows better).
+    let told = read(&[north, ahead], vec![first(), points(0)]);
+    assert_eq!(told, (unpaid, vec![Some(80), Some(0)], at(10, 9)));
+    let laid = (0..g.art.objects.len()).find_map(|i| h3_map_view::objects::entrance(&g.art, i));
+    let (x, y) = laid.unwrap();
+    let laid = p(u16::try_from(x).unwrap(), u16::try_from(y).unwrap());
+    let anchor = g.observation.adventure.objects[0].anchor;
+    let others = &g.observation.adventure.heroes;
+    let other = others.iter().find(|h| h.id != red).unwrap().pos;
+    for to in [laid, anchor, other] {
+        let below = |n| p(to.x, to.y + n);
+        let up = step(below(2), below(1), 80);
+        let told = read(&[below(1), to], vec![up, points(0)]);
+        assert_eq!((told.0, told.1), (None, vec![Some(80), Some(0)]), "{to:?}");
+    }
+    // The first step not paid.
+    let told = read(&[north], vec![points(0)]);
+    assert_eq!(told, (unpaid, vec![Some(0)], at(10, 9)));
+    // Visits from beside: the hero turned to the object, points left, a battle on the tile.
+    let corner = |n| p(laid.x - 1, laid.y + n);
+    let up = step(corner(2), corner(1), 80);
+    let told = read(&[corner(1), laid], vec![up.clone(), turned(1), points(0)]);
+    assert_eq!(told.0, None);
+    let told = read(&[corner(1), laid], vec![up, points(0)]);
+    assert_eq!(told.0, unpaid);
+    let told = read(&[north, aside], vec![first(), points(5)]);
+    assert_eq!(told.0, None);
+    let told = read(&[north, aside], vec![first(), battle(aside), points(0)]);
+    assert_eq!(told.0, None);
+    // An event on (10, 9), its guards' battle too: its points past the walk's tiles.
+    let kept = |halt| (Some(halt), vec![Some(80), None], at(10, 9));
+    let told = read(&[north, aside], vec![first(), fired.clone(), points(80)]);
+    assert_eq!(told, kept(Halt::Event));
+    let told = read(&[north, aside], vec![first(), battle(north), points(80)]);
+    assert_eq!(told, kept(Halt::Event));
+    let told = read(&[north, aside], vec![first(), fired, points(300)]);
+    assert_eq!(told.1, [Some(80), None, Some(300)]);
+}
+
+#[test]
+fn the_original_cuts_a_flyer_s_and_a_water_walker_s_walks_on_land() {
+    // E24 M8 (MCL-Q189 (a), 0x407D53 to 0x407D9E).
+    use h3_protocol::wire::game::Artifact;
+    let g = game();
+    let red = red_hero(&g);
+    let cut = |spells: (Option<u8>, Option<u8>), worn: Option<&str>, boat: Option<u8>| {
+        let mut view = g.observation.clone();
+        let heroes = &mut view.adventure.heroes;
+        let hero = heroes.iter_mut().find(|h| h.id == red).unwrap();
+        let own = hero.own.as_mut().unwrap();
+        (own.spells.fly, own.spells.water_walk) = spells;
+        hero.boat = boat;
+        let info = view.heroes.iter_mut().find(|h| h.id == red).unwrap();
+        let details = info.details.as_mut().unwrap();
+        details.worn[0] = worn.map(|key| Artifact {
+            artifact: rules().core().artifact_by_key(key).unwrap().raw(),
+            spell: None,
+        });
+        engine::cut(&view, red, rules())
+    };
+    let none = (None, None);
+    assert!(!cut(none, None, None));
+    assert!(!cut(none, Some("sod:admirals_hat"), None));
+    assert!(cut((Some(0), None), None, None) && cut((None, Some(0)), None, None));
+    assert!(cut(none, Some("base:angel_wings"), None));
+    assert!(cut(none, Some("base:boots_of_levitation"), None));
+    assert!(!cut((Some(3), Some(3)), Some("base:angel_wings"), Some(1)));
+    assert!(!engine::cut(&g.observation, u16::MAX, rules()));
+}
+
+#[test]
 fn a_walk_flies_by_fly_or_a_worn_artifact_on_land() {
     // E24 M6 T8 (R4-5, design-m6 section 6.51): Fly's level on for the day or Angel Wings worn, on
     // land; no other artifact, a combination without such a part or a hero in a boat.

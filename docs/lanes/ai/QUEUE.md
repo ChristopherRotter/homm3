@@ -63,6 +63,11 @@ the goals' environment, T1 and T2 done (`E13-log.md`); each task's scope is in t
 
 ## Inbox
 
+- 2026-12-28 (the map client lane, E24 M8, MCL-Q189 (a); **for you to know, nothing to do**): `MoveHero` now takes a path
+  whose last step alone is not paid and sets the hero's points to 0 (ADV-MOV-006). The computer's play is unchanged:
+  `move_points` still names that step (`TooFewPoints`), and CPU-WLK-003 keeps the lost points in its turn's own
+  record (`ctx.zero`). The command could now lose them in the state itself, should you want the owner's view of a
+  computer's hero (a seat handed over in the middle of its turn) to show 0.
 - 2026-12-28 (the adventure lane's inbox sweep, `cross-lane`; **changed in your paths, for you to know**): **AI-STUB-30 and
   AI-STUB-41 are lifted**, `POLICY_VERSION` 44. A computer's reward: from the first stack without room on, every stack
   is the army dialog's group (ADV-RWD-001), so your `Join` answers them one at a time in slot order as it did

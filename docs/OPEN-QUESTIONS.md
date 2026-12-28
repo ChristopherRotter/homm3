@@ -502,16 +502,6 @@ while the names joined are fewer than their count less two, then ", & " for the 
 joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
 (`h3_map_view::ending::Words::team`).
 
-#### MCL-Q181 — The map's music under a battle's opening tune (E24 M8, the second look; a reading)
-
-The user heard the other turn's tune under the battle's opening tune and expected it to fade as the tune
-starts. In the original it plays on: `battle_start` asks for the fight's music only when its tune has ended
-(at most 10 s), and that request fades the old track (0.9 s; design-m8 §8.53). So for whoever attacks, whom
-a computer attacks and the attacked side of a network game; only a hot seat's cover fades it before.
-Options: (a) the original's; (b) the map's track fades out as the tune starts, in every case. **Recommended
-(a)**: it is how every battle of the original opens, no slip of its code. Built: (a). (b) is one line in the
-battle client's sound (`Player::start`). Blocks nothing.
-
 #### MCL-Q187 — The other players' tune without the focus (E24 M8, the second hand test; a reading)
 
 While another player's turn runs, the original's sound manager takes no request (its +0x84 is 0,
@@ -522,34 +512,6 @@ original's. **Recommended (a)**: the original's reads as a slip of the shared sw
 one PC would sound at once. Built since M3: (a), left so meanwhile because the user's note of this
 test asks for silence without the focus. Blocks nothing.
 
-#### MCL-Q189 — The points left when a path's next step is dearer (E24 M8, §8.62, a reading)
-
-A path past today's reach is walked as far as the points pay. In the original the walk tries the next step too, and
-a step it cannot pay takes **all** points left (`hero_move_step` 0x480864 to 0x48087A; ADV-MOV-006 names it). It
-shows only where what is left would still pay a cheaper step beside the hero (else the drop to 0 after a step took
-it already): with 80 points left on a dirt road (75 a step) and a path that leaves the road (100), the hero ends
-with 0 there. Our walk sends today's part alone, for `MoveHero` rejects a path with a step not paid, so the 80 stay,
-the hero list's bar shows them, and the Move Reminder asks at End Turn. Options:
-
-- **(a) The original's:** `MoveHero` takes a path whose last step is not paid and sets the points to 0 there (an
-  engine rule, `cross-lane` adventure; the AI lane's action space and the replays' hash stay, new behaviour for such
-  a path alone).
-- **(b) As built:** the points stay; the player may use them or not.
-
-**Recommended (b)**: the loss is a side effect of how the loop stops, it only ever costs the player something, and
-one who keeps the points can still end his turn. (a) is the original's to the point, should you want it. Blocks
-nothing.
-
-#### MCL-Q179 — A click meant for the map as the others' walks begin ends them (E24 M8 T11, §8.64; ours)
-
-A waiting player may click his lists or the minimap. If his turn comes at that moment, the click ends the others'
-walks before he saw them, and nothing shows them again until the Adventure Options' button is built
-(`MCL-STUB-7`). The original has no such case: its replay starts by the player's own click. Options:
-
-- **(a) As agreed:** any click or key ends them at once.
-- **(b) In their first half second a click or a key does nothing;** after it as (a).
-
-**Recommended (b)**: nobody reads the walks and ends them within half a second. Built: (a). Blocks nothing.
 
 #### MCL-Q191 — Escape while typing in a battle keeps the line (E24 M8, §8.55, an oddity of the original)
 
@@ -557,33 +519,6 @@ On the map Escape empties the chat's line (`chat_edit_cancel` 0x402240); in a ba
 edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the original's; (b) emptied
 in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
 Blocks nothing.
-
-#### MCL-Q193 — The walk that ended in an attack on you shows after the battle (E24 M8 T11, §8.64; ours)
-
-A battle against a waiting player opens at once, without the attacker's walk (nothing moves his view meanwhile). The
-walk shows with the others at his own turn's start, the battle's result at its place. Options:
-
-- **(a) So:** every walk in order at the turn's start, as the original's records have it.
-- **(b) The attacker's own walk live before its battle,** the view following it, and left out later. You see who comes
-  before you fight, but the view moves in another's turn.
-
-**Recommended (a)**, which is your rule to the letter and the original's order. Built: (a). Blocks nothing.
-
-#### MCL-Q180 — What an ally's town serves a player who opens it from afar (E24 M8, design-m8 §8.57, a reading)
-
-With MCL-Q195 an ally's town screen opens from anywhere. The original tests the owner there in three places
-alone (the build dialog's Build, a dwelling's Recruit, the Marketplace) and serves the opener in all others, for
-his own gold: a hero hired in the ally's tavern onto the ally's gate (`town_tavern_click` 0x5D82B0), a boat at his
-Shipyard (0x5D36B4), the Portal of Summoning's creatures into his garrison (0x5D2950, whose hire leaves out the
-dwellings' owner flag), a spell book, war machines, artifacts and University skills for his hero there, his
-garrison turned into Skeletons, his garrison hero sent out, his hero sent through his Castle Gate to the
-opener's town. The engine takes these commands from the owner and, a visit's services, from the player of a
-visiting hero (E10 decisions 23 and 24, TWN-TAV-003, TWN-REC-001; the user, 2026-12-16: an ally's town sells
-nothing). Options: (a) as built: from afar an ally's town is read, nothing is served (`MCL-STUB-85`'s
-controls disabled); (b) the original's, each service (the engine's rules changed, `cross-lane` town); (c) only
-the two that touch nothing of the ally's, the hire and the boat. **Recommended (a)**: where the original thought
-of the owner it refuses, the rest is a missing test, and several of them change another player's town or
-heroes. Built (a). Blocks nothing.
 
 ### Map client sub-lane 1, E24's last task (`MCL-Q200` to `MCL-Q299`, then `MCL-Q500` to `MCL-Q599`)
 
