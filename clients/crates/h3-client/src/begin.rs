@@ -71,6 +71,7 @@ impl Game {
             seed,
             played: Vec::new(),
             goals: Vec::new(),
+            loaded: false,
         }
     }
 }
@@ -341,6 +342,7 @@ mod tests {
                 seed: 0x1234,
                 played: Vec::new(),
                 goals: Vec::new(),
+                loaded: false,
             }
         );
     }

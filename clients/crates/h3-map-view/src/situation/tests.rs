@@ -818,6 +818,11 @@ fn refuses_heroes_and_boats_it_cannot_write() {
             "hero at [1, 1]: class 18 is no hero class (0-17)",
         ),
         (
+            "{ at = [1, 1], class = 2, type = 16 }",
+            "",
+            "hero at [1, 1]: type 16 of class 2 is no campaign's hero (144-155)",
+        ),
+        (
             "{ at = [1, 1], owner = 1, walk = [[2, 2]] }",
             "",
             "hero at [1, 1]: only Red's heroes walk, show a path or have anything written",
@@ -875,6 +880,10 @@ fn refuses_heroes_and_boats_it_cannot_write() {
         build(&nine(&|i| format!(", class = 5, owner = {}", i % 2)), ""),
         Err("hero at [16, 1]: a ninth of class 5".to_string())
     );
+    // A campaign's hero beside a class's eight takes none of them (E24 M6, design-m6 §6.71).
+    let named = |i: usize| if i == 8 { ", type = 147" } else { "" };
+    let eight = nine(&|i| format!(", class = 5, owner = {}{}", i % 2, named(i)));
+    assert!(build(&eight, "").is_ok());
 }
 
 #[test]
