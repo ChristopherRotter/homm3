@@ -174,6 +174,12 @@ reads** (one source; not compared with a run by ear or by hand):
 (1) *The sound.* `button.wav` plays from `button_press` 0x456860 (the DEF buttons) and the two option
 dialogs' boxes alone; no function of the scroll bar (0x596050 to 0x597184) has a site in the sound
 ledger, which lists every one. So every bar of the game is silent.
+*Read again in `Heroes3.exe` for this question (2026-12-28, by the sweep's coordinator):* none of the 24 functions
+that call `play_sample` 0x59A210 lies in the bar's range, nor does a use of `button_sample` 0x694DA4; the range's
+direct calls are drawing, messages, the clock and its own functions, no `play_sound_file` 0x59A470 or
+`play_sound_async` 0x59A590; `button_press`' one caller, `def_button_message` 0x456190, is not called there (the
+arrows have a button's frames but are no DEF buttons). Not followed: the range's virtual calls, and what the
+functions it calls call in turn.
 (2) *The click.* A press in the track above or below the indicator moves the list by a page, 18 rows
 (`scrollbar_press` 0x596980), and the indicator with it, wherever the mouse is; the first move of
 the mouse with the button held then puts it under the mouse (0x5965F7). So a still click pages and
