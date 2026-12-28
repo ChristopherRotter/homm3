@@ -396,9 +396,9 @@ water, the attempts from 120, 60, 51 to 153 and 108 to 216 more seeds a size. Al
 | on `budget.sh`'s maps alone | 1.93 | 1.92 | 1.94 | 1.97 | 2.04 | 2.12 | 1.95 | 2.29 |
 | `sod:fair` | 9, 100, 100 | 7, 100, 100 | 12, 100, 300 | 7, 100, 300 | 12, 100, 300 | 6, 100, 300 | 8, 100, 300 | 8, 100, 300 |
 | | **5.92** | **5.55** | **5.83** | **5.97** | **5.92** | **5.80** | **5.78** | **5.96** |
-| **`base:strict-fixed`:** the same | 1, 10, 0 | 0, 20, 0 | 1, 30, 60 | 0, 30, 130 | 1, 30, 60 | 0, 15, 0 | 0, 15, 0 | 0, 40, 90 |
-| `sod:default` | **2.03** | **1.96** | **1.98** | **1.98** | **1.98** | **1.96** | **1.99** | **1.98** |
-| on `budget.sh`'s maps alone | 1.97 | 1.96 | 1.98 | 2.01 | 2.05 | 2.28 | 2.40 | 1.84 |
+| **`base:strict-fixed`:** the same | 1, 25, 0 | 0, 20, 0 | 1, 30, 60 | 0, 30, 130 | 1, 30, 60 | 0, 15, 0 | 0, 15, 0 | 0, 40, 90 |
+| `sod:default` | **2.15** | **1.96** | **1.98** | **1.98** | **1.98** | **1.96** | **1.99** | **1.98** |
+| on `budget.sh`'s maps alone | 2.09 | 1.96 | 1.98 | 2.01 | 2.05 | 2.28 | 2.40 | 1.84 |
 | `sod:fair` | 6, 100, 100 | 4, 100, 100 | 9, 100, 300 | 5, 100, 300 | 9, 100, 300 | 4, 100, 300 | 5, 100, 300 | 4, 50, 300 |
 | | **5.40** | **5.61** | **5.90** | **5.99** | **5.52** | **5.34** | **5.72** | **5.94** |
 
@@ -417,8 +417,9 @@ By `strict-fixed` each is up to a third more, as the old cost is less there.
 - **On L2 by `strict-fixed` holding costs attempts:** 1.16 for 1.07 on 105 maps, 6 more and none fewer. A start is found shut in there
   that got out round a guard before, or the look is past its limit. So 15 recounts are left of 50, and 2.8 ± 1.0 points of
   the balance with them (1.3 ± 0.4 by the four others).
-- **S by `strict-fixed` keeps decision 27's 10 recounts** and takes 2.03, not 2.15. The room holds 25 (counted: 2.15): −1.4 ± 0.1 points by the
-  preset's armies, −0.75 ± 0.12 by the four others (315 maps). 20 moves for it win 0.2.
+- **S by `strict-fixed` has 25 recounts**, the only size over two times: the user allowed it 2.15 (decision 27, when that held 10; with
+  `hold` faster 10 take 2.03). 25 for 10: −1.4 ± 0.1 points by the preset's armies, −0.75 ± 0.12 by the four others (315 maps). 20 moves
+  for them win 0.2.
 
 ### 5. What the table wins
 

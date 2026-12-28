@@ -286,7 +286,7 @@ fn the_default_preset_is_the_labs() {
         [[1, 1], [2, 1], [2, 0], [0, 0]],
     ];
     let recounts = [
-        [[10, 20], [30, 30], [30, 15], [15, 40]],
+        [[25, 20], [30, 30], [30, 15], [15, 40]],
         [[50, 20], [30, 30], [30, 40], [30, 50]],
     ];
     assert_eq!((preset.redraws, preset.recounts), (redraws, recounts));
