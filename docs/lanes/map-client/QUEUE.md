@@ -94,9 +94,12 @@ that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 lea
   review**): the engine keeps each player's town list (TWN-LST-001) and tells the viewer its own,
   `GameObservation::town_list`, protocol v169; `h3_map_view::engine::viewer_towns` reads it, a listed
   town the view lacks left out, and `MCL-STUB-216` is lifted. A view built by hand in a test needs
-  its `town_list`. Beside it: `town::played::standing`'s dwelling beside a base horde is **TWN-Q54**
-  (the recordings show a town of the map's custom set, not one built in play); wait for its answer.
-
+  its `town_list`. **For you to
+  mend:** `town::played::standing` keeps the dwelling beside every base horde; the original does so
+  only in a town whose map's custom set builds the horde (`castle-horde`, both recordings: the case
+  `TWN-QUIRK-5` fixes in the engine). Built in play, `town_build` 0x5BE930 takes the dwelling out
+  (read again 2026-12-28), so there it shows a building the original has taken down. `TRAPS.md`'s
+  "The engine's standing set is not the original's" says the same wrong thing.
 - 2026-12-23 (`map-client-sub1`, E24 M6's hand kit `m6b`, `map-client/e24-waiting-view-fix`; **M8's code, mended here;
   one open question of yours**): another player's walker stayed lifted after its walk in a server's view, so it was drawn
   over the viewer's own hero chosen in the list and vanished at a click on the minimap. It goes back on its tile at its

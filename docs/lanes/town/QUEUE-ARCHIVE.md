@@ -7,8 +7,10 @@ Inbox notes that left the queue, verbatim, with where their work went (`docs/08-
 
 Every entry the inbox held, verbatim. **Done:** the order of a player's town list (TWN-LST-001,
 protocol v169, `MCL-STUB-216` lifted); point (2) of E12 T41's (a garrison without a hero always
-loose, TWN-SIE-001); `E09-trades.md`'s selected bar. **Asked:** the base horde beside its dwelling
-(R4-1) is TWN-Q54 in `docs/OPEN-QUESTIONS.md`. **Looked at as merged, no fault found:** what the
+loose, TWN-SIE-001); `E09-trades.md`'s selected bar. **Settled by a reading,
+nothing built:** the base horde beside its dwelling (R4-1): the recordings show a map's custom set, the
+case `TWN-QUIRK-5` fixes; `Town::standing` stays (its sources; the client's half in the map client
+lane's inbox). **Looked at as merged, no fault found:** what the
 owner's team and an ally's visitor are told of a town (`Seer::view`, `tells_buildings`,
 `shows_vortex`, `Visits`, `town_screen` with its allies' heroes and merchants, `guild_level`, the
 rumour's gate); the quick battle's siege; `pay_and_turn` and its two callers; `ArmyRef::MapGarrison`
