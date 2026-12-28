@@ -26,7 +26,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   and ruleset), `close3` (T3d). A branch without new commits of its own is not pushed.
 - **E14** (the original's generator, the same map per seed): **done** (2026-12-03, decision 39;
   `docs/epics/E14-original-map-generator.md`, its archive and log; ADR-0029).
-- **Open pull requests:** ChristopherRotter/homm3#1831 (`shared/e30-increment-6`: the README's row, the global HANDOFF, ADR-0032's phase 2). Increment 6, ChristopherRotter/homm3#1823, is merged (2026-12-23).
+- **Open pull requests:** none (increment 6, ChristopherRotter/homm3#1823, and its shared one, #1831, are merged).
 - **Owns** (`lanes.toml`): `crates/h3-rmg/`, `crates/h3-pack-rmg/`, `h3-map`'s `src/generated*`, `h3-cli`'s `src/rmg/`, `benches/rmg/`, the packs' `rmg.toml`, `rmg-presets.toml` and `rmg-look.toml`, the RMG rules and quirks, E14's and E30's epics, surveys and experiments, this folder.
 - **Versions:** `RMG_RULESET_HASH_VERSION` 8, `RMG_GENERATOR_VERSION` 2 (T7e: `strict-fixed`'s maps moved); the core's `RULESET_HASH_VERSION` 56 (shared). `CrtRand` has none. `RMG_OBJECTIVE_VERSION` 4 (ADR-0032 point 8: raised once in a pull request that gives another objective map for the same inputs).
 - **Ids:** questions `RMG-Q<n>` (next 8; none open), quirks `RMG-QUIRK-<n>` (next 35; **none open**), stubs `RMG-STUB-<n>` (next 6; none open), E14's decisions closed at 39, E30's at 27; objectives `RMG-AIM-<nnn>` (next 014; 020 to 029 the balance's and the attempts', 040 to 049 the look's; 030, 031 the redraws and recounts; 060, 061 taken on `e30/thicket`). Registry: 80 of 128 positions taken (52, 53, 56 to 72, 74 to 79 the rmg lane's flags, 73 the town lane's); `faithful`'s core hash `0x6b2b44bcc8ee8b09` (E14 T7e), `strict-fixed`'s `0x0bd901a144728cc7`.
@@ -37,7 +37,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ### 2026-12-22 to 23 — E30 increments 2 to 4 and 6, 5 begun (`claude/funny-mayer-ky65j0`)
 
-A coordinator with parallel workers, as the user asked; #1761, #1773, #1774, #1803, #1806, #1813 and #1823 merged; nothing staged. Increment 2: the
+A coordinator with parallel workers, as the user asked; #1761, #1773, #1774, #1803, #1806, #1813, #1823 and #1831 merged; nothing staged. Increment 2: the
 settings with presets and tries, the integer model, the search, the census. Increment 3: the borders' repair, the
 better search, a sea or none, step 13 at a fourteenth of its instructions with the same maps. Increment 4: the
 balance and the look in the generator, the attempts, the seas. Increment 6: redraws and recounts, `sod:fair`. An independent review each (five, seven, five and four
