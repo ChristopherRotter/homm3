@@ -116,7 +116,7 @@ is used instead of your own folder's; seats.toml goes where pins.txt is.
 
 
 Links to servers (hommage://)
-------------------------
+-----------------------------
 
 A server's web page can offer links that begin with hommage://. To have your system start this
 program for them (for you alone, no administrator needed):
