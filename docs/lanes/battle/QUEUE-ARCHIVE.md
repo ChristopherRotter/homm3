@@ -17,7 +17,9 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
   - **The Hourglass's order (T1b1's question):** the original's battle sets luck to 0 before everything and stops
     there, without the Halflings' minimum (0x43DF20, `installation.md` §7.26); its map zeroes the base luck and then
     applies the minimum (0x44B3C0). So the two do differ, and the engine follows each for a luck of 0 or more. The
-    remaining difference, a negative luck in the battle, is task BAT-LCK.
+    remaining difference is built: a luck cap of 0 now sets a negative luck to 0 too, as the original stores it
+    (read whole again by the coordinator; BAT-LCK-001, `h3_battle_ai::POLICY_VERSION` 22, the bot reports
+    regenerated). Cursed Ground already gave 0.
   - **No fault found:** `simulate` and the hidden battle's end, `stack_stats`, `caster_damage`, `Decision::facts`,
     `CasterRecord`'s slip flag, the harvester's and `h3-experiment`'s additions. The registry's 97 positions (93
     live, 4 retired) stand in both profiles of `packs/base/core.toml` and of `h3-harvest`'s text, all on in

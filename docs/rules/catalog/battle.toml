@@ -1472,8 +1472,13 @@ id       = "BAT-LCK-001"
 title    = "Luck of a stack"
 context  = "battle"
 status   = "implemented"
-summary  = "A stack's luck is the sum of the luck modifiers on its side (luck auras: Devils and Arch Devils -1 for the enemy side, not cumulative, for the whole battle like morale auras), and the heroes' luck changes and caps (BAT-HER-003), raised to its creature's minimum_luck (Halflings: +1), then lowered to the heroes' cap if any (the upper bound wins, KER-MOD-001), clamped to [0, levels of good_luck_chances] (original 0..3): before HotA there is no bad luck, so negative luck counts as 0. Fortune and Misfortune join the sum before the minimum, the cap and the one clamp (BAT-MAG-011)."
+summary  = "A stack's luck is the sum of the luck modifiers on its side (luck auras: Devils and Arch Devils -1 for the enemy side, not cumulative, for the whole battle like morale auras), and the heroes' luck changes and caps (BAT-HER-003), raised to its creature's minimum_luck (Halflings: +1), then lowered to the heroes' cap if any (the upper bound wins, KER-MOD-001); a cap of 0 (the Hourglass of the Evil Hour on either hero) sets it to exactly 0, a negative sum too, which no roll shows but the unclamped value (the stats dialog, the computer's Fortune value); clamped to [0, levels of good_luck_chances] (original 0..3): before HotA there is no bad luck, so negative luck counts as 0. Fortune and Misfortune join the sum before the minimum, the cap and the one clamp (BAT-MAG-011)."
 numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (stack_luck 0x43DF20, the only code that computes the stack's luck +0x4EC; read whole again 2026-12-28; docs/formats/installation.md §7.26): with artifact 85 on either side's hero (0x43DF3D, 0x43DF53) or on Cursed Ground (0x43DF30) it stores 0 (0x43DFDF) and skips the base luck, Fortune, Misfortune, the Clover Field and the Halflings' minimum. VCMI 1.7.5 caps at 0 and keeps a negative luck; the two never roll differently"
+  confidence = "high"
 
   [[rule.source]]
   kind       = "wiki"

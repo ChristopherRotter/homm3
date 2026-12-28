@@ -24,37 +24,6 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 - **Acceptance:** `experiments/results/E04b-batch-2i.md`, and each question the rows decide put to the user with its
   result (BAT-Q28, BAT-Q32, BAT-Q58, BAT-Q66 to BAT-Q73, BAT-Q75).
 
-### BAT-OBS — The original's obstacle generator for a map battle (MCL-Q49, `ADV-QUIRK-5`)
-
-- **Blocked by one reading** (needs `Heroes3.exe`): every `rand()` between the seed at 0x463A08 (`battle_side_setup`)
-  and `battle_obstacles` 0x466290, in the order of the battle's start 0x462A20, for a battle with and without heroes.
-  Write it into `docs/formats/installation.md` §7.66, "Draw-exactness". The rest below is ready.
-- **Scope:** beside `terrain::generate_setup_obstacles`, a generator fed a `h3_kernel::rng::CrtRand` that draws as
-  0x466290 does (§7.26's review re-read, §7.66): random(5, 12); random(1, 100) at most 40 for an absolute obstacle;
-  the sampler over the 34 absolute records; the sampler over the usual types 0 to 90, set up once; for each tried type
-  a sampler over the anchors 18 to 168. A sampler (0x50C6E0, 0x50C740) draws `rand() % n` over the values not drawn
-  yet, nothing for the last. `terrain::placement`'s tests stay; the packs' obstacle order must equal the
-  executable's tables (test it). Two boats, a siege and a creature bank place as today.
-- **Seam:** `h3-game`'s battle start (`state/battle.rs`, where `OBSTACLES_FROM_TILE` picks the seed) passes the
-  generator seeded from the tile under the quirk, today's `Rng` without it; `cross-lane` with the adventure lane.
-  The obstacles only, never the battle's dice (the user, MCL-Q49 (a)). `strict-fixed` and the battle env unchanged.
-- **Acceptance:** BAT-GEO-004, GAM-BAT-001 and `ADV-QUIRK-5` amended; a unit test of the samplers' draws against
-  hand-computed `rand()` values; the oracle: `battle-won`'s Peasants on (5, 4) give a pond, rocks and a stump. It moves
-  every `faithful` game replay with a map battle (`fixtures/replays/adventure/original/` needs the user's maps).
-- **Size:** about 300 lines.
-
-### BAT-LCK — Luck is 0 under the Hourglass of the Evil Hour, a negative one too
-
-- **Finding (2026-12-28):** `stack_luck` 0x43DF20 returns 0 at once when either hero wears it (0x43DF2B to 0x43DF5E,
-  `docs/formats/installation.md` §7.26): no Fortune, no Misfortune, no Halflings' minimum. The engine's cap comes
-  last (BAT-LCK-001), which gives the same for a luck of 0 or more; a luck below 0 (Misfortune, Devils) stays negative
-  in `unclamped_luck`. No roll reads that. The stats dialog shows it, and the computer's Fortune value reads it
-  (`h3_battle::computer::luck`).
-- **Scope:** `morale::stat`: a luck cap of 0 gives 0 whatever the sum; other caps stay as they are. BAT-LCK-001 and
-  BAT-HER-003 say so, with a test under Misfortune.
-- **Why it waits:** it can change the computer's choices, so it bumps `h3_battle_ai::POLICY_VERSION` and regenerates
-  the AI lane's two bot reports (`cross-lane`). Do it with the next change that bumps the policy.
-
 ## Inbox
 
 - 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **MCL-Q49 answered by the user:
@@ -62,8 +31,6 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   dice: the original's generator under `ADV-QUIRK-5` (`docs/formats/installation.md` §7.66, "Draw-exactness"; about 300
   lines, its oracle `battle-won`'s pond, rocks and stump). E24's last task waits for it. The note kept in
   `docs/epics/E11-historical-rules.md` is answered with it.
-  **Open 2026-12-28:** exactness needs the draws between the seed 0x463A08 and `battle_obstacles` 0x466290, which
-  nobody has read; that needs `Heroes3.exe`. The rest is cut as task BAT-OBS above.
 
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD battle bugs ERA fixes, a check for
   `faithful`**): the Ballista's and the Dread Knight's double damage; the damage against a low
@@ -86,10 +53,13 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   (2) "Fixed damage calculation for units with low defence" (2.153): the hook not located yet;
   read it against BAT-DMG-002's staging (`installation.md` §7.10, Q-0005): if it is Q-0005's
   staging, Q-0005's entry says ERA fixes it; else a new flag.
-  (3) "Fixed the active side of the battle during a counterattack in close combat" (2.200): SoD
-  keeps the acting side (+0x132C0) the attacker's during a retaliation; list its readers inside a
-  strike (the area handler's casting hero 0x5A4970, §7.13; others) and compare: the engine reads
-  each stack's own side, so it likely plays ERA's behaviour (a missing quirk).
+  (3) "Fixed the active side of the battle during a counterattack in close combat" (2.200):
+  **corrected 2026-12-28** (the coordinator's reading of `Heroes3.exe`; `installation.md` §7.63 has the swap): SoD
+  does swap the acting side +0x132C0 for the counter-strike (melee_attack 0x441E2F to 0x441E35) and back (0x441E4C to
+  0x441E52). What it does not swap is the last activated stack, +0x132B8 and +0x132BC: cast_spell (0x5A0116) and the
+  creature cast's log line (0x5A902D) take the caster from it, so a Dragon Fly's Weakness cast in a counter-strike
+  should be logged under the attacker's name (read, not observed; medium confidence). Whether ERA's fix means that is
+  not settled.
   (4) "backward movement for two-hex creatures" (2.300): to read (the hook's site, then the
   engine's two-hex steps, BAT-MOV-*).
   (5) "fixed saving of extra berserk round and defense on unit" (2.205; and later "Berserk cast as
@@ -105,6 +75,7 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   Next (the user: findings now, the build next session): the code reading of (2) to (5) and (7)
   with `scripts/exe.py` and the plugin's map, then one checkpoint with the flags proposed, then a
   `shared/` PR for the registry and the battle PR.
-  **Open 2026-12-28:** still waits for that reading (`Heroes3.exe`, ERA's files), then the user's checkpoint.
+  **Open 2026-12-28:** still waits for ERA's change log and debug maps and the other points' reading, then the
+  user's checkpoint.
 
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").

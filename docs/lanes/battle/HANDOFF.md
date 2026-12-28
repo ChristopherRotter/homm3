@@ -5,9 +5,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 ## Current state
 
 - **The lane is paused** (the user, 2026-11-30); its inbox was swept on 2026-12-28. Left, all in
-  `QUEUE.md`: **WOG-Q5** (the SoD battle bugs ERA fixes) and **BAT-OBS** (the original's obstacle
-  generator, MCL-Q49), each waiting for a code reading; **BAT-2i** (the open experiments, an
-  agent's under Wine, OV-2 first); **BAT-LCK** (small). The first three need the original files.
+  `QUEUE.md`: **WOG-Q5** (the SoD battle bugs ERA fixes, waiting for ERA's files), **MCL-Q49** (the
+  original's obstacle generator, being built on `battle/inbox-2026-12-28-obstacles`) and
+  **BAT-2i** (the open experiments, an agent's under Wine with the original files, OV-2 first).
   Restart the lane with these, with E11 (`docs/epics/E11-historical-rules.md`, Q58: T1 with the
   user's RoE and AB media; its differences are ADR-0031's switches), or the user's choice.
 - **Open pull request:** none of the lane's own. The coordinator of the 2026-12-28 sweep opens the
@@ -17,7 +17,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Open:** BAT-Q28 (rows 1, 3, 5, 6, 11, 12), BAT-Q32, BAT-Q35, BAT-Q58, BAT-Q66, BAT-Q67 to
   BAT-Q77 (the readings' and BAT-Q65's; batch 2i decides most), BAT-STUB-1, BAT-STUB-19, Q43.
 - **Versions** (2026-12-28, from the code): battle state hash v57, battle part hash v8, pack format
-  v56, `h3_battle_ai::POLICY_VERSION` 21; the AI lane's battle replay format v33; shared: core ruleset
+  v56, `h3_battle_ai::POLICY_VERSION` 22; the AI lane's battle replay format v33; shared: core ruleset
   hash v56, protocol v168, the quirk registry's 97 positions (next `QuirkFlag(97)`). Next ids:
   BAT-Q78, BAT-QUIRK-31, BAT-STUB-20, BAT-AI-028, BAT-TER-007, BAT-SIE-030, BAT-WAR-010; survey
   D-24, S-30.
@@ -35,8 +35,8 @@ Moved to `TRAPS.md`, in four groups: **Battle code** (paths, stack ids, two-hex 
 One of six parallel sessions, without the original files. The review entries looked at and archived
 (`QUEUE-ARCHIVE.md`'s first note has the findings). Fixed: a search agent's world of a hidden battle kept the
 other side's real hero for the simulation. Origin comments on three ports from VCMI; BAT-END-004 names
-GAM-BAT-017; the Hourglass's order answered. Three tasks cut (BAT-2i, BAT-OBS, BAT-LCK). Nothing
-half-done.
+GAM-BAT-017; under the Hourglass a negative luck is 0 too (policy version 22). Task BAT-2i cut.
+Nothing half-done.
 
 ### 2026-12-01 (119th) — E18's inbox
 
