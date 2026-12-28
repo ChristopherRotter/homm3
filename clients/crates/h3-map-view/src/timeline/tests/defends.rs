@@ -851,6 +851,8 @@ fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
     assert_eq!(shown[1].drawn.message, None);
     shown.push(replay.at(2_050).unwrap());
     assert_eq!(shown[2].drawn.message, Some(window));
+    // (The host's own box: the viewer's next turn come under it closes it not.)
+    assert!(replay.box_told());
     replay.give(2_100, Action::BoxKey(Key::Ok));
     replay.give(2_160, Action::BoxKeyUp(Key::Ok));
     shown.push(replay.at(8_000).unwrap());

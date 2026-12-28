@@ -62,10 +62,13 @@ impl Loop {
         &self.boxes_closed
     }
 
-    /// Whether a box of the host's is open.
+    /// Whether a box of the host's is open: one it told over the map, or a hidden battle's (its
+    /// question, its result window); no message the session kept closes it.
     #[must_use]
     pub fn box_told(&self) -> bool {
-        (self.boxed.as_ref()).is_some_and(|b| matches!(b.told, Told::Host(_)))
+        let of_host =
+            |told: &Told| matches!(told, Told::Host(_) | Told::Hidden(_) | Told::HiddenResult);
+        self.boxed.as_ref().is_some_and(|b| of_host(&b.told))
     }
 
     /// The parts of the turns the host told so far ([`told`]).

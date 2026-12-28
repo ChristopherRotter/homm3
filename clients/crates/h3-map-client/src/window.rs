@@ -3442,7 +3442,7 @@ pub(crate) fn reported(
         // Since E24 M8 T9 (R4-5) also while the others' walks before the viewer's own turn, which
         // came already, still play. The expiry's box stands its 15 s whatever comes (MCL-Q167).
         let last_kept = start.host.as_ref().and_then(|h| h.kept.last().copied());
-        // Never a box the host told (E24 M8 T8b: an elimination's, the end's).
+        // Never a box the host told (E24 M8 T8b: an elimination's, the end's; a hidden battle's).
         let boxed = !replay.box_told()
             && shown.as_ref().is_some_and(|f| {
                 f.change.drawn.message.is_some() && last_kept.is_none_or(|k| k <= f.change.t)

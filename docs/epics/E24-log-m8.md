@@ -2550,4 +2550,10 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
 - **Read:** nothing of the original; the server's clocks (`session/game/clock.rs`): a limited battle's side to act pays from
   the battle's start, no wait for its player's screen.
 - **Tests:** `timeline/tests/before.rs`, `play/tests/before.rs`; `defends` and `clips` told anew.
+- **Found with it:** with Quick Combat, the viewer's next turn come under the result window of a battle it defended had
+  the window try to close it at every frame (it stays until its OK): a box of the host's now (`Loop::box_told`).
+- **Runs on the installation, in windows over a local server:** `defend` (it expects the walks before its battle now),
+  `duel`, `quick`, `levelup` (`*.online.window.sh`), every frame exact and the headless loop's the same; `defend` again with
+  the attacker eight tiles off, its battle shown and with Quick Combat, stills looked at: the walk, the map on the attacked hero,
+  the battle or the result window, his dissolve, the attacker's walk on, the own turn.
 - **Stubs:** `MCL-STUB-85` lifted (MCL-Q180's answer is what it did). **Sounds:** none new.
