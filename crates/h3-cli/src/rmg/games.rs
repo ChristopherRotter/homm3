@@ -24,11 +24,13 @@
 //! settings, template and balance as the default judges it, what each start gets, and per game its winner by start, its
 //! end, day and seconds, and what each start held after some weeks ([`Held`]). Resumable
 //! (`crate::ai::games`). `--rows <folder>` prints a tab-separated line a game of all its files, `--summary
-//! <folder>` what they say ([`summary`]).
+//! <folder>` what they say ([`summary`]). `--judge <folder>,…` holds the verdict's games to its goals
+//! (the module `verdict`).
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::Instant;
 
 use h3_adventure::army_value;
@@ -36,6 +38,7 @@ use h3_content::Ruleset;
 use h3_contracts::PlayerId;
 use h3_game::computer::POLICY_VERSION;
 use h3_game::{Actor, GameCommand, GameRuleset, GameState, NoopSink, SystemCommand, apply};
+use h3_kernel::StateHasher;
 use h3_map::RawMap;
 use h3_map::model::Body;
 use h3_rmg::{BalanceMeasure, Fairness, MapSize, NoTrace, RmgRuleset, Water};
@@ -44,7 +47,9 @@ use serde::{Deserialize, Serialize};
 
 use super::objective::ObjectiveOptions;
 use super::twin::twin;
-use super::{Args, GenerateOptions, compile, generate_map, resolved, water_text};
+use super::{
+    Args, GenerateOptions, compile, generate_map, pack_texts, resolved, verdict, water_text,
+};
 use crate::ai::games::{self, Games};
 use crate::ai::sweep::{Outcome, computers};
 
@@ -165,6 +170,13 @@ pub struct Pair {
     pub days: u32,
     /// The computer player's `POLICY_VERSION`.
     pub policy: u32,
+    /// What made the map and played the games ([`build`]).
+    #[serde(default)]
+    pub build: String,
+    /// Whether the generator gave no map for two players of the seed (the original's draw leaves a start
+    /// without its town now and then), so that no game of it can be played.
+    #[serde(default)]
+    pub unfit: bool,
     /// Why the pair was not played, if it was not.
     pub note: String,
     /// How long the map took, in seconds.
@@ -189,6 +201,7 @@ struct Run {
     packs: (Ruleset, RmgRuleset),
     rules: GameRuleset,
     jobs: Vec<Job>,
+    build: String,
 }
 
 /// The generator `name` asks for: none the original's.
@@ -215,6 +228,42 @@ pub(super) const fn game_seed(map: u32, game: u32) -> u64 {
     map as u64 * 1000 + game as u64
 }
 
+/// The levels, the water and the town type that the map seed `seed` names, where the options leave them to it.
+pub(super) const fn by_seed(seed: u32) -> (u8, Water, u8) {
+    let water = [Water::None, Water::Normal, Water::Islands][(seed / 2 % 3) as usize];
+    ((1 + seed % 2) as u8, water, (seed / 6 % 9) as u8)
+}
+
+/// What makes the maps and plays the games, in a word: a hash of this program's file, and one of the texts it
+/// reads of `options`' packs. Of two builds both the generator's and the computer player's versions may be the
+/// same.
+fn build(options: &GenerateOptions) -> Result<String, String> {
+    static PROGRAM: OnceLock<Result<u64, String>> = OnceLock::new();
+    let program = PROGRAM.get_or_init(|| {
+        let path = std::env::current_exe().map_err(|e| format!("this program's file: {e}"))?;
+        let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let mut hash = StateHasher::new();
+        // Eight bytes at once: a program is long, and one that is not optimised slow.
+        for word in bytes.chunks(8) {
+            let mut whole = [0; 8];
+            whole[..word.len()].copy_from_slice(word);
+            hash.write_u64(u64::from_le_bytes(whole));
+        }
+        hash.write_len(bytes.len());
+        Ok(hash.finish())
+    });
+    let mut packs = StateHasher::new();
+    for name in ["rmg.toml", "rmg-look.toml", "rmg-presets.toml"] {
+        for (core, text) in pack_texts(options, name)? {
+            for text in [core, text] {
+                packs.write_len(text.len());
+                packs.write_bytes(text.as_bytes());
+            }
+        }
+    }
+    Ok(format!("{:016x}-{:016x}", program.clone()?, packs.finish()))
+}
+
 const fn size_text(size: MapSize) -> &'static str {
     match size {
         MapSize::Small => "s",
@@ -238,15 +287,15 @@ impl GamesOptions {
     fn map(&self, seed: u32) -> GenerateOptions {
         let mut options = self.generate.clone();
         (options.seed, options.choices_seed) = (seed, seed);
+        let (levels, water, town) = by_seed(seed);
         if self.levels_by_seed {
-            options.choices.two_levels = seed % 2 == 1;
+            options.choices.two_levels = levels == 2;
         }
         if self.water_by_seed {
-            options.choices.water =
-                [Water::None, Water::Normal, Water::Islands][(seed / 2 % 3) as usize];
+            options.choices.water = water;
         }
         if self.same_town {
-            options.choices.towns = [Some((seed / 6 % 9) as u8); 8];
+            options.choices.towns = [Some(town); 8];
         }
         options
     }
@@ -268,6 +317,8 @@ impl Run {
             difficulty: self.options.difficulty,
             days: self.options.days,
             policy: POLICY_VERSION,
+            build: self.build.clone(),
+            unfit: false,
             note: String::new(),
             generation: 0.0,
             factions: Vec::new(),
@@ -283,8 +334,10 @@ impl Run {
         let (core, part) = &self.packs;
         let objective = self.objectives[job.generator].as_ref();
         let settings = resolved(&options, objective, (core, part), 0)?;
-        let map = generate_map(core, part, &settings, options.seed, &mut NoTrace)
-            .map_err(|e| super::objective::refusal(part, &e))?;
+        let map = generate_map(core, part, &settings, options.seed, &mut NoTrace).map_err(|e| {
+            pair.unfit = true;
+            super::objective::refusal(part, &e)
+        })?;
         let bytes =
             h3_map::generated::write(&map, core, part).map_err(|e| format!("the writer: {e}"))?;
         pair.generation = began.elapsed().as_secs_f64();
@@ -307,6 +360,11 @@ impl Run {
             pair.judged = None;
         }
         pair.factions = factions(&raw);
+        let setup = h3_map::import(&raw, &self.rules).map_err(|e| format!("import: {e}"))?;
+        if setup.players.len() != 2 {
+            pair.unfit = true;
+            return Err(format!("{} players", setup.players.len()));
+        }
         for swapped in [false, true] {
             if swapped {
                 swap_colours(&mut raw)?;
@@ -320,9 +378,6 @@ impl Run {
     fn play(&self, raw: &RawMap, seed: u64, swapped: bool) -> Result<Played, String> {
         let rules = &self.rules;
         let mut setup = h3_map::import(raw, rules).map_err(|e| format!("import: {e}"))?;
-        if setup.players.len() != 2 {
-            return Err(format!("{} players", setup.players.len()));
-        }
         setup.difficulty = self.options.difficulty;
         computers(&mut setup);
         let state = GameState::new(rules, &setup, seed).map_err(|e| format!("build: {e:?}"))?;
@@ -573,8 +628,9 @@ impl Games for Run {
 }
 
 /// The command's own options beside `generate`'s.
-const OPTIONS: [&str; 13] = [
+const OPTIONS: [&str; 14] = [
     "summary",
+    "judge",
     "generators",
     "same-town",
     "twin",
@@ -589,11 +645,11 @@ const OPTIONS: [&str; 13] = [
     "out",
 ];
 
-/// `h3 rmg games`: plays, or with `--rows <folder>` or `--summary <folder>` prints.
+/// `h3 rmg games`: plays, or with `--rows <folder>`, `--summary <folder>` or `--judge <folder>,…` prints.
 ///
 /// # Errors
 ///
-/// A wrong option, [`run`]'s errors, a result that cannot be read.
+/// A wrong option, [`run`]'s errors, a result that cannot be read, a sample that is not the goals'.
 pub(super) fn main(args: &Args) -> Result<(), String> {
     let map = [
         "packs-dir",
@@ -611,6 +667,18 @@ pub(super) fn main(args: &Args) -> Result<(), String> {
     }
     if let Some(folder) = args.get("summary") {
         print!("{}", summary(&games::results(Path::new(folder))?));
+        return Ok(());
+    }
+    if let Some(folders) = args.get("judge") {
+        let mut found = Vec::new();
+        for folder in folders.split(',') {
+            let pairs: Vec<Pair> = games::results(Path::new(folder))?;
+            if pairs.is_empty() {
+                return Err(format!("{folder}: no games"));
+            }
+            found.extend(pairs);
+        }
+        print!("{}", verdict::judge(&found)?);
         return Ok(());
     }
     let mut generate = super::options(args)?;
@@ -649,8 +717,8 @@ pub(super) fn main(args: &Args) -> Result<(), String> {
 ///
 /// # Errors
 ///
-/// An unknown generator or preset, a profile that does not compile, a folder with games of another policy, day
-/// limit or difficulty, a file that cannot be written, a pair that hung.
+/// An unknown generator or preset, a profile that does not compile, a folder with games of another build, policy,
+/// day limit or difficulty, a file that cannot be written, a pair that hung.
 pub fn run(options: &GamesOptions) -> Result<usize, String> {
     let wrong = |p: &&Pair| {
         (p.policy, p.days, p.difficulty) != (POLICY_VERSION, options.days, options.difficulty)
@@ -670,6 +738,14 @@ pub fn run(options: &GamesOptions) -> Result<usize, String> {
             p.policy,
             p.days,
             p.difficulty
+        ));
+    }
+    let build = build(&options.generate)?;
+    if let Some(p) = found.iter().find(|p| p.build != build) {
+        return Err(format!(
+            "{} holds games of the build `{}`, this is {build}: play on with the program and the packs that began",
+            options.out.display(),
+            p.build
         ));
     }
     let objectives = (options.generators.iter())
@@ -711,6 +787,7 @@ pub fn run(options: &GamesOptions) -> Result<usize, String> {
         packs,
         rules,
         jobs,
+        build,
     };
     games::run(run, options.threads, options.hang_s)
 }
@@ -834,23 +911,33 @@ impl Case {
     /// different pairs. The two games of a pair do not tell: the luck of their seed goes with the colour, so
     /// what it gives a start in one it takes in the other. None of one pair.
     fn square(&self) -> Option<f64> {
-        let n = self.won.len() as f64;
-        let sum: f64 = self.won.iter().sum();
-        let squares: f64 = self.won.iter().map(|x| x * x).sum();
-        (n > 1.0).then(|| (sum * sum - squares) / (n * (n - 1.0)))
+        square(&self.won)
     }
 }
 
-fn mean(of: &[f64]) -> f64 {
+/// [`Case::square`] of a map's pairs, each the mean of its two games' scores less a half.
+pub(super) fn square(won: &[f64]) -> Option<f64> {
+    let n = won.len() as f64;
+    let sum: f64 = won.iter().sum();
+    let squares: f64 = won.iter().map(|x| x * x).sum();
+    (n > 1.0).then(|| (sum * sum - squares) / (n * (n - 1.0)))
+}
+
+pub(super) fn mean(of: &[f64]) -> f64 {
     of.iter().sum::<f64>() / of.len().max(1) as f64
+}
+
+/// The mean's standard error.
+pub(super) fn standard_error(of: &[f64]) -> f64 {
+    let m = mean(of);
+    let n = of.len() as f64;
+    let variance = of.iter().map(|x| (x - m) * (x - m)).sum::<f64>() / (n - 1.0).max(1.0);
+    (variance / n.max(1.0)).sqrt()
 }
 
 /// The half width of the mean's 95 % interval.
 fn half_width(of: &[f64]) -> f64 {
-    let m = mean(of);
-    let n = of.len() as f64;
-    let variance = of.iter().map(|x| (x - m) * (x - m)).sum::<f64>() / (n - 1.0).max(1.0);
-    1.96 * (variance / n.max(1.0)).sqrt()
+    1.96 * standard_error(of)
 }
 
 /// The places of `of` in their order, equal ones the mean of theirs.

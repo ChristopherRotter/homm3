@@ -1230,6 +1230,21 @@ fn games_are_played_in_pairs_with_the_colours_swapped() {
             .unwrap_err()
             .contains("to day 2")
     );
+    // A seed whose original's map has one start only is no game's; the same games by another build are none.
+    let alone = ["--generators", "original", "--maps", "1", "--seed", "202"];
+    games::main(&words(&[&alone[..], &["--days", "2"]].concat())).unwrap();
+    let file = out.join("original/s-00202-g0.toml");
+    let text = std::fs::read_to_string(&file).unwrap();
+    let pair: Pair = toml::from_str(&text).unwrap();
+    assert_eq!(
+        (pair.unfit, pair.note.as_str(), pair.games.len()),
+        (true, "1 players", 0)
+    );
+    assert_eq!(pair.build, found[0].build);
+    std::fs::write(&file, text.replace(&pair.build, "other")).unwrap();
+    let refused = games::main(&words(&short)).unwrap_err();
+    assert!(refused.contains("of the build `other`"), "{refused}");
+    std::fs::remove_file(&file).unwrap();
     let text = rows(&out).unwrap();
     let columns: Vec<usize> = text.lines().map(|l| l.split('\t').count()).collect();
     assert_eq!(columns, [columns[0]; 5]);
@@ -1277,6 +1292,8 @@ fn the_games_summary_counts_the_better_start_s_wins() {
         difficulty: 1,
         days: 112,
         policy: 1,
+        build: String::new(),
+        unfit: false,
         note: String::new(),
         generation: 0.1,
         factions: vec![0, 1],
@@ -1328,4 +1345,320 @@ fn the_games_summary_counts_the_better_start_s_wins() {
     assert_eq!(cells[13], "0.50 0.75 0.94", "{text}");
     assert_eq!(cells[14], "+1.00", "{text}");
     assert_eq!(cells[15], "+1.00 - - - -", "{text}");
+}
+
+/// Made-up games of the verdict's sample of `size`: `maps` seeds from 10 000 on by the three generators, `pairs`
+/// pairs each, in which either start won one game of every pair, on day 40.
+fn verdict_games(size: &str, maps: u32, pairs: u32) -> Vec<games::Pair> {
+    let game = |swapped| games::Played {
+        swapped,
+        outcome: crate::ai::sweep::Outcome::Played,
+        problems: 0,
+        note: String::new(),
+        winner: Some(u8::from(swapped)),
+        standing: [true; 2],
+        day: 40,
+        commands: 1,
+        seconds: 1.0,
+        held: Vec::new(),
+    };
+    let mut all = Vec::new();
+    for seed in 10_000..10_000 + maps {
+        let (levels, water, town) = games::by_seed(seed);
+        for generator in ["original", "sod:default", "sod:fair"] {
+            all.extend((0..pairs).map(|k| games::Pair {
+                generator: generator.to_owned(),
+                size: size.to_owned(),
+                levels,
+                water: water_text(water).to_owned(),
+                template: "T".to_owned(),
+                seed,
+                game: k,
+                game_seed: games::game_seed(seed, k),
+                profile: "base:faithful".to_owned(),
+                difficulty: 1,
+                days: if size.ends_with('l') { 224 } else { 112 },
+                policy: 1,
+                build: "b".to_owned(),
+                unfit: false,
+                note: String::new(),
+                generation: 0.1,
+                factions: vec![town.into(); 2],
+                judged: None,
+                games: vec![game(false), game(true)],
+            }));
+        }
+    }
+    all
+}
+
+/// The first start wins every game of `generator`'s first `maps` maps, whose square is then a quarter.
+fn lopsided(all: &mut [games::Pair], generator: &str, maps: u32) {
+    let of = |p: &&mut games::Pair| p.generator == generator && p.seed < 10_000 + maps;
+    for game in all.iter_mut().filter(of).flat_map(|p| &mut p.games) {
+        game.winner = Some(0);
+    }
+}
+
+/// `undecided` of `generator`'s games without a winner and `early` others over on day 14, none of them on the
+/// first maps, which [`lopsided`] takes. At most one map gets a pair with one game undecided, whose square stays 0.
+fn ends(all: &mut [games::Pair], generator: &str, undecided: usize, early: usize) {
+    let of = |p: &&mut games::Pair| p.generator == generator && p.seed >= 10_050;
+    let mut games = all.iter_mut().filter(of).flat_map(|p| &mut p.games);
+    for game in games.by_ref().take(undecided) {
+        (game.winner, game.day) = (None, 113);
+    }
+    games.take(early).for_each(|game| game.day = 14);
+}
+
+/// The cells of `text`'s table by a generator, its size first, without the heading's.
+fn verdict_rows(text: &str, size: &str, generator: &str) -> Vec<Vec<String>> {
+    (text.lines())
+        .map(|l| l.split('|').map(|c| c.trim().to_owned()).collect())
+        .filter(|cells: &Vec<String>| cells.len() == 9 && cells[1] == size && cells[2] == generator)
+        .collect()
+}
+
+/// E30, decision 28: S's and M's goals, each met with the last number that is and missed with the next, and
+/// what is said beside them.
+#[test]
+fn the_verdict_holds_the_games_to_the_users_goals() {
+    let words = |text: &str, size: &str, generator: &str| -> Vec<String> {
+        let rows = verdict_rows(text, size, generator);
+        rows.into_iter().map(|mut cells| cells.remove(7)).collect()
+    };
+    // S: a mean square of 18 quarters over 200 maps is 0.15's; 100 and 500 of 2 000 games are 5 and 25 %.
+    let mut small = verdict_games("s", 200, 5);
+    lopsided(&mut small, "sod:default", 18);
+    ends(&mut small, "sod:default", 100, 500);
+    lopsided(&mut small, "sod:fair", 19);
+    ends(&mut small, "sod:fair", 101, 501);
+    let text = verdict::judge(&small).unwrap();
+    assert_eq!(words(&text, "s", "original"), ["-"; 3], "{text}");
+    assert_eq!(words(&text, "s", "sod:default"), ["met"; 3], "{text}");
+    assert_eq!(words(&text, "s", "sod:fair"), ["**missed**"; 3], "{text}");
+    let rows = verdict_rows(&text, "s", "sod:default");
+    // By hand: 18 of 200 at a quarter vary by 0.25² · 0.09 · 0.91 · 200/199, the root over √200 the error.
+    assert_eq!(
+        rows[0][4..7],
+        ["0.150 (square 0.02250)", "0.00507 of the square", "0.15"]
+    );
+    assert_eq!(
+        (rows[1][4].as_str(), rows[1][6].as_str()),
+        ("5.00 %", "5 %")
+    );
+    assert_eq!(
+        (rows[2][4].as_str(), rows[2][6].as_str()),
+        ("25.00 %", "25 %")
+    );
+    // The games of 10 maps undecided: the shares' error is that of 10 of 200.
+    assert_eq!(rows[1][5], "1.54 %");
+    assert!(text.contains(
+        "- s: 200 maps, seeds 10000 to 10199, 10 games each. Left out, no map for two: none."
+    ));
+    assert!(
+        text.contains("- **sod:default: all 3 goals met.**\n"),
+        "{text}"
+    );
+    assert!(
+        text.contains(
+            "- **sod:fair: 3 of 3 goals missed:** s, spread; s, undecided after day 112; s, over by day 14.\n"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("- No games of size m, l, xl.\n"), "{text}");
+    assert!(!text.contains("may be said"), "{text}");
+
+    // M: over an original's 0, k quarters are k/200 with an error of about √k/200: 3 are within two, 4 not.
+    let mut medium = verdict_games("m", 200, 5);
+    lopsided(&mut medium, "sod:default", 3);
+    ends(&mut medium, "sod:default", 500, 100);
+    lopsided(&mut medium, "sod:fair", 4);
+    ends(&mut medium, "sod:fair", 501, 101);
+    let text = verdict::judge(&medium).unwrap();
+    assert_eq!(words(&text, "m", "sod:default"), ["met"; 3], "{text}");
+    assert_eq!(words(&text, "m", "sod:fair"), ["**missed**"; 3], "{text}");
+    let rows = verdict_rows(&text, "m", "sod:default");
+    assert_eq!(
+        rows[0][4..7],
+        ["+0.00375", "0.00215", "two errors, 0.00431"]
+    );
+    assert_eq!((rows[1][6].as_str(), rows[2][6].as_str()), ("25 %", "5 %"));
+    // Of an error of 0.00215 a true difference of 2.84 is seen: 0.0061, a spread of 0.08.
+    assert!(
+        text.contains(
+            "a true difference of 0.00612 four times in five: a spread of 0.08; one more even"
+        ),
+        "{text}"
+    );
+
+    // "More even" by the same measure the other way, and by the maps' differences: a lopsided map that both
+    // have takes nothing from it.
+    for size in ["s", "m"] {
+        for (more, may) in [(3, "may not be said"), (4, "may be said")] {
+            let mut games = verdict_games(size, 200, 5);
+            lopsided(&mut games, "original", more);
+            let text = verdict::judge(&games).unwrap();
+            assert_eq!(text.matches(may).count(), 2, "{text}");
+            assert_eq!(words(&text, size, "sod:fair"), ["met"; 3], "{text}");
+        }
+        let mut games = verdict_games(size, 200, 5);
+        for generator in ["original", "sod:default"] {
+            lopsided(&mut games, generator, 10);
+        }
+        let text = verdict::judge(&games).unwrap();
+        assert!(
+            text.contains("the square is 0.00000 below, two standard errors are 0.00000"),
+            "{text}"
+        );
+        assert!(
+            text.contains(&format!("{size}, sod:default, spread 0.112 against")),
+            "{text}"
+        );
+    }
+
+    // Both sizes and the two that are only reported, a game of which needed the system's step.
+    let mut all = [small, medium].concat();
+    for size in ["l", "xl"] {
+        all.extend(verdict_games(size, 20, 1));
+    }
+    let last = all.last_mut().unwrap();
+    last.games[1].problems = 2;
+    last.games[0].winner = None;
+    let text = verdict::judge(&all).unwrap();
+    assert!(
+        text.contains("- **sod:default: all 6 goals met.**"),
+        "{text}"
+    );
+    assert!(
+        text.contains("- **sod:fair: 6 of 6 goals missed:**"),
+        "{text}"
+    );
+    assert!(
+        text.contains("- xl, sod:fair: games with a refused command or a stall: 1."),
+        "{text}"
+    );
+    assert!(
+        text.contains(
+            "- xl, sod:fair (no goal): 40 games to day 224, undecided 2 %, over by day 14 0 %, the decided \
+             games' median end day 40."
+        ),
+        "{text}"
+    );
+    assert!(!text.contains("No games of size"), "{text}");
+    assert!(verdict_rows(&text, "xl", "original").is_empty());
+}
+
+/// What is not the goals' sample is refused; more of it changes nothing.
+#[test]
+fn the_verdict_refuses_another_sample() {
+    use crate::ai::sweep::Outcome;
+    let whole = verdict_games("s", 200, 5);
+    // The last pair of the last map: `sod:fair`, seed 10 199.
+    let changed = |change: &dyn Fn(&mut games::Pair)| {
+        let mut all = whole.clone();
+        change(all.last_mut().unwrap());
+        verdict::judge(&all).unwrap_err()
+    };
+    let is = |refused: String, why: &str| assert!(refused.contains(why), "{why}: {refused}");
+    is(verdict::judge(&[]).unwrap_err(), "no games");
+    is(
+        changed(&|p| (p.seed, p.game_seed) = (9_999, games::game_seed(9_999, 4))),
+        "a map seed below 10000",
+    );
+    is(
+        changed(&|p| p.game_seed = 4),
+        "a game seed that the maps share",
+    );
+    is(changed(&|p| p.build.clear()), "does not name its build");
+    is(
+        changed(&|p| p.build = "c".to_owned()),
+        "of the build c, others of b",
+    );
+    is(
+        changed(&|p| p.generator = "twin:original".to_owned()),
+        "a generator the goals",
+    );
+    is(changed(&|p| p.size = "g".to_owned()), "an unknown size");
+    is(changed(&|p| p.levels = 1), "levels or water");
+    is(
+        changed(&|p| p.water = "random".to_owned()),
+        "levels or water",
+    );
+    is(
+        changed(&|p| p.difficulty = 4),
+        "not base:faithful at difficulty Normal",
+    );
+    is(
+        changed(&|p| p.profile = "base:fixed".to_owned()),
+        "not base:faithful",
+    );
+    is(changed(&|p| p.days = 224), "to day 224, not 112");
+    is(
+        changed(&|p| p.factions[1] += 1),
+        "one town type on both sides",
+    );
+    is(
+        changed(&|p| p.factions = vec![0; 2]),
+        "not the seed's one town type",
+    );
+    is(
+        changed(&|p| (p.game, p.game_seed) = (3, 10_199_003)),
+        "there twice",
+    );
+    // A game that did not play out has no score, whoever's fault it was.
+    is(
+        changed(&|p| (p.games[1].outcome, p.games[1].note) = (Outcome::Stuck, "why".to_owned())),
+        "without a score, which the goals do not say how to count: s seed 10199 by sod:fair, pair 4: why",
+    );
+    is(
+        changed(&|p| (p.games, p.note) = (Vec::new(), "Hung: long".to_owned())),
+        "pair 4: Hung: long",
+    );
+    // Too few maps or pairs, and a gap.
+    let without = |gone: &dyn Fn(&games::Pair) -> bool| {
+        let all: Vec<games::Pair> = whole.iter().filter(|p| !gone(p)).cloned().collect();
+        verdict::judge(&all).unwrap_err()
+    };
+    is(
+        without(&|p| p.seed == 10_199),
+        "s: 199 of 200 maps with 5 pairs: seed 10199 by original has 0",
+    );
+    is(
+        without(&|p| p.game == 4),
+        "s: 0 of 200 maps with 5 pairs: seed 10000 by original has 4",
+    );
+    is(
+        without(&|p| p.seed == 10_070 && p.generator == "sod:default" && p.game == 2),
+        "s: 70 of 200 maps with 5 pairs: seed 10070 by sod:default has 4",
+    );
+    // More maps and pairs are not judged, however they went.
+    let judged = verdict::judge(&whole).unwrap();
+    let mut more = verdict_games("s", 210, 7);
+    for pair in more.iter_mut().filter(|p| p.seed >= 10_200 || p.game >= 5) {
+        pair.games.iter_mut().for_each(|g| g.winner = Some(0));
+    }
+    let beside =
+        "- Not judged, of maps left out or beyond the goals' sample: 1410 pairs of games.\n";
+    let text = verdict::judge(&more).unwrap();
+    assert!(text.contains(beside), "{text}");
+    assert_eq!(text.replace(beside, ""), judged);
+    // A seed of which one generator gave no map for two is left out for all, and the next one after the last
+    // is needed for it.
+    let mut other = verdict_games("s", 201, 5);
+    for pair in other
+        .iter_mut()
+        .filter(|p| p.seed == 10_007 && p.generator == "original")
+    {
+        (pair.unfit, pair.note, pair.games) = (true, "1 players".to_owned(), Vec::new());
+    }
+    let text = verdict::judge(&other).unwrap();
+    assert!(
+        text.contains(
+            "200 maps, seeds 10000 to 10200, 10 games each. Left out, no map for two: 10007 (original: 1 players)."
+        ),
+        "{text}"
+    );
+    other.retain(|p| p.seed < 10_200);
+    is(verdict::judge(&other).unwrap_err(), "s: 199 of 200 maps");
 }
