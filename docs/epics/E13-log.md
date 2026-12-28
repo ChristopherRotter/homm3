@@ -89,5 +89,5 @@ Grep the task id (`## T1`); never read whole.
   chance.
 - **What it costs:** a call that asks and its answer 1.3 ms at the mean, `choose_fair`'s there 0.66; the
   list itself a sixth of the policy's instructions. The computer's own turn is unchanged:
-  `computer-turns-towns-36` 20 122 804 660 Ir for `master`'s 20 105 607 487 (+0.09 %; the baseline
-  19 973 219 355).
+  `computer-turns-towns-36` 19 972 246 069 Ir for `master`'s 20 105 607 487 (−0.66 %; +0.09 % before
+  the last edits of the list; the baseline 19 973 219 355).

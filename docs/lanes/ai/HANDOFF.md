@@ -55,7 +55,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 - The user accepted the draft (AI-Q106; ADR-0034). `choose_or_ask` asks where a hero has planned its walk
   and keeps the question in the memory (v26); the first row is the fair player's game, on 159 generated
   games too. Record and numbers: `E13-log.md` T2; for the next change there: `TRAPS.md`, "The computer
-  player (E31)", the goal question. `computer-turns-towns-36` +0.09 % against `master`.
+  player (E31)", the goal question. `computer-turns-towns-36` as its baseline.
 
 ### 2026-12-28 — E13 T1: the start (docs only)
 
