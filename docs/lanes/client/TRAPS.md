@@ -528,7 +528,7 @@ run its recipes one at a time (`--only`), deleting between them. Delete
   main clone's `clients/target` keeps SDL's build; drop its `incremental/` folders when the disk
   runs short (about 8 GB after a baseline).
 - **A client started by a test or a harness sets `H3_PLAYER_DIR`** (E22 M4; `check.sh`, `h3drive.py` and
-  `h3play.py` do), else it reads and makes `~/.local/share/homm3`. A new file of the player's goes
+  `h3play.py` do), else it reads and makes `~/.local/share/hommage`. A new file of the player's goes
   through `h3_battle_client::folder` (`file`, `own`), one of the program's through `assets`, the
   installation through `install`: never a path relative to the working directory. A trial of the package
   also sets `H3_INSTALL` to an empty folder: Windows names the profile's folder itself, `APPDATA` does not
@@ -546,7 +546,7 @@ run its recipes one at a time (`--only`), deleting between them. Delete
   asks for the build machine's glibc. An SDL update fails `packaging/notices.py --check` until its entry in
   `packaging/notices.toml` is reviewed (the entry says how).
 - **The links under Wine and GLib**: Wine 9's shell does not look in `HKCU\Software\Classes`, so `start
-  h3://…` finds nothing there, which says nothing about Windows. GLib does not start a desktop entry whose
+  hommage://…` finds nothing there, which says nothing about Windows. GLib does not start a desktop entry whose
   program path holds a `%`; `register-link` refuses such a path on Windows. Wine 9 crashes ("free(): invalid
   pointer") with `TMP`, `TEMP` or `TMPDIR` set, and needs a UTF-8 locale for a path outside ASCII.
 - **The sandbox's disk after a full capture** (E17 M6 T7a): about 43 GB usable; the 91

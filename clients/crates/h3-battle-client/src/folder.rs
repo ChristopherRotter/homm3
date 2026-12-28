@@ -3,8 +3,8 @@
 //! the saves (`h3_client::saves`) and the installation remembered ([`crate::install`]).
 //!
 //! - **The folder** ([`own`]) is one per user, the system's choice (`h3_sdl::user_folder`:
-//!   `%APPDATA%\homm3` on Windows, `$XDG_DATA_HOME/homm3`, else `~/.local/share/homm3`, on Linux;
-//!   made at its first use, for the user alone), or what `$H3_PLAYER_DIR` names (the gates', so
+//!   `%APPDATA%\hommage` on Windows, `$XDG_DATA_HOME/hommage`, else `~/.local/share/hommage`, on
+//!   Linux; made at its first use, for the user alone), or what `$H3_PLAYER_DIR` names (the gates', so
 //!   that a test never reads the settings of whoever runs it; a test started without it takes the
 //!   build output's `player`). It is outside the program's own folder: an update or a removal of
 //!   the program leaves it alone.
@@ -21,8 +21,7 @@
 //!   folder's is taken whatever lies there (the original's own `Games` is `games` to Windows), for
 //!   reading too; a command line's file, or the folder itself, in one is refused.
 //!
-//! *Provisional*: the folder's name (`homm3`, the project's until Q2 is decided) and the
-//! variable's.
+//! The folder's name is the project's (Q2, CLT-Q190). *Provisional*: the variable's.
 
 use std::path::{Path, PathBuf};
 
@@ -43,8 +42,8 @@ pub const PINS: &str = "pins.txt";
 /// The variable that names the folder in the system's place.
 pub const FOLDER_VAR: &str = "H3_PLAYER_DIR";
 
-/// The program's name in the system's folder of its users' files.
-const APP: &str = "homm3";
+/// The project's name in the system's folder of its users' files.
+const APP: &str = "hommage";
 
 /// The player's folder, made if it is not there yet.
 ///
@@ -211,7 +210,7 @@ mod tests {
         fs::create_dir_all(game.join("Data")).unwrap();
         fs::write(game.join("Data/H3bitmap.lod"), "x").unwrap();
         for dir in [
-            Ok(root.join("file/homm3")),
+            Ok(root.join("file/hommage")),
             Err("no home".to_owned()),
             Ok(game.join("me")),
         ] {
@@ -224,7 +223,7 @@ mod tests {
         }
         assert!(!game.join("me").exists());
         // The system makes its own as it names it: where that will lie is asked before.
-        let ask = || Ok(game.join("Roaming/homm3"));
+        let ask = || Ok(game.join("Roaming/hommage"));
         assert_eq!(the_system_s(Some(&root), ask), ask());
         assert_eq!(the_system_s(None, ask), ask());
         let never = || -> Result<PathBuf, String> { panic!("asked") };

@@ -3,7 +3,7 @@
 //!
 //! The order ([`find`]): the command line's `--install`, `$H3_INSTALL`, a checkout's staged copy
 //! (`original-data/install`; a package has none), the one remembered ([`remember`]: `install.txt`
-//! in the player's folder, written by `h3-client install <dir>` or by the question at the first
+//! in the player's folder, written by `hommage install <dir>` or by the question at the first
 //! start), then the usual places ([`usual`]: what the original's installers wrote in the
 //! registry, then their default folders). The first two are the player's word: one that is no
 //! installation is told, never passed over. The others count only when they are one.
@@ -29,7 +29,7 @@ pub const INSTALL_VAR: &str = "H3_INSTALL";
 pub const REMEMBERED: &str = "install.txt";
 
 /// The first line [`remember`] writes.
-const HEADER: &str = "# The installation of Heroes III the client reads (`h3-client install`).";
+const HEADER: &str = "# The installation of Heroes III that HoMMage reads (its command `install`).";
 
 /// The most bytes of the remembered file read.
 const MOST: u64 = 64 << 10;
@@ -371,7 +371,7 @@ const REGISTRY: [(&str, &str); 2] = [
 /// that folder in an installation of the original's, where nothing is written.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn export_file(temp: &Path) -> Option<PathBuf> {
-    let name = format!("homm3-install-{}.reg", std::process::id());
+    let name = format!("hommage-install-{}.reg", std::process::id());
     crate::writes::settled(temp.join(name)).ok()
 }
 

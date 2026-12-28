@@ -916,3 +916,59 @@ yet", was no longer true. Looked at in the code, tried from the two packages, th
   xtask's checks, `test-archive.py` for both archives, `try-archive.sh`, `try-client.py`. Not here: `try-service.sh` (it
   needs systemd), the Windows archives (GitHub's `package.yml` does both), the engine's own suites (no Rust line changed).
 - **SRV-Q47's condition is not called met here**: that is the user's, after the hand test (M4 T6, step 6).
+
+## The name (2026-12-28, `e22-hommage`)
+
+The user: "Take HoMMage" (Q2, with the criterion and the refused names). Renamed at once, since it is free before the
+first release and costs players and hosts something after it. `HoMMage` in texts and titles, `hommage` in identifiers,
+"an unofficial rules engine for Heroes III" with it: the window's title, the desktop entry, Windows' description, the
+copyright line, the release's title, the head of each README.
+
+| What | Before | Now |
+|---|---|---|
+| the links | `h3://` | `hommage://` (letters only) |
+| the desktop entry; its mark | `homm3-h3-link.desktop`; `X-Homm3-Link=1` | `hommage-link.desktop`; `X-HoMMage-Link=1` |
+| the user's folder of the system | `homm3` | `hommage` |
+| the client's program, archive | `h3-client`, `homm3-client-<v>-<target>` | `hommage`, `hommage-client-<v>-<target>` |
+| the server's program, archive | `h3-server`, `homm3-server-<v>-<target>` | `hommage-server`, `hommage-server-<v>-<target>` |
+| the source; the image, its archive and compose folder | `homm3-…` | `hommage-<v>-source`; `hommage-server`, `hommage-server-<v>-image`, `…-compose` |
+| the service, its user, its folders | `h3-server.service`, `/opt/h3-server`, `/var/lib/h3-server` | `hommage-server.service`, `/opt/hommage-server`, `/var/lib/hommage-server` |
+| the copyright line | the authors of homm3 | the authors of HoMMage |
+
+- **The programs' names** (decision 16, *provisional*): cargo's stay, the archive's scripts name the file, and a program
+  calls itself by its own file's name (`program()` in both `version.rs`; without `.exe`, whatever its case). A test starts
+  the server's program as `hommage-server` and reads its usage, version and an error; the client's trial
+  (`packaging/try-client.py`) reads the packed one's. A text for a checkout's reader
+  (code comments, the lanes' docs) says `h3-client` and `h3-server` as before.
+- **The registered link's command on Windows** is told from another program's by this program's own file name too, so a
+  client renamed by its player still finds and removes its own.
+- **Nothing moves the old folder, link or desktop entry**: nothing was released. Who tried a build before this day has
+  `homm3` in their system's folder, and takes the old link back with that build's `unregister-link`.
+- **The window's title** is the project's name and line; the map client's kits find the window by `HoMMage`
+  (`H3PLAY_TITLE`).
+
+**Left as it was, on purpose:**
+
+- *The repository* `ChristopherRotter/homm3` and every address with it (the downloads' check, the image's labels, the
+  packages' texts, `SOURCE.txt`): the user's own step.
+- *The crates' prefix, cargo's packages and programs*, thread and test folder names, the tools for building
+  (`h3-view`, `h3-map-view`, `h3-server-bench`, `h3-server-journals`).
+- *The environment variables* `H3_INSTALL`, `H3_PLAYER_DIR` (both in the player's `README.txt` and the client's help),
+  `H3_CLIENTS_DIR`, `H3_BUILD_COMMIT`: the harness, the kits and the gates set them.
+- *What is on the wire*: the server's name in its greeting and card (`h3_server::server_name`, `h3-server <version>`),
+  the clients' in their hello (`h3-client`, `h3-view <version>`, `h3-map-view <version>`, `h3-server card`). For people
+  to read; nothing compares them, so they could change with any release.
+- *What is in a file*: `by` in the first line of `players.log` and of a ladder's log, `program` in a backup's manifest
+  (`h3-server <version>`; told when a file is newer than the build, never compared; golden texts of the tests and the
+  upgrade test's fixture hold them); **the first line of the client's saves** (`# A saved game of the h3-view shell`, `# A saved
+  network game of the h3-client shell`), by which a save is known: changed, every save before it is none.
+- *What is signed or derived*: the strings `h3-login-v1`, `h3-rekey-v1`, `h3-welcome-v1`, `h3-card-v1`, `h3-list-v1`
+  (`h3-protocol`'s `account.rs`), part of every signature, and `h3-account-v1:`, the salt of an account's key: a rename
+  breaks every client, list and pinned card, the last one every account.
+
+*Checked* at c1cbbe4b8: `h3-server`'s tests and clippy, `clients/scripts/check.sh` but for its coverage (in the crates
+under the gate only a comment of the settings file changed), clippy for the clients' Windows code, the packaging's tests,
+xtask's five checks, `names.sh`. The server's archive for x86_64 Linux built and tried (`try-archive.sh`), the client's
+for Windows built and tried under Wine (`try-client.py`; `register-link`, `open`, `unregister-link` with what they leave
+in its registry), the source archive packed. Not here: the image, compose and the service (no docker daemon, no systemd:
+`package.yml` does them), the Linux client's archive, `release.yml`, a real Windows, a desktop, the window with the game.

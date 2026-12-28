@@ -1,5 +1,5 @@
-homm3, the client (unofficial)
-==============================
+HoMMage, an unofficial rules engine for Heroes III: the client
+==============================================================
 
 A program for fans that plays Heroes of Might and Magic III Complete with a rules engine of its
 own. It is not affiliated with or endorsed by Ubisoft or any other owner of the game.
@@ -20,7 +20,7 @@ Start
 Unpack the archive into a folder of your own and keep it together: the program needs the folder
 "data" beside it.
 
-  Windows   Start h3-client.exe. Windows warns of an unknown publisher the first time ("Windows
+  Windows   Start hommage.exe. Windows warns of an unknown publisher the first time ("Windows
             protected your PC"), because the program carries no bought certificate: "More info",
             then "Run anyway". To be sure first that the archive comes from this project, check it
             with the command the download page gives ("Where they come from"). SHA256SUMS there
@@ -28,7 +28,7 @@ Unpack the archive into a folder of your own and keep it together: the program n
             Needs 64-bit Windows 10 or later. A console window opens with the game: it tells what
             goes wrong.
 
-  Linux     Run ./h3-client in a terminal. Needs a 64-bit PC (x86_64) with glibc 2.31 or later
+  Linux     Run ./hommage in a terminal. Needs a 64-bit PC (x86_64) with glibc 2.31 or later
             (Debian 11, Ubuntu 20.04, Fedora 32 and anything newer) and a desktop with X11 or
             Xwayland. Not for Alpine (musl).
 
@@ -37,18 +37,18 @@ folders). If it finds none it asks for the folder once and remembers it. You can
 yourself, and change it later, in a console opened in this folder (a terminal on Linux; on Windows
 hold Shift, right-click into the folder and choose the terminal or PowerShell):
 
-  Windows   .\h3-client install "D:\Games\HoMM 3 Complete"
-  Linux     ./h3-client install "$HOME/Games/HoMM 3 Complete"
+  Windows   .\hommage install "D:\Games\HoMM 3 Complete"
+  Linux     ./hommage install "$HOME/Games/HoMM 3 Complete"
 
-The other commands are typed the same way, with .\ or ./ before them: "h3-client install" alone
-tells which installation is used, "h3-client check" whether this package is whole, "h3-client help"
+The other commands are typed the same way, with .\ or ./ before them: "hommage install" alone
+tells which installation is used, "hommage check" whether this package is whole, "hommage help"
 the rest. A variable H3_INSTALL in your system's settings comes before what you said here.
 
 
 Play with others
 ----------------
 
-One of you runs the server: a download of its own, homm3-server, whose README.md tells how. It and
+One of you runs the server: a download of its own, hommage-server, whose README.md tells how. It and
 every player's client must be of the same release (0.1.0 and 0.1.3 go together, 0.2.0 does not). Who
 runs it tells the others its address, for example "wss://h3.example.org", or "ws://192.168.1.5:7878"
 at home. It must be given letter by letter as told, also on the server's own computer.
@@ -102,8 +102,8 @@ Your own files
 Settings, keys, high scores, saved games, account keys and your places in games on servers are kept
 in a folder of your own, not in this one:
 
-  Windows   %APPDATA%\homm3
-  Linux     ~/.local/share/homm3
+  Windows   %APPDATA%\hommage
+  Linux     ~/.local/share/hommage
 
 accounts.txt and seats.toml in it are secret: whoever has them can log in as you, or take your place
 in a game; with a save of a game on a server he can load it. Send them to nobody. Back the folder up if you care for your saves; saves of one version
@@ -115,20 +115,20 @@ accounts.txt or pins.txt, or a folder "games" with saves of this program in it, 
 is used instead of your own folder's; seats.toml goes where pins.txt is.
 
 
-Links to servers (h3://)
-------------------------
+Links to servers (hommage://)
+-----------------------------
 
-A server's web page can offer links that begin with h3://. To have your system start this program
-for them (for you alone, no administrator needed):
+A server's web page can offer links that begin with hommage://. To have your system start this
+program for them (for you alone, no administrator needed):
 
-  Windows   .\h3-client register-link
-  Linux     ./h3-client register-link
+  Windows   .\hommage register-link
+  Linux     ./hommage register-link
 
 unregister-link takes it back. Another program that opens these links already is left as it is: you
 are told. Register again after moving the folder.
 
 This version cannot open such links yet. On Windows a console says so; on Linux nothing is to be
-seen, unless you type "./h3-client open <link>" yourself.
+seen, unless you type "./hommage open <link>" yourself.
 
 
 Update and removal

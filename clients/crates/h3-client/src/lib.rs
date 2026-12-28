@@ -1,6 +1,7 @@
 //! The game shell (E27): the main menu and every screen outside play, a game's begin and the
 //! saves, as the adapters around the pure shell (`h3_view::shell`), and the `h3-client` command
-//! line over them (`src/main.rs`), the player's program.
+//! line over them (`src/main.rs`), the player's program: `hommage` in its package (E22; what it
+//! prints of itself goes by its file's name, `h3_battle_client::version::program`).
 //!
 //! The shell was `h3-battle-client`'s until E27's move into a crate of its own (E24 M5 T2b's
 //! agreement with the map-client lane; the user, E24 M5 T0: the shell on top). It sits above the
@@ -17,7 +18,7 @@
 //! - [`save`] and [`saves`]: a saved game and its load (E27 M4 T3b), the load mode's list and
 //!   `h3-client save`, the harness's made saves (M4 T4b1).
 //! - [`install`]: `h3-client install`, the installation found, asked for and remembered (E22 M4);
-//!   [`link`]: `h3-client register-link`, `unregister-link` and `open`, the `h3://` links.
+//!   [`link`]: `h3-client register-link`, `unregister-link` and `open`, the `hommage://` links.
 //! - `in_play`: the shell's dialogs play hosts over its map (E27 M5 T1b, decision 79): the system
 //!   options (M5 T2b), Save's screen (T4a) and the game it writes (T4b).
 //! - [`network`]: the Multiplayer dialog's stage 2 against a server and its hand-over to the
@@ -38,6 +39,13 @@
         reason = "the tests write their own scratch folders (clients/clippy.toml)"
     )
 )]
+
+/// A line on standard error, after the program's name and a space: `say!("shell: no sound ({e})")`.
+macro_rules! say {
+    ($($words:tt)*) => {
+        eprintln!("{} {}", h3_battle_client::version::program(), format_args!($($words)*))
+    };
+}
 
 pub mod begin;
 mod black;

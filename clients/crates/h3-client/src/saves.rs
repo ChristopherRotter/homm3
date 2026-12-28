@@ -634,7 +634,7 @@ pub fn run(options: &Options) -> std::process::ExitCode {
     match done {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("h3-client save: {e}");
+            say!("save: {e}");
             std::process::ExitCode::FAILURE
         }
     }

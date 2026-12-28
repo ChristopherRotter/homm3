@@ -1,6 +1,6 @@
 # Documentation index
 
-Working project name: **h3** (provisional; see OPEN-QUESTIONS Q2). Last structural update: 2026-10-24 (housekeeping: short start-of-session files, archives next to the files they were moved from, per-lane traps; `08-work-process.md`, "Keeping the start-of-session reading small"). Code layout and quick start: [../README.md](../README.md).
+The project's name: **HoMMage**, an unofficial rules engine for Heroes III (Q2, `adr/answered-questions.md`; the crates and the repository keep `h3-` and `homm3`). Last structural update: 2026-10-24 (housekeeping: short start-of-session files, archives next to the files they were moved from, per-lane traps; `08-work-process.md`, "Keeping the start-of-session reading small"). Code layout and quick start: [../README.md](../README.md).
 
 ## How to read these docs
 

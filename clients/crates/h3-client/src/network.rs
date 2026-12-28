@@ -68,7 +68,7 @@ const NAME_CHARS: usize = 20;
 /// (protocol v162 and older).
 const CUT_CHARS: usize = 19;
 
-/// The client's name in the hello.
+/// The client's name in the hello: the crate's still, not the project's (Q2's answer).
 const HELLO: &str = "h3-client";
 
 /// A game in setup this client is in, as stage 2 hands it to the network scenario screen (`L`: a
@@ -288,7 +288,7 @@ impl<L: Lobbied> Network<L> {
         match ask {
             Ask::Open => {
                 let Some(server) = self.server.clone() else {
-                    eprintln!("h3-client shell: no server given: Search names one");
+                    say!("shell: no server given: Search names one");
                     return vec![Told::Unnamed];
                 };
                 self.link = self.dialed(&server, now);
@@ -300,7 +300,7 @@ impl<L: Lobbied> Network<L> {
             Ask::Search { address } => {
                 self.search = address_of(&address).and_then(|at| self.dialed(&at, now));
                 if self.search.is_none() {
-                    eprintln!("h3-client shell: search: {address:?}: no server's address");
+                    say!("shell: search: {address:?}: no server's address");
                     return self.not_found();
                 }
             }
@@ -376,7 +376,7 @@ impl<L: Lobbied> Network<L> {
 
     /// The seat not taken again: why it is to standard error.
     fn not_retaken(&mut self, why: &str) -> Vec<Told> {
-        eprintln!("h3-client shell: the seat kept: {why}");
+        say!("shell: the seat kept: {why}");
         self.again = None;
         let stopped = why == h3_map_client::remote::refused(Refusal::GameStopped);
         let reason = if stopped {
@@ -403,10 +403,10 @@ impl<L: Lobbied> Network<L> {
         let rules = listed.iter().find(|r| r.saves || !loads);
         let Some(rules) = rules.map(|r| r.id.clone()) else {
             if !listed.is_empty() {
-                eprintln!("h3-client shell: {}: keeps no saves", at.address);
+                say!("shell: {}: keeps no saves", at.address);
                 return self.saveless();
             }
-            eprintln!("h3-client shell: {}: takes no host's map", at.address);
+            say!("shell: {}: takes no host's map", at.address);
             return vec![Told::NotHosted];
         };
         at.player = cut(player);
@@ -434,7 +434,7 @@ impl<L: Lobbied> Network<L> {
                 player: String::new(),
             }),
             Err(e) => {
-                eprintln!("h3-client shell: {address}: {e}");
+                say!("shell: {address}: {e}");
                 None
             }
         }
@@ -469,11 +469,11 @@ impl<L: Lobbied> Network<L> {
                     return told.collect();
                 }
                 Event::Goodbye(reason) => {
-                    eprintln!("h3-client shell: {}: {reason:?}", at.address);
+                    say!("shell: {}: {reason:?}", at.address);
                     return self.not_found();
                 }
                 Event::Lost(why) => {
-                    eprintln!("h3-client shell: {}: {why}", at.address);
+                    say!("shell: {}: {why}", at.address);
                     return self.not_found();
                 }
                 _ => {}
@@ -525,10 +525,7 @@ impl<L: Lobbied> Network<L> {
                     return told;
                 }
                 Event::Refused { request, reason } => {
-                    eprintln!(
-                        "h3-client shell: {}: {request:?} refused: {reason:?}",
-                        at.address
-                    );
+                    say!("shell: {}: {request:?} refused: {reason:?}", at.address);
                     match request {
                         Some(Request::Open) if reason == Refusal::SavesOff => {
                             told.push(Told::Saveless);
@@ -543,7 +540,7 @@ impl<L: Lobbied> Network<L> {
                     }
                 }
                 Event::Goodbye(_) | Event::Lost(_) => {
-                    eprintln!("h3-client shell: {}: {event:?}", at.address);
+                    say!("shell: {}: {event:?}", at.address);
                     self.link = None;
                     if !searching {
                         told.extend([Told::Games(Vec::new()), Told::Failed(Failure::Connection)]);
@@ -581,7 +578,7 @@ fn games<L: Lobbied>(at: &Dialed<L>, seats: &Seats, loads: bool) -> Option<Told>
 /// where the file does not read.
 fn kept(seats: &Seats, address: &str) -> Vec<Seat> {
     let mut kept = seats.read().unwrap_or_else(|why| {
-        eprintln!("h3-client shell: the seats kept: {why}");
+        say!("shell: the seats kept: {why}");
         Vec::new()
     });
     kept.retain(|seat| seat.address == address);
@@ -656,7 +653,7 @@ fn cut(name: &str) -> String {
 /// A welcome's lines told on standard error.
 fn tell(lines: &[String]) {
     for line in lines {
-        eprintln!("h3-client shell: {line}");
+        say!("shell: {line}");
     }
 }
 
