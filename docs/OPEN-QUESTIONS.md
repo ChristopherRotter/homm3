@@ -540,6 +540,17 @@ the hero list's bar shows them, and the Move Reminder asks at End Turn. Options:
 one who keeps the points can still end his turn. (a) is the original's to the point, should you want it. Blocks
 nothing.
 
+#### MCL-Q179 — A click meant for the map as the others' walks begin ends them (E24 M8 T11, §8.64; ours)
+
+A waiting player may click his lists or the minimap. If his turn comes at that moment, the click ends the others'
+walks before he saw them, and nothing shows them again until the Adventure Options' button is built
+(`MCL-STUB-7`). The original has no such case: its replay starts by the player's own click. Options:
+
+- **(a) As agreed:** any click or key ends them at once.
+- **(b) In their first half second a click or a key does nothing;** after it as (a).
+
+**Recommended (b)**: nobody reads the walks and ends them within half a second. Built: (a). Blocks nothing.
+
 #### MCL-Q191 — Escape while typing in a battle keeps the line (E24 M8, §8.55, an oddity of the original)
 
 On the map Escape empties the chat's line (`chat_edit_cancel` 0x402240); in a battle it only closes the
@@ -547,26 +558,16 @@ edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the 
 in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
 Blocks nothing.
 
-#### MCL-Q196 — A game begun in the Multiplayer dialog's list, for the player who holds a seat of it (E24 M8 T10, §8.58; ours)
+#### MCL-Q193 — The walk that ended in an attack on you shows after the battle (E24 M8 T11, §8.64; ours)
 
-A game the server keeps ("The game stops here for today. The server keeps it: join it again to go on.") stood
-closed in the Multiplayer dialog's list, also for its own players; only `shell --window --online` led back.
-The original has no such case: a network game ends with its host, and goes on from the host's save (Load Game's
-TCP/IP, not built: the server loads no save). Options:
+A battle against a waiting player opens at once, without the attacker's walk (nothing moves his view meanwhile). The
+walk shows with the others at his own turn's start, the battle's result at its place. Options:
 
-- **(a) Its row is open to a player whose machine keeps a seat of it** (`seats.toml`), closed to everybody else
-  as the original's begun game; Join takes the seat again and the loading screen leads to the map. Several seats
-  kept on one machine: the one taken under the name in the dialog, else the newest. If the seat is lost (given
-  to the computer, the game over), GENRLTXT 456's box and a second one say so, and the row closes.
-- **(b) As (a), under Load Game's TCP/IP instead**, where the original goes on with a network game: New Game's list
-  then shows only games to begin. Truer to the original's menus, but the game waits where nobody looks for it
-  (the player reads "join it again"), and Load Game's TCP/IP shows a notice today.
-- **(c) As (a), and the row marked** (a word behind the game's name), so that the player tells his own begun game
-  from a new one.
-- **(d) As before:** closed to all, the command line the only way back.
+- **(a) So:** every walk in order at the turn's start, as the original's records have it.
+- **(b) The attacker's own walk live before its battle,** the view following it, and left out later. You see who comes
+  before you fight, but the view moves in another's turn.
 
-**Recommended (a)**, (b) added once Load Game's TCP/IP is built. Built: (a). Blocks nothing.
-*(2026-12-23: the user's note of the second look asks for the way by Load Game: (b), design-m8 §8.63.)*
+**Recommended (a)**, which is your rule to the letter and the original's order. Built: (a). Blocks nothing.
 
 #### MCL-Q180 — What an ally's town serves a player who opens it from afar (E24 M8, design-m8 §8.57, a reading)
 

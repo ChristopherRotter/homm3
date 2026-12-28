@@ -468,10 +468,10 @@ fn a_dialog_over_another_s_turn_holds_it_and_its_next_turn_ends_the_waiting() {
 }
 
 #[test]
-fn another_s_walk_keeps_the_viewer_s_mouse_and_follows_between_its_scrolls() {
+fn another_s_walk_moves_neither_the_viewer_s_view_nor_its_mouse() {
     // `ai-walk`'s computer turn as a server's view would graft it (E24 M8 T5b1), the input taken
-    // (E24 M8 T5b2c1): the cursor stays shown through the steps the viewer sees, the view
-    // scrolled away by the viewer comes back to the walker at its next step.
+    // (E24 M8 T5b2c1): since E24 M8 T11 (MCL-Q336) its walk is on the map at once, no step drawn; the
+    // cursor stays shown, the view where the viewer left it or scrolled it.
     let (mut open, ..) = computing("ai-walk");
     open.turns.truncate(1);
     open.turns[0].open = true;
@@ -481,28 +481,23 @@ fn another_s_walk_keeps_the_viewer_s_mouse_and_follows_between_its_scrolls() {
     });
     let (_, actions, _, _) = computing("ai-walk");
     let mut l = Loop::start(rules(Bugs::Original), &open).unwrap();
-    let mut stepped = 0;
-    let mut scrolled = None;
-    for t in 1..=6000 {
+    let mut view = l.view;
+    for t in 1..=3000 {
         let mut given = actions.get(&t).cloned().unwrap_or_default();
-        if l.ai_step.is_some() {
-            stepped += 1;
-            assert!(l.cursor.shown, "{t} ms");
-            if scrolled.is_none() {
-                given.push(Action::Scroll(Direction::North));
-                scrolled = Some((t, l.view));
-            }
+        if t == 1000 {
+            given.push(Action::Scroll(Direction::North));
         }
         l.run(t, &given).unwrap();
+        if t == 1000 {
+            assert_ne!(l.view, view);
+            view = l.view;
+        }
+        assert!(l.ai_step.is_none() && l.cursor.shown, "{t} ms");
+        assert_eq!(l.view, view, "{t} ms");
     }
-    assert!(stepped > 0 && l.drawn.waiting && l.ai.is_some());
-    let (_, before) = scrolled.unwrap();
-    let walker = l.hero.unwrap().at;
-    assert_eq!(
-        (l.view.x, l.view.y),
-        (i32::from(walker.x) - 9, i32::from(walker.y) - 8)
-    );
-    assert_ne!(l.view, before);
+    assert!(l.drawn.waiting && l.ai.is_some());
+    let end = open.turns[0].walks[0].steps.last().unwrap().at;
+    assert_eq!(l.drawn().heroes[1].at, end);
 }
 
 #[test]
