@@ -5,12 +5,13 @@
 #   packaging/client/archive-client.sh <target> [--out DIR] [--release TAG] [--container]
 #                                      [--binary FILE] [--notices FILE] [--source FILE]
 #
-# It writes <DIR>/homm3-client-<version>-<target>.zip for x86_64-pc-windows-gnu (.tar.gz for
+# It writes <DIR>/hommage-client-<version>-<target>.zip for x86_64-pc-windows-gnu (.tar.gz for
 # x86_64-unknown-linux-gnu), by default into target/package/, and beside it the .sha256; it prints
 # the archive's path as its only line on standard output.
 #
 # In the archive's one folder, of the archive's name:
-#   h3-client[.exe]    packaging/client/build-client.sh's, or --binary's; --container is for it
+#   hommage[.exe]      packaging/client/build-client.sh's `h3-client`, or --binary's; --container is
+#                      for it
 #   README.txt         the player's page, beside this script
 #   data/clients/      the asset tables, layouts and texts the program reads
 #   data/packs/        the content packs of the original's rules: base, ab, sod
@@ -111,7 +112,7 @@ if [ -n "$changed" ]; then
     note "this checkout has local changes: the archive is for trials only"
 fi
 
-name=homm3-client-$version-$target
+name=hommage-client-$version-$target
 work=$(mktemp -d "$out/.archive.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 folder=$work/$name
@@ -123,7 +124,7 @@ if [ -z "$binary" ]; then
     [ -n "$notices" ] ||
         "$python" packaging/notices.py --bin client --target "$target" --map "$work/built/h3-client.map" >&2
 fi
-cp "$binary" "$folder/h3-client$exe"
+cp "$binary" "$folder/hommage$exe"
 # text <file given, or none> <script> <file in the archive> [option...]: one of the texts the GPL asks for.
 text() {
     if [ -n "$1" ]; then
@@ -141,9 +142,9 @@ cp LICENSE "$folder/LICENSE-GPL-2.txt"
 cp clients/Cargo.lock packaging/client/README.txt "$folder/"
 
 # What the program reads, only as git tracks it, each file decided (packaging/archive_files.py):
-# `h3-client check` says when one is missing.
+# `hommage check` says when one is missing.
 "$python" packaging/archive_files.py client "$folder"
 
-"$python" packaging/write-archive.py "$folder" "$out/$name.$kind" --mtime "$time" --program "h3-client$exe"
+"$python" packaging/write-archive.py "$folder" "$out/$name.$kind" --mtime "$time" --program "hommage$exe"
 note "$(wc -c < "$out/$name.$kind") bytes, sha256 $(cut -d' ' -f1 "$out/$name.$kind.sha256")"
 echo "$out/$name.$kind"

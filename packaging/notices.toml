@@ -79,11 +79,11 @@ Version 3 and not 2, because graviola, a library built into most of the project'
 file under the Apache License 2.0 alone: version 3 goes with that licence, version 2 does not. \
 SOURCE.txt says where the source of this very build is.
 
-Copyright (c) 2026 the authors of homm3, https://github.com/ChristopherRotter/homm3, and of the parts \
-below.
+Copyright (c) 2026 the authors of HoMMage, https://github.com/ChristopherRotter/homm3, and of the \
+parts below.
 
-It is an unofficial program for fans of Heroes of Might and Magic III. The project is not \
-affiliated with or endorsed by Ubisoft or any other owner of the Heroes of Might and Magic \
+HoMMage is an unofficial rules engine for Heroes III, made by fans of Heroes of Might and Magic III. \
+The project is not affiliated with or endorsed by Ubisoft or any other owner of the Heroes of Might and Magic \
 trademarks and copyrights; the game's name says what the program works with and is its owner's.
 
 Other people's code rewritten into this program's own source:

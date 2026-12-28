@@ -392,9 +392,9 @@ class Source(unittest.TestCase):
 
     def test_a_release_names_the_source_beside_it(self):
         text = source.text(DATA, "server", LINUX, "0.2.0", self.COMMIT, release="v0.2.0")
-        self.assertTrue(text.startswith(f"homm3 server 0.2.0 for {LINUX}\n"))
+        self.assertTrue(text.startswith(f"HoMMage server 0.2.0 for {LINUX}\n"))
         self.assertIn(f"\n    {self.COMMIT}\n", text)
-        self.assertIn("homm3-0.2.0-source.tar.gz", text)
+        self.assertIn("hommage-0.2.0-source.tar.gz", text)
         self.assertIn("/releases/tag/v0.2.0\n", text)
         self.assertIn("musl-1.2.5.tar.gz", text)
         self.assertNotIn("trial", text)

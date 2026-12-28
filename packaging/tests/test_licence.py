@@ -80,11 +80,11 @@ class Licence(unittest.TestCase):
                 r'(?m)^cp \S*packaging/licences/gpl-3\.0\.txt"? "\$folder/LICENSE-GPL-3\.txt"$',
             )
             self.assertRegex(
-                text, r'(?m)^cp (LICENSE|"\$folder/homm3/LICENSE") "\$folder/LICENSE-GPL-2\.txt"$'
+                text, r'(?m)^cp (LICENSE|"\$folder/hommage/LICENSE") "\$folder/LICENSE-GPL-2\.txt"$'
             )
         # The image is the server's archive as it is, and the compose example takes them from there.
         image = (PACKAGING / "image/Containerfile").read_text("utf-8")
-        self.assertIn("\nCOPY ${TARGETARCH}/ /opt/h3-server/\n", image)
+        self.assertIn("\nCOPY ${TARGETARCH}/ /opt/hommage-server/\n", image)
         build = (PACKAGING / "image/build-image.sh").read_text("utf-8")
         self.assertRegex(build, r'(?m)^cp .*/LICENSE-GPL-\[23\]\.txt "\$work/\$bundle/"$')
 
@@ -100,7 +100,7 @@ class Licence(unittest.TestCase):
             said |= set(re.findall(r'LEGAL_NOTICE: &str = "\\\n(.*?)";', text, re.S))
         self.assertEqual(len(said), 1, said)
         notice = plain(said.pop())
-        owner = "Copyright (c) 2026 the authors of homm3"
+        owner = "Copyright (c) 2026 the authors of HoMMage"
         for words in (owner, "without any warranty", "GNU General Public License, version 3."):
             self.assertIn(words, notice)
         self.assertIn(owner, plain(DATA["words"]["program"]))

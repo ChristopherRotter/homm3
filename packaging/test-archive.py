@@ -23,13 +23,13 @@ import tomllib
 import zipfile
 from pathlib import Path
 
-NAME = re.compile(r"(homm3-server-(\d+\.\d+\.\d+)-([a-z0-9_-]+))\.(tar\.gz|zip)")
+NAME = re.compile(r"(hommage-server-(\d+\.\d+\.\d+)-([a-z0-9_-]+))\.(tar\.gz|zip)")
 
 # Each target's archive and program: its ELF machine, or none for Windows' PE.
 TARGETS = {
-    "x86_64-unknown-linux-musl": ("tar.gz", "h3-server", 62),
-    "aarch64-unknown-linux-musl": ("tar.gz", "h3-server", 183),
-    "x86_64-pc-windows-gnu": ("zip", "h3-server.exe", None),
+    "x86_64-unknown-linux-musl": ("tar.gz", "hommage-server", 62),
+    "aarch64-unknown-linux-musl": ("tar.gz", "hommage-server", 183),
+    "x86_64-pc-windows-gnu": ("zip", "hommage-server.exe", None),
 }
 
 # The GPL's versions 3, the program's, and 2, its source's: every archive holds both, word for word.
@@ -115,7 +115,7 @@ def check(archive, forbidden=(), release=False, local=False):
     """Everything wrong with `archive`."""
     match = NAME.fullmatch(archive.name)
     if not match or match[3] not in TARGETS or TARGETS[match[3]][0] != match[4]:
-        return [f"{archive.name}: not an archive's name (homm3-server-<version>-<target>)"]
+        return [f"{archive.name}: not an archive's name (hommage-server-<version>-<target>)"]
     top, version, target, kind = match.groups()
     _, binary, machine = TARGETS[target]
     wrong = []
@@ -133,7 +133,7 @@ def check(archive, forbidden=(), release=False, local=False):
         say("its entries are not in the order of their names, each once")
     if len({entry.time for entry in found}) != 1:
         say("its entries' times differ")
-    unit = set() if machine is None else {"h3-server.service"}
+    unit = set() if machine is None else {"hommage-server.service"}
     required = REQUIRED | {binary} | unit
     folders = {top}
     files = {}
@@ -190,7 +190,7 @@ def check(archive, forbidden=(), release=False, local=False):
             say(f"{name}: it does not listen on this machine alone")
     source = files.get("SOURCE.txt", b"").decode(errors="replace")
     commit = re.search(r"^ +[0-9a-f]{40}$", source, re.M)
-    if not source.startswith(f"homm3 server {version} for {target}\n") or not commit:
+    if not source.startswith(f"HoMMage server {version} for {target}\n") or not commit:
         say("SOURCE.txt: does not name this version, target and a commit")
     if "LOCAL CHANGES" in source and not local:
         say("SOURCE.txt: built from a changed checkout")
