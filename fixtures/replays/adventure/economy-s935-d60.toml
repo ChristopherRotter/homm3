@@ -924,42 +924,42 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xf0b60e39ab110aca",
-    "0x59114758efd25736",
-    "0x047b20559cd2a09c",
-    "0xda753c6a87521b48",
-    "0x68fcac5cbecc1cff",
-    "0x6147777d969054c3",
-    "0x4e8272208b0e292c",
-    "0xaa3411d1cb0833f2",
-    "0x93a1bd7fc988b8a3",
-    "0xd99137c1b061df29",
-    "0x7b6db0d76bca9222",
-    "0x12603c13a3a09041",
-    "0xb3a51168e85ef45a",
-    "0xc109cfe48a3e4c5a",
-    "0xa18c846fe66269c4",
-    "0x801bdb912c584acb",
-    "0x2790762d2b8d0d52",
-    "0xd2ecafaf503baf6b",
-    "0x39f3e067ffe7dd9f",
-    "0x55a4116fd19be3a0",
-    "0x53d07dd3808fdfd5",
-    "0x7ff1e56cf4d989ca",
-    "0x98a8ec3016b1cf8e",
-    "0x653b5b9283dc066a",
-    "0xde6b2673a281eda3",
-    "0x3f2cfd04c8dd85be",
-    "0x5df34a89e5c2367c",
-    "0x8d9d59a9b3f40dd0",
-    "0x1f4f265bac2ae06e",
-    "0x9e131dd2f642c245",
-    "0xcaa7680687c2ff9d",
-    "0xe7f711e8040fc4e8",
-    "0xc19e3ce04acdfd3b",
-    "0x9d4c56535fc95617",
-    "0xa6be3bd01e0aff4b",
-    "0xb6256bc68ea7f19b",
+    "0x932ee014cf4a1b93",
+    "0xc7c1a4a5f17d7757",
+    "0x80861ee413794c01",
+    "0xff06407ec49a01f5",
+    "0x7a8ca4b16f52bda2",
+    "0x5fd63206eef07f7e",
+    "0x11a0ee191e1feeb1",
+    "0x64982c18c7f557ab",
+    "0x1ab0c7fb46e385de",
+    "0x7bd0b1ce257d60a8",
+    "0xca13844ee06985b8",
+    "0x8e25096346164486",
+    "0x12550fd29b9125a1",
+    "0x4a426a0475c91f74",
+    "0xa0cd08eacc5ec855",
+    "0x9d4ea62f835b660b",
+    "0x3c07321bd522fb49",
+    "0x0114166cd3e69962",
+    "0xa2a76107dc0d2e09",
+    "0xf90fd683c73ddf08",
+    "0xf08b922487c189bd",
+    "0x2b37ef2d24b36d01",
+    "0xc05ca656ec087232",
+    "0x475d8d0ff2d54a98",
+    "0x409f80d71cfda397",
+    "0x1a5aad6d0534774e",
+    "0x09f3b9a98b8b6aec",
+    "0x5c6e71ffc23e5a30",
+    "0xf5e726110d3bd0e2",
+    "0xa6db86926f809d5d",
+    "0xe5867ce63b7e1965",
+    "0x445dd03af884926c",
+    "0x55bc4c73677b04e3",
+    "0xabbe7d19151f4847",
+    "0xbe3a561645d6d8a9",
+    "0x1a0b70ea7500e56f",
 ]
 
 [replay]
@@ -991,7 +991,7 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 51
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
@@ -1001,7 +1001,7 @@ import_version = 43
 
 [result]
 day = 61
-final_hash = "0x83c3540e3e2f9f03"
+final_hash = "0x038ddaca15e68024"
 
 [[players]]
 colour = 0

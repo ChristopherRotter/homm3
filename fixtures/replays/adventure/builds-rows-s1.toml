@@ -32,21 +32,21 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x2046795dbbebb504",
-    "0xa6d85161515af84c",
-    "0x33316d91f1c825f1",
-    "0xa448500690cc7d59",
-    "0x4ceecad68fb99bd6",
-    "0x8ed87a7be3043d2b",
-    "0xe4710fcc9a5c8db6",
-    "0xdd48aa702a7d9ecc",
-    "0x7bc8fba1d8d6a7c7",
-    "0x0a4816fb5cc81ffe",
-    "0x5a5b3d8e41e5d466",
-    "0xb3f0f0f5170662f5",
-    "0xdc6236f8541bcde2",
-    "0x5ced929e9a1b0ad7",
-    "0xba71566ac41497f8",
+    "0x8dfe1adc0011a38b",
+    "0x13c84537ed8b430f",
+    "0x601017df5d635f56",
+    "0xe55377f49e1e9eaa",
+    "0xd75185945ad655d9",
+    "0xe51a2cb047c9120b",
+    "0x18a7ce73f6d491e2",
+    "0x1417075d519d0e10",
+    "0xcb59ab268239c947",
+    "0xb48c7a7cde4266ba",
+    "0x20c328beb2bf26d2",
+    "0x6ab7dd2041fd67f3",
+    "0x95cdeb647a0f1619",
+    "0x29a9fa75a87953e4",
+    "0x53d480236d41fb6a",
 ]
 
 [replay]
@@ -77,7 +77,7 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 51
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 2
 
 [map]
@@ -87,7 +87,7 @@ import_version = 43
 
 [result]
 day = 9
-final_hash = "0x9f99e17dbc44ca57"
+final_hash = "0x4dd376f4ff3e11c0"
 
 [[players]]
 colour = 0
