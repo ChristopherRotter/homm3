@@ -4,12 +4,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Current state
 
-- **E34** (HotA's content, HotA 1.8.1 as its own edition): M1 closed 2026-11-30 (HTA-Q2; `docs/epics/E34-archive.md`). **M2 is being built**, released whole by the user 2026-12-29 (decision 11, HTA-Q4): T2a (the readers) and **T2b (the pack's frame) done**.
-- **Next:** **T2c**, the new content (`QUEUE.md`, the epic's "M2"), then T2d, T2e.
-- **Open pull requests:** `hota/e34-t2b` (T2b, `cross-lane`: battle, server). Watch it until merged.
+- **E34** (HotA's content, HotA 1.8.1 as its own edition): M1 closed 2026-11-30 (HTA-Q2; `docs/epics/E34-archive.md`). **M2 is being built**, released whole by the user 2026-12-29 (decision 11, HTA-Q4): T2a (the readers), T2b (the pack's frame) and **T2c1 (creatures, skills, classes, heroes, artifacts) done**.
+- **Next:** **T2c2**, the three towns (`QUEUE.md`, the epic's "M2"), then T2c3, T2d, T2e.
+- **Open pull requests:** **#1844** `hota/e34-t2b` (T2b, `cross-lane`: battle, server); `hota/e34-t2c1` stands on it. Watch them until merged; after a squash merge rebase the next with `git rebase --onto origin/master <old base>`.
 - **Owns** (`lanes.toml`): E34's epic, surveys and experiments, this folder (with the reading tools in `tools/`), `packs/hota/`, `crates/h3-harvest/src/hota*` and `crates/h3-harvest/examples/hota*` (decision 9). HotA's rules and clients are built by the domain lanes (decision 4); `docs/exe/`'s files for `HotA.dll` are shared, the capture harness common.
 - **Versions:** the pack's `version` is `harvest-1`.
-- **Ids:** questions `HTA-Q<n>` (next 5), quirks `HTA-QUIRK-<n>` (next 1), stubs `HTA-STUB-<n>` (next 1), decisions next 13, survey items `HT-<n>` (next 73).
+- **Ids:** questions `HTA-Q<n>` (next 5), quirks `HTA-QUIRK-<n>` (next 1), stubs `HTA-STUB-<n>` (next 6), decisions next 13, survey items `HT-<n>` (next 73).
 - **Waiting on other lanes:** nothing for M2.
 - **Working agreement:** a checkpoint with the user per milestone; tokens first; HotA's installation `D:\Heroes3\HoMM 3 HotA` read-only; nothing of HotA's committed but findings, addresses, our names and harvested numbers (decision 1). Read in the cloud sandbox (staging set: `E34-installation.md` §7) or on the user's computer (`device_bash`; the Python tools run there in seconds).
 

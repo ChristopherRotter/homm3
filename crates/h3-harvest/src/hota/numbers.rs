@@ -14,7 +14,8 @@ pub const FORMAT: u32 = 0x20;
 pub const SUB_VERSIONS: [u32; 1] = [10];
 
 /// The kinds: a list's name in the file and the pack table whose entries it numbers.
-pub const KINDS: [(&str, &str); 8] = [
+pub const KINDS: [(&str, &str); 9] = [
+    ("resources", "resource"),
     ("terrains", "terrain"),
     ("factions", "faction"),
     ("creatures", "creature"),
@@ -59,19 +60,27 @@ impl Numbers {
                     .split_once("# original id ")
                     .map(|(_, n)| n.split(|c: char| !c.is_ascii_digit()).next().unwrap_or(n))
                     .and_then(|n| n.parse::<usize>().ok());
-                let list = out.lists.entry(table).or_default();
-                let number = given.unwrap_or(list.len());
-                if list.len() <= number {
-                    list.resize(number + 1, None);
-                }
-                let full = format!("{pack}:{key}");
-                if let Some(other) = &list[number] {
-                    return Err(format!("{table} {number} is both `{other}` and `{full}`"));
-                }
-                list[number] = Some(full);
+                let number = given.unwrap_or(out.list(table).len());
+                out.add(table, number, format!("{pack}:{key}"))?;
             }
         }
         Ok(out)
+    }
+
+    /// Gives `number` of a pack table its key (`pack:id`).
+    ///
+    /// # Errors
+    /// A number that has one.
+    pub fn add(&mut self, table: &'static str, number: usize, full: String) -> Result<(), String> {
+        let list = self.lists.entry(table).or_default();
+        if list.len() <= number {
+            list.resize(number + 1, None);
+        }
+        if let Some(other) = &list[number] {
+            return Err(format!("{table} {number} is both `{other}` and `{full}`"));
+        }
+        list[number] = Some(full);
+        Ok(())
     }
 
     /// The keys of a pack table's entries by number.
@@ -153,7 +162,7 @@ mod tests {
             .unwrap()
             .to_toml("# header\n");
         assert!(
-            text.starts_with("# header\n\nformat = 0x20\nsub_versions = [10]\n\nterrains = [\n")
+            text.starts_with("# header\n\nformat = 0x20\nsub_versions = [10]\n\nresources = [\n")
         );
         let table: toml::Table = text.parse().unwrap();
         assert_eq!(table["format"].as_integer(), Some(32));

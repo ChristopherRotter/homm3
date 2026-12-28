@@ -1,23 +1,24 @@
 //! The `hota` pack (E34 M2, decisions 2 and 9): HotA 1.8.1's gameplay data harvested from the
 //! user's installation into `packs/hota/`, a pack on `sod`. T2b is its frame: the edition's
-//! identity ([`edition`]), the factions and terrains, the numbers' table ([`super::numbers`]).
+//! identity ([`edition`]), the factions and terrains, the numbers' table ([`super::numbers`]); T2c1
+//! the creatures, skills, classes, heroes and artifacts ([`super::content`]).
 //!
-//! `core.toml` and `numbers.toml` are generated and never edited by hand; `adventure.toml` is
+//! `core.toml`, `battle.toml` and `numbers.toml` are generated and never edited by hand; `adventure.toml` is
 //! hand-written source, as every pack's is, and its numbers are checked here against HotA's
 //! ([`check_adventure`]). Nothing of HotA's goes into the pack but numbers and names (decision 1).
 //! The committed files are compared with a fresh harvest by [`check`] (`cargo xtask verify
 //! --with-original-data`, through this crate's `original_data` example) and written by
 //! `examples/hota_pack.rs`.
 
-use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
-use h3_formats::text::decode_windows_1252;
-
+use super::content::Build;
+use super::edition;
 use super::gapfill::GapFill;
 use super::numbers::Numbers;
-use super::{dat, edition, latin1};
+use super::sources::{Dat, Lng};
+use crate::split::split;
 use crate::{key_of, quote};
 
 /// The pack's id.
@@ -37,39 +38,10 @@ const TERRAINS: usize = 2;
 pub struct Inputs<'a> {
     /// `HotA.dat`'s bytes.
     pub dat: &'a [u8],
+    /// `HotA_lng.lod`'s bytes.
+    pub lng: &'a [u8],
     /// The `core.toml` texts of [`BELOW`], as (id, text) in load order.
     pub below: &'a [(&'a str, &'a str)],
-}
-
-/// `HotA.dat`'s entries by key.
-struct Dat<'a>(BTreeMap<String, dat::Entry<'a>>);
-
-impl<'a> Dat<'a> {
-    fn read(bytes: &'a [u8]) -> Result<Self, String> {
-        let entries = dat::read(bytes).map_err(|e| format!("{}: {e}", super::DAT))?;
-        Ok(Self(
-            entries.into_iter().map(|e| (latin1(e.key), e)).collect(),
-        ))
-    }
-
-    /// The string `index` of the entry `key`, decoded.
-    fn text(&self, key: &str, index: usize) -> Result<String, String> {
-        self.0
-            .get(key)
-            .and_then(|e| e.strings.get(index))
-            .map(|s| decode_windows_1252(s))
-            .ok_or_else(|| format!("{}: no text {index} of `{key}`", super::DAT))
-    }
-
-    /// A one-line name: the first line of the string `index` of the entry `key`.
-    fn name(&self, key: &str, index: usize) -> Result<String, String> {
-        let text = self.text(key, index)?;
-        let name = text.lines().next().unwrap_or_default().trim();
-        if name.is_empty() {
-            return Err(format!("{}: `{key}` has no name", super::DAT));
-        }
-        Ok(name.to_owned())
-    }
 }
 
 /// The generated files' header: what they are, the edition's files and how to make them again.
@@ -92,24 +64,44 @@ fn header(what: &str) -> String {
 /// The harvested files of the pack, as (file name, text).
 ///
 /// # Errors
-/// `HotA.dat` or the gap-fill file not as expected, or a pack below that cannot be numbered.
+/// HotA's files or the gap-fill file not as expected, or a pack below that cannot be numbered.
 pub fn harvest(inputs: Inputs<'_>, gap: &GapFill) -> Result<Files, String> {
     let dat = Dat::read(inputs.dat)?;
-    let mut core = header("HotA's new content on top of SoD.");
-    let _ = write!(
-        core,
-        "\n[pack]\nid = \"{ID}\"\nversion = \"harvest-1\"\ndepends = [\"{}\"]\n",
-        BELOW[BELOW.len() - 1]
-    );
-    terrains(&dat, &mut core)?;
-    factions(&dat, gap, inputs.below, &mut core)?;
+    let lng = Lng::read(inputs.lng)?;
+    let game = crate::gapfill::GapFill::parse(crate::gapfill::GAPFILL)?;
+    let frame = frame(&dat, gap, inputs.below)?;
     let mut packs = inputs.below.to_vec();
+    packs.push((ID, &frame));
+    let build = Build::new(&dat, &lng, gap, &game, Numbers::of(&packs)?);
+    let (content, given) = build.write()?;
+    let text = header("HotA's new content on top of SoD.") + &frame + &content;
+    let (core, battle) = split(&text);
+    packs.pop();
     packs.push((ID, &core));
-    let numbers = Numbers::of(&packs)?.to_toml(&header(
+    let numbers = Numbers::of(&packs)?;
+    if numbers != given {
+        return Err("the pack's numbers are not those its references were made with".to_owned());
+    }
+    let numbers = numbers.to_toml(&header(
         "The original numbers\n# of the content under HotA (ADR-0031 point 9): the keys of map format \
          0x20 by sub-version, for\n# the import (E34 M3) and the harvest. An empty key: no content.",
     ));
-    Ok(vec![("core.toml", core), ("numbers.toml", numbers)])
+    Ok(vec![
+        ("core.toml", core),
+        ("battle.toml", battle),
+        ("numbers.toml", numbers),
+    ])
+}
+
+/// The pack's manifest, terrains and factions (T2b).
+fn frame(dat: &Dat<'_>, gap: &GapFill, below: &[(&str, &str)]) -> Result<String, String> {
+    let mut out = format!(
+        "\n[pack]\nid = \"{ID}\"\nversion = \"harvest-1\"\ndepends = [\"{}\"]\n",
+        BELOW[BELOW.len() - 1]
+    );
+    terrains(dat, &mut out)?;
+    factions(dat, gap, below, &mut out)?;
+    Ok(out)
 }
 
 /// HotA's terrains (`terrain10`, `terrain11`; HT-27).
@@ -232,9 +224,8 @@ pub type Files = Vec<(&'static str, String)>;
 /// A file that cannot be read or is not 1.8.1's, or the harvest's error.
 pub fn harvest_from(dir: &Path, packs: &Path) -> Result<(Files, Vec<u8>), String> {
     let dat = edition::DAT.read(dir)?;
-    for other in [edition::LNG, edition::LOD] {
-        other.read(dir)?;
-    }
+    let lng = edition::LNG.read(dir)?;
+    edition::LOD.read(dir)?;
     let below = BELOW
         .iter()
         .map(|id| Ok((*id, read_text(&packs.join(id).join("core.toml"))?)))
@@ -242,6 +233,7 @@ pub fn harvest_from(dir: &Path, packs: &Path) -> Result<(Files, Vec<u8>), String
     let below: Vec<(&str, &str)> = below.iter().map(|(id, t)| (*id, t.as_str())).collect();
     let inputs = Inputs {
         dat: &dat,
+        lng: &lng,
         below: &below,
     };
     let files = harvest(inputs, &GapFill::parse(super::gapfill::GAPFILL)?)?;

@@ -505,3 +505,35 @@ reason = "The original's computer player (E31 T5h; the selection and its lift po
 epic   = "E13"
 
 # --- rmg (RMG-STUB-<n>) ---
+
+# --- hota (HTA-STUB-<n>) ---
+
+[[stub]]
+id     = "HTA-STUB-1"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
+reason = "33 of HotA's 50 new creatures have an ability the battle (the Kobolds: the adventure) has no term for, about 24 kinds (survey E34-hota.md HT-7): accurate shot, ferocity, a spell after a shot, Attack or Defense ignored, revenge, mechanical stacks and their repair, detonation, heat stroke, underground movement, corpses devoured, pre-emptive shots, invulnerability, harmful effects cut short, freezing shot, allies teleported and others. packs/hota/core.toml names each beside its creature; under the hota pack these creatures fight with their numbers, flags and the abilities the game has."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-2"
+where  = "crates/h3-harvest/src/hota/content.rs::CATAPULT_BIT"
+reason = "HotA's Cannon shoots at walls as well as at stacks (HT-8): its record has the Catapult's flag bit, which the engine reads as the machine every besieger has, so the pack leaves the bit out. The Cannon takes the Ballista's place and fights as a shooting machine."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-3"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
+reason = "The secondary skills Interference and Runes (HT-16, HT-17) and the creature spell Freezing (HT-15) are in the hota pack without an effect: they can be learned and offered by their weights, and do nothing yet."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-4"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
+reason = "Eight of HotA's new artifacts have effects the engine has no term for (HT-14): the Diplomat's Cloak, the Wayfarer's Boots, the Ring of Oblivion, the Cape of Silence, the Charm of Eclipse, the Seal of Sunset, the Plate of Dying Light and the Horn of the Abyss. packs/hota/core.toml names each; worn, they do nothing beyond what they have in common with the game's."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-5"
+where  = "crates/h3-harvest/src/hota/content.rs::specialty"
+reason = "Frederick's specialty is of a kind the game has not (kind 8 of the hero record, HT-11): he has none in the hota pack."
+epic   = "E34"

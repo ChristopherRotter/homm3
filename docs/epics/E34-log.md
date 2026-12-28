@@ -2,6 +2,30 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M2 T2c1 — The core and battle content (2026-12-29, `hota/e34-t2c1`, on `hota/e34-t2b`)
+
+- **`h3_harvest::hota::content`** writes creatures, skills, spells, classes, heroes and artifacts
+  from `HotA.dat`'s records (`sources::Dat`: texts, numbers with their `#` comments dropped, records
+  as i32) and the classes' rows of `HotA_lng.lod`'s `HCTRAITS.TXT` (`sources::Lng`). References go by
+  number through `numbers`, HotA's own registered first. `split` parts the text into `core.toml` and
+  `battle.toml`.
+- **Layouts:** a creature's four numbers end in its upgrade (−1 none), so the lines need no pairing
+  rule (the Corsair's is the Sea Dog); a hero's record holds its army's counts at +0x44 and its eight
+  numbers are the portrait's index, then the specialty's record; an artifact's text 8 is cost, slot,
+  class, banned, gives spells, the four primary skills; `artsinfo0` text 8 the combinations.
+- **What the files do not say** is in `gapfill.toml`: abilities and effects in the packs' terms, by
+  name with sources; `[[unbuilt]]` what the engine has no term for, a comment in `core.toml` and a
+  stub each (HTA-STUB-1 to -5). A gap-fill name no entry has is an error.
+- **Choices (change freely):** the Cannon without the Catapult's flag bit (HTA-STUB-2), the level of
+  the Electric Tower 1 (its record says −1; the Arrow Tower's is 1), the game's specialty formulas for
+  HotA's heroes (HT-44's changes are M4's).
+- **Sources:** HotA's own feature list (h3hota.com; the survey's `site`) agrees with `HotA.dat` on
+  every artifact's class, place and price and on the creatures' numbers compared (Cove's level 1, the
+  Cannon's price); the wiki's Dreadnought and Juggernaut (2 500 and 4 000 gold) are an older version's.
+- **Checks:** the committed pack compiles with 196 creatures, 24 classes, 215 heroes, 30 skills, 82
+  spells and 164 artifacts under both profiles, every number resolves; the game of `h3-files`'
+  `tests/hota.rs` plays.
+
 ## M2 T2b — The pack's frame (2026-12-29, `hota/e34-t2b`, cross-lane: battle, server)
 
 The user lifted decision 4's wait for M2 and allowed the cross-lane edits (HTA-Q4, decisions 11 and
