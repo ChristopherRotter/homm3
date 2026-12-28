@@ -1392,7 +1392,7 @@ id = "upgrade-visited"
 situation = "meeting-specialists"
 hero = 1
 step = "right"
-inputs = ["click:483,147", "click:483,147", "click:217,273"]
+inputs = ["click:539,147", "click:539,147", "click:217,273"]
 why = "Dracon's Monks, the met hero's own: his question."
 
 [[screen]]
@@ -1400,7 +1400,7 @@ id = "upgrade-visited-yes"
 situation = "meeting-specialists"
 hero = 1
 step = "right"
-inputs = ["click:483,147", "click:483,147", "click:217,273", "click:358,445"]
+inputs = ["click:539,147", "click:539,147", "click:217,273", "click:358,445"]
 why = "Four Enchanters on the right."
 
 [[screen]]
@@ -1408,5 +1408,5 @@ id = "upgrade-visited-none"
 situation = "meeting-specialists"
 hero = 1
 step = "right"
-inputs = ["click:447,147", "click:447,147"]
+inputs = ["click:503,147", "click:503,147"]
 why = "His Archers: none."
