@@ -911,6 +911,8 @@ struct Kept {
     /// The combinations each human's starting bonus completed, not answered yet (E24 M6,
     /// [`window::Session::start_asks`]).
     asks: BTreeMap<PlayerId, Completed>,
+    /// What the viewer's battle's spoils complete ([`crate::gain_play::Spoils`]).
+    spoils: crate::gain_play::Spoils,
     /// Why the view must open again (E24 M8 T8a step 4, [`window::Session::anew`]), until it is left.
     anew: Option<&'static str>,
     /// When the view opened, on the session's clock (E24 M8 T8a: a server's time left told before
@@ -1777,9 +1779,16 @@ where
         self.kept.notes.append(&mut lines);
         dropped?;
         let refused = self.hot.serve(seat)?;
+        // What a beaten hero's artifacts complete, asked over the battle (E24 design-m6 §6.48).
+        let told = (self.player, self.rules.core());
+        (self.kept.spoils).pass(&mut *self.hot, seat, told, &mut self.kept.notes);
         self.follows();
         self.kept.duel.1 |= waiting && actions(seat) > before;
         Ok(refused.iter().map(|why| format!("{why:?}")).collect())
+    }
+
+    fn spoils(&mut self) -> Vec<(u16, u32)> {
+        self.kept.spoils.take()
     }
 
     fn notes(&mut self) -> Vec<String> {
@@ -3239,6 +3248,7 @@ pub(crate) mod tests {
     mod rejoin;
     mod saves;
     mod screens;
+    mod spoils;
     pub(crate) mod start;
     mod town;
     mod trade;

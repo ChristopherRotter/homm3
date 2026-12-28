@@ -120,6 +120,15 @@ pub trait Remote: core::fmt::Debug {
         let _ = cast;
         Err("this seat plays no Auto Combat".into())
     }
+    /// The next combination the host asks the assembly of before the result window (`MCL-STUB-125`'s
+    /// lift, E24 design-m6 §6.48), by number: a whole game's host alone.
+    fn assembly(&self) -> Option<u16> {
+        None
+    }
+    /// That one answered: its yes (true) or its no.
+    fn assembly_answered(&mut self, yes: bool) {
+        let _ = yes;
+    }
     /// The artifacts the hero of the human here who won took of the hero it beat, by handle, in the
     /// engine's order (E17 M6 T5e): told by a whole game's host alone; a duel's side takes none.
     fn captured(&self) -> &[u16] {
@@ -1012,6 +1021,11 @@ pub struct Battle<'g> {
     /// when it opened, and its clip's time frozen at its close ([`Battle::window_closed_at`]) or
     /// else at the first box's first draw.
     window_behind: Option<(MessageBox, u32, Option<u32>)>,
+    /// How long after the battle's end the result window opened, a combination's assembly asked
+    /// first (0: none asked): its clip starts then.
+    result_late: u32,
+    /// A combination's assembly was asked in this battle.
+    assembly_asked: bool,
     /// The boxes opened so far (E17 M6 T5c, the reviewer): two boxes alike in a row (Eagle Eye's
     /// eight and seven pictures, one size) are two openings, each emptying the input queue; a
     /// held popup is not counted (it empties nothing: [`Asked::empties_input`], E17 M6 T7b).
@@ -1351,6 +1365,8 @@ impl<'g> Battle<'g> {
             after_window: Vec::new(),
             pickup: None,
             window_behind: None,
+            result_late: 0,
+            assembly_asked: false,
             opened: 0,
             behind: h3_view::result::Behind::default(),
             end_seen: std::cell::OnceCell::new(),
@@ -3735,6 +3751,14 @@ impl<'g> Battle<'g> {
         let taken = self.message.take();
         // The tactics phase's message closed: the first turn starts (E17 M5 T4c2a).
         self.opening = false;
+        // The assembly answered, the host's to play; the next one or the result window opens in the
+        // window's next pass.
+        if let Asked::Assemble(_) = asked {
+            if let Some(Fight::Server(seat)) = self.fight.as_ref() {
+                (seat.borrow_mut()).assembly_answered(id == h3_view::message::YES);
+            }
+            return MessageDid::Changed;
+        }
         // The result window's OK, then each box's of Eagle Eye's message and the captured
         // artifacts' (E17 M6 T5c, T5e, design §12.21): the next box opens, its pickup sound
         // starting, over the screen darkened and the window as it showed, the battle standing at
@@ -3800,6 +3824,69 @@ impl<'g> Battle<'g> {
         self.message.take_if(open).is_some()
     }
 
+    /// Whether the host asks the assembly of a combination now or next, before the battle's end goes
+    /// on (`battle_end` 0x477782): the result window and its tune wait for the answer.
+    pub fn assembling(&self) -> bool {
+        match self.fight.as_ref() {
+            Some(Fight::Server(seat)) => seat.borrow().assembly().is_some(),
+            _ => false,
+        }
+    }
+
+    /// Opens the box asking the assembly of the next combination the beaten hero's artifacts
+    /// complete once `at` reaches the battle's end (E24 design-m6 §6.48: GENRLTXT 733 with its name
+    /// and picture, style 2, in the viewing player's colours), over the battle as it ended. Whether
+    /// it opened; one that cannot (no text tables) is answered no.
+    pub fn open_assembly(&mut self, at: u32) -> bool {
+        if self.result_closed || self.message.is_some() {
+            return false;
+        }
+        let Some((ended, _)) = self.timeline().ended.filter(|&(t, _)| t <= at) else {
+            return false;
+        };
+        let Some(Fight::Server(seat)) = self.fight.as_ref() else {
+            return false;
+        };
+        let seat = *seat;
+        let Some(whole) = seat.borrow().assembly() else {
+            return false;
+        };
+        let def = self.ground.layout.result.artifacts.clone();
+        let size = self.picture_size(&def);
+        let player = self.viewing_player();
+        let laid = self.ground.writer.as_ref().and_then(|writer| {
+            let layout = &self.ground.layout;
+            let (text, picture) = crate::boxes::assembly(whole, &writer.catalogue, (&def, size));
+            writer.message(layout, &text, Style::OkCancel, Some(&picture), player)
+        });
+        let Some(laid) = laid else {
+            seat.borrow_mut().assembly_answered(false);
+            return false;
+        };
+        let asked = Asked::Assemble(whole);
+        self.opened = self.opened.wrapping_add(1);
+        self.message = Some((h3_view::message::Open::new(laid), ended, asked));
+        self.assembly_asked = true;
+        true
+    }
+
+    /// After an answered assembly the next one, or the result window, opens at once at `at`: no
+    /// frame of the bare battle between. Whether one opened.
+    pub fn after_assembly(&mut self, at: u32) -> bool {
+        self.assembly_asked && (self.open_assembly(at) || self.open_result(at))
+    }
+
+    /// The size of the pictures of the DEF `def`, read now where the batch lacks it; none (drawn
+    /// empty, as what the client lacks) without it.
+    fn picture_size(&mut self, def: &str) -> [i32; 2] {
+        if self.batch.sprite(def).is_none() {
+            let _ = self.load_names(vec![def.to_ascii_uppercase()]);
+        }
+        self.batch.sprite(def).map_or([0, 0], |s| {
+            [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
+        })
+    }
+
     /// Opens the battle's result window once `at` reaches the battle's end (E17 M5 T4b1; design
     /// §7.20): as `battle_end` 0x477470 opens it as the battle is decided, over the whole screen
     /// darkened, the battle standing as it ended; from the engine's outcome of the battle fought
@@ -3853,6 +3940,9 @@ impl<'g> Battle<'g> {
         ));
         self.opened = self.opened.wrapping_add(1);
         self.message = Some((h3_view::message::Open::new(window), ended, Asked::Result));
+        if self.assembly_asked {
+            self.result_late = at.saturating_sub(ended);
+        }
         self.behind = h3_view::result::Behind::default();
         self.after_window = self.after_window_boxes(told, player);
         true
@@ -3881,16 +3971,8 @@ impl<'g> Battle<'g> {
         if told.is_empty() {
             return Vec::new();
         }
-        let pictures = || told.iter().flat_map(|t| &t.pictures);
-        let defs: std::collections::BTreeSet<String> =
-            pictures().map(|p| p.def.to_ascii_uppercase()).collect();
-        for def in defs {
-            let _ = self.load_names(vec![def]);
-        }
         for picture in told.iter_mut().flat_map(|t| t.pictures.iter_mut()) {
-            picture.size = self.batch.sprite(&picture.def).map_or([0, 0], |s| {
-                [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
-            });
+            picture.size = self.picture_size(&picture.def);
         }
         let pickups = h3_view::eagle_eye::pickups(self.ground.seed, told.len());
         let Some(writer) = self.ground.writer.as_ref() else {
@@ -3975,7 +4057,7 @@ impl<'g> Battle<'g> {
     /// window's clock told it) from the first box's first draw ([`Battle::list_at`]).
     pub fn window_closed_at(&mut self, at: u32) {
         if let Some((_, opened, since @ None)) = self.window_behind.as_mut() {
-            *since = Some(at.saturating_sub(*opened));
+            *since = Some(at.saturating_sub(*opened + self.result_late));
         }
     }
 
@@ -4386,7 +4468,7 @@ impl<'g> Battle<'g> {
         let eagle_eye = matches!(self.message, Some((_, _, Asked::EagleEye)));
         let behind = match self.window_behind.as_mut() {
             Some((window, opened, since)) if eagle_eye => {
-                let since = *since.get_or_insert(t.saturating_sub(*opened));
+                let since = *since.get_or_insert(t.saturating_sub(*opened + self.result_late));
                 Some((window.clone(), since))
             }
             _ => None,
@@ -4418,7 +4500,7 @@ impl<'g> Battle<'g> {
             );
             // Its clip over its slot from the moment it opened (E17 M5 T4b2b).
             if *asked == Asked::Result {
-                list.extend(self.clip(t.saturating_sub(*opened)));
+                list.extend(self.clip(t.saturating_sub(*opened + self.result_late)));
             }
         }
         Ok(list)
@@ -4595,7 +4677,7 @@ impl<'g> Battle<'g> {
             .message
             .as_ref()
             .filter(|(_, _, asked)| *asked == Asked::Result)
-            .map(|&(_, opened, _)| opened)?;
+            .map(|&(_, opened, _)| opened.saturating_add(self.result_late))?;
         let Some(Draw::Video { start, looped, .. }) = self.clip(0) else {
             return None;
         };

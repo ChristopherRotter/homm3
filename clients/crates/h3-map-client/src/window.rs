@@ -673,6 +673,11 @@ pub(crate) trait Session {
     fn start_answered(&mut self) -> Option<Completed> {
         None
     }
+    /// The assemblies the viewer's yes asked for over its battle's screen since the last call (E24
+    /// design-m6 §6.48: hero and combination), the host's to play; none by default.
+    fn spoils(&mut self) -> Vec<(u16, u32)> {
+        Vec::new()
+    }
     /// The combinations the viewer's hero screens asked of after a drop or saw equipped (E24 M6
     /// T3c2b2: the original's player record bits +0xE8, the client's per session); none without a
     /// host.
@@ -6395,6 +6400,17 @@ pub(crate) fn reported(
                     painter.battle_frame(asked.battle, true, last.clone());
                 }
                 replay.give(t, Action::BattleClosed);
+            }
+            // The assemblies answered yes over the battle's screen (E24 design-m6 §6.48): played now,
+            // or once the game holds nothing open (the winner's level-up), and the hero's status
+            // with them.
+            for (hero, whole) in s.spoils() {
+                gains.start(hero, whole);
+                gains.assemble(s, (host_ms(win), &mut *lines))?;
+                if let Some(equipped) = equipped(s, hero) {
+                    hosted(&mut start).equipped.push((t, equipped));
+                    replay.equipped(t, equipped);
+                }
             }
             maker.recycle(next.take());
             let has_focus = win.focused();

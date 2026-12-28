@@ -588,6 +588,65 @@ fn a_seat_over_both_humans_plays_each_side_s_turns() {
     assert_eq!((seat.turn(), seat.turn_opening()), (None, None));
 }
 
+#[test]
+fn a_hosted_battle_asks_the_assemblies_before_its_result_window() {
+    // E24 design-m6 §6.48 over a synthetic installation: at the battle's end the host asks two
+    // combinations; each box over the battle, the first answered no by Escape, the second yes by
+    // Enter, the result window only then, its tune held till then.
+    use crate::boxes::Asked;
+    use h3_sdl::{Event, Key};
+    let source = crate::battle::tests::synthetic(("asks", "seq-end.toml"), [false, false], &[]);
+    let mut host = Host::sea_monster();
+    let mut seat = GameSeat::new(&host.header());
+    host.serve(&mut seat);
+    let ground = crate::battle::Ground::load_game(&source, seat).unwrap();
+    let seat = ground.game_seat().unwrap();
+    let clock = std::cell::Cell::new(0_u64);
+    let ticks = || clock.get();
+    let width = host.session.manifest().field.width;
+    let mut hosted = crate::window::tests::attended(&ground, &source, &ticks);
+    let mut given = false;
+    for _ in 0..20_000 {
+        host.serve(&mut seat.borrow_mut());
+        if seat.borrow().over() && !given {
+            given = true;
+            seat.borrow_mut().assemble([131, 137]);
+        }
+        crate::window::tests::pass(&mut hosted, &ticks, &[]);
+        if hosted.battle().message_open() {
+            break;
+        }
+        let legal = {
+            let seat = seat.borrow();
+            seat.turn().map(|(legal, _)| legal.to_vec())
+        };
+        if let Some(legal) = legal {
+            let command = crate::connect::plain(&legal, seat.borrow().acting(), width).unwrap();
+            seat.borrow_mut().send(command).unwrap();
+        }
+        clock.set(clock.get() + 100_000_000);
+    }
+    assert!(given);
+    let asked = |hosted: &crate::window::Hosted<'_>| hosted.battle().message_asked();
+    assert_eq!(asked(&hosted), Some(Asked::Assemble(131)));
+    assert!(hosted.battle().assembling());
+    for (key, next) in [
+        (Key::Escape, Asked::Assemble(137)),
+        (Key::Return, Asked::Result),
+    ] {
+        clock.set(clock.get() + 5_000_000_000);
+        crate::window::tests::pass(&mut hosted, &ticks, &[Event::Key(key), Event::KeyUp(key)]);
+        assert_eq!(asked(&hosted), Some(next));
+    }
+    assert!(!hosted.battle().assembling());
+    let answers = seat.borrow_mut().take_assembled();
+    assert_eq!(answers, [(131, false), (137, true)]);
+    assert_eq!(hosted.battle().boxes_opened(), 3);
+    let key = Key::Return;
+    crate::window::tests::pass(&mut hosted, &ticks, &[Event::Key(key), Event::KeyUp(key)]);
+    assert!(hosted.closed());
+}
+
 /// How many artifacts `events` tell a hero's owner it lost after a battle's end in them (a war
 /// machine destroyed in the battle too: the fixtures' heroes lose none).
 fn lost_in(events: &[GameEvent]) -> usize {

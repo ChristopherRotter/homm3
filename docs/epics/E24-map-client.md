@@ -693,7 +693,7 @@ None blocks anything.
   name); the engine's view lacks it.
 - **MCL-STUB-103:** the Quest Log button does nothing on the hero screen and at the meeting.
 - **MCL-STUB-121:** the view of the world's puzzle map button shows a notice.
-- **MCL-STUB-125:** a beaten hero's artifacts that complete a combination ask nothing after the battle;
+- **MCL-STUB-125:** a beaten hero's artifacts that complete a combination ask nothing in a hidden battle;
   the hero screen's right press assembles them.
 - **MCL-STUB-146:** a right press on the map shows a monster's and a hero's popup alone: no other tile's text,
   no town's or garrison's, none over the lists and the panels.

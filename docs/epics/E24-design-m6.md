@@ -4227,8 +4227,15 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
     hero wears once the map shows). A hot seat with both humans' bonus so, looked at once: one question, Red's;
     Blue's parts kept, its record's bit set unasked. *Played:* `clients/map/games/start-gain.window.txt`.
   - *Left:* a computer's hero the original assembles at once; the engine leaves the parts.
-- **Not built:** a beaten hero's artifacts (over the battle's screen: `MCL-STUB-125`); an event's reward's box
-  (play tells none yet, `MCL-STUB-14`: its question shows alone).
+- **A beaten hero's artifacts** (built 2026-12-28 by the client lane; synthetic data alone, never yet seen
+  with the original's files): the hosted battle asks each combination they complete over the battle as it
+  ended, one after another, then opens its result window, whose tune and clip wait
+  (`h3_battle_client`'s `Asked::Assemble`, `Battle::open_assembly`). `crate::gain_play::Spoils` compares the
+  humans' heroes' details before the battle and at its end; the viewer's winner is asked (`GameSeat::assemble`,
+  `take_assembled`), another human's combination only remembered, its parts left. A yes is played as
+  `Manage::Assemble` at the map's return, or once the winner's level-up is answered; the original assembles
+  inside the gift. Hidden and recorded battles: `MCL-STUB-125`.
+- **Not built:** an event's reward's box (play tells none yet, `MCL-STUB-14`: its question shows alone).
 - **The computer's heroes** build a completed combination at once in the original, at every gift
   with the flag (purchases, pickups, spoils), the bit not tested; the engine builds none for them:
   the adventure's and the computer's lanes' to weigh (told in the task's report).

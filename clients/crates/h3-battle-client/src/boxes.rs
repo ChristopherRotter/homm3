@@ -71,6 +71,10 @@ pub enum Asked {
     /// Auto Combat's offer after the question's OK (E17 M6 T5b2a; 0x478160, GENRLTXT 130 with
     /// the gold's picture): its OK the Surrender, its Cancel the Retreat.
     Offer,
+    /// Whether to assemble this combination, which the beaten hero's artifacts complete
+    /// (`hero_give_artifact` 0x4E3070 from `battle_end` 0x477782, E24 design-m6 §6.48): over the
+    /// battle as it ended, before the result window; either answer the host's.
+    Assemble(u16),
 }
 
 impl Asked {
@@ -205,6 +209,24 @@ pub fn answered(asked: Asked, id: u16, catalogue: &Catalogue) -> Answered {
         Asked::Offer => Answered::Auto(Then::Retreat),
         _ => Answered::Closed,
     }
+}
+
+/// The question whether to assemble combination `whole` ([`Asked::Assemble`]; E24 design-m6 §6.48:
+/// GENRLTXT 733 with its name), with its picture (type 8) of the artifacts' DEF `def`, of `size`.
+pub fn assembly(
+    whole: u16,
+    catalogue: &Catalogue,
+    (def, size): (&str, [i32; 2]),
+) -> (String, Picture) {
+    let name = catalogue.text(&format!("artifact.{whole}"), &Args::new());
+    let args = Args::new().text("combination", &name);
+    let picture = Picture {
+        def: def.to_owned(),
+        frame: u32::from(whole),
+        size,
+        caption: name,
+    };
+    (catalogue.text("result.assemble", &args), picture)
 }
 
 /// Auto Combat's `question` to the human whose side `own` is (its own view; E17 M6 T5b2a,

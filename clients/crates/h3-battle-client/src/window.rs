@@ -1210,6 +1210,11 @@ impl<'g> Hosted<'g> {
         if self.left_until.take_if(|until| *until <= ticks).is_some() && self.battle.close_left() {
             self.pass.book_changed = true;
         }
+        // A combination's assembly asked first (`battle_end` 0x477782; E24 design-m6 §6.48).
+        if self.battle.open_assembly(ms) {
+            lines.push(format!("a combination's assembly asked at {ms} ms"));
+            self.pass.book_changed = true;
+        }
         // The result window opens at the battle's end (E17 M5 T4b1).
         if self.battle.open_result(ms) {
             lines.push(format!("the result window opened at {ms} ms"));
@@ -2173,6 +2178,7 @@ impl<'g> Hosted<'g> {
         // come, and under Auto Combat the turn waiting, play by them (a close by the pass's last
         // event; one before it counted before the next event, above).
         self.pass.grew |= self.battle.boxes_closed(self.clock.ms(ticks_ns()))?;
+        self.pass.book_changed |= self.battle.after_assembly(self.clock.ms(ticks_ns()));
         // The options dialog's close, the level it set, the mouse posted (`options_closing`).
         // An aim with both shadows on turns the movement shadow off as it starts and on again as
         // it ends in the mouse's follow alone (`mouse::track`, `Options::aiming`; E17 M6 T4c,
@@ -2352,7 +2358,7 @@ impl<'g> Hosted<'g> {
                 if let Some((_, tune)) = self
                     .battle
                     .end_tune()
-                    .filter(|(at, _)| !self.ended && *at <= battle_ms)
+                    .filter(|(at, _)| !self.ended && *at <= battle_ms && !self.battle.assembling())
                 {
                     p.end(tune);
                     self.ended = true;
