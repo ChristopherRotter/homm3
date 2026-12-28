@@ -45,8 +45,10 @@ goes_with = [
 
 # --- The programs -------------------------------------------------------------------------------
 
+# `package` is cargo's name, `name` the program's in its archive (E22, decision 16).
 [program.server]
 package = "h3-server"
+name = "hommage-server"
 manifest = "Cargo.toml"
 deny = "deny.toml"
 targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl", "x86_64-pc-windows-gnu"]
@@ -55,6 +57,7 @@ targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl", "x86_64-pc
 # window and sound libraries, glibc's; packaging/client/build-client.sh builds it.
 [program.client]
 package = "h3-client"
+name = "hommage"
 manifest = "clients/Cargo.toml"
 deny = "clients/deny.toml"
 targets = ["x86_64-pc-windows-gnu", "x86_64-unknown-linux-gnu"]

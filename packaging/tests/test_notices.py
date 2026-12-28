@@ -164,6 +164,12 @@ class Package(unittest.TestCase):
         self.write("LICENSE-MIT", MIT.split("\n", 2)[2])
         self.assertIn("  Authors: A. Nybody\n", self.notices().render())
 
+    def test_the_first_line_names_the_program_as_its_archive_does(self):
+        self.assertTrue(self.notices().render().startswith(f"NOTICES of hommage-server for {LINUX}\n"))
+        for program, script in (("server", "archive-server.sh"), ("client", "client/archive-client.sh")):
+            packs = (notices.DATA.parent / script).read_text(encoding="utf-8")
+            self.assertIn(f'--program "{DATA["program"][program]["name"]}$exe"', packs)
+
     def test_a_notice_file_is_printed_too(self):
         self.write("NOTICE", "This holds the work of others.\n")
         self.assertIn("This holds the work of others.", self.notices().render())
