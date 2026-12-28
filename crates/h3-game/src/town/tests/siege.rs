@@ -35,7 +35,7 @@ use crate::town::siege::{SIEGE_EXPERIENCE, raise};
 use crate::town::{mana_after, siege_experience};
 use crate::{
     Actor, Answer, GameCommand, GameEvent, GameRuleset, GameSetup, GameState, HeroArmy, SkillOffer,
-    Viewer, apply, legal_commands, legal_moves, project,
+    Viewer, apply, legal_commands, legal_moves, observe, project,
 };
 
 const RED: PlayerId = PlayerId::new(0);
@@ -188,8 +188,6 @@ fn expected_setup(
 ) -> (BattleSetup, u64) {
     let core = rules.core();
     let machines = |id: HeroId| h3_heroes::war_machines(before.hero(id).unwrap(), core);
-    // A garrison without a hero in the town's formation (E09 T8b2a).
-    let town = before.adventure().map().town_formation(T1).unwrap();
     let (army, hero, machine, formation, owner) = match &start.defender {
         Defender::Hero(side) => (
             side.army.clone(),
@@ -198,10 +196,20 @@ fn expected_setup(
             side.formation,
             Some(side.owner),
         ),
-        Defender::Garrison { owner, army } => {
-            (army.clone(), None, Default::default(), town, Some(*owner))
-        }
-        Defender::Guards { army } => (army.clone(), None, Default::default(), town, None),
+        Defender::Garrison { owner, army } => (
+            army.clone(),
+            None,
+            Default::default(),
+            Formation::Loose,
+            Some(*owner),
+        ),
+        Defender::Guards { army } => (
+            army.clone(),
+            None,
+            Default::default(),
+            Formation::Loose,
+            None,
+        ),
         other => panic!("{other:?} defends no siege here"),
     };
     let surrender = rules.battle().battle().surrender.unwrap().resource;
@@ -791,7 +799,7 @@ fn a_step_onto_a_town_its_garrison_defends_starts_its_siege_from_the_tile_before
         let mut after = game.clone();
         let events = step_onto_gate(&rules, &mut after);
         // The battle the visit gives (the step draws nothing): the garrison without a hero in
-        // the town's formation, on its owner's side or the neutral seat's.
+        // the loose formation, on its owner's side or the neutral seat's.
         let mut start = siege_start(&game, Some(T1));
         if neutral {
             start.defender = Defender::Guards {
@@ -799,7 +807,7 @@ fn a_step_onto_a_town_its_garrison_defends_starts_its_siege_from_the_tile_before
             };
         }
         let expected = expected_setup(&game, &rules, &start, (ROCK, None));
-        assert_eq!(expected.0.formations[1], Formation::Tight);
+        assert_eq!(expected.0.formations[1], Formation::Loose);
         let battle_at = after.battle(RED).unwrap();
         assert_eq!(battle_at.state(), &battle(&rules, &expected));
         let owner = (!neutral).then_some(BLUE);
@@ -822,9 +830,9 @@ fn a_step_onto_a_town_its_garrison_defends_starts_its_siege_from_the_tile_before
 
 // covers: GAM-BAT-001, TWN-SIE-001
 #[test]
-fn adv_quirk_92_a_computer_s_or_a_neutral_town_s_garrison_stands_loose() {
-    // E12 T41: a tight town's garrison without a hero, AI-QUIRK-1's flag on and off, blue's seat a
-    // computer's or a human's, or no owner: loose with the flag unless a human's.
+fn a_town_s_garrison_without_a_hero_stands_loose_whatever_the_map_says() {
+    // `battle_war_machine_stacks` 0x463671: no hero, no tight table. A tight town's garrison,
+    // AI-QUIRK-1's flag on and off, blue's seat a computer's or a human's, or no owner.
     for slips in [true, false] {
         let rules = siege_rules_with(|core| {
             let quirk = "quirk.computer.original_ai_slips".into();
@@ -834,6 +842,8 @@ fn adv_quirk_92_a_computer_s_or_a_neutral_town_s_garrison_stands_loose() {
             let mut setup = garrisoned(&rules, neutral, true);
             setup.players[1].human = human;
             let game = GameState::new(&rules, &setup, 7).unwrap();
+            let map = game.adventure().map();
+            assert_eq!(map.town_formation(T1), Some(Formation::Tight));
             let mut after = game.clone();
             step_onto_gate(&rules, &mut after);
             let mut start = siege_start(&game, Some(T1));
@@ -843,25 +853,13 @@ fn adv_quirk_92_a_computer_s_or_a_neutral_town_s_garrison_stands_loose() {
                 };
             }
             let mut expected = expected_setup(&game, &rules, &start, (ROCK, None));
-            assert_eq!(expected.0.formations[1], Formation::Tight);
-            if slips && (neutral || !human) {
-                expected.0.formations[1] = Formation::Loose;
-            }
+            assert_eq!(expected.0.formations[1], Formation::Loose);
             let fought = after.battle(RED).unwrap().state().clone();
-            assert_eq!(
-                fought,
-                battle(&rules, &expected),
-                "{slips} {neutral} {human}"
-            );
-            expected.0.formations[1] = match expected.0.formations[1] {
-                Formation::Loose => Formation::Tight,
-                Formation::Tight => Formation::Loose,
-            };
-            assert_ne!(
-                fought,
-                battle(&rules, &expected),
-                "{slips} {neutral} {human}"
-            );
+            let at = (slips, neutral, human);
+            assert_eq!(fought, battle(&rules, &expected), "{at:?}");
+            // The garrison's two stacks would stand elsewhere in a tight formation.
+            expected.0.formations[1] = Formation::Tight;
+            assert_ne!(fought, battle(&rules, &expected), "{at:?}");
         }
     }
 }
@@ -878,6 +876,12 @@ fn a_siege_a_step_started_is_played_and_captures_the_town_with_the_attacker_outs
         assert!(captured(&events), "{events:?}");
         let adventure = game.adventure();
         assert_eq!(adventure.owner(1), Some(RED));
+        // rule: TWN-LST-001: the town taken last in red's list, and out of blue's.
+        let listed = |player| observe(&game, &rules, Viewer::Player(player)).town_list;
+        assert_eq!(
+            (listed(RED).last(), listed(BLUE).contains(&T1)),
+            (Some(&T1), false)
+        );
         assert_eq!(adventure.hero(HERO).unwrap().pos, OUTSIDE);
         assert!(garrison(&game).is_empty());
         // The next step enters the town, red's now.

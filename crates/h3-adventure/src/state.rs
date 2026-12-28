@@ -1880,6 +1880,8 @@ impl AdventureState {
             }
         }
         state.boats = Boats::new(part, &state.map, &setup.map.boats, &refused)?;
+        // rule: TWN-LST-001
+        state.list_towns();
         Ok(state)
     }
 
@@ -4202,7 +4204,8 @@ impl CanonicalHash for AdventureState {
     /// and, last, the Grail's place, 0 for none or 1, its tile and whether it lies buried
     /// (`town`'s `grail.rs`' `hash_grail`); the heroes' facings are left out (`facings.rs`:
     /// drawn, read by no rule); since v34 the static map's quests in the objects'
-    /// contents ([`Holds`]' tag 12) and, last, the quests' block (`quests.rs`' `hash_quests`).
+    /// contents ([`Holds`]' tag 12) and the quests' block (`quests.rs`' `hash_quests`); since v37,
+    /// last, the towns' places in their owners' lists (`town`'s `list.rs`' `hash_town_list`).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(ADVENTURE_STATE_HASH_VERSION);
         h.write_u64(self.map.content_hash());
@@ -4287,6 +4290,8 @@ impl CanonicalHash for AdventureState {
         self.hash_grail(h);
         // v34 (E12 T14a): the quests.
         self.hash_quests(h);
+        // v37: the towns' places in their owners' lists.
+        self.hash_town_list(h);
     }
 }
 

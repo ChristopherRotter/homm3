@@ -293,7 +293,7 @@ impl GameState {
     /// `computer::defending_split`, as `adventure_battle` 0x4AE2B8 reshapes it), and keeps it so:
     /// the outcome's survivors stand in the battle's slots.
     /// Since E12 T41 a side whose `human` is false, a computer's or a neutral town's, stands in the
-    /// loose formation whatever its hero's or its town's (GAM-BAT-001, `ADV-QUIRK-92` under
+    /// loose formation whatever its hero's (GAM-BAT-001, `ADV-QUIRK-92` under
     /// AI-QUIRK-1's flag, `faithful`): the split above first, the battle's rows from its army after
     /// it, as the original's (0x4AE2B8, then `battle_war_machine_stacks` 0x463679). A battle decided
     /// at its start places no stack.
@@ -480,8 +480,8 @@ impl GameState {
         // rule: GAM-BAT-001
         // E12 T41 (`ADV-QUIRK-92`, AI-QUIRK-1): the original takes the tight table only for a side
         // whose player is human (`battle_war_machine_stacks` 0x463679), so a computer's stands
-        // loose whatever its hero's formation, and a neutral or a computer's town's garrison
-        // whatever its town's.
+        // loose whatever its hero's formation (a side without a hero is loose in every profile:
+        // none set its formation, 0x463671).
         if core.quirks().is_enabled(ORIGINAL_COMPUTER_SLIPS) {
             for (formation, human) in setup.formations.iter_mut().zip(human) {
                 if !human {
