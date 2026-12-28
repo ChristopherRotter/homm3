@@ -2,6 +2,36 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M2 T2b — The pack's frame (2026-12-29, `hota/e34-t2b`, cross-lane: battle, server)
+
+The user lifted decision 4's wait for M2 and allowed the cross-lane edits (HTA-Q4, decisions 11 and
+12). In a cloud clone with the staging set of `E34-installation.md` §7; 1.8.1's files unchanged (the
+hashes as §1 has them).
+
+- **`h3_harvest::hota::edition`:** `HotA.dat`, `HotA_lng.lod` and `HotA.lod` pinned by size and
+  SHA-256 (written out, no dependency); another version's file is refused before anything is read
+  from it. The generated files' header names the three hashes.
+- **`hota::pack`:** `harvest` writes `core.toml` (terrains 10 and 11, towns 9 to 11 by
+  `HotA.dat`'s names) and `numbers.toml`; `check` compares the committed files with a fresh harvest
+  and the hand-written `adventure.toml`'s step costs with `terrain10` and `terrain11`
+  (`check_adventure`). Written by `cargo run -p h3-harvest --example hota_pack --
+  original-data/hota/install packs`, checked by the `original_data` example (`--with-original-data`).
+- **`hota::numbers`:** number to key per kind, read from the packs' own texts (`# original id <n>`, or
+  the order where a table has none), so the table cannot drift from the packs. The import takes it at
+  M3; its file form is ours to change until then.
+- **`hota::gapfill`** (`gapfill.toml` beside the module): facts HotA's files do not hold, sourced as
+  the game's gap-fill is.
+- **Read in `HotA.dll`** (survey §1.1): the native terrains, the starting bonus and the Altar's two
+  screens per new town. The adventure part refuses a faction without its Altar row, so these came
+  with the factions.
+- **Not in the frame:** options and switches (they come with their rules, M4), and the random
+  dwellings' rows (with the dwellings, T2c).
+- **Checks:** `h3-files`' `tests/hota.rs` (a game of 14 days on a SoD-format fixture map with
+  `base`, `ab`, `sod` and `hota`, both profiles, twice the same hash), `the_committed_pack_compiles_
+  and_its_numbers_resolve`. No file of `base`, `ab` or `sod` and no engine code changed, so SoD's
+  hashes and replays are what they were.
+- **Packaging:** `packs/hota/` stays out of the server's download until a HotA map loads (M3).
+
 ## M2 T2a2 — The names found in Rust (2026-12-05, `hota/e34-t2a2`)
 
 In a cloud clone, with T1a's recipe staged: `HotA.dat`, `HotA.dll`, `hota_me.dll`,

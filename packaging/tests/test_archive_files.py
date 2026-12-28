@@ -57,7 +57,7 @@ class Files(unittest.TestCase):
         news = {
             "packs/sod/sounds.toml": ("server", "client"),
             "packs/synthetic/sounds.toml": ("server",),
-            "packs/hota/core.toml": ("server",),
+            "packs/another/core.toml": ("server",),
             "packaging/server/notes.txt": ("server",),
             "clients/text/de.json": ("client",),
             "clients/map/layouts/hero.toml": ("client",),

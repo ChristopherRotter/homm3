@@ -1,0 +1,41 @@
+# Gap-fill facts of the `hota` pack (E34 M2): what HotA 1.8.1's data files do not say, each with a
+# labelled source (docs/04-rules-and-sources.md; the game's own gap-fill is data/gapfill.toml).
+# Short identifiers only; nothing is copied from HotA's texts or code (E34 decision 1). `dll`
+# addresses are HotA.dll's at its preferred base 0x10000000.
+
+# ---------------------------------------------------------------------------------------------
+# Sources
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dll-towns"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading: each new town's set-up writes its number's entry of the native terrain table (pointer 0x10646234, which replaces the game's in town_native_terrain): Cove 4 (0x1015AD94), Factory 11 (0x1015B168), Bulwark 3 (0x1015B567); Conflux's entry becomes 10 (0x1016BA17)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "hota-site"
+kind = "wiki"
+ref = "HotA's own feature list (h3hota.com): Cove's native terrain is swamp"
+url = "https://h3hota.com/"
+retrieved = "2026-12-29"
+
+# ---------------------------------------------------------------------------------------------
+# Towns: the factions, by the number of HotA.dat's tables (`casrndname10` holds town 9's name).
+# ---------------------------------------------------------------------------------------------
+
+[[faction]]
+name = "Cove"
+native_terrain = "swamp"
+sources = ["dll-towns", "hota-site"]
+
+[[faction]]
+name = "Factory"
+native_terrain = "wasteland"
+sources = ["dll-towns"]
+
+[[faction]]
+name = "Bulwark"
+native_terrain = "snow"
+sources = ["dll-towns"]

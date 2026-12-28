@@ -12,8 +12,12 @@
 //! LOD.
 
 pub mod dat;
+pub mod edition;
+pub mod gapfill;
 pub mod lod;
 pub mod names;
+pub mod numbers;
+pub mod pack;
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};

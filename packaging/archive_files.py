@@ -47,7 +47,9 @@ TAKEN = {
 
 # What stays out of them, each with its reason (`*` as in a shell).
 LEFT_OUT = {
-    "server": {},
+    "server": {
+        "packs/hota/*": "Horn of the Abyss's pack is being made (E34 M2): no HotA map loads yet",
+    },
     "client": {
         "packs/*/rmg-presets.toml": "the objective map generator's (E30), which it does not have",
         "packs/*/rmg-look.toml": "the objective map generator's too: what its maps are measured by",
