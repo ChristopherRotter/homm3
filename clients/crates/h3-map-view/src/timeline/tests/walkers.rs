@@ -1,7 +1,7 @@
 //! Another player's walker in a server's waiting view (E24 M8, design-m8 §8.24, mended for the hand
-//! kit `m6b`): back on its tile once its walk is over (`hero_move_step` 0x48113C, `adventure_hero_stop`
-//! 0x417680), and whatever way the viewer moves the view meanwhile. Before, it stood at the view's
-//! middle, over the viewer's own hero chosen in the list.
+//! kit `m6b`; since E24 M8 T11, §8.64, on its new tile at once): on its tile (`hero_move_step`
+//! 0x48113C, `adventure_hero_stop` 0x417680), whatever way the viewer moves the view meanwhile.
+//! Before, it stood at the view's middle, over the viewer's own hero chosen in the list.
 
 use super::*;
 
@@ -12,7 +12,7 @@ use super::defends::network;
 use super::played::closing;
 use super::waiting::item;
 
-/// `ai-walk`'s computer's walk (160 to 1660) in a server's view, nothing told after it: the viewer's
+/// `ai-walk`'s computer's walk (told at 160) in a server's view, nothing told after it: the viewer's
 /// hero and a town of its in the lists, two levels, the view of the world its host's. The map's
 /// hero that walks, its steps' tiles, the actions up to the walk.
 fn walk() -> (Start, usize, Vec<Hero>, BTreeMap<u32, Vec<Action>>) {
@@ -107,21 +107,22 @@ fn stands(l: &Loop, hero: usize, at: Pos) -> bool {
 }
 
 #[test]
-fn another_s_walker_stands_on_its_tile_however_the_view_moves_after_its_walk() {
+fn another_s_walker_stands_on_its_tile_at_once_however_the_view_moves() {
     let (start, hero, steps, actions) = walk();
     let end = steps.last().unwrap().at;
     for way in WAYS {
         let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
         l.levels = 2;
-        run(&mut l, &actions, 1, 1659);
-        assert!(l.lifted && l.ai_step.is_some(), "{way}");
-        // The walk's end: on its tile in the same millisecond, the view on it as the step left it.
-        run(&mut l, &actions, 1660, 1700);
+        run(&mut l, &actions, 1, 159);
+        let before = l.view;
+        // Its whole walk told at once: on its new tile, the view where the viewer left it.
+        run(&mut l, &actions, 160, 160);
         assert!(l.drawn.waiting && l.ai.is_some() && l.ai_step.is_none());
         assert!(stands(&l, hero, end), "{way}");
-        let before = l.view;
-        assert_eq!(l.centred(end), before);
-        let t = moves(&mut l, way, 1701);
+        assert_eq!((l.view, l.drawn().view), (before, before), "{way}");
+        run(&mut l, &actions, 161, 400);
+        assert_eq!(l.view, before, "{way}");
+        let t = moves(&mut l, way, 401);
         assert!(stands(&l, hero, end), "{way}");
         assert_eq!(l.view == before, way == "world", "{way}");
         // The viewer's own hero is drawn where the view is centred on it, nothing over it.
@@ -130,61 +131,8 @@ fn another_s_walker_stands_on_its_tile_however_the_view_moves_after_its_walk() {
             assert_eq!(l.kingdom.selected, Selected::Hero(0));
             assert_eq!(l.centred(l.heroes[own].at), l.view);
         }
-        run(&mut l, &BTreeMap::new(), t + 1, 2500);
+        run(&mut l, &BTreeMap::new(), t + 1, 1200);
         assert!(stands(&l, hero, end), "{way}");
-    }
-}
-
-#[test]
-fn a_step_of_another_s_under_way_ends_on_its_tile_as_the_view_moves_and_the_next_is_followed() {
-    let (start, hero, steps, actions) = walk();
-    // The walk undisturbed: where each millisecond has its hero.
-    let mut quiet = Loop::start(rules(Bugs::Fixed), &start).unwrap();
-    let mut tiles = BTreeMap::new();
-    for t in 1..=1700 {
-        run(&mut quiet, &actions, t, t);
-        tiles.insert(t, quiet.hero.map(|h| h.at));
-    }
-    for way in WAYS {
-        let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
-        l.levels = 2;
-        // Inside a step, a frame of it just shown.
-        let mut t = 1;
-        let shown = |l: &Loop, t| l.ai_step.is_some_and(|(_, _, until)| until > t + 40);
-        while !(t > 400 && shown(&l, t) && l.walk.offset != [0, 0]) {
-            run(&mut l, &actions, t, t);
-            t += 1;
-        }
-        let at = l.hero.unwrap().at;
-        assert!(l.lifted && !stands(&l, hero, at), "{way}");
-        let held = moves(&mut l, way, t);
-        assert!(stands(&l, hero, at), "{way}");
-        let moved = l.view;
-        // Until the step's time has passed; then the next step lifts it, the view on it again.
-        let mut next = held + 1;
-        while l.hero.map(|h| h.at) == Some(at) {
-            assert!(stands(&l, hero, at) && l.view == moved, "{way}");
-            run(&mut l, &actions, next, next);
-            next += 1;
-        }
-        assert!(l.lifted && l.centred(l.hero.unwrap().at) == l.view, "{way}");
-        // A minimap still held takes the view from it again at the mouse's next move.
-        if way == "drag" {
-            let minimap = item(&l, panels::id::MINIMAP);
-            let on = l.hero.unwrap().at;
-            l.run(next, &[Action::Pointer(minimap)]).unwrap();
-            assert!(stands(&l, hero, on));
-            l.run(next + 1, &[Action::Release(minimap)]).unwrap();
-            next += 2;
-        }
-        // The walk no later nor sooner for it (the view of the world, its close within a frame).
-        let mut late = 0;
-        for t in next..=1700 {
-            run(&mut l, &actions, t, t);
-            late += u32::from(l.hero.map(|h| h.at) != tiles[&t]);
-        }
-        assert!(late <= if way == "world" { 30 } else { 0 }, "{way}: {late}");
-        assert!(stands(&l, hero, steps.last().unwrap().at), "{way}");
     }
 }
 
@@ -203,18 +151,18 @@ fn another_s_walker_stands_in_the_boat_it_boarded_and_on_the_land_it_left_it_for
         start.turns[0].walks[0].steps.truncate(steps);
         start.turns[0].walks[0].sea = vec![sea];
         let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
-        run(&mut l, &actions, 1, 3000);
+        run(&mut l, &actions, 1, 400);
         assert!(l.dissolving.is_none() && l.ai_step.is_none() && l.ai.is_some());
         l
     };
-    // Its walk's last step boards: before, nothing drew it until its next walk.
+    // Its walk's last step boards: before §8.24's mend, nothing drew it until its next walk.
     let mut boards = start.clone();
     boards.boats.empty.push(boat(steps[1].at));
     let mut l = walked(&boards, 2, (1, Sea::Board(1)));
     assert!(stands(&l, hero, steps[1].at) && !l.hidden);
     assert_eq!((l.boats.sailed[hero], l.boats.empty.len()), (sailed, 0));
     let slot = item(&l, panels::id::PORTRAITS);
-    l.run(3001, &[Action::Click(slot)]).unwrap();
+    l.run(401, &[Action::Click(slot)]).unwrap();
     assert!(stands(&l, hero, steps[1].at));
     // Its walk's last step lands.
     let mut lands = start;

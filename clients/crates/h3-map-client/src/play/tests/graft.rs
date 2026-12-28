@@ -90,7 +90,10 @@ impl<'a> View<'a> {
         if !added.is_empty() {
             match self.replay.turns_asked() {
                 Some(t) => self.replay.add_turns(t, &added),
-                None => self.replay.grow_turns(self.t + 1, &added),
+                None => {
+                    self.replay.grow_turns(self.t + 1, &added);
+                    self.start.host.get_or_insert_default().grafts = self.replay.grafts().clone();
+                }
             }
         }
         Ok(added)
@@ -113,7 +116,7 @@ pub(super) fn waited_for(viewed: &mut Viewed<'_, Remote>, told: impl Fn(&Played)
 
 /// `viewed` waiting on until its next turn came, its record's `turns`th: the turn's frame comes
 /// after the events that begin it.
-fn turn_came(viewed: &mut Viewed<'_, Remote>, turns: usize) {
+pub(super) fn turn_came(viewed: &mut Viewed<'_, Remote>, turns: usize) {
     waited(viewed, |p| p.turns.len() == turns, true);
 }
 
@@ -268,8 +271,9 @@ fn another_player_s_hero_beside_the_viewer_s_stands_there_as_the_viewer_chooses_
     // The hand kit `m6b`'s find (E24 M8, design-m8 §8.24; `adventure_hero_stop` 0x481142 at a remote
     // step's end): Red waits; Blue's hero walks beside Red's in Red's sight; Red clicks his own in
     // his list, then the minimap, then his own again: each hero on its own tile, where Blue's was
-    // drawn at the view's middle over Red's. A walk told later is followed again. On the
-    // installation; skipped without it.
+    // drawn at the view's middle over Red's. Since E24 M8 T11 (MCL-Q336) no walk moves the view; both
+    // show again as Red's turn comes, the view on the walker. On the installation; skipped without
+    // it.
     let text = "size = 36\nterrain = \"grass\"\n\
         heroes = [{ at = [5, 5], class = 2 }, { at = [9, 5], owner = 1 }]\n\
         towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
@@ -316,7 +320,7 @@ fn another_player_s_hero_beside_the_viewer_s_stands_there_as_the_viewer_chooses_
         };
         walks(&mut view, row(9, 6, 5), 1);
         let beside = vec![(5, 5), (6, 5)];
-        assert_eq!(stand(&mut view), (6 - 9, 5 - 8, beside.clone()));
+        assert_eq!(stand(&mut view), (5 - 9, 5 - 8, beside.clone()));
         // The first slot of the hero list; a place of the minimap.
         let clicks = |view: &mut View<'_>, given: &[Action]| {
             for &action in given {
@@ -336,14 +340,26 @@ fn another_player_s_hero_beside_the_viewer_s_stands_there_as_the_viewer_chooses_
         let (x, y, tiles) = stand(&mut view);
         assert_eq!(tiles, beside);
         assert!((x, y) != (5 - 9, 5 - 8) && (x, y) != (6 - 9, 5 - 8));
-        // The next walk is followed, the hero on its tile at its end.
+        // The next walk leaves the view where the minimap put it, the hero on its new tile.
         let south = vec![WirePos {
             x: 6,
             y: 6,
             level: 0,
         }];
         walks(&mut view, south, 2);
-        assert_eq!(stand(&mut view), (6 - 9, 6 - 8, vec![(5, 5), (6, 6)]));
+        assert_eq!(stand(&mut view), (x, y, vec![(5, 5), (6, 6)]));
+        // Blue's End Turn: its walks again from where it stood, the view on it, then Red's day.
+        assert_eq!(blue.play(blue_p, GameCommand::EndTurn {}).unwrap(), None);
+        turn_came(&mut viewed, 2);
+        view.graft(&viewed).unwrap();
+        let shown = super::missed::shown_again(&mut view);
+        let tiles: Vec<_> = shown.iter().map(|w| w.tile).collect();
+        assert_eq!(tiles, [(8, 5), (7, 5), (6, 5), (6, 6)]);
+        assert!(shown.iter().all(|w| w.crest == 1 && w.centred));
+        let day = view.replay.at(view.t).unwrap().drawn;
+        assert!(!day.waiting && !day.replaying);
+        assert_eq!((day.view.x, day.view.y), (5 - 9, 5 - 8));
+        assert_eq!((day.heroes[1].at.x, day.heroes[1].at.y), (6, 6));
     });
 }
 

@@ -513,7 +513,8 @@ fn a_sound_volume_of_0_leaves_the_map_s_surroundings_out() {
 fn computer_walk_speed_times_the_others_walks() {
     // A computer's turn on this machine, a computer's and another human's in a server's view
     // (`player_is_human_both` 0x480410: +0xE1 clear on every machine that does not play them):
-    // all at Computer Walk Speed, whatever Walk Speed says.
+    // all at Computer Walk Speed, whatever Walk Speed says; in a server's view as the walk is shown
+    // again at the viewer's own turn's start (E24 M8 T11), a single draw 20 ms of the map's clock.
     for (others, human) in [(false, false), (true, false), (true, true)] {
         for (speed, left) in &FRAMES[1..] {
             let options = Options {
@@ -522,6 +523,11 @@ fn computer_walk_speed_times_the_others_walks() {
             };
             let (l, offsets, held) = steps_of(&others_walk(options, others, human), 3000);
             assert_eq!(l.heroes[1].at, at(20, 24), "{speed} {others}");
+            if left.is_empty() && others {
+                let draws: Vec<(u32, i32)> = (0..15).map(|k| (160 + 20 * k, 0)).collect();
+                assert_eq!((offsets, held.len()), (draws, 0));
+                continue;
+            }
             if left.is_empty() {
                 assert_eq!((offsets.len(), held.len()), (0, 15), "{others}");
                 continue;
@@ -595,11 +601,10 @@ fn blackout_hides_the_others_walks_in_a_server_s_view_and_covers_nothing() {
 
 #[test]
 fn a_change_on_another_s_turn_holds_from_its_next_step() {
-    // The dialog closed in the middle of a step: it ends at its speed (read at its start,
-    // 0x480421), the next goes at the new one.
+    // The options changed in the middle of a step (a walk shown again at the viewer's own turn's
+    // start, E24 M8 T11): it ends at its speed (read at its start, 0x480421), the next goes at the
+    // new one.
     let mut start = others_walk(computer(2), true, true);
-    start.turns.truncate(1);
-    start.turns[0].open = true;
     let host = start.host.as_mut().unwrap();
     host.options.push((220, computer(3)));
     let (_, offsets, _) = steps_of(&start, 500);
@@ -619,7 +624,7 @@ fn a_change_on_another_s_turn_holds_from_its_next_step() {
     host.options[1] = (220, computer(5));
     let (l, offsets, _) = steps_of(&start, 500);
     assert_eq!(offsets, [(160, 22), (210, 10), (260, 0)]);
-    assert_eq!(l.hero.map(|h| h.at), Some(at(20, 24)));
+    assert_eq!(l.heroes[1].at, at(20, 24));
 }
 
 #[test]

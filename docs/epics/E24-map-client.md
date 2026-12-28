@@ -373,6 +373,8 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
     2026-12-22, its findings fixed (§8.52 to §8.55). **Left:** the user's second look, the kit `m8-net`, his answers,
     M8's archive.
   - **T10 done** 2026-12-23, the known differences made the original's (19 items; §8.55 to §8.60; protocol v163).
+  - **The second look** (the user, 2026-12-23): its seven points built the same day: six in §8.29, §8.53, §8.54 and §8.62,
+    Load Game over the network in §8.63 (protocol v168). **T11 done** 2026-12-24 (MCL-Q336, §8.64).
 
 ### The last task — the client's gaps no milestone holds (the user, 2026-12-22)
 

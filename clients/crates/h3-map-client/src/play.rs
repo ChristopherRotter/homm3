@@ -3234,6 +3234,7 @@ pub(crate) mod tests {
     mod hosted;
     mod level;
     mod loser;
+    mod missed;
     mod opened;
     mod over;
     mod rejoin;
