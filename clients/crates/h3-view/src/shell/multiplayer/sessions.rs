@@ -20,6 +20,7 @@
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
+use h3_render::Bugs;
 use h3_ui::scrollbar::{self, Scrollbar};
 use h3_ui::ui::{Def, Draw, Label};
 use serde::Deserialize;
@@ -107,10 +108,10 @@ pub struct Sessions {
 }
 
 impl Sessions {
-    /// The empty list, the network not open yet.
-    pub(super) fn new(look: SessionsLook) -> Self {
+    /// The empty list, the network not open yet, in the profile `bugs`.
+    pub(super) fn new(look: SessionsLook, bugs: Bugs) -> Self {
         Self {
-            bar: Scrollbar::new(look.bar.clone()),
+            bar: Scrollbar::new(look.bar.clone(), bugs),
             look,
             rows: Vec::new(),
             selected: None,

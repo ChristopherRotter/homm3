@@ -92,6 +92,11 @@ wanted before.
 
 ## Inbox
 
+- 2026-12-28 (the client lane's inbox sweep, `cross-lane`; **a change in behaviour in the common `h3-ui`, for your
+  review; nothing to do**): the scroll bars take their profile (`Scrollbar::new(look, bugs)`, and with it the split,
+  hire and town list dialogs' `new` and your `split::open`, `town_play::gate::Gate::lay`): in the client's a drag
+  back to the value the bar had before Max, a typed count or a key is told to its dialog; the original tells no one
+  (CLT-Q198 (c), the user). The replays keep the original's.
 - 2026-12-28 (the client lane's inbox sweep, `client/inbox-2026-12-28-battle`; **changed in your paths, for your
   review; nothing to do**): (1) `dialogs.rs`' `Sounds` and its two readers (`switch`, `from_file`) are the battle
   client's now (`h3_battle_client::switches`, `dialogs::Sounds` a re-export), so that `h3-view window` reads

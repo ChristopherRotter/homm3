@@ -2609,7 +2609,10 @@ at the **release** (drawn pressed meanwhile, no repeat while held); the track pa
 press; the thumb drags; the callback (`scenario_list_scrolled` 0x57C990: the top the value, then
 `scenario_select` with the selection and the redraw flag) only on a change since the last report
 (+0x38: a set by the screen counts as one, so the next press reports even unchanged).
-No function of the bar plays a sample (the sound ledger has no site in it): silent arrows, CLT-Q198.
+No function of the bar plays a sample (the sound ledger has no site in it): silent arrows, kept (CLT-Q198 (c)).
+A slip of the original's: a drag or a page back to the value before a set (a key moved the list, a typed count, Max)
+reports nothing, so the indicator moves and the list does not. Fixed in the client's profile, the original's for the
+comparisons (CLT-Q198 (c), 2026-12-28; `Scrollbar::set_value`), in every dialog with a bar.
 **The mouse wheel** (the client's profile alone, 2026-12-28; the original takes none): over the rows
 or the bar three rows a notch, the selection kept, as the bar moves the list (`Scenario::wheel`).
 

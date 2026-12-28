@@ -241,7 +241,7 @@ impl Scenario {
         self.shown.defs.insert(BEGIN, save);
         self.look.rows = SAVE_ROWS;
         self.look.bar.size[1] = SAVE_BAR;
-        self.bar = Scrollbar::new(self.look.bar.clone());
+        self.bar = Scrollbar::new(self.look.bar.clone(), self.bugs);
         let mut edit = Edit::new(&self.kept, NAME_ROOM);
         edit.set_focus(true);
         self.difficulty = playing.difficulty;

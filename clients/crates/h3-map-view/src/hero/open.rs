@@ -1769,8 +1769,13 @@ pub fn child(
                 Child::Creature(Box::new(dialog))
             })
         }
-        Opening::Split(shared) => split::open(kit.sources, view, shared, (kit.split, kit.player))
-            .map(|open| Child::Split(Box::new(open))),
+        Opening::Split(shared) => split::open(
+            kit.sources,
+            view,
+            shared,
+            (kit.split, kit.player, open.memory().bugs()),
+        )
+        .map(|open| Child::Split(Box::new(open))),
         // The book is the host's to open with the engine's facts (`Open::open_book`).
         Opening::Book => None,
         Opening::Quick(k) => {

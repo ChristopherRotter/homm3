@@ -1097,8 +1097,13 @@ pub fn child(
             });
         }
         Opening::Split(shared) => {
-            return split::open(kit.sources, view, shared, (kit.split, kit.player))
-                .map(|split| Child::Split(Box::new(split)));
+            return split::open(
+                kit.sources,
+                view,
+                shared,
+                (kit.split, kit.player, open.memory.bugs()),
+            )
+            .map(|split| Child::Split(Box::new(split)));
         }
         Opening::Creature(side, slot) => (side, slot, true, false),
         Opening::View {

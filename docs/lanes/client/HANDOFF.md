@@ -30,7 +30,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - The lane owns `clients/` but the map-client lane's paths and the common ones (`lanes.toml`: the foundation, `text/`, the harness; an additive change freely, a change in behaviour into the map-client lane's inbox), plus `docs/epics/E17*`, `E27*` to `E29*`, `E32*` and this folder; branches `client/<task>`; ids `CLT-Q<n>`, `CLT-QUIRK-<n>` (asset fixes), `CLT-STUB-<n>`; ADR drafts in `adr-drafts/`, numbered when accepted.
 - **Checkpoints** per milestone, a fresh reviewer agent first (at M1 T3: one per area, the shots as contact sheets).
   **Open questions**, each built as the original's and blocking nothing: CLT-Q158 (after Reset the creatures' frame
-  0), CLT-Q159 (Delete's unchecked failure), CLT-Q198 (the scroll bars), CLT-Q199 (a battle that names a hero not
+  0), CLT-Q159 (Delete's unchecked failure), CLT-Q199 (a battle that names a hero not
   seen). Answered, the client's side open: CLT-Q63 (a) (in part: CLT-S4), Q65 (b), Q69 (a) (the queue's
   "E17's leftovers").
 - **Stubs** (comments in `docs/stubs.toml` until `check-stubs` scans `clients/`, a `shared/` change): `CLT-STUB-6` (Multiplayer's IPX,
@@ -61,7 +61,7 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 - **2026-12-28, the inbox sweep (three sessions, `client/inbox-2026-12-28`, `cross-lane`; no original data, so
   nothing of it was seen with the game).** *Shell:* the scenario list's mouse wheel; a save replayed by the engine's
-  `Replay::play`; CLT-Q198, Q199 asked. *Battle:* a battle's rules from its manifest's ranking and options,
+  `Replay::play`; CLT-Q198 answered (c) and built (the scroll bars' lost report), Q199 asked. *Battle:* a battle's rules from its manifest's ranking and options,
   `wait_for_sounds` for the start sound, the silent buttons' press samples, the lost cursor, `CLT-STUB-1` lifted, the
   question at the automatic Ballista's turn in a battle fought here (`E17-log.md`). *Book:* the page turns' clips and
   one book memory with the map, the captured artifacts' message, a combination asked over the battle. The inbox's

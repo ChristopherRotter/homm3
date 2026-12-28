@@ -2,6 +2,38 @@
 
 The lane's answered questions, newest first, moved here from `docs/OPEN-QUESTIONS.md` ("Answered") on 2026-10-24 so that session start reads only the open ones. A decision recorded here is read when a doc, a code comment or a queue entry cites its id (`git grep 'CLT-Q12'`). When a question is answered, move its entry from `docs/OPEN-QUESTIONS.md` to the **top** of this file. Entries are kept as written.
 
+- *(the inbox sweep, CLT-Q198; asked and answered 2026-12-28)* **The scroll bars: silent arrows and the paging click the original's, its lost report fixed.** **Context.** The user's notes from the kit `m5`: the bar's arrow buttons play no click sound; a click in the bar
+  puts the indicator somewhere other than under the mouse. Both are **the original's, as its code
+  reads** (one source; not compared with a run by ear or by hand):
+  (1) *The sound.* `button.wav` plays from `button_press` 0x456860 (the DEF buttons) and the two option
+  dialogs' boxes alone; no function of the scroll bar (0x596050 to 0x597184) has a site in the sound
+  ledger, which lists every one. So every bar of the game is silent.
+  *Read again in `Heroes3.exe` for this question (2026-12-28, by the sweep's coordinator):* none of the 24 functions
+  that call `play_sample` 0x59A210 lies in the bar's range, nor does a use of `button_sample` 0x694DA4; the range's
+  direct calls are drawing, messages, the clock and its own functions, no `play_sound_file` 0x59A470 or
+  `play_sound_async` 0x59A590; `button_press`' one caller, `def_button_message` 0x456190, is not called there (the
+  arrows have a button's frames but are no DEF buttons). Not followed: the range's virtual calls, and what the
+  functions it calls call in turn.
+  (2) *The click.* A press in the track above or below the indicator moves the list by a page, 18 rows
+  (`scrollbar_press` 0x596980), and the indicator with it, wherever the mouse is; the first move of
+  the mouse with the button held then puts it under the mouse (0x5965F7). So a still click pages and
+  one that slips a pixel jumps.
+  (3) *Found beside them, a slip of the original's:* a key that scrolls the list by a row
+  (`scrollbar_set_value` 0x5961E0 keeps the value before as the one reported), then the arrow or a drag
+  back to that value: the indicator moves and the list does not.
+  Options: (a) all three the original's, as built; (b) the client's profile differs, the original's for
+  the comparisons: the arrows click, a press in the track brings the indicator under the mouse at once,
+  the list always follows the indicator; (c) as (a), but (3) fixed in the client's profile.
+  **Recommended (c)**: (1) and (2) are how the original works, so "faithful" keeps them unless you say
+  otherwise, and the mouse wheel over the list (built 2026-12-28) serves the wish behind (2); (3) is a
+  slip. The change is small either way and would hold for every bar (`h3_ui::scrollbar`: the split, hire
+  and market dialogs too). Built as (a). Blocks nothing.
+
+  **Answer** (the user, 2026-12-28, in the inbox sweep's coordinating session, handed on by it): "Go with your recommendations
+  for CLT-Q198": **(c)**. Built the same day (`h3_ui::scrollbar::Scrollbar::set_value`, the profile `h3_render::Bugs` in every
+  bar): in the client's profile the next press, drag or key after a set by the caller always reports. *Corrected while building:*
+  the slip shows at a drag or a page back to the value before; an arrow's press reports the value set first, so its step back was
+  told in the original too.
 - *(E22 M4, CLT-Q190; asked and answered 2026-12-22)* **The names the player's client leaves on a machine: the project's final name.** **Context.** Three names were built as provisional; the first two are hard to change after a release (a renamed folder strands settings, saves and account keys, a renamed scheme every link). (1) The links' scheme, `h3` (`link::SCHEME`): it has a digit, and `xdg-open` in its generic mode (a desktop it does not know) takes only letters in a scheme; GNOME's own opener works, KDE's was not tried. **Options:** (a) with the project's name (Q2), letters only (recommended); (b) `h3` for good; (c) `homm3`, with the digit too. (2) The player's folder, `homm3` (`folder.rs`): the project's name, whatever Q2 makes of it (recommended), or a name for good now. (3) GOG's registry number, 1207658787, by which the client finds GOG's installation: from GOG's shop, never seen on a machine; no choice, a look. **Answer** (the user, 2026-12-22): (1) (a) and (2) **follow the name, the scheme with letters only**. Answered as a rule: the name itself is open (Q2), and Q2's entry holds what the renaming takes and stops the release until it is done. (3) is part of the user's Windows try (E22 M4 T6, step 2).
 - *(E32's refinement, CLT-Q189; asked and answered 2026-12-21)* **The graphics options: order, reach, scaling, switching.** Asked interactively (`AskUserQuestion`, four questions, a recommendation each). (1) Order: **the modern shadow first in the 16-bit frame, the 24-bit frame a later milestone** (recommended; not chosen: the 24-bit frame first; never). (2) How far "modern" goes from the original's art: **also modern text** (not chosen: only the same art with better shading, recommended; also upscaled sprites); it needs a font and a rasteriser, both the user's to approve at M5. (3) Window scaling to any size, filtered: **one option here** (recommended; not chosen: left to E29; whole numbers only). (4) Where the options are switched: **the settings file and a key in the window, the client's own options screen last** (recommended; not chosen: the file only; the screen first). Written into `docs/epics/E32-graphics-options.md` (decisions 6 to 9).
 - *(E28's refinement, CLT-Q188; asked and answered 2026-12-21)* **Ranked play in the native client: seven choices.** Asked interactively in E28's own session (a recommendation each). (1) The entrance: **the Multiplayer dialog's "Online" button** (recommended; not chosen: a new main menu entry; both). (2) The look: **the original's materials in new layouts** (recommended; not chosen: modern; stills of both), plus, in the user's words, "scouting what HotA's web lobby has to offer in terms of content that can be reused". (3) How far that reuse goes: **ideas and structure only** (recommended; not chosen: also its art where installed). (4) The order against E21: **neither waits** (recommended; replaces 2026-11-10's "the first ranked play through the website"; not chosen: the website first). (5) Waiting in the queue: **anywhere in the menus** (recommended; not chosen: also during a local game; only on the queue's screen). (6) "Stay logged in": **a tick, off by default** (not chosen: on by default, recommended; the system's key store). (7) Servers found on the LAN (mDNS): **yes, in the last milestone** (not chosen: not in this epic, recommended). Written into `docs/epics/E28-ranked-play.md` (decisions 6 to 11).
