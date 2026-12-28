@@ -6073,6 +6073,7 @@ pub(crate) fn reported(
                     }
                     player.lend(library, &mut *lines)
                 });
+                list.book = (s.book_memory()).unwrap_or_else(|| BookMemory::new(options.bugs));
                 let run = battles::Run {
                     unattended,
                     by_hand: options.by_hand,
@@ -6111,7 +6112,9 @@ pub(crate) fn reported(
                     .take()
                     .filter(|(n, _)| *n == asked.battle)
                     .map(|(_, a)| a);
-                battles::host_game(
+                // The spell book's one memory (0x684B40): the map's book as the battle's finds it,
+                // and the battle's as the map's finds it after.
+                let hosted = battles::host_game(
                     &mut *win,
                     list,
                     (seat, loaded),
@@ -6119,7 +6122,9 @@ pub(crate) fn reported(
                     (sound, run),
                     &samples,
                     &mut *lines,
-                )?
+                )?;
+                s.keep_book(list.book);
+                hosted
             };
             // A plain cut's return (a battle no find tells) plays the loops and the map's track
             // again (E24 M5 T6a, design §5.24, §5.33); a switch's the map's return does.

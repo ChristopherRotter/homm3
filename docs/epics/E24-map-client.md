@@ -685,14 +685,13 @@ None blocks anything.
 - *(MCL-Q289, a cast holds the map until its spell's sound is over: (a), the original's wait, settled by the game's
   own sound library, 2026-12-22)*
 
-**Open stubs of M6 (`docs/stubs.toml`)**, eight, none M6's to build: "The last task" takes those no milestone holds.
+**Open stubs of M6 (`docs/stubs.toml`)**, seven, none M6's to build: "The last task" takes those no milestone holds.
 
 - **MCL-STUB-7:** the kingdom overview, the quest log and the adventure options (dig, puzzle map, plain
   view of the world) show a notice; no milestone has them yet.
 - **MCL-STUB-102:** a hero's biography written by the map's author is not shown (his type's, or his
   name); the engine's view lacks it.
 - **MCL-STUB-103:** the Quest Log button does nothing on the hero screen and at the meeting.
-- **MCL-STUB-108:** the map's spell book does not remember the page the battle's was left on.
 - **MCL-STUB-121:** the view of the world's puzzle map button shows a notice.
 - **MCL-STUB-125:** a beaten hero's artifacts that complete a combination ask nothing after the battle;
   the hero screen's right press assembles them.

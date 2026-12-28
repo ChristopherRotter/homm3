@@ -40,6 +40,7 @@ use h3_view::message::{MessageBox, Picture, Style};
 use h3_view::mouse::aim::Target;
 use h3_view::mouse::track::{Input, Lens, Shown};
 use h3_view::mouse::{self, Field};
+use h3_view::page_turn;
 use h3_view::record::{self, Record};
 use h3_view::scene::Panels;
 use h3_view::scene::{self, Draw, Moment};
@@ -943,8 +944,14 @@ pub struct Battle<'g> {
     /// (E17 M5 T3a): the battle behind it stands as it was then (the dialog's modal loop runs no
     /// idle step).
     book: Option<(h3_view::book::Open, u32, u8)>,
-    /// What the book remembers between openings (the original's globals: one per game).
-    book_memory: h3_view::book::Memory,
+    /// What the book remembers between openings (the original's globals: one per game, the host's:
+    /// `window::Setup::book_memory`).
+    pub book_memory: h3_view::book::Memory,
+    /// The turn of the book's page whose clip plays over it (E24 design-m6 §6.58).
+    turning: Option<page_turn::Turning>,
+    /// The page turns' clips read so far, by `h3_view::page_turn::index`: none yet, or what their
+    /// header says (none: in no archive, or it does not decode; the turn shows at once).
+    page_turns: [Option<Option<page_turn::Clip>>; 2],
     /// The spell aimed (E17 M5 T3b): its handle and whether a creature casts it (the Faerie
     /// Dragon's key F), from the book's or the key's choice to the click's cast or a cancel.
     aiming: Option<(u16, bool)>,
@@ -1180,6 +1187,7 @@ impl<'g> Battle<'g> {
         // The combat options' settings and speed carry over (E17 M6 T4a).
         (battle.settings, battle.audio) = (self.settings, self.audio);
         battle.set_speed(self.speed);
+        battle.book_memory = self.book_memory;
         Ok(battle)
     }
 
@@ -1313,6 +1321,8 @@ impl<'g> Battle<'g> {
             pressed: None,
             book: None,
             book_memory: h3_view::book::Memory::default(),
+            turning: None,
+            page_turns: [None; 2],
             aiming: None,
             stats: None,
             stats_memory: h3_view::stats::Memory::new(Bugs::Fixed),
@@ -2689,10 +2699,11 @@ impl<'g> Battle<'g> {
             }
             Outcome::Turned => BookDid::Changed,
             Outcome::Closed => {
-                self.book = None;
+                (self.book, self.turning) = (None, None);
                 BookDid::Changed
             }
             Outcome::Chosen(spell) => {
+                self.turning = None;
                 let opened = self.book.take().map_or(0, |(_, at, _)| at);
                 let untargeted = Command::Cast {
                     spell,
@@ -2832,20 +2843,100 @@ impl<'g> Battle<'g> {
         Some(command)
     }
 
-    /// A key down giving the book's `key` while it is open (E24 M3 T1b: by the table of keys).
-    pub fn book_key(&mut self, key: h3_view::book::Key) -> BookDid {
+    /// The book's page turned at `at` from the book as it was, `before`: with "Animate SpellBook"
+    /// on the turn's clip plays over it first (`spell_book_proc` 0x59D040 through
+    /// `video_play_fullscreen` 0x5972D0, `h3_view::page_turn`; E24 design-m6 §6.58), its frames
+    /// decoded at the first turn that way; none (off, or a clip that does not open): the new page
+    /// at once.
+    fn page_turned(&mut self, at: u32, before: h3_view::book::Open) {
+        self.turning = None;
+        let turn = self.book.as_ref().and_then(|(open, _, _)| open.turned);
+        let Some(turn) = turn.filter(|_| self.settings.spell_book) else {
+            return;
+        };
+        let k = page_turn::index(turn);
+        let clip = self.page_turns[k].unwrap_or_else(|| self.read_page_turn(turn));
+        self.page_turns[k] = Some(clip);
+        self.turning = clip.map(|clip| page_turn::Turning::new(before, (turn, clip), at));
+    }
+
+    /// `turn`'s clip read from the video archives, its frames' pictures into the batch; none, told
+    /// on stderr, where it is in none or does not decode.
+    fn read_page_turn(&mut self, turn: h3_view::book::Turn) -> Option<page_turn::Clip> {
+        let name = page_turn::FILES[page_turn::index(turn)];
+        let place = self.ground.layout.book.dialog.place;
+        let corner = [0, 1].map(|k| u32::try_from(place[k] + page_turn::AT[k]).unwrap_or(0));
+        match self.ground.videos.page_turn(name, corner) {
+            Ok((clip, pictures)) => {
+                for (frame, picture) in (0_u32..).zip(pictures) {
+                    self.batch
+                        .add_picture(&page_turn::picture(turn, frame), picture);
+                }
+                Some(clip)
+            }
+            Err(e) => {
+                eprintln!(
+                    "the page turn's clip {}; its pages turn at once",
+                    crate::connect::printable(&e)
+                );
+                None
+            }
+        }
+    }
+
+    /// The page turn's clip at the battle's time `t`, its times the battle's; none without one, or
+    /// under a message box (one the server's news opened: the new page shows).
+    fn turning_at(&self, t: u32) -> Option<page_turn::Moment> {
+        (self.turning.as_ref())
+            .filter(|_| self.message.is_none())
+            .map(|turning| turning.at(t))
+    }
+
+    /// Whether a page turn's clip plays over the book at the battle's time `t`: the mouse is
+    /// hidden, and a key down but F4 or a press stops it and is gone ([`Battle::stop_turning`]).
+    pub fn page_turning(&self, t: u32) -> bool {
+        self.turning_at(t).is_some_and(|m| m.next.is_some())
+    }
+
+    /// The page turn's clip stopped by a key down or a press (0x597420 to 0x59743A): the new page
+    /// at once.
+    pub fn stop_turning(&mut self) {
+        self.turning = None;
+    }
+
+    /// The open book's draws at the battle's time `t`: the book, or while a page turn's clip plays
+    /// the book as it was before the turn with the clip's frame over it.
+    fn book_draws(&self, t: u32) -> Vec<Draw> {
+        let Some((open, _, player)) = &self.book else {
+            return Vec::new();
+        };
+        let layout = &self.ground.layout;
+        let colours = (layout.player_palette.as_str(), *player);
+        (self.turning.as_ref())
+            .filter(|_| self.message.is_none())
+            .and_then(|turning| turning.draws(t, &layout.book, colours))
+            .unwrap_or_else(|| h3_view::book::draws(open, &layout.book, colours.0, colours.1))
+    }
+
+    /// A key down at `at` giving the book's `key` while it is open (E24 M3 T1b: by the table of
+    /// keys).
+    pub fn book_key(&mut self, at: u32, key: h3_view::book::Key) -> BookDid {
         let Some(writer) = self.ground.writer.as_ref() else {
             return BookDid::Nothing;
         };
         let Some((open, _, _)) = self.book.as_mut() else {
             return BookDid::Nothing;
         };
+        let before = open.clone();
         let outcome = open.key(&mut self.book_memory, key, &writer.catalogue);
+        if outcome == h3_view::book::Outcome::Turned {
+            self.page_turned(at, before);
+        }
         self.book_did(outcome)
     }
 
-    /// A left press at `point` while the book is open.
-    pub fn book_press(&mut self, point: [i32; 2]) -> BookDid {
+    /// A left press at `point` at `at` while the book is open.
+    pub fn book_press(&mut self, at: u32, point: [i32; 2]) -> BookDid {
         let ground = self.ground;
         let Some(writer) = ground.writer.as_ref() else {
             return BookDid::Nothing;
@@ -2853,11 +2944,15 @@ impl<'g> Battle<'g> {
         let Some((open, _, _)) = self.book.as_mut() else {
             return BookDid::Nothing;
         };
+        let before = open.clone();
         let outcome = open.press(
             &mut self.book_memory,
             (&ground.layout.book, &writer.catalogue),
             point,
         );
+        if outcome == h3_view::book::Outcome::Turned {
+            self.page_turned(at, before);
+        }
         self.book_did(outcome)
     }
 
@@ -4221,15 +4316,7 @@ impl<'g> Battle<'g> {
                 .show(&mut moment, at, |t| Moment::at(timeline, t));
         }
         let mut list = self.list(at, &moment)?;
-        if let Some((open, _, player)) = &self.book {
-            let layout = &self.ground.layout;
-            list.extend(h3_view::book::draws(
-                open,
-                &layout.book,
-                &layout.player_palette,
-                *player,
-            ));
-        }
+        list.extend(self.book_draws(t));
         if let Some((open, opened)) = &self.stats {
             // Its creature stepped since it opened.
             let window = open.at(STATS_FIRST_STEP, t.saturating_sub(*opened));
@@ -4467,8 +4554,12 @@ impl<'g> Battle<'g> {
     /// When the result window's clip frame on the screen at `t` was decoded and when the next
     /// decode comes (E17 M5 T4b2b; `h3_view::clip::decodes`), the clips loaded as the battle's
     /// end became known (`Battle::load_clips`): the times the window draws at while the result
-    /// window stands. None without the window or its clip.
+    /// window stands; a page turn's clip over the spell book likewise (its end the new page's
+    /// time). None without the window or its clip, and without a page turn.
     pub fn clip_times(&self, t: u32) -> Option<(u32, Option<u32>)> {
+        if let Some(moment) = self.turning_at(t) {
+            return Some((moment.began, moment.next));
+        }
         let opened = self
             .message
             .as_ref()

@@ -236,6 +236,10 @@ fn a_spell_is_named_and_pictured_by_the_original_s_number() {
     };
     let hero = at(&view, 10, 10);
     let facts = book::facts(&sources, &view, hero, &wire(&state, hero), &layout().book).unwrap();
+    // The book's memory knows the hero by its number, its type, as the battle's book does: one
+    // memory for both (0x684B40).
+    let info = view.heroes.iter().find(|h| h.id == hero).unwrap();
+    assert_eq!(facts.hero.id, info.hero_type);
     let mut numbers: Vec<u32> = facts.hero.spells.iter().map(|s| s.original).collect();
     numbers.sort_unstable();
     assert_eq!(numbers, all);
@@ -510,6 +514,7 @@ fn the_cast_button_s_book_casts_refuses_describes_and_holds_its_help() {
 #[test]
 fn the_hero_screen_s_spell_book_opens_the_book_over_it() {
     let (facts, view, manifest) = caster();
+    let number = facts.hero.id;
     let texts = catalogue();
     let layout = layout();
     let sources = Sources {
@@ -642,7 +647,7 @@ fn the_hero_screen_s_spell_book_opens_the_book_over_it() {
     );
     assert!(open.book().is_none());
     let mut kept = open.book_memory();
-    let again = h3_ui::book::Book::opened(&mut kept, caster, Opener::HeroScreen);
+    let again = h3_ui::book::Book::opened(&mut kept, number, Opener::HeroScreen);
     assert_eq!(again.kind, Kind::Combat);
     // Opened again: the close by its area.
     let (facts, _, _) = self::caster();

@@ -1716,7 +1716,6 @@ where
     }
 
     fn book_memory(&self) -> Option<BookMemory> {
-        // stub: MCL-STUB-108 (the map's memory apart from the battles' book's)
         self.kept.book
     }
 

@@ -60,6 +60,7 @@ pub mod layout;
 pub mod message;
 pub mod mouse;
 pub mod options;
+pub mod page_turn;
 pub mod panel;
 pub mod ray;
 pub mod record;
