@@ -56,7 +56,7 @@ impl Plan<'_> {
     /// Whether no choice of the cells left to chance brings the `starts` everywhere they get to on the
     /// map of the plan `first`, all of them open, past no guard less than its ways: shown with each
     /// boat where it may lie, up to `left` such cells.
-    fn proved(&self, first: &Self, starts: &[usize], left: &mut u32) -> bool {
+    pub(super) fn proved(&self, first: &Self, starts: &[usize], left: &mut u32) -> bool {
         if let Some(cell) = self.boat() {
             let Some(rest) = left.checked_sub(1) else {
                 return false;
@@ -222,10 +222,8 @@ impl Plan<'_> {
                         asks: vec![0; own.asks.len()],
                         ..own.clone()
                     };
-                    if let Some(own) = better(exit, false, own) {
-                        out[exit] = true;
-                        queue.push_back((exit, own));
-                    }
+                    out[exit] = true;
+                    queue.extend(better(exit, false, own).map(|own| (exit, own)));
                 }
                 // Who comes out of one on a Border Guard's cell is not asked for his key.
                 if !self.open.carries(to) && self.open.bars(to) & !keys == 0 {

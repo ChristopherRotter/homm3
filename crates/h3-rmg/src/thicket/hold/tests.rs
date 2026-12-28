@@ -612,6 +612,13 @@ impl Small {
     }
 }
 
+/// Seeds of small maps, one each, that ask for what hardly one in the test's many does: another order of
+/// the starts, a boat that no choice does without though it leads round a guard, a tent and a teleporter
+/// reached by ways kept free alone.
+const RARE: [u64; 9] = [
+    48_433, 136_351, 429_985, 83_176, 156_665, 449_968, 156_412, 767_831, 2_473_895,
+];
+
 // covers: RMG-AIM-060
 /// A way round a guard that stays is told, and said to be forced only where it is: whichever of the
 /// cells left to chance are opened instead, a start is cut off from a place or a tent, or a guard is
@@ -622,8 +629,10 @@ fn a_way_round_that_stays_is_forced() {
     // The maps, those where a guard is walked round, those of them where that is said to be forced
     // and where it is.
     let mut seen = [0; 4];
-    for round in 0..8_000 {
-        let Some(mut small) = Small::new(&mut rng) else {
+    let many = (0..8_000).map(|_| Small::new(&mut rng));
+    let rare = RARE.map(|seed| Small::new(&mut Numbers(seed)));
+    for (round, small) in many.chain(rare).enumerate() {
+        let Some(mut small) = small else {
             continue;
         };
         let pace = Passages::pace(small.boats);
@@ -681,4 +690,14 @@ fn a_way_round_that_stays_is_forced() {
         round > 20 && told == forced && forced + 2 > round,
         "{seen:?}"
     );
+}
+
+/// With more boats than may be tried nothing is said to be forced.
+#[test]
+fn a_proof_ends_with_its_boats() {
+    let small = Small::new(&mut Numbers(RARE[3])).unwrap();
+    let pace = Passages::pace(small.boats);
+    let plan = Plan::new(&small.world.cells, &small.held(), &pace);
+    let [few, enough] = [0, 2].map(|mut boats| plan.proved(&plan, &small.starts, &mut boats));
+    assert_eq!([few, enough], [false, true]);
 }
