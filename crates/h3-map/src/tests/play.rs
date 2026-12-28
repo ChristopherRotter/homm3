@@ -6228,10 +6228,32 @@ fn check_hire(
             events.get(closed..closed + usize::from(closes)),
             Some(close.as_slice())
         );
-        // E08 T103d: nothing follows a purchase that closes the dialog (`held`).
+        // E08 T103d: nothing follows a purchase that closes the dialog (`held`). E12 T30: but a
+        // Visions creature bought by a hero that held none brings its reach, so its owner is told
+        // the towns and map garrisons it shows at the top level now (TWN-VEW-003, ADV-GAR-006;
+        // `views_move_as_the_events_say` checks what each says), the dialog closed or not.
         let rest = &events[closed + usize::from(closes)..];
-        prop_assert!(closes || rest.is_empty(), "{:?}", events);
-        prop_assert!(held(rest), "{:?} after {:?}", events, command);
+        let seer = matches!(target, HireTarget::Hero(_))
+            && rules.adventure().visions_creatures().contains(&creature)
+            && hire_army(state, target)
+                .iter()
+                .all(|s| !rules.adventure().visions_creatures().contains(&s.creature));
+        let shown = rest
+            .iter()
+            .take_while(|e| {
+                seer && match **e {
+                    GameEvent::TownChanged { player, level, .. }
+                    | GameEvent::GarrisonChanged { player, level, .. } => {
+                        player == actor && level == 3
+                    }
+                    GameEvent::TownStackSeen { player, .. }
+                    | GameEvent::TownIncomeSeen { player, .. }
+                    | GameEvent::GarrisonStackSeen { player, .. } => player == actor,
+                    _ => false,
+                }
+            })
+            .count();
+        prop_assert!(held(&rest[shown..]), "{:?} after {:?}", events, command);
         let mut left = stock.clone();
         let place = left.iter().position(|&(sold, _)| sold == creature).unwrap();
         // E09 T27: a town's index sells its creatures from one count (TWN-REC-001).
