@@ -253,8 +253,8 @@ pub fn clean(target: &Path) -> Result<bool, String> {
     Ok(cleaned)
 }
 
-/// Removes the unfinished copy `folder`: the files a copy has, one by one ([`writes::remove_file`]
-/// refuses each that lies in an installation, wherever a link leads), then the folders, which only
+/// Removes the unfinished copy `folder`: the files a copy has, one by one
+/// ([`writes::remove_read_only`] refuses each that lies in an installation, wherever a link leads), then the folders, which only
 /// go when they are empty.
 fn remove(folder: &Path) -> Result<(), String> {
     let failed = |path: &Path, e: io::Error| format!("{}: {e}", path.display());
@@ -267,7 +267,7 @@ fn remove(folder: &Path) -> Result<(), String> {
             for entry in fs::read_dir(&dir).map_err(|e| failed(&dir, e))? {
                 let path = entry.map_err(|e| failed(&dir, e))?.path();
                 if is_file(&path) && of_a_copy(part, &path) {
-                    writes::remove_file(&path).map_err(|e| failed(&path, e))?;
+                    writes::remove_read_only(&path).map_err(|e| failed(&path, e))?;
                 }
             }
             if !part.is_empty() {
@@ -276,7 +276,7 @@ fn remove(folder: &Path) -> Result<(), String> {
         }
     }
     // Last, so that a removal broken off is one to go on with.
-    writes::remove_file(&about).map_err(|e| failed(&about, e))?;
+    writes::remove_read_only(&about).map_err(|e| failed(&about, e))?;
     writes::remove_dir(folder).map_err(|e| failed(folder, e))
 }
 

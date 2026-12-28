@@ -342,6 +342,31 @@ pub fn remove_file(path: impl AsRef<Path>) -> io::Result<()> {
     fs::remove_file(path)
 }
 
+/// [`remove_file`] for a file that this program marked as only read ([`read_only`]): where Windows
+/// refuses to remove one, the mark is taken off first. It does so on drives of an older format (FAT),
+/// which know no hard links: the mark cannot be another file's too.
+///
+/// # Errors
+/// [`remove_file`]'s, or the mark stays.
+pub fn remove_read_only(path: &Path) -> io::Result<()> {
+    // First and alone: the guard's refusal is of the same kind as the system's, and must end it.
+    lies_clear(path)?;
+    let refused = |e: &io::Error| cfg!(windows) && e.kind() == io::ErrorKind::PermissionDenied;
+    match fs::remove_file(path) {
+        Err(e) if refused(&e) && fs::symlink_metadata(path)?.is_file() => {
+            let mut permissions = fs::symlink_metadata(path)?.permissions();
+            #[expect(
+                clippy::permissions_set_readonly_false,
+                reason = "Windows alone, where it is the file's mark and no more"
+            )]
+            permissions.set_readonly(false);
+            fs::set_permissions(path, permissions)?;
+            fs::remove_file(path)
+        }
+        done => done,
+    }
+}
+
 /// Writes `text` to `path` whole or not at all (E17 M5 review R1-4), its folder made first: to a
 /// new file beside it, synced, then renamed over it ([`put`]: a crash leaves the file before, never
 /// an empty one); with `private`, the new file is made with mode 0600 on Unix, so each write sets
@@ -602,8 +627,13 @@ mod tests {
         }
         assert_eq!(room(&own, 1000).map_err(|e| e.kind()), Ok(()));
         assert_eq!(names(&own), [own.join("a")]);
-        // A read-only file may go, on every system.
-        remove_file(own.join("a")).unwrap();
+        // A read-only file may go, on every system; one in an installation keeps even its mark.
+        let theirs = game.join("DATA/h3bitmap.LOD");
+        read_only(&fs::File::options().append(true).open(&theirs).unwrap()).unwrap();
+        let kept = remove_read_only(&theirs).unwrap_err();
+        assert_eq!(kept.kind(), io::ErrorKind::PermissionDenied);
+        assert!(theirs.metadata().unwrap().permissions().readonly());
+        remove_read_only(&own.join("a")).unwrap();
         assert_eq!(names(&game), before);
         fs::remove_dir_all(&root).unwrap();
     }

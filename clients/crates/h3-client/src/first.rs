@@ -440,8 +440,9 @@ impl Setup {
             }
         };
         let text = format!(
-            "{COPY}: the program copies the files it needs ({}) into its own folder,\n{}\nIt then needs \
-             the installation no more, and nothing done to the one touches the other.\n\n{IN_PLACE}: \
+            "{COPY}: the program copies the files it needs ({}) into its own folder,\n{}\nIt then does \
+             not need the installation any more, and nothing that happens to one of them touches the \
+             other.\n\n{IN_PLACE}: \
              it reads them where they are, and never changes them:\n{}",
             copy::size(plan.bytes()),
             target.display(),
@@ -489,8 +490,10 @@ pub fn somebody() -> bool {
 pub struct Player {
     dialogs: bool,
     bar: Option<dialogs::Bar>,
-    /// The hundredths of the copy told last.
+    /// The tenths of the copy told last.
     told: Option<u64>,
+    /// Told that the questions have a window of their own.
+    pointed: bool,
 }
 
 impl Player {
@@ -501,6 +504,7 @@ impl Player {
             dialogs,
             bar: None,
             told: None,
+            pointed: false,
         }
     }
 
@@ -509,7 +513,9 @@ impl Player {
         if !self.dialogs {
             return None;
         }
-        self.tell("a question is open in a window of its own (it may lie behind others)");
+        if !std::mem::replace(&mut self.pointed, true) {
+            self.tell("its questions open in windows of their own (they may lie behind others)");
+        }
         match shown() {
             Ok(answer) => Some(answer),
             Err(e) => {
@@ -540,13 +546,10 @@ impl Person for Player {
 
     fn going(&mut self, done: u64, all: u64) -> bool {
         let of = |parts: u64| done.saturating_mul(parts) / all.max(1);
-        let hundredths = of(100);
-        let words = format!("copying: {hundredths} %");
-        if self.told != Some(hundredths) {
-            if hundredths.is_multiple_of(10) {
-                self.tell(&words);
-            }
-            self.told = Some(hundredths);
+        let words = format!("copying: {} %", of(100));
+        if self.told != Some(of(10)) {
+            self.tell(&words);
+            self.told = Some(of(10));
         }
         if self.dialogs && self.bar.is_none() {
             // Without a window for it the console tells it all.
