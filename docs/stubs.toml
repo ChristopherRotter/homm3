@@ -409,6 +409,13 @@ epic   = "E16"
 # reason = "The Quest Log of an ally's garrison hero's screen at a visit of its town opens the ally's quests in the original (0x4DD5BB: the hero's owner; E24 M7 T9, MCL-Q331): ours nothing, as every Quest Log (MCL-STUB-103), and no fact tells an ally's quests. The user's answer (MCL-Q331 (b), 2026-12-23): the original's, the ally's quests told by a query while a hero of the player's visits that town, as TWN-VEW-009 tells the hero (cross-lane). Lifted with MCL-STUB-103, by the task that builds the quest log"
 # epic   = "E24"
 
+# MCL-STUB-223, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-223` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-223"
+# where  = "clients/crates/h3-map-view/src/status.rs::turn_window"
+# reason = "The bottom right panel in another human's turn of a server's game (E24 M7's review, item 5; design-m7 section 7.107, a reading): the original writes a line over the crest (GENRLTXT 631, medfont.fnt, at (0, 20)) and the player's name under it (at (0, 123); status_other_turn_create 0x453250, 0x453537 to 0x4535F9). Ours shows the crest, the sand and the glass alone, as in a computer's turn. Needs the players' names at the panel (the seats have them since protocol v168); nobody loses anything by it: the chat names whose turn it is."
+# epic   = "E24"
+
 # MCL-STUB-224, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-224` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-224"

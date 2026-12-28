@@ -63,8 +63,8 @@ fn reads_the_recorded_sequences() {
         .filter(undrawn)
         .map(|s| s.id.as_str());
     let known = [
-        "battle-garrison-exchange",
         "game-path",
+        "battle-garrison-exchange",
         "dismiss",
         "tavern-hire",
     ];

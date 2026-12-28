@@ -5180,7 +5180,7 @@ the panel kept from one computer's turn in sight to the next (ours begins it ane
 start fired, and his resource bar opened the day without what they give (taken off for the boxes to add):
 `paint::cover_turns` puts them over the cover now, as `Painter::play_seat` does. Tested, not played.
 
-**Found with it, not built:** another human's turn in a server's game shows the crest and the hourglass alone; the original
+**Found with it, not built** (`MCL-STUB-223`): another human's turn in a server's game shows the crest and the hourglass alone; the original
 writes a line over the crest and the player's name under it (`medfont.fnt`, GENRLTXT 631 at (0, 20), the name at
 (0, 123): 0x453537 to 0x4535F9; §5.2 left it out for want of such a turn).
 

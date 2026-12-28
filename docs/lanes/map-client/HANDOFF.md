@@ -64,6 +64,10 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-28, E24 M7's two review fixes joined** (one worker; `map-client/e24-m7-choices`, ready for its pull
+  request): no choice of a player's is made for him any more, a run-out's rest and a hidden battle's question included,
+  and the last computer's crest under a turn's first boxes; the town's play games say how far they came. The log's "M7's
+  join"; its rest: the queue.
 - **2026-12-23, E24 M7 closed** (docs only, one worker, after the user's five answers on the same branch): the kit
   `m7d` passed; M7 and its review list archived, the sub-lane's folder gone (its queue's archive at the end of
   `QUEUE-ARCHIVE.md`). The log's "M7's closure".
@@ -71,11 +75,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   the user's instruction in parallel): #1788, #1790, #1795, #1800, then T10 by six builders in four hours of the night. **Worth keeping:** a
   fault only real Windows shows can be proved on GitHub's `windows-2025` runner by a scratch workflow; a hand-test
   sheet's steps must not depend on where the user happens to leave a hero; read his log files before the notes.
-- **2026-12-22, E24 M8's rest in parallel** (the user's instruction: T7b3 to T9 at once, whole; server and
-  protocol changes consented; MCL-Q115 to Q117 answered). A lead coordinated a builder a task, seven
-  reviewers and four fixers, in worktrees on one VM; #1765, #1770 and #1778 (design-m8 §8.45 to §8.51).
-  **What worked:** tickets for the two build slots (`b`, `heavy`, one display at a time); GitHub's
-  workflows started by hand on pushed branches for clippy, tests, coverage and the full verify, the
-  slots left to what needs the original's files; ids and design sections given out by range; the
-  closing docs by one agent. A sixteenth slip: `git status`/`log`/`branch` in the user's folder in the
-  first call, beside the skill's load (no lock): load the skill alone first.

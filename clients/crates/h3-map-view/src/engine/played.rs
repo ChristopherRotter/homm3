@@ -961,6 +961,14 @@ pub fn played_drawn(
                 }
                 starting = None;
                 let mut own_told = Sighted::default();
+                // A server's default at a level-up's run-out (E24 M8 T6b3) is no command of the
+                // viewer's: its level opens the batch, the rest's as after an answer (E24 M7's
+                // review, item 3, design-m7 §7.106: the reward's boxes were lost).
+                if pending.is_some()
+                    && matches!(events.first(), Some(GameEvent::LevelGained { .. }))
+                {
+                    rested = resting.is_some();
+                }
                 // A visit's battle ended (E24 M4 T5b2): its result and its effects on the map.
                 let mut ended = None;
                 if let Some(k) = fighting

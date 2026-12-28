@@ -2115,3 +2115,27 @@ read from the turns before"), so built as the original's. No protocol, engine or
   "exact" says nothing of how far it came: its last shot, or its replay's day, does. Tests alone: the window after a
   computer's turn in sight, several computers, a server's game, the lone human's boxes. Not run: the coverage,
   `check.sh`, the scoped verify.
+
+### M7's join — the two review fixes merged, reviewed and gated (2026-12-28)
+
+One worker on `map-client/e24-m7-choices`: `map-client/e24-m7-crest` merged in, then `master` twice (#1827 to #1830:
+M8's second look, saved network games, the starting combination's question, the others' moves at once). Design
+§7.106 (its bullets of 2026-12-28) and §7.107.
+
+- **The question of the review:** can a human's level-up or reward's question still be answered without him, be asked
+  twice, or hold the game? **Mended:** a visit's decision closed by default as a view opened in another's turn; two
+  heroes' level-ups of one level taken for one another at a run-out; the battle's rest lost when the last level-up ran
+  out on the server (its events, told with no command, were no part of the battle's: `engine::played`; the window laid
+  no rest out: `window::rested`); a hidden battle's question at a view's start asked (`MCL-STUB-222` lifted,
+  `window::unseen`). **Fits:** M6's question of a starting combination is the client's own and comes with the first
+  turn's boxes; it stands over the window the player before left now. **Tested, no fault:** a network save with a
+  level-up open, loaded.
+- **Left as M8 decided it** (design-m8 §8.63): a loaded save in which a colour changes hands answers a level-up that
+  holds the game by its default first.
+- **The play games:** each town game's last shots looked at. Out of step beside crest's `town-events-seat`:
+  `town-list-three` (since T6e2 the Enter for a building's notice hired the Tavern's hero; Escape now). All of them, the
+  two `choice-*` games and `judgement-day` end with `expect (<n> commands, day <d>,` now, `h3play.py` says where a file
+  expects nothing, and it waits for its display's end (a game right after another took the dying one).
+- **Registered:** `MCL-STUB-223` (crest's finding: another human's turn in a server's game has the crest and the
+  hourglass, not the line over it and his name).
+- **Checked:** RESULTS

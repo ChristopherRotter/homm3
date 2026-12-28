@@ -144,6 +144,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   alone has only `Xvfb`: `apt-get install xdotool x11-utils imagemagick`.
 - **A command file of `h3play.py` needs `quit` before its `expect` lines** (E24 M6 T9): they are compared with
   play's report, which is whole only once play has ended.
+- **"Every frame exact" says nothing of how far a play game came** (M7's join, 2026-12-28): its keys can be out
+  of step from the first day on (`town-events-seat` stopped on day 1, `town-list-three` hired a hero with the Enter
+  meant for a notice) and its frames are exact all the same. End each command file with
+  `expect (<n> commands, day <d>,`, the replay's line of the report; `h3play.py` says so where a file expects nothing.
+- **`h3-client shell --check` plays no battle by hand** (M7's join): its battles are unattended and nobody presses
+  their turns, so one stands for ever. A game with a battle over a server runs `h3-map-view connect --window`
+  (`h3play.py run --connect`), as `quick.online` and `choice.online` do.
 - **apt can hang on `http://`** (M5 T9's kit, 2026-12-03): `apt-get update` timed out on
   `archive.ubuntu.com` (504; the session's proxy serves HTTPS only), so `mingw-w64` (and
   `sandbox-setup.sh`'s and `setup.sh`'s installs) found nothing. Switch

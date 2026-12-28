@@ -87,8 +87,11 @@ wanted before.
 - **`MCL-STUB-219`:** a hot seat's ally's hero in a town an event builds in: his box at the turn's start (§7.95).
 - **`MCL-STUB-220`:** an ally's quests from its garrison hero's screen (MCL-Q331 (b)): with the quest log, the
   first inbox entry below.
-- **For the user, when he has a minute:** six entries of M7's review list were never read with him singly; they
-  stand as built until he says so (`docs/epics/E24-archive.md`, "M7's closure additions").
+- **`MCL-STUB-223`:** another human's turn in a server's game: the original's bottom right panel writes a line over
+  the crest and the player's name under it; ours shows the crest and the hourglass alone (design-m7 §7.107, "not built").
+- **`MCL-STUB-224`:** each computer's crest in turn while the computers think: with E31's computers' turns (§7.107).
+- **Of M7's review list** (`docs/epics/E24-archive.md`, "M7's closure additions") the user has answered item 3, and 3 and
+  5 are built and 4 explained; items 1, 2 and 6 he did not object to (2026-12-23): they stand as built.
 
 ## Inbox
 
