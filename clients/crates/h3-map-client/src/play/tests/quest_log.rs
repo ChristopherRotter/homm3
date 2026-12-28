@@ -3,7 +3,6 @@
 //! engine; the button's state with the session's view. On the installation's archives (skipped
 //! without them).
 
-use h3_map_view::quest_log::lists;
 use h3_render::Bugs;
 use h3_sdl::{Event, Key};
 
@@ -40,9 +39,10 @@ fn button(window: &mut dyn Attended, (at, down): ((i32, i32), bool)) {
 #[test]
 fn the_viewer_s_visited_quest_is_listed_over_the_map_until_its_ok() {
     with_game(FEW, "quests-map", UNLIMITED, |drawn_with, s| {
-        assert!(!lists(&s.view().unwrap().quests));
+        // The button's state as the session tells it (`Session::log_lit`).
+        assert_eq!(s.log_lit(), Some(false));
         walked(s, UP);
-        assert!(lists(&s.view().unwrap().quests));
+        assert_eq!(s.log_lit(), Some(true));
         let plan = Plan::default();
         let mut late = Late {
             inner: s,

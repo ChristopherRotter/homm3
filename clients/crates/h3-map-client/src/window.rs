@@ -638,6 +638,16 @@ pub(crate) trait Session {
     fn closing_view(&self) -> Option<GameObservation> {
         self.view()
     }
+    /// The viewer's treasury in the resource bar's order, as [`Session::closing_view`] holds it (E24
+    /// L1, `crate::purse`: read at every pass, the view not copied); none without a host's view.
+    fn treasury(&self) -> Option<[i32; 7]> {
+        None
+    }
+    /// Whether the viewer's quest log lists a quest, as [`Session::treasury`] (E24 L9: the Quest Log
+    /// button after a visit); none without a host's view.
+    fn log_lit(&self) -> Option<bool> {
+        None
+    }
     /// The viewer's hero `hero`'s facts as its seat was told them (E24 M6 T3a, MCL-Q65: the
     /// status window's primary skills, morale and luck after a reply; since E24 M8 T3c its
     /// `GameFacts`, `MCL-STUB-100` lifted); none for a hero not its own, or without a host (each
@@ -2256,6 +2266,10 @@ pub(crate) fn reported(
     let mut opened: Vec<(usize, Decision)> = Vec::new();
     // The gains' combination questions (E24 M6 T6h, design-m6 §6.48).
     let mut gains = Gains::default();
+    // The treasury the resource bar follows (E24 L1, `crate::purse`).
+    let mut purse = crate::purse::Purse::default();
+    // The Quest Log button's state, told the same way (E24 L9).
+    let mut lights = crate::purse::Purse::default();
     // A battle whose rest waits for the winner's hosted level-ups (E24 M5 T6e2; since E24 M5 T8,
     // F5, R5-3, the hosted ones', `levels_hold`): its number and whether it is an answer's (a
     // guards', its rest laid out again after them; a find's has none, F5's R3-1 (b) alone).
@@ -3349,6 +3363,22 @@ pub(crate) fn reported(
             look.hardware = false;
             renew = true;
         }
+        // The treasury as the last reply left it (E24 L1): what the visits' ends show on the bar.
+        if let Some(s) = session.as_deref_mut()
+            && let Some((at, have)) = purse.follow(s.treasury(), clock.ms(win.ticks_ns()))
+        {
+            hosted(&mut start).treasury.push((at, have));
+            replay.treasury(at, have);
+            renew = true;
+        }
+        // Whether the quest log lists a quest as the last reply left it (E24 L9): the button's state.
+        if let Some(s) = session.as_deref_mut()
+            && let Some((at, lit)) = lights.follow(s.log_lit(), clock.ms(win.ticks_ns()))
+        {
+            hosted(&mut start).log_lit.push((at, lit));
+            replay.log_lit(at, lit);
+            renew = true;
+        }
         if std::mem::take(&mut renew) {
             // The cursor as the look has it, the frame shown again if it changes, the next made
             // again.
@@ -3402,6 +3432,8 @@ pub(crate) fn reported(
                 clock.seek(win.ticks_ns(), t);
             }
         }
+        purse.asks(replay.asked_at());
+        lights.asks(replay.asked_at());
         // End Turn's change asked for the turns after it (E24 M5 T3b): the session plays the End
         // Turn; the viewer's next turn its next day in this view (its turns' starts from its
         // record, the change made again from before it), another's the view left; so is a turn

@@ -282,9 +282,12 @@ pub enum Told {
         flag: u8,
     },
     /// An object the visit takes off the map and nothing else built (E24 M4 T6, *provisional*):
-    /// one visited from beside whose visit Part A does not build (a Scholar, a Spell Scroll),
-    /// taken as a pickup is, no box.
-    Taken,
+    /// one visited from beside whose visit Part A does not build, taken as a pickup is, no box;
+    /// since E24 L1 (design §9.10) with what its events give, as a find's.
+    Taken {
+        /// What the panels show.
+        gain: Gain,
+    },
     /// Live, a visit that tells nothing built but opens level-ups (E24 M5 T4b, design §5.27: the
     /// Tree of Knowledge's free level): no box, what the panels show, then its level-ups' dialogs
     /// (the engine holds them open). Since E24 M5 T8 (F3, R3-5) one with no level-up whose events
@@ -350,7 +353,11 @@ pub fn told(visit: &Visit, class: [u32; 2], hero: &str) -> Option<Told> {
         .or_else(|| thieves(&visit.events).map(Told::Thieves))
         .or_else(|| shown(visit, class, hero))
         .or_else(|| visit.flag.map(|flag| Told::Flagged { flag }))
-        .or_else(|| (class[0] != EVENT && removes(&visit.events)).then_some(Told::Taken))
+        .or_else(|| {
+            (class[0] != EVENT && removes(&visit.events)).then(|| Told::Taken {
+                gain: given(visit, &visit.events),
+            })
+        })
 }
 
 /// The Thieves' Guild a Den of Thieves' visit's `events` tell (E24 M7 T6b4, design-m7 §7.44):
@@ -936,7 +943,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         });
     }
     let flag = visit.flag;
-    let gained = gain(events);
+    let gained = given(visit, events);
     let taken = removes(events);
     let visited = events.iter().any(|e| {
         matches!(
@@ -1063,20 +1070,11 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             full: !nothing(NothingWhy::Emptied),
             mana: 0,
         }),
-        SPRING => {
-            let before = i32::from(visit.held.mana);
-            let mana = i32::from(held(visit.held, events).mana).saturating_sub(before);
-            (mana != 0).then_some(Told::Find {
-                find: Find::Spring {
-                    emptied: false,
-                    full: false,
-                    mana,
-                },
-                gain: Gain { mana, ..gained },
-                taken,
-                flag: None,
-            })
-        }
+        SPRING if gained.mana != 0 => find(Find::Spring {
+            emptied: false,
+            full: false,
+            mana: gained.mana,
+        }),
         // The Sirens (E24 M5 T9c3): visited, else its once-mark (no morale, no luck) with the
         // experience the losses gave (`SirensLoss`, its hero's slots after them).
         SIRENS if visited => find(Find::Sirens {
@@ -1615,7 +1613,7 @@ impl Kept {
             Told::Find { .. }
             | Told::Fight { .. }
             | Told::Flagged { .. }
-            | Told::Taken
+            | Told::Taken { .. }
             | Told::Event { .. }
             | Told::Levels { .. }
             | Told::Scholar(_)
@@ -1736,15 +1734,17 @@ fn laid(
         // where the walk stopped, not (E24 M5 T6a: a monster's zone entered). Since E24 M5 T6e3
         // (design §5.37) a record's monster's and event's as play's (an event's on its tile).
         Told::Fight { .. } if open.is_some() || matches!(class[0], MONSTER | EVENT) => beside,
-        Told::Fight { .. } | Told::Taken => true,
+        Told::Fight { .. } | Told::Taken { .. } => true,
+        // What it gives alone (E24 L1), from beside where the engine's walk stops one short.
+        Told::Flagged { .. } | Told::Levels { .. } => beside,
         Told::Guarded { .. }
-        | Told::Flagged { .. }
-        | Told::Levels { .. }
         | Told::Notice(_)
         | Told::Scholar(_)
         | Told::Event { .. }
         | Told::Thieves(_) => false,
-        Told::Find { taken, .. } => *taken,
+        // A find's object left on the map visited from beside too (E24 L1: a class the game never
+        // enters).
+        Told::Find { taken, .. } => *taken || beside,
         Told::Ask {
             ask: Ask::Notice(Notice::Meeting),
             ..
@@ -1820,12 +1820,18 @@ fn laid_live(
         .or_else(|| (class[0] == TOWN).then_some(Told::Notice(Notice::Town)))
         .or_else(|| {
             (!visit.levels.is_empty()).then(|| Told::Levels {
-                gain: gain(&visit.events),
+                gain: given(visit, &visit.events),
             })
         })
         .or_else(|| {
-            let gain = gain(&visit.events);
-            (gain != Gain::default()).then_some(Told::Levels { gain })
+            // Since E24 L1 (design §9.10) one that changes the hero alone too (an artifact, a skill,
+            // a spell): its panel the engine's facts after it.
+            let gain = given(visit, &visit.events);
+            let changed = visit
+                .events
+                .iter()
+                .any(|e| matches!(e, GameEvent::HeroChanged { .. }));
+            (changed || gain != Gain::default()).then_some(Told::Levels { gain })
         })
 }
 
@@ -2041,6 +2047,17 @@ pub(super) fn winner(result: &Outcome) -> i32 {
             side: Side::Attacker,
         } => 1,
         _ => -1,
+    }
+}
+
+/// What `events` give `visit`'s hero that the panels show ([`gain`]), with its spell points against
+/// what it held as its walk began (E24 L1, design §9.10: a record tells them as they are after,
+/// `SetSpellPoints`: a Magic Spring's, a Magic Well's).
+fn given(visit: &Visit, events: &[GameEvent]) -> Gain {
+    let mana = i32::from(held(visit.held, events).mana) - i32::from(visit.held.mana);
+    Gain {
+        mana,
+        ..gain(events)
     }
 }
 

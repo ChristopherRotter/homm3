@@ -69,6 +69,7 @@ mod page_turn;
 mod paint;
 pub mod play;
 pub mod popup_play;
+mod purse;
 pub mod quest_log;
 mod quest_play;
 pub mod records;

@@ -164,6 +164,14 @@ pub struct Hosted {
     /// hero and level as [`Hosted::levels`]; the status window takes them at the visit's last
     /// level-up's close (a Leadership's morale, a Luck's luck: no client table in play).
     pub shown: Vec<((usize, u8), HeroShown)>,
+    /// The viewer's treasury as the engine tells it (E24 L1, design §9.10), by the millisecond it was
+    /// told from: the reply's to the question asked then. What a visit's end shows on the resource
+    /// bar ([`Hosted::treasury_at`]), whatever its telling gave.
+    pub treasury: Vec<(u32, [i32; 7])>,
+    /// Whether the viewer's quest log lists a quest as the engine tells it (E24 L9, design-last
+    /// §9.93), by the millisecond it was told from, as [`Hosted::treasury`]: the Quest Log button's
+    /// state from a visit's end on ([`Hosted::log_lit_at`]).
+    pub log_lit: Vec<(u32, bool)>,
     /// Space's revisits given (E24 M5 T4b), by their stands: the find each tells (its place among
     /// the loop's finds), none where the engine refused it or it tells nothing.
     pub revisits: Vec<(Stand, Option<usize>)>,
@@ -462,6 +470,24 @@ impl Hosted {
             .iter()
             .find(|(b, _)| *b == battle)
             .map(|&(_, army)| army)
+    }
+
+    /// The viewer's treasury at `t` as the engine told it last (E24 L1, design §9.10); none told: the
+    /// view's own sums.
+    #[must_use]
+    pub fn treasury_at(&self, t: u32) -> Option<[i32; 7]> {
+        (self.treasury.iter().rev())
+            .find(|&&(at, _)| at <= t)
+            .map(|&(_, have)| have)
+    }
+
+    /// Whether the viewer's quest log lists a quest at `t` as the engine told it last (E24 L9,
+    /// design-last §9.93); none told: the start's state stands.
+    #[must_use]
+    pub fn log_lit_at(&self, t: u32) -> Option<bool> {
+        (self.log_lit.iter().rev())
+            .find(|&&(at, _)| at <= t)
+            .map(|&(_, lit)| lit)
     }
 
     /// The box of `notice` (E24 M5 T4c), given.

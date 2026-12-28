@@ -5,8 +5,12 @@ use super::*;
 
 use crate::replay::Replay;
 
+use super::director::record_start;
 use super::played::closing;
 use super::waiting::{waiting, waiting_start};
+
+/// Where the record's walk goes.
+const EAST: Pos = Pos { x: 21, y: 17, z: 0 };
 
 /// `start` with a quest in the viewer's log and a host that takes the quest log when `takes`.
 fn listed(mut start: Start, takes: bool) -> Start {
@@ -106,4 +110,34 @@ fn on_another_player_s_turn_the_viewer_s_log_opens_too() {
     l.close_quests(4, Some(closing(6)));
     l.run(6, &[]).unwrap();
     assert!(l.quests_asked().is_none() && l.drawn.waiting);
+}
+
+#[test]
+fn a_visit_s_end_lights_the_button_by_the_engine_s_log() {
+    // `visit_and_update` 0x4AAAA0's `quest_log_state` 0x4039B0: not while the walk goes on, at its
+    // end by what the engine's log lists then, told before that or with the reply; a hut's only
+    // quest completed puts it out again; without a host the start's state.
+    let walk = [(1, Action::Walk(EAST))];
+    let shown = |told: &[(u32, bool)], until: u32| {
+        let mut start = record_start();
+        start.host = Some(Hosted {
+            log_lit: told.to_vec(),
+            ..Hosted::default()
+        });
+        let l = run(&start, &walk, until).unwrap();
+        assert_eq!(l.kingdom.quests, l.drawn().kingdom.quests);
+        l.drawn().kingdom.quests
+    };
+    assert!(!shown(&[(0, false), (1, true)], 1));
+    assert!(shown(&[(0, false), (1, true)], 1_000));
+    assert!(!shown(&[(0, true), (1, false)], 1_000));
+    assert!(!shown(&[(0, false), (5_000, true)], 1_000));
+    assert!(!shown(&[], 1_000));
+    // Told as the loop ran on, from its question's millisecond.
+    let start = record_start();
+    let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    r.give(walk[0].0, walk[0].1);
+    assert!(!r.at(1_000).unwrap().drawn.kingdom.quests);
+    r.log_lit(1, true);
+    assert!(r.at(1_000).unwrap().drawn.kingdom.quests);
 }
