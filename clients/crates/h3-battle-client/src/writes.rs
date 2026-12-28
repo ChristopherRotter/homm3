@@ -275,16 +275,59 @@ pub fn room(dir: &Path, bytes: u64) -> io::Result<()> {
         Ok(())
     };
     drop(file);
-    fs::remove_file(&path)?;
+    patiently(Held::ToRemove, || fs::remove_file(&path))?;
     done
 }
 
 /// The file [`room`] makes for a moment.
 pub const ROOM: &str = "room.part";
 
-/// How often, and after what wait, Windows is asked again to rename what it refuses to: another
-/// program looks into the new files for a moment (a virus scanner does).
+/// How often, and after what wait, Windows is asked again to rename or remove what it refuses to:
+/// another program looks into the new files for a moment (a virus scanner does).
 const TRIES: (u32, std::time::Duration) = (20, std::time::Duration::from_millis(250));
+
+/// What is to be done with a file that another program may have open.
+#[derive(Clone, Copy)]
+enum Held {
+    ToRename,
+    ToRemove,
+}
+
+impl Held {
+    /// Whether the refusal `e` of Windows' may be such a program's doing: `ERROR_SHARING_VIOLATION`
+    /// and `ERROR_LOCK_VIOLATION`, and for a new name `ERROR_ACCESS_DENIED`, which a folder with an
+    /// open file in it gets. A removal denied is one the player may not do: told at once.
+    fn may_pass(self, e: &io::Error) -> bool {
+        match e.raw_os_error() {
+            Some(32 | 33) => true,
+            Some(5) => matches!(self, Self::ToRename),
+            _ => false,
+        }
+    }
+}
+
+/// `ask`'s answer, asked again on Windows while another program may hold the file.
+fn patiently(held: Held, ask: impl FnMut() -> io::Result<()>) -> io::Result<()> {
+    let tries = if cfg!(windows) { TRIES.0 } else { 0 };
+    again(tries, TRIES.1, held, ask)
+}
+
+fn again(
+    mut left: u32,
+    wait: std::time::Duration,
+    held: Held,
+    mut ask: impl FnMut() -> io::Result<()>,
+) -> io::Result<()> {
+    loop {
+        match ask() {
+            Err(e) if left > 0 && held.may_pass(&e) => {
+                left -= 1;
+                std::thread::sleep(wait);
+            }
+            done => return done,
+        }
+    }
+}
 
 /// Gives the file or folder `from` the name `to`, which nothing has yet. Neither may be in an
 /// installation, and `from` may not be one itself, so none is ever moved. `to` may become one by it
@@ -301,16 +344,7 @@ pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
     if to.symlink_metadata().is_ok() {
         return Err(io::ErrorKind::AlreadyExists.into());
     }
-    let mut left = if cfg!(windows) { TRIES.0 } else { 0 };
-    let done = loop {
-        match fs::rename(from, to) {
-            Err(e) if left > 0 && e.kind() == io::ErrorKind::PermissionDenied => {
-                left -= 1;
-                std::thread::sleep(TRIES.1);
-            }
-            done => break done,
-        }
-    };
+    let done = patiently(Held::ToRename, || fs::rename(from, to));
     // The folder found clear may be in an installation now.
     *CLEAR
         .lock()
@@ -339,7 +373,7 @@ pub fn remove_dir(dir: &Path) -> io::Result<()> {
 /// [`guard`]'s, or the file's.
 pub fn remove_file(path: impl AsRef<Path>) -> io::Result<()> {
     lies_clear(path.as_ref())?;
-    fs::remove_file(path)
+    patiently(Held::ToRemove, || fs::remove_file(path.as_ref()))
 }
 
 /// [`remove_file`] for a file that this program marked as only read ([`read_only`]): where Windows
@@ -352,7 +386,8 @@ pub fn remove_read_only(path: &Path) -> io::Result<()> {
     // First and alone: the guard's refusal is of the same kind as the system's, and must end it.
     lies_clear(path)?;
     let refused = |e: &io::Error| cfg!(windows) && e.kind() == io::ErrorKind::PermissionDenied;
-    match fs::remove_file(path) {
+    let remove = || patiently(Held::ToRemove, || fs::remove_file(path));
+    match remove() {
         Err(e) if refused(&e) && fs::symlink_metadata(path)?.is_file() => {
             let mut permissions = fs::symlink_metadata(path)?.permissions();
             #[expect(
@@ -361,7 +396,7 @@ pub fn remove_read_only(path: &Path) -> io::Result<()> {
             )]
             permissions.set_readonly(false);
             fs::set_permissions(path, permissions)?;
-            fs::remove_file(path)
+            remove()
         }
         done => done,
     }
@@ -394,6 +429,21 @@ pub fn replace(path: &Path, text: &str, private: bool) -> io::Result<()> {
 /// [`guard`]'s, or the file's.
 pub fn write_whole(path: &Path, text: &str) -> io::Result<()> {
     put(path, text.as_bytes(), How::default())
+}
+
+/// The new file `path` with `bytes`, whole or not at all: what has that name already stays.
+///
+/// # Errors
+/// [`guard`]'s, something has the name, or the file's.
+pub fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    if path.symlink_metadata().is_ok() {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    let how = How {
+        private: false,
+        synced: true,
+    };
+    put(path, bytes, how)
 }
 
 /// How [`put`] makes the new file.
@@ -624,7 +674,16 @@ mod tests {
         for inside in [game.join("a"), game.join("Games/a"), game.join("DATA/a")] {
             let refused = create_new(&inside).unwrap_err();
             assert_eq!(refused.kind(), io::ErrorKind::PermissionDenied);
+            let refused = write_new(&inside, b"new").unwrap_err();
+            assert_eq!(refused.kind(), io::ErrorKind::PermissionDenied);
         }
+        // Whole at once, by the same rule.
+        let there = write_new(&own.join("a"), b"new").unwrap_err();
+        assert_eq!(there.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(fs::read(own.join("a")).unwrap(), b"abc");
+        write_new(&own.join("b"), b"new").unwrap();
+        assert_eq!(fs::read(own.join("b")).unwrap(), b"new");
+        remove_file(own.join("b")).unwrap();
         assert_eq!(room(&own, 1000).map_err(|e| e.kind()), Ok(()));
         assert_eq!(names(&own), [own.join("a")]);
         // A read-only file may go, on every system; one in an installation keeps even its mark.
@@ -635,6 +694,72 @@ mod tests {
         assert!(theirs.metadata().unwrap().permissions().readonly());
         remove_read_only(&own.join("a")).unwrap();
         assert_eq!(names(&game), before);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Windows' refusals while a virus scanner has a file open: each is waited for, and no other.
+    #[test]
+    fn a_file_that_another_program_holds_is_asked_for_again() {
+        let asked = |held, code, refusals| {
+            let mut asked = 0;
+            let done = again(3, std::time::Duration::ZERO, held, || {
+                asked += 1;
+                if asked > refusals {
+                    Ok(())
+                } else {
+                    Err(io::Error::from_raw_os_error(code))
+                }
+            });
+            (done.is_ok(), asked)
+        };
+        for held in [Held::ToRename, Held::ToRemove] {
+            for code in [32, 33] {
+                assert_eq!(asked(held, code, 2), (true, 3), "{code}");
+                assert_eq!(asked(held, code, 9), (false, 4), "{code}");
+            }
+            // Not there.
+            assert_eq!(asked(held, 2, 9), (false, 1));
+        }
+        assert_eq!(asked(Held::ToRename, 5, 2), (true, 3));
+        assert_eq!(asked(Held::ToRemove, 5, 2), (false, 1));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_file_held_for_a_moment_is_renamed_and_removed_all_the_same() {
+        use std::os::windows::fs::OpenOptionsExt as _;
+        let (root, _) = scratch("held");
+        let (one, two) = (root.join("own/one"), root.join("own/two"));
+        fs::write(&one, "x").unwrap();
+        // Open for this program alone, then let go.
+        let held = |path: &Path| {
+            let file = fs::File::options()
+                .read(true)
+                .share_mode(0)
+                .open(path)
+                .unwrap();
+            assert_eq!(
+                fs::rename(path, root.join("own/not"))
+                    .unwrap_err()
+                    .raw_os_error(),
+                Some(32)
+            );
+            std::thread::spawn(move || {
+                std::thread::sleep(TRIES.1 * 2);
+                drop(file);
+            })
+        };
+        for done in [
+            &(|| rename_new(&one, &two)) as &dyn Fn() -> io::Result<()>,
+            &|| rename_new(&two, &one),
+            &|| remove_file(&one),
+        ] {
+            let there = if one.exists() { &one } else { &two };
+            let letting_go = held(there);
+            done().unwrap();
+            letting_go.join().unwrap();
+        }
+        assert!(names(&root.join("own")).is_empty());
         fs::remove_dir_all(&root).unwrap();
     }
 
