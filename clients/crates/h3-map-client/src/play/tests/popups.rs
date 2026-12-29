@@ -97,9 +97,10 @@ pub(super) fn fixed<'a>(drawn: &'a Drawn<'_>) -> popup_play::Fixed<'a> {
     }
 }
 
-/// The middle of the view's cell of the tile `(x, y)`, the view's corner at (3, 6).
+/// The middle of the view's cell of the tile `(x, y)`, the view's corner at (6, 8): the first hero
+/// of Red's list, at (15, 16), in its middle.
 const fn cell(x: i32, y: i32) -> [i32; 2] {
-    [32 * (x - 3) + 16, 32 * (y - 6) + 16]
+    [32 * (x - 6) + 16, 32 * (y - 8) + 16]
 }
 
 /// The lines of a text's box.
@@ -162,10 +163,20 @@ fn every_right_press_tells_the_same_in_the_hot_seat_and_over_a_server() {
         };
         let here = told(s);
         let there = told(&mut served);
+        // Each of the two games drew its towns' names by its own seed.
+        let nameless = |laid: &MessageBox| {
+            let mut laid = laid.clone();
+            laid.shown.texts.remove(&id::NAME);
+            laid
+        };
         for (n, ((of, laid, waited), (of_served, served, late))) in
             here.iter().zip(&there).enumerate()
         {
-            assert_eq!((of, laid), (of_served, served), "press {n}");
+            assert_eq!(of, of_served, "press {n}");
+            match of {
+                PopupOf::Town(_) => assert_eq!(nameless(laid), nameless(served), "press {n}"),
+                _ => assert_eq!(laid, served, "press {n}"),
+            }
             assert!(!waited);
             // The engine is asked of a tile that lies there and is seen alone.
             assert_eq!(

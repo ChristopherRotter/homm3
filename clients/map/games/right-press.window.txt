@@ -5,7 +5,8 @@
 # Abandoned Mine's guards and a Crypt's text, ground that can be dug, a tile in the dark, both towns
 # and both garrisons, the lists' rows and an empty one, the minimap, a disabled button, End Turn, the
 # amounts, the date, the status window and the status bar (nothing); a level-up's two offers over its
-# dialog. Then on Blue's turn its own town and hero by their rows. Cells: 32 x (column, row) + 16 from
+# dialog. Then on Blue's turn its own town and hero by their rows. Each popup is awaited by a point of
+# its text while the button is held (a box told and never drawn fails the game). Cells: 32 x (column, row) + 16 from
 # the view's corner (3, 6).
 
 # the cover's box ("Red's turn.")
@@ -17,47 +18,47 @@ click 641 260
 wait 1
 shot start
 rdown 208 208
-wait 0.7
+await 260 230 fff3de 2
 shot mine
 rup
 wait 0.5
 rdown 336 400
-wait 0.7
+await 398 422 fff3de 2
 shot crypt
 rup
 wait 0.5
 rdown 240 304
-wait 0.7
+await 301 336 fff3de 2
 shot ground
 rup
 wait 0.5
 rdown 560 528
-wait 0.7
+await 395 482 fff3de 2
 shot dark
 rup
 wait 0.5
 rdown 432 208
-wait 0.7
+await 395 114 ffffff 2
 shot blue-town
 rup
 wait 0.5
 rdown 112 464
-wait 0.7
+await 75 370 ffffff 2
 shot red-town
 rup
 wait 0.5
 rdown 304 144
-wait 0.7
+await 273 53 ffffff 2
 shot red-garrison
 rup
 wait 0.5
 rdown 432 400
-wait 0.7
+await 401 309 ffffff 2
 shot blue-garrison
 rup
 wait 0.5
 rdown 641 228
-wait 0.7
+await 488 151 ffffff 2
 shot hero-row
 rup
 wait 0.5
@@ -67,37 +68,37 @@ shot empty-row
 rup
 wait 0.5
 rdown 771 228
-wait 0.7
+await 486 150 ffffff 2
 shot town-row
 rup
 wait 0.5
 rdown 700 98
-wait 0.7
+await 311 234 fff3de 2
 shot minimap
 rup
 wait 0.5
 rdown 727 212
-wait 0.7
+await 328 294 fff3de 2
 shot underground
 rup
 wait 0.5
 rdown 711 372
-wait 0.7
+await 383 304 fff3de 2
 shot end-turn
 rup
 wait 0.5
 rdown 545 581
-wait 0.7
+await 316 284 fff3de 2
 shot gold
 rup
 wait 0.5
 rdown 700 581
-wait 0.7
+await 316 304 fff3de 2
 shot date
 rup
 wait 0.5
 rdown 700 480
-wait 0.7
+await 274 274 fff3de 2
 shot status-window
 rup
 wait 0.5
@@ -114,12 +115,12 @@ key Return
 wait 1.5
 shot level-up
 rdown 351 413
-wait 0.7
+await 271 304 fff3de 2
 shot offer-left
 rup
 wait 0.5
 rdown 448 413
-wait 0.7
+await 284 284 fff3de 2
 shot offer-right
 # the left button ends it and chooses nothing
 click 448 413
@@ -140,12 +141,12 @@ key Return
 wait 3
 shot blue
 rdown 771 228
-wait 0.7
+await 487 150 ffffff 2
 shot blue-town-row
 rup
 wait 0.5
 rdown 641 228
-wait 0.7
+await 486 151 ffffff 2
 shot blue-hero-row
 rup
 wait 0.5

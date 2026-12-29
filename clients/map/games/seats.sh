@@ -25,7 +25,8 @@
 # Needs the installation's files (`original-data/install`, or INSTALL=<dir>); with --windows also
 # xdotool, Xvfb and ImageMagick. Builds `h3-server`, `h3-map-view` and with --windows `h3-client`
 # (PROFILE= release, the default, or debug: a view's check takes the server's answers as come at
-# once, so a window too slow to draw between them fails it); BUILT=1 takes them as they stand.
+# once, so a window too slow to draw between them fails it); BUILT=1 takes them as they stand,
+# SERVER= another server's file, a release build's (one older than the client ends the game: "goodbye: Protocol").
 # KEEP=1 keeps the scratch directory.
 set -euo pipefail
 
@@ -64,7 +65,7 @@ seats_begin() {
         [ -z "$windows" ] \
             || (cd "$root/clients" && cargo build -q "${release[@]}" -p h3-client --bin h3-client)
     fi
-    server=$root/target/debug/h3-server
+    server=${SERVER:-$root/target/debug/h3-server}
     view=$root/clients/target/$profile/h3-map-view
     client=$root/clients/target/$profile/h3-client
     work=$(mktemp -d "${TMPDIR:-/tmp}/$name.XXXXXX")
