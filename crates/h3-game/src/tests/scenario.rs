@@ -1,7 +1,7 @@
 //! Tests of the scenario information's facts (E24 L8; GAM-SCN-001; `crate::scenario`): each player
 //! as the game was begun, whatever became of it since, and what the conditions' texts name.
 
-use h3_contracts::TownId;
+use h3_contracts::{FortLevel, TownId};
 
 use super::conditions::{BOOK, GOG, special, with_monster};
 use super::*;
