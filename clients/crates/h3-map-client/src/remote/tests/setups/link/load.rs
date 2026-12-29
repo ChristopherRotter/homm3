@@ -34,6 +34,7 @@ fn kept(name: &str) -> Kept {
         key: format!("key {name}"),
         summary,
         file,
+        lines: Vec::new(),
     }
 }
 

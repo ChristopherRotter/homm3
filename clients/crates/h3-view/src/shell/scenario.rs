@@ -2016,7 +2016,8 @@ impl Scenario {
         // save's map's name.
         let name = if entry.saved.is_some() && is_autosave(&entry.file, &t.autosave) {
             t.autosave.clone()
-        } else if entry.name.is_empty() {
+        } else if entry.name.is_empty() && self.informing.is_none() {
+            // The list's word: a game under way shows the map's own string (0x567880; E24 L8b).
             t.unnamed.clone()
         } else {
             String::from(kept_name(&entry.name, self.bugs))

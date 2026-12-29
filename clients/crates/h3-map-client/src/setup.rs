@@ -54,7 +54,7 @@ use h3_protocol::wire::game::{HostRules, MapGameInfo, OfferClock};
 use h3_protocol::wire::{ClientMessage, ServerMessage, is_line};
 
 use crate::host::TURN_MINUTES;
-use crate::remote::{Greeting, Joined, KEEP_ALIVE, Redial, Remote, SILENCE, Sent};
+use crate::remote::{self, Greeting, Joined, KEEP_ALIVE, Redial, Remote, SILENCE, Sent};
 
 mod ask;
 mod convert;
@@ -934,7 +934,12 @@ impl Link {
             player: joined.player,
             colour: self.colour(),
         };
-        let mut seat = Remote::begun(connection, joined, Vec::new(), self.redial.clone());
+        // A loaded game's record holds the round before its save already (E24 L8b, for Replay
+        // Opponent Turn); a new game's begins with what comes.
+        let loads = self.view.as_ref().is_some_and(|view| view.load);
+        let missed = loads.then(|| remote::missed(&connection, &joined));
+        let missed = missed.unwrap_or_default();
+        let mut seat = Remote::begun(connection, joined, missed, self.redial.clone());
         seat.says(self.outbox.take_lines());
         self.seat = Some(Box::new(seat));
         self.stage = Stage::Seated;
