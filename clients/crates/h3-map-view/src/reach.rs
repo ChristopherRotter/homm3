@@ -147,12 +147,12 @@ impl Reach {
 pub struct Hosted {
     /// The reaches given, by their stands.
     pub reaches: Vec<(Stand, Arc<Reach>)>,
-    /// The host answers ways (E24 M8, design-m8 §8.62: `GameQuery::Route`): the paths past today's
-    /// reach and the cursor's days ([`crate::timeline::Loop::way_asked`]); not taken, today's reach
-    /// alone, as before.
+    /// The host answers ways (E24 M8, design-m8 §8.62, §8.70: `GameQuery::Ways`): the paths past
+    /// today's reach and the cursor's days ([`crate::timeline::Loop::ways_asked`]); not taken, today's
+    /// reach alone, as before.
     pub routes: bool,
     /// The ways given, by their milliseconds.
-    pub ways: Vec<WayGiven>,
+    pub ways: Ways,
     /// The destinations of the viewer's heroes at the view's start, each by its record's index
     /// ([`crate::timeline::Loop::goals`]: the view's before, a save's).
     pub goals: Vec<(u8, Pos)>,
@@ -753,7 +753,7 @@ fn tile(at: WirePos) -> Option<Pos> {
 }
 
 mod ways;
-pub use ways::{Way, WayAsked, WayGiven, Ways};
+pub use ways::{Field, Looks, Way, Ways, WaysAsked, WaysGiven};
 
 #[cfg(test)]
 mod tests;

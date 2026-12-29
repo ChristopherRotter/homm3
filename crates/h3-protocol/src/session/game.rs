@@ -484,6 +484,9 @@ struct Viewer {
     quests: Vec<QuestLogEntry>,
     /// What its connection was told of the other seats' (E24 M8 T8b).
     presence: presence::Presence,
+    /// Its heroes' ways as it asked for them, by hero, at its last message's number then (E24 M8,
+    /// v171; [`GameSession::ask`]).
+    ways: (u32, BTreeMap<u16, GameAnswer>),
     /// Who saved the game under a name and it was not told yet (E24 M8, v171; [`saving`]).
     saved: BTreeSet<PlayerId>,
     /// What it holds on its cursor in its open trade, and what it was told the other holds (E24 M6
@@ -1165,6 +1168,7 @@ impl<'r> GameSession<'r> {
             met: None,
             quests: Vec::new(),
             presence: presence::Presence::default(),
+            ways: (0, BTreeMap::new()),
             saved: BTreeSet::new(),
             holds: held::Holds::default(),
         };
@@ -1868,15 +1872,31 @@ impl<'r> GameSession<'r> {
 
     /// `GameQuery` (E16 M5 T11): the server's answer for the seat's player ([`Self::query`]),
     /// `GameAnswer` with the number of its last message (the answer takes none and is not
-    /// recorded, as `Record`), or its rejection, told as a command's.
+    /// recorded, as `Record`), or its rejection, told as a command's. A hero's ways, the one answer
+    /// that searches the whole map, are kept until the seat's next message (every command makes one),
+    /// so that a seat that asks again and again costs one search a hero and command.
     fn ask(&mut self, conn: ConnId, seq: u32, query: GameQuery, out: &mut Vec<Outbound>) {
         let Some(player) = self.seat_of(conn) else {
             return out.push(game_unseated(conn, seq));
         };
-        match self.query(player, query) {
+        // Every seat's player is a viewer of the game.
+        let n = self.viewers[player.index()].n;
+        let of = match query {
+            GameQuery::Ways { hero } => Some(hero),
+            _ => None,
+        };
+        let (at, ways) = &mut self.viewers[player.index()].ways;
+        if *at != n {
+            ways.clear();
+            *at = n;
+        }
+        let kept = of.and_then(|hero| ways.get(&hero)).cloned();
+        match kept.map_or_else(|| self.query(player, query), Ok) {
             Ok(answer) => {
-                // Every seat's player is a viewer of the game.
-                let n = self.viewers[player.index()].n;
+                if let (Some(hero), GameAnswer::Ways { ways: Some(_), .. }) = (of, &answer) {
+                    let (_, ways) = &mut self.viewers[player.index()].ways;
+                    ways.insert(hero, answer.clone());
+                }
                 out.push(reply(conn, &ServerMessage::GameAnswer { n, seq, answer }));
             }
             Err(code) => {

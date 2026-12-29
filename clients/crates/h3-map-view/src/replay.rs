@@ -37,8 +37,8 @@ use crate::live::{Buttons, Cast, Stack, TownListed};
 use crate::popup::{Popup, PopupAsked};
 use crate::reach::{
     AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked,
-    Reach, RevisitAsked, ShipyardAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
-    WayAsked, WayGiven,
+    Looks, Reach, RevisitAsked, ShipyardAsked, Stand, TargetAsked, ThievesAsked, TownAsked,
+    WalkAsked, Ways, WaysAsked, WaysGiven,
 };
 use crate::sound::Cue;
 use crate::timeline::{
@@ -96,6 +96,8 @@ pub struct Replay {
     taken: Option<(u32, usize)>,
     /// The cues the loop gave again at the last taken millisecond since it last ran again.
     again: usize,
+    /// The tiles whose ways the loop looked at, however often it ran again.
+    looks: Looks,
 }
 
 /// The change the loop shows now, with the loop.
@@ -135,6 +137,7 @@ impl Replay {
             first_cues,
             taken: None,
             again: 0,
+            looks: Looks::default(),
         })
     }
 
@@ -765,20 +768,26 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
-    /// The way asked of the host as far as the loop ran (E24 M8, [`Loop::way_asked`]).
+    /// The ways asked of the host as far as the loop ran (E24 M8, [`Loop::ways_asked`]).
     #[must_use]
-    pub const fn way_asked(&self) -> Option<WayAsked> {
-        self.l.way_asked()
+    pub const fn ways_asked(&self) -> Option<WaysAsked> {
+        self.l.ways_asked()
     }
 
-    /// A way the host gives (E24 M8), known from its millisecond on, the loop run again from before
-    /// it.
-    pub fn add_way(&mut self, given: WayGiven) {
+    /// A stand's ways the host gives (E24 M8), known from their millisecond on, the loop run again
+    /// from before it.
+    pub fn add_ways(&mut self, given: WaysGiven) {
         let at = given.asked.at;
         let mut ways = Arc::clone(self.l.ways());
-        Arc::make_mut(&mut ways).give(given);
+        Arc::make_mut(&mut ways).give(given, &mut self.looks);
         self.each(|l| l.set_ways(&ways));
         self.again_from(at.max(1));
+    }
+
+    /// The ways given so far as they are kept, for the host's facts ([`crate::reach::Hosted::ways`]).
+    #[must_use]
+    pub fn ways(&self) -> &Ways {
+        self.l.ways()
     }
 
     /// The destinations of the viewer's heroes as far as the loop ran (E24 M8, [`Loop::goals`]).
@@ -1036,6 +1045,11 @@ impl Replay {
             let given = self.actions.get(&next).map_or(&[][..], Vec::as_slice);
             self.l.run(next, given).map_err(|why| (next, why))?;
             self.t = next;
+            for (stand, at) in self.l.take_looks() {
+                if !self.l.ways().traced(stand) {
+                    self.looks.add(stand, at);
+                }
+            }
             let cues = self.l.take_cues();
             self.keep_cues(cues);
             let held: Vec<Change> = self

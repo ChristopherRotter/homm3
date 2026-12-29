@@ -1466,6 +1466,18 @@ fn a_query_takes_no_number_and_is_rejected_outside_a_running_game() {
     assert!(to(&out, B).is_empty());
     assert_eq!(s.record(red), record);
     assert_eq!(s.query(red, moves_of()), Ok(expected));
+    // All its ways, asked twice with nothing told between: the same answer (kept, one search).
+    let ways = |s: &mut GameSession<'_>, seq| {
+        let out = send(s, A, ask(seq, GameQuery::Ways { hero }));
+        let [ServerMessage::GameAnswer { answer, .. }] = &to(&out, A)[..] else {
+            panic!("no answer: {out:?}");
+        };
+        answer.clone()
+    };
+    let now = |s: &GameSession<'_>| answer(s.state(), rules, red, GameQuery::Ways { hero });
+    let first = ways(&mut s, 3);
+    assert!(matches!(&first, GameAnswer::Ways { ways: Some(w), .. } if !w.steps.is_empty()));
+    assert_eq!((ways(&mut s, 3), now(&s)), (first.clone(), first));
     // Blue's question about red's hero is none of its.
     let blue = s.record(PlayerId::new(1)).unwrap();
     let out = send(&mut s, B, ask(1, moves_of()));
@@ -1483,6 +1495,10 @@ fn a_query_takes_no_number_and_is_rejected_outside_a_running_game() {
         s.query(red, moves_of()),
         Ok(GameAnswer::Moves { hero, moves: None })
     );
+    // Nor ways, whatever was kept.
+    let told = ways(&mut s, 5);
+    assert_eq!(told, GameAnswer::Ways { hero, ways: None });
+    assert_eq!(told, now(&s));
 }
 
 #[test]

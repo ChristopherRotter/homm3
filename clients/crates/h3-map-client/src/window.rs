@@ -75,8 +75,8 @@ use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ArtifactPlace, BookSpell, CastReject,
     ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameObservation, HeldStep,
     HeroFacts, HeroInfo, HireTarget, MapHero, MonsterGlance, MovedArtifact, Moves, Pos as WirePos,
-    Route, Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen,
-    Trade, TradeHeld,
+    Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen, Trade,
+    TradeHeld, Ways,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -500,12 +500,12 @@ pub(crate) trait Session {
     /// # Errors
     /// The session's (the connection dropped, a frame that does not fold).
     fn moves(&mut self, hero: u16) -> Result<Option<Option<Moves>>, String>;
-    /// The viewer's hero `hero`'s way to `to` now (`GameQuery::Route`, E24 M8, design-m8 §8.62): as
-    /// [`Session::moves`]'s, none inside where its search does not reach the tile.
+    /// The viewer's hero `hero`'s ways to every tile now (`GameQuery::Ways`, E24 M8, design-m8 §8.70):
+    /// as [`Session::moves`]'s.
     ///
     /// # Errors
     /// The session's, as [`Session::moves`]'s.
-    fn route(&mut self, _hero: u16, _to: WirePos) -> Result<Option<Option<Route>>, String> {
+    fn ways(&mut self, _hero: u16) -> Result<Option<Option<Ways>>, String> {
         Ok(Some(None))
     }
     /// The destinations of the viewer's heroes as its last view left them, or its save (E24 M8).
@@ -2577,7 +2577,7 @@ pub(crate) fn reported(
         }
     }
     let mut unseen = session.as_deref().and_then(unseen::Unseen::of);
-    let mut routing = ways::Routing::default();
+    let mut asking = ways::Asking::default();
     // The battles' first frames the switches fade in (E24 M4 T5b2, design §5.21).
     if let Some(list) = &battles {
         for n in start.fights() {
@@ -5109,20 +5109,19 @@ pub(crate) fn reported(
             }
             continue;
         }
-        // The selected hero's way past today's reach (E24 M8, [`ways::Routing`]): given, the frames made
-        // again with it; open, the window wakes soon.
+        // The selected hero's ways (E24 M8, [`ways::Asking`]): given, the frames made again with them;
+        // open, the window wakes soon.
         if let Some(s) = session.as_deref_mut() {
             let facts = (&ids[..], &tables.map.walk.arrows[..]);
-            let clocks = (clock.ms(win.ticks_ns()), host_ms(win));
-            let ask = |hero, to| s.route(hero, to);
-            // Not before the first frame, which no way changes: one asked at 0 (the mouse over a far
-            // tile as the view opens) is known from 1 on, so it was asked again for ever and
-            // nothing shown.
-            let wanted = replay.way_asked().filter(|_| shown.is_some());
-            match routing.pass(wanted, facts, clocks, ask)? {
+            let now = clock.ms(win.ticks_ns());
+            let ask = |hero| s.ways(hero);
+            // Not before the first frame, which they do not change: asked at 0 they are known from 1
+            // on, so they were asked again for ever and nothing shown.
+            let wanted = replay.ways_asked().filter(|_| shown.is_some());
+            match asking.pass(wanted, facts, now, ask)? {
                 ways::Pass::Given(given) => {
-                    hosted(&mut start).ways.push(given.clone());
-                    replay.add_way(given);
+                    replay.add_ways(given);
+                    hosted(&mut start).ways = replay.ways().clone();
                     renew = true;
                     continue;
                 }

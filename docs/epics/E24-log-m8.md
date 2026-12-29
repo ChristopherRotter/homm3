@@ -2636,3 +2636,17 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   tests on the installation; `ci.yml` 52498603500 all but one property test of the ai lane's (`h3-sim`'s
   `two_games_alike_to_a_player_are_seen_alike`, a random game; nothing of this branch is in its crates).
 - **Sounds:** none new.
+
+### M8: the third look, the net part (2026-12-29)
+
+- **The start:** the user's notes of kit 6 (17:44, parts 2 and 5); `map-client/e24-m8-look3-net`, `cross-lane` server and
+  adventure.
+- **Built** (design-m8 §8.70), protocol **v171**: `GameQuery::Ways` (`h3-adventure`'s `search/ways.rs` over the mouse's run, a
+  `Watch` on it; `h3_game::legal_ways`; `wire/game/ways.rs`, `map/game/ways.rs`; `reach/ways.rs`, `timeline/goals.rs`,
+  `window/ways.rs`); `GameSavedBy` (`session/game/saving.rs`, told by `tell_presence`; `Presence::Saved`, `Linked::Saved`);
+  `Lobby::loading`, `Registry::list`, `Saves::listed` and the row's words (`Row::running`).
+- **Tests:** `h3-adventure`'s `search/tests/ways.rs` (each tile's way its own route), `h3-protocol`'s `game_query.rs`,
+  `game_saving.rs`, `setup_load.rs`, `lobby.rs`, `h3-server`'s `saves.rs` and `loads.rs` (the list with both, a made-up
+  list), `h3-map-view`'s `goals.rs` and `clock/tests.rs`, `h3-view`'s and `h3-client`'s rows.
+- **Found with it:** a player named `<SYSTEM>` could write the system's lines; mended.
+- **Sounds:** none new.
