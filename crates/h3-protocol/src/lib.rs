@@ -797,7 +797,15 @@ pub mod wire;
 /// its texts' variants the quest speaks with, a Seer's Hut's seer and the hero its mission names
 /// where the map gives that hero a look of its own (`wire::game::QuestLogEntry`'s `variant`,
 /// `seer` and `hero`; ADV-QST-011, ADV-QST-014, MCL-Q564).
-pub const PROTOCOL_VERSION: u32 = 170;
+///
+/// v171 (E24 L10, the map client lane's sub-lane 1, `cross-lane` server; design-last §9.101): the
+/// player's day's income (GAM-RES-003), the Kingdom Overview's: `wire::game::GameQuery::Income`
+/// answered by `GameAnswer::Income` (amounts by resource). TWN-VEW-009: `AllySeen::Visitor`'s
+/// `screen` (`wire::game::AllyScreen`), what an ally's hero visiting the player's own town shows on
+/// its hero screen, which that window opens from its portrait; `GameQuery::Book` answers for it.
+/// GAM-MAN-003: `Manage::Dismiss` takes a garrison hero (`HeroRemoved` to its owner alone), so
+/// `ManageReject::NotOnMap` is given no more.
+pub const PROTOCOL_VERSION: u32 = 171;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
