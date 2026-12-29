@@ -475,10 +475,10 @@ fn the_town_game_plays_to_day_9_each_view_the_engine_s_and_is_the_engine_s_repla
     // change of the engine's rules or of play's input), the window file is run again. E24 M8 T6c:
     // moved by the game state hash v50 alone, the commands and the day the same.
     // E24 M6 T6c1a: moved by the game state hash v51 (the tavern's rumours: the same game),
-    // pinned from the script's replay.
+    // pinned from the script's replay. E24 L5: by the state hashes v52 and v7 alone.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (103, 9, 0x86a2_c66e_bb55_fabd)
+        (103, 9, 0x2463_2e34_6c66_f1f0)
     );
     let bytes = std::fs::read(&file.0).unwrap();
     for k in 0..2 {

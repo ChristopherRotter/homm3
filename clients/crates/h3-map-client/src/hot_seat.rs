@@ -3841,7 +3841,8 @@ pub(crate) mod tests {
                 "{ def = \"AvMAbMG.def\", at = [6, 4] }".into(),
                 mine.clone(),
                 [53, 7],
-                |s| *s == Spoils::Mine { resource: 7 },
+                // The resource the game drew for it (E24 L5, MCL-Q48 (a)).
+                |s| *s == Spoils::Mine { resource: 2 },
             ),
             (
                 "dwelling",

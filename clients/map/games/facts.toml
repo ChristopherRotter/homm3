@@ -4,7 +4,7 @@
 # (6, 19)); four columns east a neutral town nobody defends (entrance (14, 19)), a row above Red's own at (24, 24), so
 # that the new game's order would list it first. Beyond it a neutral town with five Pikemen (entrance (20, 19)): the
 # swords. A random artifact at (12, 22). Red's Ranger at (10, 28), 150 Marksmen, beside an abandoned mine (entrance
-# (10, 27)) and a Cyclops Stockpile (entrance (14, 27)).
+# (10, 27)) and a Cyclops Stockpile (entrance (14, 27)). Blue's hero and town far off in the corner.
 size = 36
 terrain = "grass"
 heroes = [
@@ -15,6 +15,7 @@ heroes = [
 towns = [
     { at = [26, 24], faction = 0, owner = 0, buildings = "fort" },
     { at = [16, 19], faction = 1, buildings = "fort" },
+    { at = [34, 30], faction = 1, owner = 1, buildings = "fort" },
     { at = [22, 19], faction = 0, buildings = "fort", garrison = [[0, 5]] },
 ]
 bonus = "gold"

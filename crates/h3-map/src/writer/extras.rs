@@ -669,7 +669,7 @@ mod tests {
             write_with(&map, &of(HERO_COUNT, "")),
             Err(out_of_range("a biography's hero type", HERO_COUNT))
         );
-        assert!(super::super::write_all(&map, &of(3, ""), Format::Ab).is_err());
+        assert!(super::super::write_all(&map, &of(3, ""), super::super::Format::Ab).is_err());
     }
 
     fn with_underground() -> Map {
