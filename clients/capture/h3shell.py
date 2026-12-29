@@ -72,10 +72,17 @@ A recipe (a `[[recipe]]` of shell/<group>.toml): `id`, `what` (the catalogue's s
             (`drawn`) draws, never the game's (default 0 at every opening)
   size      the display and HD's resolution, `1024x768` (E29 M1 T2; default the original's 800x600):
             a recipe runs only in an instance of its size (H3_SIZE)
+  sizes     several of them (E29 M2 T2): the recipe stands for one a size, `<id>@<size>`, its
+            steps' points placed for each (`placed`: the anchors); `--only <id>` names them all
   situation a battle's scenario of ../situations/ (`grass.toml`; E29 M1 T2): its map, as the
             battle's captures use it (`h3-view situation`, the release build), is the run's only
             one, `situation.h3m`; its set entry's key (Right by default) steps into the battle
+  map_situation  a map of the harness's own, shell/maps/<file> (E29 M2 T2; the map-client's
+            situations' form, `h3-map-view situation`, the release build): the run's only map,
+            `situation.h3m`, its heroes, towns and armies given, so nothing of them is drawn
   hd        HD's settings over the harness's (E29 M1 T2; `hd_settings`): a table of its ini's keys
+  extras    true: HD's extras that have a switch as HD's defaults have them (E29 M2 T2; default off:
+            HD_EXTRAS_OFF)
   steps     the steps, in order (`STEPS`)
 Every run starts from setup.sh's registry (the settings key removed and written again: what a
 run saved never reaches the next), no HiScore.dat, the listed maps and saves.
@@ -108,6 +115,12 @@ OUT = ROOT / "clients" / "out" / "shell"
 DRAWN_OUT = ROOT / "clients" / "out" / "shell-drawn"
 DRAWN = SHELL / "drawn.txt"
 H3CLIENT = ROOT / "clients" / "target" / "release" / "h3-client"
+H3MAPVIEW = H3CLIENT.with_name("h3-map-view")
+# A recipe's own maps (`map_situation`; E29 M2 T2).
+MAPS = SHELL / "maps"
+# The original's size, the viewer's only one until E29 M2 T1 (`h3-client shell` then takes a
+# recipe's): `drawn` leaves the recipes of other sizes out.
+ORIGINAL_SIZE = (800, 600)
 DATA = ROOT / "original-data"
 # The clock's time at the game's first read (xdd.dll's H3FROZEN): any value; times are counted
 # from it.
@@ -184,6 +197,8 @@ STEPS = """The steps (strings `<verb>[:<arguments>]`):
                          sum of `game` (the game record) and numbers: only to bring about what
                          the original then shows itself (an end's condition met, a setting)
   shot:<name>            the screen kept once the game is idle and the display settled
+  box:<name>:<x0>,<y0>,<x1>,<y1>   the same, only the box (x1 and y1 excluded): a window apart from
+                         what lies behind it (E29 M2 T2), the same digest wherever it stands
   clip:<name>:<ms>[:<step>]   every changed screen kept for <ms>, the clock stepped by <step>
                          (default 10): `<name>/t<ms>.npz`, each with its time
   clip-until:<name>:<screen>[:<step>][:<limit ms>]   the same until the screen shows (kept)
@@ -196,7 +211,16 @@ STEPS = """The steps (strings `<verb>[:<arguments>]`):
   over:won:<x>,<y>:<days>,<base>,<total>,<difficulty>
                          a victory's (E27 M5 T6b), with the score the poked state gave
 After each input the clock moves on by the recipe's `input_step` (default 100 ms: the game
-draws its cursor at the pointer only on a later tick) and the game is idle before the next step."""
+draws its cursor at the pointer only on a later tick) and the game is idle before the next step.
+A point or box of a recipe with `sizes` may name what it goes with (E29 M2 T2, `placed`):
+  c<x>,<y>               a centred screen's, at the original's place on it (800 x 600)
+  b<x>,<y>               the battle's, whose window stands 20 higher from 664 lines on
+  g<x>,<y>               the Thieves' Guild's, up and left of the centred place
+  r<x>,<y>               the side panel's: from the right edge, the original's x
+  h<x>,<y>               the map's, by the tile the view centres a hero on (the original's is at
+                         288, 264 to 319, 295)
+and a step of it after `tall:` is taken only from 664 lines on (HD's long lists, the battle's
+hint line: survey E29-hd.md, section 3)."""
 
 
 def digest(pix, masks=()):
@@ -207,6 +231,89 @@ def digest(pix, masks=()):
         for x0, y0, x1, y1 in masks:
             pix[y0:y1, x0:x1] = 0
     return hashlib.sha256(np.ascontiguousarray(pix, dtype="<u2").tobytes()).hexdigest()[:16]
+
+
+# HD's one threshold (survey E29-hd.md, section 3): from this height on the battle's window has a
+# hint line under its panel and stands 20 above the centred place, and the side panel has the long
+# lists with four buttons more beside them.
+TALL = 664
+
+
+def anchor(kind, size):
+    """What a point of the anchor `kind` adds to its numbers at `size` (`STEPS`; the layouts'
+    rules: docs/rules/surveys/E29-hd.md, section 3)."""
+    w, h = size
+    left, top = (w - 800) // 2, (h - 600) // 2
+    if kind == "":
+        return 0, 0
+    if kind == "c":
+        return left, top
+    if kind == "b":
+        return left, top - (20 if h >= TALL else 0)
+    if kind == "g":
+        return (max(4, left - w // 32), max(4, top - h // 32)) if (w, h) != ORIGINAL_SIZE else (0, 0)
+    if kind == "r":
+        return w - 800, 0
+    if kind == "h":
+        # The tile under the hero: of the view's columns (a part of one counted) and whole rows,
+        # from the original's column 9 and row 8.
+        columns, rows = -(-(w - 192) // 32), (h - 56) // 32
+        return ((columns + 1) // 2 - 10) * 32, ((rows + 1) // 2 - 9) * 32
+    raise ValueError(f"no anchor `{kind}`")
+
+
+def placed_numbers(text, size):
+    """A point's or box's numbers at `size`, its anchor's place added."""
+    found = re.fullmatch(r"([a-z]?)(-?\d+(?:,-?\d+)*)", text)
+    if found is None:
+        raise ValueError(f"not a point or a box: `{text}`")
+    numbers = [int(v) for v in found[2].split(",")]
+    if len(numbers) not in (2, 4):
+        raise ValueError(f"not a point or a box: `{text}`")
+    dx, dy = anchor(found[1], size)
+    return ",".join(str(v + (dy if k % 2 else dx)) for k, v in enumerate(numbers))
+
+
+# The steps with a point or a box, and which of their arguments it is.
+PLACED = {"move": 0, "click": 0, "down": 0, "right": 0, "click-wait": 0, "mask": 0, "box": 1}
+
+
+def placed(step, size):
+    """The step with its point or box where it stands at `size` (E29 M2 T2)."""
+    verb, *args = step.split(":")
+    if verb in PLACED:
+        k = PLACED[verb]
+        args[k] = placed_numbers(args[k], size)
+    return ":".join([verb, *args])
+
+
+def parsed_size(text):
+    """`<width>x<height>`."""
+    w, h = text.split("x")
+    return int(w), int(h)
+
+
+def sized(recipe):
+    """The recipes a recipe stands for (E29 M2 T2): itself, or with `sizes` one a size, its steps
+    placed there; `base` keeps the id."""
+    if "sizes" not in recipe:
+        return [recipe]
+    found = []
+    for size in recipe["sizes"]:
+        one = {k: v for k, v in recipe.items() if k != "sizes"}
+        at = parsed_size(size)
+        steps = [s.removeprefix("tall:") for s in recipe["steps"]
+                 if at[1] >= TALL or not s.startswith("tall:")]
+        one.update(id=f"{recipe['id']}@{size}", base=recipe["id"], size=size,
+                   steps=[placed(s, at) for s in steps])
+        found.append(one)
+    return found
+
+
+def chosen(recipe, only, group_names):
+    """Whether `--only` (an id, or the `base` of several sizes) and `--group` name the recipe."""
+    return (only is None or recipe["id"] in only or recipe.get("base") in only) \
+        and (group_names is None or recipe["group"] in group_names)
 
 
 def mask_box(arg):
@@ -227,9 +334,26 @@ def shot_masks(steps):
             masks = masks + [mask_box(arg)]
         elif verb == "unmask":
             masks = []
-        elif verb in ("shot", "clip", "clip-until"):
+        elif verb in ("shot", "box", "clip", "clip-until"):
             out[arg.split(":")[0]] = list(masks)
     return out
+
+
+def shot_boxes(steps):
+    """Each `box` step's box by its name (E29 M2 T2)."""
+    named = [step.split(":")[1:] for step in steps if step.startswith("box:")]
+    return {name: mask_box(box) for name, box in named}
+
+
+def boxed(pix, box, masks=()):
+    """A frame's box with the masks' boxes set to 0 (E29 M2 T2)."""
+    pix = np.array(pix, copy=True)
+    for x0, y0, x1, y1 in masks:
+        pix[y0:y1, x0:x1] = 0
+    x0, y0, x1, y1 = box
+    if x0 < 0 or y0 < 0 or x1 > pix.shape[1] or y1 > pix.shape[0]:
+        raise ValueError(f"the box {box} leaves the {pix.shape[1]} x {pix.shape[0]} screen")
+    return pix[y0:y1, x0:x1]
 
 
 def groups():
@@ -240,7 +364,7 @@ def load_group(group):
     data = tomllib.loads((SHELL / f"{group}.toml").read_text())
     for recipe in data.get("recipe", []):
         recipe["group"] = group
-    return data.get("recipe", [])
+    return [one for recipe in data.get("recipe", []) for one in sized(recipe)]
 
 
 def all_recipes():
@@ -303,6 +427,16 @@ HD_SETTINGS = {
     "Graphics.v2.Mode": 0, "Update.CheckAtStart": 0, "Main Game Full Screen": 1,
     "Graphics.Threads": 1, "Graphics.AdvMap.Threads": 0, "UI.AdvMgr.HigherFPS": 0,
     "Misc.TournamentSaver": 0, "Misc.BattleSaver": 0, "HD.QuickCombat": 0,
+    # The game's own cursor, drawn into the frame as the original's (E29 M2 T2), not the system's.
+    "Graphics.SystemCursors": 0,
+}
+# HD's extras that have a switch, off (E29 M2 T2): the layouts are compared as ours are built, before
+# the extras (E29 M3); a recipe with `extras = true` has them as HD's defaults do. The others (no
+# switch) are masked where they show.
+HD_EXTRAS_OFF = {
+    "UI.AdvMgr.DragMap": 0, "UI.AdvMgr.SkipMapMsgs": 0, "UI.Battle.Highlight.Lava.White": 0,
+    "UI.Battle.Queue": 0, "UI.Battle.ShowAlwaysHeroInfo": 0, "UI.Ext.ScenarioMgr.Folders": 0,
+    "UI.Ext.TownMgr.AvailableInsteadGrowth": 0, "UI.RecruitDlg.AutoSet": 0, "UI.SpaceAsEnter": 0,
 }
 # HD+'s own quick combat switch, which it writes to the file itself; its defaults lack it (1 when
 # missing), and with HD+ on the game's `Quick Combat` is not read.
@@ -329,6 +463,7 @@ def write_hd_settings(recipe):
     registry (`Sys.WriteToIniInsteadRegistry`), so setup.sh's values go into it too."""
     folder = h3drive.GAME_DIR / "_HD3_Data" / "Settings"
     values = {**SETUP_SETTINGS, **BASE_SETTINGS, **recipe.get("registry", {}), **HD_SETTINGS,
+              **({} if recipe.get("extras", False) else HD_EXTRAS_OFF),
               "Graphics.Resolution": f"{h3drive.WIDTH}x{h3drive.HEIGHT}", **recipe.get("hd", {})}
     text = (folder / "#default#sod.ini").read_bytes().decode("utf-8")
     (folder / "sod.ini").write_bytes(hd_settings(text, values).encode("utf-8"))
@@ -360,6 +495,36 @@ def viewer_settings(recipe):
             if name in values:
                 text += f"{name.lower().replace(' ', '_')} = {int(values[name])}\n"
     return text
+
+
+def situation_map(recipe, folder):
+    """The recipe's own map written into `folder`, `situation.h3m`: a battle's scenario
+    (`situation`) or a map of the harness's own (`map_situation`, E29 M2 T2)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    made_at = folder / "situation.h3m"
+    if "situation" in recipe:
+        tool, source = h3cap.H3VIEW, SITUATIONS / recipe["situation"]
+    else:
+        tool, source = H3MAPVIEW, MAPS / recipe["map_situation"]
+    h3drive.view([str(tool), "situation", str(source), "--out", str(made_at)])
+    # Compressed as the editor saves a map (no file time: the same bytes at each run): the tools
+    # write it plain, which the original reads as well and `h3_map::read` refuses.
+    plain = made_at.read_bytes()
+    if not plain.startswith(b"\x1f\x8b"):
+        made_at.write_bytes(gzip.compress(plain, mtime=0))
+    return made_at
+
+
+def viewer_install(own, folder):
+    """An installation for the viewer whose only map is `own` (E29 M2 T2): `folder` with links to
+    the staged one's files and a `Maps` of its own, since play loads a begun map from there."""
+    maps = folder / SHIPPED_MAPS.name
+    maps.mkdir(parents=True)
+    for entry in SHIPPED_MAPS.parent.iterdir():
+        if entry.name != maps.name:
+            (folder / entry.name).symlink_to(entry.resolve())
+    shutil.copy(own, maps)
+    return folder
 
 
 def made_map(made):
@@ -469,7 +634,8 @@ def prepare(recipe):
                            f"{h3drive.WIDTH}x{h3drive.HEIGHT} (H3_SIZE)")
     if h3drive.HD:
         write_hd_settings(recipe)
-    maps = recipe.get("maps", [] if "situation" in recipe else "all")
+    own = "situation" in recipe or "map_situation" in recipe
+    maps = recipe.get("maps", [] if own else "all")
     shipped = DATA / recipe["maps_dir"] if "maps_dir" in recipe else SHIPPED_MAPS
     made = {m["file"] for m in recipe.get("made", [])}
     if maps == "all":
@@ -481,14 +647,10 @@ def prepare(recipe):
         raise RuntimeError(f"{recipe['id']}: maps not staged: {missing}")
     fill(game / "Maps", chosen)
     write_made(recipe, game / "Maps")
-    if "situation" in recipe:
+    if own:
         # Written beside the frames, then copied (as `h3drive.Game.start` does): `h3-view` writes
         # into no folder of an installation.
-        made_at = OUT / "situation.h3m"
-        made_at.parent.mkdir(parents=True, exist_ok=True)
-        h3drive.view([str(h3cap.H3VIEW), "situation", str(SITUATIONS / recipe["situation"]),
-                      "--out", str(made_at)])
-        shutil.copy(made_at, game / "Maps" / made_at.name)
+        shutil.copy(situation_map(recipe, OUT), game / "Maps")
     if h3drive.HD:
         # HD's scenario screen shows the file's date and time (E29 M1 T2): one date in every run.
         for one in (game / "Maps").iterdir():
@@ -680,11 +842,15 @@ class Run:
         raise TimeoutError(f"the screen `{'|'.join(names)}` did not show within {limit} ms (the "
                            f"display: not-{names[0]}.xwd){self.game.crash_note()}")
 
-    def shot(self, name):
+    def shot(self, name, box=None):
         self.idle()
         pix = self.game.settled()
+        if box is not None:
+            # E29 M2 T2: the box alone, its masks already in it.
+            pix = boxed(pix, box, self.masks)
         np.savez_compressed(self.out / f"{name}.npz", pix=pix)
-        self.kept.append((name, "shot", self.now(), digest(pix, self.masks)))
+        self.kept.append((name, "shot", self.now(),
+                          digest(pix, self.masks if box is None else ())))
 
     def clip(self, name, ms=None, screen=None, step=UNTIL_STEP, limit=UNTIL_LIMIT):
         here = self.out / name
@@ -865,6 +1031,9 @@ class Run:
             pass
         elif verb == "shot":
             self.shot(arg)
+        elif verb == "box":
+            name, _, box = arg.partition(":")
+            self.shot(name, mask_box(box))
         elif verb == "clip":
             parts = arg.split(":")
             self.clip(parts[0], ms=int(parts[1]), step=int(parts[2]) if len(parts) > 2 else 10)
@@ -1083,9 +1252,11 @@ def run_command(rest):
             sys.exit(__doc__)
     if once and record:
         sys.exit("--record needs two runs (not --once)")
-    recipes = [r for r in all_recipes()
-               if (only is None or r["id"] in only)
-               and (group_names is None or r["group"] in group_names)]
+    recipes = [r for r in all_recipes() if chosen(r, only, group_names)]
+    # E29 M2 T2: of a recipe with `sizes` the instance's; one named with its size says why not.
+    here = f"{h3drive.WIDTH}x{h3drive.HEIGHT}"
+    recipes = [r for r in recipes if "base" not in r or r["size"] == here
+               or (only is not None and r["id"] in only)]
     # E34 M1 T1c: a run of every group leaves out the recipes of another executable (HotA's
     # group in the GOG instance, and the GOG groups in HotA's); named ones still say why not.
     if only is None and group_names is None:
@@ -1132,7 +1303,7 @@ def run_command(rest):
 # -- the viewer's side (E27 M2 T4) ---------------------------------------------------------------
 def load_565(path):
     """A frame the viewer wrote (`h3-client shell --frames`): 800 × 600 pixels of 5-6-5."""
-    return np.fromfile(path, dtype="<u2").reshape(h3drive.HEIGHT, h3drive.WIDTH)
+    return np.fromfile(path, dtype="<u2").reshape(ORIGINAL_SIZE[1], ORIGINAL_SIZE[0])
 
 
 def read_drawn():
@@ -1178,9 +1349,11 @@ def drawn_recipe(recipe, out):
     shutil.rmtree(here, ignore_errors=True)
     frames = here / "frames"
     frames.mkdir(parents=True)
-    # The masks are the digests' (Python's), not the viewer's steps: left out, their places kept.
+    # The masks are the digests' (Python's), not the viewer's steps: left out, their places kept;
+    # a `box` is the viewer's whole frame, cut here (E29 M2 T2).
     index = [k for k, s in enumerate(recipe["steps"]) if s.split(":")[0] not in ("mask", "unmask")]
-    (here / "steps.txt").write_text("".join(recipe["steps"][k] + "\n" for k in index))
+    given = [re.sub(r"^box:([^:]*):.*", r"shot:\1", recipe["steps"][k]) for k in index]
+    (here / "steps.txt").write_text("".join(s + "\n" for s in given))
     args = [str(H3CLIENT), "shell", "--steps", str(here / "steps.txt"), "--frames", str(frames)]
     # E27 M5 T1c1: play's screens and buttons (`adventure`, `[button.ok]`) by h3drive's probes,
     # for the recipe's steps the viewer plays on into play.
@@ -1199,6 +1372,11 @@ def drawn_recipe(recipe, out):
     # E27 M3 T2c: a map of the harness's own by its path (written here).
     maps = recipe.get("maps", "all")
     made = {p.name: p for p in write_made(recipe, here / "made")}
+    if "situation" in recipe or "map_situation" in recipe:
+        # E29 M2 T2: the recipe's own map, the only one, as `prepare` gives it to the original.
+        own = situation_map(recipe, here / "made")
+        args += ["--install", str(viewer_install(own, here / "install"))]
+        maps, made = None, {}
     if maps == "all":
         maps = sorted(p.name for p in SHIPPED_MAPS.iterdir() if p.is_file()) if made else None
     if maps is not None:
@@ -1225,7 +1403,7 @@ def drawn_recipe(recipe, out):
     done = subprocess.run(args, capture_output=True, text=True, env=env)
     if done.returncode != 0:
         return None, None, ((done.stdout + done.stderr).strip().splitlines() or ["no output"])[-1], []
-    masks = shot_masks(recipe["steps"])
+    masks, boxes = shot_masks(recipe["steps"]), shot_boxes(recipe["steps"])
     lines, clips, stop, voices, samples, passed = {}, {}, None, [], [], []
     for line in (frames / "replay.txt").read_text().splitlines():
         kind, name, rest = line.split(" ", 2)
@@ -1249,8 +1427,10 @@ def drawn_recipe(recipe, out):
                 ended["end"] = int(rest.lstrip("t"))
         elif kind == "shot":
             t = int(rest.lstrip("t"))
-            pix = load_565(frames / f"{name}.565")
-            lines[name] = kept_line(ident, (name, "shot", t, digest(pix, masks.get(name, []))))
+            pix, without = load_565(frames / f"{name}.565"), masks.get(name, [])
+            if name in boxes:
+                pix, without = boxed(pix, boxes[name], without), []
+            lines[name] = kept_line(ident, (name, "shot", t, digest(pix, without)))
         elif kind == "clip":
             t = int(rest.lstrip("t"))
             pix = load_565(frames / name / f"t{t}.565")
@@ -1276,8 +1456,9 @@ def drawn_recipe(recipe, out):
     return dict(sorted(lines.items(), key=lambda kv: order.index(kv[0]))), stop, None, passed
 
 
-def compared(ident, name, ours, original):
-    """How the viewer's line `ours` (None: not drawn) stands to the original's kept `original`."""
+def compared(ident, name, ours, original, box=None, masks=()):
+    """How the viewer's line `ours` (None: not drawn) stands to the original's kept `original`;
+    a `box` step's with its box and masks on the viewer's frame."""
     if ours is None:
         return "not drawn"
     forms = originals(original)
@@ -1294,6 +1475,8 @@ def compared(ident, name, ours, original):
     ours_file = DRAWN_OUT / ident / "frames" / f"{name}.565"
     if mine[0].startswith("t") and shot.exists() and ours_file.exists():
         a, b = np.load(shot)["pix"], load_565(ours_file)
+        if box is not None:
+            b = boxed(b, box, masks)
         note = f": {int((a != b).sum())} pixels in {h3drive.changed_box(a, b)}"
     return "not the original's" + note
 
@@ -1320,11 +1503,11 @@ def drawn_command(rest):
     if not H3CLIENT.exists():
         sys.exit(f"no {H3CLIENT}: `cargo build --release -p h3-client` in clients/ first")
     # E34 M1 T1c: the viewer draws SoD's screens; another executable's recipes (HotA's) have
-    # no drawn side yet.
-    recipes = [r for r in all_recipes()
-               if (only is None or r["id"] in only)
-               and (group_names is None or r["group"] in group_names)
-               and r.get("exe", "Heroes3.exe").lower() == "heroes3.exe"]
+    # no drawn side yet. E29 M2 T2: HD runs its own copy of SoD; the viewer has the original's
+    # size alone (until T1).
+    recipes = [r for r in all_recipes() if chosen(r, only, group_names)
+               and r.get("exe", "Heroes3.exe").lower().split("\\")[-1] == "heroes3.exe"
+               and parsed_size(r.get("size", "800x600")) == ORIGINAL_SIZE]
     if not recipes:
         sys.exit("no recipe chosen")
     recorded = read_drawn()
@@ -1339,10 +1522,11 @@ def drawn_command(rest):
         got[ident] = list(lines.values())
         kept = {name: line for (i, name), line in read_kept(recipe["group"]).items() if i == ident}
         verdicts, changed = [], []
+        masks, boxes = shot_masks(recipe["steps"]), shot_boxes(recipe["steps"])
         for name, original in kept.items():
             shots += 1
             ours = lines.get(name)
-            verdict = compared(ident, name, ours, original)
+            verdict = compared(ident, name, ours, original, boxes.get(name), masks.get(name, ()))
             drawn += ours is not None
             exact += verdict == "exact"
             verdicts.append(f"{name}: {verdict}")
@@ -1407,7 +1591,7 @@ def main(args):
     elif args[0] == "list":
         for r in all_recipes():
             shots = [s.split(":")[1] for s in r["steps"] if s.split(":")[0] in
-                     ("shot", "clip", "clip-until")]
+                     ("shot", "box", "clip", "clip-until")]
             print(f"{r['group']}/{r['id']}: {', '.join(shots)}")
     else:
         sys.exit(__doc__)

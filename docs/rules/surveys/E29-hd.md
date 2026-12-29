@@ -81,9 +81,10 @@ reproducing the original (epic, M3). **Art:** HD's file names; "ours" is what th
 | HD-8 | The town screen a framed 800 × 600 window over the darkened map | always; the fades `UI.DarkTransitions` 1 | L | M | none | seen |
 | HD-9 | The Thieves' Guild moved up and left of its town | always | L | M | none | read, seen |
 | HD-10 | The battle a framed window over the darkened map | always | L | C | none | seen |
-| HD-11 | From 664 lines on: the battle's panel in two rows with a line for hints: 800 × 639 | always | L | C | `icm00*q`, `icm01*qe`; ours: the original's buttons, a drawn line | read, seen |
+| HD-11 | From 664 lines on: a line for hints under the battle's panel; the panel in two rows with the queue alone (§3) | always | L | C | `icm00*q`, `icm01*qe`; ours: the original's buttons, a drawn line | read, seen |
 | HD-12 | Fades, dissolves and saved screen parts over the whole screen | always | L | B | none | read |
 | HD-13 | Dimension Door and Scuttle Boat keep the original's reach in the larger view | always | L | M | none | read |
+| HD-81 | The full windows over the map (town, kingdom, Thieves' Guild) with the resource bar above the hint line and without the date, which the bar below them shows | larger than 800 × 600 | L | M | none | seen (M2 T2) |
 
 ### 2.2 Interface extras: the adventure screen and what opens from it
 
@@ -120,6 +121,7 @@ reproducing the original (epic, M3). **Art:** HD's file names; "ours" is what th
 | HD-42 | The turn's time always shown as MM:SS | always | X | M | none | read, site |
 | HD-43 | The Kingdom Overview: the multiple dwellings' pictures corrected | always | A | M | none | read |
 | HD-44 | Combination artifacts put together and taken apart in the backpack | always | X | M | none | site |
+| HD-82 | The hero screen: the specialty's name set closer under its title, so that a name of two lines fits | always | A | M | none | seen (M2 T2) |
 
 ### 2.3 Interface extras: the battle
 
@@ -149,6 +151,7 @@ reproducing the original (epic, M3). **Art:** HD's file names; "ours" is what th
 | HD-61 | Every list and scroll bar by the wheel | always | X | B | none | read, site |
 | HD-62 | Text fields: every keyboard layout, copy and paste | always | X | B | none | read, site |
 | HD-63 | Space (and by option Caps Lock) as Enter | `UI.SpaceAsEnter` 1, `UI.CapsAsEnter` 0 | X | B | none | read |
+| HD-84 | The scenario screen opens at Expert, the original at Normal (whether it keeps the last choice: *open*) | always | X | C | none | seen (M2 T2) |
 | HD-64 | A save each day in the scenario's folder; a save before each battle | `Misc.TournamentSaver` 1, `Misc.BattleSaver` 1 | X | M | none | read |
 
 ### 2.5 Assets, graphics, and what is not built
@@ -166,6 +169,7 @@ reproducing the original (epic, M3). **Art:** HD's file names; "ours" is what th
 | HD-73 | The online lobby | always | N | C | decision 1 |
 | HD-74 | Crashes of the original (rumours, over 5 000 maps, the generator, a random hero's army, a replayed turn, the first start, text files, sprites' frames) | always | N | B | none exists in the engine or client |
 | HD-75 | The map's autofix (`HD.Af`: double heroes, grey towns, ghosts) | HD+ | N | M | repairs a corrupted state ours cannot reach |
+| HD-83 | A mark of 4 × 4 pixels at the main menu's left edge (0, 370), one colour; what for: *open* | always | N | C | nothing a player reads |
 | HD-76 | No disc, several games at once, the settings in a file, less processor use, newer sound libraries, 44 kHz music, the disk's free space | several | N | B | the client's own way already |
 
 ### 2.6 HD's features under HotA only (E29 decision 7)
@@ -182,7 +186,8 @@ None depends on HotA's content, so all four are E29's, as options of the SoD gam
 ## 3. The layouts
 
 W × H is the resolution. Formulas *read* in `_HD3_.dll` 0x1000FE80 to 0x10010C00 and checked against the screens at
-800 × 600, 1024 × 768, 1180 × 664 and 1920 × 1080 (*seen*). At 800 × 600 every one gives the original's place.
+800 × 600, 1024 × 768, 1180 × 664 and 1920 × 1080 (*seen*; to the pixel since M2 T2). At 800 × 600 every one but the scenario
+screen's gives the original's place; what HD draws otherwise at any size: §3.1.
 
 | What | Rule | 1024 × 768 |
 |---|---|---|
@@ -190,19 +195,48 @@ W × H is the resolution. Formulas *read* in `_HD3_.dll` 0x1000FE80 to 0x10010C0
 | Its tiles | ⌈(W − 192) / 32⌉ columns, ⌈(H − 56) / 32⌉ + 1 rows | 26 × 24 |
 | The tile under the hero | column ⌈c / 2⌉ − 1 of the c columns above; row ⌈r / 2⌉ − 1 of the r = ⌊(H − 56) / 32⌋ whole rows (the original's 9 and 8) | 12, 10 |
 | Centred windows | ((W − 800) / 2, (H − 600) / 2) added to the original's place; a frame line 3 pixels outside | (112, 84) |
-| The battle, from 664 lines | the window 800 × 639, 20 above the centred place; the field first, then the two-row panel and the hint line | (112, 64) |
+| The scenario screen | its panels 15 right of the centred place, its background picture 26 right and 21 down, in an 800 × 600 window with the main menu behind it at the edges; **at 800 × 600 too** | panels (127, 84) |
+| The battle, from 664 lines | 20 above the centred place; the field first, then with the queue (HD-45) the two-row panel and the hint line, 800 × 639; **without it the original's one row and the hint line under it, 800 × 622** | (112, 64) |
 | The exchange screen, from 664 lines | 800 × 624, centred | (112, 72) |
 | The Thieves' Guild | the centred place less (W / 32, H / 32), kept 4 pixels inside the screen | (80, 60) |
-| The puzzle's view | shifted by 32 × (column − 9), 32 × (row − 8) of the hero's tile | (96, 64) |
+| The puzzle's window and view | shifted by 32 × (column − 9), 32 × (row − 8) of the hero's tile | (96, 64) |
 | Dimension Door's reach | the original view's: the bounds are the hero's column − 10 and + 10, its row − 9 and + 10, all excluded (*inferred*) | the same |
 
 - **One threshold: 664 lines.** Below it HD turns off the long lists (HD-4), the two-row battle panel (HD-11, with it the
   queue and the hint line) and the large exchange screen (HD-31). The width has none but HD-47's room beside the field.
 - The dialogs over the adventure screen centre on the whole screen, not on the view.
 - The map behind the town and the battle is darkened, not hidden: the client draws it once and dims it.
+- **The battle opens without the original's fade** on a screen larger than 800 × 600 (M2 T2: whatever `UI.DarkTransitions` says; at
+  800 × 600 it says whether HD fades), so its first frame and every animation after it come 400 ms sooner.
+- **A window HD only moves is the same at every size** (M2 T2: the boxes of the group `hd` have one digest at the three larger sizes).
 - **What the client's layouts need** (epic, M2): an origin per screen instead of the fixed 0, 0; the battlefield's viewport
   (`lanes/client/NOTES.md`, "Options and layouts"); the adventure view's size as a value; pieces that repeat
   (frame, resource bar, lists); a second battle panel and a second side panel, chosen by the height.
+
+### 3.1 What HD draws otherwise at any size (M2 T2)
+
+The group's recipes on our map at 800 × 600, HD (its extras with a switch off) against the original, to the pixel, by box:
+
+| Where | What | Entry, task |
+|---|---|---|
+| Main menu, New Game's, high scores, campaigns, Thieves' Guild, kingdom, the battle's field | nothing but the 4 × 4 mark | HD-83 |
+| Credits | one pixel of a letter | HD-66 (M3) |
+| Scenario screen, its list, the advanced options | the place (above); the list's file date; the random map's setup rebuilt | T3; HD-55, HD-57 (M3) |
+| Adventure screen | the frame's outer lines and the two bars from HD's own pictures, the resources' icons redrawn; the frame's gems as they were (17 484 pixels in all) | HD-3's art (T5, T7) |
+| Minimap | the view's dashed box one tile taller: HD counts the row cut off at the bottom | T5 |
+| View of the world | the two bars; the minimap's box | T5 |
+| Puzzle | a frame of its own without the corners' gems, its side panel 9 pixels higher; the pieces the same | HD-6 (T5) |
+| Town | the resource bar's icons (from the larger sizes on also HD-81) | T6, T7 |
+| Hero screen | three buttons without texts for two with; the specialty; the banner a pixel right and down, redrawn | HD-29, HD-82, HD-65 (M3) |
+| System options | "Show object messages" for "Spell Book Animation"; the chosen speed's picture in gold | HD-22, HD-65 (M3) |
+| Spell book | the wide one, 800 × 600 | HD-32 (M3) |
+| Exchange screen | the small form of the enlarged one | HD-31 (T6 the small form, M3) |
+| Battle's panel | the original's, a pixel right and a pixel up | T4 |
+
+- **Ours beside the original** on the same recipes: the same to the pixel in every window but for four faults, told the map-client lane
+  (`lanes/map-client/QUEUE.md`, 2026-12-29); so what the table lists is HD's.
+- **Not the size's:** the level button of the view of the world, which the original shows on a map of one level by a field it never wrote
+  (MCL-Q248), is hidden in HD as in ours.
 
 ## 4. The rules HD+ changes
 
@@ -246,15 +280,16 @@ an HD installation configured the client reads them from there; without one it d
 
 | Class | client | map-client | both | all |
 |---|---:|---:|---:|---:|
-| L layouts | 3 | 8 | 2 | 13 |
-| X extras | 18 | 33 | 4 | 55 |
-| A assets | 0 | 1 | 2 | 3 |
+| L layouts | 3 | 9 | 2 | 14 |
+| X extras | 19 | 33 | 4 | 56 |
+| A assets | 0 | 2 | 2 | 4 |
 | G graphics (E32) | 2 | 1 | 0 | 3 |
 | S E33's | 0 | 1 | 0 | 1 |
-| N not built | 2 | 1 | 2 | 5 |
-| **to build (L, X, A)** | **21** | **42** | **8** | **71** |
-| all | 25 | 45 | 10 | 80 |
+| N not built | 3 | 1 | 2 | 6 |
+| **to build (L, X, A)** | **22** | **44** | **8** | **74** |
+| all | 27 | 47 | 10 | 84 |
 
+- HD-81 to HD-84 came with M2 T2; decision 9's count was the 80 before them.
 - HD-70 counts as to build for its place in the options alone; its behaviour is built (`wait_for_sounds`).
 - **The shares are not equal by number, nearly by weight:** the map-client lane has twice the entries, but the client lane has the foundation
   (HD-1, HD-12, the origins), the battle's second panel and the shell's rebuilt scenario and random map screens.

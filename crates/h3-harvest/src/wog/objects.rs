@@ -5,9 +5,8 @@
 //!   `zcrgn1.txt` and `zcrbank.txt`, a bank's counts and rewards in `zcrbank.txt`, its creatures and
 //!   a dwelling's in the executable ([`numbers`]), the footprints in `zobjcts.txt`, the guards of the
 //!   8th level's dwellings in `zdwell8.txt`.
-//! - **`adventure.toml`** is the hand-written part ([`HAND`]), then what this module writes: every
-//!   object as an object type of `h3-pack-adventure`'s, as SoD's packs write theirs. A bank of SoD's
-//!   whose row WoG changed is an override.
+//! - **`adventure.toml`** has every object as an object type of `h3-pack-adventure`'s, as SoD's packs
+//!   write theirs. A bank of SoD's whose row WoG changed is an override.
 //! - **`wog.toml`** has what the adventure part has no term for: the 8th level's dwellings, the two
 //!   specialties, the footprints of the objects WoG's own code and scripts play.
 //! - **Not built yet:** what the dwellings and the Emissaries' banks do beyond SoD's (`WOG-STUB-5`),
@@ -25,9 +24,6 @@ use h3_formats::text::TextTable;
 
 use super::commanders::words;
 use crate::{key_of, quote};
-
-/// The hand-written part of `adventure.toml`.
-pub const HAND: &str = include_str!("adventure.toml");
 
 /// The creature banks: two rows of heads, then four levels a bank.
 pub const BANKS: &str = "zcrbank.txt";
@@ -221,7 +217,7 @@ pub struct Keys<'a> {
 /// The harvested map.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Objects {
-    /// `adventure.toml` below its head: the hand-written part and the object types.
+    /// `adventure.toml` below its head: the object types.
     pub adventure: String,
     /// The map's part of `wog.toml`.
     pub wog: String,
@@ -354,7 +350,7 @@ fn stores(image: &PeImage<'_>, exe: &[u8], va: u32) -> BTreeMap<u32, u32> {
 /// creature or hero in no pack, a bank of SoD's changed that has no class of its own.
 pub fn harvest(tables: &Tables, keys: Keys<'_>) -> Result<Objects, String> {
     let mut out = Objects {
-        adventure: HAND.to_owned(),
+        adventure: String::new(),
         wog: String::new(),
         report: Vec::new(),
     };
