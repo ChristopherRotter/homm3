@@ -1282,6 +1282,11 @@ class EngineBinaries(unittest.TestCase):
                 mock.patch.object(h3map, "TIMELINES", timelines),
                 mock.patch.object(h3map, "SITUATIONS", situations)]
 
+    def test_a_scripted_sequence_s_humans(self):
+        # E24 L12 (MCL-Q83 (a)): a hot seat's players, else Red alone; the others computers.
+        self.assertEqual(h3map.humans_of({"id": "a"}), "0")
+        self.assertEqual(h3map.humans_of({"id": "b", "hot_seat": ["Red", "Blue"]}), "0,1")
+
     def test_drawn_says_the_missing_binaries_once_and_draws_no_scripted_one(self):
         with contextlib.ExitStack() as stack:
             for patch in self.sequences():

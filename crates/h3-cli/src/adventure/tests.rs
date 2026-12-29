@@ -419,6 +419,7 @@ fn a_script_records_a_replay_that_verifies() {
         checkpoint_every: 2,
         endless: false,
         players: Vec::new(),
+        humans: None,
     };
     let commands = read_script(&script).unwrap();
     assert_eq!(commands.len(), 4);
@@ -464,6 +465,18 @@ fn a_script_records_a_replay_that_verifies() {
     };
     let e = run_script(&packs, &root, &refused, read_script(&out).unwrap()).unwrap_err();
     assert!(matches!(e, AdventureCliError::Replay(_)), "{e}");
+    // E24 L12 (MCL-Q83 (a)): the humans named, every other player a computer in the replay.
+    let named = ScriptOptions {
+        humans: Some([true, false, false, false, false, false, false, false]),
+        ..options.clone()
+    };
+    let (told, told_toml) = run_script(&packs, &root, &named, read_script(&out).unwrap()).unwrap();
+    assert!(replay.players.iter().all(|p| p.human));
+    assert!(told.players.iter().all(|p| p.human == (p.colour == 0)));
+    assert!(told.players.len() > 1);
+    let told_out = dir.join("told.toml");
+    std::fs::write(&told_out, &told_toml).unwrap();
+    assert!(verify_file(&told_out, &packs, &root).is_ok());
     // The second command again, the meeting closed: no army of another hero is together.
     let mut rejected = read_script(&script).unwrap();
     rejected.push(rejected[1].clone());
@@ -521,6 +534,19 @@ fn a_script_records_a_replay_that_verifies() {
         parse_replay(&endless_text).unwrap(),
     );
     assert!(e.endless && !p.endless && e.commands == p.commands);
+    // `--humans` (E24 L12): the colours named, no other text.
+    run(&["--humans", "0,1", "--record", &endless]).unwrap();
+    run(&["--humans", "1", "--record", &plain]).unwrap();
+    let blue = parse_replay(&std::fs::read_to_string(&plain).unwrap()).unwrap();
+    assert!(blue.players.iter().all(|p| p.human == (p.colour == 1)));
+    for wrong in ["8", "red", ""] {
+        let refused = run(&["--humans", wrong]).unwrap_err();
+        assert!(refused.contains("--humans"), "{refused}");
+    }
+    let alone = args(&["run", "--map", ARMY, "--humans", "0"]);
+    assert!(cli::main(&alone).unwrap_err().contains("--script"));
+    run(&["--record", &plain]).unwrap();
+    run(&["--endless", "--record", &endless]).unwrap();
     assert_ne!(e.final_hash, p.final_hash);
     let verify = |file: &str| {
         cli::main(&args(&[

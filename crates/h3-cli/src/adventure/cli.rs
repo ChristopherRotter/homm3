@@ -5,7 +5,7 @@
 //! h3 adventure run --map <file.h3m> [--packs-dir packs] [--root .] [--profile base:faithful]
 //!                  [--difficulty 1] [--seed N] [--agent-seed N] [--days N] [--max-steps N]
 //!                  [--checkpoint-every N] [--script <commands.txt|replay.toml>] [--endless]
-//!                  [--record <out.toml>]
+//!                  [--humans <colours>] [--record <out.toml>]
 //! h3 adventure verify [--packs-dir packs] [--root .] <replay.toml>...
 //! h3 adventure bench --map <file.h3m> [--workload play|reach|fork|manage|day-start|siege]
 //!                    [--packs-dir packs] [--root .] [--profile base:faithful] [--difficulty 1]
@@ -21,7 +21,9 @@
 //! records it and `verify` plays at it. `--script` (E08 T52) plays its commands in place of the
 //! random agents (a text file of one command per line, as a replay writes them, or a replay
 //! file's commands: re-recording it), without the agents' options; the scripted golden replays
-//! of a meeting and an army dialog are recorded so. `--endless` (E10 T4, decision 26: the
+//! of a meeting and an army dialog are recorded so. `--humans` (E24 L12, with `--script` alone) names
+//! the humans' colours by index (`0`, `0,1`): every other player is a computer in the game, its
+//! commands the script's as any player's. `--endless` (E10 T4, decision 26: the
 //! fixtures' switch, a flag without a value) makes the game endless: it defeats nobody and never
 //! ends, and the replay records it (`endless = true`), which `verify` honours; the E08 fixture
 //! maps, whose players start without a town, play long games so. Without it a game ends by the
@@ -45,7 +47,7 @@ pub const USAGE: &str = "usage:
   h3 adventure run --map <file.h3m> [--packs-dir packs] [--root .] [--profile base:faithful]
                    [--difficulty 1] [--seed N] [--agent-seed N] [--days N] [--max-steps N]
                    [--checkpoint-every N] [--script <commands.txt|replay.toml>] [--endless]
-                   [--record <out.toml>]
+                   [--humans <colours>] [--record <out.toml>]
   h3 adventure verify [--packs-dir packs] [--root .] <replay.toml>...
   h3 adventure bench --map <file.h3m> [--workload play|reach|fork|manage|day-start|siege]
                      [--packs-dir packs] [--root .] [--profile base:faithful] [--difficulty 1]
@@ -155,9 +157,13 @@ fn run(args: &Args) -> Result<(), String> {
         "script",
         "record",
         "endless",
+        "humans",
     ])?;
     if let Some(script) = args.get("script") {
         return run_scripted(args, script);
+    }
+    if args.get("humans").is_some() {
+        return Err("--humans is a script's: not without --script".to_owned());
     }
     let options = RunOptions {
         map: args.get("map").ok_or("--map is required")?.to_owned(),
@@ -202,6 +208,7 @@ fn run_scripted(args: &Args, script: &str) -> Result<(), String> {
         checkpoint_every: args.num("checkpoint-every", 25)?,
         endless: args.flag("endless"),
         players,
+        humans: args.get("humans").map(colours).transpose()?,
     };
     let (replay, text) = run_script(
         &args.path("packs-dir", "packs"),
@@ -211,6 +218,18 @@ fn run_scripted(args: &Args, script: &str) -> Result<(), String> {
     )
     .map_err(|e| e.to_string())?;
     report(&replay, &text, args.get("record"))
+}
+
+/// The colours `list` names by index (`0,1`), each of the eight whether it does.
+fn colours(list: &str) -> Result<[bool; 8], String> {
+    let mut named = [false; 8];
+    for colour in list.split(',') {
+        let index = colour.parse::<usize>().ok();
+        *index
+            .and_then(|index| named.get_mut(index))
+            .ok_or_else(|| format!("--humans: `{colour}` is not a colour 0 to 7"))? = true;
+    }
+    Ok(named)
 }
 
 /// Prints what a recorded game played and writes its replay to `record`, if given.
