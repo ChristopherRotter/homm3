@@ -1151,7 +1151,7 @@ mod tests {
             ] {
                 assert!(told.contains(word), "{word}: {told}");
             }
-            assert_eq!(strays, [play.clone()]);
+            assert_eq!(strays, std::slice::from_ref(&play));
 
             let mut runs = Command::new(&play)
                 .args([
