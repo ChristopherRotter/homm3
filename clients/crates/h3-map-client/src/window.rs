@@ -6822,6 +6822,7 @@ pub(crate) fn reported(
                 || replay.level_asked().is_some()
                 || replay.revisit_asked().is_some()
                 || replay.shipyard_asked().is_some()
+                || replay.dig_asked().is_some()
                 || replay.target_asked().is_some()
             {
                 renew = true;

@@ -137,10 +137,10 @@ shot not-diggable
 key Return
 wait 1
 key p
-wait 3
+wait 5
 shot puzzle-again
 key Escape
-wait 1
+wait 3
 quit
 expect the adventure options hosted
 expect the puzzle map: 0 of 2 Obelisks, 0 pieces uncovered
