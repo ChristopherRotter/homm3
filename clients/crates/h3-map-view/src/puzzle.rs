@@ -40,7 +40,7 @@ use crate::batch::{self, Batch};
 use crate::compose::{ComposeError, reduced};
 use crate::layout::AdventureLayout;
 use crate::live::{Live, Moment};
-use crate::objects::Shapes;
+use crate::objects::{self, Shapes};
 use crate::scene::{Draw, Scene, SceneError, TileIndex, puzzled};
 use crate::tables::Tables;
 
@@ -271,6 +271,23 @@ impl Facts {
             ground,
             mark: None,
         })
+    }
+
+    /// The animation phases of what stands there, `of` an object's anchor by its place in the view
+    /// and its picture: a recording's, read from the original's memory. Play's are 0, no phase
+    /// being told.
+    pub fn phases(&mut self, of: impl Fn([i32; 2], &str) -> Option<u8>) {
+        let [left, top] = MARGIN.map(i32::from);
+        if let Some(ground) = &mut self.ground {
+            let art = &ground.art;
+            for (index, live) in ground.live.objects.iter_mut().enumerate() {
+                let anchor = art.objects.get(index).map(|o| o.anchor);
+                let known = anchor
+                    .zip(objects::template(art, index))
+                    .and_then(|(a, t)| of([i32::from(a.x) - left, i32::from(a.y) - top], &t.def));
+                live.phase = known.unwrap_or(live.phase);
+            }
+        }
     }
 
     /// Whether a piece shows the map under it: then the pieces dissolve off it.

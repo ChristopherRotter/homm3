@@ -36,7 +36,7 @@ STEP_MS, STEPS = 220, 8
 MARKS, HOVERED = 0x4E3E9, 0x65F46C
 # Each colour's faction at the setup (game +0x1F6B0, an i32 each), whose puzzle it is.
 FACTIONS = 0x1F6B0
-KEY_NAMES = {"id", "situation", "window", "visited", "step", "faction", "inputs", "mark",
+KEY_NAMES = {"id", "situation", "window", "visited", "step", "faction", "inputs",
              "differing", "why"}
 VERBS = ("move", "press", "release", "click", "right", "rightup", "key", "keydown")
 # The options' buttons and OK, the puzzle map's OK by their names in an input.
@@ -93,7 +93,7 @@ def entries(only=None):
 
 def extra_puzzle(entry):
     """The puzzle's own keys an entry has."""
-    return sorted(set(entry) & {"visited", "step", "faction", "mark"})
+    return sorted(set(entry) & {"visited", "step", "faction"})
 
 
 def ours_input(step):
@@ -152,6 +152,23 @@ def order(sit):
     """The situation's Obelisks as the game numbers them (by level, row, column)."""
     found = [tuple(o["at"]) for o in sit.get("objects", []) if o["def"].lower().startswith("avxobl")]
     return sorted(found, key=lambda at: (at[1], at[0]))
+
+
+def grail(sit):
+    """The situation's Grail's tile."""
+    return next(tuple(o["at"]) for o in sit["objects"] if o["def"].lower() == "avzgrail.def")
+
+
+def origin(at):
+    """The puzzle's view's first tile on the map for the Grail's (`puzzle_origin` 0x4CEA70): its
+    column less 9 and its row less 8, each shifted by random_between(-2, 2) with the C runtime's
+    generator seeded by the tile."""
+    seed = (at[0] * 67843 + at[1] * 81901 + 79451) & 0xFFFFFFFF
+    shifted = []
+    for v, middle in zip(at, (9, 8)):
+        seed = (seed * 0x343FD + 0x269EC3) & 0xFFFFFFFF
+        shifted.append(v - middle - 2 + (seed >> 16 & 0x7FFF) % 5)
+    return tuple(shifted)
 
 
 def opened(game, mem, entry, sit):
@@ -263,8 +280,9 @@ def ours(entry, out, live_path, png):
         (out / "script.txt").write_text("\n".join(script) + "\n")
         args += ["--script", out / "script.txt", "--step", str(entry.get("step", STEPS))]
         args += ["--faction", str(entry.get("faction", 0))]
-        if "mark" in entry:
-            args += ["--mark", ",".join(str(v) for v in entry["mark"])]
+        # What the engine tells no player: the original's mark, and the objects' own phases.
+        (gx, gy), (x, y) = grail(sit), origin(grail(sit))
+        args += ["--mark", f"{gx - x},{gy - y}", "--origin", f"{x},{y}"]
     for step in entry.get("inputs", []):
         verb, arg = split_input(step)
         if verb in ("press", "right", "click"):
@@ -360,7 +378,7 @@ def captured(entry, out):
 def reused(entry, out):
     """The original's side of an entry's last capture in `out`, taken with the same inputs."""
     kept = json.loads((out / "captured.json").read_text())
-    drawing = {"id", "differing", "why", "mark"}
+    drawing = {"id", "differing", "why"}
     if {k: v for k, v in kept["entry"].items() if k not in drawing} != {
             k: v for k, v in entry.items() if k not in drawing}:
         raise RuntimeError("captured with other inputs")

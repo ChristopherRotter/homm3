@@ -605,7 +605,9 @@ uncovered pixel, so its openings end along the jigsaw's edge; ours would have ha
 the pictures of every tile an uncovered piece touches (protocol v169), and for such a tile off the map the frame of the
 map's edge drawn there. Still never told: the view's place, the Grail's tile, a tile no uncovered piece touches. What it
 adds: a changed client could show the whole of a tile the original shows in part, and an edge's frame tells its column or
-row modulo 4, which the original's player sees on the screen as well. Options: (a) as built; (b) the pictures by the
+row modulo 4, which the original's player sees on the screen as well. Kept from the player as before: a few pixels that no
+piece of four factions' pictures covers (Castle 2, Tower 4, Dungeon 7, Fortress 3), where the original shows the grey map
+from the start; ours shows what was under the window there until a piece beside them is gone. Options: (a) as built; (b) the pictures by the
 centres alone and the edges' parts left black; (c) as built, the edges' frames replaced by one plain frame. Recommended:
 (a), what a player of the original sees. Blocks nothing; (b) and (c) are small changes of the session.
 

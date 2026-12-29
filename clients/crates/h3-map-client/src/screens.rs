@@ -10,7 +10,8 @@
 //! - **`puzzle`**: the puzzle the engine tells the player `--player` (0) of the game the map begins,
 //!   after `--script`'s lines (`crate::script`: the walks onto its Obelisks), `--step <k>` of the
 //!   dissolve shown (by default its end), `--mark <i>,<j>` the original's mark of the Grail's tile by
-//!   its place in the view, which the engine never tells (decision 284), `--faction <n>` the faction
+//!   its place in the view, `--origin <x>,<y>` the view's first tile on the map (its objects then in
+//!   the still's phases), which the engine never tells (decision 284), `--faction <n>` the faction
 //!   the player begins with in place of the map's. What it tells is printed
 //!   (`puzzle <visited> of <Obelisks>, <pieces>`).
 
@@ -84,6 +85,7 @@ struct PuzzleOptions {
     player: u8,
     step: u8,
     mark: Option<[i32; 2]>,
+    origin: Option<[i32; 2]>,
     faction: Option<u16>,
 }
 
@@ -149,13 +151,18 @@ impl Options {
                     let v = value()?;
                     puzzle.step = v.parse().map_err(|_| bad(v))?;
                 }
-                "--mark" if !options => {
+                "--mark" | "--origin" if !options => {
                     let v = value()?;
                     let place = v.split_once(',').and_then(|(i, j)| {
                         let place: [i32; 2] = [i.parse().ok()?, j.parse().ok()?];
                         Some(place)
                     });
-                    puzzle.mark = Some(place.ok_or_else(|| bad(v))?);
+                    let place = Some(place.ok_or_else(|| bad(v))?);
+                    if arg == "--mark" {
+                        puzzle.mark = place;
+                    } else {
+                        puzzle.origin = place;
+                    }
                 }
                 _ => others.push(arg.clone()),
             }
@@ -354,6 +361,23 @@ fn over_puzzle(
     let record = rules.towns().town(faction).ok_or("no town record")?;
     let mut facts = Facts::new(&puzzle, (&key, &record.puzzle), art, known, laid.bugs)?;
     facts.mark = own.mark;
+    if let Some([left, top]) = own.origin {
+        // The objects' phases as the still's live part has them.
+        let still = laid.art.objects.iter().zip(&laid.live.objects).enumerate();
+        let still: Vec<_> = still
+            .filter_map(|(i, (object, live))| {
+                let a = object.anchor;
+                let def = &h3_map_view::objects::template(laid.art, i)?.def;
+                let at = [i32::from(a.x) - left, i32::from(a.y) - top];
+                Some((at, def.as_str(), live.phase))
+            })
+            .collect();
+        facts.phases(|at, def| {
+            (still.iter())
+                .find(|s| s.0 == at && s.1 == def)
+                .map(|s| s.2)
+        });
+    }
     let look = &laid.layout.puzzle;
     let viewer = laid.live.viewer;
     let mut open = puzzle::Open::new(look, &laid.tables.texts, viewer, laid.bugs);
@@ -426,7 +450,8 @@ mod tests {
         );
         let puzzle = parse(
             "puzzle",
-            "map.h3m --view 1,2 --script s.txt --player 1 --step 3 --mark 9,8 --faction 4",
+            "map.h3m --view 1,2 --script s.txt --player 1 --step 3 --mark 9,8 --origin -7,2 \
+             --faction 4",
         );
         assert_eq!(
             puzzle.unwrap().window,
@@ -435,6 +460,7 @@ mod tests {
                 player: 1,
                 step: 3,
                 mark: Some([9, 8]),
+                origin: Some([-7, 2]),
                 faction: Some(4),
             })
         );
@@ -450,6 +476,7 @@ mod tests {
             ("puzzle", "map.h3m --view 1,2 --player x"),
             ("puzzle", "map.h3m --view 1,2 --step x"),
             ("puzzle", "map.h3m --view 1,2 --mark 9"),
+            ("puzzle", "map.h3m --view 1,2 --origin x,1"),
             ("puzzle", "map.h3m"),
         ] {
             assert!(parse(command, refused).is_err(), "{command} {refused}");

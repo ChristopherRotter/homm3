@@ -45,6 +45,14 @@ class Screens(unittest.TestCase):
                            {"def": "AvXOblB.def", "at": [4, 3]}, {"def": "AvXOblG.def", "at": [7, 2]}]}
         self.assertEqual(h3screens.order(sit), [(7, 2), (4, 3), (9, 3)])
 
+    def test_the_view_s_place_is_the_game_s_shift_of_the_grail_s(self):
+        # Less (9, 8), each side shifted by at most two tiles, the same for the same tile.
+        self.assertEqual([h3screens.origin(at) for at in ((30, 20), (2, 1), (33, 34))],
+                         [(21, 13), (-7, -7), (23, 26)])
+        for x in range(0, 36, 5):
+            left, top = h3screens.origin((x, 35 - x))
+            self.assertLessEqual(max(abs(left - x + 9), abs(top - 35 + x + 8)), 2)
+
     def test_ours_walks_onto_the_marked_ones(self):
         entry = next(e for e in h3screens.entries() if e["id"] == "puzzle-one")
         with self.subTest("the arguments"), mock.patch.object(
@@ -60,6 +68,9 @@ class Screens(unittest.TestCase):
             self.assertEqual(args[1], "puzzle")
             self.assertEqual(args[args.index("--view") + 1], "3,52,0")
             self.assertEqual(args[args.index("--step") + 1], "8")
+            # The Grail's place in the view and the view's on the map, as the game shifts it.
+            self.assertEqual(args[args.index("--mark") + 1], "9,7")
+            self.assertEqual(args[args.index("--origin") + 1], "21,13")
             self.assertEqual(lines, ["puzzle 1 of 8, 6"])
 
 

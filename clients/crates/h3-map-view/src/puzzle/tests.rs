@@ -158,6 +158,12 @@ fn what_the_pieces_lay_open_is_a_small_map() {
     assert!(!ground.shows(x + 2, y) && !ground.shows(x, y + 1));
     assert!(!ground.shows(x - 1, y) && !ground.shows(-1, 0) && !ground.shows(0, 16));
     assert_eq!((ground.edge(x + 2, y), ground.edge(x, y)), (Some(24), None));
+    // A recording's phases by the objects' places in the view; what is not known stays.
+    let mut phased = facts.clone();
+    phased.phases(|at, def| (at == [8, 0] && def == "tree.def").then_some(7));
+    let ground = phased.ground.as_ref().unwrap();
+    let phases: Vec<u8> = ground.live.objects.iter().map(|o| o.phase).collect();
+    assert_eq!(phases, [0, 7]);
     // Without a map, or without its pictures: the pieces alone.
     let mut none = puzzle(1);
     none.tiles.clear();
