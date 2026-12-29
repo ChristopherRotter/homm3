@@ -1785,6 +1785,10 @@ where
         }))
     }
 
+    fn forget_looks(&mut self) {
+        self.hot.forget_looks(self.player);
+    }
+
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
         // E24 M6 T6c2a: the tavern's rumour, the engine's (`h3_game::rumour`); asked without
         // waiting as the book.

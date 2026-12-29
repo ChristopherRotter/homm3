@@ -1644,6 +1644,15 @@ impl<H: Host> Seats<H> {
         (self.answered).retain(|(p, query, _)| *p != player || !which(query));
     }
 
+    /// `player`'s looks at the map's tiles and monsters no longer wanted ([`Self::forget`]): the popup
+    /// they were asked for is gone, and what one asked at a later press tells is the map's as it stands
+    /// then.
+    pub fn forget_looks(&mut self, player: PlayerId) {
+        self.forget(player, |query| {
+            matches!(query, GameQuery::Tile { .. } | GameQuery::Monster { .. })
+        });
+    }
+
     /// The host's clock reads `now`, in milliseconds ([`Host::elapse`]): a turn whose time ran out
     /// ended by the session, its frames folded; the host's own steps after it ([`Host::settle`]:
     /// the unowned battle side's turns, E24 M5 T6a: a human's side the session played for it, and

@@ -41,6 +41,22 @@ pub struct Fixed<'a> {
     pub picks: Option<u64>,
 }
 
+/// The popup a pass of the window finds asked, for the answers of an earlier one: a server's that
+/// comes after the button's release is never the next press's, whose tile changed meanwhile.
+#[derive(Debug, Default)]
+pub(crate) struct Looks(Option<PopupAsked>);
+
+impl Looks {
+    /// The popup asked in this pass, if any: the session's looks forgotten where it is another than the
+    /// last pass's ([`Session::forget_looks`]).
+    pub(crate) fn pass(&mut self, s: &mut dyn Session, asked: Option<&PopupAsked>) {
+        if self.0.as_ref() != asked {
+            s.forget_looks();
+            self.0 = asked.copied();
+        }
+    }
+}
+
 /// The popup `asked` laid out from the session's view now, or why not; none outside while a
 /// server's answer has not come. `painter` lays its texts out, `hover` the mouse-over's facts.
 ///
@@ -175,7 +191,9 @@ fn town_or_garrison(
             return Ok(towns::garrison((quick, art), texts, &facts, asked.stand));
         }
         PopupOf::Town(TownOf::Map(object)) => view_popups::town_of(view, painter.art(), object),
-        PopupOf::Town(TownOf::Listed(place)) => engine::viewer_towns(view).get(place).copied(),
+        PopupOf::Town(TownOf::Listed(place, door)) => {
+            view_popups::town_listed(view, painter.art(), (place, door))
+        }
         _ => None,
     };
     let town = town.ok_or("no such town in the view")?;

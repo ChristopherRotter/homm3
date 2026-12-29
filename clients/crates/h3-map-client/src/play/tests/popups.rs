@@ -11,6 +11,7 @@ use h3_map_view::popup::text::Help;
 use h3_map_view::popup::{PopupAsked, PopupOf, Stand, TileOf, TownOf};
 use h3_map_view::status::id;
 use h3_map_view::timeline::{Loop, Rules, Start};
+use h3_protocol::wire::game::{AdventureCommand, GameCommand};
 use h3_ui::message::{self, MessageBox};
 
 use super::end::{kept as kept_of, seen};
@@ -201,7 +202,10 @@ fn every_right_press_tells_the_same_in_the_hot_seat_and_over_a_server() {
         // Red's own garrison tells its numbers, Blue's its words alone or less.
         assert!(numbered(&here[6].1) && !numbered(&here[7].1));
         assert!(numbered(&here[5].1) && !numbered(&here[4].1));
-        assert_eq!(here[8].0, PopupOf::Town(TownOf::Listed(0)));
+        assert!(matches!(
+            here[8].0,
+            PopupOf::Town(TownOf::Listed(0, Some(_)))
+        ));
         assert_eq!(here[8].1.shown, here[5].1.shown);
         assert!(matches!(here[9].0, PopupOf::Help(Help::Item(_))));
         assert_eq!(here[11].0, PopupOf::Help(Help::StatusWindow));
@@ -218,7 +222,7 @@ fn every_right_press_tells_the_same_in_the_hot_seat_and_over_a_server() {
             at: 0,
             stand: Stand::Row(228),
             selected: None,
-            of: PopupOf::Town(TownOf::Listed(0)),
+            of: PopupOf::Town(TownOf::Listed(0, None)),
         };
         let laid = pressed.laid(&mut other, fixed, &own).0.unwrap();
         assert!(numbered(&laid));
@@ -234,6 +238,70 @@ fn every_right_press_tells_the_same_in_the_hot_seat_and_over_a_server() {
         let laid = pressed.laid(&mut other, fixed, &red_s).0.unwrap();
         assert!(!numbered(&laid), "{laid:?}");
         assert_eq!(object(&pressed, [8, 20]), None);
+    });
+}
+
+/// R-l3-2: over a server, a look whose button was let go before its answer came tells the next press on
+/// the same tile nothing: Blue has dug there since.
+#[test]
+fn a_released_press_s_answer_is_not_the_next_one_s() {
+    let near = PRESSES.replace("at = [30, 30]", "at = [11, 16]");
+    with_pressed(&near, "right-press-late", |assets, drawn, s| {
+        let map = s.map().to_path_buf();
+        let (mut online, blue, _host) = uploaded_pair("right-press-late", &map, None);
+        let mut blue = blue.seated();
+        let rules = host_rules();
+        let mut kept = Kept::default();
+        assert_eq!(online.play(RED, GameCommand::EndTurn {}).unwrap(), None);
+        let mut served = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
+        let mut pressed = Pressed::new(assets, &served);
+        let (stand, PopupOf::Tile(TileOf::Tile(ground, _))) = pressed.of(cell(10, 15)).unwrap()
+        else {
+            panic!("no ground");
+        };
+        let asked = |at| PopupAsked {
+            at,
+            stand,
+            selected: None,
+            of: PopupOf::Tile(TileOf::Tile(ground, [11, 16, 0])),
+        };
+        let manifest = served.record().unwrap().0.header.manifest;
+        let drawn = &Drawn {
+            manifest: &manifest,
+            ..*drawn
+        };
+        let mut looks = popup_play::Looks::default();
+        // The press, let go before the answer.
+        let first = asked(500);
+        looks.pass(&mut served, Some(&first));
+        let texts = (&mut pressed.painter, pressed.start.hover.as_deref());
+        let laid = popup_play::lay(&mut served, fixed(drawn), texts, &first);
+        assert!(laid.unwrap().is_none());
+        looks.pass(&mut served, None);
+        // Blue digs where its hero stands.
+        let theirs = PlayerId::new(1);
+        while blue.turn() != Some(theirs) {
+            blue.listen().unwrap();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let view = blue.seat(theirs).unwrap().view.as_ref().unwrap();
+        let hero = view.heroes[0].id;
+        let dig = GameCommand::Adventure {
+            command: AdventureCommand::Dig { hero },
+        };
+        assert_eq!(blue.play(theirs, dig).unwrap(), None);
+        // The next press asks again, and is told the tile as it is now.
+        let next = asked(9_000);
+        looks.pass(&mut served, Some(&next));
+        let texts = (&mut pressed.painter, pressed.start.hover.as_deref());
+        let laid = popup_play::lay(&mut served, fixed(drawn), texts, &next);
+        assert!(laid.unwrap().is_none(), "an old answer");
+        let laid = pressed.laid(&mut served, fixed(drawn), &next).0.unwrap();
+        let text = line(&laid);
+        let dug = drawn
+            .texts
+            .text("map.popup.diggable", &h3_ui::text::Args::new());
+        assert!(!text.ends_with(&dug), "{text}");
     });
 }
 
