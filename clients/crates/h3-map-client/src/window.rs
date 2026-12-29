@@ -5281,7 +5281,8 @@ pub(crate) fn reported(
             continue;
         }
         // The selected hero's way past today's reach (E24 M8, [`ways::Routing`]): given, the frames made
-        // again with it; open, the window wakes soon.
+        // again with it; open, the window wakes soon and draws on (`way_out`).
+        let mut way_out = shown.is_none();
         if let Some(s) = session.as_deref_mut() {
             let facts = (&ids[..], &tables.map.walk.arrows[..]);
             let clocks = (clock.ms(win.ticks_ns()), host_ms(win));
@@ -5297,7 +5298,7 @@ pub(crate) fn reported(
                     renew = true;
                     continue;
                 }
-                ways::Pass::Waits => polls = true,
+                ways::Pass::Waits => (polls, way_out) = (true, true),
                 ways::Pass::Quiet => {}
             }
         }
@@ -6946,6 +6947,9 @@ pub(crate) fn reported(
                 || replay.revisit_asked().is_some()
                 || replay.shipyard_asked().is_some()
                 || replay.target_asked().is_some()
+                // A way past today's reach where the host answers at once (E24 L7: a late window showed
+                // the cursor without it for a frame).
+                || !way_out && replay.way_asked().is_some()
             {
                 renew = true;
                 continue;

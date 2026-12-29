@@ -160,7 +160,9 @@ moved.
   server (19 tiles, 2 850 ms; §9.75).
 - **Sounds:** none new: a stop has none, the steps' and their end's are the walk's own (`step_end`); taken in order up to the step
   under way.
-- **Checks:** CHECKS7
+- **Checks:** `ci-run clients` green on 83bbcfb56 (run 52473911809: clippy, every client test, `h3-map-view`, `h3-ui` and `h3-view`
+  at 100 % of regions), `ci-run engine` green on the same (run 52474589112); the installation's test of another player's view of a stepped walk by hand
+  (`play::tests::walks`, 4 of 4); `test_h3play` (13); `exe.py check`, `cited`, `sounds --check` clean.
 - **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
   point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 
