@@ -2,6 +2,29 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M2 T2c3a — Dwellings, banks, warehouses (2026-12-29, `hota/e34-t2c3a`, on `hota/e34-t2c2`; cross-lane: adventure)
+
+- **`h3_harvest::hota::adventure`** writes the harvested part of `packs/hota/adventure.toml`; the
+  hand-written part moved to `crates/h3-harvest/src/hota/adventure.toml`, so the pack's file is
+  generated like the others.
+- **Dwellings** (class 17, subclasses 91 to 117): creature and name from `newdwellings0`, the
+  footprint from the last template of the subclass in `HotA.lod`'s `objects.txt`. Two dwellings share
+  a name twice (Maelstrom, Nix Fort); the key is the table's own comment (`maelstrom_wide`).
+- **Random dwellings:** the game's rule (the last subclass that lists the creature), which HotA
+  keeps; Factory's level 7 becomes a Gantry half of the time (0x1010D050; HTA-STUB-7).
+- **Banks** (class 16, subclasses 21 to 32) from `crbank21` to `-32`: HotA fills the seven stacks of
+  the game's level record, the game's `bank_draw` splits them as ever. The engine's bound went from
+  four distinct guards to seven stacks that may repeat a creature (Spit, Churchyard, Pirate Cavern;
+  ADV-BNK-001, decision 12; SoD's packs, draws and hashes unchanged). A stack's place is lost where
+  HotA leaves gaps (Black Tower, Ruins; HTA-STUB-7).
+- **Warehouses** (class 142 by resource) are the game's Water Wheel kind with another resource and
+  the same amount every week: 10 wood or ore, 6 of the rare four, 2 000 gold.
+- **`HotA.lod` holds more of the game's tables** than thought: `building.txt` (the changed costs),
+  `heroes.txt`, `movement.txt` (Stables 300, the Gloves 200, the Ring 400), `ballist.txt` (Expert
+  100 %), `rand_trn.txt`, `rmg.txt`, `objects.txt`: T2d's and the rmg lane's sources.
+- **Checks:** the pack compiles whole and plays (`h3-files`' `tests/hota.rs`); the adventure, pack
+  and game crates' tests pass.
+
 ## M2 T2c2 — The three towns (2026-12-29, `hota/e34-t2c2`, on `hota/e34-t2c1`)
 
 - **`h3_harvest::hota::towns`** writes `packs/hota/towns.toml` and the pack's `[[siege]]` rows from

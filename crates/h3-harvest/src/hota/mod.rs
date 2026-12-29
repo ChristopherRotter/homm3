@@ -11,6 +11,7 @@
 //! `examples/hota_list.rs` lists both files as the tools do and decodes `HotA.lod` into a plain
 //! LOD.
 
+pub mod adventure;
 pub mod content;
 pub mod dat;
 pub mod edition;

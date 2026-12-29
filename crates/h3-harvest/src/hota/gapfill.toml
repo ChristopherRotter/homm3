@@ -200,6 +200,45 @@ what = "the owner's stacks start a battle with one rune level"
 sources = ["dat-towns", "site-towns"]
 
 # ---------------------------------------------------------------------------------------------
+# The map's objects.
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dat-banks"
+kind = "original-data"
+ref = "HotA.dat, crbank21 to -32, string 7: each level's seven stacks of guards by place"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-banks"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, hooks of visit_creature_bank 0x4A15A0: a looted Churchyard (class 16 subclass 29) takes one morale from a hero once (0x10124D30)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[unbuilt]]
+stub = "HTA-STUB-7"
+table = "object_type"
+names = ["Churchyard"]
+what = "a looted one takes 1 morale from each hero that visits it, once"
+sources = ["dll-banks", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-7"
+table = "object_type"
+names = ["Black Tower"]
+what = "its dragon stands in the guards' fifth place"
+sources = ["dat-banks"]
+
+[[unbuilt]]
+stub = "HTA-STUB-7"
+table = "object_type"
+names = ["Ruins"]
+what = "its Power Liches stand in the guards' seventh place"
+sources = ["dat-banks"]
+
+# ---------------------------------------------------------------------------------------------
 # Creatures: what a creature does beyond its record's numbers and flags, in the packs' terms. A
 # spell is a key as the `hota` pack writes it. Creatures without an entry have nothing beyond.
 # ---------------------------------------------------------------------------------------------

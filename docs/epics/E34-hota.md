@@ -129,7 +129,7 @@ Scope, tasks and exit verbatim in `E34-archive.md`; each task's record in `E34-l
 ## M2 — The `hota` pack (refined)
 
 Refined 2026-11-30 at M1's checkpoint (HTA-Q2). E18 is done (2026-12-01, ADR-0031): its shape
-is in. **T2a done** 2026-12-05 (decision 10), **T2b done** 2026-12-29 (decision 11), T2c1 and T2c2 done; T2c3 next.
+is in. **T2a done** 2026-12-05 (decision 10), **T2b done** 2026-12-29 (decision 11), T2c1 to T2c3a done; T2c3b next.
 
 Scope: HotA 1.8.1's gameplay data, harvested by the hota lane (decision 9) from the user's
 installation into `packs/hota/`, a pack on `sod` (decision 2): the new content (the survey's D
@@ -153,7 +153,7 @@ built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers
 - **T2b — The pack's frame** (done 2026-12-29, `E34-log.md`, `## M2 T2b`). `packs/hota/` on `sod`:
   the edition pinned by its files' hashes, `core.toml` (HotA's terrains and factions) and
   `numbers.toml` (the content's original numbers under format 0x20, ADR-0031 point 9) harvested and
-  checked, `adventure.toml` hand-written with its numbers checked; a game with `hota` loads and
+  checked, `adventure.toml` (since T2c3a a hand-written part and a harvested one); a game with `hota` loads and
   plays. The counts follow the content (T2c). **HotA's options and switches come with their rules**
   (M4): no context has a switch yet, a `[[switch]]` row of an unknown one is an error, and an option
   no rule reads would lie; T2e hands the lanes the list.
@@ -172,8 +172,13 @@ built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers
     trees, costs, hordes, guilds, names, Taverns, puzzles, sieges with Bulwark's stronger walls),
     Conflux's Vault of Ashes (HT-4); what eight buildings do is named in the pack (HTA-STUB-6),
     the Electric Tower's use is M4's.
-  - **T2c3 — The map's content** (HT-9, HT-20 to HT-22, HT-25, HT-29, HT-31): dwellings, banks,
-    warehouses, objects, battlefields and obstacles, map sizes.
+  - **T2c3 — The map's content** (HT-9, HT-20 to HT-22, HT-25, HT-29, HT-31), split:
+    - **T2c3a — done** 2026-12-29 (`E34-log.md`, `## M2 T2c3a`): 27 dwellings (HT-9, HT-25), the 12
+      banks (HT-20), the 7 warehouses (HT-21), the towns' random dwellings, the classes' aggression;
+      what is left out is HTA-STUB-7.
+    - **T2c3b — Battlefields and obstacles** (HT-29): the three special battlefields, the 60 obstacles.
+    - **T2c3c — The other objects** (HT-22, HT-25, HT-31): classes 144 to 146 by subclass
+      (`actobj`, `picobj`, `impobj`), the monoliths' new colours, the map sizes.
 - **T2d — SoD's content changed.** The overrides from `HotA_lng.lod`'s 35 changed tables and
   `HotA.dat`: creatures' numbers (HT-35), spells' numbers (HT-37), artifacts (HT-41), starting
   armies (HT-42), banks (HT-45), renames (HT-48), fight and AI values (HT-50).

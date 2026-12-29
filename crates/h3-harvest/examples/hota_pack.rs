@@ -6,8 +6,7 @@
 //!
 //! HotA's folder is the installation or its staged copy (`original-data/hota/install`), 1.8.1's
 //! files by their hashes; it is only read, and a packs folder inside it is refused. The packs
-//! folder holds the committed `base`, `ab` and `sod` the pack stands on. `adventure.toml` is
-//! hand-written and never written here; its numbers are checked either way.
+//! folder holds the committed `base`, `ab` and `sod` the pack stands on.
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -22,7 +21,7 @@ fn write(dir: &Path, packs: &Path) -> Result<String, String> {
     }
     let own = target.join(pack::ID);
     std::fs::create_dir_all(&own).map_err(|e| format!("{}: {e}", own.display()))?;
-    for (file, text) in pack::harvest_from(dir, packs)?.0 {
+    for (file, text) in pack::harvest_from(dir, packs)? {
         let path = own.join(file);
         std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
         println!("wrote {}", path.display());

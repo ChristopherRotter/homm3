@@ -523,3 +523,9 @@ id     = "HTA-STUB-6"
 where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
 reason = "Eight of the new towns' own buildings do what the town part has no role for (HT-2): Cove's Thieves' Guild, Grotto and Lodestar, Factory's Bank and Lightning Rod, Bulwark's Fair, Sieidi of the Runes and Altar of the Runes. packs/hota/towns.toml names each; built, they cost and count as buildings (the two Grails' with their gold and growth) and do nothing else."
 epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-7"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
+reason = "What HotA's dwellings and banks do beyond the game's terms (HT-20, HT-25): half of Factory's level-7 random dwellings are Gantries (0x1010D050; the pack's table has one dwelling a level, the Serpentarium), a looted Churchyard takes a morale from a visitor once, and the Black Tower's and the Ruins' guards stand in named places (the fifth, the seventh), here in the next ones. The banks' own words are the client's."
+epic   = "E34"
