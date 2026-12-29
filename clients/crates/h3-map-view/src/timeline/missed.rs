@@ -333,12 +333,7 @@ impl Loop {
     /// The other's turn `next` shown again at `t`: what it told as it began, its player's crest in the
     /// status window (`status` its facts) where something of it shows, then its walks
     /// ([`Loop::ai_on`]).
-    fn again_turn(
-        &mut self,
-        t: u32,
-        next: NextTurn,
-        status: TurnStatus,
-    ) -> Result<(), Unplayable> {
+    fn again_turn(&mut self, t: u32, next: NextTurn, status: TurnStatus) -> Result<(), Unplayable> {
         let NextTurn {
             turn,
             heroes,

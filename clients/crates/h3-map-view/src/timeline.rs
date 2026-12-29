@@ -6744,7 +6744,11 @@ impl Loop {
                 continue;
             }
             if let Some(walk) = ai.walks.pop_front() {
-                if let Some(told) = self.missed.as_deref_mut().and_then(missed::Missed::told_mut) {
+                if let Some(told) = self
+                    .missed
+                    .as_deref_mut()
+                    .and_then(missed::Missed::told_mut)
+                {
                     told.begins = true;
                 }
                 // What the turn told before its first hero's step in sight (E24 M8 T9): no hero

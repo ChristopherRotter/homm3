@@ -192,7 +192,7 @@ impl Loop {
 
     /// Whether a walk aside at `t` leads to something that opens on the waiting viewer's screen: an
     /// attack told, or the host's word ([`Loop::show_walks`]).
-    pub(super) fn opens_next(&self, t: u32) -> bool {
+    pub(crate) fn opens_next(&self, t: u32) -> bool {
         let shows = self.told().is_some() && (self.ai_step.is_some() || self.fading.is_some());
         let word = (self.host.as_ref()).and_then(|h| h.walks.get(self.walks_next));
         shows && (word.is_some_and(|w| w.at <= t) || self.ahead(t) == Some(Ahead::Attack))
@@ -206,8 +206,7 @@ impl Loop {
         self.host.as_ref().is_some_and(|h| {
             let word = h.walks.get(self.walks_next);
             let said = h.boxes.get(self.boxes_next);
-            word.is_some_and(|w| first(w.at, w.after))
-                || said.is_some_and(|b| first(b.at, b.after))
+            word.is_some_and(|w| first(w.at, w.after)) || said.is_some_and(|b| first(b.at, b.after))
         })
     }
 

@@ -3787,7 +3787,10 @@ pub(crate) fn reported(
         if !due {
             met = None;
         }
-        let told = !due || session.as_deref().is_some_and(|s| met::told(s, met.as_ref()));
+        let told = !due
+            || session
+                .as_deref()
+                .is_some_and(|s| met::told(s, met.as_ref()));
         let idle =
             due && asked.is_none() && (!told || replay.settled(host_t).map_err(unplayable)?);
         let mut view_before = None;

@@ -1746,10 +1746,7 @@ fn a_hero_walking_aside_is_the_same_picture_on_its_own_way_over_a_view_that_stan
         assert_eq!(heroes_of(&there, pass), moved, "{pass:?}");
     }
     let still = drawn(&art, &live, &shapes, at(8, 10));
-    assert_eq!(
-        pieces(&there, Pass::Terrain),
-        pieces(&still, Pass::Terrain)
-    );
+    assert_eq!(pieces(&there, Pass::Terrain), pieces(&still, Pass::Terrain));
     assert_eq!(there.view, still.view);
     // Cut at the view's side and at the map's, in both ways of drawing; on another level not drawn.
     for bugs in [Bugs::Original, Bugs::Fixed] {
@@ -1762,12 +1759,18 @@ fn a_hero_walking_aside_is_the_same_picture_on_its_own_way_over_a_view_that_stan
                 .collect()
         };
         let left = clips(&aside, at(20, 12));
-        assert!(!left.is_empty() && left.iter().all(|c| c[0] >= 8), "{left:?}");
+        assert!(
+            !left.is_empty() && left.iter().all(|c| c[0] >= 8),
+            "{left:?}"
+        );
         let mut edge = aside.clone();
         edge.heroes[0].at = pos(0, 20);
         edge.walking.offset = [0, 0];
         let cut = clips(&edge, at(-9, 12));
-        assert!(!cut.is_empty() && cut.iter().all(|c| c[0] >= 32 * 9), "{cut:?}");
+        assert!(
+            !cut.is_empty() && cut.iter().all(|c| c[0] >= 32 * 9),
+            "{cut:?}"
+        );
     }
     let mut below = aside;
     below.heroes[0].at.z = 1;

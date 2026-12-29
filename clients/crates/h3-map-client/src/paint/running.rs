@@ -386,7 +386,12 @@ pub(crate) fn unlike_grown(
     }
     // The walks shown, or shown again, to their end.
     let shows = |d: &Draw| d.replaying || d.aside || d.fading.is_some();
+    let begun = t;
     while shows(replay.map().drawn()) {
+        // (A replay run on by [`Replay::at`] alone keeps each change with its loop.)
+        if t - begun > MOST_WALKED {
+            return Err(format!("at {t} ms: the walks never end"));
+        }
         t += SETTLED;
         replay
             .at(t)
@@ -414,6 +419,9 @@ pub(crate) fn unlike_grown(
     let told = Facts::told(assets, (observation, &told), rules, record)?;
     Ok(running.differences(&told))
 }
+
+/// How long the others' walks show at most, ms.
+const MOST_WALKED: u32 = 600_000;
 
 /// How long the map draws on before it is compared, ms (the objects' redraws come each 180 ms).
 const SETTLED: u32 = 400;

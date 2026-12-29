@@ -274,7 +274,8 @@ fn no_time_passes_for_a_walk_under_a_box_or_a_screen_of_the_host_s() {
     // one.
     let whole = [start.turns[0].clone()];
     for under in [true, false] {
-        let mut replay = Replay::new(rules(Bugs::Original), &half(&start), actions.clone()).unwrap();
+        let mut replay =
+            Replay::new(rules(Bugs::Original), &half(&start), actions.clone()).unwrap();
         assert!(replay.at(659).unwrap().drawn.aside && !replay.at(660).unwrap().drawn.aside);
         if under {
             replay.overtake(800);
@@ -304,17 +305,15 @@ fn the_walks_never_fall_far_behind() {
         }];
         vec![next]
     };
-    let mut told: Vec<(u32, Vec<NextTurn>)> =
-        (2..=8).map(|n: usize| (200 * u32::try_from(n).unwrap(), turns(n))).collect();
+    let mut told: Vec<(u32, Vec<NextTurn>)> = (2..=8)
+        .map(|n: usize| (200 * u32::try_from(n).unwrap(), turns(n)))
+        .collect();
     told.push((6000, turns(9)));
     start.turns = turns(1);
     let (shown, given, actions) = played_live(start, actions, (&[], &told), 8000);
     assert!(as_headless(&shown, &given, &actions));
     // The fifth, told at 1000, begins at 4160, 3160 ms after: it and the three after it at once.
-    assert_eq!(
-        spans(&shown, |d| d.aside),
-        [[160, 4159], [6000, 6999]]
-    );
+    assert_eq!(spans(&shown, |d| d.aside), [[160, 4159], [6000, 6999]]);
 }
 
 #[test]
@@ -442,7 +441,10 @@ fn a_boat_is_boarded_and_left_with_the_step() {
         on_to(&mut l, &actions, t);
         assert!(l.dissolving.is_none() && l.drawn().aside && !l.drawn().hidden);
         let here = l.drawn().boats.empty.iter().any(|b| b.at == empty);
-        assert_eq!((l.drawn().boats.sailed[WALKER], here), (boats, t != 360 && t != 459));
+        assert_eq!(
+            (l.drawn().boats.sailed[WALKER], here),
+            (boats, t != 360 && t != 459)
+        );
     }
 }
 
@@ -639,11 +641,17 @@ fn a_viewer_attacked_twice_sees_each_walk_once_as_it_happens_and_all_of_them_at_
     };
     // What came while the first battle showed is laid at once after it; told after it, it shows.
     for (told, aside) in [(600, 1), (2000, 2)] {
-        let grafts = [(told, vec![{
-            let mut open = whole[0].clone();
-            open.open = true;
-            open
-        }]), (7000, whole.clone())];
+        let grafts = [
+            (
+                told,
+                vec![{
+                    let mut open = whole[0].clone();
+                    open.open = true;
+                    open
+                }],
+            ),
+            (7000, whole.clone()),
+        ];
         let ends = [end.clone(), lost.clone()];
         let (shown, given, given_actions) =
             played_live(half(&start), actions.clone(), (&ends, &grafts), 12_000);
@@ -654,7 +662,10 @@ fn a_viewer_attacked_twice_sees_each_walk_once_as_it_happens_and_all_of_them_at_
         assert_eq!(fought, [9, 10]);
         assert!(l.next_turn == 2 && l.missed.is_none());
         // One replay: fifteen steps and the second battle's fade.
-        assert_eq!(spans(&shown, |d| d.replaying), [[7000, 7000 + 1500 + 520 - 1]]);
+        assert_eq!(
+            spans(&shown, |d| d.replaying),
+            [[7000, 7000 + 1500 + 520 - 1]]
+        );
     }
 }
 

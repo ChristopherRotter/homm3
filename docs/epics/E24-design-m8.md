@@ -5854,6 +5854,10 @@ from the text above, or says more:
 
 ### 8.64 The others' turns at the start of one's own (M8 T11, 2026-12-24)
 
+*Amended by §8.69 (the third look, 2026-12-29): the others' walks show as they happen, nothing is shown again before a
+battle, an exchange or the viewer's end, and the own turn's start shows all of them. Where this section says otherwise
+("at once while waiting", "before the battle", "the later ones at his own turn", `parts::Place`, `Delayed`), §8.69 holds.*
+
 **MCL-Q336, the user's own design (2026-12-23):** nothing moves a player's view while others play; the map goes on
 being updated as their commands come in; when his turn comes, every walk of theirs he saw is shown again in one go,
 at the enemies' hero speed, then the turn begins. A hot seat too, from the OK of "<name>'s turn". Where he said
