@@ -3688,8 +3688,7 @@ pub(crate) fn reported(
                     // laid at once (design-m8 §8.69).
                     (None, false) => {
                         if covered {
-                            hosted(&mut start).overtaken.push(g);
-                            replay.overtake(g);
+                            hosted(&mut start).overtaken = replay.overtake(g);
                         }
                         replay.grow_turns(g, &added);
                         hosted(&mut start).grafts = replay.grafts().clone();

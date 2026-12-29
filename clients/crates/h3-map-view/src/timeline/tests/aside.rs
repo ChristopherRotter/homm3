@@ -278,7 +278,7 @@ fn no_time_passes_for_a_walk_under_a_box_or_a_screen_of_the_host_s() {
             Replay::new(rules(Bugs::Original), &half(&start), actions.clone()).unwrap();
         assert!(replay.at(659).unwrap().drawn.aside && !replay.at(660).unwrap().drawn.aside);
         if under {
-            replay.overtake(800);
+            assert_eq!(replay.overtake(800), [800]);
         }
         replay.grow_turns(800, &whole);
         let c = replay.at(800).unwrap();

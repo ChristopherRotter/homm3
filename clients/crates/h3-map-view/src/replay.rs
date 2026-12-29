@@ -465,9 +465,11 @@ impl Replay {
         self.again_from(g.max(1));
     }
 
-    /// What is grafted on at `g` next ([`Replay::grow_turns`]) laid at once ([`Loop::overtake`]).
-    pub fn overtake(&mut self, g: u32) {
+    /// What is grafted on at `g` next ([`Replay::grow_turns`]) laid at once ([`Loop::overtake`]); the
+    /// grafts so, for the headless check.
+    pub fn overtake(&mut self, g: u32) -> Vec<u32> {
         self.each(|l| l.overtake(g));
+        self.l.overtaken()
     }
 
     /// The End Turn asked at `t` refused by the engine (E24 M5 T8, F3, R3-1), the loop run again

@@ -4050,6 +4050,13 @@ impl Loop {
         &self.grafts
     }
 
+    /// When what the host grafts on at `g` is told: nothing of it before what the host opens after the
+    /// walks told until now (E24 M8, `before`).
+    fn graft_at(&self, g: u32) -> u32 {
+        let asked = (self.host.as_ref()).and_then(|h| h.walks.last());
+        asked.map_or(g, |w| g.max(w.at.saturating_add(1)))
+    }
+
     /// The millisecond of the last graft ([`Loop::grow_turns`]; 0 without one): what the host tells
     /// after it is no earlier.
     pub(crate) fn grafted_at(&self) -> u32 {
@@ -4071,9 +4078,7 @@ impl Loop {
     /// no earlier than `g`, the turn under way grown too. The turns after it follow the known
     /// ones (each reached only after the open one closed).
     pub fn grow_turns(&mut self, g: u32, turns: &[NextTurn]) {
-        // Nothing of it before what the host opens after the walks told until now (E24 M8, `before`).
-        let asked = (self.host.as_ref()).and_then(|h| h.walks.last());
-        let g = asked.map_or(g, |w| g.max(w.at.saturating_add(1)));
+        let g = self.graft_at(g);
         let all = Arc::make_mut(&mut self.turns);
         let open = all.len().checked_sub(1).filter(|&i| all[i].open);
         // The turn under way (its place the last begun).

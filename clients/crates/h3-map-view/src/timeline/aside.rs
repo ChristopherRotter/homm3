@@ -138,11 +138,18 @@ impl Loop {
         }
     }
 
-    /// What a server's host grafts onto the turns at `g` ([`Loop::grow_turns`]) laid at once: told
+    /// What a server's host grafts onto the turns at `g` next ([`Loop::grow_turns`]) laid at once: told
     /// while a screen of the host's lay over the map; known to the loop from 0 on.
     pub fn overtake(&mut self, g: u32) {
+        let g = self.graft_at(g);
         let host = self.host.get_or_insert_with(Arc::default);
         Arc::make_mut(host).overtaken.push(g);
+    }
+
+    /// The grafts laid at once so far.
+    pub(crate) fn overtaken(&self) -> Vec<u32> {
+        let host = self.host.as_ref();
+        host.map(|h| h.overtaken.clone()).unwrap_or_default()
     }
 
     /// A part of the turn under way told at `g` begins.
@@ -201,8 +208,7 @@ impl Loop {
     /// Whether a word or a box of the host's due at `t` was told before what was grafted on at `g`
     /// and is not taken yet: it comes first.
     pub(super) fn host_first(&self, t: u32, g: u32) -> bool {
-        let begun = self.begun_turns();
-        let first = |at: u32, after: usize| at <= t && at < g && after <= begun;
+        let first = |at: u32, after: usize| at <= t && at < g && after <= self.begun_turns();
         self.host.as_ref().is_some_and(|h| {
             let word = h.walks.get(self.walks_next);
             let said = h.boxes.get(self.boxes_next);
