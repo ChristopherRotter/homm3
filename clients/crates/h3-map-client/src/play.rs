@@ -72,10 +72,10 @@ use h3_map::model::Pos;
 use h3_map_view::engine::{self, GameRecord, Leveled, Live, viewer_towns};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
-    AdventureCommand, Answer, ArmyStack, ArtifactPlace, BookSpell, Decision, GameAnswer,
-    GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeldStep, HeroFacts,
-    MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Route, Rumour, ThievesGuild, TownCommand,
-    TownOffer, TownScreen, TradeHeld,
+    AdventureCommand, Answer, ArmyStack, ArtifactPlace, BegunScreen, BookSpell, Decision,
+    GameAnswer, GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeldStep,
+    HeroFacts, MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Route, Rumour, ThievesGuild,
+    TownCommand, TownOffer, TownScreen, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -854,6 +854,10 @@ struct Kept {
     /// clock when play first read it (E24 M8 T5c1, design-m8 §8.31: a server's time left counts
     /// down from its receipt).
     clocked: (u32, u64),
+    /// The day of the viewer's last battle, and the number of the message that told the clock a
+    /// screen's word was said for (E24 M8, design-m8 §8.68: [`window::Session::begun`]).
+    fought: Option<u32>,
+    worded: u32,
     /// A server's turn's time left when the viewer's battle was handed over (E24 M8 T6a,
     /// design-m8 §8.35: [`window::Session::battle_ran`]), until its return was told.
     battle_left: Option<u32>,
@@ -1096,6 +1100,12 @@ where
     fn trade_shown(&mut self, shown: bool) {
         let told = self.hot.seat(self.player).map_or(0, hot_seat::Seat::trades);
         self.kept.trades = told.saturating_sub(u32::from(!shown));
+        // The player in turn waits for this screen once it asks (E24 M8, design-m8 §8.68).
+        let view = self.hot.seat(self.player).and_then(|s| s.view.as_ref());
+        if let Some(trade) = view.and_then(|v| v.trade).filter(|_| shown) {
+            let heroes = trade.heroes;
+            self.hot.host_mut().begin(BegunScreen::Meeting { heroes });
+        }
     }
 
     fn dropped(&mut self, now: u64) -> Result<Vec<String>, String> {
@@ -1390,12 +1400,41 @@ where
         // The view's turn's timer starts (E24 M8 T10, design-m8 §8.56): what came before it was
         // shown (the others' walks, a battle's result, the last turn's expiry's box). A server's
         // turn's time waits for the word; one that passed on already has none to begin.
-        let view = self.hot.seat(self.player).and_then(|s| s.view.as_ref());
-        let day = view.map(|v| v.day).filter(|_| self.shows());
-        if let Some(day) = day {
+        if let Some(day) = self.day().filter(|_| self.shows()) {
             // A connection lost meanwhile: said again at the re-join, or the seat gone.
             let _ = self.hot.begin_turn(day);
         }
+    }
+
+    fn begun(&mut self, what: window::Begun) {
+        let Some(seat) = self.hot.seat(self.player).filter(|_| self.hot.online()) else {
+            return;
+        };
+        // Said once for each clock told that waits for it.
+        let told = seat.clocked();
+        let Some(clock) = seat.clock.filter(|_| self.kept.worded != told) else {
+            return;
+        };
+        let day = self.day();
+        match what {
+            window::Begun::Battle if clock.battle.is_some_and(|duel| duel.begins) => {
+                self.hot.begin_battle();
+            }
+            window::Begun::LevelUp if clock.level_up.is_some_and(|timer| !timer.running) => {
+                let Some(Decision::LevelUp { level_up }) = self.hot.decision(self.player) else {
+                    return;
+                };
+                let (hero, level) = (level_up.hero, level_up.level);
+                let screen = BegunScreen::LevelUp { hero, level };
+                self.hot.host_mut().begin(screen);
+            }
+            window::Begun::Map if clock.begins && self.kept.fought == day && self.shows() => {
+                // As the turn's start's ([`window::Session::started`]).
+                let _ = day.map(|day| self.hot.begin_turn(day));
+            }
+            _ => return,
+        }
+        self.kept.worded = told;
     }
 
     fn battle(&mut self, now: u64, battle: u32) -> Option<GameSeat> {
@@ -1403,6 +1442,7 @@ where
             return None;
         }
         let seat = self.hot.battle_at(self.player, battle)?;
+        self.kept.fought = self.day();
         if self.hot.online() {
             // A server's turn's timer runs on through the viewer's battle (E24 M8 T6a, design-m8
             // §8.35; SRV-Q31: against monsters, its end the computer's): the session's clock not
@@ -1419,6 +1459,7 @@ where
     }
 
     fn hidden_battle(&mut self, now: u64) -> bool {
+        self.kept.fought = self.day();
         // MCL-Q75 (b), as a shown one's ([`window::Session::battle`]).
         let holds = !self.hot.online();
         if holds {
@@ -1470,10 +1511,13 @@ where
         // limit of its own or, by default, without: no clock of it told then).
         let clock = self.hot.seat(self.player).and_then(|s| s.clock);
         let fights = self.hot.fighting() == Some(self.player);
+        let fought = self.kept.fought.is_some() && self.day() == self.kept.fought;
         let held = clock.is_some_and(|c| {
-            // A timer that waits for the view's own word is no hold (E24 M8 T10).
-            let stopped = c.turn.is_some_and(|t| !t.running) && !c.begins;
-            stopped && (c.level_up.is_some() || c.waits || fights)
+            // A timer that waits for the view's own word at the turn's start is no hold (E24 M8
+            // T10); one that waits for the map after a battle is (§8.68).
+            let back = c.begins && fought;
+            let stopped = c.turn.is_some_and(|t| !t.running) && (back || !c.begins);
+            stopped && (c.level_up.is_some() || c.waits || fights || back)
         });
         held && self.hot.online() && self.shows()
     }
@@ -2384,6 +2428,12 @@ where
         self.split().1.elapse(at)
     }
 
+    /// The day the viewer's seat's view shows.
+    fn day(&self) -> Option<u32> {
+        let view = self.hot.seat(self.player)?.view.as_ref();
+        view.map(|view| view.day)
+    }
+
     /// The seat's clock told anew stamped at the session's `at` ([`stamp`]).
     fn stamp(&mut self, at: u64) {
         stamp(self.hot, self.kept, self.player, at);
@@ -3218,6 +3268,7 @@ pub(crate) mod tests {
     mod facts;
     mod fights;
     mod gain;
+    mod grace;
     mod graft;
     mod hosted;
     mod level;

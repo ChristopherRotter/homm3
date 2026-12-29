@@ -338,6 +338,18 @@ impl Replay {
         self.l.level_open()
     }
 
+    /// Whether a battle of the viewer's is under way as far as the loop ran ([`Loop::fights`]).
+    #[must_use]
+    pub const fn fights(&self) -> bool {
+        self.l.fights()
+    }
+
+    /// Whether a hidden battle's question is open as far as the loop ran ([`Loop::hidden_open`]).
+    #[must_use]
+    pub fn hidden_open(&self) -> bool {
+        self.l.hidden_open()
+    }
+
     /// The battle whose wait shows as far as the loop ran (E24 M8 T6b3, [`Loop::wait_open`]).
     #[must_use]
     pub fn wait_open(&self) -> Option<u32> {

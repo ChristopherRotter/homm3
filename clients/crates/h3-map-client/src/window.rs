@@ -293,6 +293,19 @@ pub struct SideClock {
     pub running: bool,
 }
 
+/// What a view's screen has begun that a server's timer waits for ([`Session::begun`]). A shown
+/// battle's is its own seat's to tell ([`GameSeat::begin`]), a meeting's its window's as it opens
+/// ([`Session::trade_shown`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Begun {
+    /// The viewer's hidden battle: its question over the map.
+    Battle,
+    /// The viewer's level-up's dialog.
+    LevelUp,
+    /// The map in the viewer's turn, back after a battle.
+    Map,
+}
+
 /// Where the window's map comes from (E24 M5 T2b): the command's options (a sequence, a
 /// situation or a record's file), or a human's view in the hot seat's session (E24 M5 T3b, play's:
 /// [`crate::play`]), set up from its record since the view was last left as a record's file is
@@ -583,6 +596,10 @@ pub(crate) trait Session {
     /// The view's turn's timer started at the host's `now` (ms): the session's clock, held while
     /// no human's turn ran on the screen, runs again.
     fn started(&mut self, _now: u64) {}
+    /// The view's screen shows `what`, which a server's timer waits for, 15 s at most (E24 M8,
+    /// design-m8 §8.68): told it where its clock says so, once. Given at every pass while it shows;
+    /// nothing without a server.
+    fn begun(&mut self, _what: Begun) {}
     /// The time the host's clock gives the view's turn at the host's `now` (ms), when the host
     /// runs its clock on its own (E24 M8 T5c1, design-m8 §8.31: a server's, from its own start of
     /// the turn): the view's timer started then is placed by it. None: the view's own clock is
@@ -1174,13 +1191,27 @@ fn level_pass(
     ),
 ) -> (bool, Vec<String>) {
     let mut lines = Vec::new();
+    // What its timers wait for (E24 M8, design-m8 §8.68).
+    let shows = [
+        (Begun::Battle, replay.hidden_open()),
+        (Begun::LevelUp, replay.level_open().is_some()),
+        (Begun::Map, !replay.fights()),
+    ];
+    for (what, _) in shows.into_iter().filter(|&(_, open)| open) {
+        s.begun(what);
+    }
     let holds = s.turn_held();
     if holds && !held {
         replay.timer_hold(t);
         if let Some(turn) = start.clock.as_mut() {
             turn.holds.push((t, None));
         }
-        lines.push(format!("{t} ms: the turn's timer held by a level-up"));
+        let why = if s.level_clock(host).is_some() || s.level_wait() {
+            "by a level-up"
+        } else {
+            "through a battle until the map is back"
+        };
+        lines.push(format!("{t} ms: the turn's timer held {why}"));
     } else if !holds
         && held
         && let Some(left) = s.turn_left(host)
@@ -5372,6 +5403,9 @@ pub(crate) fn reported(
                         }
                         // The meeting, its portraits' hero screens without Dismiss (E24 M6 T4b4).
                         HostedWindow::Meeting(_) => {
+                            // The server's time stands while an asked ally has no screen yet (E24
+                            // M8, design-m8 §8.68): the timer placed by it after the meeting.
+                            level_held |= s.online();
                             let fixed = hero_play::Fixed {
                                 layout: &layout,
                                 archives: &archives,
@@ -6302,8 +6336,8 @@ pub(crate) fn reported(
             // it runs on through a battle against monsters, SRV-Q31): the view's timer moved on
             // by it at the hand-over, kept for the headless check as the host's other facts. A
             // battle against another player's side stopped it (E24 M8 T6b2, SRV-Q32): resumed at
-            // its end with what it had left, only the time since (its result window's) taken.
-            // stub: MCL-STUB-90 (the original's stands until the map is back)
+            // its end with what it had left once the map is back (`level_pass`; the original's,
+            // §8.68).
             let ran = s.battle_ran(host_ms(win));
             let stopped = talk.as_ref().is_some_and(Talk::against_a_player);
             let left = stopped.then(|| s.turn_left(host_ms(win))).flatten();

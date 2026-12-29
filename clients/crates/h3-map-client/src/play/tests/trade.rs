@@ -25,7 +25,7 @@ use h3_map_view::clock::{ChatLine, Line, Said};
 use h3_sdl::Key;
 
 /// Red's Knight beside Blue's Ranger, an ally's; a third player's hero and town far off.
-const ALLY: &str = "size = 36\nterrain = \"grass\"\nheroes = [{ at = [10, 10], class = 0, \
+pub(super) const ALLY: &str = "size = 36\nterrain = \"grass\"\nheroes = [{ at = [10, 10], class = 0, \
     map_army = [[0, 10], [2, 6]], worn = [[3, 7]], backpack = [62, 37] }, { at = [11, 10], \
     owner = 1, class = 2, map_army = [[0, 4], [14, 5]], worn = [[9, 60]], backpack = [20, 8] }, \
     { at = [30, 30], owner = 2, class = 9 }]\ntowns = [{ at = [31, 12], faction = 0, owner = 2, \

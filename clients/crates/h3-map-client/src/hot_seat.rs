@@ -100,9 +100,9 @@ use h3_map_view::engine::{GameRecord, Live};
 use h3_map_view::hero::Held;
 use h3_protocol::codec;
 use h3_protocol::wire::game::{
-    AdventureEvent, ArmyStack, Decision, GameAnswer, GameClock, GameCommand, GameEvent,
-    GameObservation, GameQuery, GameQuestion, GameRecordHeader, GameReject, GameResult, HeldStep,
-    HeroFacts, Pos,
+    AdventureEvent, ArmyStack, BegunScreen, Decision, GameAnswer, GameClock, GameCommand,
+    GameEvent, GameObservation, GameQuery, GameQuestion, GameRecordHeader, GameReject, GameResult,
+    HeldStep, HeroFacts, Pos,
 };
 use h3_protocol::wire::{ServerMessage, Side};
 use h3_sim::adventure::replay::Replay;
@@ -976,6 +976,14 @@ impl<H: Host> Seats<H> {
         self.fights.front()?.began(player)
     }
 
+    /// The battle shown has begun on its players' screen (E24 M8, design-m8 §8.68), told the host by
+    /// its name; one taken up inside it has none told: its time runs by the host's own bound.
+    pub(crate) fn begin_battle(&mut self) {
+        if let Some((heroes, tile)) = self.fights.front().and_then(|fight| fight.key) {
+            self.host.begin(BegunScreen::Battle { heroes, tile });
+        }
+    }
+
     /// The seat of the battle `player`'s message numbered `n` started, wherever it stands in the
     /// row (E24 M8 T8a: loaded ahead of its hand-over), none dropped.
     pub fn battle_ahead(&mut self, player: PlayerId, n: u32) -> Option<GameSeat> {
@@ -1089,6 +1097,7 @@ impl<H: Host> Seats<H> {
                     let auto = Auto::Answer { asked, ok };
                     refused.extend(self.auto(seat, (player, seq), auto)?);
                 }
+                ToHost::Begun => self.begin_battle(),
             }
         }
         self.settle()?;
