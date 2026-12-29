@@ -373,6 +373,7 @@ fn sacrifices<'s>(
 /// What the Kingdom Overview is laid out with (E24 L10).
 pub(super) fn kingdom<'a>(drawn: &'a Drawn<'a>) -> overview_play::Fixed<'a> {
     overview_play::Fixed {
+        visitors: &[],
         layout: drawn.layout,
         town: drawn.town,
         archives: drawn.archives,

@@ -206,10 +206,24 @@ map-import version changed.
   are this split, a test each (`tests/engine/resumed.rs`). *Found by the recordings:* the winner is chosen again only after its
   level-ups and the raised creatures' box (move hero lit, the level's skill unshown until then); a draw's second hero leaves in the
   view already moved to the next choice; sleep's button lit with a town chosen (MCL-Q524).
-@@REC@@
-@@PLAYED@@
+- **Recorded** (Wine, `h3map.py frames`, each exact twice, timeline, sounds and every kept frame): `after-order`, `-raised`, `-pile`,
+  `-scroll`, `-artifact`, `-event`, `-event-bare`, `-mine`, `-monolith`, `-join`, `-lost`, `-hidden`, `-hidden-whole`, `-draw`. (`after-hidden`'s
+  first two passes each split one draw over two milliseconds, `after-draw`'s first kept a half-drawn frame: three passes, two alike.)
+  *Ours against them* from each script's record: no gap in nine (`-order` to `-mine`, `-lost`), the battle's three fades alone in the frames, as
+  `battle-won`'s; `-draw` the palettes 10 ms late (MCL-Q81), the town's drawn name and the lost hero's spell points; `-monolith` the
+  jump's last draw, which waits for its sound. `-join` and `-hidden-whole` a record cannot show (`MCL-STUB-15`, `-125`).
+- **Played** (`h3play.py`, Xvfb, the drawn cursor): `after-seats` (two humans, the defender that wins: level 2 with one offer, level 3
+  with none, in his colours; 72 of 72 frames read back exact, all as the headless loop's); `after` and `after-quick` as far as the event's
+  level-up, `after-join` against its recording. *Found by them and mended, tested:* a decision open after a hidden battle was taken for
+  the walk's question; a reward's level-up was asked twice; a joined monster's gold counted twice on the bar, its group shown at the first
+  box; a hidden battle's army, spell points and captured skills not shown.
 - **Sounds:** 0x4AE56B built (the pickup's sound before the raised creatures' box, ended with it); the others' rows stand.
-@@CHECKS@@
+- **Checks:** `ci-run clients` 52601554580 green (1dca4f7f9, before the last merge); `exe.py check`, `cited`, `sounds --check`, `check-docs`,
+  `check-stubs`, the harness's 265 tests. The engine's run 52567922555: all but `bench` (`month-start-xl-144` -2.4 %, the joined branch's own
+  gain) and one random case of `a_viewer_learns_nothing_it_cannot_see` (L5's `ObjectKnown`, mended on the joined branch since).
+- **To do on the joined build:** `after-hidden` compared again (cursor, palettes, experience and skills mended since), `after-join` against
+  its recording, `after` and `after-quick` to their ends, `after` over a server (`visits.online.window.sh after`), the digests of the new
+  sequences in `drawn.txt`, `drawn --only` of the older `battle-*`, `seat-*` and `leap-*`.
 - **Left:** `MCL-STUB-125` (a record's battle asks no combination), `MCL-STUB-163` (a map's own text on a monster, an unguarded
   artifact, scroll or pile: the engine tells none). Not recorded, with the reason (a garrison's battle and its
   exchange are M7's review's, `battle-garrison*`): a creature raised after a hidden battle, Eagle Eye's box over the map (the
@@ -442,9 +456,35 @@ view with cells that draw nothing is not told, so that it cannot shape the order
   ally's town and the quest log (48 passed); `exe.py check`, `cited` (0 uncovered) and `sounds --check` (156 call
   sites); the overview's 150 shots drawn again after the merge and the same. The harness's Python tests: all but
   `test_h3altar`'s count of its set (35 written, 38 there: the shared branch's own, not of this package).
-- **Questions:** MCL-Q572 to MCL-Q579. `overview_play::ODDITIES` turns Q573 to Q575, Q578 and Q579 to the fixed
-  profile in one line; until the user answers, play shows the original's.
+- **Questions:** MCL-Q572 to MCL-Q579, answered by the user on 2026-12-29 (12:08), each as recommended: Q573 to Q575,
+  Q578 and Q579 (b), fixed in play, the original's behind `Bugs::Original` for the recordings; Q572, Q576 and Q577 (a).
 - **Left:** nothing of the window.
+
+**The review's fixes** (2026-12-29, branch `map-client/e24-last-l10fix`; ten findings, R-l10-8 with L9's):
+
+- **R-l10-1** (`cross-lane`: game): a garrison hero's dismissal tells the town's emptied bar (`TownChanged`) to each of its
+  viewers; `a_garrison_hero_s_dismissal_folds_as_observe_shows_it` holds the fold equal to the view, an ally's too.
+- **R-l10-2:** `docs/06-security.md` says what v171 tells of an ally's visitor, its owner's quest log the second case of
+  MCL-Q331's, the day's income asked, a garrison hero's dismissal; GAM-SPL-002 and GAM-MAN-003 likewise.
+- **R-l10-3:** the window closed for a town asks that town by its entrance (`reach::OverviewTown`), a town or hero lost on
+  another's turn leaves the rows at the next pass, and where no town's screen opens the map fades in.
+- **R-l10-4:** over a garrison hero's screen a hero of its list on a town's entrance has no Dismiss (`hero_play::visitors`).
+- **R-l10-5:** the Daily Income is the opening's in every host (0x51ECA2).
+- **R-l10-6, -7:** an artifacts' button sets the bar's value; the flags' buttons show their column alone. Recorded: the run
+  `stale`, five shots, exact twice at the first try: 17 runs, 155 shots now.
+- **R-l10-9, -10:** the hire's gold falls in its test, a garrison hero dismissed from the window in a hot seat and over a
+  server; the stale texts.
+- **Found by R-l10-4's test:** over a garrison hero's screen the hidden frame of the list took the click of the list's first
+  row; the original's takes no mouse there (0x4E1BC5 removes its states 2 and 4). Mended in `hero::layout`, the town
+  screen's garrison hero's with it.
+- **The user's answers built** (MCL-Q573 to Q575, Q578, Q579: (b)): the window goes by its host's one profile, play's the
+  fixed one; `play_shows_the_kingdom_without_the_original_s_slips` and the model's tests of both.
+- **Checks:** on b5f69d756, the merge of 5eba1bb48 (the last commit of code): `ci-run clients` 52566861299 green (coverage of
+  the pure crates 100 %), `ci-run engine` 52566886622 every job but `bench`,
+  whose one finding is a drop, not a rise (`month-start-xl-144` -2.41 %: a baseline, the integrator's); play's tests of the overview (7, on the installation);
+  `exe.py check`, `cited` and `sounds --check`. On the merge of b58113fef before it (fc090e499): drawn again and the same, the
+  overview's 155 shots and the hero screen's 187; `overview.window.txt`, 68 of 68 frames exact, every expected line met. Not
+  under a test: the map's fade in where no town's screen opens after the overview (the window's loop).
 
 ## L11 — Sounds and small ones
 

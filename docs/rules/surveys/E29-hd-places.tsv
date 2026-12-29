@@ -1,0 +1,724 @@
+va	name	HD.SoD	HD.TE	HD+	HW	HD	HD.Af	HD.Suits	HD.scx2
+0x401400	fn_401400	2							
+0x401510	adventure_dialog_create	3			1				
+0x402450	hide_whole_map			1		1			
+0x402E70	panel_right_click	5							
+0x403280	town_list_scroll	1							
+0x4032E0	hero_list_update	3							
+0x403420	town_list_update	3							
+0x403560	hero_list_slot	2							
+0x4037A0	town_list_slot	1							
+0x4038C0	lists_selection_frames	1							
+0x403F60	adventure_buttons_colours	1							
+0x4051D0	adventure_options_dialog_init	1			1				
+0x405DB0	view_clip_init	2							
+0x405E30	network_message	5	1	3			1		
+0x406DF0	adventure_manager_construct					1			
+0x406FD0	adventure_manager_start	1		3					
+0x407B80	hero_move_loop	2	1	2		2			
+0x4087B0	adventure_manager_procedure	6	1	4	1			1	
+0x408C40	adventure_key_down	3							
+0x4097E0	adventure_click	3							
+0x409A70	adventure_command	3		3					
+0x40A0C0	minimap_click	15							
+0x40A5D0	tile_click_path	2							
+0x40AFB0	hint_tile	2							
+0x40B150	map_hint		1	5					
+0x40D8D0	shrine_hint			1					
+0x40DB00	tree_of_knowledge_hint			1					
+0x40DCC0	witch_hut_hint			2					
+0x40DEB0	view_mouse_tile	5	1						
+0x40E360	adventure_mouse_move	5	1						
+0x40EC90	hero_dig	1							
+0x40F270	view_show_step	2							
+0x40F2F0	view_corner_gems	4							
+0x40F3F0	adventure_view_draw	22							
+0x40FE30	view_hero_piece	1							
+0x4102C0	view_hero_shadow_piece	1							
+0x410C00	view_objects_pass	20		1					
+0x411590	view_objects_shadow_pass	12		1					
+0x411B80	view_river_pass	4		1					
+0x411D60	view_road_pass	5		1					
+0x411F50	view_path_shadows_pass	4		1					
+0x4120B0	view_path_arrows_pass	4		1					
+0x412220	view_fog_pass	4		1					
+0x412470	view_objects_flat_pass	4		1					
+0x412900	view_terrain_pass	6		1					
+0x412C40	minimap_draw	1		1					
+0x4137C0	object_popup_text	4	1	9					
+0x416590	hero_popup	2							
+0x4167A0	town_popup	2							
+0x417150	monster_popup	2			2				
+0x417420	adventure_full_update	2	1						
+0x417680	adventure_hero_stop	2							
+0x417830	town_select	4							
+0x417B20	hero_select	7							
+0x418160	game_save_dialog		1	1	1				
+0x419300	path_cancel	2							
+0x4195C0	view_scroll	8				2			
+0x419820	edge_scroll	7							
+0x419990	adventure_view_enter	6							
+0x419C80	network_turn_window		1	1					
+0x419E00	turn_start_screen		1	4					
+0x41A100	network_turn_received			1					
+0x41A7F0	puzzle_map_show	10							
+0x41AC00	system_options_open			2					
+0x41B1C0	dialog_proc_base			2	1				
+0x41C8A0	summon_boat_cast	2							
+0x41CDF0	scuttle_boat_cast	2							
+0x41D090	adventure_spell_cast	2	1		3				
+0x41D360	hero_relocate_spell	3		1	3				
+0x41D930	hero_relocate	8							
+0x4222C0	berserk_walk_and_attack			1					
+0x422DA0	ai_hero_cast_turn		1	1					
+0x426EE0	sim_battle_result			2					
+0x427330	ai_army_fight_sim	1							
+0x42C690	ai_stack_to_replace			1					
+0x42C830	ai_stack_marginal_value			2					
+0x42D8E0	ai_army_arrange		7						
+0x42DD70	ai_army_split_into_free_slots			1					
+0x43B2E0	ai_value_clone	1							
+0x43C800	ai_write_cast_action				1				
+0x43E140	draw_battle_stack	3							
+0x43F2C0	shot_animation	6							
+0x445490	berserk_candidates			1					
+0x4456D0	berserk_turn			1					
+0x445FD0	wall_shot_animate	5							
+0x446830	stack_animation_backdrop	1							
+0x446940	stack_play_group	2							
+0x449790	split_dialog_create	1							
+0x449E90	split_dialog			1					
+0x44AD60	army_swap_slots		2						
+0x44DAA0	video_tick	1							
+0x44E5F0	screen_darken	1							
+0x450810	fn_450810	1							
+0x450DD0	status_date_create	2							
+0x451220	status_resource_create	2	1						
+0x451820	status_text_create	2							
+0x451AB0	status_hero_create	2							
+0x4521F0	status_town_create	4							
+0x452B80	status_kingdom_create	2		2					
+0x453250	status_other_turn_create	2	1						
+0x455EF0	def_button_create	1							
+0x456EC0	fn_456EC0	1							
+0x4572F0	fn_4572F0	1							
+0x4574D0	fn_4574D0	5							
+0x4590C0	fn_4590C0	1							
+0x45B1E0	fn_45B1E0	1							
+0x45EA40	fn_45EA40	1							
+0x45F2F0	fn_45F2F0	1							
+0x461190	hall_dialog_fill			1					
+0x461AB0	hall_dialog_proc	2			1				
+0x462A20	battle_start	7	1	1					
+0x4643B0	battle_setup_battlefield				1				
+0x4646D0	choose_battle_background	1							
+0x466B30	remove_battle_object			1					
+0x466E00	battle_dissolve_removed	2							
+0x467A00	catapult_rock_flight	4							
+0x467DB0	spell_projectile	6							
+0x468220	turret_arrow_flight	6							
+0x468860	stack_stats_dialog	2							
+0x468990	strike_animation	1							
+0x46B610	battle_panel_base	15							
+0x46BC30	battle_panel_create	8							
+0x46BF90	battle_panel_disable	1							
+0x46C050	battle_panel_tactics_create	2							
+0x46C290	battle_panel_tactics_disable	1							
+0x46C370	army_info_hero_create	1							
+0x46CE70	army_info_hide	1							
+0x46CEB0	army_info_stack_create	1							
+0x46E3B0	combat_options_create	4							
+0x46F7B0	combat_options_proc	2		1					
+0x4702D0	battle_result_dialog	1		1					
+0x471AF0	battle_result_dialog_show	2							
+0x4721D0	combat_dialog_create	3							
+0x472600	battle_chat_edit_key	1							
+0x472A50	battle_control_help	2							
+0x472E90	battle_log_add	1							
+0x4731F0	combat_dialog_battle_panel	2							
+0x4740D0	battle_loop_turn	3	2	4	1		1		
+0x474A00	cursor_attack_from_hex		1						
+0x474D80	battle_buttons	3			2				
+0x475ED0	round_start				2				
+0x4762F0	battle_winner		1						
+0x477470	battle_end	4	1	3					
+0x477EE0	ai_battle_action				1				
+0x4782D0	battle_controls_state	1			1				
+0x478D80	action_dispatcher	1	3	1					
+0x47A100	create_battle_stack	2							
+0x47A500	network_player_left			1					
+0x47BCF0	def_draw_plain	1							
+0x47BD60	def_draw_shadowed	1							
+0x47BDC0	def_draw_flagged_plain	1							
+0x47BE10	def_draw_flagged	1							
+0x47BE60	def_draw_shadow	1							
+0x47BEB0	def_draw_group0_frame	1							
+0x47BF00	def_draw_button_frame	1							
+0x47BF50	def_draw_raw	1							
+0x47BFF0	def_draw_raw_shadowed	1							
+0x47C080	def_draw_group_flagged	1							
+0x47C0D0	def_draw_group_shadow	1							
+0x47C120	def_draw_group_blend	1							
+0x47C170	def_draw_transparent	2							
+0x47C570	draw_frame	1							
+0x47F860	view_moving_hero_piece	11							
+0x47FB40	view_moving_hero_shadow_piece	6							
+0x47FC80	view_moving_hero_step	12							
+0x480240	visit_from_neighbour	2							
+0x480380	hero_walk_animation	6				1			
+0x4805E0	hero_move_step	4	2						
+0x482010	network_map_message	2		1					
+0x4827B0	fn_4827B0	11							
+0x485B50	fn_485B50	1							
+0x485D60	fn_485D60	1							
+0x4884C0	fn_4884C0				1				
+0x488FB0	fn_488FB0	7							
+0x48FE60	dialog_base_screen	2							
+0x4907E0	fn_4907E0	2							
+0x490A90	network_text_layout	2							
+0x4916F0	door_target_create	2							
+0x491900	door_target_proc	1							
+0x491AF0	scuttle_target_create	2							
+0x491D00	scuttle_target_proc	1							
+0x493780	battle_show_field	1							
+0x493CF0	compose_battle_background	1	1						
+0x493EA0	battle_shade_hexes	2							
+0x494390	shade_mouse_hex		1						
+0x494440	battle_redraw	5							
+0x495090	draw_turret_shooter	1							
+0x4951B0	battle_draw_sprite	1							
+0x4952B0	battle_draw_hero_def	1							
+0x495500	draw_battle_obstacle	1							
+0x4957B0	battle_draw_pcx_rect	1							
+0x4958E0	battle_draw_pcx	1							
+0x495A10	moat_over_stack	1							
+0x496A10	play_magic_animation_at_hex	1							
+0x49A750	fn_49A750		1						
+0x49AFA0	fn_49AFA0		1						
+0x49B220	fn_49B220		1						
+0x49B280	turn_record_removal_again	2							
+0x49B370	turn_record_removal_back	1							
+0x49B570	turn_record_hero_off_again	1							
+0x49B680	turn_record_hero_off_back	1							
+0x49B760	fn_49B760		1						
+0x49BAB0	turn_record_out_again			1					
+0x49BDF0	fn_49BDF0		1						
+0x49D6C0	turn_records_drop			1					
+0x49D7A0	turn_records_replay	2		1			1		
+0x49E170	artifact_pickup_remove	4							
+0x49E670	hero_lands_from_boat	4							
+0x49E8F0	artifact_pickup_condition_take	4							
+0x49EA40	artifact_pickup_condition_fight	4							
+0x49ED50	artifact_pickup_condition_pay	4							
+0x49F070	visit_guarded_artifact	4	1						
+0x49F7E0	visit_artifact		1						
+0x4A0C50	visit_pandora_box	4							
+0x4A1120	visit_campfire	4	1						
+0x4A12F0	visit_idol_of_fortune		2						
+0x4A14B0	visit_hide_area		1						
+0x4A15A0	visit_creature_bank		1						
+0x4A18B0	visit_dwelling		1						
+0x4A2050	visit_marletto_tower		2						
+0x4A2140	visit_dragon_utopia		1						
+0x4A2230	visit_flotsam	4	4						
+0x4A2480	visit_fountain_of_fortune		2						
+0x4A25F0	visit_fountain_of_youth		2						
+0x4A2710	visit_garden_of_revelation		2						
+0x4A2800	visit_hero			1					
+0x4A31A0	visit_lean_to		2						
+0x4A3280	visit_library_of_enlightenment		3						
+0x4A3590	visit_magic_spring		3						
+0x4A3730	visit_magic_well		3						
+0x4A38B0	visit_mercenary_camp		2						
+0x4A39A0	visit_mine		2						
+0x4A3BC0	visit_garden		2						
+0x4A3CA0	visit_oasis		2						
+0x4A3DC0	visit_star_axis		2						
+0x4A3EB0	visit_prison	4	1		1				
+0x4A4230	visit_pyramid		1						
+0x4A44C0	visit_rally_flag		2						
+0x4A4600	visit_refugee_camp		1						
+0x4A4780	visit_guarded_resource	8							
+0x4A4BE0	visit_resource_pile	4							
+0x4A4DC0	visit_scholar	4							
+0x4A5030	visit_sea_chest	4	2						
+0x4A52A0	visit_shipwreck_survivor	4							
+0x4A5480	visit_corpse		1						
+0x4A5610	visit_shrine		4						
+0x4A5980	visit_sirens		2						
+0x4A5A80	visit_guarded_scroll	4							
+0x4A5EA0	visit_spell_scroll	4	1						
+0x4A60A0	visit_stables		3						
+0x4A6200	visit_temple		2						
+0x4A6330	visit_learning_stone		2						
+0x4A6520	visit_treasure_chest	4							
+0x4A6710	visit_tree_of_knowledge		2						
+0x4A69B0	visit_wagon		2						
+0x4A6C60	monster_fight	4							
+0x4A6DF0	monster_flee_offer	4							
+0x4A7000	monster_join_free	4			1				
+0x4A7250	monster_join_for_gold	6			1				
+0x4A7C30	visit_warriors_tomb		1						
+0x4A7DE0	visit_water_wheel		2						
+0x4A7EA0	visit_watering_hole		2						
+0x4A7FC0	visit_windmill		2						
+0x4A8080	visit_witch_hut		2						
+0x4A8230	visit_monolith_one_way				2				
+0x4A8390	visit_monolith_two_way				1				
+0x4A84F0	visit_object	6	19	2	3				
+0x4AAAA0	visit_and_update		1						
+0x4AABB0	remove_map_object	2							
+0x4AAFD0	town_visit			1					
+0x4ABDC0	bank_battle_reward			1	2				
+0x4AC490	visit_search_bank		1						
+0x4AC580	monster_battle			1	2				
+0x4AC930	battle_aftermath	4	1						
+0x4ACAA0	whirlpool_losses				1				
+0x4ACBB0	hero_loss_effect	4							
+0x4AD470	adventure_battle	1	3	6					
+0x4B3400	battle_pathfinder			3					
+0x4B4A40	stack_flight_animation	2		1					
+0x4B51A0	text_draw_glyph	2							
+0x4B5260	text_draw_line	2							
+0x4B5490	text_draw	3							
+0x4B9C40	fn_4B9C40			1					
+0x4BA670	fn_4BA670		1						
+0x4BAD80	player_is_human_both	1							
+0x4BB400	hero_draw_of_faction				1				
+0x4BC0E0	fn_4BC0E0		1						
+0x4BC5D0	fn_4BC5D0		2	2					
+0x4BC750	save_header_read	1		2	2				
+0x4BCB30	fn_4BCB30	1							
+0x4BCDA0	saved_game_load	1	1	3	2				
+0x4BE140	fn_4BE140		1						
+0x4BE3F0	saved_game_write		2	7	2				
+0x4BEEA0	game_save		1	1					
+0x4BF1A0	game_reset			1					
+0x4BF330	game_load		1						
+0x4BF570	neutral_town_garrison_week				1				
+0x4BFE70	new_game_heroes			2	7				
+0x4C0520	new_game_load	1			1				
+0x4C0630	current_player_first			1					
+0x4C0CC0	setup_map_objects	1			1				
+0x4C4390	map_header_read			2					
+0x4C5630	save_map_header_read		1						
+0x4C61E0	town_change_owner				1				
+0x4C6C50	creature_dialog	1							
+0x4C6FE0	next_player_turn	1	1	5					
+0x4C7FE0	new_day				1				
+0x4C8450	tavern_new_heroes				2				
+0x4C86A0	tavern_slot_replace			1					
+0x4C8780	new_day_week_events				1				
+0x4C8F40	new_month				3				
+0x4C9730	draw_starting_army				2				
+0x4CA040	main_town_heroes			1	2				
+0x4CA5B0	covered_view_redraw	2							
+0x4CA840	covered_view_new_week	2							
+0x4CAFD0	network_game_send	2	1	2					
+0x4CBD40	network_game_receive	2	3	2					
+0x4CC7D0	player_turn_start	2		1	1				
+0x4CCF20	rumour_pick_text	1							
+0x4CD910	map_timed_events			1					
+0x4CDA10	town_timed_events			1					
+0x4CDB80	teleport_exit_draw				2				
+0x4CDDC0	monolith_one_way_exit_draw				2				
+0x4CDF20	game_state_setup		1						
+0x4CE900	hero_boat	1							
+0x4CEA70	puzzle_origin	2							
+0x4D2B80	fn_4D2B80			1					
+0x4D54C0	game_type_menu_create	1							
+0x4D5940	game_type_menu_proc	7							
+0x4D6C50	fn_4D6C50		1	1		2			
+0x4D6D60	fn_4D6D60		1	1					
+0x4D75D0	hero_show	2							
+0x4D76E0	hero_hide	1							
+0x4D77B0	fn_4D77B0		1						
+0x4D7900	hero_place				1				
+0x4D80C0	hero_write		1						
+0x4D8B30	placed_hero_setup	1							
+0x4D9990	hero_primary_skill_box	1							
+0x4D9A00	artifact_box	2							
+0x4D9B30	combination_disassemble_prompt	1							
+0x4D9CC0	combination_assemble_prompt	1							
+0x4D9EC0	hero_leave_game	1	4						
+0x4DA720	hero_level_up				1				
+0x4DAF90	hero_screen_worn	1							
+0x4DB1F0	hero_screen_backpack	1							
+0x4DD2D0	hero_screen_proc	8						1	
+0x4DE710	hero_screen_create	7							
+0x4E1800	hero_screen_show	1	3	1					
+0x4E1A50	hero_screen_refresh	1	1						
+0x4E22D0	hero_learn_secondary_skill				1				
+0x4E2A00	hero_equip_artifact				1				
+0x4E2F90	hero_give_backpack_artifact	1							
+0x4E33B0	hero_gain_experience				1				
+0x4E3C60	hero_necromancy_creature				1				
+0x4E3CD0	hero_necromancy_power				1				
+0x4E5080	hero_spell_mastery			1					
+0x4E59A0	hero_cast_fly				1				
+0x4E75F0	hill_fort_dialog_create	2							
+0x4E91D0	high_score_entry	2							
+0x4E9880	high_scores_dialog_init	1							
+0x4E9E50	high_scores_draw	11							
+0x4EAFF0	dialog_def_set_frame	1							
+0x4EC0E0	input_key_message	1							
+0x4EC6F0	key_character	1							
+0x4ED230	fn_4ED230	1							
+0x4ED2A0	load_progress_step	2		1					
+0x4ED350	loading_screen_open	4		1					
+0x4ED650	game_init	3			1	1			
+0x4EDDA0	credits_screen	6							
+0x4EE1B0	video_play_framed	2							
+0x4EE2B0	scenario_lose_screen	4							
+0x4EE3E0	game_main	28	5	2	1				
+0x4F0010	fn_4F0010	1							
+0x4F00A0	campaign_selection_run	2							
+0x4F0FC0	dialog_default_proc	1							
+0x4F2CE0	scenario_condition_met			1					
+0x4F32A0	hero_morale_box	1							
+0x4F3540	hero_luck_box	1							
+0x4F3690	game_shutdown			1		1			
+0x4F3AB0	scenario_score_screen	5							
+0x4F3F60	scenario_win_screen	1							
+0x4F4EB0	message_box_picture	1							
+0x4F5D80	message_box_layout	5							
+0x4F6570	message_box	1	1						
+0x4F7A30	win_main	3		1		2			
+0x4F7C00	window_procedure	3	1	4		2			1
+0x4F7FB0	pump_messages	1							
+0x4F8060	fn_4F8060	1							
+0x4F8880	level_up_dialog	2		1					
+0x4F9730	fn_4F9730			1					
+0x4F9780	level_up_dialog_proc	1							
+0x4FB2A0	main_menu_create	1							
+0x4FB710	main_menu_proc	6							
+0x4FDF40	fn_4FDF40			1					
+0x502E00	load_object_body			1					
+0x505230	tile_draw_insert	1							
+0x505610	tile_refresh_object			1					
+0x50B230	random_between			1					
+0x50B4D0	settings_first_run	1							
+0x50B7B0	settings_read	5							
+0x50C7A0	free_disk_space	1							
+0x50CCA0	mouse_set_cursor	1							1
+0x50CD90	mouse_draw_cursor	4							2
+0x50D500	mouse_position_now			1					
+0x50D5B0	mouse_show								1
+0x50D680	mouse_poll	2							
+0x50D8B0	mouse_cursor_frame								1
+0x50DF60	hot_seat_edit_key		1						
+0x50E050	multiplayer_dialog_init	6		1					
+0x50F4E0	multiplayer_dialog_click			1					
+0x510060	multiplayer_host_dialog	1							
+0x510A10	multiplayer_modem_join	2							
+0x510CB0	multiplayer_serial_join	2							
+0x511660	multiplayer_search	1							
+0x511E20	hot_seat_dialog_init	3	1						
+0x51BD50	kingdom_overview_draw	6							
+0x51E7F0	fn_51E7F0	1							
+0x51EE50	kingdom_overview_click	4	2						
+0x51FA40	fn_51FA40	3			1				
+0x521960	kingdom_overview_proc	4		1					
+0x522470	fn_522470	1							
+0x527D80	ai_luck_gain_value			2					
+0x528040	ai_object_value			2					
+0x52C1E0	puzzle_dialog_construct	4							
+0x52C6C0	puzzle_pieces_draw	1							
+0x52C9B0	puzzle_map_compute	2							
+0x52CF10	puzzle_target_pick	2							
+0x52D8C0	fn_52D8C0	1			1				
+0x52E430	quest_log_open	1							
+0x52EAD0	hero_displayed_army	1							
+0x52F8C0	monster_quick_view_create	1							
+0x530120	town_quick_view_create	1							
+0x5307D0	garrison_quick_view_create	1							
+0x530CA0	fn_530CA0	2							
+0x533170	rmg_object_write				1				
+0x5338D0	rmg_object_destroy				1				
+0x5340C0	rmg_witch_hut_object_write			1					
+0x5348D0	rmg_prison_generator_create				2				
+0x536070	rmg_generator_base_init			1		1			
+0x537B10	rmg_generator_create				2				
+0x537FF0	rmg_templates_read				3				
+0x53B2F0	rmg_zone_candidates_filter				2				
+0x53B970	rmg_zone_place				1				
+0x53BCB0	rmg_zones_lay_out			2					
+0x53D8E0	rmg_zone_graph_distances				1				
+0x53F880	rmg_zone_borders_close				1				
+0x53FCB0	rmg_water_shores_seal				1				
+0x542CE0	rmg_connection_by_monoliths				1				
+0x543240	rmg_zone_connections_make				2				
+0x547880	rmg_road_cost_flood				1				
+0x548290	rmg_roads_lay		1						
+0x549930	rmg_generate_map				3				
+0x549CB0	rmg_write_header		3	3	6				
+0x54ABF0	rmg_write_map			1	6				
+0x54B100	rmg_hero_draw	1			1				
+0x54B180	rmg_zone_hop_distances				1				
+0x54BF60	rmg_generate_and_write	1			4				
+0x54C090	rmg_run		1						
+0x54E850	recruit_window_create	1		1					
+0x54FEA0	recruit_dialog_show	1			1				
+0x5503A0	recruit_dialog_select			1	1				
+0x550940	recruit_dialog_proc	1		2	1				
+0x551780	dwelling_popup	3							
+0x552B60	fn_552B60		1	1					
+0x553960	chat_system_message		1						
+0x554560	network_send_to			1					
+0x5545F0	network_send			2					
+0x5547C0	chat_send			1					
+0x554C30	network_wait_layout	3							
+0x554E10	network_wait_step		1						
+0x555190	network_start_wait_proc		2						
+0x5562E0	network_seats_refresh			1					
+0x556430	network_player_drop		1	2					
+0x5565E0	network_drop_recover			1					
+0x556780	network_player_eliminated		1	1					
+0x557790	progress_dialog_size	3							
+0x557860	network_listener_hold	1							
+0x557920	network_message_default	1							
+0x557AA0	turn_timer_expired			1					
+0x557D60	turn_timer_stop		1						
+0x557D70	turn_timer_set_limit		1						
+0x557D90	turn_timer_start		1						
+0x557DD0	turn_timer_pause		1						
+0x557DF0	turn_timer_resume		1						
+0x558BA0	resource_bar_create	1							
+0x559440	fn_559440	2							
+0x559510	fn_559510		1						
+0x559E30	fn_559E30	2							
+0x55A020	fn_55A020	2							
+0x55A250	fn_55A250	2							
+0x55A550	fn_55A550	2							
+0x55A800	load_pcx	1							
+0x55AFD0	h3api:H3LoadedPcx16::Load	1							
+0x55B3E0	h3api:H3Palette565::Load			1					
+0x55BDD0	fn_55BDD0	1							
+0x55C0A0	h3api:H3TextTable::Load	1		1					
+0x55C720	wav_load	1							
+0x55C7B0	load_def	4		1					
+0x55D0F0	fn_55D0F0	1							
+0x55D1A0	fn_55D1A0	1							
+0x55DBC0	fn_55DBC0	1							
+0x55FCE0	altar_worn_notify	1							
+0x55FD10	altar_backpack_notify	1							
+0x55FD40	altar_place_notify	1							
+0x55FDD0	altar_dialog_create	1							
+0x562840	altar_worn_show	1							
+0x564340	altar_all_to_altar	1							
+0x5654F0	transformer_dialog_create	2							
+0x566490	transformer_slot_click	1							
+0x567290	scenario_info_players_create	5	2	1					
+0x56A400	pathfinder_teleport_exits				8				
+0x56B440	pathfinder_run			1					
+0x56EE20	fn_56EE20		1						
+0x573580	seer_hut_record_init		1						
+0x573670	seer_hut_visit		1						
+0x5754F0	scenario_bonus_popup	2							
+0x5757E0	scenario_info_popup	2							
+0x575A90	scenario_hero_popup	2							
+0x575E60	scenario_town_popup	2							
+0x576540	scenario_teams_dialog	2							
+0x576F00	random_map_progress_create	4							
+0x577360	save_name_confirm				1				
+0x577AE0	hot_seat_colour_cycle	2			2				
+0x577BE0	scenario_slot_add				1				
+0x577C90	scenario_slot_remove				1				
+0x578A90	scenario_player_transfer_step		1						
+0x5795A0	scenario_player_transfer_done				2				
+0x579960	scenario_dialog_create	20	3	2	3				
+0x57C6D0	fn_57C6D0				2				
+0x57CC00	scenario_chat_line			1					
+0x57CD00	fn_57CD00	1							
+0x57CFE0	fn_57CFE0	1							
+0x57D170	random_map_items_create		1						
+0x57FEB0	random_map_toggle		1						
+0x580A70	scenario_list_toggle	1							
+0x581100	scenario_advanced_toggle	1			3				
+0x581B20	scenario_advanced_hide		1		1				
+0x581D80	random_map_hide		1						
+0x5822D0	scenario_dialog_right_click		1						
+0x582B40	scenario_list_build	5	4						
+0x582E90	scenario_list_finish		1						
+0x583170	scenario_header_read		1						
+0x583890	scenario_hero_lists				5				
+0x5840F0	scenario_info_draw	11	3						
+0x584550	scenario_dialog_redraw	15	8	1					
+0x585050	scenario_list_sort		1						
+0x585300	scenario_team_flags	2	1						
+0x585500	scenario_select		1						
+0x585D90	scenario_list_filter		1						
+0x5860E0	random_map_generate	2			3				
+0x5865B0	scenario_dialog_click		1		10				
+0x587D00	scenario_dialog_proc		1	2	2				
+0x588330	scenario_dialog_begin		1	2					
+0x5887A0	scenario_network_message		1	2	5				
+0x589B20	network_game_join			1					
+0x589FA0	scenario_new_player				1				
+0x58AE80	scenario_chat_redraw		1		1				
+0x58AF20	scenario_hero_step				4				
+0x58B0B0	fn_58B0B0				1				
+0x58B620	scenario_name_click	1							
+0x58B790	scenario_flag_click				3				
+0x58BBC0	scenario_heroes_unclash				2				
+0x58BCE0	scenario_begin		2	1	2				
+0x58BFC0	scenario_begin_tail			1					
+0x58C570	new_game_start		1						
+0x58CD50	scenario_town_received				2				
+0x58CFB0	scenario_hero_choosable				1				
+0x58D3E0	scenario_find_by_name		1						
+0x58D510	scenario_player_row_draw	33	1		3				
+0x58E310	fn_58E310	1							
+0x58E340	fn_58E340	1							
+0x5964E0	scrollbar_proc	1							
+0x5972D0	video_play_fullscreen	1							
+0x597570	video_play_in_dialog	2							
+0x598EB0	smacker_tick	2							
+0x5996C0	sound_volume					2			
+0x599EC0	sample_wait	1							
+0x59A410	fn_59A410	1							
+0x59A470	play_sound_file	1							
+0x59A4C0	wait_for_sample	1							
+0x59ACB0	play_music	1							
+0x59BDF0	spell_book_dialog	47							
+0x59C9A0	spell_book_page	18							
+0x59D040	spell_book_proc	58							
+0x59E900	hero_book_button				1				
+0x59EC50	enter_player_cast	2							
+0x59FE30	cast_spell	12	1	2	1				
+0x5A2D00	sacrifice_first_cursor	1							
+0x5A2E90	sacrifice_second_cursor	1							
+0x5A3070	aim_handler	1							
+0x5A3250	aim_wall_handler	1							
+0x5A3570	aim_teleport_stack	1							
+0x5A37D0	aim_teleport_hex	1							
+0x5A3E40	pit_lord_corpse	1							
+0x5A5440	ray_step	4							
+0x5A5C20	draw_ray	1							
+0x5A6C70	clone_place_and_create		1	1					
+0x5A7390	pit_lord_raise_demons		1						
+0x5A7C80	earthquake	4							
+0x5A9D80	garrison_bar_redraw	1							
+0x5AAA80	swap_screen_create	6							
+0x5AE430	swap_trade_show	1							
+0x5AE750	swap_manager_open	2							
+0x5AEB00	swap_network_message	4	1	1			1		
+0x5AEDC0	swap_army_frames	1							
+0x5AEF00	swap_worn_refresh	1							
+0x5AF150	swap_backpack_refresh	1							
+0x5AF590	swap_worn_click	3							
+0x5AFDF0	swap_manager_proc	9							
+0x5B08B0	swap_screen_hover	1							
+0x5B0DA0	swap_army_move	1							
+0x5B10D0	swap_button_click	6							
+0x5B1790	system_options_create	1	3	1					
+0x5B3140	system_options_proc	1	2	1					
+0x5BA6E0	scrollable_text_set		1						
+0x5BB150	edit_proc	1			1				
+0x5BB400	edit_draw		2						
+0x5BC440	text_item_message			1					
+0x5BD700	town_list_frame	1							
+0x5BD8E0	town_visit_buildings	1							
+0x5BE2D0	town_remove_from_owner	1							
+0x5BF210	town_ship_update			1					
+0x5C08C0	town_buildings_setup				2				
+0x5C12E0	town_tavern_hire						1		
+0x5C1AB0	town_gate_dialog_create	1							
+0x5C2FF0	town_screen_piece_draw	8							
+0x5C34D0	town_dialog_create	2	1						
+0x5C5B40	town_creature_panel	1							
+0x5C7400	town_garrison_hover	1							
+0x5C77A0	town_screen_hover	2							
+0x5C8190	thieves_guild_new	11							
+0x5C9710	thieves_guild_hint	1							
+0x5C9BE0	hall_dialog_create	13							
+0x5CC980	mage_guild_dialog_create	1							
+0x5CE1C0	mage_guild_dialog_hover	2							
+0x5CE370	mage_guild_dialog_proc	1							
+0x5CE560	mage_guild_open	2							
+0x5CE830	garrison_dialog_create	3							
+0x5D0910	garrison_dialog_proc	2							
+0x5D1360	blacksmith_dialog_create	1							
+0x5D1EF0	shipyard_dialog_create	1							
+0x5D27B0	town_hall_run	2							
+0x5D2950	town_portal_hire			1					
+0x5D3240	town_screen_proc	12	2	5	2				
+0x5D4C10	town_garrison_click	2	4						
+0x5D5410	town_screen_refresh	2	1						
+0x5D55C0	build_dialog_create	1							
+0x5D5F30	build_dialog_run				1				
+0x5D6810	build_dialog_proc				3				
+0x5D6910	town_screen_build_flash	5							
+0x5D6A80	town_screen_show_build	4			1				
+0x5D70B0	tavern_dialog_create	1							
+0x5D7B30	tavern_dialog_proc	1							
+0x5D82B0	town_tavern_click	6							
+0x5D8480	town_castle_gate	1							
+0x5D86F0	fort_dialog_create	6							
+0x5DCBF0	fort_dialog_hover	2							
+0x5E5730	market_sell_artifact_create	2							
+0x5EA130	market_window_run	2							
+0x5EA5D0	market_sell_artifact_slot	1							
+0x5EB6A0	market_buy_artifact_redraw			1					
+0x5EBE80	market_sell_artifact_redraw	1		2					
+0x5EC550	market_sell_creatures_redraw			1					
+0x5ECDC0	market_artifact_sale_rate			1					
+0x5EDF60	market_sell_artifact_proc	4		3					
+0x5EF500	university_dialog	4							
+0x5F2100	victory_hero_defeat_test		1						
+0x5F3360	stack_stats_dialog_create	1		3					
+0x5F3B50	creature_dialog_create	1			1				
+0x5F4210	creature_type_dialog_create	1							
+0x5F4850	creature_dialog_proc				1				
+0x5F73B0	view_world_symbol_draw	4							
+0x5F82E0	view_world_objects_pass	10							
+0x5F8BE0	view_world_shadow_pass	10							
+0x5F9220	view_world_river_pass	10							
+0x5F95B0	view_world_road_pass	10							
+0x5F9940	view_world_fog_pass	8							
+0x5F9D90	view_world_cell_clip	6							
+0x5F9ED0	view_world_flat_pass	4							
+0x5FA1E0	view_world_terrain_pass	8							
+0x5FA600	view_world_create	2							
+0x5FBDF0	view_world_up	3							
+0x5FBEC0	view_world_down	3							
+0x5FC240	view_world_centre	4							
+0x5FC4C0	view_world_draw	2							
+0x5FC7A0	view_world_zoom	2							
+0x5FC8F0	view_world_centre_at	4							
+0x5FCB10	view_world_proc	4							
+0x5FEAE0	dialog_show	1							
+0x5FEC60	h3api:H3Dlg::vHide	1							
+0x5FEDE0	dialog_send_to_items	1		2					
+0x5FF020	dialog_redraw	1		2			1		
+0x5FF240	dialog_place	6							
+0x5FFE70	fn_5FFE70								1
+0x6003C0	fn_6003C0	6							
+0x6014F0	init_screen	6							
+0x6019A0	fn_6019A0	2							
+0x601A00	fn_601A00	10							
+0x6021B0	fn_6021B0	4							
+0x602520	modal_loop		1						
+0x602A40	popup_run_held								1
+0x602BD0	screen_show_rect	5	1	1					
+0x602C50	window_manager_state	1							
+0x602CC0	screen_save_rect	4							
+0x602DC0	screen_dissolve	4							
+0x6030E0	screen_fade_out	12							
+0x6032E0	screen_fade_in	11							
+0x60AB30	h3api:H3Free					2			
+0x616ED2	crt_operator_new					2			
+0x617E5C	crt_rand			1					
+0x6190C1	h3api:H3Stream::fopen	1							
+0x6192C0	h3api:H3Realloc					1			
+0x6194D0	fn_6194D0		1						
+0x6195E0	fn_6195E0					1			
+0x619E63	fn_619E63	1							
+0x619F6A	fn_619F6A	1							
+0x619F9C	fn_619F9C	1							
+0x61A0A6	fn_61A0A6	1							
+0x61A2B4	fn_61A2B4					1			
+0x61A405	fn_61A405					1			
+0x61A491	h3api:H3Calloc					1			
+0x61DF44	fn_61DF44					1			
+0x6395C0	fn_6395C0	12		9	1	35			

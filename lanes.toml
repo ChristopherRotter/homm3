@@ -391,6 +391,7 @@ paths = [
     "docs/epics/E28*",
     "docs/epics/E29*",
     "docs/epics/E32*",
+    "docs/rules/surveys/E29*",
     "docs/lanes/client/",
 ]
 

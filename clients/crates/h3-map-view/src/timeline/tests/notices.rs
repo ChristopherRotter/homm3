@@ -223,13 +223,21 @@ fn the_town_screen_hosted_asked_by_its_slot_and_closed_with_its_visitor_chosen()
 
 #[test]
 fn the_kingdom_overview_hosted_asked_by_its_button_and_closed_for_a_town_s_screen() {
-    use crate::reach::{Closing, TownOpened};
+    use crate::reach::{Closing, OverviewTown, TownOpened};
     use crate::replay::Replay;
     use crate::timeline::KingdomAsked;
     // E24 L10 (design-last §9.105): the button asks the window of a host that takes it, no notice;
     // the first asked stays until its own close; closed for a town, that town's screen is asked at
-    // the close.
+    // the close, by its own entrance (R-l10-3): the map's list, behind the host's view after a town
+    // lost on another's turn, holds another at that place.
     let (start, _, _, _) = choosing("choose-lists");
+    let door = Pos { x: 9, y: 4, z: 0 };
+    let town = OverviewTown {
+        place: 0,
+        door: Some(door),
+    };
+    let listed = start.chosen.towns[0].as_ref().map(|town| town.at);
+    assert!(listed.is_some() && listed != Some(door));
     let r = rules(Bugs::Original);
     let mut play = start;
     play.live = true;
@@ -263,11 +271,12 @@ fn the_kingdom_overview_hosted_asked_by_its_button_and_closed_for_a_town_s_scree
     assert_eq!(l.kingdom_asked(), None);
     l.run(20, &[]).unwrap();
     assert!(!l.under_dialog(21) && l.town_asked().is_none());
-    for_town.close_kingdom(4, Some(closing.clone()), Some(0));
+    for_town.close_kingdom(4, Some(closing.clone()), Some(town));
     assert_eq!(for_town.town_asked(), None);
     for_town.run(20, &[]).unwrap();
     let opened = for_town.town_asked().unwrap();
     assert_eq!((opened.at, opened.opened), (20, TownOpened::Listed(0)));
+    assert_eq!(opened.door, Some(door));
     // A host without town screens: the town's notice in its place.
     let mut bare = play.clone();
     bare.host = Some(Hosted {
@@ -276,7 +285,7 @@ fn the_kingdom_overview_hosted_asked_by_its_button_and_closed_for_a_town_s_scree
     });
     let mut l = Loop::start(r.clone(), &bare).unwrap();
     l.command(4, panels::id::KINGDOM).unwrap();
-    l.close_kingdom(4, Some(closing.clone()), Some(0));
+    l.close_kingdom(4, Some(closing.clone()), Some(town));
     l.run(20, &[]).unwrap();
     assert!(shows(&l, 20, Notice::Town));
     // Closed at its asking already (a run again from the start): not asked again.
@@ -303,14 +312,14 @@ fn the_kingdom_overview_hosted_asked_by_its_button_and_closed_for_a_town_s_scree
     assert_eq!(replay.kingdom_asked(), None);
     let mut replay = Replay::new(r.clone(), &play, BTreeMap::new()).unwrap();
     given(&mut replay);
-    replay.close_kingdom(asked.at, Some(closing.clone()), Some(0));
+    replay.close_kingdom(asked.at, Some(closing.clone()), Some(town));
     replay.at(30).unwrap();
     assert_eq!(replay.town_asked().map(|a| a.at), Some(20));
     assert_eq!(replay.kingdom_asked(), None);
     // A loop without a host: a close changes nothing.
     play.host = None;
     let mut l = Loop::start(r, &play).unwrap();
-    l.close_kingdom(4, Some(closing), Some(0));
+    l.close_kingdom(4, Some(closing), Some(town));
     assert!(l.host.is_none() && l.kingdom_asked().is_none());
 }
 

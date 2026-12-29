@@ -397,7 +397,10 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     let archives = files::parse_archives(&lods)?;
     let catalogue = crate::texts::catalogue(&options.install, &options.map, &archives)?;
     let keys = Keys::original();
+    let view = lent.view().ok_or("the session gives no view")?;
+    let visitors = crate::hero_play::visitors(&view, &art);
     let fixed = Fixed {
+        visitors: &visitors,
         layout: &layout,
         town: &town,
         archives: &archives,
@@ -471,7 +474,7 @@ fn shot_of(
     if let Some(left) = window.left() {
         lines.push(match left {
             Left::Map => "answer map".to_owned(),
-            Left::Town(place) => format!("answer town {place}"),
+            Left::Town(town) => format!("answer town {}", town.place),
         });
         return Ok(lines);
     }

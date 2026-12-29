@@ -5,8 +5,8 @@
 
 use h3_adventure::{
     AdventureCommand, AdventureEvent, AdventureEventKind, AdventureObservation, AdventureSpell,
-    CastFailure, GuardsView, ObjectKind, ObjectView, OfferKind, OwnHeroView, Pos as TilePos,
-    StaticTile, TileMask, TileView, Viewers,
+    CastFailure, GuardsView, KnownPart, ObjectKind, ObjectView, OfferKind, OwnHeroView,
+    Pos as TilePos, StaticTile, TileMask, TileView, Viewers,
 };
 use h3_content::HeroTypeId;
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
@@ -4429,8 +4429,46 @@ proptest! {
                 // hero the viewer never saw, in one game alone (ADV-BON-007: nothing told, or the
                 // spell points, a hero's change); (E08 T125b2a) a creature bank's hint told at its
                 // mark, the creature and word of its guards, which the build drew from the seed
-                // (ADV-BNK-002, ADV-BNK-006; the other game's differ).
+                // (ADV-BNK-002, ADV-BNK-006; the other game's differ); (E24 L5, told since then
+                // after the command) what its own hero's visit taught it of the build's draw: a
+                // Tree of Knowledge's price, a Shrine's spell, a Witch Hut's skill, a University's
+                // skills (ADV-VIS-006), the mark its hero took at a gift whose price was drawn
+                // (given in one game, too dear in the other; ADV-TCH-001), and the resource a freed
+                // abandoned mine makes (ADV-OWN-003). Only here, at the viewer's own command that
+                // may visit: the same events of another player's visit are a leak.
                 let drawn = |e: &GameEvent| match *e {
+                    GameEvent::Adventure(AdventureEvent {
+                        kind:
+                            AdventureEventKind::ObjectKnown {
+                                part:
+                                    KnownPart::Price(_)
+                                    | KnownPart::Spell(_)
+                                    | KnownPart::Skill(_)
+                                    | KnownPart::Offered(_),
+                                ..
+                            },
+                        ..
+                    }) => visit,
+                    GameEvent::Adventure(AdventureEvent {
+                        kind: AdventureEventKind::HeroMarked { object_type, .. },
+                        ..
+                    }) => {
+                        visit
+                            && matches!(
+                                rules.adventure().object_type(object_type).map(|t| &t.kind),
+                                Some(ObjectKind::Gift(gift)) if gift.prices.len() > 1
+                            )
+                    }
+                    GameEvent::Adventure(AdventureEvent {
+                        kind: AdventureEventKind::ObjectOwned { object_type, .. },
+                        ..
+                    }) => {
+                        visit
+                            && matches!(
+                                rules.adventure().object_type(object_type).map(|t| &t.kind),
+                                Some(ObjectKind::AbandonedMine { .. })
+                            )
+                    }
                     GameEvent::Adventure(AdventureEvent {
                         kind: AdventureEventKind::OnceMarkChanged { bonus, .. },
                         ..
