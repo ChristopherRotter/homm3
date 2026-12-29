@@ -390,28 +390,6 @@ fn overview<'s>(
     s: &'s mut dyn Session,
     _hero: u16,
 ) -> Result<Box<dyn Attended + 's>, String> {
-    let fixed = options_play::Fixed {
-        layout: drawn.layout,
-        archives: drawn.archives,
-        catalogue: drawn.texts,
-        player: 0,
-        bugs: Bugs::Fixed,
-    };
-    let enabled = Enabled {
-        dig: true,
-        replay: false,
-    };
-    options_play::Hosted::open(s, fixed, enabled, None)
-        .map(|d| Box::new(d) as Box<dyn Attended + 's>)
-}
-
-/// The puzzle map of a map with an Obelisk whose first piece is uncovered (E24 L8), its tables the
-/// test's (leaked, as [`world`]'s).
-fn puzzle<'s>(
-    drawn: &'s Drawn<'s>,
-    s: &'s mut dyn Session,
-    _hero: u16,
-) -> Result<Box<dyn Attended + 's>, String> {
     // Its fade in over as the tests begin: until then it takes no input and hides the cursor.
     let memory = h3_map_view::overview::Memory::default();
     let mut window = overview_play::Hosted::open(s, kingdom(drawn), memory, 0)?;
