@@ -59,8 +59,9 @@ fn apply(state: &mut GameState, rules: &GameRuleset, actor: Actor, command: Game
     h3_game::apply(state, rules, actor, command, &mut NoopSink).unwrap();
 }
 
-/// The hero of `player`'s and a path of its of `len` steps that ends on its last tile in no decision
-/// and out of every other player's sight, with what the whole move leaves.
+/// The hero of `player`'s and a path of its of `len` steps, a longer way's first, so that nothing is
+/// visited at its end: it ends on its last tile in no decision and out of every other player's sight,
+/// with what the whole move leaves.
 fn path(s: &GameSession<'_>, player: PlayerId, len: usize) -> (u16, Vec<Pos>, GameState) {
     let (rules, _) = humans();
     let state = s.state();
@@ -71,7 +72,11 @@ fn path(s: &GameSession<'_>, player: PlayerId, len: usize) -> (u16, Vec<Pos>, Ga
             other => panic!("{other:?}"),
         };
         for (tile, _) in moves.tiles() {
-            let path = moves.path(tile).unwrap();
+            let mut path = moves.path(tile).unwrap();
+            if path.len() != len + 1 {
+                continue;
+            }
+            path.truncate(len);
             let mut moved = state.clone();
             let command = AdventureCommand::MoveHero {
                 hero,
@@ -88,8 +93,7 @@ fn path(s: &GameSession<'_>, player: PlayerId, len: usize) -> (u16, Vec<Pos>, Ga
                 let mut others = (0..2).map(PlayerId::new).filter(|p| *p != player);
                 others.any(|p| state.adventure().is_explored(p, to))
             };
-            if path.len() == len
-                && !moved.has_decision(player)
+            if !moved.has_decision(player)
                 && at(&moved) == path.last().copied()
                 && !path.iter().any(seen)
             {

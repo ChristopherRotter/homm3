@@ -202,13 +202,6 @@ epic   = "E16"
 # reason = "The mouse-over's visited marks follow a find's visit in the view since E24 M5 T10d (`Hover::mark`, the `[hover]` table's scopes), but a once-mark a battle in the view drops (`OnceMarkChanged` held false at its end) stays marked, an asked object's mark (the Arena's, a School's: its answer sets it) is not followed, nor a Keymaster's Tent's key (scope none): until the next view. Lifted with the battle's end's dropped marks and the key's scope (M)"
 # epic   = "E24"
 
-# MCL-STUB-24, a comment for the same reason; its marker `// stub: MCL-STUB-24` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-24"
-# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::carry_on"
-# reason = "A key or a click during a hero's walk does not stop it (E24 M5 T8's checkpoint, the user's hand test): the original stops the walk after the current step and reveals only the tiles walked; the view keeps the message that would stop it, and those behind it, for after the walk (since the checkpoint: before it, a click or a key just after a walk's click stopped the view's walk short of the engine's and ended play), because the engine applied the whole walk before the view draws a step (`MoveHero`). Lifted by MCL-Q87 (b): the walk one command streamed step by step by the server, its rest cancelled by the player (the adventure and server lanes' inboxes, 2026-12-02)"
-# epic   = "E24"
-
 # MCL-STUB-25, a comment for the same reason; its marker `// stub: MCL-STUB-25` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-25"

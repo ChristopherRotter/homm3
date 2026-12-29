@@ -134,7 +134,87 @@ heard in play; a hot seat's attack plays the cover's `NewWeek.wav` (0x4CA8D7, bu
 
 ## L7 — A click or a key stops a walk (§9.70 to §9.79)
 
-*Nothing yet.*
+### 9.70 What the original does, and the timeline's walk (`MCL-STUB-24` lifted)
+
+`hero_move_loop` 0x407B80, one pass a tile (read whole for this task from 0x407E60 to 0x4081CE; the recordings `walk-queue`,
+`walk-stop-key`, `-press` and `-space` are its windows, exact since M3):
+
+| After a step (`hero_move_step` 0x4805E0, its frames waited out, the hero's slot drawn 0x407EEF) | What the loop does |
+|---|---|
+| it returned an object, a refusal, a guard's or an event's code (0x407EF9 to 0x407F1C) | the walk ends; the input ring stays **unread**: a click or a key pressed in that step is the map's (or the box's) next |
+| a flyer or a water-walker stands where `hero_flight_tile_test` 0x4E5CE0 refuses (0x407F22 to 0x407F7E) | the ring stays unread, the walk goes on to the next node; a message waits until a tile he may stand on |
+| else | the ring is read up to its first message of kind 1 (a key down), 8 (left button down), 0x20 (right button down) or 0x200 (0x407FA7); those before it are dropped, **it is taken** and ends the walk (`hero_walk_end` 0x408002); those behind it (its own release among them) stay |
+
+So any key and either button stops it, and does nothing else: no box of the right button's, no click on the map, no
+hotkey's screen. Then the path is made again from where the hero stands to the same destination (`make_hero_path` 0x4080C9), so
+that a click on the destination or M goes on; with Show Route off (0x698774) path and destination are cleared instead
+(0x408040 to 0x4080AE). The cursor is set by the mouse (0x40812F), hidden during the walk, shown after it (0x40813C); the terrain's
+music goes on (0x408153); a stop has no sound of its own, the step's end's sounds are the last tile's. No clock is read in the
+loop: a turn's time that runs out in a walk ends the turn after it. **The path's last node visited from beside** (a pile, a
+monster) is a `hero_move_step` of its own, so the ring is read before it: a stop beside the pile leaves it lying.
+
+`h3_map_view::timeline` has done this for recordings since M3; for the engine's walks it kept the message, as the engine had taken
+the whole walk before the first frame. Now a walk may be **streamed** (`Move::stream`, `timeline::Streamed`; `timeline/streamed.rs`):
+its host tells one step after the other. At a step's end `Loop::goes` says how it goes on:
+
+| The host | The walk |
+|---|---|
+| told the next step | takes it, whatever waits: the game took it |
+| told no more, the walk open | asks (`Loop::step_asked`: the next step, or the stop where a message waits) and stands until it is answered (`Loop::tell_walk`) |
+| told its end | ends: by its owner's stop (`Streamed::halted`, the message taken, the path made again), or as the walk's last step ends one: the messages wait where it returned something to visit |
+
+A step told late begins when it came (`Streamed::came`), kept in the walk so that the view's headless check runs the same. At Walk
+Speed 4, whose step is one draw with no wait, a streamed step takes `DRAW_MS` (20 ms, what the window holds each draw of one
+millisecond) so that a message can come between two.
+
+### 9.71 The engine and the session (`cross-lane`; protocol v169)
+
+- **The visit from beside is a step of its own** (ADV-MOV-013, GAM-DEC-014): `Walk` along a path whose last tile is visited from
+  beside stays open once the hero stands beside it; the next `Step` makes the visit, a `Stop` leaves it. `FlyTo` (a whole walk with
+  its stop, a computer's) is unchanged. The whole of a walk stepped to its end leaves what `MoveHero` leaves, bit for bit
+  (tests in `h3-game`, `h3-map` and `h3-protocol`): no state hash moved.
+- **`Walk` names its pace** (`step_ms`, the walker's Walk Speed: 200, 150, 100 or 20 ms; 10 to 1000 taken, none 150). One command
+  for a walk rather than one credit a step: the client sends a server at most ten messages a second, and a step waiting for its
+  credit would wait the way there and back each time.
+- **`session::game::walking::Walks`** keeps each open walk's next step on the session's clock: `GameSession::deadline` wakes the host
+  then, `due` gives the system's `Step` after every other thing due at that moment. Each step is a journaled command of the
+  system's, told as any: its owner the step with its points and its reveal, another player what it sees of it at that moment, and
+  one who sees nothing of it **nothing, not even an empty message** (that a hero walks somewhere is not his to know).
+- **What ends it:** its last step; the owner's `Stop`, at once, the hero where he stands; the turn's time (the server's clock runs
+  on, ADR-0017 point 13: the walk is stopped, then the turn ended); a hand-over or a resignation. A stop that comes after the end is
+  refused (`NoDecision`) and changes nothing, as is one from another seat. A lost connection stops nothing: the walk is its
+  player's order and is walked out; with nobody in the game its clock stands and so does the walk. A restore goes on from the
+  journal's last step with the default pace.
+- **The replay and the record:** `<p> walk <hero> <path>`, `system for <p> step`, `<p> answer stop` (format 36's words): a journal of
+  such a game re-runs to the same state; the pace is no part of it.
+
+### 9.72 The view reads a walk in progress
+
+`h3_map_view::engine::steps`: `Stream` lays one `Walk` with its `Step`s (and `Stop`) into one `Move`, for the whole record
+(`engine::played`) and for the live view step by step (`Walker`, kept by the painter between two steps: a step reads its own few
+messages, not the record again). Another player's walk is told as single steps to a viewer in whose sight it comes: they go on one
+after the other as they did for `MoveHero`'s, each when it is told, so a waiting view (a server's) sees the walk as it happens and
+its halt where its owner stopped. Shown again later (the walks missed, a hot seat's cover's) a stopped walk that went on is one
+walk: an end that changed nothing (`End::quiet`) halts nothing there.
+
+### 9.73 The hosts and the window's loop
+
+- **On this machine** (`host::table::Table::step_walk`, a hot seat or a single game): the window asks for a step when the one
+  before has shown, in the same pass, and gets it. Nothing of the walk is ahead of the screen, so a click ends it after the very
+  step it came in, as the original; the host's clock stands meanwhile (§9.70: the turn ends after the walk) and counts the walk's
+  time with its next reading. An own command of one tile stays `MoveHero` (nothing to stop).
+- **A server** steps on its clock. The window **never waits**: at each pass it looks for what came (`Session::stride`), sends `Stop` in
+  the pass that reads the click, not at the step's end, and goes on drawing. A step due and not there is looked for every 2 ms; for
+  15 ms (`GRACE_MS`) no frame past the step's end is shown, so that a step a little late begins as if in time; after that the hero stands
+  between two tiles' steps, everything else of the map moving, and walks on when it comes. The first step that had to be waited for
+  moves the walk's later ones by as much (both sides keep one pace), so a far server costs its way there and back once a walk, as before.
+- **A stop that comes late** at the server (the step taken before it came): the step is walked, then the hero stands. No rubber band:
+  the view never takes a step back.
+- **The cues** (sounds) are taken up to the end of the step whose next is asked, so the next step's come in order.
+- **A view opens on a standing hero:** a seat taken again in mid-walk (a new window, another machine) is waited for until the server
+  walked it out (`play::view_opens`). A connection lost and taken again under the same window reads on: the steps are among what it
+  missed.
+
 
 ## L8 — The adventure options, the dig, the puzzle map (§9.80 to §9.89)
 
