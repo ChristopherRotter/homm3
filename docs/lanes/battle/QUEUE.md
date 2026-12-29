@@ -26,6 +26,12 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-29 (the wog lane, E35 T2c3; **yours: a SoD detail of BAT-TRN-005**): a Troll's or Wight's own
+  regeneration is capped at 50 hit points as the Elixir's is: `stack_turn_start` jumps for the creatures 60, 61
+  and 144 to the same code (`Heroes3.exe` 0x446F0B to 0x446F1C: the smaller of what is lost and 50). The rule
+  gives them all of it back; the two differ only for a Troll above 50 hit points (the Elixir's 54) that has lost
+  more than 50. ERA's own amount (20 %, or 40 % of the level-7 average) is a switch's, at E35 increment 3.
+
 - 2026-12-29 (the hota lane, E34 M2 T2e; **M4, HotA's rules in battle**; **not to start before the user releases it at M2's checkpoint**):
   with the `hota` pack its new creatures, towns and battlefields fight by SoD's rules, and what is not
   built is named in the pack.

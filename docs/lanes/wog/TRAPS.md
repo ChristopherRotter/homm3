@@ -32,6 +32,9 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 - **The engine draws from whole lists:** a creature of a faction and level, an artifact of a class added to the pack is at once in every such draw. For the artifacts that is wanted (decision 24, a difference from ERA): an artifact needs a class that fits and a cost, or the merchants stock what nobody can buy.
 - A new file in `packs/wog/` stays out of the server's download by `LEFT_OUT` in `packaging/archive_files.py`; the entry goes when WoG is played.
 
+- **A creature's own number is not its row in the raw table:** `ZCrTrait.txt` has blank rows between its groups; go through `creature_rows_of`.
+- `wog.toml` is generated too; its keys are explained at its head (`WOG_HEAD` in `pack.rs`). A new harvested file goes into `Pack::files`: `main.rs` and the original-data check go by it.
+
 - **WoG's own tables are in `.data` past the file's end** (0x7B5000 on): they are empty in the file and filled at the start by the copy table (0x78BFA8 on: source, target, length), the patch table (0x789080 on) and code. Look for a write to an address inside a table too (the Crimson Shield's +2 Defense is one `mov`).
 
 ## The readers (`h3-harvest`'s `wog` module)
@@ -51,5 +54,7 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 
 - **Write the 3.2 base's addresses as `S:` + six digits** (`S:47ABC0`): `check-exe-map` reads every `0x` + six digits as a GOG `Heroes3.exe` address and fails on one its map does not cover. WoG's own sections (from 0x701000) are past the GOG image and keep `0x`.
 - **3.58f's WoG functions carry their source file:** the tracing call at their start (`pushal; push 0; push id; mov ecx, 0x285F0B8; call 0x703E40; popal`) passes `file × 10⁶ + line`, the released source's file numbers (`GrayFace/wog`'s `T1`: 1 `erm.cpp`, 2 `herospec.cpp`, 4 `common.cpp`, 6 `monsters.cpp`, 12 `npc.cpp`, 15 `crexpo.cpp`, …). ERA nop'd the tracing: match its functions through 3.58f's (`listings/code/code-match.tsv`).
+- **The released source reads fastest:** `git clone https://github.com/GrayFace/wog` into `/tmp` (outside the repo; facts only, decision 7; CP1251), `T1/npc.cpp`, `crexpo.cpp`, `Monsters.cpp`; a function's line in `listings/code/code-match.tsv` (`file × 10⁶ + line`) is within a few lines of its. It is 3.59 alpha: take every value from ERA's executable at the matched address.
+- **Three layers can change a WoG function under ERA:** `h3era.exe` itself, the hooks of `game bug fixes extended.dll` (names and addresses in `Mods/WoG/DebugMaps/*.dbgmap`: address, length, name) and `era.dll` (the regeneration is there, not in WoG's code). A popup text that disagrees with the code points to one of the last two.
 - **WoG's hooks are tables in its own `.data`** (3.58f 0x782B90, ERA 0x789080: SoD call site, original target, WoG function; the data patches after them), installed at run time: SoD's `.text` is byte-equal in both builds, so a hook is never visible as a patched call in the file. The WoGify options are one array (3.58f 0x830818, ERA 0x2771920).
 

@@ -2,7 +2,7 @@
 
 Date: 2026-11-30. Scope: E35 increment 1 (`docs/epics/E35-wog.md`). §1 the installed ERA build
 (T1a); §2 WoG 3.58f (T1b); §3 the diff (T1c); §4 the features and the fixes (T1d); §5 WoG's
-requirements for E18, the switches and the ERA profile (T1e), the content's records (§5.4, §5.5; T2). Input, not
+requirements for E18, the switches and the ERA profile (T1e), the content's records (§5.4 to §5.7; T2). Input, not
 rules (`README.md`): a fact becomes binding when a task writes it into the catalog with its
 sources and tests.
 
@@ -184,7 +184,7 @@ are the tables' own header rows):
 
 | Table | Records × fields | Columns, content |
 |---|---|---|
-| `crexpbon.txt` | 919 × 15 | stack experience's bonuses: `Mon` (creature, or −1 to −8 for a level), `B` (bonus code letter; 36 codes), `Mod` (`+`, `%`, `=`, …), `R0` to `R10` (the value at each rank), `Comments`; 198 distinct `Mon` |
+| `crexpbon.txt` | 919 × 15 | stack experience's bonuses: `Mon` (creature, −1 to −7 for a level, −8 for every creature: §5.7), `B` (bonus code letter; 36 codes), `Mod` (`+`, `%`, `=`, …), `R0` to `R10` (the value at each rank), `Comments`; 198 distinct `Mon` |
 | `crexpmod.txt` | 29 × 7 | `Creature Type`, `Exp Mult.`, `Upg. Mult.`, `Full R10 Exp`, `Max % per Battle`, `R11 Exp`, `Comment` (per level and per creature) |
 | `zcrexp.txt` | 654 × 1–2 | `Comment`, `Message Text`: the ranks' names (Basic, Novice, …) and the experience screen's texts |
 | `znpc00.txt` | 1 091 × 1–3 | the Commanders' texts in sections (spell names, ability hints and popups with their formulas, the extra skills AT+ DF+ HP+ DM+ MP+ SP+, the master skills) |
@@ -1179,6 +1179,7 @@ ERA and HotA differ in part (luck's four parts).
 | `switch.adventure.dwelling_growth` | a map dwelling's recruits refill each week without accumulating (its guards to look up) | – (WoG's options 7 and 8: `wog`, creatures and guards accumulate) | an owned one's grow by the creature's growth a week without a limit, an unowned one's are set to it; the guards as SoD's (HT-60, read) | adventure |
 | `switch.adventure.hill_fort` | the Hill Fort's price (ADV-HFT-001) | priced by the upgraded level | SoD's (read); its second Hill Fort is an object of its own (HT-47) | adventure |
 | `switch.battle.poison_dispel` | Poison and Dispel as SoD's (BAT-MAG-044; Dispel's rule to look up) | poison blocks Dispel | – | battle |
+| `switch.battle.regeneration` (*found at T2c3*, §5.6) | a creature that regenerates gets back at most 50 hit points at its turn (`Heroes3.exe` 0x446F0B; BAT-TRN-005, BAT-HER-006) | 20 % of its full health or 40 % of the average health of the towns' nine upgraded creatures of level 7 (100 with SoD's), whichever is more | not compared | battle |
 | `switch.battle.monster_spell_power` | a creature's targeted spell without its hero's modifiers | takes its hero's magic modifiers | – | battle |
 | `switch.battle.innate_resistance` | the Orb of Vulnerability removes creatures' resistances | creature traits' resistances are innate | – | battle |
 | `switch.adventure.specialist_upgrades` | a creature specialist's bonus to its creature and first upgrade | to every further upgrade | not found yet (a second upgrade, HT-2; `creature_upgrade` is replaced, 0x10114060) | adventure |
@@ -1242,7 +1243,7 @@ bounds in SoD's code to 197 (176 of them 150, three 145).
 **An 8th-level creature is of level 7.** The records of 150 to 158, of the Emissaries, the Gorynych,
 the Commanders and the Dracolich have the level index 6 (level 7). The per-level tables end there
 too: `crexpmod.txt` has the levels −1 to −7 and names those creatures (and SoD's four dragons) one by
-one; `crexpbon.txt` alone has a single row for −8. Only ERM's `MA:L` writes a level, and it
+one; `crexpbon.txt`'s single row for −8 is for every creature, not for an 8th level (§5.7). Only ERM's `MA:L` writes a level, and it
 holds the value to −1 to 6 (0x7564E6 to 0x756514; the copy at 0x7508F6 puts its values back): WoG has
 no higher one. The scripts that use it are options (Neutral Town, Rebalanced Factions). So the 8th level is a town's eighth
 dwelling and its line's creature, not a creature level: §5.1's W1 is corrected, and no rule by
@@ -1323,3 +1324,97 @@ WoG prices nowhere cost the middle of SoD's class (141 to 143: 16 000, 156: 1 50
 the 30 minor artifacts being the Commanders' made 30 % of the merchants' minor ones theirs.
 
 **Placeholders, in no pack:** 144 and 145 (named -1 and -2), 161 to 170 (blank, for a map's own scripts).
+
+### 5.6 The Commanders' numbers and what they do (T2c3, 2026-12-29)
+
+Read from `h3era.exe`, ERA's `era.dll` and its fixes plugin (the released source, 3.59 alpha, as the guide,
+decision 7); the harvest is `h3_harvest::wog::commanders`, its file `packs/wog/wog.toml`. The numbers are in
+the code, not in the tables: `znpc00.txt` has names and popup texts (which state most of them again),
+`znpc01.txt` a name and a biography for each of SoD's 156 heroes.
+
+**The tables:** what a skill gives by grade 0x7A1B88 (the row after the six is the magic resistance's, which
+rises with the magic power's grade), the experience of the 75 levels 0x7A1CA8, the computer's choice of a
+skill by hero class 0x7A1E38, a second table of skill numbers the code never reaches (0x7A1C18). The rows of the
+creatures 174 to 191 are one placeholder: a battle's start writes the Commander's numbers into them
+(0x76C10D), so what is left of the row is its fight value 130, AI value 156 and 24 shots. Their records have
+no *alive* bit; the Soul Eater is undead, it and the Astral Spirit are immune to mind spells and morale.
+
+**Levels and skills** (0x769651, 0x769317, 0x769008). A Commander gains what its hero gains, a Paladin half as
+much again. It learns four of the six skills. Beyond Basic a skill needs two skills learned, beyond Advanced
+three, beyond Expert four, and Grandmaster four of them at Advanced. Two skills at Master give their
+combined one, taken in place of a skill at a level. The computer (and any level not asked for) takes the first
+combined skill it can have, else draws among the skills that may rise by its table's weights.
+
+**In a battle** (0x76B7FE, 0x76C10D, 0x76C33B, 0x76BFB3). It stands on hex 88 or 98. Lowest damage is half the
+highest; its casts are its magic power's grade and one; damage of spells is cut by its magic resistance in
+percent. The class's part:
+
+| Class | Spell | What it does |
+|---|---|---|
+| Paladin | Cure | 150 % of the hero's experience |
+| Hierophant | Shield | as many First Aid Tents as its level, joined to the hero's own or on hex 153 or 169 |
+| Temple Guardian | Precision | at its turn 20 % + 5 % a level (at most 90 %, at least 1) of the spell points its hero spent since its last one |
+| Succubus | Fire Shield | before a battle with creatures that have no hero, 5 % of each stack joins, 1 % more from level 3 on every second level, at most 20 % |
+| Soul Eater | Animate Dead | its magic power counts a quarter, at least 1 |
+| Brute | Bloodlust | half the experience it gains by a battle it survives, in gold |
+| Ogre Leader | Stone Skin | one Ballista and one more every fourth level, controlled; joined to the hero's own or on hex 51 or 67 |
+| Shaman | Haste | half as much again of the hero's attack and defense |
+| Astral Spirit | Counterstrike | the Succubus' share of a hostile hero's army stays away from the battle, and returns to a hero who wins it |
+
+The tents and Ballistas are not set up in a creature bank, nor for the defender of a walled town (ERA's plugin,
+0x100031F0: a bug of 3.58f). The combined skills' Death Stare kills the Commander's level divided by the
+creature's, but not in a blow that paralysed; the charge is a Champion's, for one who does not shoot.
+
+**After a battle** (0x76C616). Alive, each of its artifacts counts one more battle; dead, it stays dead and the
+counts go to 0, unless it wears the Helm of Immortality. **Hiring** costs 1 000 gold; **revival** is
+50 × (n² + n mod 2) gold for n = its level − 1, and asks for a Mage Guild of level 1, 2 and 3 from its levels
+11, 21 and 31 (0x76DD8C). The Power Stones (option 196) give 1 magic power, 2 attack, 2 defense or 1 speed.
+
+**Slava's Ring** makes a skill below Advanced count as Advanced: 3.58f adds Advanced to the skill's own, ERA's
+plugin drops the own (0x100031B0, a bug of 3.58f; decision 13), and gives the wearer two casts at least
+(0x10003170), where Advanced magic power would give three.
+
+**Regeneration is ERA's own** (`era.dll` 0x47D948, 0x47D9C8): a stack gets back 20 % of its full health or 40 % of
+the average health of the nine towns' upgraded creatures of level 7, whichever is more. With SoD's creatures that
+average is 250, so the popup's "100 HP". It holds for a Commander, for SoD's Trolls and Wights, WoG's Hell Hydra
+and a living stack under the Elixir of Life (a rank's regeneration adds its own number), where SoD's code gives
+at most 50 to each: a rule change of ERA's §4.3 had missed (§5.2).
+
+**Leads for increment 5:** the plugin's `NPC_DisableInfernoCommander` and option 253 (every skill) are not read;
+VCMI has Commanders of its own to compare with.
+
+### 5.7 The stack experience's tables (T2c4, 2026-12-29)
+
+Read as §5.6; the harvest is `h3_harvest::wog::experience`, in the same file. The letters are `zcrexp.txt`'s,
+what each does read in ERA's `crexpo.cpp` functions (0x71B748 to 0x71EE1D).
+
+**The loader** (0x71AD24). A creature gets the rows of its level (−1 to −7) and then the row −8, which is **for
+every creature**: 5 % more hit points a rank. Its own rows follow: one of the attack, defense, hit points,
+damage or speed takes the place of the default's, any other is one more. At most 14 count; no creature has more
+than 12. The modifier is one character, or `#` and a number up to 255.
+
+**Values.** `+` adds, `%` is a share of the creature's own number (rounded: half a point is added first), `=`
+replaces it. In a flag's row 1 gives the flag, 2 leaves it and 0 takes it away; only the Centaur's shooting and
+the Darkness Dragon's blow without retaliation have a 0, and neither had the flag. Three letters read
+otherwise than they look:
+
+- `L` (a blow deflected): a number below 100 is the share less one with the chance by rank (`#64`: 65 %), from 100
+  on the chance and 100 with the share by rank (`#125`: 25 %).
+- `h` (hatred): ten times the value in percent. `r`: the number is the chance, the value the hit points.
+- `s` (enchanted, for the whole battle): 1 to 3 the spell's mastery on the stack itself; 4 at expert on every
+  stack of its side; 5 the same, resisted; 6 as 5 and on itself in any case.
+
+**An immunity** (`w`) of a rank lets beneficial spells through: the modifiers that stop them too (`6` to `:`,
+`a`, `e`, `f`, `w`) are in no row. `p` stops Dispel only from an enemy.
+
+**Two slips in the table,** in rows no pack has (a Commander standing on the map as a monster): `140` and `100`
+without their `#` read as the number 49, the code of `1`, so the Paladin deflects half a blow by a chance of 20 to
+50 % where its comment has 40 % and 20 to 50 % of the blow. Increment 6 or 8, if such a monster is ever built.
+
+**The experience** (0x71A69E, 0x791E94). `crexpmod.txt` gives a level or creature the experience of rank 10; each
+rank takes its share of 17 500 of it (1 000, 1 000, 1 200, … 2 800). A stack takes at most a share of it from one
+battle, keeps 75 % through an upgrade, and can gather some more beyond rank 10.
+
+**Leads for increment 4:** with the option on the loader makes the Centaur a shooter with no shots, for its
+rank 6; a creature without a level (the war machines) reads the defaults before their first; how a battle's
+experience is shared among the stacks (0x718DA9) and the merging are ERA's most changed functions and not read.
