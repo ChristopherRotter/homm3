@@ -91,7 +91,7 @@ jobs:
       # The registry takes lower case only.
       - name: The image's name
         id: image
-        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/homm3-server" >> "$GITHUB_OUTPUT"
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/hommage-server" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -221,7 +221,7 @@ jobs:
             echo "### Drafted, not published"
             echo
             echo "1. Look at the draft: $url"
-            echo "2. The first time: make the package \`homm3-server\` public (its settings, \"Change visibility\")."
+            echo "2. The first time: make the package \`hommage-server\` public (its settings, \"Change visibility\")."
             echo "3. Publish the draft. That creates the tag v$VERSION at $GITHUB_SHA."
             echo "4. Then approve the job \`image-version\` of this run: it gives the image its version."
             echo

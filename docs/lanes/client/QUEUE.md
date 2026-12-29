@@ -31,9 +31,6 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 - **T6 — The user's Windows machine**: the epic's five steps (the package's zip from
   `packaging/client/archive-client.sh x86_64-pc-windows-gnu`, or from a dry run's artifact `release`), then the
   checkpoint. Needs the user, their installation. Status: `ready`.
-- **The renaming**, once the user has chosen the project's name (Q2, whose entry lists what it takes): your part is the
-  links' scheme, letters only (`link::SCHEME`), and the player's folder (`folder.rs`; CLT-Q190), with the server lane's
-  (its queue). Before the first release, never after. Status: `waiting` (the user).
 
 **E32 M1 — The modern shadow in battle** (`docs/epics/E32-graphics-options.md`, "M1"; no sounds):
 
@@ -88,6 +85,12 @@ Other lanes add entries here, the newest first. The client lane turns each into 
 [`NOTES.md`](NOTES.md) and keeps one line here while the work waits. The sweep of 2026-12-28 closed the rest
 (`QUEUE-ARCHIVE.md`, its first block).
 
+- 2026-12-29 (E33's refinement, ADV-Q82; **for E29's M1 T1**): E33 surveys its features itself, now
+  (`docs/epics/E33-simultaneous-turns.md`, M1): simultaneous turns, the timers, the Tournament Rules, the PvP start
+  options. E29's survey leaves them out, and its epic's words for them change when M1 starts: decision 1 (they come
+  from E29's survey) and "What differs by mode" (HD+ under plain HD only). By the names in the 5.8 files the
+  competitive timer and the contact checks of simultaneous turns are in `HD_HOTA.dll` alone, most tournament options
+  in `HW_SOD.dll`, a few of them in `HW_HOTA.dll` too; the casual timer is in both.
 - 2026-12-28 (the sweep): **a Windows run of the `net` tests in CI** is one commit on `shared/clients-windows-net`
   (a job of `clients.yml`, and `docs/05-testing.md`): it waits for the user's approval (SRV-Q44).
 - 2026-12-28 (the sweep): **to see with the original's files**, since all was built on synthetic data: the lists in

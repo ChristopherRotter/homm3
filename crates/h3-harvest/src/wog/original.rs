@@ -8,12 +8,13 @@
 //! `Data/` (the readers resolve archives only); the tables each layer serves (§1.5: WoG's 78 but
 //! `zsetup01.txt`, which WoG Scripts hides, WoG Scripts' 2, SoD's 18 that WoG lacks; AB's
 //! `H3ab_bmp.lod` adds no table name, checked at T2a2); every table of the mods parses by CRLF;
-//! the record counts T1c's own reader gave (§3.1, §1.5).
+//! the record counts T1c's own reader gave (§3.1, §1.5). Then the harvest (T2b): the pinned
+//! edition, and the committed `packs/wog/` byte for byte what [`pack::harvest`] writes.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use super::{ORACLE_MODS, Resources, SOD, parse_table};
+use super::{ORACLE_MODS, Resources, SOD, pack, parse_table};
 
 /// An archive as the catalogue and the survey list it.
 #[derive(Debug, Clone, Copy)]
@@ -106,6 +107,7 @@ pub fn check(era: &Path, sod_install: &Path) -> Result<String, Vec<String>> {
     for needed in [
         era.join("Mods").join("list.txt"),
         sod_install.join("Data").join("H3bitmap.lod"),
+        sod_install.join("Heroes3.exe"),
     ] {
         if !needed.is_file() {
             return Ok(format!(
@@ -132,16 +134,35 @@ pub fn check(era: &Path, sod_install: &Path) -> Result<String, Vec<String>> {
         Ok(more) => out.extend(more),
         Err(e) => out.push(e),
     }
+    match pack::Inputs::read(era, sod_install).and_then(|inputs| pack::harvest(&inputs)) {
+        Ok(fresh) => out.extend(committed(&fresh)),
+        Err(e) => out.push(e),
+    }
     if out.is_empty() {
         let tables: usize = TABLES_BY_LAYER.iter().map(|(_, n)| n).sum();
         Ok(format!(
             "WoG's readers: the oracle's mods in order, {} archives as catalogued, {tables} tables \
-             served by their layers and WoG's parsed by CRLF",
+             served by their layers and WoG's parsed by CRLF; the committed pack is their harvest",
             ARCHIVES.len()
         ))
     } else {
         Err(out)
     }
+}
+
+/// The committed files of the pack that a fresh harvest writes otherwise.
+fn committed(fresh: &pack::Pack) -> Vec<String> {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../packs")
+        .join(pack::ID);
+    [("core.toml", &fresh.core), ("battle.toml", &fresh.battle)]
+        .into_iter()
+        .filter(|(file, text)| {
+            let found = std::fs::read_to_string(folder.join(file)).unwrap_or_default();
+            found.replace("\r\n", "\n") != **text
+        })
+        .map(|(file, _)| format!("packs/{}/{file} is not what the harvest writes", pack::ID))
+        .collect()
 }
 
 /// The archives' sizes and entries by kind.

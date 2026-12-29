@@ -168,7 +168,7 @@ drive() {
         esac
         rest=${rest//\{address\}/$address}
         # shellcheck disable=SC2086 # a command and its words
-        H3PLAY_DISPLAY=${display[$seat]} H3PLAY_TITLE="h3-client shell" \
+        H3PLAY_DISPLAY=${display[$seat]} H3PLAY_TITLE="HoMMage" \
             python3 "$root/clients/capture/h3play.py" do $rest --out "$work/shots" \
             || { fail "line $number: $seat $rest"; stills; return; }
     done 3< "$1"

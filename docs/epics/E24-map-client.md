@@ -304,10 +304,9 @@ Each stub's text is in `docs/stubs.toml`, each answered question's in `docs/lane
 | Necromancy's raised creatures: the pickup's sound and the box (GENRLTXT 146, 147) after a won battle | none | medium | client (`CreaturesRaised` is told) | the sound ledger, 0x4AE56B ("later"); `E24-design.md` §5.19 |
 | A guarded pile, scroll or artifact: what it gives and its removal after the fight | `MCL-STUB-22` | medium to large | client | M5 |
 | A guarded map event's text and rewards | `MCL-STUB-14` | medium | client | M5 |
-| A reward's army dialog after its guards' battle | `MCL-STUB-20` | medium | client | M5 |
-| The level-ups after another player's garrison is attacked; another human's level with one offer or none | `MCL-STUB-21`, `-26` | medium | client | M5 |
+| Another human's level with one offer or none | `MCL-STUB-26` | small | client | M5 |
 | A hidden battle's boxes: a beaten hero's combination, Eagle Eye's, the captured artifacts' | `MCL-STUB-125`, `CLT-STUB-22` | medium | client | M6; `sub1/QUEUE.md`'s inbox, 2026-12-28 (#1834) |
-| A draw against another player's hero, and a garrison's battle, on the map | `MCL-STUB-12` | small | a recording first (Wine) | M5 |
+| A draw against another player's hero, on the map | `MCL-STUB-12` | small | a recording first (Wine) | M5 |
 
 **L5 — What the engine must tell: texts and lists** (one `cross-lane` pull request, one protocol version)
 
@@ -332,6 +331,7 @@ Each stub's text is in `docs/stubs.toml`, each answered question's in `docs/lane
 | The view goes to each of a computer's heroes in sight, one that stands still too | MCL-Q45 (a) | medium | engine, wire | M4 |
 | A computer's hero taking something beside him: view, turn, fading, sound | MCL-Q46 (a) | medium | engine, wire | M4 |
 | A computer's hero beaten by another computer's in sight dissolves | `MCL-STUB-88` | small | client, with the above | M8; design-m8 §8.54 |
+| Each computer's crest in turn on the panel while the computers think | `MCL-STUB-224` | small | client, with the above | M7; design-m7 §7.107 |
 
 **L7 — A click or a key stops a walk**
 
@@ -363,6 +363,7 @@ their facts are on the wire)
 | A Host the server refuses ends without a word: a box in the client's words | none | small | client, the client lane's crate | `sub1/QUEUE.md`'s inbox, 2026-12-22 (E22's try, (1)) |
 | The arrows of a hero a Castle Gate sent | `MCL-STUB-212` | small | client | M7; design-m7 §7.98 |
 | An ally's human's hero visited by a town event's building | `MCL-STUB-219` | small | client's host | M7; design-m7 §7.95 |
+| Another human's turn in a server's game: the line over the crest and his name under it | `MCL-STUB-223` | small | client | M7; design-m7 §7.107 |
 | A computer ally's requests for resources | `MCL-STUB-152` | small | the ai lane's event first (its inbox); then a `Fact` of `h3_map_view::ending` | `E24-design-m6.md` §6.60 |
 | A map battle's obstacles are the tile's own, never the dice: *the engine's half done 2026-12-28* (BAT-GEO-004, GAM-BAT-001); left, the battle sequences' drawn frames (`clients/map/timelines/drawn.txt`) with the archives | MCL-Q49 (a) | small | `docs/formats/installation.md` §7.66; the lane's inbox, 2026-12-28 | M4 |
 
@@ -380,8 +381,9 @@ their facts are on the wire)
 **Not on the list:** *slips of the original, not built (the user, 2026-12-22):* the empty box of a map's timed event with neither text nor
 resources. *Nothing to build:* `MCL-STUB-71` (no such object is known), the map's track after a battle (MCL-Q78). *M8's, while it is
 open:* `MCL-STUB-36`, `-40`, `-50`, `-54`, `-83`, `-85`, `-86`, `-89`, `-90`, `-93`, `-97`. *Done of the answered twenty* (2026-12-23, design-m8 §8.62):
-MCL-Q37 (a)'s days, MCL-Q39, Q88, Q92. *The user's, when he has a minute:* six entries of M7's review list never read
-with him singly stand as built until he says so (`E24-archive.md`, "M7's closure additions").
+MCL-Q37 (a)'s days, MCL-Q39, Q88, Q92; *of M5's stubs* (2026-12-28, design-m7 §7.106) `MCL-STUB-20` and `-21`. *M7's review
+list* (`E24-archive.md`, "M7's closure additions") waits for nothing: of its last six entries 3 and 5 are built, 4 explained, and
+the user did not object to 1, 2 and 6 (2026-12-23).
 
 ### The parallel plan (the user, 2026-12-04)
 

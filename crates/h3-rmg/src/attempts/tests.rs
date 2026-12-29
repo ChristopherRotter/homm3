@@ -25,6 +25,8 @@ pub(crate) fn objectives(attempts: u8) -> Objectives {
         attempts,
         redraws: 0,
         recounts: 0,
+        passages_hold: false,
+        moves: 0,
         fairness: Fairness::default(),
         look: None,
     }

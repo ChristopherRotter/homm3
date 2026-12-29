@@ -9,11 +9,12 @@
 //! cargo run --release -p h3-pack-rmg --example fairest -- --read FILE[,FILE…] [--by size|players]
 //! ```
 //!
-//! A way is its redraws, `+`, its recounts, and with `*N` behind them N attempts of its own; or a
-//! preset, `sod:fair`, as it is. The cases
-//! are the lab's by the same options, `--sizes` leaving some of them (`2`: two levels). `--rows` adds a line to FILE for each map as it is done; the same
-//! command again makes what is missing. `--read` prints per way the balance by the preset's armies and
-//! by others, its scores, the look, the layout's cost, and how the attempts went.
+//! A way is its redraws, `+`, its recounts, with `@N` behind them N site pairs for the layout, with `*N`
+//! at the end N attempts of its own; or a preset, `sod:fair`, as it is. The cases are the lab's by the
+//! same options, `--sizes` leaving some of them (`2`: two levels). `--rows` adds a line to FILE for each
+//! map as it is done; the same command again makes what is missing. `--read` prints per way the balance
+//! by the preset's armies and by others, its scores, the look, the layout's cost, and how the attempts
+//! went.
 // An adapter's tool: threads, reported numbers in floating point, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -102,14 +103,30 @@ fn args() -> Result<Args, String> {
     Ok(out)
 }
 
-/// A way's redraws, recounts and attempts.
-fn way(text: &str) -> Option<(u8, u16, Option<u8>)> {
+/// A way's redraws and recounts, its layout's work and its attempts if they are its own.
+struct Way {
+    redraws: u8,
+    recounts: u16,
+    work: Option<u64>,
+    attempts: Option<u8>,
+}
+
+fn way(text: &str) -> Option<Way> {
     let (tries, attempts) = match text.split_once('*') {
         Some((tries, attempts)) => (tries, Some(attempts.parse().ok()?)),
         None => (text, None),
     };
+    let (tries, work) = match tries.split_once('@') {
+        Some((tries, work)) => (tries, Some(work.parse().ok()?)),
+        None => (tries, None),
+    };
     let (redraws, recounts) = tries.split_once('+')?;
-    Some((redraws.parse().ok()?, recounts.parse().ok()?, attempts))
+    Some(Way {
+        redraws: redraws.parse().ok()?,
+        recounts: recounts.parse().ok()?,
+        work,
+        attempts,
+    })
 }
 
 /// A map in a word: its balance, `L` and its look if the look's gate refuses it, `S` without a start,
@@ -251,9 +268,10 @@ fn make(args: &Args, path: &str) -> Result<(), String> {
             let mut settings = case.settings();
             let of = known.iter().find(|p| p.key == *name).unwrap_or(preset);
             let mut objectives = of.objectives(core.quirks(), settings.size, settings.two_levels);
-            if let Some((redraws, recounts, attempts)) = way(name) {
-                (objectives.redraws, objectives.recounts) = (redraws, recounts);
-                let attempts = attempts.or(args.attempts);
+            if let Some(own) = way(name) {
+                (objectives.redraws, objectives.recounts) = (own.redraws, own.recounts);
+                objectives.work = own.work.unwrap_or(objectives.work);
+                let attempts = own.attempts.or(args.attempts);
                 objectives.attempts = attempts.unwrap_or(objectives.attempts);
             }
             settings.generator = Generator::Objective(objectives);

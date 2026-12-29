@@ -4,6 +4,26 @@ Finished tasks moved out of `QUEUE.md`, verbatim, newest first. Nothing here is 
 
 ## Finished
 
+- *(settled at T2c2, 2026-12-29, but the stubs' open halves and the `TownFormat` row, which stay in the inbox)* 2026-12-15 (the town lane, E09 T91f, `town/e09-t91f`; **for E34's town records, nothing now**):
+  E18's town tree is built (ADR-0031 point 7; E09 design note §169; the survey's CT-66 to CT-85
+  marked). A HotA pack's records are lines and steps (`creatures = [[base, upgrade, ...]]`,
+  `dwelling = [line, step]`, `horde = [line, step]`, `week_of = line`) within the engine's
+  capacities (15 lines, 4 steps, 32 indexes, 8 growth levels; past one the compile's
+  `TownCompileError::Capacity`). **Yours to decide:** `TWN-STUB-28` (L2, Factory's two level-7
+  lines: the garrison week's level, a map's random garrison stack and the neutral garrison's rows
+  read a level's first line, `TownRecord::first_line`) and `TWN-STUB-29` (L3, the Sea Dog: a
+  line's steps are a chain, each above the lower; a branch needs a supersede relation of its
+  own); L6 is the adventure lane's (CT-35). HotA's 0x20 maps get their own `TownFormat` row in
+  `h3-map`'s `import/town.rs` (12 factions, 215 heroes, the building slots, whether 0x20
+  renumbers them, the event's and random stacks' layouts). The harvest writes the tree's shape
+  (CT-19). A new building effect is a role (CT-84, HT-46; ADR-0006 tier 3, with the town lane);
+  a change to a base record goes through `[[town_override]]`, which since T91f also appends lines
+  and buildings (`h3-pack-towns`' format doc).
+- *(settled at T2c2, 2026-12-29: `casrndname`'s sixteen names each)* 2026-12-10 (the town lane, E09 T88; **for when E34 builds the Cove's record, nothing now**): a
+  town record holds its faction's list of names (`[[town]] names = [...]`, TWN-NAM-001: the names
+  an unnamed town draws at the new game; `h3-harvest` reads SoD's `TownName.txt`, sixteen rows a
+  faction). The Cove's record gives its own list from HotA's (`HotA.dll` or its text tables; not
+  read yet, survey `E09-last-rules.md` §1.6); a record without one draws another record's names.
 - *(done 2026-12-05, `hota/e34-t2a2`; record in `docs/epics/E34-log.md`, `## M2 T2a2`)* **T2a2 — The names** (`hota_lod.py`'s naming ported into `h3_harvest::hota`; `hota_list` prints the names; acceptance: `hota_lod.py list` whole on 1.8.1). Status: `ready` (next).
 - *(T2a1 done 2026-12-04, `hota/e34-t2a1`; record in `docs/epics/E34-log.md`; T2a2 queued)* **T2a — The readers and the lane's paths** (`lanes.toml`: `packs/hota/` and `h3-harvest`'s `hota` module, a `shared/` PR; `hota_dat.py` and `hota_lod.py` ported, synthetic tests). Status: `blocked` (E18, decision 4).
 - *(settled at T2a1, 2026-12-04: (1) into T2c's scope, the Cannon's `[[war_machine]]` row; (2) CT-29 answered by `h3_harvest::hota::lod`)* 2026-12-01 (the battle lane, E18's inbox, `battle/inbox-e18`; **for your planning, nothing to

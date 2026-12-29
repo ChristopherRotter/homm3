@@ -65,7 +65,7 @@ impl Opener {
         if self.check {
             self.notes.borrow_mut().push(text);
         } else {
-            eprintln!("h3-server: {text}");
+            say!("{text}");
         }
     }
 

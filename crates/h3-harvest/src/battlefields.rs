@@ -36,6 +36,20 @@ impl Texts {
     }
 }
 
+/// A blocked hex of a usual obstacle as [columns right, rows down] of its anchor. The original's
+/// offsets count on a 17-column field from the anchor: rows up or down, rounded so that an offset
+/// reaches at most 8 columns to either side.
+pub(crate) fn offset(o: i16) -> String {
+    let dy = (o + 8).div_euclid(FIELD_COLUMNS);
+    format!("[{}, {dy}]", o - FIELD_COLUMNS * dy)
+}
+
+/// A hex of the field as [column, row].
+pub(crate) fn hex(h: i32) -> String {
+    let c = i32::from(FIELD_COLUMNS);
+    format!("[{}, {}]", h % c, h / c)
+}
+
 /// Writes the battlefields of `specs` and the obstacle types of `data`. `terrains` are the
 /// `TERRNAME.txt` names (bit `t` of a type's terrain bits), `towns` the `TownType.txt` names with
 /// the pack that defines each.
@@ -108,17 +122,7 @@ pub fn write(
         Ok::<(), String>(())
     };
     for (i, t) in data.types.iter().enumerate() {
-        // The original's offsets count on a 17-column field from the anchor: dy rows up or down,
-        // rounded so that an offset reaches at most 8 columns to either side.
-        let blocked: Vec<String> = t
-            .blocked
-            .iter()
-            .map(|&o| {
-                let o = i16::from(o);
-                let dy = (o + 8).div_euclid(FIELD_COLUMNS);
-                format!("[{}, {dy}]", o - FIELD_COLUMNS * dy)
-            })
-            .collect();
+        let blocked: Vec<String> = t.blocked.iter().map(|&o| offset(i16::from(o))).collect();
         let body = format!(
             "width = {}\nheight = {}\nblocked = [{}]\n",
             t.width,
@@ -128,15 +132,7 @@ pub fn write(
         write_type(i, t.terrains, t.fields, &body)?;
     }
     for (j, a) in data.absolute.iter().enumerate() {
-        let blocked: Vec<String> = a
-            .blocked
-            .iter()
-            .map(|&h| {
-                let h = i32::from(h);
-                let c = i32::from(FIELD_COLUMNS);
-                format!("[{}, {}]", h % c, h / c)
-            })
-            .collect();
+        let blocked: Vec<String> = a.blocked.iter().map(|&h| hex(i32::from(h))).collect();
         let body = format!("absolute = true\nblocked = [{}]\n", blocked.join(", "));
         write_type(ABSOLUTE_BASE + j, a.terrains, a.fields, &body)?;
     }

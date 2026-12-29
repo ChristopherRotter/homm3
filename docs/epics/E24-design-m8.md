@@ -4256,7 +4256,8 @@ files of their own.
 
 **Before a view** (`window/before.rs`, called by that loop): the battle the game holds open is hosted
 first with the map's own host pass (`window::serving`), a hidden one waited for with its question
-answered Cancel, then the decisions open are closed (`MCL-STUB-58`); after either the view is set up from
+answered Cancel, then the decisions open are closed (`MCL-STUB-58`) *(both asked of the player since: §8.57,
+design-m7 §7.106)*; after either the view is set up from
 the seat as it stands. It loads the texts and the battle's files itself, so `window()` is unchanged but
 for the two places that leave it.
 

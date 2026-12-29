@@ -107,3 +107,59 @@ Scope: several finished maps of one layout, the fairest kept.
 - **Step 6's seal** goes over what was painted since its last pass alone: the same maps, islands 10 to 20 % cheaper.
 - **The islands' seas** by the original's range (decision 26) and land kept for the starts (`E30-log-kinds.md`).
 - **Review: done** (2026-12-23): two medium and two small findings, two mended, two written into the rules.
+
+## Increment 5 — closed 2026-12-29 (two reviews, their findings mended)
+
+### Increment 5 — obstacles (decision 24; `e30/thicket`)
+
+Scope: the guards between zones hold, and the obstacles near guards searched under the balance.
+
+- **T5a — The passages hold: done** (`E30-log-thicket.md`): between steps 12 and 13 the plan of the obstacles is settled so that no
+  step 6 monster or Border Guard is walked round (RMG-AIM-060), a switch in the preset.
+- **T5b — The moves: done:** after the recounts obstacles near guards are opened, closed or grown anew and stay so where the map is
+  fairer (RMG-AIM-061).
+- **T5c — Merged with increment 6: done;** the moves count in the cap on a run's work.
+- **T5d — What the moves are worth: done:** by other armies, three to eight players, `strict-fixed`, `sod:fair`. About 50 recounts
+  first, then moves.
+- **T5e — The ways round that stayed, the presets' table: done:** what is left is forced; the numbers by size, levels and rules at
+  the price of decisions 21 and 27; less search for the layout on two `strict-fixed` sizes.
+- **Reaction–diffusion: tried in the lab and left out** (`E30-log-obstacles.md`, on its branch).
+- **Reviews: done** (2026-12-23 and 2026-12-29): nine failing cases in the first, one rare way round and a price too low in the
+  second, all mended with tests.
+
+## Increment 7 — closed 2026-12-29 (both presets meet decision 28's goals)
+
+### The verdict (refined 2026-12-28)
+
+- **7 — Simulated games:** generated maps played by E31's fair computer player on every side (decision 7) with
+  `h3 rmg games`, judged by decision 28's goals. The tool and its pilots are there (`E30-log-verdict.md`). The games
+  have been running since 2026-12-29 with the build of 8739810a2, increment 5 before its last mends. The merged one makes the
+  same maps to the byte: all 1 350 of the seeds played, by the original, `sod:default` and `sod:fair`, S to XL (checked 2026-12-29).
+
+How the goals are read (agent's, fixed on 2026-12-28 **before** any of the verdict's games; `sod:default` and `sod:fair`
+are judged each on its own):
+
+- **The maps** are new: seeds from 10 000 on, the same for every generator; no pilot used them. One build plays all.
+  `base:faithful`, difficulty Normal, normal monsters, levels and water by the seed, five pairs a map with own game seeds.
+- **S, evenness:** the estimated spread (the root of the mean product of different pairs) is at most 0.15.
+- **M, evenness:** the spread's square is not above the original's by more than two standard errors of their difference.
+  The report says how large a difference this could have missed; "not less even" is not "more even".
+- **More even than the original's** is said of a size only where the square is below the original's by more than two
+  standard errors.
+- **Draws and early ends:** the shares over all games of a size and generator, against the goal's number as it stands.
+- **No second try:** more games or other seeds after seeing a result are reported beside it, never in its place. A goal
+  missed is reported to the user, its cause sought in the maps, and only then a preset changed.
+- **A seed of which a generator gives no map for two** (the original's, about 1 in 200 on S) is left out for all three and
+  the next one taken; the report names it. (Added the same day, still before the games, as is the next line.)
+- **A game that does not play out** (stuck, hung, crashed) has no score: the judgement stops, and its cause is found
+  first. Games with a refused command count and are named.
+- **L and XL:** 20 maps × 2 games to day 224. It is run by hand; CI keeps the tool's small tests.
+
+The tasks, each with its section in `E30-log-verdict.md`:
+
+- **T7a — The pilot: done** (2026-12-23): `h3 rmg games`, 5 716 games; the draft of the goals. Two errors of its own
+  (shared game seeds, the spread's estimate) mended in T7b.
+- **T7b — The lower colour's start and the first mover: done** (2026-12-28): neither has an advantage
+  beyond the error; the pilots' games with own seeds.
+- **T7c — The judgement: done** (2026-12-28): `h3 rmg games --judge` by decision 28's goals, builds told apart.
+- **T7d — The verdict: done** (2026-12-29): the goals' table, four questions answered from the results.

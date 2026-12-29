@@ -649,7 +649,7 @@ impl Prepared {
             }
         }
         if matched && let Err(e) = journal.append(session.drain_entries()) {
-            eprintln!("h3-server: game {game}: the journal does not write ({e}): it stops");
+            say!("game {game}: the journal does not write ({e}): it stops");
             return stop(&BTreeMap::new(), registry, game);
         }
         // The lobby names a match's accounts from the start, a bot's flagged (E16 M4 T5): they
@@ -687,7 +687,7 @@ impl Prepared {
             let now = u64::try_from(begun.elapsed().as_millis()).unwrap_or(u64::MAX);
             let forfeited = session.elapse(now, out);
             if forfeited {
-                eprintln!("h3-server: game {game}: a player stayed away beyond the grace");
+                say!("game {game}: a player stayed away beyond the grace");
             }
             forfeited
         };
@@ -723,7 +723,7 @@ impl Prepared {
                         if !(due && session.suspend(&mut out)) {
                             continue;
                         }
-                        eprintln!("h3-server: game {game}: its seats stayed empty");
+                        say!("game {game}: its seats stayed empty");
                     }
                 }
                 // A battle is in no setup (E24 M8 T7b2b).
@@ -746,12 +746,12 @@ impl Prepared {
             let entries = session.drain_entries();
             let written = journal.as_mut().map_or(Ok(()), |j| j.append(entries));
             if let Err(e) = written {
-                eprintln!("h3-server: game {game}: the journal does not write ({e}): it stops");
+                say!("game {game}: the journal does not write ({e}): it stops");
                 return stop(&conns, registry, game);
             }
             for step in session.drain_mismatches() {
-                eprintln!(
-                    "h3-server: game {game}: the shadow instance disagreed at command {step}; \
+                say!(
+                    "game {game}: the shadow instance disagreed at command {step}; \
                      both battles were rebuilt from the journal"
                 );
             }
@@ -786,7 +786,7 @@ impl Prepared {
             if session.paused() {
                 close_all(&conns, &closed, GoodbyeReason::Paused);
                 turn_away(&mut inbox, GoodbyeReason::Paused);
-                return eprintln!("h3-server: game {game} paused");
+                return say!("game {game} paused");
             }
             if past(&session) {
                 let host = (data.as_path(), registry);
@@ -803,7 +803,7 @@ impl Prepared {
                 journal.into_iter().for_each(Writer::remove);
                 lock(registry).leave(game);
                 turn_away(&mut inbox, GoodbyeReason::Abandoned);
-                return eprintln!("h3-server: game {game} abandoned before it started");
+                return say!("game {game} abandoned before it started");
             }
             let now = status(&session);
             // Outside the registry's lock: the accounts' lock waits on the player log's writes.
@@ -979,7 +979,7 @@ fn resume<'r>(
     let journal = match reopened.and_then(|mut j| j.append(session.drain_entries()).map(|()| j)) {
         Ok(journal) => journal,
         Err(e) => {
-            eprintln!("h3-server: game {game}: the journal does not write ({e}): not restored");
+            say!("game {game}: the journal does not write ({e}): not restored");
             // A match keeps its players' ranked game until the next start restores it.
             let ladder = offer.ladder.clone().filter(|_| !session.over());
             let ranked = match (ladder, owned(session.accounts())) {
@@ -1016,9 +1016,9 @@ fn resume<'r>(
                 session.takes_spectators(),
             );
             lock(registry).report(game, status);
-            eprintln!("h3-server: game {game} woke: its agreed pause is over");
+            say!("game {game} woke: its agreed pause is over");
         } else {
-            eprintln!("h3-server: game {game} resumed");
+            say!("game {game} resumed");
         }
         return Some((session, journal));
     };
@@ -1045,10 +1045,10 @@ fn resume<'r>(
     lock(registry).reopen(read.start.origin, info, hosted, owned(session.accounts()));
     drop(done);
     if paused {
-        eprintln!("h3-server: game {game} restored, paused");
+        say!("game {game} restored, paused");
         return None;
     }
-    eprintln!("h3-server: game {game} restored");
+    say!("game {game} restored");
     Some((session, journal))
 }
 
@@ -1124,7 +1124,7 @@ struct Panicked<'a>(u32, &'a Shared);
 impl Drop for Panicked<'_> {
     fn drop(&mut self) {
         if thread::panicking() {
-            eprintln!("h3-server: game {}: its thread panicked", self.0);
+            say!("game {}: its thread panicked", self.0);
             lock(self.1).stopped(self.0, None);
         }
     }
@@ -1293,10 +1293,10 @@ fn finish(
             let dir = archive::dir(data, listed);
             let path = dir.join(path.file_name().unwrap_or_default());
             if let Err(e) = archive::write(&path, &text) {
-                eprintln!("h3-server: replay {}: {e}", path.display());
+                say!("replay {}: {e}", path.display());
                 return Some((text, None));
             }
-            eprintln!("h3-server: game {game} over, replay {}", path.display());
+            say!("game {game} over, replay {}", path.display());
             let replay = path.file_stem().unwrap_or_default().to_string_lossy();
             let rated = ladder.map_or(Ok(None), |ladder| {
                 rate(session, (ladder, game, &replay), stores)
@@ -1304,7 +1304,7 @@ fn finish(
             });
             match &rated {
                 Ok(_) => journal.remove(),
-                Err(e) => eprintln!("h3-server: game {game}: {e}: its journal stays"),
+                Err(e) => say!("game {game}: {e}: its journal stays"),
             }
             lock(registry).archived(path.clone(), listed);
             return Some((text, rated.unwrap_or_default()));
@@ -1322,11 +1322,8 @@ fn finish(
     });
     journal::void(data, &journal_path, &game.to_string(), &why);
     match written {
-        Ok(()) => eprintln!(
-            "h3-server: game {game}: the replay as played is {}",
-            beside.display()
-        ),
-        Err(e) => eprintln!("h3-server: game {game}: the replay as played: {}", e.0),
+        Ok(()) => say!("game {game}: the replay as played is {}", beside.display()),
+        Err(e) => say!("game {game}: the replay as played: {}", e.0),
     }
     None
 }
@@ -1342,7 +1339,7 @@ fn rate(
     stores: &Stores,
 ) -> Result<Option<[(Points, Points); 2]>, String> {
     let [Some(attacker), Some(defender)] = session.accounts() else {
-        eprintln!("h3-server: game {game}: a seat without an account: unrated");
+        say!("game {game}: a seat without an account: unrated");
         return Ok(None);
     };
     let accounts = [attacker.to_owned(), defender.to_owned()];
@@ -1373,7 +1370,7 @@ fn rate(
     };
     let rated = (stores.ladders).rate(ladder, (game, replay), accounts.clone(), (end, &known))?;
     if rated.is_some() {
-        eprintln!("h3-server: game {game} rated on ladder `{ladder}`");
+        say!("game {game} rated on ladder `{ladder}`");
     }
     Ok(rated.map(|ratings| {
         ratings.map(|(before, after)| (ladders::points(before), ladders::points(after)))

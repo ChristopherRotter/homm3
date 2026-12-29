@@ -4,15 +4,32 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-objects.md`, `E12-archive.md`, `E12-log.md`), as E08, E10 and F1 to F5 before it (`E08-log.md`, `E10-archive.md`, `QUEUE-ARCHIVE.md`); the lane's next work is the user's to name. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+**E33 M1, the survey and the measurement** (`docs/epics/E33-simultaneous-turns.md`; its decisions 1 to 17 bind; docs only but T5). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). The survey is `docs/rules/surveys/E33-hd-multiplayer.md`; HD's DLLs are read as `HotA.dll` was (E29 decision 5, `docs/exe/README.md`), staged from `D:\Heroes3\HoMM 3 HotA` into `original-data/`, their sizes and SHA-256 written down; never a listing or a text of HD's.
+
+- **T1 — HD's simultaneous turns, read.** *Scope:* the epic's T1; start at the names of the contact checks in `HD_HOTA.dll` and the heroes' pools (`HeroesEnabledForSimTurnsPools`, also in `HotA.dll`). *Acceptance:* each place where HD tests contact, with its address and what counts; the setting's range; computers' place in the day; whatever cannot be found named as open. *Depends on:* nothing. *Status:* ready.
+- **T2 — The timers, read.** *Scope:* the epic's T2; `HD_HOTA.dll`, `HD_SOD.dll`. *Acceptance:* a table of the two timers' parts with their ends, beside `docs/epics/E16-timer-survey.md` §10; the server lane's inbox told. *Depends on:* nothing. *Status:* ready.
+- **T3 — The Tournament Rules and the start options, read.** *Scope:* the epic's T3; `HW_SOD.dll` first. *Acceptance:* a row per rule: condition, numbers, adapter, owner, form. *Depends on:* nothing. *Status:* ready.
+- **T4 — What two players can both write.** *Scope:* the epic's T4; `h3-game`'s and `h3-adventure`'s commands and turn steps. No original file. *Acceptance:* a row per command kind and step, checked against the enums; each write outside the bound with a proposal. *Depends on:* nothing. *Status:* ready.
+- **T5 — The waiting, measured.** *Scope:* the epic's T5; a prototype in `h3-cli`'s `src/adventure/`, the games by `h3 ai sweep`'s runner (`ai/games.rs`, the ai lane's: used as it is, or changed `cross-lane` with the user's consent). *Acceptance:* the four variants' numbers per day, player count and map size in the survey, reproducible by one command. *Depends on:* T4. *Status:* blocked (T4).
+- **T6 — The checkpoint with the user.** *Scope and acceptance:* the epic's T6. *Depends on:* T1 to T5. *Status:* waiting (for the user, after T5).
+
+E12 and every epic before it are done (`docs/epics/E12-archive.md`, `E12-log.md`, `E08-log.md`, `E10-archive.md`; F1 to F5: `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
 - 2026-12-29 (the map client lane, E24 M8, `map-client/e24-loaded-level`, `cross-lane` with the user's consent; **changed in
   your paths, for your review; nothing to do**): `h3-game`'s `apply` takes `SystemCommand::HandOver` and `TakeOver` while
   another player's level-up holds the game (`command::passes_hold`; GAM-END-008, -009, GAM-DEC-002, GAM-SYS-002): the
-  level-up stays open, its owner's to answer. `h3-map`'s `tests/end.rs` follows. No hash, no replay changed.
+  level-up stays open, its owner's to answer. `h3-map`'s `tests/end.rs` follows. No hash, no replay changed. **For E33:**
+  once turns run at once, a defender handed over in his battle while a third player's level-up is open would lose his
+  retreat (`h3-protocol`'s `GameSession::left` is cleared by the next command); it cannot happen while turns follow one another.
 
+- 2026-12-29 (the hota lane, #1852's CI): `h3-map`'s `every_step_keeps_the_commands_invariants` fails
+  on plain `master` (cc63c9947) with the seed
+  `cc 4f350f9e39a1893631ebb889bc3cd3570dea1be680cbb10dca2a93df76ca7495`: "a battle at (3, 5, 0)"
+  (`tests/play.rs`, the ADV-GAR-005 check): the battle is anti-magic, the garrison the check finds
+  under the tile before the command is not one, or none. The check or the engine: not looked into.
+  1.7 s with `PROPTEST_CASES=1` once the line is in `proptest-regressions/tests/play.txt`.
 - 2026-12-28 (the map client lane, E24 M8, MCL-Q189 (a), `cross-lane` with the user's consent; **changed in your
   paths, for your review; nothing to do**): **`MoveHero` and `Walk` take a path whose last step alone the points left
   do not pay** (ADV-MOV-006): the hero walks the steps before it and his points are 0, as the original's walk

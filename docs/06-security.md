@@ -872,7 +872,7 @@ Maps, archives, and saves are attacker-controlled input. `h3-formats` parsers: n
 
 ## The player's client on their machine (E22 M4)
 
-- **A link** (`h3://…`, `h3-client open "<link>"`) comes from any web page. The system hands it to
+- **A link** (`hommage://…`, `hommage open "<link>"`) comes from any web page. The system hands it to
   the program as one argument: on Linux by the desktop entry's `%u`, without a shell; on Windows the
   registered command quotes it, but a quote in a link would end the quoting and split it, so `open`
   refuses any number of arguments but one and takes no option. A link is at most 2048 bytes of

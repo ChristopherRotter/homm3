@@ -440,7 +440,7 @@ impl Copy<'_> {
                     "{}: in journal format {format}, a newer server's: copied as it is, but this \
                      build ({}) does not go on with the game, its start ends it",
                     path_shown(&self.data.join(name)),
-                    crate::server_name()
+                    crate::version::build()
                 )
             })
             .collect()

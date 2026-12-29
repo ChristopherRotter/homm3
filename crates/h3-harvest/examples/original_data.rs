@@ -12,7 +12,9 @@
 //! 0x41B594), the classes of the three flag tables into +0x2, +0x0 and +0x1 (0x41B5B7 to
 //! 0x41B5FF). Without the executable or the sprite archives the check is skipped with a note. The
 //! installation copy is only read. HotA's staged files, beside it in `hota/install/`, are checked by
-//! `h3_harvest::hota::check_installation` (E34 M2 T2a1), skipped with a note when not staged.
+//! `h3_harvest::hota::check_installation` (E34 M2 T2a1) and the committed `packs/hota/` against a
+//! fresh harvest from them by `h3_harvest::hota::pack::check` (T2b), skipped with a note when not
+//! staged.
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -287,7 +289,8 @@ fn wog(install: &Path) -> bool {
 }
 
 /// HotA's readers on its staged files (`original-data/hota/install/`, beside the game's copy;
-/// the hota lane's, E34 M2 T2a1); `false` on a mismatch.
+/// the hota lane's, E34 M2 T2a1), and the committed `hota` pack against them (T2b); `false` on a
+/// mismatch.
 fn hota(install: &Path) -> bool {
     let dir = install
         .parent()
@@ -297,7 +300,8 @@ fn hota(install: &Path) -> bool {
         println!("h3-harvest hota: skipped ({} is not there)", dir.display());
         return true;
     }
-    match h3_harvest::hota::check_installation(&dir) {
+    let packs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs");
+    let report = |checked: Result<String, String>| match checked {
         Ok(summary) => {
             println!("h3-harvest hota: {summary}");
             true
@@ -308,5 +312,7 @@ fn hota(install: &Path) -> bool {
             }
             false
         }
-    }
+    };
+    report(h3_harvest::hota::check_installation(&dir))
+        & report(h3_harvest::hota::pack::check(&dir, &packs))
 }

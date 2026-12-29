@@ -498,6 +498,32 @@ fn turn_read(selected: &str, (heroes, towns): (&str, &str), status: &str) -> Tur
 }
 
 #[test]
+fn the_window_the_turns_before_leave_is_the_last_one_s() {
+    // Design-m7 §7.107: a computer's turn out of sight, its window as it is built (the sand and the
+    // glass shown, empty; a human's hidden by its value); over the viewer's hero's or date's window
+    // that; over its own as its last step left it; over another computer's the same panel, its sand
+    // going on under the new crest and an empty glass, but built again in a server's game.
+    let tan = window(2, false);
+    assert_eq!((tan.crest, tan.sand, tan.glass), (2, 0, 0));
+    assert_eq!((tan.value, window(2, true).value), (COMPUTER_VALUE, 0));
+    let date = Status::Date(DateStatus { frame: 3 });
+    assert_eq!(left(tan, None, false), tan);
+    assert_eq!(left(tan, Some(&date), false), tan);
+    let drawn = |crest| TurnStatus {
+        crest,
+        sand: 7,
+        glass: 4,
+        value: 2500,
+    };
+    let own = Status::Turn(drawn(2));
+    assert_eq!(left(tan, Some(&own), false), drawn(2));
+    assert_eq!(left(tan, Some(&own), true), drawn(2));
+    let blue = Status::Turn(drawn(1));
+    assert_eq!(left(tan, Some(&blue), false), TurnStatus { sand: 7, ..tan });
+    assert_eq!(left(tan, Some(&blue), true), tan);
+}
+
+#[test]
 fn a_human_s_turn_read_under_its_boxes_starts_as_its_own() {
     // E24 M7 T6c3b (design-m7 §7.48, `turn-town-visit`): Red's day 2 read under its start's first
     // box, Blue's window still shown: a human's start, the window the start's, its first hero
@@ -513,7 +539,7 @@ fn a_human_s_turn_read_under_its_boxes_starts_as_its_own() {
     let shown = before(&read).unwrap();
     assert_eq!(shown.status.map(|s| s.value), Some(COMPUTER_VALUE));
     assert_eq!(shown.facing, Some(Facing::Right));
-    assert!(shown.events.is_empty());
+    assert!(shown.last.is_none() && shown.events.is_empty());
     assert_eq!(
         walks(core::slice::from_ref(&read), 0, (&[], &[]), &[]),
         Ok(Vec::new())
