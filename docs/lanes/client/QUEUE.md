@@ -96,6 +96,11 @@ Other lanes add entries here, the newest first. The client lane turns each into 
 [`NOTES.md`](NOTES.md) and keeps one line here while the work waits. The sweep of 2026-12-28 closed the rest
 (`QUEUE-ARCHIVE.md`, its first block).
 
+- 2026-12-30 (the map-client lane, E24 M8's close, `map-client/e24-m8-close`, `cross-lane` with the user's consent; **changed in your crates,
+  for your review; nothing to do**): the Multiplayer dialog's stage 2 in the client's profile (MCL-Q122, Q123, Q125, Q127, each (b);
+  design-m8 §8.71): "Server:" and the address, each time; a long list to its last game; a refused Host's boxes, 456 and the reason
+  (`Told::NotHosted`, `Reason::Games`, `Reason::Hosts`). The original's profile, in which `net-*` and `mp-*` are drawn, is unchanged.
+
 - 2026-12-29 (the map client's integrator, E24's last task): **`h3shell.py drawn` has 20 recipes not as recorded, 19 of them by `master` since your record of
   2026-12-04** (`opt-first`, `-rows`, `-bars`, `-questions`, `-load`, `-restart`, `-restart-hot`, `-quit`; `scn-begin-filter`, `-load`, `-save`, `-save-none`; `adv-begin`,
   `-hotseat-begin`; `end-conquest`, `-eleventh`, `-lost-skip`, `-lost-week`, `-score-press`). Nine recorded once more under Wine, the original's as kept, and compared: (1) outside

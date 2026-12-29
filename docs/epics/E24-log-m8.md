@@ -2694,3 +2694,21 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   window against the original's recording `game-path`, the cursor drawn: exact but for the hero's waving flag and three of a
   walk's first 50 ms steps the window did not show in time, as before.
 - **Sounds:** none new.
+
+### M8's close: the last answers, the closure (2026-12-30)
+
+- **The start:** the user's word on M8's nine open questions (00:19, "All as recommended") and on the fourth look (kit 7: "no more issues");
+  `map-client/e24-m8-close` on `map-client/e24-m8-look3` (#1885), `cross-lane` client and server.
+- **Built** (design-m8 §8.71): the server's line in the client's words and at every TCP/IP (`Texts::address`, `Multiplayer::address_line`), the
+  list's last game (`sessions::unreached`), a refused Host's boxes (`Told::NotHosted` with its `Reason`), a newcomer alone seated
+  (`Setup::join`, `Setup::by_arrival`), the winners' names (`Words::team`). The recorded ways stay the original's profile's. No version moves.
+- **Tests:** `h3-protocol`'s `setup.rs` (each panel, an arrival into a freed colour, none left) and `setup_load.rs` (a save's order by
+  arrival with the options closed and open); `h3-view`'s `multiplayer/tests.rs` and `sessions/tests.rs` in both profiles; `h3-client`'s
+  `network/tests.rs`; `h3-map-view`'s `tests/ending.rs`.
+- **Found with it:** the transfer's two windows read swapped since T7a (told in the inbox 2026-12-22): §8.71, `MCL-STUB-54`. The last task's
+  L11 had built a refused Host too, on its own branch (one box, the reason alone): the names and words here are its (`Reason::Games`, `Hosts`),
+  so that the two merge; what differs is GENRLTXT 456's box first, the user's answer.
+- **Closed:** the epic's M8 section and review list to the archive, the queue's entries to theirs, M8's stubs to "The last task", L13.
+- **Not run:** the kit `m8-net` (two originals, 31 shots): the user agreed to do without it.
+- **Checks:** CHECKS
+- **Sounds:** none new.

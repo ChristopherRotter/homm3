@@ -556,7 +556,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A fault only real Windows shows** (E24 M8's hand test) can be proved on GitHub's `windows-2025` runner by a scratch
   workflow. A hand-test sheet's steps must not depend on where the user leaves a hero; his log files are read before his notes.
 - **Before a milestone closes**, read the inbox once for facts told after the window was built (E24 M6: the specialists' Upgrade away from a
-  town stood there and on no list).
+  town stood there and on no list). And grep an answered question's id in the other branches of the lane before building it (`git grep MCL-Q127
+  origin/<branch>`): M8's close and the last task's L11 both built a refused Host's boxes, the row there having taken the question for answered.
 - **A hand-test kit's recipe** (E24 M7, `m7b` to `m7d`): in `clients/`, `cargo build --release --target
   x86_64-pc-windows-gnu -p h3-map-client --bin h3-map-view -p h3-client --bin h3-client` (`mingw-w64`'s gcc and
   g++; about 14 minutes on two CPUs), both `.exe`s stripped (`x86_64-w64-mingw32-strip`). The zip holds `<kit>/`
