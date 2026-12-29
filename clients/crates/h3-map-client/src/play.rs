@@ -1651,6 +1651,10 @@ where
         self.hot.seat(self.player)?.view.clone()
     }
 
+    fn view_before(&self, n: u32) -> Option<GameObservation> {
+        self.hot.view_before(self.player, n)
+    }
+
     fn closing_view(&self) -> Option<GameObservation> {
         let left = self.ran_out.as_ref().map(|left| left.view.clone());
         left.or_else(|| self.view())

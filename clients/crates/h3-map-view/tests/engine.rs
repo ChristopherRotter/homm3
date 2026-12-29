@@ -3400,6 +3400,7 @@ fn a_record_s_other_players_turns() {
             OtherEnd {
                 after: 1,
                 taken: vec![tile(13, 12)],
+                message: Some(51),
                 ..OtherEnd::default()
             },
             OtherEnd {
@@ -3407,11 +3408,13 @@ fn a_record_s_other_players_turns() {
                 removed: vec![tile(10, 13)],
                 flagged: vec![(tile(6, 10), 1)],
                 lost: vec![red],
+                message: Some(51),
                 ..OtherEnd::default()
             },
             OtherEnd {
                 after: 2,
                 removed: vec![tile(14, 10)],
+                message: Some(51),
                 ..OtherEnd::default()
             },
         ]
@@ -3420,6 +3423,7 @@ fn a_record_s_other_players_turns() {
         other.walks[0].ends,
         [OtherEnd {
             after: 2,
+            message: Some(51),
             ..OtherEnd::default()
         }]
     );
@@ -3574,11 +3578,13 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
         [
             OtherEnd {
                 after: 2,
+                message: Some(51),
                 ..OtherEnd::default()
             },
             OtherEnd {
                 after: 3,
                 gone: vec![gone],
+                message: Some(51),
                 ..OtherEnd::default()
             },
         ]

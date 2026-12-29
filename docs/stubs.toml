@@ -372,6 +372,13 @@ epic   = "E16"
 # reason = "A right press on a picture of a message box holds its text (`choice_frame_popup` 0x4F0B20; E24 L3, design-last section 9.34) in the boxes over the map alone. The same boxes over the town screen (a visit's Academy box with its experience, the events' resources), over the hero screen (a combination's picture) and over the meeting (the Scholar's skill and spells) take no right press: each window's host lays its boxes out itself. `h3_ui`'s `MessageBox::picture_at` and `popup::pictures` serve them as they are; lifted when those hosts ask them. The Altar's and the town's level-up dialogs hold their offers' texts already"
 # epic   = "E24"
 
+# MCL-STUB-187, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-187` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-187"
+# where  = "clients/crates/h3-map-client/src/popup_play.rs::lay"
+# reason = "A right press's popup under another player's walk over a server tells the map as the screen shows it (E24 L3, design-last section 9.32: the seat's view before the walk's message), but what it asks the engine is the game's now: whether the ground can be dug, a mine's or a bank's guards' kinds (`GameQuery::Tile`) and what Visions tell of a monster (`GameQuery::Monster`). For the moment of the walk that takes the mine its popup names its old owner and no guards. Lifted when the two queries answer for an earlier message of the seat's, or the client drops the walk behind (the host keeps one state)"
+# epic   = "E24"
+
 # MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-152"

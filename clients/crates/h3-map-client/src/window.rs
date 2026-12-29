@@ -642,6 +642,12 @@ pub(crate) trait Session {
     fn view(&self) -> Option<GameObservation> {
         None
     }
+    /// The viewer's game as the messages before the one numbered `n` left it (E24 L3, R-l3-5: a popup's
+    /// over a map behind what it was told, `h3_map_view::timeline::Loop::behind`); none without a
+    /// host's record of them.
+    fn view_before(&self, _n: u32) -> Option<GameObservation> {
+        None
+    }
     /// The viewer's game as a window's close tells it to the map (E24 M6 T8, design-m6 §6.54): as
     /// [`Session::view`], or as the shown turn left it where its time ran out under the window with
     /// the viewer's next turn running (that day's income and movement are told as it begins, after
@@ -5256,8 +5262,9 @@ pub(crate) fn reported(
                 manifest,
                 picks,
             };
+            let behind = replay.behind();
             let texts = (&mut painter, replay.hover());
-            if let Some(laid) = popup_play::lay(&mut *s, fixed, texts, &asked)? {
+            if let Some(laid) = popup_play::lay(&mut *s, fixed, texts, &asked, behind)? {
                 lines.push(format!(
                     "{} ms: the popup of {:?}{} {}",
                     asked.at,

@@ -2209,6 +2209,8 @@ pub struct Attacked {
 pub struct End {
     /// The walk's steps up to it.
     pub after: usize,
+    /// The number of the record's message that told it ([`Loop::behind`]); none for a recording's.
+    pub message: Option<u32>,
     /// The objects taken from beside, each by its anchor and its index among the map's objects:
     /// the hero turned to the first, its dissolve with the pickup's sound where the viewer sees
     /// it ([`Loop::ai_take`]).
@@ -5684,6 +5686,29 @@ impl Loop {
                 Selected::Hero(i) if bare => Some(i),
                 _ => None,
             })
+    }
+
+    /// How far the map is behind what its host told, on another player's turn (E24 L3, R-l3-5): the
+    /// number of the first message whose changes no walk shown reached yet; none where the map shows
+    /// all of it, or a walk again (`Draw::replaying`). The original has one state, which another
+    /// machine's messages change one after another as it shows them (`network_map_message` 0x482010:
+    /// a hero's step walked, then `town_change_owner`), so a popup under a walk tells the map as it was
+    /// before the walk's end.
+    #[must_use]
+    pub fn behind(&self) -> Option<u32> {
+        let told = |walk: &Steps| {
+            let ends = walk.ends.iter().filter_map(|end| end.message);
+            ends.chain(walk.defends.iter().map(|d| d.battle)).min()
+        };
+        let under_way = self.ai.iter().flat_map(|ai| {
+            let ends = ai.ends.iter().filter_map(|end| end.message);
+            ends.chain(ai.defends.iter().map(|d| d.battle))
+                .chain(ai.walks.iter().filter_map(told))
+        });
+        let later = self.turns.iter().skip(self.next_turn);
+        let later = later.flat_map(|turn| turn.walks.iter().filter_map(told));
+        let first = under_way.chain(later).min();
+        first.filter(|_| !self.drawn.replaying)
     }
 
     /// Whether a computer's turn the record ends in has played its walks (E24 M4 T6, R1-1): the

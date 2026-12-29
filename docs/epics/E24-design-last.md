@@ -334,9 +334,20 @@ none, one and two Taverns and under Expert Visions, the lists' rows among them.
 
 ## 9.32 In play: what the engine tells, and what stays hidden
 
-- The loop asks the host at the press (`Loop::popup_asked`), `h3_map_client::popup_play` lays it out from **the view as it
-  stands then**: a town's and a garrison's level and army as the view shows them; an object's hint built again from its view
-  (`engine::popups::hint`, the mouse-over's facts are a turn's start's), with the lore of the hero selected now.
+- The loop asks the host at the press (`Loop::popup_asked`), `h3_map_client::popup_play` lays it out from **the view as the
+  screen shows it then**: a town's and a garrison's level and army as the view shows them; an object's hint built again from its
+  view (`engine::popups::hint`, the mouse-over's facts are a turn's start's), with the lore of the hero selected now.
+- **The original has one state.** Another machine's turn comes as messages that change it one after another, each as it is
+  shown (`network_map_message` 0x482010: a hero's step walked, `town_change_owner`, `set_mine_owner` and the others after
+  it), so a popup under a walk tells the map before what the walk comes to. Ours is told a command whole and plays it
+  after: `Loop::behind` names the first message whose changes no walk shown reached yet (each move's end carries its
+  message's number, `End::message`), and the popup reads the seat's view before it (`Seats::view_before`, its record folded
+  again). The engine's own answers (Visions, the dig, the guards' kinds) are the game's now: `MCL-STUB-187`.
+- **A row of the town list** is its slot's town by its entrance (`TownOf::Listed`, as the town screen's `TownAsked::door`): the
+  view's list may stand in another order (a town taken) or lack one (a town lost).
+- **A look let go before its answer** is forgotten (`Session::forget_looks`): the next press on the tile asks again.
+- **What the button holds outlasts the turn's end:** the held box's loop (`popup_run_held` 0x602A40) ends by the buttons or a
+  network message, never by the time, so the expiry's box, like any box's 15 s, waits for the release.
 - **One query is new:** `GameQuery::Tile { at }` → `TileGlance { diggable, guards, seer }` (ADV-INF-009, protocol v172), because the
   view held neither whether ground can be dug nor the guards' kinds (the hint alone tells one creature or none). It
   answers for explored tiles alone, every failure alike; a kind's word, never a count; a guarded pile's guards not at all
@@ -350,7 +361,8 @@ none, one and two Taverns and under Expert Visions, the lists' rows among them.
   ran the loop 600 s ahead: about a second in which it did nothing, so the box came late or not before the release (M6's
   popups too, and any dialog over a still map). L2 had it look a little ahead at a time on another player's turn
   (`window::ahead`); now all of play does, and `dialogs::host` alike. It wakes at once for a popup asked, makes the frame made ahead again, and gives the
-  loop the box after the millisecond shown.
+  loop the box after the millisecond shown. An input after a long still box ran all of its time again from the last change:
+  the replay keeps the loop every half second of standing still (`Replay::stands`) and goes back to the last one before it.
 - **What the original's popup gives away, built as it is** (MCL-Q516): the ground over a buried event cannot be dug, so the
   missing line betrays it. The dig itself tells the same (`TWN-QUIRK-35`).
 - **On another player's turn** a press works alike, and tells what the seat's own view tells (a hot seat's screen player's).
