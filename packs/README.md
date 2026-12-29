@@ -33,20 +33,21 @@ A pack folder without `battle.toml` (or `adventure.toml`) reads as an empty one.
 | `hota/` | **Harvested** (E34 M2, in the making): Horn of the Abyss 1.8.1 (depends on `sod`), from HotA's own files by `h3-harvest`'s `hota` module (`cargo run -p h3-harvest --example hota_pack`), the files pinned by hash. Built so far: HotA's terrains and factions, its creatures, skills, classes, heroes, artifacts, towns with Conflux's Vault of Ashes, dwellings, creature banks, warehouses, battlefields and obstacles; what the engine has no term for is a comment beside the entry (stubs HTA-STUB-<n>). `numbers.toml`: the content keys by original number under HotA's map format 0x20 and its sub-version (ADR-0031 point 9), for the import. No HotA rule is switched on yet (E34 M4). |
 
 `wog/` is **harvested and being built** (E35): In the Wake of Gods as ERA 2.304 plays it (depends on
-`sod`): 25 of its creatures, 18 artifacts and what it changes of SoD's; `wog.toml` is the file of WoG's
-own context, the Commanders and the stack experience, its keys explained at its head. Nothing reads that
-file yet and no rule of WoG's is played; the server's and the client's downloads leave the pack out.
+`sod`): 25 of its creatures, 18 artifacts, its dwellings, creature banks and map objects and what it
+changes of SoD's; `wog.toml` is the file of WoG's own context (the Commanders, the stack experience, what
+is WoG's alone on the map), its keys explained at its head. Nothing reads that file yet and no rule of
+WoG's is played; the server's and the client's downloads leave the pack out.
 
 The harvested packs `base` (RoE), `ab` and `sod` are generated from the user's installation by
 `crates/h3-harvest` and committed (E02 T4; OPEN-QUESTIONS Q13: gameplay data and names only, no
 flavor text; the rmg packs also the `.msk` files' footprints and colour masks, E14 T4b). Do not edit them by hand: change the harvester or its gap-fill file and re-run
 `cargo run -p h3-harvest -- --install original-data/install --out packs` (it writes `core.toml`,
 `battle.toml`, `towns.toml` and `ab`'s and `sod`'s `rmg.toml`; with `--wog original-data/wog/era-2.304`
-also `wog`'s `core.toml`, `battle.toml` and `wog.toml`, from `h3-harvest`'s `wog` module); `cargo xtask verify --with-original-data` checks that they match
+also `wog`'s `core.toml`, `battle.toml`, `adventure.toml` and `wog.toml`, from `h3-harvest`'s `wog` module); `cargo xtask verify --with-original-data` checks that they match
 the installation. Original files stay in the gitignored `original-data/`; the installation itself is
 never written to. A pack folder's `adventure.toml` is the adventure context's file (ADR-0006, E08
-amendment): hand-written source owned by the adventure lane, which the harvester never writes and
-`--with-original-data` does not check; its format is in `crates/h3-pack-adventure/src/lib.rs`.
+amendment): hand-written source owned by the adventure lane, which the harvester never writes (but `hota`'s
+and `wog`'s, harvested with their packs) and `--with-original-data` does not check; its format is in `crates/h3-pack-adventure/src/lib.rs`.
 
 ## Enabling packs
 

@@ -1142,7 +1142,7 @@ W18 and W19 are the combination's. The decisions are the ADR draft's
 
 | # | WoG needs | WoG's evidence (§4) | HotA |
 |---|---|---|---|
-| W1 | Counts as parameters: creature ids to 197 (0 to 196; ERA caps ERM's at 196), creature levels 1 to 7 (*corrected at T2b*, §5.4: no creature is of level 8; the 8th level is a town's dwelling), artifacts (+7, 10 Commander artifacts, Slava's Ring), banks, object classes, hero specialty kinds (+2) | §4.1 | (1) |
+| W1 | Counts as parameters: creature ids to 197 (0 to 196; ERA caps ERM's at 196), creature levels 1 to 7 (*corrected at T2b*, §5.4: no creature is of level 8), artifacts (+7, 10 Commander artifacts, Slava's Ring), banks, object classes, hero specialty kinds (+2) | §4.1 | (1) |
 | W2 | New tier-3 primitives without a fork: the new creatures' abilities (a Ghost's kills rise, the full moon, gifts, summoned guards), the ranks' abilities, the Commanders' abilities, the new artifacts' effects | §4.1 | (2) |
 | W3 | **Game options:** a closed, typed registry (on/off, one of n, a bounded integer: 5 has 4 choices, 229 has 8) with defaults by the declaring pack and dependencies; one set per game, chosen at setup, in the ruleset hash, the replay header and the manifest; about 210 options, so the wog lane adds one without a shared pull request each | §4.2, §1.6 | – |
 | W4 | **Rule switches** with a value per variant (`sod`, `hota`, `era`, `wog`), not a boolean per extension, **resolved by the packs' precedence** (decision 14, the user's model): of two enabled packs that change the same aspect the one applied last wins; a variant behind a toggle that is off in the game's profile yields to the next lower pack's, then to SoD's; code or data (a gated override) | §4.3, decisions 10, 14 | (8) |
@@ -1151,7 +1151,7 @@ W18 and W19 are the combination's. The decisions are the ADR draft's
 | W7 | A second battle participant per side beside the hero: the Commander, a stack of its own origin with derived facts, its fate in the outcome | §4.1 Commanders | – |
 | W8 | A stage between a map's import and the game's build that replaces map objects by draws (WoGification), with the map's own choices (option 5) | §4.1 WoGification | – |
 | W9 | Map objects made and removed during play (left stacks and artifacts, hostile to all) and town buildings removed (demolition, a town rebuilt from its ashes): the town's built set is not only growing | §4.1 | – |
-| W10 | A town's dwellings past SoD's layout: the 8th level above each 7th (its upgrade path, map dwellings); TWN-GRO-001 indexes 7 levels and their upgrades | §4.1 8th level | (4) |
+| W10 | A town's dwellings past SoD's layout: the 8th level above each 7th (its upgrade path, map dwellings); TWN-GRO-001 indexes 7 levels and their upgrades. *Corrected at T2c5 (§5.8): the town builds nothing for it; its upgraded dwelling of level 7 offers a third creature from an account that the player's dwellings on the map fill* | §4.1 8th level | (4) |
 | W11 | Weekly and daily hooks: the Emissaries' gains, the towers' weeks, Week of Monsters, the full moon, the blessings' days | §4.1, §4.2 | (3) |
 | W12 | A command carrying a typed answer (the Sphinx's riddle), validated by the server, its length bounded | §4.1 | – |
 | W13 | The map format 0x33 read with its scripts dropped; no scripting needed (ERM out, decision 2) | §4.1 | (6), (7) |
@@ -1245,8 +1245,8 @@ the Commanders and the Dracolich have the level index 6 (level 7). The per-level
 too: `crexpmod.txt` has the levels −1 to −7 and names those creatures (and SoD's four dragons) one by
 one; `crexpbon.txt`'s single row for −8 is for every creature, not for an 8th level (§5.7). Only ERM's `MA:L` writes a level, and it
 holds the value to −1 to 6 (0x7564E6 to 0x756514; the copy at 0x7508F6 puts its values back): WoG has
-no higher one. The scripts that use it are options (Neutral Town, Rebalanced Factions). So the 8th level is a town's eighth
-dwelling and its line's creature, not a creature level: §5.1's W1 is corrected, and no rule by
+no higher one. The scripts that use it are options (Neutral Town, Rebalanced Factions). So the 8th level is no creature level
+(nor a dwelling of the town: *corrected at T2c5*, §5.8): §5.1's W1 is corrected, and no rule by
 creature level needs an eighth (CT-33, CT-34, CT-57 of `E18-extensions.md` §2 are not WoG's).
 
 **ERA's fixes plugin changes eight records' flags** when it loads (`game bug fixes extended.dll`
@@ -1418,3 +1418,72 @@ battle, keeps 75 % through an upgrade, and can gather some more beyond rank 10.
 **Leads for increment 4:** with the option on the loader makes the Centaur a shooter with no shots, for its
 rank 6; a creature without a level (the war machines) reads the defaults before their first; how a battle's
 experience is shared among the stacks (0x718DA9) and the merging are ERA's most changed functions and not read.
+
+### 5.8 The map: dwellings, banks, objects, specialties (T2c5, 2026-12-29)
+
+Read in `h3era.exe` with the released source as the guide, the tables and the scripts beside it; the harvest is
+`h3_harvest::wog::objects`: the objects in `packs/wog/adventure.toml`, what the adventure part has no term for in
+`wog.toml`. No plugin of ERA's hooks the functions named here.
+
+**The dwellings** are the subclasses 80 to 100 of class 17. The creature of each is written into WoG's table
+(0x803088) by data patches at 0x78B0FC; the names are `zcrgn1.txt`'s rows (its rows from 101 on name no dwelling).
+Ten are SoD's dwellings with another creature. The others:
+
+- **The 8th level's nine** (80 to 88; option 0 off: decoration). *A town has no eighth dwelling.* Whoever enters and does not own
+  it (0x70D811) meets `zdwell8.txt`'s guards, three of its own creature at the places 2, 4 and 6, set anew each time,
+  and then finds one creature to recruit. The owner may recruit it on the day of the capture only; a computer
+  always. On the first day of each week (0x70CDC0) the dwelling puts one creature on its owner's account, set to 1,
+  not added: one not taken is lost. A town with the **upgraded** dwelling of level 7 (0x70DB80, the pairs at
+  0x790F58) offers a creature of the account as a third choice in that dwelling's own window, one dwelling's at
+  a time, in any town of the player. An owned dwelling's account is full in the first week. The guide tells the
+  same but for "a dwelling of level 7" (the code asks for the upgrade). The week's growth never accumulates
+  (0x760C7B), whatever option 7 says.
+- **The Natural Calamity** (93): at each visit (0x705949) its creature becomes 164 + the game's day modulo 4 (Fire,
+  Earth, Air, Water; day 1 Earth), and ten of it stand in the guards' first place.
+- **The Snowman** (95) is left out of the week's growth (0x760C51); an owned one grows by the creature's growth
+  every day, up to 10 000 (0x760D65).
+
+Options 7 and 8 (§4.1's open lead: where ERA reads them) are read by the week's growth, 0x760C6B and
+0x760CB9: the creatures and the guards of the last week are added to the new.
+
+**The banks** are the subclasses 11 to 20 of class 16. Their guards' and rewards' creatures are written by the
+code at 0x7013E7 into copies of SoD's two tables (0x802ED0, 0x7B8300); the numbers are `zcrbank.txt`'s, whose
+creature names are placeholders. SoD's loader, draw, visit and reward are WoG's but for the upgrade's lookup. The guide
+has the same numbers for six of them, the rows it lists. Two things to know:
+
+- **WoG changes a bank of SoD's:** the Naga Bank gives 8 to 24 gems where SoD's table has sulfur. HotA does too.
+- **The four of the Emissaries** (13 to 16): a hero that has an Emissary is turned away, a looted one stays so.
+  Neither WoGify nor ERA's generator places them, only a map.
+
+A Lost Bottle (19) lies at sea; on which field its battle is fought is increment 8's to read.
+
+**SoD's objects with a further subclass.** WoG's templates give known classes new pictures. The import (increment
+8) reads them as the object of SoD's unless said:
+
+| Class | Subclasses | What it is |
+|---|---|---|
+| 5 | 141 to 143, 146 to 170 | artifacts (0 and 2 to 6: the Spell Book, the Grail, the war machines) |
+| 33 | 2, 3, 4 | garrisons across the road, class 219's footprint (3 the anti-magic one's picture; whether its magic is: not read) |
+| 38, 41, 95, 100, 103, 113 | 1 | an Idol, a Library, a Tavern, a Learning Stone, a Gate, a Witch Hut for snow |
+| 45 | 8 to 15 | two-way monoliths, a channel each; 3.58f numbers its first 7 (§3.1) |
+| 49, 90 | 1 | a Magic Well, a level 3 Shrine |
+| 54 | 150 to 177, 179 to 196 | monsters |
+| 79 | 7 | Mithril: without it switched on (0x705F32) a visit makes it one of SoD's, 1 to 5 drawn: mercury, sulfur (twice as likely), crystal or gems |
+| 101 | 1 to 10 | treasure chests: SoD's, until an option switches a number on (0x705BB6) |
+| 40, 158, 207, 208 | | decorations |
+
+**WoG's own objects** are 24 of class 63 (the Sphinx four subclasses, one for each kind of ground) and six chests, each
+with the option it comes with; `packs/wog/wog.toml` lists them with their footprints. They are the ones a script's
+`!?OB` trigger or WoG's code plays, and exactly the subclasses ERA's generator file names. The rest of class 63
+(1, 4 to 7, 16, 17, 19, 25 to 28, 30, 31, 34 to 47, 49, 53 to 56, 58 to 61, 63, 64, 67 to 74) has no function in the
+oracle: a hero enters, nothing happens (0x7058A7).
+
+**The specialties** (0x79C3D8). Nagash loses his 350 gold a day for the darkness, Jeddite his Resurrection for the
+town of any faction; SoD's 156 records are otherwise unchanged.
+
+- **The darkness** falls when the hero moves and at the day's start, on the tiles around it, for every player but its team.
+  An army with a Darkness Dragon does the same. The radius (0x7544BF) is not the popup's: the lesser of Knowledge
+  (at least 2) and a tenth of the spell points, halved (rounded down) as often as it is above 1; that count, at least 1.
+  So 1 up to 3, 2 from 4, 3 from 8, 4 from 16. At the day's start it costs that many spell points if the hero holds more
+  than ten times the Knowledge.
+- **Any town:** increment 7's, with the rebuilding.
