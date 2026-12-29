@@ -356,7 +356,7 @@ fn experience_unlike_the_oracles_is_refused() {
 
 #[test]
 fn the_executables_tables_are_read() {
-    // One section from 0x401000 to past the last table.
+    // One section, from the first address of the test image to past the last table.
     let end = CHOICES_VA + 4 * 108;
     let mut payload = vec![0_u8; (end - 0x40_1000) as usize];
     let mut put = |va: u32, values: &[u32]| {

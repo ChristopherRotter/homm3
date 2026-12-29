@@ -151,7 +151,7 @@ effect = { kind = "paralyze", chance = 50 }  # 0x76D996
 id = "regeneration_every_turn"
 name = "Regeneration every turn"
 skills = ["hit_points", "speed"]
-effect = { kind = "regeneration", percent = 20, percent_of_level_7 = 40 }  # era.dll 0x47D948
+effect = { kind = "regeneration", percent = 20, percent_of_level_7 = 40 }  # era.dll +0x7D948
 
 [[commander_combined_skill]]
 id = "deathstare"

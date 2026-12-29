@@ -156,7 +156,7 @@ pub const COMBINED: [(&str, &str); 15] = [
     // level 7 (100 hit points with SoD's).
     (
         "{ kind = \"regeneration\", percent = 20, percent_of_level_7 = 40 }",
-        "era.dll 0x47D948",
+        "era.dll +0x7D948",
     ),
     // Its level divided by the target creature's.
     ("{ kind = \"death_stare\" }", "0x76DBE9 to 0x76DC1F"),

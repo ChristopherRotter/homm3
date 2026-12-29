@@ -1374,7 +1374,7 @@ counts go to 0, unless it wears the Helm of Immortality. **Hiring** costs 1 000 
 plugin drops the own (0x100031B0, a bug of 3.58f; decision 13), and gives the wearer two casts at least
 (0x10003170), where Advanced magic power would give three.
 
-**Regeneration is ERA's own** (`era.dll` 0x47D948, 0x47D9C8): a stack gets back 20 % of its full health or 40 % of
+**Regeneration is ERA's own** (`era.dll` +0x7D948, +0x7D9C8): a stack gets back 20 % of its full health or 40 % of
 the average health of the nine towns' upgraded creatures of level 7, whichever is more. With SoD's creatures that
 average is 250, so the popup's "100 HP". It holds for a Commander, for SoD's Trolls and Wights, WoG's Hell Hydra
 and a living stack under the Elixir of Life (a rank's regeneration adds its own number), where SoD's code gives
