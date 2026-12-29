@@ -78,7 +78,7 @@ impl Loop {
     }
 
     /// The parts of the turns shown or begun so far.
-    fn begun_turns(&self) -> usize {
+    pub(super) fn begun_turns(&self) -> usize {
         let begun = self.turns.get(..self.next_turn).unwrap_or_default();
         match (&self.ai, begun.split_last()) {
             (Some(ai), Some((_, before))) => told(before) + 1 + ai.begun,
@@ -102,11 +102,11 @@ impl Loop {
             && self.defending.is_none()
             && !self.shows_again()
             && self.due_levels.is_empty();
+        // (What a server's host grafted on later does not hold it before it came: a loop started
+        // afresh knows it from its start.)
         let turn = self.ai.as_ref().is_none_or(|ai| {
-            self.ai_step.is_none()
-                && ai.steps.is_empty()
-                && ai.ends.is_empty()
-                && ai.defends.is_empty()
+            let done = ai.steps.is_empty() && ai.ends.is_empty() && ai.defends.is_empty();
+            self.ai_step.is_none() && (done || ai.held(t))
         });
         let hands = self.held.is_none()
             && self.dragging.is_none()
@@ -128,11 +128,16 @@ impl Loop {
     }
 
     /// Whether the map stands idle at `t` with everything the host told shown: its turns' starts
-    /// and walks, its boxes (the window's: the view may end).
+    /// and walks, the missed ones it asked for ([`Loop::show_walks`]), its boxes (the window's: the
+    /// view may end).
     #[must_use]
     pub fn settled(&self, t: u32) -> bool {
-        let boxes = self.host.as_ref().map_or(0, |h| h.boxes.len());
-        self.free(t) && self.boxes_next >= boxes && self.begun_turns() >= self.told_turns()
+        let host = self.host.as_ref();
+        let [boxes, walks] = host.map_or([0; 2], |h| [h.boxes.len(), h.walks.len()]);
+        self.free(t)
+            && self.boxes_next >= boxes
+            && self.walks_next >= walks
+            && self.begun_turns() >= self.told_turns()
     }
 
     /// The host's next box due at `t` opened: whether it was. Its own close counts from now.

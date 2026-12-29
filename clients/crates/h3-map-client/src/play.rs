@@ -1120,8 +1120,14 @@ where
         self.hot.hold(place)
     }
 
-    fn trade_due(&self) -> bool {
-        self.waits && trade_due(self.hot, self.player, self.kept.trades)
+    fn trade_due(&self) -> Option<(u32, bool)> {
+        let seat = self.hot.seat(self.player).filter(|_| self.waits)?;
+        let open = trade_due(self.hot, self.player, self.kept.trades);
+        (seat.trades() > self.kept.trades).then_some((seat.trades(), open))
+    }
+
+    fn traded(&self) -> Option<&[GameObservation; 2]> {
+        self.hot.seat(self.player)?.traded()
     }
 
     fn trade_shown(&mut self, shown: bool) {

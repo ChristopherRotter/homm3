@@ -77,14 +77,14 @@ fn a_trade_is_open_in_both_players_windows_over_a_server() {
         let mut red = online_view(&mut online, (&map, &rules), (red_p, 0), &mut kept_red);
         let mut other = online_view(&mut blue, (&map, &rules), (blue_p, 1), &mut kept_blue);
         assert!(red.tick(0).unwrap() && other.tick(0).unwrap());
-        assert!(other.trade().is_none() && !other.trade_due());
+        assert!(other.trade().is_none() && other.trade_due().is_none());
         let step = vec![WirePos { x: at.x + 1, ..at }];
         assert_eq!(red.walk(1, knight, step).unwrap(), None);
-        assert!(red.trade().is_some() && !red.trade_due());
+        assert!(red.trade().is_some() && red.trade_due().is_none());
         // Blue is told it as it waits: what it has open closes for it, then the meeting shows.
         for _ in 0..1_000 {
             other.waited(2).unwrap();
-            if other.trade_due() {
+            if other.trade_due().is_some() {
                 break;
             }
             std::thread::sleep(Duration::from_millis(10));
@@ -95,7 +95,7 @@ fn a_trade_is_open_in_both_players_windows_over_a_server() {
         assert_eq!(other.kept(2).unwrap(), None);
         // Shut by a message it would show again.
         other.trade_shown(false);
-        assert!(other.trade_due());
+        assert_eq!(other.trade_due(), Some((1, true)));
         other.trade_shown(true);
         let waiting = Fixed {
             waiting: true,
@@ -234,7 +234,7 @@ fn a_line_typed_in_a_trade_shows_in_both_players_windows() {
         assert_eq!(red.walk(1, knight, step).unwrap(), None);
         for _ in 0..1_000 {
             other.waited(2).unwrap();
-            if other.trade_due() {
+            if other.trade_due().is_some() {
                 break;
             }
             std::thread::sleep(Duration::from_millis(10));
@@ -333,7 +333,7 @@ fn a_trade_s_end_closes_the_visited_player_s_window() {
         assert_eq!(red.walk(1, knight, step).unwrap(), None);
         for _ in 0..1_000 {
             other.waited(2).unwrap();
-            if other.trade_due() {
+            if other.trade_due().is_some() {
                 break;
             }
             std::thread::sleep(Duration::from_millis(10));

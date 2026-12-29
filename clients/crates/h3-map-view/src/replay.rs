@@ -42,8 +42,9 @@ use crate::reach::{
 };
 use crate::sound::Cue;
 use crate::timeline::{
-    Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
-    HostClose, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed, Unplayable,
+    Action, Answer, Attacked, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
+    HostClose, HostWalks, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed,
+    Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -478,6 +479,19 @@ impl Replay {
         self.each(|l| l.say_box(said.clone()));
         self.again_from(t.max(1));
         said
+    }
+
+    /// The walks the waiting viewer missed shown from `t` on, after the turns told so far, before what
+    /// the host then opens over the map, its hero there selected with `on` (E24 M8, MCL-Q193,
+    /// [`Loop::show_walks`]): known to the loop from 0 on, it runs again from the latest change kept
+    /// before `t`; over once the map is settled ([`Replay::settled`]). The word as told, for the
+    /// headless check.
+    pub fn show_walks(&mut self, t: u32, on: Option<Attacked>) -> HostWalks {
+        let after = self.l.told_turns();
+        let walks = HostWalks { at: t, after, on };
+        self.each(|l| l.show_walks(walks));
+        self.again_from(t.max(1));
+        walks
     }
 
     /// The last town's warning `dialog` of the End Turn whose change asked the host at `t` (E24 M8

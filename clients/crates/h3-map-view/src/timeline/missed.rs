@@ -13,8 +13,9 @@
 //!   Walk Speed above 4 as 4. A key or a button down ends it at the map as it stands. Under
 //!   Blackout Computer ("don't show") there is none.
 //!
-//! - **When the viewer is attacked** meanwhile and fights the battle, the walks so far are shown
-//!   before it and the turns missed begin anew after it (`super::before`, MCL-Q193).
+//! - **When another's move opens something on the viewer's screen** meanwhile (a battle against it,
+//!   an ally's exchange with its hero, its own end), the walks so far are shown before it and the
+//!   turns missed begin anew after it (`super::before`, MCL-Q193).
 //!
 //! So in a server's view (each other player's turn) and in play's hot seat (the turns its view
 //! missed, [`super::Cover::replay`]: from its box's OK on, while the cover's sound plays; what is
@@ -65,10 +66,11 @@ impl Ground {
     }
 }
 
-/// The others' turns since the viewer's own last one, or since the last battle against it.
+/// The others' turns since the viewer's own last one, or since the last battle against it or what
+/// else opened so on its screen.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Missed {
-    /// Where they begin: the first of them, or the place in it of the battle.
+    /// Where they begin: the first of them, or the place in it of that battle.
     from: Place,
     /// The map as it stood there.
     before: Arc<Ground>,
@@ -106,8 +108,9 @@ struct Again {
 pub(super) enum Next {
     /// The viewer's own turn: what its last one's end left for its next day.
     Own(Ended),
-    /// The battle against the viewer the turn under way came to.
-    Battle(Box<Delayed>),
+    /// What the turn under way came to that opens on the viewer's screen: a battle against it, an
+    /// ally's exchange with its hero, its end.
+    Opens(Box<Delayed>),
 }
 
 impl Missed {
@@ -168,9 +171,9 @@ impl Loop {
         }
     }
 
-    /// A battle against the viewer over, the turn it came in going on: what the viewer misses
-    /// begins anew there, on the map as the battle left it (MCL-Q193: nothing before a battle is
-    /// shown after it).
+    /// A battle against the viewer over, or the map standing for what the host opens on its screen,
+    /// the turn it came in going on: what the viewer misses begins anew there, on the map as it
+    /// stands (MCL-Q193: nothing before a battle is shown after it).
     pub(super) fn misses_anew(&mut self) {
         let Some(from) = self.under_way().filter(|_| self.missed.is_some()) else {
             return;
@@ -213,12 +216,12 @@ impl Loop {
         }
     }
 
-    /// The other's turn under way as the record tells it, where the walks before its battle show
+    /// The other's turn under way as the record tells it, where the walks before what it opens show
     /// again the one it goes on with after them.
     pub(super) fn turn_told(&mut self) -> Option<&mut AiTurn> {
         match self.missed.as_deref_mut().map(|m| &mut m.stage) {
             Some(Stage::Again(Again {
-                then: Next::Battle(delayed),
+                then: Next::Opens(delayed),
                 ..
             })) => Some(&mut delayed.turn),
             _ => self.ai.as_mut(),
@@ -312,7 +315,8 @@ impl Loop {
 
     /// The others' walks being shown again on from `t`: the next turn's, or after the last, or
     /// `over` at the player's word, the map as it stands and the viewer's own turn (after what is
-    /// left of a hot seat's cover's sound's wait) or the battle. Whether they were being shown.
+    /// left of a hot seat's cover's sound's wait) or what waited for them. Whether they were being
+    /// shown.
     pub(super) fn again_on(&mut self, t: u32, over: bool) -> Result<bool, Unplayable> {
         let Some(Stage::Again(again)) = self.missed.as_deref_mut().map(|m| &mut m.stage) else {
             return Ok(false);
@@ -320,7 +324,7 @@ impl Loop {
         let from = again.next;
         let to = match &again.then {
             Next::Own(_) => None,
-            Next::Battle(delayed) => Some(delayed.at),
+            Next::Opens(delayed) => Some(delayed.at),
         };
         again.next = Place::turn(from.turn.saturating_add(1));
         let left = !over && to.is_none_or(|to| from.turn <= to.turn);
@@ -340,14 +344,14 @@ impl Loop {
                 Some(ended) => self.own_next(t, ended).map(|()| true),
                 None => Ok(true),
             },
-            Next::Battle(delayed) => {
+            Next::Opens(delayed) => {
                 self.missed = self.missed.take().map(|missed| {
                     Box::new(Missed {
                         stage: Stage::Told { undrawn: true },
                         ..*missed
                     })
                 });
-                self.battle_now(t, *delayed);
+                self.opens_now(t, *delayed);
                 Ok(true)
             }
         }

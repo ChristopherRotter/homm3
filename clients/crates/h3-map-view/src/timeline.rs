@@ -218,6 +218,7 @@ const BACK_CYCLE_MS: u32 = 20;
 
 /// The last green arrow (1 to 25 green, a step the hero pays today; 26 to 50 red: design §2.10).
 pub use crate::live::GREEN;
+pub use before::HostWalks;
 pub use clip::{ClipFrame, ResultClip, picture as clip_picture};
 pub use notices::{HostBox, HostClose};
 pub use opened::Opens;
@@ -2922,6 +2923,8 @@ pub struct Loop {
     chat_anew: bool,
     /// How many of the host's boxes opened ([`Loop::say_box`]; E24 M8 T8b) and those closed.
     boxes_next: usize,
+    /// How many of the host's words to show the walks missed were taken ([`Hosted::walks`]).
+    walks_next: usize,
     /// The clip of the result window open and when it opened (E24 M8: [`Loop::clip_open`]).
     clip: Option<(u32, Arc<ResultClip>)>,
     boxes_closed: Vec<HostClose>,
@@ -3026,6 +3029,12 @@ impl AiTurn {
             ends: self.taken,
             defended: self.defended,
         }
+    }
+
+    /// Whether what comes next of it was grafted on later than `t` (E24 M8 T5b1): not known yet.
+    fn held(&self, t: u32) -> bool {
+        let next = self.grafts.front();
+        next.is_some_and(|&(g, mark)| t < g && self.at() >= mark)
     }
 
     /// The turn grown at `g` by a server's host (E24 M8 T5b1, [`Loop::grow_turns`]): `known` its
@@ -3859,6 +3868,7 @@ impl Loop {
             chat_lefts: start.chat.left.clone(),
             chat_anew: false,
             boxes_next: 0,
+            walks_next: 0,
             clip: None,
             boxes_closed: Vec::new(),
             opens_next: 0,
@@ -4885,9 +4895,10 @@ impl Loop {
         if self.popup_step(t) {
             return self.close_box(t, 0);
         }
-        // A decision open as the view opened (E24 M8 T10), then a box the host tells over the map,
-        // once nothing holds it (E24 M8 T8b).
-        if self.find_opens(t) || self.host_box(t) {
+        // The walks missed before what the host is about to open (E24 M8, MCL-Q193), a decision open
+        // as the view opened (E24 M8 T10), then a box the host tells over the map, once nothing holds
+        // it (E24 M8 T8b).
+        if self.host_walks(t)? || self.find_opens(t) || self.host_box(t) {
             return Ok(());
         }
         // On another player's turn that takes the input (E24 M8 T5b2c1, *provisional*: the
@@ -6553,11 +6564,7 @@ impl Loop {
                 let end = ai.ends.front().filter(|e| e.after == ai.done);
                 // Steps a server's host grafted on later (E24 M8 T5b1) are not known yet: the
                 // hero stands at the last one known.
-                let held = ai
-                    .grafts
-                    .front()
-                    .is_some_and(|&(g, mark)| t < g && ai.at() >= mark);
-                let last = ai.steps.is_empty() || end.is_some() || held;
+                let last = ai.steps.is_empty() || end.is_some() || ai.held(t);
                 // A move that ends taking an object from beside: the object's node is the move's
                 // last, not this step (E24 M4 T4c2: `game-ai` at 660, its draw at 1180).
                 let beside = end.is_some_and(|e| !e.taken.is_empty());
