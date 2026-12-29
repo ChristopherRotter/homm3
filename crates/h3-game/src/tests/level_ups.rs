@@ -435,6 +435,69 @@ fn the_systems_default_answer_passes_the_level_ups_hold() {
     system(&mut held, &rules, SystemCommand::EndTurn { player: RED }).unwrap();
 }
 
+// covers: GAM-DEC-002, GAM-END-008, GAM-END-009
+#[test]
+fn a_colour_changes_hands_under_another_players_level_up_which_stays_its_owners() {
+    use super::system::system;
+    use GameCommandError as E;
+    let rules = rules();
+    let game = with_second_red(&rules, 950);
+    let (mut held, _) = end(&game, &rules, &won_by(BattleSide::Defender, 2));
+    // Blue's level-up holds red's turn; the host hands red over, and only red's flag moves.
+    let before = held.clone();
+    let hand_over = |player| SystemCommand::HandOver { player };
+    let take_over = |player| SystemCommand::TakeOver { player };
+    let told = system(&mut held, &rules, hand_over(RED)).unwrap();
+    assert_eq!(told, [GameEvent::PlayerHandedOver { player: RED }]);
+    assert_eq!(
+        (held.human(RED), held.human(BLUE)),
+        (Some(false), Some(true))
+    );
+    assert_eq!(held.waiting_for(), Some(BLUE));
+    assert_eq!(held.level_up(BLUE), before.level_up(BLUE));
+    assert!(held.is_acting(RED));
+    // Nothing else of red's passes: its turn waits for blue as before.
+    let end_red = SystemCommand::EndTurn { player: RED };
+    let waiting = Err(E::WaitingForLevelUp(BLUE));
+    assert_eq!(system(&mut held, &rules, end_red), waiting);
+    // Refused as without the level-up: one that is no human, a stranger; a human taken over.
+    let stranger = PlayerId::new(5);
+    for (command, why) in [
+        (hand_over(RED), E::NotHuman(RED)),
+        (hand_over(stranger), E::UnknownPlayer(stranger)),
+        (take_over(BLUE), E::Human(BLUE)),
+        (take_over(stranger), E::UnknownPlayer(stranger)),
+    ] {
+        assert_eq!(system(&mut held, &rules, command), Err(why));
+    }
+    // The last human's hand-over ends the game, a computer's level-up open or not (GAM-END-005).
+    let mut left = held.clone();
+    system(&mut left, &rules, hand_over(BLUE)).unwrap();
+    let mut both = before.clone();
+    system(&mut both, &rules, hand_over(BLUE)).unwrap();
+    assert_eq!((both.waiting_for(), both.is_over()), (Some(BLUE), false));
+    system(&mut both, &rules, hand_over(RED)).unwrap();
+    assert!(left.is_over() && both.is_over());
+    assert_eq!(both.waiting_for(), None);
+    // Taken over again, the level-up still open: the hand-over's reverse.
+    let given = held.clone();
+    let told = system(&mut held, &rules, take_over(RED)).unwrap();
+    assert_eq!(told, [GameEvent::PlayerTakenOver { player: RED }]);
+    assert_eq!(held.level_up(BLUE), before.level_up(BLUE));
+    system(&mut held, &rules, hand_over(RED)).unwrap();
+    assert_eq!(held, given);
+    // Blue chooses, the second skill; then red's turn goes on, a computer's.
+    let [_, second] = held.level_up(BLUE).unwrap().offers;
+    let told = play(&mut held, &rules, BLUE, SECOND).unwrap();
+    let learned = |event: &GameEvent| match event {
+        GameEvent::LevelGained { player, skill, .. } => Some((*player, *skill)),
+        _ => None,
+    };
+    let learned: Vec<_> = told.iter().filter_map(learned).collect();
+    assert_eq!(learned, [(BLUE, Some(second))]);
+    system(&mut held, &rules, end_red).unwrap();
+}
+
 // covers: GAM-BAT-008, HER-EXP-003
 #[test]
 fn the_scenarios_level_limit_bounds_the_levels_in_play() {
