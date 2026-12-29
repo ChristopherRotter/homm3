@@ -30,3 +30,5 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   45 golden replays did, all `faithful`: 13 by checkpoints inside a battle alone; in 32 a recorded battle move went to
   a hex an obstacle blocks now, and they were mended as D-5's were on 2026-12-01, every map command unchanged
   (`crates/h3-cli/tests/adventure_replays.rs`, "The original's obstacles", names each).
+  Twelve of your workloads were re-baselined with it (-12.4 % to +13.6 % against `master`): their random games changed
+  course, the code did not slow (with the old draw put back, all twelve measure `master`'s count within 0.03 %).
