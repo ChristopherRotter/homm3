@@ -1819,6 +1819,41 @@ ok = "iOkay.def"
 rows = ["aphlf1y.def", "aphlf1g.def", "aphlf1r.def"]
 all = ["aphlf4y.def", "aphlf4g.def", "aphlf4r.def"]
 
+# The Kingdom Overview (E24 L10, `docs/epics/E24-design-last.md` §9.101: `kingdom_overview_open`
+# 0x51E8D0; `h3_map_view::overview` lays it out): the background and the title in the viewing player's
+# colours, the rows' slots, the flagged objects' column and its buttons, the mines, the status line,
+# the bar (0x5205C5: a vertical bar not blue, `OvButn2.def`'s 16-pixel buttons over `sliderV.pcx`, a
+# page of four rows, no keys), the heroes' button and the exit, the towns' button, the artifacts'
+# buttons and the backpack's arrows, the fonts, and the rows' pictures.
+[overview]
+background = "OvCast.pcx"
+title = "OvTitle.pcx"
+slot = "OVSlot.def"
+flags_back = "FlagBack.pcx"
+flags = "FlagPort.def"
+flag_buttons = "OvButn4.def"
+mines = "OvMines.def"
+status = "TStatBar.pcx"
+bar = { id = 10, at = [4, 4], size = [16, 482], def = "OvButn2.def", track = "sliderV.pcx", button = 16, step = 4 }
+button = "OvButn1.def"
+towns_button = "OvButn6.def"
+tab = "OvButn3.def"
+arrows = ["hsbtns3.def", "hsbtns5.def"]
+title_font = "medfont.fnt"
+font = "smalfont.fnt"
+count_font = "tiny.fnt"
+font_palette = "game.pal"
+primary = "pskil32.def"
+secondary = "secsk32.def"
+specialty = "un32.def"
+luck = "ILCK30.def"
+morale = "IMRL30.def"
+creatures = "cprsmall.def"
+artifacts = "artifact.def"
+towns = "itpt.def"
+halls = "itmtl.def"
+forts = "itmcl.def"
+
 # The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.43: `altar_dialog_create` 0x55FDD0,
 # both screens one dialog, 600 x 593 at (100, 3)): the artifacts' screen's background (since SoD's
 # 19 positions, before it 18) and the creatures', the artifacts' pictures (the artifact's number),

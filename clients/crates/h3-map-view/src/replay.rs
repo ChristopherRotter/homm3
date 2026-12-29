@@ -43,7 +43,8 @@ use crate::reach::{
 use crate::sound::Cue;
 use crate::timeline::{
     Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
-    HostClose, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed, Unplayable,
+    HostClose, KingdomAsked, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed,
+    Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -663,6 +664,23 @@ impl Replay {
     pub fn close_quests(&mut self, t: u32, closing: Option<Closing>) {
         let at = closing.as_ref().map(|c| c.at);
         self.each(|l| l.close_quests(t, closing.clone()));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
+    /// The Kingdom Overview asked of the host as far as the loop ran (E24 L10,
+    /// [`Loop::kingdom_asked`]).
+    #[must_use]
+    pub const fn kingdom_asked(&self) -> Option<KingdomAsked> {
+        self.l.kingdom_asked()
+    }
+
+    /// The Kingdom Overview asked at `t` closed by the host (E24 L10, [`Loop::close_kingdom`]), the
+    /// loop run again from the latest change kept before the close as after a dialog's.
+    pub fn close_kingdom(&mut self, t: u32, closing: Option<Closing>, town: Option<usize>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_kingdom(t, closing.clone(), town));
         if let Some(at) = at {
             self.again_from(at.max(1));
         }

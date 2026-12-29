@@ -251,6 +251,11 @@ pub enum Whose {
     /// garrison hero's or visitor's, `creature_dialog` 0x4C6C50 with the hero and the town): the
     /// hero's facts with the town's morale and luck.
     InTown(u16, u16),
+    /// Hero `0`'s army on town `1`'s bars without its hero (E24 L10, design-last §9.102: the
+    /// Kingdom Overview's towns page, `creature_dialog` 0x4C6C50 with no hero and the town
+    /// whatever hero leads the stacks, 0x51F629, 0x51F683): its numbers the creature's own with
+    /// the town's morale and luck, as a town's own garrison's.
+    Unled(u16, u16),
 }
 
 /// A stack's place: whose army and its slot.
@@ -277,9 +282,10 @@ impl At {
     #[must_use]
     pub const fn slot(self) -> ArmySlot {
         let army = match self.whose {
-            Whose::Hero(hero) | Whose::CopiedHero(hero) | Whose::InTown(hero, _) => {
-                ArmyRef::Hero { hero }
-            }
+            Whose::Hero(hero)
+            | Whose::CopiedHero(hero)
+            | Whose::InTown(hero, _)
+            | Whose::Unled(hero, _) => ArmyRef::Hero { hero },
             Whose::Group => ArmyRef::Group {},
             Whose::Garrison(town) | Whose::CopiedGarrison(town) => ArmyRef::Garrison { town },
             Whose::MapGarrison => ArmyRef::MapGarrison {},
@@ -304,9 +310,10 @@ pub(crate) fn group(view: &GameObservation) -> Option<&[ArmyStack]> {
 /// ([`group`]), a town's garrison, or the map garrison of the open exchange.
 pub(crate) fn army_of(view: &GameObservation, whose: Whose) -> Option<&[ArmyStack]> {
     match whose {
-        Whose::Hero(hero) | Whose::CopiedHero(hero) | Whose::InTown(hero, _) => {
-            own_army(view, hero)
-        }
+        Whose::Hero(hero)
+        | Whose::CopiedHero(hero)
+        | Whose::InTown(hero, _)
+        | Whose::Unled(hero, _) => own_army(view, hero),
         Whose::Group => group(view),
         Whose::Garrison(town) | Whose::CopiedGarrison(town) => view
             .towns
@@ -479,7 +486,9 @@ pub fn of(
     let army = army_of(view, whose)?;
     let stack = army.iter().find(|s| s.slot == slot)?;
     let town = match whose {
-        Whose::InTown(_, town) | Whose::Garrison(town) => town_siege(sources.rules, view, town),
+        Whose::InTown(_, town) | Whose::Garrison(town) | Whose::Unled(_, town) => {
+            town_siege(sources.rules, view, town)
+        }
         _ => None,
     };
     let (now, effects, worn) = match whose {
@@ -514,7 +523,7 @@ pub fn of(
         }
         // A town's own garrison (E24 M7 T3b): no hero passed, but the town and its owner's
         // Alliance (0x4C6DF5): the town's morale and luck and the Alliance's factions joined.
-        Whose::Garrison(_) => {
+        Whose::Garrison(_) | Whose::Unled(..) => {
             let worn = alliance_worn(view);
             let join: Vec<FactionId> = alliance_factions(sources.rules)
                 .into_iter()
@@ -900,7 +909,7 @@ pub fn upgrade(
     offers: &[UpgradeOffer],
 ) -> Option<Upgrade> {
     let town = match at.whose {
-        Whose::InTown(_, town) | Whose::Garrison(town) => town,
+        Whose::InTown(_, town) | Whose::Garrison(town) | Whose::Unled(_, town) => town,
         _ => return None,
     };
     let stack = army_of(view, at.whose)?
