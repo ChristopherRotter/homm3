@@ -589,40 +589,6 @@ heroes. Built (a). Blocks nothing.
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
 
-#### MCL-Q556 — When Replay Opponent Turn is enabled (E24 L8, a difference)
-
-The original enables the button where a turn record of another player's is kept (0x49DA70), also one the viewer saw nothing
-of: an enabled button whose replay shows nothing tells that somebody acted in the dark. A server never tells a view what
-it did not see (ADR-0008), so the client cannot know it. Options: (a) enabled where the others' turns told the viewer
-something of the map, its fog too (built); (b) enabled after every other player's turn, whether it told something or not. Recommended:
-(a): the button then always shows something, and nothing hidden is hinted at. After a load the original enables it too,
-its save keeping the turn records (0x49DC60, 0x49DAC0): built so (E24 L8b: a loaded game's players are told the last round
-again). Blocks nothing.
-
-#### MCL-Q557 — The puzzle's pictures at the openings' edges (E24 L8, `cross-lane`; touches decision 284)
-
-The puzzle's projection told the pictures of those view tiles alone whose centre an uncovered piece lays open ("nothing at a
-piece's tabs", TWN-PUZ-002; decision 304 fixed the half-shown column's centre). The original draws the map under every
-uncovered pixel, so its openings end along the jigsaw's edge; ours would have had holes there, a tile's part each. Built:
-the pictures of every tile an uncovered piece touches (protocol v171), and for such a tile off the map the frame of the
-map's edge drawn there. Still never told: the view's place, the Grail's tile, a tile no uncovered piece touches. **What it
-adds, all of it**, for a player with a changed client (the original's player sees none of these three beyond the drawn
-pixels): (1) the whole picture of a tile the original shows in part, also where it shows almost nothing (tiles of which
-fewer than 16 of the 1,024 pixels show: 934 with the Fortress' pieces to 3,197 with the Tower's, added up over the eight
-colours and the counts 1 to 47, so 2 to 9 in a view on average); (2) **whole objects**: every mountain, wood or other
-decoration with a cell on such a tile is told with its template and its anchor's place in the view, up to 8 × 6 tiles of
-it, also where the anchor and all its other cells lie under covered pieces and where the shown pixels hold nothing of it;
-so the ground under covered pieces beside an opening can be read further than the picture shows it, and may be compared
-with the explored map; (3) an edge's frame tells its column or row modulo 4, which the original's player sees on the
-screen as well. Kept from the player as before: a few pixels that no
-piece of four factions' pictures covers (Castle 2, Tower 4, Dungeon 7, Fortress 3), where the original shows the grey map
-from the start; ours shows what was under the window there until a piece beside them is gone. Options: (a) as built; (b) the pictures by the
-centres alone and the edges' parts left black; (c) as built, the edges' frames replaced by one plain frame; (d) as built, but on
-a tile whose centre is covered only the decoration that the centres' tiles tell already, the rest cut: no object is told
-that decision 284's own rule did not tell, and at some openings' edges a part of a mountain or a wood is missing where the
-original draws it. Recommended: (a), what a player of the original sees on an unchanged client; (d) if the widening by
-whole objects is not wanted. Blocks nothing; (b), (c) and (d) are small changes of the session.
-
 #### MCL-Q558 — An object the view was not told orders two others (E24 L8b, a difference; the regular view and the puzzle's)
 
 The original puts an object on every tile of its picture's rectangle, also where the picture is empty, and a new object is

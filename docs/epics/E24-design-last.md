@@ -111,7 +111,7 @@ picture draws, so a tile at an opening's edge shows in part. The engine told the
 centre shows, which would leave holes along every edge. Since L8 each piece's *touched* tiles are harvested beside its
 covered ones (`touches`, the pack's `[town.puzzle]`, on the tiles as they are drawn) and the pictures are told of every tile
 an uncovered piece touches (`h3_game::puzzle_opened`); one of them off the map has the frame of the map's edge the original
-draws there (`PuzzleEdge`). The tiles' codes (`Puzzle::tiles`, the env's too) and every hash stay as they were. MCL-Q557.
+draws there (`PuzzleEdge`). The tiles' codes (`Puzzle::tiles`, the env's too) and every hash stay as they were (MCL-Q557 (a), the user, 2026-12-29).
 
 **The scenery's cells** (`TWN-STUB-26` lifted, the user's wish of 2026-12-08; `cross-lane`): the original places an object on
 every tile of its picture and draws a piece in the cells its `.msk` colours or shades (0x505B20), so a mountain whose anchor

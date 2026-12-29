@@ -458,9 +458,10 @@ T77 to T83 implement it, each with its view tests; the fold gate checks that eve
   picture and the non-flat objects drawn there, each whole, its template and its anchor, also where
   its other cells lie under covered pieces; for a touched tile off the map the frame of the map's
   edge drawn there (its column or row modulo 4). Never the view's origin in map coordinates, never
-  a tile no uncovered piece touches. The pictures beyond the centres' tiles widen decision 284:
-  MCL-Q557, open until the user answered. The walk's and the view's generators are local ports seeded from the colour
-  and the Grail's tile, not the game's streams, and run only on the server.
+  a tile no uncovered piece touches. The pictures beyond the centres' tiles widen decision 284 by the
+  user's answer (MCL-Q557 (a), 2026-12-29): a changed client can see a mountain or a wood partly under
+  covered pieces, never the Grail's place. The walk's and the view's generators are local ports seeded
+  from the colour and the Grail's tile, not the game's streams, and run only on the server.
 - **The scenario information** (GAM-SCN-001; E24 L8b, protocol v172, `GameQuery::Scenario`) is one
   answer, the same for every player of the game and for nobody else, on any turn: the map's header
   (the host's file's name, description, size, marks, seats, teams), the difficulty, **each player's

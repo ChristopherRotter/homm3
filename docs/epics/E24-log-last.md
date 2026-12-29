@@ -119,7 +119,7 @@ the terrain's track after it); `sounds --check` covers all 156.
 **Left:** the scenario information in play (`MCL-STUB-175`: a notice; the shell's panel wants an in-play mode with the
 players' rows, lent through `play::Dialogs`, in a campaign's game the campaign's screen); an object that reaches into the
 view with cells that draw nothing is not told, so that it cannot shape the order of the others there as in the original
-(as MCL-Q99 for the regular view; none in the recordings). Questions MCL-Q556 (when Replay is enabled) and MCL-Q557.
+(as MCL-Q99 for the regular view; none in the recordings). Questions MCL-Q556 (when Replay is enabled) and MCL-Q557, both answered (a) by the user, 2026-12-29.
 
 ### L8b — The review's findings, and the scenario information in play
 
