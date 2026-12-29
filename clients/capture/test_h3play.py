@@ -124,6 +124,11 @@ class Runs(unittest.TestCase):
         self.assertEqual(args[args.index("--records") + 1], str(here / "out"))
         self.assertEqual(args[args.index("--replay") + 1], str(here / "out/game.toml"))
         self.assertEqual(args[args.index("--check") + 1], "60")
+        # E24 L2: nobody plays the computers' colours unless told.
+        self.assertEqual(args[args.index("--computers") + 1], "idle")
+        opts.computers = "fair"
+        args, _ = h3play.play_args(Path("/bin/play"), opts)
+        self.assertEqual(args[args.index("--computers") + 1], "fair")
         # E24 M5's follow-up: --measure times the frames without reading them back.
         opts.measure = True
         args, _ = h3play.play_args(Path("/bin/play"), opts)

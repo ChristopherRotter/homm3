@@ -2,7 +2,7 @@
 # (T7a) and in play's window by hand (T7b: `judgement-day.window.txt`, the same game's input).
 #
 # The map: the shipped `Judgement Day.h3m` (36 × 36, one level): Red (player 0) and Blue (player 1)
-# the humans, Purple the computer's (its turns ended at once, MCL-STUB-5; nobody meets it), the
+# the humans, Purple the computer's (its turns ended at once: played with `--computers idle`; nobody meets it), the
 # game's seed 0, the turn's duration unlimited. Played to day 8: Red's turns of days 1 to 8, Blue's
 # of days 1 to 8, the script ending in Blue's day 8.
 #

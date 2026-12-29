@@ -7,7 +7,7 @@
 //!
 //! - **What play shows** (*provisional*; the user at T2b and T3a): the game hosted in-process
 //!   with a seat per player (`crate::hot_seat`, E24 M5 T3a: `GameSession::start`, the turn's
-//!   duration its clock, the computers' turns ended at once), each human's view in turn set up from
+//!   duration its clock, the computers' turns on a thread beside the window, E24 L2), each human's view in turn set up from
 //!   its record since it was last left as the record player sets up a record's file (T3b, the
 //!   hand-over between the humans' views T5's), its input played through the session (T4a, T4b:
 //!   the walks, the answers, End Turn; the battles hosted live, T6) in the window
@@ -81,10 +81,11 @@ use h3_render::Bugs;
 use h3_sdl::{Config, Window};
 use h3_ui::book::Memory as BookMemory;
 
+use crate::computers::Computers;
 use crate::dialogs::{Attended, Telling};
 use crate::files;
 use crate::held::Read;
-use crate::host::Host as GameHost;
+use crate::host::{Host as GameHost, Threads};
 use crate::hot_seat::{self, HotSeat, Left, Seats};
 use crate::leaving;
 use crate::page_turn::PageTurns;
@@ -106,7 +107,9 @@ use link::Refused;
 pub use h3_protocol::wire::game::{EndReason, GameResult, Score};
 
 /// The host's dialogs over the map (E27 M5 T1b, decision 79): `crate::dialogs`' API.
-pub use crate::dialogs::{Closed, Dialog, Dialogs, Graphics, Input, Settings, Sounds, Written};
+pub use crate::dialogs::{
+    Closed, Dialog, Dialogs, Graphics, Input, Settings, Sounds, Standing, Written,
+};
 
 /// A game the shell began (its `begin::Game`, by the client lane's own type): what play needs of
 /// it.
@@ -132,6 +135,9 @@ pub struct Game {
     /// The humans' heroes' destinations (E24 M8, MCL-Q88 (a)): none for a game begun, a loaded
     /// one's as its save has them.
     pub goals: Vec<Goal>,
+    /// Who plays the colours no human holds (E24 L2): the choice of the game's begin, a loaded
+    /// one's its save's with its computers' memories.
+    pub computers: Computers,
     /// Loaded from a save, whatever it played before it (E24 M6, design-m6 §6.70: its start's
     /// questions are not asked again).
     pub loaded: bool,
@@ -334,9 +340,15 @@ pub fn play(
     // After the host's loading screen's black, a single game's map faded in (E27 M5 T2a, decision
     // 89; `played`'s first view).
     options.fade_in = true;
-    let mut hot = HotSeat::start(game, rules)?;
-    let host = (window, sound, dialogs);
-    let (lines, _, end) = played(game, rules, &mut hot, host, &options)?;
+    // The computers' turns on threads of play's (E24 L2), which end with it.
+    let (lines, _, end) = std::thread::scope(|scope| {
+        let threads: Threads<'_> = Box::new(move |job| {
+            scope.spawn(job);
+        });
+        let mut hot = HotSeat::start_on(game, rules, Some(threads))?;
+        let host = (window, sound, dialogs);
+        played(game, rules, &mut hot, host, &options)
+    })?;
     for line in lines {
         eprintln!("h3-map-client play: {line}");
     }
@@ -397,11 +409,18 @@ fn played(
     kept.asks = start_gain::of_play(game, rules, hot);
     let mut views = 0_usize;
     loop {
-        let Some(player) = hot.turn() else {
+        // A computer's turn with no human's view waiting through it (E24 L2): the game's start
+        // where a computer plays first; the view of the human it attacks, or the first one's.
+        let waits = hot.turn().is_none() && hot.result().is_none() && hot.computer_acts();
+        let next = hot.turn().or_else(|| waits.then(|| hot.waiting(last))?);
+        let Some(player) = next else {
             let (line, end) = without_turn(hot, last);
             lines.push(line);
             return Ok((lines, ok, end));
         };
+        if waits {
+            kept.hold(window.ticks_ns() / 1_000_000);
+        }
         let mut options = options.clone();
         // Each view's cues a file of its own (E24 M5 T6a).
         options.cues = options
@@ -434,6 +453,8 @@ fn played(
         let mut viewed = Viewed {
             from,
             shown: hot.seat(player).map_or(0, hot_seat::Seat::turns),
+            told: hot.seat(player).map_or(0, hot_seat::Seat::told),
+            humans: humans_of(hot, player),
             ran_out: None,
             hot: &mut *hot,
             game: Some(game),
@@ -447,9 +468,7 @@ fn played(
             seated,
             limit,
             kept: &mut kept,
-            waits: false,
-            told: 0,
-            humans: Vec::new(),
+            waits,
         };
         let host = Host::Lent {
             window: &mut *window,
@@ -584,6 +603,23 @@ pub(crate) trait Hosting {
 
     /// The setup Restart begins again from; none: no Restart here.
     fn restart_of(&self, game: Option<&Game>) -> Option<GameSetup>;
+
+    /// The game `game` (this one so far) as its host holds it, for Save (E24 L2); none for a server's.
+    ///
+    /// # Errors
+    /// [`HotSeat::standing`]'s.
+    fn standing_of(&self, _game: &Game) -> Result<Option<Standing>, String> {
+        Ok(None)
+    }
+
+    /// The game here for a read of it no frame tells (E24 L2, [`HotSeat::here`]: the computers'
+    /// thread gives it back); a server's always is.
+    ///
+    /// # Errors
+    /// The computers' run's.
+    fn at_rest(&mut self) -> Result<(), String> {
+        Ok(())
+    }
 
     /// A chat line said to every other player or whispered `to` one (E24 M8 T5b2c4b, design-m8
     /// §8.30): over a server sent ([`crate::remote::Remote::say`]); a hot seat's lines are shown
@@ -724,6 +760,14 @@ impl Hosting for HotSeat<'_> {
 
     fn restart_of(&self, game: Option<&Game>) -> Option<GameSetup> {
         game.map(|game| self.restarted(game))
+    }
+
+    fn standing_of(&self, game: &Game) -> Result<Option<Standing>, String> {
+        self.standing(game).map(Some)
+    }
+
+    fn at_rest(&mut self) -> Result<(), String> {
+        self.here()
     }
 }
 
@@ -977,8 +1021,8 @@ impl Kept {
 }
 
 /// Whether a computer's seat plays between the human `last` (none: the game's start) and
-/// `player` in the seats' order (E24 M5 T5, design §5.31: its turn, ended at once by the host,
-/// `MCL-STUB-5`, leaves the cover's four buttons disabled); one defeated as `player`'s view has it
+/// `player` in the seats' order (E24 M5 T5, design §5.31: its turn leaves the cover's four
+/// buttons disabled); one defeated as `player`'s view has it
 /// plays no turn (E24 M5 T8, F1, R1-9).
 fn computers_between(seats: &[hot_seat::Seat], last: Option<PlayerId>, player: PlayerId) -> bool {
     let to = player.index();
@@ -1058,11 +1102,12 @@ where
             if self.hot.result().is_some() {
                 return Ok(Ended::Over);
             }
-            // A server's game (E24 M8 T5a): the view waits through the other players' turns.
-            if self.hot.online() {
+            // A server's game (E24 M8 T5a): the view waits through the other players' turns; since
+            // E24 L2 a game's of this machine through its computers', until the next human's.
+            if self.hot.online() || self.hot.computer_acts() {
                 self.waits = true;
                 self.told = self.told_now();
-                self.humans = humans(self.hot, self.player);
+                self.humans = humans_of(self.hot, self.player);
                 return Ok(Ended::Waits);
             }
             return Ok(Ended::Left);
@@ -1177,7 +1222,7 @@ where
             return Ok(Ended::Waits);
         }
         // The humans as the view waits now (E24 M8 T5b2c3c): a hand-over after it is kept.
-        self.humans = humans(self.hot, self.player);
+        self.humans = humans_of(self.hot, self.player);
         // More of the others' turns told since (E24 M8 T5b1): their walks grafted on as they come.
         let told = self.told_now();
         let grew = core::mem::replace(&mut self.told, told) != told;
@@ -1185,6 +1230,11 @@ where
             self.waits = false;
             self.shown = self.turns();
             return Ok(Ended::Again);
+        }
+        // Another human's of a hot seat (E24 L2): this view is left once it showed the computers'
+        // turns before it.
+        if self.passed_on() {
+            return Ok(Ended::Passed);
         }
         // The game over (E24 M8 T8b): the view waits on to its end ([`Self::leaving`]).
         Ok(if grew { Ended::Grew } else { Ended::Waits })
@@ -1253,7 +1303,7 @@ where
         // Another human's level-up held in the viewer's turn (E24 M5 T9b, `MCL-STUB-19` lifted):
         // asked in the view, answered through its owner's seat (the clock read first, as a
         // command's; the session stops the turn's timer while it holds).
-        if let Some(other) = self.hot.held_over(self.player) {
+        if let Some(other) = self.held_other() {
             self.elapse(self.kept.clock(now))?;
             let refused = self.hot.play(other, GameCommand::Answer { answer })?;
             return Ok(refused.map(|why| format!("{why:?}")));
@@ -1430,10 +1480,12 @@ where
     }
 
     fn battle(&mut self, now: u64, battle: u32) -> Option<GameSeat> {
-        if self.hot.fighting() != Some(self.player) {
+        // Another human's here, attacked by a computer while this view waits (E24 L2).
+        let (player, battle) = self.hot.fought_as(self.player, battle);
+        if self.hot.fighting() != Some(player) {
             return None;
         }
-        let seat = self.hot.battle_at(self.player, battle)?;
+        let seat = self.hot.battle_at(player, battle)?;
         if self.hot.online() {
             // A server's turn's timer runs on through the viewer's battle (E24 M8 T6a, design-m8
             // §8.35; SRV-Q31: against monsters, its end the computer's): the session's clock not
@@ -1777,8 +1829,9 @@ where
     }
 
     fn opening(&mut self, battle: u32) -> Option<GameSeat> {
-        (self.hot.fighting() == Some(self.player))
-            .then(|| self.hot.battle_ahead(self.player, battle))
+        let (player, battle) = self.hot.fought_as(self.player, battle);
+        (self.hot.fighting() == Some(player))
+            .then(|| self.hot.battle_ahead(player, battle))
             .flatten()
     }
 
@@ -1832,7 +1885,7 @@ where
 
     // Its owner's open decision; those the engine takes at once: `held_levels`.
     fn held_level(&self) -> Option<(Leveled, u8)> {
-        let other = self.hot.held_over(self.player)?;
+        let other = self.held_other()?;
         let Some(Decision::LevelUp { level_up }) = self.hot.decision(other) else {
             return None;
         };
@@ -1888,7 +1941,23 @@ where
 
     // The session read on under it (E24 M8 T5b2c3c, [`Watched`]; since E24 M6 T8 on the viewer's
     // own turn too).
+    fn attacked(&self, battle: u32) -> Option<window::Attack> {
+        // One human's game shows no box (`covered_view_new_week` 0x4CA843: `begin_humans` 1).
+        let seated = self.seated.as_ref()?;
+        let (player, kind) = self.hot.attacked(self.player, battle)?;
+        let colour = self.hot.seat(player)?.colour;
+        let name = seated.names.iter().find(|(c, _)| *c == colour);
+        Some(window::Attack {
+            colour,
+            name: name.and_then(|(_, name)| name.clone()),
+            kind,
+            own: player == self.player,
+        })
+    }
+
     fn system_options(&mut self, now: u64) -> Result<Box<dyn Attended + '_>, String> {
+        // Its Restart reads the game (E24 L2).
+        self.hot.at_rest()?;
         let (colour, online) = (self.colour, self.hot.online());
         let (dialogs, read) = self.split();
         let dialog = dialogs
@@ -1901,16 +1970,26 @@ where
         let online = self.hot.online().then(|| self.hot.savers());
         let game = match online {
             Some(_) => None,
-            None => Some(Game {
-                goals: self.kept.goals.clone(),
-                ..self.hot.save_of(self.game)?
-            }),
+            None => {
+                self.hot.at_rest()?;
+                Some(Game {
+                    goals: self.kept.goals.clone(),
+                    ..self.hot.save_of(self.game)?
+                })
+            }
+        };
+        let standing = match &game {
+            Some(game) => self.hot.standing_of(game)?,
+            None => None,
         };
         let colour = self.colour;
         let (dialogs, read) = self.split();
         let dialogs = dialogs.ok_or("no dialogs are lent")?;
         let dialog = match (game, online.flatten()) {
-            (Some(game), _) => dialogs.save(&game, colour, now)?,
+            (Some(game), _) => match standing {
+                Some(standing) => dialogs.save_standing(&game, standing, colour, now)?,
+                None => dialogs.save(&game, colour, now)?,
+            },
             (None, Some(humans)) => dialogs.save_online(humans, colour, now)?,
             (None, None) => return Err("the game's rules keep no saves".to_owned()),
         };
@@ -1927,15 +2006,15 @@ where
     }
 
     fn hidden_question(&self) -> Option<h3_battle_client::live::Question> {
-        self.hot.hidden_question(self.player)
+        self.hot.hidden_question(self.fighter())
     }
 
     fn answer_hidden(&mut self, ok: bool) -> Result<(), String> {
-        self.hot.answer_hidden(self.player, ok)
+        self.hot.answer_hidden(self.fighter(), ok)
     }
 
     fn fight_over(&self) -> bool {
-        self.hot.fight_over(self.player)
+        self.hot.fight_over(self.fighter())
     }
 
     fn dialog_closed(&mut self, closed: Closed) -> Result<Option<End>, String> {
@@ -2003,7 +2082,7 @@ fn ended(closed: Closed, restarted: impl FnOnce() -> Option<GameSetup>) -> Optio
 
 /// Which players are human in `player`'s view in `hot`, by their places (E24 M8 T5b2c3c); none
 /// without its view.
-fn humans<H: GameHost>(hot: &Seats<H>, player: PlayerId) -> Vec<bool> {
+fn humans_of<H: GameHost>(hot: &Seats<H>, player: PlayerId) -> Vec<bool> {
     hot.seat(player)
         .and_then(|s| s.view.as_ref())
         .map_or_else(Vec::new, |v| v.players.iter().map(|p| p.human).collect())
@@ -2029,7 +2108,7 @@ fn kept_in<H: GameHost>(
             turn,
             hot.seat(player).map_or(0, hot_seat::Seat::turns) > shown,
         ),
-        (humans, &self::humans(hot, player)),
+        (humans, &humans_of(hot, player)),
     )
 }
 
@@ -2407,6 +2486,40 @@ where
         Some(format!("colour {colour}'s level-up holds the game"))
     }
 
+    /// Another human here whose level-up holds the game: in the viewer's turn
+    /// ([`Seats::held_over`]), or on a computer's turn it waits through, after the battle that
+    /// computer began (E24 L2).
+    fn held_other(&self) -> Option<PlayerId> {
+        let waits = self.waits && !self.hot.online();
+        let held = || {
+            let held = self.hot.held()?;
+            let human = self.hot.seat(held).is_some_and(|s| s.human);
+            (waits && human && held != self.player).then_some(held)
+        };
+        self.hot.held_over(self.player).or_else(held)
+    }
+
+    /// The human whose battle is shown over the view: its own, or another's here on a computer's
+    /// turn (E24 L2).
+    fn fighter(&self) -> PlayerId {
+        let shown = self
+            .hot
+            .fighting()
+            .filter(|_| self.waits && !self.hot.online());
+        shown.unwrap_or(self.player)
+    }
+
+    /// Whether another human's turn of this machine's game runs (E24 L2): its view's, whose cover
+    /// follows this one's end.
+    fn passed_on(&self) -> bool {
+        let acts = |player: PlayerId| {
+            let view = self.hot.seat(player).and_then(|s| s.view.as_ref());
+            (view.and_then(|v| v.players.get(player.index()))).is_some_and(|p| p.acting)
+        };
+        !self.hot.online()
+            && (self.hot.turn()).is_some_and(|player| player != self.player && acts(player))
+    }
+
     /// The number of the last message the viewer's seat was told (E24 M8 T5b1).
     fn told_now(&self) -> u32 {
         self.hot.seat(self.player).map_or(0, hot_seat::Seat::told)
@@ -2513,6 +2626,8 @@ pub struct Options {
     quick_combat: bool,
     /// The sound options in place of the settings file's (E24 M6 T9, `--wait-for-sounds`).
     sounds: Option<Sounds>,
+    /// Who plays the colours no human holds (E24 L2, `--computers`).
+    computers: Computers,
 }
 
 impl Options {
@@ -2520,7 +2635,8 @@ impl Options {
     /// artifact|gold|resource|random] [--keys <file>]
     /// [--scale <n>] [--mute] [--bugs fixed|original] [--install <dir>] [--map <dir>] [--check <s>
     /// | --measure <s> | --turns <n> | --script <file>] [--by-hand] [--drawn-cursor] [--records
-    /// <dir>] [--replay <file>] [--cues <file>] [--quick-combat] [--wait-for-sounds on|off]`.
+    /// <dir>] [--replay <file>] [--cues <file>] [--quick-combat] [--wait-for-sounds on|off]
+    /// [--computers fair|faithful|idle]`.
     ///
     /// # Errors
     /// An unknown option, a bad value, no map file.
@@ -2533,6 +2649,7 @@ impl Options {
         let (mut drawn_cursor, mut quick_combat) = (false, false);
         let mut frames = None;
         let (mut sounds, mut bonus) = (None, None);
+        let mut computers = Computers::default();
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -2580,6 +2697,9 @@ impl Options {
                 "--drawn-cursor" => drawn_cursor = true,
                 "--frames" => frames = Some(PathBuf::from(value()?)),
                 "--quick-combat" => quick_combat = true,
+                "--computers" => {
+                    computers = Computers::told(&value()?).map_err(|e| format!("play: {e}"))?;
+                }
                 "--wait-for-sounds" => {
                     sounds = Some(Sounds::word(&value()?).map_err(|e| format!("play: {e}"))?);
                 }
@@ -2641,6 +2761,7 @@ impl Options {
             cues,
             quick_combat,
             sounds,
+            computers,
         })
     }
 }
@@ -2661,7 +2782,8 @@ fn colours(list: &str) -> Result<Vec<u8>, String> {
 /// The game a map file begins under `rules`, as the shell's Begin makes it
 /// (`h3_client::begin`): the map read and imported, its humans the import's or, given, only
 /// those of `humans` (a colour the map gives the computer alone refused), validated by the engine;
-/// no names, the turn's duration `duration` (`turndur.txt`'s record).
+/// no names, the turn's duration `duration` (`turndur.txt`'s record), nobody at the other colours
+/// ([`Game::computers`]: the caller's).
 ///
 /// # Errors
 /// The map does not read or import; a colour of `humans` the map gives the computer alone, or none
@@ -2697,6 +2819,7 @@ pub fn begin(
         seed,
         played: Vec::new(),
         goals: Vec::new(),
+        computers: Computers::nobody(),
         loaded: false,
     })
 }
@@ -2734,11 +2857,29 @@ fn play_command(options: &Options) -> Result<(Vec<String>, bool, End), String> {
         (options.seed, options.duration),
         &rules,
     )?;
+    game.computers = options.computers.clone();
     if options.bonus.is_some() {
         let humans = game.setup.players.iter_mut().filter(|p| p.human);
         humans.for_each(|p| p.bonus = options.bonus);
     }
-    let mut hot = HotSeat::start(&game, &rules)?;
+    // The computers' turns on threads of play's in a window (E24 L2), in the call else.
+    let window = options.turns.is_none() && options.script.is_none();
+    std::thread::scope(|scope| {
+        let threads: Threads<'_> = Box::new(move |job| {
+            scope.spawn(job);
+        });
+        let hot = HotSeat::start_on(&game, &rules, window.then_some(threads))?;
+        begun(options, &game, &rules, hot)
+    })
+}
+
+/// The command's game `game` begun, hosted by `hot`: played, then written ([`play_command`]).
+fn begun(
+    options: &Options,
+    game: &Game,
+    rules: &GameRuleset,
+    mut hot: HotSeat<'_>,
+) -> Result<(Vec<String>, bool, End), String> {
     // The machine's Quick Combat for every human from the start (E24 M8 T6c), as a lent dialog's.
     if options.quick_combat {
         hot.quick_combat(true)?;
@@ -2752,8 +2893,10 @@ fn play_command(options: &Options) -> Result<(Vec<String>, bool, End), String> {
             })
             .and_then(|lines| crate::script::play(&mut hot, &lines))
             .map(|played| (played.lines, true, End::MainMenu)),
-        (None, None) => in_window(options, &game, &rules, &mut hot),
+        (None, None) => in_window(options, game, rules, &mut hot),
     };
+    // The game back from the computers' thread (a window closed in their turn).
+    let played = hot.here().and(played);
     let mut written = Vec::new();
     let mut failed = Vec::new();
     if let Some(dir) = &options.records {
@@ -2763,7 +2906,7 @@ fn play_command(options: &Options) -> Result<(Vec<String>, bool, End), String> {
         }
     }
     if let Some(file) = &options.replay {
-        match write_replay(&hot, &game, file) {
+        match write_replay(&hot, game, file) {
             Ok(line) => written.push(line),
             Err(e) => failed.push(e),
         }
@@ -3006,7 +3149,7 @@ pub(crate) fn online_viewed(
             // start.
             waits: online.turn() != Some(player) && !online.owes(player),
             told: online.seat(player).map_or(0, hot_seat::Seat::told),
-            humans: humans(online, player),
+            humans: humans_of(online, player),
             hot: &mut *online,
             game: None,
             dialogs: lent(&mut dialogs),
@@ -3187,8 +3330,14 @@ pub fn headless(hot: &mut HotSeat<'_>, turns: u32) -> Result<Vec<String>, String
             break;
         };
         hot.end_turn()?;
+        let fought = hot.fought_out()?;
+        let defended = if fought > 0 {
+            format!("{fought} battles defended; ")
+        } else {
+            String::new()
+        };
         lines.push(format!(
-            "End Turn {k}: colour {colour} ended its turn; {}",
+            "End Turn {k}: colour {colour} ended its turn; {defended}{}",
             in_turn(hot)
         ));
     }
@@ -3267,6 +3416,7 @@ pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     mod afar;
+    mod computers;
     mod duel;
     mod end;
     mod facts;
@@ -4071,7 +4221,7 @@ pub(crate) mod tests {
             limit: online.host().turn_ms(),
             waits: online.turn() != Some(player),
             told: online.seat(player).unwrap().told(),
-            humans: humans(online, player),
+            humans: humans_of(online, player),
             hot: online,
             game: None,
             dialogs: None,
@@ -4277,7 +4427,7 @@ pub(crate) mod tests {
     /// E24 M8 T6b1's attack (design-m8 §8.36): Red's hero on (5, 5) with the map's `red` army,
     /// Blue's (the computer's) three tiles east with `blue`, nothing else in reach; each with a
     /// town far off (a player left with neither is out of the game).
-    fn attack(red: &str, blue: &str) -> String {
+    pub(crate) fn attack(red: &str, blue: &str) -> String {
         format!(
             "size = 36\nterrain = \"grass\"\n\
              heroes = [{{ at = [5, 5], class = 2, map_army = {red} }}, \
@@ -4886,7 +5036,7 @@ pub(crate) mod tests {
         let mut kept = Kept::default();
         let mut host = Staying::default();
         let told = online.seat(blue).unwrap().told();
-        let humans = humans(&online, blue);
+        let humans = humans_of(&online, blue);
         assert_eq!(humans, vec![true, true]);
         let mut viewed = Viewed {
             shown: online.seat(blue).unwrap().turns(),

@@ -1637,6 +1637,23 @@ pub struct Seated {
 /// `tick_60ms_time` 0x6989AC is not written by the harness).
 const STAGED_TICK: u32 = 59;
 
+/// The turns `turns` a hot seat's view waiting through the computers' takes (E24 L2), those from the
+/// `from`th on told since its last look: none from another human's on, whose view comes after this
+/// one, the computer's before it then left open on its screen (as the original leaves it until that
+/// human's cover); the viewer's own covered ([`cover_turns`]).
+pub fn seat_turns(turns: &mut Vec<NextTurn>, from: usize, seated: &Seated) {
+    let from = from.min(turns.len());
+    let human = |n: &NextTurn| seated.names.iter().any(|(c, _)| *c == n.turn.player);
+    let others = |n: &NextTurn| matches!(n.turn.status, Status::Turn(_));
+    if let Some(at) = turns[from..].iter().position(|n| others(n) && human(n)) {
+        turns.truncate(from + at);
+        if let Some(last) = turns.last_mut().filter(|n| others(n)) {
+            last.open = true;
+        }
+    }
+    cover_turns(&mut turns[from..]);
+}
+
 /// A hot seat's turns added in place covered (E24 M5 T5, MCL-Q73: a hot seat down to one human
 /// still covers each of its turns): each human's turn among `turns` covered, a computer's turn
 /// before it told ([`Cover::computers`]).
@@ -2674,12 +2691,11 @@ impl<'a> Painter<'a> {
         let at = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)];
         let base = |p: Pos| hover.as_ref().and_then(|h| h.laid(at(p)));
         let viewer = self.live.viewer;
-        let texts = &self.assets.tables.texts;
         let name = humans
             .iter()
             .position(|&c| c == viewer)
-            .and_then(|k| names.get(k));
-        let name = turn::seat_name(texts, viewer, name.map(String::as_str));
+            .and_then(|k| names.get(k))
+            .map(String::as_str);
         let framed = humans.iter().copied().max().unwrap_or(viewer);
         let mut next = 0;
         for battle in &played.defended {
@@ -2706,20 +2722,7 @@ impl<'a> Painter<'a> {
                 (_, Some(_)) => turn::Attacked::Hero,
                 _ => turn::Attacked::Garrison,
             };
-            let told = Told {
-                text: turn::under_attack(texts, &name, kind),
-                pictures: vec![(finds::CREST, i32::from(viewer))],
-            };
-            let pictures = self.pictures(&told)?;
-            let assets = self.assets;
-            let message = Arc::new(message::told(
-                &assets.layout.message,
-                self.fonts()?,
-                &told.text,
-                Style::Ok,
-                &pictures,
-                (framed, assets.bugs),
-            ));
+            let message = self.attack_box((viewer, name), kind, framed)?;
             let levels = battle
                 .levels
                 .iter()
@@ -2748,6 +2751,35 @@ impl<'a> Painter<'a> {
             }
         }
         Ok(())
+    }
+
+    /// The cover's box of a computer's attack on `colour`'s human `name` (E24 M5 T6c, design §5.34;
+    /// play's too since E24 L2): GENRLTXT 48 with the name and the word of what it attacks, `kind`,
+    /// the human's crest, framed in `framed`'s colours.
+    ///
+    /// # Errors
+    /// The box's pictures or its fonts not decoded.
+    pub fn attack_box(
+        &mut self,
+        (colour, name): (u8, Option<&str>),
+        kind: turn::Attacked,
+        framed: u8,
+    ) -> Result<Arc<MessageBox>, String> {
+        let texts = &self.assets.tables.texts;
+        let told = Told {
+            text: turn::under_attack(texts, &turn::seat_name(texts, colour, name), kind),
+            pictures: vec![(finds::CREST, i32::from(colour))],
+        };
+        let pictures = self.pictures(&told)?;
+        let assets = self.assets;
+        Ok(Arc::new(message::told(
+            &assets.layout.message,
+            self.fonts()?,
+            &told.text,
+            Style::Ok,
+            &pictures,
+            (framed, assets.bugs),
+        )))
     }
 
     /// The battles a server's view defends (E24 M8 T6b1, design-m8 §8.36, *provisional*: the
@@ -2880,11 +2912,16 @@ impl<'a> Painter<'a> {
     /// *provisional*) is covered before it ([`Cover::replay`]: the cover made of the live part as
     /// the game's start is, the viewer's box), that turn and the rest played after the wait, the
     /// viewer's start uncovered after them; a human's turn shown so has kind 5's value 0 (its sand
-    /// and glass hidden, `status_other_turn_step` 0x4536F0's human branch).
+    /// and glass hidden, `status_other_turn_step` 0x4536F0's human branch). Not `covered` (E24 L2): a
+    /// view that opens on a computer's turn, its first turn that one, uncovered.
     ///
     /// # Errors
     /// A box that does not lay out.
-    pub fn play_seat(&mut self, start: &mut Start, seated: &Seated) -> Result<(), String> {
+    pub fn play_seat(
+        &mut self,
+        start: &mut Start,
+        (seated, covered): (&Seated, bool),
+    ) -> Result<(), String> {
         let boxes = seated
             .names
             .iter()
@@ -2914,10 +2951,19 @@ impl<'a> Painter<'a> {
                 status.value = 0;
             }
         }
+        if !covered {
+            return Ok(());
+        }
         match start.turns.first_mut().filter(|n| n.first) {
             Some(first) if matches!(first.turn.status, Status::Turn(_)) => {
                 first.first = false;
+                // Its date the viewer's own turn's (E24 L2: the cover's bar and its date's window
+                // show the day that began, `covered_view_new_week` 0x4CA8B6, design §5.31).
+                let own = (start.turns.iter())
+                    .rfind(|n| !matches!(n.turn.status, Status::Turn(_)))
+                    .map(|n| n.turn.kingdom.date);
                 let mut replay = self.opening(cover);
+                replay.turn.kingdom.date = own.unwrap_or(replay.turn.kingdom.date);
                 replay.cover = replay.cover.map(|c| Cover {
                     opening: false,
                     replay: true,

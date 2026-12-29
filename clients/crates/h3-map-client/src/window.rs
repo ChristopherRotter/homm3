@@ -116,11 +116,13 @@ use crate::world_play;
 use h3_battle_client::writes;
 
 pub(crate) mod after;
+mod ahead;
 pub(crate) mod before;
 mod front;
 pub(crate) mod opened;
 mod options;
 pub(crate) mod talk;
+mod thinking;
 mod ways;
 use talk::Talk;
 
@@ -339,6 +341,12 @@ pub(crate) struct Lent {
 }
 
 pub(crate) trait Session {
+    /// The computer's attack on a human of this hot seat that the view's record numbers `battle`
+    /// (E24 L2, design §5.34): its cover's box's facts; none for no attack, or where the original
+    /// shows none (a game of one human, a server's).
+    fn attacked(&self, _battle: u32) -> Option<Attack> {
+        None
+    }
     /// The map file the game was begun on (its name in play's report).
     fn map(&self) -> &Path;
     /// Whether the game is played by SoD's version (`map_kind`, the game's +0x1F698, 2: the hero
@@ -1078,6 +1086,17 @@ pub(crate) struct Traded {
     pub held: Option<TradeHeld>,
 }
 
+/// A computer's attack on a human of a hot seat ([`Session::attacked`]; E24 L2): whose it is, the
+/// original's word for it, and whether the viewer's own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Attack {
+    pub colour: u8,
+    /// The human's name as the hot seat was set up; none, its colour's.
+    pub name: Option<String>,
+    pub kind: h3_map_view::turn::Attacked,
+    pub own: bool,
+}
+
 /// What a view's End Turn did ([`Session::end_turn`]; E24 M5 T3b).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Ended {
@@ -1094,6 +1113,9 @@ pub(crate) enum Ended {
     /// Another player's turn runs on a server and the host told more of it since the last ask
     /// (E24 M8 T5b1, [`Session::waited`]): the turns told since grafted on, the view waits on.
     Grew,
+    /// Another human's turn of a game on this machine runs (E24 L2, [`Session::waited`]): the view
+    /// is left once it showed the computers' turns it waited through.
+    Passed,
     /// The game is over, or the viewer out of it, at the End Turn (E24 M8 T8b): the view goes on to
     /// its end ([`Session::leaving`]).
     Over,
@@ -1603,6 +1625,38 @@ fn told_since(added: &[NextTurn], g: u32) -> Option<String> {
         })
         .collect();
     (!turns.is_empty()).then(|| format!("{g} ms: turns told since: {}", turns.join("; ")))
+}
+
+/// The computers' attacks laid on `turns`, a game's of this machine (E24 L2, design §5.34): each
+/// shown one of a hot seat's with its cover's box ([`Session::attacked`]), framed in the highest
+/// human's colours; none sends the view elsewhere than its attacker's walk left it, but one on the
+/// viewer whose attacker walked no step in sight ([`Defend::at`], as a server's).
+///
+/// # Errors
+/// A box that does not lay out.
+fn attacks_told(
+    painter: &mut Painter<'_>,
+    turns: &mut [NextTurn],
+    s: &dyn Session,
+) -> Result<(), String> {
+    let framed = s
+        .seated()
+        .and_then(|s| s.names.iter().map(|(c, _)| *c).max());
+    for walk in turns.iter_mut().flat_map(|n| &mut n.walks) {
+        let bare = walk.bare();
+        for defend in &mut walk.defends {
+            let attack = s.attacked(defend.battle);
+            if let (Some(attack), Some(framed), None) = (&attack, framed, &defend.hidden) {
+                let name = attack.name.as_deref();
+                let told = painter.attack_box((attack.colour, name), attack.kind, framed)?;
+                defend.told = Some(told);
+            }
+            if !bare || attack.is_some_and(|a| !a.own) {
+                defend.at = None;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The turns a server's host told since grafted onto `start`'s (E24 M8 T5b1, design-m8 §8.20):
@@ -2370,7 +2424,8 @@ pub(crate) fn reported(
                 setup.painter.asks_start(&mut setup.start, asked)?;
             }
             if let Some(seated) = s.seated() {
-                setup.painter.play_seat(&mut setup.start, seated)?;
+                let covered = !s.waits();
+                (setup.painter).play_seat(&mut setup.start, (seated, covered))?;
             }
             // A timed game's clock (E24 M5 T5 part five, design §5.32): the session ends the
             // turn, the view shows its warnings and the expiry's box (the viewer's); a
@@ -2764,6 +2819,11 @@ pub(crate) fn reported(
         lines.push("0 ms: another player's turn runs: the view waits".into());
     }
     let mut ended_turn: Option<Ended> = None;
+    // Another human's turn came (E24 L2): the view left once it showed what came before it.
+    let mut passing = false;
+    // How the loop fares while the computers think (E24 L2).
+    let mut thinking = thinking::Thinking::default();
+    let mut looked = ahead::Looked::default();
     // The view's end by the game's word (E24 M8 T8b, `crate::leaving`).
     let mut ending = leaving::Ending::default();
     // The last battle against the waiting viewer the window was called to the front for (E24 M8 T10).
@@ -2969,8 +3029,9 @@ pub(crate) fn reported(
                 }
             }
         }
-        // The waiting viewer attacked (E24 M8 T10, design-m8 §8.57).
-        if let Some((at, battle)) = replay.called()
+        // The waiting viewer attacked (E24 M8 T10, design-m8 §8.57): a server's, on its own machine.
+        if session.as_deref().is_some_and(|s| s.online())
+            && let Some((at, battle)) = replay.called()
             && at <= clock.ms(now)
             && called.replace(battle) != Some(battle)
         {
@@ -3023,7 +3084,10 @@ pub(crate) fn reported(
         let (events, typed) = if backlog.is_empty() {
             // The keys a hosted dialog or a battle took since the last pass (R7-2).
             held.follow(win.held());
+            let local = waits && session.as_deref().is_some_and(|s| !s.online());
+            thinking.asks(win.ticks_ns(), local);
             let events = win.wait(timeout);
+            thinking.woke(win.ticks_ns());
             (events, win.typed().to_vec())
         } else {
             (std::mem::take(&mut backlog), Vec::new())
@@ -3427,6 +3491,10 @@ pub(crate) fn reported(
             replay.log_lit(at, lit);
             renew = true;
         }
+        renew |= looked.again(
+            clock.ms(win.ticks_ns()),
+            next.is_none() && pending.is_empty(),
+        );
         if std::mem::take(&mut renew) {
             // The cursor as the look has it, the frame shown again if it changes, the next made
             // again.
@@ -3457,7 +3525,10 @@ pub(crate) fn reported(
             let change = match &shown {
                 // The held draws still to show keep the next frame (E24 M4 T1b2).
                 Some(_) if !pending.is_empty() => Ok(next.as_ref().map(|f| f.change.clone())),
-                Some(f) => replay.after(f.change.t, LOOK_AHEAD_MS),
+                Some(f) => {
+                    let now = clock.ms(win.ticks_ns());
+                    replay.after(f.change.t, looked.past(f.change.t, now, waits))
+                }
                 None => replay.at(0).map(Some),
             }
             .map_err(unplayable)?;
@@ -3550,6 +3621,17 @@ pub(crate) fn reported(
         {
             match s.waited(host_ms(win))? {
                 Ended::Waits => {}
+                // Another human's turn (E24 L2): the computers' turns told before it shown whole,
+                // then the view is left as at an End Turn that passes on.
+                Ended::Passed => {
+                    let t = clock.ms(win.ticks_ns());
+                    if !core::mem::replace(&mut passing, true) {
+                        lines.push(format!("{t} ms: another human's turn came"));
+                        ended_turn = Some(Ended::Grew);
+                    } else if replay.settled(t).map_err(unplayable)? {
+                        ended_turn = Some(Ended::Left);
+                    }
+                }
                 Ended::Again => {
                     let t = clock.ms(win.ticks_ns());
                     lines.push(format!("{t} ms: the viewer's next turn came"));
@@ -3601,9 +3683,11 @@ pub(crate) fn reported(
             let standing = clock.ms(win.ticks_ns());
             let label = format!("play: colour {}'s view", s.colour());
             let (record, live) = s.record()?;
-            let online = s.online();
+            // The battles the viewer defends laid on their attackers' walks (E24 M8 T6b1; E24 L2 in a
+            // game on this machine too).
+            let online = s.online() || ended == Ended::Grew;
             painter.start_asks(s.start_asks().map(|asked| asked.whole));
-            let turns = paint::live_turns(
+            let mut turns = paint::live_turns(
                 &mut painter,
                 (record, s.rules(), live),
                 (&ids, online),
@@ -3626,6 +3710,15 @@ pub(crate) fn reported(
             // Over a server (E24 M8 T5b1): the turns told since grafted on at the clock's
             // millisecond, another player's open one grown.
             if ended == Ended::Grew {
+                if let Some(seated) = s.seated() {
+                    // The open turn's own place too: the record no longer lists one that closed unseen.
+                    let open = start.turns.last().is_some_and(|n| n.open);
+                    let from = known.saturating_sub(vanished + usize::from(open));
+                    paint::seat_turns(&mut turns, from, seated);
+                }
+                if !s.online() {
+                    attacks_told(&mut painter, &mut turns, s)?;
+                }
                 let g = clock
                     .ms(win.ticks_ns())
                     .max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
@@ -5920,6 +6013,8 @@ pub(crate) fn reported(
                         asked.level,
                         next.len()
                     ));
+                    // One after a battle defended on a computer's turn (E24 L2).
+                    defending = defending.filter(|_| !next.is_empty());
                     next
                 }
                 // A defended battle's (E24 M8 T6b1): its end's level-ups laid out again, those
@@ -6418,6 +6513,7 @@ pub(crate) fn reported(
                 start.chat.left.push((t, left));
             }
             let runs = !shown.left && s.returned(host_ms(win))?;
+            thinking.fought(win.ticks_ns());
             // The view opened again (E24 M8 T8a): the battle, still open, is fought before it.
             if let Some(line) = left_anew(s, &replay, t, host_ms(win)) {
                 lines.push(line);
@@ -6510,6 +6606,10 @@ pub(crate) fn reported(
                     end.lost.len(),
                     end.flags.len()
                 ));
+                // Another human's here (E24 L2): its record tells its level-up, not the view's.
+                if end.levels.is_empty() {
+                    end.levels = held_boxes(&mut painter, s, None)?;
+                }
                 // A hidden one's result window over the waiting view (E24 M8 T6c).
                 if let (Some(mine), Some(given)) = (&mut end.hidden, &hidden) {
                     mine.clone_from(given);
@@ -6672,7 +6772,7 @@ pub(crate) fn reported(
             // a server (E24 M8 T6a, design-m8 §8.35) the view lives on: a turn whose time ran out
             // in the battle (the server's computer played it out) shows the expiry's box at the
             // next pass, its close an End Turn that waits.
-            if !runs && !s.online() {
+            if !runs && !s.online() && !s.waits() {
                 s.leave();
                 lines.push(format!("{t} ms: the battle's end passed the turn on"));
                 break 'run;
@@ -6954,8 +7054,9 @@ pub(crate) fn reported(
                 }
                 None => {
                     hold = None;
+                    let now = clock.ms(win.ticks_ns());
                     replay
-                        .after(t, LOOK_AHEAD_MS)
+                        .after(t, looked.past(t, now, waits))
                         .map_err(unplayable)?
                         .map(|c| Frame::of(&mut painter, c, look, (&*win, &mut maker)))
                         .transpose()?
@@ -6971,6 +7072,7 @@ pub(crate) fn reported(
     }
     flash.stop(win);
     let seconds = win.ticks_ns().saturating_sub(started) / 1_000_000;
+    let waited_through = thinking.told(win.ticks_ns());
     lines.push(win.describe());
     if let Some((library, player)) = &*audio {
         lines.push(format!(
@@ -7014,6 +7116,7 @@ pub(crate) fn reported(
         summary(&mut maker.made_us),
         texture.describe()
     ));
+    lines.extend(waited_through);
     let mut ok = report.difference.is_none();
     if let Some(list) = &battles {
         lines.push(format!(

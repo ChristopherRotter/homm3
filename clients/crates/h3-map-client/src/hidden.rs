@@ -184,7 +184,7 @@ fn boxes_after(
 /// `battle`'s result window over the map at `at` (E24 M8 T6c): the battle client's, laid out from
 /// its first and last snapshot and its result, the creatures' values by `rules`' (none: not
 /// known here), in the viewer's colours, its files decoded, its clip opened ([`clip`]; one that
-/// fails warned of, the slot bare, as the battle client's); none before its end. Since E24 L4
+/// fails warned of, the slot bare, as the battle client's), no question; nothing before its end. Since E24 L4
 /// (design-last §9.43) with the boxes after it: Eagle Eye's message, then the captured artifacts'
 /// (`battle_end` 0x477951, 0x47795D).
 ///
@@ -195,13 +195,13 @@ fn result(
     (tables, layout, catalogue, videos): Sources<'_>,
     (battle, rules): (&GameBattle, Option<&GameRuleset>),
     at: u32,
-) -> Result<Option<(HiddenResult, Vec<Arc<MessageBox>>)>, String> {
+) -> Result<Hidden, String> {
     let (Some(opening), Some(end), Some((_, outcome))) = (
         battle.record.first_snapshot(),
         end_of(battle),
         battle.at.ended,
     ) else {
-        return Ok(None);
+        return Ok(Hidden::default());
     };
     let outcome = results::served(opening, (end, Some(end)), outcome);
     let assets = painter.assets();
@@ -232,7 +232,11 @@ fn result(
         track: tune.file().to_owned(),
         clip: clip.map(Arc::new),
     };
-    Ok(Some((result, after)))
+    Ok(Hidden {
+        asks: Vec::new(),
+        result: Some(result),
+        after,
+    })
 }
 
 /// A pass of the window over the hidden battle `asked` at the map's millisecond `ms` (E24 M8
@@ -297,12 +301,7 @@ pub(crate) fn fought(
     let Some(fought) = battle_of(&record.header, &record.messages, battle) else {
         return Ok(None);
     };
-    let (result, after) = result(painter, sources, (&fought, Some(s.rules())), ms)?.unzip();
-    Ok(Some(Hidden {
-        asks: Vec::new(),
-        result,
-        after: after.unwrap_or_default(),
-    }))
+    result(painter, sources, (&fought, Some(s.rules())), ms).map(Some)
 }
 
 /// The viewer's hero that won the hidden battle `battle` of the session's record and the artifacts it
@@ -455,12 +454,7 @@ fn record_boxes(
     }
     let result = match &fought {
         Some(fought) => result(painter, sources, (fought, None), 0)?,
-        None => None,
+        None => Hidden::default(),
     };
-    let (result, after) = result.unzip();
-    Ok(Hidden {
-        asks,
-        result,
-        after: after.unwrap_or_default(),
-    })
+    Ok(Hidden { asks, ..result })
 }

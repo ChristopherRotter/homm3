@@ -43,13 +43,13 @@ const BATTLING: [(&str, &str, &str, &str); 4] = [
 ];
 
 /// The monster's tile and the mine's entrance: above the hero's (5, 5).
-const AT: Pos = Pos { x: 5, y: 4, z: 0 };
+pub(super) const AT: Pos = Pos { x: 5, y: 4, z: 0 };
 
 /// The monster or the mine: the map's fifth object (three heroes and a town before it).
-const OBJECT: usize = 4;
+pub(super) const OBJECT: usize = 4;
 
 /// The battle's number (the record's `GameEvents`').
-const BATTLE: u32 = 4;
+pub(super) const BATTLE: u32 = 4;
 
 /// A fight's facts.
 pub(super) fn fight(winner: i32, after: AfterBattle) -> Fight {
@@ -175,7 +175,7 @@ fn run_to(id: &str, until: u32) -> Loop {
 }
 
 /// The loop of `start` run to `until` with `actions`.
-fn run_start(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, until: u32) -> Loop {
+pub(super) fn run_start(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, until: u32) -> Loop {
     let mut l = Loop::start(rules(Bugs::Original), start).unwrap();
     for t in 1..=until {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
@@ -408,7 +408,7 @@ const BLUE_TOWN: usize = 3;
 
 /// A two humans' sequence's find as the binary builds it from a record: Blue's hero on (11, 12)
 /// beaten (on no object), or Blue's town (its entrance (12, 12)) taken by Red.
-fn defended(id: &str) -> Found {
+pub(super) fn defended(id: &str) -> Found {
     let (at, blocks, defender, after) = if id == "seat-human-hero" {
         (
             Pos { x: 11, y: 12, z: 0 },
@@ -454,7 +454,7 @@ fn defended(id: &str) -> Found {
 }
 
 /// A two humans' sequence's start, its actions, its end and its timeline.
-fn humans(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn humans(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
     let entry = HUMANS.iter().find(|(h, ..)| *h == id).unwrap();
     let (mut start, actions, ms, timeline) = started_by(sequences.get(id).unwrap(), entry);
@@ -835,7 +835,7 @@ fn what_a_battle_s_result_refuses() {
 }
 
 /// A one-tile walk onto `to` as a record gives it, with its battle if any.
-fn record_walk(to: Pos, battle: Option<u32>) -> Move {
+pub(super) fn record_walk(to: Pos, battle: Option<u32>) -> Move {
     Move {
         tiles: vec![to],
         points: vec![Some(1460)],
@@ -852,7 +852,7 @@ fn record_walk(to: Pos, battle: Option<u32>) -> Move {
 
 /// A battle sequence's start as a record's (E24 M4 T6, the reviewer's R5-11): the engine's walks
 /// `moves` with their paths (each one arrow, the destination), no recorded input.
-fn as_record(id: &str, moves: Vec<Move>) -> Start {
+pub(super) fn as_record(id: &str, moves: Vec<Move>) -> Start {
     let (mut start, ..) = battling(id);
     start.paths = moves
         .iter()
@@ -2016,7 +2016,7 @@ use h3_ui::message::Key;
 
 /// A hidden battle's boxes (E24 M8 T6c): a retreat's question and an offer, answered `answers`,
 /// at `asked`, then the result window at `ended` with the win's tune.
-fn hidden(asked: u32, answers: [Option<bool>; 2], ended: Option<u32>) -> Hidden {
+pub(super) fn hidden(asked: u32, answers: [Option<bool>; 2], ended: Option<u32>) -> Hidden {
     let ask = |text: &str, answer| HiddenAsk {
         at: asked,
         dialog: laid(text, Style::OkCancel),

@@ -1158,6 +1158,7 @@ impl Start {
     /// `answer`, its fight kept.
     pub fn add_rest(&mut self, battle: u32, answer: &Answer) {
         rest_in(self.host.as_mut(), battle, answer);
+        aftermath::rest_in_finds(&mut self.finds, battle, answer);
     }
 
     /// The end of a battle the viewer defended as the host gave it (E24 M8 T6b1, design-m8
@@ -4745,7 +4746,11 @@ impl Loop {
     /// a walk's fight's own rest too ([`Wake::rest`]).
     pub fn add_rest(&mut self, battle: u32, answer: &Answer) {
         rest_in(self.host.as_mut().map(Arc::make_mut), battle, answer);
-        aftermath::rest_in_finds(&mut self.finds, battle, answer);
+        aftermath::rest_in_finds(
+            Arc::make_mut(&mut self.finds).as_mut_slice(),
+            battle,
+            answer,
+        );
         if let Some((_, waiting)) = self.rest.as_mut().filter(|(b, _)| *b == battle) {
             **waiting = answer.clone();
         }

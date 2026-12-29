@@ -68,16 +68,10 @@ pub(super) struct Fallen {
 }
 
 /// The rest of the battle `battle` in the finds whose own fight it is ([`Loop::add_rest`]).
-pub(super) fn rest_in_finds(finds: &mut Arc<Vec<Found>>, battle: u32, answer: &Answer) {
-    let of = |f: &Found| {
-        let fight = f.fight.as_ref().filter(|f| f.battle == battle);
-        fight.is_some_and(|f| f.wake.rest.is_some())
-    };
-    if !finds.iter().any(of) {
-        return;
-    }
-    for found in Arc::make_mut(finds).iter_mut().filter(|f| of(f)) {
-        if let Some(rest) = found.fight.as_mut().and_then(|f| f.wake.rest.as_mut()) {
+pub(super) fn rest_in_finds(finds: &mut [Found], battle: u32, answer: &Answer) {
+    let fights = finds.iter_mut().filter_map(|f| f.fight.as_mut());
+    for fight in fights.filter(|f| f.battle == battle) {
+        if let Some(rest) = &mut fight.wake.rest {
             **rest = answer.clone();
         }
     }

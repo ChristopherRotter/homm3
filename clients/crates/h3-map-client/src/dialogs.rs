@@ -430,6 +430,16 @@ pub(crate) fn attend(dialog: &mut dyn Attended, now: u64) {
     }
 }
 
+/// A game as its host holds it, for Save (E24 L2): the replay its journal gives, no checkpoints in it,
+/// and the state after its commands.
+#[derive(Debug, Clone)]
+pub struct Standing {
+    /// The replay, its map named by its file alone.
+    pub replay: h3_sim::adventure::replay::Replay,
+    /// The state.
+    pub state: h3_game::GameState,
+}
+
 /// The host's dialogs lent to play (E27 M5 T1b, decision 79: the shell's): each opened over the
 /// map when play asks for it, and the settings they set.
 pub trait Dialogs {
@@ -461,6 +471,22 @@ pub trait Dialogs {
     /// # Errors
     /// The screen's files do not load: play goes on without it.
     fn save(&mut self, game: &Game, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String>;
+
+    /// [`Dialogs::save`] with the game as its host holds it (E24 L2, [`Standing`]): what a save keeps
+    /// of it, with none of its commands run again, since a game against computers has thousands. By
+    /// default the screen makes its own of `game`.
+    ///
+    /// # Errors
+    /// As [`Dialogs::save`]'s.
+    fn save_standing(
+        &mut self,
+        game: &Game,
+        _standing: Standing,
+        colour: u8,
+        now: u64,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
+        self.save(game, colour, now)
+    }
 
     /// [`Dialogs::save`]'s screen over a server's game (E24 M8, design-m8 §8.63), which `humans`
     /// began: it closes with [`Closed::Saving`], the save the server's to make. None by default.
