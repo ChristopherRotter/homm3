@@ -19,7 +19,7 @@ use h3_game::{
     ArmyRef, ArmySlot, ArtifactPlace, BuildingId, BuildingSet, DefeatReason, EndReason, GameEvent,
     GameResult, GarrisonStackView, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
     GuildSlots, HeroChange, HireSeen, HireTarget, MonthKind, PlayerKind, Position,
-    ThievesGuildView, TownBuildingsView, Viewer, WeekKind,
+    ThievesGuildView, TownBuildingsView, Viewer, VisitRest, WeekKind,
 };
 use h3_heroes::{ArtifactInstance, OfferLevels, PrimarySkill as EnginePrimary};
 use h3_kernel::handle::Handle;
@@ -857,6 +857,16 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             creature: Handle::from_raw(creature),
             count,
         },
+        G::VisitResumed { player, hero, rest } => GameEvent::VisitResumed {
+            player: p(player),
+            hero: id(hero),
+            rest: match rest {
+                w::VisitRest::Object => VisitRest::Object,
+                w::VisitRest::Won => VisitRest::Won,
+                w::VisitRest::Event => VisitRest::Event,
+                w::VisitRest::Jump => VisitRest::Jump,
+            },
+        },
         G::LevelUpOpened {
             player,
             hero,
@@ -1539,6 +1549,26 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             hero,
             creature,
             count: 4,
+        },
+        GameEvent::VisitResumed {
+            player: P0,
+            hero,
+            rest: VisitRest::Object,
+        },
+        GameEvent::VisitResumed {
+            player: P0,
+            hero,
+            rest: VisitRest::Won,
+        },
+        GameEvent::VisitResumed {
+            player: P0,
+            hero,
+            rest: VisitRest::Event,
+        },
+        GameEvent::VisitResumed {
+            player: P0,
+            hero,
+            rest: VisitRest::Jump,
         },
         GameEvent::LevelUpOpened {
             player: P0,

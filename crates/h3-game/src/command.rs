@@ -604,6 +604,20 @@ impl fmt::Display for GameCommandError {
 
 impl core::error::Error for GameCommandError {}
 
+/// What of a visit goes on ([`GameEvent::VisitResumed`], GAM-DEC-007).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VisitRest {
+    /// The visit of the entered object at the hero's tile, after its guard's (ADV-MON-006), or an
+    /// Altar of Sacrifice's return after a sacrifice's level-ups.
+    Object,
+    /// What a won battle against an object's guards, a garrison or a town gives.
+    Won,
+    /// The event on the hero's tile, after its guard's visit (ADV-OBJ-007).
+    Event,
+    /// The jump to a teleporter's exit, after the battle against the hero on it (ADV-TEL-007).
+    Jump,
+}
+
 /// What happened in the game. The game's own events are public facts (whose turn it is and the
 /// day) but a treasury's change and an offer's, which their owner alone sees (E08 T13b, T14b); an
 /// adventure event carries the players who may see it (E08 T8a). An offer is named as the
@@ -772,6 +786,18 @@ pub enum GameEvent {
         creature: CreatureTypeId,
         /// How many joined.
         count: u32,
+    },
+    /// A visit goes on once its hero's owner has no open decision (GAM-DEC-007, the visit's rest;
+    /// E24 L4, the map client's sub-lane 1, `cross-lane`): told right before what the rest tells,
+    /// so that a viewer knows where the battle's or the guard's part ends. None for a hero no
+    /// longer its owner's on the map. Seen by the hero's owner.
+    VisitResumed {
+        /// The hero's owner.
+        player: PlayerId,
+        /// The hero.
+        hero: HeroId,
+        /// What goes on.
+        rest: VisitRest,
     },
     /// A hero's level-up with two offers opened as a pending decision of its owner (GAM-DEC-002,
     /// E08 T30): the new level, the primary skill it raises and the two offers, answered `First`

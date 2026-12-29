@@ -39,6 +39,16 @@ const fn levels(event: &GameEvent) -> bool {
     )
 }
 
+/// Whether `event` tells red's visit going on with `rest` (`GameEvent::VisitResumed`).
+pub(super) fn resumes(event: &GameEvent, rest: VisitRest) -> bool {
+    *event
+        == GameEvent::VisitResumed {
+            player: RED,
+            hero: HERO,
+            rest,
+        }
+}
+
 /// A box at [`AT`] whose record gives 1 000 experience and three gogs, which find no room in red's
 /// hero's two slots full of imps.
 fn crowded(rules: &GameRuleset) -> GameState {
@@ -128,7 +138,9 @@ fn a_won_guards_reward_comes_after_the_winners_levels() {
     let events = play(&mut state, &rules, RED, answered(FIRST)).unwrap();
     let level = first(&events, levels).unwrap();
     let picked = first(&events, |e| *e == ring).unwrap();
-    assert!(level < picked, "{events:?}");
+    // Told between them that the visit goes on (E24 L4).
+    let told = first(&events, |e| resumes(e, VisitRest::Won)).unwrap();
+    assert!(level < told && told < picked, "{events:?}");
     assert!(state.adventure().is_removed(0));
     assert_eq!(state.hero(HERO).unwrap().level, 2);
 }

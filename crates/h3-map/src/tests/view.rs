@@ -1649,7 +1649,8 @@ fn check_told(
             GameEvent::PrisonFull { player, .. }
             | GameEvent::PrisonEmptied { player, .. }
             | GameEvent::SpellCast { player, .. }
-            | GameEvent::CastFailed { player, .. } => {
+            | GameEvent::CastFailed { player, .. }
+            | GameEvent::VisitResumed { player, .. } => {
                 prop_assert_eq!(player, viewer);
             }
             GameEvent::HeroChanged { player, hero, .. }

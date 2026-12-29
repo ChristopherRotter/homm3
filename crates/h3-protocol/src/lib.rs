@@ -797,7 +797,10 @@ pub mod wire;
 /// its texts' variants the quest speaks with, a Seer's Hut's seer and the hero its mission names
 /// where the map gives that hero a look of its own (`wire::game::QuestLogEntry`'s `variant`,
 /// `seer` and `hero`; ADV-QST-011, ADV-QST-014, MCL-Q564).
-pub const PROTOCOL_VERSION: u32 = 170;
+///
+/// v171 (E24 L4, the map client lane's sub-lane 1, `cross-lane`): a visit that goes on after its
+/// guard's visit or its battle is told so (`wire::game::GameEvent::VisitResumed`; GAM-DEC-007).
+pub const PROTOCOL_VERSION: u32 = 171;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

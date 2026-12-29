@@ -18,7 +18,7 @@ use super::{
 };
 use super::{
     GarrisonStack, GuildPart, HiredPart, MeetingPart, OfferLevels, Pos, PrimarySkill, QuickFacts,
-    TavernHeroHead, TavernPart, TownBuildings, Trade, VisitBonus, WorldSpell, WorldView,
+    TavernHeroHead, TavernPart, TownBuildings, Trade, VisitBonus, VisitRest, WorldSpell, WorldView,
 };
 use crate::wire::{Event, Outcome};
 
@@ -122,6 +122,12 @@ pub enum GameEvent {
         hero: u16,
         creature: u16,
         count: u32,
+    },
+    // E24 L4 (v171, GAM-DEC-007): a visit goes on; what follows is its rest's.
+    VisitResumed {
+        player: u8,
+        hero: u16,
+        rest: VisitRest,
     },
     LevelUpOpened {
         player: u8,

@@ -75,7 +75,7 @@ mod tests;
 pub use command::{
     Actor, AltarAnswer, Answer, ArenaChoice, ChestChoice, Consent, GameCommand, GameCommandError,
     GameEvent, HillFortAnswer, HireAnswer, MapCastError, MarketAnswer, NoopSink, SchoolChoice,
-    Sink, SkillOffer, TavernAnswer, UniversityAnswer, apply,
+    Sink, SkillOffer, TavernAnswer, UniversityAnswer, VisitRest, apply,
 };
 /// The scenario's conditions as the setup gives them (E10 T10a1; GAM-VIC-001): what a
 /// [`GameSetup`]'s `victory` and `loss` hold; since T10a2b their view

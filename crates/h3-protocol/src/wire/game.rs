@@ -866,6 +866,19 @@ pub enum DefeatReason {
     DaysOut,
 }
 
+/// What of a visit goes on (`h3_game::VisitRest`, GAM-DEC-007; v171, E24 L4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum VisitRest {
+    /// The entered object's visit after its guard's, or an altar's return.
+    Object,
+    /// What a won battle against an object's guards, a garrison or a town gives.
+    Won,
+    /// The event on the hero's tile after its guard's visit.
+    Event,
+    /// The jump after the battle on a teleporter's exit.
+    Jump,
+}
+
 /// The game's result (`h3_game::GameResult`, GAM-END-004 to -007; v92, E10 T4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

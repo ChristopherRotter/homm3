@@ -102,6 +102,9 @@ fn an_event_on_a_guarded_tile_fires_once_the_guards_visit_is_over() {
     // Joined: the guard's visit is over, and the event fires for the hero on its tile.
     let events = play(&mut state, &rules, RED, ACCEPT).unwrap();
     assert!(fired(&events), "{events:?}");
+    // Told first that the event goes on (E24 L4).
+    let told = |rest| events.iter().any(|e| rests::resumes(e, rest));
+    assert!(told(VisitRest::Event) && !told(VisitRest::Object));
     assert_eq!((gold(&state), state.held_rests()), (2300, 0));
     assert!(state.adventure().is_removed(0));
 }
