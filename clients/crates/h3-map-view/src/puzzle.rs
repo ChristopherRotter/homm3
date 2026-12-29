@@ -280,12 +280,12 @@ impl Facts {
         let [left, top] = MARGIN.map(i32::from);
         if let Some(ground) = &mut self.ground {
             let art = &ground.art;
-            for (index, live) in ground.live.objects.iter_mut().enumerate() {
-                let anchor = art.objects.get(index).map(|o| o.anchor);
-                let known = anchor
-                    .zip(objects::template(art, index))
-                    .and_then(|(a, t)| of([i32::from(a.x) - left, i32::from(a.y) - top], &t.def));
-                live.phase = known.unwrap_or(live.phase);
+            for (index, object) in art.objects.iter().enumerate() {
+                let (a, def) = (object.anchor, objects::template(art, index).map(|t| &t.def));
+                let place = [i32::from(a.x) - left, i32::from(a.y) - top];
+                if let Some(phase) = def.and_then(|def| of(place, def)) {
+                    ground.index.set_phase(index, phase);
+                }
             }
         }
     }

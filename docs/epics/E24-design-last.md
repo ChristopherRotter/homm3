@@ -97,7 +97,8 @@ team (0x4A9872: ADVEVENT 96's box, then the map; a later one ADVEVENT 97's box a
   surroundings looked for, unless the view of the world is open.
 
 **The cross is never ours in play** (decision 284, the user's: neither the view's place on the map nor the Grail's tile is
-told, even after the dig); a recording's comparison draws it from the entry's `mark`.
+told, even after the dig); a recording's comparison alone draws it, and gives the objects the original's phases (play's
+are 0).
 
 - **As its loop begins** (`dialog_run_modal` 0x5FF460) the window's items are drawn again: `puzzle.pcx`, open (index 0) where
   the view is, over the gems' rims beside it (recorded: the rims show only while the pieces dissolve).
@@ -120,7 +121,10 @@ map's pictures (`MapPictures::cells`, never told), and the session tells scenery
 world's and the regular view's. A picture the table lacks counts by its masks and its anchor, as before.
 
 **Ours:** the model and the drawing `h3_map_view::puzzle` with `scene::puzzled`, play's host `puzzle_play`; while the
-pieces dissolve the inputs wait, as in the original's loop.
+pieces dissolve the inputs wait, as in the original's loop. The view is drawn on a small map of its own with a margin of
+7 columns and 5 rows before its first tile: what stands at the edge is ordered among the others by its cells beyond the
+view too (0x505342). Four factions' pieces leave a few pixels of the view bare (Castle 2, Tower 4, Dungeon 7, Fortress
+3): the original shows the grey map in them before any piece beside them is gone, ours is told nothing there.
 
 ### §9.83 From the view of the world, and the scenario information
 

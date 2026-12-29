@@ -158,12 +158,6 @@ fn what_the_pieces_lay_open_is_a_small_map() {
     assert!(!ground.shows(x + 2, y) && !ground.shows(x, y + 1));
     assert!(!ground.shows(x - 1, y) && !ground.shows(-1, 0) && !ground.shows(0, 16));
     assert_eq!((ground.edge(x + 2, y), ground.edge(x, y)), (Some(24), None));
-    // A recording's phases by the objects' places in the view; what is not known stays.
-    let mut phased = facts.clone();
-    phased.phases(|at, def| (at == [8, 0] && def == "tree.def").then_some(7));
-    let ground = phased.ground.as_ref().unwrap();
-    let phases: Vec<u8> = ground.live.objects.iter().map(|o| o.phase).collect();
-    assert_eq!(phases, [0, 7]);
     // Without a map, or without its pictures: the pieces alone.
     let mut none = puzzle(1);
     none.tiles.clear();
@@ -202,26 +196,33 @@ fn what_stands_at_the_view_s_edge_is_ordered_by_its_cells_beyond_it_too() {
             height,
             colour: [0xff; 6],
             shadow: [0; 6],
-            frames: 1,
+            frames: 9,
         };
         shapes.insert(def, shape);
     }
     let known = (&tables(), &layout());
     let of = ("base:castle", &record());
-    let facts = Facts::new(&puzzle, of, Some((told, shapes)), known, Bugs::Fixed).unwrap();
-    let shown = picture(&facts);
-    let first = shown.opened.as_ref().unwrap()[0].draws.iter();
-    let bodies: Vec<&str> = first
-        .filter_map(|d| match d {
-            Draw::Piece {
-                def,
-                pass: Pass::Body,
-                ..
-            } => Some(def.as_str()),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(bodies, ["low.def", "high.def"]);
+    let mut facts = Facts::new(&puzzle, of, Some((told, shapes)), known, Bugs::Fixed).unwrap();
+    let bodies = |facts: &Facts| -> Vec<(String, u32)> {
+        let shown = picture(facts);
+        let draws = shown.opened.as_ref().unwrap()[0].draws.iter();
+        draws
+            .filter_map(|d| match d {
+                Draw::Piece {
+                    def,
+                    frame,
+                    pass: Pass::Body,
+                    ..
+                } => Some((def.clone(), *frame)),
+                _ => None,
+            })
+            .collect()
+    };
+    let named = |high: u32| vec![("low.def".to_string(), 0), ("high.def".to_string(), high)];
+    assert_eq!(bodies(&facts), named(0));
+    // A recording's phases by the objects' places in the view; what is not known stays.
+    facts.phases(|at, def| (at == [0, 1] && def == "high.def").then_some(7));
+    assert_eq!(bodies(&facts), named(7));
 }
 
 #[test]

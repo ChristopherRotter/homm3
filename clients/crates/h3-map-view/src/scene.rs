@@ -387,6 +387,14 @@ impl TileIndex {
         })
     }
 
+    /// The phase of the listed object `index` as told after the build (a puzzle's recording's,
+    /// `crate::puzzle::Facts::phases`).
+    pub(crate) fn set_phase(&mut self, index: usize, phase: u8) {
+        if let Some(Some(look)) = self.looks.get_mut(index) {
+            look.phase = phase;
+        }
+    }
+
     /// Its minimap built again for `live`'s objects (E24 M4 T2d1, design §5.6: the minimap a
     /// visit's end draws shows a flag raised before the view's next draw does), its draw lists and
     /// looks as they were built.

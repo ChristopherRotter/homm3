@@ -2977,9 +2977,10 @@ the map's first `visited` Obelisks are written (game +0x4E3E9), and the faction 
 uncovered piece the pieces dissolve in the original's own loop, which waits on the clock: 220 ms a step, `step` of them
 for a still of it, eight for the whole. Ours (`h3-map-view options` or `puzzle`) is drawn from the original's live part
 read then; its puzzle is the engine's, of the game the same map begins, after Red's hero walked onto as many Obelisks
-(`script.txt`), so a recording compares the engine's pieces, view and pictures too. `mark` gives the place in the view of
-the original's cross on the Grail's tile, which the engine never tells (decision 284); it is no more than a drawing of
-the comparison's. `--capture`, `--reuse`, `--record` and `--drawn` as the view of the world's.
+(`script.txt`), so a recording compares the engine's pieces, view and pictures too. What the
+engine never tells (decision 284) ours is given for the comparison alone: the cross on the Grail's tile and the view's
+place on the map (for its objects' phases), reckoned from the situation's Grail (`origin`). The palettes' cycles and the
+objects' frame step are read as the window opens, before the dissolve moves the clock. `--capture`, `--reuse`, `--record` and `--drawn` as the view of the world's.
 
 **The view of the world** (E24 M6 T6g, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.46;
 `h3world.py`): from `clients/`, after `cargo build --release -p h3-map-client`,
