@@ -1530,12 +1530,10 @@ impl Situation {
         }
         let first = objects.len();
         // The objects with a body are placed objects (E24 M4 T2a1), after the heroes and towns;
-        // the quests count the extras' objects by the situation's order, so none goes with them.
+        // the quests count the others, the extras' ([`Self::bare`]).
         let mut bodied = Vec::new();
-        if self.objects.iter().any(ObjectSpec::bodied)
-            && self.objects.iter().any(|o| o.quest.is_some())
-        {
-            return Err("a situation with both objects' bodies and quests".into());
+        if let Some(o) = (self.objects.iter()).find(|o| o.bodied() && o.quest.is_some()) {
+            return Err(format!("{} at {:?}: a body and a quest", o.def, o.at));
         }
         for o in &self.objects {
             let template = templates
@@ -1626,7 +1624,7 @@ impl Situation {
         };
         let quests = self.quests(&map.objects, &objects, first)?;
         let mut quest_texts = BTreeMap::new();
-        for (index, o) in (first..).zip(&self.objects) {
+        for (index, o) in (first..).zip(self.bare()) {
             let said = o.deadline.is_some() || o.texts.is_some();
             if o.quest.is_none() && (said || o.reward.is_some()) {
                 return Err(format!(
@@ -1796,6 +1794,12 @@ impl Situation {
         Ok((players, heroes))
     }
 
+    /// The given objects without a body ([`ObjectSpec::bodied`]), in the situation's order: the extras'
+    /// given ones.
+    fn bare(&self) -> impl Iterator<Item = &ObjectSpec> {
+        self.objects.iter().filter(|o| !o.bodied())
+    }
+
     /// The given objects' quests as the writer takes them (E24 M3 T6a2b), by their index among
     /// the extras' `objects` (the given ones from `first`): a hero's mission names the identifier
     /// of the hero standing on its tile (its index among the map's `placed` objects, plus one),
@@ -1808,7 +1812,7 @@ impl Situation {
     ) -> Result<BTreeMap<usize, Mission>, String> {
         let identifier = |i: usize| u32::try_from(i + 1).unwrap_or(u32::MAX);
         let mut quests = BTreeMap::new();
-        for (k, o) in self.objects.iter().enumerate() {
+        for (k, o) in self.bare().enumerate() {
             let Some(quest) = &o.quest else {
                 continue;
             };
@@ -1823,13 +1827,8 @@ impl Situation {
                     Mission::KillHero(identifier(j))
                 }
                 QuestSpec::Monster(at) => {
-                    let i = (0..self.objects.len())
-                        .find(|&i| {
-                            self.objects[i].at == *at
-                                && objects
-                                    .get(first + i)
-                                    .is_some_and(|m| m.template.class == MONSTER_CLASS)
-                        })
+                    let i = (self.bare().zip(objects.iter().skip(first)))
+                        .position(|(o, m)| o.at == *at && m.template.class == MONSTER_CLASS)
                         .ok_or_else(|| {
                             format!("the quest at {:?}: no monster anchored on {at:?}", o.at)
                         })?;

@@ -3628,12 +3628,14 @@ pub(crate) mod tests {
             text: &str,
             templates: &[h3_map::writer::ObjectTemplate],
         ) -> Self {
-            let (map, extras) = Situation::parse(text)
-                .unwrap()
-                .build(&BTreeMap::new(), templates)
-                .unwrap();
+            let situation = Situation::parse(text).unwrap();
+            let (map, extras) = situation.build(&BTreeMap::new(), templates).unwrap();
+            // Its quests' rewards too (E24 L9b).
+            let layout = situation.layout(&extras);
+            let written =
+                h3_map::writer::write_laid_out(&map, &extras, &layout, h3_map::writer::Format::Sod);
             // Compressed, as the game keeps its maps (the record player reads them so).
-            let bytes = h3_map::writer::gzip(&h3_map::writer::write_with(&map, &extras).unwrap());
+            let bytes = h3_map::writer::gzip(&written.unwrap());
             let dir =
                 std::env::temp_dir().join(format!("h3-map-client-play-{}", std::process::id()));
             fs::create_dir_all(&dir).unwrap();

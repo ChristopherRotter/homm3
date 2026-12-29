@@ -4,9 +4,8 @@
 use h3_map_view::engine::visits::{self, Spoils};
 use h3_map_view::engine::{Visit, follow};
 use h3_map_view::finds::Find;
-use h3_map_view::finds::plain::Plain;
 use h3_map_view::finds::spoils::Treasure;
-use h3_protocol::wire::game::{Answer, Consent, OfferKind, SkillOffer};
+use h3_protocol::wire::game::{AdventureEvent, Answer, Consent, GameEvent, OfferKind, SkillOffer};
 
 use super::*;
 
@@ -217,15 +216,14 @@ fn a_guarded_hut_tells_its_quest_after_its_guard() {
     let tent = "{ def = \"AVXkey00.def\", at = [5, 4] }";
     let (own, open) = beside_peasants("tent", (tent, 4), beat);
     assert_eq!(open, None);
-    let told = visits::told(&own, [10, 0], "");
-    assert!(
+    // Its box is laid out by that (`visits::lay`'s borders).
+    let given = |e: &GameEvent| {
         matches!(
-            told,
-            Some(visits::Told::Find {
-                find: Find::Plain(Plain::Key),
-                ..
-            })
-        ),
-        "{told:?}"
-    );
+            e,
+            GameEvent::Adventure {
+                event: AdventureEvent::KeyGained { .. }
+            }
+        )
+    };
+    assert!(own.events.iter().any(given), "{:?}", own.events);
 }
