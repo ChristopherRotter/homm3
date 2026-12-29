@@ -127,6 +127,19 @@ impl Loop {
         open.then_some((hero, level))
     }
 
+    /// Whether a battle of the viewer's is under way on the map: from its hand-over to the map's
+    /// return, a hidden one's to its result window's close (E24 M8, design-m8 §8.68).
+    #[must_use]
+    pub const fn fights(&self) -> bool {
+        self.switching.is_some()
+    }
+
+    /// Whether a hidden battle's question is open over the map (E24 M8 T6c).
+    #[must_use]
+    pub fn hidden_open(&self) -> bool {
+        (self.boxed.as_ref()).is_some_and(|boxed| matches!(boxed.told, Told::Hidden(_)))
+    }
+
     /// The battle whose wait for the defender's level-up shows (E24 M8 T6b3), if one does.
     #[must_use]
     pub fn wait_open(&self) -> Option<u32> {

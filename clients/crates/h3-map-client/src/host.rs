@@ -54,7 +54,7 @@ use h3_protocol::session::game::{
     Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
-    GameAnswer, GameCommand, GameManifest, GameQuery, GameReject, MapIdentity,
+    BegunScreen, GameAnswer, GameCommand, GameManifest, GameQuery, GameReject, MapIdentity,
 };
 use h3_protocol::wire::{Command, ServerMessage, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -89,6 +89,7 @@ pub fn clock(duration: u8) -> Result<Clock, String> {
     Ok(Clock {
         turn_ms: (*minutes > 0).then(|| u64::from(*minutes) * 60_000),
         begin_ms: None,
+        screen_ms: None,
         level_up_ms: None,
         battle: None,
     })
@@ -253,6 +254,11 @@ pub trait Host {
     /// # Errors
     /// Nothing came within `within`, a ping neither; the connection ended.
     fn wait(&self, within: std::time::Duration) -> Result<bool, String>;
+
+    /// The seat's screen has begun what a timer of the host's waits for (H; E24 M8, design-m8
+    /// §8.68): a server is told it (`ClientMessage::ScreenBegun`), again at a re-join; nothing for
+    /// a host whose clock waits for no screen.
+    fn begin(&mut self, _screen: BegunScreen) {}
 
     /// Whether the host is away (H; E24 M8 T8a, design-m8 §8.50): a server's connection lost and
     /// dialed again, a command refused or left until it is back; never in-process.

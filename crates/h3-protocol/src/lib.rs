@@ -792,7 +792,12 @@ pub mod wire;
 /// v169 (the town lane, `cross-lane` server; MCL-Q38 (a), TWN-LST-001):
 /// `wire::game::GameObservation::town_list`, the viewer's own list of towns in the original's
 /// order, which the fold keeps as it keeps `hero_list`.
-pub const PROTOCOL_VERSION: u32 = 169;
+///
+/// v170 (E24 M8, the map client lane, `cross-lane` server; design-m8 §8.68; the user, 2026-12-29):
+/// every timer waits for its player's screen, 15 s at most: `ClientMessage::ScreenBegun`
+/// (`wire::game::BegunScreen`: a battle between players, a trade another player began, a
+/// level-up), `wire::game::Duel::begins`; `TurnBegun` said again after a battle between players.
+pub const PROTOCOL_VERSION: u32 = 170;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
