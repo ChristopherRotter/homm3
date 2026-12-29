@@ -3897,6 +3897,13 @@ impl<'a> Painter<'a> {
         Ok(popup::text::help_at((*laid).clone(), help))
     }
 
+    /// What a right press on a box's picture of `kind` and `subtype` tells; none for one that tells
+    /// nothing.
+    pub(crate) fn picture_text(&self, kind: u32, subtype: i32) -> Option<String> {
+        let told = popup::pictures::told(&self.assets.tables.texts, kind, subtype);
+        told.map(|told| told.text)
+    }
+
     /// A box's picture's text laid out, its type `kind` and `subtype` (E24 L3).
     pub(crate) fn popup_picture(&mut self, kind: u32, subtype: i32) -> Result<MessageBox, String> {
         let told = popup::pictures::told(&self.assets.tables.texts, kind, subtype)

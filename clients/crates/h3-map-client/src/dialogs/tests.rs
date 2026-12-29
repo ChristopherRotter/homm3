@@ -478,6 +478,72 @@ fn a_frame_that_is_not_drawn_closes_its_dialog_and_not_play() {
     assert_eq!(undrawn(&mut dialog, "DIBOXBCK.PCX", 7), Closed::Return);
 }
 
+#[test]
+fn a_told_box_s_picture_held_right_tells_what_it_is() {
+    // E24 L12 (`choice_frame_popup` 0x4F0B20): over the gift's box its gold's text until the
+    // button's release or a left press, no other input taken and the box's own time standing still;
+    // beside it, and on a picture that tells nothing, nothing.
+    let layout = h3_map_view::layout::AdventureLayout::parse(include_str!(
+        "../../../../map/layouts/adventure.toml"
+    ))
+    .unwrap();
+    let font = h3_assets::fnt::Font {
+        height: 16,
+        y_offset: 0,
+        glyphs: Vec::new(),
+    };
+    let gold = h3_ui::message::Picture {
+        def: "resour82.def".to_owned(),
+        frame: 6,
+        size: [82, 93],
+        caption: String::new(),
+    };
+    let laid = |style, pictures: &[_]| {
+        let whose = (0, h3_render::Bugs::Fixed);
+        h3_ui::message::told(&layout.message, (&font, &font), "", style, pictures, whose)
+    };
+    let message = laid(h3_ui::message::Style::Ok, &[gold.clone(), gold]);
+    let text = laid(h3_ui::message::Style::Popup, &[]);
+    let frames: Vec<_> = message.frames().map(|(_, [x, y, ..])| (x, y)).collect();
+    let fact = Fact::TownLost { ended: false };
+    let notice = Notice {
+        told: h3_map_view::finds::Told {
+            text: String::new(),
+            pictures: Vec::new(),
+        },
+        ms: Some(15_000),
+        adds: [0; 7],
+    };
+    let event = |event| Input::Event(event, None);
+    let mut under = Shut::default();
+    let mut over = Over::new(&mut under);
+    over.open(&fact, &notice, message, 0);
+    over.told = (over.told.take())
+        .map(|told| told.with_helps(vec![Some(("gold".to_owned(), text.clone())), None]));
+    let press = |over: &mut Over<'_>, at, now| {
+        over.input(&event(Event::Pointer(Some(at))), now);
+        over.input(&event(Event::Key(Key::RightButton)), now);
+        over.popup().cloned()
+    };
+    assert_eq!(press(&mut over, (0, 0), 1), None);
+    assert_eq!(press(&mut over, frames[1], 2), None);
+    assert_eq!(press(&mut over, frames[0], 3), Some(text));
+    assert!(over.hides_cursor() && over.changed());
+    assert_eq!(over.due(), None);
+    over.input(&event(Event::Key(Key::Return)), 4);
+    over.tick(20_000);
+    assert!(over.popup().is_some());
+    over.input(&event(Event::KeyUp(Key::RightButton)), 20_001);
+    assert!(over.popup().is_none() && !over.hides_cursor());
+    assert_eq!(over.due(), Some(15_000));
+    press(&mut over, frames[0], 20_002);
+    let (down, at) = (true, frames[0]);
+    over.input(&event(Event::Click { down, at }), 20_003);
+    assert!(over.popup().is_none() && over.message().is_some());
+    over.tick(20_004);
+    assert!(over.message().is_none());
+}
+
 /// A box of an OK alone at (100, 100), its button at (120, 140), 64 by 30.
 const BOX: &str = "place = [100, 100]\n[[items]]\nkind = \"button\"\nid = 30722\n\
     def = \"iOKAY.def\"\nat = [20, 40]\nsize = [64, 30]\n";

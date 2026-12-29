@@ -422,15 +422,6 @@ mine (design §5.34). Options: (a) the original's word; (b) a mine's own word (n
 texts: a new text). **Recommended (a)** (the mine's guards are its garrison; a new text is not the
 original's). Blocks nothing.
 
-#### MCL-Q86 — A timed event's negative amount at 0 or below (E24 M5 T8, F4, R4-8; recordings)
-
-A hot seat's cover shows the map's timed events' boxes over the covered picture (MCL-Q71), each
-adding its resources as it opens (`Loop::hand_events`, `saturating_add`): an event that takes more
-than the player holds leaves a negative amount in the resource bar. `map_timed_events` 0x4CD910 is
-not read for a floor (recordings only: play shows no timed event yet, `MCL-STUB-8`). Options: (a) as
-built (no floor); (b) a floor at 0. **Recommended:** read the floor first, then (b) if it is there;
-(a) meanwhile. Blocks nothing.
-
 #### MCL-Q109 — The wait for another's level-up reseeds the game's generator from the clock (E24 M8 T6b3, a reading)
 
 A network game's attacker waiting for the defender's level-up (`adventure_battle` 0x4AE3DA, design-m8

@@ -139,13 +139,6 @@ epic   = "E16"
 # reason = "A record's random artifact keeps its random template (E24 M4 T3a, design section 5.9): the original draws it as what it became (its ava%04d.def of its id; design section 2.7), but the view names no drawn artifact (asked of the adventure lane, its inbox 2026-11-19). A random dwelling is drawn, named and visited as the dwelling it became since E24 M6 T8 (R1-1, design-m6 section 6.53), in play its cells still its random template's (2 by 1, both its entrance) until its art's template can be the game's. A random town is drawn as a town of its faction since E24 M4 T3b2 (design section 5.11). Lifted by the adventure lane's answer"
 # epic   = "E24"
 
-# MCL-STUB-4, a comment for the same reason; its marker `// stub: MCL-STUB-4` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-4"
-# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::town_test"
-# reason = "The record player's turn without a town shows no warning and no days left (E24 M4 T6, design section 5.3): the engine tells the days since E10 (`LastTownLost`, `DaysLeft`), and play shows them (E24 M8 T8b: the host's warning before the turn's change, the days' box at the turn's start), but a played record has no place for their boxes yet (the record player closes a turn's boxes at the recorded inputs' milliseconds, none given for these). Lifted when the record player lays a record's `DaysLeft` and `LastTownLost` as a turn's boxes it closes itself"
-# epic   = "E24"
-
 # MCL-STUB-7, a comment for the same reason; its marker `// stub: MCL-STUB-7` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-7"
@@ -158,20 +151,6 @@ epic   = "E16"
 # id     = "MCL-STUB-14"
 # where  = "clients/crates/h3-map-view/src/engine/visits.rs::fighting"
 # reason = "A guarded map event's text and rewards are not told in play or by the record player (E24 M5 T6e2, design section 5.37; since E24 M8 T9, design-m8 section 8.51, an unguarded one's are, `Told::Event`): its guards' battle is a find's fight (switch, battle, a monster's aftermath without the removal), neither its text (or ADVEVENT 16) in a box before the battle nor its rewards after it (`event_fire` 0x4A0ED0: `grant_rewards` with the text) shown; the panels hold what it gave with the engine's facts. Lifted with a find's fight that opens a box before its switch (`Found::first` before `Loop::switching`) and carries the rewards' boxes after its return (`Fight::after`, as Pandora's Box's)"
-# epic   = "E24"
-
-# MCL-STUB-15, a comment for the same reason; its marker `// stub: MCL-STUB-15` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-15"
-# where  = "clients/crates/h3-map-view/src/engine/visits.rs::guards_asked"
-# reason = "A record's guards' question declined (a mine's, a dwelling's, a bank's, a guarded pile's or artifact's; E24 M5 T6e3, design section 5.37) is not shown by the record player, as before T6e: a record holds no offer (its `OfferOpened` names no kind), and the record player asks a guards' question by the object's class only where its OK began the battle (a dwelling's guards from the battle's first snapshot); play asks every one from the engine's offer. Lifted with the record telling the offer's kind (the engine's `OfferOpened`, the adventure and server lanes') or the declined ones asked by class (a dwelling's guards then still the offer's)"
-# epic   = "E24"
-
-# MCL-STUB-16, a comment for the same reason; its marker `// stub: MCL-STUB-16` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-16"
-# where  = "clients/crates/h3-map-client/src/records.rs::play"
-# reason = "A whole game's record of a hot seat's defender (E24 M5 T7a, design section 5.38: Judgement Day's game, Blue's record) is played by the record player without the battle another human began against the viewer's hero, town or garrison in its own turn: the record player hands over the battles of the viewer's walks and answers only (M4 T5b1), the other human's turn passes as a computer's, and the beaten hero is gone at the viewer's next start. Play shows such a battle (E24 M5 T6c, design section 5.34: one seat over both sides in the attacker's turn). Its markers: the headless record player's report (`records.rs::play`) and the window's record player's hand-over (`window.rs`, the record's battles handed over: since E24 M5 T8, F6, R6-7). Not S (F6): `engine::played` reads the battle (`Defended`) and `Painter::defended` lays it on its attacker's walk, but only as a computer's attack (its cover and its box GENRLTXT 48), which a hot seat's human attacking a human never shows (design section 5.34: no box, no cover, the battle at once); `paint::for_record` sets up no hot seat (no seat, no humans' names) either. Lifted with the timeline's defended battle without its box, laid from the record's `Defended` in `paint::for_record` (the window's record player then hands it over as a switch's), or another answer then"
 # epic   = "E24"
 
 # MCL-STUB-20, a comment for the same reason; its marker `// stub: MCL-STUB-20` is in the code.
@@ -320,13 +299,6 @@ epic   = "E16"
 # reason = "The shell's clips (the intro's, the lost and the won screen's) without the window's focus (E24 M8's second hand test, design-m8 section 8.53): the original pauses the clips with their sound outside a network game (videos_pause 0x5977A0 from 0x4F7E96) and lets them go on at the return. Built: the clip goes on silent and is heard again at the return. Closed with the client lane's shell (its queue)."
 # epic   = "E27"
 
-# MCL-STUB-70, a comment for the same reason; its marker `// stub: MCL-STUB-70` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-70"
-# where  = "clients/crates/h3-map-view/src/engine/changes.rs::object_told"
-# reason = "An object added in play (a creature month's monster, a dug hole) is not drawn where a record is drawn on its map's file (the test tooling's: `engine::Art::File`), as before E24 M8 T9 (design-m8 section 8.51): the file's art holds the file's objects alone. Play and a record drawn on its told objects draw it (`ToldArt::add`). Lifted with the file's art growing as the told one does, when a record on a file must show one"
-# epic   = "E24"
-
 # MCL-STUB-71, a comment for the same reason; its marker `// stub: MCL-STUB-71` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-71"
@@ -363,13 +335,6 @@ epic   = "E16"
 # id     = "MCL-STUB-160"
 # where  = "clients/crates/h3-map-view/src/engine/hover.rs::table"
 # reason = "The mouse-over's hint of a Seer's Hut the viewer visited shows its name alone once the quest is done, or where the hut never held one (E24 L3, design-last section 9.32), where the original goes on naming the seer (`seer_hut_hint` 0x5741B0: the record's bit of the player and the name +0x11, with or without a quest): the view tells a seer with a quest log's entry alone (ADV-QST-011), and a finished quest is in no log. The right press's popup asks the engine and has it (`TileGlance::seer`, ADV-INF-009). Lifted when the view tells the seers of the huts its player visited"
-# epic   = "E24"
-
-# MCL-STUB-161, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-161` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-161"
-# where  = "clients/crates/h3-map-view/src/popup/pictures.rs"
-# reason = "A right press on a picture of a message box holds its text (`choice_frame_popup` 0x4F0B20; E24 L3, design-last section 9.34) in the boxes over the map alone. The same boxes over the town screen (a visit's Academy box with its experience, the events' resources), over the hero screen (a combination's picture) and over the meeting (the Scholar's skill and spells) take no right press: each window's host lays its boxes out itself. `h3_ui`'s `MessageBox::picture_at` and `popup::pictures` serve them as they are; lifted when those hosts ask them. The Altar's and the town's level-up dialogs hold their offers' texts already"
 # epic   = "E24"
 
 # MCL-STUB-187, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-187` is in the code.
