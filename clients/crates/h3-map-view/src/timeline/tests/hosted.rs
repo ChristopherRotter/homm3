@@ -1716,7 +1716,7 @@ fn town_closed(start: &Start, after: TownAfter, select: Option<[i32; 3]>) -> Loo
 }
 
 /// [`town_closed`] with the `reaches` the host gave.
-fn town_closed_with(
+pub(super) fn town_closed_with(
     start: &Start,
     after: TownAfter,
     select: Option<[i32; 3]>,
@@ -2007,7 +2007,7 @@ fn a_hero_the_castle_gate_sent_stands_at_the_other_entrance_from_the_close() {
 }
 
 /// A Castle Gate's close (E24 M7 T9): the hero of record `id` at (7, 5) now, both in Red's list.
-fn gate_after(id: u8) -> TownAfter {
+pub(super) fn gate_after(id: u8) -> TownAfter {
     TownAfter {
         heroes: vec![
             (16, row(5), hero_status(16, false, 10)),
@@ -2160,10 +2160,11 @@ fn the_arrows_shown_before_a_castle_gate_stay_until_the_next_choice() {
     let mut l = sent.clone();
     l.show_path(21, at(6, 4), path[..1].to_vec());
     assert!(!l.strayed() && l.walk_asked().is_none());
-    // Move Hero's button: the path made again first.
+    // Move Hero's button: the path made again first, then walked.
     let mut l = sent.clone();
+    l.host.as_mut().map(Arc::make_mut).unwrap().routes = true;
     l.command(21, panels::id::MOVE_HERO).unwrap();
-    assert!(!l.strayed());
+    assert!(!l.strayed() && l.walk_asked().is_some());
     // The next choice: the path made again from where it stands.
     let mut l = sent;
     let chosen = l.chosen_hero(0).cloned().unwrap();

@@ -29,6 +29,7 @@ impl Loop {
         let opens = (t, self.finds.len() - 1, hero);
         let host = self.host.get_or_insert_with(Arc::default);
         Arc::make_mut(host).opens.push(opens);
+        self.learnt_asked = None;
     }
 
     /// The host's next find due at `t` opened once nothing holds the loop: whether it was.

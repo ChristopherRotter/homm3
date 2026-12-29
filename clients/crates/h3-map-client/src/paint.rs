@@ -1877,6 +1877,8 @@ pub struct Painter<'a> {
     /// The windows under the boxes of the turns laid out last ([`Painter::played_starts`]' `before`),
     /// for that question's.
     lasts: Vec<(usize, TurnStatus)>,
+    /// The boxes laid out since asked last that tell experience ([`Painter::learning`]).
+    learning: Vec<Arc<MessageBox>>,
     /// The live part's moment at 0: the draws' steps count from it.
     base: Moment,
     shapes: Shapes,
@@ -2126,6 +2128,7 @@ impl<'a> Painter<'a> {
             names: BTreeMap::new(),
             asks: None,
             lasts: Vec::new(),
+            learning: Vec::new(),
             live: start,
             base,
             shapes,
@@ -3413,9 +3416,18 @@ impl<'a> Painter<'a> {
             } else {
                 message::pictures(layout, fonts, text, &pictures, framed)
             });
+            if shown.learns && !self.learning.contains(&message) {
+                self.learning.push(Arc::clone(&message));
+            }
             out.push((message, shown.resources));
         }
         Ok(out)
+    }
+
+    /// The boxes laid out since asked last that tell experience, a level-up after each
+    /// ([`h3_map_view::reach::Hosted::learning`]).
+    pub(crate) fn learning(&mut self) -> Vec<Arc<MessageBox>> {
+        core::mem::take(&mut self.learning)
     }
 
     /// The pictures of `told` (`finds::picture`: each DEF decoded for its size, its caption in

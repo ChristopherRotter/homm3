@@ -952,6 +952,25 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The start's boxes `laid` a level-up may follow ([`Loop::learning`]): before the turn that opens
+    /// them is given.
+    pub fn learning(&mut self, laid: &[Arc<MessageBox>]) {
+        self.each(|l| l.learning(laid));
+    }
+
+    /// The close of such a box whose level-up is asked of the host as far as the loop ran
+    /// ([`Loop::learnt_asked`]).
+    #[must_use]
+    pub const fn learnt_asked(&self) -> Option<u32> {
+        self.l.learnt_asked()
+    }
+
+    /// None held open at the close `t` ([`Loop::none_learnt`]), the loop run again from before it.
+    pub fn none_learnt(&mut self, t: u32) {
+        self.each(|l| l.none_learnt(t));
+        self.again_from(t.max(1));
+    }
+
     /// Whether an ally's town is the selected one ([`Loop::ally_selected`]).
     #[must_use]
     pub const fn ally_selected(&self) -> bool {

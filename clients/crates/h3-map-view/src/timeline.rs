@@ -2922,6 +2922,9 @@ pub struct Loop {
     level_asked: Option<LevelAsked>,
     /// Space's revisit asked of the host (E24 M5 T4b, [`Loop::revisit_asked`]).
     revisit_asked: Option<RevisitAsked>,
+    /// The close of a start's box that told experience, whose level-up is asked of the host
+    /// ([`Loop::learnt_asked`]).
+    learnt_asked: Option<u32>,
     /// The visits by Space of a record shown without a host taken so far ([`Loop::visit`]).
     revisits: usize,
     /// A Shipyard's click asked of the host (E24 M6 T9, [`Loop::shipyard_asked`]), and the find of
@@ -3272,6 +3275,8 @@ struct Boxed {
     /// deadline left in a timed turn, `message_box_build` 0x4F6990; the expiry's own), at which
     /// it closes by itself (9999: its caller's else).
     deadline: Option<u32>,
+    /// Whether the level-ups the game holds open open after its close ([`Loop::learnt`]).
+    learns: bool,
 }
 
 /// A wait's box under way (E24 M8 T6b3, [`Told::Wait`]): its battle (the host's key), the
@@ -3331,6 +3336,9 @@ enum After {
     /// design §5.42: [`Fight::defender_levels`]): the hero's leave after them, a draw's monster
     /// with it ([`Loop::lost`]).
     Lost(Option<usize>),
+    /// A box of a turn's start that told experience (E24 L11, [`Loop::learnt`]): what follows its
+    /// close, the next box or the start ([`Loop::start_boxed`]).
+    Start(Box<Told>),
 }
 
 /// An object's dissolve under way (E24 M4 T2a2 part B, design §5.3): its start, the draw before
@@ -3926,6 +3934,7 @@ impl Loop {
             window_open: false,
             level_asked: None,
             revisit_asked: None,
+            learnt_asked: None,
             revisits: 0,
             shipyard_asked: None,
             shipyard: None,
@@ -4524,23 +4533,28 @@ impl Loop {
         let told = self.host.iter().flat_map(|h| &h.equipped);
         let due: Vec<_> = told.filter(|(at, _)| *at == t).map(|&(_, e)| e).collect();
         for (hero, shown) in due {
-            let left = self.starting.iter_mut().map(|s| &mut s.ended.window);
-            let windows = [&mut self.kingdom, Arc::make_mut(&mut self.drawn.kingdom)]
-                .into_iter()
-                .flat_map(|kingdom| [&mut kingdom.status, &mut kingdom.selection])
-                .chain(left)
-                .flatten()
-                .filter_map(|status| match status {
-                    Status::Hero(status) => Some(status),
-                    _ => None,
-                });
-            let chosen = self.chosen.heroes.iter_mut().flatten();
-            for status in windows.chain(chosen.map(|chosen| &mut chosen.status)) {
-                if status.hero == hero {
-                    status.skills = shown.skills;
-                    status.morale = shown.morale;
-                    status.luck = shown.luck;
-                }
+            self.show_hero(hero, shown);
+        }
+    }
+
+    /// The hero of the type `hero` shown with the status `shown` ([`Loop::equip`]) from now on.
+    fn show_hero(&mut self, hero: u8, shown: HeroShown) {
+        let left = self.starting.iter_mut().map(|s| &mut s.ended.window);
+        let windows = [&mut self.kingdom, Arc::make_mut(&mut self.drawn.kingdom)]
+            .into_iter()
+            .flat_map(|kingdom| [&mut kingdom.status, &mut kingdom.selection])
+            .chain(left)
+            .flatten()
+            .filter_map(|status| match status {
+                Status::Hero(status) => Some(status),
+                _ => None,
+            });
+        let chosen = self.chosen.heroes.iter_mut().flatten();
+        for status in windows.chain(chosen.map(|chosen| &mut chosen.status)) {
+            if status.hero == hero {
+                status.skills = shown.skills;
+                status.morale = shown.morale;
+                status.luck = shown.luck;
             }
         }
     }
@@ -6100,9 +6114,10 @@ impl Loop {
             // destination's second click.
             panels::id::MOVE_HERO => {
                 if self.strayed() {
-                    self.make_path(t);
+                    self.move_strayed(t);
+                } else {
+                    self.walk_path(t);
                 }
-                self.walk_path(t);
                 Ok(())
             }
             panels::id::KINGDOM => self.kingdom_screen(t),
@@ -7666,11 +7681,13 @@ impl Loop {
         self.set_cursor(DEFAULT_CURSOR, 0);
         self.cursor.shown = true;
         let deadline = self.deadline(&told);
+        let learns = self.learns(&message, &told);
         self.boxed = Some(Boxed {
             told,
             open: Open::new((*message).clone()),
             cursor,
             deadline,
+            learns,
         });
         self.drawn.message = Some(message);
         self.flush = true;
@@ -7816,6 +7833,9 @@ impl Loop {
         {
             self.start_answers.push((t, id == boxes::YES));
         }
+        if boxed.learns {
+            return self.learnt(t, boxed.told);
+        }
         match boxed.told {
             Told::Found(i, k) => return self.found_closed(t, i, k),
             Told::Asked(i, question) => {
@@ -7864,19 +7884,8 @@ impl Loop {
                 self.lost(t, waiting.monster);
                 return Ok(());
             }
-            Told::Event => {
-                // The start's redraws due since run in that millisecond (recorded:
-                // `seat-timed-event`'s objects stepped at 5 160, the box's close). The queue the
-                // wait kept is gone with the event's box (F4, R4-4): nothing given here fails.
-                return self.hand_events(t).map(|()| self.idle_message(t));
-            }
-            // The last box before an uncovered start's redraw (E24 M7 T6c3b), the start's
-            // redraws due since run in that millisecond as after a timed event's.
-            Told::Before(_) if self.waiting.is_empty() => {
-                let starting = self.starting.take();
-                (starting.into_iter()).for_each(|starting| self.before_end(t, starting));
-                self.idle_message(t);
-                return Ok(());
+            told @ (Told::Event | Told::Started(_) | Told::Before(_)) => {
+                return self.start_boxed(t, &told);
             }
             _ => {}
         }
@@ -8193,6 +8202,13 @@ impl Loop {
             self.column = None;
             self.moved();
         }
+        // The viewer's own hero's at its turn's start: its status shown by whatever the start shows
+        // next, as an assembly's at a start's box.
+        let started = matches!(leveling.after, After::Start(_)).then_some(leveling.hero);
+        let id = started.flatten().and_then(|i| self.record_index(i));
+        if let Some((id, shown)) = id.zip(leveling.raised.shown) {
+            self.show_hero(id, shown);
+        }
         // The hero lifted again after its battle's levels.
         if core::mem::take(&mut self.lift_due) {
             self.lift_after(t, true);
@@ -8222,6 +8238,7 @@ impl Loop {
                 self.lost(t, monster);
                 Ok(())
             }
+            After::Start(told) => self.start_boxed(t, &told),
         }
     }
 
@@ -13762,6 +13779,7 @@ mod hold;
 mod kingdom;
 pub use kingdom::KingdomAsked;
 mod leaps;
+mod learnt;
 mod minimap;
 mod missed;
 mod notices;

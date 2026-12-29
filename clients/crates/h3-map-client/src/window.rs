@@ -2777,6 +2777,7 @@ pub(crate) fn reported(
         }
         start.host = Some(Hosted {
             lifted: session.as_deref().is_some_and(|s| !s.waits()),
+            learning: painter.learning(),
             picks,
             notices: painter.notices()?,
             // The host's dialogs (E27 M5 T1b): the System Options button asks for them; the map
@@ -4008,6 +4009,12 @@ pub(crate) fn reported(
                 (&ids, online),
                 label,
             )?;
+            // The starts' boxes a level-up may follow (E24 L11), before the turns that open them.
+            let known = &mut hosted(&mut start).learning;
+            let mut laid = painter.learning();
+            laid.retain(|message| !known.contains(message));
+            known.extend_from_slice(&laid);
+            replay.learning(&laid);
             learnt = painter.loose().len();
             // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
             if let Some(grown) = painter.grown()? {
@@ -5924,6 +5931,26 @@ pub(crate) fn reported(
                 ways::Pass::Quiet => {}
             }
         }
+        // A box of the turn's start that tells experience closed (E24 L11, R-l11-3): the level-up the
+        // game holds open opens over it, before the start's other boxes; none held, they go on.
+        if let Some(t) = replay.learnt_asked()
+            && let Some(s) = session.as_deref_mut()
+        {
+            let view = (&mut start, &mut replay, &ids[..]);
+            let over = opened::over(&*s, &mut painter, view, &mut opened, (t, waits))?;
+            let opens = over.is_some()
+                && (start.finds.last()).is_some_and(|found| !found.levels.is_empty());
+            if let Some((line, hero)) = over {
+                lines.push(line);
+                (visitor, fighter) = (hero.or(visitor), hero.or(fighter));
+            }
+            if !opens {
+                hosted(&mut start).unlearnt.push(t);
+                replay.none_learnt(t);
+            }
+            renew = true;
+            continue;
+        }
         let first = first_asked([
             (Asked::Reach, replay.reach_asked().map(|(t, _)| t)),
             (Asked::Walk, replay.walk_asked().map(|a| a.at)),
@@ -7626,6 +7653,7 @@ pub(crate) fn reported(
                 || replay.answer_asked().is_some()
                 || replay.level_asked().is_some()
                 || replay.revisit_asked().is_some()
+                || replay.learnt_asked().is_some()
                 || replay.shipyard_asked().is_some()
                 || replay.dig_asked().is_some()
                 || replay.target_asked().is_some()
