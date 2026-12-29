@@ -582,13 +582,14 @@ fn a_network_game_s_attacker_attacks_again_in_the_same_walk() {
     walk.ends.truncate(1);
     walk.defends.truncate(1);
     assert!(grows(&open.turns[0], &whole[0]) && !grows(&whole[0], &open.turns[0]));
-    // The map is behind by the first attack to come (E24 L3, R-l3-5).
-    let mut behind: Vec<_> = (0..=300)
-        .step_by(20)
+    // The map is behind by the first attack to come (E24 L3, R-l3-5), then, the walk shown again and
+    // the battle begun, by the next.
+    let mut behind: Vec<_> = (0..=4_000)
+        .step_by(200)
         .map(|t| attacked_to(&start, &actions, t).behind())
         .collect();
     behind.dedup();
-    assert_eq!(behind, [Some(NETWORK), Some(NETWORK + 1)]);
+    assert_eq!(behind, [Some(NETWORK), None, Some(NETWORK + 1)]);
     for (start, grafts) in [(start, Vec::new()), (open, vec![(4000, whole.clone())])] {
         let (shown, given, actions) = played_live(start, actions.clone(), (&ends, &grafts), 10_000);
         assert!(as_headless(&shown, &given, &actions));
