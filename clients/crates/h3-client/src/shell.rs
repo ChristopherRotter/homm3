@@ -1164,6 +1164,11 @@ fn menus(
     }
     let text = |key: &str| catalogue.text(key, &Args::new());
     let pair = |a: &str, b: &str| [text(a), text(b)];
+    // (The server's address in the client's own words: MCL-Q122 (b).)
+    let address = match bugs {
+        Bugs::Original => "shell.multiplayer.address",
+        Bugs::Fixed => "shell.multiplayer.server",
+    };
     let texts = Texts {
         hints,
         help,
@@ -1183,7 +1188,7 @@ fn menus(
             "shell.multiplayer.search.label.password",
         ),
         session: text("shell.multiplayer.host.session"),
-        address: around(&catalogue, "shell.multiplayer.address", "address"),
+        address: around(&catalogue, address, "address"),
         running: around(&catalogue, "shell.multiplayer.running", "name"),
         failures: multiplayer::Failure::ALL
             .iter()

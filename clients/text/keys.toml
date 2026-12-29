@@ -6959,7 +6959,13 @@ original = [{ at = "GENRLTXT:456" }]
 id = "shell.multiplayer.running"
 args = { name = "text" }
 
-# Why a join was refused (E24 M8 T10, design-m8 §8.58), the client's own: the second box of the
+# The address's line in the client's profile (MCL-Q122 (b), design-m8 §8.71): the server's address in
+# the client's own words, two lines as GENRLTXT 460's, which the original's profile keeps.
+[[key]]
+id = "shell.multiplayer.server"
+args = { address = "text" }
+
+# Why a join or a game was refused (E24 M8 T10, design-m8 §8.58), the client's own: the second box of the
 # original's Search holds its network library's error text (`dplay_error_text` 0x497C50), which no
 # refusal of a server has.
 [[key]]
@@ -6987,6 +6993,14 @@ id = "shell.multiplayer.reason.stopped"
 
 [[key]]
 id = "shell.multiplayer.reason.saves"
+
+# A game not opened (MCL-Q127 (b), design-m8 §8.71): a server that holds no more, one that takes no
+# host's map.
+[[key]]
+id = "shell.multiplayer.reason.games"
+
+[[key]]
+id = "shell.multiplayer.reason.maps"
 
 [[key]]
 id = "shell.multiplayer.reason.other"
