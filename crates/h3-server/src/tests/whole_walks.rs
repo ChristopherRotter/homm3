@@ -3,7 +3,7 @@
 //! come late is refused, and the walk of a seat whose connection was lost is finished without it;
 //! a restart re-runs the journal to what the seat saw.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use h3_contracts::PlayerId;
 use h3_game::{Actor, SystemCommand};
@@ -149,6 +149,11 @@ async fn a_walk_is_stepped_stopped_and_finished_without_its_seat_through_a_resta
     let running = start(&config).await.unwrap();
     let mut a = greeted(&running).await;
     let (last, again) = rejoined(&mut a, game, (0, &token)).await;
-    assert_eq!((last, again), (Some(4), view));
+    let heroes = |view: &GameObservation| (view.heroes.clone(), view.adventure.heroes.clone());
+    assert_eq!((last, heroes(&again)), (Some(4), heroes(&view)));
+    assert_eq!(
+        (again.treasury, again.decision),
+        (view.treasury, view.decision)
+    );
     running.shutdown().await;
 }

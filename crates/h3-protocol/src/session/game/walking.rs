@@ -63,12 +63,10 @@ impl Walks {
         Self(vec![none; players])
     }
 
-    /// `player`'s next walk's steps take `step_ms` each, within the bounds.
+    /// The next walk's steps of `player`, a seat's, take `step_ms` each, within the bounds.
     pub(super) fn pace(&mut self, player: PlayerId, step_ms: Option<u16>) {
         let ms = step_ms.unwrap_or(STEP_MS);
-        if let Some(walk) = self.0.get_mut(player.index()) {
-            walk.pace = u64::from(ms.clamp(STEP_MS_LEAST, STEP_MS_MOST));
-        }
+        self.0[player.index()].pace = u64::from(ms.clamp(STEP_MS_LEAST, STEP_MS_MOST));
     }
 
     /// The walks as `state` stands after a command: one begun, or `stepped` by it, waits its pace for

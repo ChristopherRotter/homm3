@@ -241,7 +241,9 @@ fn whole(loaded: &engine::Loaded) -> Played {
 
 #[test]
 fn a_walk_in_progress_is_read_on_as_its_record_read_whole_tells_it() {
-    let g = game_on(map_file(&north_map()));
+    // A second pile, in sight from the walk's later steps alone.
+    let far = "[[objects]]\ndef = \"AVTwood0.def\"\nat = [11, 2]\namount = 5\n";
+    let g = game_on(map_file(&format!("{}\n{far}", north_map())));
     let raw = h3_map::read(&g.bytes, &h3_map::Limits::default()).unwrap();
     let setup = h3_map::import(&raw, rules()).unwrap();
     let options = GameOptions {
