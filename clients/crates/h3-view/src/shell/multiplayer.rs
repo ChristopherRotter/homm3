@@ -257,6 +257,9 @@ pub struct Texts {
     pub address: [String; 2],
     /// Stage 2's headings (GENRLTXT 41, 42).
     pub headings: [String; 2],
+    /// What a running game's row says around its name (the client's own: MCL-Q196 (b), E24 M8's
+    /// third look).
+    pub running: [String; 2],
     /// The Host dialog's labels (`Help.txt` 564's hint, GENRLTXT 454).
     pub host_labels: [String; 2],
     /// Search's labels (GENRLTXT 179, 462).
@@ -742,7 +745,8 @@ impl Multiplayer {
     pub fn draws(&self, players: &str) -> Vec<Draw> {
         let mut draws = self.part.draws(players, [(NAME, &self.name)]);
         if let Some(sessions) = &self.sessions {
-            draws.extend(sessions.draws(self.part.dialog.place));
+            let words = (&self.texts.running, &self.texts.edit_font);
+            draws.extend(sessions.draws(self.part.dialog.place, words));
         }
         if let Over::Form(f) = &self.over {
             draws.extend(f.draws(players));

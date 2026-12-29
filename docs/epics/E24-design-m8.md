@@ -5477,10 +5477,9 @@ frame + 6 a day, at most 3 (0x40E98F to 0x40E9AF).
 - `MCL-STUB-55` lifted: a click on a monster's own tile from afar shows the way to it, and the fight comes on the
   tile it guards.
 
-**By mode.** *Single player, hot seat:* the engine answers in the question's millisecond. *Network game:* one
-question out at a time, 200 ms apart (*provisional*: the client's pace of ten messages a second stays its
-commands'), never waited for: the click's path shows when its answer comes, the mouse shows today's cursor until
-then; each answer holds from its own millisecond, so the window's headless check plays the same. A click made
+**By mode** (the question since §8.70 one for every tile, and nothing of the wait shows). *Single player, hot seat:* the
+engine answers in the question's millisecond. *Network game:* never waited for: the click's path shows when its answer
+comes; each answer holds from its own millisecond, so the window's headless check plays the same. A click made
 since, a walk or a turn's end drops the question. *Others' walks* show no points: `HeroStepped.points` is told
 to the hero's owner alone, and the original draws no bar of theirs.
 
@@ -5502,8 +5501,6 @@ screens are ours to the pixel but for the hero's waving flag, whose phase is the
 50 ms steps the window did not show in time. The headless loop's frames are the window's (211 of 211). An
 engine's record holds no answer to a way, so the viewer passes the recording by (`drawn = false`). `walk-points` (M2)
 has the red arrows with too few points in one day, exact as before.
-
-**Provisional:** the 200 ms; the arrow (or today's cursor) until a server's answer is there.
 
 **Sounds:** none new.
 
@@ -5627,7 +5624,7 @@ Menu gives the colour up at once (MCL-Q149 (a)).
    The saver's client writes a small file `<name>.GM<n>` into his `Games` folder: where the save is, its key, what a
    list shows. He sees, names, overwrites and deletes his saves as in the original; the file holds no secret of the
    game (`06-security.md`: a save is the server's state).
-2. **Save goes on playing.** Nobody is told, as in the original.
+2. **Save goes on playing.** Nobody is told, as in the original (since §8.70 the chat tells everybody that a named one was made).
 3. **Load Game → Multiplayer → TCP/IP → Host** opens the network lobby in its load mode; its list is the player's own
    saves of the open server. Join lists the lobbies.
 4. **All start at once** by the host's Load, as at a new game's Begin (§8.44): one step seats everybody.
@@ -6117,3 +6114,68 @@ players' battle. An object taken goes at once, as the original's replay. No walk
 
 **Hot seat:** the same whole replay from the box's OK; an attack's battle comes at once after its box, its walks at the
 player's own turn. A single game and every recording: as they were.
+
+### 8.70 The third look, the net part: the cursor's days, a save's announcement, the doubled list entry (M8, 2026-12-29)
+
+Three notes of the user's third look (kit 6, 17:44). `cross-lane` client, server and adventure; protocol **v171**; no rule of
+the game changed, no state hash, no journal format.
+
+**The cursor over far tiles never shows the wait for a server.** "The cursor flickers when changing the hovered tile": past
+today's reach §8.62 asked `GameQuery::Route` for each tile, one at a time, 200 ms apart, and showed the arrow meanwhile.
+
+- *One question for all of them.* `GameQuery::Ways { hero }`: the hero's routes to every tile from where he stands
+  (`h3_game::legal_ways`, `AdventureState::ways`). Asked once for each stand (a choice, a walk's end, a window's close, a
+  cast), as soon as the map waits, before the mouse needs it; every later hover and click is answered in its own frame.
+  The hot seat and the single game ask the same way and have the answer in the question's millisecond.
+- *Exactly the single routes*, by one run (`search/ways.rs`). The original stops its search at the tile's first find
+  (MCL-Q19 (a)), so a whole run's last nodes are not its answers: the run is watched, and each tile's path taken in the
+  moment its own search would have stopped. A node gone on from never changes again, so that costs a step a tile. Compared tile by tile on drawn maps, walkers and flyers, both profiles, and
+  along the golden replays.
+- *It tells nothing more.* Every step told lies on some route, in an order made of the routes alone (not the search's,
+  which would tell which tile is nearer). No costs; nothing of unexplored ground that `Route` does not tell.
+- *Until the answer is there*, and where the game tells none (another's turn): the tile's kind at once, known in the
+  client, with the days known last; a tile past today's reach at least a day away. The arrow only once no way is known to
+  lead there. The status bar's hint waited for the hero's reach too; it no longer does.
+- *Asked and kept once a stand.* The client keeps of each hero the last stand's ways whole; of a stand before only the ways
+  that were looked at, which the loop run again and the window's check look at again (`Field::trace`, `Looks`).
+
+| Measured (release, two busy CPUs) | tiles reached | one far `Route` | all the ways | the answer |
+|---|---|---|---|---|
+| the original's 144 × 144 maps at their start | 13 to 2 800 | 0.7 to 2 ms | about the same | 1 to 5 KB |
+| 144 × 144, nothing in the way, all explored | 20 700 | 5 to 8 ms | 7 to 9 ms | about 43 KB |
+| 252 × 252, the same | 63 500 | 25 to 56 ms | 24 to 60 ms | 132 KB |
+| 252 × 252, six terrains mixed tile by tile | 63 400 | as above | as above | 137 KB |
+
+The original's search never changes the level, so an answer holds one. A step is a character, or two or three where its
+day or its source changes (`wire::game::Ways`); no pieces are needed: the worst answer is a fifteenth of a slow client's
+queue (`outbound_bytes`). **Bounded:** a session keeps a seat's answers until its next message, so the same question again
+costs no search; a new one costs one command, within the messages a second.
+
+**A named save is announced to everybody.** "There should be a SYSTEM chat message to all players, announcing the save."
+The original tells nobody (§8.63); this is the user's.
+
+- `GameSavedBy { player }`: the server's own word to every seat, the saver's after its `GameSaved`. In the chat the
+  original's system line (GENRLTXT 54), `sysmsg.wav`: `<SYSTEM>:Ann saved the game.` On the map, in a battle, over the
+  exchange screen: wherever the chat shows. Not for an automatic save, not for a refused one; a hot seat and a single game
+  say nothing.
+- *As the chat:* unnumbered, unrecorded, not journaled, not told to spectators. A player who is away hears it when he is
+  back, once for each who saved meanwhile.
+- *Nobody can say it in the system's name:* the server takes no player's name that reads "system" (`BadName`), and the
+  client takes the signs off the system's mark in anything a player typed, wherever it stands in the line.
+
+**One entry for one game.** Bob saw Ann's lobby and, open for him, the old game both had left (MCL-Q196 (b)).
+
+- *The server's list leaves a running game out while nobody is in it and a lobby loads a save of it.* The rule counts from
+  the lobby's list of saves on, before one is selected, so browsing changes nothing: a save counts that this server
+  keeps (its game and its moment as the server told them), or that the host opened with its key. It goes on once the
+  lobby has begun. Given up, the lobby brings the entry back while the game lives.
+- *Bob learns nothing:* the list is the same for all, names no save and no reason; the lobby shows its list to its guests
+  as before. A made-up list hides nothing.
+- *Somebody still in it:* both show, and the row of the game to come back into says so, `My Game (running)`, a long name cut
+  to the column.
+
+**Sounds:** none new (`sysmsg.wav` is the chat's).
+
+*Provisional:* the names; the three rules' edges.
+
+**Left:** nothing known.

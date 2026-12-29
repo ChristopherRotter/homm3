@@ -402,6 +402,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             query: game::GameQuery::ThievesGuild,
         },
         // E09 T81b1 (v125).
+        // E24 M8's third look (v171): a hero's ways.
+        ClientMessage::GameQuery {
+            seq: 41,
+            query: game::GameQuery::Ways { hero: 3 },
+        },
         ClientMessage::GameQuery {
             seq: 41,
             query: game::GameQuery::Puzzle,
@@ -1572,6 +1577,29 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             },
         },
         ServerMessage::GameAnswer {
+            n: 4,
+            seq: 41,
+            answer: game::GameAnswer::Ways {
+                hero: 3,
+                ways: Some(game::Ways {
+                    origin: game::Pos {
+                        x: 5,
+                        y: 5,
+                        level: 1,
+                    },
+                    steps: "KjA4AAcoB".to_string(),
+                }),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 4,
+            seq: 42,
+            answer: game::GameAnswer::Ways {
+                hero: 3,
+                ways: None,
+            },
+        },
+        ServerMessage::GameAnswer {
             n: 7,
             seq: 21,
             answer: game::GameAnswer::Puzzle { puzzle: None },
@@ -1933,6 +1961,8 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
         },
         ServerMessage::SeatBack { player: 1 },
         ServerMessage::GameHost { player: 1 },
+        // E24 M8's third look (v171): a player saved the game.
+        ServerMessage::GameSavedBy { player: 1 },
         // E24 M8 T6c (v148): Auto Combat's question in reply to a request, a hidden battle's
         // own, and the offer.
         ServerMessage::GameAsked {
@@ -2284,6 +2314,7 @@ fn the_json_is_serdes_default_enum_form() {
         },
         ServerMessage::SeatBack { player: 1 },
         ServerMessage::GameHost { player: 2 },
+        ServerMessage::GameSavedBy { player: 3 },
     ]
     .map(|message| serde_json::to_string(&message).unwrap());
     assert_eq!(
@@ -2293,6 +2324,7 @@ fn the_json_is_serdes_default_enum_form() {
             r#"{"SeatAway":{"player":1,"grace_ms":null}}"#,
             r#"{"SeatBack":{"player":1}}"#,
             r#"{"GameHost":{"player":2}}"#,
+            r#"{"GameSavedBy":{"player":3}}"#,
         ]
     );
     // E24 M8 T6c (v148): Auto Combat over the wire.

@@ -1977,8 +1977,8 @@ pub enum ClientMessage {
     },
     /// Save the running whole game under `name` (E24 M8, v168; [`save`], design-m8 §8.63), by a
     /// seat, in its turn or while it waits: a mark of the server's in the game's journal as it
-    /// stands. Answered `GameSaved` with `seq` to that seat alone; nobody else is told and the game
-    /// goes on. The same name saved again by the same seat of a game replaces its save. `Refused`:
+    /// stands. Answered `GameSaved` with `seq` to that seat alone; every seat, this one too, hears
+    /// that it was made (`GameSavedBy`, v171) and the game goes on. The same name saved again by the same seat of a game replaces its save. `Refused`:
     /// `SavesOff`, `BadName` ([`save::is_save_name`]), `TooManySaves`, `SaveFailed` (what was saved
     /// under the name stays). `GameRejected` as a command's: `NotSeated`, `NotStarted`,
     /// `GameOver`.
@@ -2939,6 +2939,15 @@ pub enum ServerMessage {
         key: String,
         /// What a list shows of it: the map's summary, its `save` told.
         summary: Box<setup::MapSummary>,
+    },
+    /// Another player, or the receiver, saved the running game under a name (E24 M8, v171;
+    /// design-m8 §8.70, the user's wish, the original tells nobody): the server's own word, no
+    /// player's line. To every connection that holds a seat, the saver's after its `GameSaved`; to a
+    /// seat away then at its next join, once for each who saved meanwhile. Unnumbered and unrecorded, as `Said`; nothing of the save itself. Never of an
+    /// automatic save, nor of a refused one.
+    GameSavedBy {
+        /// The player who saved: its index among the map's players.
+        player: u8,
     },
     /// `DropSave`'s answer (E24 M8, v168), whether there was such a save or not.
     SaveDropped {

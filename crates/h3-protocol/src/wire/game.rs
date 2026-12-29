@@ -31,6 +31,7 @@ pub(crate) mod fold;
 mod lobby;
 mod manifest;
 mod query;
+mod ways;
 mod world;
 
 pub use clock::{BegunScreen, Duel, GameClock, OfferClock, Timer};
@@ -54,6 +55,7 @@ pub use query::{
     Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures,
     PuzzleTile, Route, Rumour, SpellTargets, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
 };
+pub use ways::{Ways, WaysStep, WaysWriter};
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldMark, WorldObject, WorldPictures, WorldSight,
     WorldSpell, WorldView,

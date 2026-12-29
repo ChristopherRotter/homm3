@@ -4894,6 +4894,7 @@ impl Loop {
         }
         self.learn_now(t);
         self.goals_due(t);
+        self.ways_due(t);
         self.hint_again();
         #[cfg(test)]
         self.mouse_held(t);
@@ -11163,8 +11164,9 @@ impl Loop {
             return;
         }
         // With the hot seat's host the reach is the engine's where the hero stands (E24 M5 T4a),
-        // asked of it first: the move waits.
-        if matches!(self.hosted_reach(self.now), Reached::Asked) {
+        // asked of it first: the move waits (not a host's that tells ways: its cursor shows its kind
+        // at once, `goals`).
+        if matches!(self.hosted_reach(self.now), Reached::Asked) && !self.routed() {
             return;
         }
         let middle = column == self.rules.middle;
@@ -11394,7 +11396,7 @@ impl Loop {
         // pickup from beside an object's entrance, two of its arrows the hero's neighbours;
         // `chain` finds none); the start's are `chain`'s.
         let to = self.walkable(tile);
-        let path = match to.map_or(Led::Nowhere, |to| self.led(t, to, true)) {
+        let path = match to.map_or(Led::Nowhere, |to| self.led(t, to)) {
             Led::Asked => {
                 to.into_iter().for_each(|to| self.click_waits(to));
                 return Ok(());

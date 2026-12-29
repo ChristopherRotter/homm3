@@ -14,8 +14,10 @@
 //! | kept | a turn's end, an event on the way, another hero's choice, a town's screen and garrison, a save (`hero_read` 0x4D7C76) |
 //!
 //! With the host's ways ([`Hosted::routes`]) the paths are the engine's: today's tiles by its
-//! reach, the rest and the cursor's days by its answer for the tile. Before the answer is there the
-//! arrows known last show; the map never waits for it.
+//! reach, the rest and the cursor's days by its ways from where the hero stands, asked once for each
+//! stand as soon as the map waits (§8.70, the user, 2026-12-29: the cursor never shows that a server
+//! is asked). Before the answer is there the arrows known last show, and the cursor its tile's kind
+//! with the days known last; the map never waits for it.
 
 use alloc::collections::VecDeque;
 use alloc::sync::Arc;
@@ -26,17 +28,23 @@ use h3_map::model::Pos;
 use super::{Direction, Loop, Reached, in_order};
 use crate::hover::{self, Hover};
 use crate::live::Arrow;
-use crate::reach::{Hosted, Reach, Stand, WayAsked, Ways};
+use crate::reach::{Hosted, Reach, Stand, Ways, WaysAsked};
 
 /// The heroes' destinations and what of their paths the host is asked.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(super) struct Goals {
     /// Each hero's destination, by its record's index (its type).
     of: Vec<(u8, Pos)>,
-    /// The ways the host gave ([`Loop::add_way`]).
+    /// The ways the host gave ([`crate::replay::Replay::add_ways`]).
     ways: Arc<Ways>,
-    /// The way asked of it ([`Loop::way_asked`]).
-    asked: Option<WayAsked>,
+    /// Those asked of it ([`Loop::ways_asked`]).
+    asked: Option<WaysAsked>,
+    /// The days of the cursor over the last tile a path leads to: shown until the right ones are
+    /// known.
+    days: u32,
+    /// The tiles whose ways were looked at since the last call of [`Loop::take_looks`], each from
+    /// its stand.
+    looks: Vec<(Stand, (u8, u8))>,
     /// The selected hero's path is to be made again once the map waits: its way not known yet, or
     /// the game still in the walk's visit.
     due: bool,
@@ -52,7 +60,7 @@ impl Goals {
     pub(super) fn new(host: &Hosted) -> Self {
         Self {
             of: host.goals.clone(),
-            ways: Arc::new(host.ways.clone().into()),
+            ways: Arc::new(host.ways.clone()),
             due: host.routes && !host.goals.is_empty(),
             ..Self::default()
         }
@@ -85,10 +93,10 @@ impl Loop {
         &self.goals.of
     }
 
-    /// The way asked of the host: the click's, the destination's, else the tile's the mouse is
-    /// over; another replaces it before it is answered.
+    /// The ways asked of the host: the selected hero's from where it stands; another stand's replace
+    /// them before they are answered.
     #[must_use]
-    pub const fn way_asked(&self) -> Option<WayAsked> {
+    pub const fn ways_asked(&self) -> Option<WaysAsked> {
         self.goals.asked
     }
 
@@ -97,7 +105,7 @@ impl Loop {
         &self.goals.ways
     }
 
-    /// The host's ways with one more: known from its millisecond on.
+    /// The host's ways with another stand's: known from their millisecond on.
     pub(crate) fn set_ways(&mut self, ways: &Arc<Ways>) {
         self.goals.ways = Arc::clone(ways);
     }
@@ -128,9 +136,9 @@ impl Loop {
         }
     }
 
-    /// The path of the selected hero to `to` as the host gives it, asked at `t` when it did not
-    /// yet (`strongly`: before the mouse's tile).
-    pub(super) fn led(&mut self, t: u32, to: Pos, strongly: bool) -> Led {
+    /// The path of the selected hero to `to` as the host gives it, its ways asked at `t` when it did
+    /// not yet.
+    pub(super) fn led(&mut self, t: u32, to: Pos) -> Led {
         let reached = self.hosted_reach(t);
         let (Some(hero), Some(stand)) = (self.hero, self.stand_now()) else {
             return Led::Unhosted;
@@ -144,28 +152,52 @@ impl Loop {
         if !self.routed() || to == hero.at {
             return Led::Nowhere;
         }
-        match self.goals.ways.known(t, stand, to) {
-            Some(way) => way
-                .and_then(|way| in_order(hero.at, &way.arrows))
-                .map_or(Led::Nowhere, Led::Path),
+        self.look(stand, to);
+        match self.goals.ways.known(t, stand) {
+            Some(Some(ways)) => ways.way(to).map_or(Led::Asked, |way| {
+                way.and_then(|way| in_order(hero.at, &way.arrows))
+                    .map_or(Led::Nowhere, Led::Path)
+            }),
+            Some(None) => Led::Nowhere,
             None => {
-                self.ask_way(t, stand, to, strongly);
+                self.ask_ways(t, stand);
                 Led::Asked
             }
         }
     }
 
-    /// The way to `to` asked of the host at `t`: in place of the one before, but the mouse's tile
-    /// only when no click and no destination waits for its own.
-    fn ask_way(&mut self, t: u32, stand: Stand, to: Pos, strongly: bool) {
-        let waits = self.goals.clicked.is_some() || self.goals.due;
-        let same = |a: &WayAsked| (a.stand, a.to) == (stand, to);
-        if self
-            .goals
-            .asked
-            .is_none_or(|a| !same(&a) && (strongly || !waits))
+    /// The way from `stand` to `to` is looked at.
+    fn look(&mut self, stand: Stand, to: Pos) {
+        let look = (stand, (to.x, to.y));
+        if self.goals.looks.last() != Some(&look) {
+            self.goals.looks.push(look);
+        }
+    }
+
+    /// The tiles whose ways were looked at since the last call, each from its stand
+    /// ([`crate::reach::Looks`]).
+    pub(crate) fn take_looks(&mut self) -> Vec<(Stand, (u8, u8))> {
+        core::mem::take(&mut self.goals.looks)
+    }
+
+    /// The ways from `stand` asked of the host at `t`, in place of another stand's.
+    fn ask_ways(&mut self, t: u32, stand: Stand) {
+        if self.goals.asked.is_none_or(|a| a.stand != stand) {
+            self.goals.asked = Some(WaysAsked { at: t, stand });
+        }
+    }
+
+    /// The end of the millisecond `t`: with the map waiting for the viewer, what the host tells of
+    /// where the selected hero stands asked, before the mouse needs it (E24 M8, design-m8 §8.70).
+    pub(super) fn ways_due(&mut self, t: u32) {
+        if !self.routed() || !self.idle() || self.drawn.waiting || self.under_dialog(t) {
+            return;
+        }
+        if let Some(stand) = self.stand_now()
+            && self.goals.ways.known(t, stand).is_none()
         {
-            self.goals.asked = Some(WayAsked { at: t, stand, to });
+            self.hosted_reach(t);
+            self.ask_ways(t, stand);
         }
     }
 
@@ -186,7 +218,7 @@ impl Loop {
         };
         // The engine answers nothing with its visit or battle open: made once the map waits.
         let led = if self.idle() {
-            self.led(t, to, true)
+            self.led(t, to)
         } else {
             Led::Asked
         };
@@ -212,16 +244,15 @@ impl Loop {
         self.goals.due = false;
     }
 
-    /// What the host told of ways at `t` taken: a click's path that waited for it, and the cursor of
-    /// the tile the mouse is still over.
+    /// What the host told of ways at `t` taken: a click's path that waited for them, and the cursor
+    /// of the tile the mouse is still over.
     pub(super) fn ways_came(&mut self, t: u32) {
-        let known = |a: &WayAsked| self.goals.ways.known(t, a.stand, a.to).is_some();
-        let Some(asked) = self.goals.asked.filter(known) else {
+        let known = |a: &WaysAsked| self.goals.ways.known(t, a.stand).is_some();
+        if self.goals.asked.take_if(|a| known(a)).is_none() {
             return;
-        };
-        self.goals.asked = None;
-        if let Some(to) = self.goals.clicked.take_if(|to| *to == asked.to)
-            && let Led::Path(path) = self.led(t, to, true)
+        }
+        if let Some(to) = self.goals.clicked.take()
+            && let Led::Path(path) = self.led(t, to)
         {
             self.show_path(t, to, path);
         }
@@ -276,7 +307,7 @@ impl Loop {
 
     /// A click on `to` whose path the host was asked for: shown once it is told.
     pub(super) fn click_waits(&mut self, to: Pos) {
-        self.goals.clicked = self.goals.asked.filter(|a| a.to == to).map(|a| a.to);
+        self.goals.clicked = Some(to);
     }
 
     /// The player did something else: a click still waiting for its path is no more.
@@ -385,31 +416,43 @@ impl Loop {
 
     /// The cursor over the explored tile `tile` (`adventure_mouse_move` from 0x40E570): with a host
     /// by the selected hero's reach and, for its days, the way there, the mouse's search's own
-    /// (MCL-Q19 (a)); the cursor of today's reach until the host tells it.
+    /// (MCL-Q19 (a)). Until the host tells them, or where it tells none (another's turn), the tile's
+    /// kind at once with the days known last, a tile past today's reach at least a day away.
     pub(super) fn tile_cursor(&mut self, t: u32, hover: &Hover, tile: [i32; 3]) {
         let selection = self.selection();
         let reach = match self.hosted_reach(t) {
+            Reached::Given(reach) => Some(reach),
+            Reached::Asked if self.routed() => None,
             Reached::Asked => return,
-            Reached::Given(reach) => reach,
             Reached::Unhosted => {
                 let cursor = hover.cursor(tile, selection, !self.walked);
                 return self.point_with(cursor);
             }
         };
         let at = (tile[0], tile[1]);
-        let mut days = reach.costs.contains_key(&at).then_some(0_u32);
+        let today = reach.as_ref().map(|r| r.costs.contains_key(&at));
+        let mut days = (today == Some(true)).then_some(0_u32);
         if self.routed()
             && hover.cursor_in(tile, selection, Some(0), false).action == 1
             && let Some((to, stand)) = self.walkable(tile).zip(self.stand_now())
         {
-            match self.goals.ways.known(t, stand, to) {
-                Some(way) => days = way.map(|w| w.days).or(days),
-                None => self.ask_way(t, stand, to, false),
-            }
+            self.look(stand, to);
+            let last = self.goals.days;
+            let known = self.goals.ways.known(t, stand);
+            days = match known.map(|ways| ways.and_then(|ways| ways.days(to))) {
+                Some(Some(told)) => told.or(days),
+                Some(None) => days.or(Some(last.max(1))),
+                None => {
+                    self.ask_ways(t, stand);
+                    days.or(Some(last.max(u32::from(today.is_some()))))
+                }
+            };
+            self.goals.days = days.unwrap_or(last);
         }
         // Today's guarded tiles are the engine's, the rest by the monsters the map shows.
-        let guarded = reach.guarded.contains(&at)
-            || days.is_some_and(|d| d > 0) && hover.guarded(tile, selection);
+        let known = |r: &Arc<Reach>| r.guarded.contains(&at);
+        let guarded = reach.as_ref().is_some_and(known)
+            || (reach.is_none() || days.is_some_and(|d| d > 0)) && hover.guarded(tile, selection);
         self.point_with(hover.cursor_in(tile, selection, days, guarded));
     }
 

@@ -245,6 +245,25 @@ fn a_route_is_asked_of_the_actor_s_own_hero_in_its_turn() {
             .iter()
             .all(|step| step.day == 0 && step.direction == 2)
     );
+    // All of them at once: each tile's the same (E24 M8's third look).
+    let ways = |actor, hero| legal_ways(&state, &rules, actor, HeroId::new(hero));
+    let all = ways(red, 0).unwrap();
+    let single = |x, y| legal_route(&state, &rules, red, (HeroId::new(0), Pos::new(x, y, 0)));
+    let reached = (0..4).flat_map(|x| (0..4).map(move |y| (x, y)));
+    let reached = reached.filter(|&(x, y)| single(x, y).is_some()).count();
+    assert_eq!((all.ends.len(), reached), (14, 14));
+    for route in all.ends.iter().map(|&end| all.route(end)) {
+        let to = route.steps.last().unwrap().pos;
+        assert_eq!(single(to.x, to.y), Some(route), "{to:?}");
+    }
+    for (actor, hero) in [
+        (red, 1),
+        (red, 9),
+        (Actor::Player(BLUE), 1),
+        (Actor::System, 0),
+    ] {
+        assert_eq!(ways(actor, hero), None);
+    }
     // Not another's hero, not outside the actor's turn, not the system's.
     assert_eq!(legal_route(&state, &rules, red, (HeroId::new(1), to)), None);
     let blue = Actor::Player(BLUE);

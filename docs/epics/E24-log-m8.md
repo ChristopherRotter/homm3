@@ -2665,3 +2665,24 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
 - **Checks:** CHECKS
 - **Sounds:** none new: a walk aside, what fades in it and the replay are silent, as the walks were.
 - **Left:** the original's own button (`MCL-STUB-7`), a computer's attack in a hot seat's play (`MCL-STUB-13`), as before.
+
+### M8: the third look, the net part (2026-12-29)
+
+- **The start:** the user's notes of kit 6 (17:44, parts 2 and 5); `map-client/e24-m8-look3-net`, `cross-lane` server and
+  adventure.
+- **Built** (design-m8 §8.70), protocol **v171**: `GameQuery::Ways` (`h3-adventure`'s `search/ways.rs` over the mouse's run, a
+  `Watch` on it; `h3_game::legal_ways`; `wire/game/ways.rs`, `map/game/ways.rs`; `reach/ways.rs`, `timeline/goals.rs`,
+  `window/ways.rs`); `GameSavedBy` (`session/game/saving.rs`, told by `tell_presence`; `Presence::Saved`, `Linked::Saved`);
+  `Lobby::loading`, `Registry::list`, `Saves::listed` and the row's words (`Row::running`).
+- **Tests:** `h3-adventure`'s `search/tests/ways.rs` (each tile's way its own route), `h3-protocol`'s `game_query.rs`,
+  `game_saving.rs`, `setup_load.rs`, `lobby.rs`, `h3-server`'s `saves.rs` and `loads.rs` (the list with both, a made-up
+  list), `h3-map-view`'s `goals.rs` and `clock/tests.rs`, `h3-view`'s and `h3-client`'s rows.
+- **Found with it:** a player named `<SYSTEM>` could write the system's lines; mended. The running loop, set back to before a
+  server's answer, asks again until it has run to it: each stand's ways were asked two or three times, the last answer's trace
+  empty, so a run again of those milliseconds showed other cursors (the window's own check saw it, 10 of 139 changes); asked
+  and kept once a stand now (`Replay::ways_asked`, `Ways::give`).
+- **Runs:** `look3.online.window.sh`, two windows from the main menu over a local server (every frame exact and the headless
+  loop's; stills looked at: both chats, Bob's list of one, the row "My Game (running)"); `route-days.window.txt` in a hot seat's
+  window against the original's recording `game-path`, the cursor drawn: exact but for the hero's waving flag and three of a
+  walk's first 50 ms steps the window did not show in time, as before.
+- **Sounds:** none new.

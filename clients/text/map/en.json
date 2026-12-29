@@ -43,7 +43,8 @@
       "over": "This game is over."
     },
     "chat": {
-      "unsaid": "A line of yours was not passed on: too many at once.  Type it again."
+      "unsaid": "A line of yours was not passed on: too many at once.  Type it again.",
+      "saved": "{{name}} saved the game."
     },
     "seat": {
       "away": "{{name}} is away.  The computer takes over in {{minutes}} min.",

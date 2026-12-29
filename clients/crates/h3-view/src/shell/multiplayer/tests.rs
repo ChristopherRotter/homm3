@@ -41,6 +41,7 @@ pub(crate) fn multiplayer(bugs: Bugs) -> Multiplayer {
         title: String::from("Names"),
         address: [String::from("At:\n"), String::from("!")],
         headings: [String::from("Game"), String::from("Host")],
+        running: [String::new(), String::from(" (running)")],
         host_labels: [String::from("Its name"), String::from("Secret")],
         search_labels: [String::from("Where"), String::from("Secret?")],
         session: String::from("My Game"),
@@ -558,6 +559,7 @@ fn row(game: u32, open: bool) -> Row {
         host: String::from("Bea"),
         players: 1,
         open,
+        running: false,
     }
 }
 

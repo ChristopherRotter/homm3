@@ -3,7 +3,12 @@
 //! the game's journal: `h3-server` keeps it.
 //!
 //! - **Who may save** ([`GameSession::may_save`]): any seat of the running game, in its turn or not,
-//!   a battle open or not. Nobody else hears of it, nothing of the game changes and no entry is made.
+//!   a battle open or not. Nothing of the game changes and no entry is made.
+//! - **Who hears it** ([`GameSession::tell_saved`]): the save itself its seat alone; that a *named*
+//!   one was made, and by whom, every seat (`GameSavedBy`, v171, the user's wish: §8.70), the saver's
+//!   too, with the seats' presence ([`GameSession::tell_presence`]). A seat away then hears it at its
+//!   next join, once a saver however often he saved: what is owed is a set of players, so a seat that
+//!   stays away costs nothing. A line lost with a connection that broke is lost, as a chat's.
 //! - **What a join tells** ([`GameSession::named`]): the players' names, which the game's setup had
 //!   told everybody, and whether the game may be saved.
 //! - **A loaded game** ([`GameSession::loaded`]) is a new one that begins with the lines of another
@@ -140,14 +145,20 @@ impl GameSession<'_> {
 
     /// The host saved the game as `save` for `player` (its request's number `seq`; none for its
     /// automatic save): told to the connection that holds its seat, if one does, and to nobody else
-    /// (`GameSaved`: the save's id and key, and what a list shows of it, `summary`).
+    /// (`GameSaved`: the save's id and key, and what a list shows of it, `summary`). That a named one
+    /// was made is owed every seat until [`Self::tell_presence`] tells it.
     pub fn tell_saved(
-        &self,
+        &mut self,
         player: PlayerId,
         seq: Option<u32>,
         ((save, key), summary): ((String, String), MapSummary),
         out: &mut Vec<Outbound>,
     ) {
+        if seq.is_some() {
+            for viewer in &mut self.viewers {
+                viewer.saved.insert(player);
+            }
+        }
         let holder = self
             .taken()
             .get(player.index())
