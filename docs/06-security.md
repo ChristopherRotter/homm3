@@ -452,10 +452,14 @@ T77 to T83 implement it, each with its view tests; the fold gate checks that eve
   to the hero's team alone, so a failed dig tells others nothing of where the Grail is not.
 - **The puzzle is masked and view-local:** a projection built per viewer from its own team's
   obelisk marks, never stored and never a draw (the state is the same whether or how often a
-  player looks; T-34 fixed). It carries the count, the uncovered pieces and only the view tiles
-  whose centre lies in no covered piece, each by its place in the view (terrain and the pictures
-  of the non-flat objects), never the view's origin in map coordinates; a tile off the map is
-  shown as nothing. The walk's and the view's generators are local ports seeded from the colour
+  player looks; T-34 fixed). It carries the count, the uncovered pieces and, each by its
+  place in the view, the terrain of the view tiles whose centre lies in no covered piece and, since
+  E24 L8 (protocol v171), the pictures of every tile an uncovered piece touches: its terrain's
+  picture and the non-flat objects drawn there, each whole, its template and its anchor, also where
+  its other cells lie under covered pieces; for a touched tile off the map the frame of the map's
+  edge drawn there (its column or row modulo 4). Never the view's origin in map coordinates, never
+  a tile no uncovered piece touches. The pictures beyond the centres' tiles widen decision 284:
+  MCL-Q557, open until the user answered. The walk's and the view's generators are local ports seeded from the colour
   and the Grail's tile, not the game's streams, and run only on the server.
 - **The obelisks' marks** are their team's: each player sees its own team's count (v of n) and
   puzzle, never another team's; `ObeliskVisited` goes to the visitor's team alone.
