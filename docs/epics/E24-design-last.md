@@ -204,10 +204,11 @@ walk: an end that changed nothing (`End::quiet`) halts nothing there.
   step it came in, as the original; the host's clock stands meanwhile (§9.70: the turn ends after the walk) and counts the walk's
   time with its next reading. An own command of one tile stays `MoveHero` (nothing to stop).
 - **A server** steps on its clock. The window **never waits**: at each pass it looks for what came (`Session::stride`), sends `Stop` in
-  the pass that reads the click, not at the step's end, and goes on drawing. A step due and not there is looked for every 2 ms; for
-  15 ms (`GRACE_MS`) no frame past the step's end is shown, so that a step a little late begins as if in time; after that the hero stands
-  between two tiles' steps, everything else of the map moving, and walks on when it comes. The first step that had to be waited for
-  moves the walk's later ones by as much (both sides keep one pace), so a far server costs its way there and back once a walk, as before.
+  the pass that reads the click, not at the step's end, and goes on drawing. The walk begins as the server's first answer comes, as before;
+  each later step is as long on its way, so it comes as the one before ends but for what the way or the server took longer once. A step
+  due and not there is looked for every 2 ms; for 50 ms (`GRACE_MS`, a frame of the walk's) no frame past the step's end is shown, then the
+  step is shown as if it had come in time: its first frame shorter, the walk no longer. After that the hero stands between two tiles'
+  steps, everything else of the map moving, and walks on when it comes; the later ones are then in time again.
 - **A stop that comes late** at the server (the step taken before it came): the step is walked, then the hero stands. No rubber band:
   the view never takes a step back.
 - **The cues** (sounds) are taken up to the end of the step whose next is asked, so the next step's come in order.

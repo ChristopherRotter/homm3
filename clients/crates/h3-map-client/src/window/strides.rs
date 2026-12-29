@@ -17,11 +17,13 @@ use super::{Session, unplayable};
 use crate::paint::Painter;
 use crate::play::Strode;
 
-/// How late a step may come and still begin as the one before ends, ms (*provisional*: a frame of a
-/// display's, unseen). A server's way there and back is longer: the first step it delays begins as
-/// it comes, and with it the walk's time moves on by as much, so that the later ones, at the same
-/// pace on both sides, come in time but for the way's unsteadiness.
-const GRACE_MS: u32 = 15;
+/// How late a step may come and still begin as the one before ends, ms: a frame of the walk's (`[map.walk]
+/// frame_ms`), so that the hero's first frame on its way is shown shorter and the walk takes no longer. The
+/// walk begins as the server's first answer comes, on its way as long as each later step, so a step is late
+/// only by what the way or the server took longer than that once (measured on one machine: up to 48 ms in a
+/// walk of 19 tiles; `docs/epics/E24-design-last.md` §9.75). One later than this begins as it comes, and
+/// with it the walk's time moves on by as much.
+const GRACE_MS: u32 = 50;
 
 /// How soon a step on its way is looked for again, ms.
 pub(super) const SOON_MS: u32 = 2;

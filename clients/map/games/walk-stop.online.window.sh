@@ -53,6 +53,7 @@ cat > "$work/server.toml" <<EOF
 [server]
 bind = "127.0.0.1:$port"
 data = "$work/data"
+addresses = ["ws://127.0.0.1:$((port + 100))"]  # the slow wire's (WAY=)
 anonymous = true
 
 [content]
