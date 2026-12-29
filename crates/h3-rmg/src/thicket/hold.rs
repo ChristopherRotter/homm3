@@ -75,7 +75,7 @@ pub(crate) fn hold(cells: &mut Cells, held: &Held<'_>) -> [u32; 2] {
         plan,
         ground,
         places,
-        kept,
+        mut kept,
         walled,
         ..
     } = plan;
@@ -88,6 +88,8 @@ pub(crate) fn hold(cells: &mut Cells, held: &Held<'_>) -> [u32; 2] {
     realms.spread(&open);
     let mut shut = realms.part(&open, &free);
     realms.see(&open, &places, &reached, (&free, &mut shut));
+    // The boat's cell of a shipyard no start gets to need not stay free.
+    kept.retain(|&i| !shut[i]);
     let shut = (0..shut.len()).filter(|&i| shut[i]);
     let walled: Vec<usize> = walled.into_iter().chain(shut).collect();
     drop((open, plan));

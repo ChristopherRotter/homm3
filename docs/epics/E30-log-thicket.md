@@ -263,7 +263,8 @@ half, 11.83 by twice and 8.65 by the four others.
   the old run. **More do not:** from 300 to 1 000 the four others see −0.09 ± 0.06, from there to 2 500 −0.04 ± 0.06.
 - On S 300 moves cost as much as a redraw and win 0.10; from 300 on they find nothing more there (−0.02).
 - A redraw is not worth giving up for moves. Whether 100 recounts are better than 50 cannot be seen by any armies but the preset's.
-- The cap on a run's work (`MAX_WORK`) refuses about 1 770 moves and more on XL with two levels beside the preset's eight redraws.
+- The cap on a run's work (`MAX_WORK`) refuses about 1 770 moves and more on XL with two levels beside the preset's eight redraws
+  (since T5e, 8 about 970).
 
 The price, callgrind, one map a size with normal water, no moves (times the old cost of the size's mean map; the moves of the
 section above added):
@@ -393,14 +394,14 @@ water, the attempts from 120, 60, 51 to 153 and 108 to 216 more seeds a size. Al
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **`base:faithful`:** redraws, recounts, moves | 1, 50, 0 | 1, 20, 0 | 2, 30, 100 | 1, 30, 80 | 2, 30, 70 | 0, 40, 110 | 0, 30, 60 | 0, 50, 300 |
 | `sod:default` | **1.93** | **1.97** | **1.96** | **1.97** | **1.98** | **1.98** | **1.97** | **1.94** |
-| on `budget.sh`'s maps alone | 1.93 | 1.92 | 1.94 | 1.97 | 2.04 | 2.12 | 1.95 | 2.29 |
+| the same, put right by callgrind (part 10) | 2.04 | 2.02 | 2.00 | 1.99 | 2.00 | 2.01 | 1.98 | 1.92 |
 | `sod:fair` | 9, 100, 100 | 7, 100, 100 | 12, 100, 300 | 7, 100, 300 | 12, 100, 300 | 6, 100, 300 | 8, 100, 300 | 8, 100, 300 |
 | | **5.92** | **5.55** | **5.83** | **5.97** | **5.92** | **5.80** | **5.78** | **5.96** |
-| **`base:strict-fixed`:** the same | 1, 10, 0 | 0, 20, 0 | 1, 30, 60 | 0, 30, 130 | 1, 30, 60 | 0, 15, 0 | 0, 15, 0 | 0, 40, 90 |
-| `sod:default` | **2.03** | **1.96** | **1.98** | **1.98** | **1.98** | **1.96** | **1.99** | **1.98** |
-| on `budget.sh`'s maps alone | 1.97 | 1.96 | 1.98 | 2.01 | 2.05 | 2.28 | 2.40 | 1.84 |
-| `sod:fair` | 6, 100, 100 | 4, 100, 100 | 9, 100, 300 | 5, 100, 300 | 9, 100, 300 | 4, 100, 300 | 5, 100, 300 | 4, 50, 300 |
-| | **5.40** | **5.61** | **5.90** | **5.99** | **5.52** | **5.34** | **5.72** | **5.94** |
+| **`base:strict-fixed`:** the same | 1, 10, 0 | 0, 13, 0 | 1, 30, 60 | 0, 30, 130 | 1, 30, 60 | 0, 47, 0 | 1, 45, 0 | 0, 40, 90 |
+| `sod:default` | **2.03** | **1.90** | **1.98** | **1.98** | **1.98** | **1.97** | **1.91** | **1.98** |
+| put right by callgrind | 2.15 | 1.99 | 2.01 | 2.02 | 2.00 | 2.00 | 1.93 | 1.97 |
+| `sod:fair` | 6, 100, 100 | 4, 100, 100 | 9, 100, 300 | 5, 100, 300 | 9, 100, 300 | 4, 100, 300 | 7, 100, 300 | 4, 50, 300 |
+| | **5.40** | **5.61** | **5.90** | **5.99** | **5.52** | **5.56** | **5.50** | **5.94** |
 
 `sod:fair` is counted on 6, 4, 3 and 3 maps a water, on L2, XL and XL2 with the attempts of 45 more. What the parts take, times the old cost,
 `base:faithful`:
@@ -415,10 +416,10 @@ By `strict-fixed` each is up to a third more, as the old cost is less there.
 
 - **`hold` floods once for all starts now** where no tent parts them: 5 to 40 % less for it, the same maps (288).
 - **On L2 by `strict-fixed` holding costs attempts:** 1.16 for 1.07 on 105 maps, 6 more and none fewer. A start is found shut in there
-  that got out round a guard before, or the look is past its limit. So 15 recounts are left of 50, and 2.8 ± 1.0 points of
-  the balance with them (1.3 ± 0.4 by the four others).
-- **S by `strict-fixed` keeps decision 27's 10 recounts** and takes 2.03, not 2.15. The room holds 25 (counted: 2.15): −1.4 ± 0.1 points by the
-  preset's armies, −0.75 ± 0.12 by the four others (315 maps). 20 moves for it win 0.2.
+  that got out round a guard before, or the look is past its limit. That left 15 recounts of 50, and cost 2.8 ± 1.0 points of
+  the balance (1.3 ± 0.4 by the four others). Part 7 gives them back out of the search for the layout.
+- **S by `strict-fixed` keeps decision 27's 10 recounts at its 2.15 times.** 25 were set for a day, as DynamoRIO's count said they
+  fit: −1.4 ± 0.1 points by the preset's armies, −0.75 ± 0.12 by the four others (315 maps). By callgrind they take 2.27 (part 10).
 
 ### 5. What the table wins
 
@@ -449,8 +450,113 @@ without.
 - **`benches/rmg/objective-xl.toml` is not updated:** the gate asks for it. Its two maps (XL, two levels, normal water) take
   27 512 148 925 instructions for 24 029 375 884, +14.5 %: the 300 moves there and the passages held. `generate-xl` is as it was.
 
+### 7. Less search for the layout (2026-12-29)
+
+On L2 and XL by `strict-fixed` 15 recounts were left. The search for the layout took 24 and 38 million site pairs, over a third of the price.
+Given to recounts or to a map made again, how much fairer are the maps? `--example fairest` with `@PAIRS` in a way; two players,
+`base:strict-fixed`, all waters, the same cases in each row, four attempts at most; what is won against the row above it all:
+
+| | work, millions | redraws, recounts | maps | the balance | by the four others | layout's cost | times the old cost |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **L2** | 24 | 0, 15 | | 20.98 | 22.85 | 5.14 | 1.96 |
+| | 20 | 0, 34 | 440 | −1.86 ± 0.74 | −1.11 ± 0.71 | +0.15 | |
+| **taken** | **17** | **0, 47** | 660 | **−2.41 ± 0.63** | **−1.45 ± 0.60** | **+0.24** | **1.97** |
+| | 13 | 0, 50 | 660 | −3.24 ± 0.59 | −2.11 ± 0.56 | +0.31 | |
+| | 9 | 1, 15 | 440 | −4.45 ± 0.67 | −4.47 ± 0.64 | +0.54 | 2.1 |
+| | 7 | 1, 11 | 220 | −4.19 ± 0.96 | −4.15 ± 0.93 | +0.72 | 2.00 |
+| | 5.5 | 1, 30 | 440 | −6.67 ± 0.64 | −5.33 ± 0.60 | +1.12 | 2.08 |
+| **XL** | 38 | 0, 15 | | 20.15 | 21.69 | 3.04 | 1.99 |
+| | 32 | 0, 34 | 552 | −1.43 ± 0.65 | −0.98 ± 0.60 | +0.10 | |
+| | 21 | 0, 50 | 552 | −2.23 ± 0.65 | −1.23 ± 0.60 | +0.28 | |
+| | 18 | 1, 15 | 552 | −3.70 ± 0.59 | −3.47 ± 0.57 | +0.20 | |
+| **taken** | **14** | **1, 45** | 276 | **−6.88 ± 0.84** | **−5.24 ± 0.81** | **+0.49** | **1.91** |
+| | 12 | 1, 45 | 276 | −6.64 ± 0.89 | −5.17 ± 0.81 | +0.39 | 1.91 |
+
+- **A map made again wins most:** on either size more than all the recounts its price would buy.
+- **What stops it is phase 1's threshold,** a census cost of at most 4 % (decision 17). `--example objective -- --players 2 --seeds 4
+  --profile base:strict-fixed`, 2 368 cases of all sizes:
+
+  | L2, XL | the cost | without the sea |
+  |---|---:|---:|
+  | 24, 38 (before) | 3.93 | 3.79 |
+  | **17, 14** | **3.99** | **3.85** |
+  | 15, 14 | 4.00, a hair above | 3.86 |
+  | 7, 12 | 4.06 | 3.92 |
+
+  The original's cost is 14.1 on these cases, and higher on each of the 48 templates in all four rows. So L2 keeps its one map: what a
+  redraw would win there (about 4 points) needs 0.07 more of the cost than is allowed.
+- **It reaches `sod:fair`,** which takes its work from the default. XL has 7 redraws for 5 with the time saved, L2 keeps 4. With one
+  redraw more for the search the maps were as fair as before (L2, 7 million pairs: −0.30 ± 0.97 on 110; XL, 12: +0.04 ± 0.60 on 305).
+- **`faithful`'s tables are not touched.** L2, XL and XL2 make no map again there either and search with 29, 52 and 59.5
+  million pairs, so the same trade is likely to win there, and on XL2 by `strict-fixed`. Not tried.
+
+### 8. The cap
+
+`REDRAW`, what `Objectives::run_work` reckons for a redraw, was measured before the passages were held (1 330 site pairs a cell, reckoned
+1 500). With them the review found up to 1 930 (`strict-fixed`, L, seed 2299811156, a layout searched with 20 000 pairs). It is 2 000 now and
+`MAX_WORK` 4 800 million for 4 000: `sod:fair` on XL2 asks for nine tenths of it as before. No map changes, only what is refused.
+
+**Not in it:** on a layout hardly searched holding takes long on the first map too, 7 000 pairs a cell there (8.2 of 10.1 thousand
+million instructions, against 0.3 of 3.4 with 13 million pairs of search). An attempt's rest is reckoned at 1 000. With the most attempts, 8, on
+the largest map that is half the cap more at worst, so it is written down at `FINISH` and not priced.
+
+### 9. The review's other finds
+
+- **A boat's cell that nobody needs** (mended): the cell of a boat whose shipyard no start gets to was kept free even where it leads round
+  a guard and was to be closed. On none of about 11 300 maps. The review's test
+  `the_boat_of_a_shipyard_nobody_reaches_leads_round_no_guard`.
+- **XL, `strict-fixed`, normal water, six players and one computer, template Meeting, seed 1112599242: 1 956 of 4 836 places round a guard.
+  Forced:** `why` proves it, in a second. One way kept is what leads round (31 guards, summed over the seven starts). It is the settings:
+  with seven players and a sea a way round stays on 6 of 18 such maps by `strict-fixed` and on 2 of 18 by `faithful`, at the preset's
+  search as well as with next to none; without water on none of 36, with two or four players on none of 48.
+  **So "one map in 939" holds for two players,** as 863 of those had; with seven on this template it is up to one in three.
+- **One of these is not proved:** `faithful`, the same settings, seed 1112599344, 3 guards. 40 other orders of the starts find
+  nothing better.
+- **`Outside` at step 6** (L2, islands, AB, one player and four computers, template 6, `faithful`, 20 000 pairs of search, seed 202782336) is the
+  original's own refusal (`E30-log-close3.md`: 2 of some 8 600 of its maps, 1 of 11 000 of ours). On such settings it comes to 8 of 400 maps
+  with that little search, 0 of 250 with the preset's. So it comes with layouts hardly
+  searched, no preset's.
+
+### 10. `budget.sh` with callgrind (2026-12-29)
+
+`sod:default` as it is now, `benches/rmg/budget.sh --each`, and the same with `-- --profile base:strict-fixed`, divided by
+that rule's own old cost (`E30-log-kinds.md`). Millions of instructions a map, means over 15, 9, 7 and 6 maps a water:
+
+| | S | S2 | M | M2 | L | L2 | XL | XL2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`base:faithful`:** the original, old | 242 | 396 | 1 244 | 1 587 | 2 984 | 4 315 | 5 846 | 8 260 |
+| the original today | 106 | 209 | 437 | 780 | 1 173 | 2 118 | 2 355 | 4 174 |
+| ours | 494 | 780 | 2 464 | 3 153 | 6 155 | 9 264 | 11 452 | 18 781 |
+| of it the search for the layout | 195 | 308 | 697 | 783 | 1 563 | 3 884 | 7 024 | 7 752 |
+| **times the old cost, callgrind** | **2.04** | **1.97** | **1.98** | **1.99** | **2.06** | **2.15** | **1.96** | **2.27** |
+| DynamoRIO's count of the same maps | 1.93 | 1.92 | 1.94 | 1.97 | 2.04 | 2.12 | 1.95 | 2.29 |
+| with all seeds' attempts (the final table, put right) | 2.04 | 2.02 | 2.00 | 1.99 | 2.00 | 2.01 | 1.98 | 1.92 |
+| **`base:strict-fixed`:** the original, old | 226 | 297 | 1 044 | 1 249 | 2 749 | 3 412 | 5 433 | 6 202 |
+| the original today | 129 | 174 | 432 | 606 | 1 164 | 1 663 | 2 427 | 3 144 |
+| ours | 472 | 591 | 2 103 | 2 557 | 5 698 | 8 049 | 13 070 | 11 371 |
+| of it the search for the layout | 179 | 311 | 832 | 885 | 1 938 | 2 474 | 2 538 | 4 053 |
+| **times the old cost, callgrind** | **2.09** | **1.99** | **2.01** | **2.05** | **2.07** | **2.36** | **2.41** | **1.83** |
+| DynamoRIO's count of the same maps | 1.97 | 1.90 | 1.98 | 2.01 | 2.05 | 2.33 | 2.38 | 1.84 |
+| with all seeds' attempts (the final table, put right) | 2.15 | 1.99 | 2.01 | 2.02 | 2.00 | 2.00 | 1.93 | 1.97 |
+
+(S2's 1.90 by `strict-fixed` is reckoned from the count with 20 recounts.)
+
+**Where the two differ, and why.**
+
+- **On L2 and XL2 by `faithful`, on L2 and XL by `strict-fixed`** the script says 2.15 to 2.41. That is the few maps: 18 or 21 a size, and one
+  made two or three times costs as much as three to six others. On these maps XL by `strict-fixed` takes 1.33 attempts, on 234 it takes 1.17. The table takes
+  the attempts from all seeds, so it is what counts.
+- **On S the table was wrong.** DynamoRIO counts the whole process, and 599 million of it were taken for the start; on S it is 570 to
+  575 now. That is 0.1 times the old cost of S and 0.01 of XL's. Recounts are a little dearer by callgrind as well. So `faithful`'s S takes
+  2.04, its S2 2.02, and they stay, as its table is final. By `strict-fixed` S keeps 10 recounts and S2 has 13 for 20 (20: 2.06). `sod:fair`'s
+  prices on S and S2 are 0.1 to 0.2 too low in the table for the same reason, about six times at most.
+- **One map is refused:** L by `strict-fixed`, normal water, seed 1: no start for one of the players on any of four attempts, before this
+  part's changes too. The original makes it, so the script ends there; L was run a water at a time, normal water from seed 2.
+
 ### Still open
 
-- Whether L2 and XL by `strict-fixed` do better with less search for the layout and more recounts: 15 recounts are few. Not tried.
-- The prices by `benches/rmg/budget.sh` with callgrind, on a quiet machine.
+- The trade of part 7 for `faithful`'s L2, XL and XL2, and for XL2 by `strict-fixed`: a map made again out of the search for the layout.
+- A few made-up small worlds (11 of 267 000 in the review, e.g. its 1274307) keep a way beside a place that the plan reaches only past
+  a guard: `why` counts cells, not places.
+- `benches/rmg/budget.sh` ends where a preset is refused a map the original makes (part 10). It could take the next seed and say so.
 - A redraw without a forced way round a guard could be kept before a fairer one with one. One map in 939 asks for it. Not built.

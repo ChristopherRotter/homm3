@@ -53,7 +53,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
     assert_eq!(ok.check(cells), Ok(()));
     // The cap's share of an attempt less 16 tries, the rest, 6 redraws with the two more
     // of a layout whose maps are all refused, and 10 recounts, and of the moves of the one map kept.
-    let most = MAX_WORK / u64::from(MAX_ATTEMPTS) - u64::from(cells) * (17_000 + 12_000 + 160 + 16);
+    let most = MAX_WORK / u64::from(MAX_ATTEMPTS) - u64::from(cells) * (17_000 + 16_000 + 160 + 16);
     let edge = Objectives {
         template: Some(u16::MAX),
         weights: [MAX_WEIGHT; AIMS],
@@ -154,7 +154,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 ..ok
             },
             SettingsError::Work(MAX_WORK + 25_920_001),
-            "the attempts, tries, redraws, recounts, moves and work come to 4025920001 site pairs: at most 4000000000",
+            "the attempts, tries, redraws, recounts, moves and work come to 4825920001 site pairs: at most 4800000000",
         ),
         (
             Objectives {
@@ -162,8 +162,8 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 attempts: 3,
                 ..ok
             },
-            SettingsError::Work(6_077_760_000),
-            "the attempts, tries, redraws, recounts, moves and work come to 6077760000 site pairs: at most 4000000000",
+            SettingsError::Work(7_277_760_000),
+            "the attempts, tries, redraws, recounts, moves and work come to 7277760000 site pairs: at most 4800000000",
         ),
         (
             Objectives {
@@ -171,7 +171,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 ..edge
             },
             SettingsError::Work(MAX_WORK + 8),
-            "the attempts, tries, redraws, recounts, moves and work come to 4000000008 site pairs: at most 4000000000",
+            "the attempts, tries, redraws, recounts, moves and work come to 4800000008 site pairs: at most 4800000000",
         ),
         (
             Objectives { attempts: 0, ..ok },
@@ -199,7 +199,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 ..ok
             },
             SettingsError::Work(5_461_656_040),
-            "the attempts, tries, redraws, recounts, moves and work come to 5461656040 site pairs: at most 4000000000",
+            "the attempts, tries, redraws, recounts, moves and work come to 5461656040 site pairs: at most 4800000000",
         ),
         (
             Objectives {
@@ -207,7 +207,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 ..ok
             },
             SettingsError::Work(5_461_656_040),
-            "the attempts, tries, redraws, recounts, moves and work come to 5461656040 site pairs: at most 4000000000",
+            "the attempts, tries, redraws, recounts, moves and work come to 5461656040 site pairs: at most 4800000000",
         ),
         (
             Objectives {
@@ -216,8 +216,8 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 recounts: u16::MAX,
                 ..ok
             },
-            SettingsError::Work(59_556_288_320),
-            "the attempts, tries, redraws, recounts, moves and work come to 59556288320 site pairs: at most 4000000000",
+            SettingsError::Work(64_843_968_320),
+            "the attempts, tries, redraws, recounts, moves and work come to 64843968320 site pairs: at most 4800000000",
         ),
         (
             Objectives {
@@ -264,7 +264,7 @@ fn whatever_makes_a_run_long_has_one_cap() {
     };
     assert_eq!(with.check(), Err(too_much));
     let fewer = Objectives {
-        attempts: 5,
+        attempts: 6,
         ..most
     };
     assert_eq!(fewer.check(largest), Ok(()));
@@ -275,7 +275,7 @@ fn whatever_makes_a_run_long_has_one_cap() {
         ..most
     };
     assert!(4 * 6 * original.run_work(largest) <= MAX_WORK / 2);
-    // So may two dozen redraws and a hundred recounts, once, and four times 11 of the one and 100 of the
+    // So may two dozen redraws and a hundred recounts, once, and four times 10 of the one and 100 of the
     // other.
     let again = |attempts, redraws| Objectives {
         attempts,
@@ -283,9 +283,9 @@ fn whatever_makes_a_run_long_has_one_cap() {
         recounts: 100,
         ..original
     };
-    assert_eq!(again(1, 24).run_work(largest), 1_766_707_200);
-    assert_eq!(again(4, 11).check(largest), Ok(()));
-    assert!(again(4, 14).check(largest).is_err());
+    assert_eq!(again(1, 24).run_work(largest), 2_305_843_200);
+    assert_eq!(again(4, 10).check(largest), Ok(()));
+    assert!(again(4, 11).check(largest).is_err());
     let endless = Objectives {
         work: u64::MAX,
         ..most
