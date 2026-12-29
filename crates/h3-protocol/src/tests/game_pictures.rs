@@ -511,10 +511,15 @@ fn puzzled(known: bool) {
     let (rules, mut setup, replay) = one("duel-s3560-d28");
     let raw = raw(&replay.map.path);
     let mut pictures = (*map_pictures(&raw)).clone();
-    assert!(pictures.cells.iter().any(|&cells| cells != 0));
-    if !known {
-        pictures.cells.clear();
-    }
+    // The map's pictures are made up, their cells here too: three columns by three rows without
+    // the anchor's own.
+    assert!(pictures.cells.iter().all(|&cells| cells == 0));
+    let cells = |t: &TemplatePicture| if decoration(t) { 0x0007_0706 } else { 0 };
+    pictures.cells = if known {
+        pictures.templates.iter().map(cells).collect()
+    } else {
+        Vec::new()
+    };
     let start = replay.new_game(&rules, &setup).unwrap();
     let hero = |id| start.adventure().hero(HeroId::new(id)).unwrap();
     let obelisk = |anchor| ObjectSetup {

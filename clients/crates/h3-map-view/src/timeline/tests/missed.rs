@@ -758,6 +758,38 @@ fn the_adventure_options_show_the_others_turns_again() {
 }
 
 #[test]
+fn a_replay_wants_a_turn_that_told_something_of_the_map() {
+    let (start, l, _) = own_turn(true);
+    assert!(l.replayable());
+    let hero = l.hero.unwrap();
+    let boat = LiveBoat {
+        at: hero.at,
+        kind: 0,
+        facing: Facing::Up,
+    };
+    // The others' turns with nothing of the map's told, but for what `change` puts in each.
+    let after = |change: &dyn Fn(&mut NextTurn)| {
+        let mut l = l.clone();
+        for turn in Arc::make_mut(&mut l.turns) {
+            turn.walks.clear();
+            turn.heroes.clear();
+            turn.taken.clear();
+            turn.flags.clear();
+            turn.lost.clear();
+            turn.gone.clear();
+            turn.boats.clear();
+            change(turn);
+        }
+        l.replayable()
+    };
+    assert!(!start.turns.is_empty() && !after(&|_| ()));
+    assert!(after(&|n| n.heroes = vec![(WALKER, hero)]));
+    assert!(after(&|n| n.taken = vec![0]) && after(&|n| n.flags = vec![(0, 1)]));
+    assert!(after(&|n| n.lost = vec![0]) && after(&|n| n.gone = vec![0]));
+    assert!(after(&|n| n.boats = vec![boat]));
+}
+
+#[test]
 fn what_was_selected_before_the_replay_is_selected_after_it() {
     // No hero and no town: the whole screen drawn as it stands.
     let (_, mut l, _) = own_turn(true);

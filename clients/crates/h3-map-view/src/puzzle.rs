@@ -23,7 +23,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use h3_protocol::wire::game::{Puzzle, WorldObject, WorldPictures};
+use h3_protocol::wire::game::{Puzzle, PuzzleObject, WorldObject, WorldPictures};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_render::tint::{Tint, adjust_hue_saturation};
@@ -107,8 +107,13 @@ impl PuzzleLayout {
     }
 }
 
+/// The columns and rows of the small map left of and above the view (an object's 8 × 6 cells at
+/// most, less the one it is told for): what stands at the view's edge is ordered among the others by
+/// their cells beyond it too, as on the whole map (`objects`' `higher_somewhere`, 0x505342).
+pub(crate) const MARGIN: [u16; 2] = [7, 5];
+
 /// What the uncovered pieces lay open, ready to draw: the tiles and objects by their place in the
-/// view, on a small map of its own.
+/// view, on a small map of its own ([`MARGIN`] before the view's first tile).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ground {
     pub(crate) art: MapArt,
@@ -117,12 +122,12 @@ pub struct Ground {
     pub(crate) index: TileIndex,
     /// The tiles open on the map, by the small map's place.
     shown: Vec<bool>,
-    /// The tiles open off the map, with the map's edge's frame there.
+    /// The tiles open off the map, by the small map's place, with the map's edge's frame there.
     edges: BTreeMap<(i32, i32), u8>,
 }
 
 impl Ground {
-    /// Whether the tile at the view's column `x` and row `y` lies open on the map.
+    /// Whether the small map's tile (`x`, `y`) lies open on the map.
     pub(crate) fn shows(&self, x: i32, y: i32) -> bool {
         let tile = |v: i32| usize::try_from(v).ok().filter(|&v| v < self.art.size);
         tile(x)
@@ -131,14 +136,14 @@ impl Ground {
             .unwrap_or(false)
     }
 
-    /// The map's edge's frame at the view's column `x` and row `y`, where it lies open off the map.
+    /// The map's edge's frame at the small map's tile (`x`, `y`), where it lies open off the map.
     pub(crate) fn edge(&self, x: i32, y: i32) -> Option<u8> {
         self.edges.get(&(x, y)).copied()
     }
 }
 
 /// The art of what `puzzle`'s uncovered pieces lay open, for its shapes to be loaded and
-/// [`Facts::new`]: a small square map with the view's top-left tile at its corner; none for a
+/// [`Facts::new`]: a small square map with the view's top-left tile at [`MARGIN`]; none for a
 /// puzzle without a map (no Obelisks), or a session whose host gave no pictures.
 ///
 /// # Errors
@@ -149,17 +154,22 @@ pub fn art(puzzle: &Puzzle) -> Result<Option<ToldArt>, ArtError> {
     if puzzle.tiles.is_empty() || (pictures.tiles.is_empty() && pictures.edges.is_empty()) {
         return Ok(None);
     }
-    let reach = pictures.objects.iter().map(|o| {
+    let [left, top] = MARGIN;
+    let on = |o: &PuzzleObject| {
         let (column, row) = o.place();
-        usize::from(column.max(row)) + 1
+        (column.saturating_add(left), row.saturating_add(top))
+    };
+    let reach = pictures.objects.iter().map(|o| {
+        let (x, y) = on(o);
+        usize::from(x.max(y)) + 1
     });
-    let size = reach
-        .chain([columns, puzzle.tiles.len().div_ceil(columns)])
-        .max()
-        .unwrap_or(1);
+    let rows = puzzle.tiles.len().div_ceil(columns);
+    let (left, top) = (usize::from(left), usize::from(top));
+    let size = reach.fold((left + columns).max(top + rows), usize::max);
     let mut tiles = alloc::vec![0; size * size];
-    for (row, told) in tiles.chunks_mut(size).zip(pictures.tiles.chunks(columns)) {
-        for (tile, &picture) in row.iter_mut().zip(told) {
+    let lines = tiles.chunks_mut(size).skip(top);
+    for (line, told) in lines.zip(pictures.tiles.chunks(columns)) {
+        for (tile, &picture) in line.iter_mut().skip(left).zip(told) {
             *tile = picture;
         }
     }
@@ -171,8 +181,8 @@ pub fn art(puzzle: &Puzzle) -> Result<Option<ToldArt>, ArtError> {
             .objects
             .iter()
             .map(|o| {
-                let (column, row) = o.place();
-                WorldObject(column, row, 0, o.template())
+                let (x, y) = on(o);
+                WorldObject(x, y, 0, o.template())
             })
             .collect(),
     };
@@ -242,7 +252,8 @@ impl Facts {
                 let columns = i32::from(puzzle.columns).max(1);
                 let edges = puzzle.pictures.edges.iter().map(|edge| {
                     let at = i32::from(edge.0);
-                    ((at % columns, at / columns), edge.1)
+                    let [left, top] = MARGIN.map(i32::from);
+                    ((at % columns + left, at / columns + top), edge.1)
                 });
                 Some(Ground {
                     art,

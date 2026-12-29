@@ -148,15 +148,16 @@ fn the_layout_s_rules() {
 
 #[test]
 fn what_the_pieces_lay_open_is_a_small_map() {
-    // The view's six columns by two rows, and the object past them: nine tiles a side.
+    // The margin, the view's six columns by two rows, and the object past them: 7 + 9 a side.
     let told = art(&puzzle(1)).unwrap().unwrap();
-    assert_eq!((told.art.size, told.art.levels), (9, 1));
+    assert_eq!((told.art.size, told.art.levels), (16, 1));
     let facts = facts(&puzzle(1)).unwrap();
     let ground = facts.ground.as_ref().unwrap();
-    assert!(ground.shows(0, 0) && ground.shows(1, 0));
-    assert!(!ground.shows(2, 0) && !ground.shows(0, 1));
-    assert!(!ground.shows(-1, 0) && !ground.shows(0, 9));
-    assert_eq!((ground.edge(2, 0), ground.edge(0, 0)), (Some(24), None));
+    let [x, y] = MARGIN.map(i32::from);
+    assert!(ground.shows(x, y) && ground.shows(x + 1, y));
+    assert!(!ground.shows(x + 2, y) && !ground.shows(x, y + 1));
+    assert!(!ground.shows(x - 1, y) && !ground.shows(-1, 0) && !ground.shows(0, 16));
+    assert_eq!((ground.edge(x + 2, y), ground.edge(x, y)), (Some(24), None));
     // Without a map, or without its pictures: the pieces alone.
     let mut none = puzzle(1);
     none.tiles.clear();
@@ -177,6 +178,46 @@ fn what_the_pieces_lay_open_is_a_small_map() {
 }
 
 #[test]
+fn what_stands_at_the_view_s_edge_is_ordered_by_its_cells_beyond_it_too() {
+    // Two on the view's first tile at one layer, the first of them higher left of the view (its
+    // second column blocked from the anchor's row up): the original draws it over the second.
+    let mut puzzle = puzzle(1);
+    let mut high = template("high.def", 137);
+    high.passable = [0xff, 0xff, 0xff, 0xff, 0x3f, 0xbf];
+    let mut low = template("low.def", 137);
+    low.passable = [0xff; 6];
+    puzzle.pictures.templates = vec![high, low];
+    puzzle.pictures.objects = vec![PuzzleObject(0, 1, 0), PuzzleObject(0, 0, 1)];
+    let told = art(&puzzle).unwrap().unwrap();
+    let mut shapes = Shapes::default();
+    for (def, height) in [("high.def", 2), ("low.def", 1)] {
+        let shape = Shape {
+            width: 2,
+            height,
+            colour: [0xff; 6],
+            shadow: [0; 6],
+            frames: 1,
+        };
+        shapes.insert(def, shape);
+    }
+    let known = (&tables(), &layout());
+    let of = ("base:castle", &record());
+    let facts = Facts::new(&puzzle, of, Some((told, shapes)), known, Bugs::Fixed).unwrap();
+    let shown = picture(&facts);
+    let first = shown.opened.as_ref().unwrap()[0].draws.iter();
+    let bodies: Vec<&str> = first
+        .filter_map(|d| match d {
+            Draw::Piece {
+                def, x: 0, y: 8, ..
+            } if def != "edg.def" => Some(def.as_str()),
+            _ => None,
+        })
+        .filter(|def| ["high.def", "low.def"].contains(def))
+        .collect();
+    assert_eq!(bodies, ["low.def", "high.def"]);
+}
+
+#[test]
 fn a_faction_or_a_terrain_it_does_not_know_is_told() {
     let known = (&tables(), &layout());
     let none = Facts::new(&puzzle(1), ("x:y", &record()), None, known, Bugs::Fixed);
@@ -192,7 +233,8 @@ fn a_faction_or_a_terrain_it_does_not_know_is_told() {
     // One the tables lack once more as the view is drawn.
     let mut late = self::facts(&puzzle(1)).unwrap();
     let ground = late.ground.as_mut().unwrap();
-    ground.art.tiles[0].terrain.code = 77;
+    let first = usize::from(MARGIN[1]) * ground.art.size + usize::from(MARGIN[0]);
+    ground.art.tiles[first].terrain.code = 77;
     let moment = (2, Moment::default());
     assert!(Picture::new(&late, &window(), known, moment, Bugs::Fixed).is_err());
 }
@@ -212,7 +254,7 @@ fn the_pieces_are_drawn_in_their_ranks_order_the_uncovered_ones_gone() {
     };
     assert_eq!((count(Pass::Edge), count(Pass::Path)), (1, 0));
     assert_eq!(count(Pass::Terrain), 2);
-    // The original's mark, a recording's alone.
+    // The original's mark, a recording's alone: at 32 times its place, 8 pixels above its tile.
     let marked = Facts {
         mark: Some([1, 0]),
         ..facts.clone()
@@ -223,6 +265,8 @@ fn the_pieces_are_drawn_in_their_ranks_order_the_uncovered_ones_gone() {
         d,
         Draw::Piece {
             pass: Pass::Path,
+            x: 32,
+            y: 0,
             ..
         }
     )));

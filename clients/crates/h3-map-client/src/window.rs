@@ -4622,6 +4622,8 @@ pub(crate) fn reported(
                                 let said = dialog.report().into_iter().chain(run.told.clone());
                                 lines.extend(said.map(|l| format!("{at} ms: {l}")));
                                 hosted(&mut start).enlisted.extend(run.enlisted.clone());
+                                let over = &mut hosted(&mut start).screens.over_world;
+                                over.extend(&run.puzzled);
                                 drop(dialog);
                                 lines.push(format!(
                                     "{at} ms: the view of the world hosted, {} frames shown, {}",
@@ -4775,6 +4777,8 @@ pub(crate) fn reported(
                     let stop = stop_ns.map(|s| started.saturating_add(s));
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
                     lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    let over = &mut hosted(&mut start).screens.over_world;
+                    over.extend(&run.puzzled);
                     drop(dialog);
                     lines.push(format!(
                         "{t} ms: the plain view of the world hosted, {} frames shown, {}",

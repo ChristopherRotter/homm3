@@ -13,12 +13,13 @@ use h3_render::Bugs;
 use super::{Draw, Pass, Scene, SceneError, TilePass, View, ViewAt, check_view, cycles};
 use crate::layout::AdventureLayout;
 use crate::live::Moment;
-use crate::puzzle::Ground;
+use crate::puzzle::{Ground, MARGIN};
 use crate::tables::Tables;
 
 /// The view of `ground` at `moment`, its place over the screen the adventure view's; `mark` the
 /// place of the original's mark (a recording's alone: the path's cross, frame 0 of `adag.def`
-/// drawn raw, 0x41A94A to 0x41A9B6).
+/// drawn raw, 0x41A94A to 0x41A9B6: at 32 times its place from the screen's corner, so 8 pixels
+/// above its tile).
 ///
 /// # Errors
 /// [`SceneError::Code`]: a terrain the tables lack.
@@ -29,7 +30,8 @@ pub(crate) fn scene(
     mark: Option<[i32; 2]>,
     bugs: Bugs,
 ) -> Result<Scene, SceneError> {
-    let at = ViewAt { x: 0, y: 0, z: 0 };
+    let [x, y] = MARGIN.map(i32::from);
+    let at = ViewAt { x, y, z: 0 };
     let live = crate::live::Live {
         moment,
         ..ground.live.clone()
@@ -75,7 +77,7 @@ pub(crate) fn scene(
         });
     }
     if let Some([i, j]) = mark {
-        let [x, y] = layout.view.place(i, j);
+        let [x, y] = [i, j].map(|v| v.saturating_mul(layout.view.tile));
         draws.push(Draw::Piece {
             pass: Pass::Path,
             def: tables.map.path.clone(),

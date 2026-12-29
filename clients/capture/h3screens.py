@@ -8,6 +8,7 @@ begins, after Red's hero 0 walked onto as many of them."""
 
 import gzip
 import json
+import re
 import struct
 import sys
 import time
@@ -155,7 +156,9 @@ def order(sit):
 
 def opened(game, mem, entry, sit):
     """The window opened over the staged situation at the frozen clock, its last entered item
-    none; the puzzle's marks written before."""
+    none; the puzzle's marks written before. The palette cycles' steps (the terrains', the
+    rivers') and the objects' frame step the puzzle's view was drawn with; None where it draws
+    none."""
     game.move(*PARK)
     h3adv.wait_for(lambda: tuple(mem.cursor()[2:]) == PARK,
                    lambda: f"the cursor parked ({mem.cursor()})")
@@ -180,15 +183,19 @@ def opened(game, mem, entry, sit):
                    lambda: f"the palette tick past the frozen clock at {now} ({mem.map_due()})")
     game.key(KEYS_OF[window], 0.6)
     step = entry.get("step", STEPS)
+    drawn_at = None
     if window == "puzzle" and entry.get("visited", 0):
+        # The puzzle's view was drawn as the window opened, before the dissolve moves the clock.
+        drawn_at = (*h3map.cycle_step(mem), mem.frame_steps())
         # The dissolve holds the clock: each step 220 ms, the window's loop after the last.
         for _ in range(step):
             game.clock(f"step {STEP_MS}", settle_reads=200)
         if step < STEPS:
-            return
+            return drawn_at
     h3adv.wait_for(lambda: shown(mem, window),
                    lambda: f"{entry['id']}: the window ({mem.dialog()})", limit=15.0)
     time.sleep(0.5)
+    return drawn_at
 
 
 def capture(entry, out):
@@ -198,7 +205,7 @@ def capture(entry, out):
     game, mem, sit, turn = h3map.stage(path, out)
     held = {}
     try:
-        opened(game, mem, entry, sit)
+        drawn_at = opened(game, mem, entry, sit)
         for step in entry.get("inputs", []):
             verb, arg = split_input(step)
             if verb == "press":
@@ -219,7 +226,12 @@ def capture(entry, out):
         if not np.array_equal(h3drive.xwd565((out / "screen.xwd").read_bytes()), cap):
             raise RuntimeError("the screen changed at the frozen clock")
         sit = {**sit, "view": [*mem.view(), mem.view_level()]}
+        frames = None
+        if drawn_at and closes(entry) is None:
+            k, k_rivers, frames = drawn_at
         live = h3map.live_part(mem, sit, turn, k, k_rivers)
+        if frames is not None:
+            live = re.sub(r"^frames = .*$", f"frames = {frames}", live, flags=re.M)
         (out / "live.toml").write_text("# The original's live part under the window "
                                        "(h3map.py screens).\n" + live)
         cursor = mem.cursor()
