@@ -398,8 +398,10 @@ fn a_client_reads_the_ways_and_refuses_malformed_ones() {
         ("KjggggggE", "a number past 32 bits"),
         ("Kjggggggg", "a number without an end"),
         ("Kj______D", "a step past 32 bits"),
+        ("KjAj______D", "one past them after another"),
         ("a______D", "a day past 32 bits"),
         ("a-_____D0AA", "a day past them after the largest"),
+        ("a-_____D0A______D", "a day past them by the days alone"),
     ] {
         assert_eq!(read(at(5, 5), text), None, "{why}");
     }

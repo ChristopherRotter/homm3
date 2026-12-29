@@ -535,9 +535,9 @@ trait Watch {
     /// The node of `cell` is popped, to be gone on from.
     #[inline(always)]
     fn popped(&mut self, _frame: &Frame, _cell: usize) {}
-    /// The run went on from the node of `cell`: its neighbours are relaxed.
+    /// The run went on from a node: its neighbours are relaxed.
     #[inline(always)]
-    fn expanded(&mut self, _frame: &Frame, _cell: usize) {}
+    fn expanded(&mut self, _frame: &Frame) {}
 }
 
 impl Watch for () {}
@@ -1188,7 +1188,7 @@ impl<A: SearchAsks> Search<'_, A> {
                 None
             };
             self.expand::<THREAT>(frame, &node, left, guarded);
-            watch.expanded(frame, cell);
+            watch.expanded(frame);
             if MOUSE
                 && self.slips
                 && until.is_some_and(|until| frame.cells[until].marks & REACHED != 0)

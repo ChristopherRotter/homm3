@@ -2943,8 +2943,7 @@ pub enum ServerMessage {
     /// Another player, or the receiver, saved the running game under a name (E24 M8, v171;
     /// design-m8 §8.70, the user's wish, the original tells nobody): the server's own word, no
     /// player's line. To every connection that holds a seat, the saver's after its `GameSaved`; to a
-    /// seat away then, its player still in the game, at its next join, once for each who saved
-    /// meanwhile. Unnumbered and unrecorded, as `Said`; nothing of the save itself. Never of an
+    /// seat away then at its next join, once for each who saved meanwhile. Unnumbered and unrecorded, as `Said`; nothing of the save itself. Never of an
     /// automatic save, nor of a refused one.
     GameSavedBy {
         /// The player who saved: its index among the map's players.

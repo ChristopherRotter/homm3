@@ -6088,21 +6088,22 @@ today's reach §8.62 asked `GameQuery::Route` for each tile, one at a time, 200 
   The hot seat and the single game ask the same way and have the answer in the question's millisecond.
 - *Exactly the single routes*, by one run (`search/ways.rs`). The original stops its search at the tile's first find
   (MCL-Q19 (a)), so a whole run's last nodes are not its answers: the run is watched, and each tile's path taken in the
-  moment its own search would have stopped. Compared tile by tile on drawn maps, walkers and flyers, both profiles, and
+  moment its own search would have stopped. A node gone on from never changes again, so that costs a step a tile. Compared tile by tile on drawn maps, walkers and flyers, both profiles, and
   along the golden replays.
 - *It tells nothing more.* Every step told lies on some route, in an order made of the routes alone (not the search's,
   which would tell which tile is nearer). No costs; nothing of unexplored ground that `Route` does not tell.
 - *Until the answer is there*, and where the game tells none (another's turn): the tile's kind at once, known in the
   client, with the days known last; a tile past today's reach at least a day away. The arrow only once no way is known to
   lead there. The status bar's hint waited for the hero's reach too; it no longer does.
-- *Kept in the client:* of each hero the last stand's ways whole; of a stand before only the ways that were looked at,
-  which the loop run again and the window's check look at again (`Field::trace`, `Looks`).
+- *Asked and kept once a stand.* The client keeps of each hero the last stand's ways whole; of a stand before only the ways
+  that were looked at, which the loop run again and the window's check look at again (`Field::trace`, `Looks`).
 
 | Measured (release, two busy CPUs) | tiles reached | one far `Route` | all the ways | the answer |
 |---|---|---|---|---|
-| the original's 144 × 144 maps at their start | 13 to 2 800 | 0.7 to 2 ms | 1 to 4 ms | 1 to 5 KB |
-| 252 × 252, two levels, one terrain, nothing in the way, all explored | 63 500 | 18 to 35 ms | 38 to 70 ms | 132 KB |
-| the same, six terrains mixed tile by tile | 63 400 | 30 to 50 ms | 58 to 97 ms | 137 KB |
+| the original's 144 × 144 maps at their start | 13 to 2 800 | 0.7 to 2 ms | about the same | 1 to 5 KB |
+| 144 × 144, nothing in the way, all explored | 20 700 | 5 to 8 ms | 7 to 9 ms | about 43 KB |
+| 252 × 252, the same | 63 500 | 25 to 56 ms | 24 to 60 ms | 132 KB |
+| 252 × 252, six terrains mixed tile by tile | 63 400 | as above | as above | 137 KB |
 
 The original's search never changes the level, so an answer holds one. A step is a character, or two or three where its
 day or its source changes (`wire::game::Ways`); no pieces are needed: the worst answer is a fifteenth of a slow client's

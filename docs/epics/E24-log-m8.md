@@ -2648,5 +2648,12 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
 - **Tests:** `h3-adventure`'s `search/tests/ways.rs` (each tile's way its own route), `h3-protocol`'s `game_query.rs`,
   `game_saving.rs`, `setup_load.rs`, `lobby.rs`, `h3-server`'s `saves.rs` and `loads.rs` (the list with both, a made-up
   list), `h3-map-view`'s `goals.rs` and `clock/tests.rs`, `h3-view`'s and `h3-client`'s rows.
-- **Found with it:** a player named `<SYSTEM>` could write the system's lines; mended.
+- **Found with it:** a player named `<SYSTEM>` could write the system's lines; mended. The running loop, set back to before a
+  server's answer, asks again until it has run to it: each stand's ways were asked two or three times, the last answer's trace
+  empty, so a run again of those milliseconds showed other cursors (the window's own check saw it, 10 of 139 changes); asked
+  and kept once a stand now (`Replay::ways_asked`, `Ways::give`).
+- **Runs:** `look3.online.window.sh`, two windows from the main menu over a local server (every frame exact and the headless
+  loop's; stills looked at: both chats, Bob's list of one, the row "My Game (running)"); `route-days.window.txt` in a hot seat's
+  window against the original's recording `game-path`, the cursor drawn: exact but for the hero's waving flag and three of a
+  walk's first 50 ms steps the window did not show in time, as before.
 - **Sounds:** none new.

@@ -146,7 +146,7 @@ impl GameSession<'_> {
     /// The host saved the game as `save` for `player` (its request's number `seq`; none for its
     /// automatic save): told to the connection that holds its seat, if one does, and to nobody else
     /// (`GameSaved`: the save's id and key, and what a list shows of it, `summary`). That a named one
-    /// was made is owed every seat held or still in the game, until [`Self::tell_presence`] tells it.
+    /// was made is owed every seat until [`Self::tell_presence`] tells it.
     pub fn tell_saved(
         &mut self,
         player: PlayerId,
@@ -155,10 +155,8 @@ impl GameSession<'_> {
         out: &mut Vec<Outbound>,
     ) {
         if seq.is_some() {
-            for (k, to) in (0..self.viewers.len()).zip(players()) {
-                if self.taken()[k].holder.is_some() || self.in_play(to) {
-                    self.viewers[k].saved.insert(player);
-                }
+            for viewer in &mut self.viewers {
+                viewer.saved.insert(player);
             }
         }
         let holder = self

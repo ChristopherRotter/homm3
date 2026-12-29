@@ -56,9 +56,14 @@ fn rules_of(faithful: bool) -> Rules {
 /// [`rules`] under the `faithful` profile or the strict one, AI-QUIRK-1 on in the `faithful`
 /// profile when `slips`.
 fn rules_with(faithful: bool, slips: bool) -> Rules {
+    rules_to(16, faithful, slips)
+}
+
+/// [`rules_with`] for maps of up to `size` tiles a side.
+fn rules_to(size: u16, faithful: bool, slips: bool) -> Rules {
     movement_rules_with(
         faithful,
-        16,
+        size,
         |core| {
             core.skills = hero_skills();
             let faithful = core

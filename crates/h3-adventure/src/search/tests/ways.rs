@@ -132,3 +132,29 @@ fn no_way_leads_to_the_hero_s_own_tile_or_onto_what_nobody_stands_on() {
     assert!(!told.contains_key(&p(0, 1)) && !told.contains_key(&p(1, 1)));
     assert_eq!(told.len(), 7);
 }
+
+// covers: ADV-MOV-012
+#[test]
+fn a_wide_map_s_ways_are_its_routes_where_the_open_list_drops_its_best() {
+    // On a wide map the open list passes its bound of 500, where the original drops its best entry
+    // (ADV-QUIRK-71 on). Every 97th tile's route by itself.
+    let side = 120;
+    let rules = rules_to(side, true, true);
+    let state = drawn(&rules, 3, side, 50);
+    let flyer = store(&[(FLYING, 1)]);
+    for heroes in [&[][..], &flyer[..]] {
+        let ways = state
+            .ways(&rules.0, &rules.1, heroes, HERO, Weekday::FIRST)
+            .unwrap();
+        let told = told(&ways);
+        let mut reached = 0;
+        for k in (0..usize::from(side) * usize::from(side)).step_by(97) {
+            let narrow = |n: usize| u16::try_from(n).unwrap();
+            let to = p(narrow(k % usize::from(side)), narrow(k / usize::from(side)));
+            let route = route_on(&rules, &state, heroes, to);
+            reached += usize::from(route.is_some());
+            assert_eq!(told.get(&to), route.as_ref(), "{to:?}");
+        }
+        assert!(reached > 50, "{reached}");
+    }
+}
