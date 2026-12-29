@@ -233,7 +233,9 @@ impl AdventureState {
             camps: world_camps(self, (core, part), (&map, &old_of), shown.window),
             fractions: Table::new(),
             fortunes: world_fortunes(part, &map),
-            quests: world_quests(&map, viewer),
+            quests: world_quests(&map, viewer, |index| {
+                old_of[index].is_some_and(|old| self.quest_seen(old, viewer))
+            }),
             springs: None,
             town_heroes: self.town_heroes.as_deref().and_then(|all| {
                 // The viewer's own garrison heroes: another's is never in a world (the
@@ -314,10 +316,10 @@ impl AdventureState {
         let remembered = self
             .visits()
             .map(|visits| visits.remembered(viewer.player, &own));
+        // A quest object it visited too (its log and its seer's name name it: ADV-QST-011, -014).
         let remembers = |index: usize| {
-            remembered
-                .as_ref()
-                .is_some_and(|remembered| remembered(index))
+            (remembered.as_ref()).is_some_and(|remembered| remembered(index))
+                || self.quest_seen(index, viewer.player)
         };
         // The objects the viewer sees a tile of or remembers, with the tiles it sees: a pass over
         // every object of the map that reads their places alone, before any is copied.
@@ -368,7 +370,7 @@ impl AdventureState {
         let mut world = StaticMap::bare((map.width, map.height, map.levels), (tiles, coast), 0);
         world.put_all(objects);
         world.list_objects(core, part);
-        world.quest_words = self.world_quest_words(&world, &old_of);
+        world.quest_words = self.world_quest_words(&world, &old_of, viewer.player);
         world.teams = map.teams;
         // Each computer's kind (survey §5.2 row 46, E31 T6e4b1: GAM-SET-005's draw, for
         // its movement bonus): the viewer's own and a human's (public) kept, another's the

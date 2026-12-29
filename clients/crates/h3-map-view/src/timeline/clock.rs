@@ -173,7 +173,9 @@ impl Loop {
     /// its caller's else), or the turn's time out with no deadline (`message_box_proc` 0x4F09D3:
     /// by its style); the button its close takes ([`timed_out`]). In play the host's expiry closes
     /// any box but the expiry's at once, as the session's system answered it (none asked of the
-    /// host again), and opens the expiry's. Whether the loop's turn was taken.
+    /// host again), and opens the expiry's. Nothing while the right button holds a popup or a text
+    /// over the box, whose loop no time ends (`popup_run_held` 0x602A40): after its release. Whether
+    /// the loop's turn was taken.
     ///
     /// # Errors
     /// As [`Loop::close_box`]'s.
@@ -181,6 +183,9 @@ impl Loop {
         let (Some(boxed), Some(clock)) = (&self.boxed, &self.clock) else {
             return Ok(false);
         };
+        if self.popup_held() || self.describing.is_some() {
+            return Ok(false);
+        }
         if boxed.told == Told::Expired || clock.hosted {
             let hosted_out = clock.hosted && boxed.told != Told::Expired && self.expired_now(t);
             if hosted_out {

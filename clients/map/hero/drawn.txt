@@ -44,6 +44,7 @@ box-army-third-held 34fa1484309f59f1
 box-artifact-held 7365d4fca7342f39
 box-assemble-held e135b86f08a62611
 box-assemble-neck-held 7348763d74ef721b
+box-assemble-picture-held 82b95dce8a94bbb5
 box-attack 9ab24c69a702ba1a
 box-attack-capped fc29f0d92620cbdb
 box-backpack-fifth-held 23f9c51578e5b786
@@ -79,6 +80,7 @@ box-misc-held 8d8913d299b5718a
 box-morale-bad da40d5d167e2622c
 box-morale-good 5682270fbc76abd5
 box-morale-neutral-held 9d5d803c8c4fa73c
+box-morale-picture-held aab0e1eb40464c90
 box-part-held aedadb434e00446c
 box-power a2c10acf4ec6df3d
 box-power-zero 7020fcfdd531bfe0
@@ -88,6 +90,7 @@ box-skill fbc3a113a3036495
 box-skill-level-held 7b9d97bd56106e4d
 box-skill-name-held 2ba6b288f91790ce
 box-skill-past fc69b77f6297b30d
+box-skill-picture-held 2dcdb3c1d0fc0dc8
 box-specialty 6956fb489635dca9
 box-specialty-name-held 872cc38b81689196
 box-split-held 3da2d401c050a4fc

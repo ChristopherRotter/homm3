@@ -651,6 +651,7 @@ fn a_world_moves_the_objects_tables_and_keeps_its_viewers_knowledge() {
     visits.mark(HeroId::new(1), OBELISK);
     visits.mark(HeroId::new(2), OBELISK);
     visits.empty(SEER);
+    visits.see_emptied(RED, SEER);
     visits.empty(FAR_PILE);
     visits.sell(SEER, 1);
     visits.sell(FAR_PILE, 0);

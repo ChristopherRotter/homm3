@@ -4,7 +4,7 @@
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_protocol::wire::ServerMessage;
-use h3_protocol::wire::game::{AdventureEvent, GameEvent};
+use h3_protocol::wire::game::{AdventureEvent, GameEvent, StepEnd};
 
 use super::{unlike, unlike_grown};
 use crate::hot_seat::{HotSeat, UNLIMITED};
@@ -45,7 +45,11 @@ fn out_of_sight(messages: &[ServerMessage]) -> Vec<u8> {
                                 types.extend(hero_type.map(|t| (*hero, t)));
                                 out.retain(|o| o != hero);
                             }
-                            AdventureEvent::HeroStepped { hero, to: None, .. }
+                            AdventureEvent::HeroStepped {
+                                hero,
+                                unseen: Some(StepEnd::To),
+                                ..
+                            }
                             | AdventureEvent::HeroTeleported { hero, to: None, .. } => {
                                 out.push(*hero);
                             }

@@ -62,9 +62,34 @@ the goals' environment, T1 to T4 done (`E13-log.md`); each task's scope is in th
 
 ## Inbox
 
+- 2026-12-29 (`map-client-sub1`, E24 L5, `cross-lane`; **yours to measure**): the fair variant's world now
+  holds **which artifact lies on a tile its player sees**, a placed one and a random one's draw (the
+  observation names both, `ObjectView::artifact`: the original draws their pictures; ADV-PIK-007,
+  MCL-Q3, `MCL-STUB-1` lifted). So each is worth its value to the player, no
+  more the least, 10: **`POLICY_VERSION` 46**; the faithful variant is unchanged. In the same version a
+  find it knows that another team empties stays not emptied in its world until its next visit (row 36). A guarded one still
+  shows no guards until its question (row 9), so a strongly guarded relic looks free. Your T7c
+  measurements (0.541, 0.412) and the agents E13 trained on the fair player stand for v43; you tried a
+  placed artifact at the mean value once and it gained nothing (`E31-design.md`). Survey rows 32 and 45
+  are updated.
+
+- 2026-12-29 (`map-client-sub1`, E24 L5b, `cross-lane`; **the request of 2026-12-23 is built, for you to know**): a
+  computer that gives a human ally something also **asks** it for what it is short of itself, in both variants
+  (`computer::shares::asked`, CPU-TWN-015 amended, ADV-MKT-009; design-last §9.117): `MarketAnswer::Ask` after the
+  gifts' transfers, `GameEvent::ResourceAsked` to the asked player alone. Nothing moves and no choice changes, but the
+  policy's commands do, so it goes into the same `POLICY_VERSION` 46; `MEMORY_ENCODING_VERSION` 27 (`Step::Ask`).
+
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, L9b, `cross-lane` with the user's consent; **changed in your paths, for your
+  review**): a player's world keeps every Seer's Hut the player visited as visited, also once its quest is gone or the tile hidden again,
+  since its view now names the seer (ADV-VIS-006, ADV-QST-014). So a fair computer values a hut it completed or found empty at 0
+  (CPU-OBJ-015's visited branch, as the original's and the faithful one) where the next week made it worth at least 20 again and a hero went back.
+  It stands in the `POLICY_VERSION` 46 entry with L5b's changes. **For you:** `goal::VISITED` of such a hut is now 1 in the goal observation where
+  it was 0 (`h3-sim`'s `goals/observation.rs`: the hut is in the view's `known`); the column's meaning ("the viewer knows or marked it") is
+  as it was, so `GOAL_OBSERVATION_VERSION` stays 1; raise it if you count this as another meaning.
+
 - 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in your
   paths, for your review**): `POLICY_VERSION` **45**: a fair computer's world names the artifact a random one on the map became, so it is worth its value
-  (it was worth the least, 10); one the map places is still worth 10 until the task's second pull request (R-l5-1). **For you:** the scores measured
+  (it was worth the least, 10); one the map places since v46, the task's second pull request (R-l5-1: the entry above). **For you:** the scores measured
   before (0.541, 0.412) are another player's; the world still shows no guards on such an artifact. Local games are played by `h3_sim::computer::Host`,
   fair by default (`Host::reseed`, `Host::remember` are new).
 
@@ -102,12 +127,6 @@ the goals' environment, T1 to T4 done (`E13-log.md`); each task's scope is in th
   Hourglass of the Evil Hour a negative luck is now 0, as the original stores it (BAT-LCK-001), which the computer's
   Fortune value reads: `h3_battle_ai::POLICY_VERSION` 22, your two bot reports regenerated. And a search agent's
   world of a hidden battle fights the guessed hero in its simulation (`world.rs`, BAT-END-004).
-
-- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-chat`; **asked, no hurry**): the original's computer
-  also **asks** a human ally for resources (`MCL-STUB-152`; `ai_ally_resource_share` 0x4294FB, a share below 0:
-  design-m6 §6.60). Your computer computes the shares it gives alone (CPU-TWN-015). Needed: an event beside
-  `ResourceSent`, told to the asked player alone (who asks, each resource with its amount); the client's box is E24's
-  "The last task".
 
 - 2026-12-22 (this lane, E31 T7d12; **a small decision, for whoever next touches the towns' values**): under
   `strict-fixed`, and any rules without `TWN-QUIRK-40`'s flag, the **faithful** variant's value of an own

@@ -281,7 +281,7 @@ fn what_the_others_changed_comes_undone_and_again_at_its_place() {
             ..end(5)
         },
         End {
-            taken: vec![(Pos { x: 21, y: 24, z: 0 }, 0)],
+            taken: vec![(Pos { x: 21, y: 24, z: 0 }, 0, Fade::Pickup)],
             told: Sighted {
                 gone: vec![4],
                 ..Sighted::default()
@@ -623,6 +623,33 @@ fn a_hot_seat_s_walks_show_from_the_box_s_ok_under_the_cover_s_sound() {
 }
 
 #[test]
+fn a_hot_seat_s_cover_stands_while_the_computer_plays_on_under_it() {
+    // E24 L6: the game opens on a computer's turn (`MCL-QUIRK-126`), nothing of it told yet: the first
+    // human's cover and box, what the turn told and the human's own after it grafted on under them.
+    // Nothing shows before the OK, however late; then the walk, then the own turn with no second cover.
+    let whole = seat();
+    let mut open = whole.clone();
+    open.turns.truncate(2);
+    open.turns[1].open = true;
+    open.turns[1].walks.clear();
+    let mut l = to(&open, &BTreeMap::new(), 200);
+    assert!(l.drawn().cover.is_some() && l.boxed());
+    l.grow_turns(201, &whole.turns[1..]);
+    on(&mut l, &BTreeMap::new(), 201, 5_000);
+    assert!(l.drawn().cover.is_some() && l.boxed() && l.next_turn == 1);
+    let late = BTreeMap::from([
+        (5_001, vec![Action::BoxKey(Key::Ok)]),
+        (5_002, vec![Action::BoxKeyUp(Key::Ok)]),
+    ]);
+    on(&mut l, &late, 5_001, 5_002);
+    let drawn = l.drawn();
+    assert!(drawn.cover.is_none() && drawn.message.is_none() && drawn.replaying);
+    on(&mut l, &late, 5_003, 5_002 + WALK_MS);
+    assert!(l.drawn().cover.is_none() && !l.boxed() && l.missed.is_none());
+    assert_eq!((l.player, l.next_turn, l.timer), (0, 3, true));
+}
+
+#[test]
 fn a_click_ends_a_hot_seat_s_walks_and_the_cover_s_sound_is_waited_for() {
     let start = seat();
     let end = start.turns[1].walks[0].steps.last().unwrap().at;
@@ -748,6 +775,46 @@ fn the_adventure_options_show_the_others_turns_again() {
 }
 
 #[test]
+fn a_host_shows_the_turns_from_before_the_view_s_beginning_again() {
+    // E24 L8 (the review's R-l8-1): a view that begins inside its own turn, a loaded game's, has
+    // no other's turn of its own; the host that has them takes Replay Opponent Turn.
+    let (start, mut l, _) = own_turn(true);
+    l.screens.others = None;
+    assert!(!l.replayable() && !l.replay_hosted());
+    Arc::make_mut(l.host.as_mut().unwrap()).screens.replays = true;
+    assert!(l.replay_hosted());
+    replay(&mut l, 2700);
+    let asked = l.screen_asked().unwrap();
+    assert_eq!((asked.at, asked.screen), (2701, Screen::Replay));
+    assert!(!l.drawn().replaying && l.missed.is_none());
+    let (hero, view) = (l.hero, l.view);
+    l.close_screen(2701, Shut::Replay, Some(closing(4000)));
+    l.run(4000, &[]).unwrap();
+    // The viewer's turn as it stood, its hero lifted again.
+    assert!(l.screen_asked().is_none() && l.idle() && l.lifted);
+    assert_eq!((l.hero.map(|h| h.at), l.view), (hero.map(|h| h.at), view));
+    // The view's own come first once another's turn was told it.
+    l.others_begin();
+    assert!(!l.replay_hosted());
+
+    // The host's: a loop of the same turns that shows them again from its start on.
+    let first = steps(&start)[0].at;
+    let end = steps(&start).last().unwrap().at;
+    let mut alone = start;
+    alone.host = Some(Hosted {
+        again: true,
+        ..Hosted::default()
+    });
+    assert!(Loop::told_of_the_map(&alone.turns) && !Loop::told_of_the_map(&[]));
+    let mut l = Loop::start(rules(Bugs::Original), &alone).unwrap();
+    assert!(l.drawn().replaying && l.player == 1);
+    assert!(l.heroes[WALKER].at != end && first != end);
+    on(&mut l, &BTreeMap::new(), 1, WALK_MS);
+    assert!(!l.drawn().replaying && l.idle());
+    assert_eq!(l.heroes[WALKER].at, end);
+}
+
+#[test]
 fn a_replay_wants_a_turn_that_told_something_of_the_map() {
     let (start, l, _) = own_turn(true);
     assert!(l.replayable());
@@ -768,6 +835,7 @@ fn a_replay_wants_a_turn_that_told_something_of_the_map() {
             turn.lost.clear();
             turn.gone.clear();
             turn.boats.clear();
+            turn.told = Sighted::default();
             change(turn);
         }
         l.replayable()
@@ -777,6 +845,10 @@ fn a_replay_wants_a_turn_that_told_something_of_the_map() {
     assert!(after(&|n| n.taken = vec![0]) && after(&|n| n.flags = vec![(0, 1)]));
     assert!(after(&|n| n.lost = vec![0]) && after(&|n| n.gone = vec![0]));
     assert!(after(&|n| n.boats = vec![boat]));
+    // The fog alone, lifted by an ally or laid by a Cover of Darkness; not a week's growth.
+    assert!(after(&|n| n.told.explored = vec![hero.at]));
+    assert!(after(&|n| n.told.hidden = vec![hero.at]));
+    assert!(!after(&|n| n.told.words = vec![(0, 1)]));
 }
 
 #[test]

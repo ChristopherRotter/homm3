@@ -2194,5 +2194,5 @@ pub fn quick_view(art: &StatusArt, quick: &Quick, texts: &Catalogue) -> Shown {
 mod open;
 pub use open::{Answer, Child, Done, Held, Kit, Open, Opening, child};
 pub(crate) use open::{
-    ArmyClick, Asked, army_click, asked_after, described, framed, moves, refused, rotation,
+    ArmyClick, Asked, army_click, asked_after, described, framed, helped, moves, refused, rotation,
 };

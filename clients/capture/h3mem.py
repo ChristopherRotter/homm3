@@ -534,7 +534,11 @@ WORD_FIELDS = {"aggression": (54, 12, 5), "gold": (101, 11, 4), "price": (102, 1
 # Book worn, a spell above its Wisdom + 2 (`visit_shrine` 0x4A5610), eight secondary skills
 # (`visit_witch_hut` 0x4A8080). The spells' records: 0x88 bytes each, the level i32 +0x18; a hero's
 # Wisdom the eighth of its secondary skills' levels.
-REFUSED_BOOK, REFUSED_WISDOM, REFUSED_SKILLS = 1, 2, 3
+# Since E24 L5b a Cartographer (class 13) whose kind (the template's subclass) the current player
+# bought (`visit_object`'s case 13 at 0x4A8A2F: u8[3] game +0x4E372, a bit per player): no hint of the
+# map tells it.
+REFUSED_BOOK, REFUSED_WISDOM, REFUSED_SKILLS, REFUSED_BOUGHT = 1, 2, 3, 4
+CARTOGRAPHER, MAPS_BOUGHT, MAPS_KINDS = 13, 0x4E372, 3
 SPELL_TABLE, SPELL_RECORD, SPELL_LEVEL, WISDOM, SKILLS_MOST = 0x687F58, 0x88, 0x18, 7, 8
 CHEST_ARTIFACT_BIT = 10
 # A hero's Diplomacy level (the secondary skills' levels +0xC9, Diplomacy the fifth).
@@ -2254,10 +2258,10 @@ class Mem:
         tops = [self.i32(dialog + HERO_TOP), self.i32(dialog + TOWN_TOP)]
         # The Quest Log's state as shown (E24 M3 T6a2b): `quest_log_state` 0x4039B0 sets it at the
         # map's start and after a visit, not when the harness writes a quest's visitors.
-        quests = self.item_states([QUEST_LOG])[QUEST_LOG] & 0x20 == 0
+        quests = self.quest_log_lit()
         resources = list(struct.unpack_from("<7i", raw, 0x9C))
         return {"heroes": rows, "towns": town_rows, "selected": chosen, "tops": tops,
-                "quests": int(quests), "resources": resources, "date": list(self.date())}
+                "quests": quests, "resources": resources, "date": list(self.date())}
 
     def buttons(self):
         """Move hero's and next hero's states on the adventure screen (E24 M3 T2a; design §4.1),
@@ -2265,6 +2269,10 @@ class Mem:
         +0x44), a state with bit 8 or 0x20 disabled."""
         states = self.item_states([MOVE_HERO, NEXT_HERO])
         return [int(not states[i] & 0x28) for i in (MOVE_HERO, NEXT_HERO)]
+
+    def quest_log_lit(self):
+        """Whether the Quest Log's button is enabled as shown, 0 or 1 (its item's bit 0x20 clear)."""
+        return int(self.item_states([QUEST_LOG])[QUEST_LOG] & 0x20 == 0)
 
     def item_states(self, ids):
         """The states (u16 +0x16) of the adventure dialog's items `ids` (the manager's +0x44),
@@ -2571,7 +2579,7 @@ class Mem:
             if cls == 10:
                 colour_bits = self.read(game + KEYMASTERS + subclasses[i] % 8, 1)[0]
                 visits[i] = [0, int(0 <= colour < 8 and colour_bits >> colour & 1)]
-        refused = self.refused(marks, state["hero"])
+        refused = self.refused(marks, state["hero"], subclasses, state["current"])
         return {"words": words, "armed": armed, "towns": towns, "hero_ids": hero_ids,
                 "hero_list": hero_list, "town_list": town_list, "teams": teams,
                 "guarded": guarded, "reach": reach, "day_points": day_points, "visits": visits,
@@ -2580,9 +2588,10 @@ class Mem:
                    and state["hero"][BACKPACK_COUNT] >= BACKPACK_SLOTS else {}),
                 **self.contents(marks, state, own_name)}
 
-    def refused(self, marks, hero):
+    def refused(self, marks, hero, subclasses, current):
         """The Shrines and Witch Huts of `marks` ({object: (class, word)}) that refuse the selected
-        hero (its record `hero`, none without one) for more than knowing what they teach, as
+        hero (its record `hero`, none without one) for more than knowing what they teach, and the
+        Cartographers whose kind (`subclasses`' by object) the player `current` bought, as
         `[[object, reason], ...]` (E24 L1, `REFUSED_BOOK` and the others): the original's tests in
         its order, after the known one."""
         refused = []
@@ -2601,6 +2610,9 @@ class Mem:
                     refused.append([i, REFUSED_WISDOM])
             elif cls == 113 and struct.unpack_from("<i", hero, SKILLS_KNOWN)[0] >= SKILLS_MOST:
                 refused.append([i, REFUSED_SKILLS])
+            elif (cls == CARTOGRAPHER and subclasses[i] in range(MAPS_KINDS) and 0 <= current < 8
+                  and self.read(self.game() + MAPS_BOUGHT + subclasses[i], 1)[0] >> current & 1):
+                refused.append([i, REFUSED_BOUGHT])
         return refused
 
     def visit_state(self, colour):
@@ -2760,6 +2772,56 @@ class Mem:
             values = list(struct.unpack_from("<7i", raw, 0x40))
         return [kind, variant, values, pairs]
 
+    def quest_checks(self, colour, words):
+        """What the selected hero of player `colour` meets of each Seer's Hut's and Quest Guard's
+        quest (E24 L9b; E24-design-last.md §9.97), `[[object, met, missing], ...]` for the
+        viewer's recordings (play's are the engine's), `words` the objects' entrances' (`hover`'s):
+        `met` the type's check (vtable +8) by its reading; `missing` a bit an entry of its list (the lowest the first) that its
+        progress text names, 0 without a list."""
+        game = self.game()
+        hero = self.visit_state(colour)["hero"]
+        if hero is None:
+            return []
+        rows = []
+        worn = [struct.unpack_from("<i", hero, WORN + 8 * k)[0] for k in range(WORN_SLOTS)]
+        held = worn + [struct.unpack_from("<i", hero, BACKPACK + 8 * k)[0]
+                       for k in range(BACKPACK_SLOTS)]
+        army = struct.unpack_from("<14i", hero, ARMY)
+        money = struct.unpack("<7i", self.read(game + PLAYERS + PLAYER_SIZE * colour + 0x9C, 28))
+        templates = self.map_templates()
+        for i, (o, word) in enumerate(zip(self.map_objects(), words)):
+            cls = templates[o[3]][1]
+            if cls not in (83, 215):
+                continue
+            vector, size = QUEST_VECTORS[0 if cls == 83 else 1]
+            address = self.u32(self.u32(game + vector) + size * word)
+            if not address:
+                continue
+            kind, _, values, pairs = self.quest(address, lambda _: 0)
+            if kind == 1:
+                met = [struct.unpack_from("<H", hero, HERO_LEVEL)[0] >= values[0]]
+            elif kind == 2:
+                skills = struct.unpack_from("<4b", hero, PRIMARY)
+                met = [v <= 0 or s >= v for s, v in zip(skills, values)]
+            elif kind == 3:
+                met = [self.u32(address + 0x48) >> colour & 1 == 1]
+            elif kind == 4:
+                met = [self.i32(address + 0x4C) == colour]
+            elif kind == 5:
+                met = [a in held for a in values]
+            elif kind == 6:
+                met = [sum(n for t, n in zip(army[:7], army[7:]) if t == c) >= count
+                       for c, count in pairs]
+            elif kind == 7:
+                met = [money[k] >= n for k, n in enumerate(values) if n > 0]
+            elif kind == 8:
+                met = [struct.unpack_from("<i", hero, HERO_ID)[0] == values[0]]
+            else:
+                met = [values[0] == colour]
+            missing = sum(1 << k for k, m in enumerate(met) if not m) if kind in (2, 5, 6, 7) else 0
+            rows.append([i, int(all(met)), missing])
+        return rows
+
     def write_content(self, cls, tile, word, subclass, colour, known, visited, hero, guards,
                       resource=None):
         """Writes a situation's visit of an object of the owners' and contents' hints (E24 M3
@@ -2892,6 +2954,13 @@ class Mem:
         if cls in CONTENT_CLASSES:
             return self.write_content(cls, tile, word, classes[template][2], colour, known,
                                       visited, hero, guards, resource)
+        if cls == CARTOGRAPHER:  # its kind bought by the player (E24 L5b)
+            kind = classes[template][2]
+            if known or visited is None or kind not in range(MAPS_KINDS):
+                raise RuntimeError(f"a Cartographer of kind {kind}: `visited` alone")
+            bits = self.read(game + MAPS_BOUGHT + kind, 1)[0]
+            bits = bits | 1 << colour if visited else bits & ~(1 << colour)
+            return self.write_bytes(game + MAPS_BOUGHT + kind, bytes([bits]))
         if cls not in VISIT_RULES:
             raise RuntimeError(f"the object on {(x, y)} (class {cls}) has no visit marks")
         if hero is not None or guards is not None or resource is not None:

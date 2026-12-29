@@ -61,6 +61,8 @@ impl GameState {
     ///   paid (`ResourcePaid`, to the actor) and gained 1 : 1 by the recipient (`ResourceGained`,
     ///   to it alone, saturating), ally or enemy; no event names the giver to the recipient
     ///   (*agent's call*, design note §13);
+    /// - a request (ADV-MKT-009): of a computer, to a human ally still in the game, for a resource
+    ///   of the game; it moves nothing and tells the asked player alone (`ResourceAsked`);
     /// - a sale (ADV-MKT-005): the adventure's check
     ///   ([`h3_adventure::AdventureState::check_sale`]), then the stack lowered (`StackChanged`)
     ///   and the gain (`ResourceGained`); a town's garrison hero's sale then tells the town's
@@ -79,7 +81,8 @@ impl GameState {
     /// [`GameCommandError::Market`] (the adventure's refusal; `Recipient`; `Amount` for a trade's
     /// lots or a transfer's amount), then [`GameCommandError::CannotPay`] for a purchase; the
     /// state is then unchanged.
-    // rule: GAM-DEC-011, ADV-MKT-003, ADV-MKT-004, ADV-MKT-005, ADV-MKT-007, TWN-MKT-005
+    // rule: GAM-DEC-011, ADV-MKT-003, ADV-MKT-004, ADV-MKT-005, ADV-MKT-007, ADV-MKT-009
+    // rule: TWN-MKT-005
     // rule: GAM-RES-001
     pub(super) fn answer_market<S: Sink>(
         &mut self,
@@ -134,6 +137,28 @@ impl GameState {
                     from: player,
                     resource,
                     amount,
+                });
+            }
+            MarketAnswer::Ask { resource, to } => {
+                window
+                    .and_then(|w| w.check_screen(MarketScreen::Transfer))
+                    .map_err(refused)?;
+                // rule: ADV-MKT-009
+                let asked = to != player
+                    && self.human(player) == Some(false)
+                    && self.human(to) == Some(true)
+                    && self.defeated(to).is_none()
+                    && self.adventure.allied(to, player);
+                if !asked {
+                    return Err(refused(MarketError::Recipient));
+                }
+                if resource.index() >= rules.core().resources().len() {
+                    return Err(refused(MarketError::NoPrice));
+                }
+                sink.emit(GameEvent::ResourceAsked {
+                    player: to,
+                    from: player,
+                    resource,
                 });
             }
             MarketAnswer::Sell { slot, take, lots } => {

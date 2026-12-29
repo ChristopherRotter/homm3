@@ -4254,8 +4254,8 @@ town sequences exact with the same digests (after the two corrections below).
   too). The loop puts the same map hero on its new tile facing as it did (`Loop::sent`), its path
   from the old tile gone, and explores the tiles; then the close chooses the visitor of the town
   shown last or, without one, the hero sent last (`Hosted::visitor`: `hero_relocate`'s
-  `hero_select`; seen in `gate-jump`'s local frames after the close). *Built since at T9 (§7.98), but
-  for `MCL-STUB-212`'s one case:* in that second
+  `hero_select`; seen in `gate-jump`'s local frames after the close). *Built since at T9 (§7.98), and
+  since E24 L11 its last case (design-last §9.118):* in that second
   case the original leaves Sleep and Cast a Spell drawn disabled until the next choice
   (`hero_select` with its last flag clear draws no button); ours draws them for the hero. Nor is
   a path laid before the town screen laid again from the new entrance (**`MCL-STUB-212`**; a probe
@@ -4753,8 +4753,8 @@ another human's too, in the viewer's turn.
   battle's defender's since E24 M5 T9b). At the opening, a build, a hire and the Castle Gate's arrival.
 - **`Seats::held`** names, of two level-ups open at once, the one the game waits for (its seat alone is
   told its legal commands): a garrison hero's of the viewer's and its ally's visitor's from one build.
-- **Not built:** a town event's building's visit at a turn's start (`MCL-STUB-219`: those boxes come
-  from the viewer's record, which holds its own events alone).
+- **Built since:** a town event's building's visit at a turn's start (`MCL-STUB-219`: E24 L11, design-last
+  §9.118).
 - **Sounds:** the boxes' and the level-up's own (`nwherolv`, §7.63).
 
 ### 7.96 Checked (M7 T9, items 9 to 11, 2026-12-23)
@@ -4845,7 +4845,7 @@ executable, or recorded where a reading leaves a doubt (§7.100), then ours made
   at its end, a mouse that stayed under the boxes not (`hall-build-stables`): the same. `build-keys`.
 - **Sounds:** none new: the dialogs' presses are §7.54's and §7.63's.
 
-### 7.98 The hero a Castle Gate sent, on the map after the close (M7 T9, `MCL-STUB-212` narrowed, 2026-12-22)
+### 7.98 The hero a Castle Gate sent, on the map after the close (M7 T9, `MCL-STUB-212` narrowed, 2026-12-22; lifted at E24 L11, design-last §9.118)
 
 - **Read:** `hero_relocate` with its flags clear keeps the hero's destination (+0x35) and selects it
   with `hero_select`'s last flag clear: no button drawn, no path made, no terrain's music, the ambient
@@ -4876,7 +4876,7 @@ What the review list's bullets and §7.73 to §7.88 had marked *provisional*, ea
 | A garrison hero with `visitor_only_trades` off (§7.77) | the box | the box in the original's profile; the flag off is no original's |
 | A school the scenario bans at a waiting University (§7.72) | offered and taught | offered, as the engine in the original's profile (`TWN-QUIRK-16`) |
 | Split's mode at a change of town (§7.78) | a crash | the mode ended: **the user's** (MCL-Q321 (a)) |
-| The sent hero's path and buttons (§7.81) | §7.98 | built, but for `MCL-STUB-212`'s case |
+| The sent hero's path and buttons (§7.81) | §7.98 | built (its last case since E24 L11, design-last §9.118) |
 | A hired hero's visit's end (§7.71, §7.84) | the refresh, the overdue step, no hover | the same (§7.97, `tavern-hire-visit`) |
 | No hover after a hall's OK by a click (§7.82) | a click's release hovers | the same (§7.89, `hold-list`) |
 | An older answer's Upgrade offer, a stock not told yet (§7.85, §7.88) | no server, nothing late | late at worst, never wrong: no difference to compare |
@@ -5182,8 +5182,8 @@ the panel kept from one computer's turn in sight to the next (ours begins it ane
 start fired, and his resource bar opened the day without what they give (taken off for the boxes to add):
 `paint::cover_turns` puts them over the cover now, as `Painter::play_seat` does. Tested, not played.
 
-**Found with it, not built** (`MCL-STUB-223`): another human's turn in a server's game shows the crest and the hourglass alone; the original
-writes a line over the crest and the player's name under it (`medfont.fnt`, GENRLTXT 631 at (0, 20), the name at
-(0, 123): 0x453537 to 0x4535F9; §5.2 left it out for want of such a turn).
+**Found with it, built since** (E24 L11, `MCL-STUB-223` lifted): in another human's turn the original writes a line
+over the crest and the player's name under it (`medfont.fnt`, colour 1, centred, 176 x 31: GENRLTXT 631 at
+(0, 20), the name at (0, 123): 0x453537 to 0x4535F9; §5.2 left it out for want of such a turn).
 
 **Sounds:** none.

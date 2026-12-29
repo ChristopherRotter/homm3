@@ -2,7 +2,7 @@
 //! §9.41; the engine's rests, GAM-DEC-007): a hero that enters an object in a monster's zone meets
 //! the monster first, its offer or its battle, then visits the object (ADV-MON-006), and an event on
 //! the tile fires after it (ADV-OBJ-007). The record tells where the second begins
-//! (`GameEvent::VisitResumed`, protocol v170): it is a visit of its own here, with its own box,
+//! (`GameEvent::VisitResumed`, protocol v172): it is a visit of its own here, with its own box,
 //! question, battle and gains, played at the end of the one before it ([`super::played::follow`]).
 
 use alloc::borrow::Cow;
@@ -95,5 +95,7 @@ pub(super) fn next(
         battle: None,
         flag: None,
         scholar: None,
+        decision: None,
+        errand: None,
     })
 }

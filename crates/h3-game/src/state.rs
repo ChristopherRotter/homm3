@@ -16,7 +16,7 @@ use h3_adventure::{
     MarketVisit, Meeting, Mission, ObjectTypeId, Offer, OfferKind, Pick, Pos, ServiceVisit,
     TavernVisit, TownReveal, UniversityPlace, UniversityVisit, Viewers, WalkPlan, Weekday,
 };
-use h3_content::{ResourceId, SkillId};
+use h3_content::{HeroTypeId, ResourceId, SkillId};
 use h3_contracts::{ArmyStack, HeroId, HeroSex, PlayerId, TownId};
 use h3_heroes::{
     ArtifactInstance, ArtifactPlace, HeroChange, HeroDetails, LevelUp, OfferLevels, Offers,
@@ -502,8 +502,9 @@ impl GameState {
     /// T15a) each player's start in the setup's order: its seat's row, its starting bonus drawn
     /// and given, its handicap's cut (GAM-RES-002, GAM-BON-001 to -004, GAM-HCP-001; `start.rs`),
     /// then the Artifact Merchants' stock (TWN-STK-001, E09 T57), the Grail's place (TWN-GRL-001,
-    /// E09 T80b) and each unnamed town's name (TWN-NAM-001, E09 T88: the setup stream's last
-    /// draws, in `TownId` order), the
+    /// E09 T80b), each unnamed town's name (TWN-NAM-001, E09 T88, in `TownId` order) and the quests'
+    /// text variants with the seers' names (ADV-QST-014, E24 L9: the setup stream's last draws,
+    /// none on a map without quest objects), the
     /// adventure's start of the game
     /// after them (the towns' sea points first, TWN-LHT-001, E09 T68c; the heroes' day's points
     /// and reveals from their details, E08 T40; each owned town's reveal by its own radius,
@@ -607,17 +608,17 @@ impl GameState {
             },
             &mut draws,
         );
-        progression.give(started.gifts);
+        progression.give(started.gifts, started.first);
         // rule: TWN-STK-001
         // E09 T57: the Artifact Merchants' stock, the setup stream's draws after every other.
         town::merchants::at_setup(&mut adventure, rules, &mut draws);
         // rule: TWN-GRL-001
-        // E09 T80b (the town epic's design note §148): the Grail's place, the setup stream's last
-        // draws, so that no earlier one moves.
+        // E09 T80b (the town epic's design note §148): the Grail's place, the setup stream's draws
+        // after every earlier one, so that none moves.
         adventure.place_grail(rules.adventure(), part.map.grail, &mut draws);
         // rule: TWN-NAM-001
-        // E09 T88 (the town epic's design note §162): each unnamed town's name, the setup
-        // stream's last draws, after the Grail's place, in `TownId` order.
+        // E09 T88 (the town epic's design note §162): each unnamed town's name, after the Grail's
+        // place, in `TownId` order.
         towns.draw_names(rules.towns(), &mut draws);
         // rule: ADV-QST-014
         // E24 L9: the quests' text variants and the seers' names, the setup stream's last draws,
@@ -1399,7 +1400,8 @@ impl GameState {
             // E12 T15a (decision 52): a priced quest's text once the treasury's answer is known;
             // unpaid, the question does not open and no refusal is told.
             let sink = &mut AdventureSink(sink);
-            self.adventure.quest_priced(player, &offer, paid, sink);
+            let missing = self.treasuries.missing(player, offer.price());
+            self.adventure.quest_priced(player, &offer, missing, sink);
             if !paid {
                 return None;
             }
@@ -2097,6 +2099,14 @@ impl GameState {
     #[must_use]
     pub fn bonus_artifact(&self, player: PlayerId) -> Option<BonusArtifact> {
         self.progression.gift(player)
+    }
+
+    /// `player`'s first hero as the game was begun and its type (E24 L8; survey `E10-bonus.md`
+    /// §1.2, the original's game +0x1F844): whatever became of it since; none for a player that
+    /// began without one. What the scenario information shows of every player ([`crate::scenario`]).
+    #[must_use]
+    pub fn first_hero(&self, player: PlayerId) -> Option<(HeroId, HeroTypeId)> {
+        self.progression.first(player)
     }
 
     /// The scenario's victory as the build settled it (GAM-VIC-001, -002; E10 T10a2, increment

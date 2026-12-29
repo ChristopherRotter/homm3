@@ -2522,7 +2522,8 @@ fn check_told(
                 prop_assert!(decision.is_none());
             }
             // E24 M6 T9 (ADV-MKT-004): who sent the resources it gained, told to the receiver.
-            GameEvent::ResourceSent { player, from, .. } => {
+            GameEvent::ResourceSent { player, from, .. }
+            | GameEvent::ResourceAsked { player, from, .. } => {
                 prop_assert_eq!(player, viewer);
                 prop_assert!(from != viewer);
             }
@@ -2855,8 +2856,9 @@ fn check_told(
                 prop_assert!(heroes.iter().any(|&(id, _)| id == hero), "{:?}", event);
                 prop_assert!(facing < 8, "{:?}", event);
             }
-            // E08 T105a1: a jump is told as a step's two ends (ADV-FOG-004, A-41 not reproduced):
-            // a viewer is told an end only where it sees the hero.
+            // E08 T105a1: a jump's end is told a viewer only where it sees the hero (ADV-FOG-004,
+            // A-41 not reproduced). E24 L6 (ADR-0016 point 6 as amended, MCL-Q44 (a)): a step it sees
+            // the hero on one tile of is told whole, the other a neighbour, and which it sees.
             GameEvent::Adventure(AdventureEvent {
                 kind:
                     AdventureEventKind::HeroStepped {
@@ -2887,7 +2889,24 @@ fn check_told(
                     let own = own_view(before, hero).or(own_view(after, hero)).is_some();
                     prop_assert_eq!(points.is_some(), own, "{:?}", event);
                     prop_assert_eq!(owner, if own { alone } else { Viewers::NONE });
+                    if let (Some(from), Some(to)) = (from, to) {
+                        let apart = from.x.abs_diff(to.x).max(from.y.abs_diff(to.y));
+                        prop_assert_eq!((apart, from.level), (1, to.level), "{:?}", event);
+                        prop_assert!(seen_from == alone || seen_from.is_empty());
+                        prop_assert!(seen_to == alone || seen_to.is_empty());
+                    }
+                    prop_assert!(to.is_some(), "{:?}", event);
                 }
+                // The ends it sees the hero on.
+                let step = matches!(
+                    event,
+                    GameEvent::Adventure(AdventureEvent {
+                        kind: AdventureEventKind::HeroStepped { .. },
+                        ..
+                    })
+                );
+                let from = from.filter(|_| !(step && seen_from.is_empty()));
+                let to = to.filter(|_| !(step && seen_to.is_empty()));
                 prop_assert_eq!(
                     (seen_from, seen_to),
                     (

@@ -30,6 +30,7 @@ use super::{
 };
 use crate::engine::follow;
 use crate::finds::pickup;
+use h3_render::Bugs;
 
 /// What a won battle tells before the visit's handler goes on, and that handler's rest.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -238,12 +239,12 @@ impl Loop {
         }
     }
 
-    /// The pickup's sound taken of `turn` (a recording's, a record's in turn), in play the client's own
-    /// pick (E24 M5 T4b).
+    /// The pickup's sound taken of `turn` (a recording's from the one the original drew, a record's in
+    /// turn), in play the client's own pick (E24 M5 T4b).
     pub(super) fn pickup_pick(&mut self, turn: usize) -> usize {
         match &mut self.picks {
             Some(picks) => picks.below(self.rules.finds.pickups.len()),
-            None => turn,
+            None => turn.saturating_add(self.took.pickup),
         }
     }
 
@@ -509,8 +510,9 @@ impl Loop {
             self.dissolving = self.dissolving.take().map(|d| Dissolving { queued, ..d });
             return Ok(());
         }
-        // The visit's end draws sleep by the hero gone (0x4AAB3F, [`Buttons::sleep`]).
-        self.buttons.sleep = matches!(self.kingdom.selected, Selected::Town(_));
+        // The original's visit's end draws sleep by the hero gone (0x4AAB3F, [`Buttons::sleep`]).
+        let town = matches!(self.kingdom.selected, Selected::Town(_));
+        self.buttons.sleep = town && self.rules.bugs == Bugs::Original;
         if let Some(object) = fallen.monster {
             self.take_then(t, object, Gain::default(), Fade::Killfade, Then::Resume);
             self.dissolving = self.dissolving.take().map(|d| Dissolving { queued, ..d });

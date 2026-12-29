@@ -28,7 +28,7 @@ use super::{
 use crate::map::{from_engine, outcome};
 use crate::wire::game::{
     AdventureEvent, CastFailure, DaySpells, Formation, GameEvent, HeroChange, KnownPart,
-    NothingWhy, OfferLevels, QuestText, ShipyardBlock, VisitRest, WorldView,
+    NothingWhy, OfferLevels, QuestText, ShipyardBlock, StepEnd, VisitRest, WorldView,
 };
 
 /// The events `viewer` may see, in order, on the wire (`h3_game::project`); the others are
@@ -125,6 +125,15 @@ fn event(e: &EngineEvent) -> GameEvent {
             from: from.raw(),
             resource: resource.raw(),
             amount,
+        },
+        EngineEvent::ResourceAsked {
+            player,
+            from,
+            resource,
+        } => GameEvent::ResourceAsked {
+            player: player.raw(),
+            from: from.raw(),
+            resource: resource.raw(),
         },
         EngineEvent::OfferOpened {
             player,
@@ -696,8 +705,8 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             hero,
             from,
             to,
-            seen_from: _,
-            seen_to: _,
+            seen_from,
+            seen_to,
             points,
             owner: _,
         } => AdventureEvent::HeroStepped {
@@ -705,6 +714,12 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             from: from.map(pos),
             to: to.map(pos),
             points,
+            // One end at least is seen, or the viewer is not told the step.
+            unseen: if seen_to.is_empty() {
+                Some(StepEnd::To)
+            } else {
+                (from.is_some() && seen_from.is_empty()).then_some(StepEnd::From)
+            },
         },
         K::ObjectRemoved {
             object_type,
@@ -806,9 +821,11 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             shown: match shown {
                 Quest::Empty => QuestText::Empty,
                 Quest::Proposal => QuestText::Proposal,
-                Quest::Progress => QuestText::Progress,
-                Quest::Expired => QuestText::Expired,
+                Quest::Progress { missing } => QuestText::Progress { missing },
+                Quest::Expired { variant } => QuestText::Expired { variant },
             },
+            // The map's own the session's (v172).
+            text: None,
         },
         K::QuestCompleted {
             hero,
@@ -1090,6 +1107,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
                 },
                 EnginePart::Emptied(emptied) => KnownPart::Emptied { emptied },
                 EnginePart::Visited => KnownPart::Visited,
+                EnginePart::Seer(seer) => KnownPart::Seer { seer },
                 EnginePart::Offered(skill) => KnownPart::Offered { skill: skill.raw() },
             },
         },

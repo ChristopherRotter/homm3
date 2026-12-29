@@ -833,16 +833,38 @@ pub mod wire;
 ///   (`wire::game::TileGlance`, `GuardKind`): whether the ground can be dug, the kinds of the guards
 ///   the viewer's hint shows, each with the word of its count, and the seer of a Seer's Hut its own
 ///   hero visited.
-/// - L4 (§9.41): a visit that goes on after its guard's visit or its battle is told so
-///   (`wire::game::GameEvent::VisitResumed`; GAM-DEC-007), and a monster's treasure whose artifact
-///   finds no room (`NothingGained` with `NothingWhy::Full`; ADV-MON-011).
 /// - L7 (§9.71; `cross-lane` adventure and server; MCL-Q87 (b), MCL-Q39 (a), GAM-DEC-014,
 ///   GAM-SYS-004): a server steps a seat's walk in progress on its clock (`session::game::walking`):
 ///   `wire::game::AdventureCommand::Walk`'s `step_ms`, how long the seat's client shows a step, none in
 ///   an echo; a host's `SystemCommand::Step` is told to who sees something of it alone (no empty
 ///   `GameEvents` to the others). A visit from beside and a last step not paid are steps of their own;
 ///   a turn whose time runs out in a walk walks it out.
-pub const PROTOCOL_VERSION: u32 = 171;
+///
+/// v172 (E24's last task, its second half, the map client lane's sub-lane 1, `cross-lane` adventure and
+/// server; design-last), its packages' additions together:
+/// - L4 (§9.41): a visit that goes on after its guard's visit or its battle is told so
+///   (`wire::game::GameEvent::VisitResumed`; GAM-DEC-007), and a monster's treasure whose artifact
+///   finds no room (`NothingGained` with `NothingWhy::Full`; ADV-MON-011).
+/// - L5b (§9.116, §9.117): a computer ally asks a human player for a resource (ADV-MKT-009,
+///   `MCL-STUB-152` lifted): `GameEvent::ResourceAsked`, told to it alone after the gift beside it;
+///   `wire::game::MarketAnswer::Ask`, a computer's alone. An artifact the map places is named as a
+///   random one's draw is (`wire::game::Object::artifact`, ADV-PIK-007), and a Cartographer bought
+///   already tells its visitor so (`NothingGained`, ADV-VIS-001).
+/// - L6 (§9.61): `AdventureEvent::HeroStepped` tells both its tiles to every viewer told the step, and
+///   by `unseen` (`wire::game::StepEnd`) the one where it does not see the hero (ADV-FOG-004,
+///   ADR-0016 point 6, MCL-Q44 (a)); a jump's ends as before.
+/// - L8b (§9.87): what the original's scenario information shows every player in play:
+///   `wire::game::GameQuery::Scenario` answered by `GameAnswer::Scenario` (`Scenario`: the map's
+///   header, each player's faction and first hero as the game was begun, what the conditions' texts
+///   name; GAM-SCN-001); no view tells it otherwise, as before.
+/// - L9b (§9.96, §9.98): a quest object's visit in play: the map's own quest texts told with what
+///   shows them (MCL-Q62 (a)): `AdventureEvent::QuestShown`'s `text`, the proposal or the progress,
+///   and `OfferKind::Quest`'s, the completion, with the experience its reward gives that hero
+///   (`experience`); what of the mission's list the hero does not bring
+///   (`wire::game::QuestText::Progress`'s `missing`), an expired guard's variant (`Expired`'s); a
+///   visited Seer's Hut's seer in the view's `known` (`wire::game::Known::Seer`, `KnownPart::Seer`;
+///   ADV-QST-014, ADV-VIS-006).
+pub const PROTOCOL_VERSION: u32 = 172;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

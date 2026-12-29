@@ -12,13 +12,15 @@ use std::vec::Vec;
 use h3_heroes::{ArtifactPlace, HeroChange, HeroDetails, HeroReward, Position};
 
 use super::draws::object;
+use super::dwelling_visits::stack;
 use super::quests::{artifact, quest, rewarded, rules, rules_lost};
 use super::rewards::{AT, BOOK, CHARM, GOLD, GUST, HERO, RED, RING, Rules, WOOD, hero, map_of};
-use super::rewards::{gives, store, type_of};
+use super::rewards::{full, gives, store, type_of};
 use super::sea_pickups::told;
 use super::*;
 use crate::command::{AdventureEvent, AdventureEventKind, Offer, OfferKind, QuestText};
-use crate::setup::{Holds, Mission, Pos, RewardRecord};
+use crate::observe::{Known, KnownObject, KnownPart};
+use crate::setup::{Holds, Mission, Pos, QuestSetup, RewardRecord};
 use crate::testing::{PEASANT, PIKEMAN, stream};
 
 /// A started map with a Seer's Hut holding `holds` at [`AT`] (object 0), red's hero 1 at (1, 1).
@@ -140,7 +142,7 @@ fn a_seer_s_hut_proposes_then_tells_its_progress_and_asks_once_the_mission_is_me
     // Later visits that fail it: the progress text.
     let (outcome, events) = visit(&rules, &mut state, &low, 1);
     assert_eq!(outcome, AdventureOutcome::visited(HERO));
-    assert_eq!(events, [shown(&rules, QuestText::Progress)]);
+    assert_eq!(events, [shown(&rules, QuestText::Progress { missing: 0 })]);
     // One that passes it: no text, the question with the reward and no price.
     let (outcome, events) = visit(&rules, &mut state, &high, 1);
     assert_eq!(outcome, asking(question(&rules, Some(&gold), &[])));
@@ -179,7 +181,7 @@ fn a_seer_s_hut_without_a_quest_or_past_its_deadline_tells_its_empty_message() {
     assert_eq!(state.quest(0).unwrap().visited, 1);
     // A deadline is the last day it may be completed: through day 3 the quest asks, from day 4 on
     // it is the empty message, the quest kept (held, and in the log).
-    let holds = Holds::Quest(Box::new(crate::setup::QuestSetup {
+    let holds = Holds::Quest(Box::new(QuestSetup {
         mission: Mission::Player(RED),
         deadline: Some(3),
         reward: None,
@@ -290,22 +292,25 @@ fn a_resources_mission_is_the_question_s_price_whose_text_waits_for_the_treasury
     assert_eq!(state.quest(0).unwrap().visited, 0);
     // The game tells the treasury's answer: at a first visit the proposal either way, then the
     // progress text when it does not pay, nothing when it pays; the bit set each time.
-    let mut priced = |paid| {
+    let mut priced = |missing| {
         let mut events = Vec::new();
-        state.quest_priced(RED, &offer, paid, &mut events);
+        state.quest_priced(RED, &offer, missing, &mut events);
         assert_eq!(state.quest(0).unwrap().visited, 1);
         events
     };
-    assert_eq!(priced(false), [shown(&rules, QuestText::Proposal)]);
-    assert_eq!(priced(false), [shown(&rules, QuestText::Progress)]);
-    assert_eq!(priced(true), []);
+    assert_eq!(priced(2), [shown(&rules, QuestText::Proposal)]);
+    assert_eq!(
+        priced(2),
+        [shown(&rules, QuestText::Progress { missing: 2 })]
+    );
+    assert_eq!(priced(0), []);
     // An offer naming no quest object tells nothing.
     let elsewhere = Offer {
         anchor: Pos::new(9, 0, 0),
         ..offer
     };
     let mut events = Vec::new();
-    state.quest_priced(RED, &elsewhere, false, &mut events);
+    state.quest_priced(RED, &elsewhere, 1, &mut events);
     assert!(events.is_empty());
     // An empty list costs nothing: the question as any other mission's.
     let mut free = hut(&rules, quest(Mission::Resources(vec![])));
@@ -331,7 +336,7 @@ fn a_reward_the_hero_cannot_be_given_is_lost_after_the_take_or_not_asked_by_the_
     assert_eq!(events, [shown(&fixed, QuestText::Proposal)]);
     let (outcome, events) = visit(&fixed, &mut state, &hero(), 1);
     assert_eq!(outcome, AdventureOutcome::visited(HERO));
-    assert_eq!(events, [shown(&fixed, QuestText::Progress)]);
+    assert_eq!(events, [shown(&fixed, QuestText::Progress { missing: 0 })]);
     // The original's side (`faithful`): asked, and the completion gives nothing.
     let lost = rules_lost(true);
     let mut state = hut(&lost, holds);
@@ -414,4 +419,82 @@ fn a_hero_without_details_fails_the_check_and_a_completion_without_a_quest_gives
         (outcome, events),
         (AdventureOutcome::default(), vec![completed(&rules)])
     );
+}
+
+// covers: ADV-QST-014, ADV-VIS-006
+#[test]
+fn a_hut_s_first_visit_tells_its_seer_to_the_visitor_alone_whatever_became_of_its_quest() {
+    let rules = rules();
+    // A hut without a quest: its seer told with its first empty message, never again.
+    for holds in [Holds::Nothing, quest(Mission::Level(9))] {
+        let empty = holds == Holds::Nothing;
+        let mut state = hut(&rules, holds);
+        state.draw_quest_words(&rules.1, |_| None, &mut Rng::from_seed(3));
+        let seer = state.quest_words(0).seer.unwrap();
+        let known =
+            |state: &AdventureState, player| state.observe(&rules.0, &rules.1, &[], player).known;
+        assert_eq!(known(&state, RED), []);
+        let texts = if empty {
+            [QuestText::Empty; 2]
+        } else {
+            [QuestText::Proposal, QuestText::Progress { missing: 0 }]
+        };
+        let (_, events) = visit(&rules, &mut state, &hero(), 1);
+        let taught = AdventureEvent {
+            kind: AdventureEventKind::ObjectKnown {
+                object_type: type_of(&rules, "t:seer"),
+                anchor: AT,
+                part: KnownPart::Seer(seer),
+            },
+            seen_by: Viewers::NONE.with(RED),
+        };
+        assert_eq!(events, [shown(&rules, texts[0]), taught]);
+        let (_, events) = visit(&rules, &mut state, &hero(), 1);
+        assert_eq!(events, [shown(&rules, texts[1])]);
+        let hut = KnownObject {
+            object_type: type_of(&rules, "t:seer"),
+            anchor: AT,
+            known: Known::Seer(seer),
+        };
+        assert_eq!(known(&state, RED), [hut]);
+        assert_eq!(known(&state, PlayerId::new(1)), []);
+    }
+}
+
+// covers: ADV-QST-004
+#[test]
+fn the_progress_text_tells_what_of_the_list_the_hero_does_not_bring() {
+    let rules = rules();
+    let army = [
+        stack(0, PEASANT, 10),
+        stack(1, PIKEMAN, 1),
+        stack(3, PEASANT, 5),
+    ];
+    let setup = |mission| QuestSetup {
+        mission,
+        deadline: None,
+        reward: None,
+    };
+    let missing = |mission: Mission| setup(mission).missing(&rules.0, &hero(), &army);
+    // Each listed creature whose exact type's stacks are too few together.
+    let creatures = vec![(PEASANT, 15), (PIKEMAN, 2), (PEASANT, 16)];
+    assert_eq!(missing(Mission::Creatures(creatures)), 0b110);
+    // Each artifact neither worn nor carried.
+    let artifacts = vec![CHARM, RING, CHARM];
+    assert_eq!(missing(Mission::Artifacts(artifacts.clone())), 0b111);
+    let asked = setup(Mission::Artifacts(artifacts));
+    assert_eq!(asked.missing(&rules.0, &full(hero()), &[]), 0b010);
+    let wearing = HeroDetails {
+        worn: vec![Some(RING.into())],
+        ..hero()
+    };
+    assert_eq!(asked.missing(&rules.0, &wearing, &[]), 0b101);
+    // Each primary skill below what is asked.
+    assert_eq!(missing(Mission::Primary([99, 0, 0, 99])), 0b1001);
+    // More entries than bits: the first 32; no list: nothing.
+    let many = vec![(PIKEMAN, 2); 40];
+    assert_eq!(missing(Mission::Creatures(many)), u32::MAX);
+    for mission in [Mission::Level(9), Mission::Resources(vec![(GOLD, 1)])] {
+        assert_eq!(missing(mission), 0);
+    }
 }

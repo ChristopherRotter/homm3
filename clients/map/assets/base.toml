@@ -619,54 +619,64 @@ guarded_mine = "mystery.wav"
 # ranges the tick rotates (design §1.6); `music` the track the view's middle on it asks for
 # (terrain_music_tracks 0x678330 and the names at 0x684AE8; rock none) and `step` the walking
 # hero's step sound (horse%02d.wav into the manager's +0x360; E24 M2 T5, design §3.11).
+# `road_step` its step sound on a road, the player's option (E24 L11, MCL-Q11 (c)): the archive holds
+# them, the original never loads them; none for water.
 
 [[terrain]]  # dirt
 code = 0
 def = "dirttl.def"
 music = "Dirt"
 step = "horse00.wav"
+road_step = "horse20.wav"
 
 [[terrain]]  # sand
 code = 1
 def = "sandtl.def"
 music = "Sand"
 step = "horse01.wav"
+road_step = "horse21.wav"
 
 [[terrain]]  # grass
 code = 2
 def = "grastl.def"
 music = "Grass"
 step = "horse02.wav"
+road_step = "horse22.wav"
 
 [[terrain]]  # snow
 code = 3
 def = "snowtl.def"
 music = "Snow"
 step = "horse03.wav"
+road_step = "horse23.wav"
 
 [[terrain]]  # swamp
 code = 4
 def = "swmptl.def"
 music = "Swamp"
 step = "horse04.wav"
+road_step = "horse24.wav"
 
 [[terrain]]  # rough
 code = 5
 def = "rougtl.def"
 music = "Rough"
 step = "horse05.wav"
+road_step = "horse25.wav"
 
 [[terrain]]  # subterranean
 code = 6
 def = "subbtl.def"
 music = "Underground"
 step = "horse06.wav"
+road_step = "horse26.wav"
 
 [[terrain]]  # lava
 code = 7
 def = "lavatl.def"
 music = "Lava"
 step = "horse07.wav"
+road_step = "horse27.wav"
 cycles = [[246, 254]]
 
 [[terrain]]  # water
@@ -680,6 +690,7 @@ cycles = [[229, 240], [242, 253]]
 code = 9
 def = "rocktl.def"
 step = "horse09.wav"
+road_step = "horse29.wav"
 
 # The rivers by the .h3m's codes (0: none).
 

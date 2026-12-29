@@ -1,8 +1,8 @@
 //! A guard's visit and the visit that goes on after it (E24 L4, `docs/epics/E24-design-last.md`
-//! §9.41; GAM-DEC-007, protocol v170's `VisitResumed`), as play reads its record.
+//! §9.41; GAM-DEC-007, protocol v172's `VisitResumed`), as play reads its record.
 
 use h3_map::model::Pos;
-use h3_map_view::engine::{OPENED, REVISIT, Visit, follow, follows};
+use h3_map_view::engine::{OPENED, REVISIT, Visit, follow, follows, rank};
 use h3_protocol::wire::game::{
     AdventureCommand, AdventureEvent, Answer, Consent, GameCommand, GameEvent, Pos as WirePos,
     VisitRest,
@@ -106,7 +106,13 @@ fn a_followed_visit_s_key_is_no_walk_s() {
         assert!(follows(follow(walk)));
         assert!(follows(follow(follow(walk))));
         assert_ne!(follow(walk), follow(walk + 1));
+        assert_eq!(rank(walk), (walk, 0));
+        assert_eq!(rank(follow(follow(walk))), (walk, 2));
     }
+    assert_eq!(
+        (rank(OPENED), rank(follow(OPENED))),
+        ((OPENED, 0), (OPENED, 1))
+    );
     assert!(!follows(OPENED));
     assert_eq!(follow(OPENED), OPENED - 1);
     assert!(follows(OPENED - 1) && follows(OPENED - 3));

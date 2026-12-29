@@ -30,9 +30,10 @@
 //!   stage 2, which stays: nothing at Search's address (GENRLTXT 463), a join refused (456, on a
 //!   server Search found with a second box saying why, [`Reason`]: E24 M8 T10, §8.58), no
 //!   connection (459: the original's ends the dialog, its own machine's network missing; a server
-//!   that is down leaves Search to name another, MCL-Q128, *provisional*). A game not opened ends
-//!   the dialog with no box (*recorded*, `net-host`'s `open-refused`: MCL-Q127, as the
-//!   original's). A game hosted or joined ends it ([`Ended::Network`]).
+//!   that is down leaves Search to name another, MCL-Q128, *provisional*). A game not opened says
+//!   why in one box over stage 2 (MCL-Q127 (b), E24 L11: the original ends the dialog with no box,
+//!   *recorded*, `net-host`'s `open-refused`: the comparisons'). A game hosted or joined ends it
+//!   ([`Ended::Network`]).
 //! - **The wait** (E24 M8 T7e, the client's: the user's hand test): while the network owes an answer
 //!   (the first connection, Host, Join, Search) longer than [`PATIENCE`] the cursor is the
 //!   hourglass ([`Multiplayer::busy`]), as the original's is while Search looks, until the answer
@@ -199,7 +200,8 @@ impl Failure {
     ];
 }
 
-/// Why the server refused a join, as the second box says it in the client's words (E24 M8 T10,
+/// Why the server refused a join, as the second box says it, or a game opened, as its one box does,
+/// in the client's words (E24 M8 T10,
 /// design-m8 §8.58): the original's Search shows its network library's text for the error there
 /// (`multiplayer_search` 0x511660, `dplay_error_text` 0x497C50), which no error of a server has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -218,15 +220,19 @@ pub enum Reason {
     Closed,
     /// The game stopped, nobody left in it: it is loaded from a save (E24 M8, design-m8 §8.63).
     Stopped,
-    /// The server keeps no saved games ([`Told::Saveless`]).
+    /// The server keeps no saved games: no load is hosted there.
     Saves,
+    /// The server has as many games as it takes, or as many of this player's address (E24 L11).
+    Games,
+    /// The server takes no game of a player's own (E24 L11: no rules for hosts' maps).
+    Hosts,
     /// Any other.
     Other,
 }
 
 impl Reason {
     /// Every one, with its name in the key catalogue (`shell.multiplayer.reason.<name>`).
-    pub const ALL: [(Self, &'static str); 9] = [
+    pub const ALL: [(Self, &'static str); 11] = [
         (Self::Gone, "gone"),
         (Self::Full, "full"),
         (Self::Name, "name"),
@@ -235,6 +241,8 @@ impl Reason {
         (Self::Closed, "closed"),
         (Self::Stopped, "stopped"),
         (Self::Saves, "saves"),
+        (Self::Games, "games"),
+        (Self::Hosts, "hosts"),
         (Self::Other, "other"),
     ];
 }
@@ -327,11 +335,10 @@ pub enum Told {
     Refused(Option<Reason>),
     /// No server is known to open the network at: the dialog waits for Search.
     Unnamed,
-    /// The game in setup not opened: the dialog ends with no box, as the original's.
-    NotHosted,
-    /// No load hosted: the server keeps no saves ([`Reason::Saves`]'s box alone; E24 M8, the
-    /// client's own), the network closed until it is told open again.
-    Saveless,
+    /// The game in setup not opened (E24 L11, MCL-Q127 (b), the user, 2026-12-28): why, its box
+    /// alone in the client's words, the network closed until it is told open again. None: the
+    /// dialog ends with no box, as the original's (the comparisons' alone).
+    NotHosted(Option<Reason>),
     /// A game hosted or joined: the dialog ends ([`Ended::Network`]).
     Entered,
 }
@@ -829,14 +836,15 @@ impl Multiplayer {
                 sessions.close();
                 self.failed(Failure::Refused, reason);
             }
-            Told::Saveless => {
+            Told::NotHosted(Some(reason)) => {
                 sessions.close();
-                let why = self.texts.reasons.get(&Reason::Saves).cloned();
+                self.part.let_go();
+                let why = self.texts.reasons.get(&reason).cloned();
                 self.over = why.map_or(Over::Nothing, |why| {
                     Over::Failed(Box::new(Open::new(why)), None)
                 });
             }
-            Told::NotHosted => {
+            Told::NotHosted(None) => {
                 return Did {
                     ended: Some(Ended::Multiplayer(false)),
                     ..Did::default()

@@ -21,14 +21,14 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_map::RawMap;
-use h3_map::model::{Mission, Rewards, Stack};
+use h3_map::model::{Mission, Reward, Rewards, Stack};
 use h3_map::writer::{
     ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS, AnyObject, AnyTown, EVENT_OBJECT, Event, Extras,
-    Format, GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message,
-    Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player, Prison,
-    RewardBody, RewardObject, RiverKind, Road, RoadKind, SCROLL_OBJECT, SHRINE_OBJECTS,
-    SIGN_OBJECTS, Teams, Terrain, TimedEvent, Town, TownBuildings, TownEvent, Treasure,
-    Underground, VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
+    Format, GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Layout, Map, MapObject,
+    Message, Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player,
+    Prison, QuestTexts, RewardBody, RewardObject, RiverKind, Road, RoadKind, SCROLL_OBJECT,
+    SHRINE_OBJECTS, SIGN_OBJECTS, Teams, Terrain, TimedEvent, Town, TownBuildings, TownEvent,
+    Treasure, Underground, VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
 };
 
 use serde::Deserialize;
@@ -143,6 +143,10 @@ pub struct Situation {
     /// marks shows them (the viewer takes them from the live part's `[hover]`, not from here).
     #[serde(default)]
     pub visits: Vec<VisitSpec>,
+    /// The harness writes what the selected hero meets of each quest (E24 L9b: `[hover]`'s
+    /// `quest_checks`), for a recording of a Seer's Hut's or a Quest Guard's visit.
+    #[serde(default)]
+    pub quest_checks: bool,
     /// The harness chooses each of Red's heroes and towns in turn after the path is shown, and
     /// then the staging's selection again (E24 M3 T6b1, design §4.13): what each choice shows,
     /// the live part's `[chosen]` (the viewer takes it from there, not from here).
@@ -161,7 +165,7 @@ pub struct Situation {
 
 /// A timed event of the map (E24 M5 T5): its text (the situation's own, which the harness keeps
 /// as `[the map's text]`), the resources it gives, the colours it fires for and its day; it fires
-/// once, for a human player only.
+/// once, for a human player only unless it is the `computers`' too.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EventSpec {
@@ -174,6 +178,10 @@ pub struct EventSpec {
     pub players: Vec<u8>,
     /// The game's day it fires on (1 the first).
     pub day: u16,
+    /// Whether it fires for a computer of those colours too (E24 L5b, design-last §9.117: what a
+    /// computer ally has to give).
+    #[serde(default)]
+    pub computers: bool,
 }
 
 impl EventSpec {
@@ -199,7 +207,7 @@ impl EventSpec {
             resources: self.resources,
             players,
             human: true,
-            computer: false,
+            computer: self.computers,
             first_day: self.day - 1,
             interval: 0,
         })
@@ -279,6 +287,50 @@ pub enum QuestSpec {
     BeHero(u8),
     /// Belong to this colour.
     Player(u8),
+}
+
+/// A Seer's Hut's reward (E24 L9b), the reader's model ([`Reward`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum QuestReward {
+    /// Experience.
+    Experience(u32),
+    /// Spell points.
+    Mana(u32),
+    /// Morale.
+    Morale(i8),
+    /// Luck.
+    Luck(i8),
+    /// A resource and its amount.
+    Resource(u8, u32),
+    /// A primary skill and what it gains.
+    Primary(u8, u8),
+    /// A secondary skill and its level (1 to 3).
+    Secondary(u8, u8),
+    /// An artifact.
+    Artifact(u16),
+    /// A spell.
+    Spell(u8),
+    /// A creature and its count.
+    Creatures(u16, u16),
+}
+
+impl QuestReward {
+    /// As the writer takes it.
+    const fn writer(self) -> Reward {
+        match self {
+            Self::Experience(n) => Reward::Experience(n),
+            Self::Mana(n) => Reward::Mana(n),
+            Self::Morale(n) => Reward::Morale(n),
+            Self::Luck(n) => Reward::Luck(n),
+            Self::Resource(resource, amount) => Reward::Resource { resource, amount },
+            Self::Primary(skill, amount) => Reward::PrimarySkill { skill, amount },
+            Self::Secondary(skill, level) => Reward::SecondarySkill { skill, level },
+            Self::Artifact(id) => Reward::Artifact(id),
+            Self::Spell(id) => Reward::Spell(id),
+            Self::Creatures(creature, count) => Reward::Creatures(Stack { creature, count }),
+        }
+    }
 }
 
 /// What a situation selects (E24 M3 T4a): Red's hero standing on a tile (after its walk) or Red's
@@ -473,6 +525,16 @@ pub struct ObjectSpec {
     /// A Seer's Hut's or a Quest Guard's quest (E24 M3 T6a2b); none without one.
     #[serde(default)]
     pub quest: Option<QuestSpec>,
+    /// Its quest's last day, counted from 1 (E24 L9b); none without one.
+    #[serde(default)]
+    pub deadline: Option<u32>,
+    /// Its quest's three texts, our own words, Latin-1 (E24 L9b): the proposal, the progress text and
+    /// the completion's question; an empty one, or none given, the game's own.
+    #[serde(default)]
+    pub texts: Option<[String; 3]>,
+    /// A Seer's Hut's quest's reward (E24 L9b); none nothing.
+    #[serde(default)]
+    pub reward: Option<QuestReward>,
     /// A resource pile's amount (class 79; E24 M4 T2a1, design §5.3: gold in units, as the
     /// writer's `Pile`); none the game's draw.
     #[serde(default)]
@@ -903,6 +965,7 @@ impl TownEventSpec {
             resources: self.resources,
             players: self.players.clone(),
             day: self.day,
+            computers: false,
         }
         .writer()?;
         let mut buildings = [0u8; 6];
@@ -1472,12 +1535,10 @@ impl Situation {
         }
         let first = objects.len();
         // The objects with a body are placed objects (E24 M4 T2a1), after the heroes and towns;
-        // the quests count the extras' objects by the situation's order, so none goes with them.
+        // the quests count the others, the extras' ([`Self::bare`]).
         let mut bodied = Vec::new();
-        if self.objects.iter().any(ObjectSpec::bodied)
-            && self.objects.iter().any(|o| o.quest.is_some())
-        {
-            return Err("a situation with both objects' bodies and quests".into());
+        if let Some(o) = (self.objects.iter()).find(|o| o.bodied() && o.quest.is_some()) {
+            return Err(format!("{} at {:?}: a body and a quest", o.def, o.at));
         }
         for o in &self.objects {
             let template = templates
@@ -1567,13 +1628,46 @@ impl Situation {
                 }),
         };
         let quests = self.quests(&map.objects, &objects, first)?;
+        let mut quest_texts = BTreeMap::new();
+        for (index, o) in (first..).zip(self.bare()) {
+            let said = o.deadline.is_some() || o.texts.is_some();
+            if o.quest.is_none() && (said || o.reward.is_some()) {
+                return Err(format!(
+                    "{} at {:?}: a deadline, texts or a reward without a quest",
+                    o.def, o.at
+                ));
+            }
+            if said {
+                let texts = QuestTexts {
+                    deadline: o.deadline,
+                    texts: o.texts.clone().unwrap_or_default(),
+                };
+                quest_texts.insert(index, texts);
+            }
+        }
         let extras = Extras {
             tiles: given.into_values().collect(),
             objects,
             quests,
+            quest_texts,
             biographies,
         };
         Ok((map, extras))
+    }
+
+    /// How the writer lays out the map [`Self::build`] gave with its `extras`: its own layout with
+    /// the Seer's Huts' rewards (E24 L9b).
+    #[must_use]
+    pub fn layout(&self, extras: &Extras) -> Layout {
+        // The quests' indices are the given objects' in their order.
+        let given = self.objects.iter().filter(|o| o.quest.is_some());
+        let rewards = (extras.quests.keys().zip(given))
+            .filter_map(|(&index, o)| Some((index, o.reward?.writer())))
+            .collect();
+        Layout {
+            rewards,
+            ..Layout::default()
+        }
     }
 
     /// The format the map is written in.
@@ -1705,6 +1799,12 @@ impl Situation {
         Ok((players, heroes))
     }
 
+    /// The given objects without a body ([`ObjectSpec::bodied`]), in the situation's order: the extras'
+    /// given ones.
+    fn bare(&self) -> impl Iterator<Item = &ObjectSpec> {
+        self.objects.iter().filter(|o| !o.bodied())
+    }
+
     /// The given objects' quests as the writer takes them (E24 M3 T6a2b), by their index among
     /// the extras' `objects` (the given ones from `first`): a hero's mission names the identifier
     /// of the hero standing on its tile (its index among the map's `placed` objects, plus one),
@@ -1717,7 +1817,7 @@ impl Situation {
     ) -> Result<BTreeMap<usize, Mission>, String> {
         let identifier = |i: usize| u32::try_from(i + 1).unwrap_or(u32::MAX);
         let mut quests = BTreeMap::new();
-        for (k, o) in self.objects.iter().enumerate() {
+        for (k, o) in self.bare().enumerate() {
             let Some(quest) = &o.quest else {
                 continue;
             };
@@ -1732,13 +1832,8 @@ impl Situation {
                     Mission::KillHero(identifier(j))
                 }
                 QuestSpec::Monster(at) => {
-                    let i = (0..self.objects.len())
-                        .find(|&i| {
-                            self.objects[i].at == *at
-                                && objects
-                                    .get(first + i)
-                                    .is_some_and(|m| m.template.class == MONSTER_CLASS)
-                        })
+                    let i = (self.bare().zip(objects.iter().skip(first)))
+                        .position(|(o, m)| o.at == *at && m.template.class == MONSTER_CLASS)
                         .ok_or_else(|| {
                             format!("the quest at {:?}: no monster anchored on {at:?}", o.at)
                         })?;

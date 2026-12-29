@@ -8,8 +8,8 @@
 # Spell Scroll, the Corpse, the Scholar, the Witch Hut and the Prison, whose Knight comes out and walks.
 # Day 2, what is empty or refused: Space on the Water Wheel; back along the row the Garden, the Lean-to, the
 # Shrine (its spell known) and the Wagon; the Ranger at the Witch Hut (its skill known) and the Corpse; the
-# Knight at a second Shrine (no Spell Book). Each `await` is a point of the box (R-l1-5): without it the run
-# fails.
+# Knight at a second Shrine (no Spell Book). Each `await`, there and at the full Well, is a point of that box's
+# own text, lit in no other shot of the game (R-l1-5): without the box the run fails.
 wait 4
 shot start
 # the Wagon, the Shrine, the Well
@@ -25,6 +25,7 @@ key Return
 wait 1.2
 key Right
 wait 1.6
+await 472 290 fff3de 5
 shot well
 key Return
 wait 1.2
@@ -114,6 +115,7 @@ wait 1
 shot day-2
 key space
 wait 1.6
+await 474 310 fff3de 5
 shot wheel-again
 key Return
 wait 1.2
@@ -125,6 +127,7 @@ key Left
 wait 1.6
 key Home
 wait 1.6
+await 555 257 fff3de 5
 shot garden-again
 key Return
 wait 1.2
@@ -132,6 +135,7 @@ key End
 wait 1.6
 key Home
 wait 1.6
+await 484 283 fff3de 5
 shot lean-to-again
 key Return
 wait 1.2
@@ -144,11 +148,13 @@ key Return
 wait 1.2
 key Left
 wait 1.6
+await 556 244 fff3de 5
 shot shrine-again
 key Return
 wait 1.2
 key Left
 wait 1.6
+await 288 310 fff3de 5
 shot wagon-again
 key Return
 wait 1.2
@@ -159,6 +165,7 @@ key Down
 wait 1.6
 key Right
 wait 1.6
+await 574 255 fff3de 5
 shot hut-again
 key Return
 wait 1.2
@@ -168,6 +175,7 @@ key Prior
 wait 1.6
 key Prior
 wait 1.6
+await 512 267 fff3de 5
 shot corpse-again
 key Return
 wait 1.2
@@ -178,6 +186,7 @@ key Left
 wait 1.6
 key Left
 wait 1.6
+await 555 261 fff3de 5
 shot shrine-no-book
 key Return
 wait 1.2

@@ -67,6 +67,24 @@ fn a_box_of_the_host_s_waits_its_turn_and_closes_by_its_ok_or_its_time() {
 }
 
 #[test]
+fn a_box_of_the_host_s_outlasts_its_time_under_a_held_text() {
+    // R-l12-4 (`popup_run_held` 0x602A40): its picture's text held as its hundred milliseconds end:
+    // it closes once the right button lets the text go.
+    let mut l = ended(false, Vec::new(), true);
+    l.say_box(said("Gold", (5, 0), Some(100)));
+    run(&mut l, 0, 60);
+    l.describing = Some((60, [0, 0]));
+    l.cursor.shown = false;
+    run(&mut l, 60, 300);
+    assert_eq!(shown(&l).as_deref(), Some("Gold"));
+    l.run(301, &[Action::RightRelease]).unwrap();
+    run(&mut l, 301, 302);
+    assert_eq!(shown(&l), None);
+    assert!(l.describing.is_none() && l.cursor.shown);
+    assert_eq!(l.boxes_closed().len(), 1);
+}
+
+#[test]
 fn a_box_of_the_host_s_stays_through_a_message_kept_on_another_s_turn() {
     let start = waiting_start();
     let mut l = waiting(&start);

@@ -342,6 +342,14 @@ inputs = ["rpress:500,103"]
 why = "The visited hero's first skill held."
 
 [[screen]]
+id = "skill-picture"
+situation = "meeting-pair"
+step = "right"
+inputs = ["click:500,103", "rpress:399,346"]
+differing = 0
+why = "The visited hero's skill's box open, its picture held by the right button (E24 L12, design-last §9.120): the skill's description in a box over it, no cursor."
+
+[[screen]]
 id = "rpress-army"
 situation = "meeting-pair"
 step = "right"

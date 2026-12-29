@@ -9,7 +9,7 @@
 //! frame on, restart and vsync with Ctrl since E17 M6 T4b2a, the user, 2026-11-04: the original's
 //! battle takes F5 to F8 alone, and both windows' own keys stay the same); since
 //! E24 M3 T6b1 the panels' buttons' hotkeys (the original's letters K, U, Q, Z, W, M, C, A, O, H
-//! and E, design §4.13); since T6b3 Space (the selected hero chosen again and its tile visited,
+//! and E, design §4.13); since E24 L11 Enter (the selected hero's or town's screen) and T (the next town); since T6b3 Space (the selected hero chosen again and its tile visited,
 //! design §4.15), since E24 M6 T9 V (the plain view of the world, design-m6 §6.58);
 //! since E24 M4 T1a a message box's OK and Cancel (Enter and Escape, in the box's
 //! own [`Context`], the battle's way: Escape is the window's quit with no box open); since E24 M4
@@ -164,6 +164,13 @@ pub enum Command {
     /// The puzzle map, the scenario information, the dig (the original's P, I and D; E24 L8,
     /// design-last §9.80): at its key down.
     Shortcut(Shortcut),
+    /// The next town chosen (the original's T, `adventure_key_down` 0x40953D; E24 L11): at its key
+    /// down.
+    NextTown,
+    /// The selected hero's or town's screen (the original's Enter, `adventure_key_down` 0x409606;
+    /// E24 L11, MCL-Q108 (a)): the map's own Enter, the same key as a box's OK
+    /// ([`Action::BoxKey`] with no box open).
+    Open,
     /// A message box's OK or Cancel (E24 M4 T1a): its key down presses the button, its key up
     /// clicks it.
     Message(Key),
@@ -234,6 +241,8 @@ impl Command {
             Self::World => Some(Action::World),
             Self::Save => Some(Action::Save),
             Self::Shortcut(key) => Some(Action::Shortcut(key)),
+            Self::NextTown => Some(Action::NextTown),
+            Self::Open => Some(Action::BoxKey(Key::Ok)),
             Self::Message(key) => Some(Action::BoxKey(key)),
             Self::Offer(n) => Some(Action::Offer(n)),
             Self::Chat(key) => Some(chat_action(key)),
@@ -249,12 +258,14 @@ impl Command {
         match self {
             Self::Panel(key) => Some(Action::KeyUp(key)),
             Self::Message(key) => Some(Action::BoxKeyUp(key)),
+            Self::Open => Some(Action::BoxKeyUp(Key::Ok)),
             Self::Scroll(_)
             | Self::Hero(_)
             | Self::Visit
             | Self::World
             | Self::Save
             | Self::Shortcut(_)
+            | Self::NextTown
             | Self::Offer(_)
             | Self::Chat(_) => Some(Action::Up),
             Self::Book(_) | Self::Window(_) | Self::Playback(_) => None,
@@ -268,7 +279,7 @@ impl keys::Command for Command {
     const TABLE: &'static str = "map";
 
     /// Every command, in the table's order: the scroll's eight directions, the hero's eight, the
-    /// panels' hotkeys, Space's, V's, S's, the box's, a level-up's offers', the window's own.
+    /// panels' hotkeys, Space's, V's, S's, T's, Enter's, the box's, a level-up's offers', the window's own.
     fn all() -> Vec<Self> {
         let mut all: Vec<Self> = Direction::ALL.into_iter().map(Self::Scroll).collect();
         all.extend(Direction::ALL.into_iter().map(Self::Hero));
@@ -277,6 +288,8 @@ impl keys::Command for Command {
         all.push(Self::World);
         all.push(Self::Save);
         all.extend(SHORTCUTS.map(|(key, ..)| Self::Shortcut(key)));
+        all.push(Self::NextTown);
+        all.push(Self::Open);
         all.extend(MESSAGE.map(Self::Message));
         all.extend([0, 1].map(Self::Offer));
         all.extend(BOOK.map(Self::Book));
@@ -296,6 +309,8 @@ impl keys::Command for Command {
             Self::World => "view-world".into(),
             Self::Save => "save-game".into(),
             Self::Shortcut(key) => shortcut_name(key).into(),
+            Self::NextTown => "next-town".into(),
+            Self::Open => "open-selected".into(),
             Self::Message(key) => message_key(key).0.into(),
             Self::Offer(n) => offer_key(n).0.into(),
             Self::Book(key) => book_key(key).0.into(),
@@ -331,6 +346,8 @@ impl keys::Command for Command {
         for (key, _, letter) in SHORTCUTS {
             defaults.push((Self::Shortcut(key), Vec::from([Chord::new(false, letter)])));
         }
+        defaults.push((Self::NextTown, Vec::from([Chord::new(false, "T")])));
+        defaults.push((Self::Open, Vec::from([Chord::new(false, "Return")])));
         for key in MESSAGE {
             let chord = Chord::new(false, message_key(key).1);
             defaults.push((Self::Message(key), Vec::from([chord])));
@@ -376,6 +393,8 @@ impl keys::Command for Command {
             | Self::World
             | Self::Save
             | Self::Shortcut(_)
+            | Self::NextTown
+            | Self::Open
             | Self::Window(_) => Some(Context::Map),
         }
     }

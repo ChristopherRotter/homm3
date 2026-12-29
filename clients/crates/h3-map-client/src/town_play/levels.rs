@@ -299,13 +299,20 @@ impl Shown {
     /// `box_input`): a press on an offer's picture or frame its choice, elsewhere the box's own;
     /// Enter and Escape its OK's keys.
     pub(crate) fn step(&mut self, input: Input) -> Done {
+        let key = |k: Key| match k {
+            Key::Return => Some("Return"),
+            Key::Escape => Some("Escape"),
+            _ => None,
+        };
         if self.held.is_some() {
-            // `popup_run_held` 0x602A40: every other message dropped.
+            // `popup_run_held` 0x602A40: every other message dropped; a key held as it opened lets
+            // the OK go without its click (CLT-Q39).
             return match input {
                 Input::RightRelease(_) | Input::Click(_) | Input::Press(_) | Input::Release(_) => {
                     self.held = None;
                     Done::Changed
                 }
+                Input::KeyUp(k) if self.open.let_go(key(k)) == Outcome::Changed => Done::Changed,
                 _ => Done::Nothing,
             };
         }
@@ -316,11 +323,6 @@ impl Shown {
             return (offer.and_then(|n| self.offers.get(n)))
                 .map_or(Done::Nothing, |&offer| Done::Described(offer));
         }
-        let key = |k: Key| match k {
-            Key::Return => Some("Return"),
-            Key::Escape => Some("Escape"),
-            _ => None,
-        };
         let outcome = match input {
             Input::Pointer(point) => self.open.moved(point),
             // A click: its press, then its release (the OK's click; nothing after an offer's).
@@ -412,5 +414,44 @@ impl Shown {
             draws.extend(held.dialog.draws(&held.shown, players));
         }
         draws
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::files;
+
+    #[test]
+    fn a_key_let_go_under_a_description_lets_the_ok_go() {
+        // R-l12-1 (CLT-Q39): Enter held as the description opens, let go under it: the OK up without
+        // its click; the mouse clicks it then.
+        let layout = files::load_layout(&files::default_map()).unwrap();
+        let up = LevelUp {
+            hero: 0,
+            level: 2,
+            primary: 0,
+            offers: vec![Offer { skill: 1, level: 1 }],
+        };
+        let dialog = levels::dialog(&layout.level_up, &up, BTreeMap::new(), "x.pcx", 0);
+        let ok = dialog.dialog.item(message::OK).unwrap().area().unwrap();
+        let [x, y] = [0, 1].map(|i| dialog.dialog.place[i] + ok.0[i] + ok.1[i] / 2);
+        let mut shown = Shown {
+            open: message::Open::new(dialog.clone()),
+            offers: up.offers,
+            started: Vec::new(),
+            held: None,
+        };
+        let down = |shown: &Shown| shown.open.message.shown.state(message::OK).pressed;
+        assert_eq!(shown.step(Input::KeyDown(Key::Return)), Done::Changed);
+        assert!(down(&shown));
+        shown.held = Some(dialog);
+        assert_eq!(shown.step(Input::KeyUp(Key::Escape)), Done::Nothing);
+        assert!(down(&shown));
+        assert_eq!(shown.step(Input::KeyUp(Key::Return)), Done::Changed);
+        assert!(!down(&shown) && shown.describes());
+        assert_eq!(shown.step(Input::RightRelease([x, y])), Done::Changed);
+        assert!(!shown.describes());
+        assert_eq!(shown.step(Input::Click([x, y])), Done::Closed);
     }
 }

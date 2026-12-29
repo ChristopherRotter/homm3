@@ -6,6 +6,7 @@ close e3b0c44298fc1c14
 combat b408e941c50c5d93
 combat-next 921a6022b0967e59
 combat-text edf69c922a37217e
+combat-text-picture bcd04f87d0bdceb7
 combat-text-plain f56d87a3303d10c5
 hint-place 60d662458d1eea2b
 hint-tab 541528e930d9c525

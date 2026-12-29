@@ -16,8 +16,9 @@ use h3_ui::text::{Args, Catalogue};
 use serde::Deserialize;
 
 use h3_map::model::Pos;
+use h3_protocol::wire::game::StepEnd;
 
-use crate::engine::{OtherEnd, OtherTurn};
+use crate::engine::{OtherEnd, OtherStep, OtherTurn};
 use crate::live::{
     Calendar, Date, DateStatus, Facing, LiveBoat, LiveHero, Selected, Status, Turn, TurnStatus,
 };
@@ -456,10 +457,12 @@ pub fn walks(
         slot,
         steps,
         unseen: Vec::new(),
+        out: Vec::new(),
         sea: Vec::new(),
         ends: Vec::new(),
         seen: None,
         defends: Vec::new(),
+        glass: Vec::new(),
     }])
 }
 
@@ -477,18 +480,17 @@ pub fn record_heroes(shown: &[(u16, Pos)], map: &[LiveHero]) -> Vec<(u16, usize)
 /// *provisional*): each walk's hero by `ids` ([`record_heroes`]; since E24 M8 T5b3 one the
 /// record's start does not show by its look as it came into sight, [`Steps::came`], and its
 /// loss by its type, [`End::gone`]), its place in the computer's
-/// kingdom the order its heroes first walk in (the turn's table's), its steps: one with both tiles
-/// facing from the one to the other; one into sight (no tile it left: MCL-Q44) taken unseen onto
-/// its tile, facing as told there (E24 M8 T10), else as the timeline's hero did (E24 M4 T6, R1-8);
-/// one out of sight (no tile it
-/// entered: MCL-Q44) left out, the hero standing where the viewer last saw it; a step's boarding
-/// or landing (E24 M4 T4c2) kept by its place, one out of sight's left out with it (MCL-Q44: the
-/// boat a landing out of sight leaves is not shown). Since E24 M4 T6 each of its moves' ends
+/// kingdom the order its heroes first walk in (the turn's table's), its steps, each facing from the
+/// one tile to the other, into the viewer's sight and out of it alike (E24 L6, MCL-Q44 (a):
+/// `step_seen` 0x480000), those out of it by their places ([`Steps::out`]); a hero out of a garrison
+/// (no tile it left) taken unseen onto its tile, facing as told there (E24 M8 T10), else as the
+/// timeline's hero did (E24 M4 T6, R1-8); a step's boarding or landing (E24 M4 T4c2) kept by its
+/// place. Since E24 M4 T6 each of its moves' ends
 /// (R1-3, R1-5: [`crate::timeline::End`], by the steps kept), with the objects the record takes,
 /// removes or flags after it, each by its anchor's index `object_at` gives (none: left out), and
 /// the heroes it takes off the map; and the record's judgement of what the viewer sees (R1-2,
-/// [`Steps::seen`]: the hero's tile at its choice where its first step's start is told, at a
-/// move's end where its last step's end is).
+/// [`Steps::seen`]: the hero's tile at its choice where its first step's start is seen, at a
+/// move's end where it has a step: the original asks both its tiles, 0x4806EA and 0x48070D).
 ///
 /// # Errors
 /// A walk's hero the record's start does not show without its look, a step between tiles that
@@ -504,8 +506,9 @@ pub fn record_walks(
     // A move's end after `after` of the walk's steps kept, whether the viewer sees it.
     let end_of = |end: &OtherEnd, (after, seen): (usize, bool)| End {
         after,
+        message: end.message,
         taken: (end.taken.iter())
-            .filter_map(|&at| object_at(at).map(|o| (at, o)))
+            .filter_map(|&(at, fade)| object_at(at).map(|o| (at, o, fade)))
             .collect(),
         removed: objects(&end.removed),
         flags: (end.flagged.iter())
@@ -531,10 +534,12 @@ pub fn record_walks(
                     slot: 0,
                     steps: Vec::new(),
                     unseen: Vec::new(),
+                    out: Vec::new(),
                     sea: Vec::new(),
                     ends: walk.ends.iter().map(|e| end_of(e, (0, false))).collect(),
                     seen: Some(false),
                     defends: Vec::new(),
+                    glass: walk.glass.clone(),
                 });
             }
             // A hero come into sight since the start (E24 M8 T5b3): its map hero the timeline's
@@ -566,43 +571,39 @@ pub fn record_walks(
                 .or_else(|| walk.came.map(|c| hero_of(&c.hero).facing))
                 .unwrap_or(Direction::ALL[0]);
             let mut steps = Vec::new();
-            let mut unseen = Vec::new();
+            let (mut unseen, mut out) = (Vec::new(), Vec::new());
             let mut sea = Vec::new();
-            // The steps kept before each of the record's.
+            // The steps kept before each of the record's (the hourglass's levels by them too: E24 L6).
             let mut kept = Vec::with_capacity(walk.steps.len() + 1);
             for step in &walk.steps {
                 kept.push(steps.len());
-                if let (Some(boat), Some(_)) = (step.sea, step.to) {
-                    sea.push((steps.len(), boat));
-                }
-                match (step.from, step.to) {
-                    (Some(from), Some(to)) => {
-                        facing = Direction::between(from, to).ok_or_else(|| {
-                            format!("a record's step from {from:?} to {to:?}: no neighbours")
-                        })?;
-                        steps.push(Hero { at: to, facing });
-                    }
-                    (None, Some(to)) => {
-                        // stub: MCL-Q44 (a step into sight: the tile it left not told)
-                        facing = step.facing.map_or(facing, way);
+                sea.extend(step.sea.map(|boat| (steps.len(), boat)));
+                facing = match step.from.zip(step.to) {
+                    Some((from, to)) => Direction::between(from, to).ok_or_else(|| {
+                        format!("a record's step from {from:?} to {to:?}: no neighbours")
+                    })?,
+                    None => {
                         unseen.push(steps.len());
-                        steps.push(Hero { at: to, facing });
+                        step.facing.map_or(facing, way)
                     }
-                    // stub: MCL-Q44 (a step out of sight: the tile it entered not told)
-                    _ => {}
+                };
+                if step.unseen == Some(StepEnd::To) {
+                    out.push(steps.len());
                 }
+                steps.extend(step.to.map(|at| Hero { at, facing }));
             }
             kept.push(steps.len());
             facings.push((walk.hero, facing));
-            let chosen = walk.steps.first().is_some_and(|s| s.from.is_some());
+            // One the host showed chosen the viewer sees (E24 L6).
+            let starts = |s: &OtherStep| s.from.is_some() && s.unseen != Some(StepEnd::From);
+            let chosen = walk.chosen || walk.steps.first().is_some_and(starts);
+            let glass = (walk.glass.iter())
+                .map(|&(after, level)| (kept.get(after).copied().unwrap_or(steps.len()), level))
+                .collect();
             let ends = (walk.ends.iter())
                 .map(|end| {
                     let after = kept.get(end.after).copied().unwrap_or(steps.len());
-                    let seen = match end.after.checked_sub(1) {
-                        Some(last) => walk.steps.get(last).is_some_and(|s| s.to.is_some()),
-                        None => chosen,
-                    };
-                    end_of(end, (after, seen))
+                    end_of(end, (after, end.after > 0 || chosen))
                 })
                 .collect();
             Ok(Steps {
@@ -611,10 +612,12 @@ pub fn record_walks(
                 slot,
                 steps,
                 unseen,
+                out,
                 sea,
                 ends,
                 seen: Some(chosen),
                 defends: Vec::new(),
+                glass,
             })
         })
         .collect()

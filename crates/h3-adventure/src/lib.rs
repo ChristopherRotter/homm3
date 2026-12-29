@@ -186,7 +186,9 @@ pub use visions::VisionsReach;
 /// other map's encoding is v36's, so no version. v37 (the town lane, `cross-lane`; MCL-Q38,
 /// TWN-LST-001): last, each town's place in its owner's list ([`AdventureState::town_list`]). Since
 /// E24 L9 the quests' block is followed by what each quest object speaks with (`quest_words.rs`,
-/// ADV-QST-014), only on a map with one: so again no version.
+/// ADV-QST-014), only on a map with one: so again no version. Nor since R-l5-3 (E24 L5b): the visits'
+/// block ends with the emptied objects a player knows not emptied, only when there are any
+/// (ADV-VIS-006, `Visits::unseen`).
 pub const ADVENTURE_STATE_HASH_VERSION: u32 = 37;
 
 /// Version of the adventure ruleset part's canonical hash encoding (ADR-0015 point 2; owned by the

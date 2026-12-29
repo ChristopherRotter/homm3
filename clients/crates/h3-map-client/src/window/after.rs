@@ -5,7 +5,7 @@
 //! battle's result or the answer that ended the guard's.
 
 use h3_map::model::Pos;
-use h3_map_view::engine::{follow, follows};
+use h3_map_view::engine::{Creatures, follow, follows};
 use h3_map_view::finds::HeroShown;
 use h3_map_view::hover::Hover;
 use h3_map_view::reach::Fought;
@@ -47,7 +47,9 @@ pub(super) fn next_question(
     let known = of().position(|(_, d)| *d == next);
     let nth = known.unwrap_or_else(|| of().count());
     let nth = u8::try_from(nth).unwrap_or(u8::MAX);
-    let then = paint::live_question(painter, &next, (hover, at), nth)?;
+    let view = s.view().ok_or("no view asks what the game holds open")?;
+    let asked = (&next, &view, &Creatures::new(s.rules()));
+    let then = paint::live_question(painter, asked, (hover, at), nth)?;
     if then.is_some() && known.is_none() {
         opened.push((walk, next));
     }

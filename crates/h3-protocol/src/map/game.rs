@@ -74,7 +74,8 @@ pub use command::{cast_reject, command, command_to_engine, reject};
 pub use event::{ended, events};
 pub use manifest::{host_rules, key_tables, manifest, map_offer, offer_clock};
 pub use query::{
-    answer, book_spell, glance, held, moves, puzzle, rumour, tile_glance, town_screen, trade_held,
+    answer, book_spell, glance, held, moves, puzzle, rumour, scenario, tile_glance, town_screen,
+    trade_held,
 };
 pub use world::{world_effect, world_view};
 
@@ -788,8 +789,9 @@ fn decision_view(d: &DecisionView) -> Decision {
             offer: o,
             guards,
             asking,
+            experience,
         } => Decision::Offer {
-            offer: offer(o, guards.as_ref(), *asking),
+            offer: offer(o, guards.as_ref(), *asking, *experience),
         },
         DecisionView::LevelUp(LevelUpView {
             hero,
@@ -1006,12 +1008,15 @@ fn artifact_sales(sales: &[h3_game::ArtifactSaleOffer]) -> Vec<ArtifactSale> {
         .collect()
 }
 
-/// An offer on the wire, with the first stack of the guards its question names (E24 M8 T3b) or
-/// the monsters that ask gold to join (E24 L5): its own text, if the map gives one, is the session's to tell (`session::game::texts`).
+/// An offer on the wire, with the first stack of the guards its question names (E24 M8 T3b), the
+/// monsters that ask gold to join (E24 L5) or what a quest's reward's `experience` gives the hero
+/// (E24 L9b): its own text, if the map gives one, is the session's to tell
+/// (`session::game::texts`).
 fn offer(
     o: &EngineOffer,
     guards: Option<&EngineGuardsSeen>,
     asking: Option<(CreatureTypeId, u32)>,
+    experience: u32,
 ) -> Offer {
     let EngineOffer {
         hero,
@@ -1063,7 +1068,10 @@ fn offer(
                 creature: creature.raw(),
                 count_word: *count_word,
             },
+            // The map's own text the session's (v172).
             EngineOfferKind::Quest { reward: r, price } => OfferKind::Quest {
+                text: None,
+                experience,
                 reward: r.as_deref().map(reward),
                 price: amounts(price),
             },
@@ -2035,6 +2043,7 @@ fn known_object(k: &KnownObject) -> WireKnownObject {
             },
             EngineKnown::Emptied(emptied) => Known::Emptied { emptied: *emptied },
             EngineKnown::Visited => Known::Visited,
+            EngineKnown::Seer(seer) => Known::Seer { seer: *seer },
         },
     }
 }

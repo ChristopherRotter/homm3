@@ -95,7 +95,7 @@ pub use economy::{
     RANDOM_DWELLING_OBJECT, REFUGEE_CAMP_OBJECT, SHIPYARD_OBJECT, TimedEvent,
     VERTICAL_GARRISON_OBJECT,
 };
-pub use extras::{AnyObject, Extras, GivenTile, RiverKind};
+pub use extras::{AnyObject, Extras, GivenTile, QuestTexts, RiverKind};
 pub use layout::{GivenMainTown, Layout, ObjectRef, Slot};
 pub use rewards::{
     ARTIFACT_OBJECT, EVENT_OBJECT, Event, Message, PANDORA_OBJECT, RANDOM_ARTIFACT_OBJECTS,
@@ -1021,7 +1021,8 @@ pub fn write_in(map: &Map, format: Format) -> Result<Vec<u8>, WriteError> {
 /// As [`write()`]; also a given tile off the map or given twice, an object's level or position
 /// off the map (past the edges by more than its template can reach), a hero class, an owner
 /// for a class without one or without a playable player; a quest of an object neither a Seer's
-/// Hut nor a Quest Guard, or a quest's list longer than 255 (E24 M3 T6a2b).
+/// Hut nor a Quest Guard, or a quest's list longer than 255 (E24 M3 T6a2b), its texts without a
+/// quest, in an RoE map or past the format's (E24 L9b).
 pub fn write_with(map: &Map, extras: &Extras) -> Result<Vec<u8>, WriteError> {
     write_all(map, extras, Format::Sod)
 }
@@ -1200,9 +1201,10 @@ pub fn write_with_conditions(
                 out.bytes(&[x, y, object.level]);
                 out.u32(entry.template);
                 out.bytes(&[0; 5]);
-                let quest = extras.quests.get(&index);
+                let texts = extras.quest_texts.get(&index);
+                let quest = extras.quests.get(&index).map(|mission| (mission, texts));
                 let reward = layout.rewards.get(&index);
-                extras::write_empty_body(&mut out, object, identifier, quest, reward);
+                extras::write_empty_body(&mut out, object, identifier, quest, reward)?;
             }
         }
     }

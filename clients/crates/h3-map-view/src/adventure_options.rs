@@ -289,17 +289,21 @@ impl Open {
         Answer::Changed
     }
 
-    /// The left button pressed at `point`: an enabled button goes down.
+    /// The left button pressed at `point`: an enabled button goes down; under a help it ends it
+    /// and does nothing more (`popup_run_held` 0x602A40).
     pub fn press(&mut self, point: [i32; 2]) -> Answer {
-        if self.popup.is_some() {
-            return Answer::Nothing;
+        if self.popup.take().is_some() {
+            return Answer::Changed;
         }
         let did = self.input.press(&self.dialog, &mut self.shown, point);
         self.did(did)
     }
 
-    /// The left button released.
+    /// The left button released: the button it holds clicks; under a help it ends it alone.
     pub fn release(&mut self) -> Answer {
+        if self.popup.take().is_some() {
+            return Answer::Changed;
+        }
         let did = self.input.release(&mut self.shown);
         self.did(did)
     }

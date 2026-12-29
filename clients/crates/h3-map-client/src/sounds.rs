@@ -1,5 +1,5 @@
 //! The map's sound files (E24 M2 T5; design §3.11): the sound archives' WAVs (`h3_assets::snd`,
-//! `wav`) and the music's MP3s (`nanomp3`), found in the installation copy as the battle viewer
+//! `wav`) and the music's MP3s (`h3_battle_client::tracks`), found in the installation copy as the battle viewer
 //! finds them (`h3-view`'s `sounds` and `audio`, E17 design §8.2: `Heroes3.snd` first, then
 //! `H3ab_ahd.snd`; `MP3/<name>.mp3`; names ignoring case), and the gate's check of every name the
 //! map's asset tables give. An adapter: it reads files.
@@ -14,9 +14,6 @@ use h3_map_view::tables::Tables;
 
 /// The sound archives in the order the viewers search them (`h3-view`'s `SOUND_ARCHIVES`).
 pub const SOUND_ARCHIVES: [&str; 2] = ["Heroes3.snd", "H3ab_ahd.snd"];
-
-/// A decoded MP3: its rate, channels and samples.
-pub type Music = (u32, u16, Vec<i16>);
 
 /// The entry of `dir` named `name`, ignoring ASCII case (installations differ in case; copied
 /// from `h3-view`'s gate).
@@ -73,24 +70,6 @@ pub fn decode(archives: &[SndArchive<'_>], name: &str) -> Option<Result<Pcm, Str
     Some(decode_wav(bytes).map_err(|e| format!("{e:?}")))
 }
 
-/// The music track `name` of the installation's `MP3` folder (`<name>.mp3`, found ignoring case),
-/// decoded; the reason when it is missing or holds no audio.
-pub fn mp3(install: &Path, name: &str) -> Result<Music, String> {
-    let file = format!("{name}.mp3");
-    let path = find_ci(install, "MP3")
-        .and_then(|d| find_ci(&d, &file))
-        .map_err(|e| format!("MP3/{file}: {e}"))?;
-    let bytes = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let decoded = nanomp3::decode_all::<i16>(&bytes);
-    let channels = decoded.channels.map_or(0, |c| c as u16);
-    // A track whose frames do not decode holds no samples (M2 T6a, the reviewer's R2-1: the music's
-    // fade waited for them for ever).
-    if channels == 0 || decoded.sample_rate == 0 || decoded.samples.is_empty() {
-        return Err(format!("{}: holds no audio", path.display()));
-    }
-    Ok((decoded.sample_rate, channels, decoded.samples))
-}
-
 /// The gate's check (E24 M2 T5): every sound the tables name found in the sound archives and
 /// decoded, every music track found in `MP3` and decoded; a line each, the problems added.
 pub fn check(install: &Path, tables: &Tables, problems: &mut Vec<String>) -> Result<(), String> {
@@ -120,9 +99,14 @@ pub fn check(install: &Path, tables: &Tables, problems: &mut Vec<String>) -> Res
     }
     println!("\nmusic (the terrains'): name, length");
     for name in tables.tracks() {
-        match mp3(install, &name) {
-            Ok((rate, channels, samples)) => {
-                let seconds = samples.len() / usize::from(channels.max(1)) / rate as usize;
+        match h3_battle_client::tracks::open(install, &name).take() {
+            Ok(mut track) => {
+                let ((rate, channels), frames) = (track.format(), track.frames());
+                // Decoded to its end.
+                if track.samples(frames.saturating_sub(1), 1).is_empty() {
+                    problems.push(format!("music {name}: does not decode to its end"));
+                }
+                let seconds = frames / u64::from(rate.max(1));
                 println!("  {name:<12} {seconds} s, {rate} Hz x {channels}");
             }
             Err(e) => problems.push(format!("music {name}: {e}")),

@@ -182,6 +182,80 @@ fn a_loaded_game_waits_for_its_humans_and_goes_on_where_it_was_saved() {
 }
 
 #[test]
+fn a_game_hosted_again_tells_the_last_round_into_its_records() {
+    // E24 L8 (the review's R-l8-1): a server's restarted game, and one going on from a save, keep
+    // for each player what the others did since its last turn, as the original's save keeps its turn
+    // records; the game the same as re-run without a word.
+    let (rules, setup) = duel();
+    let mut s = hosted((rules, &setup), OPTIONS, None, &[0, 1]);
+    let new = || {
+        let s = GameSession::new(rules, &setup, 1, manifest(rules, MAP), OPTIONS, token);
+        s.unwrap()
+    };
+    let lines = |s: &GameSession<'_>, player| {
+        let record = s.record(player).unwrap();
+        let ends = record.matches("TurnEnded").count();
+        let first = record.lines().nth(1).map(|l| l.contains("GameSnapshot"));
+        (first, ends)
+    };
+    // Never started, or its first turn running: the game as it stands.
+    let mut journal: Vec<GameEntry> = s.drain_entries().collect();
+    let waiting = new().reopened_told(&journal[..1]).unwrap();
+    assert_eq!(
+        (waiting.phase(), lines(&waiting, P0)),
+        (Phase::Waiting, (None, 0))
+    );
+    let begun = new().reopened_told(&journal).unwrap();
+    assert_eq!(
+        (begun.phase(), lines(&begun, P1)),
+        (Phase::Running, (Some(true), 0))
+    );
+    for (n, seq) in [(0, 1), (1, 1), (0, 2), (1, 2), (0, 3)] {
+        send(&mut s, conn(n), end_turn(seq));
+        journal.extend(s.drain_entries());
+        for entries in [journal.clone(), carried(&journal)] {
+            let silent = new().reopened(&entries).unwrap();
+            let told = new().reopened_told(&entries).unwrap();
+            let hash = s.state().state_hash();
+            assert_eq!([&silent, &told].map(|s| s.state().state_hash()), [hash; 2]);
+            assert_eq!(told.open_seats(), silent.open_seats());
+            // Both players' last turns' ends, the first turn's one alone.
+            let ends = if (n, seq) == (0, 1) { 1 } else { 2 };
+            for player in [P0, P1] {
+                assert_eq!(lines(&told, player), (Some(true), ends), "{n} {seq}");
+                assert_eq!(lines(&silent, player).1, 0);
+            }
+        }
+    }
+    // The commands a host gave for its players are told alike.
+    let given = |entry| match entry {
+        GameEntry::Numbered(player, _, command) => {
+            GameEntry::Command(Actor::Player(player), command)
+        }
+        other => other,
+    };
+    let mut hosts: Vec<GameEntry> = carried(&journal).into_iter().map(given).collect();
+    let told = new().reopened_told(&hosts).unwrap();
+    assert_eq!(told.state().state_hash(), s.state().state_hash());
+    assert_eq!(lines(&told, P0), (Some(true), 2));
+    // So is a turn the system ended, blue's; another command ends none.
+    let system = h3_game::GameCommand::System(SystemCommand::EndTurn { player: P1 });
+    let setting = h3_game::GameCommand::QuickCombat { on: true };
+    hosts.push(GameEntry::Command(Actor::System, system));
+    hosts.push(GameEntry::Command(Actor::Player(P0), setting));
+    let told = new().reopened_told(&hosts).unwrap();
+    let silent = new().reopened(&hosts).unwrap();
+    assert_eq!(told.state().state_hash(), silent.state().state_hash());
+    assert!(told.state().is_acting(P0));
+    assert_eq!(lines(&told, P0), (Some(true), 2));
+    // A command the game refuses, red's again in blue's turn: no game, as without a word.
+    let refused = GameEntry::Numbered(P0, 4, h3_game::GameCommand::EndTurn);
+    let entries: Vec<GameEntry> = journal.into_iter().chain([refused]).collect();
+    assert!(new().reopened(&entries).is_err());
+    assert!(new().reopened_told(&entries).is_err());
+}
+
+#[test]
 fn a_colour_nobody_took_is_the_computers_and_a_computers_can_be_taken() {
     let (rules, setup) = duel();
     let mut s = hosted((rules, &setup), OPTIONS, None, &[0, 1]);

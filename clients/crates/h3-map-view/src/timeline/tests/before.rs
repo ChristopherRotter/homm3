@@ -342,6 +342,8 @@ fn the_parts_of_a_turn_s_walks() {
     let mut walk = start.turns[0].walks[0].clone();
     walk.seen = Some(false);
     walk.unseen = vec![0, 4, 6];
+    // Steps into the fog and a level of the hourglass's (E24 L6).
+    (walk.out, walk.glass) = (vec![3, 8], vec![(0, 1)]);
     walk.sea = vec![(1, Sea::Board(1)), (6, Sea::Land(boat))];
     // A hero come into sight since the view's start.
     walk.came = Some(SeenHero {
@@ -373,7 +375,8 @@ fn the_parts_of_a_turn_s_walks() {
     let whole = cut(None, None);
     assert_eq!(whole.len(), 3);
     assert!(whole.iter().all(|w| w.defends.is_empty()));
-    assert_eq!(whole[0].steps, walk.steps);
+    assert_eq!((&whole[0].steps, &whole[0].out), (&walk.steps, &walk.out));
+    assert!(whole.iter().all(|w| w.glass.is_empty()), "none steps again");
     assert_eq!((whole[0].seen, whole[1].bare()), (Some(false), true));
     assert_eq!(whole[1].ends, walk.ends);
     assert_eq!((whole[0].came, whole[1].came), (walk.came, None));
@@ -387,6 +390,7 @@ fn the_parts_of_a_turn_s_walks() {
         (&parts[0].unseen[..], parts[0].seen),
         (&[1][..], Some(true))
     );
+    assert_eq!(parts[0].out, [3]);
     assert_eq!(parts[0].sea, [(1, Sea::Land(boat))]);
     assert_eq!(parts[0].ends, [moved(10)]);
     assert_eq!(parts[2].steps, walk.steps[..7]);

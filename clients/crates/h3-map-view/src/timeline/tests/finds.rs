@@ -233,9 +233,42 @@ fn a_turn_without_a_town_warns_then_tells_the_days_left() {
 }
 
 #[test]
+fn a_record_s_warning_is_the_one_its_frames_told() {
+    // E24 L12 (`MCL-STUB-4` lifted): the engine's `LastTownLost` before the turn's change, once its
+    // walks are done; then the day starts with the days it told; no days counted here.
+    let (mut start, actions, _, _) = started(&TOWNLESS);
+    start.moves = Some(Vec::new());
+    start.turns[0].warning = Some((0, laid("Red: no town left.", Style::Ok)));
+    start.turns[0].days = Some((6, laid("6 days left", Style::Ok)));
+    let to = |start: &Start, end: u32| {
+        let mut l = Loop::start(rules(Bugs::Original), start).unwrap();
+        for t in 1..=end {
+            l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+                .unwrap();
+        }
+        l
+    };
+    let l = to(&start, 160);
+    assert_eq!(text(&l).as_deref(), Some("Red: no town left."));
+    assert_eq!((l.days, l.state(160).date.day), (-1, 1));
+    let l = to(&start, 1060);
+    assert_eq!(text(&l).as_deref(), Some("6 days left"));
+    assert_eq!((l.days, l.state(1060).date.day), (-1, 2));
+    // Told after a walk not taken yet: not before it.
+    start.turns[0].warning = Some((1, laid("Red: no town left.", Style::Ok)));
+    let l = to(&start, 160);
+    assert_eq!(text(&l).as_deref(), Some("6 days left"));
+    // An event on that walk's way ends: the walk under way counts.
+    let mut l = to(&start, 100);
+    assert_eq!(l.told_warning(), None);
+    l.walking = Some((0, 2));
+    assert!(l.told_warning().is_some() && l.told_warning().is_none());
+}
+
+#[test]
 fn a_record_s_turn_without_a_town_tells_nothing() {
-    // E24 M4 T6 (MCL-STUB-4): a record's rules are the engine's, which have no days without a
-    // town yet (E10): End Turn's release changes the turn at once, no warning, no days counted.
+    // E24 M4 T6: a record's rules are the engine's; one that tells no days without a town (before
+    // E10): End Turn's release changes the turn at once, no warning, no days counted.
     let (mut start, actions, _, _) = started(&TOWNLESS);
     start.moves = Some(Vec::new());
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
@@ -275,6 +308,7 @@ fn the_days_left_then_the_weeks_message_one_after_the_other() {
         cover: None,
         before: None,
         days: None,
+        warning: None,
     };
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
     l.days = 3;
@@ -810,6 +844,13 @@ fn a_taken_find_is_no_walks_and_an_army_has_room() {
     l.sound = Some(crate::sound::tests::sound(tiles));
     l.take(20, OBJECT, Gain::default(), Fade::Pickup);
     assert!(l.take_cues().contains(&(20, Cue::effect("pickup01.wav"))));
+    // A recording's from the one the original drew (E24 L9b, `quest-guard-done`).
+    l.took = Arc::new(Took {
+        pickup: 4,
+        ..Took::default()
+    });
+    l.take(25, OBJECT + 1, Gain::default(), Fade::Pickup);
+    assert!(l.take_cues().contains(&(25, Cue::effect("pickup06.wav"))));
     // In play the client's own pick (E24 M5 T4b): its seeded generator's.
     l.picks = Some(Picks::new(4));
     l.take(30, OBJECT + 1, Gain::default(), Fade::Pickup);

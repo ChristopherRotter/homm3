@@ -88,7 +88,7 @@ pub(super) fn change(state: &mut AdventureState, index: usize, edit: impl FnOnce
 
 /// Writes `state`'s visits: each player of `known` knows its object and explored its anchor, as
 /// its visit did (a world drops an object its viewer does not see, and its knowledge with it),
-/// each of `emptied` is emptied.
+/// each of `emptied` is emptied, as those that know it saw.
 fn visited(state: &mut AdventureState, known: &[(PlayerId, usize)], emptied: &[usize]) {
     let mut visits = Visits::new(state.map().objects().len(), 2);
     for &(player, index) in known {
@@ -98,6 +98,10 @@ fn visited(state: &mut AdventureState, known: &[(PlayerId, usize)], emptied: &[u
     }
     for &index in emptied {
         visits.empty(index);
+        // As each one's own visit left it (ADV-VIS-006).
+        for &(player, _) in known.iter().filter(|&&(_, known)| known == index) {
+            visits.see_emptied(player, index);
+        }
     }
     state.visits = Some(Arc::new(visits));
 }
@@ -214,8 +218,7 @@ fn what_a_pickup_gives_is_its_least_and_its_guards_none_in_a_world() {
             (Resolved::Artifact(rewards::RING), &[]),
         ],
     );
-    // Other amounts and draws, guards on the wood pile with survivors, another artifact and
-    // another scroll.
+    // Other amounts and draws, guards on the wood pile with survivors and another scroll.
     let mut other = pickups(
         &rules,
         &[
@@ -233,9 +236,6 @@ fn what_a_pickup_gives_is_its_least_and_its_guards_none_in_a_world() {
         });
     });
     other.set_army_left(0, vec![stack(0, PIKEMAN, 1)]);
-    change(&mut other, 5, |o| {
-        o.holds = Holds::Artifact(rewards::CHARM.into())
-    });
     change(&mut other, 6, |o| {
         o.holds = Holds::Artifact(ArtifactInstance::scroll(SCROLL, rewards::DOOM));
     });
@@ -255,22 +255,45 @@ fn what_a_pickup_gives_is_its_least_and_its_guards_none_in_a_world() {
     assert!((0..7).all(|i| at(&world, i).guards.is_none()));
     assert_eq!(
         (at(&world, 5).holds.clone(), at(&world, 6).holds.clone()),
-        (Holds::Nothing, Holds::Nothing)
+        (Holds::Artifact(rewards::RING.into()), Holds::Nothing)
     );
     assert_eq!(world.army_left(0), None);
 }
 
 // covers: ADV-FOG-006, ADV-PIK-007
 #[test]
-fn which_artifact_lies_on_the_map_is_a_world_s_too() {
+fn which_artifact_lies_on_the_map_is_seen_and_a_world_s_too() {
+    // R-l5-1: a random one's draw, one the map places; a scroll's spell, a chest's artifact and a
+    // Corpse's never.
     let rules = rewards::rules(false);
+    let seen = |state: &AdventureState| {
+        let view = state.observe(&rules.0, &rules.1, &[], RED);
+        view.objects.iter().map(|o| o.artifact).collect::<Vec<_>>()
+    };
+    let lying = |key, holds, resolved| {
+        let mut state = rewards::map_of(&rules, vec![draws::object(&rules, 0, key, holds)]);
+        rewards::draw(&mut state, 0, resolved, &[]);
+        state
+    };
     for artifact in [rewards::RING, rewards::CHARM] {
-        let object = draws::object(&rules, 0, "t:random_treasure", Holds::Nothing);
-        let mut state = rewards::map_of(&rules, vec![object]);
-        rewards::draw(&mut state, 0, Resolved::Artifact(artifact), &[]);
-        let world = one_world(&rules, &[state], &SHOWN);
-        assert_eq!(at(&world, 0).resolved, Resolved::Artifact(artifact));
+        let draw = Resolved::Artifact(artifact);
+        let random = lying("t:random_treasure", Holds::Nothing, draw.clone());
+        assert_eq!(seen(&random), [Some(artifact)]);
+        let world = one_world(&rules, &[random], &SHOWN);
+        assert_eq!(at(&world, 0).resolved, draw);
+        let holds = Holds::Artifact(artifact.into());
+        let placed = lying("t:artifact", holds.clone(), Resolved::Nothing);
+        assert_eq!(seen(&placed), [Some(artifact)]);
+        let world = one_world(&rules, &[placed], &SHOWN);
+        assert_eq!(at(&world, 0).holds, holds);
+        for key in ["t:chest", "t:corpse"] {
+            let hidden = lying(key, Holds::Nothing, draw.clone());
+            assert_eq!(seen(&hidden), [None], "{key}");
+        }
     }
+    let scroll = Holds::Artifact(ArtifactInstance::scroll(SCROLL, rewards::GUST));
+    let scroll = lying("t:scroll", scroll, Resolved::Nothing);
+    assert_eq!(seen(&scroll), [None]);
 }
 
 /// [`rewards::map_of`] with a Shrine, a Witch Hut, a University, a Tree of Knowledge, a Scholar,
@@ -1052,13 +1075,16 @@ fn a_quest_is_kept_only_in_its_viewers_log_and_a_prison_and_a_box_hold_nothing_i
         record: QuestRecord::Nothing,
     };
     assert_eq!(world.quest(2), Some(&unheld));
-    // Blue's: the box (0) and its hut (1), whose monster it does not see.
+    // Blue's: the box (0), the guard it visited, far from what it sees (1), and its hut (2), whose
+    // monster it does not see.
     let world = world_of(&rules, &first, BLUE, &SHOWN);
+    assert_eq!(at(&world, 1).holds, quests::quest(Mission::Level(5)));
     assert_eq!(
-        at(&world, 1).holds,
+        at(&world, 2).holds,
         quests::quest(Mission::DefeatMonster(None))
     );
-    assert_eq!(world.quest(1), Some(&held(blue, none)));
+    assert_eq!(world.quest(1), Some(&held(blue, QuestRecord::Nothing)));
+    assert_eq!(world.quest(2), Some(&held(blue, none)));
 }
 
 // covers: ADV-VIS-006, TWN-COV-001
@@ -1210,8 +1236,8 @@ fn a_guarded_artifacts_question_names_the_guards_a_world_keeps() {
     let middle = words.count_middle(words.count_word(7));
     assert_eq!(world.guards_left(5), [stack(0, PIKEMAN, middle)]);
     assert!(world.object(5).unwrap().guards.as_ref().unwrap().question);
-    // The world's artifact carries none (rows 32, 45); its question names the same stack.
-    assert_eq!(at(&world, 5).holds, Holds::Nothing);
+    // The world's artifact is the map's (rows 32, 45), its guards the question's stack alone.
+    assert_eq!(at(&world, 5).holds, Holds::Artifact(rewards::RING.into()));
     assert_eq!(
         world.question_guards(&rules.1, &fight),
         Some(stack(0, PIKEMAN, middle))

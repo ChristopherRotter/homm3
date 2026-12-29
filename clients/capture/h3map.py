@@ -1254,6 +1254,8 @@ def live_part(mem, sit, turn, k, k_rivers, kingdom=None):
     # The game's facts the mouse-over reads (E24 M3 T6a1; design §4.10), a table of its own last.
     hover = mem.hover(mem.current_player(), ids_from("HOTRAITS.TXT", 2),
                       ids_from("TownName.txt", 0), sit["view"][2], getattr(mem, "reach", None))
+    if sit.get("quest_checks"):  # E24 L9b: a quest object's visit's facts.
+        hover["quest_checks"] = mem.quest_checks(mem.current_player(), hover["words"])
     # What choosing each hero and town shows (E24 M3 T6b1), a table before the last.
     chosen = chosen_toml(mem, heroes) if getattr(mem, "chosen", None) else ""
     return ("".join(f"{key} = {value}\n" for key, value in live.items()) + chosen
@@ -1587,6 +1589,7 @@ def own_texts(sit):
     if isinstance(sit, dict):
         return [t for k, v in sit.items()
                 for t in ([v] if k in ("text", "message") and isinstance(v, str)
+                          else [w for w in v if w] if k == "texts"  # A quest's three (E24 L9b).
                           else own_texts(v))]
     if isinstance(sit, list):
         return [t for v in sit for t in own_texts(v)]
@@ -1914,8 +1917,8 @@ def sequence_inputs(entry):
     # string per command as `h3 adventure run --script` reads them).
     unknown = set(entry) - {"id", "situation", "ms", "why", "inputs", "status", "rolls",
                             "seed", "sound", "script", "engine_seed", "battle", "hot_seat",
-                            "duration", "start", "drawn", "offers", "stepped", "battle_seed",
-                            *OPTIONS}
+                             "duration", "start", "drawn", "offers", "stepped", "drew",
+                             "battle_seed", *OPTIONS}
     battle_plans(entry)
     battle_seed(entry)
     hot_seat_of(entry)
@@ -1946,6 +1949,13 @@ def sequence_inputs(entry):
     if not (isinstance(stepped, list) and len(stepped) == 2
             and all(isinstance(n, int) and not isinstance(n, bool) and n >= 0 for n in stepped)):
         raise ValueError(f"{entry['id']}: `stepped` is [ms, points]: {stepped!r}")
+    # What the original's generator drew, for the viewer alone (E24 L9b): a pickup's sound among the
+    # seven, an empty Seer's Hut's message among the three.
+    drew = entry.get("drew", {})
+    if not (isinstance(drew, dict) and set(drew) <= {"pickup", "empty"}
+            and all(isinstance(n, int) and not isinstance(n, bool) and 0 <= n < most
+                    for n, most in ((drew.get("pickup", 0), 7), (drew.get("empty", 0), 3)))):
+        raise ValueError(f"{entry['id']}: `drew` is {{ pickup = 0 to 6, empty = 0 to 2 }}: {drew!r}")
     # The status window's kind asked at 0 and its end (E24 M3 T5b2; design §4.9).
     if "status" in entry:
         status = entry["status"]
@@ -2349,6 +2359,8 @@ def sequence(entry, out, sparse=False):
         stood, explored_first, cast = mem.selected(), explored_now(mem), False
         jailed = ({h["index"] for h in mem.heroes() if h["owner"] == mem.current_player()}
                   if sit.get("prisons") else None)
+        # E24 L9b: the Quest Log's button, set at a visit's end (a situation's with `quest_checks`).
+        lit = mem.quest_log_lit() if sit.get("quest_checks") else None
         for i in range(entry["ms"]):
             t = game.clock("step 1", settle_reads=500)
             # Each step one millisecond (M2 T6a, the reviewer's R3-6): an input at a skipped one
@@ -2412,6 +2424,9 @@ def sequence(entry, out, sparse=False):
             if jailed is not None and len(mem.player(mem.current_player())["heroes"]) > len(jailed):
                 finds.append(freed_toml(mem, jailed, t - t0))
                 jailed = None
+            if lit is not None and (now_lit := mem.quest_log_lit()) != lit:
+                lit = now_lit
+                finds.append(f"\n[[quest_log]]\nat = {t - t0}\nlit = {lit}\n")
             # A hot seat's hand-over (E24 M5 T5): the new colour shown, its kingdom and explored
             # tiles as memory holds them in that millisecond (what its start will show).
             if hot and states[-1]["shown"] != states[-2]["shown"]:
@@ -3148,19 +3163,28 @@ def check_engine(sources=None):
               file=sys.stderr, flush=True)
 
 
-def engine_game(here, script, name, seed=1):
+def humans_of(entry):
+    """The humans of a scripted sequence `entry` by their colours' indexes, for `h3 adventure run
+    --humans` (E24 L12, MCL-Q83 (a)): its hot seat's players, else Red alone, as the original's
+    menu makes them; every other player of its map is a computer whose moves the script plays."""
+    colours = ["Red", "Blue", "Tan", "Green", "Orange", "Purple", "Teal", "Pink"]
+    return ",".join(str(colours.index(name)) for name in entry.get("hot_seat") or ["Red"])
+
+
+def engine_game(here, script, name, seed=1, humans=None):
     """The engine's whole game of `script` (its commands, one per line as `h3 adventure run
     --script` reads them) on `here/map.h3m` under the engine's `seed` (E24 M4 T4b1; 1 the
-    engine's own), recorded (`<name>.toml`) and turned into the players' records by `h3-server
-    record` (the root workspace's `target/debug`, or H3_ENGINE: `engine_dir`): returns the
-    viewer's (`<name>.player-0.jsonl`; E24 M4 T3b1, T4a2)."""
+    engine's own) with the colours `humans` its humans (`humans_of`; none: the map's), recorded
+    (`<name>.toml`) and turned into the players' records by `h3-server record` (the root
+    workspace's `target/debug`, or H3_ENGINE: `engine_dir`): returns the viewer's
+    (`<name>.player-0.jsonl`; E24 M4 T3b1, T4a2)."""
     engine = engine_dir()
     packs = CLIENTS.parent / "packs"
     (here / f"{name}.txt").write_text("".join(f"{line}\n" for line in script))
     # A replay names its map relative to its root: both run in `here`.
     for args in [[engine / "h3", "adventure", "run", "--map", "map.h3m", "--packs-dir",
                   packs, "--script", f"{name}.txt", "--record", f"{name}.toml",
-                  "--seed", str(seed)],
+                  "--seed", str(seed), *(["--humans", humans] if humans else [])],
                  [engine / "h3-server", "record", f"{name}.toml", "--packs-dir", packs,
                   "--root", ".", "--out", "."]]:
         done = subprocess.run([str(a) for a in args], capture_output=True, text=True, cwd=here)
@@ -3191,7 +3215,8 @@ def scripted(entry, here):
     shutil.rmtree(here, ignore_errors=True)
     here.mkdir(parents=True)
     engine_map(situation_path, tomllib.loads(situation_path.read_text()), here)
-    record = engine_game(here, entry["script"], "game", entry.get("engine_seed", 1))
+    record = engine_game(here, entry["script"], "game", entry.get("engine_seed", 1),
+                         humans_of(entry))
     return ["--record", str(record), "--record-map", str(here / "map.h3m")]
 
 

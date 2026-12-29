@@ -48,6 +48,7 @@ use h3_battle_client::live::Question;
 use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameSetup};
 use h3_map::RawMap;
+use h3_map_view::engine::HostTurn;
 use h3_protocol::map::game::manifest;
 use h3_protocol::session::game::{
     Clock, CommandBounds, GameEntry, GameOptions, GameSession, Spectators,
@@ -132,6 +133,10 @@ pub enum Told {
         /// The question.
         question: Question,
     },
+    /// What the in-process host shows of the computer's command whose frames follow (E24 L6,
+    /// design-last §9.61): the hourglass's level and the heroes whose turn came before it, by the
+    /// engine's ids; which of them a player sees is its seat's to say. No server tells it.
+    Turn(HostTurn),
 }
 
 /// Auto Combat's request for a human's battle side (E24 M5 T6d, design §5.36; over the wire
@@ -366,8 +371,10 @@ impl<'r> Local<'r> {
     /// pictures told to the views as they discover it (E24 M8 T2b3a, [`map_pictures`]); its frames
     /// to `told`. A loaded game (E27 M5 T1a, decision 82: [`Game::played`] not empty) is restored
     /// instead (`GameSession::restore`: the game built as `start` builds it, its commands re-run
-    /// through the engine, each as its actor's, then every player told the restored game afresh,
-    /// its record beginning there; its computers' memories its save's, E24 L2). *Provisional* (E24 M5 T1a, an agent decision): a timed game's
+    /// through the engine, each as its actor's, every player told the game afresh as it stood at
+    /// each player's last turn's end and what the commands since told it, its record beginning
+    /// there: E24 L8, `GameSession::restored_told`; its computers' memories its save's, E24 L2).
+    /// *Provisional* (E24 M5 T1a, an agent decision): a timed game's
     /// turn starts its whole time again at the load (the journal's elapsed time is not saved).
     ///
     /// # Errors
@@ -394,7 +401,11 @@ impl<'r> Local<'r> {
         // E24 M8 T2b3a: the session tells each view the map's pictures as it discovers the map,
         // as a server's does (ADR-0020 point 8 as amended).
         let raw = h3_map::read(&bytes, &h3_map::Limits::default()).map_err(|e| failed(&e))?;
-        let pictures = Arc::new(map_pictures(&raw).map_err(|e| failed(&e))?);
+        let mut pictures = map_pictures(&raw).map_err(|e| failed(&e))?;
+        // The map's header for the scenario information, as a server's (E24 L8b).
+        let entry = h3_battle_client::maps::entry(name.to_owned(), &raw, rules);
+        pictures.summary = Some(crate::setup::summary(&entry));
+        let pictures = Arc::new(pictures);
         let identity = MapIdentity {
             content_hash: WireU64(map.content_hash),
             import_version: map.import_version,
@@ -428,7 +439,7 @@ impl<'r> Local<'r> {
             let entries: Vec<GameEntry> = (game.played.iter().cloned())
                 .map(|(actor, command)| GameEntry::Command(actor, command))
                 .collect();
-            (prepared.restored(&entries, &mut out))
+            (prepared.restored_told(&entries, &mut out))
                 .map_err(|e| failed(&format_args!("the loaded game does not restore: {e:?}")))?
         };
         let mut table = Table::new((session, seed), rules, players, &game.computers);

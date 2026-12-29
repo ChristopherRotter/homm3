@@ -30,13 +30,9 @@ Other lanes write to the lane's `QUEUE.md`; what belongs to the last task is mov
   yes played after the return (`Session::spoils`). E17 M6 T5e, the captured artifacts' message, is built too. **Yours:**
   a hidden battle (Quick Combat) shows neither that question (`MCL-STUB-125`) nor Eagle Eye's and the captured
   artifacts' boxes after its window (`CLT-STUB-22`): the timeline's `Hidden` takes one window alone.
-- 2026-12-22 (E22's try of the two packages against each other, `e22-join`; **two gaps a player meets, for you, after
-  M8**; the release's `README.txt` explains both meanwhile): (1) **a Host the server refuses says nothing**:
-  `Told::NotHosted` ends the dialog without a box (the original's), and only the console has the reason. Met at once
-  with the server as it comes: two games left unfinished from one address and the third is `TooManyGames`, for up to
-  three days; also `NotLoggedIn` and a server without `[[host_rules]]`. Proposed: a box in the client's words, as
-  Join's refusal has. (2) **The menu has no way back into a game begun**: `network::rows` lists it closed whether or not
-  `seats.toml` holds a seat of it, while the paused words say "join it again to go on". Only `shell --window --online`
+- 2026-12-22 (E22's try of the two packages against each other, `e22-join`; **a gap a player meets, for you, after
+  M8**; the release's `README.txt` explains both meanwhile): (1) done (E24 L11: every refusal said in a box).
+  (2) **The menu has no way back into a game begun**: `network::rows` lists it closed whether or not `seats.toml` holds a seat of it, while the paused words say "join it again to go on". Only `shell --window --online`
   does. Proposed: such a row open to its seat's holder, Join taking the seat by the kept token.
 - 2026-12-16 (`map-client-sub2`, E24 M7 T8's checkpoint and T8b, `map-client/e24-m7-t8b`; **two for
   you to look at, the rest informational**): the user's hand test of kit `m7a` (design-m7 §7.63).
@@ -58,8 +54,3 @@ Other lanes write to the lane's `QUEUE.md`; what belongs to the last task is mov
   asked again after a visit, `music_resume`), `computer_turn_music` 0x4C6FB6 (an AITheme after a
   battle in a computer's turn) and `music_volume_tail` 0x599650 (the terrain's track started when
   the music's volume is raised from 0).
-- 2026-11-27 (this lane, E24 M5 T5; **for the user to place**): MCL-Q11 (c) is settled by ear
-  (the M4 hand test's part 5: each `HORSE2x` is its terrain's `HORSE0x` with more footsteps, as on a
-  road). The option it asked for: a step on a road of terrain x plays `HORSE2x` (no 28: water), the
-  original's set by default and for the comparisons. A small task (the sound's settings, the step's
-  road read from the view's tile); not in M5's scope.

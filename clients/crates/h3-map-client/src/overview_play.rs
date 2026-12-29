@@ -1028,6 +1028,7 @@ impl Dialog for Hosted<'_, '_> {
             Some(Over::Hire(hire)) => hire.hides_cursor(),
             None => self.window.open.child().is_some_and(|child| match child {
                 Child::Creature(open) => open.describes(),
+                Child::Box(open) => open.describes(),
                 child => child.held(),
             }),
         }

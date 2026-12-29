@@ -366,6 +366,13 @@ fn a_fallen_object_leaves_the_others_in_the_order_it_gave_them() {
         objects(&DrawLists::build(&never, &live(2), &s, 0).unwrap()),
         [1, 0]
     );
+    // The same asked of the lists that hold it (E24 L8); one with no part in it changes nothing.
+    let without = |gone, x| -> Vec<usize> {
+        let list = standing.without(x, 5, gone);
+        list.iter().map(|e| e.object).collect()
+    };
+    assert_eq!((without(1, 5), without(9, 5)), (vec![2, 0], vec![0, 1, 2]));
+    assert!(without(1, -1).is_empty());
 }
 
 #[test]

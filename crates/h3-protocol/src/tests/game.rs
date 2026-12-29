@@ -184,6 +184,7 @@ fn inverse(a: &Adventure) -> AdventureObservation {
                     }
                     Known::Emptied { emptied } => EngineKnown::Emptied(*emptied),
                     Known::Visited => EngineKnown::Visited,
+                    Known::Seer { seer } => EngineKnown::Seer(*seer),
                 },
             })
             .collect(),
@@ -875,6 +876,10 @@ fn decision_back(d: &Decision) -> DecisionView {
                 }
                 _ => None,
             },
+            experience: match &offer.kind {
+                OfferKind::Quest { experience, .. } => *experience,
+                _ => 0,
+            },
             offer: h3_adventure::Offer {
                 hero: HeroId::new(offer.hero),
                 object_type: Handle::from_raw(offer.object_type),
@@ -909,7 +914,13 @@ fn decision_back(d: &Decision) -> DecisionView {
                         creature: Handle::from_raw(*creature),
                         count_word: *count_word,
                     },
-                    OfferKind::Quest { reward, price } => EngineOfferKind::Quest {
+                    // Its map's own text the session's alone (v172).
+                    OfferKind::Quest {
+                        text: _,
+                        experience: _,
+                        reward,
+                        price,
+                    } => EngineOfferKind::Quest {
                         reward: reward.as_ref().map(|r| Box::new(reward_back(r))),
                         price: amounts_back(price),
                     },
@@ -1793,6 +1804,10 @@ fn every_decision() -> Vec<DecisionView> {
     let mut out: Vec<DecisionView> = offers
         .into_iter()
         .map(|kind| DecisionView::Offer {
+            experience: match &kind {
+                EngineOfferKind::Quest { reward, .. } if reward.is_some() => 525,
+                _ => 0,
+            },
             offer: h3_adventure::Offer {
                 hero,
                 object_type,
@@ -1813,6 +1828,7 @@ fn every_decision() -> Vec<DecisionView> {
         },
         guards: None,
         asking: Some((Handle::from_raw(9), 35)),
+        experience: 0,
     });
     // E24 M8 T3b (v126): a guarded artifact's question with its guards' first stack.
     out.push(DecisionView::Offer {
@@ -1827,6 +1843,7 @@ fn every_decision() -> Vec<DecisionView> {
             count_word: 2,
         }),
         asking: None,
+        experience: 0,
     });
     let primaries = [
         EnginePrimary::Attack,

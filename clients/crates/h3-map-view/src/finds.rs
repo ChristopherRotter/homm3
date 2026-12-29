@@ -161,7 +161,7 @@ pub const OBELISK: [&str; 2] = ["map.find.obelisk", "map.find.obelisk-visited"];
 /// movement objects' ([`BONUSES`], the Fountain of Fortune's); since E24 M5 T9c3 the Magic
 /// Spring's, the Sirens' and the Stables'; since E24 M7 T6b4 a Den of Thieves' ([`DEN`]);
 /// since E24 L8 an Obelisk's ([`OBELISK`]).
-pub const KEYS: [&str; 97] = [
+pub const KEYS: [&str; 98] = [
     "map.find.per-day",
     "map.find.level",
     "map.find.count",
@@ -185,6 +185,7 @@ pub const KEYS: [&str; 97] = [
     "map.find.arena-visited",
     "map.find.school-visited",
     "map.find.war-visited",
+    "map.find.maps-bought",
     "map.find.idol",
     "map.find.idol-visited",
     "map.find.buoy",
@@ -898,6 +899,7 @@ impl Find {
     pub const fn asked(class: u32) -> Option<Self> {
         let key = match class {
             4 => "map.find.arena-visited",
+            13 => "map.find.maps-bought",
             47 => "map.find.school-visited",
             102 => "map.ask.tree-visited",
             107 => "map.find.war-visited",

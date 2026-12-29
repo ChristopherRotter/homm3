@@ -4960,8 +4960,9 @@ profile, decision 278).
   (terrain and the other objects' pictures). **Masked by the pieces** (decision 284): the
   projection carries the count, the uncovered pieces and, for each **view tile whose centre lies
   in no covered piece's rectangle** (a tile half under a covered piece stays hidden: no leak at the
-  pieces' tabs), its terrain and the pictures of the non-flat objects drawn there, **by its place
-  in the view** (call 8); never the origin's map coordinates and **never the Grail's tile**: no mark
+  pieces' tabs; *since E24 L8, protocol v171, by MCL-Q557 (a), the pictures of every tile an uncovered
+  piece touches, each object whole*), its terrain and the pictures of the non-flat objects drawn there,
+  **by its place in the view** (call 8); never the origin's map coordinates and **never the Grail's tile**: no mark
   is drawn, even with every piece uncovered or after the dig (T-41 does not arise: the original's
   mark is the one thing withheld). A view tile off the map (the origin may reach −1 on each axis; the original wraps it in 10
   bits) is shown as nothing. On a map without a

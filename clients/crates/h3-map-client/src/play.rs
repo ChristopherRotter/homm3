@@ -75,11 +75,12 @@ use h3_protocol::wire::game::{
     AdventureCommand, Amount, Answer, ArmyStack, ArtifactPlace, BegunScreen, BookSpell, Decision,
     GameAnswer, GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeldStep,
     HeroFacts, MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour,
-    ThievesGuild, TileGlance, TownCommand, TownOffer, TownScreen, TradeHeld,
+    Scenario, ThievesGuild, TileGlance, TownCommand, TownOffer, TownScreen, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
 use h3_ui::book::Memory as BookMemory;
+use h3_view::shell::scenario::Informed;
 
 use crate::computers::Computers;
 use crate::dialogs::{Attended, Telling};
@@ -345,12 +346,17 @@ pub fn play(
     // After the host's loading screen's black, a single game's map faded in (E27 M5 T2a, decision
     // 89; `played`'s first view).
     options.fade_in = true;
-    // The computers' turns on threads of play's (E24 L2), which end with it.
+    // The computers' turns on threads of play's (E24 L2), which end with it; in the call where a
+    // script's clock drives the window (a recipe's, `h3_client`'s replay): the same game at the same
+    // milliseconds each time, whatever a thread takes.
+    let scripted = window.is_headless();
     let (lines, _, end) = std::thread::scope(|scope| {
         let threads: Threads<'_> = Box::new(move |job| {
             scope.spawn(job);
         });
-        let mut hot = HotSeat::start_on(game, rules, Some(threads))?;
+        let quick = dialogs.as_deref().map(|d| d.settings().quick_combat);
+        let threads = (!scripted).then_some(threads);
+        let mut hot = HotSeat::start_on(game, rules, (threads, quick))?;
         let host = (window, sound, dialogs);
         played(game, rules, &mut hot, host, &options)
     })?;
@@ -374,7 +380,11 @@ fn played(
 ) -> Result<(Vec<String>, bool, End), String> {
     let (mut lines, mut ok) = (Vec::new(), true);
     // Where each human's view was left, by player.
-    let mut left: BTreeMap<usize, Left> = BTreeMap::new();
+    // Where each human's view of a loaded game begins (E24 L8).
+    let mut left: BTreeMap<usize, Left> = match game.played.is_empty() {
+        true => BTreeMap::new(),
+        false => hot.loaded(),
+    };
     // A hot seat begun with more than one human (E24 M5 T5, design §5.31): each human's turn
     // covered, its box naming it; the human whose view came last.
     let humans: Vec<(u8, Option<String>)> = hot
@@ -398,7 +408,8 @@ fn played(
         ..Kept::default()
     };
     // The machine's Quick Combat for every human at the start or a load (E24 M8 T6c, design-m8
-    // §8.39: a hot seat's battles hidden by the machine's setting, as the original's).
+    // §8.39: a hot seat's battles hidden by the machine's setting, as the original's). [`play`] gave
+    // it before a computer moved ([`HotSeat::start_on`]): nothing is left to send then.
     if let Some(settings) = kept.settings {
         hot.quick_combat(settings.quick_combat)?;
     }
@@ -417,7 +428,7 @@ fn played(
         // A computer's turn with no human's view waiting through it (E24 L2): the game's start
         // where a computer plays first; the view of the human it attacks, or the first one's.
         let waits = hot.turn().is_none() && hot.result().is_none() && hot.computer_acts();
-        let next = hot.turn().or_else(|| waits.then(|| hot.waiting(last))?);
+        let next = hot.viewer().or_else(|| waits.then(|| hot.waiting(last))?);
         let Some(player) = next else {
             let (line, end) = without_turn(hot, last);
             lines.push(line);
@@ -1084,7 +1095,7 @@ where
                 return Ok(Ended::Refused(why.text()));
             }
             self.shown = self.turns();
-        } else if self.alone() && self.hot.turn() == Some(self.player) {
+        } else if self.alone() && self.hot.viewer() == Some(self.player) {
             self.shown = self.turns();
             self.ran_out = None;
         }
@@ -1228,7 +1239,7 @@ where
         // More of the others' turns told since (E24 M8 T5b1): their walks grafted on as they come.
         let told = self.told_now();
         let grew = core::mem::replace(&mut self.told, told) != told;
-        if self.hot.turn() == Some(self.player) && self.turns() > self.shown {
+        if self.hot.viewer() == Some(self.player) && self.turns() > self.shown {
             self.waits = false;
             self.shown = self.turns();
             return Ok(Ended::Again);
@@ -1700,6 +1711,10 @@ where
         self.hot.seat(self.player)?.view.clone()
     }
 
+    fn view_before(&self, n: u32) -> Option<GameObservation> {
+        self.hot.view_before(self.player, n)
+    }
+
     fn closing_view(&self) -> Option<GameObservation> {
         let left = self.ran_out.as_ref().map(|left| left.view.clone());
         left.or_else(|| self.view())
@@ -1843,6 +1858,10 @@ where
         }))
     }
 
+    fn forget_looks(&mut self) {
+        self.hot.forget_looks(self.player);
+    }
+
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
         // E24 M6 T6c2a: the tavern's rumour, the engine's (`h3_game::rumour`); asked without
         // waiting as the book.
@@ -1871,6 +1890,40 @@ where
             Some(GameAnswer::ThievesGuild { guild }) => guild,
             _ => None,
         }))
+    }
+
+    fn others(&self) -> Option<(GameRecord, Live)> {
+        self.hot.others(self.player)
+    }
+
+    fn informs(&self) -> bool {
+        self.dialogs.as_deref().is_some_and(Dialogs::informs)
+    }
+
+    fn scenario(&mut self) -> Result<Option<Option<Scenario>>, String> {
+        // E24 L8b: the same for every player, on any turn; asked without waiting as the puzzle.
+        let asked = self.hot.ask(self.player, GameQuery::Scenario)?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Scenario { scenario }) => scenario.map(|told| *told),
+            _ => None,
+        }))
+    }
+
+    fn duration(&self) -> u8 {
+        let minutes = self.limit.map_or(0, |ms| ms / 60_000);
+        let records = (0..).zip(crate::host::TURN_MINUTES);
+        let mut found = records.filter(|(_, m)| u32::from(*m) == minutes);
+        found
+            .next()
+            .map_or(hot_seat::UNLIMITED, |(record, _)| record)
+    }
+
+    fn information(&mut self, informed: Informed) -> Result<Box<dyn Attended + '_>, String> {
+        let (dialogs, read) = self.split();
+        let dialog = dialogs
+            .ok_or("no dialogs are lent")?
+            .information(informed)?;
+        Ok(Box::new(Watched::new(dialog, read)))
     }
 
     fn puzzle(&mut self) -> Result<Option<Option<Puzzle>>, String> {
@@ -2223,7 +2276,7 @@ fn kept_in<H: GameHost>(
     shown: u32,
     humans: &[bool],
 ) -> Option<KeptMessage> {
-    let turn = hot.turn();
+    let turn = hot.viewer();
     kept_of(
         player,
         (
@@ -2306,7 +2359,7 @@ where
         stamp(self.hot, self.clock, self.player, at);
         // A re-join any read may bring (E24 M8 T8a), before anything reads the seat's record.
         self.follows();
-        if !shows(self.hot) && self.hot.turn() == Some(self.player) {
+        if !shows(self.hot) && self.hot.viewer() == Some(self.player) {
             *self.ran_out = self.ran_out.take().or(before);
         }
         Ok(())
@@ -2415,8 +2468,9 @@ where
         let player = read.player;
         let fact = leave::told_over(read.hot, read.clock, player)?;
         let view = read.hot.seat(player)?.view.as_ref()?;
-        let viewer = (view, read.rules, player, true);
-        let notice = leaving::words_of(viewer, painter, |w| w.fact(&fact));
+        let viewer = (view, read.rules, player);
+        // (Over a server every such box closes by itself, its turns timed or not.)
+        let notice = leaving::words_of(viewer, (true, false), painter, |w| w.fact(&fact));
         Some((fact, notice))
     }
 
@@ -2515,7 +2569,7 @@ where
     // the turn told after a command of the server's own in the viewer's turn (the system's
     // default answer of its level-up) not come yet.
     let held = hot.held_over(player).is_some() || level_waits(hot, player);
-    let runs = hot.turn() == Some(player) || hot.owes(player);
+    let runs = hot.viewer() == Some(player) || hot.owes(player);
     (held || runs) && hot.seat(player).map_or(0, hot_seat::Seat::turns) == shown
 }
 
@@ -2643,7 +2697,7 @@ where
             (view.and_then(|v| v.players.get(player.index()))).is_some_and(|p| p.acting)
         };
         !self.hot.online()
-            && (self.hot.turn()).is_some_and(|player| player != self.player && acts(player))
+            && (self.hot.viewer()).is_some_and(|player| player != self.player && acts(player))
     }
 
     /// The number of the last message the viewer's seat was told (E24 M8 T5b1).
@@ -2756,8 +2810,8 @@ pub struct Options {
     /// The machine's Quick Combat on from the start (E24 M8 T6c, `--quick-combat`,
     /// *provisional*: play lends no system options; the hot seat's battles hidden).
     quick_combat: bool,
-    /// The sound options in place of the settings file's (E24 M6 T9, `--wait-for-sounds`).
-    sounds: Option<Sounds>,
+    /// The waits for sounds in place of the settings file's (E24 M6 T9, `--wait-for-sounds`).
+    waits: Option<bool>,
     /// Who plays the colours no human holds (E24 L2, `--computers`).
     computers: Computers,
 }
@@ -2780,7 +2834,7 @@ impl Options {
         let (mut cues, mut script, mut replay, mut by_hand) = (None, None, None, false);
         let (mut drawn_cursor, mut quick_combat) = (false, false);
         let mut frames = None;
-        let (mut sounds, mut bonus) = (None, None);
+        let (mut waits, mut bonus) = (None, None);
         let mut computers = Computers::default();
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
@@ -2833,7 +2887,7 @@ impl Options {
                     computers = Computers::told(&value()?).map_err(|e| format!("play: {e}"))?;
                 }
                 "--wait-for-sounds" => {
-                    sounds = Some(Sounds::word(&value()?).map_err(|e| format!("play: {e}"))?);
+                    waits = Some(Sounds::word(&value()?).map_err(|e| format!("play: {e}"))?);
                 }
                 "--bugs" => {
                     bugs = match value()?.as_str() {
@@ -2892,7 +2946,7 @@ impl Options {
             records,
             cues,
             quick_combat,
-            sounds,
+            waits,
             computers,
         })
     }
@@ -3000,7 +3054,9 @@ fn play_command(options: &Options) -> Result<(Vec<String>, bool, End), String> {
         let threads: Threads<'_> = Box::new(move |job| {
             scope.spawn(job);
         });
-        let hot = HotSeat::start_on(&game, &rules, window.then_some(threads))?;
+        // The machine's Quick Combat for every human from the start (E24 M8 T6c), as a lent dialog's.
+        let quick = options.quick_combat.then_some(true);
+        let hot = HotSeat::start_on(&game, &rules, (window.then_some(threads), quick))?;
         begun(options, &game, &rules, hot)
     })
 }
@@ -3012,10 +3068,6 @@ fn begun(
     rules: &GameRuleset,
     mut hot: HotSeat<'_>,
 ) -> Result<(Vec<String>, bool, End), String> {
-    // The machine's Quick Combat for every human from the start (E24 M8 T6c), as a lent dialog's.
-    if options.quick_combat {
-        hot.quick_combat(true)?;
-    }
     let played = match (options.turns, &options.script) {
         (Some(turns), _) => headless(&mut hot, turns).map(|lines| (lines, true, End::MainMenu)),
         (None, Some(file)) => fs::read_to_string(file)
@@ -3068,7 +3120,7 @@ fn in_window(
     let (mut win, mut sound, folders) =
         open_window(title, &options.folders, options.scale, options.mute)?;
     let folders = Folders {
-        sounds: options.sounds.unwrap_or(folders.sounds),
+        sounds: folders.sounds.waiting(options.waits),
         ..folders
     };
     let mut window_options =
@@ -3628,12 +3680,14 @@ pub(crate) mod tests {
             text: &str,
             templates: &[h3_map::writer::ObjectTemplate],
         ) -> Self {
-            let (map, extras) = Situation::parse(text)
-                .unwrap()
-                .build(&BTreeMap::new(), templates)
-                .unwrap();
+            let situation = Situation::parse(text).unwrap();
+            let (map, extras) = situation.build(&BTreeMap::new(), templates).unwrap();
+            // Its quests' rewards too (E24 L9b).
+            let layout = situation.layout(&extras);
+            let written =
+                h3_map::writer::write_laid_out(&map, &extras, &layout, h3_map::writer::Format::Sod);
             // Compressed, as the game keeps its maps (the record player reads them so).
-            let bytes = h3_map::writer::gzip(&h3_map::writer::write_with(&map, &extras).unwrap());
+            let bytes = h3_map::writer::gzip(&written.unwrap());
             let dir =
                 std::env::temp_dir().join(format!("h3-map-client-play-{}", std::process::id()));
             fs::create_dir_all(&dir).unwrap();
@@ -3825,9 +3879,9 @@ pub(crate) mod tests {
         let o = Options::parse(&args(&["m.h3m", "--cues", "c.txt"])).unwrap();
         assert_eq!(o.cues, Some(PathBuf::from("c.txt")));
         // The settings file's waits for sounds but where the command names them (E24 M6 T9).
-        assert_eq!(o.sounds, None);
+        assert_eq!(o.waits, None);
         let o = Options::parse(&args(&["m.h3m", "--wait-for-sounds", "off"])).unwrap();
-        assert_eq!(o.sounds.map(|s| s.wait_for_sounds), Some(false));
+        assert_eq!(o.waits, Some(false));
         assert!(Options::parse(&args(&["m.h3m", "--wait-for-sounds", "no"])).is_err());
         assert_eq!((o.script, o.replay), (None, None));
         let o =

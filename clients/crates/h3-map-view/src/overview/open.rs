@@ -148,7 +148,7 @@ impl Child {
     pub fn draws(&self, players: &str) -> Vec<Draw> {
         let of = |message: &MessageBox| message.dialog.draws(&message.shown, players);
         match self {
-            Self::Box(open) => of(&open.message),
+            Self::Box(open) => open.boxes().flat_map(of).collect(),
             Self::Popup(message) => of(message),
             Self::Creature(open) | Self::Held(open) => open.boxes().flat_map(of).collect(),
             Self::Dwelling(dialog, shown) => dialog.draws(shown, players),
@@ -789,10 +789,12 @@ impl<'a> Open<'a> {
     }
 
     /// The description laid out for the [`Answer::Described`] it was asked, held over the creature
-    /// dialog.
+    /// dialog or a box.
     pub fn describe(&mut self, popup: MessageBox) -> Answer {
-        if let Some(Child::Creature(open)) = &mut self.child {
-            open.hold(popup);
+        match &mut self.child {
+            Some(Child::Creature(open)) => open.hold(popup),
+            Some(Child::Box(open)) => open.hold(popup),
+            _ => {}
         }
         Answer::Changed
     }
@@ -956,6 +958,9 @@ impl<'a> Open<'a> {
             return match child {
                 Child::Creature(open) => (open.describe(point))
                     .map_or(Answer::Nothing, |(text, p)| Answer::Described(text, p)),
+                // A box's picture's text (E24 L12, `choice_frame_popup` 0x4F0B20).
+                Child::Box(open) => (open.help(point))
+                    .map_or(Answer::Nothing, |text| Answer::Described(text.into(), None)),
                 _ => Answer::Nothing,
             };
         }
@@ -970,11 +975,10 @@ impl<'a> Open<'a> {
     pub fn right_release(&mut self) -> Answer {
         self.keyed = false;
         match &mut self.child {
-            Some(Child::Box(open)) if open.holds_mouse() => {
-                let outcome = open.release();
+            Some(Child::Box(open)) => {
+                let outcome = open.right_release();
                 self.boxed(&outcome)
             }
-            Some(Child::Box(_)) => Answer::Nothing,
             Some(Child::Creature(open)) => {
                 let asked = open.asked.is_some();
                 let answer = open.right_release();
@@ -1302,7 +1306,7 @@ pub fn child(
             Some(if *held {
                 Child::Popup(laid)
             } else {
-                Child::Box(message::Open::new(laid))
+                Child::Box(hero::helped(laid, kit.sources.catalogue, told.picture))
             })
         }
         Opening::Creature {

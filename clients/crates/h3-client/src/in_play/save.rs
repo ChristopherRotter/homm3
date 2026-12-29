@@ -399,19 +399,56 @@ impl SaveScreen<'_, '_> {
         })?;
         Ok(Closed::Saved(self.saved_text.replace(NAME, name)))
     }
+}
 
-    /// A key down's scan code as the original reads it (its profile's alone): the key's name,
-    /// with Shift as held.
-    fn scan(&self, key: Key, shift: bool) -> Option<h3_ui::edit::Scan> {
-        if self.bugs != Bugs::Original {
-            return None;
-        }
-        let name = if shift {
-            format!("shift+{}", key.name())
-        } else {
-            key.name().to_owned()
-        };
-        shell_keys::scan(&name)
+/// A key down's scan code as the original reads it (its profile's alone): the key's name, with
+/// Shift as held.
+fn scan(key: Key, shift: bool, bugs: Bugs) -> Option<h3_ui::edit::Scan> {
+    if bugs != Bugs::Original {
+        return None;
+    }
+    let name = if shift {
+        format!("shift+{}", key.name())
+    } else {
+        key.name().to_owned()
+    };
+    shell_keys::scan(&name)
+}
+
+/// `input` given to the scenario screen `screen` hosted by play, the mouse last at `pointer`, as the
+/// shell's window gives a screen its own.
+pub(super) fn given(
+    screen: &mut Scenario,
+    pointer: &mut [i32; 2],
+    (keys, bugs): (&Keys<Command>, Bugs),
+    input: &Input,
+) -> Did {
+    match input {
+        Input::Typed(c) => screen.typed(*c),
+        Input::Event(event, held) => match *event {
+            Event::Pointer(Some((x, y))) => {
+                *pointer = [x, y];
+                screen.moved([x, y])
+            }
+            Event::Click {
+                down: true,
+                at: (x, y),
+            } => {
+                *pointer = [x, y];
+                screen.press([x, y])
+            }
+            Event::Click { down: false, .. } => screen.release(),
+            Event::Key(Key::RightButton) => screen.right(*pointer),
+            Event::KeyUp(Key::RightButton) => screen.right_release(),
+            Event::Key(key) => {
+                let shift = held.is_some_and(|s| s.shift);
+                let contexts = screen.contexts();
+                let command = shell_keys::command_for(keys, &contexts, shift, key.name());
+                screen.key(scan(key, shift, bugs), command, key.name())
+            }
+            Event::KeyUp(key) => screen.key_up(key.name()),
+            _ => Did::default(),
+        },
     }
 }
 
@@ -420,34 +457,8 @@ impl Dialog for SaveScreen<'_, '_> {
         if self.closed.is_some() {
             return;
         }
-        let did = match input {
-            Input::Typed(c) => self.screen.typed(*c),
-            Input::Event(event, scan) => match *event {
-                Event::Pointer(Some((x, y))) => {
-                    self.pointer = [x, y];
-                    self.screen.moved([x, y])
-                }
-                Event::Click {
-                    down: true,
-                    at: (x, y),
-                } => {
-                    self.pointer = [x, y];
-                    self.screen.press([x, y])
-                }
-                Event::Click { down: false, .. } => self.screen.release(),
-                Event::Key(Key::RightButton) => self.screen.right(self.pointer),
-                Event::KeyUp(Key::RightButton) => self.screen.right_release(),
-                Event::Key(key) => {
-                    let shift = scan.is_some_and(|s| s.shift);
-                    let contexts = self.screen.contexts();
-                    let command = shell_keys::command_for(self.keys, &contexts, shift, key.name());
-                    let scan = self.scan(key, shift);
-                    self.screen.key(scan, command, key.name())
-                }
-                Event::KeyUp(key) => self.screen.key_up(key.name()),
-                _ => Did::default(),
-            },
-        };
+        let how = (self.keys, self.bugs);
+        let did = given(&mut self.screen, &mut self.pointer, how, input);
         self.did(did);
     }
 

@@ -33,6 +33,38 @@ probes = [
     [743, 387, 61103],
 ]
 
+# E24 L8b: play's frame round the map where no message box reaches, a first day's great one neither
+# (`adventure`'s points lie under it).
+[adventure_frame]
+probes = [
+    [722, 7, 10369],
+    [779, 198, 16707],
+    [728, 399, 18819],
+    [567, 7, 25152],
+    [676, 7, 27264],
+    [732, 192, 39879],
+    [21, 7, 42089],
+    [608, 7, 46311],
+    [761, 390, 56813],
+]
+
+# E24 L8b: the scenario information open during a game: its title, its Back button, its margins.
+[scenario_information]
+probes = [
+    [386, 57, 4360],
+    [342, 39, 6475],
+    [280, 46, 6476],
+    [766, 462, 6540],
+    [33, 77, 8655],
+    [43, 46, 10704],
+    [198, 83, 12814],
+    [645, 553, 48426],
+    [697, 561, 54702],
+    [616, 538, 59127],
+    [779, 496, 61103],
+    [739, 549, 63153],
+]
+
 [battle]
 probes = [
     [637, 578, 2112],

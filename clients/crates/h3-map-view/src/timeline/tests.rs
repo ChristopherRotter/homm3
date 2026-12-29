@@ -372,6 +372,7 @@ fn the_walks_frames_are_m2_t3bs() {
             "minimap-drag",
             "status-click",
             "walk-queue",
+            "key-enter",
             "walk-stop-key",
             "walk-stop-press",
             "walk-stop-space",
@@ -389,6 +390,12 @@ fn the_walks_frames_are_m2_t3bs() {
             "find-school-visited",
             "find-war-visited",
             "find-tree-visited",
+            "find-maps-bought",
+            "find-maps-dear",
+            "find-school-dear",
+            "find-war-dear",
+            "find-tree-dear",
+            "find-tree-dear-gems",
             "find-idol",
             "find-idol-seventh",
             "find-buoy",
@@ -504,6 +511,10 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-scuttle-failed",
             "cast-scuttle-cancel",
             "cast-portal-list",
+            "cast-portal-ally",
+            "cast-portal-list-ally",
+            "cast-door-afloat",
+            "cast-door-afloat-land",
             "cast-portal-list-cancel",
             "cast-portal-list-own",
             "cast-portal-list-scrolled",
@@ -592,7 +603,43 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-portal-below",
             "cast-portal-list-none",
             "dismiss",
-            "tavern-hire"
+            "gate-arrows",
+            "tavern-hire",
+            "quest-level",
+            "quest-skills",
+            "quest-hero",
+            "quest-monster",
+            "quest-artifacts",
+            "quest-creatures",
+            "quest-resources",
+            "quest-be-hero",
+            "quest-player",
+            "quest-nine",
+            "quest-deadline",
+            "quest-deadline-list",
+            "quest-own",
+            "quest-done-experience",
+            "quest-done-mana",
+            "quest-done-morale",
+            "quest-done-luck",
+            "quest-done-primary",
+            "quest-done-secondary",
+            "quest-done-spell",
+            "quest-done-creatures",
+            "quest-done-resource",
+            "quest-done-artifact",
+            "quest-done-nothing",
+            "quest-done-own",
+            "quest-refused",
+            "quest-at-once",
+            "quest-empty",
+            "quest-expired",
+            "quest-guard",
+            "quest-guard-done",
+            "quest-guard-expired",
+            "border-tent",
+            "border-guard",
+            "border-gate"
         ]
     );
 }
@@ -3395,12 +3442,14 @@ mod defends;
 mod dialogs;
 mod director;
 mod ends;
+mod enter;
 mod finds;
 mod flags;
 mod gates;
 mod goals;
 mod hosted;
 mod leaps;
+mod learnt;
 mod levels;
 mod minimap;
 mod missed;
@@ -3417,7 +3466,9 @@ mod run_outs;
 mod screens;
 mod seats;
 mod shipyards;
+mod shown;
 mod sounding;
+mod strayed;
 mod streamed;
 mod targets;
 mod timeouts;

@@ -34,6 +34,23 @@ pub fn town_of<'a>(view: &'a GameObservation, art: &MapArt, object: usize) -> Op
     view.towns.iter().find(|t| is(t.anchor, anchor))
 }
 
+/// The town of `view` on the row `listed` of the town list shown (its place, its entrance:
+/// [`TownOf::Listed`](crate::popup::TownOf::Listed)): by its entrance, whoever holds it now, else
+/// the viewer's at the place; none as [`town_of`].
+#[must_use]
+pub fn town_listed<'a>(
+    view: &'a GameObservation,
+    art: &MapArt,
+    (place, door): (usize, Option<h3_map::model::Pos>),
+) -> Option<&'a Town> {
+    let Some(door) = door else {
+        return super::viewer_towns(view).get(place).copied();
+    };
+    let door = [i32::from(door.x), i32::from(door.y), i32::from(door.z)];
+    let mut towns = view.towns.iter();
+    towns.find(|t| crate::town::played::entrance(art, t) == Some(door))
+}
+
 /// The map garrison of `view` that the map's object `object` is; none as [`town_of`].
 #[must_use]
 pub fn garrison_of<'a>(

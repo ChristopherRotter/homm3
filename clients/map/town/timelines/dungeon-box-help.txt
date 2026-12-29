@@ -1,0 +1,436 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 0 1 0 1 1 0 0 1 0 1 1 1 1 1 0 0 0 0 1 1 0 0 0 1 0 1 0 1 0 0 0 1 0 1 1 1 1
+0 hovered -1
+0 list 0 0
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 c54363e0ae3419b5
+150 top town 64372c
+150 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 1 0 0 0 1 0 0 1 0 0
+150 items 100:2:0 101:6:4 102:6:4 103:2:0 104:2:0 105:2:0 106:2:0 107:2:0 108:6:-1 109:6:-1 110:2:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:6:-1 123:2:1 124:6:-1 125:2:1 126:6:2 127:6:4 128:2:0 129:2:0 130:2:0 131:2:0 132:2:0 133:6:-1 134:6:-1 135:2:-1 136:2:-1 137:2:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:10 151:6:-1 152:14:0 153:14:0 154:14:0 155:6:12 156:4:0 157:4:0 158:6:3 159:6:2 160:6:-1 163:4:1 164:6:73 165:6:75 166:6:77 167:6:79 168:6:81 169:6:83 170:6:85 171:2:0 172:6:-1 173:6:-1 174:6:-1 175:6:-1 176:6:-1 177:6:-1 178:6:-1 179:2:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 5
+150 label 109 6
+150 label 110 0
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 10
+150 label 134 5
+150 label 135 0
+150 label 136 0
+150 label 137 0
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 9000
+150 label 172 +52
+150 label 173 +24
+150 label 174 +21
+150 label 175 +12
+150 label 176 +9
+150 label 177 +6
+150 label 178 +3
+150 label 1001 20
+150 label 1002 10
+150 label 1003 20
+150 label 1004 10
+150 label 1005 10
+150 label 1006 10
+150 label 1007 20000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 566f692cfe3f4817
+250 screen 0 0 800 600 570075b6f0b4f8d5
+250 top message 63db40
+250 cursor 0 0 232 470
+250 over 240 204 320 192
+250 over-item 1 6 -1 [GENRLTXT:580]
+250 over-item 200 6 -1
+250 over-item 201 6 -1
+250 over-item 202 6 -1
+250 over-item 203 6 -1
+250 over-item 204 6 -1
+250 over-item 205 6 -1
+250 over-item 206 6 -1
+250 over-item 207 6 -1
+250 over-item 208 6 -1
+250 over-item 209 6 -1
+250 over-item 210 6 -1
+250 over-item 211 6 -1
+250 over-item 212 6 -1
+250 over-item 213 6 -1
+250 over-item 30722 6 -1
+250 over-item 30822 6 -1
+500 screen 368 335 432 365 750dc0b0d138e72f
+500 over 240 204 320 192
+500 over-item 1 6 -1 [GENRLTXT:580]
+500 over-item 200 6 -1
+500 over-item 201 6 -1
+500 over-item 202 6 -1
+500 over-item 203 6 -1
+500 over-item 204 6 -1
+500 over-item 205 6 -1
+500 over-item 206 6 -1
+500 over-item 207 6 -1
+500 over-item 208 6 -1
+500 over-item 209 6 -1
+500 over-item 210 6 -1
+500 over-item 211 6 -1
+500 over-item 212 6 -1
+500 over-item 213 6 -1
+500 over-item 30722 7 -1
+500 over-item 30822 6 -1
+510 screen 240 140 568 466 94f82ba4363d3ae2
+510 over 240 140 320 320
+510 over-item 1 6 -1 [GENRLTXT:584]
+510 over-item 200 6 -1
+510 over-item 201 6 -1
+510 over-item 202 6 -1
+510 over-item 203 6 -1
+510 over-item 204 6 -1
+510 over-item 205 6 -1
+510 over-item 206 6 -1
+510 over-item 207 6 -1
+510 over-item 208 6 -1
+510 over-item 209 6 -1
+510 over-item 210 6 -1
+510 over-item 211 6 -1
+510 over-item 212 6 -1
+510 over-item 213 6 -1
+510 over-item 214 6 -1
+510 over-item 215 6 -1
+510 over-item 216 6 -1
+510 over-item 217 6 -1
+510 over-item 218 6 -1
+510 over-item 219 6 -1
+510 over-item 30722 6 -1
+510 over-item 30729 2 -1
+510 over-item 30822 6 -1
+510 over-item 65535 6 -1
+510 over-picture pskill.def 4 1000
+700 screen 233 204 568 488 fa65f4871ce54bcd
+700 cursor 0 0 398 315
+700 over 240 204 320 192
+700 over-item 1 6 -1 [GENRLTXT:242]
+700 over-item 200 6 -1
+700 over-item 201 6 -1
+700 over-item 202 6 -1
+700 over-item 203 6 -1
+700 over-item 204 6 -1
+700 over-item 205 6 -1
+700 over-item 206 6 -1
+700 over-item 207 6 -1
+700 over-item 208 6 -1
+700 over-item 209 6 -1
+700 over-item 210 6 -1
+700 over-item 211 6 -1
+700 over-item 212 6 -1
+700 over-item 213 6 -1
+759 cursor 0 0 460 380
+780 screen 240 204 568 404 f871c2d8d64ffe60
+780 over 240 140 320 320
+780 over-item 1 6 -1 [GENRLTXT:584]
+780 over-item 200 6 -1
+780 over-item 201 6 -1
+780 over-item 202 6 -1
+780 over-item 203 6 -1
+780 over-item 204 6 -1
+780 over-item 205 6 -1
+780 over-item 206 6 -1
+780 over-item 207 6 -1
+780 over-item 208 6 -1
+780 over-item 209 6 -1
+780 over-item 210 6 -1
+780 over-item 211 6 -1
+780 over-item 212 6 -1
+780 over-item 213 6 -1
+780 over-item 214 6 -1
+780 over-item 215 6 -1
+780 over-item 216 6 -1
+780 over-item 217 6 -1
+780 over-item 218 6 -1
+780 over-item 219 6 -1
+780 over-item 30722 6 -1
+780 over-item 30729 2 -1
+780 over-item 30822 6 -1
+780 over-item 65535 6 -1
+780 over-picture pskill.def 4 1000
+825 screen 300 200 470 398 8277e7ef6472f22f
+825 cursor 0 0 300 200
+880 screen 240 200 568 404 fa65f4871ce54bcd
+880 cursor 0 0 398 315
+880 over 240 204 320 192
+880 over-item 1 6 -1 [GENRLTXT:242]
+880 over-item 200 6 -1
+880 over-item 201 6 -1
+880 over-item 202 6 -1
+880 over-item 203 6 -1
+880 over-item 204 6 -1
+880 over-item 205 6 -1
+880 over-item 206 6 -1
+880 over-item 207 6 -1
+880 over-item 208 6 -1
+880 over-item 209 6 -1
+880 over-item 210 6 -1
+880 over-item 211 6 -1
+880 over-item 212 6 -1
+880 over-item 213 6 -1
+920 screen 240 204 568 433 8c651ae324cced6d
+920 cursor 0 0 398 415
+920 over 240 140 320 320
+920 over-item 1 6 -1 [GENRLTXT:584]
+920 over-item 200 6 -1
+920 over-item 201 6 -1
+920 over-item 202 6 -1
+920 over-item 203 6 -1
+920 over-item 204 6 -1
+920 over-item 205 6 -1
+920 over-item 206 6 -1
+920 over-item 207 6 -1
+920 over-item 208 6 -1
+920 over-item 209 6 -1
+920 over-item 210 6 -1
+920 over-item 211 6 -1
+920 over-item 212 6 -1
+920 over-item 213 6 -1
+920 over-item 214 6 -1
+920 over-item 215 6 -1
+920 over-item 216 6 -1
+920 over-item 217 6 -1
+920 over-item 218 6 -1
+920 over-item 219 6 -1
+920 over-item 30722 6 -1
+920 over-item 30729 2 -1
+920 over-item 30822 6 -1
+920 over-item 65535 6 -1
+920 over-picture pskill.def 4 1000
+1000 screen 368 399 432 429 a2bacd07467c328b
+1000 over 240 140 320 320
+1000 over-item 1 6 -1 [GENRLTXT:584]
+1000 over-item 200 6 -1
+1000 over-item 201 6 -1
+1000 over-item 202 6 -1
+1000 over-item 203 6 -1
+1000 over-item 204 6 -1
+1000 over-item 205 6 -1
+1000 over-item 206 6 -1
+1000 over-item 207 6 -1
+1000 over-item 208 6 -1
+1000 over-item 209 6 -1
+1000 over-item 210 6 -1
+1000 over-item 211 6 -1
+1000 over-item 212 6 -1
+1000 over-item 213 6 -1
+1000 over-item 214 6 -1
+1000 over-item 215 6 -1
+1000 over-item 216 6 -1
+1000 over-item 217 6 -1
+1000 over-item 218 6 -1
+1000 over-item 219 6 -1
+1000 over-item 30722 7 -1
+1000 over-item 30729 2 -1
+1000 over-item 30822 6 -1
+1000 over-item 65535 6 -1
+1000 over-picture pskill.def 4 1000
+1010 screen 205 65 598 543 4a54e88f4000dcf8
+1010 top level_up 63fe60
+1010 cursor 1 0 398 415
+1010 over 205 65 385 470
+1010 over-item 2000 6 -1
+1010 over-item 2001 6 -1
+1010 over-item 2002 6 -1 [GENRLTXT:445]
+1010 over-item 2003 6 -1 [GENRLTXT:446]
+1010 over-item 2004 6 -1 [PRISKILL:1] +1
+1010 over-item 2005 6 -1 [GENRLTXT:205]
+1010 over-item 2006 6 -1 [GENRLTXT:5]
+1010 over-item 2007 6 -1 [SKILLLEV:1] [SSTRAITS:8]
+1010 over-item 2008 6 -1 [SKILLLEV:0] [SSTRAITS:6]
+1010 over-item 2009 6 -1
+1010 over-item 2010 6 -1
+1010 over-item 2011 6 -1
+1010 over-item 2012 2 -1
+1010 over-item 2013 2 -1
+1010 over-item 30722 38 -1
+1010 over-picture secskill.def 15
+1010 over-picture secskill.def 22
+1010 over-picture pskil42.def 1
+1140 screen 327 390 549 507 88f148c75fe1df06
+1140 over 205 65 385 470
+1140 over-item 2000 6 -1
+1140 over-item 2001 6 -1
+1140 over-item 2002 6 -1 [GENRLTXT:445]
+1140 over-item 2003 6 -1 [GENRLTXT:446]
+1140 over-item 2004 6 -1 [PRISKILL:1] +1
+1140 over-item 2005 6 -1 [GENRLTXT:205]
+1140 over-item 2006 6 -1 [GENRLTXT:5]
+1140 over-item 2007 6 -1 [SKILLLEV:1] [SSTRAITS:8]
+1140 over-item 2008 6 -1 [SKILLLEV:0] [SSTRAITS:6]
+1140 over-item 2009 6 -1
+1140 over-item 2010 6 -1
+1140 over-item 2011 6 -1
+1140 over-item 2012 6 -1
+1140 over-item 2013 2 -1
+1140 over-item 30722 6 -1
+1140 over-picture secskill.def 15
+1140 over-picture secskill.def 22
+1140 over-picture pskil42.def 1
+1155 screen 350 413 408 433 47dd7f3f4cb2a035
+1155 cursor 1 0 350 413
+1300 screen 501 478 565 508 f7db5215bd9b0e48
+1300 over 205 65 385 470
+1300 over-item 2000 6 -1
+1300 over-item 2001 6 -1
+1300 over-item 2002 6 -1 [GENRLTXT:445]
+1300 over-item 2003 6 -1 [GENRLTXT:446]
+1300 over-item 2004 6 -1 [PRISKILL:1] +1
+1300 over-item 2005 6 -1 [GENRLTXT:205]
+1300 over-item 2006 6 -1 [GENRLTXT:5]
+1300 over-item 2007 6 -1 [SKILLLEV:1] [SSTRAITS:8]
+1300 over-item 2008 6 -1 [SKILLLEV:0] [SSTRAITS:6]
+1300 over-item 2009 6 -1
+1300 over-item 2010 6 -1
+1300 over-item 2011 6 -1
+1300 over-item 2012 6 -1
+1300 over-item 2013 2 -1
+1300 over-item 30722 7 -1
+1300 over-picture secskill.def 15
+1300 over-picture secskill.def 22
+1300 over-picture pskil42.def 1
+1310 screen 205 65 598 543 6c1cad0c5ca00f92
+1310 top message 63db40
+1310 cursor 0 0 350 413
+1310 over 240 140 320 320
+1310 over-item 1 6 -1 [GENRLTXT:584]
+1310 over-item 200 6 -1
+1310 over-item 201 6 -1
+1310 over-item 202 6 -1
+1310 over-item 203 6 -1
+1310 over-item 204 6 -1
+1310 over-item 205 6 -1
+1310 over-item 206 6 -1
+1310 over-item 207 6 -1
+1310 over-item 208 6 -1
+1310 over-item 209 6 -1
+1310 over-item 210 6 -1
+1310 over-item 211 6 -1
+1310 over-item 212 6 -1
+1310 over-item 213 6 -1
+1310 over-item 214 6 -1
+1310 over-item 215 6 -1
+1310 over-item 216 6 -1
+1310 over-item 217 6 -1
+1310 over-item 218 6 -1
+1310 over-item 219 6 -1
+1310 over-item 30722 6 -1
+1310 over-item 30729 2 -1
+1310 over-item 30822 6 -1
+1310 over-item 65535 6 -1
+1310 over-picture pskill.def 4 1000
+1500 screen 368 399 432 429 392a23363c313e92
+1500 over 240 140 320 320
+1500 over-item 1 6 -1 [GENRLTXT:584]
+1500 over-item 200 6 -1
+1500 over-item 201 6 -1
+1500 over-item 202 6 -1
+1500 over-item 203 6 -1
+1500 over-item 204 6 -1
+1500 over-item 205 6 -1
+1500 over-item 206 6 -1
+1500 over-item 207 6 -1
+1500 over-item 208 6 -1
+1500 over-item 209 6 -1
+1500 over-item 210 6 -1
+1500 over-item 211 6 -1
+1500 over-item 212 6 -1
+1500 over-item 213 6 -1
+1500 over-item 214 6 -1
+1500 over-item 215 6 -1
+1500 over-item 216 6 -1
+1500 over-item 217 6 -1
+1500 over-item 218 6 -1
+1500 over-item 219 6 -1
+1500 over-item 30722 7 -1
+1500 over-item 30729 2 -1
+1500 over-item 30822 6 -1
+1500 over-item 65535 6 -1
+1500 over-picture pskill.def 4 1000
+1510 screen 205 65 598 543 1062b46cfe031341
+1510 top level_up 63fe60
+1510 cursor 1 0 350 413
+1510 over 205 65 385 470
+1510 over-item 2000 6 -1
+1510 over-item 2001 6 -1
+1510 over-item 2002 6 -1 [GENRLTXT:445]
+1510 over-item 2003 6 -1 [GENRLTXT:446]
+1510 over-item 2004 6 -1 [PRISKILL:1] +1
+1510 over-item 2005 6 -1 [GENRLTXT:205]
+1510 over-item 2006 6 -1 [GENRLTXT:5]
+1510 over-item 2007 6 -1 [SKILLLEV:1] [SSTRAITS:8]
+1510 over-item 2008 6 -1 [SKILLLEV:0] [SSTRAITS:13]
+1510 over-item 2009 6 -1
+1510 over-item 2010 6 -1
+1510 over-item 2011 6 -1
+1510 over-item 2012 2 -1
+1510 over-item 2013 2 -1
+1510 over-item 30722 38 -1
+1510 over-picture secskill.def 36
+1510 over-picture secskill.def 22
+1510 over-picture pskil42.def 1
+1700 screen 327 390 549 507 7c210173e646c2a0
+1700 over 205 65 385 470
+1700 over-item 2000 6 -1
+1700 over-item 2001 6 -1
+1700 over-item 2002 6 -1 [GENRLTXT:445]
+1700 over-item 2003 6 -1 [GENRLTXT:446]
+1700 over-item 2004 6 -1 [PRISKILL:1] +1
+1700 over-item 2005 6 -1 [GENRLTXT:205]
+1700 over-item 2006 6 -1 [GENRLTXT:5]
+1700 over-item 2007 6 -1 [SKILLLEV:1] [SSTRAITS:8]
+1700 over-item 2008 6 -1 [SKILLLEV:0] [SSTRAITS:13]
+1700 over-item 2009 6 -1
+1700 over-item 2010 6 -1
+1700 over-item 2011 6 -1
+1700 over-item 2012 6 -1
+1700 over-item 2013 2 -1
+1700 over-item 30722 6 -1
+1700 over-picture secskill.def 36
+1700 over-picture secskill.def 22
+1700 over-picture pskil42.def 1
+1800 screen 501 478 565 508 98044aa0ba7b462c
+1800 over 205 65 385 470
+1800 over-item 2000 6 -1
+1800 over-item 2001 6 -1
+1800 over-item 2002 6 -1 [GENRLTXT:445]
+1800 over-item 2003 6 -1 [GENRLTXT:446]
+1800 over-item 2004 6 -1 [PRISKILL:1] +1
+1800 over-item 2005 6 -1 [GENRLTXT:205]
+1800 over-item 2006 6 -1 [GENRLTXT:5]
+1800 over-item 2007 6 -1 [SKILLLEV:1] [SSTRAITS:8]
+1800 over-item 2008 6 -1 [SKILLLEV:0] [SSTRAITS:13]
+1800 over-item 2009 6 -1
+1800 over-item 2010 6 -1
+1800 over-item 2011 6 -1
+1800 over-item 2012 6 -1
+1800 over-item 2013 2 -1
+1800 over-item 30722 7 -1
+1800 over-picture secskill.def 36
+1800 over-picture secskill.def 22
+1800 over-picture pskil42.def 1
+1810 screen 12 10 794 543 77f60353d1c21667
+1810 top town 64372c
+1810 due 1960
+1810 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 3 0 3 0 0 0 3 0 0 3 0 0
+1960 screen 12 10 798 374 c017fbc9b87d03d4
+1960 due 2110
+1960 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 0 0 4 0 4 0 0 0 4 0 0 4 0 0
+2013 screen 233 413 360 488 52218e88e5e4a292
+2013 cursor 1 0 232 470
+2110 screen 12 10 798 374 e17a14e0522cf66b
+2110 due 2260
+2110 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 0 0 5 0 5 0 0 0 5 0 0 5 0 0

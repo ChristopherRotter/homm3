@@ -273,17 +273,8 @@ impl Loop {
         // recorded, three `newday.wav` in the start's millisecond; not read).
         self.choose(t, true);
         self.day_start(t, next, choice, ended);
-        // The game's first day's events after the start's redraw (E24 M7 T6c3, design-m7 §7.47:
-        // `game_main` 0x4EFE70, 0x4EFE7B after the first `newday.wav`, before the turn's clock).
-        let mut started = events
-            .into_iter()
-            .map(|(message, resources)| (message, Told::Started(resources)));
-        if self.boxed.is_none()
-            && let Some((message, told)) = started.next()
-        {
-            self.open_box(message, told);
-        }
-        self.waiting.extend(started);
+        // The game's first day's events after the start's redraw.
+        self.first_boxes(events.into());
         // The messages kept through the wait (E24 M5 T8, F4, R4-4): gone with a box the start
         // opened (the days left's, the week's: it empties the queue as it opens), else given as
         // the queue gives them after a walk ([`Loop::give_queued`]: one that walks puts the rest

@@ -274,7 +274,9 @@ as they are (the tools search the parent directories).
   next frame while paused, Ctrl+F7 restart, Ctrl+F8 vsync, F9 the cursor's kind, F11
   fullscreen, Esc quit (the battle window's own too, E24 M3 T1b; with Ctrl since E17 M6 T4b2a,
   the user, 2026-11-04). A user's `keys.toml` (`--keys`, else the
-  player's) overrides them command by command in its `[map]` table (its format: the usage). `--check <s>` reads every frame back (Xvfb in the sandbox) and plays
+  player's) overrides them command by command in its `[map]` table (its format: the usage); a key the client
+  has bound to another command itself since (P, the puzzle map's) goes to the file's command, and the
+  report's line of the keys says so. `--check <s>` reads every frame back (Xvfb in the sandbox) and plays
   every action headless to check each change shown, `--measure <s>` times them; both take the
   map's input.
 

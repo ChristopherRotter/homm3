@@ -541,8 +541,11 @@ impl<'s, 'a> Hosted<'s, 'a> {
                         (text, picture),
                         (self.fixed.player, self.fixed.bugs),
                     )?;
-                    self.lines
-                        .push("the creature dialog's description held".into());
+                    let over = match self.open.child() {
+                        Some(Child::Told(_)) => "a box's picture's text held",
+                        _ => "the creature dialog's description held",
+                    };
+                    self.lines.push(over.into());
                     let answer = self.open.describe(popup);
                     self.decode_shown()?;
                     answer

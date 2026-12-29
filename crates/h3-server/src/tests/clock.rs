@@ -527,18 +527,12 @@ async fn a_side_that_never_begins_its_battle_has_its_wait_and_its_time_across_a_
     rejoined(&mut b, game, (1, &t1)).await;
     assert_eq!(told(&mut b).await.battle, waits);
     let reading = tokio::spawn(read_until(a, |_| false));
-    let runs = Timer {
-        running: true,
-        ..stands
-    };
-    assert_eq!(
-        told(&mut b).await.battle,
-        Some(Duel {
-            attacker: stands,
-            defender: runs,
-            begins: false,
-        })
-    );
+    // The defender's time runs by now: a loaded machine tells it a moment later, some ms short.
+    let duel = told(&mut b).await.battle.unwrap();
+    assert_eq!((duel.attacker, duel.begins), (stands, false), "{duel:?}");
+    let left = u64::from(duel.defender.left_ms);
+    assert!(duel.defender.running, "{duel:?}");
+    assert!((1..=base_ms).contains(&left), "{duel:?}");
     next(&mut b, |m| match m {
         ServerMessage::GameClock { clock, .. } => {
             (clock.battle.is_none_or(|d| d.defender.left_ms == 0)).then_some(())

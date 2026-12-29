@@ -5,7 +5,7 @@ use h3_map_view::engine::visits::{self, Spoils};
 use h3_map_view::engine::{Visit, follow};
 use h3_map_view::finds::Find;
 use h3_map_view::finds::spoils::Treasure;
-use h3_protocol::wire::game::{Answer, SkillOffer};
+use h3_protocol::wire::game::{AdventureEvent, Answer, Consent, GameEvent, OfferKind, SkillOffer};
 
 use super::*;
 
@@ -21,15 +21,14 @@ fn on_its_tile(def: &str, class: u32, subclass: u32) -> String {
 /// The visits of the first walk of Red's hero, north of (5, 5) into a battle at once on `objects`, won
 /// by Red with 150 Marksmen, its level-ups answered.
 fn visits_of(name: &str, objects: &str, templates: &[&str]) -> Vec<Visit> {
-    let rules = h3_battle_client::maps::rules().unwrap();
-    let file = MapFile::with(&format!("after-{name}"), &guarded(objects), templates);
-    let bytes = std::fs::read(&file.0).unwrap();
-    let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
-    let mut hot = HotSeat::start(&game, &rules).unwrap();
+    let (visits, open) = visits_through(name, objects, templates, |hot| beaten(hot, name));
+    assert_eq!(open, None, "{name}: nothing left open");
+    visits
+}
+
+/// The battle Red's step of `name`'s map began at once, won, its level-ups answered.
+fn beaten(hot: &mut HotSeat<'_>, name: &str) {
     let red = PlayerId::new(0);
-    let (ours, at) = hero(&hot, red);
-    let north = WirePos { y: at.y - 1, ..at };
-    assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
     assert_eq!(hot.fighting(), Some(red), "{name}: fought at once");
     let mut seat = hot.battle().unwrap();
     fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
@@ -39,12 +38,32 @@ fn visits_of(name: &str, objects: &str, templates: &[&str]) -> Vec<Visit> {
         let answer = Answer::LevelUp { offer };
         assert_eq!(hot.play(red, GameCommand::Answer { answer }).unwrap(), None);
     }
-    assert_eq!(hot.decision(red), None, "{name}: nothing left open");
+}
+
+/// The visits of the first walk of Red's hero, north of (5, 5) onto `objects`, taken `through` what it
+/// meets, and what the engine holds open after it.
+fn visits_through(
+    name: &str,
+    objects: &str,
+    templates: &[&str],
+    through: impl FnOnce(&mut HotSeat<'_>),
+) -> (Vec<Visit>, Option<Decision>) {
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let file = MapFile::with(&format!("after-{name}"), &guarded(objects), templates);
+    let bytes = std::fs::read(&file.0).unwrap();
+    let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
+    let mut hot = HotSeat::start(&game, &rules).unwrap();
+    let red = PlayerId::new(0);
+    let (ours, at) = hero(&hot, red);
+    let north = WirePos { y: at.y - 1, ..at };
+    assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
+    through(&mut hot);
+    let open = hot.decision(red);
     let (record, live) = hot.since(red, None).unwrap();
     let loaded = engine::live_on_file(record, &bytes, &rules, live).unwrap();
     let art = h3_map_view::art::MapArt::from_raw(&loaded.file.as_ref().unwrap().raw).unwrap();
     let played = engine::played(&loaded, engine::Art::File(&art), &rules, &[]).unwrap();
-    played.visits
+    (played.visits, open)
 }
 
 #[test]
@@ -131,4 +150,80 @@ fn a_mine_beside_a_monster_is_its_own_visit_after_the_battle() {
         visits::spoils(guard, [54, 139]),
         Some(Spoils::Monster(Treasure::default()))
     );
+}
+
+/// A Seer's Hut whose entrance lies one column left of its anchor, a Keymaster's Tent on its tile.
+const HUT: &str = "AVXseer0.def 101111111111111111111111111111111111111111111111 \
+    010000000000000000000000000000000000000000000000 111111111 000000100 83 0 0 0";
+const TENT: &str = "AVXkey00.def 011111111111111111111111111111111111111111111111 \
+    100000000000000000000000000000000000000000000000 111111111 000000100 10 0 0 0";
+
+/// The visit of `object`, on whose entrance Red's hero stepped beside 10 Peasants of the `disposition`,
+/// after what it met there (`through`), and what the engine holds open.
+fn beside_peasants(
+    name: &str,
+    (object, disposition): (&str, u8),
+    through: impl FnOnce(&mut HotSeat<'_>),
+) -> (Visit, Option<Decision>) {
+    let objects = format!(
+        "{object}, {{ def = \"AVWpeas.def\", at = [4, 5], \
+         monster = {{ count = 10, disposition = {disposition}, never_flees = true }} }}"
+    );
+    let (visits, open) = visits_through(name, &objects, &[HUT, TENT, PEASANTS], through);
+    let [guard, own] = &visits[..] else {
+        panic!("{name}: two visits: {visits:?}");
+    };
+    assert_eq!((guard.walk, own.walk), (0, follow(0)), "{name}");
+    assert_eq!(guard.errand, None, "{name}");
+    (own.clone(), open)
+}
+
+#[test]
+fn a_guarded_hut_tells_its_quest_after_its_guard() {
+    // R-l9b-2: the monster beside its entrance first, beaten or joined; then the seer's words, his
+    // question, a tent's key.
+    let hut = |quest: &str| format!("{{ def = \"AVXseer0.def\", at = [6, 4], quest = {quest} }}");
+    let joined = |hot: &mut HotSeat<'_>| {
+        let red = PlayerId::new(0);
+        assert!(matches!(hot.decision(red), Some(Decision::Offer { .. })));
+        let consent = Consent::Accept;
+        let answer = Answer::Offer { consent };
+        assert_eq!(hot.play(red, GameCommand::Answer { answer }).unwrap(), None);
+    };
+    let asks = hut("{ level = 10 }");
+    let beat = |hot: &mut HotSeat<'_>| beaten(hot, "hut");
+    let (fought, open) = beside_peasants("hut", (&asks, 4), beat);
+    let (met, held) = beside_peasants("hut-joined", (&asks, 0), joined);
+    assert_eq!((open, held), (None, None));
+    for own in [&fought, &met] {
+        let errand = own.errand.as_ref().expect("the hut's errand");
+        assert!(errand.asked.is_some() && errand.seer.is_some());
+        let told = visits::told(own, [83, 0], "");
+        assert!(matches!(told, Some(visits::Told::Errand)), "{told:?}");
+    }
+    // What he asks is met: his question open, with its own words.
+    let meets = "{ player = 0 }, reward = { luck = 1 }";
+    let beat = |hot: &mut HotSeat<'_>| beaten(hot, "hut-met");
+    let (own, open) = beside_peasants("hut-met", (&hut(meets), 4), beat);
+    let Some(Decision::Offer { offer }) = &open else {
+        panic!("the seer's question: {open:?}");
+    };
+    assert!(matches!(offer.kind, OfferKind::Quest { .. }));
+    let errand = own.errand.as_ref().expect("the hut's errand");
+    assert_eq!(errand.object, (offer.object_type, offer.anchor));
+    assert_eq!(errand.reward.as_ref().map(|r| r.luck), Some(1));
+    let beat = |hot: &mut HotSeat<'_>| beaten(hot, "tent");
+    let tent = "{ def = \"AVXkey00.def\", at = [5, 4] }";
+    let (own, open) = beside_peasants("tent", (tent, 4), beat);
+    assert_eq!(open, None);
+    // Its box is laid out by that (`visits::lay`'s borders).
+    let given = |e: &GameEvent| {
+        matches!(
+            e,
+            GameEvent::Adventure {
+                event: AdventureEvent::KeyGained { .. }
+            }
+        )
+    };
+    assert!(own.events.iter().any(given), "{:?}", own.events);
 }

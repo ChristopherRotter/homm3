@@ -145,6 +145,7 @@ rpress-split b24d6a244f48db52
 rpress-worn 0b1032bd56edd4d6
 select a1463cbd8953aa33
 select-arrow de69404ae7186baa
+skill-picture b9c4ad923696dac3
 split-dialog 3ebf4f8fe7ab7811
 split-mode 72b4dfdb35a584fc
 split-mode-visited 72b4dfdb35a584fc
