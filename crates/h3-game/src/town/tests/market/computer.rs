@@ -8,6 +8,7 @@
 //! human's 10 000).
 
 use super::*;
+use crate::project;
 use crate::town::market::trader;
 use h3_adventure::Trader;
 

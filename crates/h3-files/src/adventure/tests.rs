@@ -129,6 +129,14 @@ fn commands_round_trip_through_their_text() {
                 to: PlayerId::new(3),
             })),
             "0 answer market transfer 2 400 3",
+        ),
+        // Format v47 (E24 L5b): a computer's request to a human ally.
+        (
+            PlayerId::new(0),
+            answer(Answer::Market(MarketAnswer::Ask {
+                resource: ResourceId::from_raw(2),
+                to: PlayerId::new(3),
+            })),
             "0 answer market ask 2 3",
         ),
         (
