@@ -852,8 +852,9 @@ const fn boat_view(boat: &Boat) -> BoatView {
 
 impl AdventureEvent {
     /// The event as `viewer` may see it, or `None` if it is not among the players who see it
-    /// (ADR-0016 point 6): a step's tile where the viewer does not see the hero is left out, and
-    /// (E09 T31) a garrison move is told by name only to a viewer in its `named`, to any other as
+    /// (ADR-0016 point 6): a step is told whole, both its tiles, with which of them the viewer sees
+    /// the hero on (`seen_from`, `seen_to`; E24 L6, MCL-Q44 (a): the original draws a hero stepping
+    /// out of the fog and into it, `step_seen` 0x480000), and (E09 T31) a garrison move is told by name only to a viewer in its `named`, to any other as
     /// a hero leaving the map ([`AdventureEventKind::HeroRemoved`]) or coming into sight
     /// ([`AdventureEventKind::HeroStepped`] with no tile it came from). The projection's viewers
     /// are the viewer alone: who else sees an event tells which tiles other players have explored.
@@ -872,14 +873,14 @@ impl AdventureEvent {
                     owner,
                 } => AdventureEventKind::HeroStepped {
                     hero,
-                    from: from.filter(|_| seen_from.contains(viewer)),
-                    to: to.filter(|_| seen_to.contains(viewer)),
+                    from,
+                    to,
                     seen_from: seen_from.intersection(alone),
                     seen_to: seen_to.intersection(alone),
                     points: points.filter(|_| owner.contains(viewer)),
                     owner: owner.intersection(alone),
                 },
-                // A jump as a step's two ends (ADV-FOG-004; E08 T105a1): an end the viewer does
+                // A jump by its two ends (ADV-FOG-004; E08 T105a1): unlike a step's, an end the viewer does
                 // not see is left out, so no viewer learns a hidden exit (A-41 not reproduced).
                 AdventureEventKind::HeroTeleported {
                     hero,

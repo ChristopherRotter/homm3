@@ -28,7 +28,7 @@ use super::{
 use crate::map::{from_engine, outcome};
 use crate::wire::game::{
     AdventureEvent, CastFailure, DaySpells, Formation, GameEvent, HeroChange, KnownPart,
-    NothingWhy, OfferLevels, QuestText, ShipyardBlock, VisitRest, WorldView,
+    NothingWhy, OfferLevels, QuestText, ShipyardBlock, StepEnd, VisitRest, WorldView,
 };
 
 /// The events `viewer` may see, in order, on the wire (`h3_game::project`); the others are
@@ -705,8 +705,8 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             hero,
             from,
             to,
-            seen_from: _,
-            seen_to: _,
+            seen_from,
+            seen_to,
             points,
             owner: _,
         } => AdventureEvent::HeroStepped {
@@ -714,6 +714,12 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             from: from.map(pos),
             to: to.map(pos),
             points,
+            // One end at least is seen, or the viewer is not told the step.
+            unseen: if seen_to.is_empty() {
+                Some(StepEnd::To)
+            } else {
+                (from.is_some() && seen_from.is_empty()).then_some(StepEnd::From)
+            },
         },
         K::ObjectRemoved {
             object_type,

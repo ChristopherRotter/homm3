@@ -157,12 +157,13 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             from,
             to,
             points,
+            unseen,
         } => K::HeroStepped {
             hero: id(hero),
             from: from.map(pos_back),
             to: to.map(pos_back),
-            seen_from: seen(from, alone),
-            seen_to: seen(to, alone),
+            seen_from: seen(from.filter(|_| unseen != Some(w::StepEnd::From)), alone),
+            seen_to: seen(to.filter(|_| unseen != Some(w::StepEnd::To)), alone),
             points,
             owner: if points.is_some() {
                 alone
@@ -2810,18 +2811,22 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
             .collect()
     };
     assert_eq!((slots(P0), slots(P1)), (vec![Some(1)], vec![None]));
-    // A step player 0 sees at one end only: the other is `None` on its wire.
+    // A step player 0 sees at one end only: both tiles on its wire, the other named unseen (v171).
     let mine = events(&all, Viewer::Player(P0));
     let steps: Vec<_> = mine
         .iter()
         .filter_map(|e| match e {
             w::GameEvent::Adventure {
-                event: w::AdventureEvent::HeroStepped { from, to, .. },
-            } => Some((from.is_some(), to.is_some())),
+                event:
+                    w::AdventureEvent::HeroStepped {
+                        from, to, unseen, ..
+                    },
+            } => Some((from.is_some() && to.is_some(), *unseen)),
             _ => None,
         })
         .collect();
-    assert_eq!(steps, [(true, true), (false, true), (true, false)]);
+    let ends = [None, Some(w::StepEnd::From), Some(w::StepEnd::To)];
+    assert_eq!(steps, ends.map(|unseen| (true, unseen)));
 }
 
 #[test]
@@ -2959,7 +2964,7 @@ fn the_events_json_is_serdes_default_form() {
     let text = serde_json::to_string(&wire).unwrap();
     assert_eq!(
         text,
-        r#"[{"DayStarted":{"day":2}},{"Adventure":{"event":{"HeroStepped":{"hero":1,"from":{"x":3,"y":1,"level":0},"to":null,"points":null}}}}]"#
+        r#"[{"DayStarted":{"day":2}},{"Adventure":{"event":{"HeroStepped":{"hero":1,"from":{"x":3,"y":1,"level":0},"to":{"x":4,"y":1,"level":0},"points":null,"unseen":"To"}}}}]"#
     );
     let extra = r#"{"DayStarted":{"day":2,"seen_by":1}}"#;
     assert!(serde_json::from_str::<w::GameEvent>(extra).is_err());

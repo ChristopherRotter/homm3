@@ -283,6 +283,7 @@ fn another_s_turn_tells_its_facts_at_their_place_without_a_hero() {
         slot: 0,
         steps: Vec::new(),
         unseen: Vec::new(),
+        out: Vec::new(),
         sea: Vec::new(),
         ends: vec![
             End {
@@ -296,6 +297,7 @@ fn another_s_turn_tells_its_facts_at_their_place_without_a_hero() {
         ],
         seen: Some(false),
         defends: Vec::new(),
+        glass: Vec::new(),
     };
     assert!(bare.bare());
     let south = Hero {
@@ -306,6 +308,7 @@ fn another_s_turn_tells_its_facts_at_their_place_without_a_hero() {
         came: Some(hired),
         steps: vec![south],
         unseen: vec![0],
+        out: Vec::new(),
         sea: vec![(0, Sea::Seen(Some(1)))],
         ends: Vec::new(),
         ..bare.clone()
@@ -320,6 +323,19 @@ fn another_s_turn_tells_its_facts_at_their_place_without_a_hero() {
     assert_eq!(l.index, Some(count));
     assert_eq!(l.hero.map(|h| h.at), Some(at(1, 6)));
     assert_eq!(l.boats.sailed[count], Some(Boat { kind: 1, colour: 1 }));
+    // The step out of the fog one the viewer sees (E24 L6): in its boat as it steps, not at its end.
+    let mut seen = start.clone();
+    seen.turns[0].walks[1].unseen.clear();
+    let mut l = waiting(&seen);
+    let mut aboard = 0;
+    for t in 3..=2_000 {
+        l.run(t, &[]).unwrap();
+        let sailed = l.drawn.boats.sailed.get(count).copied().flatten();
+        aboard += u32::from(sailed.is_some() && !l.idle());
+    }
+    assert_eq!(l.hero.map(|h| h.at), Some(at(1, 6)));
+    assert_eq!(l.boats.sailed[count], Some(Boat { kind: 1, colour: 1 }));
+    assert!(aboard > 20, "{aboard} ms in its boat on its way");
     // Told already: the turn's start with the same nothing more, its other facts taken.
     let mut start = waiting_start();
     start.turns[0].told = Sighted {

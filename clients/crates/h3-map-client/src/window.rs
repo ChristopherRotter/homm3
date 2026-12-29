@@ -2651,8 +2651,7 @@ pub(crate) fn reported(
                 setup.painter.asks_start(&mut setup.start, asked)?;
             }
             if let Some(seated) = s.seated() {
-                let covered = !s.waits();
-                (setup.painter).play_seat(&mut setup.start, (seated, covered))?;
+                setup.painter.play_seat(&mut setup.start, seated)?;
             }
             // A timed game's clock (E24 M5 T5 part five, design §5.32): the session ends the
             // turn, the view shows its warnings and the expiry's box (the viewer's); a
@@ -4079,6 +4078,7 @@ pub(crate) fn reported(
                     // The open turn's own place too: the record no longer lists one that closed unseen.
                     let open = start.turns.last().is_some_and(|n| n.open);
                     let from = known.saturating_sub(vanished + usize::from(open));
+                    let seated = (seated, paint::covered_first(&start.turns));
                     paint::seat_turns(&mut turns, from, seated);
                 }
                 if !s.online() {

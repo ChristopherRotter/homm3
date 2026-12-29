@@ -74,13 +74,15 @@ fn part(
 ) -> Steps {
     let taken: Vec<Hero> = walk.steps.iter().take(steps).skip(step).copied().collect();
     let within = |i: usize| i.checked_sub(step).filter(|&i| i < taken.len());
+    let among = |of: &[usize]| of.iter().filter_map(|&i| within(i)).collect();
     let bare = taken.is_empty();
     let before = step.checked_sub(1).and_then(|i| walk.steps.get(i));
     Steps {
         hero: if bare { usize::MAX } else { walk.hero },
         came: walk.came.filter(|_| !bare),
         slot: walk.slot,
-        unseen: walk.unseen.iter().filter_map(|&i| within(i)).collect(),
+        unseen: among(&walk.unseen),
+        out: among(&walk.out),
         sea: (walk.sea.iter())
             .filter_map(|&(i, sea)| Some((within(i)?, sea)))
             .collect(),
@@ -92,6 +94,8 @@ fn part(
             .collect(),
         seen: walk.seen.map(|seen| before.map_or(seen, sees)),
         defends: Vec::new(),
+        // Walks shown again step no hourglass (`turn_records_replay`; E24 L6).
+        glass: Vec::new(),
         steps: taken,
     }
 }

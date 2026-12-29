@@ -868,6 +868,12 @@ pub const PROTOCOL_VERSION: u32 = 172;
 =======
 pub const PROTOCOL_VERSION: u32 = 172;
 >>>>>>> origin/map-client/e24-last-l9b
+=======
+/// - L6 (§9.61): `AdventureEvent::HeroStepped` tells both its tiles to every viewer told the step, and
+///   by `unseen` (`wire::game::StepEnd`) the one where it does not see the hero (ADV-FOG-004,
+///   ADR-0016 point 6, MCL-Q44 (a)); a jump's ends as before.
+pub const PROTOCOL_VERSION: u32 = 172;
+>>>>>>> origin/map-client/e24-last-l6
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

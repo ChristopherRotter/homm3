@@ -16,6 +16,7 @@ use h3_map::writer::{self, ObjectTemplate};
 use h3_map::{Limits, MAP_IMPORT_VERSION};
 use h3_map_view::art::told::ToldArt;
 use h3_map_view::art::{ArtError, MapArt};
+use h3_map_view::asks::Fade;
 use h3_map_view::engine::{self, Art, Refused};
 use h3_map_view::hover::Facts;
 use h3_map_view::live::Drawn;
@@ -30,7 +31,7 @@ use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::game::{
     Amount, GameObservation, GameRecordHeader, GarrisonStack, Guards, GuardsSeen, HeroLook,
     HeroLooks, Known, KnownObject, ListedName, MapIdentity, Object, ObjectRef, OwnLook, SkillLevel,
-    TypeLook, VisitBonus,
+    StepEnd, TypeLook, VisitBonus,
 };
 use h3_protocol::wire::{ServerMessage, WireU64};
 use toml::Value;
@@ -2514,6 +2515,22 @@ fn a_visit_s_creatures_by_the_original_s_numbers() {
     assert_eq!((gain.emptied, gain.slotted), (0, false));
 }
 
+/// The step `event` with its end `unseen` where the viewer does not see the hero (protocol v171).
+fn half_seen(
+    mut event: h3_protocol::wire::game::GameEvent,
+    end: StepEnd,
+) -> h3_protocol::wire::game::GameEvent {
+    use h3_protocol::wire::game::{AdventureEvent, GameEvent};
+    let GameEvent::Adventure {
+        event: AdventureEvent::HeroStepped { unseen, .. },
+    } = &mut event
+    else {
+        panic!("no step: {event:?}");
+    };
+    *unseen = Some(end);
+    event
+}
+
 /// A message of Red's command `command` accepted.
 fn accepted(command: h3_protocol::wire::game::GameCommand) -> ServerMessage {
     ServerMessage::GameAccepted {
@@ -2555,6 +2572,7 @@ fn a_record_s_walks_short_of_their_paths() {
             from: Some(from),
             to: Some(to),
             points: None,
+            unseen: None,
         },
     };
     let points = |movement| GameEvent::Adventure {
@@ -2630,6 +2648,7 @@ fn a_record_s_walk_takes_its_points_and_lifts_the_fog_step_by_step() {
             from: Some(from),
             to: Some(to),
             points,
+            unseen: None,
         },
     };
     let left = |movement| GameEvent::Adventure {
@@ -2916,6 +2935,7 @@ fn a_record_s_visits_and_level_ups() {
                             level: 0,
                         }),
                         points: None,
+                        unseen: None,
                     },
                 },
             ]),
@@ -3257,7 +3277,7 @@ fn a_record_s_other_players_turns() {
     use h3_map_view::timeline::Sea;
     use h3_protocol::wire::game::{AdventureEvent, GameCommand, GameEvent, Pos, TownCommand};
     let g = game();
-    // The pile's and the monster's types (E24 M4 T6, R1-5: a pickup dissolved, a monster not).
+    // The pile's and the monster's types (E24 L6: each dissolved with its sound).
     let type_at = |x, y| {
         g.observation
             .adventure
@@ -3268,7 +3288,8 @@ fn a_record_s_other_players_turns() {
             .object_type
     };
     let (pile, monster) = (type_at(13, 12), type_at(10, 13));
-    assert!(engine::pickup(rules(), pile) && !engine::pickup(rules(), monster));
+    let fades = [pile, monster].map(|of| engine::fade(rules(), of));
+    assert_eq!(fades, [Fade::Pickup, Fade::Killfade]);
     let hero = |owner| {
         g.observation
             .adventure
@@ -3287,6 +3308,7 @@ fn a_record_s_other_players_turns() {
             from,
             to,
             points: None,
+            unseen: None,
         })
     };
     let record = text(
@@ -3325,7 +3347,7 @@ fn a_record_s_other_players_turns() {
                     at: pos(1, 1),
                 }),
                 step(red, Some(pos(10, 10)), Some(pos(10, 9))),
-                step(blue, Some(pos(12, 8)), None),
+                half_seen(step(blue, Some(pos(12, 8)), Some(pos(12, 7))), StepEnd::To),
                 // An object it takes, then another of its events: nothing of a walk.
                 event(AdventureEvent::ObjectRemoved {
                     object_type: pile,
@@ -3342,7 +3364,10 @@ fn a_record_s_other_players_turns() {
             // its own; the monster it beats off the map, the sawmill flagged, Red's hero lost;
             // then a command with no step taking an object (an end of its own: E24 M8 T9).
             events(vec![
-                step(blue, Some(pos(12, 8)), Some(pos(12, 7))),
+                half_seen(
+                    step(blue, Some(pos(12, 7)), Some(pos(12, 6))),
+                    StepEnd::From,
+                ),
                 event(AdventureEvent::ObjectRemoved {
                     object_type: monster,
                     anchor: pos(10, 13),
@@ -3405,6 +3430,7 @@ fn a_record_s_other_players_turns() {
     let seen = |from, to: Option<u8>, sea| OtherStep {
         from: Some(tile(12, from)),
         to: to.map(|y| tile(12, y)),
+        unseen: None,
         sea,
         facing: None,
     };
@@ -3427,7 +3453,17 @@ fn a_record_s_other_players_turns() {
     assert_eq!(other.walks[1].hero, red);
     assert_eq!(
         other.walks[2].steps,
-        [seen(8, None, None), seen(8, Some(7), None)]
+        [
+            // Out of the viewer's sight and into it again (E24 L6, MCL-Q44 (a)).
+            OtherStep {
+                unseen: Some(StepEnd::To),
+                ..seen(8, Some(7), None)
+            },
+            OtherStep {
+                unseen: Some(StepEnd::From),
+                ..seen(7, Some(6), None)
+            },
+        ]
     );
     // Its two moves (R1-3): the pile after the first, the second's changes after it (R1-5); then
     // the command without a step, an end of its own at its place (E24 M8 T9).
@@ -3436,12 +3472,12 @@ fn a_record_s_other_players_turns() {
         [
             OtherEnd {
                 after: 1,
-                taken: vec![tile(13, 12)],
+                taken: vec![(tile(13, 12), Fade::Pickup)],
                 ..OtherEnd::default()
             },
             OtherEnd {
                 after: 2,
-                removed: vec![tile(10, 13)],
+                taken: vec![(tile(10, 13), Fade::Killfade)],
                 flagged: vec![(tile(6, 10), 1)],
                 lost: vec![red],
                 ..OtherEnd::default()
@@ -3491,6 +3527,199 @@ fn a_record_s_other_players_turns() {
 }
 
 #[test]
+fn a_computer_s_turn_is_read_with_what_this_machine_s_host_shows_of_it() {
+    // E24 L6 (design-last §9.61): the hourglass's levels and the heroes whose turn comes, by the
+    // messages they go with. What a hero chosen in sight takes with no step is his; after one the
+    // viewer does not see, nobody's; one whose look nobody told is as not seen.
+    use h3_map_view::engine::{HostTurn, OtherEnd, OtherWalk};
+    use h3_protocol::wire::game::{AdventureEvent, GameCommand, GameEvent, Pos};
+    let g = game();
+    let objects = &g.observation.adventure.objects;
+    let pile = (objects.iter())
+        .find(|o| (o.anchor.x, o.anchor.y) == (13, 12))
+        .unwrap()
+        .object_type;
+    let heroes = &g.observation.adventure.heroes;
+    let blue = heroes.iter().find(|h| h.owner == 1).unwrap().id;
+    let pos = |x, y| Pos { x, y, level: 0 };
+    let event = |event| GameEvent::Adventure { event };
+    let takes = |x, y| {
+        event(AdventureEvent::ObjectRemoved {
+            object_type: pile,
+            anchor: pos(x, y),
+        })
+    };
+    let step = |from, to| {
+        event(AdventureEvent::HeroStepped {
+            hero: blue,
+            from: Some(from),
+            to: Some(to),
+            points: None,
+            unseen: None,
+        })
+    };
+    let turned = event(AdventureEvent::HeroTurned {
+        hero: blue,
+        facing: 2,
+    });
+    let begins = events(vec![
+        GameEvent::TurnEnded { player: 0 },
+        GameEvent::TurnStarted { player: 1 },
+    ]);
+    let ends = events(vec![
+        GameEvent::TurnEnded { player: 1 },
+        GameEvent::DayStarted { day: 2 },
+        GameEvent::TurnStarted { player: 0 },
+    ]);
+    let played = |commands: Vec<Vec<GameEvent>>, shown: Option<&[HostTurn]>| {
+        let mut messages = vec![
+            snapshot(&g.observation),
+            accepted(GameCommand::EndTurn {}),
+            begins.clone(),
+        ];
+        // Each command's message by its place.
+        let numbered = |(n, events)| ServerMessage::GameEvents { n, events };
+        messages.extend((60..).zip(commands).map(numbered));
+        messages.push(ends.clone());
+        let record = engine::parse(&text(&g.header, &messages)).unwrap();
+        let live = shown.map(|turns| engine::Live {
+            turns: turns.to_vec(),
+            ..engine::Live::default()
+        });
+        let loaded = match live {
+            Some(live) => engine::live_on_file(record, &g.bytes, rules(), live),
+            None => engine::check(record, &g.bytes, rules()),
+        };
+        let played = engine::played(&loaded.unwrap(), Art::File(&g.art), rules(), &templates());
+        let mut others = played.unwrap().others;
+        assert_eq!(others.len(), 1);
+        others.remove(0).walks
+    };
+    let tile = |x, y| h3_map::model::Pos { x, y, z: 0 };
+    let end = |after, taken: &[_], removed: &[_]| OtherEnd {
+        after,
+        taken: taken.iter().map(|&at| (at, Fade::Pickup)).collect(),
+        removed: removed.to_vec(),
+        ..OtherEnd::default()
+    };
+    let shown = [
+        HostTurn {
+            n: 60,
+            glass: Some(3),
+            chosen: vec![Some(blue)],
+            steps: Vec::new(),
+        },
+        HostTurn {
+            n: 61,
+            glass: Some(4),
+            chosen: vec![None],
+            steps: Vec::new(),
+        },
+        HostTurn {
+            n: 62,
+            glass: None,
+            chosen: vec![Some(blue + 50), Some(blue)],
+            steps: vec![(tile(12, 8), 5)],
+        },
+    ];
+    let commands = vec![
+        vec![takes(13, 12)],
+        vec![takes(14, 10)],
+        vec![step(pos(12, 10), pos(12, 9)), step(pos(12, 9), pos(12, 8))],
+    ];
+    let walks = played(commands.clone(), Some(&shown));
+    let [before, still, walks_on] = &walks[..] else {
+        panic!("{walks:?}");
+    };
+    // The level told before any hero's turn in sight: a walk of none.
+    assert!(before.bare() && !before.chosen);
+    assert_eq!(before.glass, [(0, 3)]);
+    let expected = OtherWalk {
+        hero: blue,
+        ends: vec![end(0, &[tile(13, 12)], &[]), end(0, &[], &[tile(14, 10)])],
+        chosen: true,
+        glass: vec![(0, 4)],
+        ..OtherWalk::default()
+    };
+    assert_eq!(*still, expected);
+    assert_eq!((walks_on.hero, walks_on.chosen), (blue, true));
+    assert_eq!(walks_on.steps.len(), 2);
+    assert_eq!(walks_on.glass, [(2, 5)]);
+    // One come into sight since the view's start (`HeroSighted`) is chosen with its look.
+    let (stranger, look) = (blue + 60, g.observation.heroes[0].hero_type + 1);
+    let sighted = event(AdventureEvent::HeroSighted {
+        hero: stranger,
+        hero_type: Some(look),
+        owner: 1,
+        pos: pos(12, 9),
+        boat: None,
+        facing: 3,
+    });
+    let chosen = [HostTurn {
+        n: 61,
+        chosen: vec![Some(stranger)],
+        ..HostTurn::default()
+    }];
+    let walks = played(vec![vec![sighted], vec![takes(13, 12)]], Some(&chosen));
+    let theirs = walks.last().unwrap();
+    assert_eq!((theirs.hero, theirs.chosen), (stranger, true));
+    let came = theirs.came.unwrap();
+    assert_eq!((u16::from(came.id), came.hero.at), (look, tile(12, 9)));
+    assert_eq!(theirs.ends[0].taken, [(tile(13, 12), Fade::Pickup)]);
+    // A server's view is told none of it: what is taken with no step is nobody's.
+    let walks = played(commands, Some(&[]));
+    assert!(walks[0].bare() && walks.iter().all(|w| !w.chosen && w.glass.is_empty()));
+    assert!(walks[0].ends.iter().all(|end| end.taken.is_empty()));
+    // A record on its own: a hero that turned to what it takes from beside (`HeroTurned`), in that
+    // command alone; again one that turned last or walked.
+    let commands = vec![
+        vec![turned.clone(), takes(13, 12)],
+        vec![takes(14, 10)],
+        vec![turned.clone(), takes(13, 12)],
+        vec![step(pos(12, 10), pos(12, 9)), turned],
+    ];
+    let walks = played(commands, None);
+    let [walk] = &walks[..] else {
+        panic!("{walks:?}");
+    };
+    assert_eq!((walk.hero, walk.chosen, walk.steps.len()), (blue, true, 1));
+    // One nobody told of that turns takes nothing: nobody's.
+    let unknown = event(AdventureEvent::HeroTurned {
+        hero: stranger,
+        facing: 2,
+    });
+    let commands = vec![
+        vec![unknown, takes(13, 12)],
+        vec![step(pos(12, 10), pos(12, 9))],
+    ];
+    let walks = played(commands, None);
+    assert!(walks[0].bare() && walks.iter().all(|w| !w.chosen));
+    let mut ends = walks.iter().flat_map(|w| &w.ends);
+    assert!(ends.all(|end| end.taken.is_empty()));
+    assert_eq!(walks[0].ends[0].removed, [tile(13, 12)]);
+    // Each turn comes with the hero's look, facing what it takes (E24 M8 T10).
+    let looks = |end: &OtherEnd| -> Vec<_> {
+        let heroes = end.told.heroes.iter();
+        heroes.map(|h| (h.hero.at, h.hero.facing)).collect()
+    };
+    let faces = vec![(tile(12, 10), h3_map_view::live::Facing::Right)];
+    let told: Vec<_> = walk.ends[..3].iter().map(looks).collect();
+    assert_eq!(told, [faces.clone(), Vec::new(), faces]);
+    let ends = walk.ends[..3].iter().map(|end| OtherEnd {
+        told: Default::default(),
+        ..end.clone()
+    });
+    assert_eq!(
+        ends.collect::<Vec<_>>(),
+        [
+            end(0, &[tile(13, 12)], &[]),
+            end(0, &[], &[tile(14, 10)]),
+            end(0, &[tile(13, 12)], &[]),
+        ]
+    );
+}
+
+#[test]
 fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
     // E24 M8 T5b3 (design-m8 §8.21, MCL-Q53 (a); `MCL-STUB-34` lifted): a hero another player's
     // turn brings into sight (`HeroSighted`, protocol v104) walks with its look as it came, on
@@ -3511,6 +3740,7 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
             from,
             to,
             points: None,
+            unseen: None,
         })
     };
     let sighted = |hero, hero_type: Option<u16>, at| {
@@ -3536,10 +3766,10 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
             ]),
             events(vec![
                 sighted(99, Some(walker), pos(12, 9)),
-                step(99, None, Some(pos(12, 9))),
+                half_seen(step(99, Some(pos(12, 10)), Some(pos(12, 9))), StepEnd::From),
                 step(99, Some(pos(12, 9)), Some(pos(12, 8))),
                 sighted(98, None, pos(14, 9)),
-                step(98, None, Some(pos(14, 9))),
+                half_seen(step(98, Some(pos(14, 10)), Some(pos(14, 9))), StepEnd::From),
             ]),
             events(vec![
                 step(99, Some(pos(12, 8)), Some(pos(12, 7))),
@@ -3547,7 +3777,10 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
             ]),
             events(vec![
                 sighted(97, Some(other), pos(14, 10)),
-                step(97, None, Some(pos(14, 10))),
+                half_seen(
+                    step(97, Some(pos(14, 11)), Some(pos(14, 10))),
+                    StepEnd::From,
+                ),
             ]),
             events(vec![removed(97, pos(14, 10))]),
             events(vec![
@@ -3585,6 +3818,7 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
     let walked = |from: Option<(u8, u8)>, to: (u8, u8)| OtherStep {
         from: from.map(|(x, y)| tile(x, y)),
         to: Some(tile(to.0, to.1)),
+        unseen: None,
         sea: None,
         facing: None,
     };
@@ -3604,7 +3838,8 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
             OtherStep {
                 sea: Some(Sea::Seen(None)),
                 facing: Some(Facing::ALL[3]),
-                ..walked(None, (12, 9))
+                unseen: Some(StepEnd::From),
+                ..walked(Some((12, 10)), (12, 9))
             },
             walked(Some((12, 9)), (12, 8)),
             walked(Some((12, 8)), (12, 7)),
@@ -3669,6 +3904,7 @@ fn a_record_s_battles_the_viewer_defends() {
             from,
             to,
             points: None,
+            unseen: None,
         })
     };
     let ended = |side| GameEvent::BattleEnded {
@@ -3856,6 +4092,7 @@ fn an_attack_with_no_walk_of_its_hero_s_in_sight_lies_on_one_of_no_hero() {
             from: Some(from),
             to: Some(to),
             points: None,
+            unseen: None,
         })
     };
     let started = |attacker| GameEvent::BattleStarted {
@@ -6100,6 +6337,7 @@ fn a_record_s_boats() {
             from: None,
             to: Some(pos(x, y)),
             points: None,
+            unseen: None,
         })
     };
     let landed = |hero, facing| {
@@ -6216,6 +6454,7 @@ fn a_record_s_boats() {
                     from: Some(pos(30, 30)),
                     to: Some(pos(31, 30)),
                     points: None,
+                    unseen: None,
                 }),
                 built(23, 0),
             ]),
@@ -6228,6 +6467,7 @@ fn a_record_s_boats() {
                     from: None,
                     to: Some(pos(32, 32)),
                     points: None,
+                    unseen: None,
                 }),
                 adventure(AdventureEvent::Landed {
                     hero: 99,
@@ -6362,6 +6602,7 @@ fn a_record_s_battles() {
             from: None,
             to: Some(pos(x, y)),
             points: None,
+            unseen: None,
         },
     };
     let started = |x, y| GameEvent::BattleStarted {
@@ -7753,6 +7994,7 @@ fn a_record_s_shipyard_opens_its_dialog() {
                 from: None,
                 to: Some(pos(11, 10)),
                 points: None,
+                unseen: None,
             },
         };
         let record = text(
@@ -9302,7 +9544,10 @@ fn an_unnamed_town_named_by_the_client_s_picks_in_play() {
                 .collect(),
         )
     };
-    let picked = engine::Live { picks: Some(5) };
+    let picked = engine::Live {
+        picks: Some(5),
+        ..engine::Live::default()
+    };
     let live =
         engine::live_on_file(engine::parse(&record).unwrap(), &g.bytes, rules(), picked).unwrap();
     let (hover, status) = names(&start_of(&live));
@@ -10229,6 +10474,7 @@ fn a_record_tells_a_last_step_not_paid_from_a_visit_from_beside() {
             from: Some(from),
             to: Some(to),
             points: Some(left),
+            unseen: None,
         })
     };
     let points = |movement| {

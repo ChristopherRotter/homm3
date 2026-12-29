@@ -281,7 +281,7 @@ fn what_the_others_changed_comes_undone_and_again_at_its_place() {
             ..end(5)
         },
         End {
-            taken: vec![(Pos { x: 21, y: 24, z: 0 }, 0)],
+            taken: vec![(Pos { x: 21, y: 24, z: 0 }, 0, Fade::Pickup)],
             told: Sighted {
                 gone: vec![4],
                 ..Sighted::default()
@@ -620,6 +620,33 @@ fn a_hot_seat_s_walks_show_from_the_box_s_ok_under_the_cover_s_sound() {
     let l = to(&quiet, &ok(), 102 + WALK_MS);
     assert!(l.missed.is_none() && l.timer && l.player == 0);
     assert_eq!(l.now, 102 + WALK_MS);
+}
+
+#[test]
+fn a_hot_seat_s_cover_stands_while_the_computer_plays_on_under_it() {
+    // E24 L6: the game opens on a computer's turn (`MCL-QUIRK-126`), nothing of it told yet: the first
+    // human's cover and box, what the turn told and the human's own after it grafted on under them.
+    // Nothing shows before the OK, however late; then the walk, then the own turn with no second cover.
+    let whole = seat();
+    let mut open = whole.clone();
+    open.turns.truncate(2);
+    open.turns[1].open = true;
+    open.turns[1].walks.clear();
+    let mut l = to(&open, &BTreeMap::new(), 200);
+    assert!(l.drawn().cover.is_some() && l.boxed());
+    l.grow_turns(201, &whole.turns[1..]);
+    on(&mut l, &BTreeMap::new(), 201, 5_000);
+    assert!(l.drawn().cover.is_some() && l.boxed() && l.next_turn == 1);
+    let late = BTreeMap::from([
+        (5_001, vec![Action::BoxKey(Key::Ok)]),
+        (5_002, vec![Action::BoxKeyUp(Key::Ok)]),
+    ]);
+    on(&mut l, &late, 5_001, 5_002);
+    let drawn = l.drawn();
+    assert!(drawn.cover.is_none() && drawn.message.is_none() && drawn.replaying);
+    on(&mut l, &late, 5_003, 5_002 + WALK_MS);
+    assert!(l.drawn().cover.is_none() && !l.boxed() && l.missed.is_none());
+    assert_eq!((l.player, l.next_turn, l.timer), (0, 3, true));
 }
 
 #[test]

@@ -11,7 +11,7 @@ use h3_map_view::engine::Played;
 use h3_map_view::reach::Hosted;
 use h3_map_view::replay::Replay;
 use h3_map_view::timeline::{Action, Hotkey, NextTurn, Rules, Start};
-use h3_protocol::wire::game::{GameCommand, Pos as WirePos};
+use h3_protocol::wire::game::{GameCommand, Pos as WirePos, StepEnd};
 
 use super::{CASTLE, MapFile, PEASANTS, online_view, played_now};
 use crate::hot_seat::tests::{hero, walk};
@@ -153,7 +153,7 @@ fn the_others_turns_graft_on_after_the_view_drew_their_pickup_and_their_return_i
     // E24 M8 T9 (R4-1): Red waits; Blue's hero takes a pile of gold in Red's sight, told and
     // drawn (the painter's object fallen); it walks on out of sight, told; its End Turn. Each
     // graft reads the whole record again and grows the turn shown, with the pile taken in each.
-    // On its next turn the hero comes back into sight (its first step's start not told) and is
+    // On its next turn the hero comes back into sight (its first step's start not seen) and is
     // drawn walking west, then south; the grafts after that grow the turn too. On the
     // installation; skipped without it.
     let gold = "AVTgold0.def 011111111111111111111111111111111111111111111111 \
@@ -224,7 +224,9 @@ fn the_others_turns_graft_on_after_the_view_drew_their_pickup_and_their_return_i
         // Out of sight, then its End Turn, each a graft of its own.
         blue_plays(&mut blue, walk(theirs, row(9, 14, 5)));
         waited_for(&mut viewed, |p| {
-            last(p).is_some_and(|o| (o.walks.iter().flat_map(|w| &w.steps)).any(|s| s.to.is_none()))
+            last(p).is_some_and(|o| {
+                (o.walks.iter().flat_map(|w| &w.steps)).any(|s| s.unseen == Some(StepEnd::To))
+            })
         });
         let added = view.graft(&viewed).unwrap();
         assert_eq!(added[0].walks[0].ends[0].taken, taken);

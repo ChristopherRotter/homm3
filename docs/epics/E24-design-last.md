@@ -208,6 +208,15 @@ the loop worked in one stretch without asking for input, `window/thinking.rs`):
 On the thread or in the call the game is the same, however often it is had back: the streams begin anew at a human's
 commands alone (tests `the_computers_play_their_turns_the_same_on_a_thread_and_in_the_call`).
 
+**A computer of an earlier colour than every human's plays first** (the engine's one colour order, GAM-TRN-001; the original
+plays every human before every computer: a known difference the user keeps, 2026-12-29, `MCL-QUIRK-126`). The game then opens on
+the first human's view, waiting through that turn; in a hot seat covered first ("<name>'s turn", `paint::play_seat`), so that no
+other human at the screen sees his map, his own turn after it uncovered (`paint::covered_first`). The machine's Quick Combat is the one command play gives at a start; it
+goes to the game before the thread is first begun (`HotSeat::start_on`): given as play begins, it fell between two commands the
+clock chose, began the streams anew there, and the same seed gave different games (the review's R-l2-1; test
+`quick_combat_at_the_start_comes_before_a_computer_that_plays_first`). What a player does during a computer's turn (Quick Combat
+changed in the system options) still falls where he does it: it is in the game's replay at its place.
+
 ### 9.22 The seam, for L6, L7 and CLT-S2
 
 - **The host's seam** is `h3_map_client::host`: `Local` (what the seats call, the trait `Host`) over `Table` (the game) and
@@ -650,12 +659,18 @@ turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an al
 ### 9.62 What the view shows
 
 - A step out of the fog or into it is a step like any other: the hero drawn on his way, the view on his new tile, under the fog too
-  (MCL-Q31). He then stands where he went, under the shroud, until a step brings him back.
+  (MCL-Q31). He then stands where he went, under the shroud, until a step brings him back; once a tile there or beside it is
+  explored he is off the map, unless what is explored shows him (what he did since was told to nobody).
 - A hero chosen: the panel's step, the view on him, drawn. The original shows it for as long as it thinks; ours holds the draw as
   a step's at speed 4 (one frame of the window, 20 ms, *provisional*), so that a hero standing still is seen.
 - A pickup from beside, a monster beaten, a hero lost: turned, dissolved, with their sounds; in a server's view as before (T11,
   the user's design: at once while waiting, no dissolve in the walks shown again, as the original's records).
-- An attack in a game on one machine: the view stays on the attacker.
+- An attack in a game on one machine: the view stays on the attacker, also one who attacks from beside without a step.
+- A hero who comes out of the fog in a boat he boarded unseen is in it from that step's first frame (`Sea::Seen`).
+- The first day's boxes of the map's events where a computer plays before the viewer (strict colour order, `MCL-QUIRK-126`): not
+  over the computer's turn, but as the viewer's own begins, over his start redrawn (`Start::opening` kept by the loop). The
+  original has no turn before his (`opt-blue`), so that the recipes' replay, whose clock is a script's, plays the computers in
+  the call: its first view is the viewer's own turn, as recorded.
 
 ## L7 — A click or a key stops a walk (§9.70 to §9.79)
 

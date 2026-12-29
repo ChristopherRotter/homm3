@@ -938,7 +938,7 @@ fn walked_off(walks: &[Steps], hover: Option<&mut Arc<Hover>>, heroes: &mut [Liv
     let ends = walks.iter().flat_map(|w| &w.ends);
     let taken: Vec<usize> = ends
         .flat_map(|e| {
-            let off = e.taken.iter().map(|&(_, o)| o).chain(e.removed.clone());
+            let off = e.taken.iter().map(|&(_, o, _)| o).chain(e.removed.clone());
             off.chain(e.told.gone.clone())
         })
         .collect();
@@ -1744,8 +1744,9 @@ const STAGED_TICK: u32 = 59;
 /// The turns `turns` a hot seat's view waiting through the computers' takes (E24 L2), those from the
 /// `from`th on told since its last look: none from another human's on, whose view comes after this
 /// one, the computer's before it then left open on its screen (as the original leaves it until that
-/// human's cover); the viewer's own covered ([`cover_turns`]).
-pub fn seat_turns(turns: &mut Vec<NextTurn>, from: usize, seated: &Seated) {
+/// human's cover); the viewer's own covered ([`cover_turns`]), but the first one where the view
+/// opened covered (`asked`: [`covered_first`]).
+pub fn seat_turns(turns: &mut Vec<NextTurn>, from: usize, (seated, asked): (&Seated, bool)) {
     let from = from.min(turns.len());
     let human = |n: &NextTurn| seated.names.iter().any(|(c, _)| *c == n.turn.player);
     let others = |n: &NextTurn| matches!(n.turn.status, Status::Turn(_));
@@ -1755,7 +1756,17 @@ pub fn seat_turns(turns: &mut Vec<NextTurn>, from: usize, seated: &Seated) {
             last.open = true;
         }
     }
-    cover_turns(&mut turns[from..]);
+    let told = &mut turns[from..];
+    let own = told.iter().position(|n| !others(n)).filter(|_| asked);
+    cover_turns(&mut told[own.map_or(0, |at| at + 1)..]);
+}
+
+/// Whether the view of `turns` opened covered on another player's turn ([`Painter::play_seat`]) and
+/// no human's turn came since (E24 L6): its human has been named, its own turn starts uncovered.
+pub fn covered_first(turns: &[NextTurn]) -> bool {
+    let covered = |n: &NextTurn| n.cover.as_ref().is_some_and(|c| c.replay);
+    let others = |n: &NextTurn| matches!(n.turn.status, Status::Turn(_));
+    (turns.iter().rposition(covered)).is_some_and(|at| turns[at + 1..].iter().all(others))
 }
 
 /// The window of the player whose turn began last before the turn at `place` among the record's turn
@@ -2550,7 +2561,7 @@ impl<'a> Painter<'a> {
                     .collect();
                 let taken: Vec<usize> = between
                     .iter()
-                    .flat_map(|end| end.taken.iter().chain(&end.removed))
+                    .flat_map(|end| end.taken.iter().map(|(at, _)| at).chain(&end.removed))
                     .filter_map(|&at| object_on(hover.as_deref(), at))
                     .collect();
                 // What else was told of the map since (E24 M8 T9).
@@ -3025,16 +3036,13 @@ impl<'a> Painter<'a> {
     /// *provisional*) is covered before it ([`Cover::replay`]: the cover made of the live part as
     /// the game's start is, the viewer's box), that turn and the rest played after the wait, the
     /// viewer's start uncovered after them; a human's turn shown so has kind 5's value 0 (its sand
-    /// and glass hidden, `status_other_turn_step` 0x4536F0's human branch). Not `covered` (E24 L2): a
-    /// view that opens on a computer's turn, its first turn that one, uncovered.
+    /// and glass hidden, `status_other_turn_step` 0x4536F0's human branch). Since E24 L6 a view that
+    /// opens on a computer's turn (one of an earlier colour, `MCL-QUIRK-126`) too: the humans of one
+    /// screen see no map of another's before its cover ([`covered_first`]).
     ///
     /// # Errors
     /// A box that does not lay out.
-    pub fn play_seat(
-        &mut self,
-        start: &mut Start,
-        (seated, covered): (&Seated, bool),
-    ) -> Result<(), String> {
+    pub fn play_seat(&mut self, start: &mut Start, seated: &Seated) -> Result<(), String> {
         let boxes = seated
             .names
             .iter()
@@ -3063,9 +3071,6 @@ impl<'a> Painter<'a> {
             {
                 status.value = 0;
             }
-        }
-        if !covered {
-            return Ok(());
         }
         match start.turns.first_mut().filter(|n| n.first) {
             Some(first) if matches!(first.turn.status, Status::Turn(_)) => {
@@ -3445,7 +3450,8 @@ impl<'a> Painter<'a> {
     /// viewer (`fired`, `engine::Played::opening_fired`: the record's `GameStartEvents`), laid
     /// out as a later start's ([`Painter::played_starts`]) and opened after the start's redraw
     /// (`game_main` 0x4EFE70, 0x4EFE7B after the first `newday.wav`): [`Start::opening`], a single
-    /// game's at 0 (*provisional*: no recording of one), a hot seat's moved onto its opening's
+    /// game's at 0 (*provisional*: no recording of one; where a computer plays before it, E24 L6, at
+    /// its own turn's start: the loop keeps them), a hot seat's moved onto its opening's
     /// cover by [`Painter::play_seat`] (recorded: `seat-town-start`, the boxes after the cover's
     /// wait and the start's redraw). The snapshot holds the treasury after them (told, not
     /// folded), so `start`'s kingdom less what they add, each adding its own as it opens.
@@ -6514,6 +6520,33 @@ mod tests {
         assert!(turns[0].cover.is_none());
         assert_eq!(turns[1].cover.as_ref().map(|c| c.computers), Some(true));
         assert_eq!(turns[2].cover.as_ref().map(|c| c.computers), Some(false));
+    }
+
+    #[test]
+    fn a_view_opened_covered_on_a_computer_s_turn_asks_its_human_once() {
+        // E24 L6: the first human of a hot seat whose computer plays first is named as the view
+        // opens; its own turn, told as the computer's is over, starts uncovered, its next covered.
+        let seated = Seated {
+            names: vec![(1, None), (2, None)],
+            timed: false,
+            computers: true,
+            framed: None,
+        };
+        let mut open = vec![next(1, false), next(0, true)];
+        open[0].cover = Some(Cover {
+            replay: true,
+            ..Cover::default()
+        });
+        assert!(covered_first(&open));
+        let covers = |asked| {
+            let mut told = vec![next(0, true), next(1, false), next(0, true), next(1, false)];
+            seat_turns(&mut told, 1, (&seated, asked));
+            [1, 3].map(|k: usize| told[k].cover.is_some())
+        };
+        assert_eq!((covers(true), covers(false)), ([false, true], [true, true]));
+        // Once its turn came, or where the view opened on it, each is.
+        open.push(next(1, false));
+        assert!(!covered_first(&open) && !covered_first(&open[1..]));
     }
 
     #[test]

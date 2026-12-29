@@ -346,12 +346,17 @@ pub fn play(
     // After the host's loading screen's black, a single game's map faded in (E27 M5 T2a, decision
     // 89; `played`'s first view).
     options.fade_in = true;
-    // The computers' turns on threads of play's (E24 L2), which end with it.
+    // The computers' turns on threads of play's (E24 L2), which end with it; in the call where a
+    // script's clock drives the window (a recipe's, `h3_client`'s replay): the same game at the same
+    // milliseconds each time, whatever a thread takes.
+    let scripted = window.is_headless();
     let (lines, _, end) = std::thread::scope(|scope| {
         let threads: Threads<'_> = Box::new(move |job| {
             scope.spawn(job);
         });
-        let mut hot = HotSeat::start_on(game, rules, Some(threads))?;
+        let quick = dialogs.as_deref().map(|d| d.settings().quick_combat);
+        let threads = (!scripted).then_some(threads);
+        let mut hot = HotSeat::start_on(game, rules, (threads, quick))?;
         let host = (window, sound, dialogs);
         played(game, rules, &mut hot, host, &options)
     })?;
@@ -403,7 +408,8 @@ fn played(
         ..Kept::default()
     };
     // The machine's Quick Combat for every human at the start or a load (E24 M8 T6c, design-m8
-    // §8.39: a hot seat's battles hidden by the machine's setting, as the original's).
+    // §8.39: a hot seat's battles hidden by the machine's setting, as the original's). [`play`] gave
+    // it before a computer moved ([`HotSeat::start_on`]): nothing is left to send then.
     if let Some(settings) = kept.settings {
         hot.quick_combat(settings.quick_combat)?;
     }
@@ -3040,7 +3046,9 @@ fn play_command(options: &Options) -> Result<(Vec<String>, bool, End), String> {
         let threads: Threads<'_> = Box::new(move |job| {
             scope.spawn(job);
         });
-        let hot = HotSeat::start_on(&game, &rules, window.then_some(threads))?;
+        // The machine's Quick Combat for every human from the start (E24 M8 T6c), as a lent dialog's.
+        let quick = options.quick_combat.then_some(true);
+        let hot = HotSeat::start_on(&game, &rules, (window.then_some(threads), quick))?;
         begun(options, &game, &rules, hot)
     })
 }
@@ -3052,10 +3060,6 @@ fn begun(
     rules: &GameRuleset,
     mut hot: HotSeat<'_>,
 ) -> Result<(Vec<String>, bool, End), String> {
-    // The machine's Quick Combat for every human from the start (E24 M8 T6c), as a lent dialog's.
-    if options.quick_combat {
-        hot.quick_combat(true)?;
-    }
     let played = match (options.turns, &options.script) {
         (Some(turns), _) => headless(&mut hot, turns).map(|lines| (lines, true, End::MainMenu)),
         (None, Some(file)) => fs::read_to_string(file)

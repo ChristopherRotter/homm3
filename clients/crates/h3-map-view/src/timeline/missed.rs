@@ -45,6 +45,7 @@ pub(super) const SHOWN_MS: u32 = 20;
 struct Ground {
     heroes: Vec<Hero>,
     left: Vec<usize>,
+    strayed: Vec<usize>,
     boats: Boats,
     owners: Owners,
     walked: Walked,
@@ -157,6 +158,7 @@ impl Loop {
         Ground {
             heroes: self.heroes.clone(),
             left: self.left.clone(),
+            strayed: self.strayed.clone(),
             boats: self.boats.clone(),
             owners: Arc::clone(&self.owners),
             walked: Arc::clone(&self.walked_tiles),
@@ -172,6 +174,7 @@ impl Loop {
     /// The map `ground` laid in place of the one now, no hero of it walking.
     fn lay(&mut self, ground: Ground) {
         (self.heroes, self.left, self.boats) = (ground.heroes, ground.left, ground.boats);
+        self.strayed = ground.strayed;
         self.owners = ground.owners;
         (self.walked_tiles, self.fogged) = (ground.walked, ground.fogged);
         self.hover = ground.hover;
@@ -569,6 +572,9 @@ impl Loop {
             open: false,
             ended: Ended::default(),
             defends: VecDeque::new(),
+            leaving: VecDeque::new(),
+            glass: VecDeque::new(),
+            level: None,
             begun: 0,
             taken: 0,
             defended: 0,

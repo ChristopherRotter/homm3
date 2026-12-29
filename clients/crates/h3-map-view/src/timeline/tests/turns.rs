@@ -1074,6 +1074,61 @@ fn a_single_game_s_first_day_s_boxes_open_at_its_start() {
 }
 
 #[test]
+fn a_view_that_opens_on_a_computer_s_turn_keeps_the_first_day_s_boxes_for_its_own() {
+    // E24 L6 (`opt-blue`: Arrogance's human Blue, Red's computer before him, `MCL-QUIRK-126`): the
+    // first day's boxes are none over the computer's turn; they open as the viewer's own begins, over
+    // its start redrawn, each adding its resources then; after a question asked before that redraw.
+    let (mut start, ..) = computers::computing("ai-walk");
+    start.turns[0].first = true;
+    let own = start.turns.len() - 1;
+    let told = start.turns[own].turn.kingdom.resources;
+    start.opening = vec![
+        (laid("A timed event.", Style::Ok), [0, 0, 0, 0, 0, 0, 100]),
+        (laid("A town event.", Style::Ok), [5, 0, 0, 0, 0, 0, 0]),
+    ];
+    let press = |l: &mut Loop, t: &mut u32| {
+        l.run(*t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
+        l.run(*t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+        *t += 2;
+    };
+    let asked = laid("Assemble?", Style::OkCancel);
+    for asks in [false, true] {
+        if asks {
+            start.turns[own].before = Some(Before {
+                events: vec![(Arc::clone(&asked), [0; 7])],
+                ..Before::default()
+            });
+        }
+        let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+        let mut t = 0;
+        while l.ai.is_some() {
+            let s = l.state(t);
+            assert!(s.drawn.message.is_none() && s.drawn.computer, "{t} ms");
+            t += 1;
+            l.run(t, &[]).unwrap();
+            assert!(t < 5_000, "the computer's turn never ends");
+        }
+        let shows = |l: &Loop, message: &Arc<MessageBox>| {
+            (l.drawn().message.as_ref()).is_some_and(|m| Arc::ptr_eq(m, message))
+        };
+        if asks {
+            assert!(shows(&l, &asked) && l.drawn().computer);
+            press(&mut l, &mut t);
+        }
+        assert!(shows(&l, &start.opening[0].0) && !l.drawn().computer);
+        let mut before = told;
+        before[0] -= 5;
+        assert_eq!(l.drawn().kingdom.resources, before);
+        press(&mut l, &mut t);
+        assert!(shows(&l, &start.opening[1].0));
+        assert_eq!(l.drawn().kingdom.resources, told);
+        press(&mut l, &mut t);
+        assert!(l.boxed.is_none() && l.opening.is_empty());
+        assert_eq!(l.kingdom.resources, told);
+    }
+}
+
+#[test]
 fn a_question_among_a_turn_s_start_s_boxes_tells_its_answer() {
     // E24 M6 (design-m6 §6.70): a box of an OK and a Cancel first among a start's boxes: its answer
     // kept for the host, the next box after it whichever it is; an OK box's close no answer. Over

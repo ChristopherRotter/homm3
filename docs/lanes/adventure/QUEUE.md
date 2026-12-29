@@ -14,6 +14,11 @@ E12 and every epic before it are done (`docs/epics/E12-archive.md`, `E12-log.md`
 
 ## Inbox
 
+- 2026-12-29 (the map client lane, E24 L2; **ADV-Q83**, for whoever runs E33 M1): **the user answered the same question** of
+  the day's turn order, put to him from the review of the computers' turns: "Retain strict color order; known
+  difference." That is ADV-Q83's option (c). Recorded in GAM-TRN-001 and as `MCL-QUIRK-126`; the engine is unchanged. He was
+  asked about turn order alone, not about simultaneous turns: T5 needs one order now, whether T6 asks him again is yours.
+  ADV-Q83 itself is not touched here (it is on `master`, not on this branch): close it.
 - 2026-12-29 (the client lane, E29 M1, CLT-Q200, the user):
   - **For E33, the user's decision: E29's reference is plain HD with HD+ off** (E29 decision 8). So everything HD shows only with HD+ is
     **E33's** to record, place and compare, with HD+ on: "PvP options" and "More Options" on the scenario screen, the timer's kinds in

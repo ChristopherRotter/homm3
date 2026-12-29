@@ -208,7 +208,7 @@ id       = "GAM-TRN-001"
 title    = "Players act one at a time in colour order"
 context  = "game"
 status   = "implemented"
-summary  = "A day is a schedule of turn groups (ADR-0017 point 3); sequential play, the only schedule of increment 1, is one player per group in the game's player order, which is the colour order (red first). A group's turn starts with each context's start-of-turn step for its players. The original plays every human player before every computer player (0x4C6FE0 walks the players with the same human flag first; VCMI's TurnOrderProcessor puts humans first too); the engine has no such distinction yet (inbox). E08 T6b."
+summary  = "A day is a schedule of turn groups (ADR-0017 point 3); sequential play, the only schedule of increment 1, is one player per group in the game's player order, which is the colour order (red first). A group's turn starts with each context's start-of-turn step for its players. A known difference, kept (the user, 2026-12-29: \"Retain strict color order; known difference\"; MCL-QUIRK-126): the original plays every human player before every computer player (0x4C6FE0 walks the players with the same human flag first; VCMI's TurnOrderProcessor puts humans first too), so here a computer of an earlier colour plays before a human, on day 1 too. E08 T6b, E24 L2."
 numeric  = "integer"
 
   [[rule.source]]
