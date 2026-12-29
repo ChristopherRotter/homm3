@@ -264,7 +264,7 @@ TWN-VEW-009.
 - **Checks:** on 610198560: `ci-run clients` green, run 52606197860; `ci-run engine` green, run 52606197740 (coverage, replays, bench;
   the gates at the second try: `h3-server`'s `a_side_that_never_begins_its_battle_…` compares a running timer to the millisecond,
   mended on `map-client/e24-last`). No golden's hash moved, only the header's format line. `exe.py check`, `cited`, `sounds --check`
-  ok; `test_h3map` and `test_h3adv` pass (174).
+  ok; `test_h3map` and `test_h3adv` pass (176).
 - **Left:** `MCL-STUB-167` (when the two boxes show). The request over a server is tested in the view alone (`tests/ending.rs`), not played.
 
 ## L6 — A computer's turn as the original shows it
