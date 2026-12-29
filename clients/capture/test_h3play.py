@@ -5,6 +5,7 @@ import argparse
 import contextlib
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -91,7 +92,13 @@ class CommandFiles(unittest.TestCase):
         files = sorted(GAMES.glob("*.window.txt"))
         self.assertTrue(files)
         for path in files:
-            lines = [h3play.parse(l) for l in path.read_text(encoding="utf-8").splitlines()]
+            # One whose runner plays several programs of it (`computers-saved.window.sh`), each of its
+            # `== <part>`s one: the runner knows their ends.
+            text = path.read_text(encoding="utf-8")
+            kept = re.sub(r"(?m)^== .*$", "", text)
+            lines = [h3play.parse(l) for l in kept.splitlines()]
+            if kept != text:
+                continue
             verbs = [l[0] for l in lines if l]
             # What it expects of the report may follow the quit.
             played = [v for v in verbs if v != "expect"]

@@ -249,8 +249,9 @@ A walk of 19 tiles at Walk Speed 2 (150 ms a tile) over a local `h3-server`, and
 |---|---|---|
 | Before (`MoveHero`, L2's branch), local | 2 700 ms (the whole reply laid out in 5 ms) | — |
 | `Walk`, local, `GRACE_MS` 15 | 2 748 ms | 48 ms |
-| `Walk`, local, `GRACE_MS` 50 | 2 700 ms | 127 ms (the loop's own pass; the step was there) |
-| `Walk`, 60 ms each way | FAR | FAR2 |
+| `Walk`, local, `GRACE_MS` 50 | 2 700 ms (twice) | 127 and 55 ms (the loop's own pass; the step was there) |
+| `Walk`, 60 ms each way, begun at the click | 2 832 ms, the hero standing 132 ms after his first tile | 132 ms |
+| `Walk`, 60 ms each way, setting out as its answer comes | 2 835 ms, of them 135 before he sets out | 59 ms |
 
 On an XL map of two levels (`War of the Mighty`, 144 × 144) a walk of five tiles through the fog takes its 750 ms; its replies are laid out
 in 15 ms (the first) and 48 ms (the end), the steps between in 83 ms at most.

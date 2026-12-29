@@ -222,19 +222,21 @@ fn another_player_s_walk_shows_step_by_step_as_a_server_takes_it() {
             assert_eq!(drawn.offset, [0, 0]);
             drawn.heroes.iter().map(|h| h.at.x).collect::<Vec<_>>()
         };
+        // (Its picture reaches a tile west of it: seen from (11, 5) on.)
         assert_eq!(blue.play(blue_p, walks(row(12, 7, 5))).unwrap(), None);
-        host.elapse(1, 150);
-        assert_eq!(shown(&mut viewed, 1), [5, 10]);
-        host.elapse(1, 300);
-        assert_eq!(shown(&mut viewed, 2), [5, 9]);
+        assert_eq!(shown(&mut viewed, 1), [5, 11]);
+        for (now, steps, x) in [(150, 2, 10), (300, 3, 9)] {
+            host.elapse(1, now);
+            assert_eq!(shown(&mut viewed, steps), [5, x]);
+        }
         let stop = GameCommand::Answer {
             answer: Answer::Stop {},
         };
         assert_eq!(blue.play(blue_p, stop).unwrap(), None);
         host.elapse(1, 5_000);
         assert_eq!(blue.play(blue_p, walks(row(9, 7, 5))).unwrap(), None);
-        assert_eq!(shown(&mut viewed, 3), [5, 8]);
+        assert_eq!(shown(&mut viewed, 4), [5, 8]);
         host.elapse(1, 5_150);
-        assert_eq!(shown(&mut viewed, 4), [5, 7]);
+        assert_eq!(shown(&mut viewed, 5), [5, 7]);
     });
 }

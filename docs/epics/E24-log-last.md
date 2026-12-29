@@ -112,11 +112,18 @@ moved.
   (`timeline/streamed.rs`), its reading (`engine/steps.rs`) and the window's `strides`; the local host's steps asked one at a time
   (`Table::step_walk`), its clock standing in a walk; a stop sent in the click's pass, never waited for; a view that opens in a
   walk waits for its end (`play::view_opens`); a waiting view's readings of a long record bounded (`window/grafts.rs`).
-- **Recorded:** nothing new: the original's stop is `walk-queue`, `walk-stop-key`, `-press` and `-space` (exact twice since M3), DRAWN
-- **Played:** PLAYED
+- **Recorded:** nothing new: the original's stop is `walk-queue`, `walk-stop-key`, `-press` and `-space` (exact twice since M3). Drawn
+  again since the loop changed (`h3map.py drawn --only`), every frame the same: those four, `walk-1` to `-4`, `walk-follow`,
+  `-points`, `-sail`, `ai-walk`, `seat-walk-in-sight`, `seat-clock-walk`, `find-pile`, `find-event`, `board-walk`, `land-walk`,
+  `cast-fly`, `cast-water`, `game-walk`, `-day`, `-finds`, `-boats`, `-flags`, `battle-won` (26).
+- **Played** (`h3play.py run`, every frame read back exact, every change the headless loop's): `walk-stop.window.txt` (hot seat, 157
+  and 69 frames), `walk-stop.online.window.sh` at 0 ms (184 and 505) and at 60 ms each way (182 and 508), both seats' records the
+  server's; `judgement-day.window.txt` whole (8 days, 16 views; one game with its script by the new `h3play.py same`, 128 commands,
+  final hash 0x128a19a185a1a65c in both), `judgement-day.online.window.sh` (499). A long walk takes what it took over a local
+  server (19 tiles, 2 850 ms; §9.75).
 - **Sounds:** none new: a stop has none, the steps' and their end's are the walk's own (`step_end`); taken in order up to the step
   under way.
-- **Checks:** CHECKS
+- **Checks:** CHECKS7
 - **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
   point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 
