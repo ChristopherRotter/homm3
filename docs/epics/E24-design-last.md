@@ -1230,7 +1230,13 @@ town's screen and back to the map, the button: the towns' page where it was left
   shown meanwhile. L3 met the same look under a held popup, and its cure is the joined one: in play the window
   looks half a second past the clock at a time (`window/ahead.rs`).
 
-@@TABLE@@
+| 240 moves 10 ms apart, there and back (2.4 s) | Places shown | The longest one stood |
+|---|---|---|
+| the original (under Wine, in real time, the same machine), twice | 94, 102 | 86, 46 ms |
+| ours before, four times | 52, 33, 56, 21 | 600 to 658 ms |
+| 80 moves 40 ms apart: the original | 78 | 86 ms |
+| the same, ours before, twice | 13, 15 | 653, 713 ms |
+
 - **The original's** loop draws the minimap and the view at every move it finds in its queue and waits for
   nothing (§4.14); ours takes the moves that came since its last pass as one and draws once a pass, so it is
   never behind by more than the frame it is making.
