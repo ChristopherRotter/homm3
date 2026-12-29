@@ -623,3 +623,27 @@ fn the_map_stands_still_under_the_exchange_screen() {
     assert!(replay.dialog_asked().is_none() && replay.settled(2499) == Ok(true));
     assert!(as_headless(&shown, &given, &actions));
 }
+
+#[test]
+fn a_walk_that_comes_into_sight_shows_from_there() {
+    // The hero is chosen out of the viewer's sight, his first two steps not seen: nothing of him until
+    // the third, before which the view and the minimap come to where he stands.
+    let (mut start, actions, on) = met();
+    let walk = &mut start.turns[0].walks[0];
+    walk.seen = Some(false);
+    walk.unseen = vec![0, 1];
+    let mut l = to(&half(&start), &actions, 399);
+    l.show_walks(HostWalks {
+        at: 400,
+        after: 2,
+        on: Some(on),
+    });
+    on_to(&mut l, &actions, 400);
+    let [second, third] = [2, 3].map(|n| l.centred(after(&start, n)));
+    assert!(l.drawn().replaying && l.lifted && l.drawn().minimap.hero.is_none());
+    assert_eq!((l.view, l.drawn().minimap.view), (third, second));
+    on_to(&mut l, &actions, 699);
+    assert!(l.drawn().replaying);
+    on_to(&mut l, &actions, 700);
+    assert!(!l.drawn().replaying && l.settled(700));
+}
