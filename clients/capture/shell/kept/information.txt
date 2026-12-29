@@ -24,7 +24,7 @@ info-capture dialog t1610 03ae6b4783d9270c
 info-monster dialog t1610 a95d18e477cd7b4f differs t1600 a95d18e477cd7b4f
 info-below dialog t1600 c9e22811961974fb
 info-dwellings dialog t1600 0d5b7effbe68c8bd differs t1610 0d5b7effbe68c8bd
-info-mines dialog t1500 8cb11778a3e057eb
-info-transport dialog t1500 9e15fe1716c85af5
-info-hero-lost dialog t1510 258ff480fe0722c0 differs t1500 258ff480fe0722c0
-info-standard dialog t1500 af24eb7eab372696
+info-mines dialog t1610 bc5f962e6ac952ff
+info-transport dialog t1610 7df129eac4222bf4
+info-hero-lost dialog t1500 258ff480fe0722c0 differs t1510 258ff480fe0722c0
+info-standard dialog t1600 988815ec1755fcc3

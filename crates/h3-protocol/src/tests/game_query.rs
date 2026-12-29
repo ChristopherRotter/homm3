@@ -940,8 +940,8 @@ fn the_puzzle_is_the_engines_for_the_asking_player() {
 fn the_scenario_information_is_the_engines_for_every_player_of_the_game() {
     // E24 L8b (v171): the engine's facts on the wire by `scenario`, the same for every player and
     // for each of the conditions' names; none for a player not in the game; no header without a
-    // session's; at the golden replays' starts and with a town, a monster and a loss named.
-    let mut named = [false; 3];
+    // session's; at the golden replays' starts and with a town, a hero, a monster and a loss named.
+    let mut named = [false; 4];
     golden(|name, rules, setup, replay| {
         let state = replay.new_game(rules, setup).unwrap();
         let monster = (setup.map.objects.iter()).position(|object| object.monster.is_some());
@@ -952,7 +952,9 @@ fn the_scenario_information_is_the_engines_for_every_player_of_the_game() {
             hall: 2,
             fort: 2,
         };
-        let goals = [monster.map(|m| Goal::Monster(Some(m))), town.map(upgrade)];
+        let hero = (!setup.heroes.is_empty()).then(|| Goal::Hero(Some(HeroId::new(0))));
+        let monster = monster.map(|m| Goal::Monster(Some(m)));
+        let goals = [monster, town.map(upgrade), hero];
         let special = goals.into_iter().flatten().filter_map(|goal| {
             let setup = GameSetup {
                 victory: Victory::Special {
@@ -970,6 +972,7 @@ fn the_scenario_information_is_the_engines_for_every_player_of_the_game() {
             named[0] |= engine.victory_town.is_some();
             named[1] |= engine.loss_town.is_some();
             named[2] |= engine.monster.is_some();
+            named[3] |= engine.victory_hero == Some(0);
             assert_eq!(
                 (engine.players.len(), &engine.map),
                 (state.players(), &None)
@@ -984,7 +987,7 @@ fn the_scenario_information_is_the_engines_for_every_player_of_the_game() {
             }
         }
     });
-    assert_eq!(named, [true; 3]);
+    assert_eq!(named, [true; 4]);
 }
 
 // covers: GAM-SPL-002

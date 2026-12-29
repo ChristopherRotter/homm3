@@ -11,7 +11,8 @@
 # the original draws them at the game's start (the viewer plays the game with the engine's seed 0).
 # Their maps but one open with a message on the first day: closed first (`adventure_frame`, the frame
 # no message covers), and the open window checked before its picture (`scenario_information`), since a
-# box still open takes the key and is recorded in its place, twice the same.
+# box still open takes the key and is recorded in its place, twice the same. The town an upgrade asks
+# for has no name of its own on any shipped map: its sentence, with the name drawn, is masked too.
 
 [[recipe]]
 id = "info-pair"
@@ -73,6 +74,7 @@ steps = [
   "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
   "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "mask:466,304,778,338",
   "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
 
@@ -102,8 +104,32 @@ steps = [
 
 [[recipe]]
 id = "info-capture"
-what = "§9.87: capture a town; the loss of a town; allied teams"
-maps = ["For Sale.h3m"]
+what = "§9.87: capture a castle the map names; lose a hero"
+maps = ["Adventures of Jared Haret.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-town-lost"
+what = "§9.87: the standard victory; lose a town the map names"
+maps = ["Fort Noxis.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-grail-town"
+what = "§9.87: build the Grail in a town the map names, the standard victory too"
+maps = ["Rebellion.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
   "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",

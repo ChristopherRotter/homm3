@@ -441,6 +441,8 @@ pub fn scenario(view: &h3_game::ScenarioView) -> Scenario {
             .collect(),
         victory_town: town(&view.victory_town),
         loss_town: town(&view.loss_town),
+        victory_hero: view.victory_hero.map(HeroId::raw),
+        loss_hero: view.loss_hero.map(HeroId::raw),
         monster: view.monster.map(|monster| NamedMonster {
             creature: monster.creature.raw(),
             direction: monster.direction,

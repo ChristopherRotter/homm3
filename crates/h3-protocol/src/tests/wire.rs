@@ -1640,6 +1640,8 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         }),
                         fortified: false,
                     }),
+                    victory_hero: Some(4),
+                    loss_hero: Some(1),
                     monster: Some(game::NamedMonster {
                         creature: 83,
                         direction: 8,

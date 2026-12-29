@@ -26,6 +26,11 @@ pub struct ScenarioView {
     pub victory_town: Option<NamedTown>,
     /// The town the special loss names, if it does.
     pub loss_town: Option<NamedTown>,
+    /// The hero the special victory names, if it does: whose own name its text gives, whoever has
+    /// met it.
+    pub victory_hero: Option<HeroId>,
+    /// The hero the special loss names, if it does.
+    pub loss_hero: Option<HeroId>,
     /// The monster the special victory names, if it does.
     pub monster: Option<NamedMonster>,
 }
@@ -88,9 +93,14 @@ pub fn scenario(state: &GameState, rules: &GameRuleset) -> ScenarioView {
         Some(Goal::Grail { town }) => town,
         _ => None,
     };
-    let loss_town = match state.loss() {
-        Loss::Town(town) => Some(town),
+    let victory_hero = match goal {
+        Some(Goal::Hero(hero)) => hero,
         _ => None,
+    };
+    let (loss_town, loss_hero) = match state.loss() {
+        Loss::Town(town) => (Some(town), None),
+        Loss::Hero(hero) => (None, hero),
+        _ => (None, None),
     };
     let map = state.adventure().map();
     let monster = match goal {
@@ -114,6 +124,8 @@ pub fn scenario(state: &GameState, rules: &GameRuleset) -> ScenarioView {
         players: players.take(state.players()).map(begun).collect(),
         victory_town: victory_town.and_then(|town| named_town(state, rules, town)),
         loss_town: loss_town.and_then(|town| named_town(state, rules, town)),
+        victory_hero,
+        loss_hero,
         monster: named_monster,
     }
 }

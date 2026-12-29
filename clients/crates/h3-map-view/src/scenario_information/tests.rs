@@ -15,7 +15,7 @@ use h3_game::{GameState, Viewer};
 use h3_map::{Limits, writer};
 use h3_protocol::map::game::observe;
 use h3_protocol::wire::game::{
-    BegunPlayer, FirstHero, HeroLook, ListedName, NamedMonster, TypeLook,
+    BegunPlayer, FirstHero, HeroLook, ListedName, NamedMonster, OwnLook, TypeLook,
 };
 use h3_ui::text::pack::Pack;
 
@@ -90,6 +90,8 @@ fn told() -> Scenario {
             true,
         )),
         loss_town: Some(town(None, false)),
+        victory_hero: Some(4),
+        loss_hero: Some(9),
         monster: Some(NamedMonster {
             creature: 13,
             direction: 3,
@@ -214,6 +216,35 @@ fn the_losses_and_the_standard_victory_say_theirs() {
         "1|1|1", "1|1|7", "1|2|1", "1|4|7", "2|1|1", "3|4|7", "4|1|6",
     ];
     assert_eq!(days, told);
+}
+
+#[test]
+fn a_condition_names_a_hero_as_the_map_does() {
+    // The map's own name of a hero the viewer never met: by its id, before its type's.
+    let (mut view, told, texts) = (view(), told(), texts());
+    let own = |hero, name: &str| OwnLook {
+        hero,
+        look: HeroLook {
+            name: Some(name.to_string()),
+            portrait: None,
+        },
+    };
+    view.hero_looks.heroes = vec![own(4, "Ada"), own(9, "Eve")];
+    let hero_type = Some(20);
+    view.conditions.victory = Victory::Special {
+        goal: Goal::Hero { hero_type },
+        standard_also: false,
+        computers_too: false,
+    };
+    view.conditions.loss = Loss::Hero { hero_type };
+    let sources = Sources {
+        view: &view,
+        told: &told,
+        texts: &texts,
+        creature: &|handle| handle,
+    };
+    assert_eq!(sources.victory(), "beat Ada");
+    assert_eq!(sources.loss(), "lose Eve");
 }
 
 #[test]

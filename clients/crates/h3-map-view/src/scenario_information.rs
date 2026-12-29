@@ -86,11 +86,13 @@ impl Sources<'_> {
         self.texts.known(key, &Args::new()).unwrap_or_default()
     }
 
-    /// The hero type `hero_type`'s name, the game's own hero's before its type's.
-    fn hero(&self, hero_type: Option<u16>) -> String {
-        let hero = hero_type.and_then(|t| u8::try_from(t).ok());
-        let own = hero.and_then(|hero| crate::engine::hero_names(self.view).remove(&hero));
-        own.or_else(|| hero.map(|hero| self.name(&hero_key(hero))))
+    /// The name of the hero `hero` a condition names, of the type `hero_type`: its own by its look,
+    /// whoever has met it, else its type's.
+    fn hero(&self, hero: Option<u16>, hero_type: Option<u16>) -> String {
+        let look = |(hero, hero_type)| self.view.hero_looks.of(hero, hero_type).name;
+        let own = hero.zip(hero_type).and_then(look);
+        let hero_type = hero_type.and_then(|t| u8::try_from(t).ok());
+        own.or_else(|| hero_type.map(|t| self.name(&hero_key(t))))
             .unwrap_or_default()
     }
 
@@ -149,7 +151,7 @@ impl Sources<'_> {
             Goal::Grail { town: None } => self.text("victory.grail", &none),
             Goal::Grail { .. } => self.text("victory.grail-town", &named()),
             Goal::Hero { hero_type } => {
-                let args = Args::new().text("hero", &self.hero(hero_type));
+                let args = Args::new().text("hero", &self.hero(self.told.victory_hero, hero_type));
                 self.text("victory.hero", &args)
             }
             Goal::Capture { .. } => self.text("victory.capture", &self.town_args(town)),
@@ -195,7 +197,7 @@ impl Sources<'_> {
             }
             Loss::Hero { hero_type } => self.text(
                 "loss.hero",
-                &Args::new().text("hero", &self.hero(hero_type)),
+                &Args::new().text("hero", &self.hero(self.told.loss_hero, hero_type)),
             ),
             Loss::Time { days } => {
                 let day = days.saturating_sub(1);

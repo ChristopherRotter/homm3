@@ -40,6 +40,7 @@ fn every_player_is_told_as_the_game_was_begun() {
     }
     // The standard conditions name nothing.
     assert_eq!((view.victory_town, view.loss_town), (None, None));
+    assert_eq!((view.victory_hero, view.loss_hero), (None, None));
     assert_eq!(view.monster, None);
     // No player past the game's; a player's world, which nobody asks, keeps none.
     assert_eq!(state.first_hero(PlayerId::new(2)), None);
@@ -54,7 +55,7 @@ fn every_player_is_told_as_the_game_was_begun() {
 
 // covers: GAM-SCN-001
 #[test]
-fn the_conditions_name_their_town_or_their_monster() {
+fn the_conditions_name_their_town_hero_or_monster() {
     let rules = towns_rules();
     let mut setup = with_monster(&rules);
     setup.towns[1].name = Some("Steadwick".into());
@@ -85,6 +86,17 @@ fn the_conditions_name_their_town_or_their_monster() {
     // The loss's, beside the victory's.
     let view = told(&rules, &setup, Goal::Capture(blue), Loss::Town(red));
     assert_eq!(view.loss_town.map(|t| t.town), Some(red));
+    assert_eq!((view.victory_hero, view.loss_hero), (None, None));
+    // The heroes by their ids, met or not: their looks are every player's (GAM-HER-006).
+    let (his, hers) = (HeroId::new(1), HeroId::new(0));
+    let view = told(
+        &rules,
+        &setup,
+        Goal::Hero(Some(his)),
+        Loss::Hero(Some(hers)),
+    );
+    assert_eq!((view.victory_hero, view.loss_hero), (Some(his), Some(hers)));
+    assert_eq!((view.victory_town, view.loss_town), (None, None));
     // A castle or a town, as it stands now.
     let state = GameState::new(
         &rules,

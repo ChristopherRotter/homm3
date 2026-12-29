@@ -469,7 +469,8 @@ T77 to T83 implement it, each with its view tests; the fold gate checks that eve
   answer, the same for every player of the game and for nobody else, on any turn: the map's header
   (the host's file's name, description, size, marks, seats, teams), the difficulty, **each player's
   faction and first hero as the game was begun, a Random choice as drawn**, and of the special
-  conditions the towns they name with whether each has a Fort, Citadel or Castle now, and the
+  conditions the towns they name with whether each has a Fort, Citadel or Castle now, the heroes
+  they name by id (every hero's own name is told to all, GAM-HER-006), and the
   monster's creature, level and part of the map (thirds of its side), never its tile. The original
   shows it to every player, so this query alone tells one another's faction: an observation still
   keeps it to its player (v166). MCL-Q559, open.

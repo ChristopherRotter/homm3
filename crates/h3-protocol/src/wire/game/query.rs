@@ -625,6 +625,11 @@ pub struct Scenario {
     pub victory_town: Option<NamedTown>,
     /// The town the special loss names, if it does.
     pub loss_town: Option<NamedTown>,
+    /// The hero the special victory names, if it does, by its id: its own name is its look's, which
+    /// every player is told ([`HeroLooks`](super::HeroLooks)).
+    pub victory_hero: Option<u16>,
+    /// The hero the special loss names, if it does.
+    pub loss_hero: Option<u16>,
     /// The monster the special victory names, if it does.
     pub monster: Option<NamedMonster>,
 }
