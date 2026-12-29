@@ -102,6 +102,7 @@ impl Painter<'_> {
             let text = decode_windows_1252(text.as_bytes());
             (!text.is_empty()).then_some(text)
         };
+        let place = (place, self.assets.bugs);
         let says = |says, text| quest_visit::told(texts, &asked, says, own(text).as_deref(), place);
         let (met, missing) = facts.quest_checks.get(&o).copied().unwrap_or_default();
         let list = quest_visit::lists(&asked.quest.mission);
@@ -140,7 +141,7 @@ impl Painter<'_> {
         let texts = &self.assets.tables.texts;
         let told = visit.and_then(|v| {
             let errand = v.errand.as_ref()?;
-            Some(errand.boxes(&v.events, texts, v.walk))
+            Some(errand.boxes(&v.events, texts, (v.walk, self.assets.bugs)))
         });
         let mut boxes = Vec::new();
         for (told, list) in told.unwrap_or_default() {

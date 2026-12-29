@@ -18,7 +18,9 @@ use super::rewards::{AT, BOOK, CHARM, GOLD, GUST, HERO, RED, RING, Rules, WOOD, 
 use super::rewards::{full, gives, store, type_of};
 use super::sea_pickups::told;
 use super::*;
-use crate::command::{AdventureEvent, AdventureEventKind, Offer, OfferKind, QuestText};
+use crate::command::{
+    AdventureEvent, AdventureEventKind, Offer, OfferKind, QuestRefusal, QuestText,
+};
 use crate::observe::{Known, KnownObject, KnownPart};
 use crate::setup::{Holds, Mission, Pos, QuestSetup, RewardRecord};
 use crate::testing::{PEASANT, PIKEMAN, stream};
@@ -278,6 +280,35 @@ fn a_creatures_mission_takes_its_stacks_in_slot_order_and_a_quest_without_reward
 
 // covers: ADV-QST-004
 #[test]
+fn a_creatures_mission_that_would_take_the_last_creature_says_so() {
+    // MCL-Q567 (b): the hero brings all it asks and nothing more (A-68); one short of it lacks that.
+    let rules = rules();
+    let mut state = hut(&rules, quest(Mission::Creatures(vec![(PIKEMAN, 12)])));
+    let mut visit_with = |count| {
+        let on_map = state.heroes.iter_mut().find(|h| h.id == HERO).unwrap();
+        on_map.army = vec![ArmyStack {
+            slot: 0,
+            creature: PIKEMAN,
+            count,
+        }];
+        let (outcome, events) = visit(&rules, &mut state, &hero(), 1);
+        assert_eq!(outcome, AdventureOutcome::visited(HERO));
+        events
+    };
+    let why = QuestText::Refused {
+        why: QuestRefusal::LastCreature,
+    };
+    assert_eq!(
+        visit_with(12),
+        [shown(&rules, QuestText::Proposal), shown(&rules, why)]
+    );
+    assert_eq!(visit_with(12), [shown(&rules, why)]);
+    let progress = QuestText::Progress { missing: 1 };
+    assert_eq!(visit_with(11), [shown(&rules, progress)]);
+}
+
+// covers: ADV-QST-004
+#[test]
 fn a_resources_mission_is_the_question_s_price_whose_text_waits_for_the_treasury() {
     let rules = rules();
     let mut state = hut(
@@ -291,26 +322,28 @@ fn a_resources_mission_is_the_question_s_price_whose_text_waits_for_the_treasury
     assert!(events.is_empty(), "{events:?}");
     assert_eq!(state.quest(0).unwrap().visited, 0);
     // The game tells the treasury's answer: at a first visit the proposal either way, then the
-    // progress text when it does not pay, nothing when it pays; the bit set each time.
+    // progress text when it does not pay, nothing when it pays; the bit set each time. It opens
+    // paid alone.
+    let heroes = store(hero());
+    let facts = (&rules.0, &heroes[..]);
     let mut priced = |missing| {
         let mut events = Vec::new();
-        state.quest_priced(RED, &offer, missing, &mut events);
+        let opens = state.quest_priced(facts, RED, (&offer, missing), &mut events);
         assert_eq!(state.quest(0).unwrap().visited, 1);
-        events
+        (opens, events)
     };
-    assert_eq!(priced(2), [shown(&rules, QuestText::Proposal)]);
-    assert_eq!(
-        priced(2),
-        [shown(&rules, QuestText::Progress { missing: 2 })]
-    );
-    assert_eq!(priced(0), []);
+    let told = |text| vec![shown(&rules, text)];
+    assert_eq!(priced(2), (false, told(QuestText::Proposal)));
+    let progress = QuestText::Progress { missing: 2 };
+    assert_eq!(priced(2), (false, told(progress)));
+    assert_eq!(priced(0), (true, vec![]));
     // An offer naming no quest object tells nothing.
     let elsewhere = Offer {
         anchor: Pos::new(9, 0, 0),
         ..offer
     };
     let mut events = Vec::new();
-    state.quest_priced(RED, &elsewhere, 1, &mut events);
+    assert!(!state.quest_priced(facts, RED, (&elsewhere, 1), &mut events));
     assert!(events.is_empty());
     // An empty list costs nothing: the question as any other mission's.
     let mut free = hut(&rules, quest(Mission::Resources(vec![])));
@@ -328,15 +361,44 @@ fn a_reward_the_hero_cannot_be_given_is_lost_after_the_take_or_not_asked_by_the_
         ..HeroReward::default()
     });
     let holds = rewarded(Mission::Player(RED), None, gust.clone());
-    // Fixed (`strict-fixed`'s side): no question, the visit as a failing check's.
+    // Fixed (`strict-fixed`'s side): no question; the visit tells why, after a first one's
+    // proposal and in the progress text's place later (MCL-Q567 (b)).
+    let why = QuestText::Refused {
+        why: QuestRefusal::Reward,
+    };
     let fixed = rules_lost(false);
     let mut state = hut(&fixed, holds.clone());
     let (outcome, events) = visit(&fixed, &mut state, &hero(), 1);
     assert_eq!(outcome, AdventureOutcome::visited(HERO));
-    assert_eq!(events, [shown(&fixed, QuestText::Proposal)]);
+    assert_eq!(
+        events,
+        [shown(&fixed, QuestText::Proposal), shown(&fixed, why)]
+    );
     let (outcome, events) = visit(&fixed, &mut state, &hero(), 1);
     assert_eq!(outcome, AdventureOutcome::visited(HERO));
-    assert_eq!(events, [shown(&fixed, QuestText::Progress { missing: 0 })]);
+    assert_eq!(events, [shown(&fixed, why)]);
+    // A priced one's once the treasury pays: until then the hero lacks its price.
+    let mut state = hut(
+        &fixed,
+        rewarded(Mission::Resources(vec![(GOLD, 300)]), None, gust.clone()),
+    );
+    let (outcome, _) = visit(&fixed, &mut state, &hero(), 1);
+    let offer = question(&fixed, Some(&gust), &[(GOLD, 300)]);
+    assert_eq!(outcome, asking(offer.clone()));
+    let heroes = store(hero());
+    let mut priced = |missing| {
+        let mut events = Vec::new();
+        let facts = (&fixed.0, &heroes[..]);
+        let opens = state.quest_priced(facts, RED, (&offer, missing), &mut events);
+        assert!(!opens);
+        events
+    };
+    assert_eq!(priced(1), [shown(&fixed, QuestText::Proposal)]);
+    assert_eq!(
+        priced(1),
+        [shown(&fixed, QuestText::Progress { missing: 1 })]
+    );
+    assert_eq!(priced(0), [shown(&fixed, why)]);
     // The original's side (`faithful`): asked, and the completion gives nothing.
     let lost = rules_lost(true);
     let mut state = hut(&lost, holds);

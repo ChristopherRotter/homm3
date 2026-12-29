@@ -1980,7 +1980,19 @@ impl<H: Host> Seats<H> {
             return false;
         };
         let began = (observation.players.get(player.index())).is_some_and(|p| p.acting);
+        // Something told while its own turn ran, whatever answered it: a restarted server tells its
+        // last round again without a `GameAccepted` (E24 L8b, `GameSession::reopened_told`).
+        let me = player.raw();
+        let starts =
+            |e: &GameEvent| matches!(e, GameEvent::TurnStarted { player } if *player == me);
+        let mut runs = began;
+        let acted = told.iter().skip(1).any(|m| {
+            let within = runs && matches!(m, ServerMessage::GameEvents { .. });
+            runs |= events(m).iter().any(starts);
+            within
+        });
         seat.view.as_ref().map(|v| v.day) == Some(observation.day)
+            && !acted
             && !(told.iter()).any(|m| matches!(m, ServerMessage::GameAccepted { .. }))
             && (seat.acting() || !(began || seat.turns > 0))
     }
@@ -2054,15 +2066,20 @@ impl<H: Host> Seats<H> {
         }
     }
 
-    /// `player`'s last turn's end in its record, as its view stood once that turn's end was told
-    /// whole: the place of the message after it and the view then ([`Left`]); a record without one,
-    /// the view it began with. None before its first snapshot.
-    fn last_end(&self, player: PlayerId) -> Option<(usize, Left)> {
-        let (told, seat) = (self.told.get(player.index())?, self.seat(player)?);
+    /// The place in `player`'s record of the message that told its last turn's end; none where the
+    /// record holds none.
+    fn ended(&self, player: PlayerId) -> Option<usize> {
         let me = player.raw();
         let mine = |e: &GameEvent| matches!(e, GameEvent::TurnEnded { player } if *player == me);
-        let end = told.iter().rposition(|m| events(m).iter().any(mine));
-        let next = end.unwrap_or(0) + 1;
+        let told = self.told.get(player.index())?;
+        told.iter().rposition(|m| events(m).iter().any(mine))
+    }
+
+    /// `player`'s view once all that the message at `place` of its record began was told, with the
+    /// place of the message after it ([`Left`]). None before its first snapshot.
+    fn stood(&self, player: PlayerId, place: usize) -> Option<(usize, Left)> {
+        let (told, seat) = (self.told.get(player.index())?, self.seat(player)?);
+        let next = place + 1;
         let rest = told.get(next..)?.iter().position(tells_a_command);
         let next = rest.map_or(told.len(), |k| next + k);
         let mut then = Seat::new(player, seat.colour, seat.human, None);
@@ -2079,12 +2096,19 @@ impl<H: Host> Seats<H> {
     }
 
     /// The others' last turns before `player`'s own that runs, as its record tells them (E24 L8,
-    /// `crate::others_play`): from its last turn's end to what its own turn's start told; none while
-    /// its own does not run, or where its record begins inside it or tells none before it.
+    /// `crate::others_play`): from its last turn's end, or its record's start, to what its own
+    /// turn's start told, for its view that began at `began`. None while its own does not run, where
+    /// its record begins inside it or tells none before it; and where the view has them all: one of
+    /// the whole record (none), or one that began before anything was told after that end.
     #[must_use]
-    pub fn others(&self, player: PlayerId) -> Option<(GameRecord, Live)> {
-        let (from, left) = self.last_end(player)?;
+    pub fn others(&self, player: PlayerId, began: Option<&Left>) -> Option<(GameRecord, Live)> {
+        let began = began?.n;
+        let (from, left) = self.stood(player, self.ended(player).unwrap_or(0))?;
         let told = &self.told[player.index()][from..];
+        let before = |m: &ServerMessage| number(m).is_some_and(|n| n <= began);
+        if !told.iter().any(|m| before(m) && !events(m).is_empty()) {
+            return None;
+        }
         let me = player.raw();
         let mine = |e: &GameEvent| matches!(e, GameEvent::TurnStarted { player } if *player == me);
         let start = told.iter().position(|m| events(m).iter().any(mine))?;
@@ -2094,14 +2118,27 @@ impl<H: Host> Seats<H> {
     }
 
     /// Where the views of the humans of a loaded game begin (E24 L8): the one's whose turn runs as
-    /// its turn now stands, its last `GameTurn` after it; any other's where its last turn's end
-    /// left it, so that its next begins with all it missed, as in a game played on; by the player.
+    /// its turn now stands, its last `GameTurn` after it; any other's where its last turn left it,
+    /// so that its next begins with all it missed, as in a game played on: at its end, or with the
+    /// computers' turns after it, which its view waited through (E24 L2), as the next human's began.
+    /// By the player.
     #[must_use]
     pub fn loaded(&self) -> BTreeMap<usize, Left> {
         let humans = self.seats.iter().filter(|s| s.human);
         let left = |seat: &Seat| {
             if !seat.acting() {
-                return Some(self.last_end(seat.player)?.1);
+                let me = seat.player;
+                let human = |p: u8| {
+                    let mut others = self.seats.iter().filter(|s| s.human && s.player != me);
+                    others.any(|s| s.player.raw() == p)
+                };
+                let begins = |e: &GameEvent| matches!(e, GameEvent::TurnStarted { player } if human(*player));
+                let place = self.ended(me).map_or(0, |end| {
+                    let since = self.told[me.index()][end..].iter();
+                    let next = { since }.position(|m| events(m).iter().any(begins));
+                    end + next.unwrap_or(0)
+                });
+                return Some(self.stood(me, place)?.1);
             }
             let told = self.told.get(seat.player.index())?;
             let turn = (told.iter()).rposition(|m| matches!(m, ServerMessage::GameTurn { .. }))?;
@@ -3194,11 +3231,16 @@ pub(crate) mod tests {
         let game = begin(&file.0, None, (6, UNLIMITED), &rules).unwrap();
         let mut hot = HotSeat::start(&game, &rules).unwrap();
         let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
-        // On the first day nobody played before Red; before Blue Red did, from the game's start.
-        assert!(hot.others(red).is_none());
+        // On the first day nobody played before Red; before Blue Red did, from the game's start: of
+        // a view that begins inside the running turn.
+        let inside = |hot: &HotSeat<'_>, player| hot.others(player, hot.leave(player).as_ref());
+        assert!(inside(&hot, red).is_none());
+        let started = hot.leave(blue);
         hot.end_turn().unwrap();
-        assert!(hot.others(blue).is_some());
-        assert!(hot.others(red).is_none(), "Red's turn does not run");
+        assert!(inside(&hot, blue).is_some());
+        assert!(inside(&hot, red).is_none(), "Red's turn does not run");
+        // A view of the whole record, or one begun before Red's turn told anything, has it itself.
+        assert!(hot.others(blue, None).is_none() && hot.others(blue, started.as_ref()).is_none());
         hot.end_turn().unwrap();
         let (ours, at) = hero(&hot, red);
         let east = WirePos { x: at.x + 1, ..at };
@@ -3209,7 +3251,7 @@ pub(crate) mod tests {
         assert_eq!(again.turn(), Some(blue));
         views_are_the_engine_s(&again, &rules);
         let told = |hot: &HotSeat<'_>| {
-            let (record, _) = hot.others(blue).unwrap();
+            let (record, _) = inside(hot, blue).unwrap();
             let Some(ServerMessage::GameSnapshot { observation, .. }) = record.messages.first()
             else {
                 panic!("{:?}", record.messages.first());
@@ -3250,9 +3292,49 @@ pub(crate) mod tests {
         let mut hot = HotSeat::start(&game, &rules).unwrap();
         hot.end_turn().unwrap();
         let again = HotSeat::start(&hot.saved(&game).unwrap(), &rules).unwrap();
-        let (record, _) = again.others(red).unwrap();
+        let (record, _) = inside(&again, red).unwrap();
         let ends = |e: &GameEvent| matches!(e, GameEvent::TurnEnded { player: 1 });
         assert!(record.messages.iter().flat_map(events).any(ends));
+    }
+
+    #[test]
+    fn a_human_left_after_a_computer_s_turn_is_told_that_turn_again() {
+        // The review's R-l8b-5: Red and Tan at one machine, Blue between them the computer's. Red's
+        // view waits through Blue's turn and is left as Tan's begins (E24 L2), so Red's next one
+        // begins with Tan's turn alone; the original drops at a turn's start the records of its
+        // player only (0x49D6C0) and shows Red Blue's turn and Tan's. The same in a loaded game.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let three = "size = 36\nterrain = \"grass\"\nview = [0, 0, 0]\n\
+            heroes = [{ at = [3, 3] }, { at = [30, 30], owner = 1 }, { at = [30, 5], owner = 2 }]\n";
+        let file = MapFile::new("loaded-between", three);
+        let game = begin(&file.0, Some(&[0, 2]), (6, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, tan) = (PlayerId::new(0), PlayerId::new(2));
+        hot.end_turn().unwrap();
+        assert_eq!(hot.turn(), Some(tan));
+        let left = hot.leave(red).unwrap();
+        let mut again = HotSeat::start(&hot.saved(&game).unwrap(), &rules).unwrap();
+        assert_eq!(again.turn(), Some(tan));
+        let ours = again.loaded().remove(&red.index()).unwrap();
+        assert_eq!(ours.view, left.view);
+        let ended = |hot: &HotSeat<'_>, left: &Left| {
+            let (record, _) = hot.others(red, Some(left)).unwrap();
+            let ends = |e: &GameEvent| match e {
+                GameEvent::TurnEnded { player } => Some(*player),
+                _ => None,
+            };
+            let told = record.messages.iter().flat_map(events);
+            told.filter_map(ends).collect::<Vec<_>>()
+        };
+        for (hot, left) in [(&mut hot, &left), (&mut again, &ours)] {
+            hot.end_turn().unwrap();
+            assert_eq!(hot.turn(), Some(red));
+            assert_eq!(ended(hot, left), [1, 2]);
+            // The view itself was told Tan's turn alone.
+            let (record, _) = hot.since(red, Some(left)).unwrap();
+            let blue = |e: &GameEvent| matches!(e, GameEvent::TurnEnded { player: 1 });
+            assert!(!record.messages.iter().flat_map(events).any(blue));
+        }
     }
 
     #[test]

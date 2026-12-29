@@ -234,8 +234,10 @@ impl Teller {
                     let kind = match shown {
                         QuestText::Proposal => Some(TextKind::QuestFirst),
                         QuestText::Progress { .. } => Some(TextKind::QuestNext),
-                        // The original's own alone.
-                        QuestText::Empty | QuestText::Expired { .. } => None,
+                        // The original's own alone, and the client's.
+                        QuestText::Empty
+                        | QuestText::Expired { .. }
+                        | QuestText::Refused { .. } => None,
                     };
                     let found = kind.and_then(|kind| self.named(kind, *object_type, *anchor));
                     Some((text, found))
@@ -285,7 +287,7 @@ mod tests {
     use alloc::vec;
 
     use super::*;
-    use crate::wire::game::{GuardsSeen, Offer};
+    use crate::wire::game::{GuardsSeen, Offer, QuestRefusal};
 
     const fn at(x: u16) -> Pos {
         Pos { x, y: 2, level: 1 }
@@ -454,7 +456,10 @@ mod tests {
         assert_eq!(shown(at(1), QuestText::Proposal), told("Bring it"));
         let progress = QuestText::Progress { missing: 1 };
         assert_eq!(shown(at(1), progress), told("Not yet"));
-        for own in [QuestText::Empty, QuestText::Expired { variant: 1 }] {
+        let refused = QuestText::Refused {
+            why: QuestRefusal::Reward,
+        };
+        for own in [QuestText::Empty, QuestText::Expired { variant: 1 }, refused] {
             assert_eq!(shown(at(1), own), None);
         }
         assert_eq!(shown(at(2), QuestText::Proposal), None);

@@ -13,12 +13,15 @@ use h3_content::{FactionId, HeroTypeId};
 use h3_contracts::PlayerId;
 use h3_game::{BonusChoice, FactionChoice, GameSetup, Handicap};
 use h3_protocol::session::ConnId;
-use h3_protocol::session::game::{Clock, CommandBounds, GameOptions, GameSession, Spectators};
+use h3_protocol::session::game::{
+    Clock, CommandBounds, GameEntry, GameOptions, GameSession, Spectators,
+};
 use h3_protocol::setup::{Begun, Bounds, Setup, is_name, is_player_name};
 use h3_protocol::upload;
 use h3_protocol::wire::game::MapIdentity;
 use h3_protocol::wire::{ClientMessage, GoodbyeReason, Refusal, ServerMessage, WireU64};
 
+use super::saves::continued;
 use super::{RULES, Shared, play, reply};
 use crate::host::{TURN_MINUTES, map_pictures};
 use crate::remote::Sent;
@@ -50,14 +53,15 @@ pub(super) struct Setups {
     pub saves: Vec<Kept>,
 }
 
-/// A save the stand-in keeps: its id and key, its own summary, and the map's file its game begins
-/// on again (the server's goes on from the game's journal, which this host does not re-run).
+/// A save the stand-in keeps: its id and key, its own summary, the map's file its game began on and
+/// the journal's lines its state is made of, which the loaded game goes on from.
 #[derive(Clone)]
 pub(super) struct Kept {
     pub id: String,
     pub key: String,
     pub summary: setup::MapSummary,
     pub file: Vec<u8>,
+    pub lines: Vec<GameEntry>,
 }
 
 impl Setups {
@@ -191,8 +195,8 @@ pub(super) fn lobby(
             let kept = shared.setups.saves.iter();
             let kept = { kept }.find(|kept| kept.summary == begun.summary);
             // (A save of another version: a file that reads as no map.)
-            let file = kept.unwrap().file.clone();
-            if begin(shared, game, &file, out).is_err() {
+            let Kept { file, lines, .. } = kept.unwrap().clone();
+            if begin(shared, game, (&file, lines), out).is_err() {
                 resume(shared, game, Refusal::SaveUnreadable, out);
             }
         }
@@ -229,7 +233,7 @@ pub(super) fn lobby(
             if file.len() >= *size {
                 let (_, file) = shared.setups.files.remove(&n).unwrap();
                 let game = held.unwrap();
-                if let Err(reason) = begin(shared, game, &file, out) {
+                if let Err(reason) = begin(shared, game, (&file, Vec::new()), out) {
                     resume(shared, game, reason, out);
                 }
             }
@@ -292,8 +296,13 @@ pub(super) fn gone(shared: &mut Shared, n: u64) {
 
 /// The setup `game` begun with its host's `file`, as the server's `setup::Prepared::begin` and
 /// `whole::begin`: the map the guests saw, the choices over its import, each coloured slot seated,
-/// the others told goodbye.
-fn begin(shared: &mut Shared, game: u32, file: &[u8], out: &mut Out) -> Result<(), Refusal> {
+/// the others told goodbye; a save's gone on from its `lines` ([`continued`]).
+fn begin(
+    shared: &mut Shared,
+    game: u32,
+    (file, lines): (&[u8], Vec<GameEntry>),
+    out: &mut Out,
+) -> Result<(), Refusal> {
     let begun = shared.setups.games[&game].begun()?;
     let rules = shared.rules;
     let raw = h3_map::read(file, &h3_map::Limits::default()).map_err(|_| Refusal::MapUnreadable)?;
@@ -322,11 +331,23 @@ fn begin(shared: &mut Shared, game: u32, file: &[u8], out: &mut Out) -> Result<(
     };
     let manifest = h3_protocol::map::game::manifest(rules, identity);
     let token = |p: PlayerId| format!("token-{game}-{}", p.raw());
-    let session = GameSession::new(rules, &setup, 7, manifest, options, token)
-        .map_err(|_| Refusal::MapCannotStart)?
-        .named(shared.saves.names.clone(), shared.saves.on)
-        .pictured(Arc::new(map_pictures(&raw).unwrap()))
-        .unwrap();
+    let new = || {
+        let session = GameSession::new(rules, &setup, 7, manifest.clone(), options, token);
+        let named = |session: GameSession<'static>| {
+            let named = session.named(shared.saves.names.clone(), shared.saves.on);
+            let pictures = Arc::new(map_pictures(&raw).unwrap());
+            named.pictured(pictures).unwrap()
+        };
+        session.map(named).map_err(|_| Refusal::MapCannotStart)
+    };
+    let mut session = new()?;
+    let mut journal = Vec::new();
+    if begun.summary.save.is_some() {
+        let humans = (0_u8..).map(PlayerId::new).zip(&setup.players);
+        let humans = humans.filter(|(_, p)| p.human).map(|(id, _)| id);
+        let humans: Vec<PlayerId> = humans.collect();
+        (session, journal) = continued(|| new().unwrap(), lines, &humans);
+    }
     let row = shared.setups.games[&game].info();
     let row = setup::BegunSetup {
         name: row.name,
@@ -337,7 +358,7 @@ fn begin(shared: &mut Shared, game: u32, file: &[u8], out: &mut Out) -> Result<(
     let colours: Vec<u8> = setup.players.iter().map(|p| p.colour).collect();
     shared.setups.games.remove(&game);
     shared.games.insert(game, session);
-    (shared.played).insert(game, (file.to_vec(), setup, Vec::new()));
+    (shared.played).insert(game, (file.to_vec(), setup, journal));
     for &(ConnId(n), colour) in &begun.seats {
         shared.setups.held.remove(&n);
         let player = colours.iter().position(|&c| Some(c) == colour);

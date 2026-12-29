@@ -43,8 +43,8 @@ pub use command::{
     TavernReject, TownArmy, TownCommand, TownHeroChange, TownReject, UniversityAnswer,
 };
 pub use event::{
-    AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, QuestText,
-    ShipyardBlock, StepEnd,
+    AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, QuestRefusal,
+    QuestText, ShipyardBlock, StepEnd,
 };
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};

@@ -882,6 +882,18 @@ impl Sound {
         self.start(t, middle, standing);
     }
 
+    /// Another loop's sound played in this one's place up to `t` (E24 L8b: the others' turns the host
+    /// shows again, a loop of their own, `crate::reach::Hosted::again`; the map's before it): what it
+    /// left in the step's sample and in the ambient slots, which this one does not know, ends.
+    pub fn handed(&mut self, t: u32) {
+        (self.step, self.next) = (None, None);
+        self.cues.push((t, Cue::StepStop));
+        for (i, slot) in self.slots.iter_mut().enumerate() {
+            (slot.sound, slot.distance) = (None, FAR);
+            self.cues.push((t, Cue::LoopStop { slot: i }));
+        }
+    }
+
     /// A window over the map asked for `track` (E24 M7 T8b: the town screen's faction's at its
     /// loads, `play_music` 0x59ACB0, played by the window's host; no cue here): the track the
     /// map's requests compare with from now, as `play_music` drops only the name playing or

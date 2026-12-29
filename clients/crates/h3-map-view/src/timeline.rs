@@ -4145,6 +4145,10 @@ impl Loop {
         // on its tile.
         let (middle, standing) = (l.middle(), l.standing());
         if let Some(sound) = &mut l.sound {
+            // (Over a view's own sounds: E24 L8b.)
+            if start.host.as_ref().is_some_and(|h| h.again) {
+                sound.handed(0);
+            }
             sound.start(0, middle, standing);
             let built = matches!(shown, Some(Status::Date(DateStatus { frame: 0 })));
             if built && !l.rules.date.shows(start.kingdom.date).week {

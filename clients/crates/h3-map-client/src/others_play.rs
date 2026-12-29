@@ -1,8 +1,11 @@
-//! Replay Opponent Turn over a view that began inside its own turn (E24 L8,
+//! Replay Opponent Turn over a view that began after its viewer's last turn's end (E24 L8,
 //! `docs/epics/E24-design-last.md` §9.84; `turn_records_replay` 0x49D7A0). A view keeps the others'
 //! turns it was told of itself (`h3_map_view::timeline::Loop`); a loaded game's first view has
 //! none, and the original still shows them there, since a save keeps its turn records
-//! (`turn_records_write` 0x49DC60, `turn_records_read` 0x49DAC0). So:
+//! (`turn_records_write` 0x49DC60, `turn_records_read` 0x49DAC0); a seat taken again in another's
+//! turn, or a hot seat's human whose view was left once a computer's turn was over, has some, and
+//! the original drops at a turn's start the records of its player alone (0x49D6C0). So the first
+//! own turn of such a view takes them of the host ([`before`]):
 //!
 //! - **What the host has of them** ([`Kept`]): the seat's record from its last turn's end to its own
 //!   turn's start (`crate::hot_seat::Seats::others`; a loaded game's re-run tells it,
@@ -18,11 +21,10 @@ use std::collections::BTreeMap;
 
 use h3_game::GameRuleset;
 use h3_map_view::engine::{GameRecord, Live};
-use h3_map_view::live::Status;
 use h3_map_view::reach;
-use h3_map_view::replay::Replay;
+use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sound::Cue;
-use h3_map_view::timeline::{Cursor, Loop, NextTurn, Rules, Start};
+use h3_map_view::timeline::{Cursor, Loop, Rules, Start};
 use h3_render::screen::Screen;
 use h3_sdl::Event;
 
@@ -30,12 +32,26 @@ use crate::dialogs::{Attended, Closed, Dialog, Input, LOOK_AHEAD_MS, Telling};
 use crate::paint::{self, Assets, Painter, Setup};
 use crate::window::{Session, options};
 
-/// Whether a view that begins with `turns` was told no other player's turn, so that the host is
-/// asked for those before it: none at all, or its own alone, which a hot seat's cover puts there
-/// (`Painter::play_seat`).
-pub(crate) fn untold(turns: &[NextTurn]) -> bool {
-    let another = |n: &NextTurn| matches!(n.turn.status, Status::Turn(_));
-    !turns.iter().any(another)
+/// The others' last turns before the viewer's own that runs, of which the view of `start` over the
+/// session `s` has not all ([`Session::others`]), told the loop as the host's before the turn after
+/// those `start` holds (`h3_map_view::timeline::screens::ScreensHost::replays`); none where the view
+/// has them, where its turn does not run, or where they told it nothing of the map.
+///
+/// # Errors
+/// [`Kept::of`]'s.
+pub(crate) fn before<'a>(
+    assets: &'a Assets<'a>,
+    s: &dyn Session,
+    start: &mut Start,
+) -> Result<Option<Kept<'a>>, String> {
+    let record = s.others();
+    let kept = record.map(|record| Kept::of(assets, record, s.rules()));
+    let kept = kept.transpose()?.flatten();
+    if kept.is_some() {
+        let host = start.host.get_or_insert_default();
+        host.screens.replays = Some(start.turns.len());
+    }
+    Ok(kept)
 }
 
 /// The others' last turns from before the view's beginning.
@@ -70,7 +86,8 @@ impl<'a> Kept<'a> {
         Ok(Loop::told_of_the_map(&start.turns).then_some(Self { painter, start }))
     }
 
-    /// Shown again from the host's `now` over the session `s`, at its present settings.
+    /// Shown again from the host's `now` over the session `s`, at its present settings, over the map
+    /// as it shows `map` ([`Self::over`]).
     ///
     /// # Errors
     /// They do not play.
@@ -78,11 +95,21 @@ impl<'a> Kept<'a> {
         &'s mut self,
         s: &'s mut dyn Session,
         rules: &Rules,
-        now: u64,
+        (map, now): (&Change, u64),
     ) -> Result<Hosted<'s, 'a>, String> {
         options::begin(&mut self.start, s.settings());
+        self.over(map);
         let shown = self.show(rules, now)?;
         Ok(Hosted { s, shown })
+    }
+
+    /// Begun from the screen as it shows `map`: the original undoes its turn records and draws the
+    /// view where it stands (0x49D8A4), and touches neither the date, the amounts, the lists nor the
+    /// buttons beside it, which are today's.
+    fn over(&mut self, map: &Change) {
+        self.start.kingdom.clone_from(&map.drawn.kingdom);
+        self.start.buttons = Some(map.buttons);
+        self.start.view = map.drawn.view;
     }
 
     /// Their loop from the host's `now` on.
@@ -280,8 +307,34 @@ mod tests {
             hot.end_turn().unwrap();
             let loaded = HotSeat::start(&hot.saved(&game).unwrap(), &rules).unwrap();
             assert_eq!(loaded.turn(), Some(blue));
-            let record = loaded.others(blue).unwrap();
+            // Blue's view of the loaded game begins inside his turn, Red's before it.
+            let inside = |hot: &HotSeat<'_>, player: PlayerId| {
+                hot.others(player, hot.loaded().get(&player.index()))
+            };
+            let record = inside(&loaded, blue).unwrap();
             let mut kept = Kept::of(assets, record, &rules).unwrap().unwrap();
+            // Begun over the map as it shows: today's panels, today's buttons, the view
+            // where it stands (R-l8b-6), the rest as Red's turn found it.
+            let mut map = {
+                let mut replay = Replay::new(
+                    Rules::new(assets.tables, assets.layout, assets.bugs),
+                    &kept.start,
+                    BTreeMap::new(),
+                )
+                .unwrap();
+                replay.at(0).unwrap()
+            };
+            let today = std::sync::Arc::make_mut(&mut map.drawn.kingdom);
+            today.resources[6] += 1;
+            map.drawn.view.x -= 1;
+            map.buttons.next_hero = !map.buttons.next_hero;
+            let before = kept.start.clone();
+            kept.over(&map);
+            assert_eq!(kept.start.kingdom, *map.drawn.kingdom);
+            assert!(kept.start.kingdom != before.kingdom && kept.start.view != before.view);
+            assert_eq!(kept.start.buttons, Some(map.buttons));
+            assert_eq!(kept.start.turns, before.turns);
+            kept.start = before;
             let drawing = Rules::new(assets.tables, assets.layout, assets.bugs);
             let mut shown = kept.show(&drawing, 5_000).unwrap();
             let first = shown.draw().unwrap();
@@ -309,7 +362,7 @@ mod tests {
                 mut start,
                 ..
             } = setup;
-            assert!(start.turns.is_empty() && untold(&start.turns));
+            assert!(start.turns.is_empty());
             let seated = Seated {
                 names: vec![(0, None), (1, None)],
                 timed: false,
@@ -317,9 +370,7 @@ mod tests {
                 framed: None,
             };
             painter.play_seat(&mut start, &seated).unwrap();
-            assert!(!start.turns.is_empty() && untold(&start.turns));
-            // A view told another's turn has its own of it.
-            assert!(!untold(&kept.start.turns));
+            assert!(!start.turns.is_empty());
             // Each time from its start.
             assert!(kept.show(&drawing, 0).unwrap().draw().unwrap() == first);
             // Red saw nothing of Blue's turn before his own.
@@ -329,7 +380,7 @@ mod tests {
                 HotSeat::start(&on.saved(&game).unwrap(), &rules).unwrap()
             };
             assert_eq!(ended.turn(), Some(red));
-            let record = ended.others(red).unwrap();
+            let record = inside(&ended, red).unwrap();
             assert!(Kept::of(assets, record, &rules).unwrap().is_none());
         });
     }

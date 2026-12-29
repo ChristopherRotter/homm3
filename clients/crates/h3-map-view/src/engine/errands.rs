@@ -10,6 +10,7 @@ use alloc::vec::Vec;
 use h3_protocol::wire::game::{
     AdventureEvent, Decision, GameEvent, GameObservation, Known, OfferKind, Pos, QuestText, Reward,
 };
+use h3_render::Bugs;
 use h3_ui::text::Catalogue;
 
 use super::Creatures;
@@ -162,16 +163,22 @@ impl Errand {
     }
 
     /// The boxes the visit's `events` tell before any question, in order, each with whether its
-    /// pictures are a list's ([`quest_visit::lists`]); a hut's empty message the `n`th in turn.
+    /// pictures are a list's ([`quest_visit::lists`]); a hut's empty message the `n`th in turn, the
+    /// original's slip by `bugs`.
     #[must_use]
-    pub fn boxes(&self, events: &[GameEvent], texts: &Catalogue, n: usize) -> Vec<(Told, bool)> {
+    pub fn boxes(
+        &self,
+        events: &[GameEvent],
+        texts: &Catalogue,
+        (n, bugs): (usize, Bugs),
+    ) -> Vec<(Told, bool)> {
         let alone = |text| Told {
             text,
             pictures: Vec::new(),
         };
         let told = |says, own: Option<&str>| {
             let asked = self.asked.as_ref()?;
-            let told = quest_visit::told(texts, asked, says, own, self.place());
+            let told = quest_visit::told(texts, asked, says, own, (self.place(), bugs));
             Some((told, quest_visit::lists(&asked.quest.mission)))
         };
         let shown = events.iter().filter_map(|event| match event {
@@ -187,6 +194,10 @@ impl Errand {
             }
             QuestText::Proposal => told(Says::Proposal, own),
             QuestText::Progress { missing } => told(Says::Progress { missing }, own),
+            QuestText::Refused { why } => {
+                let refused = quest_visit::refused(texts, why, self.reward.as_ref());
+                Some((alone(refused), false))
+            }
         });
         boxes.collect()
     }
@@ -201,7 +212,7 @@ impl Errand {
             asked,
             Says::Question,
             self.own.as_deref(),
-            self.place(),
+            (self.place(), Bugs::Fixed),
         );
         let reward = self.reward.as_ref();
         // Its creatures are the original's numbers already.

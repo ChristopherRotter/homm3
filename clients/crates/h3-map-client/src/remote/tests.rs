@@ -1721,9 +1721,11 @@ fn a_quiet_seat_keeps_its_connection_alive() {
     online.host().keep_alive_after(Duration::from_secs(3600));
     online.listen().unwrap();
     assert!(heard(&shared, 1), "one keep-alive");
-    // Its Pong read: no round trip of the chat's.
-    online.host().wait(SILENCE).unwrap();
-    online.listen().unwrap();
+    // Its Pong read, by the drain above already or by one of these: no round trip of the chat's.
+    for _ in 0..40 {
+        std::thread::sleep(Duration::from_millis(5));
+        online.listen().unwrap();
+    }
     assert_eq!(
         crate::play::Hosting::heard(&mut online).1,
         Vec::<u32>::new()

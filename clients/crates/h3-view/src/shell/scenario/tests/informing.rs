@@ -101,6 +101,16 @@ fn at(draws: &[Draw], at: [i32; 2]) -> Vec<String> {
 }
 
 #[test]
+fn a_map_without_a_name_has_none_in_a_game_under_way() {
+    // The review's R-l8b-8: "Unnamed" is the list's word; a game under way shows the map's own string.
+    let mut informed = informed();
+    informed.entry.name = String::new();
+    let shown = informing(Bugs::Original, informed);
+    let name = label(&shown.draws("PLAYERS.PAL"), NAME);
+    assert_eq!(name.unwrap_or_default(), "");
+}
+
+#[test]
 fn it_tells_the_game_under_way_over_the_map() {
     for bugs in [Bugs::Original, Bugs::Fixed] {
         let s = informing(bugs, informed());

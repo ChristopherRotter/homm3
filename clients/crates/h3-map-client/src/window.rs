@@ -972,8 +972,9 @@ pub(crate) trait Session {
         Ok(Err(Undug::Other("no host".to_owned())))
     }
     /// What the viewer was told of the others' last turns before its own that runs, as a record from
-    /// its last turn's end to its own turn's start (E24 L8, `crate::others_play`), for a view that
-    /// begins inside its own turn: a loaded game's, a seat's taken again. None else.
+    /// its last turn's end to its own turn's start (E24 L8, `crate::others_play`), for a view that has
+    /// not all of them, since it began after that end: a loaded game's, a seat's taken again, a hot
+    /// seat's left as a computer's turn before another human's was over. None else.
     fn others(&self) -> Option<(GameRecord, Live)> {
         None
     }
@@ -2894,16 +2895,10 @@ pub(crate) fn reported(
         // The host's system options (E24 M8 T10, design-m8 §8.60).
         options::begin(&mut start, session.as_deref().and_then(Session::settings));
     }
-    // The others' last turns from before a view that begins inside its own turn (E24 L8).
+    // The others' last turns that a view beginning in its own turn has not all of (E24 L8).
     let mut others = None;
-    if let Some(s) = session
-        .as_deref()
-        .filter(|_| others_play::untold(&start.turns))
-    {
-        let record = s.others();
-        let kept = record.map(|record| others_play::Kept::of(&assets, record, s.rules()));
-        others = kept.transpose()?.flatten();
-        hosted(&mut start).screens.replays = others.is_some();
+    if let Some(s) = session.as_deref() {
+        others = others_play::before(&assets, s, &mut start)?;
     }
     // A decision the game holds open for the viewer: its box at the view's start (E24 M8 T10,
     // design-m8 §8.57); one that does not lay out there once the map stands idle (`opened::over`).
@@ -4158,6 +4153,11 @@ pub(crate) fn reported(
                         replay.grow_turns(g, &added);
                         hosted(&mut start).grafts = replay.grafts().clone();
                     }
+                }
+                // The viewer's first own turn in a view that began in another's (E24 L8b).
+                if !waits && let Some(kept) = others_play::before(&assets, &*s, &mut start)? {
+                    others = Some(kept);
+                    replay.host_replays(start.turns.len());
                 }
                 renew = true;
                 continue;
@@ -5772,11 +5772,15 @@ pub(crate) fn reported(
                         let window = informed.and_then(|informed| s.information(informed));
                         Some(window.map(Opened::Scenario))
                     }
-                    Screen::Replay => Some(match &mut others {
-                        Some(kept) => (kept.open(&mut *s, &rules, host_ms(win)))
-                            .map(|shown| Opened::Others(Box::new(shown))),
-                        None => Err("the host has none".to_owned()),
-                    }),
+                    Screen::Replay => {
+                        let ms = clock.ms(win.ticks_ns());
+                        let map = replay.at(ms).map_err(unplayable)?;
+                        Some(match &mut others {
+                            Some(kept) => (kept.open(&mut *s, &rules, (&map, host_ms(win))))
+                                .map(|shown| Opened::Others(Box::new(shown))),
+                            None => Err("the host has none".to_owned()),
+                        })
+                    }
                     Screen::Puzzle => match s.puzzle()? {
                         None => None,
                         Some(None) => Some(Err("the session tells none".to_owned())),
