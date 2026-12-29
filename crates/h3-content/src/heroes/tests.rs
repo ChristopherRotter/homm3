@@ -1212,7 +1212,7 @@ fn data_quirk_packs() -> [ContentPack; 2] {
         fixes: Some("quirk.content.specialty".into()),
         patch: crate::HeroPatch {
             specialty: Some(vec![creature_stat("t:farmer")]),
-            skills: None,
+            ..Default::default()
         },
     });
     [t, x]
@@ -1358,6 +1358,7 @@ fn class_override_packs() -> [ContentPack; 2] {
         fixes: Some("quirk.content.levels".into()),
         patch: crate::HeroClassPatch {
             offer_intervals: Some([3, 3]),
+            ..Default::default()
         },
     });
     [t, x]
@@ -1490,6 +1491,117 @@ fn skills_overrides_are_checked_in_every_profile() {
     ];
     for (change, err) in cases {
         let [t, mut x] = skills_override_packs();
+        change(&mut x);
+        assert_eq!(compile_data(&[t, x], "t:faithful").unwrap_err(), err);
+    }
+}
+
+// ---- E34 M2 T2d2: an extension's numbers of the game's heroes, classes and spells ----
+
+/// `t`'s Orrin renamed with another army, the knight's weights and a spell's numbers changed, all
+/// without a gate.
+fn extension_packs() -> [ContentPack; 2] {
+    let [t, mut x] = data_quirk_packs();
+    x.creature_overrides.clear();
+    x.hero_overrides[0] = crate::HeroOverride {
+        target: key("t:orrin"),
+        fixes: None,
+        patch: crate::HeroPatch {
+            name: Some("Orrin the Second".into()),
+            army: Some(vec![crate::StartingStackDef {
+                creature: key("t:farmer"),
+                count: [6, 8],
+            }]),
+            ..Default::default()
+        },
+    };
+    x.hero_class_overrides.push(crate::HeroClassOverride {
+        target: key("t:knight"),
+        fixes: None,
+        patch: crate::HeroClassPatch {
+            skill_weights: Some(vec![(key("t:archery"), 9)]),
+            ..Default::default()
+        },
+    });
+    let spell = t.spells[0].key.clone();
+    x.spell_overrides.push(crate::SpellOverride {
+        target: spell,
+        patch: crate::SpellPatch {
+            cost: Some([4, 3, 2, 1]),
+            power: Some(77),
+            effect: Some([5, 6, 7, 8]),
+        },
+    });
+    [t, x]
+}
+
+#[test]
+fn an_extension_changes_a_hero_s_army_a_class_s_weights_and_a_spell_s_numbers() {
+    let [t, mut x] = extension_packs();
+    let plain = compile_data(std::slice::from_ref(&t), "t:faithful").unwrap();
+    let r = compile_data(&[t.clone(), x.clone()], "t:faithful").unwrap();
+    let orrin = r.hero_type_by_key("t:orrin").unwrap();
+    let (new, old) = (r.hero_type(orrin).unwrap(), plain.hero_type(orrin).unwrap());
+    let farmer = r.creature_by_key("t:farmer").unwrap();
+    assert_eq!(new.name, "Orrin the Second");
+    assert_eq!(new.army.len(), 1);
+    assert_eq!((new.army[0].creature, new.army[0].count), (farmer, [6, 8]));
+    assert_eq!((&new.skills, &new.specialty), (&old.skills, &old.specialty));
+    let knight = r.hero_class(new.class).unwrap();
+    let archery = r.skill_by_key("t:archery").unwrap();
+    assert_eq!(knight.skill_weights, [(archery, 9)]);
+    assert_eq!(knight.offer_intervals, [6, 4]);
+    let numbers = |r: &Ruleset| {
+        let s = &r.spells()[0];
+        (s.cost, s.power, s.effect)
+    };
+    assert_eq!(numbers(&r), ([4, 3, 2, 1], 77, [5, 6, 7, 8]));
+    // Empty patches keep every value.
+    x.hero_overrides[0].patch = crate::HeroPatch::default();
+    x.hero_class_overrides[0].patch = crate::HeroClassPatch::default();
+    x.spell_overrides[0].patch = crate::SpellPatch::default();
+    let r = compile_data(&[t, x], "t:faithful").unwrap();
+    assert_eq!(numbers(&r), numbers(&plain));
+    assert_eq!(r.hero_types(), plain.hero_types());
+    assert_eq!(r.hero_classes(), plain.hero_classes());
+}
+
+#[test]
+fn an_extension_s_overrides_are_checked() {
+    let unknown = |kind: &'static str| CompileError::UnknownReference {
+        kind,
+        key: "t:nope".into(),
+    };
+    let cases: Vec<Case> = vec![
+        (
+            |x| {
+                let army = x.hero_overrides[0].patch.army.as_mut().unwrap();
+                army[0].creature = key("t:nope");
+            },
+            unknown("creature"),
+        ),
+        (
+            |x| {
+                let army = x.hero_overrides[0].patch.army.as_mut().unwrap();
+                army[0].count = [3, 2];
+            },
+            invalid(
+                "hero type",
+                "t:orrin",
+                "starting stacks need 1 <= low <= high",
+            ),
+        ),
+        (
+            |x| x.hero_class_overrides[0].patch.skill_weights = Some(vec![(key("t:nope"), 1)]),
+            unknown("secondary skill"),
+        ),
+        (
+            |x| x.spell_overrides[0].target = key("t:nope"),
+            unknown("spell"),
+        ),
+    ];
+    for (change, err) in cases {
+        let [t, mut x] = extension_packs();
         change(&mut x);
         assert_eq!(compile_data(&[t, x], "t:faithful").unwrap_err(), err);
     }
