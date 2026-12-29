@@ -14,6 +14,7 @@ use super::super::creatures::{
 use super::super::edition::{PINNED, Pinned, VERSION, check, sha256};
 use super::*;
 
+mod objects;
 mod wog_toml;
 
 /// The committed pack.
@@ -123,6 +124,7 @@ fn inputs() -> Inputs {
         },
         commanders: wog_toml::commander_tables(),
         experience: wog_toml::experience_tables(),
+        objects: objects::tables(),
         resources: TextTable {
             records: [
                 "Wood", "Mercury", "Ore", "Sulfur", "Crystal", "Gems", "Gold",
