@@ -5,6 +5,7 @@
 //! its Taverns open (every player's places and parts, as the original's window shows them), since
 //! v149 the tavern's rumour they tell, since v161 what its screens show with an artifact held.
 
+use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::string::String;
 use alloc::vec;
@@ -22,10 +23,11 @@ use super::{
 };
 use crate::map::{castable, query as battle_query};
 use crate::wire::game::{
-    Amount, ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, GuardKind, Held,
-    HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves,
-    PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour,
-    SpellTargets, TileGlance, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
+    Amount, ArtifactAt, BegunPlayer, BookSpell, FactsTold, FirstHero, GameAnswer, GameQuery,
+    GlanceAnswer, GuardKind, Held, HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants,
+    MonsterGlance, Moves, NamedMonster, NamedTown, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN,
+    Pos, Puzzle, PuzzlePictures, Route, Rumour, Scenario, SpellTargets, TileGlance, TownOffer,
+    TownScreen, TradeHeld, UpgradeOffer,
 };
 use crate::wire::{Query, WireU64};
 
@@ -39,8 +41,8 @@ use crate::wire::{Query, WireU64};
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
 /// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145), the tavern's rumour
 /// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v161), the
-/// map's biography of its hero (`h3_game::biography`, v170), what a tile tells beside the view
-/// (`h3_game::tile_glance`, v170).
+/// map's biography of its hero (`h3_game::biography`, v171), what a tile tells beside the view
+/// (`h3_game::tile_glance`, v171).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -89,6 +91,11 @@ pub fn answer(
         // rule: TWN-PUZ-001, TWN-PUZ-002, TWN-VEW-007
         GameQuery::Puzzle => GameAnswer::Puzzle {
             puzzle: h3_game::puzzle(state, rules, player).map(|view| puzzle(&view)),
+        },
+        // rule: GAM-SCN-001
+        GameQuery::Scenario => GameAnswer::Scenario {
+            scenario: (state.colour(player))
+                .map(|_| Box::new(scenario(&h3_game::scenario(state, rules)))),
         },
         // rule: GAM-SPL-002
         GameQuery::Book { hero, moved } => {
@@ -181,7 +188,7 @@ pub fn answer(
     }
 }
 
-/// A day's income on the wire ([`GameAnswer::Income`], v170; E24 L10): the engine's amounts by
+/// A day's income on the wire ([`GameAnswer::Income`], v171; E24 L10): the engine's amounts by
 /// resource, those of 0 left out.
 #[must_use]
 pub fn income(amounts: &[u32]) -> Vec<Amount> {
@@ -284,7 +291,7 @@ pub fn glance(glance: h3_game::MonsterGlance) -> MonsterGlance {
     }
 }
 
-/// What a tile tells beside the view on the wire ([`TileGlance`], v170; E24 L3): the engine's.
+/// What a tile tells beside the view on the wire ([`TileGlance`], v171; E24 L3): the engine's.
 #[must_use]
 pub fn tile_glance(glance: &h3_game::TileGlance) -> TileGlance {
     TileGlance {
@@ -406,6 +413,41 @@ pub fn puzzle(view: &h3_game::PuzzleView) -> Puzzle {
             .collect(),
         // The session's to add (E09 T81b2): the engine keeps no picture.
         pictures: PuzzlePictures::default(),
+    }
+}
+
+/// The scenario information's facts on the wire ([`Scenario`], v172; E24 L8b), the map's header the
+/// session's to add.
+pub fn scenario(view: &h3_game::ScenarioView) -> Scenario {
+    let town = |town: &Option<h3_game::NamedTown>| {
+        town.as_ref().map(|t| NamedTown {
+            town: t.town.raw(),
+            name: t.name.clone(),
+            listed: t.listed.map(super::listed_name),
+            fortified: t.fortified,
+        })
+    };
+    Scenario {
+        map: None,
+        difficulty: view.difficulty,
+        players: (view.players.iter())
+            .map(|player| BegunPlayer {
+                faction: player.faction.map(|faction| faction.raw()),
+                hero: player.hero.map(|(hero, hero_type)| FirstHero {
+                    hero: hero.raw(),
+                    hero_type: hero_type.raw(),
+                }),
+            })
+            .collect(),
+        victory_town: town(&view.victory_town),
+        loss_town: town(&view.loss_town),
+        victory_hero: view.victory_hero.map(HeroId::raw),
+        loss_hero: view.loss_hero.map(HeroId::raw),
+        monster: view.monster.map(|monster| NamedMonster {
+            creature: monster.creature.raw(),
+            direction: monster.direction,
+            underground: monster.underground,
+        }),
     }
 }
 

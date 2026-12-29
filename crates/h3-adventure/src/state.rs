@@ -24,7 +24,7 @@ use crate::ADVENTURE_STATE_HASH_VERSION;
 use crate::command::{
     AdventureCommand, AdventureCommandError, AdventureEvent, AdventureEventKind, AdventureOutcome,
     AltarVisit, BattleStart, Combatant, Defender, HillFortVisit, MarketPlace, MarketVisit, Meeting,
-    Offer, OfferKind, PrisonVisit, ServiceVisit, Sink, Viewers,
+    NothingWhy, Offer, OfferKind, PrisonVisit, ServiceVisit, Sink, Viewers,
 };
 use crate::fog::{on_fringe, reveal};
 use crate::movement::{
@@ -203,6 +203,7 @@ pub(crate) use pool::{ArtifactMarks, ArtifactPool};
 pub use quest_log::{MissionView, QuestLogEntry};
 pub use quest_words::{QUEST_VARIANTS, QuestWords, SEER_NAMES};
 pub use quests::{QuestRecord, QuestState, QuestVisitor};
+pub(crate) use rewards::carried;
 pub use spells::{Cast, CastError, CastFailure, DaySpells};
 pub(crate) use spells::{DaySpellBook, spells_in};
 pub use tile_glance::{GuardKind, TileGlance};
@@ -3204,12 +3205,15 @@ impl AdventureState {
         let mut outcome = AdventureOutcome::default();
         match visit.effect {
             Effect::Pickup => outcome = self.visit_pile(core, rules.1, hero, object, sink),
+            // The original's order: the kind bought first, its own box (0x4A8A2F, ADVEVENT 24),
+            // then the price (the game's: `OfferRefused`, 28; E24 L5b, `MCL-STUB-166`).
+            Effect::Chart(_) if self.has_bought(player, visit.object_type) => {
+                Self::nothing((player, hero), visited, NothingWhy::Visited, sink);
+            }
             Effect::Chart(price) => {
-                outcome.offer = (!self.has_bought(player, visit.object_type)).then(|| {
-                    offer(OfferKind::Reveal {
-                        price: price.to_vec(),
-                    })
-                });
+                outcome.offer = Some(offer(OfferKind::Reveal {
+                    price: price.to_vec(),
+                }));
             }
             Effect::Reveal(radius) => {
                 let grid = &mut self.explored[self.map.layer(player)];

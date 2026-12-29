@@ -2168,6 +2168,12 @@ id = "map.status.side"
 args = { word = "text" }
 original = [{ at = "EXE:0x660D28", printf = ["word"] }]
 
+# Another human's turn (E24 L11, design-m7 §7.107: status_other_turn_create 0x453564): the line over
+# the crest, the player's name under it.
+[[key]]
+id = "map.status.turn"
+original = [{ at = "GENRLTXT:631" }]
+
 [[key]]
 id = "word.allies"
 original = [{ at = "GENRLTXT:391" }]
@@ -3303,6 +3309,10 @@ id = "map.find.war-visited"
 original = [{ at = "ADVEVENT:159" }]
 
 [[key]]
+id = "map.find.maps-bought"
+original = [{ at = "ADVEVENT:24" }]
+
+[[key]]
 id = "map.find.idol"
 original = [{ at = "ADVEVENT:62" }]
 
@@ -3668,6 +3678,41 @@ original = [{ at = "ADVEVENT:70" }]
 id = "map.find.gate-alone"
 original = [{ at = "ADVEVENT:153" }]
 
+# A Keymaster's Tent's key given or held already, a Border Guard or a Border Gate without its key
+# (`visit_object` 0x4A84F0's cases 10, 9 and 212; E24 L9b, docs/epics/E24-design-last.md §9.96).
+[[key]]
+id = "map.find.key"
+original = [{ at = "ADVEVENT:19" }]
+
+[[key]]
+id = "map.find.key-held"
+original = [{ at = "ADVEVENT:20" }]
+
+[[key]]
+id = "map.find.border-closed"
+original = [{ at = "ADVEVENT:18" }]
+
+# What a battle on the map tells beside its result (E24 L4; docs/epics/E24-design-last.md §9.42):
+# Necromancy's raised creatures (`adventure_battle` 0x4AE570), the prize of an artifact's or a
+# scroll's guards (0x49F540, 0x4A5B7B), an event's guards without a text (`event_fire` 0x4A0F4A).
+[[key]]
+id = "map.find.raised"
+args = { creature = "text", amount = "number" }
+plural = true
+original = [
+    { form = "one", at = "GENRLTXT:147", printf = ["creature"] },
+    { form = "other", at = "GENRLTXT:146", printf = ["amount", "creature"] },
+]
+
+[[key]]
+id = "map.find.prize"
+args = { item = "text" }
+original = [{ at = "ADVEVENT:8", printf = ["item"] }]
+
+[[key]]
+id = "map.find.event-guards"
+original = [{ at = "ADVEVENT:16" }]
+
 # A flag raised (E24 M4 T2d1; docs/epics/E24-design.md §5.6): a Lighthouse taken (`visit_object`'s
 # case 42, 0x4A9479: ADVEVENT 69, no picture). A mine's box: the `mine-event` family.
 [[key]]
@@ -3899,6 +3944,117 @@ original = [{ at = "GENRLTXT:60" }]
 id = "map.puzzle.title"
 original = [{ at = "GENRLTXT:464" }]
 
+# The scenario information during a game (E24 L8b, design-last §9.87; `scenario_info_players_create`
+# 0x567290): its title; the victory's words (`scenario_victory_text` 0x5139E0) by the goal, the
+# standard one's, what is added where it counts too; the loss's (`scenario_loss_text` 0x513800: the
+# last day by its month, week and day); the words for a town with a Fort, a Citadel or a Castle and
+# for another. A monster's place is a region of the map (`rumour-region`'s).
+
+[[key]]
+id = "map.scenario.title"
+original = [{ at = "GENRLTXT:662" }]
+
+[[key]]
+id = "map.scenario.victory.standard"
+original = [{ at = "GENRLTXT:235" }]
+
+[[key]]
+id = "map.scenario.victory.standard-also"
+original = [{ at = "GENRLTXT:234" }]
+
+[[key]]
+id = "map.scenario.victory.grail-artifact"
+original = [{ at = "GENRLTXT:231" }]
+
+[[key]]
+id = "map.scenario.victory.artifact"
+args = { artifact = "text" }
+original = [{ at = "GENRLTXT:232", printf = ["artifact"] }]
+
+[[key]]
+id = "map.scenario.victory.creatures"
+args = { amount = "number", creature = "text" }
+original = [{ at = "GENRLTXT:323", printf = ["amount", "creature"] }]
+
+[[key]]
+id = "map.scenario.victory.resources"
+args = { amount = "number", resource = "text" }
+original = [{ at = "GENRLTXT:233", printf = ["amount", "resource"] }]
+
+[[key]]
+id = "map.scenario.victory.upgrade"
+args = { town = "text" }
+original = [{ at = "GENRLTXT:319", printf = ["town"] }]
+
+[[key]]
+id = "map.scenario.victory.grail"
+original = [{ at = "GENRLTXT:321" }]
+
+[[key]]
+id = "map.scenario.victory.grail-town"
+args = { town = "text" }
+original = [{ at = "GENRLTXT:320", printf = ["town"] }]
+
+[[key]]
+id = "map.scenario.victory.hero"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:230", printf = ["hero"] }]
+
+[[key]]
+id = "map.scenario.victory.capture"
+args = { kind = "text", town = "text" }
+original = [{ at = "GENRLTXT:229", printf = ["kind", "town"] }]
+
+[[key]]
+id = "map.scenario.victory.monster"
+args = { creature = "text", place = "text" }
+original = [{ at = "GENRLTXT:322", printf = ["creature", "place"] }]
+
+[[key]]
+id = "map.scenario.victory.monster-underground"
+args = { creature = "text", place = "text" }
+original = [{ at = "GENRLTXT:669", printf = ["creature", "place"] }]
+
+[[key]]
+id = "map.scenario.victory.dwellings"
+original = [{ at = "GENRLTXT:324" }]
+
+[[key]]
+id = "map.scenario.victory.mines"
+original = [{ at = "GENRLTXT:325" }]
+
+[[key]]
+id = "map.scenario.victory.transport"
+args = { artifact = "text", town = "text" }
+original = [{ at = "GENRLTXT:326", printf = ["artifact", "town"] }]
+
+[[key]]
+id = "map.scenario.loss.standard"
+original = [{ at = "GENRLTXT:228" }]
+
+[[key]]
+id = "map.scenario.loss.town"
+args = { kind = "text", town = "text" }
+original = [{ at = "GENRLTXT:225", printf = ["kind", "town"] }]
+
+[[key]]
+id = "map.scenario.loss.hero"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:226", printf = ["hero"] }]
+
+[[key]]
+id = "map.scenario.loss.time"
+args = { month = "number", week = "number", day = "number" }
+original = [{ at = "GENRLTXT:227", printf = ["month", "week", "day"] }]
+
+[[key]]
+id = "map.scenario.castle"
+original = [{ at = "GENRLTXT:318" }]
+
+[[key]]
+id = "map.scenario.town"
+original = [{ at = "GENRLTXT:49" }]
+
 # The Adventure Options window (0x4051D0, its procedure 0x405730; E24 L8, design-last §9.80): each
 # button's hint and its help (Help.txt's records 370 to 374 and 376, their two columns).
 
@@ -4110,6 +4266,10 @@ id = "map.ask.maps-underground"
 original = [{ at = "ADVEVENT:27" }]
 
 [[key]]
+id = "map.ask.maps-dear"
+original = [{ at = "ADVEVENT:28" }]
+
+[[key]]
 id = "map.ask.open-box"
 original = [{ at = "ADVEVENT:14" }]
 
@@ -4136,6 +4296,15 @@ original = [{ at = "ADVEVENT:71" }]
 [[key]]
 id = "map.ask.school-war"
 original = [{ at = "ADVEVENT:158" }]
+
+# A School's price the kingdom does not hold (E24 L5b, design-last §9.116).
+[[key]]
+id = "map.ask.school-dear"
+original = [{ at = "ADVEVENT:73" }]
+
+[[key]]
+id = "map.ask.war-dear"
+original = [{ at = "ADVEVENT:160" }]
 
 # A level-up's dialog (E24 M4 T2c; design §5.5: `level_up_dialog` 0x4F8880): the hero's name
 # gaining a level (2002), its name, new level and class (2003), the primary skill's name raised
@@ -4203,6 +4372,18 @@ original = [{ at = "ARRAYTXT:129", printf = ["player"] }]
 id = "map.gift.sent"
 args = { player = "text" }
 original = [{ at = "GENRLTXT:359", printf = ["player"] }]
+
+# A computer ally's request for resources (E24 L5b, E24-design-last.md §9.117:
+# `ai_ally_resource_share` 0x429521, over a network `network_gift_asked` 0x406A20): one, several.
+[[key]]
+id = "map.gift.asked"
+args = { player = "text", resource = "text" }
+original = [{ at = "GENRLTXT:360", printf = ["player", "resource"] }]
+
+[[key]]
+id = "map.gift.asked-several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:361", printf = ["player"] }]
 
 [[key]]
 id = "map.end.vanquished"
@@ -6524,6 +6705,406 @@ original = [
     { form = "guard-3", at = "SEERHUT:46:6" },
 ]
 
+# What a quest object's visit tells (E24 L9b, docs/epics/E24-design-last.md §9.96): SeerHut.txt's records
+# 5 x type - 3 (the proposal, a first visit's: `quest_vtables` +0x14), 5 x type - 2 (the progress, +0x10) and
+# 5 x type - 1 (the completion's question), each a form by the seer's or the guard's variant (its column),
+# with the quest's list (+0x18; a progress text's what is missing of it) or a level; a monster's with the region
+# it stands in too (0x56EF20). Shown where the map writes none of its own.
+
+[[key]]
+id = "map.quest-first.1"
+args = { level = "number" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:2:1", printf = ["level"] },
+    { form = "seer-2", at = "SEERHUT:2:2", printf = ["level"] },
+    { form = "seer-3", at = "SEERHUT:2:3", printf = ["level"] },
+    { form = "guard-1", at = "SEERHUT:2:4", printf = ["level"] },
+    { form = "guard-2", at = "SEERHUT:2:5", printf = ["level"] },
+    { form = "guard-3", at = "SEERHUT:2:6", printf = ["level"] },
+]
+
+[[key]]
+id = "map.quest-first.2"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:7:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:7:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:7:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:7:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:7:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:7:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-first.3"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:12:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:12:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:12:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:12:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:12:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:12:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-first.4"
+args = { what = "text", region = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:17:1", printf = ["what", "region"] },
+    { form = "seer-2", at = "SEERHUT:17:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:17:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:17:4", printf = ["what", "region"] },
+    { form = "guard-2", at = "SEERHUT:17:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:17:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-first.5"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:22:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:22:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:22:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:22:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:22:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:22:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-first.6"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:27:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:27:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:27:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:27:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:27:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:27:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-first.7"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:32:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:32:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:32:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:32:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:32:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:32:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-first.8"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:37:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:37:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:37:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:37:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:37:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:37:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-first.9"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:42:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:42:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:42:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:42:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:42:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:42:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-next.1"
+args = { level = "number" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:3:1", printf = ["level"] },
+    { form = "seer-2", at = "SEERHUT:3:2", printf = ["level"] },
+    { form = "seer-3", at = "SEERHUT:3:3", printf = ["level"] },
+    { form = "guard-1", at = "SEERHUT:3:4", printf = ["level"] },
+    { form = "guard-2", at = "SEERHUT:3:5", printf = ["level"] },
+    { form = "guard-3", at = "SEERHUT:3:6", printf = ["level"] },
+]
+
+[[key]]
+id = "map.quest-next.2"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:8:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:8:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:8:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:8:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:8:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:8:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-next.3"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:13:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:13:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:13:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:13:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:13:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:13:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-next.4"
+args = { what = "text", region = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:18:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:18:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:18:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:18:4", printf = ["what", "region"] },
+    { form = "guard-2", at = "SEERHUT:18:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:18:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-next.5"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:23:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:23:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:23:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:23:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:23:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:23:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-next.6"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:28:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:28:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:28:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:28:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:28:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:28:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-next.7"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:33:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:33:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:33:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:33:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:33:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:33:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-next.8"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:38:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:38:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:38:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:38:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:38:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:38:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-next.9"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:43:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:43:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:43:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:43:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:43:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:43:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-done.1"
+args = { level = "number" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:4:1", printf = ["level"] },
+    { form = "seer-2", at = "SEERHUT:4:2", printf = ["level"] },
+    { form = "seer-3", at = "SEERHUT:4:3", printf = ["level"] },
+    { form = "guard-1", at = "SEERHUT:4:4", printf = ["level"] },
+    { form = "guard-2", at = "SEERHUT:4:5", printf = ["level"] },
+    { form = "guard-3", at = "SEERHUT:4:6", printf = ["level"] },
+]
+
+[[key]]
+id = "map.quest-done.2"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:9:1" },
+    { form = "seer-2", at = "SEERHUT:9:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:9:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:9:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:9:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:9:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-done.3"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:14:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:14:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:14:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:14:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:14:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:14:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-done.4"
+args = { what = "text", region = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:19:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:19:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:19:3" },
+    { form = "guard-1", at = "SEERHUT:19:4", printf = ["what", "region"] },
+    { form = "guard-2", at = "SEERHUT:19:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:19:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-done.5"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:24:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:24:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:24:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:24:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:24:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:24:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-done.6"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:29:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:29:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:29:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:29:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:29:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:29:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-done.7"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:34:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:34:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:34:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:34:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:34:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:34:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-done.8"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:39:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:39:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:39:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:39:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:39:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:39:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-done.9"
+args = { what = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:44:1", printf = ["what"] },
+    { form = "seer-2", at = "SEERHUT:44:2", printf = ["what"] },
+    { form = "seer-3", at = "SEERHUT:44:3", printf = ["what"] },
+    { form = "guard-1", at = "SEERHUT:44:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:44:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:44:6", printf = ["what"] },
+]
+
+# A Seer's Hut's empty message, one of three (0x57396B), and a Quest Guard's past its deadline (0x572C03).
+
+[[key]]
+id = "map.quest.empty"
+args = { name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:1:1", printf = ["name"] },
+    { form = "seer-2", at = "SEERHUT:1:2", printf = ["name"] },
+    { form = "seer-3", at = "SEERHUT:1:3", printf = ["name"] },
+]
+
+[[key]]
+id = "map.quest.expired"
+contexts = ["guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "guard-1", at = "SEERHUT:1:4" },
+    { form = "guard-2", at = "SEERHUT:1:5" },
+    { form = "guard-3", at = "SEERHUT:1:6" },
+]
+
+# The days left, after a quest's text and a space (0x56D040).
+
+[[key]]
+id = "map.quest.days"
+args = { days = "number" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:47:1", printf = ["days"] },
+    { form = "seer-2", at = "SEERHUT:47:2", printf = ["days"] },
+    { form = "seer-3", at = "SEERHUT:47:3", printf = ["days"] },
+    { form = "guard-1", at = "SEERHUT:47:4", printf = ["days"] },
+    { form = "guard-2", at = "SEERHUT:47:5", printf = ["days"] },
+    { form = "guard-3", at = "SEERHUT:47:6", printf = ["days"] },
+]
+
+# What follows the region a monster to defeat stands in (the family `rumour-region`, by thirds: 0x56EFFD
+# to 0x56F285) below the ground.
+
+[[key]]
+id = "map.quest.underground"
+original = [{ at = "EXE:0x683228" }]
+
 # The owners' and contents' names (E24 M3 T6a2b). Only the map viewer lists them.
 # A Keymaster's colour (TentColr.txt, `keymaster_colour_names` 0x6A7520 as 0x5B9880 loads it).
 [[family]]
@@ -6689,7 +7270,7 @@ optional = true
 
 # The Grail's region a rumour tells (ARRAYTXT.TXT's records 148 to 156, `rumour_pick_special`
 # 0x4CD170; E24 M6 T6c1a, design-m6 §6.33): north, clockwise to north-west, then the centre,
-# `rumour-region.<n>`. Only the map viewer lists it.
+# `rumour-region.<n>`; a quest's monster's region as well (E24 L9b). Only the map viewer lists it.
 [[family]]
 id = "rumour-region"
 table = "ARRAYTXT"
@@ -6981,6 +7562,14 @@ id = "shell.multiplayer.reason.stopped"
 
 [[key]]
 id = "shell.multiplayer.reason.saves"
+
+# A game the server does not open for its host (E24 L11, MCL-Q127 (b)): it has as many as it takes, or it
+# takes none of its players' own.
+[[key]]
+id = "shell.multiplayer.reason.games"
+
+[[key]]
+id = "shell.multiplayer.reason.hosts"
 
 [[key]]
 id = "shell.multiplayer.reason.other"

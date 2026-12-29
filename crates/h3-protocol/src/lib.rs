@@ -793,7 +793,12 @@ pub mod wire;
 /// `wire::game::GameObservation::town_list`, the viewer's own list of towns in the original's
 /// order, which the fold keeps as it keeps `hero_list`.
 ///
-/// v170 (E24's last task, the map client lane's sub-lane 1, `cross-lane` adventure, town and server;
+/// v170 (E24 M8, the map client lane, `cross-lane` server; design-m8 §8.68; the user, 2026-12-29):
+/// every timer waits for its player's screen, 15 s at most: `ClientMessage::ScreenBegun`
+/// (`wire::game::BegunScreen`: a battle between players, a trade another player began, a
+/// level-up), `wire::game::Duel::begins`; `TurnBegun` said again after a battle between players.
+///
+/// v171 (E24's last task, the map client lane's sub-lane 1, `cross-lane` adventure, town and server;
 /// design-last), its packages' additions together:
 /// - L5 (§9.50): what the engine tells of an ally's garrison hero at a visit of its town has its
 ///   owner's quest log (`wire::game::AllySeen::Held`'s `quests`; TWN-VEW-009, ADV-QST-011, MCL-Q331
@@ -817,7 +822,8 @@ pub mod wire;
 ///   TWN-VEW-009: `AllySeen::Visitor`'s `screen` (`wire::game::AllyScreen`), what an ally's hero
 ///   visiting the player's own town shows on its hero screen, which that window opens from its
 ///   portrait; `GameQuery::Book` answers for it. GAM-MAN-003: `Manage::Dismiss` takes a garrison hero
-///   (`HeroRemoved` to its owner alone), so `ManageReject::NotOnMap` is given no more.
+///   (`HeroRemoved` to its owner alone, its town's emptied bar to that view's players by
+///   `TownChanged`), so `ManageReject::NotOnMap` is given no more.
 /// - L8 (§9.82): a puzzle's pictures (`wire::game::PuzzlePictures`) of every tile an uncovered piece
 ///   lays open in part or whole, no longer those alone whose centre shows, and `edges`, the map's
 ///   edge's picture on each such tile off the map (`PuzzleEdge`); never the view's place on the map
@@ -833,7 +839,33 @@ pub mod wire;
 ///   an echo; a host's `SystemCommand::Step` is told to who sees something of it alone (no empty
 ///   `GameEvents` to the others). A visit from beside and a last step not paid are steps of their own;
 ///   a turn whose time runs out in a walk walks it out.
-pub const PROTOCOL_VERSION: u32 = 170;
+///
+/// v172 (E24's last task, its second half, the map client lane's sub-lane 1, `cross-lane` adventure and
+/// server; design-last), its packages' additions together:
+/// - L4 (§9.41): a visit that goes on after its guard's visit or its battle is told so
+///   (`wire::game::GameEvent::VisitResumed`; GAM-DEC-007), and a monster's treasure whose artifact
+///   finds no room (`NothingGained` with `NothingWhy::Full`; ADV-MON-011).
+/// - L5b (§9.116, §9.117): a computer ally asks a human player for a resource (ADV-MKT-009,
+///   `MCL-STUB-152` lifted): `GameEvent::ResourceAsked`, told to it alone after the gift beside it;
+///   `wire::game::MarketAnswer::Ask`, a computer's alone. An artifact the map places is named as a
+///   random one's draw is (`wire::game::Object::artifact`, ADV-PIK-007), and a Cartographer bought
+///   already tells its visitor so (`NothingGained`, ADV-VIS-001).
+/// - L6 (§9.61): `AdventureEvent::HeroStepped` tells both its tiles to every viewer told the step, and
+///   by `unseen` (`wire::game::StepEnd`) the one where it does not see the hero (ADV-FOG-004,
+///   ADR-0016 point 6, MCL-Q44 (a)); a jump's ends as before.
+/// - L8b (§9.87): what the original's scenario information shows every player in play:
+///   `wire::game::GameQuery::Scenario` answered by `GameAnswer::Scenario` (`Scenario`: the map's
+///   header, each player's faction and first hero as the game was begun, what the conditions' texts
+///   name; GAM-SCN-001); no view tells it otherwise, as before.
+/// - L9b (§9.96, §9.98): a quest object's visit in play: the map's own quest texts told with what
+///   shows them (MCL-Q62 (a)): `AdventureEvent::QuestShown`'s `text`, the proposal or the progress,
+///   and `OfferKind::Quest`'s, the completion, with the experience its reward gives that hero
+///   (`experience`); what of the mission's list the hero does not bring
+///   (`wire::game::QuestText::Progress`'s `missing`), which of the engine's own rules refuses one whose
+///   mission the hero brings (`QuestText::Refused`'s `why`, `wire::game::QuestRefusal`; MCL-Q567 (b)),
+///   an expired guard's variant (`Expired`'s); a visited Seer's Hut's seer in the view's `known` (`wire::game::Known::Seer`, `KnownPart::Seer`;
+///   ADV-QST-014, ADV-VIS-006).
+pub const PROTOCOL_VERSION: u32 = 172;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

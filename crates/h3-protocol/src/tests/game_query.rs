@@ -18,8 +18,8 @@ use h3_adventure::{AdventureCommand as EngineAdventure, Pos as EnginePos, Reach}
 use h3_content::{CreatureTypeId, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
-    Actor, GameCommand as EngineCommand, GameRuleset, GameState, NoopSink, apply, legal_moves,
-    legal_route, monster_glance, tile_glance,
+    Actor, GameCommand as EngineCommand, GameRuleset, GameSetup, GameState, Goal, Loss, NoopSink,
+    Victory, apply, legal_moves, legal_route, monster_glance, tile_glance,
 };
 
 use super::game_event::guild_wire;
@@ -30,7 +30,7 @@ use super::wire::moves as tree;
 use crate::map;
 use crate::map::game::{
     answer, book_spell, cast_reject, events, glance, held, manifest, moves, pos, puzzle, rumour,
-    tile_glance as tile_glance_wire, town_screen,
+    scenario, tile_glance as tile_glance_wire, town_screen,
 };
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
@@ -223,7 +223,7 @@ fn a_monster_query_answers_each_heros_owner_by_the_engine_at_the_start_of_the_go
 // covers: ADV-INF-009
 #[test]
 fn a_tile_query_answers_the_engines_glance_at_the_start_of_the_golden_replays() {
-    // E24 L3 (v170): a player asks about every object's anchor and the tile left of it; the wire's
+    // E24 L3 (v171): a player asks about every object's anchor and the tile left of it; the wire's
     // answer is the engine's own.
     let (mut asked, mut dug, mut guarded) = (0, 0, 0);
     golden(|name, rules, setup, replay| {
@@ -431,7 +431,7 @@ fn a_client_reads_the_tree_and_refuses_a_malformed_one() {
 
 /// The rules, the setup and the seed of the golden replay `builds-events-s1`: red's town events
 /// fire on day 1, inside the build.
-fn builds() -> (GameRuleset, h3_game::GameSetup, u64) {
+fn builds() -> (GameRuleset, GameSetup, u64) {
     let (rules, setup, replay) = one("builds-events-s1");
     (rules, setup, replay.seed)
 }
@@ -675,7 +675,7 @@ fn the_rumour_is_the_engines_for_the_asking_player() {
 // covers: GAM-RES-003, GAM-RES-004, TWN-INC-001, GAM-HCP-002
 #[test]
 fn the_day_s_income_is_the_engines_for_the_asking_player() {
-    // E24 L10 (v170): each player's day's income as `GameState::day_income` gives it for a day that
+    // E24 L10 (v171): each player's day's income as `GameState::day_income` gives it for a day that
     // begins no week, the resources of no amount left out; none for a player not in the game;
     // before each of the golden replays' first 30 commands.
     let (mut shown, mut none) = (0, 0);
@@ -933,6 +933,63 @@ fn the_puzzle_is_the_engines_for_the_asking_player() {
         }
     });
     assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
+// covers: GAM-SCN-001
+#[test]
+fn the_scenario_information_is_the_engines_for_every_player_of_the_game() {
+    // E24 L8b (v172): the engine's facts on the wire by `scenario`, the same for every player and
+    // for each of the conditions' names; none for a player not in the game; no header without a
+    // session's; at the golden replays' starts and with a town, a hero, a monster and a loss named.
+    let mut named = [false; 4];
+    golden(|name, rules, setup, replay| {
+        let state = replay.new_game(rules, setup).unwrap();
+        let monster = (setup.map.objects.iter()).position(|object| object.monster.is_some());
+        let monster = monster.and_then(|index| u32::try_from(index).ok());
+        let town = (!setup.towns.is_empty()).then(|| TownId::new(0));
+        let upgrade = |town| Goal::Upgrade {
+            town,
+            hall: 2,
+            fort: 2,
+        };
+        let hero = (!setup.heroes.is_empty()).then(|| Goal::Hero(Some(HeroId::new(0))));
+        let monster = monster.map(|m| Goal::Monster(Some(m)));
+        // A hero to beat is a computer's, else the build drops the goal (GAM-VIC-002).
+        let goals = [(monster, true), (town.map(upgrade), true), (hero, false)];
+        let special = goals.into_iter().filter_map(|(goal, humans)| {
+            let mut setup = GameSetup {
+                victory: Victory::Special {
+                    goal: goal?,
+                    standard_also: true,
+                    computers_too: false,
+                },
+                loss: town.map_or(Loss::Standard, Loss::Town),
+                ..setup.clone()
+            };
+            (setup.players.iter_mut()).for_each(|player| player.human &= humans);
+            GameState::new(rules, &setup, replay.seed).ok()
+        });
+        for state in core::iter::once(state).chain(special) {
+            let engine = scenario(&h3_game::scenario(&state, rules));
+            named[0] |= engine.victory_town.is_some();
+            named[1] |= engine.loss_town.is_some();
+            named[2] |= engine.monster.is_some();
+            named[3] |= engine.victory_hero == Some(0);
+            assert_eq!(
+                (engine.players.len(), &engine.map),
+                (state.players(), &None)
+            );
+            for player in (0..=u8::MAX).take(state.players() + 1).map(PlayerId::new) {
+                let inside = player.index() < state.players();
+                let expected = GameAnswer::Scenario {
+                    scenario: inside.then(|| std::boxed::Box::new(engine.clone())),
+                };
+                let told = answer(&state, rules, player, GameQuery::Scenario);
+                assert_eq!(told, expected, "{name}");
+            }
+        }
+    });
+    assert_eq!(named, [true; 4]);
 }
 
 // covers: GAM-SPL-002
@@ -1202,7 +1259,7 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         tactics: true,
         quests: quests.clone(),
     };
-    // The owner's quest log (v170, E24 L5): each entry as the viewer's own log has it.
+    // The owner's quest log (v171, E24 L5): each entry as the viewer's own log has it.
     assert_eq!(quests.len(), 11);
     let told = screen_of.clone();
     let held = hero(AllySeen::Held {
@@ -1563,7 +1620,7 @@ fn the_start_tells_each_player_its_day_1_start_events_whole_once() {
 // covers: GAM-HER-008, TWN-VEW-010
 #[test]
 fn a_hero_s_biography_and_the_defended_towns_are_answered_to_the_hero_s_owner() {
-    // E24 L5 (v170): over the golden replays' starts, each player's own heroes' answers are the
+    // E24 L5 (v171): over the golden replays' starts, each player's own heroes' answers are the
     // engine's, another player's none; a hero's moves name the towns and garrisons an army
     // defends as the engine tells its owner.
     let (mut told, mut withheld, mut defended) = (0, 0, 0);

@@ -11,8 +11,8 @@
 //! that two heroes or two monsters share. An identifier that names nothing is kept as a quest
 //! nothing meets (decision 47, ADV-QST-009). A creature mission's counts are read pair by pair
 //! (`ADV-QUIRK-80`: the original's length test missing, E31 §5.5 #60, cannot arise), and no
-//! Seer's name is drawn (`ADV-QUIRK-79`: the 49th hut's division by zero, E31 §5.5 #54, cannot
-//! arise; the names are the client's).
+//! Seer's name is drawn here (the game's build draws them, ADV-QST-014, where `ADV-QUIRK-79`, the
+//! 49th hut's division by zero, E31 §5.5 #54, starts the names again).
 
 use std::collections::{BTreeMap, BTreeSet};
 

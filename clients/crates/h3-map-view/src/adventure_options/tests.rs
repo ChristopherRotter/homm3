@@ -153,15 +153,22 @@ fn a_right_press_holds_the_help_until_its_release() {
         None,
         (3, Bugs::Fixed),
     );
-    w.hold(popup);
+    w.hold(popup.clone());
     assert!(w.popup().is_some() && w.draws(players).len() > before);
     // Under it nothing else is taken but a key's release, which lets the button go.
     assert_eq!(w.moved(at(id::WORLD)), Answer::Nothing);
-    assert_eq!(w.press(at(id::WORLD)), Answer::Nothing);
     assert_eq!(w.right_press(at(id::WORLD)), Answer::Nothing);
     assert_eq!(w.key(RETURN, "Return"), Answer::Nothing);
     assert_eq!(w.key_up("Return"), Answer::Nothing);
     assert_eq!(w.right_release(), Answer::Changed);
+    assert!(w.popup().is_none());
+    // A left press or a left release ends it too, and does nothing more.
+    w.hold(popup.clone());
+    assert_eq!(w.press(at(id::WORLD)), Answer::Changed);
+    assert!(w.popup().is_none());
+    assert_eq!(w.release(), Answer::Nothing);
+    w.hold(popup);
+    assert_eq!(w.release(), Answer::Changed);
     assert!(w.popup().is_none());
     // The right button's release clicks a button the mouse holds, as the left's.
     assert_eq!(w.press(at(id::PUZZLE)), Answer::Changed);

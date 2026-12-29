@@ -13,8 +13,9 @@
 //!   Walk Speed above 4 as 4. A key or a button down ends it at the map as it stands. Under
 //!   Blackout Computer ("don't show") there is none.
 //!
-//! - **When the viewer is attacked** meanwhile and fights the battle, the walks so far are shown
-//!   before it and the turns missed begin anew after it (`super::before`, MCL-Q193).
+//! - **When another's move opens something on the viewer's screen** meanwhile (a battle against it,
+//!   an ally's exchange with its hero, its own end), the walks so far are shown before it and the
+//!   turns missed begin anew after it (`super::before`, MCL-Q193).
 //!
 //! So in a server's view (each other player's turn) and in play's hot seat (the turns its view
 //! missed, [`super::Cover::replay`]: from its box's OK on, while the cover's sound plays; what is
@@ -44,6 +45,7 @@ pub(super) const SHOWN_MS: u32 = 20;
 struct Ground {
     heroes: Vec<Hero>,
     left: Vec<usize>,
+    strayed: Vec<usize>,
     boats: Boats,
     owners: Owners,
     walked: Walked,
@@ -86,10 +88,11 @@ struct Back {
     blackout: bool,
 }
 
-/// The others' turns since the viewer's own last one, or since the last battle against it.
+/// The others' turns since the viewer's own last one, or since the last battle against it or what
+/// else opened so on its screen.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Missed {
-    /// Where they begin: the first of them, or the place in it of the battle.
+    /// Where they begin: the first of them, or the place in it of that battle.
     from: Place,
     /// The map as it stood there.
     before: Arc<Ground>,
@@ -117,9 +120,6 @@ enum Stage {
 struct Again {
     /// The next turn to show, from where.
     next: Place,
-    /// The steps the viewer saw that are taken at once first, for they would take too long
-    /// ([`Loop::walks_due`]).
-    skip: usize,
     /// The map as it stands now.
     after: Arc<Ground>,
     then: Next,
@@ -130,8 +130,9 @@ struct Again {
 pub(super) enum Next {
     /// The viewer's own turn: what its last one's end left for its next day.
     Own(Ended),
-    /// The battle against the viewer the turn under way came to.
-    Battle(Box<Delayed>),
+    /// What the turn under way came to that opens on the viewer's screen: a battle against it, an
+    /// ally's exchange with its hero, its end.
+    Opens(Box<Delayed>),
 }
 
 impl Missed {
@@ -157,6 +158,7 @@ impl Loop {
         Ground {
             heroes: self.heroes.clone(),
             left: self.left.clone(),
+            strayed: self.strayed.clone(),
             boats: self.boats.clone(),
             owners: Arc::clone(&self.owners),
             walked: Arc::clone(&self.walked_tiles),
@@ -172,6 +174,7 @@ impl Loop {
     /// The map `ground` laid in place of the one now, no hero of it walking.
     fn lay(&mut self, ground: Ground) {
         (self.heroes, self.left, self.boats) = (ground.heroes, ground.left, ground.boats);
+        self.strayed = ground.strayed;
         self.owners = ground.owners;
         (self.walked_tiles, self.fogged) = (ground.walked, ground.fogged);
         self.hover = ground.hover;
@@ -215,9 +218,9 @@ impl Loop {
         }));
     }
 
-    /// A battle against the viewer over, the turn it came in going on: what the viewer misses
-    /// begins anew there, on the map as the battle left it (MCL-Q193: nothing before a battle is
-    /// shown after it).
+    /// A battle against the viewer over, or the map standing for what the host opens on its screen,
+    /// the turn it came in going on: what the viewer misses begins anew there, on the map as it
+    /// stands (MCL-Q193: nothing before a battle is shown after it).
     pub(super) fn misses_anew(&mut self) {
         let Some(from) = self.under_way().filter(|_| self.missed.is_some()) else {
             return;
@@ -234,41 +237,62 @@ impl Loop {
 
     /// How far the other's turn under way went.
     pub(super) fn under_way(&self) -> Option<Place> {
-        let mark = self.ai.as_ref()?.at();
         let turn = self.next_turn.saturating_sub(1);
-        Some(Place { turn, mark })
+        (self.ai.as_ref()).map(|ai| Place {
+            turn,
+            mark: ai.at(),
+        })
     }
 
     /// Whether another's turn under way is taken at once, nothing of it shown as it goes; what it
-    /// changes is drawn as it rests ([`Loop::draw_told`]). So too the first of the walks shown again
-    /// where not all of them fit ([`Again::skip`]).
+    /// changes is drawn as it rests ([`Loop::draw_told`]).
     pub(super) fn at_once(&mut self) -> bool {
         match self.missed.as_deref_mut().map(|m| &mut m.stage) {
             Some(Stage::Told { undrawn }) => {
                 *undrawn = true;
                 true
             }
-            Some(Stage::Again(again)) => again.skip > 0,
             _ => false,
         }
     }
 
     /// Whether the others' turns since the viewer's own last one can be shown again
-    /// (`turn_records_of_another` 0x49DA70): one of them told the viewer something of the map
-    /// (MCL-Q556: the original counts what the viewer never saw too).
+    /// (`turn_records_of_another` 0x49DA70): one of them told the viewer something of the map, its
+    /// fog among it (`reveal_disk` 0x49D39C and `hide_disk` 0x49D615 keep a record each), not what a
+    /// week's start brought (MCL-Q556: the original counts what the viewer never saw too).
     pub(super) fn replayable(&self) -> bool {
         let kept = self.screens.others.as_ref();
-        kept.is_some_and(|kept| {
-            self.others_from(kept.from).iter().any(|n| {
-                !(n.walks.is_empty()
-                    && n.heroes.is_empty()
-                    && n.taken.is_empty()
-                    && n.flags.is_empty()
-                    && n.lost.is_empty()
-                    && n.gone.is_empty()
-                    && n.boats.is_empty())
-            })
+        kept.is_some_and(|kept| Self::told_of_the_map(self.others_from(kept.from)))
+    }
+
+    /// Whether the others' turns `turns` begins with told the viewer something of the map: what
+    /// Replay Opponent Turn can show of them.
+    #[must_use]
+    pub fn told_of_the_map(turns: &[NextTurn]) -> bool {
+        let others = |n: &&NextTurn| matches!(n.turn.status, Status::Turn(_));
+        turns.iter().take_while(others).any(|n| {
+            !(n.walks.is_empty()
+                && n.heroes.is_empty()
+                && n.taken.is_empty()
+                && n.flags.is_empty()
+                && n.lost.is_empty()
+                && n.gone.is_empty()
+                && n.boats.is_empty()
+                && n.told.explored.is_empty()
+                && n.told.hidden.is_empty())
         })
+    }
+
+    /// A loop of the others' last turns alone ([`crate::reach::Hosted::again`]: the turns a view
+    /// that begins inside its own turn never had, a loaded game's): they are shown again from its
+    /// start on, as Replay Opponent Turn shows a view's own; over once nothing is
+    /// [`Drawn::replaying`](super::Drawn).
+    pub(super) fn again_alone(&mut self) -> Result<(), Unplayable> {
+        self.screens.others = Some(Box::new(Kept {
+            from: self.next_turn,
+            before: Arc::new(self.ground()),
+        }));
+        self.replay_open(0)
     }
 
     /// Replay Opponent Turn (`turn_records_replay` 0x49D7A0; E24 L8, design-last §9.84): the map put
@@ -297,7 +321,7 @@ impl Loop {
             stage: Stage::Told { undrawn: false },
             back: Some(Box::new(back)),
         }));
-        self.show_again(Next::Own(Ended::default()), 0);
+        self.show_again(Next::Own(Ended::default()));
         self.path.clear();
         self.draw_minimap();
         self.draw(t);
@@ -314,6 +338,16 @@ impl Loop {
         (self.hero, self.index, self.selected_id) = (back.hero, back.index, back.id);
         self.player = back.player;
         self.blackout = back.blackout;
+        // A loop of them alone is over with it (E24 L8b): the view under it shows the turn as it
+        // stood ([`super::screens::Shut::Replay`]).
+        if self.host.as_ref().is_none_or(|h| !h.again) {
+            self.turn_again(t);
+        }
+    }
+
+    /// The viewer's turn shown as it stood after the others' turns shown again, what the adventure
+    /// options opened over ended.
+    pub(super) fn turn_again(&mut self, t: u32) {
         match self.kingdom.selected {
             Selected::Hero(_) => self.reselect(t),
             Selected::Town(i) if let Some(Some(chosen)) = self.chosen.towns.get(i).cloned() => {
@@ -330,20 +364,12 @@ impl Loop {
         self.idle_message(t);
     }
 
-    /// A step the viewer sees taken at once ([`Loop::at_once`]): one less of the walks shown again to
-    /// take so.
-    pub(super) fn step_skipped(&mut self) {
-        if let Some(Stage::Again(again)) = self.missed.as_deref_mut().map(|m| &mut m.stage) {
-            again.skip = again.skip.saturating_sub(1);
-        }
-    }
-
-    /// The other's turn under way as the record tells it, where the walks before its battle show
+    /// The other's turn under way as the record tells it, where the walks before what it opens show
     /// again the one it goes on with after them.
     pub(super) fn turn_told(&mut self) -> Option<&mut AiTurn> {
         match self.missed.as_deref_mut().map(|m| &mut m.stage) {
             Some(Stage::Again(Again {
-                then: Next::Battle(delayed),
+                then: Next::Opens(delayed),
                 ..
             })) => Some(&mut delayed.turn),
             _ => self.ai.as_mut(),
@@ -411,21 +437,19 @@ impl Loop {
         if self.seen_since(None) == 0 {
             return self.others_shown(t, ended);
         }
-        self.show_again(Next::Own(ended), 0);
+        self.show_again(Next::Own(ended));
         self.own_begins(t);
         self.own_sound(t);
         None
     }
 
-    /// The map put back for the others' walks to show again ([`Loop::again_on`]), the first `skip`
-    /// steps of them taken at once, `then` after them.
-    pub(super) fn show_again(&mut self, then: Next, skip: usize) {
+    /// The map put back for the others' walks to show again ([`Loop::again_on`]), `then` after them.
+    pub(super) fn show_again(&mut self, then: Next) {
         let after = self.ground();
         let now = after.clone();
         let before = self.missed.as_deref_mut().map_or(now, |missed| {
             missed.stage = Stage::Again(Again {
                 next: missed.from,
-                skip,
                 after: Arc::new(after),
                 then,
             });
@@ -444,7 +468,8 @@ impl Loop {
 
     /// The others' walks being shown again on from `t`: the next turn's, or after the last, or
     /// `over` at the player's word, the map as it stands and the viewer's own turn (after what is
-    /// left of a hot seat's cover's sound's wait) or the battle. Whether they were being shown.
+    /// left of a hot seat's cover's sound's wait) or what waited for them. Whether they were being
+    /// shown.
     pub(super) fn again_on(&mut self, t: u32, over: bool) -> Result<bool, Unplayable> {
         let Some(Stage::Again(again)) = self.missed.as_deref_mut().map(|m| &mut m.stage) else {
             return Ok(false);
@@ -452,7 +477,7 @@ impl Loop {
         let from = again.next;
         let to = match &again.then {
             Next::Own(_) => None,
-            Next::Battle(delayed) => Some(delayed.at),
+            Next::Opens(delayed) => Some(delayed.at),
         };
         again.next = Place::turn(from.turn.saturating_add(1));
         let left = !over && to.is_none_or(|to| from.turn <= to.turn);
@@ -463,6 +488,13 @@ impl Loop {
             return self.again_turn(t, (turn, status), from, to).map(|()| true);
         }
         let (after, then) = ((*again.after).clone(), again.then.clone());
+        // Shown by itself, the turns leave the map as they went.
+        let after = if self.host.as_ref().is_some_and(|h| h.again) {
+            self.keep_hero();
+            self.ground()
+        } else {
+            after
+        };
         (self.ai, self.ai_step, self.aboard) = (None, None, None);
         self.drawn.replaying = false;
         self.lay(after);
@@ -477,14 +509,14 @@ impl Loop {
                 Some(ended) => self.own_next(t, ended).map(|()| true),
                 None => Ok(true),
             },
-            Next::Battle(delayed) => {
+            Next::Opens(delayed) => {
                 self.missed = self.missed.take().map(|missed| {
                     Box::new(Missed {
                         stage: Stage::Told { undrawn: true },
                         ..*missed
                     })
                 });
-                self.battle_now(t, *delayed);
+                self.opens_now(t, *delayed);
                 Ok(true)
             }
         }
@@ -544,6 +576,9 @@ impl Loop {
             open: false,
             ended: Ended::default(),
             defends: VecDeque::new(),
+            leaving: VecDeque::new(),
+            glass: VecDeque::new(),
+            level: None,
             begun: 0,
             taken: 0,
             defended: 0,

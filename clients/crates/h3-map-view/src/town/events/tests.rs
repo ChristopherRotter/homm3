@@ -111,7 +111,7 @@ fn an_event_with_neither_text_nor_change_shows_an_empty_box() {
 fn the_buildings_go_eight_a_box_each_naming_its_own() {
     let texts = texts();
     let name = |b: u8| format!("B{b}");
-    let built: Vec<(u8, Vec<Told>)> = (1..=11).map(|b| (b, Vec::new())).collect();
+    let built: Vec<(u8, Vec<EventBox>)> = (1..=11).map(|b| (b, Vec::new())).collect();
     let boxes = buildings(("Town", 0), &built, &name, &texts);
     assert_eq!(boxes.len(), 2);
     assert_eq!(
@@ -132,7 +132,11 @@ fn a_building_alone_and_its_visits_before_its_box() {
         text: String::from("A visit."),
         pictures: Vec::new(),
     };
-    let boxes = buildings(("Town", 1), &[(21, vec![visit.clone()])], &name, &texts);
+    let shown = EventBox {
+        visit: true,
+        ..EventBox::own(visit.clone(), [0; 7])
+    };
+    let boxes = buildings(("Town", 1), &[(21, vec![shown])], &name, &texts);
     assert_eq!(boxes.len(), 2);
     assert_eq!((&boxes[0].told, boxes[0].visit), (&visit, true));
     assert_eq!(boxes[1].told.text, "Town has built a Stables.");
@@ -140,6 +144,15 @@ fn a_building_alone_and_its_visits_before_its_box() {
         (boxes[1].told.pictures.clone(), boxes[1].visit),
         (vec![(23, 21)], false)
     );
+    // An Academy's visit tells experience, whose level-ups follow its box (0x5BDC63); no other's.
+    let learns = |v: Visited| {
+        (
+            EventBox::visit(v, &texts).visit,
+            EventBox::visit(v, &texts).learns,
+        )
+    };
+    assert_eq!(learns(Visited::Scholars(1_000)), (true, true));
+    assert_eq!(learns(Visited::Stables), (true, false));
 }
 
 #[test]

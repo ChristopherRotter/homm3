@@ -1,0 +1,19 @@
+# Town Portal to an ally's town (E24 L12; clients/map/sequences.toml `cast-portal-ally`; design-last
+# §9.122): `seq-cast-portal-lands`' hero (Luna, mastery None on grass, 30 spell points, Town Portal
+# alone) with no town of Red's own: Tan's, an enemy's, nearer (its entrance (14, 15)), Blue's, Red's
+# ally's, far off (its entrance (28, 20)).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [9, 12], class = 17, spells = [9] },
+    { at = [32, 32], owner = 1 },
+    { at = [4, 32], owner = 2 },
+]
+towns = [
+    { at = [16, 15], faction = 6, owner = 2, buildings = "fort", bits = [3] },
+    { at = [30, 20], faction = 1, owner = 1, buildings = "fort", bits = [3] },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+view = [0, 4, 0]
+hidden = [[20, 23, 35, 35]]

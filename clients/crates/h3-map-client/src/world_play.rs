@@ -408,8 +408,13 @@ const fn scan(k: Key) -> Option<u8> {
 }
 
 impl World<'_> {
-    /// Closed by an error or by what the session told, `why` (a line), its notice with it.
+    /// Closed by an error or by what the session told, `why` (a line), its notice with it, and the
+    /// puzzle map over it: the map's loop told so where it was told of its opening, so that the
+    /// puzzle map's sound ends and the music comes back.
     fn shut(&mut self, why: &str) {
+        if matches!(self.over, Some(Over::Shown(_))) {
+            self.puzzled = self.puzzled.xor(Some(false));
+        }
         self.lines
             .push(format!("the view of the world closed: {why}"));
         self.closed = Some(Closed::Return);

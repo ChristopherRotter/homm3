@@ -77,6 +77,9 @@ impl Loop {
             Action::Shortcut(key) => {
                 edit.typed(key.letter());
             }
+            Action::NextTown => {
+                edit.typed('t');
+            }
             Action::Offer(n) => {
                 edit.typed(if n == 0 { '1' } else { '2' });
             }

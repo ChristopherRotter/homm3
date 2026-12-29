@@ -14,7 +14,7 @@
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
 //! the tavern's rumour (`h3_game::rumour`, [`Rumour`]); since v161 what a screen shows while its
 //! player holds an artifact (`h3_game::held_artifact`, [`Held`]); since v163 (E24 M8 T10, MCL-Q171
-//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]); since v170 (E24 L10) the
+//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]); since v171 (E24 L10) the
 //! player's day's income (`h3_game::GameState::day_income`, [`GameQuery::Income`]) and (E24 L3) what
 //! a right press on a tile tells beside the view (`h3_game::tile_glance`, [`TileGlance`]).
 //!
@@ -27,6 +27,7 @@
 //! The same rules as [`super`]'s. Provisional (E16 M5 T11; the epic's review list): the shapes,
 //! the tree's packing, the directions' order.
 
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -35,9 +36,10 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold,
-    Formation, HeldStep, HeroDetails, HeroFacts, Pos, QuestLogEntry, SkillLevel, StackFacts,
-    StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
+    Formation, HeldStep, HeroDetails, HeroFacts, ListedName, Pos, QuestLogEntry, SkillLevel,
+    StackFacts, StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
 };
+use crate::wire::setup::MapSummary;
 use crate::wire::{Query, Target, WireU64};
 
 /// A question about the whole game for the seat's player (E16 M5 T11, v50).
@@ -80,6 +82,9 @@ pub enum GameQuery {
     /// the original's adventure options open it in the player's turn and the projection changes
     /// nothing.
     Puzzle,
+    /// What the scenario information shows in play (`h3_game::scenario`; GAM-SCN-001, v172, E24
+    /// L8b): at any time, the same for every player.
+    Scenario,
     /// The spells in the book of the player's hero `hero`, each at its mastery and cost on the
     /// ground under the hero (`h3_game::GameState::book_spells`; GAM-SPL-002, v135): asked as the
     /// book opens on the map (E24 M6 T5b), at any time; since v165 also of an ally's garrison
@@ -93,7 +98,7 @@ pub enum GameQuery {
         moved: Vec<MovedArtifact>,
     },
     /// The biography the map's author gave the player's hero `hero` (`h3_game::biography`;
-    /// GAM-HER-008, v170; E24 L5), its own or an ally's garrison hero's whose screen it may open
+    /// GAM-HER-008, v171; E24 L5), its own or an ally's garrison hero's whose screen it may open
     /// ([`AllySeen::Held`]): asked as the hero screen opens, whose portrait's box shows it.
     Biography {
         /// The hero.
@@ -118,7 +123,7 @@ pub enum GameQuery {
         at: Pos,
     },
     /// What a right press on the tile `at` tells beside the view (`h3_game::tile_glance`;
-    /// ADV-INF-009, v170): asked as the client's popup of a tile opens (the original's
+    /// ADV-INF-009, v171): asked as the client's popup of a tile opens (the original's
     /// `object_popup_text`), at any time.
     Tile {
         /// The tile, an object's entrance where the pressed tile is one of its others.
@@ -157,7 +162,7 @@ pub enum GameQuery {
     },
     /// What the player's kingdom gains a day as it stands now (`h3_game::GameState::day_income`
     /// of a day that begins no week; GAM-RES-003, GAM-RES-004, TWN-INC-001, -002, GAM-HCP-002,
-    /// v170; E24 L10): asked as the Kingdom Overview opens, whose "Daily Income" is its gold, and
+    /// v171; E24 L10): asked as the Kingdom Overview opens, whose "Daily Income" is its gold, and
     /// at any time.
     Income,
 }
@@ -218,6 +223,11 @@ pub enum GameAnswer {
         /// town record (`h3_game::puzzle`).
         puzzle: Option<Puzzle>,
     },
+    /// The scenario information's facts (v172).
+    Scenario {
+        /// The facts; none for a player the game does not have.
+        scenario: Option<Box<Scenario>>,
+    },
     /// A hero's spell book (v135).
     Book {
         /// The hero asked about.
@@ -228,7 +238,7 @@ pub enum GameAnswer {
         /// artifacts it does not have so (`h3_game::book_with`).
         spells: Option<Vec<BookSpell>>,
     },
-    /// A hero's biography of the map's (v170).
+    /// A hero's biography of the map's (v171).
     Biography {
         /// The hero asked about.
         hero: u16,
@@ -257,7 +267,7 @@ pub enum GameAnswer {
         /// popup (the creature and its count's word).
         glance: Option<MonsterGlance>,
     },
-    /// What a tile tells beside the view (v170).
+    /// What a tile tells beside the view (v171).
     Tile {
         /// The tile asked about.
         at: Pos,
@@ -304,7 +314,7 @@ pub enum GameAnswer {
         /// (`h3_game::held_artifact`).
         held: Option<Held>,
     },
-    /// The player's day's income (v170).
+    /// The player's day's income (v171).
     Income {
         /// Each resource it gains with its amount, in the core's order, none at 0; none for a
         /// player not in the game.
@@ -467,7 +477,7 @@ pub struct MonsterGlance {
     pub answer: GlanceAnswer,
 }
 
-/// What a right press on a tile tells beside the view (E24 L3, v170; ADV-INF-009;
+/// What a right press on a tile tells beside the view (E24 L3, v171; ADV-INF-009;
 /// `h3_game::TileGlance`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -482,7 +492,7 @@ pub struct TileGlance {
     pub seer: Option<u8>,
 }
 
-/// A kind among an object's guards (E24 L3, v170; `h3_game::GuardKind`).
+/// A kind among an object's guards (E24 L3, v171; `h3_game::GuardKind`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GuardKind {
@@ -567,7 +577,7 @@ pub struct Puzzle {
 /// decoration standing there, never a river, a road, a flat object, a hero, a boat nor any other
 /// object (a town, a mine, a monster). The session reads them at the view's place on the map,
 /// which it never tells (`h3_game::puzzle_origin`, decision 284): each tile and object by its
-/// place in the view, only on the tiles the uncovered pieces lay open (v170: in part or whole,
+/// place in the view, only on the tiles the uncovered pieces lay open (v171: in part or whole,
 /// `h3_game::puzzle_opened`; [`Puzzle::tiles`] tells those alone whose centre shows, so a tile
 /// at an opening's edge is covered there and has its picture here).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -581,7 +591,7 @@ pub struct PuzzlePictures {
     /// [`Self::palette`] from 1: 0 for a tile covered whole or off the map; the trailing 0s left
     /// out.
     pub tiles: Vec<u32>,
-    /// The tiles open but off the map (v170), each `[place, frame]`: its place in
+    /// The tiles open but off the map (v171), each `[place, frame]`: its place in
     /// [`Puzzle::tiles`] and the original's picture of the map's edge drawn there
     /// ([`PuzzleEdge`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -597,7 +607,83 @@ pub struct PuzzlePictures {
     pub objects: Vec<PuzzleObject>,
 }
 
-/// A tile of a puzzle's view off the map ([`PuzzlePictures::edges`], v170): on the wire the array
+/// What the scenario information shows in play beside what every view tells (the players' colours,
+/// teams, kinds, handicaps and bonuses, the conditions): v172, E24 L8b (`h3_game::scenario`,
+/// GAM-SCN-001). The original shows it every player, so this answer alone tells one of the others'
+/// factions and first heroes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scenario {
+    /// The map's header as the game's host read it (no save's part); none from a session whose
+    /// host gave none.
+    pub map: Option<MapSummary>,
+    /// The game's difficulty (0 easy to 4 impossible in the original packs).
+    pub difficulty: u8,
+    /// Each player as the game was begun, by its index.
+    pub players: Vec<BegunPlayer>,
+    /// The town the special victory names, if it names one.
+    pub victory_town: Option<NamedTown>,
+    /// The town the special loss names, if it does.
+    pub loss_town: Option<NamedTown>,
+    /// The hero the special victory names, if it does, by its id: its own name is its look's, which
+    /// every player is told ([`HeroLooks`](super::HeroLooks)).
+    pub victory_hero: Option<u16>,
+    /// The hero the special loss names, if it does.
+    pub loss_hero: Option<u16>,
+    /// The monster the special victory names, if it does.
+    pub monster: Option<NamedMonster>,
+}
+
+/// A player as the game was begun (`h3_game::BegunView`; v172).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BegunPlayer {
+    /// Its faction's handle, a Random choice drawn; none for a player without one.
+    pub faction: Option<u16>,
+    /// Its first hero, whatever became of it since; none for a player that began without one.
+    pub hero: Option<FirstHero>,
+}
+
+/// A player's first hero (v172).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FirstHero {
+    /// The hero.
+    pub hero: u16,
+    /// Its type's handle.
+    pub hero_type: u16,
+}
+
+/// A town a condition's text names (`h3_game::NamedTown`; v172).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NamedTown {
+    /// The town's id.
+    pub town: u16,
+    /// Its name.
+    pub name: String,
+    /// The listed name's place, for a client that names it from its own catalogue; none for a
+    /// map's name.
+    pub listed: Option<ListedName>,
+    /// It has a Fort, a Citadel or a Castle now (the original's word for it: a castle, else a
+    /// town).
+    pub fortified: bool,
+}
+
+/// A monster a condition's text names (`h3_game::NamedMonster`; v172): never its tile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NamedMonster {
+    /// Its creature's handle.
+    pub creature: u16,
+    /// Where it stands: the original's direction, 0 north, then clockwise to 7 north-west, 8 the
+    /// middle.
+    pub direction: u8,
+    /// It stands underground.
+    pub underground: bool,
+}
+
+/// A tile of a puzzle's view off the map ([`PuzzlePictures::edges`], v171): on the wire the array
 /// `[place, frame]`, its place in the view, row by row, and the frame of the original's picture of
 /// the map's edge there (0 to 35: 0x412900, the corners 16 to 19, the sides four frames each by
 /// the tile's place along them, further out by both).
@@ -771,7 +857,7 @@ pub struct Moves {
     /// The nodes (from 1, ascending) of the reachable tiles a monster guards (v109).
     pub guarded: Vec<u32>,
     /// The entrances the player has explored of the towns and map garrisons not of its team that
-    /// an army defends (v170, E24 L5; MCL-Q37 (a), TWN-VEW-010, `h3_game::defended`), reached
+    /// an army defends (v171, E24 L5; MCL-Q37 (a), TWN-VEW-010, `h3_game::defended`), reached
     /// today or not: the original's cursor shows the attack there whatever the player knows of
     /// their garrisons.
     pub defended: Vec<Pos>,
@@ -925,7 +1011,7 @@ pub enum AllySeen {
         /// Whether the town's Mage Guild offers it a spell book for the player's gold
         /// (TWN-GLD-007).
         book: bool,
-        /// What its hero screen shows (v170, E24 L10: the Kingdom Overview's portrait opens it).
+        /// What its hero screen shows (v171, E24 L10: the Kingdom Overview's portrait opens it).
         screen: AllyScreen,
     },
     /// The garrison hero of the ally's town that a hero of the player's visits, whose portrait
@@ -950,13 +1036,13 @@ pub enum AllySeen {
         formation: Formation,
         /// Its tactics flag.
         tactics: bool,
-        /// Its owner's quest log (v170, E24 L5; ADV-QST-011, MCL-Q331 (b)): what the screen's Quest
+        /// Its owner's quest log (v171, E24 L5; ADV-QST-011, MCL-Q331 (b)): what the screen's Quest
         /// Log opens, as [`super::GameObservation::quests`] tells the viewer its own.
         quests: Vec<QuestLogEntry>,
     },
 }
 
-/// What an ally's visitor's hero screen shows ([`AllySeen::Visitor`], v170; `h3_game::AllyScreen`): the
+/// What an ally's visitor's hero screen shows ([`AllySeen::Visitor`], v171; `h3_game::AllyScreen`): the
 /// same as [`AllySeen::Held`] tells of a garrison hero.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

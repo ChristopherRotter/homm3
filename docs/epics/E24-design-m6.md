@@ -5261,7 +5261,7 @@ dialog's and the town's bars 0x5D4EBF, the meeting's portraits 0x5B00DB). Only D
 - **A computer's gift** to a human ally (its turn's middle, CPU-TWN-015) is told in every game: on this
   machine (both flags, so any hot seat's human) one box with every resource it gives at a time, no
   timeout; to another machine 1074 for each resource. Its **requests** (a share below 0: 1075, GENRLTXT
-  360, or 361 for several, 15 s where a turn timer runs) are read here and not built: `MCL-STUB-152`.
+  360, or 361 for several, 15 s where a turn timer runs) are built since E24 L5b: E24-design-last.md §9.117.
 - **The engine** (`cross-lane`; ADV-MKT-004 amended, protocol v161): `ResourceSent { player, from,
   resource, amount }` after the gain, to the receiver alone. Before, nothing named the giver.
 - **The client:** `h3_map_view::ending`'s `Fact::Sent`, its box by `Words::fact`, `Words::boxes` for who is
@@ -5381,8 +5381,8 @@ Nothing recorded (no network game runs under Wine).
   frame gone, as the original's. Who waits looks, turns either backpack in his window and leaves; the
   other's change gives both backpacks unturned, as the original's record written over his.
 - **Play** (`crate::meeting_play::Hosted::follow`): the visitor's window as its decision's; the visited
-  hero's player's opens on the other's turn once the visitor's walk is shown and the map stands idle
-  (`Session::trade_due`), and closes what he had open (`KeptMessage::Trade`, as a battle's message does).
+  hero's player's opens on the other's turn once the walks he missed are shown, the visitor's last (since E24 M8,
+  design-m8 §8.64), and the map stands idle (`Session::trade_due`), and closes what he had open (`KeptMessage::Trade`, as a battle's message does).
   Each pass reads the session and lays the screen out again where the trade changed; it closes with the
   trade: the visitor's OK, his turn's time, a seat handed over, the connection's loss.
 - **OK by the visited hero's player** closes his own screen alone; with the action he passes it first

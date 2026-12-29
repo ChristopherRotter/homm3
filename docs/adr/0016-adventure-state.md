@@ -1599,10 +1599,14 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    point 4). It carries the count (the viewer's team's marks v of n, the pinned table), the
    uncovered pieces (the first c ranks of the viewer's colour's walk, through the viewer's chosen
    faction's order) and, for each **view tile whose centre lies in no covered piece's
-   rectangle**, its terrain and the pictures of the non-flat objects drawn there (no rivers,
-   roads, flat objects, heroes or shroud), **by its place in the view**: never the origin's map
+   rectangle**, its terrain, **by its place in the view**, and, for each **view tile an uncovered
+   piece touches** (amended 2026-12-29 for E24 L8, protocol v171: until then the centres' tiles
+   alone; MCL-Q557 (a), the user, the same day), its terrain's picture and the pictures of the
+   non-flat objects drawn there (no rivers, roads, flat objects, heroes or shroud), each object
+   whole by its anchor's place in the view, also where its other cells lie under covered pieces;
+   for such a tile off the map the frame of the map's edge drawn there. Never the origin's map
    coordinates and **never the Grail's tile** (no mark, even with every piece uncovered or after
-   the dig; T-41 does not arise); a view tile off the map shown as nothing; without obelisks, or
+   the dig; T-41 does not arise), never a tile no uncovered piece touches; without obelisks, or
    on a map without a Grail, the pieces and no map. The new events: **`ObeliskVisited {
    obelisk, first }`** to the visitor's team; **`Dug { hero, found }`** to the viewers that see
    the tile, `found` to the hero's team alone; the Hole's addition as an added object's. Each
@@ -2163,3 +2167,6 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   random one became is public where it is seen, as a placed one; a visit's knowledge told to its visitor's
   owner, a find's emptying as its team's own last visit left it; the defended towns and map garrisons
   the cursor names.
+- 2026-12-29 (E24 L8 `shared/`): point 6, the puzzle map's pictures told of every view tile an uncovered piece touches,
+  each object whole, and the map's edge's frame off the map (protocol v171), by the user's answer of the same day
+  (MCL-Q557 (a)): decision 284 widened, never the Grail's place.

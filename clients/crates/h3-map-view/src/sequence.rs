@@ -34,6 +34,19 @@ pub struct Sequences {
     pub sequence: Vec<Sequence>,
 }
 
+/// What the original's own generator drew in a recording, for the comparison alone (E24 L9b; play
+/// draws its own): the harness accepts it, the viewer shows it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Drew {
+    /// The first pickup's sound, by its place among the seven (`artifact_pickup_remove` 0x49E170).
+    #[serde(default)]
+    pub pickup: usize,
+    /// An empty Seer's Hut's message, by its place among the three (`seer_hut_visit` 0x573670).
+    #[serde(default)]
+    pub empty: usize,
+}
+
 /// One sequence.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -63,6 +76,9 @@ pub struct Sequence {
     /// Move Reminder's setting (E24 M4 T1a, design §5.1: 1, End Turn asks while a hero can still
     /// move; 0 or none, the harness's settings, it does not).
     pub move_reminder: Option<u32>,
+    /// Quick Combat's setting (E24 M8 T6c's harness, 1 on; E24 L4): the record tells a battle hidden,
+    /// so the viewer only accepts it.
+    pub quick_combat: Option<u32>,
     /// Whether the viewer draws it yet (E24 M7 T6c2: none or true; false for one recorded before
     /// the viewer draws what it shows, which the harness's `drawn` passes by).
     pub drawn: Option<bool>,
@@ -74,6 +90,9 @@ pub struct Sequence {
     /// draw's value): the viewer takes their outcome from the live part's `[[turn]]`, so it only
     /// accepts them.
     pub rolls: Option<BTreeMap<String, i64>>,
+    /// What the original's generator drew in the recording that no fact at 0 tells ([`Drew`]).
+    #[serde(default)]
+    pub drew: Drew,
     /// Computer Walk Speed (E24 M4 T1b2, design §5.2: 2 to 5 as the harness writes it; none, the
     /// harness's settings' 3).
     pub computer_speed: Option<usize>,
@@ -99,6 +118,9 @@ pub struct Sequence {
     /// `"retreat"`, or a list of them, one per battle): the harness plays the original's battle
     /// by it; the viewer plays the record's (E24 M4 T5b2), so it only accepts it.
     pub battle: Option<BattlePlan>,
+    /// The seed the original's generator takes again at each battle's result window (E24 L4, the
+    /// harness's; [`Sequence::engine_seed`] the engine's): the viewer only accepts it.
+    pub battle_seed: Option<u32>,
     /// A hot seat's humans' names from Red on (E24 M5 T5, design §5.31: the situation's colours
     /// with a hero in their order, the first ones; the rest computers): each human's hand-over
     /// asks for its seat by its name ([`Sequence::names`]). None: a single human's game.
@@ -433,6 +455,7 @@ impl Sequence {
                     (None, None, None) => match offer_key(name) {
                         Some(n) => Action::Offer(n),
                         None if name == SPACE => Action::Visit,
+                        None if name == NEXT_TOWN => Action::NextTown,
                         None => chat_key(name)
                             .ok_or_else(|| failed(&format!("`{name}`: no key of the map's")))?,
                     },
@@ -680,6 +703,9 @@ fn hotkey(name: &str) -> Option<Hotkey> {
 
 /// Space by xdotool's name (E24 M3 T6b3: [`Action::Visit`]).
 const SPACE: &str = "space";
+
+/// T by xdotool's name (E24 L11: [`Action::NextTown`]).
+const NEXT_TOWN: &str = "t";
 
 /// A message box's hotkeys by xdotool's names (E24 M4 T1a: Enter the OK's, Escape the Cancel's,
 /// `message_box_build` 0x4F6990; [`Action::BoxKey`]).

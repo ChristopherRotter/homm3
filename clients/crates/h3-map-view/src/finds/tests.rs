@@ -18,6 +18,7 @@ fn texts() -> Catalogue {
         r#""library": "LIBRARY", "library-visited": "LIBRARY0", "#,
         r#""library-refused": "LIBRARY NO", "idol": "IDOL", "idol-visited": "IDOL0", "#,
         r#""arena-visited": "ARENA0", "school-visited": "MAGIC0", "war-visited": "WAR0", "#,
+        r#""maps-bought": "MAPS0", "#,
         r#""temple": "TEMPLE", "temple-visited": "TEMPLE0", "#,
         r#""buoy": "BUOY", "buoy-visited": "BUOY0", "swan-pond": "SWAN", "#,
         r#""swan-pond-visited": "SWAN0", "faerie-ring": "RING", "faerie-ring-visited": "RING0", "#,
@@ -249,8 +250,16 @@ fn a_finds_facts_from_its_class_its_word_and_its_marks() {
             })
         );
     }
-    // E24 L5: the Arena, the Schools and the Tree visited; not visited, a question's.
-    for (class, text) in [(4, "ARENA0"), (47, "MAGIC0"), (102, "TREE0"), (107, "WAR0")] {
+    // E24 L5: the Arena, the Schools, the Tree and a Cartographer visited; not visited, a
+    // question's.
+    let asked = [
+        (4, "ARENA0"),
+        (13, "MAPS0"),
+        (47, "MAGIC0"),
+        (102, "TREE0"),
+        (107, "WAR0"),
+    ];
+    for (class, text) in asked {
         let find = Find::of([class, 0], None, visited, None, sign).unwrap();
         assert_eq!(Find::asked(class), Some(find.clone()));
         assert_eq!(told(&find), told_text(text, &[]));

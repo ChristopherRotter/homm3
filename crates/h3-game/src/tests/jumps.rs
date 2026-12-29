@@ -105,6 +105,9 @@ fn a_guarded_entrances_jump_follows_its_guards_battle() {
     let events = win(&mut state, &rules);
     assert_eq!(exits(&events), [exit]);
     assert_eq!(state.adventure().hero(HERO).unwrap().pos, exit);
+    // Told as the entrance's visit going on (E24 L4).
+    let told = |e: &GameEvent| rests::resumes(e, VisitRest::Object);
+    assert!(events.iter().any(told), "{events:?}");
 }
 
 // covers: ADV-MON-006, GAM-DEC-007, ADV-TEL-003
@@ -192,6 +195,8 @@ fn a_battle_at_a_monoliths_exit_holds_the_jump_until_the_winners_levels() {
     let events = win(&mut state, &rules);
     assert_eq!(exits(&events), [exit]);
     assert_eq!(state.adventure().hero(HERO).unwrap().pos, exit);
+    let told = |e: &GameEvent| rests::resumes(e, VisitRest::Jump);
+    assert!(events.iter().any(told), "{events:?}");
 }
 
 // covers: GAM-BAT-004, GAM-DEC-007

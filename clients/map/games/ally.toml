@@ -1,0 +1,33 @@
+# E24 L5b (docs/epics/E24-design-last.md §9.116, §9.117): the map of `ally.window.txt`, what is too dear for Red and
+# what its computer ally gives and asks. Red's kingdom is emptied on day 1 by the map's event. Its Knight at (10, 11)
+# below a land Cartographer (entrance (10, 10)), four columns west of a School of Magic (entrance (14, 10)); its Ranger
+# at (18, 11) below a School of War (entrance (18, 10)), four columns west of a Tree of Knowledge (entrance (22, 10)).
+# On day 2 Red finds 5 000 gold. Blue, a computer of Red's team, has a town with a Marketplace and finds on day 1 far
+# more mercury and gems than it needs, and little else; Green, their enemy, sits in the far corner.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 11], class = 0 },
+    { at = [18, 11], class = 2 },
+    { at = [12, 30], owner = 1, class = 1 },
+    { at = [34, 34], owner = 2, class = 1 },
+]
+towns = [
+    { at = [10, 20], faction = 0, owner = 0, buildings = "fort" },
+    { at = [14, 28], faction = 1, owner = 1, buildings = "townhall", bits = [8] },
+    { at = [34, 30], faction = 1, owner = 2, buildings = "fort" },
+]
+teams = [0, 0, 1, 1, 1, 1, 1, 1]
+teams_in_map = true
+view = [0, 0, 0]
+objects = [
+    { def = "AVXmaps0.def", at = [11, 10] },
+    { def = "AVSschm0.def", at = [14, 10] },
+    { def = "AVSwar20.def", at = [19, 10] },
+    { def = "AVXtrek0.def", at = [23, 10] },
+]
+events = [
+    { message = "The treasury is empty.", resources = [-1000, -1000, -1000, -1000, -1000, -1000, -100000], players = [0], day = 1 },
+    { message = "An heirloom is sold.", resources = [0, 0, 0, 0, 0, 0, 5000], players = [0], day = 2 },
+    { message = "A caravan has come.", resources = [0, 400, 0, 0, 0, 400, 0], players = [1], day = 1, computers = true },
+]

@@ -297,6 +297,14 @@ fn the_shell_s_assets_are_named_once() {
             "slider.pcx",
             "cprsmall.def",
             "un44.def",
+            "adopflgr.pcx",
+            "adopflgb.pcx",
+            "adopflgy.pcx",
+            "adopflgg.pcx",
+            "adopflgo.pcx",
+            "adopflgp.pcx",
+            "adopflgt.pcx",
+            "adopflgs.pcx",
             "gspbut2.def",
             "CHATPLUG.pcx",
             "selslide.pcx",
@@ -310,7 +318,7 @@ fn the_shell_s_assets_are_named_once() {
     // A name given twice in another case is kept once.
     let mut twice = layout;
     twice.cursor.def = String::from("MMENUNG.DEF");
-    assert_eq!(names(&twice).len(), 170);
+    assert_eq!(names(&twice).len(), 178);
 }
 
 #[test]

@@ -72,7 +72,7 @@ pub use command::{
     BattleStart, Choice, ChoiceKind, Combatant, Defender, Drowned, Exchange, Garrison, HeroGains,
     HillFortError, HillFortVisit, HireDialog, HireError, HireSource, HireTarget, MarketError,
     MarketPlace, MarketVisit, Meeting, Moments, NoRoom, NothingWhy, Offer, OfferKind, OwnHeroes,
-    Pick, PrisonVisit, QuestText, ServiceVisit, ShipyardBlock, Sink, UniversityPlace,
+    Pick, PrisonVisit, QuestRefusal, QuestText, ServiceVisit, ShipyardBlock, Sink, UniversityPlace,
     UniversityVisit, Viewers,
 };
 pub use market::{Lot, MarketParams, MarketParamsError, Trader};
@@ -95,11 +95,11 @@ pub use ruleset::{
     MAX_MONSTER_COUNT, MAX_PICKUP_AMOUNT, MAX_PLAYERS, MAX_SEVENTHS, MAX_STOCK, MarkLifetime,
     Market, MarketParamsDef, MarketScreen, MonolithWay, MonsterParams, MonsterParamsDef,
     MonthParams, MonthParamsDef, ObjectKind, ObjectKindDef, ObjectType, ObjectTypeDef,
-    ObjectTypeId, OnceBonus, PORTAL_CHOSEN_FROM, Passage, Pickup, PickupDef, Pyramid, PyramidDef,
-    RandomDwellingDef, RiverDef, RiverId, RiverKind, RoadDef, RoadId, RoadKind, RumourParams,
-    SpellParams, StartParams, StartParamsDef, StartingResources, StartingResourcesDef,
-    TerrainMovement, TerrainMovementDef, TerrainWalker, TerrainWalkerDef, Turn, TurnDef, Visit,
-    WarMachineFactory, WarMachineFactoryDef, Weekday,
+    ObjectTypeId, ObjectTypeOverride, OnceBonus, PORTAL_CHOSEN_FROM, Passage, Pickup, PickupDef,
+    Pyramid, PyramidDef, RandomDwellingDef, RiverDef, RiverId, RiverKind, RoadDef, RoadId,
+    RoadKind, RumourParams, SpellParams, StartParams, StartParamsDef, StartingResources,
+    StartingResourcesDef, TerrainMovement, TerrainMovementDef, TerrainWalker, TerrainWalkerDef,
+    Turn, TurnDef, Visit, WarMachineFactory, WarMachineFactoryDef, Weekday,
 };
 pub use search::{
     ComputerSearch, NoAsks, Route, RouteStep, SearchAsks, SearchFog, SearchJumps, SearchMode,
@@ -186,7 +186,9 @@ pub use visions::VisionsReach;
 /// other map's encoding is v36's, so no version. v37 (the town lane, `cross-lane`; MCL-Q38,
 /// TWN-LST-001): last, each town's place in its owner's list ([`AdventureState::town_list`]). Since
 /// E24 L9 the quests' block is followed by what each quest object speaks with (`quest_words.rs`,
-/// ADV-QST-014), only on a map with one: so again no version.
+/// ADV-QST-014), only on a map with one: so again no version. Nor since R-l5-3 (E24 L5b): the visits'
+/// block ends with the emptied objects a player knows not emptied, only when there are any
+/// (ADV-VIS-006, `Visits::unseen`).
 pub const ADVENTURE_STATE_HASH_VERSION: u32 = 37;
 
 /// Version of the adventure ruleset part's canonical hash encoding (ADR-0015 point 2; owned by the

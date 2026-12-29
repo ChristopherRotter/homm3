@@ -3500,6 +3500,47 @@ fn the_base_and_sod_packs_name_the_flat_types() {
 }
 
 #[test]
+fn an_object_type_s_change_is_read() {
+    // E34 M2 T2d3: a name, a kind as an object type's, or both; the target a full key.
+    let read = |text: &str| parse(&format!("[[object_type_override]]\n{text}"));
+    let pack = read("target = \"q:hole\"\nname = \"Pit\"\n").unwrap();
+    let [o] = pack.object_type_overrides.as_slice() else {
+        panic!("{:?}", pack.object_type_overrides)
+    };
+    assert_eq!(
+        (&o.target, o.name.as_deref()),
+        (&key_of("q:hole"), Some("Pit"))
+    );
+    assert_eq!(o.kind, None);
+    let pack = read("target = \"q:camp\"\nrefugee_camp = { levels = [1, 7] }\n").unwrap();
+    let o = &pack.object_type_overrides[0];
+    assert_eq!(o.name, None);
+    assert!(matches!(o.kind, Some(ObjectKindDef::RefugeeCamp { .. })));
+    for (text, error) in [
+        ("name = \"Pit\"\n", "missing field `target`"),
+        ("target = 1\n", "invalid type"),
+        ("target = \"q:a\"\nname = 1\n", "invalid type"),
+        (
+            "target = \"q:a\"\nvisit = \"enter\"\n",
+            "`visit` cannot change",
+        ),
+        ("target = \"q:a\"\nbogus = 1\n", "unknown field"),
+    ] {
+        let err = read(text).unwrap_err();
+        assert!(
+            matches!(&err, AdventurePackError::Syntax(e) if e.contains(error)),
+            "{text}: {err:?}"
+        );
+    }
+    assert!(matches!(
+        read("target = \"hole\"\n"),
+        Err(AdventurePackError::Key(_))
+    ));
+    // Two kinds are an error, as an object type's.
+    assert!(read("target = \"q:a\"\nempty = {}\ntavern = {}\n").is_err());
+}
+
+#[test]
 fn a_packs_largest_map_is_read() {
     // E34 M2 T2c3c (HT-31): only a pack with larger maps than the parameters' names one.
     assert_eq!(parse("").unwrap().largest_map, None);

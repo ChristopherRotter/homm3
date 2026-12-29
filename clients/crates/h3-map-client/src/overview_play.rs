@@ -27,6 +27,7 @@
 //! session's error closes the window (told).
 
 use h3_formats::lod::LodArchive;
+use h3_map::model::Pos;
 use h3_map_view::art::MapArt;
 use h3_map_view::batch::Batch;
 use h3_map_view::creature;
@@ -35,6 +36,7 @@ use h3_map_view::keys::Keys;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::overview::{self, After, Answer, Child, Kit, Memory, Open, Opening};
 use h3_map_view::panels;
+use h3_map_view::reach::OverviewTown;
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::panel::TownLayout;
 use h3_map_view::town::{Table, played};
@@ -61,11 +63,6 @@ use crate::recruit_play::{self, Recruit};
 use crate::window::Session;
 use crate::{book_play, town_play};
 
-/// The profile of its display's slips, the original's until the user's word (MCL-Q573 to Q575, Q578):
-/// the backpack's way back, the flags' list with few kinds, the keys that leave the bar's thumb, a
-/// dwelling of four creatures shown as one's.
-const ODDITIES: Bugs = Bugs::Original;
-
 /// The fades' marks from the opening and from the close: the picture under it at half and at a
 /// quarter, then black; the window's own at a quarter, at half, whole.
 const HALF: u64 = 50;
@@ -87,7 +84,14 @@ pub(crate) struct Fixed<'a> {
     pub manifest: &'a GameManifest,
     pub picks: Option<u64>,
     pub sod: bool,
+    /// The viewer's heroes on a town's entrance ([`hero_play::visitors`]): no Dismiss on their
+    /// screens, a garrison hero's list's too.
+    pub visitors: &'a [u16],
     pub player: u8,
+    /// The profile: play's fixes the original's slips of the display (the user, 2026-12-29: MCL-Q573
+    /// the backpack's way back, Q574 the flags' list with few kinds, Q575 the keys that leave the
+    /// bar's thumb, Q578 a dwelling of four creatures shown as one's, Q579 what a change leaves on
+    /// the screen), the original's for the recordings' comparison.
     pub bugs: Bugs,
     /// Opened on another player's turn.
     pub waiting: bool,
@@ -106,8 +110,8 @@ enum Over<'a> {
 pub(crate) enum Left {
     /// To the map.
     Map,
-    /// For the screen of the town at this place of the viewer's list.
-    Town(usize),
+    /// For the screen of this town.
+    Town(OverviewTown),
 }
 
 /// The window without the session it asks and commands (each call lends it).
@@ -118,7 +122,9 @@ pub(crate) struct Overview<'a> {
     /// The creature dialogs' parts: their descriptions' pictures' sizes, the dismissal's question.
     sizes: [[i32; 2]; 2],
     question: MessageBox,
-    /// The day's income and the towns' answers as they came; the towns asked anew.
+    /// The day's income of the window's opening, kept whatever is changed in it (the original writes
+    /// it once, `player_gold_income`'s one call here 0x51ECA2); the towns' answers as they came; the
+    /// towns asked anew.
     income: Option<Vec<Amount>>,
     screens: Vec<(u16, TownScreen)>,
     asked: Vec<u16>,
@@ -176,6 +182,15 @@ fn whole(ally: &AllyHero) -> AllyHero {
     whole
 }
 
+/// The entrance `at` as the map's tiles are named.
+fn door([x, y, z]: [i32; 3]) -> Option<Pos> {
+    Some(Pos {
+        x: u8::try_from(x).ok()?,
+        y: u8::try_from(y).ok()?,
+        z: u8::try_from(z).ok()?,
+    })
+}
+
 fn view(s: &dyn Session) -> Result<GameObservation, String> {
     s.view().ok_or_else(|| "the session gives no view".into())
 }
@@ -198,7 +213,7 @@ impl<'a> Fixed<'a> {
             art: self.art,
             catalogue: self.catalogue,
             manifest: self.manifest,
-            visitors: &[],
+            visitors: self.visitors,
             sod: self.sod,
             no_dismiss: true,
             player: self.player,
@@ -244,7 +259,7 @@ impl<'a> Fixed<'a> {
                 screens,
             },
             hero: &self.layout.hero,
-            bugs: ODDITIES,
+            bugs: self.bugs,
         };
         let (amounts, date) = town_play::kingdom_bar(&view, s.rules());
         let kingdom = overview::of(&sources, &view, income, (amounts, date));
@@ -319,7 +334,7 @@ impl<'a> Overview<'a> {
             kingdom,
             (&fixed.town.1.kingdom_bar, resources),
             memory,
-            (fixed.bugs, ODDITIES),
+            fixed.bugs,
         );
         let mut window = Self {
             fixed,
@@ -428,15 +443,22 @@ impl<'a> Overview<'a> {
         self.decode_shown()
     }
 
-    /// The kingdom after a change: read again at once, the engine asked again for what it answers.
+    /// The kingdom after a change: read again at once, the engine asked again for its towns' screens'
+    /// facts; the day's income stays the opening's.
     fn renewed(&mut self, s: &mut dyn Session, after: After) -> Result<(), String> {
         self.acted = true;
         self.asked.clear();
-        if let Some(income) = s.income()? {
-            self.income = Some(income.unwrap_or_default());
-        }
         self.read(&*s, after)?;
         self.ask(s)
+    }
+
+    /// Whether the session's view lists other towns than those shown, or a hero shown no more: lost
+    /// to another player on its turn (as the town screen's `list_moved`, E24 M8 T9 R4-2).
+    fn moved_on(&self, s: &dyn Session) -> bool {
+        let shown = self.open.kingdom();
+        let same = |now: Vec<u16>| shown.towns.iter().map(|t| t.town).eq(now);
+        let mut heroes = shown.heroes.iter();
+        !s.towns().is_none_or(same) || heroes.any(|h| s.army(h.screen.hero).is_none())
     }
 
     /// `opening` laid out over the window and given.
@@ -542,7 +564,12 @@ impl<'a> Overview<'a> {
             Answer::Town(town) => {
                 let towns = &self.open.kingdom().towns;
                 let place = towns.iter().position(|t| t.town == town).unwrap_or(0);
-                self.end(Left::Town(place), now);
+                let entrance = towns.get(place).and_then(|t| t.entrance);
+                let left = OverviewTown {
+                    place,
+                    door: entrance.and_then(door),
+                };
+                self.end(Left::Town(left), now);
                 Ok(())
             }
             Answer::Closed => {
@@ -555,7 +582,7 @@ impl<'a> Overview<'a> {
     fn end(&mut self, left: Left, now: u64) {
         self.lines.push(match left {
             Left::Map => "the Kingdom Overview closed".to_owned(),
-            Left::Town(place) => format!("the Kingdom Overview closed for town {place}"),
+            Left::Town(town) => format!("the Kingdom Overview closed for town {}", town.place),
         });
         self.ended = Some((now, left));
         self.changed = true;
@@ -763,7 +790,14 @@ impl<'a> Overview<'a> {
                     _ => None,
                 };
                 self.changed |= self.creature.tick(dialog, &self.batch, now);
-                self.ask(s)
+                // What another player took on its turn is no more the viewer's to show.
+                let lost = self.fixed.waiting && self.moved_on(&*s);
+                let read = if lost {
+                    self.read(&*s, After::Told)
+                } else {
+                    Ok(())
+                };
+                read.and_then(|()| self.ask(s))
             }
         };
         if let Err(why) = passed {
@@ -994,6 +1028,7 @@ impl Dialog for Hosted<'_, '_> {
             Some(Over::Hire(hire)) => hire.hides_cursor(),
             None => self.window.open.child().is_some_and(|child| match child {
                 Child::Creature(open) => open.describes(),
+                Child::Box(open) => open.describes(),
                 child => child.held(),
             }),
         }

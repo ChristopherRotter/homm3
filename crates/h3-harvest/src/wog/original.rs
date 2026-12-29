@@ -155,11 +155,10 @@ fn committed(fresh: &pack::Pack) -> Vec<String> {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../packs")
         .join(pack::ID);
-    [("core.toml", &fresh.core), ("battle.toml", &fresh.battle)]
-        .into_iter()
+    (fresh.files().into_iter())
         .filter(|(file, text)| {
             let found = std::fs::read_to_string(folder.join(file)).unwrap_or_default();
-            found.replace("\r\n", "\n") != **text
+            found.replace("\r\n", "\n") != *text
         })
         .map(|(file, _)| format!("packs/{}/{file} is not what the harvest writes", pack::ID))
         .collect()

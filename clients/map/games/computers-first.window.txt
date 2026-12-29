@@ -1,0 +1,38 @@
+# E24 L6 (docs/epics/E24-design-last.md §9.21, §9.62): a hot seat whose first player is a computer: on
+# `computers-first.toml`'s map (write it with `h3-map-view situation map/games/computers-first.toml --out <m>.h3m`, gzip
+# it), then `h3play.py run clients/map/games/computers-first.window.txt --map <m>.gz --humans 1,2 --computers fair
+# --quick-combat`. Red's computer plays before Blue: the game opens on Blue's cover, over no map, whether Red's turn is
+# over by then or not; after it Blue's map and its own turn, its End Turn; Tan's cover, its End Turn; Red's day 2 on
+# Tan's view; Blue's cover, its day 2. Quit.
+
+wait 2
+# Blue's cover
+shot opening
+key Return
+wait 6
+shot blue
+# 0 end-turn
+key e
+wait 1.5
+key Return
+wait 3
+# Tan's cover
+shot tan-cover
+key Return
+wait 6
+shot tan
+# 1 end-turn
+key e
+wait 1.5
+key Return
+wait 6
+# Red's day 2 over; Blue's cover
+shot blue-cover
+key Return
+wait 6
+shot day2
+quit
+expect colour 1's view:
+expect colour 2's view:
+expect the view waits
+expect another human's turn came

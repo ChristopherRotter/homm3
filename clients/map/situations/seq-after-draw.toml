@@ -1,0 +1,21 @@
+# A battle between two humans' heroes that ends in a draw (E24 L4; `after-draw`; MCL-STUB-12):
+# Red's hero on (8, 12) with one Skeleton casts Armageddon at its first turn, which burns both
+# armies (a Skeleton and 5 Skeletons, 6 hit points each, under at least 80 damage). Both heroes
+# leave the map. Red's Attack, Defense, Power and Knowledge 1, 1, 5, 10 (the spell's 24 points)
+# from the map; towns, view and start as `seq-seat-human-hero`'s.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [8, 12], class = 12, map_army = [[56, 1]], map_primary = [1, 1, 5, 10], spells = [26] },
+    { at = [11, 12], owner = 1, class = 6, map_army = [[56, 5]] },
+]
+towns = [
+    { at = [8, 30], faction = 0, owner = 0, buildings = "fort" },
+    { at = [26, 31], faction = 1, owner = 1, buildings = "fort" },
+]
+view = [2, 4, 0]
+explored = "start"
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [8, 30] }
+reselect = [8, 12]

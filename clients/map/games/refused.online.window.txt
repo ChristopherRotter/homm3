@@ -1,0 +1,22 @@
+# E24 L11: the lines of `refused.online.window.sh` (`h3play.py`'s commands): the main menu, New Game,
+# Multiplayer, a name, TCP/IP, Host and its OK; in its part `== refused` the box over the dialog's second stage, its OK
+# by Enter, the dialog as it was.
+
+await 548 190 ffffb5 90
+click 643 70
+wait 1
+click 649 180
+wait 1
+type Ann
+click 578 271
+wait 2
+click 578 157
+wait 1
+click 342 353
+wait 3
+
+== refused
+shot {name}-refused
+key Return
+wait 1
+shot {name}-after

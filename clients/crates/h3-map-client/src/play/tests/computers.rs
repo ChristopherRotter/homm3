@@ -3,7 +3,10 @@
 //! on the viewer or on another human of the hot seat fought in it, left at another human's turn.
 
 use h3_battle_client::battle::Remote as _;
+use h3_map_view::replay::Replay;
+use h3_map_view::timeline::{Action, Rules, Start};
 use h3_map_view::turn::Attacked;
+use h3_ui::message::Key;
 
 use super::*;
 use crate::computers::Variant;
@@ -23,7 +26,7 @@ fn hosted(file: &MapFile, humans: &[u8], then: impl FnOnce(&mut HotSeat<'_>, &Ga
         let threads: Threads<'_> = Box::new(move |job| {
             scope.spawn(job);
         });
-        let mut hot = HotSeat::start_on(&game, &rules, Some(threads)).unwrap();
+        let mut hot = HotSeat::start_on(&game, &rules, (Some(threads), None)).unwrap();
         then(&mut hot, &game, &rules);
     });
 }
@@ -332,8 +335,9 @@ fn a_hidden_attack_on_another_human_is_laid_out_from_that_human_s_record() {
 #[test]
 fn an_attack_from_beside_sends_no_view_to_what_it_attacks_on_this_machine() {
     // E24 L2 (the review's R-l2-7): Blue's Angels stand beside Red's hero and attack with no step in
-    // sight. The record's walk of no hero has the view go to the attacked hero, which a network game's
-    // machine selects (`network_battle` 0x4ACF06); a game of this machine selects nothing.
+    // sight. A record's battle told so has the view go to the attacked hero, which a network game's
+    // machine selects (`network_battle` 0x4ACF06); a game of this machine selects nothing, the view on
+    // the attacker, chosen without a step (E24 L6).
     let map = "size = 36\nterrain = \"grass\"\n\
          heroes = [{ at = [5, 5], class = 2, map_army = [[0, 60], [0, 60]] }, \
          { at = [6, 5], owner = 1, map_army = [[12, 5]] }]\n\
@@ -361,8 +365,10 @@ fn an_attack_from_beside_sends_no_view_to_what_it_attacks_on_this_machine() {
             .unwrap();
             let laid = |turns: &[h3_map_view::timeline::NextTurn]| {
                 let walks = turns.iter().flat_map(|n| &n.walks);
-                let mut attacks = walks.filter(|w| w.bare()).flat_map(|w| w.defends.clone());
-                attacks.next().unwrap()
+                let mut attacks = walks.filter(|w| !w.defends.is_empty());
+                let attack = attacks.next().unwrap();
+                assert!(attack.steps.is_empty() && !attack.bare());
+                attack.defends[0].clone()
             };
             let told = laid(&turns);
             assert_eq!((told.battle, told.at.is_some()), (began, true));
@@ -441,4 +447,148 @@ fn a_combination_agreed_to_in_a_computer_s_turn_is_assembled_as_its_player_s_beg
             rejoins(&mut reds, own);
         });
     }
+}
+
+#[test]
+fn the_host_shows_each_human_the_computers_turns_it_sees() {
+    // E24 L6 (design-last §9.61): Tan's hero beside Red's, Blue's far off. The hourglass's levels and
+    // the heroes whose turn comes go with the messages of the computer's commands: Tan's hero by its
+    // id to Red, whose view holds it, to Blue as one it does not see.
+    let map = seats("[[12, 15]]", "[[0, 1]]");
+    let file = MapFile::with("view-shown", &map, &[CASTLE]);
+    hosted(&file, &[0, 1], |hot, game, rules| {
+        // (A computer's seat has no view: its hero as Red sees it.)
+        let view = hot.seat(RED).unwrap().view.as_ref().unwrap();
+        let tans = view.adventure.heroes.iter().find(|h| h.owner == 2);
+        let tans = tans.unwrap().id;
+        let mut kept = Kept::default();
+        let mut reds = viewed(hot, (game, rules), RED, None, &mut kept);
+        reds.end_turn(100).unwrap();
+        let mut blues = viewed(hot, (game, rules), BLUE, None, &mut kept);
+        assert_eq!(blues.end_turn(200).unwrap(), Ended::Waits);
+        assert_eq!(waited(&mut blues, 200).0, Ended::Passed);
+        for (player, seen) in [(RED, true), (BLUE, false)] {
+            let (record, live) = hot.since(player, None).unwrap();
+            assert!(!live.turns.is_empty());
+            let told: Vec<u32> = (record.messages.iter())
+                .filter_map(|m| match m {
+                    ServerMessage::GameEvents { n, .. } => Some(*n),
+                    _ => None,
+                })
+                .collect();
+            assert!(live.turns.iter().all(|turn| told.contains(&turn.n)));
+            assert!(live.turns.is_sorted_by_key(|turn| turn.n));
+            let chosen: Vec<Option<u16>> = (live.turns.iter())
+                .flat_map(|turn| turn.chosen.clone())
+                .collect();
+            assert_eq!(chosen.first(), Some(&seen.then_some(tans)), "{chosen:?}");
+            // One hero: 1 000 of the value used up from the start, 9 once its points are.
+            let steps = live.turns.iter().flat_map(|turn| &turn.steps);
+            // Only the tiles its own record tells: none to Blue, who sees no step.
+            let entered: Vec<(u16, u16)> = (record.messages.iter())
+                .filter_map(|m| match m {
+                    ServerMessage::GameEvents { events, .. } => Some(events),
+                    _ => None,
+                })
+                .flatten()
+                .filter_map(|e| match e {
+                    GameEvent::Adventure {
+                        event:
+                            h3_protocol::wire::game::AdventureEvent::HeroStepped {
+                                to: Some(to), ..
+                            },
+                    } => Some((to.x, to.y)),
+                    _ => None,
+                })
+                .collect();
+            assert!((steps.clone()).all(|&(at, _)| entered.contains(&(at.x.into(), at.y.into()))));
+            assert!(seen || steps.clone().count() == 0);
+            let levels: Vec<u8> = (live.turns.iter().filter_map(|turn| turn.glass))
+                .chain(steps.map(|&(_, level)| level))
+                .collect();
+            assert!(live.turns[0].glass.is_some_and(|level| level > 0));
+            assert!(levels.iter().all(|level| *level <= 9), "{levels:?}");
+        }
+    });
+}
+
+#[test]
+fn a_hot_seat_that_opens_on_a_computer_s_turn_is_covered_first() {
+    // E24 L6: Red's computer plays before the humans Blue and Tan (`MCL-QUIRK-126`), its thread held
+    // back here, so that Blue's view opens on its turn: "Blue's turn" over no map first, since another
+    // human may sit there; then Red's turn, Blue's own after it with no second cover. Red's hero far
+    // from theirs: a battle would hold its turn for its human.
+    let map = "size = 36\nterrain = \"grass\"\n\
+         heroes = [{ at = [31, 12] }, { at = [5, 5], owner = 1 }, { at = [5, 30], owner = 2 }]\n\
+         towns = [{ at = [31, 14], faction = 0, owner = 0, buildings = \"castle\" }, \
+         { at = [5, 9], faction = 0, owner = 1, buildings = \"fort\" }, \
+         { at = [5, 34], faction = 0, owner = 2, buildings = \"fort\" }]\nview = [0, 0, 0]\n";
+    let file = MapFile::with("view-covered", map, &[CASTLE]);
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let mut game = begin(&file.0, Some(&[1, 2]), (4, hot_seat::UNLIMITED), &rules).unwrap();
+    game.computers = Computers::of(Variant::Fair);
+    let held = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let jobs = std::rc::Rc::clone(&held);
+    let threads: Threads<'_> = Box::new(move |job| jobs.borrow_mut().push(job));
+    let mut hot = HotSeat::start_on(&game, &rules, (Some(threads), None)).unwrap();
+    assert!(hot.turn().is_none() && hot.computer_acts());
+    assert_eq!(hot.waiting(None), Some(BLUE));
+    let seated = Seated {
+        names: vec![(1, None), (2, None)],
+        timed: false,
+        computers: false,
+        framed: None,
+    };
+    let mut kept = Kept::default();
+    let mut viewed = viewed(&mut hot, (&game, &rules), BLUE, None, &mut kept);
+    viewed.waits = true;
+    crate::script::tests::with_assets(|assets| {
+        let (record, live) = viewed.record().unwrap();
+        let (mut setup, heroes) =
+            crate::paint::for_live(assets, (record, &rules, live), "Blue".into()).unwrap();
+        (setup.painter.play_seat(&mut setup.start, &seated)).unwrap();
+        let [cover, theirs] = &setup.start.turns[..] else {
+            panic!("the cover and Red's turn: {:?}", setup.start.turns.len());
+        };
+        assert!(cover.cover.as_ref().is_some_and(|c| c.replay));
+        assert_eq!((cover.turn.player, theirs.turn.player), (1, 0));
+        assert!(theirs.open && theirs.cover.is_none());
+        let known = setup.start.turns.len() - 1;
+        let shown = |start: &Start, t| {
+            let rules = Rules::new(assets.tables, assets.layout, assets.bugs);
+            let actions = BTreeMap::from([
+                (100, vec![Action::BoxKey(Key::Ok)]),
+                (101, vec![Action::BoxKeyUp(Key::Ok)]),
+            ]);
+            let mut replay = Replay::new(rules, start, actions).unwrap();
+            replay.at(t).unwrap().drawn
+        };
+        let opening = shown(&setup.start, 90);
+        assert!(opening.cover.is_some() && opening.message.is_some());
+        let after = shown(&setup.start, 6_000);
+        assert!(after.cover.is_none() && after.message.is_none());
+        // Red's turn over, Blue's own told: uncovered.
+        let mut last = Ended::Waits;
+        for _ in 0..1_000 {
+            let jobs = held.take();
+            jobs.into_iter().for_each(|job| job());
+            last = viewed.waited(6_000).unwrap();
+            if last == Ended::Again {
+                break;
+            }
+        }
+        assert!(last == Ended::Again && !viewed.waits, "{last:?}");
+        let (record, live) = viewed.record().unwrap();
+        let told = (record, &rules, live);
+        let mut turns =
+            crate::paint::live_turns(&mut setup.painter, told, (&heroes, false), "Blue".into())
+                .unwrap();
+        let asked = crate::paint::covered_first(&setup.start.turns);
+        crate::paint::seat_turns(&mut turns, known - 1, (&seated, asked));
+        let own = turns.last().unwrap();
+        assert_eq!(
+            (asked, own.turn.player, own.cover.is_none()),
+            (true, 1, true)
+        );
+    });
 }

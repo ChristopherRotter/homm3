@@ -13,15 +13,19 @@
 
 pub mod adventure;
 pub mod battlefields;
+pub mod changes;
 pub mod content;
+pub mod creatures;
 pub mod dat;
 pub mod edition;
+pub mod game;
 pub mod gapfill;
 pub mod lod;
 pub mod names;
 pub mod numbers;
 pub mod objects;
 pub mod pack;
+pub mod parts;
 pub mod sources;
 pub mod towns;
 

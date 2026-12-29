@@ -265,11 +265,11 @@ impl AdventureState {
             };
         }
         match self.tile_object(part, tile) {
-            Some((index, _, ty)) if matches!(ty.kind, ObjectKind::Pyramid(_)) => {
+            Some((index, object_type, ty)) if matches!(ty.kind, ObjectKind::Pyramid(_)) => {
                 if self.is_emptied(index) {
                     AdventureOutcome::default()
                 } else {
-                    self.loot_pyramid(rules, hero, index)
+                    self.loot_pyramid(rules, hero, (index, object_type), sink)
                 }
             }
             Some((index, object_type, ty))

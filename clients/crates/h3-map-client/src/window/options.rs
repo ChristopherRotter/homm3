@@ -27,7 +27,7 @@ const fn of(settings: Settings) -> Options {
 }
 
 /// The view's start with the host's `settings`; as it was without them (a map viewed alone).
-pub(super) fn begin(start: &mut Start, settings: Option<Settings>) {
+pub(crate) fn begin(start: &mut Start, settings: Option<Settings>) {
     let given = settings.map(|s| (0, of(s)));
     hosted(start).options = given.into_iter().collect();
 }

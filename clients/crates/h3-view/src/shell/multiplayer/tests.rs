@@ -647,7 +647,7 @@ fn tcp_ip_from_load_game_is_new_game_s_and_says_whose_it_is() {
     m.told(Told::Opened(None));
     assert_eq!(buttons(&m), [true, false, true]);
     // The server keeps no saves: its box alone, the network closed until it is told open again.
-    m.told(Told::Saveless);
+    m.told(Told::NotHosted(Some(Reason::Saves)));
     let open = m.question().unwrap();
     assert_eq!(open.message.shown.texts[&message::TEXT], "saves");
     assert_eq!(buttons(&m), [false, false, true]);
@@ -840,7 +840,7 @@ fn the_host_dialog_asks_for_a_game_in_setup() {
     );
     assert_eq!(buttons(&m), [false, false, true]);
     // Not opened: the dialog ends with no box, as the original's.
-    let did = m.told(Told::NotHosted);
+    let did = m.told(Told::NotHosted(None));
     assert_eq!(did.ended, Some(Ended::Multiplayer(false)));
     // Cancel and Escape ask nothing; the name is GENRLTXT 453's again.
     let mut m = stage2(Bugs::Fixed, Vec::new());
@@ -1019,7 +1019,7 @@ fn a_late_answer_shows_on_the_cursor_until_it_comes() {
     click(&mut m, HOST_OK_AT);
     m.clock(3000);
     assert!(m.clock(3250).changed);
-    assert!(m.told(Told::NotHosted).ended.is_some());
+    assert!(m.told(Told::NotHosted(None)).ended.is_some());
     // Cancel gives the wait up; no server known: none.
     let mut m = opened(Bugs::Fixed);
     typed(&mut m, "Anna");

@@ -98,7 +98,9 @@ fn catalogue() -> Catalogue {
     );
     let json = format!(
         r#"{{ "map": {{ "end": {{ {} }}, "turn": {{ "town-lost": "7[{{{{player}}}}]" }},
-            "gift": {{ "sent": "359[{{{{player}}}}]" }} }},
+            "gift": {{ "sent": "359[{{{{player}}}}]",
+                "asked": "360[{{{{player}}}}|{{{{resource}}}}]",
+                "asked-several": "361[{{{{player}}}}]" }} }},
             "artifact": {{ "5": "the Axe" }}, "resource": {{ "6": "Gold" }},
             "creature": {{ "13_one": "Archangel", "13_other": "Archangels" }},
             "hero": {{ "9": "Solmyr" }}, "town-name": {{ "3": "Listed" }} }}"#,
@@ -144,6 +146,7 @@ fn told<T>(
         view,
         viewer,
         online,
+        timed: false,
         name: &name,
         creature: &|handle| creatures.number(handle),
     };
@@ -347,6 +350,65 @@ fn what_a_player_sent_is_told_by_who_sent_it_and_where_the_game_is_played() {
         assert_eq!((notice.told.text.as_str(), notice.ms), ("359[Green]", ms));
         assert_eq!(notice.told.pictures, [(0, 5), (6, i32::MAX)]);
         assert_eq!(notice.adds, [5, 0, 0, 0, 0, 0, i32::MAX]);
+        assert!(notice.listed);
+    }
+}
+
+// E24 L5b (design-last §9.117): `ai_ally_resource_share` 0x429521, 0x429741, `network_gift_asked`
+// 0x406A20.
+#[test]
+fn a_computer_ally_s_request_is_told_after_its_gifts_and_names_what_it_wants() {
+    let mut view = game();
+    view.players[2].human = false;
+    let asked = |player, resource| GameEvent::ResourceAsked {
+        player,
+        from: 2,
+        resource,
+    };
+    let sent = GameEvent::ResourceSent {
+        player: 0,
+        from: 2,
+        resource: 0,
+        amount: 5,
+    };
+    let events = [sent, asked(0, 6), asked(1, 3), asked(0, 1)];
+    let mut standing = Standing::default();
+    standing.begin(0, 0, Some(&view));
+    let facts = standing.tell(0, 1, &events, Some(&view));
+    let gift = Fact::Sent {
+        from: 2,
+        gifts: vec![(0, 5)],
+    };
+    let wants = |from, wanted: &[u16]| Fact::Asked {
+        from,
+        wanted: wanted.to_vec(),
+    };
+    // Only what the viewer was asked; each its own over a server, one box on one machine, but
+    // another's request apart.
+    let each = [gift.clone(), wants(2, &[6]), wants(2, &[1])];
+    assert_eq!(facts, each);
+    assert_eq!(told(&view, 0, true, |w| w.boxes(facts.clone())), each);
+    let together = [gift, wants(2, &[6, 1]), wants(1, &[1])];
+    let both = facts.into_iter().chain([wants(1, &[1])]).collect();
+    assert_eq!(told(&view, 0, false, |w| w.boxes(both)), together);
+    // One resource by its name, several by their pictures alone, no amounts and nothing gained; by
+    // itself over a server, on one machine while the turns are timed.
+    let texts = [
+        (wants(2, &[6]), "360[Green|Gold]", vec![(6, 0)]),
+        (wants(2, &[6, 1]), "361[Green]", vec![(6, 0), (1, 0)]),
+    ];
+    let closes = [
+        (true, false, Some(GIFT_MS)),
+        (false, true, Some(GIFT_MS)),
+        (false, false, None),
+    ];
+    for (fact, text, pictures) in &texts {
+        for (online, timed, ms) in closes {
+            let notice = told(&view, 0, online, |w| Words { timed, ..*w }.fact(fact));
+            assert_eq!((notice.told.text.as_str(), notice.ms), (*text, ms));
+            assert_eq!((&notice.told.pictures, notice.adds), (pictures, [0; 7]));
+            assert!(notice.listed);
+        }
     }
 }
 

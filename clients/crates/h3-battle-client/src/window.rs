@@ -189,8 +189,8 @@ pub struct Options {
     keys: Option<PathBuf>,
     /// The user's settings file (E17 M6 T4a; none: `settings.toml` here).
     settings: Option<PathBuf>,
-    /// The sound options in place of the settings file's (`--wait-for-sounds`).
-    sounds: Option<Sounds>,
+    /// The waits for sounds in place of the settings file's (`--wait-for-sounds`).
+    waits: Option<bool>,
     /// `--speed` was given: it wins over the settings file's combat speed for this run.
     speed_set: bool,
 }
@@ -223,7 +223,7 @@ impl Options {
         let (mut settings, mut speed_set, mut question) = (None, false, (false, false));
         let (mut close_result, mut battle) = (false, 1);
         // The computer's sight (E17 M6 T5b1, *provisional*): the fair actor's by default.
-        let (mut sight, mut sounds) = (None, None);
+        let (mut sight, mut waits) = (None, None);
         // A seat on a server (E17 M5 T6b1): `connect`'s options.
         let mut server: Vec<String> = Vec::new();
         let mut rest = args.iter();
@@ -290,7 +290,7 @@ impl Options {
                 "--close-result" => close_result = true,
                 "--wait-for-sounds" => {
                     let word = value()?;
-                    sounds = Some(Sounds::word(&word).map_err(|e| format!("window: {e}"))?);
+                    waits = Some(Sounds::word(&word).map_err(|e| format!("window: {e}"))?);
                 }
                 // A whole game's record's battle (E17 M7 T3b1), from 1.
                 "--battle" => battle = usize::try_from(number(value()?)?).unwrap_or(usize::MAX),
@@ -355,7 +355,7 @@ impl Options {
             close_result,
             keys,
             settings,
-            sounds,
+            waits,
             speed_set,
         })
     }
@@ -397,7 +397,7 @@ fn online_server(args: &[String]) -> Result<crate::online::Server, String> {
 /// The table of keys: the user's file (`--keys`, else the player's `keys.toml` if there is one,
 /// [`folder::file`]; its viewer's table, `[battle]` here, `[shell]` the shell window's since M2's review of E27) over
 /// the defaults, every key it binds one the adapter knows; and where it came from (E24 M3 T1b, as
-/// the map window's).
+/// the map window's), with the default keys that gave way to it.
 pub fn load_keys<C: h3_ui::keys::Command>(
     path: Option<&Path>,
 ) -> Result<(h3_ui::keys::Keys<C>, String), String> {
@@ -406,7 +406,8 @@ pub fn load_keys<C: h3_ui::keys::Command>(
             let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             let keys = h3_ui::keys::Keys::with_file(&text)
                 .map_err(|e| format!("{}: {e}", path.display()))?;
-            (keys, path.display().to_string())
+            let from = keys.told(&path.display().to_string());
+            (keys, from)
         }
         None => (h3_ui::keys::Keys::original(), "the defaults".to_owned()),
     };
@@ -983,6 +984,7 @@ impl<'g> Prepared<'g> {
             notice_held: false,
             left_until: None,
             opening_until,
+            begun: false,
             shown: None,
             next,
             pointer: None,
@@ -1150,6 +1152,9 @@ pub struct Hosted<'g> {
     /// When the box of a player who left closes by itself, the host's time (ns; E24 M8 T10).
     left_until: Option<u64>,
     opening_until: Option<u64>,
+    /// Whether the host of a whole game was told that the screen takes its input
+    /// ([`GameSeat::begin`](crate::game_seat::GameSeat::begin)).
+    begun: bool,
     shown: Option<Frame>,
     next: Option<Frame>,
     pointer: Option<(i32, i32)>,
@@ -2340,13 +2345,19 @@ impl<'g> Hosted<'g> {
     }
 
     /// The sound at the host's time `now` (ns): the opening's end (the clock runs, the music
-    /// starts), Eagle Eye's pickup, the timeline's cues and the end's tune; the battle's time then.
+    /// starts, a whole game's host is told that the screen has begun), Eagle Eye's pickup, the timeline's cues and the end's tune; the battle's time then.
     pub fn sound(&mut self, now: u64) -> u32 {
         if self.opening_until.is_some_and(|end| now >= end) {
             self.opening_until = None;
             self.clock.toggle(now);
             if let Some(p) = self.player.as_mut() {
                 p.start_music();
+            }
+        }
+        if self.opening_until.is_none() && !self.begun {
+            self.begun = true;
+            if let Some(seat) = self.ground.game_seat() {
+                seat.borrow_mut().begin();
             }
         }
         let battle_ms = self.clock.ms(now);
@@ -2607,11 +2618,9 @@ fn window(options: &Options) -> Result<(Vec<String>, bool), String> {
     // one.
     let (settings, settings_path, settings_from) = load_settings(options.settings.as_deref())?;
     // The sound options (`[sound]`), the option's before the file's.
-    let sounds = options.sounds.unwrap_or_else(|| {
-        let (sounds, notes) = Sounds::read_file(&settings_path);
-        lines.extend(notes);
-        sounds
-    });
+    let (sounds, notes) = Sounds::read_file(&settings_path);
+    lines.extend(notes);
+    let sounds = sounds.waiting(options.waits);
     let source = &Source {
         speed: if options.speed_set {
             options.source.speed
@@ -4257,10 +4266,10 @@ pub(crate) mod tests {
         assert!(o.speed_set);
         let o = Options::parse(&["a.toml".to_owned()]).unwrap();
         // The sound options: the settings file's unless the command line gives them.
-        assert_eq!(o.sounds, None);
+        assert_eq!(o.waits, None);
         let waits = |word: &str| {
             Options::parse(&["a.toml", "--wait-for-sounds", word].map(str::to_owned))
-                .map(|o| o.sounds.map(|s| s.wait_for_sounds))
+                .map(|o| o.waits)
         };
         assert_eq!(waits("off"), Ok(Some(false)));
         assert!(waits("maybe").is_err());

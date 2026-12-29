@@ -373,6 +373,7 @@ fn sacrifices<'s>(
 /// What the Kingdom Overview is laid out with (E24 L10).
 pub(super) fn kingdom<'a>(drawn: &'a Drawn<'a>) -> overview_play::Fixed<'a> {
     overview_play::Fixed {
+        visitors: &[],
         layout: drawn.layout,
         town: drawn.town,
         archives: drawn.archives,
@@ -691,8 +692,8 @@ fn gone(window: &mut dyn Attended) -> Option<Closed> {
 }
 
 /// The windows whose situations give a right press nothing to hold (a Trading Post's screens, the
-/// view of the world and the quest log have no popup).
-const NO_POPUP: [&str; 3] = ["market", "world", "quests"];
+/// view of the world, the quest log and the puzzle map have no popup).
+const NO_POPUP: [&str; 4] = ["market", "world", "quests", "puzzle"];
 
 #[test]
 fn the_adventure_options_say_what_the_map_does_next() {
@@ -1316,6 +1317,10 @@ fn a_button_the_left_button_holds_clicks_at_the_right_one_s_release_in_every_win
     for hosts in WINDOWS.iter().filter(|h| h.name != "book") {
         let name = hosts.name;
         with_window(hosts, UNLIMITED, |window, _| {
+            if name == "puzzle" {
+                // Its pieces dissolved, the input its own.
+                window.tick(BEGAN + 2_000);
+            }
             let mut points = (6..600)
                 .step_by(12)
                 .rev()

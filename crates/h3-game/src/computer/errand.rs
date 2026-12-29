@@ -329,6 +329,8 @@ pub(super) enum Step {
     Hire(TownId, u8),
     /// Gives so many of a resource to a player (`MarketAnswer::Transfer`).
     Transfer(ResourceId, u32, PlayerId),
+    /// Asks a human ally for a resource (`MarketAnswer::Ask`).
+    Ask(ResourceId, PlayerId),
     /// Buys a spell book at a town's Mage Guild for its visitor (`TownCommand::BuySpellBook`).
     Book(TownId),
     /// Buys the war machine a town's building sells for its visitor (`TownCommand::BuyWarMachine`).
@@ -386,6 +388,9 @@ impl Step {
                     amount,
                     to,
                 }))
+            }
+            Self::Ask(resource, to) => {
+                GameCommand::Answer(Answer::Market(MarketAnswer::Ask { resource, to }))
             }
             Self::Book(town) => GameCommand::Town(TownCommand::BuySpellBook { town }),
             Self::Machine(town, building) => {
@@ -490,6 +495,7 @@ impl Step {
             Self::Purchase(..) => 20,
             Self::Upgrade(..) => 21,
             Self::Assemble(..) => 22,
+            Self::Ask(..) => 23,
         };
         out.push(tag);
         match self {
@@ -533,6 +539,10 @@ impl Step {
             Self::Transfer(resource, amount, to) => {
                 out.extend_from_slice(&resource.raw().to_le_bytes());
                 out.extend_from_slice(&amount.to_le_bytes());
+                out.push(to.raw());
+            }
+            Self::Ask(resource, to) => {
+                out.extend_from_slice(&resource.raw().to_le_bytes());
                 out.push(to.raw());
             }
             Self::Artifact(from, to) => {
@@ -618,6 +628,11 @@ impl Step {
                 let hero = reader.hero()?;
                 let [at] = reader.take()?;
                 Self::Assemble(hero, Position(at.into()))
+            }
+            23 => {
+                let resource = ResourceId::from_raw(id(reader)?);
+                let [to] = reader.take()?;
+                Self::Ask(resource, PlayerId::new(to))
             }
             _ => return None,
         };

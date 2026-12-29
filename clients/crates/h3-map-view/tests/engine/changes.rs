@@ -14,12 +14,12 @@ use h3_protocol::wire::game::{
     AdventureCommand, AdventureEvent, AdventureReveal, Answer, Boat as WireBoat, Consent, Decision,
     GameCommand, GameEvent, GameObservation, GameReveal, HeroInfo, LevelUp, LostView, MapHero,
     Object, Offer, OfferKind, Pos as WirePos, PrimarySkill, RevealedArea, RevealedView, SkillOffer,
-    Tile,
+    StepEnd, Tile,
 };
 
 use super::{
-    Game, accepted, events, game_on, handle, hosted_records, map_file, records, rules, snapshot,
-    templates, text, town_art,
+    Game, accepted, events, game_on, half_seen, handle, hosted_records, map_file, records, rules,
+    snapshot, templates, text, town_art,
 };
 
 /// Red's hero beside its sawmill and a guarded pile's monster, Blue's town in its sight, Blue's and
@@ -195,6 +195,7 @@ fn another_s_turn_tells_its_captures_hires_and_reveals_at_their_place() {
             from,
             to: Some(to),
             points: None,
+            unseen: None,
         })
     };
     let mut messages = blue_s_turn();
@@ -543,16 +544,20 @@ fn a_hero_comes_into_sight_in_the_boat_it_is_told_in() {
             from,
             to,
             points: None,
+            unseen: None,
         })
     };
     let mut messages = blue_s_turn();
     messages.extend([
         events(vec![
             sighted(None, 6),
-            step(None, Some(pos(12, 9))),
-            step(Some(pos(12, 9)), None),
+            half_seen(step(Some(pos(12, 10)), Some(pos(12, 9))), StepEnd::From),
+            half_seen(step(Some(pos(12, 9)), Some(pos(12, 10))), StepEnd::To),
         ]),
-        events(vec![sighted(Some(2), 3), step(None, Some(pos(12, 9)))]),
+        events(vec![
+            sighted(Some(2), 3),
+            half_seen(step(Some(pos(12, 10)), Some(pos(12, 9))), StepEnd::From),
+        ]),
         // It turns where it stands (E24 M8 T10): its look told again.
         events(vec![event(AdventureEvent::HeroTurned {
             hero: 90,
@@ -737,8 +742,9 @@ fn a_town_a_reveal_shows_first_is_drawn_by_its_view() {
 #[test]
 fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
     // The test tooling's records (`Art::File`): an owner freed and a monster's word by the file's
-    // object; an object added in play has no picture there (`MCL-STUB-70`), a town's picture no
-    // towns' art given.
+    // object; an object added in play grown on the file's (E24 L12), one the view shows only later
+    // with the reveal that shows it, changed and removed as any other; a town's picture no towns'
+    // art given.
     let g = game_on(map_file(MAP));
     let view = g.observation.clone();
     let (mill, group) = (sawmill(&view), monster(&view));
@@ -776,8 +782,28 @@ fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
             creature: handle("ab:peasant"),
             count_word: 1,
         }),
+        event(AdventureEvent::MonsterChanged {
+            object_type: group_type,
+            anchor: pos(12, 12),
+            count_word: 3,
+        }),
         GameEvent::TurnStarted { player: 0 },
     ]));
+    // A reveal shows the mill anew and a monster added under the shroud meanwhile, twice.
+    let mut beast = group.clone();
+    beast.anchor = pos(21, 20);
+    let kind = beast.monster.as_mut().unwrap();
+    (kind.creature, kind.count_word) = (handle("ab:peasant"), 4);
+    let mut shown = reveal((20, 20), (3, 1), true);
+    // One the game has no template for, one off the map's bytes: left out.
+    let (mut unknown, mut far) = (mill.clone(), beast.clone());
+    (unknown.anchor, far.anchor) = (pos(22, 20), pos(300, 20));
+    shown.adventure.objects = vec![mill.clone(), beast, unknown, far];
+    messages.extend([revealed(shown.clone()), revealed(shown)]);
+    messages.push(events(vec![event(AdventureEvent::ObjectRemoved {
+        object_type: group_type,
+        anchor: pos(21, 20),
+    })]));
     let record = text(&g.header, &messages);
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
     let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
@@ -785,6 +811,7 @@ fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
         let at = |a: Pos| (u16::from(a.x), u16::from(a.y)) == (o.anchor.x, o.anchor.y);
         g.art.objects.iter().position(|p| at(p.anchor)).unwrap()
     };
+    let held = g.art.objects.len();
     let [(0, end)] = &played.between[..] else {
         panic!("one table's changes: {:?}", played.between);
     };
@@ -794,10 +821,56 @@ fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
         Sighted {
             gone: vec![index(&group)],
             owners: vec![(index(&mill), Some(purple)), (index(&mill), None)],
-            words: vec![(index(&group), 5)],
+            words: vec![(index(&group), 5), (held, 5), (held, 20), (held + 1, 50)],
+            explored: vec![tile(20, 20), tile(21, 20), tile(22, 20)],
+            added: played.grown.iter().map(|g| g.added).collect(),
             ..Sighted::default()
         }
     );
+    let [came, later] = &played.grown[..] else {
+        panic!("two objects grown: {:?}", played.grown);
+    };
+    assert_eq!((came.object_type, came.anchor), (group_type, pos(12, 12)));
+    assert_eq!((came.added.object, came.added.at), (held, tile(12, 12)));
+    assert_eq!((came.added.class, came.added.subclass), (54, 139));
+    assert_eq!(came.template.def, "M139.def");
+    assert_eq!(
+        (later.added.object, later.added.at),
+        (held + 1, tile(21, 20))
+    );
+    // Told again it is known; then taken.
+    assert!(played.loose.iter().all(|told| told.added.is_empty()));
+    assert_eq!(played.loose.last().unwrap().gone, [held + 1]);
+}
+
+#[test]
+fn a_record_s_last_town_s_loss_is_told_by_its_place() {
+    // E24 L12 (`MCL-STUB-4` lifted): the viewer's own, on its own turn: the next table's, after how
+    // many of its walks; another's, or one another's turn tells, not here.
+    let g = game_on(map_file(MAP));
+    let view = first(&g);
+    let lost = |player| GameEvent::LastTownLost { player };
+    let command = accepted(GameCommand::Adventure {
+        command: AdventureCommand::Dig {
+            hero: view.heroes[0].id,
+        },
+    });
+    let mut messages = vec![command.clone(), events(vec![lost(0), lost(1)])];
+    messages.extend(blue_s_turn());
+    messages.extend([
+        events(vec![lost(0)]),
+        events(vec![
+            GameEvent::TurnEnded { player: 1 },
+            GameEvent::TurnStarted { player: 0 },
+        ]),
+        command,
+        events(vec![lost(0)]),
+    ]);
+    let (played, _) = read(&g, &view, messages);
+    let [(first, 0), (second, 0)] = played.lost[..] else {
+        panic!("two of the viewer's own: {:?}", played.lost);
+    };
+    assert_eq!((first, second), (0, played.turns.len()));
 }
 
 #[test]
@@ -819,7 +892,9 @@ fn a_sign_a_bottle_and_an_event_tell_their_texts() {
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        decision: None,
         scholar: None,
+        errand: None,
     };
     let read = |text: Option<&str>| {
         event(AdventureEvent::MessageRead {

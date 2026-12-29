@@ -21,6 +21,10 @@ artifacts/seven-on ae333f0acc18e529 708,461 -
 artifacts/twelve aa49ba991934d153 664,310 -
 artifacts/twelve-back f085a1bcc3d0c578 302,345 -
 artifacts/twelve-on 511385771a1cb0cf 708,345 -
+box-pictures/closed 46f7584caa72c223 400,430 -
+box-pictures/luck-picture-held 2b3c933c40d22ff3 399,346 -
+box-pictures/skill e0817c97a3e00984 399,346 -
+box-pictures/skill-picture-held 9681e43a0c57d323 399,346 -
 boxes/closed c0f1802a754fe52f 414,46 -
 boxes/equipped-held 2857ff00576fb86d 440,78 -
 boxes/exit-held 37cc8a3ac3ca70a8 772,579 -
@@ -123,6 +127,11 @@ scroll/open be77b558c9980b3d 790,595 -
 scroll/page-down 9fa1e12a65720025 12,478 -
 scroll/page-up f00174dbc9794966 12,478 -
 scroll/towns 448d9768045fb020 12,300 -
+stale/arrow 894a706c94a62a29 12,478 -
+stale/flag 4e8edb37cc85cd74 763,455 -
+stale/misc d4a0561a833263ad 552,78 -
+stale/shown 7dd87ceaf45b73f6 763,455 -
+stale/towns cc9a3e8076d657f0 772,544 -
 town-creatures/dismissed d08eba0cdbbc0ce2 359,350 -
 town-creatures/garrison 68cf269de2e5aff1 388,43 2,2
 town-creatures/grown-held e1614a173bedd440 94,118 -

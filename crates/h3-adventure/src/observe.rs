@@ -39,6 +39,7 @@ use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, RiverId, RoadId
 use crate::setup::{Patrol, Pos, TileMask};
 use crate::state::{
     AdventureState, Boat, DaySpells, HeroBonuses, HeroOnMap, MapObject, Resolved, StaticTile,
+    carried,
 };
 
 mod reveal;
@@ -274,7 +275,9 @@ pub enum Known {
     Price(Vec<(ResourceId, u32)>),
     /// A University's skills, in the draw's order.
     Skills(Vec<SkillId>),
-    /// Whether a find is emptied, as it stands now.
+    /// Whether a find or a Pyramid is emptied, as the viewer's team's own last visit left it (E24
+    /// L5b): one that another team empties later stays not emptied here until the team's next
+    /// visit, as the original's hint reads the visit's mark alone. Not whether it is now.
     Emptied(bool),
     /// That the viewer's team visited it, nothing more (E08 T115b; increment 12's design note
     /// §10: a Fountain of Fortune, whose value never shows, a Magic Spring, whose entrances' state
@@ -282,6 +285,10 @@ pub enum Known {
     /// bank's team mark (increment 13's design note §10: its level, its reward and whether it is
     /// looted never show; the hint by the mark is T125a's).
     Visited,
+    /// A Seer's Hut's seer, by its place among the names (ADV-QST-014; E24 L9b): the hut's own
+    /// player's visit tells it (`seer_hut_hint` 0x5741B0 by the hut's visited bit), its quest held
+    /// or not.
+    Seer(u8),
 }
 
 /// One part of what a player learned of an object by its team's visit (ADV-VIS-006, E10 T3b2;
@@ -299,6 +306,8 @@ pub enum KnownPart {
     Emptied(bool),
     /// [`Known::Visited`].
     Visited,
+    /// [`Known::Seer`].
+    Seer(u8),
     /// A skill of [`Known::Skills`], in the draw's order (E24 L5: told to the University's
     /// visitor's owner alone).
     Offered(SkillId),
@@ -684,10 +693,11 @@ impl AdventureState {
             boat_tile: (ours && map.town_id(index).is_none())
                 .then(|| object.resolved.boat_tile())
                 .flatten(),
-            // rule: ADV-PIK-007
+            // The map's placed one or a random one's draw (R-l5-1). rule: ADV-PIK-007
             artifact: (part.object_type(object_type))
                 .filter(|ty| matches!(ty.kind, ObjectKind::Artifact { .. }))
-                .and_then(|_| object.resolved.artifact()),
+                .and_then(|_| carried(object))
+                .map(|item| item.artifact),
             town: map.town_id(index),
         }
     }
@@ -735,8 +745,9 @@ impl AdventureState {
     /// The static map's objects only: a visit teaches nothing of a monster (E08 T85a's audit).
     // rule: ADV-VIS-006
     fn known_by(&self, part: &AdventureRuleset, viewer: PlayerId) -> Vec<KnownObject> {
+        let seers = self.known_seers(viewer);
         if self.visits().is_none() {
-            return Vec::new();
+            return seers.collect();
         }
         self.map()
             .objects()
@@ -750,20 +761,22 @@ impl AdventureState {
                 typed.map(|(object_type, ty)| KnownObject {
                     object_type,
                     anchor: object.anchor,
-                    known: known_of(self, &ty.kind, (index, object)),
+                    known: known_of(self, viewer, &ty.kind, (index, object)),
                 })
             })
+            .chain(seers)
             .collect()
     }
 }
 
-/// What a player that knows `object`, at `index`, of the kind `kind`, knows of it in `state`
+/// What `player`, which knows `object`, at `index`, of the kind `kind`, knows of it in `state`
 /// (ADV-VIS-006): the observation's ([`AdventureState::known_by`]) and, part by part, the team's
 /// event's (E10 T3b2, [`AdventureEventKind::ObjectKnown`]). A function of this module, not a method
 /// of the state: the release build's codegen units place a method by the state's type, and the
 /// walking search's loop moved by +2 to +10 % with this code there (`TRAPS.md`).
 pub(crate) fn known_of(
     state: &AdventureState,
+    player: PlayerId,
     kind: &ObjectKind,
     (index, object): (usize, &MapObject),
 ) -> Known {
@@ -778,7 +791,7 @@ pub(crate) fn known_of(
             ObjectKind::FountainOfFortune { .. } | ObjectKind::MagicSpring | ObjectKind::Bank(_),
             _,
         ) => Known::Visited,
-        _ => Known::Emptied(state.is_emptied(index)),
+        _ => Known::Emptied(state.saw_emptied(player, index)),
     }
 }
 
@@ -841,8 +854,9 @@ const fn boat_view(boat: &Boat) -> BoatView {
 
 impl AdventureEvent {
     /// The event as `viewer` may see it, or `None` if it is not among the players who see it
-    /// (ADR-0016 point 6): a step's tile where the viewer does not see the hero is left out, and
-    /// (E09 T31) a garrison move is told by name only to a viewer in its `named`, to any other as
+    /// (ADR-0016 point 6): a step is told whole, both its tiles, with which of them the viewer sees
+    /// the hero on (`seen_from`, `seen_to`; E24 L6, MCL-Q44 (a): the original draws a hero stepping
+    /// out of the fog and into it, `step_seen` 0x480000), and (E09 T31) a garrison move is told by name only to a viewer in its `named`, to any other as
     /// a hero leaving the map ([`AdventureEventKind::HeroRemoved`]) or coming into sight
     /// ([`AdventureEventKind::HeroStepped`] with no tile it came from). The projection's viewers
     /// are the viewer alone: who else sees an event tells which tiles other players have explored.
@@ -861,14 +875,14 @@ impl AdventureEvent {
                     owner,
                 } => AdventureEventKind::HeroStepped {
                     hero,
-                    from: from.filter(|_| seen_from.contains(viewer)),
-                    to: to.filter(|_| seen_to.contains(viewer)),
+                    from,
+                    to,
                     seen_from: seen_from.intersection(alone),
                     seen_to: seen_to.intersection(alone),
                     points: points.filter(|_| owner.contains(viewer)),
                     owner: owner.intersection(alone),
                 },
-                // A jump as a step's two ends (ADV-FOG-004; E08 T105a1): an end the viewer does
+                // A jump by its two ends (ADV-FOG-004; E08 T105a1): unlike a step's, an end the viewer does
                 // not see is left out, so no viewer learns a hidden exit (A-41 not reproduced).
                 AdventureEventKind::HeroTeleported {
                     hero,

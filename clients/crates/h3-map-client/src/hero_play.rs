@@ -51,6 +51,7 @@
 //! screen opens and closes without a fade, as the army dialog (not recorded in play).
 
 use h3_formats::lod::LodArchive;
+use h3_map_view::art::MapArt;
 use h3_map_view::batch::Batch;
 use h3_map_view::book::{Book, Over};
 use h3_map_view::creature::{self, Sources};
@@ -151,6 +152,17 @@ pub(crate) fn price_of(s: &dyn Session, command: &GameCommand, bugs: Bugs) -> Op
         *gain.resources.get_mut(usize::from(resource))? = -i32::try_from(amount).ok()?;
     }
     Some(gain)
+}
+
+/// The viewer's heroes of `view` on a town's entrance by the map's art `map`, whose screens disable
+/// Dismiss whoever opened them ([`Fixed::visitors`]; `hero_screen_refresh` tests the tile of each
+/// hero it shows, 0x4E1A6B to 0x4E1A7A).
+pub(crate) fn visitors(view: &GameObservation, map: &MapArt) -> Vec<u16> {
+    (view.adventure.heroes.iter())
+        .filter(|h| h.owner == view.adventure.viewer)
+        .filter(|h| played::visiting(view, map, h.id))
+        .map(|h| h.id)
+        .collect()
 }
 
 /// The sources of `fixed` and the session's rules.
@@ -484,8 +496,11 @@ impl<'a> HeroScreen<'a> {
                         (text, picture),
                         (self.fixed.player, self.fixed.bugs),
                     )?;
-                    self.lines
-                        .push("the creature dialog's description held".into());
+                    let over = match self.open.child() {
+                        Some(Child::Told(_)) => "a box's picture's text held",
+                        _ => "the creature dialog's description held",
+                    };
+                    self.lines.push(over.into());
                     let answer = self.open.describe(popup);
                     self.decode_shown()?;
                     answer
@@ -497,6 +512,9 @@ impl<'a> HeroScreen<'a> {
                         .heroes
                         .get(k)
                         .ok_or_else(|| format!("no hero listed at row {k}"))?;
+                    // An ally's hero's facts are its own screen's alone (R-l9-1: the Quest Log's owner
+                    // is the shown hero's, 0x4DD5B6); no row leads back to it.
+                    self.ally = self.ally.take().filter(|(_, ally)| ally.hero == hero);
                     let shows = (hero, self.ally.as_ref());
                     let (screen, window) = shown(&self.fixed, &*s, shows, None)?;
                     self.hero = hero;
@@ -849,7 +867,7 @@ impl<'a> HeroScreen<'a> {
     /// Whether a held popup hides the cursor (the spell book's held box too).
     pub(crate) fn hides_cursor(&self) -> bool {
         if let Some(book) = self.open.book() {
-            return book.turning().is_some() || matches!(book.over(), Some(Over::Held(_)));
+            return book.turning().is_some() || book.over().is_some_and(Over::holds);
         }
         self.open.child().is_some_and(Child::holds)
     }

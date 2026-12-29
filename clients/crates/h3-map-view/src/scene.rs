@@ -486,6 +486,7 @@ pub fn scene_in(
         lists,
         live,
         &art.hero_names,
+        &art.player_names,
         &tables.texts,
     )
     .map_err(SceneError::Live)?;

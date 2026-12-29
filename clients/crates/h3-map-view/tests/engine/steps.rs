@@ -30,6 +30,7 @@ fn step(hero: u16, y: u16, points: u32) -> GameEvent {
             from: Some(p(10, y + 1)),
             to: Some(p(10, y)),
             points: Some(points),
+            unseen: None,
         },
     }
 }

@@ -3,7 +3,8 @@
 Status: **refined** 2026-11-30 (WOG-Q1); increment 1 closed 2026-12-01 at T1f (WOG-Q5: the
 oracle ERA 2.304, the ADR draft reviewed, the building cut); increment 2 refined, 3 to 14 cut;
 E18's shape (ADR-0031) folded in 2026-12-04; increment 2 started 2026-12-04 with T2a (WOG-Q6),
-T2b, WoG's creatures (T2c1) and artifacts (T2c2) done 2026-12-29 · Lane: **wog** (code
+T2b and WoG's content (T2c1 to T2c5: creatures, artifacts, Commanders, stack experience,
+the map) done 2026-12-29 · Lane: **wog** (code
 `WOG`, opened at this refinement) · Builds on: the `sod` pack and every lane's rules; E12 (map
 objects) for WoG's objects; **E18** (the extension shape for HotA and WoG, HTA-Q1): this epic's
 survey writes WoG's requirements for it, as E34's writes HotA's, and the building rests on it
@@ -151,6 +152,22 @@ survey's §1 has it in full.
     price; the four that WoG prices nowhere cost the middle of SoD's class (survey §5.5). Whether the
     creatures and WoGify's own swaps follow: WOG-Q10.
 
+**At T2c3** (the user, 2026-12-29):
+
+25. **The harvest writes a third file, `wog.toml`:** the data of WoG's own context (the Commanders, the stack
+    experience), one file per context as ADR-0006 has it; what reads it comes with increments 4 and 5. *The
+    file and its shape are the agent's, to confirm at the checkpoint.* `h3-harvest`'s `main.rs` writes whatever
+    files the pack returns, and `packs/README.md` names them: `cross-lane` (the user; recommended, over an
+    example of the wog lane's own).
+
+**At T2c5** (2026-12-29):
+
+26. **WoG's map content is in `adventure.toml` as object types**, as E34's is: an object whose visit is not
+    built is there as it is without its option. `wog.toml` has what the adventure part has no term for. *The
+    agent's, to confirm at the checkpoint, with a correction of the plan:* a town has **no dwelling of
+    the 8th level**; its upgraded dwelling of level 7 offers the creature that the player's dwellings on
+    the map give each week (survey §5.8), so increment 6 builds that and appends no line to a town.
+
 ## Scope
 
 - Sourcing and cataloguing the WoG builds (ERA 2.304 as installed; WoG 3.58f from the user's
@@ -220,7 +237,7 @@ ledger entries and its exit. **For every increment:**
 
 Refined 2026-12-01 at T1f (WOG-Q5); E18's shape folded in 2026-12-04: the options' registry, the
 packs' ranking and the switches are built (E18 T3 to T5), the counts are ADR-0031 point 7's
-parameters, their fixes in the owning lanes' inboxes. T2a, T2b, T2c1 and T2c2 are done; the
+parameters, their fixes in the owning lanes' inboxes. T2a, T2b and T2c are done; the
 rest is released (decision 23). Owner: the wog lane (decision 15), the shared parts by `shared/` pull
 requests.
 
@@ -264,9 +281,13 @@ is committed but numbers and names (decision 6, Q13); the readers' tests use syn
     (`WOG-STUB-1`; the Commanders are T2c3's), the Centaurs' shots; survey §5.4.*
   - **T2c2 — The artifacts** 141 to 143 and 146 to 160. *Done 2026-12-29: 18 artifacts (`WOG-STUB-2`:
     their effects), in the regular random draws (decision 24); survey §5.5.*
-  - **T2c3 — The Commanders:** `znpc00`, `znpc01`, the creatures 174 to 182.
-  - **T2c4 — The experience tables:** `crexpbon`, `crexpmod`, `zcrexp`.
-  - **T2c5 — The map's:** the banks, the objects' templates, the 8th level's dwellings, the specialties.
+  - **T2c3 — The Commanders:** `znpc00`, `znpc01`, the creatures 174 to 182. *Done 2026-12-29: `wog.toml`
+    (decision 25; `WOG-STUB-3`), the numbers from the executable; survey §5.6.*
+  - **T2c4 — The experience tables:** `crexpbon`, `crexpmod`, `zcrexp`. *Done 2026-12-29: 782 of the 918 bonuses,
+    the rest of creatures no pack has (`WOG-STUB-4`); survey §5.7.*
+  - **T2c5 — The map's:** the banks, the objects' templates, the 8th level's dwellings, the specialties. *Done
+    2026-12-29: 21 dwellings, 10 banks and SoD's Naga Bank changed, 8 monoliths, 30 objects (decision 26;
+    `WOG-STUB-5` to `-7`); the templates only as footprints of what WoG's rules place; survey §5.8.*
 - **T2d — SoD's content changed.** WoG's overrides of SoD's entities: creatures (`ZCrTrait.txt`
   against `crtraits.txt`), spells (`sptraits.txt`), artifacts, heroes, objects; each override
   traced to its table; ERA's values where the builds differ (survey §3.1: four creatures, two
@@ -305,7 +326,7 @@ ledger's columns, flags and switches; wog (the pack's toggles, the oracle's conf
 *Builds:* `base:era-base` and `base:era-fixed` (ADR draft point 5); two more defaults in every
 ledger entry; §5.3's flags (five off, four compared, BAT-QUIRK-25 split); the new flags for the SoD
 bugs ERA fixes that no ledger holds (§5.3; the lanes check them from T1f's notes, decision 17); the
-14 switches' `era` variants (§5.2): luck, double damage, Shackles of War, poison and Dispel, a
+15 switches' `era` variants (§5.2; regeneration found at T2c3): luck, double damage, Shackles of War, poison and Dispel, a
 monster's spell power, innate resistance (battle); the starting army, the map dwellings' growth with WoG's options 7
 and 8, the Hill Fort, specialists' upgrades, the spells after Town Portal (adventure); the starting
 dwellings (town); the computer's spoils (ai); the Crypts' limit (rmg). *Options:* 7, 8. *Rules:*
@@ -344,13 +365,13 @@ as ERA's; 3 off or without `wog` unchanged; the bench inside its gate.
 new creatures' ranks). *Owners:* battle (their abilities: a Ghost's kills rise, the full moon, the
 Santa Gremlin's gift and summoned guards, the Messengers, Gorynych, the War Zealot, the
 Sharpshooters, Nightmare, Sorceress, Hell Steed, Dracolich, the 8th levels; attack modes); town
-(the 8th level above the 7th and its upgrade, the Skeleton Transformer); adventure (their map
+(the 8th level's creature offered by the upgraded dwelling of level 7, decision 26; the Skeleton Transformer); adventure (their map
 dwellings, ERA's types 17 and 20; the Emissaries' weekly gains; the Sylvan Centaurs). *Options:*
 0, 9. *Rules:* `BAT-`, `TWN-`, `ADV-`. *Ledger (WoG):* the Werewolf's, Hell Steed's, Sorceress' and
 Dracolich's attacks and flags; the Ghosts' and Messengers' fire immunity; the War Zealot's double
 shot; the 8th level's and specialists' upgrades; `skeleton transformer fix`. *Exit:* each new
-creature fights, grows, upgrades and is recruited as ERA's; a town's dwellings hold the 8th level;
-without `wog` unchanged.
+creature fights, grows, upgrades and is recruited as ERA's, the 8th level from its dwellings on the
+map and in the towns (survey §5.8); without `wog` unchanged.
 
 **7 — The artifacts, demolition, the towers, left troops, the specialties.** *Needs:* E18 (W9),
 increments 2 and 5 (the Commanders' artifacts). *Owners:* battle (the new artifacts in battle, the
@@ -359,7 +380,8 @@ Key; a stack or an artifact left on a tile as an object made in play; Nagash's m
 Darkness); town (demolition and the town rebuilt from its ashes, the towers' weeks, Jeddite's
 Builder). *Options:* 1, 2, 4, 10, 902. *Rules:* `BAT-`, `ADV-`, `TWN-`, `HER-`. *Ledger (WoG):*
 Slava's Ring on a Commander. *Exit:* each artifact, demolition, the towers and left troops as
-ERA's; without `wog` unchanged.
+ERA's; without `wog` unchanged. *Lead (T2c5):* the darkness' radius is not the popup's, and a Darkness
+Dragon in the army gives it too (survey §5.8).
 
 **8 — The objects, the banks, WoGification, WoG's maps.** *Needs:* E12 (map objects), E18 (W8, W12,
 W13), increments 6 and 7 (what WoGification places). *Owners:* adventure (WoG's map objects, the six
@@ -370,7 +392,8 @@ battles where they differ). *Options:* 5, 137 to 143, 165, 195, 196, 242, 252. *
 points and counts (ADR draft point 11); each object and bank as ERA's; without `wog` unchanged.
 *Leads (T2c2):* the artifacts are in the draws already (decision 24), so option 143's swap is WOG-Q10's; an SoD
 map bans 141 to 143 by default (the editor's bits for SoD's unused three), which must not ban WoG's Magic
-Wand, Gold Tower Arrow and Monster's Power.
+Wand, Gold Tower Arrow and Monster's Power. *(T2c5)* The new pictures of SoD's classes and what each is:
+survey §5.8's table; the footprints of what WoGification places: `wog.toml`; a Lost Bottle's battle at sea.
 
 **9 — The options I: on by default (68).** *Needs:* the core features each option extends
 (increments 4 to 8). *Owners:* adventure (43: the objects 11 to 18, 21, 26, 28 to 32, 43, 44, 52,

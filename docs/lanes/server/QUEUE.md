@@ -16,6 +16,20 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; protocol **v171**; **changed
+  in your paths, for your review; nothing to do**): the server steps a seat's walk on its clock (`session::game::walking`; `Walk`'s `step_ms`;
+  ADR-0017 point 13 as amended); a walk's pace is not in the journal, so a restored game's walk goes on at 150 ms a step. `SRV-STUB-4` and `-10` are
+  lifted: what a visit teaches its visitor's owner is told after the command, what a flagged object's new owner's team sees with it.
+  `GameSession::unwatched` ends a fight nobody watches. A puzzle's pictures come from `MapPictures::cells`, which every host fills. New queries:
+  `Biography`, `Income`, `Tile`; the version's history names them all.
+
+- 2026-12-29 (the map client lane, E24 M8, `map-client/e24-m8-grace`, `cross-lane` with the user's consent, protocol
+  **v170**; **for your review, nothing to do**): every timer waits for its player's screen, 15 s at most
+  (`Clock::screen_ms`, set by every offer): a side's in a battle between players, a level-up's, the turn's after such a
+  battle, and the turn's while an asked ally's exchange screen is not open (15 s a turn for all its meetings).
+  `ClientMessage::ScreenBegun`, `Duel::begins`, `GameEntry::Begun`'s `Began`; a game begun before keeps its timing.
+  Design-m8 §8.68, with the abuse bound for `docs/06-security.md`. E33 M3's timers build on the same waits.
+
 - 2026-12-29 (the hota lane, E34 M2 T2c3c; found in `master`'s CI at 831617e2f): `h3-server`'s
   `tests/commands.rs`, `the_program_calls_itself_as_its_file` (from #1855) failed there with
   `ExecutableFileBusy` ("Text file busy"): it copies the program and starts the copy at once, while a

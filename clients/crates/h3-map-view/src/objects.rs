@@ -212,7 +212,7 @@ impl fmt::Display for ObjectsError {
 }
 
 /// A placed object: what the insertion compares.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Placed {
     /// The anchor.
     x: i32,
@@ -241,6 +241,8 @@ impl Placed {
 pub struct DrawLists {
     size: usize,
     lists: Vec<Vec<Entry>>,
+    /// Each object placed, by its index.
+    placed: Vec<Option<Placed>>,
 }
 
 impl DrawLists {
@@ -300,7 +302,32 @@ impl DrawLists {
         for list in &mut lists {
             list.retain(|e| !fallen(e));
         }
-        Ok(Self { size, lists })
+        Ok(Self {
+            size,
+            lists,
+            placed,
+        })
+    }
+
+    /// The entries of tile (x, y) of a map file's lists had the object `gone` never been placed:
+    /// the others inserted in the map's order without it. The insertion compares an object with
+    /// those it walks past alone, so one between two others can decide their order, also where it
+    /// draws nothing on the tile; a view that was never told of it orders them as this does (the
+    /// gate counts where that shows on the shipped maps; E24 L8, MCL-Q558).
+    #[must_use]
+    pub fn without(&self, x: i32, y: i32, gone: usize) -> Vec<Entry> {
+        let mut rest = self.at(x, y).to_vec();
+        rest.retain(|e| e.object != gone);
+        rest.sort_by_key(|e| e.object);
+        let mut list = Vec::with_capacity(rest.len());
+        let placed = |e: Entry| {
+            let new = self.placed.get(e.object).copied().flatten();
+            new.map(|new| (e, new))
+        };
+        for (entry, new) in rest.into_iter().filter_map(placed) {
+            insert(&mut list, entry, &new, &self.placed, self.size);
+        }
+        list
     }
 
     /// The entries of tile (x, y), bottom to top; none off the map.

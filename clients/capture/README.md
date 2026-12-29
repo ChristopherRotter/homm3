@@ -54,6 +54,7 @@ adventure).
 | `test_h3play.py` | Checks of `h3play.py` that need no game and no display: the command files' lines and the kept games, play's command line, a hung run's exit (E24 M5 T8): `python3 -m unittest test_h3play` from here. |
 | `h3shell.py` | The game shell's screens (E27 M1 T2): recipes from the game's start to each screen outside play on a clock frozen from the first read, each recorded twice and compared, their digests kept; `run`, `play`, `learn`, `list`; `drawn`, the viewer's frames of each recipe against the kept digests, without Wine (E27 M2 T4). Below, "The shell's screens". |
 | `hota-setup.sh` | HotA's instance (E34 M1 T1c): `setup.sh` for it, HotA's files over its run directory, the run copy's `DDRAW.dll` import renamed `xdd.dll`. Below, "HotA". |
+| `hd-setup.sh` | Plain HD's instance (E29 M1 T2): `setup.sh` for it, HD's files over its run directory, two imports of the run copy of HD's `Heroes3.exe` renamed `xdd.dll`. Below, "HD". |
 | `h3rmg.py` | The random map generator's oracle (E14 T1b1, the rmg lane): a case's choices on the scenario screen's Random Map tab, its seed as the fixed date, Begin, the generated map kept and checked; `one`, `corpus`, `read`, `templates`; the phase oracle (T1b2: `--phases`, `phases`, the draws and the step dumps). Below, "The random map's oracle". |
 | `test_h3trace.py` | Checks of `h3trace.py`'s log parser and diff on a log written as `xdd.c` section 12 writes it (E31 T2k): `python3 -m unittest test_h3trace` from here. |
 | `test_h3rmg.py` | Checks of the phase oracle's readers (the log by phase, the dumps compared, the memory bits told apart) on files written as `xdd.c` section 10 writes them: `python3 -m unittest test_h3rmg` from here. |
@@ -1689,7 +1690,7 @@ Since E24 L1 (`docs/epics/E24-design-last.md` §9.13) a `visits` entry may give 
 `[[objects]]` Spell Scroll its `spell`, an object without a body its `level` (1 the underground), and
 `prisons` places a Prison with the next hero of a `class`; `[hover]` holds `refused` (`[[object,
 reason], ...]`: 1 a Shrine without a Spell Book worn, 2 one above the hero's Wisdom, 3 a Witch Hut with
-eight skills known) and `full_backpack` (1). Two tables follow the live part where they happen in a
+eight skills known; since E24 L5b 4 a Cartographer whose kind the player bought, written by its `visited`) and `full_backpack` (1). Two tables follow the live part where they happen in a
 sequence: `[[leap]]` when the selected hero stands more than a step away a millisecond later with no
 spell cast (`at`, `to`, its `army` there, the tiles `revealed` since 0: a teleporter's jump) and
 `[[freed]]` when a situation with `prisons` puts one more hero in the player's list (`at`, its row
@@ -2079,7 +2080,8 @@ file of a player's mouse and keys in play's window under its own Xvfb (`:77`): t
 loop (the window's `--check`), the battles taking the mouse (`--by-hand`: no unattended presses).
 A line: `click x y`, `rclick x y` (the right button's, E24 M7 T5d2: a fort's row's hire), `rdown x
 y` and `rup` (the right button held there, then released, E24 M7 T6b4: what a right press holds
-open, shot in between; a `move` meanwhile moves with the button held), `move x y`, `key <name>` (held 0.3 s), `wait <s>`, `shot <name>`, `quit`
+open, shot in between; a `move` meanwhile moves with the button held), `move x y`, `drag x0 y0 x1 y1
+n` (E24 L11: the left button held through n moves 10 ms apart: the minimap's drag), `key <name>` (held 0.3 s), `wait <s>`, `shot <name>`, `quit`
 (Escape: play's end, the records and the replay written); `#` a comment. The kept game
 `clients/map/games/judgement-day.window.txt` is `judgement-day.txt`'s, its replay the script's
 (`h3 adventure verify` on it; `h3play.py same <out>/game.toml <the script's>`: since E24 L7 a
@@ -3472,6 +3474,44 @@ python3 clients/capture/h3shell.py run --group hota [--record]   # hota-map, hot
 - HotA keeps SoD's settings key (`setup.sh`'s `h3.reg` applies) and its scenario screen's layout
   (the advanced options' arrows as `shell/advanced.toml`'s); its own `HotA_Settings.ini` is the
   installation's.
+
+## HD
+
+E29 M1 T2 (*provisional*; the client lane; what HD changes: `docs/rules/surveys/E29-hd.md`). Plain HD 5.8.0 on the
+SoD game, without HotA (E29's reference), runs in an instance of its own: run directory `original-data/hd/wine/game`,
+prefix `~/.wine-hd`. `hd-setup.sh` makes it from `setup.sh`'s staging set and HD's files
+(`original-data/hd/hd-5.8.0.tar`, 44 MB, on the user's computer in the repo's `original-data/hd/`; the script unpacks it
+into `original-data/hd/install`), their SHA-256 checked. The recipes are `h3shell.py`'s, group `hd` (`shell/hd.toml`,
+digests in `shell/kept/hd.txt`):
+
+```
+clients/capture/hd-setup.sh
+export H3_RUN=$PWD/original-data/hd/wine WINEPREFIX=~/.wine-hd H3_DISPLAY=:96 \
+    H3_EXE='_HD3_Data\Heroes3.exe' H3_SIZE=1024x768
+python3 clients/capture/h3shell.py run --group hd [--record]
+```
+
+- **The instance:** `H3_EXE` as above makes `h3drive.py` start HD as its launcher does, HD's own copy of SoD 3.2 with
+  the pack's name as the argument, **without a network** (`unshare -n`, as root): HD's crash window offers to send a
+  report, and nothing of ours goes there. `H3_SIZE` is the display's and HD's resolution; a recipe's `size` must match it.
+- **Settings:** HD keeps the game's settings and its own in `_HD3_Data/Settings/sod.ini`, not in the registry. Each run
+  writes it from HD's defaults with setup.sh's values, the harness's (`HD_SETTINGS`: the 16-bit DirectDraw renderer, one
+  thread, the game's own frame rate, no update, no extra saves, **HD+ off**: the reference, E29's decision 8) and the
+  recipe's `hd` table. With HD+ on (`hd-quick`; E33's features) its quick combat has a switch of its own, `HD.QuickCombat`.
+- **The clock** is `xdd.dll`'s, frozen from the first read as in the shell's recipes; a new game's draws follow from it.
+  All seven recipes (23 shots, at least one per class of screen in the survey's §3) came out the same twice, no box masked.
+- **The maps' file dates** are set to one time: HD's scenario screen shows them.
+- **A battle:** `situation = "grass.toml"` plays a map of the battle's captures (`h3-view situation`, the release build of
+  `h3-battle-client`); its key, Right, steps into the battle. The walk and the load take real time: `wait` steps before the clock moves on (without
+  them one run in six showed the idle poses a frame apart).
+- **No memory reads:** `h3mem.py` and what builds on it (`h3adv.py`, `h3map.py`, `h3drive.py set`) know the GOG build's
+  addresses, not 3.2's. The way there: the hota lane's `xmap.py` maps the code, a map of the data is missing.
+- **Wine 9:** HD's patcher, like HotA's, passes VirtualProtect a NULL; `xdd.dll` answers as Windows does (`xdd.c`, 11.), so
+  it must load before HD's core: hence `VERSION.dll`, the first import, renamed too. The access violation in
+  `h3alloc.dll`'s load (in a trace) is swallowed, on Windows too.
+- **A crash to know:** with HD+ on, the scenario list, Random Map, Advanced Options and PvP options opened one after the
+  other and Begin crashed the game while it loaded (once, 2026-12-29); without the PvP options it starts.
+- The disk check (above) is off under HD, so no ballast is needed.
 
 ## The recipes' coordinates (800 × 600)
 

@@ -377,12 +377,20 @@ fn a_step_on_the_fringe_is_seen_under_the_quirk() {
             [false, false, false, false, true, true, false]
         };
         assert_eq!(seen, expected);
-        // What blue is told: only the tiles it sees the hero on.
-        let told: Vec<Option<(Option<Pos>, Option<Pos>)>> = events
+        // What blue is told (E24 L6, MCL-Q44 (a)): a step it sees at either end whole, and which
+        // ends it sees; nothing of one it sees at neither.
+        type Told = (Option<Pos>, Option<Pos>, [bool; 2]);
+        let told: Vec<Option<Told>> = events
             .iter()
             .map(|e| {
                 e.project(BLUE).map(|e| match e.kind {
-                    AdventureEventKind::HeroStepped { from, to, .. } => (from, to),
+                    AdventureEventKind::HeroStepped {
+                        from,
+                        to,
+                        seen_from,
+                        seen_to,
+                        ..
+                    } => (from, to, [seen_from, seen_to].map(|s| s.contains(BLUE))),
                     AdventureEventKind::ObjectRemoved { .. }
                     | AdventureEventKind::Dug { .. }
                     | AdventureEventKind::TilesRevealed { .. }
@@ -432,20 +440,20 @@ fn a_step_on_the_fringe_is_seen_under_the_quirk() {
                     | AdventureEventKind::BoatSummoned { .. }
                     | AdventureEventKind::BoatCreated { .. }
                     | AdventureEventKind::BoatScuttled { .. }
-                    | AdventureEventKind::WorldViewed { .. } => (None, None),
+                    | AdventureEventKind::WorldViewed { .. } => (None, None, [false; 2]),
                 })
             })
             .collect();
-        let (s4, s5) = (Some(p(4, 0)), Some(p(5, 0)));
+        let [s3, s4, s5] = [3, 4, 5].map(|x| Some(p(x, 0)));
         let expected = if faithful {
             [
                 None,
                 None,
                 None,
-                Some((None, s4)),
-                Some((s4, s5)),
-                Some((s5, s4)),
-                Some((s4, None)),
+                Some((s3, s4, [false, true])),
+                Some((s4, s5, [true; 2])),
+                Some((s5, s4, [true; 2])),
+                Some((s4, s3, [true, false])),
             ]
         } else {
             [
@@ -453,8 +461,8 @@ fn a_step_on_the_fringe_is_seen_under_the_quirk() {
                 None,
                 None,
                 None,
-                Some((None, s5)),
-                Some((s5, None)),
+                Some((s4, s5, [false, true])),
+                Some((s5, s4, [true, false])),
                 None,
             ]
         };
@@ -546,7 +554,8 @@ fn a_step_into_another_player_s_sight_tells_it_the_hero_first() {
 
 #[test]
 fn an_event_shows_to_its_viewers_naming_only_the_viewer() {
-    // Red sees the hero on both tiles, blue on the tile it entered only.
+    // Red sees the hero on both tiles, blue on the tile it entered only: told both, and by the sets
+    // which it sees (E24 L6, MCL-Q44 (a)).
     let red = Viewers::NONE.with(RED);
     let blue = Viewers::NONE.with(BLUE);
     let both = red.union(blue);
@@ -568,7 +577,7 @@ fn an_event_shows_to_its_viewers_naming_only_the_viewer() {
     let event = step(a, b, red, both, (both, red));
     assert_eq!(
         event.project(BLUE),
-        Some(step(None, b, Viewers::NONE, blue, (blue, Viewers::NONE)))
+        Some(step(a, b, Viewers::NONE, blue, (blue, Viewers::NONE)))
     );
     assert_eq!(event.project(RED), Some(step(a, b, red, red, (red, red))));
     assert_eq!(event.project(PlayerId::new(2)), None);

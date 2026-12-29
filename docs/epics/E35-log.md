@@ -463,3 +463,61 @@ throwaway count over 400 new games: WoG's artifacts in the merchants' stocks by 
 **Found on the way, for later increments** (written into the epic's 8, 13 and 14): an SoD map's default bans
 of 141 to 143 must not reach WoG's three; the generator's quest artifacts; the Axe and HotA's Ironfist share
 their four parts, which the core refuses, so `wog` and `hota` do not compile together until increment 14.
+
+## T2c3, T2c4 — the Commanders and the stack experience (2026-12-29, increment 2)
+
+The user: "You are tasked to continue work on E35"; asked at T2c3's design, they took T2c3 and T2c4 together and
+allowed `h3-harvest`'s `main.rs` and `packs/README.md` cross-lane. #1866 (T2c2) had merged (18c2288e1). In a cloud
+sandbox; staged ERA's two tars, T1c's listings, the four LODs, `Heroes3.exe`, `extracted.tar`, `maps.tar`; WoG's
+released source cloned outside the repo, read for facts only (decision 7).
+
+**Built:** `packs/wog/wog.toml` (decision 25), read by nothing yet, by two modules of `h3_harvest::wog`:
+- `commanders.rs` (`WOG-STUB-3`): nine classes, six skills, 15 combined ones, ten artifacts, the 75 levels, the
+  computer's weights for 18 hero classes, 156 names. The three tables are read from `h3era.exe`; numbers inside its
+  code are constants with their address.
+- `experience.rs` (`WOG-STUB-4`): the ranks, 23 scales, 782 bonuses in 176 entries under names of the pack's own
+  for WoG's letters; a letter, modifier or number it does not know is refused.
+- `Pack::files` names the harvested files; `main.rs` and the original-data check go by it.
+
+**Findings** (survey §5.6, §5.7): the row −8 of `crexpbon.txt` is for every creature (T2b had read it as a level's);
+ERA's regeneration, which the popup's "100 HP" only hints at, changes SoD's Trolls and Elixir of Life too and was
+missing among the switches (§5.2, now 15); Slava's Ring as ERA's plugin corrects it; two rows with a lost `#`.
+For the battle lane: SoD caps a Troll's regeneration at 50 hit points as well (`Heroes3.exe` 0x446F0B), where
+BAT-TRN-005 gives all of them back.
+
+**Verified:** `cargo test -p h3-harvest` (128), clippy, the original-data check (the committed pack is the
+harvest's); SoD's and AB's packs, `core.toml` and `battle.toml` regenerated unchanged; a separate script without
+the harvester's code: 1 105 comparisons, none different (each constant at its address in the three binaries, the
+popup texts' numbers, every row of the three tables turned back from the pack).
+
+## T2c5 — the map: dwellings, banks, objects, specialties (2026-12-29, increment 2)
+
+The user: "You are tasked to continue work on E35." #1878 (T2c3, T2c4) had merged, `master`'s CI green on 9788e5e14.
+In a cloud sandbox; staged ERA's two tars, T1c's listings, the four LODs, `Heroes3.exe`, `extracted.tar`,
+`maps.tar`; WoG's released source cloned outside the repo, read for facts only (decision 7).
+
+**Built:** `h3_harvest::wog::objects`, two outputs.
+- **`packs/wog/adventure.toml`**, now generated (its hand-written part moved to `crates/h3-harvest/src/wog/adventure.toml`,
+  as `hota`'s): 21 dwellings, 10 creature banks, SoD's Naga Bank as WoG changes it, the two-way monoliths' channels
+  8 to 15, 30 objects of WoG's own as each is without its option.
+- **`wog.toml`:** the footprints and options of the 30 objects, the 8th level's guards and the town creature each is
+  offered with, the two specialties.
+- The banks' creatures are read from the code that writes them (41 `mov`s), the dwellings' from the patch table.
+- Stubs `WOG-STUB-5` (what the dwellings and the Emissaries' banks do), `-6` (the objects), `-7` (the specialties).
+
+**The templates:** `zobjcts.txt` adds 265 to SoD's; a map carries the template of each of its objects, so only the
+footprints a rule will place by are harvested (WoGification's, increment 8). The rest are a table of the survey for
+the import.
+
+**Findings** (survey §5.8):
+- **A town has no dwelling of the 8th level:** the survey, the epic's increment 6 and the town lane's note assumed one.
+  The map's dwelling gives its owner a creature a week, offered by the town's upgraded dwelling of level 7.
+- WoG changes the Naga Bank (gems for sulfur); T1c had compared tables of equal names only.
+- Where ERA reads options 7 and 8 (§4.1's open lead): the week's growth.
+- The darkness' radius is a count of halvings, not the popup's formula; a Darkness Dragon has it too.
+- Mithril and the new chests are SoD's without their options.
+
+**Verified:** `cargo test -p h3-harvest` (132), clippy, the original-data check (the committed pack is the harvest's);
+SoD's and AB's packs, `core.toml` and `battle.toml` regenerated unchanged; a game with `wog` loads, plays a day and
+replays (`h3-files`). A separate script without the harvester's code: 598 comparisons with the raw tables, the
+executable, ERA's object file and the guide, two different, both names the guide has otherwise (Antichrist, Hell Rift).

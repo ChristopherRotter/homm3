@@ -212,7 +212,7 @@ impl Facts {
 
     /// Where this (the running map's) differs from `told` (its view's), a line each; the heroes
     /// this shows and `told` does not are named apart: one that left the viewer's sight stands
-    /// where it was last seen (MCL-Q44 (b)).
+    /// where its last told step went, under the fog (MCL-Q44 (a)).
     pub(crate) fn differences(&self, told: &Self) -> (Vec<String>, Vec<u8>) {
         let mut lines = Vec::new();
         let (size, levels) = told.explored.size();

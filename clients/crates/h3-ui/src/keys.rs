@@ -246,6 +246,8 @@ pub struct Keys<C> {
     bound: BTreeMap<C, Vec<Chord>>,
     /// The commands each chord gives, in the table's order.
     by_chord: BTreeMap<Chord, Vec<C>>,
+    /// The default keys that gave way to the user's file ([`Keys::with_file`]), each in words.
+    yielded: Vec<String>,
 }
 
 impl<C: Command> Keys<C> {
@@ -259,19 +261,25 @@ impl<C: Command> Keys<C> {
                 by_chord.entry(chord.clone()).or_default().push(command);
             }
         }
-        Self { bound, by_chord }
+        Self {
+            bound,
+            by_chord,
+            yielded: Vec::new(),
+        }
     }
 
     /// The defaults with a user's file over them: a TOML file of the viewers' tables
     /// ([`VIEWERS`]), this viewer's ([`Command::TABLE`]) of commands by their names, each with the
     /// list of its chords (`[map]`, then `pause = ["F5", "P"]`); a command the table leaves
-    /// out keeps its default keys, an empty list unbinds it; a file without the viewer's table is
+    /// out keeps its default keys but those the file gives another command where one key down
+    /// would find both (told by [`Keys::yielded`]: a file written before the client bound the key
+    /// goes on working, E24 L8), an empty list unbinds it; a file without the viewer's table is
     /// the defaults.
     ///
     /// # Errors
     /// The parser's message, a name that is no viewer's table or no command, a value that is no
-    /// table or no list of chords, a chord that does not read or is bound to two commands one
-    /// context takes (or two contexts asked together, [`Command::asked_together`]).
+    /// table or no list of chords, a chord that does not read or that the file binds to two commands
+    /// one context takes (or two contexts asked together, [`Command::asked_together`]).
     pub fn with_file(text: &str) -> Result<Self, String> {
         let file: toml::Table = toml::from_str(text).map_err(|e| e.to_string())?;
         for (name, value) in &file {
@@ -296,6 +304,7 @@ impl<C: Command> Keys<C> {
     /// The defaults with a viewer's table over them.
     fn with_table(table: &toml::Table) -> Result<Self, String> {
         let mut bound = Self::original().bound;
+        let mut own: BTreeMap<C, Vec<Chord>> = BTreeMap::new();
         for (name, value) in table {
             let command = C::from_name(name).ok_or_else(|| {
                 let names: Vec<String> = C::all().into_iter().map(C::name).collect();
@@ -310,8 +319,23 @@ impl<C: Command> Keys<C> {
                 .map(Chord::parse)
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(|e| format!("`{name}`: {e}"))?;
-            bound.insert(command, chords);
+            own.insert(command, chords);
         }
+        // A default key gives way to the file's.
+        let mut yielded = Vec::new();
+        for (&command, chords) in &mut bound {
+            chords.retain(|chord| {
+                let mut taking = own.iter().filter(|(_, chords)| chords.contains(chord));
+                let taker = taking.find(|&(&taker, _)| together(taker, command));
+                let taker = taker.filter(|_| !own.contains_key(&command));
+                yielded.extend(taker.map(|(taker, _)| {
+                    let (taker, command) = (taker.name(), command.name());
+                    format!("{chord} is `{taker}`'s, no longer `{command}`'s")
+                }));
+                taker.is_none()
+            });
+        }
+        bound.extend(own);
         bound.retain(|_, chords| !chords.is_empty());
         let mut by_chord: BTreeMap<Chord, Vec<C>> = BTreeMap::new();
         for (&command, chords) in &bound {
@@ -330,7 +354,26 @@ impl<C: Command> Keys<C> {
                 commands.push(command);
             }
         }
-        Ok(Self { bound, by_chord })
+        Ok(Self {
+            bound,
+            by_chord,
+            yielded,
+        })
+    }
+
+    /// The default keys that gave way to those of the user's file, each in words for the report.
+    #[must_use]
+    pub fn yielded(&self) -> &[String] {
+        &self.yielded
+    }
+
+    /// `from`, where the table came from, with the default keys that gave way to it.
+    #[must_use]
+    pub fn told(&self, from: &str) -> String {
+        core::iter::once(from)
+            .chain(self.yielded.iter().map(String::as_str))
+            .collect::<Vec<_>>()
+            .join("; ")
     }
 
     /// The table without the command `command`: its chords give nothing, or the next command bound

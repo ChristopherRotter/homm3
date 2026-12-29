@@ -53,6 +53,7 @@ use crate::live::{
     Date, DateStatus, FoundStatus, HeroStatus, KingdomStatus, Live, Selected, Stack, Status,
     TOWN_NAMES, TownName, TownStatus, TurnStatus,
 };
+use crate::turn;
 
 /// The status window's control ids (ours, design §4.8; the original numbers its items from 2000
 /// in the order it adds them, the army's a picture and its count per filled slot).
@@ -105,6 +106,10 @@ pub mod id {
     pub const SAND: u16 = 2192;
     /// Its glass, over the sand.
     pub const GLASS: u16 = 2193;
+    /// A human's: the line over the crest (E24 L11; no id in the original).
+    pub const TURN_LINE: u16 = 2194;
+    /// A human's: his name under the crest (no id in the original).
+    pub const TURN_NAME: u16 = 2195;
     /// The kingdom's label of the others.
     pub const ENEMIES: u16 = 2032;
     /// The flags of the viewer's team, the first of eight places.
@@ -134,14 +139,15 @@ pub const SLOTS: u16 = 7;
 /// The string catalogue's keys the window shows numbers by (`clients/text/keys.toml`), since T5b2
 /// the date (with the panels' `word.day` and `word.week`, [`crate::panels::KEYS`]) and the
 /// kingdom's labels with their words; the names are the `hero` and `town-name` families'
-/// ([`hero_key`], [`town_key`]).
-pub const KEYS: [&str; 6] = [
+/// ([`hero_key`], [`town_key`]). Since E24 L11 another human's turn's line.
+pub const KEYS: [&str; 7] = [
     "map.status.number",
     "map.status.thousands",
     "map.status.date",
     "map.status.side",
     "word.allies",
     "word.enemies",
+    "map.status.turn",
 ];
 
 /// The key of the hero type `hero`'s name (the `hero` family over `HOTRAITS.TXT`, keyed by the
@@ -376,7 +382,8 @@ impl StatusArt {
 
 /// The status window drawn for `live` (design §4.8): its panel (the layout's `status_hero` or
 /// `status_town`) and what its items show, the texts in `texts`, a hero's name of its own in
-/// `names` (the map's, [`crate::art::MapArt::hero_names`]; one the map lacks shows its type's).
+/// `names` (the map's, [`crate::art::MapArt::hero_names`]; one the map lacks shows its type's), a
+/// player's in `players` ([`crate::art::MapArt::player_names`]; one without shows its colour's).
 /// None when it shows nothing yet (no status, another kind, a hero's or a town's window without
 /// that selection); an error for a portrait past the tables'.
 ///
@@ -388,6 +395,7 @@ pub fn window<'l>(
     lists: &ListArt,
     live: &Live,
     names: &BTreeMap<u8, String>,
+    players: &BTreeMap<u8, String>,
     texts: &Catalogue,
 ) -> Result<Option<(&'l Dialog, Shown)>, String> {
     let kingdom = &live.kingdom;
@@ -399,7 +407,9 @@ pub fn window<'l>(
         (Some(Status::Kingdom(status)), _) => {
             Some((&layout.status_kingdom, kingdom_window(status, texts)))
         }
-        (Some(Status::Turn(status)), _) => Some((&layout.status_other, turn_window(*status))),
+        (Some(Status::Turn(status)), _) => {
+            Some((&layout.status_other, turn_window(*status, players, texts)))
+        }
         (Some(Status::Found(found)), _) => Some((&layout.status_found, found_window(found, texts))),
         (Some(Status::Hero(status)), Selected::Hero(at)) => match kingdom.heroes.get(at) {
             Some(hero) => {
@@ -434,9 +444,10 @@ pub fn window<'l>(
     })
 }
 
-/// Another player's turn's window (0x453250): the crest's, the sand's and the glass's frames.
-// stub: MCL-STUB-223 (another human's in a server's game: the line over the crest and his name)
-fn turn_window(status: TurnStatus) -> Shown {
+/// Another player's turn's window (0x453250): the crest's, the sand's and the glass's frames; a
+/// human's (E24 L11, design-m7 §7.107: 0x453537 to 0x4535F9) the line over the crest and his name
+/// under it, a computer's neither.
+fn turn_window(status: TurnStatus, players: &BTreeMap<u8, String>, texts: &Catalogue) -> Shown {
     let mut shown = Shown {
         frames: BTreeMap::from([
             (id::CREST, status.crest),
@@ -454,6 +465,12 @@ fn turn_window(status: TurnStatus) -> Shown {
         };
         shown.states.insert(id::SAND, hidden);
         shown.states.insert(id::GLASS, hidden);
+        let colour = u8::try_from(status.crest).unwrap_or(u8::MAX);
+        let own = players.get(&colour).map(String::as_str);
+        shown.texts.extend([
+            (id::TURN_LINE, texts.text("map.status.turn", &Args::new())),
+            (id::TURN_NAME, turn::seat_name(texts, colour, own)),
+        ]);
     }
     shown
 }

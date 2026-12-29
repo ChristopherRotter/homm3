@@ -6,6 +6,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use h3_adventure::ObjectKind;
 use h3_files::adventure::{load_map, load_rules};
 use h3_sim::adventure::replay::{RecordOptions, Replay};
 
@@ -26,6 +27,16 @@ fn a_game_with_hota_loads_and_plays() {
                 "{key}"
             );
         }
+        // T2d3: the game's objects as HotA changes them.
+        let object = |key: &str| {
+            let id = rules.adventure().object_type_by_key(key).unwrap();
+            rules.adventure().object_type(id).unwrap()
+        };
+        assert!(matches!(
+            object("base:stables").kind,
+            ObjectKind::Stables { points: 300, .. }
+        ));
+        assert_eq!(object("ab:thatched_hut").name, "Halfling Hut");
         let (map, setup) = load_map(&root, "fixtures/maps/e08-economy-36.h3m", &rules).unwrap();
         let options = RecordOptions {
             seed: 7,

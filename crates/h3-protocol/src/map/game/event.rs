@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::{
     AdventureEvent as EngineAdventure, AdventureEventKind, KnownPart as EnginePart,
-    NothingWhy as Why, QuestText as Quest, ShipyardBlock as Block,
+    NothingWhy as Why, QuestRefusal as Refusal, QuestText as Quest, ShipyardBlock as Block,
 };
 use h3_content::Formation as EngineFormation;
 use h3_game::{GameEvent as EngineEvent, HeroChange as EngineChange, Viewer};
@@ -28,7 +28,7 @@ use super::{
 use crate::map::{from_engine, outcome};
 use crate::wire::game::{
     AdventureEvent, CastFailure, DaySpells, Formation, GameEvent, HeroChange, KnownPart,
-    NothingWhy, OfferLevels, QuestText, ShipyardBlock, WorldView,
+    NothingWhy, OfferLevels, QuestRefusal, QuestText, ShipyardBlock, StepEnd, VisitRest, WorldView,
 };
 
 /// The events `viewer` may see, in order, on the wire (`h3_game::project`); the others are
@@ -126,6 +126,15 @@ fn event(e: &EngineEvent) -> GameEvent {
             resource: resource.raw(),
             amount,
         },
+        EngineEvent::ResourceAsked {
+            player,
+            from,
+            resource,
+        } => GameEvent::ResourceAsked {
+            player: player.raw(),
+            from: from.raw(),
+            resource: resource.raw(),
+        },
         EngineEvent::OfferOpened {
             player,
             hero,
@@ -204,6 +213,16 @@ fn event(e: &EngineEvent) -> GameEvent {
             hero: hero.raw(),
             creature: creature.raw(),
             count,
+        },
+        EngineEvent::VisitResumed { player, hero, rest } => GameEvent::VisitResumed {
+            player: player.raw(),
+            hero: hero.raw(),
+            rest: match rest {
+                h3_game::VisitRest::Object => VisitRest::Object,
+                h3_game::VisitRest::Won => VisitRest::Won,
+                h3_game::VisitRest::Event => VisitRest::Event,
+                h3_game::VisitRest::Jump => VisitRest::Jump,
+            },
         },
         EngineEvent::LevelUpOpened {
             player,
@@ -686,8 +705,8 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             hero,
             from,
             to,
-            seen_from: _,
-            seen_to: _,
+            seen_from,
+            seen_to,
             points,
             owner: _,
         } => AdventureEvent::HeroStepped {
@@ -695,6 +714,12 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             from: from.map(pos),
             to: to.map(pos),
             points,
+            // One end at least is seen, or the viewer is not told the step.
+            unseen: if seen_to.is_empty() {
+                Some(StepEnd::To)
+            } else {
+                (from.is_some() && seen_from.is_empty()).then_some(StepEnd::From)
+            },
         },
         K::ObjectRemoved {
             object_type,
@@ -796,9 +821,17 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             shown: match shown {
                 Quest::Empty => QuestText::Empty,
                 Quest::Proposal => QuestText::Proposal,
-                Quest::Progress => QuestText::Progress,
-                Quest::Expired => QuestText::Expired,
+                Quest::Progress { missing } => QuestText::Progress { missing },
+                Quest::Expired { variant } => QuestText::Expired { variant },
+                Quest::Refused { why } => QuestText::Refused {
+                    why: match why {
+                        Refusal::LastCreature => QuestRefusal::LastCreature,
+                        Refusal::Reward => QuestRefusal::Reward,
+                    },
+                },
             },
+            // The map's own the session's (v172).
+            text: None,
         },
         K::QuestCompleted {
             hero,
@@ -1080,10 +1113,11 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
                 },
                 EnginePart::Emptied(emptied) => KnownPart::Emptied { emptied },
                 EnginePart::Visited => KnownPart::Visited,
+                EnginePart::Seer(seer) => KnownPart::Seer { seer },
                 EnginePart::Offered(skill) => KnownPart::Offered { skill: skill.raw() },
             },
         },
-        // E24 L5 (v170).
+        // E24 L5 (v171).
         K::HeroMarked {
             hero,
             object_type,

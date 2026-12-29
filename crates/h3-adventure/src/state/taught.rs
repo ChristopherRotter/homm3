@@ -2,11 +2,11 @@
 //! server's client folds its view from the events): the once-per-hero marks its heroes took
 //! ([`AdventureEventKind::HeroMarked`]) and what it learned itself of the objects it visited
 //! ([`AdventureEventKind::ObjectKnown`], ADV-VIS-006; its allies are told at the visit), a known
-//! find that a later visit emptied among them. Read from the visits' block as it was before the
+//! find that a later one of its own emptied among them (another team's is never told). Read from the visits' block as it was before the
 //! command ([`crate::OwnHeroes`]), so that no visit pays for it. Its own module (the adventure
 //! lane's trap: code added to a module of the reach's unit can move its codegen).
 
-use alloc::collections::BTreeMap;
+use alloc::collections::BTreeSet;
 use alloc::sync::Arc;
 
 use h3_contracts::{HeroId, PlayerId};
@@ -22,14 +22,14 @@ impl AdventureState {
         self.visits.clone()
     }
 
-    /// Tells `seen_by` what a player that knows the object at `index`, of the type `object_type`
-    /// and the kind `kind`, knows of it as it stands now, part by part (ADV-VIS-006,
-    /// [`AdventureEventKind::ObjectKnown`]).
+    /// Tells `seen_by` what `player`, which knows the object at `index`, of the type `object_type`
+    /// and the kind `kind`, knows of it as it stands now, each of them the same (ADV-VIS-006: its
+    /// team at its visit), part by part ([`AdventureEventKind::ObjectKnown`]).
     // rule: ADV-VIS-006
     pub(super) fn tell_known<S: Sink>(
         &self,
         (index, object_type, kind): (usize, ObjectTypeId, &ObjectKind),
-        seen_by: Viewers,
+        (player, seen_by): (PlayerId, Viewers),
         sink: &mut S,
     ) {
         let object = self.object_at(index);
@@ -44,7 +44,7 @@ impl AdventureState {
                 seen_by,
             });
         };
-        match known_of(self, kind, (index, object)) {
+        match known_of(self, player, kind, (index, object)) {
             Known::Price(price) if !price.is_empty() => {
                 for &entry in &price {
                     tell(KnownPart::Price(Some(entry)));
@@ -60,14 +60,17 @@ impl AdventureState {
                     tell(KnownPart::Offered(skill));
                 }
             }
-            Known::Visited => tell(KnownPart::Visited),
+            // A seer is told by its hut's own visit ([`Self::tell_seer`]), never through here.
+            Known::Visited | Known::Seer(_) => tell(KnownPart::Visited),
         }
     }
 
     /// Tells the players what the visits since `was`, the visits' block then, taught them (the
     /// module's): each object of the static map still on it, in the map's order, that a player of
-    /// `acting` (those whose turn runs: the visitor's owner) learned, and each find or Pyramid
-    /// emptied since then to every player that knew it before. Then to each hero's owner the
+    /// `acting` (those whose turn runs: the visitor's owner) learned or saw emptied, to it alone:
+    /// its allies are told at the visit ([`Self::teach`]), and another team learns nothing of a
+    /// find it knew that this one empties (R-l5-3: the original's hint reads the visit's bit
+    /// alone). Then to each hero's owner the
     /// once-per-hero marks its hero took, in hero order, then the map's; all of its marks for a
     /// hero that `stood` says was neither on the map nor in a garrison then (a hero keeps them
     /// through its leaving and its hire). It reads what the visits wrote, not the map
@@ -83,38 +86,27 @@ impl AdventureState {
         let (Some(now), was) = (self.visits.as_deref(), was.map(|was| &**was)) else {
             return;
         };
-        let players = || (0..self.players).map(PlayerId::new);
-        let mut told: BTreeMap<usize, Viewers> = BTreeMap::new();
-        let mut tell = |index, player| {
-            let seen_by = told.entry(index).or_insert(Viewers::NONE);
-            *seen_by = seen_by.with(player);
-        };
-        for player in players().filter(|&p| acting.contains(p)) {
-            for index in now.learned_since(was, player) {
-                tell(index, player);
-            }
-        }
+        let players = (0..self.players).map(PlayerId::new);
         // The kind of an object that its knowledge names (a removed one's no more).
         let typed = |index: usize| {
             let object =
                 (self.map.objects()[index].object_type).filter(|_| !self.is_removed(index));
             object.and_then(|ty| part.object_type(ty).map(|of| (index, ty, &of.kind)))
         };
-        // A find's or a Pyramid's emptiness is what its player knows of it; a bank's looting, say,
-        // is not (its `ObjectMarked` tells it).
-        let shown = |&index: &usize| {
-            typed(index).is_some_and(|(_, _, kind)| {
-                let known = known_of(self, kind, (index, self.object_at(index)));
-                matches!(known, Known::Emptied(_))
-            })
-        };
-        for index in now.emptied_since(was).into_iter().filter(shown) {
-            let knew = |&p: &PlayerId| was.is_some_and(|was| was.knows(p, index));
-            players().filter(knew).for_each(|p| tell(index, p));
-        }
-        for (index, seen_by) in told {
-            let object = typed(index).into_iter();
-            object.for_each(|object| self.tell_known(object, seen_by, sink));
+        for player in players.filter(|&p| acting.contains(p)) {
+            // A find's or a Pyramid's emptiness is what its player knows of it; a bank's looting,
+            // say, is not (its `ObjectMarked` tells it).
+            let shown = |&index: &usize| {
+                typed(index).is_some_and(|(_, _, kind)| {
+                    let known = known_of(self, player, kind, (index, self.object_at(index)));
+                    matches!(known, Known::Emptied(_))
+                })
+            };
+            let mut told: BTreeSet<usize> = now.learned_since(was, player).into_iter().collect();
+            told.extend(now.emptied_since(was, player).into_iter().filter(shown));
+            for object in told.into_iter().filter_map(typed) {
+                self.tell_known(object, (player, Viewers::NONE.with(player)), sink);
+            }
         }
         let garrisoned = self.town_heroes().iter().map(|(_, hero)| hero);
         for hero in self.heroes().iter().chain(garrisoned) {

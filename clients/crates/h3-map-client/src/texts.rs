@@ -21,7 +21,8 @@ use h3_map_view::asks::Traits;
 use h3_map_view::{
     adventure_options, altar, army, asks, book, casts, clock, creature, ending, finds, garrison,
     hero, hill_fort, hover, levels, market, meeting, notice, overview, panels, popup, puzzle,
-    quest_log, recruit, scholar, shipyard, split, status, tavern, town, turn, university, world,
+    quest_log, quest_visit, recruit, scenario_information, scholar, shipyard, split, status,
+    tavern, town, turn, university, world,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -115,7 +116,8 @@ pub const OWN_PACK: &str = "map/en.json";
 
 /// The map client's own texts beside the common catalogue at `catalogue` (E24 M5 T4c, design
 /// §5.28, *provisional*; the module's documentation): its own keys ([`OWN_KEYS`], each of
-/// [`notice::KEYS`] and, since E24 M8 T6b2, [`clock::OWN_KEYS`] among them) and their pack
+/// [`notice::KEYS`] and, since E24 M8 T6b2, [`clock::OWN_KEYS`], since E24 L9b
+/// [`quest_visit::OWN_KEYS`] among them) and their pack
 /// ([`OWN_PACK`]), checked as the battle client checks
 /// its own pack: an entry no key names, a placeholder its key lacks or a key it gives no message is
 /// an error.
@@ -126,6 +128,7 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
     let keys = Keys::parse(&text, &BTreeMap::new())
         .map_err(|e| format!("{}: {e}", keys_path.display()))?;
     let ours = notice::KEYS.iter().chain(&clock::OWN_KEYS);
+    let ours = ours.chain(&quest_visit::OWN_KEYS);
     if let Some(id) = ours.into_iter().find(|&&id| !keys.keys.contains_key(id)) {
         return Err(format!("{}: no key `{id}`", keys_path.display()));
     }
@@ -203,6 +206,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(finds::KEYS)
         .chain(finds::gifts::KEYS)
         .chain(finds::plain::KEYS)
+        .chain(finds::spoils::KEYS)
         .chain(asks::KEYS)
         .chain(levels::KEYS)
         .chain(creature::KEYS)
@@ -244,6 +248,8 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(popup::text::KEYS)
         .chain(popup::pictures::KEYS)
         .chain(quest_log::KEYS)
+        .chain(scenario_information::KEYS)
+        .chain(quest_visit::KEYS)
         .chain(world::TEXTS.map(|(_, key)| key))
         .chain(
             adventure_options::TEXTS
@@ -453,6 +459,7 @@ mod tests {
                 .chain(finds::KEYS)
                 .chain(finds::gifts::KEYS)
                 .chain(finds::plain::KEYS)
+                .chain(finds::spoils::KEYS)
                 .chain(asks::KEYS)
                 .chain(levels::KEYS)
                 .chain(creature::KEYS)
@@ -494,6 +501,8 @@ mod tests {
                 .chain(popup::text::KEYS)
                 .chain(popup::pictures::KEYS)
                 .chain(quest_log::KEYS)
+                .chain(scenario_information::KEYS)
+                .chain(quest_visit::KEYS)
                 .chain(world::TEXTS.map(|(_, key)| key))
                 .chain(
                     adventure_options::TEXTS
@@ -549,6 +558,7 @@ mod tests {
         let ids: Vec<&str> = own.messages.keys().map(String::as_str).collect();
         let mut want = notice::KEYS.to_vec();
         want.extend(clock::OWN_KEYS);
+        want.extend(quest_visit::OWN_KEYS);
         want.sort_unstable();
         assert_eq!(ids, want);
         let catalogue = Catalogue { packs: vec![own] };
@@ -566,12 +576,14 @@ mod tests {
         let all: String = notice::KEYS
             .iter()
             .chain(&clock::OWN_KEYS)
+            .chain(&quest_visit::OWN_KEYS)
             .map(|id| format!("[[key]]\nid = \"{id}\"\n"))
             .collect();
         let given = |extra: &str| {
             let entries: Vec<String> = notice::KEYS
                 .iter()
                 .chain(&clock::OWN_KEYS)
+                .chain(&quest_visit::OWN_KEYS)
                 .map(|id| format!("\"{id}\": \"x\""))
                 .chain((!extra.is_empty()).then(|| extra.to_string()))
                 .collect();

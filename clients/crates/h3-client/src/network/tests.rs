@@ -362,24 +362,44 @@ fn host_opens_a_game_under_the_server_s_first_rules() {
     assert_eq!(n.serve(&mut m, 30).ended, Some(Ended::Network));
     let entered = n.take_entered().unwrap();
     assert!(entered.host && entered.game == 9);
-    // Refused, or a server that takes no host's map: the dialog ends with no box, as the
-    // original's.
+    // Refused, or a server that takes no host's map (E24 L11, MCL-Q127 (b): the original ends the
+    // dialog with no word): why, in one box, stage 2 as it was.
+    let said = |m: &mut Multiplayer| {
+        let open = m.question().unwrap();
+        let text = open.message.shown.texts[&message::TEXT].clone();
+        assert_eq!((boxes(m), buttons(m)), (1, [true, true, true]));
+        text
+    };
     let (mut n, mut m, a, _) = open("Anna");
     click(&mut m, HOST_AT);
     click(&mut m, OK_AT);
     n.serve(&mut m, 20);
-    a.comes([Event::Refused {
-        request: Some(Request::Open),
-        reason: Refusal::TooManyGames,
-    }]);
-    assert_eq!(n.serve(&mut m, 30).ended, Some(Ended::Multiplayer(false)));
+    for (reason, words) in [
+        (Refusal::TooManyGames, "games"),
+        (Refusal::Draining, "closed"),
+        (Refusal::NotLoggedIn, "account"),
+        (Refusal::NoSuchRules, "hosts"),
+        (Refusal::BadLine, "other"),
+    ] {
+        a.comes([Event::Refused {
+            request: Some(Request::Open),
+            reason,
+        }]);
+        assert_eq!(n.serve(&mut m, 30).ended, None);
+        assert_eq!(said(&mut m), words);
+        click(&mut m, HOST_AT);
+        click(&mut m, OK_AT);
+        n.serve(&mut m, 30);
+    }
     let (mut n, mut m, a, _) = open("Anna");
     a.0.borrow_mut().lobby.as_mut().unwrap().rules.clear();
     click(&mut m, HOST_AT);
     click(&mut m, OK_AT);
-    assert_eq!(n.serve(&mut m, 20).ended, Some(Ended::Multiplayer(false)));
+    assert_eq!(n.serve(&mut m, 20).ended, None);
+    assert_eq!(said(&mut m), "hosts");
     // The link gone since the press.
-    assert_eq!(network(None, &[]).0.host("Anna", "Duel"), [Told::NotHosted]);
+    let lost = network(None, &[]).0.host("Anna", "Duel");
+    assert_eq!(lost, [Told::Failed(Failure::Connection)]);
 }
 
 #[test]
@@ -420,10 +440,10 @@ fn host_of_load_game_opens_a_load_and_a_server_without_saves_says_so() {
     assert_eq!(text(&m), "saves");
     assert!(a.asked().is_empty() && m.sessions().is_some());
     assert_eq!((boxes(&mut m), buttons(&m)), (1, [true, true, true]));
-    // No rules at all: a server of no hosts' games, the original's quiet end.
+    // No rules at all: a server of no hosts' games (E24 L11: said too).
     lobby(Vec::new());
-    let did = host(&mut n, &mut m, 50);
-    assert_eq!(did.ended, Some(Ended::Multiplayer(false)));
+    assert_eq!(host(&mut n, &mut m, 50).ended, None);
+    assert_eq!(text(&m), "hosts");
 }
 
 #[test]

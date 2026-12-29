@@ -140,7 +140,8 @@ pub(super) fn cut_after(faults: &mut Faults, n: u64, text: &str) -> Option<Cut> 
 pub(super) fn restarted(shared: &mut Shared, game: u32) {
     let (bytes, setup, entries) = shared.played[&game].clone();
     let mut session = hosted(shared, game, (&bytes, &setup));
-    session = session.reopened(&entries).unwrap();
+    // (As the server: its last round told into the records again.)
+    session = session.reopened_told(&entries).unwrap();
     // The re-run's own entries, which the journal has.
     session.drain_entries().for_each(drop);
     computer_of(shared, &mut session);

@@ -5,8 +5,8 @@
 
 use h3_adventure::{
     AdventureCommand, AdventureEvent, AdventureEventKind, AdventureObservation, AdventureSpell,
-    CastFailure, GuardsView, ObjectKind, ObjectView, OfferKind, OwnHeroView, Pos as TilePos,
-    StaticTile, TileMask, TileView, Viewers,
+    CastFailure, GuardsView, KnownPart, ObjectKind, ObjectView, OfferKind, OwnHeroView,
+    Pos as TilePos, StaticTile, TileMask, TileView, Viewers,
 };
 use h3_content::HeroTypeId;
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
@@ -1676,7 +1676,8 @@ fn check_told(
             GameEvent::PrisonFull { player, .. }
             | GameEvent::PrisonEmptied { player, .. }
             | GameEvent::SpellCast { player, .. }
-            | GameEvent::CastFailed { player, .. } => {
+            | GameEvent::CastFailed { player, .. }
+            | GameEvent::VisitResumed { player, .. } => {
                 prop_assert_eq!(player, viewer);
             }
             GameEvent::HeroChanged { player, hero, .. }
@@ -2521,7 +2522,8 @@ fn check_told(
                 prop_assert!(decision.is_none());
             }
             // E24 M6 T9 (ADV-MKT-004): who sent the resources it gained, told to the receiver.
-            GameEvent::ResourceSent { player, from, .. } => {
+            GameEvent::ResourceSent { player, from, .. }
+            | GameEvent::ResourceAsked { player, from, .. } => {
                 prop_assert_eq!(player, viewer);
                 prop_assert!(from != viewer);
             }
@@ -2854,8 +2856,9 @@ fn check_told(
                 prop_assert!(heroes.iter().any(|&(id, _)| id == hero), "{:?}", event);
                 prop_assert!(facing < 8, "{:?}", event);
             }
-            // E08 T105a1: a jump is told as a step's two ends (ADV-FOG-004, A-41 not reproduced):
-            // a viewer is told an end only where it sees the hero.
+            // E08 T105a1: a jump's end is told a viewer only where it sees the hero (ADV-FOG-004,
+            // A-41 not reproduced). E24 L6 (ADR-0016 point 6 as amended, MCL-Q44 (a)): a step it sees
+            // the hero on one tile of is told whole, the other a neighbour, and which it sees.
             GameEvent::Adventure(AdventureEvent {
                 kind:
                     AdventureEventKind::HeroStepped {
@@ -2886,7 +2889,24 @@ fn check_told(
                     let own = own_view(before, hero).or(own_view(after, hero)).is_some();
                     prop_assert_eq!(points.is_some(), own, "{:?}", event);
                     prop_assert_eq!(owner, if own { alone } else { Viewers::NONE });
+                    if let (Some(from), Some(to)) = (from, to) {
+                        let apart = from.x.abs_diff(to.x).max(from.y.abs_diff(to.y));
+                        prop_assert_eq!((apart, from.level), (1, to.level), "{:?}", event);
+                        prop_assert!(seen_from == alone || seen_from.is_empty());
+                        prop_assert!(seen_to == alone || seen_to.is_empty());
+                    }
+                    prop_assert!(to.is_some(), "{:?}", event);
                 }
+                // The ends it sees the hero on.
+                let step = matches!(
+                    event,
+                    GameEvent::Adventure(AdventureEvent {
+                        kind: AdventureEventKind::HeroStepped { .. },
+                        ..
+                    })
+                );
+                let from = from.filter(|_| !(step && seen_from.is_empty()));
+                let to = to.filter(|_| !(step && seen_to.is_empty()));
                 prop_assert_eq!(
                     (seen_from, seen_to),
                     (
@@ -4428,8 +4448,46 @@ proptest! {
                 // hero the viewer never saw, in one game alone (ADV-BON-007: nothing told, or the
                 // spell points, a hero's change); (E08 T125b2a) a creature bank's hint told at its
                 // mark, the creature and word of its guards, which the build drew from the seed
-                // (ADV-BNK-002, ADV-BNK-006; the other game's differ).
+                // (ADV-BNK-002, ADV-BNK-006; the other game's differ); (E24 L5, told since then
+                // after the command) what its own hero's visit taught it of the build's draw: a
+                // Tree of Knowledge's price, a Shrine's spell, a Witch Hut's skill, a University's
+                // skills (ADV-VIS-006), the mark its hero took at a gift whose price was drawn
+                // (given in one game, too dear in the other; ADV-TCH-001), and the resource a freed
+                // abandoned mine makes (ADV-OWN-003). Only here, at the viewer's own command that
+                // may visit: the same events of another player's visit are a leak.
                 let drawn = |e: &GameEvent| match *e {
+                    GameEvent::Adventure(AdventureEvent {
+                        kind:
+                            AdventureEventKind::ObjectKnown {
+                                part:
+                                    KnownPart::Price(_)
+                                    | KnownPart::Spell(_)
+                                    | KnownPart::Skill(_)
+                                    | KnownPart::Offered(_),
+                                ..
+                            },
+                        ..
+                    }) => visit,
+                    GameEvent::Adventure(AdventureEvent {
+                        kind: AdventureEventKind::HeroMarked { object_type, .. },
+                        ..
+                    }) => {
+                        visit
+                            && matches!(
+                                rules.adventure().object_type(object_type).map(|t| &t.kind),
+                                Some(ObjectKind::Gift(gift)) if gift.prices.len() > 1
+                            )
+                    }
+                    GameEvent::Adventure(AdventureEvent {
+                        kind: AdventureEventKind::ObjectOwned { object_type, .. },
+                        ..
+                    }) => {
+                        visit
+                            && matches!(
+                                rules.adventure().object_type(object_type).map(|t| &t.kind),
+                                Some(ObjectKind::AbandonedMine { .. })
+                            )
+                    }
                     GameEvent::Adventure(AdventureEvent {
                         kind: AdventureEventKind::OnceMarkChanged { bonus, .. },
                         ..

@@ -697,6 +697,10 @@ paths = ["crates/h3-towns/", "crates/h3-adventure/src/town*"]
             "clients/capture/h3drive.py",
             "clients/text/keys.toml",
             "clients/Cargo.toml",
+            // HotA's pack and what its lanes write with it (E34 decision 13).
+            "packs/hota/towns.toml",
+            "crates/h3-harvest/src/hota/gapfill.toml",
+            "docs/epics/E34-log-battle.md",
         ] {
             assert_eq!(c.owner(common), Owner::Common, "{common}");
         }

@@ -54,7 +54,7 @@ const BLUES: HeroId = HeroId::new(1);
 
 /// The rules with seven army slots, the original's nine count words (the thresholds 5, 10, 20,
 /// 50, 100, 250, 500 and 1000: `creature_quantity_word` 0x44ADE0) and maps up to 16 tiles.
-fn glance_rules() -> GameRuleset {
+pub(super) fn glance_rules() -> GameRuleset {
     glance_rules_with(Arc::new(core(false)))
 }
 

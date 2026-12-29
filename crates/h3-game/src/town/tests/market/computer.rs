@@ -9,6 +9,7 @@
 
 use super::*;
 use crate::town::market::trader;
+use crate::{Defeat, DefeatReason, project};
 use h3_adventure::Trader;
 
 /// The rules under `profile` with one row of factors (resources 0.30, artifacts 0.20).
@@ -152,5 +153,63 @@ fn twn_mkt_006_the_listing_reads_the_computer_s_lot() {
         if !listed {
             assert_eq!(refused, error);
         }
+    }
+}
+
+// covers: ADV-MKT-009
+#[test]
+fn a_computer_asks_a_human_ally_for_a_resource_and_tells_it_alone() {
+    let rules = one_row("t:faithful");
+    let ask = |resource, to| answer(MarketAnswer::Ask { resource, to });
+    let refused = |error| Err(GameCommandError::Market(error));
+    // Red the computer, blue its human ally; then red human, blue a computer, blue no ally.
+    let game_of = |red: bool, blue: bool, team: u8| {
+        let mut setup = setup(&rules, &[MARKET_SLOT]);
+        setup.players[0].human = red;
+        setup.players[1].human = blue;
+        setup.players[1].team = team;
+        let mut game = game(&rules, &setup);
+        run(&rules, &mut game, RED, market(T0)).unwrap();
+        game
+    };
+    let mut game = game_of(false, true, 0);
+    let before = game.clone();
+    let events = run(&rules, &mut game, RED, ask(WOOD, BLUE)).unwrap();
+    let asked = GameEvent::ResourceAsked {
+        player: BLUE,
+        from: RED,
+        resource: WOOD,
+    };
+    assert_eq!(events, [asked]);
+    assert_eq!(game, before, "nothing moved");
+    assert_eq!(project(&asked, Viewer::Player(BLUE)), Some(asked));
+    assert_eq!(project(&asked, Viewer::Player(RED)), None);
+    for to in [RED, PlayerId::new(5)] {
+        let wrong = run(&rules, &mut game, RED, ask(WOOD, to));
+        assert_eq!(wrong, refused(MarketError::Recipient), "{to:?}");
+    }
+    let nothing = ResourceId::from_raw(u16::MAX);
+    let wrong = run(&rules, &mut game, RED, ask(nothing, BLUE));
+    assert_eq!(wrong, refused(MarketError::NoPrice));
+    // An ally out of the game is asked no more (GAM-END-003).
+    let defeat = Defeat {
+        day: 1,
+        why: DefeatReason::NoHeroNoTown,
+    };
+    game.set_defeated(BLUE, Some(defeat));
+    let before = game.clone();
+    let wrong = run(&rules, &mut game, RED, ask(WOOD, BLUE));
+    assert_eq!(wrong, refused(MarketError::Recipient));
+    assert_eq!(game, before);
+    for (red, blue, team) in [(true, true, 0), (false, false, 0), (false, true, 1)] {
+        let mut game = game_of(red, blue, team);
+        let before = game.clone();
+        let wrong = run(&rules, &mut game, RED, ask(WOOD, BLUE));
+        assert_eq!(
+            wrong,
+            refused(MarketError::Recipient),
+            "{red} {blue} {team}"
+        );
+        assert_eq!(game, before);
     }
 }

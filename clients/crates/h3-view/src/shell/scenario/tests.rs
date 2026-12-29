@@ -1530,6 +1530,7 @@ fn a_select_keeping_the_map_keeps_the_description_s_scroll_in_the_client_s_profi
 }
 
 mod hot_seat_load;
+mod informing;
 mod load;
 mod review;
 mod save;

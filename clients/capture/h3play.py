@@ -77,6 +77,10 @@ A command file's line (`#` starts a comment to the line's end; blank lines skipp
   rdown <x> <y>    the pointer moved there, then the right button pressed and held (E24 M7 T6b4:
                    what a right press holds open, shot before `rup`)
   rup              the right button released
+  drag <x0> <y0> <x1> <y1> <n>
+                   the left button pressed at the first point, the pointer moved to the second in n
+                   moves 10 ms apart, a fifth of a second's rest, then released (E24 L11: the
+                   minimap dragged)
   move <x> <y>     the pointer moved there only
   key <name>       the key (xdotool's name) held 0.3 s
   type <word>      the window focused, then the word typed a key each 0.12 s (E24 M8 T5c3: the
@@ -165,7 +169,7 @@ def display_up():
 
 # Each verb and its arguments' count.
 VERBS = {"click": 2, "rclick": 2, "rdown": 2, "rup": 0, "move": 2, "key": 1, "type": 1,
-         "wait": 1, "await": 4, "shot": 1, "quit": 0, "over": 0,
+         "drag": 5, "wait": 1, "await": 4, "shot": 1, "quit": 0, "over": 0,
          "expect": None}
 
 # What play's report says of a command or a window that did not go as asked (`h3_map_client`'s hosts
@@ -189,6 +193,11 @@ def parse(line):
         x, y = (int(a) for a in args)
         if not (0 <= x < 800 and 0 <= y < 600):
             raise ValueError(f"`{text}`: outside the window")
+    if verb == "drag":
+        x0, y0, x1, y1, n = (int(a) for a in args)
+        if not (all(0 <= x < 800 for x in (x0, x1)) and all(0 <= y < 600 for y in (y0, y1))
+                and n > 0):
+            raise ValueError(f"`{text}`: two points of the window and a count of moves")
     if verb == "wait" and float(args[0]) < 0:
         raise ValueError(f"`{text}`: a negative wait")
     if verb == "await":
@@ -263,6 +272,15 @@ def command(line, out):
             time.sleep(0.2)
     elif verb == "over":
         pass
+    elif verb == "drag":
+        # One xdotool for the whole of it: the moves come at their pace, no process between.
+        x0, y0, x1, y1, n = (int(a) for a in args)
+        w = window()
+        moves = [("mousemove", "--window", w, str(x0 + (x1 - x0) * k // n),
+                  str(y0 + (y1 - y0) * k // n), "sleep", "0.01") for k in range(1, n + 1)]
+        xdo("mousemove", "--window", w, str(x0), str(y0), "sleep", "0.2", "mousedown", "1",
+            "sleep", "0.05", *(a for move in moves for a in move), "sleep", "0.2", "mouseup", "1")
+        time.sleep(0.2)
     elif verb == "rup":
         xdo("mouseup", "3")
         time.sleep(0.2)

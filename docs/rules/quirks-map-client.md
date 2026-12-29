@@ -17,8 +17,47 @@ Known differences between the original's screens and ours that the user's word k
 - Regression test: `clients/crates/h3-map-client/src/play/tests/start.rs` (single, hot seat), `clients/crates/h3-map-client/src/remote/tests/setups/link/seat.rs`, `each_player_of_a_begun_game_is_asked_of_its_bonus_s_combination_in_its_own_first_turn`
 - Decided by / date: the user, 2026-12-23
 
+### MCL-QUIRK-116 — Sleep's button lit with a town chosen after a hero is lost
+- Class: display slip, fixed in play (the user, 2026-12-29, MCL-Q524 (b)); `Bugs::Original` draws the recordings'
+- Context / rules affected: the map client's adventure screen (design-last §9.40); no rule of an engine lane
+- Original behavior: the visit in which the selected hero is lost ends by drawing sleep's button for that hero (`visit_and_update` 0x4AAB3F: any hero given), after the next choice was made. With no hero left a town is chosen, and the button stays lit until the next choice; pressing it does nothing. Cast a spell's (0x403BF0) also asks for the hero's owner, which it no longer has, and stays as it was.
+- Intended/expected behavior: disabled with no hero selected, as the choice of a town draws it.
+- Impact: cosmetic: a lit button that does nothing.
+- Community status: not documented.
+- Sources: code reading and recordings (E24 L4; `after-lost`, `after-draw`).
+- Flag: none (the client's profile: `h3_map_view::live::Buttons::sleep`)
+- Defaults: faithful = fixed, strict-fixed = fixed; the recordings' comparison the original's
+- Regression test: `a_draw_takes_the_selected_hero_then_the_defending_one` (`clients/crates/h3-map-view/src/timeline/tests/aftermath.rs`)
+- Decided by / date: the user, 2026-12-29 (MCL-Q524 (b), as recommended)
+
+### MCL-QUIRK-126 — The day's turns in one colour order, computers among the humans
+- Class: known difference, kept, no flag (the user, 2026-12-29, on the review's R-l2-1: "Retain strict color order; known difference")
+- Context / rules affected: game, GAM-TRN-001 (the day's groups)
+- Original behavior: every human first, then every computer, each in colour order: a game begins with the first human colour (`current_player_first` 0x4C0630), the next player is looked for among those with the same human flag (`next_player_turn` 0x4C717D to 0x4C71FF), the other kind follows at the colours' end, and the new day comes after the computers (0x4C71CC). VCMI 1.7.5's `TurnOrderProcessor` alike.
+- Intended/expected behavior: all players in one colour order: a computer of an earlier colour plays before a human each day, day 1 too, and between two humans of a hot seat, on the view of the one before it.
+- Impact: gameplay-altering, small: who moves first of a human and a computer of an earlier colour; no human waits for a computer in the original's order. None where the humans hold the first colours.
+- Community status: not documented.
+- Sources: code reading (E08 T6b; again E24 L2's review, 2026-12-29); VCMI 1.7.5, `server/processors/TurnOrderProcessor.cpp` (`mustActBefore`).
+- Flag: none
+- Defaults: colour order in every profile
+- Regression test: `quick_combat_at_the_start_comes_before_a_computer_that_plays_first` (`clients/crates/h3-map-client/src/hot_seat/tests/computers.rs`: Red's computer before the humans Blue and Tan)
+- Decided by / date: the user, 2026-12-29
+
+### MCL-QUIRK-141 — A quest for primary skills counts the days to a deadline it does not have
+- Class: fix, no flag in play (the user, 2026-12-29, MCL-Q566 (b), as recommended); the recordings' comparison keeps the original's
+- Context / rules affected: adventure, ADV-QST-004 and ADV-QST-006 (a visit's texts and the deadline: the engine tells the text's kind alone, the words are the client's); the map client's quest visits (`docs/epics/E24-design-last.md` §9.96)
+- Original behavior: the default progress text of a primary skills quest is given the days left without a test of the deadline (0x56DC82), so a quest without one ends with the days to day -1, a negative number; the map's own text and every other type's test it first (0x56D240, 0x56D310).
+- Intended/expected behavior: the days with a deadline alone, as every other text of the visits.
+- Impact: cosmetic: a sentence with a number that means nothing.
+- Community status: not documented.
+- Sources: code reading and a recording, exact twice (E24 L9b, `clients/map/timelines/quest-skills.txt`).
+- Flag: none in play (`Bugs::Original` words the recordings')
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `the_primary_skills_default_progress_counts_the_days_without_a_deadline_too` (`clients/crates/h3-map-view/src/quest_visit/tests.rs`: both sides)
+- Decided by / date: the user, 2026-12-29
+
 ### MCL-QUIRK-146 — The Kingdom Overview shows a dwelling of four creatures as one of one creature
-- Class: display slip, `Bugs::Original` draws the recordings'; play's question MCL-Q578
+- Class: display slip, fixed in play (the user, 2026-12-29, MCL-Q578 (b)); `Bugs::Original` draws the recordings'
 - Context / rules affected: the map client's Kingdom Overview (design-last §9.101); no rule of an engine lane
 - Original behavior: as the window counts the flagged objects it writes 17 into the class byte of each owned dwelling's record where it was to compare it with 17 (`kingdom_overview_create` 0x5208E0: `if (class = 17)`), so a dwelling of four creatures counts as the one of one creature with its subclass: an Elemental Conflux (class 20, subclass 0) as a Basilisk Pit, a Golem Factory (1) as a Behemoth Crag, with their pictures, one count with the real ones and their creatures' names. The two pictures and the two names meant for them (`FlagPort.def` 80 and 81, "Elementals" 0x681850, "Golems" 0x681848) never show. The byte written is read by nothing after the map's load (`dwelling_record_init` 0x4B8897 alone): no other effect.
 - Intended/expected behavior: each under its own picture and name.
@@ -26,9 +65,9 @@ Known differences between the original's screens and ours that the user's word k
 - Community status: not documented.
 - Sources: code reading and a recording (E24 L10; `clients/map/overview/`, every shot of the situation `overview-full`, which holds one of each).
 - Flag: none (the client's profile: `h3_map_view::overview::Sources::bugs`)
-- Defaults: faithful = as MCL-Q578 decides (built both: play the original's until then, `overview_play::ODDITIES`), the recordings' comparison the original's
-- Regression test: `the_mines_count_by_resource_and_the_other_flags_by_kind_in_the_original_s_order` (`clients/crates/h3-map-view/tests/overview.rs`)
-- Decided by / date: open (MCL-Q578)
+- Defaults: faithful = fixed, strict-fixed = fixed; the recordings' comparison the original's
+- Regression test: `the_mines_count_by_resource_and_the_other_flags_by_kind_in_the_original_s_order` (`clients/crates/h3-map-view/tests/overview.rs`), `play_shows_the_kingdom_without_the_original_s_slips` (`clients/crates/h3-map-client/src/play/tests/overview.rs`)
+- Decided by / date: the user, 2026-12-29 (MCL-Q578 (b), as recommended)
 
 ### MCL-QUIRK-200 — An ally's garrison hero managed from its hero screen at a visit
 - Class: exploit-fix, no flag (another player's army dismissed and its artifacts rearranged at will; the user, 2026-12-23, MCL-Q330 (a), as recommended)

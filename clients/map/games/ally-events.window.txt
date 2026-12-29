@@ -1,0 +1,66 @@
+# E24 L11 (design-last §9.118, `MCL-STUB-219` lifted): a town event's Academy at a hot seat's turn start
+# with an ally's human's hero on the town, in play, on `map/town/situations/ally-events.toml` (as
+# `town-allies.window.txt`, `--humans 0,1`): Red's day 1 ended, Blue's day 1 (the box of its
+# seven days without a town) ended, Red's day 2: its cover's box, the town's event, the Academy's
+# box of Blue's hero, that hero's level-up in Blue's colours (its left offer by 1, its OK by Enter),
+# the building's box, the map, then Red's End Turn taken and Blue's day 2 begun. (Since the review,
+# R-l11-3 and R-l11-4: the level-up before the building's box, each box its own Enter.)
+
+# "Red's turn."
+wait 3
+key Return
+wait 3
+key e
+wait 1.5
+# The move reminder's question.
+key Return
+wait 6
+# "Blue's turn."
+shot blue-begins
+key Return
+wait 4
+# Blue has no town: its days left.
+shot blue-days
+key Return
+wait 2
+key e
+wait 1.5
+key Return
+wait 6
+shot red-turn
+key Return
+wait 4
+shot town-event
+key Return
+wait 1.5
+shot academy
+key Return
+wait 1.5
+# Blue's hero's level-up, right after its box and before the building's.
+shot level-up
+key 1
+wait 1
+key Return
+wait 1.5
+# "Fenhollow has built ...": the building's own box.
+shot built
+key Return
+wait 3
+shot map
+key e
+wait 1.5
+key Return
+wait 6
+# "Blue's turn.", then its days left.
+shot blue-turn
+key Return
+wait 4
+shot blue-day-2
+key Return
+wait 2
+quit
+
+# What play's report says of it, in order (its frames are exact out of step too)
+expect colour 1's level-up to level 2 the game holds open: its box over the map
+expect colour 1's level-up to level 2 taken, 0 more
+expect (4 commands, day 2,

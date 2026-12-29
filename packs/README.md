@@ -33,19 +33,21 @@ A pack folder without `battle.toml` (or `adventure.toml`) reads as an empty one.
 | `hota/` | **Harvested** (E34 M2, in the making): Horn of the Abyss 1.8.1 (depends on `sod`), from HotA's own files by `h3-harvest`'s `hota` module (`cargo run -p h3-harvest --example hota_pack`), the files pinned by hash. Built so far: HotA's terrains and factions, its creatures, skills, classes, heroes, artifacts, towns with Conflux's Vault of Ashes, dwellings, creature banks, warehouses, battlefields and obstacles; what the engine has no term for is a comment beside the entry (stubs HTA-STUB-<n>). `numbers.toml`: the content keys by original number under HotA's map format 0x20 and its sub-version (ADR-0031 point 9), for the import. No HotA rule is switched on yet (E34 M4). |
 
 `wog/` is **harvested and being built** (E35): In the Wake of Gods as ERA 2.304 plays it (depends on
-`sod`), 25 of its creatures and what it changes of SoD's. No rule of WoG's is played yet; the server's
-and the client's downloads leave it out.
+`sod`): 25 of its creatures, 18 artifacts, its dwellings, creature banks and map objects and what it
+changes of SoD's; `wog.toml` is the file of WoG's own context (the Commanders, the stack experience, what
+is WoG's alone on the map), its keys explained at its head. Nothing reads that file yet and no rule of
+WoG's is played; the server's and the client's downloads leave the pack out.
 
 The harvested packs `base` (RoE), `ab` and `sod` are generated from the user's installation by
 `crates/h3-harvest` and committed (E02 T4; OPEN-QUESTIONS Q13: gameplay data and names only, no
 flavor text; the rmg packs also the `.msk` files' footprints and colour masks, E14 T4b). Do not edit them by hand: change the harvester or its gap-fill file and re-run
 `cargo run -p h3-harvest -- --install original-data/install --out packs` (it writes `core.toml`,
 `battle.toml`, `towns.toml` and `ab`'s and `sod`'s `rmg.toml`; with `--wog original-data/wog/era-2.304`
-also `wog`'s `core.toml` and `battle.toml`, from `h3-harvest`'s `wog` module); `cargo xtask verify --with-original-data` checks that they match
+also `wog`'s `core.toml`, `battle.toml`, `adventure.toml` and `wog.toml`, from `h3-harvest`'s `wog` module); `cargo xtask verify --with-original-data` checks that they match
 the installation. Original files stay in the gitignored `original-data/`; the installation itself is
 never written to. A pack folder's `adventure.toml` is the adventure context's file (ADR-0006, E08
-amendment): hand-written source owned by the adventure lane, which the harvester never writes and
-`--with-original-data` does not check; its format is in `crates/h3-pack-adventure/src/lib.rs`.
+amendment): hand-written source owned by the adventure lane, which the harvester never writes (but `hota`'s
+and `wog`'s, harvested with their packs) and `--with-original-data` does not check; its format is in `crates/h3-pack-adventure/src/lib.rs`.
 
 ## Enabling packs
 
@@ -234,7 +236,13 @@ harvester compiles its packs in both profiles). The flag must be a registered `q
 pack's own included: `target` (a full key), optional `fixes`, `specialty` (replaces the whole
 list) and, since v55 (E12 T4c), `skills` (the starting skills as a hero's, replacing the whole
 list). Since v44 (E08 T26b) `[[hero_class_override]]` changes a hero class of the closure the same
-way: `target`, optional `fixes`, and `offer_intervals`. The harvested `ab` pack fixes Roland's
+way: `target`, optional `fixes`, and `offer_intervals`. **Since v57** (E34 M2 T2d2, an extension's
+changes; no gate needed) a hero override also takes `name` and `army` (the starting army, replacing
+the whole list), a class override `skill_weights` (the whole list), and there are two new kinds:
+`[[spell_override]]` (`target`, and of the spell's data row `cost`, `power`, `effect`; its battle
+row stays) and `[[artifact_override]]` (`target`, `name`, `cost`, `effects`; the cost of a
+combination's part cannot change, since the combination's may be its parts' sum, HER-ART-008).
+The harvested `ab` pack fixes Roland's
 specialty (Q-0006), the Ice, Magma and Energy Elementals' levels (BAT-QUIRK-19) and the
 Elementalist's intervals (ADV-QUIRK-10), the `base` pack Uland's Wisdom (ADV-QUIRK-76), so:
 
@@ -258,6 +266,20 @@ offer_intervals = [3, 3]
 target = "base:uland"
 fixes = "quirk.content.uland_advanced_wisdom"
 skills = [{ skill = "wisdom", level = 1 }, { skill = "ballistics", level = 1 }]
+```
+
+```toml
+[[hero_override]]
+target = "base:orrin"
+army = [{ creature = "base:pikeman", count = [10, 20] }]
+
+[[spell_override]]
+target = "base:fire_wall"
+power = 15
+
+[[artifact_override]]
+target = "base:ballista"
+cost = { "base:gold" = 1500 }
 ```
 
 **Creature flags** (`h3_content::CreatureFlag`, mirroring the executable's flag bits,

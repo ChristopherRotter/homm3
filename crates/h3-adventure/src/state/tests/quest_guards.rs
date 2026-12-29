@@ -296,10 +296,21 @@ fn a_quest_guard_without_a_quest_does_nothing_and_an_expired_one_tells_its_text_
         assert_eq!(outcome, AdventureOutcome::visited(HERO));
         assert_eq!(
             events[turns..],
-            [shown(&rules, red, AT, QuestText::Expired)]
+            [shown(&rules, red, AT, QuestText::Expired { variant: 0 })]
         );
     }
     let quest = late.quest(0).unwrap();
     assert!(quest.held && !late.is_removed(0));
     assert_eq!(quest.visited, 0);
+    // Its text's variant with it, once the game drew it (ADV-QST-014): no log lists the guard.
+    let mut drawn = (1..).map(|seed| {
+        late.draw_quest_words(&rules.1, |_| None, &mut Rng::from_seed(seed));
+        late.quest_words(0).variant
+    });
+    let variant = drawn.find(|&variant| variant != 0).unwrap();
+    let (_, events) = walk(&rules, &mut late, red, &[AT], (&hero(), 6)).unwrap();
+    assert_eq!(
+        events,
+        [shown(&rules, red, AT, QuestText::Expired { variant })]
+    );
 }

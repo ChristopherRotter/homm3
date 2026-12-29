@@ -389,8 +389,8 @@ fn another_s_turn_keeps_four_buttons_disabled_and_scrolls_as_the_viewer_s_own() 
         &[
             Action::RightPress,
             Action::RightRelease,
-            Action::BoxKey(Key::Ok),
-            Action::BoxKeyUp(Key::Ok),
+            Action::BoxKey(Key::Cancel),
+            Action::BoxKeyUp(Key::Cancel),
             Action::Offer(0),
             Action::Repeat(Direction::East),
         ],

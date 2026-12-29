@@ -6,8 +6,8 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 
 **E27, the game shell: done** (2026-12-04, M5 T7; `docs/epics/E27-game-shell.md`, its open
 threads in "Placed at the closure"). **Next: E28 M1** (from T2 or T3 on), **E32 M1** beside it or after
-it, and what remains of **E22 M4**; E29 (refined
-2026-11-30) after E24. The original files: stage them from the user's `original-data/` (one large
+it, and what remains of **E22 M4**; E29 M2 (below; M1 closed
+2026-12-29) after E24's last task. The original files: stage them from the user's `original-data/` (one large
 file per staging call; the user's computer must be online; the HANDOFF's list); never from the
 installation. The client's gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p
 h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/capture/README.md`.
@@ -39,6 +39,14 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 - **T2 — The look, by stills, then the user.** Needs the user's files. Status: `ready`.
 - **T3 — Built** (the soft mask, the coverage plane, the cost measured). Depends on: T1, T2.
 - **T4 — The closure.** Depends on: T3.
+
+**E29 M2 — The layouts at HD's sizes** (`docs/epics/E29-hd-mod.md`, "M2": each task's scope, dependencies and acceptance; the
+facts: `docs/rules/surveys/E29-hd.md` §3; no new sounds):
+
+- **T1 — The size a value.** Status: `waiting` (for E24's last task, `map-client-sub1`; E29 decision 10).
+- **T2 — Ours beside HD's** (the harness alone). Needs the user's files, `original-data/hd/` among them. Status: `waiting` (as T1).
+- **T3 — The full-screen class**, **T4 — The battle**, **T7 — HD's art**, **T8 — The closure.** Depend on: T1, T2. The
+  map-client lane's T5 and T6 (its inbox) after T3.
 
 **From the inbox sweep of 2026-12-28** (each stands alone; the entries they come from are in the archive's first
 block):
@@ -85,12 +93,25 @@ Other lanes add entries here, the newest first. The client lane turns each into 
 [`NOTES.md`](NOTES.md) and keeps one line here while the work waits. The sweep of 2026-12-28 closed the rest
 (`QUEUE-ARCHIVE.md`, its first block).
 
-- 2026-12-29 (E33's refinement, ADV-Q82; **for E29's M1 T1**): E33 surveys its features itself, now
-  (`docs/epics/E33-simultaneous-turns.md`, M1): simultaneous turns, the timers, the Tournament Rules, the PvP start
-  options. E29's survey leaves them out, and its epic's words for them change when M1 starts: decision 1 (they come
-  from E29's survey) and "What differs by mode" (HD+ under plain HD only). By the names in the 5.8 files the
-  competitive timer and the contact checks of simultaneous turns are in `HD_HOTA.dll` alone, most tournament options
-  in `HW_SOD.dll`, a few of them in `HW_HOTA.dll` too; the casual timer is in both.
+- 2026-12-29 (the map client's integrator, E24's last task): **`h3shell.py drawn` has 20 recipes not as recorded, 19 of them by `master` since your record of
+  2026-12-04** (`opt-first`, `-rows`, `-bars`, `-questions`, `-load`, `-restart`, `-restart-hot`, `-quit`; `scn-begin-filter`, `-load`, `-save`, `-save-none`; `adv-begin`,
+  `-hotseat-begin`; `end-conquest`, `-eleventh`, `-lost-skip`, `-lost-week`, `-score-press`). Nine recorded once more under Wine, the original's as kept, and compared: (1) outside
+  the masks 34 pixels, the wood's and ore's digits, 0 elsewhere: the replays' seed draws another town now (a computer's kind is drawn first since 2026-12-10, GAM-SET-005),
+  whose bonus is wood and ore; your masks cover only the old one's sulfur. Mask the whole resource bar, then record. (2) The first day's box shows in play since E24 M7
+  T6c4: in `opt-restart`, `-restart-hot` and `scn-begin-filter` the object under the pointer keeps its hint in the status bar below the box, the original's is empty (222 to 231
+  pixels). (3) `scn-load`'s `map`: a save made before any command shows that box again when loaded, the original's does not. (4) The 20th, `opt-blue`, is E24 L6's (the
+  epic's log, "The first pull request"). The whole family writes 13 GB of frames: run it by `--group`, delete between.
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in your
+  crates; for `CLT-S2`, which can begin**): `MCL-STUB-5` is lifted, so "idle until `MCL-STUB-5`" no longer holds. The save keeps the computers and their
+  memories (`Save::computers`, `play::Game::computers`; an older save loads): where a human takes a computer's colour, drop that colour's memory. Load
+  still runs the commands twice. The computer variant is `settings.toml`'s `[game] computer`, edited by hand. A key file that binds P, I or D on the map
+  now conflicts with the puzzle map, the options and the dig.
+
+- 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batch C, start now or after E28 M1, as the user says**): HotA's art and battle, C1 to C5 of
+  `docs/epics/E34-hota.md`, one checkpoint at its end. **C1 first and merged early** (the map-client lane waits for it). C5
+  waits for the battle lane's B2. The three town screens are **not** yours (the entry of T2e said so by mistake): the
+  map-client lane's. Known already: bad luck's sound and animation 0x10142C06; `HotA.dll` skips parts of the game's music
+  and volume code (`skip` in `docs/exe/hota-map.toml`). Before it: the epic's "Working side by side", `docs/lanes/hota/TRAPS.md` (reading `HotA.dll`), HotA's staging set (`docs/rules/surveys/E34-installation.md` §7).
 - 2026-12-28 (the sweep): **a Windows run of the `net` tests in CI** is one commit on `shared/clients-windows-net`
   (a job of `clients.yml`, and `docs/05-testing.md`): it waits for the user's approval (SRV-Q44).
 - 2026-12-28 (the sweep): **to see with the original's files**, since all was built on synthetic data: the lists in
@@ -99,7 +120,7 @@ Other lanes add entries here, the newest first. The client lane turns each into 
 - 2026-12-28 (the sweep): **the next Windows hand test** looks at the shell's hand-over of its window at Begin: a
   focus lost and regained in play's first lines (E24 M5 T10a; the music was mended around it, design §5.48); the
   menus' music behind another window, on the scenario screen and after play ended with an error; the list's wheel.
-- 2026-12-28 (the sweep; **for E29**): HD's menu is still to show and write the setting `wait_for_sounds`
+- 2026-12-28 (the sweep; **for E29 M3**, HD-70): HD's menu is still to show and write the setting `wait_for_sounds`
   (`settings.toml`'s `[sound]` table; built, on by default; the archive, 2026-12-23, E24 M6 T9).
 - 2026-12-28 (the sweep): **a spectator's screen** for whole games, if one is planned (E28's "Later"): the wire has
   it since v66 and v68 (the archive, 2026-11-14 and -15, E16 M5 T21a and T24).
@@ -148,8 +169,6 @@ the battle client's code is this lane's, so the lane builds it then.
   Poison's damage, the Faerie Dragon's draw line, Fire Wall's burn and Land Mine's blast, the
   shot cursor's half damage, the "no free hex" message (an engine event first); taken when a
   recording needs one.
-- **E29** (refined 2026-11-30,
-  `docs/epics/E29-hd-mod.md`): the HD mod's content, after E27, split with the map-client lane by
-  screen at its M1 checkpoint; M1 T1 (the survey) first.
+
 
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").

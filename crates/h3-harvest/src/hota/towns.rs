@@ -385,7 +385,7 @@ fn amounts(numbers: &Numbers, amounts: &BTreeMap<String, u32>) -> Result<String,
 
 /// The direct buildings of a mask that holds every one behind `id`: those that no other of them
 /// implies. `behind` gives what one implies.
-fn direct(list: &BTreeSet<u8>, behind: impl Fn(u8) -> BTreeSet<u8>) -> Vec<u8> {
+pub(super) fn direct(list: &BTreeSet<u8>, behind: impl Fn(u8) -> BTreeSet<u8>) -> Vec<u8> {
     let implied: BTreeSet<u8> = list.iter().flat_map(|&b| behind(b)).collect();
     list.difference(&implied).copied().collect()
 }

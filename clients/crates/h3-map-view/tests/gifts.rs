@@ -86,6 +86,8 @@ fn visit(events: Vec<GameEvent>, held: Held) -> engine::Visit {
         revealed: Vec::new(),
         battle: None,
         scholar: None,
+        errand: None,
+        decision: None,
     }
 }
 

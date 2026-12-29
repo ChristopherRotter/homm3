@@ -47,6 +47,36 @@ fn building<'a>(record: &'a TownRecord, key: &str) -> &'a Building {
 }
 
 #[test]
+fn an_override_s_building_changes_parse() {
+    // E34 M2 T2d3: each field optional, the resources' keys resolved.
+    let read = |text: &str| parse(&format!("[[town_override]]\nfaction = \"vale\"\n{text}"));
+    let change = "[[town_override.building_change]]\nkey = \"tavern\"\n";
+    let pack = read(&format!(
+        "{change}name = \"Inn\"\ncost = {{ coin = 5, \"q:gem\" = 1 }}\nrequires = [\"fort\"]\n{change}"
+    ))
+    .unwrap();
+    let [whole, empty] = pack.overrides[0].patch.building_changes.as_slice() else {
+        panic!("{:?}", pack.overrides)
+    };
+    assert_eq!(
+        (whole.key.as_str(), whole.name.as_deref()),
+        ("tavern", Some("Inn"))
+    );
+    let cost: Vec<(&str, u32)> = (whole.cost.iter().flatten())
+        .map(|(k, n)| (k.name(), *n))
+        .collect();
+    assert_eq!(cost, [("coin", 5), ("gem", 1)]);
+    assert_eq!(whole.requires.as_deref(), Some(&["fort".to_owned()][..]));
+    let nothing = BuildingChange {
+        key: "tavern".to_owned(),
+        ..BuildingChange::default()
+    };
+    assert_eq!(*empty, nothing);
+    assert!(read(&format!("{change}slot = 1\n")).is_err());
+    assert!(read(&format!("{change}cost = {{ \"a:b:c\" = 1 }}\n")).is_err());
+}
+
+#[test]
 fn the_synthetic_record_compiles_with_its_override() {
     let core = core(&[h3_pack::SYNTHETIC_CORE, h3_pack::SYNTHETIC_EXT_CORE]);
     let part = compiled();

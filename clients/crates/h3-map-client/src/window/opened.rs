@@ -131,9 +131,10 @@ pub(crate) fn over(
             let what = "a visit's question".to_owned();
             let nth = next_of(opened);
             let at = visits.and_then(|id| standing(s, id)).unwrap_or_default();
-            let numbered = Creatures::new(s.rules()).decision(&decision);
+            let view = s.view().ok_or_else(|| told(&what, "no view".into()))?;
+            let open = (&decision, &view, &Creatures::new(s.rules()));
             let question = match start.hover.as_deref() {
-                Some(hover) => paint::live_question(painter, &numbered, (hover, at), nth)
+                Some(hover) => paint::live_question(painter, open, (hover, at), nth)
                     .map_err(|e| told(&what, e))?,
                 None => None,
             };
@@ -199,7 +200,7 @@ fn standing(s: &dyn Session, id: u16) -> Option<Pos> {
 }
 
 /// A find of the game's open decision alone: its question or its level-ups, on no walk.
-fn found_of(ask: Option<Question>, levels: Vec<LevelBox>) -> Found {
+pub(super) fn found_of(ask: Option<Question>, levels: Vec<LevelBox>) -> Found {
     Found {
         at: Pos::default(),
         first: Vec::new(),

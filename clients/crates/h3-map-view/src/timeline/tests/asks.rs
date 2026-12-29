@@ -6,6 +6,7 @@ use super::*;
 
 use h3_ui::message::{Key, NO, OK, Style, TEXT, YES};
 
+use super::hosted::hero_status;
 use super::turns::{laid, started};
 
 /// E24 M4 T2b1's sequences this part plays: their situations, timelines and kept live parts.
@@ -352,4 +353,56 @@ fn a_question_after_the_first_boxes_and_a_visit_from_beside_without_one() {
         Some(Pos { x: 5, y: 5, z: 0 })
     );
     assert!(l.cursor().shown);
+}
+
+#[test]
+fn a_question_s_spell_points_show_at_the_list_s_next_show_in_the_original() {
+    // `quest-done-mana`: the visit's end shows no list; the client's bar at once (MCL-Q14).
+    let (mut start, actions, _, _) = asking("ask-tomb");
+    let yes = start.finds[0].ask.as_mut().unwrap().yes.as_mut().unwrap();
+    yes.gain.mana = 7;
+    for (bugs, shown) in [(Bugs::Original, 0), (Bugs::Fixed, 7)] {
+        let mut l = Loop::start(rules(bugs), &start).unwrap();
+        let before = l.kingdom.heroes[0].mana;
+        for t in 1..=1_700 {
+            l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+                .unwrap();
+        }
+        assert!(l.boxed.is_none());
+        let drawn = l.drawn().kingdom.heroes[0].mana;
+        assert_eq!(
+            (l.kingdom.heroes[0].mana, drawn),
+            (before + 7, before + shown),
+            "{bugs:?}"
+        );
+        // The status window's number in both: the original's its own, the client's the kingdom's.
+        let Some(Status::Hero(window)) = &l.drawn().kingdom.status else {
+            panic!("a hero's window");
+        };
+        assert_eq!(window.mana.unwrap_or(drawn), before + 7, "{bugs:?}");
+    }
+}
+
+#[test]
+fn a_gain_after_a_cast_shows_in_the_window_s_own_spell_points() {
+    // A cast leaves the window's own number (`Loop::spend_mana`); a later visit's points too.
+    let mut start = hovering_start(true);
+    start.kingdom.status = Some(Status::Hero(hero_status(0, false, 10)));
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    let window = |l: &Loop| {
+        let Some(Status::Hero(hero)) = &l.kingdom.status else {
+            panic!("a hero's window");
+        };
+        hero.mana
+    };
+    let gain = Gain {
+        mana: 4,
+        ..Gain::default()
+    };
+    l.gain(gain);
+    assert_eq!(window(&l), None);
+    l.spend_mana(3);
+    assert_eq!(window(&l), Some(3));
+    l.gain(gain);
+    assert_eq!((window(&l), l.kingdom.heroes[0].mana), (Some(7), 7));
 }

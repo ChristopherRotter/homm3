@@ -1275,6 +1275,19 @@ pub struct ObjectTypeDef {
     pub kind: ObjectKindDef,
 }
 
+/// A change to an object type of the overriding pack's dependency closure (`[[object_type_override]]`;
+/// E34 M2 T2d3: HotA's names and numbers of the game's objects). `None` fields stay as they are; how
+/// the object is visited always does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ObjectTypeOverride {
+    /// Key of the object type to change (`pack:name`).
+    pub target: ContentKey,
+    /// New display name.
+    pub name: Option<String>,
+    /// New behaviour, whole.
+    pub kind: Option<ObjectKindDef>,
+}
+
 /// The object types being compiled, by handle and by key.
 #[derive(Debug, Default)]
 pub(super) struct ObjectTables {
@@ -1398,145 +1411,7 @@ pub(super) fn compile_object_types(
             reason,
         };
         let kind = compile_kind(&scope, &tables.index, &def.kind)?.map_err(invalid)?;
-        // Its key's holders cross a gate (ADV-VIS-005), so a walking hero also leaves its tile
-        // upward: the original's class 212 is on the "visitable from above" list (survey
-        // `E08-objects.md` §2.3), and the reachable-tiles query tests ADV-OBJ-004 on a path's
-        // first tile only.
-        if matches!(kind, ObjectKind::KeyGate { .. }) && !def.from_above {
-            return Err(invalid("a key gate is not visited from above"));
-        }
-        // A guard or a gate blocks the players without its key: an entered one would let such a
-        // hero stand on it and walk on past it (survey `E08-objects.md` §2.1: classes 9 and 212
-        // are visited from a neighbour; the review of E08 T15).
-        if matches!(
-            kind,
-            ObjectKind::KeyGuard { .. } | ObjectKind::KeyGate { .. }
-        ) && def.visit != Visit::Neighbour
-        {
-            return Err(invalid(
-                "a key guard or gate is not visited from a neighbour",
-            ));
-        }
-        // A monster is attacked from the tile beside it, which the hero keeps (survey
-        // `E08-battles.md` §2.3: class 54 is on the original's list of objects visited from a
-        // neighbour, as VCMI's `CGCreature` is blocking-visitable).
-        if matches!(kind, ObjectKind::Monster { .. }) && def.visit != Visit::Neighbour {
-            return Err(invalid("a monster is not visited from a neighbour"));
-        }
-        // An ownable object is entered (E08 T83a; survey `E08-economy.md` §2.6, §3.2): its
-        // visitor stands on the entrance, where its guards' battle is fought and from which a
-        // Shipyard's offsets count.
-        if kind.ownable() && def.visit != Visit::Enter {
-            return Err(invalid("an ownable object is not entered"));
-        }
-        // A Refugee Camp is entered too (E08 T93a, increment 10's design note §1: class 78 is on
-        // neither of the original's lists).
-        // rule: ADV-RFG-001
-        if matches!(kind, ObjectKind::RefugeeCamp { .. }) && def.visit != Visit::Enter {
-            return Err(invalid("a refugee camp is not entered"));
-        }
-        // A teleporter is entered (E08 T103a, increment 11's design note §1: none of classes 43
-        // to 45, 103 and 111 is in the original's `object_classes_not_entered` 0x63AA58): its
-        // visitor steps onto the entrance, from which it jumps.
-        // rule: ADV-TEL-001
-        if matches!(
-            kind,
-            ObjectKind::Monolith { .. }
-                | ObjectKind::SubterraneanGate
-                | ObjectKind::Whirlpool { .. }
-        ) && def.visit != Visit::Enter
-        {
-            return Err(invalid("a teleporter is not entered"));
-        }
-        // A bank's coast is a water entrance reached from the land beside it (E08 T123a,
-        // increment 13's design note §1, §9: the Shipwreck, class 85, the one bank on the
-        // original's `object_classes_not_entered` 0x63AA58).
-        // rule: ADV-BNK-001
-        if matches!(&kind, ObjectKind::Bank(bank) if bank.coast) && def.visit != Visit::Neighbour {
-            return Err(invalid("a bank's coast is not a neighbour-visited one's"));
-        }
-        // The map's Tavern is visited from a neighbour (class 95 is on the original's
-        // `object_classes_not_entered` 0x63AA58), the Den of Thieves entered (class 97 is on
-        // neither list; E09 T39a, the town epic's design note §66, §74).
-        // rule: ADV-VIS-007, ADV-VIS-008
-        if matches!(kind, ObjectKind::Tavern) && def.visit != Visit::Neighbour {
-            return Err(invalid("a tavern is not visited from a neighbour"));
-        }
-        if matches!(kind, ObjectKind::DenOfThieves) && def.visit != Visit::Enter {
-            return Err(invalid("a den of thieves is not entered"));
-        }
-        // The seven trade classes are entered (E08 T132a2, increment 14's design note §0's
-        // correction: none of 2, 7, 35, 99, 106, 213 and 221 is in the original's
-        // `object_classes_not_entered` 0x63AA58).
-        // rule: ADV-MKT-001
-        if matches!(
-            kind,
-            ObjectKind::Market(_)
-                | ObjectKind::Altar(_)
-                | ObjectKind::HillFort(_)
-                | ObjectKind::WarMachineFactory(_)
-        ) && def.visit != Visit::Enter
-        {
-            return Err(invalid("a trade or service is not entered"));
-        }
-        // A Prison is visited from a neighbour (class 62 is on the original's
-        // `object_classes_not_entered` 0x63AA58: the prisoner stands on the entrance; E08 T141a,
-        // increment 15's design note §1; batch E15's E15-1). An object without an effect is
-        // entered (the Market of Time) or, since E34 M2 T2c3c, visited from a neighbour (objects of
-        // HotA's whose visits are not built).
-        // rule: ADV-PRI-001
-        if matches!(kind, ObjectKind::Prison) && def.visit != Visit::Neighbour {
-            return Err(invalid("a prison is not visited from a neighbour"));
-        }
-        // An Obelisk is entered (class 57 is on neither of the original's lists; survey
-        // `E09-travel-grail.md` §4, the town epic's design note §146).
-        // rule: TWN-HBL-002
-        if matches!(kind, ObjectKind::Obelisk) && def.visit != Visit::Enter {
-            return Err(invalid("an obelisk is not entered"));
-        }
-        // A Sanctuary is entered and not visited from above (class 80 is on neither
-        // `object_classes_not_entered` 0x63AA58 nor `object_classes_from_above` 0x63AB00; E12's
-        // increment 1 design note §2): its passage's refusal comes after the step's test from
-        // above (§4).
-        // rule: ADV-OBJ-010
-        if matches!(kind, ObjectKind::Sanctuary) && (def.visit != Visit::Enter || def.from_above) {
-            return Err(invalid(
-                "a sanctuary is not entered or is visited from above",
-            ));
-        }
-        // A Seer's Hut is entered and not visited from above (class 83 is on neither
-        // `object_classes_not_entered` 0x63AA58 nor `object_classes_from_above` 0x63AB00), a
-        // Quest Guard visited from a neighbour and from above (class 215 is on both; E12's
-        // increment 2 design note, Part E's reading): its visitor stands beside it, as a border
-        // guard's, until it leaves the map.
-        // rule: ADV-QST-001
-        if matches!(kind, ObjectKind::SeerHut) && (def.visit != Visit::Enter || def.from_above) {
-            return Err(invalid(
-                "a seer's hut is not entered or is visited from above",
-            ));
-        }
-        if matches!(kind, ObjectKind::QuestGuard)
-            && (def.visit != Visit::Neighbour || !def.from_above)
-        {
-            return Err(invalid(
-                "a quest guard is not visited from a neighbour and from above",
-            ));
-        }
-        // An Eye of the Magi, a Hut of the Magi and a Cover of Darkness are entered and not
-        // visited from above (classes 27, 37 and 15 are on neither `object_classes_not_entered`
-        // 0x63AA58 nor `object_classes_from_above` 0x63AB00; E12's increment 3 design note §36).
-        // rule: ADV-INF-012
-        if matches!(
-            kind,
-            ObjectKind::EyeOfTheMagi
-                | ObjectKind::HutOfTheMagi { .. }
-                | ObjectKind::CoverOfDarkness { .. }
-        ) && (def.visit != Visit::Enter || def.from_above)
-        {
-            return Err(invalid(
-                "an information object is not entered or is visited from above",
-            ));
-        }
+        check_visit(&kind, def.visit, def.from_above).map_err(invalid)?;
         tables.types.push(ObjectType {
             key: def.key.clone(),
             name: def.name.clone(),
@@ -1545,6 +1420,179 @@ pub(super) fn compile_object_types(
             kind_mark: def.kind_mark,
             kind,
         });
+    }
+    Ok(())
+}
+
+/// Checks that an object of this kind is visited as the original's: entered or from a neighbour,
+/// from above or not.
+fn check_visit(kind: &ObjectKind, visit: Visit, from_above: bool) -> Result<(), &'static str> {
+    // Its key's holders cross a gate (ADV-VIS-005), so a walking hero also leaves its tile
+    // upward: the original's class 212 is on the "visitable from above" list (survey
+    // `E08-objects.md` §2.3), and the reachable-tiles query tests ADV-OBJ-004 on a path's
+    // first tile only.
+    if matches!(kind, ObjectKind::KeyGate { .. }) && !from_above {
+        return Err("a key gate is not visited from above");
+    }
+    // A guard or a gate blocks the players without its key: an entered one would let such a
+    // hero stand on it and walk on past it (survey `E08-objects.md` §2.1: classes 9 and 212
+    // are visited from a neighbour; the review of E08 T15).
+    if matches!(
+        kind,
+        ObjectKind::KeyGuard { .. } | ObjectKind::KeyGate { .. }
+    ) && visit != Visit::Neighbour
+    {
+        return Err("a key guard or gate is not visited from a neighbour");
+    }
+    // A monster is attacked from the tile beside it, which the hero keeps (survey
+    // `E08-battles.md` §2.3: class 54 is on the original's list of objects visited from a
+    // neighbour, as VCMI's `CGCreature` is blocking-visitable).
+    if matches!(kind, ObjectKind::Monster { .. }) && visit != Visit::Neighbour {
+        return Err("a monster is not visited from a neighbour");
+    }
+    // An ownable object is entered (E08 T83a; survey `E08-economy.md` §2.6, §3.2): its
+    // visitor stands on the entrance, where its guards' battle is fought and from which a
+    // Shipyard's offsets count.
+    if kind.ownable() && visit != Visit::Enter {
+        return Err("an ownable object is not entered");
+    }
+    // A Refugee Camp is entered too (E08 T93a, increment 10's design note §1: class 78 is on
+    // neither of the original's lists).
+    // rule: ADV-RFG-001
+    if matches!(kind, ObjectKind::RefugeeCamp { .. }) && visit != Visit::Enter {
+        return Err("a refugee camp is not entered");
+    }
+    // A teleporter is entered (E08 T103a, increment 11's design note §1: none of classes 43
+    // to 45, 103 and 111 is in the original's `object_classes_not_entered` 0x63AA58): its
+    // visitor steps onto the entrance, from which it jumps.
+    // rule: ADV-TEL-001
+    if matches!(
+        kind,
+        ObjectKind::Monolith { .. } | ObjectKind::SubterraneanGate | ObjectKind::Whirlpool { .. }
+    ) && visit != Visit::Enter
+    {
+        return Err("a teleporter is not entered");
+    }
+    // A bank's coast is a water entrance reached from the land beside it (E08 T123a,
+    // increment 13's design note §1, §9: the Shipwreck, class 85, the one bank on the
+    // original's `object_classes_not_entered` 0x63AA58).
+    // rule: ADV-BNK-001
+    if matches!(&kind, ObjectKind::Bank(bank) if bank.coast) && visit != Visit::Neighbour {
+        return Err("a bank's coast is not a neighbour-visited one's");
+    }
+    // The map's Tavern is visited from a neighbour (class 95 is on the original's
+    // `object_classes_not_entered` 0x63AA58), the Den of Thieves entered (class 97 is on
+    // neither list; E09 T39a, the town epic's design note §66, §74).
+    // rule: ADV-VIS-007, ADV-VIS-008
+    if matches!(kind, ObjectKind::Tavern) && visit != Visit::Neighbour {
+        return Err("a tavern is not visited from a neighbour");
+    }
+    if matches!(kind, ObjectKind::DenOfThieves) && visit != Visit::Enter {
+        return Err("a den of thieves is not entered");
+    }
+    // The seven trade classes are entered (E08 T132a2, increment 14's design note §0's
+    // correction: none of 2, 7, 35, 99, 106, 213 and 221 is in the original's
+    // `object_classes_not_entered` 0x63AA58).
+    // rule: ADV-MKT-001
+    if matches!(
+        kind,
+        ObjectKind::Market(_)
+            | ObjectKind::Altar(_)
+            | ObjectKind::HillFort(_)
+            | ObjectKind::WarMachineFactory(_)
+    ) && visit != Visit::Enter
+    {
+        return Err("a trade or service is not entered");
+    }
+    // A Prison is visited from a neighbour (class 62 is on the original's
+    // `object_classes_not_entered` 0x63AA58: the prisoner stands on the entrance; E08 T141a,
+    // increment 15's design note §1; batch E15's E15-1). An object without an effect is
+    // entered (the Market of Time) or, since E34 M2 T2c3c, visited from a neighbour (objects of
+    // HotA's whose visits are not built).
+    // rule: ADV-PRI-001
+    if matches!(kind, ObjectKind::Prison) && visit != Visit::Neighbour {
+        return Err("a prison is not visited from a neighbour");
+    }
+    // An Obelisk is entered (class 57 is on neither of the original's lists; survey
+    // `E09-travel-grail.md` §4, the town epic's design note §146).
+    // rule: TWN-HBL-002
+    if matches!(kind, ObjectKind::Obelisk) && visit != Visit::Enter {
+        return Err("an obelisk is not entered");
+    }
+    // A Sanctuary is entered and not visited from above (class 80 is on neither
+    // `object_classes_not_entered` 0x63AA58 nor `object_classes_from_above` 0x63AB00; E12's
+    // increment 1 design note §2): its passage's refusal comes after the step's test from
+    // above (§4).
+    // rule: ADV-OBJ-010
+    if matches!(kind, ObjectKind::Sanctuary) && (visit != Visit::Enter || from_above) {
+        return Err("a sanctuary is not entered or is visited from above");
+    }
+    // A Seer's Hut is entered and not visited from above (class 83 is on neither
+    // `object_classes_not_entered` 0x63AA58 nor `object_classes_from_above` 0x63AB00), a
+    // Quest Guard visited from a neighbour and from above (class 215 is on both; E12's
+    // increment 2 design note, Part E's reading): its visitor stands beside it, as a border
+    // guard's, until it leaves the map.
+    // rule: ADV-QST-001
+    if matches!(kind, ObjectKind::SeerHut) && (visit != Visit::Enter || from_above) {
+        return Err("a seer's hut is not entered or is visited from above");
+    }
+    if matches!(kind, ObjectKind::QuestGuard) && (visit != Visit::Neighbour || !from_above) {
+        return Err("a quest guard is not visited from a neighbour and from above");
+    }
+    // An Eye of the Magi, a Hut of the Magi and a Cover of Darkness are entered and not
+    // visited from above (classes 27, 37 and 15 are on neither `object_classes_not_entered`
+    // 0x63AA58 nor `object_classes_from_above` 0x63AB00; E12's increment 3 design note §36).
+    // rule: ADV-INF-012
+    if matches!(
+        kind,
+        ObjectKind::EyeOfTheMagi
+            | ObjectKind::HutOfTheMagi { .. }
+            | ObjectKind::CoverOfDarkness { .. }
+    ) && (visit != Visit::Enter || from_above)
+    {
+        return Err("an information object is not entered or is visited from above");
+    }
+    Ok(())
+}
+
+/// Applies one pack's changes to object types of its closure, its own included, after its types:
+/// a name, or a whole kind, checked as a type's own (E34 M2 T2d3).
+pub(super) fn override_object_types(
+    core: &Ruleset,
+    pack: &str,
+    closure: &BTreeSet<String>,
+    overrides: &[ObjectTypeOverride],
+    tables: &mut ObjectTables,
+) -> Result<(), AdventureCompileError> {
+    let scope = Scope {
+        core,
+        pack,
+        closure,
+    };
+    for o in overrides {
+        let key = o.target.as_str();
+        let invalid = |reason| AdventureCompileError::InvalidObjectType {
+            key: String::from(key),
+            reason,
+        };
+        scope.reach(&o.target)?;
+        let kind = o.kind.as_ref();
+        let kind = kind
+            .map(|k| compile_kind(&scope, &tables.index, k))
+            .transpose()?;
+        let kind = kind.transpose().map_err(invalid)?;
+        let types = &mut tables.types;
+        let handle = tables.index.get(key);
+        let Some(ty) = handle.and_then(|h| types.get_mut(usize::from(h.raw()))) else {
+            return Err(AdventureCompileError::UnknownObjectType(String::from(key)));
+        };
+        if let Some(kind) = kind {
+            check_visit(&kind, ty.visit, ty.from_above).map_err(invalid)?;
+            ty.kind = kind;
+        }
+        if let Some(name) = &o.name {
+            ty.name.clone_from(name);
+        }
     }
     Ok(())
 }

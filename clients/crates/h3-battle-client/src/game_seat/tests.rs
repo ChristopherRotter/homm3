@@ -38,6 +38,8 @@ pub(crate) struct Host {
     /// How many of the seat's commands the game accepted, and refused.
     pub(crate) accepted: usize,
     pub(crate) refused: usize,
+    /// How often a battle's screen told it takes its input.
+    pub(crate) begun: usize,
     /// Auto Combat's requests the host played (E24 M5 T6d, the original's computer seeing the
     /// whole battle, `h3_battle_ai::choose`, from its own stream), the question it asks once
     /// at the first request, and the answers it got.
@@ -125,6 +127,7 @@ impl Host {
             ai: h3_kernel::Rng::for_stream(replay.seed, h3_kernel::StreamId::AGENT),
             ask_once: false,
             answers: Vec::new(),
+            begun: 0,
             lost: 0,
         };
         host.deliver(&out);
@@ -223,6 +226,7 @@ impl Host {
                     self.answers.push(ok);
                     self.play_ai(seq, side, &mut out);
                 }
+                ToHost::Begun => self.begun += 1,
             }
         }
         let width = self.session.manifest().field.width;
@@ -627,6 +631,8 @@ fn a_hosted_battle_asks_the_assemblies_before_its_result_window() {
         clock.set(clock.get() + 100_000_000);
     }
     assert!(given);
+    // The host told once that the screen takes its input (E24 M8, design-m8 §8.68).
+    assert_eq!(host.begun, 1);
     let asked = |hosted: &crate::window::Hosted<'_>| hosted.battle().message_asked();
     assert_eq!(asked(&hosted), Some(Asked::Assemble(131)));
     assert!(hosted.battle().assembling());

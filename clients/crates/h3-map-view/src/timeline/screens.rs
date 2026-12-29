@@ -68,6 +68,9 @@ pub enum Screen {
     Puzzle,
     /// The scenario information.
     Scenario,
+    /// The others' last turns shown again, which the host has from before the view's beginning
+    /// ([`ScreensHost::replays`]).
+    Replay,
 }
 
 /// A window asked of the host: which, at the millisecond.
@@ -88,6 +91,8 @@ pub enum Shut {
     Puzzle,
     /// The scenario information.
     Scenario,
+    /// The others' last turns shown again.
+    Replay,
 }
 
 /// A dig asked of the host: at the millisecond, for the selected hero's stand.
@@ -141,6 +146,12 @@ pub struct ScreensHost {
     pub scenarios: bool,
     /// It takes the digs; not taken, nothing.
     pub digs: bool,
+    /// It shows the others' last turns again where the view began after the viewer's last turn's end
+    /// and has not all of them (a loaded game, a seat taken again, a hot seat's view left at a
+    /// computer's turn's end), and they told the viewer something of the map: before which turn of
+    /// the viewer's, by how many of the view's turns began up to it. The view's later turns are the
+    /// loop's own.
+    pub replays: Option<usize>,
     /// The windows it closed, each by the millisecond it was asked at.
     pub shut: Vec<(u32, Shut)>,
     /// The digs it answered, likewise.
@@ -268,7 +279,7 @@ impl Loop {
         let own = !self.drawn.waiting;
         let enabled = Enabled {
             dig: own && self.selected_hero().is_some(),
-            replay: own && self.replayable(),
+            replay: own && (self.replay_hosted() || self.replayable()),
         };
         self.ask_screen(t, Screen::Options(enabled));
         Ok(())
@@ -291,7 +302,7 @@ impl Loop {
     /// The scenario information (`scenario_info_run` 0x513740) asked of a host that takes it.
     fn scenario_open(&mut self, t: u32) -> Result<(), Unplayable> {
         if !self.host.as_ref().is_some_and(|h| h.screens.scenarios) {
-            // stub: MCL-STUB-175 (the scenario information a notice)
+            // (The map client's own window, which has no shell's dialogs.)
             self.options_over(t);
             let why = Unplayable::Command(panels::id::ADVENTURE);
             return self.screen(why, Notice::Scenario);
@@ -323,7 +334,22 @@ impl Loop {
             Shut::Options(Some(Choice::Puzzle)) => self.puzzle_open(t),
             Shut::Options(Some(Choice::Scenario)) => self.scenario_open(t),
             Shut::Options(Some(Choice::Dig)) => self.dig(t),
+            Shut::Options(Some(Choice::Replay)) if self.replay_hosted() => {
+                self.ask_screen(t, Screen::Replay);
+                Ok(())
+            }
             Shut::Options(Some(Choice::Replay)) => self.replay_open(t),
+            Shut::Replay => {
+                // Their walks chose the music and the surroundings.
+                let (middle, standing) = (self.middle(), self.standing());
+                let sound = self.sound.iter_mut();
+                sound.for_each(|sound| {
+                    sound.handed(t);
+                    sound.own_turn(t, middle, standing);
+                });
+                self.turn_again(t);
+                Ok(())
+            }
             Shut::Options(None) | Shut::Scenario => {
                 self.options_over(t);
                 Ok(())
@@ -335,6 +361,22 @@ impl Loop {
             }
         };
         then.map(|()| true)
+    }
+
+    /// Whether Replay Opponent Turn is the host's: before the viewer's turn that runs, the view was
+    /// not told every other's since the viewer's last, and the host has them
+    /// ([`ScreensHost::replays`]).
+    pub(super) fn replay_hosted(&self) -> bool {
+        let host = self.host.as_ref();
+        host.is_some_and(|h| h.screens.replays == Some(self.next_turn))
+    }
+
+    /// The host has the others' turns before the viewer's that begins after the view's first `turns`
+    /// ([`ScreensHost::replays`]).
+    pub fn host_replays(&mut self, turns: usize) {
+        if let Some(host) = &mut self.host {
+            Arc::make_mut(host).screens.replays = Some(turns);
+        }
     }
 
     /// The puzzle map closed (0x41AA69 to 0x41AAC8): the whole screen updated and shown

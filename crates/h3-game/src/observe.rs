@@ -16,11 +16,11 @@ use core::cell::OnceCell;
 use h3_adventure::{
     AdventureObservation, AdventureReveal, AltarOffers, BitGrid, Choice, GarrisonHeroView,
     HeroView, HillFortRow, HireSource, HireTarget, MarketOffers, MarketPlace, ObjectTypeId, Offer,
-    Pos, QuestLogEntry, UniversityVisit, Viewers,
+    OfferKind, Pos, QuestLogEntry, UniversityVisit, Viewers,
 };
 use h3_content::{CreatureTypeId, FactionId, HeroTypeId, ResourceId, SkillId};
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
-use h3_heroes::{HeroDetails, PrimarySkill, SlotState};
+use h3_heroes::{HeroDetails, PrimarySkill, SlotState, gained_experience};
 
 use crate::command::GameEvent;
 use crate::conditions::ConditionsView;
@@ -185,6 +185,10 @@ pub enum DecisionView {
         /// their question names with the price (ADV-MON-008; E24 L5, MCL-Q63 (a),
         /// [`h3_adventure::AdventureState::asking_monsters`]); none for every other offer.
         asking: Option<(CreatureTypeId, u32)>,
+        /// What a quest's reward's experience gives the visiting hero, its Learning counted
+        /// (ADV-QST-004, HER-EXP-001; E24 L9b: the question's picture shows it, 0x573F25); 0 for
+        /// every other offer.
+        experience: u32,
     },
     /// A level-up with two offers (GAM-DEC-002), answered `LevelUp`.
     LevelUp(LevelUpView),
@@ -565,6 +569,20 @@ fn question_guards(state: &GameState, rules: &GameRuleset, offer: &Offer) -> Opt
     })
 }
 
+/// What the experience of a quest's reward gives `offer`'s hero ([`DecisionView::Offer`]).
+fn quest_experience(state: &GameState, rules: &GameRuleset, offer: &Offer) -> u32 {
+    let OfferKind::Quest {
+        reward: Some(reward),
+        ..
+    } = &offer.kind
+    else {
+        return 0;
+    };
+    (state.hero(offer.hero)).map_or(0, |details| {
+        gained_experience(details, rules.core(), reward.hero.experience)
+    })
+}
+
 /// `player`'s first open decision but a battle as its owner sees it ([`GameObservation::decision`];
 /// a battle is [`GameObservation::battle`]): what a seat's dialog shows. Since E24 M8 T3a (SRV-STUB-5
 /// lifted) the session tells it on its own after a command whenever it changed, since the events
@@ -576,6 +594,7 @@ pub fn decision(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Opt
         .map(|offer| DecisionView::Offer {
             guards: question_guards(state, rules, offer),
             asking: state.adventure().asking_monsters(offer),
+            experience: quest_experience(state, rules, offer),
             offer: offer.clone(),
         })
         .or_else(|| state.level_up(player).map(DecisionView::LevelUp))
@@ -927,6 +946,7 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
             }),
         GameEvent::ResourceGained { player: owner, .. }
         | GameEvent::ResourceSent { player: owner, .. }
+        | GameEvent::ResourceAsked { player: owner, .. }
         | GameEvent::TradeOpened { player: owner, .. }
         | GameEvent::TradePassed { player: owner, .. }
         | GameEvent::TradeClosed { player: owner }
@@ -952,6 +972,7 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         | GameEvent::GarrisonStackSeen { player: owner, .. }
         | GameEvent::HeroChanged { player: owner, .. }
         | GameEvent::CreaturesRaised { player: owner, .. }
+        | GameEvent::VisitResumed { player: owner, .. }
         | GameEvent::OfferOpened { player: owner, .. }
         | GameEvent::OfferRefused { player: owner, .. }
         | GameEvent::OfferAnswered { player: owner, .. }

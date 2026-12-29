@@ -123,6 +123,14 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 **Blocked:** T5 measures both orders until it is answered; T6 needs it.
 
+### Adventure sub-lane 1, E34's maps (`ADV-Q200` to `ADV-Q299`)
+
+(no open questions)
+
+### Adventure sub-lane 2, E34's rules on the map (`ADV-Q300` to `ADV-Q399`)
+
+(no open questions)
+
 ### Server lane (`SRV-Q<n>`)
 
 (no open questions; next SRV-Q48)
@@ -413,15 +421,6 @@ mine (design §5.34). Options: (a) the original's word; (b) a mine's own word (n
 texts: a new text). **Recommended (a)** (the mine's guards are its garrison; a new text is not the
 original's). Blocks nothing.
 
-#### MCL-Q86 — A timed event's negative amount at 0 or below (E24 M5 T8, F4, R4-8; recordings)
-
-A hot seat's cover shows the map's timed events' boxes over the covered picture (MCL-Q71), each
-adding its resources as it opens (`Loop::hand_events`, `saturating_add`): an event that takes more
-than the player holds leaves a negative amount in the resource bar. `map_timed_events` 0x4CD910 is
-not read for a floor (recordings only: play shows no timed event yet, `MCL-STUB-8`). Options: (a) as
-built (no floor); (b) a floor at 0. **Recommended:** read the floor first, then (b) if it is there;
-(a) meanwhile. Blocks nothing.
-
 #### MCL-Q109 — The wait for another's level-up reseeds the game's generator from the clock (E24 M8 T6b3, a reading)
 
 A network game's attacker waiting for the defender's level-up (`adventure_battle` 0x4AE3DA, design-m8
@@ -467,14 +466,6 @@ cannot be scrolled to. Options: (a) as the original's; (b) one tick more (fixed)
 a server can hold more than twelve games, and the hidden one can be the one looked for. Built (a)
 meanwhile (one constant: `sessions::UNREACHED`).
 
-#### MCL-Q127 — A game that cannot be opened closes the dialog with no word (E24 M8 T7c, a reading and a recording)
-
-After the Host dialog's OK a failure to open the session ends the whole Multiplayer dialog with no
-box (`multiplayer_dialog_click`'s Host; `net-host`, `open-refused`). On our server that is a refusal
-(too many games, a drain, no rules for hosts' maps). Options: (a) as the original's, the reason on
-standard error; (b) Join's failure box (GENRLTXT 456, an error connecting) with stage 2 staying.
-**Recommended (b)**. Built (a) meanwhile.
-
 #### MCL-Q130 — A newcomer re-seats everyone while the host's options are closed (E24 M8 T7d, a reading)
 
 In the original an arrival gives the newcomer the first free colour only while the host has the
@@ -515,111 +506,37 @@ Blocks nothing.
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
 
-#### MCL-Q516 — A right press betrays a buried event (E24 L3, design-last §9.32, an oddity of the original)
+#### MCL-Q558 — An object the view was not told orders two others (E24 L8b, a difference; the regular view and the puzzle's)
 
-A right press on ground names it and adds a line where it can be dug. Over a hidden event it cannot, so the line is missing
-and a careful player finds every event by it (`tile_diggable` 0x4FCCF0 reads the event's class; recorded, `popup-ground`).
-The dig itself betrays the event the same way since E09 T82 (`TWN-QUIRK-35`). Options: (a) as the original's; (b) the line
-shown over an event too, the dig's refusal alone telling it. **Recommended (a)**: it is the original's, for every player
-alike, and the dig tells it already. Built: (a). Blocks nothing.
+The original puts an object on every tile of its picture's rectangle, also where the picture is empty, and a new object is
+compared with the one it walks past alone (0x505B20, 0x505230): one between two others can decide which of them lies on top on
+a tile where it draws nothing itself. A view is told an object by the cells it draws (L8, as the original shows it), so while
+none of those is explored it orders the two without it; once it is told, the order is the original's. On the 159 shipped maps the
+gate finds 587 such places, 570 of them where both objects draw a pixel, of 230,989 entries that draw nothing on a tile with two
+others or more (at the game's start, all explored): it can show, where the player sees the tile and nothing yet of the third
+object. Options: (a)
+as built: nothing is told of an object the player does not see; (b) such an object told with the tile its empty cell lies on,
+as the original draws it: a changed client then knows a mountain or a wood in the fog beside what it sees; (c) the session
+orders the told objects itself and tells the order on such a tile, which tells no object, for a new part of the wire's
+pictures. Recommended: (a). Blocks nothing.
 
-#### MCL-Q518 — A garrison's popup in the last town's colours (E24 L3, design-last §9.31, a slip of the original)
+#### MCL-Q559 — The scenario information tells every player's town and first hero (E24 L8b, the original's; `docs/06-security.md`)
 
-A map garrison's quick view uses the towns' background picture without colouring it for anybody, so it shows as the last
-town's quick view left it: blue as in its file at first, then the colours of whatever town was looked at last (recorded,
-`popup-garrison-colours`). They say nothing of the garrison's owner. Options: (a) as the original's; (b) the owner's
-colours, a neutral one's the viewer's, as a town's. **Recommended (a)**: it is the original's look; (b) would be the clearer
-one if you want it as a fix. Built: (a). Blocks nothing.
+The original's window during a game shows every colour's faction and first hero as the game was begun, a Random choice of
+another player as it was drawn, and calls a condition's town a castle once it has a Fort, though nobody saw it. Our views keep
+another's faction to itself (E24 M6 T9, v166). Built as the original's in this window alone (`GameQuery::Scenario`, the same
+answer for every player). Options: (a) as built; (b) another's Random town and hero shown as Random, what its options said
+before the game: one learns them by scouting; (c) (b) in a server's game alone. Recommended: (a): the choice is told in the
+original's own window, to everybody alike. Blocks nothing; (b) and (c) are small changes of the session.
 
-#### MCL-Q517 — The Lean To's mark on its name's line (E24 L3, design-last §9.30, a slip of the original)
+#### MCL-Q560 — A popup's frame before the first message box of a game (E24 L8b, a slip of the original's; read, not recorded)
 
-In the popups every object's mark (visited or not) stands under its name after a blank line; the Lean To's alone follows on
-the name's own line (0x414768 takes the hint's " %s" for "\n\n%s"). Options: (a) as the original's; (b) as every other
-object's. **Recommended (a)**: harmless. Built: (a). Blocks nothing.
+The popups over the scenario information (a town, a hero, a bonus, the teams) give their frame no colour. During a game the
+original keeps the frame's picture loaded (0x4071C8) and every message box gives that one copy the viewing player's colours
+(0x4F6B49), so the popups come in the player's colours (recorded: red for Red), but before the first box of a game in the
+file's own blue. Options: (a) as built: the viewing player's colours always; (b) blue until a box was shown. Recommended: (a);
+only a map without a message on its first day shows the difference, and only until any box. Blocks nothing.
 
-#### MCL-Q556 — When Replay Opponent Turn is enabled (E24 L8, a difference)
-
-The original enables the button where a turn record of another player's is kept (0x49DA70), also one the viewer saw nothing
-of: an enabled button whose replay shows nothing tells that somebody acted in the dark. A server never tells a view what
-it did not see (ADR-0008), so the client cannot know it. Options: (a) enabled where the others' turns told the viewer
-something of the map (built); (b) enabled after every other player's turn, whether it told something or not. Recommended:
-(a): the button then always shows something, and nothing hidden is hinted at. Blocks nothing.
-
-#### MCL-Q557 — The puzzle's pictures at the openings' edges (E24 L8, `cross-lane`; touches decision 284)
-
-The puzzle's projection told the pictures of those view tiles alone whose centre an uncovered piece lays open ("nothing at a
-piece's tabs", TWN-PUZ-002; decision 304 fixed the half-shown column's centre). The original draws the map under every
-uncovered pixel, so its openings end along the jigsaw's edge; ours would have had holes there, a tile's part each. Built:
-the pictures of every tile an uncovered piece touches (protocol v170), and for such a tile off the map the frame of the
-map's edge drawn there. Still never told: the view's place, the Grail's tile, a tile no uncovered piece touches. What it
-adds: a changed client could show the whole of a tile the original shows in part, and an edge's frame tells its column or
-row modulo 4, which the original's player sees on the screen as well. Kept from the player as before: a few pixels that no
-piece of four factions' pictures covers (Castle 2, Tower 4, Dungeon 7, Fortress 3), where the original shows the grey map
-from the start; ours shows what was under the window there until a piece beside them is gone. Options: (a) as built; (b) the pictures by the
-centres alone and the edges' parts left black; (c) as built, the edges' frames replaced by one plain frame. Recommended:
-(a), what a player of the original sees. Blocks nothing; (b) and (c) are small changes of the session.
-
-**MCL-Q564** (2026-12-29, E24 L9, a design choice; for the user and the adventure lane) **Who draws a
-Seer's name and a quest's text variant.** The original draws both as it reads the map (one of 48
-names, no two huts alike; one of three texts) and keeps them for the game, so every player reads the
-same. E12's decision 28 left both to the client. Built since E24 L9: the engine draws them when the
-game is built, after every other draw of the setup, and tells them with the quest log's entries
-(ADV-QST-014, protocol v170), as MCL-Q40 (a) has the engine draw a week's name and TWN-NAM-001 a
-town's. Options: (a) as built; (b) each client draws its own: two players of a network game read
-other names for the same hut, and a client that knows only the huts it has seen cannot keep the
-names apart. **Recommended (a).** Only the hash of a game with such objects moved (three golden
-replays).
-
-**MCL-Q565** (2026-12-29, E24 L9, a reading) **The meeting's Quest Log in a network trade.** The button
-of the viewing player's own hero opens the log of the **current player** (`swap_button_click`
-0x5B116A), not of the hero's owner as the hero screen's does. In a single game and a hot seat both are
-the same. In a network game's trade the player whose hero is visited is not the current one: his own
-Quest Log would show him the quests of the ally who visits him. Options: (a) his own quests; (b) the
-original's, the visitor's quests told to him while the trade is open (the server's, as TWN-VEW-009
-tells a garrison hero's). Built: (a), since no fact tells him another's quests. **Recommended (a):** a
-slip of the original's, and another player's hidden facts stay hidden.
-
-- **MCL-Q572 (L10, a reading and recordings): SoD's fifth misc position in the Kingdom Overview.** A hero's row
-  shows its worn artifacts on two pages of nine, positions 0 to 8 and 9 to 17 (0x51DF6B, round 18): the nineteenth, the
-  fifth misc position, is on neither. Options: (a) the original's; (b) a place of our own under the fixed profile.
-  **Recommended (a)**, as MCL-Q228's answer for the market's window: nothing invented, the hero's screen is a click away.
-  Built (a). Blocks nothing.
-- **MCL-Q573 (L10, a reading and recordings): the Kingdom Overview's left arrow of a backpack skips the last artifact.**
-  *On* moves a place round the count from nine artifacts; *back* moves only from ten and round **one fewer** (0x521BE2 to
-  0x521C6C: the last occupied place taken for the count), so back from the first place shows the last but one first, and
-  nine artifacts have no way back. Options: (a) the original's in both profiles; (b) the fixed profile round the count from
-  nine, the recordings the original's. **Recommended (b)** (as MCL-Q229: a slip of the display, no rule rests on it).
-  Built both: play the original's until the answer (`overview_play::ODDITIES`, `Bugs::Original`). Blocks nothing.
-- **MCL-Q574 (L10, a reading and recordings): the flagged objects' list with fewer than seven kinds.** Its moves compare
-  without a sign (0x51E7F0, 0x51E6C1): "to the last" goes to the count less seven, below 0, the flags then at the column's
-  foot; "one on" from the first goes on, the first flag out of sight. Options: (a) the original's in both profiles; (b) the
-  fixed profile leaves the list where it is while every kind shows. **Recommended (b)**, as MCL-Q573. Built as MCL-Q573.
-- **MCL-Q575 (L10, a reading and recordings): the keys of the Kingdom Overview leave its scroll bar's thumb.** Home, End,
-  Page Up and Page Down move the rows and not the bar (0x522177); the next click on an arrow goes on from the thumb's place,
-  so the rows jump. Options: (a) the original's in both profiles; (b) the fixed profile's thumb follows (the user's word for
-  the client lane's lists, CLT-Q198: a list always follows its bar). **Recommended (b)**. Built as MCL-Q573.
-- **MCL-Q576 (L10, a reading): End and Page Down in a Kingdom Overview of fewer than four rows.** The top row becomes the
-  count less four, below 0, and only Page Up tests that (0x522177): the executable draws rows from the bytes before its
-  lists (another table's: a hero or a town of anyone's, or a crash). Options: (a) the first row; (b) nothing else is
-  possible: a read past a list shows another player's facts. **Built (a), in every profile** (`docs/06-security.md`).
-- **MCL-Q577 (L10, a reading and a recording): the Kingdom Overview opens where it was left, whoever left it.** The page and
-  both pages' top rows are kept from one opening to the next (0x69CC54, 0x69CC58) and never set anew at a turn's or a
-  game's start: a hot seat's second player opens it on the first's page and row (held within his own rows). Options: (a) the
-  original's; (b) kept by player. **Recommended (a)**: harmless, a row's number tells nothing. Built (a).
-- **MCL-Q578 (L10, a reading and a recording): the Kingdom Overview's Elemental Conflux and Golem Factory** (MCL-QUIRK-146).
-  A slip (an assignment for a comparison, 0x5208E0) shows them as a Basilisk Pit and a Behemoth Crag, with those
-  creatures' names; the pictures and the words made for them never show. Options: (a) the original's in both profiles; (b)
-  the fixed profile shows them as they were meant, the recordings the original's. **Recommended (b)**, as MCL-Q229 (a slip of
-  the display that misleads). Built both: play the original's until the answer, as MCL-Q573 to Q575 by one line
-  (`overview_play::ODDITIES`).
-- **MCL-Q579 (L10, a recording): what a page's turn leaves on the Kingdom Overview.** The turn draws the items 100 to 999
-  alone (0x51E657), so the scroll bar's thumb stays where the other page had it though its value is set, and the pixels the
-  old rows' slots cover beyond the empty ones stay (a point at a row's corner; a line along the top and the left of a row
-  the new page has none of), until a click on the bar, on the flags' buttons or a hero's screen draws them again. Of the same
-  kind: the resource bar keeps its gold after a stack's Upgrade (a hire alone writes it, 0x51F714), and the exit's button
-  shows disabled while a hire runs (its Recruit has the same id). Options:
-  (a) the original's in both profiles; (b) the fixed profile draws the window whole, and right, at each change.
-  **Recommended (b)**: a scroll bar at a wrong place and gold already spent mislead (CLT-Q198). Built as MCL-Q573.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

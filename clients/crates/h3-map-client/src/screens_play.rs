@@ -6,16 +6,20 @@
 use std::sync::Arc;
 
 use h3_map_view::adventure_options::{DIG, Enabled};
+use h3_map_view::engine::Creatures;
 use h3_map_view::layout::AdventureLayout;
+use h3_map_view::scenario_information::Sources;
 use h3_map_view::timeline::Sighted;
 use h3_map_view::timeline::screens::{Dig, Dug, Shut};
-use h3_protocol::wire::game::{AdventureEvent, AdventureReject, GameEvent};
+use h3_map_view::turn::seat_name;
+use h3_protocol::wire::game::{AdventureEvent, AdventureReject, GameEvent, Scenario};
 use h3_render::Bugs;
 use h3_ui::message::MessageBox;
 use h3_ui::text::{Args, Catalogue};
+use h3_view::shell::scenario::Informed;
 
 use crate::dialogs::Attended;
-use crate::{options_play, puzzle_play};
+use crate::{options_play, others_play, puzzle_play};
 
 /// The Grail's number among the artifacts (0x40F03B).
 const GRAIL: u16 = 2;
@@ -25,6 +29,7 @@ pub(crate) enum Opened<'s, 'a> {
     Options(options_play::Hosted<'s, 'a>),
     Puzzle(puzzle_play::Hosted<'s, 'a>),
     Scenario(Box<dyn Attended + 's>),
+    Others(Box<others_play::Hosted<'s, 'a>>),
 }
 
 impl Opened<'_, '_> {
@@ -34,6 +39,7 @@ impl Opened<'_, '_> {
             Self::Options(dialog) => dialog,
             Self::Puzzle(dialog) => dialog,
             Self::Scenario(dialog) => dialog.as_mut(),
+            Self::Others(dialog) => dialog.as_mut(),
         }
     }
 
@@ -43,6 +49,7 @@ impl Opened<'_, '_> {
             Self::Options(dialog) => Shut::Options(dialog.chosen()),
             Self::Puzzle(_) => Shut::Puzzle,
             Self::Scenario(_) => Shut::Scenario,
+            Self::Others(_) => Shut::Replay,
         }
     }
 
@@ -52,6 +59,7 @@ impl Opened<'_, '_> {
             Self::Options(_) => "adventure options",
             Self::Puzzle(_) => "puzzle map",
             Self::Scenario(_) => "scenario information",
+            Self::Others(_) => "others' last turns",
         }
     }
 }
@@ -141,6 +149,50 @@ pub(crate) struct Fixed<'a> {
 }
 
 impl<'a> Fixed<'a> {
+    /// What the scenario information tells of the session `s`'s game (E24 L8b), `told` the game's
+    /// answer: the map's header, the players' rows, the conditions' words.
+    ///
+    /// # Errors
+    /// The session has no view, or told no map's header.
+    pub(crate) fn informed(
+        self,
+        s: &dyn crate::window::Session,
+        told: Option<&Scenario>,
+    ) -> Result<Informed, String> {
+        let view = s.view().ok_or("no view yet")?;
+        let told = told.ok_or("the session tells none")?;
+        let map = told.map.as_ref().ok_or("no map's header was told")?;
+        let texts = &self.tables.texts;
+        let creatures = Creatures::new(s.rules());
+        let sources = Sources {
+            view: &view,
+            told,
+            texts,
+            creature: &|handle| creatures.number(handle),
+        };
+        let names = s.names();
+        // A human without a name of its own by its colour's, as the client names it everywhere
+        // (CLT-Q100 (b)); the original's shows the record's, empty in a single scenario.
+        let name = |colour: u8| match self.bugs {
+            Bugs::Original => names.get(&colour).cloned().unwrap_or_default(),
+            Bugs::Fixed => seat_name(texts, colour, names.get(&colour).map(String::as_str)),
+        };
+        let humans = view.players.iter().filter(|p| p.human).count();
+        let mut entry = crate::setup::entry(map);
+        (entry.victory, entry.loss) = sources.marks();
+        Ok(Informed {
+            title: texts.text(h3_map_view::scenario_information::KEYS[0], &Args::new()),
+            entry,
+            rows: sources.rows(&name),
+            local: s.colour(),
+            difficulty: told.difficulty,
+            duration: s.duration(),
+            handicaps: s.online() || humans > 1,
+            victory: sources.victory(),
+            loss: sources.loss(),
+        })
+    }
+
     /// The adventure options over the session `s` ([`options_play::Hosted::open`]).
     ///
     /// # Errors

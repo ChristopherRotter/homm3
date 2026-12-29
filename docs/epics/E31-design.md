@@ -161,8 +161,9 @@ knowledge kept: a monster at its word's middle count (E31 T7c2; the least before
 but a mine's (its owner's team's, else what its hint shows) and a bank's (the level its team's hint
 names); a map garrison at the viewer's level (its words' middle counts at two Taverns, a week's
 growth of each creature at one: E31 T7c2; one nobody owns three weeks' growth at one, and three such
-stacks of level 3 where nothing is shown: E31 T7c3); what an object gives its least or none (a
-placed artifact's identity too: the observation names none); the mines', Shipyards', quests' and
+stacks of level 3 where nothing is shown: E31 T7c3); what an object gives its least or none (an
+artifact lying in sight itself since E24 L5, whose observation names it; before, a placed one's
+identity was none too); the mines', Shipyards', quests' and
 Black Markets' parts; the weekly, dwelling, camp, fountain, spring, merchant, emptied and sold
 blocks. What the game shows beside the map (a map garrison's level, an open window) is the caller's
 (`WorldShown`, AI-Q84); rows 9, 10, 12 to 16, 22, 32 to 37 and the new rows 41 to 45 are built; row
@@ -284,7 +285,8 @@ The difficulty and the players' `human` flags are public (setup facts; the diffi
 of the observation yet) and stay. **Guesses that change the play** (kept in the first version,
 measured at T6g and in increment 7's head-to-head): an empty Pandora's Box is worth 0, a town's or a
 player's garrison at level 0 looks free, an unvisited Seer's Hut is worth its floor and an unvisited
-Quest Guard never opens, a placed artifact is worth the least, an unknown bank is its first level,
+Quest Guard never opens, a placed artifact is worth the least (its value since E24 L5,
+`POLICY_VERSION` 46, not measured yet), an unknown bank is its first level,
 start-sized enemy armies underestimate the threats; another team's town is its standard set with
 what it shows (no Castle Gate, no dwelling past the second, no guild spells), its garrison hero
 dropped. Three of the first version's guesses were replaced at T7c, measured by ablation: a count

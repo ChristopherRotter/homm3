@@ -157,6 +157,9 @@
 //!   name = "Seraph Portal"         # may name the record's buildings and the appended lines,
 //!   requires = ["dwelling_7"]      # and the roles are checked again over the whole record
 //!   dwelling = [8, 0]
+//!   [[town_override.building_change]] # optional (E34 M2 T2d3): a building the record has, each
+//!   key = "dwelling_7"             # once; `name`, `cost` and `requires` (whole lists) replace
+//!   cost = { gold = 20000 }        # its own
 //! ```
 //!
 //! A building's roles, each read over one of a town's two sets (E09 increment 1's design note §4,
@@ -212,10 +215,10 @@ use std::fmt;
 use h3_content::{ArtifactClass, ContentKey, KeyError, PackManifest, Ruleset, RulesetSetup};
 use h3_pack::PackError;
 use h3_towns::{
-    BuildingDef, BuildingRoles, CreatureLineDef, DefenderBonus, Dwelling, GarrisonRow,
-    GarrisonWeekParams, Horde, MAX_STEPS, Moat, PrimarySkill, Puzzle, PuzzleParams, PuzzlePiece,
-    Reveal, TownCompileError, TownDef, TownOverride, TownPack, TownParamsDef, TownPatch,
-    TownRuleset, VisitPrimary, WeekParams,
+    BuildingChange, BuildingDef, BuildingRoles, CreatureLineDef, DefenderBonus, Dwelling,
+    GarrisonRow, GarrisonWeekParams, Horde, MAX_STEPS, Moat, PrimarySkill, Puzzle, PuzzleParams,
+    PuzzlePiece, Reveal, TownCompileError, TownDef, TownOverride, TownPack, TownParamsDef,
+    TownPatch, TownRuleset, VisitPrimary, WeekParams,
 };
 use serde::Deserialize;
 
@@ -587,6 +590,18 @@ struct OverrideDto {
     creatures: Vec<Vec<String>>,
     #[serde(default)]
     building: Vec<BuildingDto>,
+    #[serde(default)]
+    building_change: Vec<BuildingChangeDto>,
+}
+
+/// A change to a building of the record (E34 M2 T2d3).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BuildingChangeDto {
+    key: String,
+    name: Option<String>,
+    cost: Option<BTreeMap<String, u32>>,
+    requires: Option<Vec<String>>,
 }
 
 /// A key as written: `pack:name`, or a name of the file's own pack.
@@ -836,6 +851,18 @@ pub fn parse_towns(manifest: &PackManifest, text: &str) -> Result<TownPack, Town
                         .building
                         .into_iter()
                         .map(|b| building(pack, b))
+                        .collect::<Result<_, _>>()?,
+                    building_changes: o
+                        .building_change
+                        .into_iter()
+                        .map(|b| {
+                            Ok::<_, KeyError>(BuildingChange {
+                                key: b.key,
+                                name: b.name,
+                                cost: b.cost.map(|c| amounts(pack, c)).transpose()?,
+                                requires: b.requires,
+                            })
+                        })
                         .collect::<Result<_, _>>()?,
                 },
             })

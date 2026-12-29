@@ -283,6 +283,7 @@ fn another_s_turn_tells_its_facts_at_their_place_without_a_hero() {
         slot: 0,
         steps: Vec::new(),
         unseen: Vec::new(),
+        out: Vec::new(),
         sea: Vec::new(),
         ends: vec![
             End {
@@ -296,6 +297,7 @@ fn another_s_turn_tells_its_facts_at_their_place_without_a_hero() {
         ],
         seen: Some(false),
         defends: Vec::new(),
+        glass: Vec::new(),
     };
     assert!(bare.bare());
     let south = Hero {
@@ -306,6 +308,7 @@ fn another_s_turn_tells_its_facts_at_their_place_without_a_hero() {
         came: Some(hired),
         steps: vec![south],
         unseen: vec![0],
+        out: Vec::new(),
         sea: vec![(0, Sea::Seen(Some(1)))],
         ends: Vec::new(),
         ..bare.clone()

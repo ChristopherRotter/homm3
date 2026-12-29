@@ -14,6 +14,9 @@ use super::super::creatures::{
 use super::super::edition::{PINNED, Pinned, VERSION, check, sha256};
 use super::*;
 
+mod objects;
+mod wog_toml;
+
 /// The committed pack.
 const CORE: &str = include_str!("../../../../../packs/wog/core.toml");
 const BATTLE: &str = include_str!("../../../../../packs/wog/battle.toml");
@@ -119,6 +122,9 @@ fn inputs() -> Inputs {
             wog: artifact_table(COUNT),
             sod: artifact_table(144),
         },
+        commanders: wog_toml::commander_tables(),
+        experience: wog_toml::experience_tables(),
+        objects: objects::tables(),
         resources: TextTable {
             records: [
                 "Wood", "Mercury", "Ore", "Sulfur", "Crystal", "Gems", "Gold",
@@ -194,7 +200,7 @@ fn the_pack_holds_wogs_creatures_and_what_it_changes() {
         "creature 160 (Beast 160): no damage, not harvested (WOG-STUB-1)",
         "creature `beast_170`: its shot's area, not harvested (WOG-STUB-1)",
         "creature `beast_173`: 1000 casts, not harvested (WOG-STUB-1)",
-        "creatures 182 and 191 (Leader 8): a Commander, not harvested (E35 increment 5)",
+        "creatures 182 and 191 (Leader 8): a Commander, in wog.toml",
     ] {
         assert!(report.contains(line), "{line}\n{report}");
     }

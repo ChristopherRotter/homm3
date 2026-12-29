@@ -512,7 +512,7 @@ fn check(
 fn a_player_nobody_watches_is_told_nothing_and_changes_nothing() {
     // E24 L2: an in-process host's computer colours. The first player's frames and record are the
     // whole session's, the others' none, the game the same. Every eighth golden replay.
-    let mut nth = 0;
+    let (mut nth, mut walked) = (0, 0);
     golden(|name, rules, setup, replay| {
         nth += 1;
         if nth % 8 != 1 {
@@ -530,6 +530,7 @@ fn a_player_nobody_watches_is_told_nothing_and_changes_nothing() {
         // One more than the game has: none.
         let others: Vec<PlayerId> = (1..=8).map(PlayerId::new).collect();
         let mut session = prepared().unwatched(&others).launch(&mut out);
+        let mut own = Vec::new();
         for (seq, (actor, engine)) in (0..).zip(&replay.commands) {
             let wire = command(engine);
             for (session, out) in [(&mut whole, &mut all), (&mut session, &mut out)] {
@@ -539,6 +540,14 @@ fn a_player_nobody_watches_is_told_nothing_and_changes_nothing() {
                 }
                 .unwrap();
             }
+            // The steps of the command are kept for the host that plays them (E24 L6), whoever sees
+            // them; in no other session.
+            assert!(whole.walked().is_empty(), "{name}");
+            if *actor == Actor::Player(first) {
+                let steps = session.walked().iter();
+                own.extend(steps.map(|&(hero, _, left)| (hero.raw(), left)));
+            }
+            walked += session.walked().len();
         }
         // A refusal is told to nobody there either.
         let refused = GameCommand::Battle {
@@ -553,7 +562,12 @@ fn a_player_nobody_watches_is_told_nothing_and_changes_nothing() {
         assert!(out == all, "{name}: the first player's frames");
         assert_eq!(session.record(first), whole.record(first), "{name}");
         assert_eq!(session.state(), whole.state(), "{name}");
+        assert!(
+            session.walked().is_empty(),
+            "a refused command walks nobody"
+        );
     });
+    assert!(walked > 0);
 }
 
 #[test]
@@ -1016,7 +1030,7 @@ fn a_players_quest_log_is_told_when_it_changes() {
             resources: vec![],
             creatures: vec![],
         }),
-        // v170 (E24 L9, ADV-QST-014): the game's own draw, as its state's log tells it.
+        // v171 (E24 L9, ADV-QST-014): the game's own draw, as its state's log tells it.
         variant: words.variant,
         seer: words.seer,
         hero: None,
@@ -1300,6 +1314,83 @@ fn a_journal_that_is_not_its_rerun_restores_nothing() {
             at: 2,
             error: h3_game::GameCommandError::NotYourTurn(waiting),
         })
+    );
+}
+
+#[test]
+fn a_restore_tells_the_last_commands_as_they_were_played() {
+    // E24 L8: from an entry on, every player is told what each command told it, after the game as
+    // it stood before that entry: its frames folded are its view, however far back they begin.
+    let (rules, setup) = duel();
+    let (session, entries) = journaled(rules, &setup, 6);
+    let built = || {
+        let prepared =
+            GameSession::prepare(rules, &setup, 3, manifest(rules, MAP), options(1), false);
+        prepared.unwrap()
+    };
+    let mut lengths = Vec::new();
+    for since in [0, 5, entries.len(), usize::MAX] {
+        let mut out = Vec::new();
+        let back = built().restored_since(&entries, since, &mut out).unwrap();
+        assert_eq!(back.state().state_hash(), session.state().state_hash());
+        assert_eq!(*back.journal(), *session.journal());
+        for player in [0, 1].map(PlayerId::new) {
+            let mut view = None;
+            let mut told = 0;
+            for frame in out.iter().filter(|frame| frame.to == player) {
+                match codec::decode_server(frame.frame.as_bytes(), usize::MAX).unwrap() {
+                    ServerMessage::GameSnapshot { observation, .. } => view = Some(observation),
+                    ServerMessage::GameEvents { events, .. } => {
+                        told += 1;
+                        for event in &events {
+                            view.as_mut().unwrap().fold(event);
+                        }
+                    }
+                    ServerMessage::GameReveal { reveal, .. } => {
+                        view.as_mut().unwrap().reveal(&reveal);
+                    }
+                    ServerMessage::GameDecision { decision, .. } => {
+                        view.as_mut().unwrap().decision_told(decision.as_ref());
+                    }
+                    ServerMessage::GameFacts { facts, .. } => {
+                        view.as_mut().unwrap().facts_told(&facts);
+                    }
+                    ServerMessage::GameArmies { armies, .. } => {
+                        view.as_mut().unwrap().armies_told(&armies);
+                    }
+                    ServerMessage::GameDetails { details, .. } => {
+                        view.as_mut().unwrap().details_told(&details);
+                    }
+                    ServerMessage::GameQuests { quests, .. } => {
+                        view.as_mut().unwrap().quests_told(&quests);
+                    }
+                    _ => {}
+                }
+            }
+            let now = observe(back.state(), rules, Viewer::Player(player));
+            assert_eq!(view, Some(now), "since {since}, player {}", player.index());
+            lengths.push(told);
+        }
+    }
+    // Every command; those from the fifth entry on (a checkpoint after each command); none.
+    assert_eq!(lengths, [6, 6, 3, 3, 0, 0, 0, 0]);
+    // By itself from the last round on: the last turn's end of the player whose turn runs.
+    let mut out = Vec::new();
+    let back = built().restored_told(&entries, &mut out).unwrap();
+    assert_eq!(back.state().state_hash(), session.state().state_hash());
+    let ended = |player: PlayerId| {
+        let mine = out.iter().filter(|frame| frame.to == player);
+        mine.map(|frame| frame.frame.matches("TurnEnded").count())
+            .sum::<usize>()
+    };
+    assert_eq!([0, 1].map(|p| ended(PlayerId::new(p))), [2, 2]);
+    // What the engine refuses is refused at its place, told or not.
+    let mut wrong = entries.clone();
+    wrong[6] = wrong[8].clone();
+    let refused = built().restored_since(&wrong, 2, &mut Vec::new()).err();
+    assert!(
+        matches!(refused, Some(GameRestoreError::Rejected { at: 6, .. })),
+        "{refused:?}"
     );
 }
 

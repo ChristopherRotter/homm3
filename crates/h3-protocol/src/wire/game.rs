@@ -33,7 +33,7 @@ mod manifest;
 mod query;
 mod world;
 
-pub use clock::{Duel, GameClock, OfferClock, Timer};
+pub use clock::{BegunScreen, Duel, GameClock, OfferClock, Timer};
 pub use command::{
     AdventureCommand, AdventureReject, AltarAnswer, AltarReject, Answer, ArenaChoice, ArmyCommand,
     ArmyRef, ArmyReject, ArmySlot, ArtifactAt, ArtifactPlace, CastReject, ChestChoice,
@@ -43,17 +43,18 @@ pub use command::{
     TavernReject, TownArmy, TownCommand, TownHeroChange, TownReject, UniversityAnswer,
 };
 pub use event::{
-    AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, QuestText,
-    ShipyardBlock,
+    AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, QuestRefusal,
+    QuestText, ShipyardBlock, StepEnd,
 };
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    AllyHero, AllyScreen, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer,
-    GuardKind, Held, HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance,
-    MovedArtifact, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleEdge,
-    PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets, TileGlance, TownOffer,
-    TownScreen, TradeHeld, UpgradeOffer,
+    AllyHero, AllyScreen, AllySeen, BegunPlayer, BookSpell, DIRECTIONS, FirstHero, GameAnswer,
+    GameQuery, GlanceAnswer, GuardKind, Held, HeldDetails, HeldLift, HeldRefusal, LeaderStatistic,
+    Merchants, MonsterGlance, MovedArtifact, Moves, NamedMonster, NamedTown, PUZZLE_COVERED,
+    PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleEdge, PuzzleObject, PuzzlePictures, PuzzleTile,
+    Route, Rumour, Scenario, SpellTargets, TileGlance, TownOffer, TownScreen, TradeHeld,
+    UpgradeOffer,
 };
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldMark, WorldObject, WorldPictures, WorldSight,
@@ -342,7 +343,7 @@ pub struct Object {
     pub visited: bool,
     /// A Shipyard's boat tile, for a player of its owner's team only (ADV-SHY-001, ADV-OWN-003).
     pub boat_tile: Option<Pos>,
-    /// The artifact it is, by handle (v170, E24 L5; ADV-PIK-007): one lying on the map, a random
+    /// The artifact it is, by handle (v171, E24 L5; ADV-PIK-007): one lying on the map, a random
     /// one as what it became, for every player that sees it; none for every other object.
     pub artifact: Option<u16>,
     /// The town it is (ADR-0028 point 3), whose view is the game's under that id.
@@ -435,6 +436,12 @@ pub enum Known {
     /// That the player's team visited it, nothing more (a Fountain of Fortune, a Magic Spring;
     /// E08 T115b).
     Visited,
+    /// A Seer's Hut's seer, by its place among the names (ADV-QST-014; v172): the viewer's own
+    /// visit told it.
+    Seer {
+        /// Its place among the names.
+        seer: u8,
+    },
 }
 
 /// An empty boat as a player sees it (ADV-FOG-008): never its owner or captain, nor its index.
@@ -661,7 +668,7 @@ pub struct GameObservation {
     pub month: Month,
     /// The week's kind (TWN-GRO-002): public, as the original's week's message.
     pub week: Week,
-    /// A normal month's name, its place among the original's ten from 0 (v170, E24 L5;
+    /// A normal month's name, its place among the original's ten from 0 (v171, E24 L5;
     /// GAM-CAL-005, MCL-Q40 (a)): drawn by the engine, the same for every player; none for another
     /// kind and in the first month.
     pub month_name: Option<u8>,
@@ -877,6 +884,19 @@ pub enum DefeatReason {
     NoHeroNoTown,
     /// Its heroes held no town for seven of its own turns.
     DaysOut,
+}
+
+/// What of a visit goes on (`h3_game::VisitRest`, GAM-DEC-007; v172, E24 L4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum VisitRest {
+    /// The entered object's visit after its guard's, or an altar's return.
+    Object,
+    /// What a won battle against an object's guards, a garrison or a town gives.
+    Won,
+    /// The event on the hero's tile after its guard's visit.
+    Event,
+    /// The jump after the battle on a teleporter's exit.
+    Jump,
 }
 
 /// The game's result (`h3_game::GameResult`, GAM-END-004 to -007; v92, E10 T4).
@@ -1451,7 +1471,7 @@ pub enum OfferKind {
         /// The price, by resource.
         price: Vec<Amount>,
         /// The monsters that ask it, their creature and exact count, which the question names
-        /// (v170, E24 L5; MCL-Q63 (a), `h3_game::DecisionView::Offer`'s `asking`); none once they
+        /// (v171, E24 L5; MCL-Q63 (a), `h3_game::DecisionView::Offer`'s `asking`); none once they
         /// left the map.
         asking: Option<CreatureCount>,
     },
@@ -1505,8 +1525,13 @@ pub enum OfferKind {
     },
     /// A quest's question (ADV-QST-004; E12 T15a, v134): its visiting hero meets its mission;
     /// accepted, the quest is completed, its take paid and a Seer's Hut's reward given. The quest's
-    /// texts are the client's (by the object's type and anchor), not sent here.
+    /// default texts are the client's; the map's own is told (v172).
     Quest {
+        /// The map's own completion text; none for the default one, which the client has.
+        text: Option<String>,
+        /// What the reward's experience gives the visiting hero, its Learning counted (the
+        /// question's picture; HER-EXP-001); 0 for a reward without any.
+        experience: u32,
         /// A Seer's Hut's reward, a record of one part; none for a reward of nothing.
         reward: Option<Reward>,
         /// The price, by resource: a resources mission's amounts; none for another mission.
@@ -1554,7 +1579,7 @@ pub struct ResourceChange {
 /// A quest in the viewer's quest log (ADV-QST-011; v136, E12 T17; `h3_adventure::QuestLogEntry`):
 /// its object by type and anchor, with the quest's facts as the player's first visit told them.
 /// The quest's texts are the client's (by the object's type and anchor), not sent here; which of
-/// them it speaks with is told since v170 (ADV-QST-014).
+/// them it speaks with is told since v171 (ADV-QST-014).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct QuestLogEntry {
@@ -1570,14 +1595,14 @@ pub struct QuestLogEntry {
     /// A Seer's Hut's reward, a record of one part (ADV-QST-005); none for a reward of nothing and
     /// for a Quest Guard.
     pub reward: Option<Reward>,
-    /// The variant of the quest's texts, below 3 (v170, E24 L9; ADV-QST-014): the original's three
+    /// The variant of the quest's texts, below 3 (v171, E24 L9; ADV-QST-014): the original's three
     /// columns of a seer's and of a guard's.
     pub variant: u8,
-    /// A Seer's Hut's seer (v170, E24 L9; ADV-QST-014), by its place among the original's 48 names;
+    /// A Seer's Hut's seer (v171, E24 L9; ADV-QST-014), by its place among the original's 48 names;
     /// none for a Quest Guard.
     pub seer: Option<u8>,
     /// The id of the hero the mission names, only where it has a look of its own in the game's looks
-    /// ([`HeroLooks::heroes`]), so that its own name is shown; none for any other hero (v170, E24 L9;
+    /// ([`HeroLooks::heroes`]), so that its own name is shown; none for any other hero (v171, E24 L9;
     /// as [`GuildHero::hero`]).
     pub hero: Option<u16>,
 }

@@ -1,0 +1,61 @@
+0 view 0 0 0
+0 objects 0
+0 cycles 0 0
+0 cursor 1 0 700 300
+0 buttons 0 1
+0 points 2000
+100 view -4 -3 0
+100 cursor 0 2 700 300
+100 buttons 1 1
+100 points 1900
+100 screen 8,8,710,572
+200 cycles 1 1
+310 cycles 2 2
+420 cycles 3 3
+530 cycles 4 4
+640 cycles 5 5
+750 cycles 6 6
+800 screen 327,399,391,429
+860 cycles 7 7
+860 cursor 2 6 700 300
+860 screen 165,19,710,588
+970 cycles 8 8
+1060 screen 272,89,528,209
+1080 cycles 9 9
+1126 screen 272,89,528,209
+1190 cycles 10 10
+1193 screen 272,89,528,209
+1260 screen 272,89,528,209
+1300 cycles 11 11
+1300 screen 550,526,614,556
+1326 screen 272,89,528,209
+1360 cursor 0 0 700 300
+1360 screen 240,172,709,556
+1410 cycles 12 12
+1520 cycles 13 13
+1630 cycles 14 14
+1740 cycles 15 15
+1800 screen 368,367,432,397
+1850 cycles 16 16
+1860 objects 1
+1860 cursor 1 0 700 300
+1860 buttons 0 1
+1860 screen 165,19,710,588
+1925 screen 316,238,362,296
+1960 cycles 17 17
+1990 screen 316,238,362,296
+2055 screen 316,238,362,296
+2120 screen 316,238,362,296
+2160 cycles 18 18
+2185 screen 316,238,362,296
+2250 screen 316,238,362,296
+2315 screen 316,238,362,296
+2360 cycles 19 19
+2380 objects 3
+2380 screen 288,46,710,318
+2560 objects 4
+2560 cycles 20 20
+2560 screen 288,240,307,249
+2740 objects 5
+2740 screen 288,240,305,249
+2760 cycles 21 21

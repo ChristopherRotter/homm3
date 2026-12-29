@@ -1169,6 +1169,15 @@ class HotSeat(unittest.TestCase):
         self.assertEqual(h3map.chat_added([a], [a, a]), [a])
         self.assertEqual(h3map.chat_added([a, b], [a, b]), [])
 
+    def test_what_the_original_drew(self):
+        # E24 L9b: a pickup's sound among the seven, an empty hut's message among the three.
+        entry = {"id": "x", "situation": "x", "ms": 5}
+        for drew in ({}, {"pickup": 6}, {"empty": 2}):
+            h3map.sequence_inputs({**entry, "drew": drew})
+        for drew in ([], {"pickup": 7}, {"empty": 3}, {"empty": True}, {"other": 0}):
+            with self.assertRaises(ValueError):
+                h3map.sequence_inputs({**entry, "drew": drew})
+
     def test_the_hot_seat_sequences_pass_their_checks(self):
         # Every one in `sequences.toml` since E24 M5 T6c (`to-record.toml` removed).
         kept = tomllib.loads((CLIENTS / "map/sequences.toml").read_text())["sequence"]
@@ -1281,6 +1290,11 @@ class EngineBinaries(unittest.TestCase):
         return [mock.patch.object(h3map, "SEQUENCES", self.tmp / "seq.toml"),
                 mock.patch.object(h3map, "TIMELINES", timelines),
                 mock.patch.object(h3map, "SITUATIONS", situations)]
+
+    def test_a_scripted_sequence_s_humans(self):
+        # E24 L12 (MCL-Q83 (a)): a hot seat's players, else Red alone; the others computers.
+        self.assertEqual(h3map.humans_of({"id": "a"}), "0")
+        self.assertEqual(h3map.humans_of({"id": "b", "hot_seat": ["Red", "Blue"]}), "0,1")
 
     def test_drawn_says_the_missing_binaries_once_and_draws_no_scripted_one(self):
         with contextlib.ExitStack() as stack:
@@ -1820,6 +1834,17 @@ class CastTables(unittest.TestCase):
             self.assertEqual((window["morale"], window["luck"]), (1, -1))
         table = tomllib.loads(h3map.popup_toml(mem, {**shown, "ids": [2000]}, 700))["popup"][0]
         self.assertEqual((table["hero"]["level"], table["hero"]["window"]["morale"]), (1, 0))
+
+    def test_a_battle_s_seed_asks_a_battle(self):
+        # E24 L4: `battle_seed`, the generator seeded again at a battle's result window.
+        entry = {"id": "s", "situation": "x", "ms": 10, "battle": "auto"}
+        self.assertIsNone(h3map.battle_seed(entry))
+        self.assertEqual(h3map.battle_seed({**entry, "battle_seed": 7}), 7)
+        h3map.sequence_inputs({**entry, "battle_seed": 7})
+        for bad in ({"battle_seed": True}, {"battle_seed": -1}, {"battle_seed": "7"},
+                    {"battle_seed": 7, "battle": []}):
+            with self.assertRaises(ValueError, msg=bad):
+                h3map.battle_seed({**entry, **bad})
 
     def test_the_right_button_is_an_input_as_the_left(self):
         # E24 M6 T5e: `rpress` and `rrelease`, a release only once pressed.

@@ -1118,27 +1118,44 @@ fn each_hero_and_its_flag_are_drawn_after_the_layer_1_obstacles() {
     let list = battle_at(&o, &moment, &keys(), &tables, &layout).unwrap();
     assert_eq!(list[back + 1..back + 3], [flag(1, 5), hero(1, 1, 2)]);
     // E17 M5 T4c2a: before the first turn (behind the tactics phase's message) the flags at their
-    // start frames, nothing outlined, marked or shaded; the heroes' poses kept.
+    // start frames, nothing outlined, marked or shaded; what begins at 0 on its own not begun (E24
+    // L12: a stack's shot, a hero's cast, a turret's turn to its target).
     let mut before = Moment {
         active: Some(0),
         marked: Some(2),
         shade: [hex(1, 1)].into_iter().collect(),
+        // A computer's first shot begun (E24 L12): undone, its stack standing.
+        poses: BTreeMap::from([(
+            0,
+            Pose {
+                group: 14,
+                frame: 2,
+                hex: hex(1, 1),
+                offset: [0, 0],
+                mirrored: false,
+                layer: STANDING,
+                boxless: true,
+            },
+        )]),
+        projectile: Some(Projectile {
+            def: "PLCBOWX.DEF".to_string(),
+            frame: 0,
+            at: [100, 50],
+            mirrored: false,
+        }),
+        turrets: [
+            None,
+            Some(TurretPose {
+                group: 14,
+                frame: 0,
+                right: true,
+            }),
+            None,
+        ],
         ..moment.clone()
     };
     before.before_first_turn();
-    assert_eq!((before.active, before.marked), (None, None));
-    assert!(before.shade.is_empty());
-    assert_eq!(
-        before.heroes,
-        [
-            None,
-            Some(HeroPose {
-                group: 1,
-                frame: 2,
-                flag: 3,
-            })
-        ]
-    );
+    assert_eq!(before, Moment::default());
     // A handle the manifest lacks, a key the tables lack.
     o.sides[1].hero = led(3);
     assert_eq!(

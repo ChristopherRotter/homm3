@@ -67,6 +67,7 @@ mod market_play;
 pub mod meeting;
 mod meeting_play;
 mod options_play;
+mod others_play;
 pub mod overview;
 mod overview_play;
 mod page_turn;

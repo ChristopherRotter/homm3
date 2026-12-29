@@ -27,13 +27,16 @@ class CommandFiles(unittest.TestCase):
         self.assertEqual(h3play.parse("rclick 100 60"), ("rclick", ["100", "60"]))
         # E24 M7 T6b4: the right button held, then released (what a right press holds open).
         self.assertEqual(h3play.parse("rdown 284 376"), ("rdown", ["284", "376"]))
+        self.assertEqual(h3play.parse("drag 640 40 760 150 12"),
+                         ("drag", ["640", "40", "760", "150", "12"]))
         self.assertEqual(h3play.parse("rup"), ("rup", []))
         self.assertEqual(h3play.parse("quit"), ("quit", []))
         self.assertIsNone(h3play.parse("   # a comment"))
         self.assertIsNone(h3play.parse(""))
         # E24 M8 T5c3: a word typed into the focused window (the chat's text).
         self.assertEqual(h3play.parse("type hello  # the chat"), ("type", ["hello"]))
-        for bad in ("click 800 10", "click 1", "rclick 0 600", "rdown 1", "rup 3 4", "wait -1",
+        for bad in ("drag 640 40 800 150 12", "drag 640 40 760 150 0", "drag 640 40 760 150",
+                    "click 800 10", "click 1", "rclick 0 600", "rdown 1", "rup 3 4", "wait -1",
                     "press 3 4", "key", "type", "type two words"):
             with self.assertRaises(ValueError):
                 h3play.parse(bad)

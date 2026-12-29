@@ -11,9 +11,13 @@
 //!   but the right button's release (a popup it held as the box came) and the modifier keys.
 //! - **When it opens:** at once, a held popup or no; while a button is held down not before its
 //!   release (a button's own loop, `def_button_message` 0x45641C, reads no network).
+//! - **Its picture held by the right button** tells what it is over the box (E24 L12,
+//!   `choice_frame_popup` 0x4F0B20): the mouse hidden until the release or a left press, no other input
+//!   taken, the box's own time standing still.
 
 use h3_map_view::ending::{Fact, Notice};
 use h3_map_view::finds::Gain;
+use h3_map_view::sound::Cue;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::message::{self, Key as BoxKey, MessageBox, Outcome};
@@ -23,8 +27,10 @@ use crate::paint::Painter;
 
 /// The box told, open: when it closes by itself, the host's ms; what its close adds to the map's
 /// resource bar.
-struct Told {
+pub(super) struct Told {
     open: message::Open,
+    /// What each picture's right press tells, its text laid out.
+    helps: Vec<(String, MessageBox)>,
     until: Option<u64>,
     adds: [i32; 7],
 }
@@ -32,12 +38,14 @@ struct Told {
 /// A dialog with the box told over it.
 pub(crate) struct Over<'d> {
     under: &'d mut dyn Attended,
-    told: Option<Told>,
+    pub(super) told: Option<Told>,
     /// Why the dialog closes once the box did.
     kept: Option<&'static str>,
     /// What is held down, as its inputs left it: the mouse's left button, the keys.
     pressed: bool,
     held: Vec<Key>,
+    /// The mouse as its last input left it.
+    at: [i32; 2],
     /// The mouse where the box took it, given to the dialog after it.
     moved: Option<(i32, i32)>,
     /// What a gift's close gave the map since last asked ([`Dialog::enlisted`]).
@@ -52,6 +60,37 @@ fn its_own(key: Key) -> bool {
     key == Key::RightButton || MODIFIERS.contains(&key)
 }
 
+impl Told {
+    /// The box with what each of its pictures' right press tells (none for a picture that tells
+    /// nothing).
+    pub(super) fn with_helps(self, helps: Vec<Option<(String, MessageBox)>>) -> Self {
+        let texts = helps.iter().map(|help| help.as_ref().map(|h| h.0.clone()));
+        let open = self.open.with_helps(texts.collect::<Vec<_>>());
+        let helps = helps.into_iter().flatten().collect();
+        Self {
+            open,
+            helps,
+            ..self
+        }
+    }
+
+    /// When it closes by itself: not while its picture's text is held.
+    fn due(&self) -> Option<u64> {
+        self.until.filter(|_| !self.open.describes())
+    }
+
+    /// A right press at `at`: the picture's text there held over the box.
+    fn hold(&mut self, at: [i32; 2]) -> Outcome {
+        let text = self.open.help(at);
+        let laid = text.and_then(|text| self.helps.iter().find(|(t, _)| t == text));
+        let Some((_, laid)) = laid else {
+            return Outcome::Nothing;
+        };
+        self.open.hold(laid.clone());
+        Outcome::Changed
+    }
+}
+
 impl<'d> Over<'d> {
     /// `under` with nothing told yet.
     pub(crate) fn new(under: &'d mut dyn Attended) -> Self {
@@ -61,6 +100,7 @@ impl<'d> Over<'d> {
             kept: None,
             pressed: false,
             held: Vec::new(),
+            at: [-1; 2],
             moved: None,
             given: None,
             changed: false,
@@ -72,6 +112,11 @@ impl<'d> Over<'d> {
     /// The box over the dialog, as its button stands.
     pub(crate) fn message(&self) -> Option<&MessageBox> {
         self.told.as_ref().map(|told| &told.open.message)
+    }
+
+    /// What the right button holds over it: its picture's text.
+    pub(crate) fn popup(&self) -> Option<&MessageBox> {
+        self.told.as_ref()?.open.boxes().nth(1)
     }
 
     /// The next box told at the host's `now` opened, laid out by `painter`: none over another, nor
@@ -94,8 +139,15 @@ impl<'d> Over<'d> {
             if !waiting {
                 notice.adds = [0; 7];
             }
-            let message = painter.told_box(&notice.told)?;
+            let message = painter.notice_box(&notice)?;
+            let mut helps = Vec::new();
+            for &(kind, subtype) in &notice.told.pictures {
+                let text = painter.picture_text(kind, subtype);
+                let laid = text.is_some().then(|| painter.popup_picture(kind, subtype));
+                helps.push(text.zip(laid.transpose()?));
+            }
             self.open(&fact, &notice, MessageBox::clone(&message), now);
+            self.told = self.told.take().map(|told| told.with_helps(helps));
         }
         Ok(())
     }
@@ -105,6 +157,7 @@ impl<'d> Over<'d> {
         self.lines.push(format!("told over it: {fact:?}"));
         self.told = Some(Told {
             open: message::Open::new(message),
+            helps: Vec::new(),
             until: notice.ms.map(|ms| now.saturating_add(u64::from(ms))),
             adds: notice.adds,
         });
@@ -119,7 +172,10 @@ impl<'d> Over<'d> {
     /// `input` followed: what is held down.
     fn follow(&mut self, input: &Input) {
         match *input {
-            Input::Event(Event::Click { down, .. }, _) => self.pressed = down,
+            Input::Event(Event::Pointer(Some((x, y))), _) => self.at = [x, y],
+            Input::Event(Event::Click { down, at: (x, y) }, _) => {
+                (self.pressed, self.at) = (down, [x, y]);
+            }
             Input::Event(Event::Key(key), _) if !self.held.contains(&key) => self.held.push(key),
             Input::Event(Event::KeyUp(key), _) => self.held.retain(|&k| k != key),
             Input::Event(..) | Input::Typed(_) => {}
@@ -145,10 +201,15 @@ impl<'d> Over<'d> {
 impl Dialog for Over<'_> {
     fn input(&mut self, input: &Input, now: u64) {
         self.follow(input);
-        let Some(Told { open, .. }) = &mut self.told else {
+        let Some(told) = &mut self.told else {
             self.under.input(input, now);
             return;
         };
+        if let Input::Event(Event::Key(Key::RightButton), _) = input {
+            self.changed |= told.hold(self.at) != Outcome::Nothing;
+            return;
+        }
+        let open = &mut told.open;
         let outcome = match *input {
             Input::Event(Event::Pointer(at), _) => {
                 self.moved = at.or(self.moved);
@@ -165,10 +226,16 @@ impl Dialog for Over<'_> {
                 Outcome::Nothing
             }
             Input::Event(Event::KeyUp(key), _) => {
-                if its_own(key) {
+                // A held text's release is its own; else the dialog under the box has it too.
+                if its_own(key) && !(key == Key::RightButton && open.describes()) {
                     self.under.input(input, now);
                 }
-                open.key_up(key.name())
+                if key == Key::RightButton {
+                    // The OK the left button holds clicks at either's (CLT-Q72 (a)).
+                    open.right_release()
+                } else {
+                    open.key_up(key.name())
+                }
             }
             Input::Event(..) | Input::Typed(_) => Outcome::Nothing,
         };
@@ -181,7 +248,7 @@ impl Dialog for Over<'_> {
 
     fn tick(&mut self, now: u64) {
         match &self.told {
-            Some(told) if told.until.is_some_and(|until| now >= until) => self.close(now),
+            Some(told) if told.due().is_some_and(|until| now >= until) => self.close(now),
             Some(_) => {}
             None => self.under.tick(now),
         }
@@ -193,7 +260,7 @@ impl Dialog for Over<'_> {
 
     fn due(&self) -> Option<u64> {
         match &self.told {
-            Some(told) => told.until,
+            Some(told) => told.due(),
             None => self.under.due(),
         }
     }
@@ -220,7 +287,10 @@ impl Dialog for Over<'_> {
     }
 
     fn hides_cursor(&self) -> bool {
-        self.told.is_none() && self.under.hides_cursor()
+        match &self.told {
+            Some(told) => told.open.describes(),
+            None => self.under.hides_cursor(),
+        }
     }
 
     fn sounds(&mut self) -> Vec<String> {
@@ -251,6 +321,10 @@ impl Dialog for Over<'_> {
 
     fn music(&mut self) -> Option<String> {
         self.under.music()
+    }
+
+    fn cues(&mut self) -> Vec<Cue> {
+        self.under.cues()
     }
 
     fn volumes(&self) -> Option<(u8, u8)> {

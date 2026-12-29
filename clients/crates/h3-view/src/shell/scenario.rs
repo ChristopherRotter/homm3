@@ -126,6 +126,7 @@ use crate::message::{MessageBox, Open, Outcome};
 
 mod advanced;
 mod description;
+mod informing;
 mod load;
 mod network;
 mod random;
@@ -138,6 +139,7 @@ pub use advanced::{
 };
 use description::Description;
 pub use description::{DESCRIPTION_BYTES, DescriptionLook, description_names};
+pub use informing::{Informed, InformedLook, Row};
 use load::Asked;
 pub use load::{AUTOSAVE, Asking, DATE, FILE, Saved, is_autosave, local, sorts_first};
 pub use network::{
@@ -906,6 +908,8 @@ pub struct Scenario {
     loading: Option<String>,
     /// The save mode's (E27 M5 T4a): the name's edit, the game saved, the name confirmed.
     saving: Option<Box<save::Saving>>,
+    /// The scenario information's of a game under way (E24 L8b), none on another screen.
+    informing: Option<Box<informing::Told>>,
     /// The zone's present offset from UTC in seconds (E27 M4 T4b1: a save's date, [`local`]).
     offset: i32,
     /// The original's profile: the difficulty's buttons and the rating as the last whole redraw
@@ -1010,6 +1014,7 @@ impl Scenario {
             hot_seat: false,
             loading: None,
             saving: None,
+            informing: None,
             offset: 0,
             drawn_difficulties: [State::default(); 5],
             drawn_rating: String::new(),
@@ -1545,6 +1550,7 @@ impl Scenario {
         let human_only = |s: Seat| s.human && !s.computer;
         let Some(local) = entry
             .local()
+            .filter(|_| self.informing.is_none())
             .filter(|&c| !self.hot_seat && self.network.is_none() && human_only(seats[c]))
         else {
             return seats;
@@ -2010,7 +2016,8 @@ impl Scenario {
         // save's map's name.
         let name = if entry.saved.is_some() && is_autosave(&entry.file, &t.autosave) {
             t.autosave.clone()
-        } else if entry.name.is_empty() {
+        } else if entry.name.is_empty() && self.informing.is_none() {
+            // The list's word: a game under way shows the map's own string (0x567880; E24 L8b).
             t.unnamed.clone()
         } else {
             String::from(kept_name(&entry.name, self.bugs))
@@ -2035,8 +2042,12 @@ impl Scenario {
             Some(goal) => text_at(&t.victories, usize::from(goal) + 1),
             None => text_at(&t.victories, 0),
         };
-        shown.texts.insert(VICTORY, victory);
         let loss = text_at(&t.losses, header.loss.map_or(0, |l| usize::from(l) + 1));
+        // A game's under way has its own words (E24 L8b).
+        let own = self.informing.as_ref();
+        let own = own.map(|told| (told.victory.clone(), told.loss.clone()));
+        let (victory, loss) = own.unwrap_or((victory, loss));
+        shown.texts.insert(VICTORY, victory);
         shown.texts.insert(LOSS, loss);
         let difficulty = text_at(&t.difficulties, usize::from(header.difficulty));
         shown.texts.insert(MAP_DIFFICULTY, difficulty);
@@ -2071,10 +2082,10 @@ impl Scenario {
     /// single player's, the hot seat's first) while its rows are as made (a flag's press moves it:
     /// E27 M3 T3c1), else the map's for it (the hot seat's first player's: E27 M3 T4a).
     fn team_flags(&mut self, entry: &Entry) {
-        let local = self
-            .advanced
-            .as_ref()
-            .and_then(Advanced::local_colour)
+        let informed = self.informing.as_ref();
+        let local = informed
+            .map(|told| Some(told.local))
+            .or_else(|| self.advanced.as_ref().and_then(Advanced::local_colour))
             .map_or_else(
                 || {
                     if self.hot_seat {
@@ -2527,14 +2538,13 @@ impl Scenario {
         if let Some(draws) = self.wait_draws(players) {
             return draws;
         }
+        let popup = |m: &MessageBox| match &self.informing {
+            Some(told) => (m.dialog).draws(&informing::framed(m, told.local), players),
+            None => m.dialog.draws(&m.shown, players),
+        };
         match &self.over {
-            Over::Help(id) => self
-                .texts
-                .help
-                .get(id)
-                .map(|m| m.dialog.draws(&m.shown, players))
-                .unwrap_or_default(),
-            Over::Popup(m) => m.dialog.draws(&m.shown, players),
+            Over::Help(id) => self.texts.help.get(id).map(popup).unwrap_or_default(),
+            Over::Popup(m) => popup(m),
             Over::Notice(open) => open.message.dialog.draws(&open.message.shown, players),
             Over::Nothing => Vec::new(),
         }
@@ -2756,7 +2766,7 @@ impl Scenario {
         }
         let inside = self.inside(point);
         let on_bar = self.showing && !self.guest() && self.bar.contains(inside);
-        let on_duration = self.advanced.as_ref().is_some_and(|a| a.on_bar(inside));
+        let on_duration = self.advanced.as_ref().is_some_and(|a| a.bar_helps(inside));
         // The item there, shown and enabled (a single player's handicap is not, E27 M3 T3c2: the
         // panel under it has no hint; the item's own press sends it, `dialog_proc_default`
         // 0x5FF820: the random map's count above its cap, disabled, too, T5b), the bars' own.

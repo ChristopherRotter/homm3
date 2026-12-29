@@ -853,6 +853,17 @@ fn the_dialog_s_upgrade_asks_and_its_yes_answers_with_the_upgrade() {
     assert_eq!(dialog.press(upgrade), Answer::Changed);
     assert_eq!(dialog.release(), Answer::Changed);
     assert_eq!(dialog.asked.as_ref().unwrap().message, asked);
+    // The right button on its price's picture holds what it is over the question until its release
+    // (E24 L12, `choice_frame_popup` 0x4F0B20).
+    let [left, top, ..] = asked.frames().next().unwrap().1;
+    let gold = h3_map_view::popup::pictures::told(&catalogue, 6, 0).unwrap();
+    assert_eq!(dialog.describe([left, top]), Some((gold.text, None)));
+    assert_eq!(dialog.describe([0, 0]), None);
+    assert_eq!((dialog.describes(), dialog.boxes().count()), (false, 2));
+    dialog.hold(asked.clone());
+    assert_eq!((dialog.describes(), dialog.boxes().count()), (true, 3));
+    assert_eq!(dialog.right_release(), Answer::Changed);
+    assert_eq!((dialog.describes(), dialog.boxes().count()), (false, 2));
     // Its No by Escape: the dialog again.
     assert_eq!(dialog.key(Key::Cancel, "Escape"), Answer::Changed);
     assert_eq!(dialog.key_up("Escape"), Answer::Changed);

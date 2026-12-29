@@ -27,7 +27,6 @@ h3-formats.workspace = true
 # The window (E24 M2 T4a): the platform adapter.
 h3-sdl.workspace = true
 # The music (E24 M2 T5): the terrain tracks' MP3s (`h3-view`'s decoder).
-nanomp3.workspace = true
 # The packs a record's rules are read from (E24 M4 T3a, `render --record`).
 h3-files.workspace = true
 # A record's battles in the window (E24 M4 T5b1, the user's choice at its start: a dependency on the

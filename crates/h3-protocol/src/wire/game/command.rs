@@ -290,14 +290,14 @@ pub enum AdventureCommand {
     },
     /// `MoveHero` streamed (GAM-DEC-014, ADV-MOV-013; F5, v112): the same checks, its first step
     /// at once, the rest a walk in progress the host steps on and the actor may stop
-    /// ([`Answer::Stop`]). Since v170 a server steps it on its clock
+    /// ([`Answer::Stop`]). Since v171 a server steps it on its clock
     /// ([`crate::session::game::GameSession::elapse`]).
     Walk {
         /// The hero.
         hero: u16,
         /// The tiles it steps onto, in order, its own tile not included.
         path: Vec<Pos>,
-        /// How long the seat's client shows a step, in milliseconds (v170; the player's Walk Speed),
+        /// How long the seat's client shows a step, in milliseconds (v171; the player's Walk Speed),
         /// the server's pace for it, within its bounds
         /// ([`crate::session::game::STEP_MS_LEAST`], [`crate::session::game::STEP_MS_MOST`]); none:
         /// [`crate::session::game::STEP_MS`]. The host's, no part of the engine's command: the
@@ -491,6 +491,13 @@ pub enum MarketAnswer {
         /// The amount.
         amount: u32,
         /// The recipient.
+        to: u8,
+    },
+    /// Asks a human ally for a resource: a computer's alone (ADV-MKT-009; E24 L5b, v172).
+    Ask {
+        /// The resource.
+        resource: u16,
+        /// The player asked.
         to: u8,
     },
     /// Sells whole lots of a stack of the hero's army (ADV-MKT-005).
@@ -1200,7 +1207,7 @@ pub enum ManageReject {
     /// More steps of a held artifact than are taken in one command (v167).
     TooManySteps {},
     /// The hero to dismiss is the actor's garrison hero, not on the map: given by no command since
-    /// v170 (GAM-MAN-003).
+    /// v171 (GAM-MAN-003).
     NotOnMap {},
     /// The hero to dismiss visits a town (GAM-MAN-003).
     InTown {},

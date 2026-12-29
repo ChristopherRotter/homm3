@@ -323,6 +323,7 @@ pub(super) fn seated_by(
                 }),
                 before: None,
                 days: None,
+                warning: None,
             }
         })
         .collect();
@@ -358,6 +359,7 @@ pub(super) fn seated_by(
             }),
             before: None,
             days: None,
+            warning: None,
         };
         start.turns.insert(0, opening);
     }
@@ -666,7 +668,7 @@ fn a_town_event_s_box_shows_the_lists_drawn_under_it() {
 
 /// The game's first turn made of `start`'s live part, its timed events `events`, without the
 /// cover's sound.
-fn opening(mut start: Start, events: Events) -> Start {
+pub(super) fn opening(mut start: Start, events: Events) -> Start {
     let mut kingdom = start.kingdom.clone();
     kingdom.status = Some(Status::Date(DateStatus { frame: 0 }));
     start.kingdom.status = kingdom.status.clone();
@@ -701,6 +703,7 @@ fn opening(mut start: Start, events: Events) -> Start {
         }),
         before: None,
         days: None,
+        warning: None,
     };
     start.turns.insert(0, opening);
     if let Some(seat) = &mut start.seat {

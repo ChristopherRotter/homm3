@@ -6,8 +6,6 @@
 //! a secondary skill's at its level, a primary skill's, the spell points' (150). A crest, a
 //! creature, a building and the resources' types past gold tell nothing.
 
-// stub: MCL-STUB-161 — the boxes over the map alone, none of the town screen's or another window's.
-
 use alloc::format;
 use alloc::string::String;
 use core::ops::RangeInclusive;

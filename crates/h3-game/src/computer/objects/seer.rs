@@ -28,7 +28,9 @@ const UNSEEN: i32 = 20;
 /// that value and at least 20, whatever the quest asks and whether it is still held (the unseen
 /// reward read: a hidden read, as the original's); visited, 0 for a quest no longer held, past its
 /// deadline on the game's day or whose check the hero fails, else the reward's value less the
-/// quest's price to the owner, in 32 bits ([`quests::checked`]).
+/// quest's price to the owner, in 32 bits ([`quests::checked`]). The fair player's world holds that
+/// bit too (its view names a visited hut's seer, whatever became of the quest: ADV-VIS-006, E24
+/// L9b), so a hut it finished is worth 0 to it in every week, as to the original's.
 // rule: CPU-OBJ-015
 pub(super) fn value(asked: Asked<'_, '_>, index: usize, pos: Pos) -> i32 {
     let adventure = asked.state().adventure();
