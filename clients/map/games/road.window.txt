@@ -1,0 +1,37 @@
+# E24 M8 (design-m8 §8.62, MCL-Q189 (a)): the step the points left do not pay, in play against the
+# original's recordings `game-road` (`clients/map/sequences.toml`), on its situation (as
+# `route-days.window.txt`, with `map/situations/game-road.toml`): four walks of five tiles east, the
+# last past the road's end, where 85 points do not pay the grass (100): the hero stops on the road
+# with 0, the cross red, Move Hero off.
+
+wait 3
+move 700 300
+wait 0.5
+click 472 280
+move 700 300
+wait 0.5
+click 472 280
+move 700 300
+wait 2
+click 472 280
+move 700 300
+wait 0.5
+click 472 280
+move 700 300
+wait 2
+click 472 280
+move 700 300
+wait 0.5
+click 472 280
+move 700 300
+wait 2
+shot road
+click 472 280
+move 700 300
+wait 0.5
+shot path
+click 472 280
+move 700 300
+wait 2
+shot spent
+quit

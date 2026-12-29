@@ -523,9 +523,15 @@ fn favorable_winds_lower_a_boat_s_step_and_its_drop_but_not_the_exception_s_chec
     };
     assert_eq!(left(1500, p(5, 4)), Ok(1434));
     assert_eq!(left(1500, p(4, 4)), Ok(1407));
-    // E8-4: with 80 the diagonal (93) is refused, the straight step (66) taken, nothing left.
+    // E8-4: with 80 the diagonal (93) is not paid, the hero left where it is with no points
+    // (MCL-Q189 (a)); the straight step (66) taken, nothing left either.
+    let mut tried = from(80);
+    let (outcome, events) = sail(&mut tried, &rules, &[], &[p(4, 4)]).unwrap();
+    assert_eq!((outcome.dropped, events.len()), (1, 0));
+    let tried = hero(&tried);
+    assert_eq!((tried.0, tried.1, tried.2), (p(5, 5), Some(0), 0));
     assert_eq!(
-        left(80, p(4, 4)),
+        sail(&mut from(80), &rules, &[], &[p(4, 4), p(4, 3)]).map(|_| ()),
         Err(AdventureCommandError::TooFewPoints {
             step: 0,
             cost: 93,
@@ -851,15 +857,15 @@ fn a_boat_reaches_the_sea_its_landings_and_its_visits_as_destinations() {
 #[test]
 fn a_walker_reaches_no_boat_it_cannot_pay_or_must_enter_across_an_object_s_top() {
     let (rules, _, _) = sea_rules(true);
-    // 50 points pay no step from grass (100): the boat beside is not reached, nor boarded.
+    // 50 points pay no step from grass (100): the boat beside is not reached, nor boarded, the
+    // step tried (MCL-Q189 (a)).
     let mut state = sea_state(&rules, p(2, 2), |_| {});
     state.heroes[0].movement = 50;
     let reach = state.reach(&rules.0, &rules.1, &[], HERO).unwrap();
     assert_eq!(reach.points_left(p(3, 2)), None);
-    assert!(matches!(
-        sail(&mut state, &rules, &[], &[p(3, 2)]),
-        Err(AdventureCommandError::TooFewPoints { step: 0, .. })
-    ));
+    sail(&mut state, &rules, &[], &[p(3, 2)]).unwrap();
+    let tried = hero(&state);
+    assert_eq!((tried.0, tried.1, tried.2), (p(2, 2), None, 0));
     // Red's hero 2 in its boat on a chart's water tile (entered, not visited from above) at
     // (1, 1): hero 1 above meets it from no tile of the row above (ADV-OBJ-004), as the move.
     let mut setup = coasted(

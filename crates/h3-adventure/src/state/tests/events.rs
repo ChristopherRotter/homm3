@@ -526,6 +526,40 @@ fn no_player_sees_an_event_in_its_views_its_paths_or_its_reach() {
     ));
 }
 
+// covers: ADV-MOV-006, ADV-MOV-011
+#[test]
+fn an_event_before_a_step_not_paid_keeps_the_points() {
+    // On sand (150 a step) 270 leave 120 after the first step, onto an event: the walk ends there
+    // (0x407F15), the next step never tried (MCL-Q189 (a)). Without the event it is.
+    let rules = rules(true);
+    let mut setup = world(
+        &["ssssssss", "ssssssss"],
+        1,
+        vec![
+            hero_at(1, 0, Pos::new(1, 1, 0), &[PEASANT]),
+            hero_at(2, 1, Pos::new(7, 0, 0), &[PEASANT]),
+        ],
+    );
+    for fires in [true, false] {
+        if fires {
+            setup
+                .map
+                .objects
+                .push(event(&rules, 2, RED_ONLY, true, true));
+        } else {
+            setup.map.objects.clear();
+        }
+        let mut state = started(&rules, &setup).unwrap();
+        state.explore_all();
+        state.heroes[0].movement = 270;
+        let (outcome, _) = walk(&rules, &mut state, &store(hero()), &row(2..=3));
+        let hero = state.hero(HERO).unwrap();
+        assert_eq!((hero.pos, outcome.dropped), (Pos::new(2, 1, 0), 1));
+        assert_eq!(hero.movement, if fires { 120 } else { 0 });
+        assert_eq!(outcome.hero.is_some() || !outcome.gains.is_empty(), fires);
+    }
+}
+
 // covers: ADV-OBJ-007, ADV-MOV-011, ADV-SEA-005
 #[test]
 fn an_event_on_water_fires_for_a_boat_s_step_and_ends_the_move_there() {
