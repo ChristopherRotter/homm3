@@ -25,7 +25,7 @@ use h3_map::Limits;
 use h3_map::model::{Body, EventBody, Pos, RawMap};
 use h3_map::writer::ObjectTemplate;
 use h3_map_view::art::told::ToldArt;
-use h3_map_view::art::{MapArt, WATER};
+use h3_map_view::art::{MapArt, ObjectArt, WATER};
 use h3_map_view::asks::{self, Ask, Fade, Reply, Reveal, Seen, Visitor};
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::{self, ComposeError, Composer, FORMAT};

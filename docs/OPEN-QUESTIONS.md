@@ -580,28 +580,6 @@ heroes. Built (a). Blocks nothing.
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
 
-#### MCL-Q516 — A right press betrays a buried event (E24 L3, design-last §9.32, an oddity of the original)
-
-A right press on ground names it and adds a line where it can be dug. Over a hidden event it cannot, so the line is missing
-and a careful player finds every event by it (`tile_diggable` 0x4FCCF0 reads the event's class; recorded, `popup-ground`).
-The dig itself betrays the event the same way since E09 T82 (`TWN-QUIRK-35`). Options: (a) as the original's; (b) the line
-shown over an event too, the dig's refusal alone telling it. **Recommended (a)**: it is the original's, for every player
-alike, and the dig tells it already. Built: (a). Blocks nothing.
-
-#### MCL-Q518 — A garrison's popup in the last town's colours (E24 L3, design-last §9.31, a slip of the original)
-
-A map garrison's quick view uses the towns' background picture without colouring it for anybody, so it shows as the last
-town's quick view left it: blue as in its file at first, then the colours of whatever town was looked at last (recorded,
-`popup-garrison-colours`). They say nothing of the garrison's owner. Options: (a) as the original's; (b) the owner's
-colours, a neutral one's the viewer's, as a town's. **Recommended (a)**: it is the original's look; (b) would be the clearer
-one if you want it as a fix. Built: (a). Blocks nothing.
-
-#### MCL-Q517 — The Lean To's mark on its name's line (E24 L3, design-last §9.30, a slip of the original)
-
-In the popups every object's mark (visited or not) stands under its name after a blank line; the Lean To's alone follows on
-the name's own line (0x414768 takes the hint's " %s" for "\n\n%s"). Options: (a) as the original's; (b) as every other
-object's. **Recommended (a)**: harmless. Built: (a). Blocks nothing.
-
 **MCL-Q564** (2026-12-29, E24 L9, a design choice; for the user and the adventure lane) **Who draws a
 Seer's name and a quest's text variant.** The original draws both as it reads the map (one of 48
 names, no two huts alike; one of three texts) and keeps them for the game, so every player reads the
