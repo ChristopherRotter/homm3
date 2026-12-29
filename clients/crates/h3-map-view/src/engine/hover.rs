@@ -21,9 +21,10 @@
 //!   several days (the cursor's days; no record holds a query's answer: in play the host's ways,
 //!   `crate::reach::Ways`, E24 M8), the tiles a monster guards (the attack cursor; in play the
 //!   host's reach, past it `Hover::guarded`), whether another team's town or
-//!   garrison holds an army at the viewer's level 0, a visited bank's guards: none written (no
-//!   guarded tile, no reach, no army, no guards). A Seer's Hut's and a Quest Guard's quest neither
-//!   (the engine's views show neither object yet: their hint is their name, as before a visit).
+//!   garrison holds an army at the viewer's level 0 (in play the host's reach's
+//!   `crate::reach::Reach::defended`, E24 L5): none written (no guarded tile, no reach, no army).
+//!   A Seer's Hut's and a Quest Guard's quest neither (the engine's views show neither object
+//!   yet: their hint is their name, as before a visit).
 //!   No rule is copied into the client for them (the user, 2026-11-19).
 
 use alloc::collections::BTreeSet;
@@ -278,9 +279,9 @@ pub(super) fn counted(count: u32) -> i64 {
 }
 
 /// Whether a garrison as the viewer's level shows it holds an army: a stack at level 1 and up,
-/// or by slot for its owner's team; at level 0 the view tells nothing (MCL-Q37: none written).
+/// or by slot for its owner's team; at level 0 the view tells nothing (none written: in play the
+/// cursor asks the host's reach, `crate::reach::Reach::defended`, E24 L5, MCL-Q37 (a)).
 fn holds(garrison: &Garrison) -> bool {
-    // stub: MCL-Q37 (another team's town or garrison at level 0: whether it holds an army)
     !garrison.stacks.is_empty() || garrison.army.as_ref().is_some_and(|a| !a.is_empty())
 }
 
@@ -348,6 +349,14 @@ impl Contents {
     ) {
         let index = int(index);
         let kind_known = i64::from(bonus);
+        let guards = || {
+            object.guards.as_ref().map_or_else(Vec::new, |g| {
+                let creature = g
+                    .creature
+                    .map_or(i64::from(SEVERAL), |c| i64::from(creatures.number(c)));
+                alloc::vec![row(&[creature, first_count(g.count_word)])]
+            })
+        };
         if class == MINE {
             let resource = object.production.map_or_else(
                 || {
@@ -359,23 +368,19 @@ impl Contents {
                 },
                 |p| i64::from(p.resource),
             );
-            let guards = object.guards.as_ref().map_or_else(Vec::new, |g| {
-                let creature = g
-                    .creature
-                    .map_or(i64::from(SEVERAL), |c| i64::from(creatures.number(c)));
-                alloc::vec![row(&[creature, first_count(g.count_word)])]
-            });
             self.mines.push(Value::Array(alloc::vec![
                 Value::Integer(index),
                 Value::Integer(resource),
-                Value::Array(guards),
+                Value::Array(guards()),
             ]));
         } else if BANKS.contains(&class) {
-            // stub: MCL-Q37 (a visited bank's guards: none in the record)
+            // A visited one's guards as the view hints them to its team (ADV-BNK-006; E24 L5,
+            // MCL-Q37 (a)): their creature, several's mark, and the first count of their word.
+            let visited = object.visited || known.is_some();
             self.banks.push(Value::Array(alloc::vec![
                 Value::Integer(index),
-                Value::Integer(i64::from(known.is_some())),
-                Value::Array(Vec::new()),
+                Value::Integer(i64::from(visited)),
+                Value::Array(guards()),
             ]));
         } else if SHRINES.contains(&class) {
             let spell = match known {

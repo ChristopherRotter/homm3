@@ -149,7 +149,7 @@ pub const DEN: &str = "map.find.den";
 /// quest's count are `crate::hover::contents`' keys); since E24 M5 T9c2 the luck, morale and
 /// movement objects' ([`BONUSES`], the Fountain of Fortune's); since E24 M5 T9c3 the Magic
 /// Spring's, the Sirens' and the Stables'; since E24 M7 T6b4 a Den of Thieves' ([`DEN`]).
-pub const KEYS: [&str; 92] = [
+pub const KEYS: [&str; 95] = [
     "map.find.per-day",
     "map.find.level",
     "map.find.count",
@@ -170,6 +170,9 @@ pub const KEYS: [&str; 92] = [
     "map.find.library",
     "map.find.library-visited",
     "map.find.library-refused",
+    "map.find.arena-visited",
+    "map.find.school-visited",
+    "map.find.war-visited",
     "map.find.idol",
     "map.find.idol-visited",
     "map.find.buoy",
@@ -488,6 +491,14 @@ pub enum Find {
         visited: bool,
         /// Refused.
         refused: bool,
+    },
+    /// An object that asks its once-per-hero question, visited by the hero already (E24 L5, design
+    /// §9.51, MCL-Q42 (a)): the Arena (4: `visit_arena` 0x49E7D0, ADVEVENT 1), a School of Magic
+    /// (47: 0x4A33E0, 72) or of War (107: 0x4A7A40, 159), the Tree of Knowledge (102: 0x4A6710,
+    /// 147): its box alone, an OK's without a picture, before every other test of the visit.
+    Asked {
+        /// The box's key ([`Find::asked`]).
+        key: &'static str,
     },
     /// An Idol of Fortune (38, E24 M5 T9c1: `visit_idol_of_fortune` 0x4A12F0): visited (its luck's
     /// or its morale's mark held), else what it gives by the day of the week: its luck on odd
@@ -852,6 +863,20 @@ fn signed(word: u32, from: u32, width: u32) -> i32 {
 }
 
 impl Find {
+    /// The visited box of an object of `class` that asks its once-per-hero question
+    /// ([`Find::Asked`]); none for another class.
+    #[must_use]
+    pub const fn asked(class: u32) -> Option<Self> {
+        let key = match class {
+            4 => "map.find.arena-visited",
+            47 => "map.find.school-visited",
+            102 => "map.ask.tree-visited",
+            107 => "map.find.war-visited",
+            _ => return None,
+        };
+        Some(Self::Asked { key })
+    }
+
     /// The find of an object of `class` and `subclass` (*provisional*: the viewer's facts at the
     /// sequence's 0): its entrance `word` (the live part's `[hover]` words: a Windmill's resource,
     /// a Witch Hut's skill, a Shrine's spell, a pile's amount), the hero's mark `visit` (a Stone's,
@@ -873,6 +898,9 @@ impl Find {
         (text, column): (Option<&str>, i32),
     ) -> Option<Self> {
         let visited = visit.and_then(|v| v.visited) == Some(true);
+        if let Some(asked) = Self::asked(class).filter(|_| visited) {
+            return Some(asked);
+        }
         if let Some(skill) = Self::primary(class) {
             return Some(Self::Primary { skill, visited });
         }
@@ -1243,6 +1271,7 @@ impl Find {
             | Self::Lighthouse
             | Self::Observatory { .. }
             | Self::Deserted
+            | Self::Asked { .. }
             | Self::Library { .. } => self.clone(),
         }
     }
@@ -1440,6 +1469,7 @@ impl Find {
             Self::Library { visited: true, .. } => alone("map.find.library-visited"),
             Self::Library { refused: true, .. } => alone("map.find.library-refused"),
             Self::Library { .. } => alone("map.find.library"),
+            Self::Asked { key } => alone(key),
             Self::Idol { visited: true, .. } => alone("map.find.idol-visited"),
             // The luck's picture first, then the morale's (0x4A133C's pushes).
             Self::Idol { luck, morale, .. } => Told {

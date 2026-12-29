@@ -17,6 +17,7 @@ fn texts() -> Catalogue {
         r#""marletto-visited": "TOWER0", "garden": "GARDEN", "garden-visited": "GARDEN0", "#,
         r#""library": "LIBRARY", "library-visited": "LIBRARY0", "#,
         r#""library-refused": "LIBRARY NO", "idol": "IDOL", "idol-visited": "IDOL0", "#,
+        r#""arena-visited": "ARENA0", "school-visited": "MAGIC0", "war-visited": "WAR0", "#,
         r#""temple": "TEMPLE", "temple-visited": "TEMPLE0", "#,
         r#""buoy": "BUOY", "buoy-visited": "BUOY0", "swan-pond": "SWAN", "#,
         r#""swan-pond-visited": "SWAN0", "faerie-ring": "RING", "faerie-ring-visited": "RING0", "#,
@@ -50,6 +51,7 @@ fn texts() -> Catalogue {
         r#""shrine-no-book": " NO BOOK", "shrine-wisdom": " WISDOM", "lighthouse": "LIGHT", "#,
         r#""observatory": "TOWER", "pillar": "PILLAR", "deserted": "{{camp}}: DESERTED", "#,
         r#""bank-won": "Beat the {{guards}}: {{reward}}.", "bank-artifact": "the {{artifact}}" }, "#,
+        r#""ask": { "tree-visited": "TREE0" }, "#,
         r#""hint": { "comma": ", ", "and": " and " }, "#,
         r#""quest": { "count": "{{amount}} {{name}}" }, "#,
         r#""turn": { "town-lost": "{{player}}: no town left.", "#,
@@ -247,6 +249,16 @@ fn a_finds_facts_from_its_class_its_word_and_its_marks() {
             })
         );
     }
+    // E24 L5: the Arena, the Schools and the Tree visited; not visited, a question's.
+    for (class, text) in [(4, "ARENA0"), (47, "MAGIC0"), (102, "TREE0"), (107, "WAR0")] {
+        let find = Find::of([class, 0], None, visited, None, sign).unwrap();
+        assert_eq!(Find::asked(class), Some(find.clone()));
+        assert_eq!(told(&find), told_text(text, &[]));
+        assert_eq!(find.gain(&art()), Gain::default());
+        assert_eq!(find.visited(), find);
+        assert_eq!(Find::of([class, 0], None, None, None, sign), None);
+    }
+    assert_eq!(Find::asked(41), None);
     assert_eq!(
         Find::of([41, 0], None, None, None, sign),
         Some(Find::Library {

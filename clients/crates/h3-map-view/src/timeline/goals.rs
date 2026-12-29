@@ -407,8 +407,10 @@ impl Loop {
                 None => self.ask_way(t, stand, to, false),
             }
         }
-        // Today's guarded tiles are the engine's, the rest by the monsters the map shows.
+        // Today's guarded tiles are the engine's, the rest by the monsters the map shows; a
+        // defended town's or garrison's entrance the engine's any day (0x40EA1F's `town_defended`).
         let guarded = reach.guarded.contains(&at)
+            || reach.defended.contains(&at)
             || days.is_some_and(|d| d > 0) && hover.guarded(tile, selection);
         self.point_with(hover.cursor_in(tile, selection, days, guarded));
     }

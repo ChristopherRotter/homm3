@@ -292,8 +292,8 @@ fn a_start_as_the_original_s_live_part() {
         defs[resource].as_str(),
         Some(names[usize::try_from(pile[1]).unwrap()])
     );
-    // The random monster the last template of its creature; the random artifact its own
-    // (MCL-STUB-1); the others their templates.
+    // The random monster the last template of its creature; the random artifact the one the game
+    // drew (E24 L5), by its number; the others their templates.
     let monster = object(&g, "AVWmrnd0.def");
     let creature = numbers(&classes[monster]);
     assert_eq!(creature[0], 54);
@@ -302,8 +302,16 @@ fn a_start_as_the_original_s_live_part() {
         format!("M{:03}.def", creature[1])
     );
     let artifact = object(&g, "AVArand.def");
-    assert_eq!(defs[artifact].as_str(), Some("AVArand.def"));
-    assert_eq!(numbers(&classes[artifact]), [65, 0]);
+    let at = g.art.objects[artifact].anchor;
+    let drawn = (g.observation.adventure.objects.iter())
+        .find(|o| (o.anchor.x, o.anchor.y) == (u16::from(at.x), u16::from(at.y)))
+        .and_then(|o| o.artifact)
+        .unwrap();
+    assert_eq!(
+        defs[artifact].as_str().unwrap(),
+        format!("ava{drawn:04}.def")
+    );
+    assert_eq!(numbers(&classes[artifact]), [5, i64::from(drawn)]);
     // The owners by colour; every object here in sight.
     assert_eq!(owners[object(&g, "AVMsawg0.def")], Value::Integer(0));
     assert_eq!(owners[object(&g, "AVTwood0.def")], Value::Integer(-1));
@@ -1581,6 +1589,12 @@ fn the_hover_s_facts_of_what_the_player_learnt() {
         count_word: 0,
         army: None,
     });
+    // The bank its team visited: its guards as the view hints them (E24 L5, MCL-Q37 (a)).
+    view_of(&g, &mut o, bank).guards = Some(Guards {
+        creature: Some(1),
+        count_word: 0,
+        army: None,
+    });
     // The selected hero's marks: the Tree's, the Well's day, the Fountain's once-mark; its spell
     // and skill; it visits Red's town.
     let tree = reference(&mut o, gems);
@@ -1658,7 +1672,15 @@ fn the_hover_s_facts_of_what_the_player_learnt() {
     assert_eq!(ints(row_of("trees", gems))[1..], [0, 2, 1]);
     assert_eq!(ints(row_of("trees", gold))[1..], [0, 1, 0]);
     assert_eq!(ints(row_of("trees", plain))[1..], [0, -1, 0]);
-    assert_eq!(ints(row_of("banks", bank))[1..], [1]);
+    let guarded = row_of("banks", bank);
+    assert_eq!(ints(guarded.clone())[1..], [1]);
+    assert_eq!(
+        guarded[2],
+        Value::Array(vec![Value::Array(vec![
+            Value::Integer(1),
+            Value::Integer(1)
+        ])])
+    );
     // The Seer's Hut: typed since map import v39 (E12 T19), so the view shows it (no row; its
     // hint its name).
     assert!(learnt_start.seen[seer]);
@@ -1966,7 +1988,7 @@ fn a_record_s_walks_and_turns() {
     );
     assert_eq!(played.ends, [Some(at(10, 8))]);
     // Red's turns' starts, days 2 to 8: the date's window, the panels' kingdom with the day, the
-    // week's kind and its client's name (MCL-Q40 (b): week 2 the names' second).
+    // week's kind and the name the game drew (MCL-Q40 (a), E24 L5).
     assert_eq!(played.turns.len(), 7);
     let turn = |i: usize| table(&played.turns[i]);
     for (i, day) in (2..=8).enumerate() {
@@ -1999,7 +2021,16 @@ fn a_record_s_walks_and_turns() {
         .clone();
     assert!(rows.iter().all(|r| numbers(r)[3] != leftover));
     assert_eq!(numbers(&turn(0)["week"]), [0, 0]);
-    assert_eq!(numbers(&turn(6)["week"]), [0, 1]);
+    let drawn = text.split(r#""WeekStarted":{"#).nth(1);
+    let drawn = drawn.and_then(|t| t.split(r#""name":"#).nth(1));
+    let digits = |t: &str| {
+        t.split(|c: char| !c.is_ascii_digit())
+            .next()
+            .map(str::parse)
+    };
+    let drawn: i64 = drawn.and_then(digits).unwrap().unwrap();
+    assert!((0..15).contains(&drawn));
+    assert_eq!(numbers(&turn(6)["week"]), [0, drawn]);
     assert_eq!(numbers(&turn(6)["month"]), [0, 0]);
     // Each reads as a recording's `[[turn]]` table.
     assert!(
@@ -2032,12 +2063,30 @@ fn a_record_s_rarer_lines() {
         legal: Vec::new(),
         castable: Vec::new(),
     }));
-    // Each week's and month's kind but the normal ones, each with a turn's start; a creature by
+    // Each week's and month's kind, a normal one's name the one told (E24 L5), each with a turn's
+    // start; a creature by
     // the original's number (E24 M5 T4c: AB's Peasants 139 and Pixies 118, the Ballista 146).
     let starts = [
         (
             GameEvent::MonthStarted {
                 month: 2,
+                name: Some(9),
+                kind: Month::Normal {},
+            },
+            &[0, 9][..],
+        ),
+        (
+            GameEvent::WeekStarted {
+                week: 2,
+                name: Some(14),
+                kind: Week::Normal {},
+            },
+            &[0, 14][..],
+        ),
+        (
+            GameEvent::MonthStarted {
+                month: 2,
+                name: None,
                 kind: Month::Plague {},
             },
             &[2, 0][..],
@@ -2045,6 +2094,7 @@ fn a_record_s_rarer_lines() {
         (
             GameEvent::MonthStarted {
                 month: 3,
+                name: None,
                 kind: Month::Creature {
                     creature: handle("ab:peasant"),
                 },
@@ -2054,6 +2104,7 @@ fn a_record_s_rarer_lines() {
         (
             GameEvent::WeekStarted {
                 week: 9,
+                name: None,
                 kind: Week::Creature {
                     creature: handle("ab:pixie"),
                 },
@@ -2063,6 +2114,7 @@ fn a_record_s_rarer_lines() {
         (
             GameEvent::WeekStarted {
                 week: 10,
+                name: None,
                 kind: Week::Of {
                     creatures: vec![Some(30), Some(31)],
                     bonus: 5,
@@ -2074,6 +2126,7 @@ fn a_record_s_rarer_lines() {
         (
             GameEvent::WeekStarted {
                 week: 11,
+                name: None,
                 kind: Week::Of {
                     creatures: vec![Some(handle("base:ballista")), None],
                     bonus: 5,
@@ -2085,6 +2138,7 @@ fn a_record_s_rarer_lines() {
             // E09 T91e (v141): a line of three steps; the box's two, its first.
             GameEvent::WeekStarted {
                 week: 12,
+                name: None,
                 kind: Week::Of {
                     creatures: vec![Some(30), Some(31), Some(32)],
                     bonus: 5,
@@ -3964,8 +4018,8 @@ fn what_a_record_s_visits_tell() {
     );
     assert_eq!(found(61, Vec::new()), None);
     // E24 M5 T9c1: the Mercenary Camp, the Marletto Tower and the Garden of Revelation as the
-    // Star Axis (their skill gained, or visited: MCL-Q42's event); the Library's four gained, or
-    // visited (its refusal tells nothing); the Idol's luck, morale or both by its mark, or
+    // Star Axis (their skill gained, or visited: MCL-Q42's event); the Library's four gained,
+    // visited or refused (E24 L5); the Idol's luck, morale or both by its mark, or
     // visited.
     for (class, skill, gained) in [
         (51, 0, [1, 0, 0, 0]),
@@ -4009,6 +4063,32 @@ fn what_a_record_s_visits_tell() {
         })
     );
     assert_eq!(found(41, Vec::new()), None);
+    let refused = adventure(AdventureEvent::NothingGained {
+        hero: 0,
+        object_type: 1,
+        anchor,
+        why: NothingWhy::Refused,
+    });
+    assert_eq!(
+        find(found(41, vec![refused.clone()])).map(|f| f.0),
+        Some(Find::Library {
+            visited: false,
+            refused: true
+        })
+    );
+    // E24 L5 (MCL-Q42 (a)): the Arena, the Schools and the Tree the hero visited, their box alone.
+    for (class, key) in [
+        (4, "map.find.arena-visited"),
+        (47, "map.find.school-visited"),
+        (102, "map.ask.tree-visited"),
+        (107, "map.find.war-visited"),
+    ] {
+        assert_eq!(
+            find(found(class, vec![visited.clone()])).map(|f| f.0),
+            Some(Find::Asked { key })
+        );
+        assert_eq!(found(class, vec![refused.clone()]), None);
+    }
     let idol = |morale, luck| {
         adventure(AdventureEvent::OnceMarkChanged {
             hero: 0,
@@ -4276,8 +4356,7 @@ fn what_a_record_s_visits_tell() {
         Some((Find::Artifact { artifact: 108 }, true))
     );
     assert_eq!(found(5, vec![removed.clone()]), Some(Told::Taken));
-    // A random artifact's (65 to 69: the view draws its random template, MCL-STUB-1) as an
-    // artifact's, by the record's `AddArtifact` (E24 M5 T4c, T4's game: no box before).
+    // A random artifact's (65 to 69: the map file's class) as an artifact's, by the record's `AddArtifact` (E24 M5 T4c, T4's game: no box before).
     for class in 65..=69 {
         assert_eq!(
             find(found(class, vec![removed.clone(), artifact.clone()])).map(|f| (f.0, f.2)),
@@ -6423,8 +6502,8 @@ fn what_a_record_s_battles_tell() {
         visits::told(&visit(vec![won.clone()], Vec::new()), [96, 0], "Rion"),
         Some(Told::Fight { .. })
     ));
-    // A mine's guards fought after their question accepted: its flag and resource (MCL-Q48: the
-    // subclass); without a flag none; declined, or not ended: nothing of the battle.
+    // A mine's guards fought after their question accepted: its flag and resource (MCL-Q48 (a): what
+    // the engine tells it gives, an abandoned mine's drawn one; without it the subclass); without a flag none; declined, or not ended: nothing of the battle.
     let accept = (
         Answer::Offer {
             consent: Consent::Accept,
@@ -6458,6 +6537,27 @@ fn what_a_record_s_battles_tell() {
         guarded(vec![won.clone()], vec![accept.clone()]),
         Some((4, 0, false, None, 7, 0))
     );
+    let owned = |production| {
+        adventure(AdventureEvent::ObjectOwned {
+            object_type: 84,
+            anchor,
+            production,
+            boat_tile: None,
+        })
+    };
+    let sulfur = Some(Amount {
+        resource: 3,
+        amount: 1,
+    });
+    for (production, resource) in [(sulfur, 3), (None, 7)] {
+        assert_eq!(
+            guarded(
+                vec![won.clone(), flagged.clone(), owned(production)],
+                vec![accept.clone()]
+            ),
+            Some((4, 0, false, Some(0), resource, 0))
+        );
+    }
     // E24 M4 T6 (the reviewers' R5-4, R3-2): beaten by the guards, the hero gone.
     let beaten = end(Outcome::Victory {
         side: Side::Defender,
@@ -6654,7 +6754,8 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
     use h3_map_view::engine::visits::{self, Answered, Kept, Laid, Told};
     use h3_map_view::live::Stack;
     use h3_protocol::wire::game::{
-        Choice, ChoiceKind, Decision, LevelUp, Offer, OfferKind, Pos as WirePos, PrimarySkill,
+        Choice, ChoiceKind, CreatureCount, Decision, LevelUp, Offer, OfferKind, Pos as WirePos,
+        PrimarySkill,
     };
     let anchor = WirePos {
         x: 5,
@@ -6802,10 +6903,22 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
         ask(&offer(OfferKind::Join {}), 54),
         Some(monster(AskOffer::Join))
     );
-    let for_gold = offer(OfferKind::JoinForGold {
-        price: vec![gold(700)],
+    let for_gold = |asking| {
+        offer(OfferKind::JoinForGold {
+            price: vec![gold(700)],
+            asking,
+        })
+    };
+    assert_eq!(ask(&for_gold(None), 54), Some(monster(AskOffer::Gold(700))));
+    // Its exact number where the engine tells who asks (E24 L5, MCL-Q63 (a); 0x4A7250).
+    let asking = Some(CreatureCount {
+        creature: 9,
+        count: 23,
     });
-    assert_eq!(ask(&for_gold, 54), Some(monster(AskOffer::Gold(700))));
+    let Some(Ask::Monster { stack, .. }) = ask(&for_gold(asking), 54) else {
+        panic!("a monster's");
+    };
+    assert_eq!((stack.creature, stack.count), (9, 23));
     assert_eq!(
         ask(&offer(OfferKind::Pursue {}), 54),
         Some(monster(AskOffer::Flee))
@@ -7145,6 +7258,7 @@ fn every_offer_and_choice_is_asked_or_noticed_on_any_object() {
         (
             offer(OfferKind::JoinForGold {
                 price: gold.clone(),
+                asking: None,
             }),
             Box::new(monster),
         ),
@@ -7244,7 +7358,11 @@ fn every_offer_and_choice_is_asked_or_noticed_on_any_object() {
     );
     // A monster's price for gold: its gold's alone, saturating.
     let priced = |price: Vec<Amount>| {
-        visits::opened(&offer(OfferKind::JoinForGold { price }), [54, 9], None, "")
+        let asked = OfferKind::JoinForGold {
+            price,
+            asking: None,
+        };
+        visits::opened(&offer(asked), [54, 9], None, "")
     };
     let gems = Amount {
         resource: 5,

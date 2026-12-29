@@ -3763,7 +3763,10 @@ impl<'a> Painter<'a> {
                             continue;
                         }
                     }
-                    if asks || !finds::CLASSES.contains(&tile.class) {
+                    // The Arena, a School or the Tree visited asks nothing (E24 L5): its find.
+                    let visited = facts.visits.get(o).and_then(|v| v.visited) == Some(true);
+                    let visited = visited && Find::asked(tile.class).is_some();
+                    if asks || !(visited || finds::CLASSES.contains(&tile.class)) {
                         // A question's find (E24 M4 T2b2 part A1).
                         if let Some(found) = self.asked((pos, o), tile, body, facts)? {
                             out.push(found);

@@ -1216,7 +1216,7 @@ impl Open {
             }
             EXIT => Answer::Exit,
             // stub: MCL-STUB-103 (the hero screen's Quest Log, the quest log unplaced)
-            // stub: MCL-STUB-220 (an ally's hero's: the ally's quests, told by nothing)
+            // stub: MCL-STUB-220 (an ally's hero's: the ally's quests, `AllySeen::Held`'s)
             _ => Answer::Nothing,
         }
     }
@@ -1337,7 +1337,12 @@ impl Open {
         let mana = shown.texts.get(&MANA_TEXT).filter(|_| stale).cloned();
         let split = moved && !shown.state(SPLIT).disabled;
         self.window = message::Open::new(window);
-        self.screen = screen;
+        // The same hero's: its biography as the host told it (E24 L5).
+        let biography = self.screen.map_biography.take();
+        self.screen = Screen {
+            map_biography: biography,
+            ..screen
+        };
         self.window.message.shown.texts.insert(STATUS, status);
         if let Some(mana) = mana {
             self.window.message.shown.texts.insert(MANA_TEXT, mana);

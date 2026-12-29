@@ -392,20 +392,26 @@ fn the_cursor_over_a_tile_a_monster_guards_is_the_attack_by_the_host_s_reach() {
     l.index = Some(0);
     l.moves = Some(Arc::new(Vec::new()));
     l.host = Some(Arc::new(Hosted::default()));
-    let cursor = |guarded: &[(i32, i32)]| {
+    let over = |(x, y): (i32, i32), guarded: &[(i32, i32)], defended: &[(i32, i32)]| {
         let mut l = l.clone();
         let reach = Reach {
-            costs: [((4, 4), 50)].into_iter().collect(),
+            costs: [((x, y), 50)].into_iter().collect(),
             guarded: guarded.iter().copied().collect(),
+            defended: defended.iter().copied().collect(),
             ..Reach::default()
         };
         l.add_reach(stand(0), &Arc::new(reach));
-        l.run(1, &[Action::Pointer(on(4, 4))]).unwrap();
+        l.run(1, &[Action::Pointer(on(x, y))]).unwrap();
         l.state(1).cursor.frame
     };
+    let cursor = |guarded: &[(i32, i32)]| over((4, 4), guarded, &[]);
     assert_eq!(cursor(&[(4, 4)]), frame::ATTACK);
     assert_eq!(cursor(&[(4, 5)]), frame::MOVE);
     assert_eq!(cursor(&[]), frame::MOVE);
+    // E24 L5 (MCL-Q37 (a), the rest): another team's garrison's entrance the attack where the
+    // engine says an army defends it, whatever the start's facts tell (this fixture's: armed).
+    assert_eq!(over((3, 4), &[], &[(3, 4)]), frame::ATTACK);
+    assert_eq!(over((3, 4), &[], &[]), frame::VISIT);
 }
 
 #[test]

@@ -3213,6 +3213,18 @@ id = "map.find.library-refused"
 original = [{ at = "ADVEVENT:68" }]
 
 [[key]]
+id = "map.find.arena-visited"
+original = [{ at = "ADVEVENT:1" }]
+
+[[key]]
+id = "map.find.school-visited"
+original = [{ at = "ADVEVENT:72" }]
+
+[[key]]
+id = "map.find.war-visited"
+original = [{ at = "ADVEVENT:159" }]
+
+[[key]]
 id = "map.find.idol"
 original = [{ at = "ADVEVENT:62" }]
 

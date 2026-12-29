@@ -1699,6 +1699,15 @@ where
         }))
     }
 
+    fn biography(&mut self, hero: u16) -> Result<Option<Option<String>>, String> {
+        // E24 L5: a look, whatever holds the turn; asked without waiting as the book.
+        let asked = self.hot.ask(self.player, GameQuery::Biography { hero })?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Biography { text, .. }) => text,
+            _ => None,
+        }))
+    }
+
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
         // E24 M6 T6c2a: the tavern's rumour, the engine's (`h3_game::rumour`); asked without
         // waiting as the book.

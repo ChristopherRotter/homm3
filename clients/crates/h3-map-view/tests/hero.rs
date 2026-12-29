@@ -955,6 +955,7 @@ fn a_screen() -> Screen {
         tactics: true,
         dismiss: false,
         biography: None,
+        map_biography: None,
         scrolls: [None; hero::POSITIONS],
         backpack_scrolls: vec![None; 3],
         asks: [None; hero::POSITIONS],
@@ -1315,6 +1316,15 @@ fn a_press_of_either_button_on_the_portrait_shows_the_biography() {
         hero::told(&screen, PORTRAIT, &texts),
         Some(Told::plain("Name".into()))
     );
+    // E24 L5 (0x4DD672): the map's own before either, an empty one an empty box.
+    for (type_s, text) in [(Some(4), "the map's"), (None, "the map's"), (Some(4), "")] {
+        screen.biography = type_s;
+        screen.map_biography = Some(text.to_string());
+        assert_eq!(
+            hero::told(&screen, PORTRAIT, &texts),
+            Some(Told::plain(text.into()))
+        );
+    }
 }
 
 #[test]
