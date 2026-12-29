@@ -10,8 +10,9 @@
 //!   screen again with its box.
 //! - **A seat taken** ([`Launch`]): the seat's first view of the game and the rules, polled each
 //!   turn of the window's loop, a piece of the bar each.
-//! - **The loading screen alone** (§8.52, the user's call): the corner's transfer window
-//!   (`ProgressBar`, clip 63) is not drawn over it (`MCL-STUB-54`).
+//! - **The loading screen alone** (§8.52): no corner window over it (the user's call, and the
+//!   original's: that one is the adventure screen's); the original's transfer dialog in its middle
+//!   is missing (`MCL-STUB-54`).
 //! - **The seat's end** ([`Hosting::played`]): the view's report on standard error; with the
 //!   shell's `--check` the view's frames and the seat's record checked.
 //! - **A loss** before play: GENRLTXT 329's box over the main menu (MCL-Q115 (b)).
@@ -118,7 +119,7 @@ impl<S: Waiting> Launch<S> {
     }
 
     /// A turn of the window's loop, nothing waited for.
-    // stub: MCL-STUB-54 (the bar's share within a guest's first view, the corner's window)
+    // stub: MCL-STUB-54 (the transfer's dialog, the bar's share within a guest's first view)
     pub fn pass(&mut self) -> Went {
         let mut went = Went::default();
         if matches!(&self.stage, Stage::Dialing(dialing) if dialing.is_finished())
