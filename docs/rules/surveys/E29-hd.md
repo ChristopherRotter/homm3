@@ -81,7 +81,7 @@ reproducing the original (epic, M3). **Art:** HD's file names; "ours" is what th
 | HD-8 | The town screen a framed 800 × 600 window over the darkened map | always; the fades `UI.DarkTransitions` 1 | L | M | none | seen |
 | HD-9 | The Thieves' Guild moved up and left of its town | always | L | M | none | read, seen |
 | HD-10 | The battle a framed window over the darkened map | always | L | C | none | seen |
-| HD-11 | From 664 lines on: the battle's panel in two rows with a line for hints: 800 × 639 | always | L | C | `icm00*q`, `icm01*qe`; ours: the original's buttons, a drawn line | read, seen |
+| HD-11 | From 664 lines on: a line for hints under the battle's panel; the panel in two rows with the queue alone (§3) | always | L | C | `icm00*q`, `icm01*qe`; ours: the original's buttons, a drawn line | read, seen |
 | HD-12 | Fades, dissolves and saved screen parts over the whole screen | always | L | B | none | read |
 | HD-13 | Dimension Door and Scuttle Boat keep the original's reach in the larger view | always | L | M | none | read |
 | HD-81 | The full windows over the map (town, kingdom, Thieves' Guild) with the resource bar above the hint line and without the date, which the bar below them shows | larger than 800 × 600 | L | M | none | seen (M2 T2) |

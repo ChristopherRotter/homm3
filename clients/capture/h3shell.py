@@ -220,7 +220,7 @@ A point or box of a recipe with `sizes` may name what it goes with (E29 M2 T2, `
   h<x>,<y>               the map's, by the tile the view centres a hero on (the original's is at
                          288, 264 to 319, 295)
 and a step of it after `tall:` is taken only from 664 lines on (HD's long lists, the battle's
-second row: survey E29-hd.md, section 3)."""
+hint line: survey E29-hd.md, section 3)."""
 
 
 def digest(pix, masks=()):
@@ -233,8 +233,9 @@ def digest(pix, masks=()):
     return hashlib.sha256(np.ascontiguousarray(pix, dtype="<u2").tobytes()).hexdigest()[:16]
 
 
-# HD's one threshold (survey E29-hd.md, section 3): from this height on the battle's window is 639
-# lines high and stands 20 above the centred place, and the side panel has two columns of buttons.
+# HD's one threshold (survey E29-hd.md, section 3): from this height on the battle's window has a
+# hint line under its panel and stands 20 above the centred place, and the side panel has the long
+# lists with four buttons more beside them.
 TALL = 664
 
 

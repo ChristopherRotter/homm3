@@ -60,9 +60,9 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 ## Recent sessions
 
 - **2026-12-29, second session, E29 M2 T2 (`client/e29-m2-t2`; the harness and docs, no client code; `E29-log.md`).** HD's screens at four sizes on a
-  map without draws, each window also by itself, ours compared at 800 × 600 (13 of 39 exact as they stand); the survey's layouts confirmed to the
+  map without draws, each window also by itself, ours compared at 800 × 600 (15 of 39 exact as they stand); the survey's layouts confirmed to the
   pixel, one corrected, four entries new; T4's scope smaller, T0 new. Four faults of the map's play told the map-client lane (its inbox, for `map-client-sub1`), the uncompressed map
-  the adventure lane. **To resume:** T0, then T1, once E24's last task is in `master`. HD's staging: `original-data/hd/hd-5.8.0.tar` besides the list above.
+  the adventure lane. **To resume:** T0, then T1, once the second half of E24's last task is in `master` too (the first: #1881). HD's staging: `original-data/hd/hd-5.8.0.tar` besides the list above.
 - **2026-12-29, E29 M1 whole (`client/e29-m1`; docs and the harness, no client code; `E29-log.md`).** Plain HD 5.8 read,
   run under Wine and surveyed: 80 features, the layouts' formulas, 18 rules (`docs/rules/surveys/E29-hd.md`); HD's instance of
   the harness (`hd-setup.sh`, the group `hd`: 23 shots, each twice the same); the checkpoint (CLT-Q200: E29's decisions 8 to

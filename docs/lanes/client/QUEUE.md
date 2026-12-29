@@ -43,11 +43,9 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 **E29 M2 — The layouts at HD's sizes** (`docs/epics/E29-hd-mod.md`, "M2": each task's scope, dependencies and acceptance; the
 facts: `docs/rules/surveys/E29-hd.md` §3; no new sounds):
 
-- **T0 — `drawn`'s in-play recipes recorded again** (found by T2, 2026-12-29): 20 of the groups options, scenario, advanced and end are not as
-  recorded (`drawn --group options,scenario,advanced,end`): the engine's start bonus for the replay's seed is wood and ore now, where gold was masked
-  (`opt-first`: 53 pixels left once masked), and day 1's box shows (`MCL-STUB-8` as it was: `opt-blue`'s `until:adventure` finds the box over the
-  map; the replay's "passed over"). *Scope:* each looked at against the original's frames (`run --once`), its masks or steps mended, recorded.
-  *Acceptance:* as recorded, and exact where it was. The base of T1's acceptance. Needs the user's files. Status: `waiting` (E24's last task moves play again).
+- **T0 — `drawn`'s in-play recipes recorded again:** the inbox's entry of 2026-12-29 (the map client's integrator: 20 recipes, each with its cause; T2 found
+  the same 20). *Acceptance:* as recorded, and exact where it was: the base of T1's acceptance. Needs the user's files. Status: `waiting` (what is
+  left of E24's last task moves play again).
 - **T1 — The size a value.** Status: `waiting` (for E24's last task, `map-client-sub1`; E29 decision 10), then after T0. Its `--size` ends
   `h3shell.py`'s leaving out of the larger sizes (`drawn_command`).
 - **T3 — The full-screen class**, **T4 — The battle**, **T7 — HD's art**, **T8 — The closure.** Depend on: T1. The

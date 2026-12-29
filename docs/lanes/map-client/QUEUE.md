@@ -82,9 +82,9 @@ that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 lea
 
 - 2026-12-29 (the client lane, E29 M2 T2, `client/e29-m2-t2`; **four differences from the original, found, not read in its code; nothing
   changed in your crates; best taken by `map-client-sub1` while the last task runs**). The HD recipes (`clients/capture/shell/hd.toml`, its map `shell/maps/hd.toml`) were played on the
-  original (GOG, 800 × 600) and by the shell's replay into play, `master` 23832334c and your `map-client/e24-last` 17ccd530b alike. **The same to
-  the pixel:** the map, the visit's box, the hero screen, the system options, the town, the Thieves' Guild; on your branch the Kingdom Overview and
-  the puzzle map too. **Not:**
+  original (GOG, 800 × 600) and by the shell's replay into play, `master` before and after your #1881 alike. **The same to
+  the pixel:** the map, the visit's box, the hero screen, the system options, the town, the Thieves' Guild, the Kingdom Overview and
+  the puzzle map. **Not:**
   1. **Two heroes side by side:** the selected Knight on (20, 24) and Red's Ranger east of him on (21, 24), both facing right: the original
      draws the Knight's horse over the Ranger's, ours the Ranger over the Knight (777 pixels in 285, 238 to 328, 296; from the start of the game,
      with and without the path shown). Perhaps the lifted hero's order among the others (`scene.rs`, pass 5 and the slots).
