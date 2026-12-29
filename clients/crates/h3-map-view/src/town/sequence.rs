@@ -437,6 +437,10 @@ pub struct Screen<'a> {
     pub popup: Option<Popup>,
     /// Its buttons' places as the host laid them out (E24 M7 T9, [`Self::give_box`]), none before.
     boxed: Option<Vec<BoxButton>>,
+    /// Its picture's hidden frame on the screen (E24 L12, [`Self::give_help`]), none without one.
+    pictured: Option<[i32; 4]>,
+    /// The picture's text a right press holds over it (E24 L12, [`Self::described`]).
+    described: Option<Popup>,
     /// The visit's boxes and level-ups not shown yet (E24 M7 T3a2, [`Self::visit`]).
     visit: VecDeque<Visit>,
     /// The window's question shows (the creature dialog's Dismiss's or Upgrade's, E24 M7 T6d3:
@@ -556,6 +560,8 @@ impl<'a> Screen<'a> {
             held: None,
             popup: None,
             boxed: None,
+            pictured: None,
+            described: None,
             visit: VecDeque::new(),
             asking: None,
             over_hire: false,
@@ -1300,6 +1306,10 @@ impl<'a> Screen<'a> {
             }
             return Ok(());
         }
+        // A box's picture's text (E24 L12).
+        if self.help_input(t, input) {
+            return Ok(());
+        }
         // The topmost's buttons the mouse presses and holds (E24 M7 T9).
         match self.hold(t, input) {
             Some(done) => done,
@@ -1874,6 +1884,7 @@ impl<'a> Screen<'a> {
         self.now += 1;
         let t = self.now;
         self.popup = None;
+        self.described = None;
         self.visit.clear();
         self.window = None;
         self.asking = None;

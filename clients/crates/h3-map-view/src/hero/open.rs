@@ -1530,27 +1530,29 @@ fn split(open: &split::Open, answer: SplitAnswer) -> Done {
 }
 
 /// What a right press at `point` over `child` answers its screen's host (E24 M6 T6h, design
-/// §6.49): the creature dialog's description there by `as_described`, else `nothing`.
+/// §6.49): the creature dialog's description there by `as_described`, a box's picture's text (E24
+/// L12, `choice_frame_popup` 0x4F0B20), else `nothing`.
 pub(crate) fn described<A>(
     child: &Child,
     point: [i32; 2],
     as_described: impl FnOnce(String, Option<message::Picture>) -> A,
     nothing: A,
 ) -> A {
-    let Child::Creature(open) = child else {
-        return nothing;
+    let described = match child {
+        Child::Creature(open) => open.describe(point),
+        Child::Told(open) => open.help(point).map(|text| (text.into(), None)),
+        _ => None,
     };
-    match open.describe(point) {
-        Some((text, picture)) => as_described(text, picture),
-        None => nothing,
-    }
+    described.map_or(nothing, |(text, picture)| as_described(text, picture))
 }
 
 impl Child {
-    /// The description `popup` held over the creature dialog (nothing over another window).
+    /// The description `popup` held over the creature dialog or a box (nothing over another window).
     pub fn hold(&mut self, popup: MessageBox) {
-        if let Self::Creature(open) = self {
-            open.hold(popup);
+        match self {
+            Self::Creature(open) => open.hold(popup),
+            Self::Told(open) => open.hold(popup),
+            _ => {}
         }
     }
 
@@ -1566,22 +1568,24 @@ impl Child {
         }
     }
 
-    /// The right button released: the creature dialog's held description closes.
+    /// The right button released: the creature dialog's or a box's held description closes.
     pub fn right_release(&mut self) -> Done {
         match self {
             Self::Creature(open) => viewed(open.right_release()),
+            Self::Told(open) => boxed(open.right_release()),
             _ => Done::Nothing,
         }
     }
 
     /// Whether the right button holds something over the screen (a held one, or the creature
-    /// dialog's description): the cursor hidden (`popup_run_held` 0x602A40).
+    /// dialog's or a box's description): the cursor hidden (`popup_run_held` 0x602A40).
     #[must_use]
     pub fn holds(&self) -> bool {
         match self {
             Self::Held(_) => true,
             Self::Creature(open) => open.describes(),
-            Self::Told(_) | Self::Split(_) | Self::Quests(_) => false,
+            Self::Told(open) => open.describes(),
+            Self::Split(_) | Self::Quests(_) => false,
         }
     }
 
@@ -1696,7 +1700,7 @@ impl Child {
     pub fn draws(&self, players: &str) -> Vec<Draw> {
         let boxed = |m: &MessageBox| m.dialog.draws(&m.shown, players);
         match self {
-            Self::Told(open) => boxed(&open.message),
+            Self::Told(open) => open.boxes().flat_map(boxed).collect(),
             Self::Held(held) => boxed(held),
             Self::Creature(open) => open.boxes().flat_map(boxed).collect(),
             Self::Split(open) => open.dialog.draws(players),
@@ -1714,7 +1718,7 @@ impl Child {
             [x, y, w, h]
         };
         match self {
-            Self::Told(open) => vec![rect(&open.message)],
+            Self::Told(open) => open.boxes().map(rect).collect(),
             Self::Held(held) => vec![rect(held)],
             Self::Creature(open) => open.boxes().map(rect).collect(),
             Self::Split(open) => vec![rect(&open.dialog.window.message)],
@@ -1775,6 +1779,18 @@ impl core::fmt::Debug for Kit<'_> {
     }
 }
 
+/// The box `laid` open, a right press on its picture (`picture`: its type and subtype) telling what it
+/// is (E24 L12, `crate::popup::pictures`).
+pub(crate) fn helped(
+    laid: MessageBox,
+    texts: &Catalogue,
+    picture: Option<(u32, i32)>,
+) -> message::Open {
+    let help = |(kind, subtype)| crate::popup::pictures::told(texts, kind, subtype);
+    let helps = picture.map(|picture| help(picture).map(|told| told.text));
+    message::Open::new(laid).with_helps(helps)
+}
+
 /// The child of `opening` over `open` laid out from `view` with `kit`: a box (modal, or held for
 /// a right press's popup), the creature dialog at [`HERO_SCREEN`] (modal or held), the split
 /// dialog at its own place, a quick view held; none when it does not lay out.
@@ -1792,7 +1808,7 @@ pub fn child(
             Some(if style == Style::Popup {
                 Child::Held(laid)
             } else {
-                Child::Told(message::Open::new(laid))
+                Child::Told(helped(laid, kit.sources.catalogue, told.picture))
             })
         }
         Opening::Creature {

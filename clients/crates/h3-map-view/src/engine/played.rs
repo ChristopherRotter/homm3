@@ -486,6 +486,10 @@ pub struct Visit {
     /// The command's events, the creatures the visit's readings name by the original's numbers
     /// (E24 M5 T4c, `Creatures::event`; every other one the record's handle).
     pub events: Vec<GameEvent>,
+    /// The decision its command opened as the session told it (E24 L12: `GameDecision`, in every record
+    /// since protocol v123), numbered as [`Visit::events`]: what its question asks whole, whatever the
+    /// answer; none in an older record and for a visit that asked nothing.
+    pub decision: Option<Decision>,
     /// The answers after it, in order, each with its events (numbered as [`Visit::events`]).
     pub answers: Vec<(Answer, Vec<GameEvent>)>,
     /// The tiles each answer's `GameReveal` explored for the viewer, by the answers' order (E24
@@ -898,6 +902,7 @@ pub fn played_drawn(
                                 let (hero_type, held) =
                                     held(&observation, *hero, &loaded.creatures);
                                 visits.push(Visit {
+                                    decision: None,
                                     at,
                                     walk: moves.len(),
                                     hero: *hero,
@@ -955,6 +960,7 @@ pub fn played_drawn(
                             let (hero_type, held) = held(&observation, *hero, &loaded.creatures);
                             let before = visits.iter().filter(|v| v.walk >= REVISIT).count();
                             visits.push(Visit {
+                                decision: None,
                                 at,
                                 walk: REVISIT + before,
                                 hero: *hero,
@@ -1475,6 +1481,12 @@ pub fn played_drawn(
             // E24 M8 T3a (v123): the viewer's decision as the session told it, its view whole.
             ServerMessage::GameDecision { decision, .. } => {
                 observation.decision_told(decision.as_ref());
+                // The question its visit's command opened (E24 L12).
+                let asks = (visits.last_mut())
+                    .filter(|v| visiting && v.answers.is_empty() && v.decision.is_none());
+                if let Some((visit, decision)) = asks.zip(decision.as_ref()) {
+                    visit.decision = Some(loaded.creatures.decision(decision));
+                }
             }
             // E24 M8 T3c (v127): its own heroes' facts as the session told them.
             ServerMessage::GameFacts { facts, .. } => observation.facts_told(facts),
@@ -2122,6 +2134,7 @@ fn open_visit(
     };
     let (hero_type, held) = held(observation, hero, creatures);
     let visit = Visit {
+        decision: None,
         at,
         walk: OPENED,
         hero,

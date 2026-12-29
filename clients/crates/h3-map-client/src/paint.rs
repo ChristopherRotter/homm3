@@ -2528,8 +2528,8 @@ impl<'a> Painter<'a> {
                 continue;
             }
             let date = next.turn.kingdom.date;
-            let mut events = self.timed_events(raw, viewer, date)?;
             let held = next.turn.kingdom.resources;
+            let mut events = self.timed_events(raw, viewer, date, held)?;
             let (boxes, stabled) = self.town_boxes(viewer, date, held, &events)?;
             events.extend(boxes);
             self.gained(next, &stabled);
@@ -2636,9 +2636,9 @@ impl<'a> Painter<'a> {
             if next.list.is_none() && player != live.viewer {
                 next.list = Some(colour_heroes(live, &next.turn.kingdom, player));
             }
-            let mut events = self.timed_events(raw, player, next.turn.kingdom.date)?;
             let held = next.turn.kingdom.resources;
             let date = next.turn.kingdom.date;
+            let mut events = self.timed_events(raw, player, date, held)?;
             let (boxes, stabled) = self.town_boxes(player, date, held, &events)?;
             events.extend(boxes);
             self.gained(next, &stabled);
@@ -2654,8 +2654,8 @@ impl<'a> Painter<'a> {
         }
         if opening {
             let (viewer, date) = (self.live.viewer, self.live.kingdom.date);
-            let mut events = self.timed_events(raw, viewer, date)?;
             let held = self.live.kingdom.resources;
+            let mut events = self.timed_events(raw, viewer, date, held)?;
             // The opening's kingdom is the live part's own (its points as the map gives them).
             events.extend(self.town_boxes(viewer, date, held, &events)?.0);
             let cover = Cover {
@@ -3061,12 +3061,14 @@ impl<'a> Painter<'a> {
     /// The map's timed events `colour`'s human gets at its start on `date` (E24 M5 T5, MCL-Q71:
     /// `map_timed_events` 0x4CD910, *provisional*: those for its colour and humans whose first
     /// day or one of its repeats is the date), each its boxes ([`event_told`]) framed in the
-    /// colour's colours, with its resources.
+    /// colour's colours, with the change it makes to what the player holds then, `held` before the
+    /// first (`apply_timed_event` 0x4CD710: each amount added, held at 0; MCL-Q86, E24 L12).
     fn timed_events(
         &mut self,
         raw: &RawMap,
         colour: u8,
         date: h3_map_view::live::Date,
+        mut held: [i32; 7],
     ) -> Result<Events, String> {
         let day = u32::from(date.month.saturating_sub(1)) * 28
             + u32::from(date.week.saturating_sub(1)) * 7
@@ -3082,7 +3084,11 @@ impl<'a> Painter<'a> {
             }
             let text = decode_windows_1252(event.message.as_bytes());
             let texts = &self.assets.tables.texts;
-            for told in event_told(&text, event.resources, texts) {
+            let change = town_events::change_made(held, event.resources);
+            for (have, made) in held.iter_mut().zip(change) {
+                *have = have.saturating_add(made);
+            }
+            for told in event_told(&text, change, texts) {
                 let pictures = self.pictures(&told)?;
                 let assets = self.assets;
                 let message = Arc::new(message::pictures(
@@ -3092,7 +3098,7 @@ impl<'a> Painter<'a> {
                     &pictures,
                     (colour, assets.bugs),
                 ));
-                out.push((message, event.resources));
+                out.push((message, change));
             }
         }
         Ok(out)
@@ -4417,7 +4423,9 @@ impl<'a> Painter<'a> {
                     // battle's).
                     let visit = visits.iter().find(|v| v.walk == walk);
                     let fight = visit.and_then(|v| answer_fight(v, 0, (o, class)));
-                    if open.is_some() || fight.is_some() {
+                    // E24 L12: a guards' question declined too, whose answer nothing.
+                    let declined = answered == engine::visits::Answered::No;
+                    if open.is_some() || fight.is_some() || declined {
                         let reply = match answered {
                             engine::visits::Answered::Yes => Some(&mut question.yes),
                             engine::visits::Answered::Second => Some(&mut question.second),
@@ -6230,6 +6238,7 @@ mod tests {
 
         fn visit(at: Pos, events: Vec<GameEvent>) -> engine::Visit {
             engine::Visit {
+                decision: None,
                 at,
                 walk: 0,
                 hero: 0,

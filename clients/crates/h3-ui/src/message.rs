@@ -581,17 +581,37 @@ impl MessageBox {
     /// The picture under `point`, its DEF and frame: one of [`told`]'s or [`pictures`]', by the hidden
     /// frame one pixel out around it (E24 L3: a right press on it, `choice_frame_popup` 0x4F0B20).
     #[must_use]
-    pub fn picture_at(&self, [x, y]: [i32; 2]) -> Option<(&str, u32)> {
+    pub fn picture_at(&self, point: [i32; 2]) -> Option<(&str, u32)> {
+        let (_, def) = self.slot_at(point)?;
+        def.def.as_deref().map(|name| (name, def.frame))
+    }
+
+    /// The slot of the picture under `point` and its item.
+    fn slot_at(&self, [x, y]: [i32; 2]) -> Option<(usize, &Def)> {
+        self.framed()
+            .find(|(_, _, [left, top, right, bottom])| {
+                (*left..*right).contains(&x) && (*top..*bottom).contains(&y)
+            })
+            .map(|(slot, def, _)| (slot, def))
+    }
+
+    /// Its pictures by their slots, each with its hidden frame on the screen (left, top, right,
+    /// bottom).
+    fn framed(&self) -> impl Iterator<Item = (usize, &Def, [i32; 4])> {
         let [px, py] = self.dialog.place;
-        self.dialog.items.iter().find_map(|item| {
+        self.dialog.items.iter().filter_map(move |item| {
             let Item::Def(def) = item else { return None };
-            let of_slot = (0..SLOTS).any(|slot| slot_ids(slot)[0] == def.id);
+            let slot = (0..SLOTS).find(|&slot| slot_ids(slot)[0] == def.id)?;
             let [left, top] = [px + def.at[0] - 1, py + def.at[1] - 1];
-            let [right, bottom] = [left + def.size[0] + 2, top + def.size[1] + 2];
-            let over = (left..right).contains(&x) && (top..bottom).contains(&y);
-            let name = def.def.as_deref().filter(|_| of_slot && over)?;
-            Some((name, def.frame))
+            let frame = [left, top, left + def.size[0] + 2, top + def.size[1] + 2];
+            def.def.is_some().then_some((slot, def, frame))
         })
+    }
+
+    /// The hidden frames of its pictures, by their slots (E24 L12: for a host that keeps no [`Open`],
+    /// the town screen's).
+    pub fn frames(&self) -> impl Iterator<Item = (usize, [i32; 4])> {
+        self.framed().map(|(slot, _, frame)| (slot, frame))
     }
 
     /// The box placed at `at` as `message_box_layout` 0x4F5D80 places a box given its corner
@@ -955,7 +975,8 @@ pub enum Outcome {
 /// The box on the screen: its layout, its buttons' states, the button a press or a key holds
 /// (`crate::input`, decision 20: the dialogs' one input; its buttons alone, no DEF picture of the
 /// frame taking a press), the picture chosen (styles 7 and 10) and its buttons' press samples
-/// not taken yet (E24 M7 T8b, [`Open::sounds`]).
+/// not taken yet (E24 M7 T8b, [`Open::sounds`]); since E24 L12 its pictures' texts and the one a right
+/// press holds over it (`choice_frame_popup` 0x4F0B20).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Open {
     /// The laid-out box.
@@ -963,6 +984,8 @@ pub struct Open {
     input: Input,
     chosen: Option<u16>,
     samples: Samples,
+    helps: Vec<Option<String>>,
+    popup: Option<MessageBox>,
 }
 
 impl Open {
@@ -974,6 +997,62 @@ impl Open {
             input: Input::default(),
             chosen: None,
             samples: Samples::default(),
+            helps: Vec::new(),
+            popup: None,
+        }
+    }
+
+    /// The box with what a right press on each of its pictures tells, by their slots; none for a
+    /// picture that tells nothing.
+    #[must_use]
+    pub fn with_helps(self, helps: impl IntoIterator<Item = Option<String>>) -> Self {
+        let helps = helps.into_iter().collect();
+        Self { helps, ..self }
+    }
+
+    /// The text a right press at `point` holds: its picture's under the mouse; none while the mouse
+    /// holds a button (its own loop drops the right press) or a text is held. Its host lays it out
+    /// (style 4, centred) and gives it back ([`Self::hold`]).
+    #[must_use]
+    pub fn help(&self, point: [i32; 2]) -> Option<&str> {
+        if self.holds_mouse() || self.describes() {
+            return None;
+        }
+        let (slot, _) = self.message.slot_at(point)?;
+        self.helps.get(slot)?.as_deref()
+    }
+
+    /// The text `popup` held over the box until the right button's release or a left button's press
+    /// or release (`popup_run_held` 0x602A40); every other input is dropped meanwhile.
+    pub fn hold(&mut self, popup: MessageBox) {
+        self.popup = Some(popup);
+    }
+
+    /// Whether a text is held over the box: the cursor hidden.
+    #[must_use]
+    pub const fn describes(&self) -> bool {
+        self.popup.is_some()
+    }
+
+    /// The boxes it shows: its own, then the text held.
+    pub fn boxes(&self) -> impl Iterator<Item = &MessageBox> {
+        core::iter::once(&self.message).chain(&self.popup)
+    }
+
+    /// The right button released: the text held goes; a button the mouse holds clicks as at the
+    /// left's release.
+    pub fn right_release(&mut self) -> Outcome {
+        if self.holds_mouse() {
+            return self.release();
+        }
+        self.let_help_go()
+    }
+
+    /// The text held gone, which does nothing more.
+    fn let_help_go(&mut self) -> Outcome {
+        match self.popup.take() {
+            Some(_) => Outcome::Changed,
+            None => Outcome::Nothing,
         }
     }
 
@@ -995,6 +1074,9 @@ impl Open {
     /// 0x4564D6; E17 M3 T6c-2's), unless disabled; since E24 M4 T2b2 part B a choice frame there
     /// is chosen ([`Open::choose`]; *provisional*: at the press, the frame's own message not read).
     pub fn press(&mut self, point: [i32; 2]) -> Outcome {
+        if self.describes() {
+            return self.let_help_go();
+        }
         if self.input.held().is_some() {
             return Outcome::Nothing;
         }
@@ -1032,6 +1114,9 @@ impl Open {
 
     /// The mouse moved to `point`: the button it holds follows it on or off.
     pub fn moved(&mut self, point: [i32; 2]) -> Outcome {
+        if self.describes() {
+            return Outcome::Nothing;
+        }
         let MessageBox { dialog, shown } = &mut self.message;
         let did = self.input.moved(dialog, shown, point);
         self.took(&did)
@@ -1041,6 +1126,9 @@ impl Open {
     /// button's own loop ends at either, `def_button_message` 0x456451 and 0x456338; E17 M7 T2,
     /// CLT-Q72 (a)): the button it held clicks when the mouse is still over it, drawn up first.
     pub fn release(&mut self) -> Outcome {
+        if self.describes() {
+            return self.let_help_go();
+        }
         outcome(self.input.release(&mut self.message.shown))
     }
 
@@ -1060,7 +1148,7 @@ impl Open {
                     .iter()
                     .any(|i| matches!(i, Item::Button(b) if b.id == **id))
         };
-        match ids.iter().find(has) {
+        match ids.iter().find(has).filter(|_| !self.describes()) {
             Some(&id) => {
                 let did = self.input.key(&mut self.message.shown, id, by);
                 self.took(&did)
@@ -1079,15 +1167,19 @@ impl Open {
             .items
             .iter()
             .any(|i| matches!(i, Item::Button(b) if b.id == id));
-        if !there || self.message.shown.state(id).disabled {
+        if !there || self.message.shown.state(id).disabled || self.describes() {
             return Outcome::Nothing;
         }
         let did = self.input.key(&mut self.message.shown, id, by);
         self.took(&did)
     }
 
-    /// A key up: the button its key held clicks (0x45659F), drawn up first.
+    /// A key up: the button its key held clicks (0x45659F), drawn up first; under a text held it is let
+    /// go without its click (the text's own loop takes the release: CLT-Q39, the client's).
     pub fn key_up(&mut self, key: &str) -> Outcome {
+        if self.describes() {
+            return self.let_go(Some(key));
+        }
         outcome(self.input.key_up(&mut self.message.shown, key))
     }
 

@@ -77,6 +77,9 @@ use h3_ui::text::{Args, Catalogue};
 use h3_view::account::{self as shared, ANGELS, HALFLINGS, Kind, MINOTAURS, Member, Ruled};
 use h3_view::tables::Tables;
 
+use crate::finds;
+use crate::popup::pictures;
+
 /// The dialog's place on the hero screen (`hero_screen_proc` 0x4DDA3F: (119, 20)).
 pub const HERO_SCREEN: [i32; 2] = [119, 20];
 
@@ -1030,6 +1033,7 @@ pub fn open(
     let hints = Hints::of(sources.catalogue, &stats, &pictures, bugs);
     let mut open = Open::new(Modal::new(window, hints, memory), question, at);
     open.upgrade = upgrade.map(|(upgrade, asked)| (asked, upgrade.command));
+    open.paying = pictures::told(sources.catalogue, finds::GOLD, 0).map(|told| told.text);
     Some(open)
 }
 
@@ -1100,6 +1104,9 @@ pub struct Open {
     upgrade: Option<(MessageBox, GameCommand)>,
     /// The question asked is the Upgrade's.
     upgrading: bool,
+    /// What a right press on a resource of the Upgrade's price tells (E24 L12,
+    /// `crate::popup::pictures`: one text for each).
+    paying: Option<String>,
     /// The stack: whose and its slot.
     at: At,
     /// Its Upgrade is disabled for its price ([`Self::poor`]).
@@ -1118,6 +1125,7 @@ impl Open {
             question,
             upgrade: None,
             upgrading: false,
+            paying: None,
             at,
         }
     }
@@ -1159,22 +1167,25 @@ impl Open {
     /// is held already.
     #[must_use]
     pub fn describe(&self, point: [i32; 2]) -> Option<(String, Option<Picture>)> {
-        if self.asked.is_some() {
-            return None;
+        match &self.asked {
+            Some(asked) => asked.help(point).map(|text| (text.into(), None)),
+            None => self.modal.describe(point),
         }
-        self.modal.describe(point)
     }
 
     /// The description `popup` held over the dialog until an input ends it: the dialog's own
     /// rule ([`Modal::held_input`]), no question open under it.
     pub fn hold(&mut self, popup: MessageBox) {
-        self.modal.hold(popup);
+        match &mut self.asked {
+            Some(asked) => asked.hold(popup),
+            None => self.modal.hold(popup),
+        }
     }
 
     /// Whether a description is held over the dialog (the cursor hidden).
     #[must_use]
-    pub const fn describes(&self) -> bool {
-        self.modal.describes()
+    pub fn describes(&self) -> bool {
+        self.modal.describes() || self.asked.as_ref().is_some_and(message::Open::describes)
     }
 
     /// Whether the mouse holds one of its buttons down, or its question's: its own loop, which the
@@ -1190,14 +1201,17 @@ impl Open {
         if self.holds_mouse() {
             return self.release();
         }
-        let outcome = self.modal.right_release();
+        let outcome = match &mut self.asked {
+            Some(asked) => asked.right_release(),
+            None => self.modal.right_release(),
+        };
         self.answer(outcome)
     }
 
     /// The boxes it shows, in their order: the dialog's, its question's, a held description's.
     pub fn boxes(&self) -> impl Iterator<Item = &MessageBox> {
         core::iter::once(&self.modal.open.message)
-            .chain(self.asked.iter().map(|asked| &asked.message))
+            .chain(self.asked.iter().flat_map(message::Open::boxes))
             .chain(&self.modal.popup)
     }
 
@@ -1278,7 +1292,8 @@ impl Open {
             }
             (None, id) => match &self.upgrade {
                 Some((question, _)) if id == UPGRADE => {
-                    self.asked = Some(message::Open::new(question.clone()));
+                    let helps = question.frames().map(|_| self.paying.clone());
+                    self.asked = Some(message::Open::new(question.clone()).with_helps(helps));
                     self.upgrading = true;
                     Answer::Changed
                 }

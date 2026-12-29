@@ -40,6 +40,7 @@ use crate::creature::Sources;
 use crate::finds::SPELL;
 use crate::hero::Told;
 use crate::page_turn::{self, Clip, Playing};
+use crate::popup::pictures;
 use crate::spells;
 
 /// The string catalogue's keys the book shows (`clients/text/keys.toml`; the spells' names and
@@ -224,6 +225,17 @@ pub enum Over {
     Held(MessageBox),
 }
 
+impl Over {
+    /// Whether the right button holds it, or a text over it: the cursor hidden.
+    #[must_use]
+    pub const fn holds(&self) -> bool {
+        match self {
+            Self::Told(open) => open.describes(),
+            Self::Held(_) => true,
+        }
+    }
+}
+
 /// What an input did to the book, for its host.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Answer {
@@ -251,6 +263,9 @@ pub struct Book {
     pub layout: BookLayout,
     damage: BTreeMap<u16, u32>,
     over: Option<Over>,
+    /// What a right press on the picture of the OK box asked tells (E24 L12,
+    /// `crate::popup::pictures`), none for a box without one.
+    help: Option<String>,
     player: u8,
     clips: Clips,
     turning: Option<Turning>,
@@ -288,6 +303,7 @@ impl Book {
             layout: layout.clone(),
             damage: facts.damage,
             over: None,
+            help: None,
             player,
             clips: Clips::default(),
             turning: None,
@@ -398,6 +414,12 @@ impl Book {
                 return boxed(&mut self.over, outcome);
             }
             Some(Over::Held(_)) if !right => return self.right_release(),
+            // The box's picture's text (E24 L12, `choice_frame_popup` 0x4F0B20).
+            Some(Over::Told(open)) => {
+                return open.help(point).map_or(Answer::Nothing, |text| {
+                    Answer::Open(Told::plain(text.into()), Style::Popup)
+                });
+            }
             Some(_) => return Answer::Nothing,
             None if self.turning.is_some() => return self.stop(),
             None => {}
@@ -412,6 +434,7 @@ impl Book {
             };
         }
         let before = self.open.clone();
+        self.help = None;
         match self.open.press(memory, (&self.layout, texts), point) {
             Outcome::Nothing => Answer::Nothing,
             Outcome::Turned => self.turned(before),
@@ -423,9 +446,14 @@ impl Book {
                     .number("mana", i64::from(mana));
                 Answer::Open(Told::plain(texts.text("book.refused", &args)), Style::Ok)
             }
-            Outcome::Described(handle) => self
-                .told(handle, texts)
-                .map_or(Answer::Nothing, |told| Answer::Open(told, Style::Ok)),
+            Outcome::Described(handle) => match self.told(handle, texts) {
+                Some(told) => {
+                    let help = |(kind, subtype)| pictures::told(texts, kind, subtype);
+                    self.help = told.picture.and_then(help).map(|told| told.text);
+                    Answer::Open(told, Style::Ok)
+                }
+                None => Answer::Nothing,
+            },
         }
     }
 
@@ -455,8 +483,9 @@ impl Book {
     /// it, the click dropped (`popup_run_held` 0x602A40, design-m6 §6.52); the OK the mouse holds
     /// clicks as at the left's release (CLT-Q72 (a), design-m6 §6.63).
     pub fn right_release(&mut self) -> Answer {
-        if matches!(&self.over, Some(Over::Told(open)) if open.holds_mouse()) {
-            return self.release();
+        if let Some(Over::Told(open)) = &mut self.over {
+            let outcome = open.right_release();
+            return boxed(&mut self.over, outcome);
         }
         if matches!(self.over, Some(Over::Held(_))) {
             self.over = None;
@@ -511,16 +540,19 @@ impl Book {
     }
 
     /// The box an [`Answer::Open`] asked, laid out by the host (none: it did not lay out, nothing
-    /// shows): held for a right press's popup, else modal.
+    /// shows): held for a right press's popup (over the OK box where one shows), else modal.
     pub fn give(&mut self, laid: Option<MessageBox>, style: Style) -> Answer {
         let Some(laid) = laid else {
             return Answer::Nothing;
         };
-        self.over = Some(if style == Style::Popup {
-            Over::Held(laid)
-        } else {
-            Over::Told(message::Open::new(laid))
-        });
+        match &mut self.over {
+            Some(Over::Told(open)) if style == Style::Popup => open.hold(laid),
+            over if style == Style::Popup => *over = Some(Over::Held(laid)),
+            over => {
+                let help = self.help.take();
+                *over = Some(Over::Told(message::Open::new(laid).with_helps([help])));
+            }
+        }
         Answer::Changed
     }
 
@@ -545,7 +577,7 @@ impl Book {
         let mut draws = self.open.dialog_draws(&self.layout, players, self.player);
         let boxed = |m: &MessageBox| m.dialog.draws(&m.shown, players);
         match &self.over {
-            Some(Over::Told(open)) => draws.extend(boxed(&open.message)),
+            Some(Over::Told(open)) => draws.extend(open.boxes().flat_map(boxed)),
             Some(Over::Held(held)) => draws.extend(boxed(held)),
             None => {}
         }
@@ -563,7 +595,7 @@ impl Book {
         };
         let mut boxes = vec![rect(&self.layout.dialog)];
         match &self.over {
-            Some(Over::Told(open)) => boxes.push(rect(&open.message.dialog)),
+            Some(Over::Told(open)) => boxes.extend(open.boxes().map(|b| rect(&b.dialog))),
             Some(Over::Held(held)) => boxes.push(rect(&held.dialog)),
             None => {}
         }

@@ -8,12 +8,13 @@
 //! button's: no hover, no frame step, no key, no right press. A press on anything else is the
 //! topmost's procedure's at once (`town_screen_proc`'s 0x200/12, [`Screen::take`]).
 
+use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_ui::input::button_down;
 use h3_ui::message;
 
-use super::{Input, Key, Popup, Screen, Shows, Unmodelled, id, windows};
+use super::{Input, Key, Picture, Popup, Screen, Shows, Unmodelled, id, windows};
 use crate::town::hover::Under;
 
 /// The button the mouse holds.
@@ -48,10 +49,80 @@ impl Screen<'_> {
         self.boxed = Some(buttons);
     }
 
+    /// The hidden frame of the box's picture (left, top, right, bottom on the screen;
+    /// `h3_ui::message::MessageBox::frames`), as its host laid it out with its buttons.
+    pub const fn give_help(&mut self, picture: [i32; 4]) {
+        self.pictured = Some(picture);
+    }
+
     /// The box `popup` over the screen, its buttons' places the host's to give.
     pub(super) fn put_box(&mut self, popup: Popup) {
         self.popup = Some(popup);
-        self.boxed = None;
+        (self.boxed, self.pictured) = (None, None);
+    }
+
+    /// The text held over the box: what its picture is, a box of style 4 (E24 L12; design-last
+    /// §9.34, `choice_frame_popup` 0x4F0B20); the host lays it out over the box, the mouse hidden.
+    #[must_use]
+    pub const fn described(&self) -> Option<&Popup> {
+        self.described.as_ref()
+    }
+
+    /// The text of the box's picture at `point`: a visit's or an offer's ([`Picture::Of`]) that tells
+    /// something, the box open (not held) and no button of it down.
+    fn help_at(&self, [x, y]: [i32; 2]) -> Option<String> {
+        let [left, top, right, bottom] = self.pictured?;
+        if self.held.is_some() || !((left..right).contains(&x) && (top..bottom).contains(&y)) {
+            return None;
+        }
+        let (Shows::Message { picture, .. } | Shows::Ask { picture, .. }) =
+            &self.popup.as_ref()?.shows
+        else {
+            return None;
+        };
+        let Some(Picture::Of(kind, subtype)) = *picture else {
+            return None;
+        };
+        crate::popup::pictures::told(self.opening.texts, kind, subtype).map(|told| told.text)
+    }
+
+    /// Whether a right press at `point` holds a box's picture's text (the host's, before it gives the
+    /// press), or one is held, whose end the next button is.
+    #[must_use]
+    pub fn helps(&self, point: [i32; 2]) -> bool {
+        self.described.is_some() || self.help_at(point).is_some()
+    }
+
+    /// `input` at `t` where it is a box's picture's text's: the right press that holds it, then every
+    /// input until the right button's release or a left button's press or release ends it, which does
+    /// nothing more (`popup_run_held` 0x602A40). Whether it was.
+    pub(super) fn help_input(&mut self, t: u32, input: Input) -> bool {
+        if self.described.is_none() {
+            let Input::RightPress(point) = input else {
+                return false;
+            };
+            let Some(text) = self.help_at(point) else {
+                return false;
+            };
+            self.pointer = point;
+            self.described = Some(Popup::centred(true, text));
+            self.changed(t);
+            return true;
+        }
+        match input {
+            Input::Pointer(point) => self.pointer = point,
+            Input::Click(point)
+            | Input::Press(point)
+            | Input::Release(point)
+            | Input::RightRelease(point) => {
+                self.pointer = point;
+                self.described = None;
+                self.cursor.at = super::drawn_at(self.opening.bugs, point);
+                self.cursor_line(t);
+            }
+            Input::RightPress(_) | Input::KeyDown(_) | Input::KeyUp(_) => {}
+        }
+        true
     }
 
     /// The enabled DEF button of the topmost at `point`: the box's, else the hall's (or its

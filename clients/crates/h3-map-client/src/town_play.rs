@@ -4020,6 +4020,13 @@ impl<'f, 's> Hosted<'f, 's> {
             } else {
                 Input::Release([x, y])
             }),
+            // A box's picture's text held over it (E24 L12), whichever window lies under the box.
+            Event::Key(SdlKey::RightButton) if !child && self.screen.helps(self.mouse) => {
+                Some(Input::RightPress(self.mouse))
+            }
+            Event::KeyUp(SdlKey::RightButton) if !child && self.screen.described().is_some() => {
+                Some(Input::RightRelease(self.mouse))
+            }
             // Under a button the mouse holds its own loop: the right press dropped, its release
             // the button's.
             Event::Key(SdlKey::RightButton) if self.screen.held.is_some() => None,
@@ -4076,7 +4083,8 @@ impl<'f, 's> Hosted<'f, 's> {
     /// creature dialog or quick view (as `town_screen::Kit::cursor` hides the mouse).
     fn holds_box(&self) -> bool {
         let screen = &self.screen;
-        screen.popup.as_ref().is_some_and(|p| p.held)
+        screen.described().is_some()
+            || screen.popup.as_ref().is_some_and(|p| p.held)
             || screen.hall_held()
             || matches!(
                 screen.window(),
@@ -4119,14 +4127,17 @@ impl<'f, 's> Hosted<'f, 's> {
             return;
         }
         let shown = &self.facts.towns[self.shown()];
-        let buttons = match self.kit.popup_buttons(&self.screen, shown) {
-            Ok(buttons) => buttons,
+        let (buttons, picture) = match self.kit.popup_buttons(&self.screen, shown) {
+            Ok(laid) => laid,
             Err(why) => {
                 self.lines.push(format!("the box's buttons: {why}"));
-                Vec::new()
+                (Vec::new(), None)
             }
         };
         self.screen.give_box(buttons);
+        if let Some(frame) = picture {
+            self.screen.give_help(frame);
+        }
     }
 
     /// The buttons of the box over the screen (a test's: E24 M7 T9), its place given first.
@@ -4136,6 +4147,7 @@ impl<'f, 's> Hosted<'f, 's> {
         let shown = &self.facts.towns[self.shown()];
         self.kit
             .popup_buttons(&self.screen, shown)
+            .map(|(buttons, _)| buttons)
             .unwrap_or_default()
     }
 

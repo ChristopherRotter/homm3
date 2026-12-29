@@ -548,6 +548,60 @@ fn a_right_press_finds_the_picture_by_its_hidden_frame() {
 }
 
 #[test]
+fn a_picture_s_text_is_held_over_the_box_until_a_button_lets_it_go() {
+    // E24 L12: the first of two pictures tells something, the second nothing.
+    let two = with_pictures(&spells(2));
+    let frames: Vec<_> = two.frames().collect();
+    let [(0, first), (1, second)] = frames[..] else {
+        panic!("{frames:?}");
+    };
+    let [first, second] = [first, second].map(|[left, top, ..]| [left, top]);
+    let text = boxed("told", Style::Popup, Bugs::Original);
+    let mut open = Open::new(two.clone()).with_helps([Some("told".to_string()), None]);
+    assert_eq!(open.help(first), Some("told"));
+    assert_eq!((open.help(second), open.help([0, 0])), (None, None));
+    assert_eq!(Open::new(two.clone()).help(first), None);
+    assert_eq!(open.right_release(), Outcome::Nothing);
+    assert_eq!(open.boxes().count(), 1);
+    // Held: over the box, no other input taken, gone at the right button's release, a left press or
+    // a left release, which does nothing more.
+    let ends: [fn(&mut Open, [i32; 2]) -> Outcome; 3] = [
+        |open, _| open.right_release(),
+        |open, ok| open.press(ok),
+        |open, _| open.release(),
+    ];
+    let ok = {
+        let mut items = two.dialog.items.iter();
+        let (at, _) = items.find(|i| i.id() == OK).unwrap().area().unwrap();
+        [
+            two.dialog.place[0] + at[0] + 2,
+            two.dialog.place[1] + at[1] + 2,
+        ]
+    };
+    for end in ends {
+        open.hold(text.clone());
+        assert!(open.describes());
+        assert_eq!(open.boxes().last(), Some(&text));
+        assert_eq!(open.help(first), None);
+        assert_eq!(open.moved(ok), Outcome::Nothing);
+        assert_eq!(open.key(Key::Ok, "Return"), Outcome::Nothing);
+        assert_eq!(open.key_on(OK, "Return"), Outcome::Nothing);
+        assert_eq!(end(&mut open, ok), Outcome::Changed);
+        assert!(!open.describes() && !open.message.shown.state(OK).pressed);
+    }
+    // The key that held the OK is let go without its click.
+    assert_eq!(open.key(Key::Ok, "Return"), Outcome::Changed);
+    open.hold(text);
+    assert_eq!(open.key_up("Return"), Outcome::Changed);
+    assert!(open.describes() && !open.message.shown.state(OK).pressed);
+    assert_eq!(open.right_release(), Outcome::Changed);
+    // While the mouse holds the OK the right press tells nothing and its release clicks.
+    assert_eq!(open.press(ok), Outcome::Changed);
+    assert_eq!(open.help(first), None);
+    assert_eq!(open.right_release(), Outcome::Closed(OK));
+}
+
+#[test]
 fn five_to_eight_pictures_make_two_rows_the_first_the_larger() {
     // Five: 3 + 2, the box 384 × 320 (16 + 60 + 20 + 73 + 20 + 73 + 50 = 312); the first row's
     // captions raised by the second row's 20 + 73 above the buttons' room's 30.
