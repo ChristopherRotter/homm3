@@ -161,7 +161,7 @@ pub struct Situation {
 
 /// A timed event of the map (E24 M5 T5): its text (the situation's own, which the harness keeps
 /// as `[the map's text]`), the resources it gives, the colours it fires for and its day; it fires
-/// once, for a human player only.
+/// once, for a human player only unless it is the `computers`' too.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EventSpec {
@@ -174,6 +174,10 @@ pub struct EventSpec {
     pub players: Vec<u8>,
     /// The game's day it fires on (1 the first).
     pub day: u16,
+    /// Whether it fires for a computer of those colours too (E24 L5b, design-last §9.117: what a
+    /// computer ally has to give).
+    #[serde(default)]
+    pub computers: bool,
 }
 
 impl EventSpec {
@@ -199,7 +203,7 @@ impl EventSpec {
             resources: self.resources,
             players,
             human: true,
-            computer: false,
+            computer: self.computers,
             first_day: self.day - 1,
             interval: 0,
         })
@@ -883,6 +887,7 @@ impl TownEventSpec {
             resources: self.resources,
             players: self.players.clone(),
             day: self.day,
+            computers: false,
         }
         .writer()?;
         let mut buildings = [0u8; 6];
