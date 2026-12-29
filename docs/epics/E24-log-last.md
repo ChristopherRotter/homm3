@@ -63,11 +63,16 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
   Prison's Knight walking, four jumps each with a walk from where the hero came out, no walk refused; every change the headless
   loop's. On day 2 the empty Wheel and Garden told; the empty Lean-to told nothing (L5's event).
 - **Sounds:** the rows of these visits, `pickup%02d.82M` and `telptout.wav` in `docs/exe/sounds.toml` (§9.18).
-- **Checks:** CHECKS
+- **Checks:** `ci-run clients` green, run 52456370242 (fa4564b83, with L9 merged in); before the merge 52450832621. `exe.py check`,
+  `cited` (0 uncovered), `sounds --check` (156), `check-docs`, `check-stubs`, `check-arch` ok. The harness's Python tests pass
+  but `test_h3altar`'s count (38 entries, 35 expected: stale before L1). Ours drawn against `drawn.txt`: the 23 new sequences and 125
+  older ones of visits, walks, battles and landings the same. The teleporters' golden replays as records: 20 of 22 views to their
+  end (`MCL-STUB-156`). Both games, local and over a server, played again on the merged build: exit 0.
 - **Left:** `MCL-STUB-154` to `-156`; L5's "already visited" boxes and the events the empty Corpse, Lean-to and Wagon and the
   Shrine's and Hut's refusals stand on in play; a monster's zone on any other entrance (a mine's) still cuts to the battle with
   nothing after it on the map (L4). Not recorded: a monolith's exit another hero stands on, a guarded monolith, a treasure
   chest's artifact with a full backpack.
+
 ## L2 — The computers play in a local game
 
 *Nothing yet.*
