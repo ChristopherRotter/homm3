@@ -258,6 +258,11 @@ fn a_record_s_warning_is_the_one_its_frames_told() {
     start.turns[0].warning = Some((1, laid("Red: no town left.", Style::Ok)));
     let l = to(&start, 160);
     assert_eq!(text(&l).as_deref(), Some("6 days left"));
+    // An event on that walk's way ends: the walk under way counts.
+    let mut l = to(&start, 100);
+    assert_eq!(l.told_warning(), None);
+    l.walking = Some((0, 2));
+    assert!(l.told_warning().is_some() && l.told_warning().is_none());
 }
 
 #[test]

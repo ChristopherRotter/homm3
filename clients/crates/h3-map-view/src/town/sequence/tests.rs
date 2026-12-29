@@ -2012,6 +2012,18 @@ fn a_box_s_picture_held_right_tells_what_it_is() {
     give(&mut screen, Input::KeyDown(Key::Return));
     give(&mut screen, Input::KeyUp(Key::Return));
     assert!(screen.popup.is_none() && !screen.helps(on));
+    // A question's too (the spell book's offer).
+    screen.put_box(Popup {
+        held: false,
+        shows: Shows::Ask {
+            text: "buy it?".into(),
+            picture: Some(Picture::Of(17, 0)),
+            no: false,
+        },
+        ok: false,
+    });
+    screen.give_help([300, 200, 350, 250]);
+    assert!(screen.helps(on));
 }
 
 #[test]

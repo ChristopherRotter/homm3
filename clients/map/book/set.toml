@@ -95,6 +95,13 @@ differing = 0
 why = "A combat spell from the cast button: Magic Arrow's whole text, its damage line, its picture."
 
 [[book]]
+id = "combat-text-picture"
+situation = "book-caster"
+inputs = ["click:237,427", "click:242,121", "rpress:309,393"]
+differing = 0
+why = "Magic Arrow's box open over the book, its picture held by the right button (E24 L12, design-last §9.120): the spell's text without the hero's skill in a box over it, no cursor."
+
+[[book]]
 id = "combat-text-plain"
 situation = "book-caster"
 inputs = ["click:237,427", "click:156,217"]

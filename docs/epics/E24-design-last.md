@@ -983,7 +983,7 @@ button its own loop drops the press. The texts are `popup::pictures`'.
 | the creature dialog | the Upgrade's price: a text for each resource, all the same (`creature::Open`) |
 | the spell book | a spell's own picture (`book::Book::press`) |
 | the Kingdom Overview | a hero's skill's, luck's and morale's (`overview::Child::Box`) |
-| the town screen | a visit's (the Academy's experience, the Mana Vortex' points), an event's resources, the guild's spell (`town::sequence::Screen::help_input`; its host lays the frame, `give_help`) |
+| the town screen | a visit's (the Academy's experience; the Mana Vortex' box shows none), an event's resources, the guild's offer of a spell book (`town::sequence::Screen::help_input`; its host lays the frame, `give_help`) |
 | any dialog a gift comes over | the resource sent (`dialogs::Over`): the box's own 15 s stand still while its text is held |
 
 The Altar's, the University's and the Hill Fort's boxes show no picture.
