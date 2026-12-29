@@ -6,7 +6,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 - **E34** (HotA's content, HotA 1.8.1 as its own edition): M1 and M2 closed (`docs/epics/E34-archive.md`): the `hota` pack is in, what is not built is named in it (HTA-STUB-1 to -12). **M3 to M7 released 2026-12-29** (decision 13, HTA-Q5): a batch per lane in two waves (`docs/epics/E34-hota.md`).
 - **Next:** **H1** (`QUEUE.md`): the skills' numbers and the override they need; the battle lane and the adventure's sub-lane 2 wait for it at their batches' ends.
-- **Open pull requests:** `shared/e34-release` (the release, `cross-lane`). **A squashed or rebased pull request makes those stacked on it conflict with their own changes:** merge `master` up the stack with `git merge-tree --write-tree --merge-base=<the merged branch's head>`.
+- **Open pull requests:** #1877 `shared/e34-release` (the release, `cross-lane`). **A squashed or rebased pull request makes those stacked on it conflict with their own changes:** merge `master` up the stack with `git merge-tree --write-tree --merge-base=<the merged branch's head>`.
 - **Owns** (`lanes.toml`): E34's epic, surveys and experiments, this folder (with the reading tools in `tools/`), `crates/h3-harvest/src/hota*` and `crates/h3-harvest/examples/hota*` (decision 9). HotA's rules and clients are built by the domain lanes (decision 4); `docs/exe/`'s files for `HotA.dll` are shared, the capture harness, `packs/hota/`, its gap-fill file and the survey common.
 - **Versions:** the pack's `version` is `harvest-1`.
 - **Ids:** questions `HTA-Q<n>` (next 6), quirks `HTA-QUIRK-<n>` (next 1), stubs `HTA-STUB-<n>` (next 13), decisions next 14, survey items `HT-<n>` (next 73).
@@ -15,7 +15,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Recent sessions
 
-### 2026-12-29 — M2 closed, M3 to M7 released (`shared/e34-release`)
+### 2026-12-29 — M2 closed, M3 to M7 released (#1877)
 
 The user's word after merging #1870 to #1875. The batches cut by what waits for what; two adventure sub-lanes; the pack and what is written with it common paths; the lanes' inbox entries now pointers to the epic. T2e's entries had the town screens at the client lane: they are the map-client lane's.
 
