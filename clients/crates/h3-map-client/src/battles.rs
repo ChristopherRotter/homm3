@@ -366,7 +366,8 @@ pub struct Served {
 /// time in ms, with the lines typed in the battle since) before each of its passes, the engine's
 /// refusals of the seat's commands noted in `lines`, the chat's lines it gives shown over the
 /// battlefield with their sounds from `samples` (E24 M8, `Hosted::chat`); the sound handed back
-/// and how it went.
+/// and how it went. In `viewing`'s view when given, as [`host`]'s (E24 L2, R-l2-4: a computer's
+/// attack on a hot seat's human).
 ///
 /// # Errors
 /// The battle does not load or start (the engine's battle stays open: play cannot go on), a
@@ -374,7 +375,7 @@ pub struct Served {
 pub fn host_game(
     win: &mut Window,
     battles: &mut Battles,
-    (battle, seat, ahead): (u32, GameSeat, Option<Ahead>),
+    (battle, seat, ahead, viewing): (u32, GameSeat, Option<Ahead>, Option<u8>),
     serve: &mut Serve<'_>,
     (sound, run): (Option<HostSound>, Run),
     samples: &Samples,
@@ -384,7 +385,7 @@ pub fn host_game(
     battles.source.seed = battles.opening(battle);
     // The battle loaded ahead with its first frame (E24 M5 T12b) played from `seat`, its sound
     // decoded ahead; else loaded now.
-    let (ground, library) = match ahead {
+    let (mut ground, library) = match ahead {
         Some(Ahead {
             mut ground,
             library,
@@ -397,6 +398,9 @@ pub fn host_game(
         },
         None => (load(&battles.source, seat)?, None),
     };
+    if let Some(colour) = viewing {
+        ground.view_as(colour);
+    }
     let prepared = Prepared::new(&ground).map_err(|e| format!("the battle does not load: {e}"))?;
     let setup = Setup {
         library,

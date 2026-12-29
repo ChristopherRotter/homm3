@@ -6,11 +6,11 @@ commands = [
     "0 end-turn",
 ]
 checkpoints = [
-    "0xdfb2afa6c310f83d",
-    "0xbf1d5da7495f1105",
-    "0x3095762e4937e400",
-    "0xd17859c92f28fb7e",
-    "0xba15d667ed915765",
+    "0x091065eb82ee5098",
+    "0x0a827784fdfb3640",
+    "0x8f7e0e766ca76fa9",
+    "0x3a774b6a0e86df5f",
+    "0xc340425efe8d2660",
 ]
 
 [replay]
@@ -41,17 +41,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 1
 
 [map]
 path = "fixtures/maps/e09-trades-36.h3m"
 hash = "0x5e02d020056aa8d3"
-import_version = 44
+import_version = 45
 
 [result]
 day = 1
-final_hash = "0xba15d667ed915765"
+final_hash = "0xc340425efe8d2660"
 
 [[players]]
 colour = 0

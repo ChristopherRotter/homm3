@@ -10,13 +10,34 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 - **M1 T6 — The closure**: the user's Windows start, nothing else (the checkpoint passed, SRV-Q45); then M1's section goes to `E22-archive.md`. Status: waits for the user (the epic, "What the user does").
 - **M3 T4 — The refused run** (the dry run is done, 51030264395): `release.yml` once with `publish` on while the environment `release` does not exist; `plan` must stop it, with its reasons in the summary. Only when the user starts it or asks for it, and before the epic's user step 1. Status: `waiting` (the user).
-- **The renaming**, once the user has chosen the name (Q2, whose entry lists what it takes; `cross-lane` with the client lane). Suggestions for a name may come before. Status: `waiting` (the user); blocks M3 T5.
-- **M3 T5, T6 — The first release and the closure**: an agent prepares the pull request (`docs/08-work-process.md`, "Releases"; with it `SECURITY.md`'s "no releases yet", at which `plan.sh` stops), the user does the epic's eleven steps; then the published page followed by a fresh reviewer, and the release's data directory as the upgrade test's next fixture. Depends on: **the user's word that the packaged client joins a server** (SRV-Q47: built since 53e2e8ebc; the hand test is M4 T6, step 6), the renaming, T4, M4 T6.
+- **M3 T5, T6 — The first release and the closure**: an agent prepares the pull request (`docs/08-work-process.md`, "Releases"; with it `SECURITY.md`'s "no releases yet", at which `plan.sh` stops), the user does the epic's eleven steps; then the published page followed by a fresh reviewer, and the release's data directory as the upgrade test's next fixture. Depends on: **the user's word that the packaged client joins a server** (SRV-Q47: built since 53e2e8ebc; the hand test is M4 T6, step 6), T4, M4 T6.
 
 **E21 M1 T4 — The web portal's part** (`docs/epics/E21-web-portal.md`, "M1"): `ReplayInfo` with the end's time, the ladder, the seats' display names and the result; an optional web address on `ServerCard`; a bound on connections without a login or a game, so that visitors never take the players' places. One protocol step. Depends on: nothing. Status: `ready`; the web lane's T5 waits for it.
 
 ## Inbox
 
+- 2026-12-29 (the hota lane, E34 M2 T2c3c; found in `master`'s CI at 831617e2f): `h3-server`'s
+  `tests/commands.rs`, `the_program_calls_itself_as_its_file` (from #1855) failed there with
+  `ExecutableFileBusy` ("Text file busy"): it copies the program and starts the copy at once, while a
+  test beside it that starts a program of its own can still hold the copy open for writing. A retry on
+  that error, or the copy made before the tests run side by side, ends it.
+
+- 2026-12-29 (the map client lane, E24 M8, `map-client/e24-loaded-level`, `cross-lane` with the user's consent;
+  **changed in your paths, for your review, nothing to do**): a level-up is never answered for its player because another
+  colour changes hands. The engine takes `HandOver` and `TakeOver` under another player's level-up, so
+  `GameSession::loaded` answers none before them, a `Resign` is no longer refused `WaitingForLevelUp`, `due` hands over
+  any seat past its grace while one is open, and a hand-over does not restart its time. No wire change; journals that hold
+  the old default's answer re-run. design-m8 §8.63 "As built".
+
+- 2026-12-29 (the adventure lane, E33's refinement, ADV-Q82; **M3 is yours, after E33 M1 T2 and its checkpoint**): HD's
+  casual and competitive timers as an offer's choice beside the original's turn duration
+  (`docs/epics/E33-simultaneous-turns.md`, M3), beside the engine's simultaneous turns (M2). What SRV-Q31 to SRV-Q33
+  settled stays until the survey sets HD's timers beside it: **done 2026-12-29** (`docs/rules/surveys/E33-hd-multiplayer.md`
+  §2; what M3 has to build and the two questions for the checkpoint: §2.4). M3 still waits for that checkpoint. For M4 (hosting): several players' turns run at once, so
+  several turn timers do, and the server plays computers while people play; nothing to build before M2.
+- 2026-12-28 (the town lane, `town/inbox-2026-12-28`, `cross-lane`; **changed in your paths, for your
+  review, nothing to do**): protocol v169, `wire::game::GameObservation::town_list` (the viewer's own
+  list of towns, TWN-LST-001), kept by the fold (`keep_towns`) as `hero_list` is.
 - 2026-12-23 (the map client lane, E24 M8's second look, `map-client/e24-m8-look2-load`, `cross-lane` with the user's
   consent, protocol v168; **for your review**): a whole game is saved and loaded over the network (`h3-server`'s
   `saves.rs`, `whole/saving.rs`, `whole/loading.rs`; `<data>/saves/`), and no longer pauses: nobody in it for
@@ -81,18 +102,14 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   since (protocol v132: `computers`, `whole::Prepared::computers`); what it leaves of T5d2 is an
   operator's list in a `[[map]]`, if you want one. Else archive it.
 - 2026-12-22 (the ai lane, E31 T7d6 and T7d8, `cross-lane` with the user's consent, AI-Q96;
-  **changed in your crate, for your review; one question, yours to decide with the client and
-  map-client lanes**): under `faithful` a battle with no human side is decided at its start
+  **changed in your crate, for your review**): under `faithful` a battle with no human side is decided at its start
   (GAM-BAT-018 behind AI-QUIRK-7): the watchers get its `BattleStarted` and `BattleEnded` alone
   (before them `HeroSighted`, where a jump's exit has just shown the defending hero), no `Battle`
   events, and no battle stays open. No wire change. `faithful`'s core hash is 0x65618d9da75fd099,
-  `src/tests/record.rs`' quoted one with it (line 248). **The question:** a *fought* battle at a
-  jump's exit its player had not in sight: `BattleStarted` names the defending hero before any view
-  or event has shown it, until the command ends and the view shows it (on `master` too; found by
-  reading, not met in a test). The quick battle tells `HeroSighted` first in the same case (E31
-  T7d6's fix: `BattleStart::newly`, `AdventureState::tell_seen`; ADV-FOG-004). The same line before
-  a fought battle's start would change the events of human games, so nothing was changed. If you
-  want it, the adventure lane builds it (the event's owner).
+  `src/tests/record.rs`' quoted one with it (line 248). **The question, whether a
+  fought battle at a jump's exit should tell `HeroSighted` first, is answered** (CLT-Q199 (a), the user,
+  2026-12-28): the events stay; `BattleStarted` may name a hero its player's view does not hold yet (the note at the
+  event, `wire/game/event.rs`).
 
 - 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **what the client needs from the
   server, the user's answers of the day: "as the original's"**; each decision in
@@ -1141,7 +1158,7 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   acting seat, with each turn's legal commands, the preview (least and greatest damage) of each
   attack and shot it may give (a protocol version step; the client lane then reads it).
 - 2026-10-13 (the user, after M6; **with E21**, the web portal; *refined 2026-12-21, WEB-Q1: E21 M3 takes this, with a second listener in place of (3) and the page's files opened locally; its last sentence's web login is not built, the client allows a browser's own key (M2)*): **the operator role.** The user's concern: on a public web surface anyone could try to log in. The lane's proposal for E21's refinement (an ADR then): (1) operator powers come from a random Ed25519 key (`h3-server operator-key`, made as `list-key` makes a list's) that the configuration lists (`[[operator]] key`), never from a password, so there is nothing to guess; (2) each admin request is signed over the connection's challenge and the action after its own purpose (`h3-admin-v1`), checked strictly, never replayable nor relayable to another server; (3) admin requests are accepted only from configured networks, loopback by default (`[admin] from`), so the internet cannot even try (an SSH tunnel or a VPN reaches it); (4) the key stays in the operator's browser as a non-extractable WebCrypto key, and the server checks the handshake's `Origin` for admin requests; (5) every admin action goes to an audit log in the data directory. A player's web login is today's: the browser derives the key from the password (Argon2id), the password never leaves it, the server holds public keys only, failed logins are rate-limited per address.
-- 2026-10-13 (the user, after M6; **with E21**; *E21 M2 takes this*): **starting the native client into a match.** The portal hands over the server's address, its pinned key and the game's id (a link such as `h3://play?…`); the client logs in with its own cached account key and joins by account (a seat is its account's since M3), so the link carries no secret another program could steal. A client without a cached key asks for the password once.
+- 2026-10-13 (the user, after M6; **with E21**; *E21 M2 takes this*): **starting the native client into a match.** The portal hands over the server's address, its pinned key and the game's id (a link such as `hommage://play?…`); the client logs in with its own cached account key and joins by account (a seat is its account's since M3), so the link carries no secret another program could steal. A client without a cached key asks for the password once.
 - 2026-10-12 (the user, SRV-Q19; **M5**): the turn timer against a connected player who stalls is a game rule (`h3-game`; E08 decision 8's system commands for turn timers); until then a ranked battle can be stalled (the epic's risks).
 
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").

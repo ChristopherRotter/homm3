@@ -461,11 +461,14 @@ fn the_windows_game_opens_each_of_m6_s_windows() {
         "81 lines: 87 commands accepted, 0 refused, 2 battles; day 5"
     );
     // The game itself pinned: the replay's final hash, the window game's (T7b). When it moves (a
-    // change of the engine's rules or of play's input), the window file is run again. E24 L5: moved
-    // by the state hashes v52 and v7 alone, the commands and the day the same.
+    // change of the engine's rules or of play's input), the window file is run again.
+    // 2026-12-28: moved by the adventure state hash v37 (each town's place in its owner's list)
+    // alone, the commands and the day the same.
+    // E24's last task, the join with `master` (2026-12-29): moved by the game state hash v52 (the week's and the
+    // month's names) alone, the commands and the day the same.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (89, 5, 0x80ac_17ab_4cf8_13ea)
+        (89, 5, 0x8c3d_b663_bf3a_b154)
     );
     let bytes = std::fs::read(&file.0).unwrap();
     for k in 0..2 {

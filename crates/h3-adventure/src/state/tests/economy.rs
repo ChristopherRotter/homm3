@@ -123,6 +123,7 @@ pub(super) fn rules() -> Rules {
 pub(super) fn object(rules: &Rules, x: u16, y: u16, k: &str) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: Pos::new(x, y, 0),
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

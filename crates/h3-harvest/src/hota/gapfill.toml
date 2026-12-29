@@ -1,0 +1,1022 @@
+# Gap-fill facts of the `hota` pack (E34 M2): what HotA 1.8.1's data files do not say, each with a
+# labelled source (docs/04-rules-and-sources.md; the game's own gap-fill is data/gapfill.toml).
+# Short identifiers only; nothing is copied from HotA's texts or code (E34 decision 1). `dll`
+# addresses are HotA.dll's at its preferred base 0x10000000.
+
+# ---------------------------------------------------------------------------------------------
+# Sources
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dll-towns"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading: each new town's set-up writes its number's entry of the native terrain table (pointer 0x10646234, which replaces the game's in town_native_terrain): Cove 4 (0x1015AD94), Factory 11 (0x1015B168), Bulwark 3 (0x1015B567); Conflux's entry becomes 10 (0x1016BA17)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "hota-site"
+kind = "wiki"
+ref = "HotA's own feature list (h3hota.com): Cove's native terrain is swamp"
+url = "https://h3hota.com/"
+retrieved = "2026-12-29"
+
+# ---------------------------------------------------------------------------------------------
+# Towns, by the number of HotA.dat's tables (`casrndname10` holds town 9's name). A building is its
+# id in the game's tables (0 to 43; HotA.dat's too), a slot the map's (`map_building_ids`).
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dll-town-rows"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, 0x1015A980: the new towns' rows of the per-town tables, first copies of Castle's (the moat's damage 70 and the map's building slots among them), then their own: the slots' buildings (0x1015AFD0, 0x1015B3CF, 0x1015B7DD), the Blacksmith's machine (0x1015AE2A, 0x1015B1E6, 0x1015B5F7: the Cannon, the Ammo Cart, the First Aid Tent); the Resource Silo's rows (0x1015C9C0: Dungeon's, Rampart's, Castle's)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-bulwark-walls"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, 0x1010C160 (hook of battle_obstacles 0x4663AB, after the Castle's bonus): at a Bulwark town every part of the walls that stands gets one more hit point; h3hota.com gives the same 3, 4 with a Castle"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-vault"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, 0x101625ED to 0x101629AF: Conflux's Vault of Ashes, building 24 (its upgrade 25) in the map's slot 19: requires the Pyre and what it does (25 the upgraded Pyre), costs 5 mercury and 5000 gold, one more Firebird or Phoenix a week"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dat-towns"
+kind = "original-data"
+ref = "HotA.dat, casspcost10 to -12 and casdwcost10 to -12: each building's line on what it does; casdep: the Blacksmith's and the Resource Silo's; firebrdhorde0: the Vault of Ashes"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "site-towns"
+kind = "wiki"
+ref = "HotA's own feature list (h3hota.com), the three towns' buildings: costs and requirements as HotA.dat's; the Mana Generator's cost (1000 gold, 5 ore), 20 spell points to the defending garrison's hero; the Gunpowder Warehouse's Sea Dogs; the Spirits of the Forebears' +20 Defense to it; the Couatls become Bone Dragons at the Skeleton Transformer"
+url = "https://h3hota.com/"
+retrieved = "2026-12-29"
+
+[[faction]]
+name = "Cove"
+native_terrain = "swamp"
+sources = ["dll-towns", "hota-site"]
+
+[[faction]]
+name = "Factory"
+native_terrain = "wasteland"
+sources = ["dll-towns"]
+
+[[faction]]
+name = "Bulwark"
+native_terrain = "snow"
+sources = ["dll-towns"]
+
+# The map's slot of each building in Castle's row (0x6888C0 of the game), which the new towns' rows
+# start from; -1 is none.
+[towns.castle_slots]
+row = [11, 12, 13, 7, 8, 9, 5, 16, 14, 15, -1, 0, 1, 2, 3, 4, 6, 26, 17, 22, 21, -1, 30, 37, -1, 31, 38, -1, 32, 39, 18, 33, 40, -1, 34, 41, -1, 35, 42, 36, 43]
+sources = ["dll-town-rows"]
+
+[[towns.town]]
+name = "Cove"
+silo = { "base:sulfur" = 1 }
+moat_damage = 70
+war_machine = "cannon"
+puzzle = "cov"
+slots = [[10, -1], [16, 6], [18, 22], [19, 23], [20, 21], [21, -1], [24, -1], [27, 18], [30, -1], [33, 24], [36, -1]]
+dwellings = [{ building = 21, line = 3, step = 2 }]
+roles = [{ building = 26, role = { grail = true } }]
+sources = ["dll-town-rows", "dat-towns", "site-towns"]
+
+[[towns.town]]
+name = "Factory"
+silo = { "base:crystal" = 1 }
+moat_damage = 70
+war_machine = "base:ammo_cart"
+puzzle = "fac"
+slots = [[10, 17], [16, 6], [18, 21], [19, 22], [20, 23], [21, -1], [24, -1], [27, -1], [30, 18], [33, -1], [36, -1]]
+# The Shipyard's id is the Mana Generator here: Factory builds no ships.
+special_6 = { "base:ore" = 5, "base:gold" = 1000 }
+dwellings = [{ building = 22, line = 8, step = 0 }, { building = 23, line = 8, step = 1 }]
+roles = [
+    { building = 6, role = { defender = { mana = 20 } } },
+    { building = 17, role = { artifact_merchants = true } },
+    { building = 26, role = { grail = true } },
+]
+# The game's Halfling (creature 138) is the town's first.
+first_creature = 138
+sources = ["dll-town-rows", "dat-towns", "site-towns"]
+
+[[towns.town]]
+name = "Bulwark"
+silo = { "base:wood" = 1, "base:ore" = 1 }
+moat_damage = 70
+wall_bonus = 1
+war_machine = "base:first_aid_tent"
+puzzle = "bul"
+slots = [[10, -1], [16, 6], [18, 17], [19, 21], [20, 22], [21, 18], [24, -1], [27, -1], [30, -1], [33, -1], [36, -1]]
+roles = [
+    { building = 26, role = { grail = true } },
+    { building = 26, role = { defender = { defense = 20 } } },
+]
+sources = ["dll-town-rows", "dll-bulwark-walls", "dat-towns", "site-towns"]
+
+[towns.transformer]
+dragons = ["Couatl", "Crimson Couatl"]
+sources = ["site-towns"]
+
+# Conflux's Vault of Ashes, onto the game's record.
+[towns.vault]
+faction = "ab:conflux"
+entry = "firebrdhorde0"
+line = 7
+creatures = ["ab:firebird", "ab:phoenix"]
+growth = 1
+buildings = [24, 25]
+requires = ["pyre", "upg_pyre"]
+slot = 19
+cost = { "base:mercury" = 5, "base:gold" = 5000 }
+sources = ["dll-vault", "dat-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Thieves' Guild"]
+what = "two more levels of what the Tavern's guild tells, and the towns' garrisons"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Grotto"]
+what = "sacrifices creatures and artifacts for experience, as an Altar of Sacrifice"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Lodestar"]
+what = "every land terrain is native to the Cove's creatures"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Bank"]
+what = "a loan of 2500 gold for 500 a day less from the town for 5 days"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Lightning Rod"]
+what = "lightning on every enemy stack in the first round of each battle of the owner's heroes, 7 x (4 + the town's buildings)"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Fair"]
+what = "a better rate at the Marketplaces, as two of them"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Sieidi of the Runes"]
+what = "teaches the town's own heroes, and those with Scholar, Runes"
+sources = ["dat-towns", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-6"
+table = "building"
+names = ["Altar of the Runes"]
+what = "the owner's stacks start a battle with one rune level"
+sources = ["dat-towns", "site-towns"]
+
+# ---------------------------------------------------------------------------------------------
+# The map's objects.
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dat-banks"
+kind = "original-data"
+ref = "HotA.dat, crbank21 to -32, string 7: each level's seven stacks of guards by place"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-banks"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, hooks of visit_creature_bank 0x4A15A0: a looted Churchyard (class 16 subclass 29) takes one morale from a hero once (0x10124D30)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[unbuilt]]
+stub = "HTA-STUB-7"
+table = "object_type"
+names = ["Churchyard"]
+what = "a looted one takes 1 morale from each hero that visits it, once"
+sources = ["dll-banks", "site-towns"]
+
+[[unbuilt]]
+stub = "HTA-STUB-7"
+table = "object_type"
+names = ["Black Tower"]
+what = "its dragon stands in the guards' fifth place"
+sources = ["dat-banks"]
+
+[[unbuilt]]
+stub = "HTA-STUB-7"
+table = "object_type"
+names = ["Ruins"]
+what = "its Power Liches stand in the guards' seventh place"
+sources = ["dat-banks"]
+
+# ---------------------------------------------------------------------------------------------
+# Creatures: what a creature does beyond its record's numbers and flags, in the packs' terms. A
+# spell is a key as the `hota` pack writes it. Creatures without an entry have nothing beyond.
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dat-monabil"
+kind = "original-data"
+ref = "HotA.dat, monabil0: each creature's ability line, in the order of the numbers 150 to 199"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "site-creatures"
+kind = "wiki"
+ref = "HotA's own feature list (h3hota.com), the new creatures' lines: Nymph, Oceanid and Argali immune to Ice Bolt and Frost Ring; Sea Serpent and Haspid poison 30 % of their attacks, a tenth of the full health at once and each of 3 rounds, at most half; Satyr, Leprechaun and the Shamans cast Mirth, Fortune and Air Shield at Advanced, 3 times a battle, for 6 rounds; Steel Golem takes 80 % less from spells; Fangarm retaliates without limit; Halfling Grenadier's luck is at least 1; the abilities the engine has no term for"
+url = "https://h3hota.com/"
+retrieved = "2026-12-29"
+
+# Teleportation is the game's own (Devils): the path does not matter.
+[[creature_abilities]]
+names = ["Nymph", "Oceanid"]
+abilities = [
+    { kind = "teleports" },
+    { kind = "spell_immunity", spell = "base:frost_ring" },
+    { kind = "spell_immunity", spell = "base:ice_bolt" },
+]
+sources = ["dat-monabil", "site-creatures"]
+
+[[creature_abilities]]
+names = ["Argali"]
+abilities = [
+    { kind = "spell_immunity", spell = "base:frost_ring" },
+    { kind = "spell_immunity", spell = "base:ice_bolt" },
+]
+sources = ["dat-monabil", "site-creatures"]
+
+# As the Wyvern Monarch's: the same spell, chance and living targets.
+[[creature_abilities]]
+names = ["Sea Serpent", "Haspid"]
+abilities = [{ kind = "spell_after_strike", spell = "base:poison", mastery = 0, chance_percent = 30, rounds = 3, living = true }]
+sources = ["dat-monabil", "site-creatures"]
+
+[[creature_abilities]]
+names = ["Satyr"]
+abilities = [{ kind = "spell_caster", spell = "base:mirth", mastery = 2, power = 6 }]
+sources = ["dat-monabil", "site-creatures"]
+
+[[creature_abilities]]
+names = ["Leprechaun"]
+abilities = [{ kind = "spell_caster", spell = "base:fortune", mastery = 2, power = 6 }]
+sources = ["dat-monabil", "site-creatures"]
+
+[[creature_abilities]]
+names = ["Shaman", "Great Shaman"]
+abilities = [{ kind = "spell_caster", spell = "base:air_shield", mastery = 2, power = 6 }]
+sources = ["dat-monabil", "site-creatures"]
+
+[[creature_abilities]]
+names = ["Fangarm"]
+abilities = [{ kind = "unlimited_retaliations" }]
+sources = ["dat-monabil", "site-creatures"]
+
+[[creature_abilities]]
+names = ["Steel Golem"]
+abilities = [{ kind = "spell_damage_reduction", percent = 80 }]
+sources = ["dat-monabil", "site-creatures"]
+
+[[creature_abilities]]
+names = ["Halfling Grenadier"]
+abilities = [{ kind = "minimum_luck", value = 1 }]
+sources = ["dat-monabil", "site-creatures"]
+
+[[creature_abilities]]
+names = ["Sandworm", "Olgoi-Khorkhoi"]
+abilities = [
+    { kind = "spell_immunity", spell = "base:blind" },
+    { kind = "spell_immunity", spell = "base:stone_gaze" },
+]
+sources = ["dat-monabil", "site-creatures"]
+
+# A turret as the Arrow Tower, which HotA's Factory has in its place (its siege: T2c2).
+[[creature_abilities]]
+names = ["Electric Tower"]
+abilities = [{ kind = "turret" }, { kind = "no_distance_penalty" }, { kind = "no_wall_penalty" }]
+sources = ["dat-monabil"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Sea Dog"]
+what = "accurate shot: kills beyond its damage"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Ayssid"]
+what = "ferocity: a second blow when the first kills"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Sea Witch", "Sorceress"]
+what = "Weakness on the target after a shot, Disrupting Ray on a weakened one"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Nix"]
+what = "ignores 30 % of the attacker's Attack"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Nix Warrior"]
+what = "ignores 60 % of the attacker's Attack"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Haspid"]
+what = "revenge: its damage grows with its losses"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Fangarm"]
+what = "Hypnotize on the stack it strikes, its power the Fangarms' count"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Leprechaun"]
+what = "doubles its side's chance of luck"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Halfling Grenadier"]
+what = "its shots ignore 20 % of the target's Defense"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Mechanic", "Engineer"]
+what = "repairs a mechanical stack once a battle, 10 (Mechanic) or 20 (Engineer) health each"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Automaton", "Sentinel Automaton"]
+what = "mechanical (repaired, never raised); detonation: its death harms the neighbours"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Dreadnought", "Juggernaut"]
+what = "mechanical (repaired, never raised); heat stroke: an attack on a cone of hexes"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Sandworm", "Olgoi-Khorkhoi"]
+what = "moves underground"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Olgoi-Khorkhoi"]
+what = "devours corpses for further strikes"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Gunslinger", "Bounty Hunter"]
+what = "a pre-emptive shot at a shooter, once a round (Gunslinger) or always (Bounty Hunter)"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Couatl", "Crimson Couatl"]
+what = "invulnerable for a round once a battle, at the price of its turn (Couatl) or free (Crimson Couatl)"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Kobold", "Kobold Foreman"]
+what = "1 gold a day each"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Argali"]
+what = "enemies beside it take 20 % more from spells"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Steel Elf"]
+what = "shoots with an enemy beside it"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Yeti", "Yeti Runemaster"]
+what = "a harmful effect lasts one round"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Yeti Runemaster"]
+what = "runes of its own, as Expert Runes"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Great Shaman"]
+what = "freezing shot: Freezing on the target, 20 %"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["War Mammoth"]
+what = "+100 % Defense when it defends, for +20 %"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Jotunn", "Jotunn Warlord"]
+what = "teleports an ally, once a battle (Jotunn) or without limit (Jotunn Warlord); enemy fliers are 1 or 2 slower"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-2"
+table = "creature"
+names = ["Cannon"]
+what = "shoots at walls too (its record's catapult flag is left out)"
+sources = ["dat-monabil", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-1"
+table = "creature"
+names = ["Electric Tower"]
+what = "ignores the target's Defense"
+sources = ["dat-monabil"]
+
+# ---------------------------------------------------------------------------------------------
+# Skills, spells, classes and heroes
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dll-offers"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading: hero_secondary_offer's intervals (0x10129C90 at its class tests 0x4DAD74): classes 17, 19, 21 and 23 join the game's magic classes on 3 and 3 levels"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[magic_classes]
+names = ["Navigator", "Artificer", "Elder"]
+sources = ["dll-offers"]
+
+[[source]]
+id = "dat-skills"
+kind = "original-data"
+ref = "HotA.dat, secskill28 and secskill29 (the levels' texts), spell081 (a creature's effect on a stack that is no machine), hero195 (specialty kind 8)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[unbuilt]]
+stub = "HTA-STUB-3"
+table = "secondary_skill"
+names = ["Interference"]
+what = "the enemy hero's Power is 10, 20 or 30 % lower in battle"
+sources = ["dat-skills"]
+
+[[unbuilt]]
+stub = "HTA-STUB-3"
+table = "secondary_skill"
+names = ["Runes"]
+what = "the hero's stacks gather rune levels in battle, up to 3, 6 or 9"
+sources = ["dat-skills"]
+
+[[unbuilt]]
+stub = "HTA-STUB-3"
+table = "spell"
+names = ["Freezing"]
+what = "the target cannot act and takes 25 % more until it is harmed"
+sources = ["dat-skills", "site-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-5"
+table = "hero"
+names = ["Frederick"]
+what = "his specialty, of a kind the game has not"
+sources = ["dat-skills"]
+
+# ---------------------------------------------------------------------------------------------
+# Artifacts: what an artifact does beyond its primary skills, in the packs' terms. A combination's
+# are what it adds to its parts, which count while it is worn.
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dat-artifacts"
+kind = "original-data"
+ref = "HotA.dat, art141 to art165 (each artifact's line on what it does, whole for a combination, its parts included) and artsinfo0 (the parts; the Golden Goose adds 4750 gold to its parts)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "site-artifacts"
+kind = "wiki"
+ref = "HotA's own feature list (h3hota.com), the new artifacts' lines: classes, places, prices and effects as HotA.dat's"
+url = "https://h3hota.com/"
+retrieved = "2026-12-29"
+
+# 50 % with its parts, whose shares are 5, 10 and 15.
+[[artifact_effects]]
+names = ["Pendant of Reflection"]
+effects = [{ kind = "magic_resistance", bp = 2000 }]
+sources = ["dat-artifacts", "site-artifacts"]
+
+# Its +5, +5, +4 and +4 are its four parts'.
+[[artifact_effects]]
+names = ["Ironfist of the Ogre"]
+effects = [
+    { kind = "opening_spell", spell = "base:haste", mastery = 3, power = 50 },
+    { kind = "opening_spell", spell = "base:bloodlust", mastery = 3, power = 50 },
+    { kind = "opening_spell", spell = "base:fire_shield", mastery = 3, power = 50 },
+    { kind = "opening_spell", spell = "base:counterstrike", mastery = 3, power = 50 },
+]
+sources = ["dat-artifacts", "site-artifacts"]
+
+[[artifact_effects]]
+names = ["Golden Goose"]
+effects = [{ kind = "daily_resource", resource = "base:gold", amount = 4750 }]
+sources = ["dat-artifacts", "site-artifacts"]
+
+[[artifact_effects]]
+names = ["Runes of Imminency", "Demon's Horseshoe"]
+effects = [{ kind = "luck", amount = -1, affects = "enemy" }]
+sources = ["dat-artifacts", "site-artifacts"]
+
+[[artifact_effects]]
+names = ["Shaman's Puppet"]
+effects = [{ kind = "luck", amount = -2, affects = "enemy" }]
+sources = ["dat-artifacts", "site-artifacts"]
+
+[[artifact_effects]]
+names = ["Hideous Mask", "Ring of Suppression"]
+effects = [{ kind = "morale", amount = -1, affects = "enemy" }]
+sources = ["dat-artifacts", "site-artifacts"]
+
+[[artifact_effects]]
+names = ["Pendant of Downfall"]
+effects = [{ kind = "morale", amount = -2, affects = "enemy" }]
+sources = ["dat-artifacts", "site-artifacts"]
+
+[[artifact_effects]]
+names = ["Sleepkeeper"]
+effects = [{ kind = "mind_immunity" }]
+sources = ["dat-artifacts", "site-artifacts"]
+
+[[unbuilt]]
+stub = "HTA-STUB-4"
+table = "artifact"
+names = ["Diplomat's Cloak"]
+what = "surrender to an army without a hero, retreat and surrender in a town's defense and in the first round after a spell, the army three times as strong to neutral armies and in the Thieves' Guild"
+sources = ["dat-artifacts", "site-artifacts"]
+
+[[unbuilt]]
+stub = "HTA-STUB-4"
+table = "artifact"
+names = ["Wayfarer's Boots"]
+what = "a step costs 100 on any terrain"
+sources = ["dat-artifacts", "site-artifacts"]
+
+[[unbuilt]]
+stub = "HTA-STUB-4"
+table = "artifact"
+names = ["Ring of Oblivion"]
+what = "the battle's losses are final: nothing is raised or healed back, no corpse stays"
+sources = ["dat-artifacts", "site-artifacts"]
+
+[[unbuilt]]
+stub = "HTA-STUB-4"
+table = "artifact"
+names = ["Cape of Silence"]
+what = "no hero casts a spell of levels 1 and 2 in battle"
+sources = ["dat-artifacts", "site-artifacts"]
+
+[[unbuilt]]
+stub = "HTA-STUB-4"
+table = "artifact"
+names = ["Charm of Eclipse", "Seal of Sunset"]
+what = "the enemy hero's Power is 10 % lower in battle"
+sources = ["dat-artifacts", "site-artifacts"]
+
+[[unbuilt]]
+stub = "HTA-STUB-4"
+table = "artifact"
+names = ["Plate of Dying Light"]
+what = "the enemy hero's Power is 25 % lower in battle"
+sources = ["dat-artifacts", "site-artifacts"]
+
+[[unbuilt]]
+stub = "HTA-STUB-4"
+table = "artifact"
+names = ["Horn of the Abyss"]
+what = "Fangarms rise from a living stack that dies, half its health and at most half its count, and stay with the army"
+sources = ["dat-artifacts", "site-artifacts"]
+
+# ---------------------------------------------------------------------------------------------
+# The map's objects (HT-22): what each visit does, in the packs' terms, by the game's class and
+# subclass; `numbers` are those of the map editor's line on it, in its order (checked). A row
+# without a `kind` is one the engine has no term for: an `[[unbuilt]]` row says what it does. Left
+# out: the Quest Gate (212, 1000), whose quest is the map's (E34 M3).
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dat-objects"
+kind = "original-data"
+ref = "HotA.dat, mapeddescr0, string 7: the map editor's line on each object, with its amounts and chances; actobj000 to -012, picobj000 to -003, impobj000 to -004, captobj001: the objects of classes 144, 145, 146 and 87 by subclass"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-objects"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading: visit_object's hook (0x10195420) hands classes 144 to 146 and 87 to an object a subclass (tables 0x14686F50 to 0x14686F68, filled at 0x10166600 to 0x10167798), whose methods are its set-up in a new game (+0x18), its week's start (+0x1C) and its visit (+0x20): the Colosseum 0x1016EB40 (2 more, once for each hero and place), the Mineral Spring 0x1016F290 (its mark cleared with the battle's bonuses, 0x10194650), the Gazebo 0x1016EC80 (its experience times Learning), the Derrick 0x1016F4C0 (1 at first and 2 a week, times 500 gold), the Sea Barrel 0x1016C140, the Jetsam 0x1016C0D0 and 0x1016F0F0, the Vial 0x1016C440, the Trapper Lodge 0x1016C340, the Prospector 0x1016C500, the Lamp 0x1016C000; 0x10170010 the team's mark of a kind"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-variants"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, the game's classes by subclass: the Observation Tower (58, 1) reveals the Redwood Observatory's radius 20 under a text of its own (0x10199640); the Cannon Yard (106, 1) sells creature 146 at its cost (0x10192510); the Shrine (88, 3) draws a spell of level 4 (0x10199CF0); the Hero Camp (62, 1) is a Prison with other texts (0x10194A40, 0x1018AF20); the Hill Fort (35, 1) upgrades creatures of levels 1 to 5 (0x101142D0) at twice their gold (0x101990B0); the Grave (212, 1001) holds 3 to 8 times 500 gold and a treasure or minor artifact (0x10195DEF)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[object]]
+name = "Temple of Loyalty"
+class = [144, 0]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Skeleton Transformer"
+class = [144, 1]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Colosseum of the Magi"
+class = [144, 2]
+numbers = [2]
+kind_mark = true
+kind = 'gift = { gives = { choice = { skills = ["power", "knowledge"], amount = 2 } } }'
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Watering Place"
+class = [144, 3]
+numbers = [1000]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Mineral Spring"
+class = [144, 4]
+numbers = [1, 600]
+kind_mark = true
+kind = "bonus = { mark = 17, luck = 1, points = 600 }"
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Hermit's Shack"
+class = [144, 5]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Gazebo"
+class = [144, 6]
+numbers = [2000, 1000]
+kind_mark = true
+kind = 'gift = { gives = { experience = 2000 }, prices = [{ "base:gold" = 1000 }] }'
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Junkman"
+class = [144, 7]
+numbers = [7]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Derrick"
+class = [144, 8]
+numbers = [1, 500, 1000]
+kind = 'water_wheel = { resource = "base:gold", first = 500, later = 1000 }'
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Warlock's Lab"
+class = [144, 9]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Prospector"
+class = [144, 10]
+numbers = [50, 500, 50, 5, 1]
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Trailblazer"
+class = [144, 11]
+numbers = [75]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Trapper Lodge"
+class = [144, 12]
+numbers = [50, 300, 500, 25, 3, 5, 25, 3, 5]
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Ancient Lamp"
+class = [145, 0]
+numbers = [4, 6]
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Sea Barrel"
+class = [145, 1]
+numbers = [20, 80, 3, 6]
+kind = 'find = { draws = [{ chance = 20, holds = "nothing" }, { chance = 80, holds = { resources = { amount = [3, 6], resources = ["base:mercury", "base:sulfur", "base:crystal", "base:gems"] } } }], leaves = true }'
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Jetsam"
+class = [145, 2]
+numbers = [25, 25, 5, 25, 5, 200, 25, 10, 500]
+kind = 'find = { draws = [{ chance = 25, holds = "nothing" }, { chance = 25, holds = { fixed = { resources = { "base:ore" = 5 } } } }, { chance = 25, holds = { fixed = { resources = { "base:ore" = 5, "base:gold" = 200 } } } }, { chance = 25, holds = { fixed = { resources = { "base:ore" = 10, "base:gold" = 500 } } } }], leaves = true }'
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Vial of Mana"
+class = [145, 3]
+numbers = [30, 60]
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Seafaring Academy"
+class = [146, 0]
+numbers = [2000]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Observatory"
+class = [146, 1]
+numbers = [2]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Altar of Mana"
+class = [146, 2]
+numbers = [4]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Town Gate"
+class = [146, 3]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Ancient Altar"
+class = [146, 4]
+numbers = [25]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Airship Yard"
+class = [87, 1]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Hill Fort"
+id = "small_hill_fort"
+class = [35, 1]
+numbers = [1, 5]
+sources = ["dat-objects", "dll-variants"]
+
+[[object]]
+name = "Observation Tower"
+class = [58, 1]
+numbers = [20]
+kind = "reveal_area = { radius = 20 }"
+sources = ["dat-objects", "dll-variants"]
+
+[[object]]
+name = "Hero Camp"
+class = [62, 1]
+kind = "prison = {}"
+sources = ["dat-objects", "dll-variants"]
+
+[[object]]
+name = "Shrine of Magic Mystery"
+class = [88, 3]
+numbers = [4]
+kind_mark = true
+kind = "shrine = { level = 4 }"
+sources = ["dat-objects", "dll-variants"]
+
+[[object]]
+name = "Cannon Yard"
+class = [106, 1]
+kind = 'war_machine_factory = { machines = ["cannon"] }'
+sources = ["dat-objects", "dll-variants"]
+
+[[object]]
+name = "Grave"
+class = [212, 1001]
+numbers = [1500, 4000, 3]
+sources = ["dat-objects", "dll-variants"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Temple of Loyalty"]
+what = "an army of mixed factions loses no morale for it until the next day"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Skeleton Transformer"]
+what = "turns a hero's creatures into Skeletons, as Necropolis's building"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Watering Place"]
+what = "once a week the hero's points left go for 1000 more the next day"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Hermit's Shack"]
+what = "one of the hero's secondary skills, drawn, a level up, once for each hero"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Junkman"]
+what = "buys a hero's artifacts but Spell Scrolls, at seven Marketplaces"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Warlock's Lab"]
+what = "turns mercury, sulfur, crystal and gems into one another, one for one"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Prospector"]
+what = "each week 500 gold or 5 sulfur, one as likely as the other, to its first visitor"
+sources = ["dat-objects", "dll-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Trailblazer"]
+what = "a step from Wasteland costs the hero 75 until the week's end"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Trapper Lodge"]
+what = "once 300 to 500 gold in hundreds (50 %), or 3 to 5 Gremlins or Kobolds (25 % each)"
+sources = ["dat-objects", "dll-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Ancient Lamp"]
+what = "4 to 6 Master Genies for hire; gone when all are hired"
+sources = ["dat-objects", "dll-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Vial of Mana"]
+what = "30 to 60 spell points in tens, half of those past the hero's maximum; gone then"
+sources = ["dat-objects", "dll-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Seafaring Academy"]
+what = "Navigation and two drawn skills taught or a level up, 2000 gold each"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Observatory"]
+what = "the hero sees 2 tiles further until the week's end"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Altar of Mana"]
+what = "creatures given up for spell points, up to four times the hero's maximum"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Town Gate"]
+what = "takes the hero to a town of his side"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Ancient Altar"]
+what = "25 Haspids guard the Horn of the Abyss, once"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Airship Yard"]
+what = "sells an Airship, which crosses land and water"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Hill Fort"]
+what = "upgrades creatures of levels 1 to 5 for twice their gold"
+sources = ["dat-objects", "dll-variants"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Grave"]
+what = "once 1500 to 4000 gold in steps of 500 and a treasure or minor artifact, for 3 morale until the next battle"
+sources = ["dat-objects", "dll-variants"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Two Way Sea Portal"]
+what = "it stands on water, where a game's build refuses a teleporter (ADV-QUIRK-44)"
+sources = ["dat-objects"]

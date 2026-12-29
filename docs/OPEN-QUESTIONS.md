@@ -6,25 +6,6 @@ Since Phase 0 (2026-10-07) every lane adds its questions here with a lane id tha
 
 ## Open
 
-### Q2 — Project name and crate prefix
-
-The repo is `homm3`; crates use the provisional prefix `h3-`. "Heroes of Might and Magic" is a trademark of its owner; a public project name should probably avoid implying endorsement. Decide before first public release; renaming later is cheap but not free.
-
-**2026-10-24 (Q59):** asked before the repository goes public, the user had no preference: it goes public as `homm3` with the prefix `h3-`, and the README says the project is not affiliated. A later rename stays possible (it then also moves links and forks).
-
-**2026-12-21 (SRV-Q42):** `homm3` and `h3` stay for the 0.x releases; the name is decided before 1.0 or before clients are published. *Replaced by the next day's answer, since the first release holds the client.*
-
-**2026-12-22 (the user, with E22's questions):** **the project gets a name of its own before the first release.** The links' scheme and the player's folder follow it (CLT-Q190, answered the same day). **Open: which name.** An agent may prepare suggestions; the choice is the user's. Not chosen: the working names for every 0.x.
-
-This entry **stops the first release, the server's part too**: `packaging/release/names.sh` lets nothing be published while its heading stands here. It looks at this file only, not at the code, so **the entry moves to the answered ones only in the pull request that has renamed**:
-
-- **the links' scheme**, `h3` today: `link::SCHEME` in `clients/crates/h3-client/src/link.rs`, **letters only** (a Linux desktop that `xdg-open` does not know refuses one with a digit); beside it there the desktop entry's file and name, Windows' description (`OURS`), and the words in `h3-client`'s help and in `packaging/client/README.txt`. The links of E21 and E28 take the same scheme;
-- **the player's folder**, `homm3` today: `APP` in `clients/crates/h3-battle-client/src/folder.rs`, and where the help and the package's README name it;
-- **what a download is called**: the archives and the image (`homm3-server-…`, `homm3-client-…`, `packaging/`), the texts that call `homm3` and `h3` working names (`README.md`, `CHANGELOG.md`);
-- **the copyright line**, "the authors of homm3" today: `LEGAL_NOTICE` in `crates/h3-server/src/version.rs` and in `clients/crates/h3-battle-client/src/version.rs`, and the program's words in `packaging/notices.toml` (`test_licence.py` holds the three together).
-
-With the name the user also says whether the repository (its address stands in the downloads' check), the programs (`h3-server`, `h3-client`) and the crates' prefix `h3-` are renamed. Those can come later at a smaller price (a registered link and an installed service name the program's file); the first two cannot: a renamed folder leaves settings, saves and account keys behind, a renamed scheme every link.
-
 ### Q4 — Confirm local compute
 
 Is the CPU a Ryzen 9 3900X (12 cores/24 threads) or the non-X 3900? How much RAM? Used to set initial benchmark and self-play expectations; not blocking.
@@ -130,7 +111,17 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-(no open questions; next ADV-Q82)
+#### ADV-Q83 — The day's turn order: humans before computers, as the original's, or all in colour order (E33 M1 T1)
+
+**Context.** The original plays **every human first, then every computer**, each group in colour order (`next_player_turn` 0x4C6FE0, read in E08 T6b and again now; VCMI 1.7.5's `TurnOrderProcessor` alike). The engine plays all players in one colour order (GAM-TRN-001). The difference was written down on 2026-10-10 and left to "the turn-group work"; no stub was registered, so nothing brought it back. E33 builds on it twice: decision 5 makes a simultaneous day give **what turn order gives**, and decision 9 (the user, ADV-Q82) has the computers "in colour order, by the same rule". The agent had put that to the user as today's order, without saying that the original's is another.
+
+*What it changes.* A game with a computer between or before the humans: Red a computer, Blue and Tan people. Today Red moves first each day; in the original Blue, Tan, then Red. With simultaneous turns a computer in colour order can make a person wait for it; with humans first no person ever waits for a computer.
+
+**Options.** (a) **Humans first, then computers, everywhere** (the original's), and in simultaneous play too: a computer waits for every human in contact with it and for earlier computers, a person only for earlier people. Golden replays with a computer before a human have to be recorded again (not counted yet). (b) Humans first in turn order, but computers in colour order under simultaneous turns: a setup's day would then no longer give what its turn order gives (against decision 5). (c) As today, all in colour order, registered as a deliberate difference from the original.
+
+**Recommendation:** (a). It is the original's (`docs/08-work-process.md`, "Faithful to the original"), it is what HD does, and it waits least: the user's first goal. It is a small task of its own before M2 (the schedule's order, GAM-TRN-001, the replays).
+
+**Blocked:** T5 measures both orders until it is answered; T6 needs it.
 
 ### Server lane (`SRV-Q<n>`)
 
@@ -494,16 +485,6 @@ while the names joined are fewer than their count less two, then ", & " for the 
 joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
 (`h3_map_view::ending::Words::team`).
 
-#### MCL-Q181 — The map's music under a battle's opening tune (E24 M8, the second look; a reading)
-
-The user heard the other turn's tune under the battle's opening tune and expected it to fade as the tune
-starts. In the original it plays on: `battle_start` asks for the fight's music only when its tune has ended
-(at most 10 s), and that request fades the old track (0.9 s; design-m8 §8.53). So for whoever attacks, whom
-a computer attacks and the attacked side of a network game; only a hot seat's cover fades it before.
-Options: (a) the original's; (b) the map's track fades out as the tune starts, in every case. **Recommended
-(a)**: it is how every battle of the original opens, no slip of its code. Built: (a). (b) is one line in the
-battle client's sound (`Player::start`). Blocks nothing.
-
 #### MCL-Q187 — The other players' tune without the focus (E24 M8, the second hand test; a reading)
 
 While another player's turn runs, the original's sound manager takes no request (its +0x84 is 0,
@@ -514,34 +495,6 @@ original's. **Recommended (a)**: the original's reads as a slip of the shared sw
 one PC would sound at once. Built since M3: (a), left so meanwhile because the user's note of this
 test asks for silence without the focus. Blocks nothing.
 
-#### MCL-Q189 — The points left when a path's next step is dearer (E24 M8, §8.62, a reading)
-
-A path past today's reach is walked as far as the points pay. In the original the walk tries the next step too, and
-a step it cannot pay takes **all** points left (`hero_move_step` 0x480864 to 0x48087A; ADV-MOV-006 names it). It
-shows only where what is left would still pay a cheaper step beside the hero (else the drop to 0 after a step took
-it already): with 80 points left on a dirt road (75 a step) and a path that leaves the road (100), the hero ends
-with 0 there. Our walk sends today's part alone, for `MoveHero` rejects a path with a step not paid, so the 80 stay,
-the hero list's bar shows them, and the Move Reminder asks at End Turn. Options:
-
-- **(a) The original's:** `MoveHero` takes a path whose last step is not paid and sets the points to 0 there (an
-  engine rule, `cross-lane` adventure; the AI lane's action space and the replays' hash stay, new behaviour for such
-  a path alone).
-- **(b) As built:** the points stay; the player may use them or not.
-
-**Recommended (b)**: the loss is a side effect of how the loop stops, it only ever costs the player something, and
-one who keeps the points can still end his turn. (a) is the original's to the point, should you want it. Blocks
-nothing.
-
-#### MCL-Q179 — A click meant for the map as the others' walks begin ends them (E24 M8 T11, §8.64; ours)
-
-A waiting player may click his lists or the minimap. If his turn comes at that moment, the click ends the others'
-walks before he saw them, and nothing shows them again until the Adventure Options' button is built
-(`MCL-STUB-7`). The original has no such case: its replay starts by the player's own click. Options:
-
-- **(a) As agreed:** any click or key ends them at once.
-- **(b) In their first half second a click or a key does nothing;** after it as (a).
-
-**Recommended (b)**: nobody reads the walks and ends them within half a second. Built: (a). Blocks nothing.
 
 #### MCL-Q191 — Escape while typing in a battle keeps the line (E24 M8, §8.55, an oddity of the original)
 
@@ -550,36 +503,31 @@ edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the 
 in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
 Blocks nothing.
 
-#### MCL-Q193 — The walk that ended in an attack on you shows after the battle (E24 M8 T11, §8.64; ours)
-
-A battle against a waiting player opens at once, without the attacker's walk (nothing moves his view meanwhile). The
-walk shows with the others at his own turn's start, the battle's result at its place. Options:
-
-- **(a) So:** every walk in order at the turn's start, as the original's records have it.
-- **(b) The attacker's own walk live before its battle,** the view following it, and left out later. You see who comes
-  before you fight, but the view moves in another's turn.
-
-**Recommended (a)**, which is your rule to the letter and the original's order. Built: (a). Blocks nothing.
-
-#### MCL-Q180 — What an ally's town serves a player who opens it from afar (E24 M8, design-m8 §8.57, a reading)
-
-With MCL-Q195 an ally's town screen opens from anywhere. The original tests the owner there in three places
-alone (the build dialog's Build, a dwelling's Recruit, the Marketplace) and serves the opener in all others, for
-his own gold: a hero hired in the ally's tavern onto the ally's gate (`town_tavern_click` 0x5D82B0), a boat at his
-Shipyard (0x5D36B4), the Portal of Summoning's creatures into his garrison (0x5D2950, whose hire leaves out the
-dwellings' owner flag), a spell book, war machines, artifacts and University skills for his hero there, his
-garrison turned into Skeletons, his garrison hero sent out, his hero sent through his Castle Gate to the
-opener's town. The engine takes these commands from the owner and, a visit's services, from the player of a
-visiting hero (E10 decisions 23 and 24, TWN-TAV-003, TWN-REC-001; the user, 2026-12-16: an ally's town sells
-nothing). Options: (a) as built: from afar an ally's town is read, nothing is served (`MCL-STUB-85`'s
-controls disabled); (b) the original's, each service (the engine's rules changed, `cross-lane` town); (c) only
-the two that touch nothing of the ally's, the hire and the boat. **Recommended (a)**: where the original thought
-of the owner it refuses, the rest is a missing test, and several of them change another player's town or
-heroes. Built (a). Blocks nothing.
-
 ### Map client sub-lane 1, E24's last task (`MCL-Q200` to `MCL-Q299`, then `MCL-Q500` to `MCL-Q599`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
+
+#### MCL-Q516 — A right press betrays a buried event (E24 L3, design-last §9.32, an oddity of the original)
+
+A right press on ground names it and adds a line where it can be dug. Over a hidden event it cannot, so the line is missing
+and a careful player finds every event by it (`tile_diggable` 0x4FCCF0 reads the event's class; recorded, `popup-ground`).
+The dig itself betrays the event the same way since E09 T82 (`TWN-QUIRK-35`). Options: (a) as the original's; (b) the line
+shown over an event too, the dig's refusal alone telling it. **Recommended (a)**: it is the original's, for every player
+alike, and the dig tells it already. Built: (a). Blocks nothing.
+
+#### MCL-Q518 — A garrison's popup in the last town's colours (E24 L3, design-last §9.31, a slip of the original)
+
+A map garrison's quick view uses the towns' background picture without colouring it for anybody, so it shows as the last
+town's quick view left it: blue as in its file at first, then the colours of whatever town was looked at last (recorded,
+`popup-garrison-colours`). They say nothing of the garrison's owner. Options: (a) as the original's; (b) the owner's
+colours, a neutral one's the viewer's, as a town's. **Recommended (a)**: it is the original's look; (b) would be the clearer
+one if you want it as a fix. Built: (a). Blocks nothing.
+
+#### MCL-Q517 — The Lean To's mark on its name's line (E24 L3, design-last §9.30, a slip of the original)
+
+In the popups every object's mark (visited or not) stands under its name after a blank line; the Lean To's alone follows on
+the name's own line (0x414768 takes the hint's " %s" for "\n\n%s"). Options: (a) as the original's; (b) as every other
+object's. **Recommended (a)**: harmless. Built: (a). Blocks nothing.
 
 #### MCL-Q556 — When Replay Opponent Turn is enabled (E24 L8, a difference)
 
@@ -703,7 +651,22 @@ reworked (a state-hash change anyway). Blocks nothing.
 
 ### WoG lane (`WOG-Q<n>`)
 
-(no open questions)
+#### WOG-Q10 — WoG's creatures in the random draws, and WoGify's own swaps (E35 T2c2; for increment 2's checkpoint, blocks nothing)
+
+WOG-Q9 put WoG's artifacts into the regular random draws. Two things of the same kind are still as ERA has
+them; nothing of WoG's is played yet, so both can wait for the checkpoint.
+
+1. **The creatures.** ERA draws no random monster and no Refugee Camp's creature among WoG's own; WoGify
+   (option 139) turns some monsters of the map into them. The pack follows with its
+   `not_random_monsters` list. (a) Drop the list: a random monster of a level can be one of WoG's, 11 of
+   the 25 being of level 7 (the nine of the 8th level, the Gorynych, the Dracolich), so a random level 7
+   guard is often far stronger, and a Refugee Camp can offer them. (b) Drop it for the monsters and keep it for the
+   camps (one list today: a small change in the adventure lane). (c) Keep it until the creatures'
+   abilities are built (increment 6). *Recommendation:* (b), with increment 6.
+2. **WoGify's option 143** ("new artifacts", on by default) swaps artifacts on the map for WoG's. With them
+   in the draws, building the swap too would hand them out twice. (a) The option decides whether WoG's
+   artifacts are in the draws. (b) The swap is built as well. *Recommendation:* (a), at increment 8 (off
+   needs the draws' list of artifacts left out, the adventure lane's).
 
 ### Web lane (`WEB-Q<n>`)
 

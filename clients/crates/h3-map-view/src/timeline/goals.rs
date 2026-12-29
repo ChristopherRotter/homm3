@@ -108,7 +108,7 @@ impl Loop {
     }
 
     /// The selected hero's stand, with a host.
-    fn stand_now(&self) -> Option<Stand> {
+    pub(super) fn stand_now(&self) -> Option<Stand> {
         let host = self.host.as_ref();
         host.zip(self.index).map(|(h, i)| self.stand_of(i, h))
     }

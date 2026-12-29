@@ -728,6 +728,13 @@ pub enum GameEvent {
     /// A battle on the map started (GAM-BAT-001, E08 T19a): its heroes by side (attacker first)
     /// and the tile it is fought at; since E24 M8 T6c whether it is hidden (GAM-BAT-017: no
     /// human side, or every human side's player with Quick Combat on). Seen by its owners.
+    ///
+    /// A viewer may not hold the defending hero yet (CLT-Q199 (a), the user, 2026-12-28): a jump
+    /// onto an exit where an enemy hero stands out of sight starts the battle at once, and a fought
+    /// one tells no `HeroSighted` before it; the hero is in the viewer's view after the command. A
+    /// battle over before its first command may take it off the map before any view held it. So a
+    /// client reads both heroes from the battle's observation, never from its map at this event.
+    /// Only a battle decided at its start (GAM-BAT-018) tells the hero first.
     BattleStarted {
         /// The heroes leading the sides, by side index.
         heroes: [Option<HeroId>; 2],
@@ -1564,7 +1571,8 @@ impl<S: Sink> h3_adventure::Sink for AdventureSink<'_, S> {
 /// unowned side's battle commands ([`Actor::System`], E08 T20b2) and its own for a player
 /// ([`GameCommand::System`], E16 M5 T14), which no player issues. While a level-up is open the
 /// game waits for its owner: every other actor's command is rejected (E08 T30, GAM-DEC-002), but
-/// the system's command for the owner, judged as the owner's (its default answer past the hold).
+/// the system's command for the owner, judged as the owner's (its default answer past the hold),
+/// and since E24 M8 the system's hand-over and take-over of any colour ([`passes_hold`]).
 /// After the command the rests whose owners have no open decision run (GAM-DEC-007, E08 T63b).
 /// Each battle the command ends goes to the sink as it ended ([`Sink::battle_ended`]; SRV-Q27
 /// (1)). Last, a sink that keeps events ([`Sink::RECORDS`]) is told each hero's movement points,
@@ -1600,12 +1608,12 @@ pub fn apply<S: Sink>(
     if state.is_over() {
         return Err(GameCommandError::GameOver);
     }
-    // rule: GAM-BAT-017
-    // E24 M8 T6c: a setting, accepted whatever holds the game; it ends nothing.
-    let setting = matches!(command, GameCommand::QuickCombat { .. });
-    if !setting {
+    if !passes_hold(&command) {
         state.check_held(held_as(actor, &command))?;
     }
+    // rule: GAM-BAT-017
+    // E24 M8 T6c: a setting ends nothing.
+    let setting = matches!(command, GameCommand::QuickCombat { .. });
     let checked = !setting
         && !matches!(
             command,
@@ -1732,6 +1740,19 @@ fn held_as(actor: Actor, command: &GameCommand) -> Actor {
         (Actor::System, GameCommand::System(system)) => Actor::Player(system.player()),
         _ => actor,
     }
+}
+
+/// Whether `command` is accepted whatever level-up holds the game: a player's setting (E24 M8 T6c),
+/// and who plays a colour from then (E24 M8, the user's rule of 2026-12-29: the level-up stays its
+/// owner's to answer, never answered for it because another colour changes hands). Neither moves
+/// anything of the game's; a player's system command is refused as ever (`SystemOnly`).
+// rule: GAM-BAT-017, GAM-END-008, GAM-END-009, GAM-DEC-002
+const fn passes_hold(command: &GameCommand) -> bool {
+    matches!(
+        command,
+        GameCommand::QuickCombat { .. }
+            | GameCommand::System(SystemCommand::HandOver { .. } | SystemCommand::TakeOver { .. })
+    )
 }
 
 /// [`apply`]'s command, checked by the game's hold.

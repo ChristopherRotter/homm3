@@ -1,6 +1,6 @@
-//! WoG's readers (E35 T2a2; the wog lane's module, E35 decision 15): ERA 2.304 + WoG 3.9.20's
-//! data as the game finds it, for the `wog` pack's harvest (T2b onwards). Nothing here writes a
-//! pack yet.
+//! WoG's harvest (E35 T2a2, T2b; the wog lane's module, E35 decision 15): ERA 2.304 + WoG 3.9.20's
+//! data as the game finds it (this file), and the `wog` pack made of it: [`edition`] pins the
+//! build, [`creatures`] and [`artifacts`] read the content, [`pack`] writes the pack.
 //!
 //! - **The mods' order** (survey `docs/rules/surveys/E35-wog.md` §1.3): ERA loads the mods named
 //!   in `Mods/list.txt`, and **the lower a mod is in the list, the higher its priority**: an entry
@@ -28,7 +28,11 @@ use std::path::Path;
 use h3_formats::lod::{LodEntry, LodTable, read_entry};
 use h3_formats::text::{TextTable, decode_windows_1252};
 
+pub mod artifacts;
+pub mod creatures;
+pub mod edition;
 pub mod original;
+pub mod pack;
 
 /// The mods the oracle reads (E35 decision 8), in no order of their own: their priority is their
 /// place in `Mods/list.txt`. Era Erm Framework carries no archive; it stays for WoG Scripts'

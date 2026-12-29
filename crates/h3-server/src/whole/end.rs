@@ -89,7 +89,7 @@ pub(super) fn finish(
     let result = session.state().result();
     if result.is_some_and(|result| result.why == EndReason::NoHumanLeft) {
         if saves.keep(game, &journal_path) {
-            eprintln!("h3-server: game {game} over, its players gone: kept for its saves");
+            say!("game {game} over, its players gone: kept for its saves");
             return Finished::Kept;
         }
     } else {
@@ -124,7 +124,7 @@ pub(super) fn finish(
             });
             match written {
                 Ok(path) => {
-                    eprintln!("h3-server: game {game} over, replay {}", path.display());
+                    say!("game {game} over, replay {}", path.display());
                     if !(saved && saves.keep(game, &journal_path)) {
                         remove(&journal_path);
                         if let Some((key, _)) = hosted {
@@ -133,8 +133,8 @@ pub(super) fn finish(
                     }
                     lock(registry).archived(path, listed);
                 }
-                Err(e) => eprintln!(
-                    "h3-server: game {game} over, its replay does not write ({}): its journal stays",
+                Err(e) => say!(
+                    "game {game} over, its replay does not write ({}): its journal stays",
                     e.0
                 ),
             }
@@ -162,11 +162,8 @@ pub(super) fn finish(
                 .map_err(|e| crate::Error(e.to_string()))
         });
         match written {
-            Ok(beside) => eprintln!(
-                "h3-server: game {game}: the replay as played is {}",
-                beside.display()
-            ),
-            Err(e) => eprintln!("h3-server: game {game}: the replay as played: {}", e.0),
+            Ok(beside) => say!("game {game}: the replay as played is {}", beside.display()),
+            Err(e) => say!("game {game}: the replay as played: {}", e.0),
         }
     }
     saves.void(&journal_path, &game.to_string(), &unverified.why);
@@ -176,7 +173,7 @@ pub(super) fn finish(
 /// Removes the finished journal at `path`.
 fn remove(path: &Path) {
     if let Err(e) = fs::remove_file(path) {
-        eprintln!("h3-server: journal {}: {e}", path.display());
+        say!("journal {}: {e}", path.display());
     }
 }
 

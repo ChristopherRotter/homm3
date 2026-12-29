@@ -1403,6 +1403,22 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    event's visibility is resolved when it is emitted, with the state at hand: it carries the
    players who may see it (a move per step, since the fog changes during it), so `project`
    needs no state and a viewer learns of a move only where it can see it.
+   **A step seen at one end is told whole** (amended 2026-12-29 for E24 L6; the user, MCL-Q44 (a),
+   2026-12-22: the original draws a hero stepping out of the fog and back into it, `step_seen`
+   0x480000): a viewer that sees the hero on the tile a step leaves or enters is told both tiles
+   and which of them it sees. The other is a neighbour of the one it sees; nothing else of it is
+   told (no terrain, no object, nothing that stands there), the viewer's observation holds the hero
+   only while it sees his tile, and a step neither of whose tiles shows him stays untold. A
+   **jump** (a teleporter, Dimension Door, Town Portal, a gate, a summoned boat) is no step: each
+   viewer is told the ends it sees and nothing of the other, so no hidden exit is learned
+   (A-41 stays not reproduced).
+   **A computer player's turn** tells two things more (the same amendment; the user, MCL-Q43 (a)
+   and MCL-Q45 (a), 2026-12-22): every viewer the **level of its hourglass**, 0 to 9, the share of
+   its heroes' movement used up as the original's panel shows it (`status_other_turn_step`
+   0x4536F0), never the points or the heroes' number; and, **in a game on one
+   machine only** (a single game, a hot seat), the players that see the hero **which hero's turn
+   it is**, one that stands still too (the original's view goes to him, `ai_hero_turn` 0x5261F0;
+   not in a network game, 0x5262C4, so a server never tells it).
    Object contents beyond their appearance, other players' private state and all RNG state stay
    hidden. An object is shown whole (its type, its tiles, the viewer's own state of its type)
    once the viewer has explored any tile it covers (VCMI's `isVisibleFor`), or on the fringe
@@ -1419,11 +1435,18 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    so every management change, a meeting and an army dialog are told to the owner alone; another
    player learns of a meeting only the step it sees (a step is a step), and of the group only the
    monster's leaving where it sees the tiles. From increment 7 chests, scrolls and boxes look
-   alike; a placed artifact's picture names it; every content and every draw stays hidden until a
+   alike; an artifact lying on the map is named by its picture, one the map places and, *since E24
+   L5 (amended 2026-12-29; ADV-PIK-007, MCL-Q3)*, the one a random artifact became as the game was
+   built, whose picture the original draws (0x4C9990): its identity is public where the object is
+   seen (`ObjectView::artifact`), a player's world holds it, its guards stay hidden until its
+   question; every other content and every other draw stays hidden until a
    visit. A visit tells its visitor's owner what the original's dialog shows and records the
    owner's **knowledge** of the object (a Shrine's spell, a hut's skill, a Tree's price, a
    University's skills, a find emptied, a Pyramid looted), which that player's observation shows
-   from then on. A hero's once-per-hero marks and bonuses are its owner's. An **event is never
+   from then on, *told to it after the command since E24 L5 (`ObjectKnown`, `HeroMarked`), and as
+   its team's own last visit left the object: a find that another team empties later is told to
+   nobody else and stays as it was in this knowledge until the next visit (R-l5-3)*. A hero's
+   once-per-hero marks and bonuses are its owner's. An **event is never
    observed**, not even by its visitor's owner after it fired; its firing is told to the visitor's
    owner alone, its removal to no one. Removals of picked-up objects are seen where the tiles
    are, as a pile's. The legal moves never depend on an event (A-23 withdrawn), so they reveal
@@ -1452,7 +1475,10 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    viewer that has explored a tile of a **town** sees the town as an owned object (its type,
    tiles, `TownId`, owner) and, through the game, its **public facts**: its faction, whether it
    has a Capitol and a fort and the fort's level, its name, and whether it is defended where the
-   step tells it (the cursor). Its **garrison** another team's viewer sees by its **level**, the
+   step tells it (the cursor; *amended 2026-12-29, E24 L5, MCL-Q37 (a), TWN-VEW-010:* told with a
+   hero's moves, for its owner alone, for every town **and map garrison** of another team or none
+   whose entrance it has explored and which an army defends, at every garrison level, 0 too: the
+   attack's cursor of 0x40EAD7 and 0x40EB40, nothing of the army itself). Its **garrison** another team's viewer sees by its **level**, the
    number of its own towns with a Tavern: none at 0, the stacks' creatures at 1, with their size
    words at 2 or more. The counts, the hall, the income, the silo's resources and the garrison
    hero's mark are the **owner's team's**, or a viewer's whose hero within reach has expert
@@ -2130,3 +2156,10 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   water an object is entered from and, off the shore, a monster's, checked where its move into the fog is.
 - 2026-12-22 (E24 M6 T9 `shared/`; `MCL-STUB-145`, the user's consent of the same day): point 6, whether
   an own hero can still move in its owner's view, told with its movement.
+- 2026-12-29 (E24 L6 `shared/`): point 6, a step seen at one end told with both its tiles (MCL-Q44 (a), 2026-12-22,
+  with the user's consent to this amendment, 2026-12-28); the level of a computer player's hourglass (MCL-Q43 (a))
+  and, in a game on one machine alone, the computer's hero whose turn it is (MCL-Q45 (a)), by his answers of 2026-12-22.
+- 2026-12-29 (E24 L5 `shared/`; MCL-Q3, MCL-Q37 (a), MCL-Q42 (a), the user's answers): point 6, which artifact a
+  random one became is public where it is seen, as a placed one; a visit's knowledge told to its visitor's
+  owner, a find's emptying as its team's own last visit left it; the defended towns and map garrisons
+  the cursor names.

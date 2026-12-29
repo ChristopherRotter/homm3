@@ -65,6 +65,7 @@ fn random(count: u32, disposition: u8) -> MonsterSetup {
 fn object_at(x: u16, object_type: ObjectTypeId, monster: Option<MonsterSetup>) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: Pos::new(x, 0, 0),
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),
@@ -328,6 +329,7 @@ fn ground(
     let row = (1u64 << width) - 1;
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: Pos::new(x, y, level),
         blocked: TileMask::default(),
         visitable: TileMask::default(),
@@ -739,6 +741,7 @@ fn scenery_at(x: u16, y: u16, (blocked, visitable): (u64, u64), scenery: Scenery
         monster: None,
         guards: None,
         scenery,
+        class: 0,
         holds: Default::default(),
         owner: None,
     }

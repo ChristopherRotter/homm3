@@ -86,7 +86,7 @@ its player's projection (`docs/06-security.md`, "Information hiding"), as the ba
   budget in point 13; the env's computer seats (`AdventureEnv::with_computers`) and a host with a
   variant a seat (`h3_sim::computer::Host::seated`); `h3 ai duel`, swapped pairs on generated and shipped
   1v1 S maps with their score's interval; the baseline between the two variants (`E31-log.md` T7c8);
-  a game as its player knows it (`GameState::world`); and the eight stubs of `docs/stubs.toml` with this
+  a game as its player knows it (`GameState::world`); and the stubs of `docs/stubs.toml` with this
   epic, where that player still differs from the original.
 - **E09** (the town lane): the towns' economy far enough that a game is the original's. *Done
   2026-12-15.*
@@ -113,16 +113,19 @@ baselines have a score with its interval on the held-out maps.
 - **T2** the goal question in `h3_game::computer` (ADR-0034 points 1 to 4). *Done 2026-12-28
   (`E13-log.md` T2): `choose_or_ask`; about 4.5 questions a turn, 33 to 43 rows at the mean, the cap of
   128 enough for more than 95 % of them.*
-- **T3** the game as an environment in `h3-sim`: one game played from question to question, the
-  learner's and the computer's seats, the result; the questions a game counted.
-- **T4** the observation v1 and the goals' rows (point 6), with the test that two games alike to a
-  player encode alike.
+- **T3** the game as an environment in `h3-sim`. *Done 2026-12-28 (`E13-log.md` T3):
+  `h3_sim::goals::GoalEnv`, one game from question to question; about 140 questions a seat and game at
+  Hard, where the first row scores 0.57 ± 0.08 against the fair player (0.19 at Expert).*
+- **T4** the observation v1 and the goals' rows (point 6). *Done 2026-12-28 (`E13-log.md` T4):
+  `h3_sim::goals::observation`, 4 250 numbers in five blocks, each column named and documented there;
+  two games alike to a player are seen alike.*
 - **T5** the reward, the potential and its weights (point 7), and the batch: many games, automatic
   reset, threads, a bench workload in `benches/ai/`.
 - **T6** the C ABI v39 and `h3env`'s binding, maps given as files (point 8), the held-out check.
 - **T7** the scripted baselines (the first row, a random goal, a greedy collector, a rusher) and the
   evaluation runner (point 9) with their scores.
-- **T8** the checkpoint: the exit criteria's target set, increment 2 refined.
+- **T8** the checkpoint: the exit criteria's target set, increment 2 refined, the environment as built
+  written into `docs/07-simulation-and-ai.md` §1 (a shared path).
 
 ## Exit criteria (the target set at increment 1's checkpoint)
 

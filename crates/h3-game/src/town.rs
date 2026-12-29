@@ -59,7 +59,6 @@ pub(crate) mod hire;
 pub(crate) mod income;
 pub(crate) mod leave;
 pub(crate) mod lighthouse;
-pub(crate) mod list;
 pub(crate) mod market;
 pub(crate) mod merchants;
 pub(crate) mod necromancy;

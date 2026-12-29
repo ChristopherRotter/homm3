@@ -12,14 +12,14 @@
 //! E31 T5e1) plays its games on one.
 
 use h3_battle::{BattleState, Command};
-use h3_contracts::{BattleSide, PlayerId};
+use h3_contracts::{BattleSide, HeroId, PlayerId};
 pub use h3_game::computer::Variant;
-use h3_game::computer::{Census, Memory};
+use h3_game::computer::{AnswerError, Census, Memory, Reply, choose_or_ask};
 use h3_game::{Actor, GameCommand, GameCommandError, GameRuleset, GameState, NoopSink, apply};
 use h3_kernel::{Rng, StreamId};
 use h3_towns::{TownCommand, TownHeroChange};
 
-use crate::adventure::Seat;
+use crate::adventure::{Players, Seat};
 
 /// The computer seats of one game, hosted (E31 T5c, T6f2, T7b1; ADR-0030 points 2, 5, 7, 8, 14),
 /// each seat in its own [`Variant`] (the faithful original or the fair variant, fixed for the
@@ -44,6 +44,8 @@ pub struct Host {
     players: Vec<Option<Computer>>,
     /// The system's stream and the neutral seat's own variant when the neutral seat is hosted.
     system: Option<(Rng, Variant)>,
+    /// Whether the heroes the players select are kept ([`Self::show`]).
+    shown: bool,
 }
 
 /// A hosted computer player: its memory, its seat's stream and its variant.
@@ -63,6 +65,49 @@ impl Computer {
             variant,
         }
     }
+
+    /// Whether it is asked where its heroes go: `agents` holds its `player` and it is fair.
+    fn asks(&self, agents: Players, player: PlayerId) -> bool {
+        agents.contains(player) && self.variant == Variant::Fair
+    }
+
+    /// Its next command for `player` ([`Variant::choose`]), if it has one.
+    fn command(
+        &mut self,
+        state: &GameState,
+        rules: &GameRuleset,
+        player: PlayerId,
+    ) -> Option<Next> {
+        let (memory, stream) = (&mut self.memory, &mut self.stream);
+        let command = self.variant.choose(state, rules, player, memory, stream);
+        command.map(|command| Next::Command(Actor::Player(player), command))
+    }
+
+    /// Its next command or question for `player`, the open question answered with `row`
+    /// ([`choose_or_ask`]).
+    fn reply(
+        &mut self,
+        state: &GameState,
+        rules: &GameRuleset,
+        player: PlayerId,
+        row: Option<usize>,
+    ) -> Result<Option<Next>, AnswerError> {
+        let (memory, stream) = (&mut self.memory, &mut self.stream);
+        let reply = choose_or_ask(state, rules, player, memory, stream, row)?;
+        Ok(reply.map(|reply| match reply {
+            Reply::Command(command) => Next::Command(Actor::Player(player), command),
+            Reply::Question => Next::Question(player),
+        }))
+    }
+}
+
+/// What a hosted seat gives [`Host::next_or_ask`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Next {
+    /// A command, issued as its actor.
+    Command(Actor, GameCommand),
+    /// The question where a hero of this player goes ([`Memory::question`] of [`Host::memory`]).
+    Question(PlayerId),
 }
 
 impl Host {
@@ -93,7 +138,11 @@ impl Host {
             .collect();
         let system = variant_of(Seat::Neutral)
             .map(|variant| (Rng::for_stream(seed, StreamId::AGENT), variant));
-        Self { players, system }
+        Self {
+            players,
+            system,
+            shown: false,
+        }
     }
 
     /// The host of every seat in `variant` of a game of `seed` with `players` players
@@ -153,11 +202,33 @@ impl Host {
     /// loaded game's, as its save kept it), its variant and stream as they were; whether it is
     /// hosted.
     pub fn remember(&mut self, player: PlayerId, memory: Memory) -> bool {
+        let shown = self.shown;
         let computer = self
             .players
             .get_mut(player.index())
             .and_then(Option::as_mut);
-        computer.map(|computer| computer.memory = memory).is_some()
+        let given = computer.map(|computer| {
+            computer.memory = memory;
+            computer.memory.show(shown);
+        });
+        given.is_some()
+    }
+
+    /// Keeps the heroes each hosted player selects from now on for [`Self::take_selected`], or none
+    /// (E24 L6; off by default and in a restarted host): for a host that shows the computers' turns.
+    pub fn show(&mut self, on: bool) {
+        self.shown = on;
+        for computer in self.players.iter_mut().flatten() {
+            computer.memory.show(on);
+        }
+    }
+
+    /// The heroes hosted player `player` selected since the last call, in order (`ai_hero_turn`
+    /// 0x5261F0's `hero_select`: `Memory::take_selected`); none for an outside seat.
+    pub fn take_selected(&mut self, player: PlayerId) -> Vec<HeroId> {
+        (self.players.get_mut(player.index()))
+            .and_then(Option::as_mut)
+            .map_or_else(Vec::new, |computer| computer.memory.take_selected())
     }
 
     /// Every hosted seat's stream begun anew under `seed` as [`Self::seated`] begins them, the
@@ -193,25 +264,55 @@ impl Host {
     /// [`Variant::choose`]: its turn's, an open decision's in any player's turn). `None` while no
     /// hosted seat has a command: an outside seat is to move, or the game cannot go on.
     pub fn next(&mut self, state: &GameState, rules: &GameRuleset) -> Option<(Actor, GameCommand)> {
-        if let Some(found) = self.battle(state, rules) {
-            return Some(found);
+        match self.next_or_ask(state, rules, Players::NONE, None) {
+            Ok(Some(Next::Command(actor, command))) => Some((actor, command)),
+            _ => None,
         }
-        (0..=u8::MAX)
-            .zip(&mut self.players)
-            .find_map(|(index, computer)| {
-                let player = PlayerId::new(index);
-                let computer = computer.as_mut()?;
-                computer
-                    .variant
-                    .choose(
-                        state,
-                        rules,
-                        player,
-                        &mut computer.memory,
-                        &mut computer.stream,
-                    )
-                    .map(|command| (Actor::Player(player), command))
-            })
+    }
+
+    /// [`Self::next`] with `agents` asked where their heroes go (E13 T3, ADR-0034 points 1 and 5;
+    /// `h3_game::computer::choose_or_ask`): the next command, or a question, of the first hosted
+    /// seat that has one or the other. A question stays open, and is given again, until a call
+    /// gives `answer`: its player and the number of one of its rows. An agent that always answers
+    /// with its first row plays [`Self::next`]'s game. A seat in the faithful variant is asked
+    /// nothing, whatever `agents` holds: it reads what its player may not know.
+    ///
+    /// # Errors
+    ///
+    /// [`AnswerError`] for an answer to no question open now, or of no row: nothing changes.
+    pub fn next_or_ask(
+        &mut self,
+        state: &GameState,
+        rules: &GameRuleset,
+        agents: Players,
+        answer: Option<(PlayerId, usize)>,
+    ) -> Result<Option<Next>, AnswerError> {
+        if let Some((player, row)) = answer {
+            // The seats before it had nothing to give when it asked, and the game stands as then.
+            let asked = (self.players.get_mut(player.index()))
+                .and_then(Option::as_mut)
+                .filter(|computer| computer.asks(agents, player))
+                .ok_or(AnswerError::NotAsked)?;
+            return asked.reply(state, rules, player, Some(row));
+        }
+        if let Some((actor, command)) = self.battle(state, rules) {
+            return Ok(Some(Next::Command(actor, command)));
+        }
+        for (index, computer) in (0..=u8::MAX).zip(&mut self.players) {
+            let player = PlayerId::new(index);
+            let Some(computer) = computer else {
+                continue;
+            };
+            let next = if computer.asks(agents, player) {
+                computer.reply(state, rules, player, None)?
+            } else {
+                computer.command(state, rules, player)
+            };
+            if next.is_some() {
+                return Ok(next);
+            }
+        }
+        Ok(None)
     }
 
     /// The next battle command of a hosted seat, if one is to act: the first hosted player's in id
@@ -582,4 +683,4 @@ fn owned_side(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

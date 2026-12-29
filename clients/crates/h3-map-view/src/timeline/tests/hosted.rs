@@ -80,6 +80,7 @@ fn east_walk() -> Move {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     }
@@ -199,6 +200,7 @@ fn a_path_s_walk_asks_the_host_then_plays_its_facts() {
         at: 2,
         stand: stand(0),
         tiles: vec![at(18, 17), at(19, 17), at(20, 17), at(21, 17)],
+        tried: false,
     };
     assert_eq!(l.walk_asked(), Some(&asked));
     let s = l.state(2);
@@ -602,6 +604,7 @@ fn a_loop_without_a_host_keeps_no_answer() {
         at: 1,
         stand: stand(0),
         tiles: vec![at(18, 17)],
+        tried: false,
     };
     l.add_walks(&[east_walk()], &[]);
     l.refuse_walk(&asked);
@@ -1523,17 +1526,51 @@ fn space_on_an_entrance_asks_the_host_its_revisit() {
     assert_eq!(told.revisit_asked(), None);
     told.run(1, &[Action::Visit]).unwrap();
     assert!(told.boxed.is_some());
-    // Given none: nothing; Space again, a new stand, asked again.
+    // Given none: no box, its end's quest log and resource bar the engine's all the same (R-l1-7,
+    // R-l9-6); Space again, a new stand, asked again.
     let mut l = before;
     l.add_revisit(&asked, None);
+    l.log_lit(1, true);
+    l.treasury(1, [7, 0, 0, 0, 0, 0, 0]);
     l.run(1, &[Action::Visit]).unwrap();
     assert!((l.boxed.is_none(), l.revisit_asked()) == (true, None));
+    assert!(l.drawn().kingdom.quests && l.drawn().kingdom.resources[0] == 7);
     l.run(2, &[Action::Visit]).unwrap();
     let again = Stand {
         answers: 1,
         ..stand(0)
     };
     assert_eq!(l.revisit_asked().map(|a| a.stand), Some(again));
+}
+
+#[test]
+fn a_record_s_space_tells_its_own_visits_one_after_another() {
+    // R-l1-8 (`MCL-STUB-156` lifted): a record shown without a host: each Space the record's next
+    // revisit, told by its key; one that told nothing, nothing.
+    let mut l = hovering(true, Bugs::Fixed);
+    l.index = Some(0);
+    l.moves = Some(Arc::new(Vec::new()));
+    l.live = false;
+    l.hero.as_mut().unwrap().at = at(5, 4);
+    let found = |k: usize, text: &str| Found {
+        first: vec![(laid(text, Style::Ok), Gain::default())],
+        walk: Some(crate::engine::REVISIT + k),
+        ..Found::bare(at(5, 4))
+    };
+    l.finds = Arc::new(vec![found(2, "THIRD."), found(0, "FIRST.")]);
+    let mut shown = Vec::new();
+    for t in [1, 10, 20] {
+        l.run(t, &[Action::Visit]).unwrap();
+        shown.push(l.drawn().message.clone());
+        l.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
+        l.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    }
+    let told = |text: &str| Some(laid(text, Style::Ok));
+    assert_eq!(shown, [told("FIRST."), None, told("THIRD.")]);
+    // Without a hero it is taken all the same.
+    l.hero = None;
+    l.run(30, &[Action::Visit]).unwrap();
+    assert_eq!(l.revisits, 4);
 }
 
 #[test]

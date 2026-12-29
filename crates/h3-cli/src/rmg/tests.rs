@@ -370,7 +370,9 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     let dir = scratch("preset");
     let original = generated(&s1_2p(&dir)).unwrap();
     assert_eq!(original.report, None);
-    let map = generated(&s1_2p_with(&dir, &["--preset", "sod:default"])).unwrap();
+    // With moves, of which a small map has none by the preset.
+    let args = ["--preset", "sod:default", "--moves", "300"];
+    let map = generated(&s1_2p_with(&dir, &args)).unwrap();
     assert_ne!(map.file, original.file);
     let names: Vec<&str> = (map.provenance.lines())
         .map(|l| l.split_once(':').map_or(l, |(name, _)| name))
@@ -393,7 +395,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     for name in ["template", "generator", "profile", "settings", "seed"] {
         assert_eq!(line(&map, name), line(&original, name));
     }
-    assert_eq!(line(&map, "objective"), "4");
+    assert_eq!(line(&map, "objective"), "5");
     // The preset's values, whatever they are tuned to.
     let packs =
         [("base", ""), ("ab", ""), ("sod", h3_pack_rmg::SOD_PRESETS)].map(|(id, presets)| {
@@ -407,7 +409,10 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     let preset = known.iter().find(|p| p.key == h3_pack_rmg::DEFAULT_PRESET);
     // By the rules of the profile, `base:faithful`: a sea in four small maps of ten.
     let faithful = Quirks::default().with(RMG_PARTITION_UNITS, true);
-    let objectives = preset.unwrap().objectives(faithful, MapSize::Small, false);
+    let objectives = Objectives {
+        moves: 300,
+        ..preset.unwrap().objectives(faithful, MapSize::Small, false)
+    };
     assert_eq!(map.settings.generator, Generator::Objective(objectives));
     let text = objective::options_line(&objectives);
     assert_eq!(format!("objectives: {}\n", line(&map, "objectives")), text);
@@ -433,7 +438,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         report.lost
     )));
     // Then the finished map: the attempts, a line per map of its layout and the recounts, the
-    // balance's scores and a line per start.
+    // balance's scores and a line per start, what its obstacles were asked.
     let layout = 10 + LayoutObjective::ALL.len();
     let finished = map.finished.as_ref().unwrap();
     assert_eq!(names[layout..layout + 2], ["attempts", "redraws"]);
@@ -441,7 +446,36 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     assert_eq!(names[balance - 1..=balance], ["recounts", "balance"]);
     let kept = format!("{} of {} kept, ", finished.recounts, objectives.recounts);
     assert!(line(&map, "recounts").starts_with(&kept));
-    let looks = balance + 1 + BalanceObjective::ALL.len() + 3;
+    let looks = balance + 1 + BalanceObjective::ALL.len() + 5;
+    let thicket = map.thicket.as_ref().unwrap();
+    assert_eq!(names[looks - 2..looks], ["passages", "obstacles"]);
+    assert_eq!(
+        line(&map, "passages"),
+        format!(
+            "they hold: {} cells left to chance closed, {} kept free",
+            thicket.walled, thicket.kept
+        )
+    );
+    let did = thicket.sought.unwrap();
+    assert!(did.taken > 0 && did.moves == 300);
+    assert_eq!(
+        line(&map, "obstacles"),
+        format!(
+            "{} of 300 moves kept: {} cells opened, {} closed; the balance was {}.{:02} %",
+            did.taken,
+            did.opened,
+            did.closed,
+            did.before / 100,
+            did.before % 100
+        )
+    );
+    // Past the look's limit none is moved.
+    let mut left = thicket.clone();
+    left.sought = None;
+    let text = finished::thicket_text(&objectives, Some(&left));
+    assert!(
+        text.ends_with("\nobstacles:  not moved: the map would have been past the look's limit\n")
+    );
     let made = finished.thrown.len() + 1;
     assert!(line(&map, "attempts").starts_with(&format!("{made} of {}", objectives.attempts)));
     let total = finished.balance.as_ref().unwrap().total;
@@ -655,7 +689,7 @@ fn a_finished_map_is_reported_for_a_player() {
     // What was tried on a layout has a test of its own.
     (o.redraws, o.recounts) = (0, 0);
     assert_eq!(
-        finished::report_text(&o, &report),
+        finished::report_text(&o, &report, None),
         "attempts:   4 of 4, none passed: the least bad, attempt 2, is kept
   attempt 1: no start for a player
   attempt 2: treasure 45.10 %, its bound 30.00 %
@@ -679,7 +713,7 @@ balance:    12.34 % (0 % is fair)
     o.attempts = 6;
     let early = "attempts:   4 of 6, none passed, as many starts shut in twice running: the least bad, \
                  attempt 2, is kept\n";
-    assert!(finished::report_text(&o, &report).starts_with(early));
+    assert!(finished::report_text(&o, &report, None).starts_with(early));
     o.attempts = 4;
     // A map every gate passed after one was thrown away.
     let passed = FinishedReport {
@@ -688,7 +722,7 @@ balance:    12.34 % (0 % is fair)
         ..FinishedReport::default()
     };
     assert_eq!(
-        finished::report_text(&o, &passed),
+        finished::report_text(&o, &passed, None),
         "attempts:   2 of 4, 1 thrown away\n  attempt 1: no start for a player\n"
     );
 }
@@ -730,7 +764,7 @@ fn the_redraws_and_recounts_say_what_they_won() {
     let text = |redraws, recounts| {
         let mut o = preset[0].objectives(Quirks::default(), MapSize::Small, false);
         (o.redraws, o.recounts) = (redraws, recounts);
-        let text = finished::report_text(&o, &report(1_140));
+        let text = finished::report_text(&o, &report(1_140), None);
         let end = text.find("balance:    ").unwrap();
         text[..end].to_owned()
     };
@@ -798,6 +832,8 @@ fn values_by_hand_and_a_named_template_are_taken() {
             "2",
             "--sea",
             "3000",
+            "--passages",
+            "chance",
             "--look",
             "10000",
         ],
@@ -845,6 +881,10 @@ fn values_by_hand_and_a_named_template_are_taken() {
         "7:1-3,9:2-4",
         "--gate-room",
         "7",
+        "--passages",
+        "hold",
+        "--moves",
+        "9",
         "--look",
         "none",
     ]))
@@ -865,7 +905,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
     assert_eq!(
         objective::options_line(&o),
         "objectives: --weight teleports=3,size=5 --sea 7:1-3,9:2-4 --gate-room 7 --work 1000 --tries 2 \
-         --attempts 3 --redraws 2 --recounts 5\n"
+         --attempts 3 --redraws 2 --recounts 5 --passages hold --moves 9\n"
     );
     // A template by its index, `#` before it or not, one of two of a name, and one whose name has
     // a line break in the table.
@@ -956,6 +996,17 @@ fn bad_objective_arguments_are_refused_with_a_message() {
             "401",
             "the generation: settings: the gates' room 401: at most 400 cells",
         ),
+        (
+            "--passages",
+            "open",
+            "--passages: `open` is not hold or chance",
+        ),
+        ("--moves", "x", "--moves: `x` is not a number in range"),
+        (
+            "--moves",
+            "65536",
+            "--moves: `65536` is not a number in range",
+        ),
         ("--work", "x", "--work: `x` is not a number in range"),
         ("--judge", "day", "--judge: `day` is not `name=number`"),
         (
@@ -1004,8 +1055,8 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         (
             "--recounts",
             "65535",
-            "the generation: settings: the attempts, tries, redraws, recounts and work come to 5476231040 \
-             site pairs: at most 4000000000",
+            "the generation: settings: the attempts, tries, redraws, recounts, moves and work come to 5484007040 \
+             site pairs: at most 4800000000",
         ),
         ("--look", "x", "--look: `x` is not a number in range"),
         (
@@ -1095,4 +1146,570 @@ fn bench_generates_objective_maps_too() {
         "{line}"
     );
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// E30 T7b: a twin is the same map for both its players: with its levels exchanged and its colours swapped it is
+/// itself again, whichever start it keeps and whichever level comes first in the file; the game builds it.
+#[test]
+fn a_twin_is_the_same_for_both_its_players() {
+    use h3_map::model::Body;
+    let packs = root().join("packs");
+    let map = |levels: &str| {
+        let mut args = strings(&["--out", "none", "--packs-dir", packs.to_str().unwrap()]);
+        args.extend(strings(&["--seed", "8", "--size", "s", "--humans", "none"]));
+        args.extend(strings(&["--players", "2", "--computers", "0"]));
+        args.extend(strings(&["--water", "none", "--levels", levels]));
+        let file = generated(&args).unwrap().file;
+        h3_map::read(&file, &h3_map::Limits::default()).unwrap()
+    };
+    let raw = map("1");
+    let rules = crate::ai::census::original_rules_of("base:faithful").unwrap();
+    for (kept, turned) in [(0, false), (0, true), (1, false)] {
+        let twin = twin::twin(&raw, kept, turned).unwrap();
+        let mut other = twin.clone();
+        games::swap_colours(&mut other).unwrap();
+        for player in &mut other.players {
+            if let Some(town) = player.details.as_mut().and_then(|d| d.main_town.as_mut()) {
+                town.pos.z = 1 - town.pos.z;
+            }
+        }
+        let half = other.objects.len() / 2;
+        other.objects.rotate_left(half);
+        for object in &mut other.objects {
+            object.pos.z = 1 - object.pos.z;
+            // The copies' identifiers are their own.
+            if let Body::Monster(monster) = &mut object.body {
+                monster.identifier = monster.identifier.map(|i| i ^ (1 << 24));
+            }
+            if let Body::Town(town) = &mut object.body {
+                town.identifier = town.identifier.map(|i| i ^ (1 << 24));
+            }
+        }
+        assert!(twin == other, "start {kept}, turned {turned}");
+        let first = usize::from(twin.objects[0].pos.z);
+        assert_eq!(first, usize::from(turned));
+        let owners: Vec<u8> = (twin.objects.iter())
+            .filter_map(|o| match &o.body {
+                Body::Town(town) if town.owner != 0xFF => Some(town.owner),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(owners.len(), 2);
+        let setup = h3_map::import(&twin, &rules).unwrap();
+        h3_game::GameState::new(&rules, &setup, 1).unwrap();
+    }
+    assert!(twin::twin(&map("2"), 0, false).is_err());
+}
+
+/// E30 increment 7: a pair of games on a map by each generator asked for, once as made and once with the
+/// colours swapped, each the game a host of fair players plays by a plain loop; it resumes, keeps one
+/// measurement a folder and prints a line a game.
+#[test]
+fn games_are_played_in_pairs_with_the_colours_swapped() {
+    use crate::ai::sweep::Outcome;
+    use games::{Pair, rows};
+    use h3_sim::computer::{Host, Variant};
+    let out = scratch("games").join("results");
+    let packs = root().join("packs");
+    let words = |more: &[&str]| {
+        let (out, packs) = (out.to_str().unwrap(), packs.to_str().unwrap());
+        let given = ["--out", out, "--packs-dir", packs, "--size", "s"];
+        Args::parse(&strings(&[&given[..], more].concat())).unwrap()
+    };
+    let asked = ["--generators", "original,sod:default/0+0", "--maps", "1"];
+    let short = [&asked[..], &["--seed", "8", "--days", "2"]].concat();
+    games::main(&words(&short)).unwrap();
+    let found: Vec<Pair> = crate::ai::games::results(&out).unwrap();
+    assert_eq!(found.len(), 2);
+    for pair in &found {
+        assert_eq!((pair.note.as_str(), pair.games.len()), ("", 2), "{pair:?}");
+        assert_eq!((pair.levels, pair.water.as_str()), (1, "normal"));
+        assert_eq!(pair.factions.len(), 2);
+        assert_eq!(pair.judged.as_ref().unwrap().starts.len(), 2);
+        for (game, swapped) in pair.games.iter().zip([false, true]) {
+            assert_eq!((game.swapped, game.outcome), (swapped, Outcome::Played));
+            // Both start alike: one town each, whoever's it is.
+            assert_eq!(game.held.last().unwrap().day, game.day);
+        }
+        assert!(pair.games[0] != pair.games[1]);
+    }
+    // The original's map, its games by a plain loop, the colours swapped in the file's bytes.
+    let generated = {
+        let mut args = strings(&["--out", "none", "--packs-dir", packs.to_str().unwrap()]);
+        args.extend(strings(&["--seed", "8", "--size", "s", "--humans", "none"]));
+        args.extend(strings(&["--players", "2", "--computers", "0"]));
+        generated(&args).unwrap()
+    };
+    let rules = crate::ai::census::original_rules_of("base:faithful").unwrap();
+    let raw = h3_map::read(&generated.file, &h3_map::Limits::default()).unwrap();
+    let mut other = raw.clone();
+    games::swap_colours(&mut other).unwrap();
+    assert!(raw != other);
+    let mut again = other.clone();
+    games::swap_colours(&mut again).unwrap();
+    assert_eq!(raw, again);
+    let setups = [&raw, &other].map(|raw| format!("{:#?}", h3_map::import(raw, &rules).unwrap()));
+    let changed = (setups[0].lines().zip(setups[1].lines())).filter(|(a, b)| a != b);
+    let (mut made, mut swapped): (Vec<&str>, Vec<&str>) = changed.unzip();
+    // Both players' town types (as a mask and by name) and main towns, both towns' owners.
+    assert_eq!(made.len(), 8);
+    made.sort_unstable();
+    swapped.sort_unstable();
+    assert_eq!(made, swapped);
+    for (raw, game) in [&raw, &other].into_iter().zip(&found[0].games) {
+        let mut setup = h3_map::import(raw, &rules).unwrap();
+        setup.difficulty = 1;
+        crate::ai::sweep::computers(&mut setup);
+        let mut state = h3_game::GameState::new(&rules, &setup, 8000).unwrap();
+        let mut host = Host::every(8000, 2, Variant::Fair);
+        let mut commands = 0;
+        while !state.is_over() && state.day() <= 2 {
+            let (actor, command) = host.next(&state, &rules).unwrap();
+            h3_game::apply(&mut state, &rules, actor, command, &mut h3_game::NoopSink).unwrap();
+            commands += 1;
+        }
+        assert_eq!((game.day, game.commands), (state.day(), commands));
+    }
+    // Again: nothing left to play; another day limit is another measurement.
+    let before = std::fs::metadata(out.join("original/s-00008-g0.toml")).unwrap();
+    games::main(&words(&short)).unwrap();
+    let after = std::fs::metadata(out.join("original/s-00008-g0.toml")).unwrap();
+    assert_eq!(before.modified().unwrap(), after.modified().unwrap());
+    let longer = [&asked[..], &["--seed", "8", "--days", "3"]].concat();
+    assert!(
+        games::main(&words(&longer))
+            .unwrap_err()
+            .contains("to day 2")
+    );
+    // A seed whose original's map has one start only is no game's; the same games by another build are none.
+    let alone = ["--generators", "original", "--maps", "1", "--seed", "202"];
+    games::main(&words(&[&alone[..], &["--days", "2"]].concat())).unwrap();
+    let file = out.join("original/s-00202-g0.toml");
+    let text = std::fs::read_to_string(&file).unwrap();
+    let pair: Pair = toml::from_str(&text).unwrap();
+    assert_eq!(
+        (pair.unfit, pair.note.as_str(), pair.games.len()),
+        (true, "1 players", 0)
+    );
+    assert_eq!(pair.build, found[0].build);
+    std::fs::write(&file, text.replace(&pair.build, "other")).unwrap();
+    let refused = games::main(&words(&short)).unwrap_err();
+    assert!(refused.contains("of the build `other`"), "{refused}");
+    std::fs::remove_file(&file).unwrap();
+    let text = rows(&out).unwrap();
+    let columns: Vec<usize> = text.lines().map(|l| l.split('\t').count()).collect();
+    assert_eq!(columns, [columns[0]; 5]);
+    for wrong in [
+        ["--generators", "sod:default/3"],
+        ["--generators", "sod:none"],
+        ["--bogus", "1"],
+    ] {
+        let fresh = ["--days", "2", "--seed", "9", "--maps", "1"];
+        let args = words(&[&fresh[..], &wrong].concat());
+        assert!(games::main(&args).is_err(), "{wrong:?}");
+    }
+    let _ = std::fs::remove_dir_all(out.parent().unwrap());
+}
+
+/// E30 increment 7: the summary's numbers on four maps made up: how often the start won that the measure
+/// calls the better, the spread from the products of two games of a map, who moves first, the ranks.
+#[test]
+fn the_games_summary_counts_the_better_start_s_wins() {
+    use crate::ai::sweep::Outcome;
+    use games::{Judged, Pair, Played, summary};
+    let game = |swapped, winner: Option<u8>, day| Played {
+        swapped,
+        outcome: Outcome::Played,
+        problems: 0,
+        note: String::new(),
+        winner,
+        standing: [true; 2],
+        day,
+        commands: 1,
+        seconds: 2.0,
+        held: Vec::new(),
+    };
+    // The first start has more treasure, by `score`; on the last map the second has.
+    let pair = |seed, score, starts: [u64; 2], winners: [Option<u8>; 2]| Pair {
+        generator: "original".to_owned(),
+        size: "s".to_owned(),
+        levels: 1,
+        water: "none".to_owned(),
+        template: "T".to_owned(),
+        seed,
+        game: 0,
+        game_seed: games::game_seed(seed, 0),
+        profile: "base:faithful".to_owned(),
+        difficulty: 1,
+        days: 112,
+        policy: 1,
+        build: String::new(),
+        unfit: false,
+        note: String::new(),
+        generation: 0.1,
+        factions: vec![0, 1],
+        judged: Some(Judged {
+            total: score * 3 / 16,
+            scores: [score, 0, 0, 0, 0, 0, 0],
+            starts: starts.map(|t| [t, 5, 1, 9, 9]).to_vec(),
+        }),
+        games: vec![
+            game(false, winners[0], 10 * seed),
+            game(true, winners[1], 10 * seed + 5),
+        ],
+    };
+    let results = [
+        pair(1, 1_600, [6, 5], [Some(0), Some(1)]),
+        pair(2, 3_200, [8, 5], [Some(0), None]),
+        pair(3, 4_800, [9, 5], [Some(0), Some(0)]),
+        pair(4, 6_400, [3, 9], [Some(1), Some(1)]),
+        Pair {
+            game: 1,
+            ..pair(3, 4_800, [9, 5], [Some(0), None])
+        },
+        Pair {
+            game: 1,
+            ..pair(4, 6_400, [3, 9], [Some(1), Some(1)])
+        },
+        // No map was made: left out.
+        Pair {
+            judged: None,
+            games: Vec::new(),
+            ..pair(5, 0, [0, 0], [None, None])
+        },
+    ];
+    let text = summary(&results);
+    let row = text.lines().last().unwrap();
+    let cells: Vec<&str> = row.split('|').map(str::trim).collect();
+    assert_eq!(
+        cells[1..9],
+        ["s", "original", "4", "12", "17", "35", "2.0", "7.5"],
+        "{text}"
+    );
+    // The first start won 6 of 12, who moves first 8.
+    assert!(cells[9].starts_with("0.500 ±"), "{text}");
+    assert!(cells[10].starts_with("0.667 ±"), "{text}");
+    // Two maps have two pairs: the products 0.5 by 0.25 and -0.5 by -0.5, their mean's root.
+    assert_eq!(cells[11], "0.43", "{text}");
+    // The better start's shares 0.5, 0.75, 0.875 and 1.
+    assert!(cells[12].starts_with("0.781 ±"), "{text}");
+    assert_eq!(cells[13], "0.50 0.75 0.94", "{text}");
+    assert_eq!(cells[14], "+1.00", "{text}");
+    assert_eq!(cells[15], "+1.00 - - - -", "{text}");
+}
+
+/// Made-up games of the verdict's sample of `size`: `maps` seeds from 10 000 on by the three generators, `pairs`
+/// pairs each, in which either start won one game of every pair, on day 40.
+fn verdict_games(size: &str, maps: u32, pairs: u32) -> Vec<games::Pair> {
+    let game = |swapped| games::Played {
+        swapped,
+        outcome: crate::ai::sweep::Outcome::Played,
+        problems: 0,
+        note: String::new(),
+        winner: Some(u8::from(swapped)),
+        standing: [true; 2],
+        day: 40,
+        commands: 1,
+        seconds: 1.0,
+        held: Vec::new(),
+    };
+    let mut all = Vec::new();
+    for seed in 10_000..10_000 + maps {
+        let (levels, water, town) = games::by_seed(seed);
+        for generator in ["original", "sod:default", "sod:fair"] {
+            all.extend((0..pairs).map(|k| games::Pair {
+                generator: generator.to_owned(),
+                size: size.to_owned(),
+                levels,
+                water: water_text(water).to_owned(),
+                template: "T".to_owned(),
+                seed,
+                game: k,
+                game_seed: games::game_seed(seed, k),
+                profile: "base:faithful".to_owned(),
+                difficulty: 1,
+                days: if size.ends_with('l') { 224 } else { 112 },
+                policy: 1,
+                build: "b".to_owned(),
+                unfit: false,
+                note: String::new(),
+                generation: 0.1,
+                factions: vec![town.into(); 2],
+                judged: None,
+                games: vec![game(false), game(true)],
+            }));
+        }
+    }
+    all
+}
+
+/// The first start wins every game of `generator`'s first `maps` maps, whose square is then a quarter.
+fn lopsided(all: &mut [games::Pair], generator: &str, maps: u32) {
+    let of = |p: &&mut games::Pair| p.generator == generator && p.seed < 10_000 + maps;
+    for game in all.iter_mut().filter(of).flat_map(|p| &mut p.games) {
+        game.winner = Some(0);
+    }
+}
+
+/// `undecided` of `generator`'s games without a winner and `early` others over on day 14, none of them on the
+/// first maps, which [`lopsided`] takes. At most one map gets a pair with one game undecided, whose square stays 0.
+fn ends(all: &mut [games::Pair], generator: &str, undecided: usize, early: usize) {
+    let of = |p: &&mut games::Pair| p.generator == generator && p.seed >= 10_050;
+    let mut games = all.iter_mut().filter(of).flat_map(|p| &mut p.games);
+    for game in games.by_ref().take(undecided) {
+        (game.winner, game.day) = (None, 113);
+    }
+    games.take(early).for_each(|game| game.day = 14);
+}
+
+/// The cells of `text`'s table by a generator, its size first, without the heading's.
+fn verdict_rows(text: &str, size: &str, generator: &str) -> Vec<Vec<String>> {
+    (text.lines())
+        .map(|l| l.split('|').map(|c| c.trim().to_owned()).collect())
+        .filter(|cells: &Vec<String>| cells.len() == 9 && cells[1] == size && cells[2] == generator)
+        .collect()
+}
+
+/// E30, decision 28: S's and M's goals, each met with the last number that is and missed with the next, and
+/// what is said beside them.
+#[test]
+fn the_verdict_holds_the_games_to_the_users_goals() {
+    let words = |text: &str, size: &str, generator: &str| -> Vec<String> {
+        let rows = verdict_rows(text, size, generator);
+        rows.into_iter().map(|mut cells| cells.remove(7)).collect()
+    };
+    // S: a mean square of 18 quarters over 200 maps is 0.15's; 100 and 500 of 2 000 games are 5 and 25 %.
+    let mut small = verdict_games("s", 200, 5);
+    lopsided(&mut small, "sod:default", 18);
+    ends(&mut small, "sod:default", 100, 500);
+    lopsided(&mut small, "sod:fair", 19);
+    ends(&mut small, "sod:fair", 101, 501);
+    let text = verdict::judge(&small).unwrap();
+    assert_eq!(words(&text, "s", "original"), ["-"; 3], "{text}");
+    assert_eq!(words(&text, "s", "sod:default"), ["met"; 3], "{text}");
+    assert_eq!(words(&text, "s", "sod:fair"), ["**missed**"; 3], "{text}");
+    let rows = verdict_rows(&text, "s", "sod:default");
+    // By hand: 18 of 200 at a quarter vary by 0.25² · 0.09 · 0.91 · 200/199, the root over √200 the error.
+    assert_eq!(
+        rows[0][4..7],
+        ["0.150 (square 0.02250)", "0.00507 of the square", "0.15"]
+    );
+    assert_eq!(
+        (rows[1][4].as_str(), rows[1][6].as_str()),
+        ("5.00 %", "5 %")
+    );
+    assert_eq!(
+        (rows[2][4].as_str(), rows[2][6].as_str()),
+        ("25.00 %", "25 %")
+    );
+    // The games of 10 maps undecided: the shares' error is that of 10 of 200.
+    assert_eq!(rows[1][5], "1.54 %");
+    assert!(text.contains(
+        "- s: 200 maps, seeds 10000 to 10199, 10 games each. Left out, no map for two: none."
+    ));
+    assert!(
+        text.contains("- **sod:default: all 3 goals met.**\n"),
+        "{text}"
+    );
+    assert!(
+        text.contains(
+            "- **sod:fair: 3 of 3 goals missed:** s, spread; s, undecided after day 112; s, over by day 14.\n"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("- No games of size m, l, xl.\n"), "{text}");
+    assert!(!text.contains("may be said"), "{text}");
+
+    // M: over an original's 0, k quarters are k/200 with an error of about √k/200: 3 are within two, 4 not.
+    let mut medium = verdict_games("m", 200, 5);
+    lopsided(&mut medium, "sod:default", 3);
+    ends(&mut medium, "sod:default", 500, 100);
+    lopsided(&mut medium, "sod:fair", 4);
+    ends(&mut medium, "sod:fair", 501, 101);
+    let text = verdict::judge(&medium).unwrap();
+    assert_eq!(words(&text, "m", "sod:default"), ["met"; 3], "{text}");
+    assert_eq!(words(&text, "m", "sod:fair"), ["**missed**"; 3], "{text}");
+    let rows = verdict_rows(&text, "m", "sod:default");
+    assert_eq!(
+        rows[0][4..7],
+        ["+0.00375", "0.00215", "two errors, 0.00431"]
+    );
+    assert_eq!((rows[1][6].as_str(), rows[2][6].as_str()), ("25 %", "5 %"));
+    // Of an error of 0.00215 a true difference of 2.84 is seen: 0.0061, a spread of 0.08.
+    assert!(
+        text.contains(
+            "a true difference of 0.00612 four times in five: a spread of 0.08; one more even"
+        ),
+        "{text}"
+    );
+
+    // "More even" by the same measure the other way, and by the maps' differences: a lopsided map that both
+    // have takes nothing from it.
+    for size in ["s", "m"] {
+        for (more, may) in [(3, "may not be said"), (4, "may be said")] {
+            let mut games = verdict_games(size, 200, 5);
+            lopsided(&mut games, "original", more);
+            let text = verdict::judge(&games).unwrap();
+            assert_eq!(text.matches(may).count(), 2, "{text}");
+            assert_eq!(words(&text, size, "sod:fair"), ["met"; 3], "{text}");
+        }
+        let mut games = verdict_games(size, 200, 5);
+        for generator in ["original", "sod:default"] {
+            lopsided(&mut games, generator, 10);
+        }
+        let text = verdict::judge(&games).unwrap();
+        assert!(
+            text.contains("the square is 0.00000 below, two standard errors are 0.00000"),
+            "{text}"
+        );
+        assert!(
+            text.contains(&format!("{size}, sod:default, spread 0.112 against")),
+            "{text}"
+        );
+    }
+
+    // Both sizes and the two that are only reported, a game of which needed the system's step.
+    let mut all = [small, medium].concat();
+    for size in ["l", "xl"] {
+        all.extend(verdict_games(size, 20, 1));
+    }
+    let last = all.last_mut().unwrap();
+    last.games[1].problems = 2;
+    last.games[0].winner = None;
+    let text = verdict::judge(&all).unwrap();
+    assert!(
+        text.contains("- **sod:default: all 6 goals met.**"),
+        "{text}"
+    );
+    assert!(
+        text.contains("- **sod:fair: 6 of 6 goals missed:**"),
+        "{text}"
+    );
+    assert!(
+        text.contains("- xl, sod:fair: games with a refused command or a stall: 1."),
+        "{text}"
+    );
+    assert!(
+        text.contains(
+            "- xl, sod:fair (no goal): 40 games to day 224, undecided 2 %, over by day 14 0 %, the decided \
+             games' median end day 40."
+        ),
+        "{text}"
+    );
+    assert!(!text.contains("No games of size"), "{text}");
+    assert!(verdict_rows(&text, "xl", "original").is_empty());
+}
+
+/// What is not the goals' sample is refused; more of it changes nothing.
+#[test]
+fn the_verdict_refuses_another_sample() {
+    use crate::ai::sweep::Outcome;
+    let whole = verdict_games("s", 200, 5);
+    // The last pair of the last map: `sod:fair`, seed 10 199.
+    let changed = |change: &dyn Fn(&mut games::Pair)| {
+        let mut all = whole.clone();
+        change(all.last_mut().unwrap());
+        verdict::judge(&all).unwrap_err()
+    };
+    let is = |refused: String, why: &str| assert!(refused.contains(why), "{why}: {refused}");
+    is(verdict::judge(&[]).unwrap_err(), "no games");
+    is(
+        changed(&|p| (p.seed, p.game_seed) = (9_999, games::game_seed(9_999, 4))),
+        "a map seed below 10000",
+    );
+    is(
+        changed(&|p| p.game_seed = 4),
+        "a game seed that the maps share",
+    );
+    is(changed(&|p| p.build.clear()), "does not name its build");
+    is(
+        changed(&|p| p.build = "c".to_owned()),
+        "of the build c, others of b",
+    );
+    is(
+        changed(&|p| p.generator = "twin:original".to_owned()),
+        "a generator the goals",
+    );
+    is(changed(&|p| p.size = "g".to_owned()), "an unknown size");
+    is(changed(&|p| p.levels = 1), "levels or water");
+    is(
+        changed(&|p| p.water = "random".to_owned()),
+        "levels or water",
+    );
+    is(
+        changed(&|p| p.difficulty = 4),
+        "not base:faithful at difficulty Normal",
+    );
+    is(
+        changed(&|p| p.profile = "base:fixed".to_owned()),
+        "not base:faithful",
+    );
+    is(changed(&|p| p.days = 224), "to day 224, not 112");
+    is(
+        changed(&|p| p.factions[1] += 1),
+        "one town type on both sides",
+    );
+    is(
+        changed(&|p| p.factions = vec![0; 2]),
+        "not the seed's one town type",
+    );
+    is(
+        changed(&|p| (p.game, p.game_seed) = (3, 10_199_003)),
+        "there twice",
+    );
+    // A game that did not play out has no score, whoever's fault it was.
+    is(
+        changed(&|p| (p.games[1].outcome, p.games[1].note) = (Outcome::Stuck, "why".to_owned())),
+        "without a score, which the goals do not say how to count: s seed 10199 by sod:fair, pair 4: why",
+    );
+    is(
+        changed(&|p| (p.games, p.note) = (Vec::new(), "Hung: long".to_owned())),
+        "pair 4: Hung: long",
+    );
+    // Too few maps or pairs, and a gap.
+    let without = |gone: &dyn Fn(&games::Pair) -> bool| {
+        let all: Vec<games::Pair> = whole.iter().filter(|p| !gone(p)).cloned().collect();
+        verdict::judge(&all).unwrap_err()
+    };
+    is(
+        without(&|p| p.seed == 10_199),
+        "s: 199 of 200 maps with 5 pairs: seed 10199 by original has 0",
+    );
+    is(
+        without(&|p| p.game == 4),
+        "s: 0 of 200 maps with 5 pairs: seed 10000 by original has 4",
+    );
+    is(
+        without(&|p| p.seed == 10_070 && p.generator == "sod:default" && p.game == 2),
+        "s: 70 of 200 maps with 5 pairs: seed 10070 by sod:default has 4",
+    );
+    // More maps and pairs are not judged, however they went.
+    let judged = verdict::judge(&whole).unwrap();
+    let mut more = verdict_games("s", 210, 7);
+    for pair in more.iter_mut().filter(|p| p.seed >= 10_200 || p.game >= 5) {
+        pair.games.iter_mut().for_each(|g| g.winner = Some(0));
+    }
+    let beside =
+        "- Not judged, of maps left out or beyond the goals' sample: 1410 pairs of games.\n";
+    let text = verdict::judge(&more).unwrap();
+    assert!(text.contains(beside), "{text}");
+    assert_eq!(text.replace(beside, ""), judged);
+    // A seed of which one generator gave no map for two is left out for all, and the next one after the last
+    // is needed for it.
+    let mut other = verdict_games("s", 201, 5);
+    for pair in other
+        .iter_mut()
+        .filter(|p| p.seed == 10_007 && p.generator == "original")
+    {
+        (pair.unfit, pair.note, pair.games) = (true, "1 players".to_owned(), Vec::new());
+    }
+    let text = verdict::judge(&other).unwrap();
+    assert!(
+        text.contains(
+            "200 maps, seeds 10000 to 10200, 10 games each. Left out, no map for two: 10007 (original: 1 players)."
+        ),
+        "{text}"
+    );
+    other.retain(|p| p.seed < 10_200);
+    is(verdict::judge(&other).unwrap_err(), "s: 199 of 200 maps");
 }

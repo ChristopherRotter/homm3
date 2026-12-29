@@ -164,6 +164,9 @@ const CRYPT: u32 = 84;
 const SHIPWRECK: u32 = 85;
 /// An event's (none drawn: its removal shows nothing).
 const EVENT: u32 = 26;
+/// The map garrisons' two classes (E24 M7's review, item 3: another's or a neutral one's battle a
+/// find's fight, design-m7 §7.106).
+pub const GARRISONS: [u32; 2] = [33, 219];
 /// A Sign's class and an Ocean Bottle's (E24 M8 T9: their messages, `MessageRead`).
 const SIGN: u32 = 91;
 const BOTTLE: u32 = 59;
@@ -493,9 +496,9 @@ fn guards_asked(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
 /// artifact's or dwelling's; a random monster's until E24 M5 T9a): a choice of a
 /// primary skill the Arena's without leaving, else a School's (of War where its first skill is
 /// Attack: ADVEVENT 158), a monster's offers a monster's (its creature the tile's subclass); and
-/// every offer or choice left (its object's class not the one the view places it on) a visit's
-/// notice ([`Notice::Visit`]), closed by the engine's default for it ([`crate::notice::closing`]),
-/// so that no decision stays open unseen.
+/// every offer left (its object's class not the one the view places it on) a visit's
+/// notice ([`Notice::Visit`]), declined at its OK ([`crate::notice::closing`]), so that no decision
+/// stays open unseen; a chest's choice is asked whatever the class (E24 M7's review, item 3).
 ///
 /// Since E24 M5 T6e1 (design §5.37, *provisional*; no longer `MCL-STUB-7`'s notices) the guards'
 /// questions, their OK the battle: a mine's (ADVEVENT 84, [`Ask::Mine`]: a neutral one's; another
@@ -529,7 +532,10 @@ pub fn opened(
     };
     let asked = match decision {
         Decision::Choice { choice } => match (&choice.kind, class) {
-            (ChoiceKind::Chest { gold, experience }, CHEST) => Some(Ask::Chest {
+            // Whatever the class (E24 M7's review, item 3): the engine takes the chest off the map
+            // before its choice, so asked again nothing of it stands there, and a notice's answer
+            // would choose the gold for the player.
+            (ChoiceKind::Chest { gold, experience }, _) => Some(Ask::Chest {
                 gold: clamp(gold.amount),
                 experience: clamp(*experience),
             }),
@@ -560,7 +566,6 @@ pub fn opened(
                     war: skills[0] == PrimarySkill::Attack,
                 })
             }
-            (ChoiceKind::Chest { .. }, _) => None,
         },
         Decision::Offer { offer } => match (&offer.kind, class) {
             (OfferKind::OpenBox { text }, PANDORA) => Some(Ask::OpenBox {
@@ -713,8 +718,8 @@ pub fn opened(
         },
         _ => None,
     };
-    // Any offer or choice left: a visit's notice (E24 M5 T8, F3, R3-1).
-    let visit = matches!(decision, Decision::Offer { .. } | Decision::Choice { .. });
+    // Any offer left: a visit's notice (E24 M5 T8, F3, R3-1); every choice is asked.
+    let visit = matches!(decision, Decision::Offer { .. });
     asked
         .or_else(|| Notice::of(decision).map(Ask::Notice))
         .or_else(|| visit.then_some(Ask::Notice(Notice::Visit)))
@@ -967,8 +972,9 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         })
     };
     // A wandering monster's battle begun by the step (E24 M4 T5b2), once it ended; since E24 M5
-    // T6c another player's hero's or town's; since E24 M5 T6e3 an event's guards' (design §5.37).
-    if matches!(class, MONSTER | HERO | TOWN | EVENT)
+    // T6c another player's hero's or town's; since E24 M5 T6e3 an event's guards' (design §5.37);
+    // since E24 M7's review a map garrison's (design-m7 §7.106).
+    if (matches!(class, MONSTER | HERO | TOWN | EVENT) || GARRISONS.contains(&class))
         && let Some(battle) = &visit.battle
         && let Some(GameEvent::BattleEnded { .. }) = battle.ended.first()
     {
@@ -1934,9 +1940,10 @@ impl Kept {
 /// a monster's first count of its word). Since E24 M5 T4c (design §5.28) `object_at` places the
 /// visit ([`Placed`]): the tile it is told on and whether the engine's walk stops one short of it
 /// too; live, a question's visit is from beside where it does (the engine's walk), a meeting's
-/// always, its tile the visited hero's (no object's entrance there: its object [`NO_OBJECT`]); a
-/// decision the view does not ask is its notice ([`Ask::Notice`]); a live visit to a town that
-/// tells nothing else shows the town screen's notice ([`Told::Notice`]).
+/// too and where its tile is the visited hero's with no object's entrance there (its object
+/// [`NO_OBJECT`]), not one on a teleporter's exit (E24 L1); a decision the view does not ask is its
+/// notice ([`Ask::Notice`]); a live visit to a town that tells nothing else shows the town screen's
+/// notice ([`Told::Notice`]).
 #[must_use]
 pub fn lay(
     visits: &[Visit],
@@ -2026,11 +2033,22 @@ fn laid(
             *skill = skill.saturating_add(more);
         }
     }
+    // A hero fought on a teleporter's exit from its entrance (E24 L1): the walk's end is there.
+    let exit = visit.battle.as_ref().and_then(|b| b.tile);
+    let exit = class[0] == HERO && exit.is_some_and(|t| t != visit.at);
     let blocks = match &told {
         // Live, a fight from beside where the engine's walk stops one short of the tile; told
         // where the walk stopped, not (E24 M5 T6a: a monster's zone entered). Since E24 M5 T6e3
-        // (design §5.37) a record's monster's and event's as play's (an event's on its tile).
-        Told::Fight { .. } if open.is_some() || matches!(class[0], MONSTER | EVENT) => beside,
+        // (design §5.37) a record's monster's and event's as play's (an event's on its tile), and a
+        // map garrison's (design-m7 §7.106).
+        Told::Fight { .. }
+            if open.is_some()
+                || exit
+                || matches!(class[0], MONSTER | EVENT)
+                || GARRISONS.contains(&class[0]) =>
+        {
+            beside
+        }
         Told::Fight { .. } | Told::Taken { .. } => true,
         // What it gives alone (E24 L1), from beside where the engine's walk stops one short.
         Told::Flagged { .. } | Told::Levels { .. } => beside,
@@ -2044,10 +2062,12 @@ fn laid(
         // A find's object left on the map visited from beside too (E24 L1: a class the game never
         // enters).
         Told::Find { taken, .. } => *taken || beside,
+        // A meeting from beside, but one on a teleporter's exit from its entrance (E24 L1), where the
+        // walk has ended (`visit_subterranean_gate` 0x4AA493 calls `visit_hero` from there).
         Told::Ask {
             ask: Ask::Notice(Notice::Meeting),
             ..
-        } => true,
+        } => beside || object == NO_OBJECT,
         // Live, from beside where the engine's walk stops one short of the tile (E24 M5 T4c).
         Told::Ask { .. } if open.is_some() => beside,
         Told::Ask { ask, .. } => ask.beside(),
@@ -2143,13 +2163,16 @@ fn laid_live(
 /// (design §5.37, *provisional*; `MCL-STUB-9` lifted) an event's guards fought on its tile (no
 /// question asked) the same, ended or not (the record player's once ended since T6e3: [`told`]);
 /// its text before it and its rewards after it not told (an unguarded event's are:
-/// [`Told::Event`], E24 M8 T9).
+/// [`Told::Event`], E24 M8 T9). Since E24 M7's review (item 3, design-m7 §7.106) a map garrison's
+/// (`visit_object`'s case 33, 0x4A9061: no question) the same, ended or not: its flag and its
+/// exchange follow the winner's levels.
 // stub: MCL-STUB-14 (a guarded map event's text and rewards not told)
 // stub: MCL-STUB-22 (a guarded pile, scroll or artifact fought at once from the walk: no rest)
 fn fighting(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
     let battle = visit.battle.as_ref()?;
-    let fought =
-        class == EVENT || (battle.ended.is_empty() && matches!(class, MONSTER | HERO | TOWN));
+    let fought = class == EVENT
+        || GARRISONS.contains(&class)
+        || (battle.ended.is_empty() && matches!(class, MONSTER | HERO | TOWN));
     (fought && visit.answers.is_empty()).then(|| fight_of(battle, visit.hero, subclass))
 }
 

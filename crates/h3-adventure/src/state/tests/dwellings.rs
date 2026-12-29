@@ -164,6 +164,7 @@ pub(super) fn placed(
 ) -> ObjectSetup {
     ObjectSetup {
         scenery: Scenery::Ownable,
+        class: 0,
         anchor: Pos::new(x, y, 0),
         blocked,
         visitable,
@@ -227,9 +228,10 @@ fn with_towns(rules: &Rules, objects: Vec<ObjectSetup>, factions: &[&str]) -> Ad
 }
 
 /// A dwelling of type `k` placed as a random dwelling on `(x, y)` that became it would lie: its
-/// footprint, its anchor moved by its shift.
+/// footprint, its anchor moved by its shift, of the class the draw gives it.
 fn as_resolved(rules: &Rules, k: &str, (x, y): (u16, u16)) -> ObjectSetup {
     let Some(ObjectKind::Dwelling {
+        creatures,
         blocked,
         visitable,
         shift,
@@ -238,7 +240,10 @@ fn as_resolved(rules: &Rules, k: &str, (x, y): (u16, u16)) -> ObjectSetup {
     else {
         panic!("{k} is no dwelling");
     };
-    placed(rules, k, (x + u16::from(*shift), y), *blocked, *visitable)
+    ObjectSetup {
+        class: if creatures.len() > 1 { 20 } else { 17 },
+        ..placed(rules, k, (x + u16::from(*shift), y), *blocked, *visitable)
+    }
 }
 
 /// A grass map of 16 × 8 with red's hero 1 on (0, 7) and blue's hero 2 on (15, 7), and these

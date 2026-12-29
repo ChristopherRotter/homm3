@@ -49,6 +49,18 @@ tables 10 to 12, presumably town types 9 to 11 after SoD's 0 to 8). `HotA.dat` g
 upgrades (Corsair and Sea Dog, `wiki`). Conflux gains a building, the Vault of Ashes (+1 Firebird
 growth; `dat` `firebrdhorde0`, `log`).
 
+**Read at M2 T2b** (`dll`): one function (0x1015A980) fills the game's per-town tables for the new
+towns, first a copy of Castle's row each, then each town's own values (Cove from 0x1015ACA1). Native terrain (table at 0x10646234): Cove swamp (0x1015AD94),
+Factory Wasteland (0x1015B168), Bulwark snow (0x1015B567); Conflux's becomes Highlands (0x1016BA17,
+HT-28). The starting bonus Resource (`new_game_heroes`' switch, rebuilt at 0x1015CA6E): Cove as
+Dungeon (sulfur), Factory as Rampart (crystal), Bulwark as Castle (wood and ore). The Altar of
+Sacrifice: HotA leaves `altar_dialog_create`'s faction tests alone, so the three have both screens.
+
+**Harvested at M2 T2c2** (`dat`, `dll`, `site`): the three records whole, the Vault of Ashes, the
+Taverns. The Sea Dog is the Corsair's upgrade (a chain, E18's L3). Bulwark's walls: `casbattle12` has
+2 hit points a part as every town's, 0x1010C160 adds one to each that stands, so 3, 4 with a Castle.
+The new towns' moats do Castle's 70. Eight buildings' own effects have no term yet (HTA-STUB-6).
+
 | Item | Room | Note |
 |---|---|---|
 | 3 towns, their trees, costs, hordes, guilds | D | the town count 9 → 12 is a parameter (guardrail); two level-7 dwellings and a second upgrade are a **P** for the town model unless E09's tree already holds them |
@@ -106,6 +118,13 @@ adjacent, recovery from effects, runes, freezing shot, a defensive-stance bonus,
 allies, an aura on fliers' speed, cast after a shot, accurate shot, the Cannon (a fourth war
 machine). Room for 50 more ids, and towers of other kinds (Electric Tower), are counts (**D**).
 
+**Harvested at M2 T2c1:** every record; the abilities the game has (teleportation, spell immunities,
+poison, a creature's cast, unlimited retaliations, a spell damage share, least luck) in
+`h3_harvest::hota`'s gap-fill, the others there as `[[unbuilt]]` with their numbers (HTA-STUB-1 and
+-2). **`site`**, HotA's own feature list (`https://h3hota.com/`, in characters 0 to 200 000 the
+units, artifacts, banks, objects and skills; no version named), gives chances, durations and counts
+the game's texts leave out: M4's first source beside the `dll`.
+
 ### 1.3 Heroes and classes (adventure lane, `h3-heroes`; town for the Tavern)
 
 6 classes, ids 18 to 23 (`dat`, 64-byte class records): **Captain**, **Navigator** (Cove),
@@ -124,6 +143,11 @@ form renamed, `lng`); `HeroSpec` a row.
 | Frederick's specialty (kind 8) | P |
 | Default bans and replacements (Sir Mullich out for Lord Haart; the four above) | R |
 
+**Read at M2 T2c1** (`dll`): `hero_secondary_offer` puts classes 17, 19, 21 and 23 (the
+Elementalist, Navigator, Artificer and Elder) on the magic classes' intervals of 3 and 3 levels
+(0x10129C90), which mends the game's Elementalist (ADV-QUIRK-10); Learning (skill 21) is left out of
+its draws unless the byte 0x1025F7F4 is set (0x101E6DE0, 0x101E6E10; what sets it: M4, HT-40).
+
 ### 1.4 Artifacts (adventure lane; battle for their battle effects)
 
 23 ids (`dat` `art141`–`143`, `art146`–`165`): Diplomat's Cloak, Pendant of Reflection, Ironfist
@@ -135,9 +159,9 @@ Goose, Horn of the Abyss, Charm of Eclipse, Seal of Sunset, Plate of Dying Light
 More artifact data are in `dat` `artsinfo0` (not yet read).
 
 Room: **D** for the slots, costs and the bonuses SoD's artifacts already grant; **P** for the
-effects SoD has no artifact for (to be listed at M4 from `artsinfo0` and the `dll`'s artifact
-hooks: e.g. Ironfist's spells cast at the battle's start (`log`), Ring of Oblivion's ban on
-raising the dead (`log`)).
+effects SoD has no artifact for. **Harvested at M2 T2c1:** fifteen of the 23 whole in terms the
+engine has (primary skills, the enemy's morale and luck, resistance, mind immunity, spells at the
+battle's start, daily gold); eight not (HTA-STUB-4, named in the pack).
 
 ### 1.5 Spells and secondary skills
 
@@ -174,6 +198,24 @@ From `dat` (names and kinds; effects from `log`, to read at M4):
   puzzle pieces (`puzobjs0`), the Border Guard's objects (`borderguard0`). **D**.
 - **Prison and Tavern on water** (water heroes start in a boat, `log`): **P**.
 
+**Harvested at M2 T2c3a:** the 27 dwellings (class 17, subclasses 91 to 117), the 12 banks (class 16,
+21 to 32) and the 7 warehouses (class 142). **Classes of the others** (`HotA.lod` `objects.txt`):
+144 by subclass is `actobj000` to `-012` (Temple of Loyalty to Trapper Lodge), 145 `picobj000` to
+`-003`, 146 `impobj000` to `-004`; boats 8 with the Airship 100; one-way monoliths 43 and 44 up to 11,
+two-way 45 up to 24 (8, 21 to 24 at sea); border gates 212 with the Quest Gate 1000 and the Grave 1001;
+a second Hill Fort (35, 1), Hero Camp (62, 1), Seer's Huts 83 to 7. All stand on HotA's own 69 maps.
+
+**Harvested at M2 T2c3c:** these objects but the Quest Gate and the vehicles; ten are the game's kinds,
+the rest `empty` (HTA-STUB-9). `mapeddescr0` (string 7) says in a line what each does. Where M4 reads
+(`HotA.dll`; set-up, week's start, visit): Temple of Loyalty 0x1016F920; Skeleton Transformer
+0x1016F890; Watering Place 0x1016C480, 0x1016C580, 0x1016FE90; Hermit's Shack 0x1016C0B0, –, 0x1016EE60;
+Junkman 0x1016F240; Warlock's Lab 0x1016FE40; Prospector 0x1016C100, 0x1016C500, 0x1016F4C0;
+Trailblazer –, 0x1016C540, 0x1016FA70; Trapper Lodge 0x1016C340, –, 0x1016FAF0; Ancient Lamp 0x1016C000,
+–, 0x1016EA00; Vial of Mana 0x1016C440, –, 0x1016FD20; Seafaring Academy 0x1016C1D0, –, 0x1016F610;
+Observatory –, 0x1016C4C0, 0x1016F390; Altar of Mana 0x1016E5D0; Town Gate 0x1016F9A0; Ancient Altar
+0x1016BFE0, –, 0x1016E6C0; Airship Yard 0x1016E240; Hill Fort (35, 1) 0x101990B0, 0x101142D0; Grave
+0x10195DEF (set-up; its digging not read); Quest Gate 0x101954DA.
+
 ### 1.7 Terrains and battlefields
 
 - **Highlands** (terrain 10) and **Wasteland** (11), with their step costs (`dat` `terrain10`,
@@ -183,12 +225,16 @@ From `dat` (names and kinds; effects from `log`, to read at M4):
 - **Battlefields:** Cracked Ice, Dunes and Fields of Glory (`dat` `subterr0`–`2`), and the ship's
   boat and deck fields (`battlefields1`); 9 large and 51 small obstacles (`lobst034`–`042`,
   `sobst091`–`141`, with their hexes). Battle; **D** (E04c's tables), the ship battles **P**.
+  **Harvested at M2 T2c3b**: the three fields and their grounds (class 141), 47 obstacles. The rest are
+  never drawn: `sobst092` (rough, where HotA draws the game's own types alone), `sobst130` to `-141`
+  (no terrain or field; likely left by a battle's own events, M4).
 - **Rivers and roads:** HotA's editor offers SoD's kinds (`wiki` Map Editor): nothing new.
 
 ### 1.8 Map, campaigns and setup
 
-- **Map sizes H, XH and G** (`dat` `mapsize0`, `log`): the map dimensions are parameters (**D**);
-  the generator's support is the rmg lane's.
+- **Map sizes H, XH and G** (180, 216, 252; `dat` `mapsize0`, `log`, `dll` 0x1017FE20): the map
+  dimensions are parameters (**D**; the pack's `largest_map` since M2 T2c3c); the generator's support
+  is the rmg lane's.
 - **The event system** (`dat` `event_system0`, `eventsys_extra0`): map-scripted events with
   counters and loops (`log`). Adventure; **P** (E18: the largest new primitive set after the
   creatures').

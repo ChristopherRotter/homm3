@@ -6,7 +6,7 @@ commands = [
     "0 move 0 26,9,0",
     "0 move 0 25,11,0 25,12,0",
     "0 move 0 26,13,0",
-    "0 battle move 142",
+    "0 battle move 159",
     "system battle move 164",
     "0 battle move 56",
     "system battle move 45",
@@ -21,10 +21,10 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xd97e22c07b97536d",
-    "0x2475c35ed4858958",
-    "0xeb771815a3e84268",
-    "0x25aadf995be17795",
+    "0x1ad4d75304155f59",
+    "0xa00d5f49063bfdc5",
+    "0x314b329b2f0aeeb0",
+    "0xc8326777b1b64ee8",
 ]
 
 [replay]
@@ -55,17 +55,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e08-bonuses-36.h3m"
 hash = "0x25a3fac98e5682f3"
-import_version = 44
+import_version = 45
 
 [result]
 day = 3
-final_hash = "0x25aadf995be17795"
+final_hash = "0xc8326777b1b64ee8"
 
 [[players]]
 colour = 0

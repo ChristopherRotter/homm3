@@ -93,7 +93,7 @@ fn boxed(layout: &AdventureLayout, up: &LevelUp) -> LevelBox {
 /// A sequence's start as the binary builds it: the stone's find (its box, its experience) or the
 /// chest's choice (its experience at the dissolve's end), the hero's experience the situation's,
 /// the level-ups' dialogs the live part's, the cursor after the walk the recording's.
-fn levelling(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn levelling(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let entry = LEVELLING.iter().find(|(f, ..)| *f == id).unwrap();
     let (mut start, actions, ms, timeline) = started(entry);
     start.hover = Some(hover_of(entry.3));
@@ -188,7 +188,7 @@ fn chest(experience: i32) -> Found {
 }
 
 /// The loop of `start` run to `until` with `actions`.
-fn run(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, until: u32) -> Loop {
+pub(super) fn run(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, until: u32) -> Loop {
     let mut l = Loop::start(rules(Bugs::Original), start).unwrap();
     for t in 1..=until {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))

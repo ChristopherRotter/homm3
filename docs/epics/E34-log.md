@@ -2,6 +2,163 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M2 T2c3c — The other objects, the monoliths, the map sizes (2026-12-29, `hota/e34-t2c3c`, #1865; cross-lane: adventure)
+
+- **`h3_harvest::hota::objects`** writes 54 more object types into `packs/hota/adventure.toml`: 29
+  objects and 25 monoliths. What a visit does is code, so the gap-fill file has an `[[object]]` row for each by class and subclass;
+  `HotA.dat` checks it: the object's own entry names it (every entry needs a row), and the numbers of
+  the **map editor's line** on it (`mapeddescr0`, string 7: amounts, chances, conditions of every
+  object, a second source for the readings) are the row's.
+- **The dispatcher:** `visit_object`'s hook (0x10195420) hands classes 144 (`actobj`), 145
+  (`picobj`), 146 (`impobj`) and 87 (`captobj`) to an object a subclass: its methods are the set-up in
+  a new game (+0x18), the week's start (+0x1C), the visit (+0x20) and the computer's value (+0x24).
+  The survey's §1.6 has each one's address, M4's start.
+- **In the game's own terms (10):** the Colosseum (an Arena for Power or Knowledge), the Mineral
+  Spring, the Gazebo, the Derrick (a Water Wheel), the Sea Barrel, the Jetsam (a Flotsam of ore), the
+  Observation Tower, the Shrine of Magic Mystery (level 4), the Cannon Yard, the Hero Camp (a Prison).
+- **Named, not built (19; HTA-STUB-9):** `empty` types; the Quest Gate has none, so that a map with one
+  is refused rather than played with an open gate.
+- **Monoliths:** one-way channels 8 to 11, two-way 8 to **24** (the epic had 20: `objects.txt` ends
+  there, the texts and HotA's maps do not). 8 and 21 to 24 are Sea Portals, on water, where a game's
+  build refuses a teleporter (ADV-QUIRK-44; HTA-STUB-9).
+- **Access:** HotA adds 145 and 146 to the classes visited from a neighbour, 145 to those visited
+  from above and to the removable ones (0x1019D09D to 0x1019D358).
+- **Map sizes:** H, XH and G are 180, 216 and 252. `largest_map` (a new top-level key of any pack's
+  `adventure.toml`) raises the parameters' `max_map_size`; the largest of the enabled packs' counts,
+  so SoD's hash stays. What else assumes 144 is M3's (E18's CT-36, CT-114, CT-115; `h3-map`'s limits).
+- **Engine (decision 12):** `largest_map`; an `empty` object may be visited from a neighbour
+  (ADV-OBJ-008).
+- **Nothing to harvest:** the decorations and puzzle pieces (classes 138 to 160 are scenery by the
+  base pack's ranges), the Border Guard's table (colours' names), the Seer's Huts 83.3 to 7 (the
+  game's type, other pictures).
+- **Checks:** each row against HotA's 1.8.1 files; the classes against the templates of its 69 maps
+  (read on the user's computer); the pack compiles and plays (`h3-files`' `tests/hota.rs`).
+
+## M2 T2c3b — Battlefields and obstacles (2026-12-29, `hota/e34-t2c3b`, #1852)
+
+- **`h3_harvest::hota::battlefields`:** Cracked Ice, Dunes and Fields of Glory (`subterr0` to `-2`,
+  the game's fields 11 to 13) as `[[battlefield]]` rows with their own obstacles, and their grounds
+  on the map (class 141, subclasses 0 to 2 in `edobjts.txt`) as the game's special terrains.
+- **Obstacles:** `sobst091` to `-141` (usual) and `lobst034` to `-042` (absolute) in the game's
+  layout: a terrain mask, a field mask, then height, width and the hexes' offsets, or fixed hexes.
+  They continue the game's numbers. 091 to 129 are Highlands', Wasteland's and the fields', but for
+  **092, whose ground is rough: left out**, since HotA takes every new type out of the draw on the
+  game's own grounds (0x10186420, 0x101880E0). **130 to 141 have empty masks** and pictures
+  named `ob_ex…` by ground: likely what a detonation leaves in the battle (M4), left out.
+- **The draw** (after `master`'s #1846 made a tile's obstacles the original's, BAT-GEO-004): HotA
+  draws among the game's 125 types on the game's grounds and among a new ground's own types alone;
+  the engine draws among the whole list and passes over the others. Same types, same chances, another
+  layout for the tile: HTA-STUB-8.
+- **Not read:** whether the three battlefields have an effect beyond their obstacles (M4, with the
+  other battle rules).
+
+## M2 T2c3a — Dwellings, banks, warehouses (2026-12-29, `hota/e34-t2c3a`, on `hota/e34-t2c2`; cross-lane: adventure)
+
+- **`h3_harvest::hota::adventure`** writes the harvested part of `packs/hota/adventure.toml`; the
+  hand-written part moved to `crates/h3-harvest/src/hota/adventure.toml`, so the pack's file is
+  generated like the others.
+- **Dwellings** (class 17, subclasses 91 to 117): creature and name from `newdwellings0`, the
+  footprint from the last template of the subclass in `HotA.lod`'s `objects.txt`. Two dwellings share
+  a name twice (Maelstrom, Nix Fort); the key is the table's own comment (`maelstrom_wide`).
+- **Random dwellings:** the game's rule (the last subclass that lists the creature), which HotA
+  keeps; Factory's level 7 becomes a Gantry half of the time (0x1010D050; HTA-STUB-7).
+- **Banks** (class 16, subclasses 21 to 32) from `crbank21` to `-32`: HotA fills the seven stacks of
+  the game's level record, the game's `bank_draw` splits them as ever. The engine's bound went from
+  four distinct guards to seven stacks that may repeat a creature (Spit, Churchyard, Pirate Cavern;
+  ADV-BNK-001, decision 12; SoD's packs, draws and hashes unchanged). A stack's place is lost where
+  HotA leaves gaps (Black Tower, Ruins; HTA-STUB-7).
+- **Warehouses** (class 142 by resource) are the game's Water Wheel kind with another resource and
+  the same amount every week: 10 wood or ore, 6 of the rare four, 2 000 gold.
+- **`HotA.lod` holds more of the game's tables** than thought: `building.txt` (the changed costs),
+  `heroes.txt`, `movement.txt` (Stables 300, the Gloves 200, the Ring 400), `ballist.txt` (Expert
+  100 %), `rand_trn.txt`, `rmg.txt`, `objects.txt`: T2d's and the rmg lane's sources.
+- **Checks:** the pack compiles whole and plays (`h3-files`' `tests/hota.rs`); the adventure, pack
+  and game crates' tests pass.
+
+## M2 T2c2 — The three towns (2026-12-29, `hota/e34-t2c2`, on `hota/e34-t2c1`)
+
+- **`h3_harvest::hota::towns`** writes `packs/hota/towns.toml` and the pack's `[[siege]]` rows from
+  `HotA.dat`'s tables `cas…10` to `-12` (towns 9 to 11), all in the game's layouts:
+  `casrorder` the drawn buildings (less 20, 27 to 29; the Village Hall added), `casdep` and `casdrp`
+  the masks of **every** building behind one, written as the direct ones (a building another needed
+  one supersedes is not asked for again: the Fair's Village Hall), `casspcost` and `casdwcost` costs
+  and names, `cashordes`, `casspells`, `caspuzzle` and `caspuzind` (places from the view's corner,
+  unlike the game's), `casrndname`, `casbattle` (the ninth number of a part its hit points).
+- **Neutral buildings** (0 to 16) are the `base` pack's records with the town's own requirements:
+  Factory's and Bulwark's 6 needs a Fort. Factory's 6 is the Mana Generator (no Shipyard).
+- **Creature lines** come from the creature records (town, level, upgrade): Factory's eight, its
+  first the game's Halfling (a `[[creature_override]]`: faction and upgrade), Cove's Pirate line of
+  three steps. That settles E18's L3: the Sea Dog is the chain's next step (`HotA.dat` gives it as
+  the Corsair's upgrade; HotA's site has the Warehouse sell and upgrade to all three).
+- **From code** (`gapfill.toml` `[towns]`): the map's slots, the Blacksmith's machine, the silo's
+  resource, the moat's damage, **Bulwark's walls one hit point stronger** (0x1010C160: its file says
+  2 like every town's, HotA's site 3 and 4), the Vault of Ashes (built in code, 0x101625ED on).
+- **The Taverns:** the six new classes weigh 5 in each of the game's nine towns; the old classes'
+  weights there are the game's.
+- **Checks:** the pieces of each puzzle fill the view of 592 × 544 and cover every tile; Castle's row
+  of slots is compared with the `base` pack's record, each horde's growth with its creature's; the
+  committed towns compile under both profiles with the packs below; the game of `h3-files`'
+  `tests/hota.rs` plays with them.
+- **For T2d** (read on the way, 0x1016BA17 to 0x1016BC6C): HotA changes requirements in the game's
+  towns: Tower's 34, 35, 36, 42 and 43 no longer need 33 and 0, 41 not 33, while 35 and 42 need 34;
+  Inferno's 41 not 1; Rampart's 36 and 43 not 35 and 33; Dungeon's 36 and 43 not 35 and 34;
+  Conflux's 37 also 18 and 0, 19 also 0. Changing a record's building needs a term
+  `[[town_override]]` has not (it only appends).
+
+## M2 T2c1 — The core and battle content (2026-12-29, `hota/e34-t2c1`, on `hota/e34-t2b`)
+
+- **`h3_harvest::hota::content`** writes creatures, skills, spells, classes, heroes and artifacts
+  from `HotA.dat`'s records (`sources::Dat`: texts, numbers with their `#` comments dropped, records
+  as i32) and the classes' rows of `HotA_lng.lod`'s `HCTRAITS.TXT` (`sources::Lng`). References go by
+  number through `numbers`, HotA's own registered first. `split` parts the text into `core.toml` and
+  `battle.toml`.
+- **Layouts:** a creature's four numbers end in its upgrade (−1 none), so the lines need no pairing
+  rule (the Corsair's is the Sea Dog); a hero's record holds its army's counts at +0x44 and its eight
+  numbers are the portrait's index, then the specialty's record; an artifact's text 8 is cost, slot,
+  class, banned, gives spells, the four primary skills; `artsinfo0` text 8 the combinations.
+- **What the files do not say** is in `gapfill.toml`: abilities and effects in the packs' terms, by
+  name with sources; `[[unbuilt]]` what the engine has no term for, a comment in `core.toml` and a
+  stub each (HTA-STUB-1 to -5). A gap-fill name no entry has is an error.
+- **Choices (change freely):** the Cannon without the Catapult's flag bit (HTA-STUB-2), the level of
+  the Electric Tower 1 (its record says −1; the Arrow Tower's is 1), the game's specialty formulas for
+  HotA's heroes (HT-44's changes are M4's).
+- **Sources:** HotA's own feature list (h3hota.com; the survey's `site`) agrees with `HotA.dat` on
+  every artifact's class, place and price and on the creatures' numbers compared (Cove's level 1, the
+  Cannon's price); the wiki's Dreadnought and Juggernaut (2 500 and 4 000 gold) are an older version's.
+- **Checks:** the committed pack compiles with 196 creatures, 24 classes, 215 heroes, 30 skills, 82
+  spells and 164 artifacts under both profiles, every number resolves; the game of `h3-files`'
+  `tests/hota.rs` plays.
+
+## M2 T2b — The pack's frame (2026-12-29, `hota/e34-t2b`, cross-lane: battle, server)
+
+The user lifted decision 4's wait for M2 and allowed the cross-lane edits (HTA-Q4, decisions 11 and
+12). In a cloud clone with the staging set of `E34-installation.md` §7; 1.8.1's files unchanged (the
+hashes as §1 has them).
+
+- **`h3_harvest::hota::edition`:** `HotA.dat`, `HotA_lng.lod` and `HotA.lod` pinned by size and
+  SHA-256 (written out, no dependency); another version's file is refused before anything is read
+  from it. The generated files' header names the three hashes.
+- **`hota::pack`:** `harvest` writes `core.toml` (terrains 10 and 11, towns 9 to 11 by
+  `HotA.dat`'s names) and `numbers.toml`; `check` compares the committed files with a fresh harvest
+  and the hand-written `adventure.toml`'s step costs with `terrain10` and `terrain11`
+  (`check_adventure`). Written by `cargo run -p h3-harvest --example hota_pack --
+  original-data/hota/install packs`, checked by the `original_data` example (`--with-original-data`).
+- **`hota::numbers`:** number to key per kind, read from the packs' own texts (`# original id <n>`, or
+  the order where a table has none), so the table cannot drift from the packs. The import takes it at
+  M3; its file form is ours to change until then.
+- **`hota::gapfill`** (`gapfill.toml` beside the module): facts HotA's files do not hold, sourced as
+  the game's gap-fill is.
+- **Read in `HotA.dll`** (survey §1.1): the native terrains, the starting bonus and the Altar's two
+  screens per new town. The adventure part refuses a faction without its Altar row, so these came
+  with the factions.
+- **Not in the frame:** options and switches (they come with their rules, M4), and the random
+  dwellings' rows (with the dwellings, T2c).
+- **Checks:** `h3-files`' `tests/hota.rs` (a game of 14 days on a SoD-format fixture map with
+  `base`, `ab`, `sod` and `hota`, both profiles, twice the same hash), `the_committed_pack_compiles_
+  and_its_numbers_resolve`. No file of `base`, `ab` or `sod` and no engine code changed, so SoD's
+  hashes and replays are what they were.
+- **Packaging:** `packs/hota/` stays out of the server's download until a HotA map loads (M3).
+
 ## M2 T2a2 — The names found in Rust (2026-12-05, `hota/e34-t2a2`)
 
 In a cloud clone, with T1a's recipe staged: `HotA.dat`, `HotA.dll`, `hota_me.dll`,

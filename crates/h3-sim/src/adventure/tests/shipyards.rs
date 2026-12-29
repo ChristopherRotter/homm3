@@ -60,6 +60,7 @@ pub(super) fn shipyard_setup(rules: &GameRuleset, difficulty: u8) -> Arc<GameSet
         setup.map.tiles[index].terrain = water;
         setup.map.objects.push(ObjectSetup {
             scenery: Default::default(),
+            class: 0,
             anchor,
             blocked: TileMask::from_bits(1),
             visitable: TileMask::from_bits(1),

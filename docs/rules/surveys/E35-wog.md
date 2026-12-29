@@ -2,7 +2,7 @@
 
 Date: 2026-11-30. Scope: E35 increment 1 (`docs/epics/E35-wog.md`). §1 the installed ERA build
 (T1a); §2 WoG 3.58f (T1b); §3 the diff (T1c); §4 the features and the fixes (T1d); §5 WoG's
-requirements for E18, the switches and the ERA profile (T1e). Input, not
+requirements for E18, the switches and the ERA profile (T1e), the content's records (§5.4, §5.5; T2). Input, not
 rules (`README.md`): a fact becomes binding when a task writes it into the catalog with its
 sources and tests.
 
@@ -1142,7 +1142,7 @@ W18 and W19 are the combination's. The decisions are the ADR draft's
 
 | # | WoG needs | WoG's evidence (§4) | HotA |
 |---|---|---|---|
-| W1 | Counts as parameters: creature ids to 197 (0 to 196; ERA caps ERM's at 196), **creature levels 1 to 8**, artifacts (+7, 10 Commander artifacts, Slava's Ring), banks, object classes, hero specialty kinds (+2) | §4.1 | (1) |
+| W1 | Counts as parameters: creature ids to 197 (0 to 196; ERA caps ERM's at 196), creature levels 1 to 7 (*corrected at T2b*, §5.4: no creature is of level 8; the 8th level is a town's dwelling), artifacts (+7, 10 Commander artifacts, Slava's Ring), banks, object classes, hero specialty kinds (+2) | §4.1 | (1) |
 | W2 | New tier-3 primitives without a fork: the new creatures' abilities (a Ghost's kills rise, the full moon, gifts, summoned guards), the ranks' abilities, the Commanders' abilities, the new artifacts' effects | §4.1 | (2) |
 | W3 | **Game options:** a closed, typed registry (on/off, one of n, a bounded integer: 5 has 4 choices, 229 has 8) with defaults by the declaring pack and dependencies; one set per game, chosen at setup, in the ruleset hash, the replay header and the manifest; about 210 options, so the wog lane adds one without a shared pull request each | §4.2, §1.6 | – |
 | W4 | **Rule switches** with a value per variant (`sod`, `hota`, `era`, `wog`), not a boolean per extension, **resolved by the packs' precedence** (decision 14, the user's model): of two enabled packs that change the same aspect the one applied last wins; a variant behind a toggle that is off in the game's profile yields to the next lower pack's, then to SoD's; code or data (a gated override) | §4.3, decisions 10, 14 | (8) |
@@ -1228,3 +1228,98 @@ Messengers' fire immunity, the War Zealot's double shot; plus the AfterWoG patch
 transformer fix` and `ai sod radius`. Each is classified at its build (an exploit is fixed in every
 profile, no flag) and read from 3.58f's code (§3.3's function match) with ERA's changelog. ERA's own
 bugs join as they are found (on in `faithful` and `era-base`).
+
+### 5.4 The creatures' records (T2b, 2026-12-28)
+
+Read from `h3era.exe` and ERA's plugins; the harvest is `h3_harvest::wog::creatures`.
+
+**Where they are.** SoD's 150 records (0x74 bytes: town, level, sound, sprite, flags, then the
+table's numbers) are at `S:6703B8`, equal to Complete's in town, level and flags; WoG's 47 (150 to
+196) at 0x787620. WoG's copy table (its entries at 0x78BFA8 and 0x78C29C: source, target, length) puts both into one
+table of 197 at 0x7D0C90 at the start, which SoD's pointer at `S:6747B0` then names. WoG raises 179
+bounds in SoD's code to 197 (176 of them 150, three 145).
+
+**An 8th-level creature is of level 7.** The records of 150 to 158, of the Emissaries, the Gorynych,
+the Commanders and the Dracolich have the level index 6 (level 7). The per-level tables end there
+too: `crexpmod.txt` has the levels −1 to −7 and names those creatures (and SoD's four dragons) one by
+one; `crexpbon.txt` alone has a single row for −8. Only ERM's `MA:L` writes a level, and it
+holds the value to −1 to 6 (0x7564E6 to 0x756514; the copy at 0x7508F6 puts its values back): WoG has
+no higher one. The scripts that use it are options (Neutral Town, Rebalanced Factions). So the 8th level is a town's eighth
+dwelling and its line's creature, not a creature level: §5.1's W1 is corrected, and no rule by
+creature level needs an eighth (CT-33, CT-34, CT-57 of `E18-extensions.md` §2 are not WoG's).
+
+**ERA's fixes plugin changes eight records' flags** when it loads (`game bug fixes extended.dll`
+0x10004260 to 0x100042C8, 0x1000BAF9; its `CHANGELOG.md` names each). The table is 3.58f's behaviour, the
+changed flag ERA's, so each is a flag of the WoG ledger at increment 6 (§5.3):
+
+| Creature | Bit | Change |
+|---|---|---|
+| War Zealot 169 | 0x8000 | set: shoots twice |
+| Gorynych 168 | 0x80 | set: a king for Slayer |
+| Ghost 159, Messengers 164 to 167 | 0x4000 | cleared: not immune to fire |
+| Dracolich 196 | 0x100000 | set: its shot has an area |
+
+**The table's Attributes column differs from the records** for 18 of the 25 creatures; the game calls
+it reference only, and for SoD's the records win as well (`installation.md` §5). To read at increment 6:
+the **Ghost's** record has no undead bit (it has the mind immunity and no morale) though the column and
+its Ability Text call it undead; the Sorceress' record flies.
+
+**The random draws stay SoD's.** `random_creature_by_level` (SoD's 0x4C92C0, `S:4C8F80`) keeps its
+bound of 145 records: no hook, data patch, plugin or binary patch touches it, so no random monster and
+no Refugee Camp becomes a creature of WoG's (`packs/wog/adventure.toml`). Three other places go from
+0x91 to 197: `S:4288A6`, `S:4288E4`, `S:4863FE` (not read).
+
+**Not in the pack yet** (`WOG-STUB-1`; increment 5 for the Commanders): the Commanders 174 to 182 and
+the defender's copies 183 to 191 (equal records and names; their rows are placeholders); the
+Emissaries 160 to 163 (damage 0 to 0, which the battle part refuses); the Santa Gremlin's 1000 casts (the
+pack holds 255); the kind of the area shots (the two Sharpshooters, the Dracolich).
+
+### 5.5 The artifacts' records and the random draws (T2c2, 2026-12-29)
+
+Read from `h3era.exe`, ERA's plugins and the scripts; the harvest is `h3_harvest::wog::artifacts`.
+
+**Where they are.** `artraits.txt` fills a table of 171 records (0x20 bytes) at 0x7B6DA0, which SoD's
+pointer at `S:660B68` then names; the loader's row bound goes from 144 to 171 (`S:44CCA8`). The rows 0 to
+140 are SoD's in every number and position; 141 to 143 are SoD's three unused ones with other names and the
+misc slot; 146 to 156 have no position and no cost. ERA's JSON files give the 171 names and texts again
+and no number.
+
+**Primary skills.** WoG's table (0x7B8358) is SoD's 145 rows and 26 empty ones; one write after it
+(0x706C2B) gives the Crimson Shield 157 its +2 Defense. No other artifact of WoG's has any.
+
+**The Barbarian Lord's Axe 158 is a thirteenth combination** (0x788BF8, 32 records; made at 0x706C23): the
+Ogre's Club 10, the Targ 16, the Crown of the Supreme Magi 22 and the Tunic of the Cyclops King 28. The
+bounds of the assembling code go from 12 to 32 (`S:4DC3C6`, `S:4DC41A`, `S:4DC4A0`, `S:4E33DE`, `S:4E34B3`,
+`S:4E353F`), so it is assembled as SoD's are; its cost stays the table's 50 000 (the loader sums the parts
+of the first twelve alone). HotA's Ironfist of the Ogre has the same four parts.
+
+**No random draw of ERA's gives an artifact of WoG's.** `random_artifact_of_level` (SoD's 0x4C94D0,
+`S:4C9190`) keeps its bound of 144 records, and 141 to 143 keep SoD's disabled mark (+0x1C; the write at
+`S:44CCDD` goes to WoG's table). All 38 callers are SoD's (the map's random artifacts, chests, finds, banks,
+Black Markets, the Artifact Merchants, the start bonus), and the scripts' own random artifact (`UN:J6`) calls
+it too. The eleven bounds that go from 144 to 160 are bit-set tests and loops over the map's bans, not the
+draw.
+
+**WoG hands them out by WoGify** (option 143, on by default; `78 wog - wogify.erm`, function 677). After
+the draws it walks the artifacts lying on the map, skipping a quest's, a customised one and Armageddon's
+Blade, with counters that start at a random place:
+
+| Artifact on the map | Swapped | For |
+|---|---|---|
+| a relic | every 5th | one of 141, 142, 143, 159, 160 |
+| a combination | every 5th, at most two | 158 |
+| a major one | every 8th, at most two of each | 157 or Slava's Ring 155 |
+| a minor one | every 10th | the Warlord's Banner 156 |
+| a treasure, minor or major one left | every 5th | one of the Commanders' 146 to 154 |
+
+It makes the Commanders' artifacts minor ones (class 4) as it places them and Slava's Ring a major one
+(class 8); the table has all ten as relics. The Banner also comes with some banks, the week of monsters and
+the map rules; the Battle Academy sells a Commander's artifact for 15 000, where it asks three times the cost
+of any other. Options 176, 177, 226, 227, 234, 236 to 238, 241 and 243 take single ones out.
+
+**The engine does it otherwise** (E35 decision 24, the user): the pack's artifacts are in the regular pool by
+their class, the Commanders' with WoGify's classes and a cost of 5 000 (the Academy's third); the four that
+WoG prices nowhere cost the middle of SoD's class (141 to 143: 16 000, 156: 1 500). Over 400 new games 9 of
+the 30 minor artifacts being the Commanders' made 30 % of the merchants' minor ones theirs.
+
+**Placeholders, in no pack:** 144 and 145 (named -1 and -2), 161 to 170 (blank, for a map's own scripts).

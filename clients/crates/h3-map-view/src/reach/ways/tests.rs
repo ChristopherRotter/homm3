@@ -115,6 +115,20 @@ fn a_way_is_known_from_its_millisecond_on_where_the_hero_stood() {
 }
 
 #[test]
+fn two_stands_in_one_millisecond_each_know_their_way() {
+    // A window's close asks before its answer and after it (E24 M7's join: each way given unsaid the
+    // other's, and the view asked for ever); from the next millisecond on the last one's alone.
+    let mut ways = Ways::default();
+    ways.give(given(11, 1, at(3, 3), Some(3)));
+    ways.give(given(11, 2, at(3, 3), Some(4)));
+    let known = |now, walks| ways.known(now, stand(walks), at(3, 3));
+    let days = |now, walks| known(now, walks).flatten().map(|w| w.days);
+    assert_eq!((days(11, 1), days(11, 2)), (Some(3), Some(4)));
+    assert_eq!((days(12, 1), days(12, 2)), (None, Some(4)));
+    assert_eq!(known(11, 0), None);
+}
+
+#[test]
 fn the_oldest_ways_are_forgotten() {
     let mut ways = Ways::default();
     for t in 0..=u32::try_from(KEPT).unwrap() {
