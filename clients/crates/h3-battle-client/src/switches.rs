@@ -60,16 +60,22 @@ impl Sounds {
     ///
     /// # Errors
     /// Another word.
-    pub fn word(word: &str) -> Result<Self, String> {
-        let wait_for_sounds = match word {
-            "on" => true,
-            "off" => false,
-            _ => return Err(format!("--wait-for-sounds takes on or off, not `{word}`")),
-        };
-        Ok(Self {
-            wait_for_sounds,
-            ..Self::default()
-        })
+    pub fn word(word: &str) -> Result<bool, String> {
+        match word {
+            "on" => Ok(true),
+            "off" => Ok(false),
+            _ => Err(format!("--wait-for-sounds takes on or off, not `{word}`")),
+        }
+    }
+
+    /// These with the command line's `waits` ([`Sounds::word`]) in place of their own, when it gives
+    /// one; the other options stay the settings file's.
+    #[must_use]
+    pub fn waiting(self, waits: Option<bool>) -> Self {
+        Self {
+            wait_for_sounds: waits.unwrap_or(self.wait_for_sounds),
+            ..self
+        }
     }
 }
 
@@ -173,8 +179,14 @@ mod tests {
         assert!(sounds.road_step_sounds && !sounds.wait_for_sounds && notes.is_empty());
         let nowhere = std::env::temp_dir().join("h3-battle-client-no-such-settings.toml");
         assert_eq!(Sounds::read_file(&nowhere), (on, Vec::new()));
-        assert_eq!(Sounds::word("on"), Ok(on));
-        assert_eq!(Sounds::word("off").map(|s| s.wait_for_sounds), Ok(false));
+        assert_eq!(
+            (Sounds::word("on"), Sounds::word("off")),
+            (Ok(true), Ok(false))
+        );
         assert!(Sounds::word("maybe").is_err());
+        // The command line's word in place of the file's, the roads' the file's all the same.
+        assert_eq!(sounds.waiting(None), sounds);
+        let waits = sounds.waiting(Some(true));
+        assert!(waits.wait_for_sounds && waits.road_step_sounds);
     }
 }
