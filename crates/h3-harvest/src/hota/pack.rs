@@ -15,6 +15,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use super::adventure;
+use super::battlefields;
 use super::content::Build;
 use super::edition;
 use super::gapfill::GapFill;
@@ -109,7 +110,8 @@ pub fn harvest(inputs: Inputs<'_>, gap: &GapFill) -> Result<Files, String> {
     check_adventure(inputs.dat, adventure::HAND)?;
     gap.check_used(&used)?;
     let text = header("HotA's new content on top of SoD.") + &frame + &written.text;
-    let text = text + &town_texts.content;
+    let fields = battlefields::write(&dat, &written.numbers)?;
+    let text = text + &town_texts.content + &fields.battle;
     let (core, battle) = split(&text);
     packs.pop();
     packs.push((ID, &core));
@@ -131,7 +133,8 @@ pub fn harvest(inputs: Inputs<'_>, gap: &GapFill) -> Result<Files, String> {
          # crates/h3-pack-adventure.",
     ) + "\n"
         + adventure::HAND
-        + &map;
+        + &map
+        + &fields.grounds;
     Ok(vec![
         ("core.toml", core),
         ("battle.toml", battle),
