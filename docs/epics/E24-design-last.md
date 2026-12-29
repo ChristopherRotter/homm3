@@ -132,7 +132,8 @@ the view drawn again and dissolved between the two with a pickup's sound; then t
   still takes the plain cut to the battle with nothing after it on the map: the fight and the rest are L4's.
 - **Space in the record player:** `Command::Visit` (a record's `Revisit`), its hero chosen, then Space; the loop tells the record's
   finds of its revisits one after another (`Loop::visit`), a walk after a jump by Space starts from the exit (`Played::sent`).
-- **Checked** on the eleven golden replays of the teleporters as records (`h3-server record`, `h3-map-view record`): TELCHECK
+- **Checked** on the eleven golden replays of the teleporters as records (`h3-server record`, `h3-map-view record`): all 22
+  views play to their end, and so do the 46 of the 23 other golden replays that hold a Space visit.
 
 ### §9.18 Sounds, and what is left
 

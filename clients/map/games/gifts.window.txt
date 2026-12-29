@@ -6,7 +6,10 @@
 # engine's treasury. The Cleric along the row of entrances: the Wagon, the Shrine, the Magic Well (its
 # points full), the Lean-to, the Mystical Garden, the Water Wheel; the Ranger (H) at the Campfire, the
 # Spell Scroll, the Corpse, the Scholar, the Witch Hut and the Prison, whose Knight comes out and walks.
-# Day 2: Space on the Water Wheel, empty; back along the row, the Garden and the Lean-to empty.
+# Day 2, what is empty or refused: Space on the Water Wheel; back along the row the Garden, the Lean-to, the
+# Shrine (its spell known) and the Wagon; the Ranger at the Witch Hut (its skill known) and the Corpse; the
+# Knight at a second Shrine (no Spell Book). Each `await` is a point of the box (R-l1-5): without it the run
+# fails.
 wait 4
 shot start
 # the Wagon, the Shrine, the Well
@@ -130,6 +133,52 @@ wait 1.6
 key Home
 wait 1.6
 shot lean-to-again
+key Return
+wait 1.2
+# the Shrine whose spell the Cleric knows, the empty Wagon
+key End
+wait 1.6
+key Home
+wait 1.6
+key Return
+wait 1.2
+key Left
+wait 1.6
+shot shrine-again
+key Return
+wait 1.2
+key Left
+wait 1.6
+shot wagon-again
+key Return
+wait 1.2
+# the Ranger: the Hut whose skill it has, the empty Corpse
+key h
+wait 1.5
+key Down
+wait 1.6
+key Right
+wait 1.6
+shot hut-again
+key Return
+wait 1.2
+key Left
+wait 1.6
+key Prior
+wait 1.6
+key Prior
+wait 1.6
+shot corpse-again
+key Return
+wait 1.2
+# the Knight, without a Spell Book, at the other Shrine
+key h
+wait 1.5
+key Left
+wait 1.6
+key Left
+wait 1.6
+shot shrine-no-book
 key Return
 wait 1.2
 quit
