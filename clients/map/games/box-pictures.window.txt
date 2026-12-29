@@ -89,7 +89,7 @@ key Return
 wait 1
 shot town-box
 rdown 399 315
-wait 1
+await 269 294 fff3de 2
 shot town-held
 rup
 wait 0.5
@@ -105,3 +105,12 @@ key Escape
 wait 1.5
 shot map
 quit
+expect a box's picture's text held
+expect the hero screen closed
+expect a box's picture's text held
+expect the meeting closed
+expect the spell book opened a box Popup
+expect the Kingdom Overview opened a box
+expect the visit's boxes: [Vortex, Scholars(1000)]
+expect hero 0's level-up to level 2 taken: First
+expect the town screen closed

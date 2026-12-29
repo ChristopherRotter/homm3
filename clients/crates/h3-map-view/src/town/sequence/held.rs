@@ -106,7 +106,9 @@ impl Screen<'_> {
             };
             self.pointer = point;
             self.described = Some(Popup::centred(true, text));
-            self.changed(t);
+            // The cursor at the mouse as at any box's opening ([`Self::show`]; recorded).
+            self.cursor.at = super::drawn_at(self.opening.bugs, point);
+            self.cursor_line(t);
             return true;
         }
         match input {

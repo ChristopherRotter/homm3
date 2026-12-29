@@ -1977,7 +1977,8 @@ fn a_box_s_picture_held_right_tells_what_it_is() {
         Input::Release(ok),
         Input::Click(ok),
     ] {
-        give(&mut screen, Input::RightPress(on));
+        let t = give(&mut screen, Input::RightPress(on));
+        assert_eq!(at(&screen, t), ["cursor 0 0 310 210"]);
         let held = screen.described().map(message);
         assert_eq!(held, Some((what.clone(), None, [-1, -1])));
         for nothing in [
