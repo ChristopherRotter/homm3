@@ -283,4 +283,24 @@ second before the input; a popup told as the screen shows the map, not as the se
 
 ## L12 — Records, and what was never recorded
 
-*Nothing yet.*
+2026-12-29, builder `l3`. Design: §9.120 to §9.124. (L3's review findings, R-l3-1 to -6, are under L3.)
+
+**Read.** Nothing new in the executable: `choice_frame_popup` 0x4F0B20 was read whole at L3, `apply_timed_event` 0x4CD710 at M7
+(design-m7 §7.45), which settles MCL-Q86.
+
+**Built.**
+- `MCL-STUB-161` lifted: a box's pictures' texts over the hero screen, the meeting, the creature dialog, the spell book, the
+  Kingdom Overview, the town screen and the box a gift opens over any dialog (`h3_ui::message::Open::with_helps`, `help`,
+  `hold`; the hosts' `describe`).
+- MCL-Q86 (b): a timed event's loss at a hot seat's cover is at most what there is (`paint::timed_events`).
+- MCL-Q41 (a), `MCL-STUB-15` lifted: a record's open decision read at its visit; no wire change (v123 tells it).
+- MCL-Q83 (a): `h3 adventure run --humans`, and the harness's scripted games name their humans.
+- `MCL-STUB-4`, `-16`, `-70` lifted (design §9.124).
+
+RECORDED_HERE
+
+**Sounds:** none: no box here plays a sample of its own; no row of the ledger changes.
+
+CHECKS_HERE
+
+**Left.** Nothing of L12's list. `MCL-STUB-187` is L3's.

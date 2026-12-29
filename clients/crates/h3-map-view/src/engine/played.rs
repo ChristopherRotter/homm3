@@ -1462,8 +1462,8 @@ pub fn played_drawn(
                         let entries = &file.setup.map.objects[..];
                         let objects = (&file.raw, entries, &kept[..]);
                         let held = |o: &Object| super::in_file(entries, rules, o);
-                        let missing = (&reveal.adventure.objects[..], &held as &dyn Fn(&_) -> _);
-                        let added = changes::grow_missing((file_art, &mut grown), missing, by);
+                        let shown = &reveal.adventure.objects;
+                        let added = changes::grow_missing((file_art, &mut grown), shown, &held, by);
                         let sighted = super::sighted(objects, file_art, numbers, seen, &before);
                         Sighted { added, ..sighted }
                     }

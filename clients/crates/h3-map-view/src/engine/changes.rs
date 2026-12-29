@@ -127,11 +127,15 @@ fn grow(
     Some(added)
 }
 
+/// Whether the view's object is one of the map's file's.
+pub(super) type Held<'a> = &'a dyn Fn(&Object) -> bool;
+
 /// The objects of `objects` (a reveal's) neither the file's (`held`) nor `grown` on it yet, grown
 /// ([`grow`]): one added in play that the view shows only now; what the mouse-over records of each.
 pub(super) fn grow_missing(
     (art, grown): (&MapArt, &mut Vec<Grown>),
-    (objects, held): (&[Object], &dyn Fn(&Object) -> bool),
+    objects: &[Object],
+    held: Held<'_>,
     by: Drawing<'_>,
 ) -> Vec<Added> {
     let mut added = Vec::new();
