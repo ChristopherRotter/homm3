@@ -2205,6 +2205,17 @@ fn treasure(events: &[GameEvent]) -> Treasure {
     }
 }
 
+/// The treasure the monster of `visit` (an object of `class`) gives with its answer `nth`, which let it
+/// join (E24 L4: `monster_join_free` 0x4A7130, `monster_join_for_gold` 0x4A749E, a group with no room
+/// after its army dialog): its boxes before its removal; none for one fought, without a treasure
+/// or another object.
+#[must_use]
+pub fn joined_treasure(visit: &Visit, class: u32, nth: usize) -> Option<Treasure> {
+    let (_, events) = visit.answers.get(nth)?;
+    let told = treasure(events);
+    (class == MONSTER && visit.battle.is_none() && told != Treasure::default()).then_some(told)
+}
+
 /// Live, the fight of the battle `visit`'s answer `nth` began (E24 M5 T6a, design §5.33,
 /// *provisional*: a monster's offer declined, its pursuit accepted, Pandora's Box opened on its
 /// guards; the answer's events hold its `BattleStarted`), as [`Told::Fight`] tells a monster's:

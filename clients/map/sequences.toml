@@ -3359,6 +3359,21 @@ inputs = [
 ]
 
 [[sequence]]
+id = "after-join"
+situation = "seq-after-join"
+ms = 3000
+hero_speed = 4
+sound = true
+seed = 7
+why = "a monster with a treasure joins (Enter): its artifact's box, its gold's, then the monster taken off the map"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 800, keydown = "Return" }, { at = 860, keyup = "Return" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
+    { at = 1800, keydown = "Return" }, { at = 1860, keyup = "Return" },
+]
+
+[[sequence]]
 id = "after-draw"
 situation = "seq-after-draw"
 ms = 2800

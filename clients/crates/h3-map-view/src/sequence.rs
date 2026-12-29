@@ -99,6 +99,9 @@ pub struct Sequence {
     /// `"retreat"`, or a list of them, one per battle): the harness plays the original's battle
     /// by it; the viewer plays the record's (E24 M4 T5b2), so it only accepts it.
     pub battle: Option<BattlePlan>,
+    /// The seed the original's generator takes again at each battle's result window (E24 L4, the
+    /// harness's; [`Sequence::engine_seed`] the engine's): the viewer only accepts it.
+    pub battle_seed: Option<u32>,
     /// A hot seat's humans' names from Red on (E24 M5 T5, design §5.31: the situation's colours
     /// with a hero in their order, the first ones; the rest computers): each human's hand-over
     /// asks for its seat by its name ([`Sequence::names`]). None: a single human's game.

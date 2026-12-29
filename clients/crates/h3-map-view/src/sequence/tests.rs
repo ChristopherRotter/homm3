@@ -75,6 +75,7 @@ fn reads_the_recorded_sequences() {
     assert!(sequences.get("scroll-0").unwrap().script.is_empty());
     assert_eq!(walk.engine_seed, None);
     assert_eq!(sequences.get("game-level").unwrap().engine_seed, Some(74));
+    assert_eq!(sequences.get("after-order").unwrap().battle_seed, Some(7));
     // The battle step's plan (E24 M4 T5b2): accepted, one or one per battle.
     let won = sequences.get("battle-won").unwrap();
     assert_eq!(won.battle, Some(BattlePlan::One(Plan::Word("auto".into()))));

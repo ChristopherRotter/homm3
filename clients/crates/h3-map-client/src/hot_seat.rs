@@ -2299,6 +2299,7 @@ impl<H: Host> Seats<H> {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    mod after;
     mod computers;
     mod fights;
 

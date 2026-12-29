@@ -362,3 +362,37 @@ fn a_gain_of_nothing_is_a_whirlpool_s_none() {
     let gain: Gain = visits::whirlpool(&lost).expect("its losses");
     assert_eq!(gain.army[0].map(|s| s.count), Some(5));
 }
+
+#[test]
+fn a_monster_that_joins_gives_its_treasure() {
+    let joined = AdventureEvent::CreaturesJoined {
+        hero: 0,
+        creature: 56,
+        count: 3,
+    };
+    let yes = Answer::Offer {
+        consent: Consent::Accept,
+    };
+    let answered = |events: Vec<GameEvent>, battle: bool| {
+        let mut visit = visit(Vec::new(), Vec::new());
+        visit.battle.take_if(|_| !battle);
+        visit.answers.push((yes, events));
+        visit
+    };
+    let events = vec![adventure(joined), removed(), resource(0, 5)];
+    let mut resources = [0; 7];
+    resources[0] = 5;
+    let treasure = Treasure {
+        resources,
+        ..Treasure::default()
+    };
+    let given = answered(events.clone(), false);
+    assert_eq!(visits::joined_treasure(&given, MONSTER, 0), Some(treasure));
+    // Another object, a later answer, one fought, one without a treasure (or let go).
+    assert_eq!(visits::joined_treasure(&given, 5, 0), None);
+    assert_eq!(visits::joined_treasure(&given, MONSTER, 1), None);
+    let fought = answered(events, true);
+    assert_eq!(visits::joined_treasure(&fought, MONSTER, 0), None);
+    let bare = answered(vec![removed()], false);
+    assert_eq!(visits::joined_treasure(&bare, MONSTER, 0), None);
+}

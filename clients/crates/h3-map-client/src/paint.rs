@@ -1058,7 +1058,7 @@ fn monster_offer(decision: &Decision) -> bool {
 /// # Errors
 /// As [`for_live`]'s.
 pub fn live_reply(
-    painter: &Painter<'_>,
+    painter: &mut Painter<'_>,
     (record, rules, live): (engine::GameRecord, &GameRuleset, engine::Live),
     (hover, walk, nth): (&Hover, usize, usize),
     label: String,
@@ -1091,12 +1091,17 @@ pub fn live_reply(
     // The battle it began (E24 M5 T6a, design §5.33), on the visit's object.
     let object =
         placed(&tile_on(hover), visit, &played.moves, Some(&[])).map(|p| (p.object, p.class[0]));
-    Ok(Some(Answer {
+    let mut reply = Answer {
         gain: engine::visits::gain(events),
         taken,
         fight: object.and_then(|o| answer_fight(visit, nth, o)),
         ..Answer::default()
-    }))
+    };
+    // A monster's that joined at its army dialog's close (E24 L4).
+    if let Some((_, class)) = object {
+        painter.treasured(&mut reply, visit, (class, nth, true))?;
+    }
+    Ok(Some(reply))
 }
 
 /// Live, the fight of the battle `visit`'s answer `nth` began on its object `object` of class
@@ -4348,6 +4353,10 @@ impl<'a> Painter<'a> {
                             spoiled = placed_on[0] != MONSTER_CLASS;
                         }
                     }
+                    // A monster's treasure that joined (E24 L4): its boxes before its removal.
+                    if let (Some(v), Some(reply)) = (visit, &mut question.yes) {
+                        self.treasured(reply, v, (placed_on[0], 0, open.is_some()))?;
+                    }
                     // Pandora's Box's own text first, a box of its own (design §5.4's table:
                     // `visit_pandora_box` 0x4A0C50; the map's, R2-4): its question's as the
                     // session told it (E24 M8 T3b), a record's read from its file at run time.
@@ -4516,6 +4525,34 @@ impl<'a> Painter<'a> {
             boxes.push((self.told(&said)?, Gain::default()));
         }
         Ok(boxes)
+    }
+
+    /// The boxes of what the monster of `visit` that joined with its answer `nth` gives (E24 L4,
+    /// `engine::visits::joined_treasure`), on its answer's `reply` whose gain holds it where play's
+    /// (`live`); nothing for another object of `class`.
+    ///
+    /// # Errors
+    /// A box does not lay out.
+    fn treasured(
+        &mut self,
+        reply: &mut Answer,
+        visit: &engine::Visit,
+        (class, nth, live): (u32, usize, bool),
+    ) -> Result<(), String> {
+        let Some(treasure) = engine::visits::joined_treasure(visit, class, nth) else {
+            return Ok(());
+        };
+        let (boxes, last) = treasure.told(&self.assets.tables.texts);
+        // What the join itself changed (its creatures, its price) shows as the first box opens.
+        let mut own = reply.gain;
+        for (own, more) in own.resources.iter_mut().zip(treasure.resources) {
+            *own -= if live { more } else { 0 };
+        }
+        reply.boxes = (boxes.iter().enumerate())
+            .map(|(k, (told, shows))| Ok((self.told(told)?, if k == 0 { own } else { *shows })))
+            .collect::<Result<_, String>>()?;
+        reply.gain = last;
+        Ok(())
     }
 
     /// The answer `yes` that fought an object's guards given what its won battle leaves (E24 M5

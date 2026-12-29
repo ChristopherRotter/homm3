@@ -576,13 +576,13 @@ fn the_side_a_fight_is_against_is_the_battle_s() {
         Some(Defender::Hero)
     );
     assert_eq!(Defender::of(false, false, Some(town), 0), None);
-    // Taken; beaten; a draw takes both (`MCL-STUB-12`: the attacker leaves); lost; nothing.
+    // Taken; beaten; a draw takes both (E24 L4); lost; nothing.
     assert_eq!(
         Defender::Town(town, 0).after(true, false),
         AfterBattle::Captured
     );
     assert_eq!(Defender::Hero.after(true, false), AfterBattle::Beaten);
-    assert_eq!(Defender::Hero.after(true, true), AfterBattle::Lost);
+    assert_eq!(Defender::Hero.after(true, true), AfterBattle::Draw);
     assert_eq!(Defender::Hero.after(false, true), AfterBattle::Lost);
     assert_eq!(Defender::Hero.after(false, false), AfterBattle::Stays);
 }

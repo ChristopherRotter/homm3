@@ -5,10 +5,10 @@ use h3_ui::text::pack::Pack;
 /// The boxes' keys and the names they hold.
 fn texts() -> Catalogue {
     let json = r#"{ "map": { "find": {
-            "raised": { "one": "one {{creature}}", "other": "{{amount}} {{creature}}" },
+            "raised_one": "one {{creature}}", "raised_other": "{{amount}} {{creature}}",
             "prize": "prize {{item}}", "event-guards": "beware", "backpack-full": "full" } },
         "artifact": { "7": "Axe" }, "spell": { "53": "Haste" },
-        "creature": { "56": { "one": "Skeleton", "other": "Skeletons" } } }"#;
+        "creature": { "56_one": "Skeleton", "56_other": "Skeletons" } }"#;
     Catalogue {
         packs: alloc::vec![Pack::from_json("en", json).unwrap()],
     }

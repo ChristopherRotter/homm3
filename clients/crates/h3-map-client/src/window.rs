@@ -5876,7 +5876,7 @@ pub(crate) fn reported(
                             let label = format!("play: colour {}'s view", s.colour());
                             let (record, live) = s.record()?;
                             paint::live_reply(
-                                &painter,
+                                &mut painter,
                                 (record, s.rules(), live),
                                 (hover, w, nth),
                                 label,
