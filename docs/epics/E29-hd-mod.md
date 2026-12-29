@@ -1,7 +1,8 @@
 # E29 — The HD mod's content: layouts, interface extras and fix toggles
 
-Status: **refined** (2026-11-30, M0, with the user); M1 refined, M2 to M4 sketched; starts once
-the base game's clients are done (E27 for the client lane, E24 for the map-client lane).
+Status: **M1 closed** (2026-12-29, with the user, CLT-Q200): plain HD surveyed and running in the capture
+harness; **M2 refined, starts once E24's last task is merged** (decision 10); M3, M4 sketched.
+Refined 2026-11-30 (M0).
 Lanes: **client** and **map-client**, split by screen (decision 6); the epic file is the client
 lane's. Follows E17, E24 and E27 (the compositor, the layouts as data, the capture harness under
 Wine). The modern graphics options of the old sketch moved to E32 (decision 4).
@@ -50,82 +51,73 @@ The user, 2026-11-30 (M0):
    the SoD game, **unless one depends on HotA's content**; those go to E34 (HotA's content, a
    sketch).
 
-## What is known (the refinement, 2026-11-30)
+The user, 2026-12-29 (M1 T3, CLT-Q200), on the survey:
 
-The user's HotA installation (`D:\Heroes3\HoMM 3 HotA`, HotA 1.8.1 since 2026-11-30, HD 5.8.0)
-holds both products; the HD launcher runs plain HD from it. Read-only, as every installation.
+8. **The reference is HD with HD+ off**, as the user plays it: HD's layouts and extras without HD+'s gameplay
+   fixes, the PvP options, "More Options" and the chat's button. A capture turns HD+ on only for a feature that
+   exists only with it (the replayed quick combat). What HD+ shows for simultaneous turns, the timers and the
+   tournament is E33's to record and compare, HD+ on (its lane told). Not chosen: HD+ on, HD's default.
+   *Decision 2's executable corrected by the survey:* HD on the Complete runs its own copy of SoD 3.2.
+9. **The lanes split by screen** (decision 6): the client lane builds the foundation first (the size, the origins, the
+   frame, the darkened map), then each lane its own screens. The count: 21 entries client, 42 map-client, 8 both. Not
+   chosen: one lane takes the epic.
+10. **M2 starts after E24's last task**, and does not wait for E32's full-colour frame (E32's M3 said before): moving the
+    screens does not depend on the pixel's format. Not chosen: after both; now, beside E24.
+11. **Four rules of HD's become options of a game** (M4), off by default: the quick combat replayed by hand (HR-13), a hero
+    invited in the Tavern (HR-15), the Castle Gate to allied Infernos (HR-16), random map templates of one's own with the
+    roads' kinds chosen (HR-17). The other 14 of the survey's §4 are in the engine already or go to their lanes as notes.
 
-- **HD is one product with one adapter per game.** It detects the executable by the packs in
-  `_HD3_Data/Compability/*/Pack.ini`: `Heroes3.exe` of 2 732 032 bytes (byte for byte the
-  Complete's, SHA-256 `aac39e8c…`, the build `installation.md` §1 names) is pack `#com_en`
-  ("Complete"; settings `sod.ini`; `HD_SOD.dll` 5.0.0.4 and `HW_SOD.dll`); `h3hota HD.exe` is
-  pack `#hota` (`hota.ini`; `HD_HOTA.dll` 5.0.0.5 and `HW_HOTA.dll`). Common to both: the core
-  `_HD3_.dll` (5.8.0.0: the resolution, the scaling and renderers, the layouts, the threads),
-  `HD_Launcher.exe` (5.7.0.7), `patcher_x86.dll`, `h3alloc.dll`, `_HD3_Data/Common` (195 files,
-  19 MB: about 150 BMPs and DEFs of HD's own, among them the wider adventure frame's pieces
-  `advmap_*`, the frames `hd_fr_*`, the radar's `radar_h`/`radar_v`, the town list `HD_TownS`,
-  the quick army management's and the swap manager's buttons, fonts and OpenType icon fonts) and
-  `Common/Fix.Cosmetic` (32 corrected sprites, pictures and sounds of the original's, a pack of
-  its own). HD adds `hd_crown.p32` and `hd_wrench.p32` to `Data/`; the four original archives
-  there are SoD's, untouched.
-- **HotA's own files**: `HotA.dll`, `HotA.dat`, `hota_me.dll`, `Data/HotA*.lod`/`.snd`/`.vid`,
-  `HotA_lng.*`, the HotA launcher and editors, `HotA_Data/`.
-- **What differs by mode** (the ini keys each DLL reads): under HotA only, the health bars
-  (`UI.Battle.HpBar`), the map grid (`UI.AdvMgr.Grid`), the town's info delay
-  (`UI.Town.InfoTime`), the Scholar's messages skipped, the HotA lobby and HotA's bug-fix hooks;
-  under plain HD only, HD+ (the tournament extensions), the map's autofix and no-CD; in both, the
-  rest: resolutions and layouts, scaling and renderers, the creature queue, quick army
-  management, the swap manager, recruit all, the movement points shown, the scenario manager's
-  folders and templates, the confirmations (dig, Town Portal, a spell damaging all, Auto Combat,
-  back to the menu), the battle saver and the daily save, the "Fix gameplay bugs" option,
-  replayable quick combat.
-- The settings: `_HD3_Data/Settings/#default#sod.ini` (109 keys, the defaults) and `sod.ini`
-  (the user's); the launcher's and the game's strings: `_HD3_Data/Lang/#en.ini`.
-- Under Wine HD warns of some Wine versions for its lobby only; the harness's Wine is to be tried
-  at M1 T2.
+## M1 — The survey and the reference (closed 2026-12-29)
 
-## M1 — The survey and the reference (refined)
+`docs/rules/surveys/E29-hd.md` (80 features HD-1 to HD-80, the layouts' formulas, the rules HR-1 to HR-18, the count),
+`E29-hd-places.tsv` (every function HD changes); plain HD in the harness, group `hd`, 23 shots recorded twice
+(`clients/capture/README.md`, "HD"). The scope and the refinement's facts: `E29-archive.md`; the record: `E29-log.md`.
 
-Scope: what HD changes, measured, and the harness recording it. No client code but the
-harness's.
+## M2 — The layouts (refined 2026-12-29)
 
-- **T1 — The survey** (`docs/rules/surveys/E29-hd.md`): every feature of plain HD 5.8, from the
-  launcher's options, the ini keys, the strings, the art, observation under Wine and, where
-  those leave a question, HD's code (decision 5). For each: what it does; its class (layout,
-  interface extra, rules toggle, E33's, E34's, not built); the screen and so the lane
-  (decision 6); for a rules toggle whether the engine already offers it (the quirks ledger's
-  profiles) and which domain lane would build it; the art it needs and what the client draws
-  without HD. The HotA-only features (decision 7) with whether they depend on HotA's content.
-  The layouts: the resolutions HD offers, where each screen goes at a resolution (the battle,
-  the town, the dialogs centred; the adventure screen grown), from HD's settings and
-  observation. Ends with the count per lane and per class.
-- **T2 — The harness under HD**: plain HD in the capture harness under Wine at a fixed resolution
-  (the files staged from the user's HD installation into `original-data/`, never written to the
-  installation; HD's settings written in the staged copy), one recipe per screen class recorded
-  twice; the runbook's section; the installation's identity (file sizes, SHA-256) in
-  `docs/formats/installation.md`.
-- **T3 — The checkpoint with the user**: the survey's count, the lanes' split (decision 6), the
-  rules toggles placed in the domain lanes' inboxes, M2 refined.
+Scope: HD-1 to HD-13. The client at any size from 800 × 600 to 4000 × 4000, each screen where HD puts it; 800 × 600 stays
+the default and **bit-identical** (every kept digest of `drawn` the same after each task). None of HD's extras yet: a button,
+list or panel row that only an extra fills (HD-14's buttons, the queue) stays empty or away, masked in the comparison. A
+layout option is the client's own setting, never a game's. *Sounds:* none new; a screen moved keeps its presses.
 
-Exit: the survey with every feature classed and placed; one HD screen per class recorded twice
-under Wine, identical; M2 refined with the user.
+- **T1 — The size a value** (client; foundation). The frame's width and height a value from the settings (`[screen]`, a
+  `--size` flag) through `h3-sdl`, `h3-view`'s and `h3-map-view`'s compositors and the two windows (800 and 600 stand in
+  about 25 files of `clients/crates`); an origin per screen in the layout format; mouse and dialogs by the origin; fades and
+  dissolves over the whole screen (HD-12). *Acceptance:* `drawn` unchanged at 800 × 600; at 1024 × 768 every screen at the
+  survey's place on black. *Depends on:* E24's last task merged.
+- **T2 — Ours beside HD's** (client; harness). `h3shell.py drawn` for the group `hd` (a recipe's `size` given to the viewer), the
+  sizes 1180 × 664 (the user's) and 1920 × 1080 recorded beside 1024 × 768; the new game's draws made the engine's, or
+  masked, as the shell's "Into play" recipes do. *Mind:* `h3mem.py` does not know SoD 3.2's data addresses.
+  *Depends on:* no task (the harness alone); starts with M2 (decision 10).
+- **T3 — The full-screen class** (client): HD-2, the frame and the leather behind the menus, the scenario screen, campaign,
+  loading, scores, credits, clips; the windows' frame line and shadow (HD-7's look, a piece both lanes use) and the darkened map
+  behind a screen (HD-8, HD-10's look). *Depends on:* T1, T2.
+- **T4 — The battle** (client): HD-10, HD-11: the window at its place, from 664 lines the two-row panel with the hint line,
+  the log above it. *Depends on:* T3.
+- **T5 — The adventure screen** (map-client): HD-3 to HD-6, HD-13: the grown view and frame, the resource bar, from 664 lines
+  the long lists and the two-column buttons, the view of the world, the puzzle's view. *Depends on:* T3.
+- **T6 — The windows over the map** (map-client): HD-7 to HD-9: town, hero, exchange (its small form; the large one is
+  HD-31, M3), kingdom, Thieves' Guild, dialogs. *Depends on:* T3; beside T4 and T5.
+- **T7 — HD's art when it is there** (client): the HD installation's folder in the settings, its `.bmp` pictures read, never
+  written; without it the pieces cut from the original's (decision 3). *Depends on:* T3 to T6.
+- **T8 — The closure:** a fresh reviewer agent, a hand-test kit at the user's 1180 × 664, the checkpoint, M3 refined.
 
-## M2 to M4 — Sketched
+Exit: every screen of HD-1 to HD-13 at three sizes against HD's recordings, exact but for the extras' masks; 800 × 600
+unchanged.
 
-- **M2 — The layouts**: the client at HD's resolutions, the layout format growing what a
-  resolution needs (the battlefield's origin and viewport, `lanes/client/NOTES.md`; the
-  adventure view's size and the frame's pieces), each screen checked against HD's captures; the
-  shell's, the battle's and the adventure screen's in their lanes.
-- **M3 — The interface extras**: the creature queue, quick army management, the swap manager,
-  recruit all, the movement points, the confirmations, the scenario manager's folders, the HotA-
-  only extras that need no HotA content, as the survey lists them; each an option of the client,
-  off reproducing the original.
-- **M4 — The fix toggles**: HD's fixes of the original's bugs the engine lacks, each a choice of
-  the setup the engine's lane builds (the quirks ledger's profiles) and the client offers; the
-  domain lanes' parts through their inboxes.
+## M3 and M4 — Sketched
+
+- **M3 — The interface extras** (survey §2.2 to §2.6, class X: 55 entries), each an option of the client, off reproducing the
+  original; by lane and screen: the battle (HD-45 to HD-54, HD-77), the shell and files (HD-55 to HD-64), the adventure screen (HD-14 to
+  HD-25, HD-78 to HD-80), army and artifacts (HD-26 to HD-31, HD-44), town and dialogs (HD-32 to HD-42), the corrected assets
+  (HD-43, HD-65, HD-66). The place in the options for `wait_for_sounds` (HD-70).
+- **M4 — The rules as options** (decision 11), built by the engine's lanes from their inboxes (adventure HR-13, town HR-15 and
+  HR-16, rmg HR-17), then offered by the client: a game's setup, the Tavern's button, the templates and
+  roads of the random map's setup (HD-57, whose screen is M3's).
 
 ## Later (other epics)
 
 - E32: the modern graphics options (decision 4).
-- E33: HD's simultaneous turns and its tournament features (decision 1).
+- E33: HD's simultaneous turns, its timers and its tournament features (decision 1), surveyed by itself
+  (`docs/rules/surveys/E33-hd-multiplayer.md`), recorded with HD+ on (decision 8).
 - E34: HotA's content, with HD's features that depend on it (decision 7).
