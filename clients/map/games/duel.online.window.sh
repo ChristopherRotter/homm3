@@ -190,6 +190,13 @@ check "1 battle " 1
     || { echo "the journal: a battle command of Red's own" >&2; failed=1; }
 [ "$(grep -cF '"command":"0 end-turn"' "$journal")" = 1 ] \
     || { echo "the journal: not one End Turn of Red's" >&2; failed=1; }
+# Each battle's clock began at its window's word (design-m8 §8.68), Red's turn's at its start's and
+# again once the map was back.
+for word in '{"Begun":{"player":0,"screen":"Battle"}}' '{"Begun":{"player":1,"screen":"Battle"}}'; do
+    [ "$(grep -cF -- "$word" "$journal")" = 1 ] || { echo "the journal: not one $word" >&2; failed=1; }
+done
+[ "$(grep -cF '{"Begun":{"player":0}}' "$journal")" -ge 2 ] \
+    || { echo "the journal: Red's turn not begun again after the battle" >&2; failed=1; }
 [ "$(grep -cF '"command":"1 end-turn"' "$journal")" = 0 ] \
     || { echo "the journal: an End Turn of Blue's own" >&2; failed=1; }
 exit "$failed"

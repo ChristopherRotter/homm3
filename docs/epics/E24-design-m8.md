@@ -5140,7 +5140,8 @@ player's machine, so its timer starts once everything before it was shown. Ours 
 - *Kept:* the word is a journal entry (`GameEntry::Begun`, the line `Begun`), the wait's time an `Elapsed`;
   the clock's `begin_ms` stands in the journal's first line, format 3 still. **A game begun before has
   none and goes on as it was timed**, its time from the turn's start.
-- *Left as they are:* a level-up's time and a battle's limit, which start at the server.
+- *Left as they are* until 2026-12-29: a level-up's time and a battle's limit, which start at the server. Since then
+  every timer waits for its player's screen (§8.68).
 
 **A battle turn's targets in one message** (item 13). `GameQuery::BattleTargets`, answered by
 `GameAnswer::BattleTargets`: for each spell `GameTurn` lists as castable what `Query::CastTargets` gives,
@@ -5169,7 +5170,8 @@ hero, Shackles of War or the town.
   own window is closed by then, as the original's. A hidden battle (Quick Combat) shows the result window
   alone.
 - *The attacker's turn's time* runs on from the battle's end at the server (§8.37), so the box and the
-  result window cost it; the original's stands until the map is back: `MCL-STUB-90`, lifted by the same word.
+  result window cost it; the original's stands until the map is back: `MCL-STUB-90`, lifted by the same word in
+  §8.68.
 - *Open:* MCL-Q192, a computer's attack (the original's hero is lost for good there). Built: a retreat too.
 
 **A colour no human may play is the computer's** (item 15). `whole::kinds` reads who may play each colour
@@ -5924,12 +5926,11 @@ to it at his own turn: "It seems wrong to move the enemy hero after the battle, 
   fight and walk on); the battle's messages wait for its seat as while its screen loads, its first blows among them;
   a line being typed keeps its keys; a box the host tells opens after the battle; a drop and re-join change nothing.
 - *The attacker's window* opens its battle at once and waits for the other as for any slow player.
-- *Whose time* (the clocks as they are): without `battle_ms`, the default, nobody's: the attacker's turn's timer stands
-  through every battle between two players. With it (ranked) the clock of **the side to act** runs from the battle's
-  start at the server, with no wait for that player's screen such as a turn's 15 s (§8.56): the walks cost the
-  defender where his side acts first, or once the attacker has acted. So there they take a tenth of a side's time at
-  most (`before::SHARE`, *provisional*: 18 s of 3 minutes, 180 steps at the default speed), their earliest steps left
-  out (`Hosted::battle_ms`, the listed clock's). No server change.
+- *Whose time:* without `battle_ms`, the default, nobody's: the attacker's turn's timer stands through every battle
+  between two players. With it (ranked) the defender's side's clock stands until his battle's screen begins, 15 s at
+  most, then runs under the walks (§8.68). **Every step shows, however many** (the user, 2026-12-29: "Never leave any
+  steps out. Timers give a grace period before they start."). Until then the walks took a tenth of a side's time at
+  most, their earliest steps left out.
 - *A hot seat:* from the OK of the box that calls the attacked player (a computer's attack, §5.34), while the cover's
   sound plays, what is left of the sound then holding the battle; only where his view missed the turns. In the
   recorded hand-overs the computer's turn is watched as it goes, nothing is missed, and all is as it was. Play has no
@@ -5960,3 +5961,72 @@ connection), `graft.rs` (two), and the running map against its told view
 MCL-Q179 (a), a click or a key ends the walks at once, however early; MCL-Q193, a third way, above.
 
 **Sounds:** none new: `sysmsg.wav` and the terrain's track earlier than the turn's first draw.
+
+### 8.68 Every timer waits for its player's screen (M8, 2026-12-29)
+
+**The user, 2026-12-29:** "Never leave any steps out. Timers give a grace period before they start." A turn's timer has
+waited so since §8.56. Now the others do: a side's clock in a battle between two players, a level-up's time, the
+turn's timer after such a battle and while an asked ally's exchange screen is not open. `cross-lane` server
+(`h3-protocol`, `h3-server`, protocol **v170**) and client; no engine change, no new hash, journal format 3.
+
+**The rule.** A timer stands until the seat says that its screen has begun what the timer times, then runs whole. The
+wait is 15 s at most (`Clock::screen_ms`, `Clock::BEGIN_MS`), counted only while that timer would else run: not in a
+restart's downtime, not with nobody in the game, not under a level-up's hold, not while the other side acts. The
+seat's first accepted command there says it too (a headless client's), Quick Combat's setting not.
+
+| Timer | Waits for | How often |
+|---|---|---|
+| a side's in a battle with `battle_ms` | that side's battle's screen, open for input | once per side and battle |
+| a level-up's | its dialog | once per level-up |
+| the turn's, after a battle between two players | the map back in its player's window (0x4AE942, the original's own) | once per such battle |
+| the turn's, in a trade (GAM-TEM-005) while the action is the ally's | the ally's exchange screen | all of a turn's meetings together, 15 s |
+
+**The word.** `ScreenBegun { screen }` (`BegunScreen`): `Battle { heroes, tile }` as `BattleStarted` named it,
+`Meeting { heroes }`, `LevelUp { hero, level }`. The name must be the open one's, so a late word begins no other.
+Unnumbered, unanswered but by the `GameClock`s it changes. After a battle the turn's own word is said again,
+`TurnBegun { day }`. Journaled (`GameEntry::Begun(player, Began)`, the line `Begun` with `screen`), the waits' time
+an `Elapsed`, so a restart keeps both. The clock's `screen_ms` stands in the journal's first line; **a game begun
+before has none and keeps its timing**.
+
+**Told** (`GameClock`): the stopped timer. For the battle also `Duel::begins`, to both its players: the clock of the side
+to act waits for its player's screen. Nobody is told that the side *not* to act has not begun, nor why a turn's timer
+stands in a trade.
+
+**The meeting's bound.** The visitor's own acting stays his own time: his window is open and he uses it. His timer
+stands only while the ally holds the action and has no screen yet; he can do nothing then but close the meeting.
+A wait per meeting would let a team stretch a turn: a hero can meet an ally's as often as its movement points allow,
+15 s each. So one budget for the whole turn, as long as the wait at its start.
+
+**The abuse bound** (for `docs/06-security.md`, a shared path; the lead's to add): *a client that never says its
+screens win at most 15 s per battle between players and side, per level-up, and per such battle again for the turn
+after it, and an allied team 15 s a turn in all its meetings together; in each of them it does nothing. The words
+carry no time, name what they begin, and are taken for the seat's own player alone.*
+
+**In the window:**
+
+- *The battle:* the seat tells it as the battle's screen takes its input: the walks missed shown (§8.64), the battle
+  loaded, its opening sound over (`Hosted::sound`, `GameSeat::begin`, `ToHost::Begun`). A hidden battle (Quick Combat):
+  as its question opens over the map.
+- *The walks:* every step shows (`before::SHARE`, `Hosted::battle_ms` gone). After 15 s the clock runs, the walks go on,
+  a click or a key ends them.
+- *The level-up, the map back:* `level_pass` tells the session at each pass what shows (`Session::begun`), which says it
+  once for each clock told that waits for it. The view's own timer is held from the battle to the server's answer, then
+  placed by the server's time left.
+- *The exchange screen:* as the asked ally's window opens (`Session::trade_shown`). The visitor's view places its timer
+  by the server's after the meeting.
+- *Said again* at a re-join, the last one and the turn's. A battle's word forgets the turn's, which said again would begin
+  the turn's time after the battle too soon.
+
+**`MCL-STUB-90` lifted** with it: the box of a defender who left, the result window (a hidden battle's too) and the
+winner's level-ups cost the attacker's turn nothing.
+
+**Beside it, seen:** E33 (its pull request #1853) plans casual and competitive timers "beside the original's turn
+duration" (M3) and several turns at once (M2). Nothing here contradicts it: each wait is a player's or a side's own, by
+player and by battle. A level-up's wait holds everybody, as its hold does; E33 narrows that hold.
+
+*Provisional:* the names; the 15 s for each; the turn's one budget for meetings, counted only while the ally is asked.
+
+**Left:** a client that takes its seat up inside a battle without its messages (started again, or after a restart of
+the server) cannot name the battle: the 15 s or its first command begin it.
+
+**Sounds:** none new.

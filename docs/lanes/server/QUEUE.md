@@ -17,6 +17,13 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-29 (the map client lane, E24 M8, `map-client/e24-m8-grace`, `cross-lane` with the user's consent, protocol
+  **v170**; **for your review, nothing to do**): every timer waits for its player's screen, 15 s at most
+  (`Clock::screen_ms`, set by every offer): a side's in a battle between players, a level-up's, the turn's after such a
+  battle, and the turn's while an asked ally's exchange screen is not open (15 s a turn for all its meetings).
+  `ClientMessage::ScreenBegun`, `Duel::begins`, `GameEntry::Begun`'s `Began`; a game begun before keeps its timing.
+  Design-m8 §8.68, with the abuse bound for `docs/06-security.md`. E33 M3's timers build on the same waits.
+
 - 2026-12-28 (the town lane, `town/inbox-2026-12-28`, `cross-lane`; **changed in your paths, for your
   review, nothing to do**): protocol v169, `wire::game::GameObservation::town_list` (the viewer's own
   list of towns, TWN-LST-001), kept by the fold (`keep_towns`) as `hero_list` is.
