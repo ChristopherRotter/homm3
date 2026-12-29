@@ -3228,6 +3228,13 @@ inputs = [
     { at = 2800, keydown = "Return" }, { at = 2860, keyup = "Return" },
     { at = 3300, keydown = "Return" }, { at = 3360, keyup = "Return" },
 ]
+script = [
+    "0 move 0 5,4,0",
+    "0 battle shoot 1 49",
+    "system battle defend",
+    "0 battle shoot 2 151",
+    "0 answer level-up first",
+]
 
 [[sequence]]
 id = "after-raised"
@@ -3238,11 +3245,17 @@ sound = true
 seed = 7
 battle = "auto"
 battle_seed = 7
-why = "one Skeleton raised after 15 Troglodytes: its box and its sound, then the monster taken off the map"
+why = "one Skeleton raised after 19 Troglodytes: its box and its sound, then the monster taken off the map"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
     { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
     { at = 1100, keydown = "Return" }, { at = 1160, keyup = "Return" },
+]
+script = [
+    "0 move 0 5,4,0",
+    "0 battle shoot 1 49",
+    "system battle defend",
+    "0 battle shoot 2 151",
 ]
 
 [[sequence]]
@@ -3259,6 +3272,10 @@ inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
     { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
 ]
+script = [
+    "0 move 0 5,4,0",
+    "0 battle shoot 1 100",
+]
 
 [[sequence]]
 id = "after-scroll"
@@ -3274,6 +3291,10 @@ inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
     { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
     { at = 1100, keydown = "Return" }, { at = 1160, keyup = "Return" },
+]
+script = [
+    "0 move 0 5,4,0",
+    "0 battle shoot 1 100",
 ]
 
 [[sequence]]
@@ -3292,6 +3313,11 @@ inputs = [
     { at = 1100, keydown = "Return" }, { at = 1160, keyup = "Return" },
     { at = 1700, keydown = "Return" }, { at = 1760, keyup = "Return" },
 ]
+script = [
+    "0 move 0 5,4,0",
+    "0 answer offer accept",
+    "0 battle shoot 1 100",
+]
 
 [[sequence]]
 id = "after-event"
@@ -3308,6 +3334,10 @@ inputs = [
     { at = 600, keydown = "Return" }, { at = 660, keyup = "Return" },
     { at = 1100, keydown = "Return" }, { at = 1160, keyup = "Return" },
     { at = 1700, keydown = "Return" }, { at = 1760, keyup = "Return" },
+]
+script = [
+    "0 move 0 5,4,0",
+    "0 battle shoot 1 100",
 ]
 
 [[sequence]]
@@ -3326,6 +3356,10 @@ inputs = [
     { at = 1100, keydown = "Return" }, { at = 1160, keyup = "Return" },
     { at = 1700, keydown = "Return" }, { at = 1760, keyup = "Return" },
 ]
+script = [
+    "0 move 0 5,4,0",
+    "0 battle shoot 1 100",
+]
 
 [[sequence]]
 id = "after-mine"
@@ -3342,6 +3376,12 @@ inputs = [
     { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
     { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
+script = [
+    "0 move 0 5,4,0",
+    "0 battle shoot 1 49",
+    "system battle defend",
+    "0 battle shoot 2 151",
+]
 
 [[sequence]]
 id = "after-monolith"
@@ -3357,6 +3397,12 @@ inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
     { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
 ]
+script = [
+    "0 move 0 5,4,0",
+    "0 battle shoot 1 49",
+    "system battle defend",
+    "0 battle shoot 2 151",
+]
 
 [[sequence]]
 id = "after-join"
@@ -3371,6 +3417,10 @@ inputs = [
     { at = 800, keydown = "Return" }, { at = 860, keyup = "Return" },
     { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
     { at = 1800, keydown = "Return" }, { at = 1860, keyup = "Return" },
+]
+script = [
+    "0 move 0 5,4,0",
+    "0 answer offer accept",
 ]
 
 [[sequence]]
@@ -3388,6 +3438,11 @@ inputs = [
     { at = 300, click = [312, 280] }, { at = 300, pointer = [700, 300] },
     { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
 ]
+script = [
+    "0 move 0 9,12,0 10,12,0 11,12,0",
+    "0 battle cast 26 none",
+]
+
 
 # A hot seat's hand-over (E24 M5 T5, design §5.31; recorded in part two, played since part three):
 # sound runs on the virtual clock (`sound = true`: the cover's `NewWeek.wav`, the start's wait for

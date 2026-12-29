@@ -279,6 +279,9 @@ fn a_reward_s_level_ups_come_after_the_winner_s() {
     // The battle's experience's alone; one of the battle's, one of the reward's, asked and taken.
     assert_eq!(levels(vec![won(), gained()], 1), 1);
     assert_eq!(levels(vec![won(), gained(), RESUMED, gained()], 2), 1);
+    // A monster's treasure is told before its winner's level.
+    let treasure = vec![won(), removed(), resource(6, 500), opened()];
+    assert_eq!(levels(treasure, 1), 1);
     let asked = vec![
         won(),
         opened(),

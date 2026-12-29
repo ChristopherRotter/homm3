@@ -27,5 +27,5 @@ at = [24, 22]
 
 [[objects]]
 def = "AVWtrog0.def"
-at = [4, 3]
+at = [4, 5]
 monster = { count = 20, disposition = 4, never_flees = true }

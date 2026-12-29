@@ -1,7 +1,7 @@
-# One creature raised (E24 L4; `after-raised`): `seq-after-order`'s Necromancer against 15
-# Troglodytes without a treasure: a tenth of them, one Skeleton (GENRLTXT 147), no level. Red's
-# town out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off;
-# the scripted games' start as `seq-battle-won`'s.
+# One creature raised (E24 L4; `after-raised`): `seq-after-order`'s Necromancer against 19
+# Troglodytes without a treasure, in stacks of 10 and 9: a tenth of each stack, one Skeleton
+# (GENRLTXT 147), no level. Red's town out of the way, so that no visit's scenario test warns of a
+# town lost; Blue's hero far off; the scripted games' start as `seq-battle-won`'s.
 size = 36
 terrain = "grass"
 heroes = [
@@ -20,4 +20,4 @@ reselect = [5, 5]
 [[objects]]
 def = "AVWtrog0.def"
 at = [5, 4]
-monster = { count = 15, disposition = 4, never_flees = true }
+monster = { count = 19, disposition = 4, never_flees = true }

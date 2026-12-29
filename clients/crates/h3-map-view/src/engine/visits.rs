@@ -324,7 +324,7 @@ pub enum Told {
     /// Thieves' Guild its events tell ([`thieves`]): ADVEVENT 142's box, then the guild's window
     /// over the map where the host takes it.
     Thieves(ThievesGuild),
-    /// An event's firing without guards (E24 M8 T9, `MCL-STUB-14` narrowed; `event_fire`
+    /// An event's firing without guards (E24 M8 T9; `event_fire`
     /// 0x4A0ED0, `grant_rewards` 0x49FA90): the map's text as the record told it (`EventFired`)
     /// in the first of the boxes of what it gave ([`crate::finds::rewards`]).
     Event {
@@ -1749,17 +1749,8 @@ pub fn fired(events: &[GameEvent]) -> Option<(Pos, Option<&str>)> {
 /// the end.
 /// Since E24 L4 (protocol v171) the engine tells it (`VisitResumed`); the above a record's of before.
 fn rest_at(ended: &[GameEvent]) -> usize {
-    let told = |e: &GameEvent| {
-        matches!(
-            e,
-            GameEvent::VisitResumed {
-                rest: VisitRest::Won,
-                ..
-            }
-        )
-    };
-    if let Some(at) = ended.iter().position(told) {
-        return at + 1;
+    if let Some(at) = won_at(ended) {
+        return at;
     }
     let winner = |e: &GameEvent| {
         matches!(
@@ -1779,15 +1770,29 @@ fn rest_at(ended: &[GameEvent]) -> usize {
     }
 }
 
+/// Where the engine tells, among the events from a battle's end on, that its visit goes on with what
+/// the won battle leaves (`VisitResumed`, protocol v171): the place after it.
+fn won_at(ended: &[GameEvent]) -> Option<usize> {
+    let told = |e: &GameEvent| {
+        matches!(
+            e,
+            GameEvent::VisitResumed {
+                rest: VisitRest::Won,
+                ..
+            }
+        )
+    };
+    ended.iter().position(told).map(|at| at + 1)
+}
+
 /// How many of `visit`'s level-ups its battle's winner gained (E24 L4): those told before what the won
-/// battle leaves (`VisitResumed`); the others its reward's experience's, after its boxes. All of
-/// them where nothing tells it, or without a battle.
+/// battle leaves ([`won_at`]); the others its reward's experience's, after its boxes. All of them
+/// where nothing tells it (a monster's treasure, which holds no experience, is told before
+/// them), or without a battle.
 #[must_use]
 pub fn won_levels(visit: &Visit) -> usize {
-    let Some(battle) = &visit.battle else {
-        return visit.levels.len();
-    };
-    let rest = &battle.ended[rest_at(&battle.ended)..];
+    let ended = visit.battle.as_ref().map_or(&[][..], |b| &b.ended);
+    let rest = won_at(ended).map_or(&[][..], |at| &ended[at..]);
     let mut open = false;
     let mut later = 0;
     for event in rest {
@@ -2168,6 +2173,7 @@ pub fn raised(visit: &Visit) -> Option<Stack> {
 
 /// The box before the battle of `visit` on an object of `class` (E24 L4): an event's text as the
 /// record told it, empty where the map gives none (`event_fire` 0x4A0ED0); none for another.
+// stub: MCL-STUB-163 (a map's own text on a monster, an unguarded artifact, scroll or pile)
 #[must_use]
 pub fn warned(visit: &Visit, class: u32) -> Option<String> {
     let text = || fired(&visit.events).and_then(|(_, text)| text);

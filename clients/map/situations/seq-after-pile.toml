@@ -20,5 +20,5 @@ reselect = [5, 5]
 [[objects]]
 def = "AVTgold0.def"
 at = [5, 4]
-amount = 500
+amount = 5
 guards = { army = [[70, 20]] }

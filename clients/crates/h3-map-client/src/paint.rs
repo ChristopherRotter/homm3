@@ -4422,7 +4422,7 @@ impl<'a> Painter<'a> {
                     found.first = vec![(self.told(&said)?, Gain::default())];
                     found.thieves = Some(Arc::new(guild));
                 }
-                // An event's boxes (E24 M8 T9, `MCL-STUB-14` narrowed): a map file's, by what the
+                // An event's boxes (E24 M8 T9): a map file's, by what the
                 // record told it gave.
                 Visited::Event {
                     text,
@@ -4476,6 +4476,7 @@ impl<'a> Painter<'a> {
     /// The find `found` of a battle its walk began on the object `o` (E24 L4, design-last §9.41): the
     /// box before it (an event's text or its warning, a Whirlpool's losses) and what its won battle
     /// leaves, which its handler goes on with.
+    // stub: MCL-STUB-125 (a record's battle asks no combination of the beaten hero's artifacts)
     fn fought(
         &mut self,
         found: &mut Found,

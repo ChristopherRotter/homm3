@@ -856,7 +856,6 @@ impl Hosting for crate::remote::Online {
 
     /// The seat's first legal answer (*provisional*: the plain player's, `crate::connect::plain`;
     /// the engine's default needs the whole state, which a seat has not).
-    // stub: MCL-STUB-21 (a plain cut's level-up dialogs)
     fn default_answer(&mut self, player: PlayerId) -> Result<bool, String> {
         let first = self.seat(player).and_then(|seat| {
             let legal = seat.legal.as_ref()?;
@@ -7130,7 +7129,7 @@ pub(crate) mod tests {
         assert_eq!((view.hot.held(), view.hot.turn()), (None, Some(red)));
         assert_eq!(view.end_turn(6_000).unwrap(), Ended::Left);
         // With no box of the view to ask it (a battle no find tells), the engine's default
-        // answers it through Blue's seat, a line each (`close_levels`, MCL-STUB-21).
+        // answers it through Blue's seat, a line each (`close_levels`).
         let mut hot = HotSeat::start(&game, &rules).unwrap();
         let mut kept = Kept::default();
         let mut view = viewed(&mut hot, (&game, &rules), red, None, &mut kept);

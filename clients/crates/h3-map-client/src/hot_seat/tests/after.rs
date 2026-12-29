@@ -118,7 +118,7 @@ fn a_mine_beside_a_monster_is_its_own_visit_after_the_battle() {
     // R-l1-5 (a): Red's hero steps onto a Sawmill's entrance in the zone of 10 savage Peasants.
     let mine = "AVMsawg0.def 000111111111111111111111111111111111111111111111 \
         010000000000000000000000000000000000000000000000 111111111 000000100 53 0 0 0";
-    let objects = "{ def = \"AVMsawg0.def\", at = [6, 4] }, { def = \"AVWpeas.def\", at = [4, 3], \
+    let objects = "{ def = \"AVMsawg0.def\", at = [6, 4] }, { def = \"AVWpeas.def\", at = [4, 5], \
         monster = { count = 10, disposition = 4, never_flees = true } }";
     let visits = visits_of("mine", objects, &[mine, PEASANTS]);
     let [guard, own] = &visits[..] else {
