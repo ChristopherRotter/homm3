@@ -1,0 +1,22 @@
+# E24 L4 (docs/epics/E24-design-last.md §9.43): what follows a hidden battle, in play, on `after.toml` (this folder):
+# its map as `after.window.txt` says, then `h3play.py run clients/map/games/after-quick.window.txt --map <m>.gz
+# --humans 0 --drawn-cursor --quick-combat` (a single game of Red's, play's seed 0; every battle hidden, its result
+# window over the map).
+wait 4
+# the Ranger's event: its guards, then its reward's army dialog (no slot for its Halberdiers)
+key h
+wait 1.5
+shot ranger
+key Right
+wait 2
+shot ranger-warning
+key Return
+wait 2
+shot ranger-result
+key Return
+wait 2
+shot ranger-after
+key Return
+wait 1.5
+shot ranger-army
+quit

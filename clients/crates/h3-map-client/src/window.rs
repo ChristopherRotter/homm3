@@ -7273,7 +7273,7 @@ pub(crate) fn reported(
                     .and_then(|(v, hero)| v.heroes.iter().find(|h| h.id == hero));
                 fought.fight.mana = own
                     .and_then(|h| h.details.as_ref())
-                    .and_then(|d| i32::try_from(d.mana).ok());
+                    .map(|d| i32::from(d.mana));
                 // The visitor's status after the battle's rest (E24 M6 T3a: a guarded artifact's
                 // skills), shown with the rest's gain.
                 let own = fought.fight.wake.rest.as_deref_mut();
