@@ -157,6 +157,11 @@ pub struct Hosted {
     /// turn's start chose it (`hero_select` from 0x40778C and 0x4CCAB4; E24 L11: Enter its screen
     /// at once). A recording's view, set through the minimap, has it put back.
     pub lifted: bool,
+    /// The boxes of a turn's start after whose close a level-up may open (E24 L11: an Academy's a
+    /// town event built, [`crate::timeline::Loop::learnt_asked`]).
+    pub learning: Vec<Arc<MessageBox>>,
+    /// The closes of such boxes at which the game held none open.
+    pub unlearnt: Vec<u32>,
     /// The reaches given, by their stands.
     pub reaches: Vec<(Stand, Arc<Reach>)>,
     /// What the hints read of the viewer's game with the hero of each stand as it stands (E24 L1,

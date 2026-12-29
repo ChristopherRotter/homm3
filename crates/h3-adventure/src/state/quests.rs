@@ -28,8 +28,8 @@ use h3_kernel::{CanonicalHash, StateHasher};
 
 use super::{AdventureState, MapObject, StaticMap};
 use crate::command::{
-    AdventureEvent, AdventureEventKind, AdventureOutcome, HeroGains, Offer, OfferKind, QuestText,
-    Sink, Viewers, bit,
+    AdventureEvent, AdventureEventKind, AdventureOutcome, HeroGains, Offer, OfferKind,
+    QuestRefusal, QuestText, Sink, Viewers, bit,
 };
 use crate::movement::details_of;
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, Weekday};
@@ -223,9 +223,11 @@ impl AdventureState {
     ///    which are the question's price (E12 decision 52); with `ADV-QUIRK-81` fixed
     ///    ([`SEER_REWARD_LOST`] off) a reward the hero could not be given once the take is done
     ///    fails it too (a spell, a secondary skill or an artifact that gives nothing: ADV-QST-005).
+    ///    Where the engine's own rule alone fails it, the visit tells which in the progress text's
+    ///    place, after a proposal too ([`QuestText::Refused`]; E24 L9b, MCL-Q567 (b)).
     /// 3. **Passing:** the question ([`OfferKind::Quest`]) with the reward and the price. A priced
     ///    question tells its text and sets the bit only once the game knows whether the treasury
-    ///    pays ([`Self::quest_priced`]).
+    ///    pays ([`Self::quest_priced`]), which weighs its reward then too.
     // rule: ADV-QST-004, ADV-QST-006, ADV-QST-007
     pub(super) fn visit_quest<S: Sink>(
         &mut self,
@@ -262,31 +264,32 @@ impl AdventureState {
         };
         let details = details_of(heroes, hero);
         let army = self.hero(hero).map_or(&[][..], |on_map| &on_map.army);
-        let met = details.is_some_and(|details| {
-            let visitor = QuestVisitor {
-                owner: player,
-                details,
-                army,
-                resources: &[],
-            };
-            matches!(quest.mission, Mission::Resources(_)) || quest.met(core, &state, &visitor)
+        let visitor = details.map(|details| QuestVisitor {
+            owner: player,
+            details,
+            army,
+            resources: &[],
         });
-        let passes = met
-            && (core.quirks().is_enabled(SEER_REWARD_LOST)
-                || !details.is_some_and(|details| reward_lost(core, details, quest)));
+        let priced = matches!(quest.mission, Mission::Resources(_));
+        let met =
+            (visitor.as_ref()).is_some_and(|visitor| priced || quest.met(core, &state, visitor));
         let price = quest.price();
-        if passes && !price.is_empty() {
+        if met && !price.is_empty() {
             return asked(hero, (object_type, anchor), quest, price);
         }
+        let refused = details.and_then(|details| quest.refused(core, (details, army), met));
         let first = state.visited & bit(player) == 0;
         if first {
             sink.emit(tell(QuestText::Proposal));
-        } else if !passes {
+        }
+        if let Some(why) = refused {
+            sink.emit(tell(QuestText::Refused { why }));
+        } else if !first && !met {
             let missing = details.map_or(0, |details| quest.missing(core, details, army));
             sink.emit(tell(QuestText::Progress { missing }));
         }
         self.quest_visited(index, player, sink);
-        if passes {
+        if met && refused.is_none() {
             asked(hero, (object_type, anchor), quest, price)
         } else {
             AdventureOutcome::default()
@@ -294,31 +297,43 @@ impl AdventureState {
     }
 
     /// A priced quest's question ([`OfferKind::Quest`] with a price: a resources mission's,
-    /// E12 decision 52) made to `player`, once the game knows whether its treasury pays (`paid`;
-    /// ADR-0017 point 10; `missing` the price's entries it does not pay, a bit each in their order,
+    /// E12 decision 52) made to `player`, once the game knows whether its treasury pays
+    /// (ADR-0017 point 10; `missing` the price's entries it does not pay, a bit each in their order,
     /// 0 for a price paid): its visit's text as [`Self::visit_quest`] tells it, the proposal at
     /// the player's first visit, else the progress text when it does not pay (the original's
-    /// failing check: the question does not open, without the game's refusal); then the player's
-    /// visited bit. Nothing for an offer whose object is gone or holds no quest. Infallible.
+    /// failing check: the question does not open, without the game's refusal); a paid one whose
+    /// reward the hero could not be given ([`QuestText::Refused`]; the heroes' details `heroes`);
+    /// then the player's visited bit. Nothing for an offer whose object is gone or holds no quest.
+    /// Whether the question opens. Infallible.
     // rule: ADV-QST-004
     pub fn quest_priced<S: Sink>(
         &mut self,
+        (core, heroes): (&Ruleset, &[Arc<HeroDetails>]),
         player: PlayerId,
-        offer: &Offer,
-        missing: u32,
+        (offer, missing): (&Offer, u32),
         sink: &mut S,
-    ) {
+    ) -> bool {
+        let paid = missing == 0;
         let Some((index, state)) = (self.offer_object(offer))
             .and_then(|index| self.quest(index).map(|state| (index, *state)))
         else {
-            return;
+            return paid;
         };
-        let shown = if state.visited & bit(player) == 0 {
-            Some(QuestText::Proposal)
-        } else {
-            (missing != 0).then_some(QuestText::Progress { missing })
-        };
-        if let Some(shown) = shown {
+        let map = Arc::clone(&self.map);
+        let facts = map.objects[index]
+            .quest()
+            .zip(details_of(heroes, offer.hero));
+        let refused = facts
+            .filter(|_| paid)
+            .and_then(|(quest, details)| quest.refused(core, (details, &[]), true));
+        let first = state.visited & bit(player) == 0;
+        let progress = (!first && !paid).then_some(QuestText::Progress { missing });
+        let told = [
+            first.then_some(QuestText::Proposal),
+            progress,
+            refused.map(|why| QuestText::Refused { why }),
+        ];
+        for shown in told.into_iter().flatten() {
             sink.emit(AdventureEvent {
                 kind: AdventureEventKind::QuestShown {
                     hero: offer.hero,
@@ -330,6 +345,7 @@ impl AdventureState {
             });
         }
         self.quest_visited(index, player, sink);
+        paid && refused.is_none()
     }
 
     /// Whether the quest of the object at `index` still holds (a quest's question stands while
@@ -729,6 +745,27 @@ impl QuestSetup {
             ),
             _ => 0,
         }
+    }
+
+    /// Which of the engine's own rules refuses the quest to a hero of `details` with `army` that brings
+    /// all it asks (E24 L9b, MCL-Q567 (b)), `met` whether its check passed: a creatures mission
+    /// failed by the last creature alone (A-68, `ADV-QUIRK-77`), or a reward the hero could not be
+    /// given once the take is done (`ADV-QUIRK-81` fixed: [`SEER_REWARD_LOST`] off). None for a hero
+    /// who lacks something, and for a quest that goes on.
+    // rule: ADV-QST-004
+    fn refused(
+        &self,
+        core: &Ruleset,
+        (details, army): (&HeroDetails, &[ArmyStack]),
+        met: bool,
+    ) -> Option<QuestRefusal> {
+        if met {
+            let lost =
+                !core.quirks().is_enabled(SEER_REWARD_LOST) && reward_lost(core, details, self);
+            return lost.then_some(QuestRefusal::Reward);
+        }
+        let creatures = matches!(&self.mission, Mission::Creatures(asked) if !asked.is_empty());
+        (creatures && self.missing(core, details, army) == 0).then_some(QuestRefusal::LastCreature)
     }
 
     /// Whether `visitor` meets the quest's mission (ADV-QST-002; E12 T14b, E12's increment 2

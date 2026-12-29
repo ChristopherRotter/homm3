@@ -102,6 +102,9 @@ pub struct EventBox {
     /// text at x 20 in the original's profile: [`visit::told`]); else the events' own
     /// (`message_box_pictures` 0x4F7690, the text centred at x 25).
     pub visit: bool,
+    /// Whether it tells the experience its visit gives (E24 L11: an Academy of Battle Scholars'),
+    /// whose level-ups open at its close.
+    pub learns: bool,
 }
 
 impl EventBox {
@@ -112,6 +115,18 @@ impl EventBox {
             told,
             resources,
             visit: false,
+            learns: false,
+        }
+    }
+
+    /// The box of a building's `visit`.
+    #[must_use]
+    pub fn visit(visit: Visited, texts: &Catalogue) -> Self {
+        Self {
+            told: visit::told(visit, texts),
+            resources: [0; 7],
+            visit: true,
+            learns: matches!(visit, Visited::Scholars(_)),
         }
     }
 }
@@ -122,18 +137,14 @@ impl EventBox {
 #[must_use]
 pub fn buildings(
     (town, faction): (&str, u8),
-    built: &[(u8, Vec<Told>)],
+    built: &[(u8, Vec<EventBox>)],
     name: &dyn Fn(u8) -> String,
     texts: &Catalogue,
 ) -> Vec<EventBox> {
     let mut out = Vec::new();
     for chunk in built.chunks(PER_BOX) {
         for (_, visits) in chunk {
-            out.extend(visits.iter().map(|told| EventBox {
-                told: told.clone(),
-                resources: [0; 7],
-                visit: true,
-            }));
+            out.extend(visits.iter().cloned());
         }
         let names: Vec<String> = chunk.iter().map(|&(b, _)| name(b)).collect();
         let args = Args::new()
@@ -196,8 +207,9 @@ pub fn of_fired(fired: &TownFired, texts: &Catalogue) -> Vec<EventBox> {
         message(&fired.text, fired.change),
         fired.change,
     )];
-    let built: Vec<(u8, Vec<Told>)> = (fired.built.iter())
-        .map(|(b, visits)| (*b, visits.iter().map(|v| visit::told(*v, texts)).collect()))
+    let shown = |visits: &[Visited]| visits.iter().map(|v| EventBox::visit(*v, texts)).collect();
+    let built: Vec<(u8, Vec<EventBox>)> = (fired.built.iter())
+        .map(|(b, visits)| (*b, shown(visits)))
         .collect();
     let hall = |b: u8| super::hall::name(fired.faction, b, texts);
     out.extend(buildings((&name, fired.faction), &built, &hall, texts));
@@ -341,7 +353,9 @@ impl EventTowns {
                         let taken = (start.visits)(town.object, &one);
                         (
                             o,
-                            (taken.into_iter()).map(|v| visit::told(v, texts)).collect(),
+                            (taken.into_iter())
+                                .map(|v| EventBox::visit(v, texts))
+                                .collect(),
                         )
                     }));
                 }

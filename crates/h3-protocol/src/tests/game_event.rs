@@ -9,8 +9,8 @@ use std::vec;
 use std::vec::Vec;
 
 use h3_adventure::{
-    AdventureEvent, AdventureEventKind as K, AdventureSpell, KnownPart, QuestText, ShipyardBlock,
-    Viewers,
+    AdventureEvent, AdventureEventKind as K, AdventureSpell, KnownPart, QuestRefusal, QuestText,
+    ShipyardBlock, Viewers,
 };
 use h3_battle::BattleSide;
 use h3_content::Formation as EngineFormation;
@@ -269,6 +269,12 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
                 w::QuestText::Proposal => QuestText::Proposal,
                 w::QuestText::Progress { missing } => QuestText::Progress { missing },
                 w::QuestText::Expired { variant } => QuestText::Expired { variant },
+                w::QuestText::Refused { why } => QuestText::Refused {
+                    why: match why {
+                        w::QuestRefusal::LastCreature => QuestRefusal::LastCreature,
+                        w::QuestRefusal::Reward => QuestRefusal::Reward,
+                    },
+                },
             },
         },
         A::QuestCompleted {
@@ -2449,6 +2455,22 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             object_type: ty,
             anchor: at,
             shown: QuestText::Expired { variant: 2 },
+        },
+        K::QuestShown {
+            hero,
+            object_type: ty,
+            anchor: at,
+            shown: QuestText::Refused {
+                why: QuestRefusal::LastCreature,
+            },
+        },
+        K::QuestShown {
+            hero,
+            object_type: ty,
+            anchor: at,
+            shown: QuestText::Refused {
+                why: QuestRefusal::Reward,
+            },
         },
         K::QuestCompleted {
             hero,

@@ -2168,6 +2168,12 @@ id = "map.status.side"
 args = { word = "text" }
 original = [{ at = "EXE:0x660D28", printf = ["word"] }]
 
+# Another human's turn (E24 L11, design-m7 §7.107: status_other_turn_create 0x453564): the line over
+# the crest, the player's name under it.
+[[key]]
+id = "map.status.turn"
+original = [{ at = "GENRLTXT:631" }]
+
 [[key]]
 id = "word.allies"
 original = [{ at = "GENRLTXT:391" }]

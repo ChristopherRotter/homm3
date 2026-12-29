@@ -121,6 +121,7 @@ impl Loop {
             || self.answer_asked.is_some()
             || self.level_asked.is_some()
             || self.revisit_asked.is_some()
+            || self.learnt_asked.is_some()
             || self.battle_asked.is_some()
             || self.hidden_asked.is_some()
             || self.target_asked.is_some()

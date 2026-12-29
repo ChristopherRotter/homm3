@@ -595,8 +595,9 @@ E18):
   a8ead262f (coverage, replays, gates, bench; no engine code after it). Locally, since GitHub skips what needs the installation:
   play's tests of the quest log, the popups and an ally's town (10 of 10); `exe.py check`, `cited` and `sounds --check`; the
   harness's `test_h3map` and `test_h3quests`.
-- **Questions:** MCL-Q566 (a quest for skills counts the days of a deadline it does not have), MCL-Q567 (what a seer says when
-  the engine's own fix refuses the hero).
+- **Questions:** MCL-Q566 and MCL-Q567, both answered (b) by the user the same day, 23:11, "as recommended", and built: the days of a quest
+  for skills with a deadline alone in play (`MCL-QUIRK-141`), the engine's own refusals named in our words (`QuestText::Refused`).
+  MCL-Q331's second case stays as built.
 - **Left:** no stub. With the joined build: `quest-empty` and `quest-expired` compared again (ours showed the first of the three
   messages, the recordings' seed drew the second: `drew`) and `quest-guard-done`'s third sample (its 14 frames are exact);
   `drawn.txt`'s digests of the 35; both window games once more.
@@ -677,8 +678,8 @@ MCL-Q49, another builder's.)
   (0x4AAB70); a road's step sound as an option, `road_step_sounds` in `settings.toml`, off by default (MCL-Q11 (c)); a
   game the server does not host said in a box (MCL-Q127 (b)); a Castle Gate's arrows (`MCL-STUB-212` lifted); an ally's
   visitor's boxes at a town event's building in a hot seat (`MCL-STUB-219` lifted), and its level-up, which stood the
-  game still; the minimap's drag, which looked ten minutes ahead at every move. The walker's pose (MCL-Q82): read, no
-  frame shows it, nothing to build.
+  game still; another human's turn named in the bottom right panel (`MCL-STUB-223` lifted); the minimap's drag, which
+  looked ten minutes ahead at every move. The walker's pose (MCL-Q82): read, no frame shows it, nothing to build.
 - **Recorded** (each twice under Wine, `clients/map/timelines/`): `key-enter` (9 screens, the passes alike but for the
   start's random resource in the panels), `key-enter-hero` (9, alike), `gate-arrows` (50, alike but for the cursor's one
   draw at 500 ms); the minimap's drag in real time (§9.117). They confirm Enter's two parts.
@@ -695,11 +696,14 @@ MCL-Q49, another builder's.)
   puzzle map's key twice and counted the two presses' samples as one. The original plays one a press (`button_press`
   0x4568B8), none in the window's procedure (`view_world_proc`), and `Obelisk.wav` at the puzzle map's opening
   (0x41A874), which is the map's cue here.
+- **The review** (R-l11-1 to -7, no must-fix), mended: a click on the arrows a gate left walks only the hero whose
+  destination it is, and Move Hero walks once a server told the way; an Academy's level-up opens right after its box,
+  before the building's and the rest of the start, an own hero's too (`timeline/learnt.rs`); `ally-events.window.txt`
+  one Enter for each box, with what the report must say; `--wait-for-sounds` leaves the file's roads' steps as they are.
 - **Left, for the joined binary:** (1) `key-enter`'s frames against the viewer's, its `-frames.txt` and `drawn.txt` row;
   `gate-arrows` and `key-enter-hero` against play's frames (`h3play.py against`); (2) `enter.window.txt` and
-  `ally-events.window.txt` played: the second showed that the owner of the level-up kept the view, mended since
-  (`Seats::viewer`), not played again; (3) the drag measured anew; (4) a walk on a road with `road_step_sounds` heard in
-  play's cues.
+  `ally-events.window.txt` played (the second not yet played as it stands now: the lines it expects are reckoned, not
+  seen); (3) the drag measured anew; (4) a walk on a road with `road_step_sounds` heard in play's cues.
 - **Open:** `MCL-STUB-184` (the map's keys L and N). For the epic: a kept window game that presses Enter where no box is
   open now opens the hero's or the town's screen, as the original.
 
@@ -760,7 +764,7 @@ its nine expected lines met. The same at a server's seat is written, not run (`b
 
 **Sounds:** none: no box here plays a sample of its own; no row of the ledger changes.
 
-**Checks:** `ci-run clients` 52598168342 green on 83128808b (coverage of the pure crates 100 %), `ci-run engine` 52594694344 green
+**Checks:** `ci-run clients` 52623199318 green on 7f73a801c, the review's findings in it (coverage of the pure crates 100 %), `ci-run engine` 52594694344 green
 on f8f497fec (no code of the engine since). Locally: play's tests of the popups 4 of 4, of the hosted windows, the town, the quest log,
 the overview, the screens and the grafts 83 of 86, the other three, mended above, passed after it (8 of 8 with the popups'); `check-docs`,
 `check-stubs`, `check-exe-map`, `exe.py check`, `cited`, `sounds --check`, the harness's Python tests.
@@ -770,6 +774,7 @@ the overview, the screens and the grafts 83 of 86, the other three, mended above
 - `seat-defend-town` recorded a second time, both compared (0 expected at 11 910 to 12 010), its frames kept; the integrator's
   `seat-defend-garrison`, `-level` and `-hero` compared again with `--reuse`;
 - `drawn --record --only` for `game-asks` and `seat-defend-*`: their digests in `drawn.txt` are the old ones;
+- `seat-event-loss` and the other sequences with a timed event drawn again (their box is built anew since R-l12-3; the same expected);
 - both window games of the boxes' pictures.
 
 ## The first pull request (2026-12-29)

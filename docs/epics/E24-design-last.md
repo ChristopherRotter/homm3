@@ -461,8 +461,8 @@ in; an artifact's skill once its object is gone. A hero met by a guard inside it
 town; with a town chosen already the one after it (`next_town_find` 0x4BAB40). A monster's or guards' battle chooses twice
 (`monster_battle` 0x4AC917 after 0x4AE8F3), so of two towns the second is chosen (`after-lost`); after a draw the second hero's own
 leaving chooses before its sound (`hero_leave_game` 0x4D9FD9), so its dissolve runs in the view already moved, where it rarely shows
-(`after-draw` 1830 to 2350; MCL-Q525). The visit's end lights sleep's button by the hero gone (0x4AAB3F), a town chosen or not
-(`Buttons::sleep`; MCL-Q524).
+(`after-draw` 1830 to 2350; MCL-Q525 (a), as the original's). The visit's end lights sleep's button by the hero gone (0x4AAB3F), a
+town chosen or not: the original's slip, drawn for the recordings alone (`Buttons::sleep`; MCL-Q524 (b), MCL-QUIRK-116).
 
 `Aftermath` walks these stages (`Stage::{Levels, Defender, Wait, Raised, Outcome}`), one `After::Battle` of the loop: the same for
 a battle shown and hidden, begun by a walk or an answer, in play and from a record, and for the attacker's view of a hot seat.
@@ -1113,7 +1113,8 @@ trade's meeting (MCL-Q565).
 - **The days left** ("deadline less today", record 47 after a space) follow every proposal but resources' (0x571B42) and the
   progress texts of a level, a hero, a monster, "be a hero" and "be a colour's"; not those of artifacts, creatures and
   resources (0x56FADA, 0x570ABF, 0x571A2E); the skills' own text with a deadline, their **default without any test**
-  (0x56DC82): without a deadline to the day -1 (recorded; built so, MCL-Q566).
+  (0x56DC82): without a deadline to the day -1 (recorded; play says it with a deadline alone, MCL-Q566 (b),
+  `MCL-QUIRK-141`; the comparison the original's).
 - **Pictures** (`message_box_picture` 0x4F4EB0's types): a level 17; skills 31 to 34 with the value and bit 16 (value and
   name, no "+"); a monster 21 without a count; artifacts 8, creatures 21, resources their own, eight to a box, the text on the
   first alone (`message_box_pictures` 0x4F7690, its 0x4F782E); none for a hero or a colour. The question's by the reward's kind
@@ -1166,6 +1167,10 @@ second and third text (the same box by another draw).
   out (asked over the map, asked again after a refused answer, after another question's answer) is worded by the seat's view
   (`errands::worded`), or no box asks it: a yes without its words would give the goods away unread. The OK shows no box: the bar, the
   hero's panel, the level-ups, the army dialog and a combination's question are the reply's, as any visit's.
+- **What the engine's own rules refuse** (MCL-Q567 (b)): a hero that brings all the quest asks, where the original would take its last
+  creature or lose the reward, is told so in the client's own words (`quest_visit::refused`, `clients/text/map/`: a creature left, the
+  backpack full, no skill free, the spell not learnt), in a box after a first visit's proposal and in the progress text's place later;
+  the engine tells which of the two rules (`QuestText::Refused`), the log's reward the rest.
 - **After a guard** (a monster beside the entrance fought, joined or let go): the visit that goes on is one of its own (L4, §9.41) and
   its errand is told in it, a tent's key too.
 - **A border** (`visits::border`): the tent by `KeyGained`; a closed guard or gate by the engine's walk ending beside it with
@@ -1463,7 +1468,8 @@ town's screen and back to the map, the button: the towns' page where it was left
   terrain's step sound turns. The music, a boat, a flyer and the direction keys' silent steps are as ever.
 - **Built:** the tables' `road_step` by terrain (`base.toml`), `SoundRules::roads`, `TileSounds::road`,
   `Sound::on_roads` (off unless play tells it: every comparison has the original's), `switches::Sounds`; the
-  nine samples are decoded only with the option on.
+  nine samples are decoded only with the option on. `--wait-for-sounds` on the command line lies over the file's
+  own word alone (`Sounds::waiting`): the roads' stays as the file has it.
 - **Sounds:** `HORSE20` to `27`, `29`, the client's own use of the game's files: no site of the executable plays
   them, so no row of the ledger.
 
@@ -1486,7 +1492,8 @@ town's screen and back to the map, the button: the towns' page where it was left
   while +0x1EC is set (`view_objects_pass` 0x411301 to 0x41149B, the shadows' 0x411A34). Everything that sets
   +0x1EC writes the group first by the facing of the hero it lifts: `hero_select` (0x417CF6, then 0x417E3D or
   0x41801F), a step (0x4808AA, 0x480922), a boat boarded or left (0x4A10F9, 0x49E709); `adventure_hero_stop`
-  clears it (0x417752). At a human's start `player_turn_start` puts the old hero back (`hero_deselect`
+  clears it (0x417752). Another player's step shown again (0x49A880) sets it before the group, but nothing is
+  drawn until 0x480380 wrote that. At a human's start `player_turn_start` puts the old hero back (`hero_deselect`
   0x4CCA94), then selects (0x4CCAB4).
 - **So nothing shows another pose than ours.** What the four `seat-defend-*` comparisons listed is that word in
   memory between two lifts: left from before the sequence began, or by a computer's hero's moves out of the
@@ -1525,12 +1532,15 @@ town's screen and back to the map, the button: the towns' page where it was left
 - **The arrows. Read:** `hero_relocate` selects its hero with `hero_select`'s last flag clear, which skips both the
   clearing of the path shown (+0x4C, 0x417B5B) and its making again (0x417F64). With no visitor in the town
   shown last nothing is chosen at the close, so the arrows laid from the old entrance stay on the map, Move
-  Hero as it was, until the next choice. They are drawn alone: a click on their end counts as the destination's
-  second (0x40A9CE) and `hero_move_loop` makes the path from where the hero stands (0x407D4E, 0x407DA9), so it
-  walks there at once by its true way; Move Hero's button the same.
+  Hero as it was, until the next choice. They are drawn alone: a click on the selected hero's own destination
+  (its +0x35 and +0x39, 0x40A9AE to 0x40A9CE) counts as the second and `hero_move_loop` makes the path from where
+  the hero stands (0x407D4E, 0x407DA9), so it walks there at once by its true way; Move Hero's button the same.
+  The arrows may be another hero's than the one the gate sent: their end is then a first click, whose path is
+  shown, and Move Hero without a destination does nothing (0x407C22 to 0x407C30).
 - **Built:** the path kept where the gate alone selects (`Loop::sent`, `Loop::choose_unshown`), known by its
-  first arrow (`Loop::strayed`: no neighbour of the hero's tile the way it says), never walked along: its end
-  clicked, or Move Hero, makes the path from the hero's tile first. The hero stands on the entrance, not lifted
+  first arrow (`Loop::strayed`: no neighbour of the hero's tile the way it says), never walked along: the hero's
+  destination clicked, or Move Hero (`Loop::move_strayed`), makes the path from its tile first and walks it, over
+  a server once the way is told. The hero stands on the entrance, not lifted
   (`adventure_hero_stop` at the relocation's end), so Space and Enter choose it again.
 - **The visitor. Read** (§7.95): every box of `town_visit_buildings` but the Vortex's, and the Academy's level-up,
   go to the hero's owner human here, in the town's owner's turn too.
@@ -1542,12 +1552,23 @@ town's screen and back to the map, the button: the towns' page where it was left
 - **The level-up** the Academy gave an ally's hero stood a hot seat still: its owner alone may act
   (GAM-DEC-002), so the owner's view stayed after its End Turn, waiting for a turn that was the other's, and in
   the other's view no box asked the level-up. The view shown is now that of whose turn runs (`Seats::viewer`),
-  and the level-up opens over its map as it opens, in its owner's colours, answered through its seat
-  (`window/opened.rs`, `held`), as a decision of the viewer's own is.
+  the level-up in its owner's colours, answered through its seat (`window/opened.rs`, `held`).
+- **When it opens. Read:** the experience comes right after the Academy's box and the level-ups with it
+  (`town_visit_buildings` 0x5BDC46, then `hero_gain_experience` 0x5BDC63), inside the build (0x5C0053), so before
+  the building's box (0x5C0090), the creatures' (0x5C01B9), the events after it and the start's redraw: a hot
+  seat's over what its cover left. The viewer's own hero's the same.
+- **Built** (`timeline/learnt.rs`): the host tells which boxes laid out give experience (`Hosted::learning`, the
+  Academy's by `EventBox::learns`). At the close of one the loop asks (`Loop::learnt_asked`): the level-up the game
+  holds open opens there (`opened::over`), the start's rest after its last, or with none held the rest at once
+  (`Hosted::unlearnt`). An own hero's status takes the engine's facts from the level-up's close on.
 - **Sounds:** the boxes' and the level-up's own (`nwherolv`).
 
-### 9.119 The harness
+### 9.119 The harness, and another human's turn's window (`MCL-STUB-223`)
 
+- **Another human's turn in a server's game** (design-m7 §7.107 has the reading, 0x453537 to 0x4535F9): the line
+  over the crest and the player's name under it, `status::turn_window`; the name the seat's
+  (`MapArt::player_names`), his colour's without one, as the chat's. A hot seat's turn shown again (MCL-Q97 (b))
+  has them too, its panel being built for a human. A computer's has neither. **Sounds:** none.
 - `test_h3play` reads a runner's file in parts (`== begun`, `== loaded`: L2's `computers-saved`), which it took
   for a play of its own.
 - `h3play.py`'s verb `drag`: the left button held through a row of moves 10 ms apart.

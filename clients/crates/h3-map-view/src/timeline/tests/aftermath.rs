@@ -214,6 +214,14 @@ fn a_draw_takes_the_selected_hero_then_the_defending_one() {
     }
     assert!(l.dissolving.is_none() && l.cursor().shown && l.buttons().sleep);
     assert_eq!(l.kingdom.selected, Selected::Town(0));
+    // In play disabled (MCL-QUIRK-116).
+    let mut fixed = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    for t in 1..=2_350 {
+        let given = actions.get(&t).map_or(&[][..], Vec::as_slice);
+        fixed.run(t, given).unwrap();
+    }
+    assert_eq!(fixed.kingdom.selected, Selected::Town(0));
+    assert!(fixed.cursor().shown && !fixed.buttons().sleep);
     let killfade = rules(Bugs::Original).finds.killfade.clone();
     let faded: Vec<u32> = (sounds(&mut l).into_iter())
         .filter(|(_, name)| *name == killfade)

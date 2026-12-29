@@ -263,20 +263,36 @@ impl Loop {
     /// The path `path` of a click on `to` shown (`make_hero_path` 0x418DD0 from 0x40AA17, which
     /// draws the view), `to` the hero's destination; Move Hero by its green arrows (0x4191A2;
     /// design §4.1). With Show Route off (E24 M8 T10) the walk at once; so too where arrows laid
-    /// from another tile end there ([`Loop::strayed`], E24 L11: 0x40A9CE takes the click as the
-    /// destination's second, and the walk makes its path from the hero's tile).
+    /// from another tile stand and `to` is the selected hero's own destination ([`Loop::strayed`],
+    /// E24 L11: 0x40A9AE to 0x40A9CE compares the tile with its +0x35 and +0x39 and takes the click as
+    /// the second, and the walk makes its path from the hero's tile; the arrows may be another's).
     pub(super) fn show_path(&mut self, t: u32, to: Pos, path: Vec<(Direction, Arrow)>) {
         if self.walks_at_once() {
             self.walk_at_once(t, to, path);
             return;
         }
-        let walks = self.strayed() && self.path.last().is_some_and(|(_, a)| a.at == to);
+        let walks = self.strayed() && self.goal() == Some(to);
         self.aim(Some(to));
         self.path = path;
         self.draw(t);
         self.buttons.move_hero = self.green();
         if walks && self.walks_again() {
             self.walk_path(t);
+        }
+    }
+
+    /// Move Hero with arrows on the map laid from another tile (E24 L11, R-l11-1 and R-l11-5): the
+    /// walk to the selected hero's destination by the path made from its tile, once the host tells it
+    /// ([`Loop::show_path`]); without a destination nothing (`hero_move_loop` 0x407C22 to 0x407C30).
+    pub(super) fn move_strayed(&mut self, t: u32) {
+        let Some(to) = self.goal() else {
+            return;
+        };
+        match self.led(t, to, true) {
+            Led::Path(path) => self.show_path(t, to, path),
+            Led::Asked => self.click_waits(to),
+            // None leads there any more: the destination gone.
+            Led::Nowhere | Led::Unhosted => self.make_path(t),
         }
     }
 
