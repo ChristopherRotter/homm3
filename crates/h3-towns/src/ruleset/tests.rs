@@ -448,6 +448,7 @@ fn town(faction: &str, creatures: &[(&str, Option<&str>)], moat: Moat) -> TownDe
             order: vec![1, 0],
             pieces: vec![piece(0, 0, 32, 48), piece(32, 0, 32, 64)],
             covers: vec![],
+            touches: vec![],
         },
         // Two names (E09 T88).
         names: vec!["Northwatch".into(), "Southwatch".into()],
@@ -1049,6 +1050,7 @@ fn the_hash_is_pinned_and_follows_the_content() {
                     order: vec![0],
                     pieces: vec![piece(0, 0, 32, 32)],
                     covers: vec![],
+                    touches: vec![],
                 };
             }
         },
@@ -1132,14 +1134,19 @@ fn the_travel_and_grail_parts_compile_as_given() {
     // holds, a mask a row of the view's two rows: piece 0's column 0 above 48, piece 1's column
     // 1 in both rows.
     assert_eq!(record.puzzle.covers, [vec![0b01, 0], vec![0b10, 0b10]]);
+    // The touched tiles (E24 L8) alike: those each rectangle meets as they are drawn, the Grail's
+    // tile (1, 1) in the view's middle: the columns from −16 and 16, the rows from −24 and 8.
+    assert_eq!(record.puzzle.touches, [vec![0b11, 0b11], vec![0b10, 0b10]]);
     // Given, each piece's masks to the view's rows, the rows left out empty.
     let mut given = packs();
     keep(&mut given).puzzle.covers = vec![vec![0b11], vec![0, 0b01]];
+    keep(&mut given).puzzle.touches = vec![vec![0b11], vec![0b10, 0b11]];
     let compiled = TownRuleset::compile(&core, &given).unwrap();
     let record = compiled
         .town(core.faction_by_key("t:keep").unwrap())
         .unwrap();
     assert_eq!(record.puzzle.covers, [vec![0b11, 0], vec![0, 0b01]]);
+    assert_eq!(record.puzzle.touches, [vec![0b11, 0], vec![0b10, 0b11]]);
     let roles = |k: &str| {
         record
             .building(record.building_by_key(k).unwrap())
@@ -1215,6 +1222,12 @@ fn the_travel_and_grail_parts_are_checked() {
     assert_eq!(puzzle(|z| z.covers = vec![vec![1]; 3]), covers);
     assert_eq!(puzzle(|z| z.covers = vec![vec![1], vec![1, 1, 1]]), covers);
     assert_eq!(puzzle(|z| z.covers = vec![vec![1], vec![0b100]]), covers);
+    let touches = town_error(
+        "t:keep",
+        "its puzzle's touched tiles need a piece's masks inside the view",
+    );
+    assert_eq!(puzzle(|z| z.touches = vec![vec![1]]), touches);
+    assert_eq!(puzzle(|z| z.touches = vec![vec![1], vec![0b100]]), touches);
     let mut wide = packs();
     wide[0].params.as_mut().unwrap().puzzle.view = [64 * 32, 48];
     keep(&mut wide).puzzle.covers = vec![vec![1 << 63], vec![u64::MAX]];

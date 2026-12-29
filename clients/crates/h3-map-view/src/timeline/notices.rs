@@ -110,7 +110,7 @@ impl Loop {
             let done = ai.steps.is_empty() && ai.ends.is_empty() && ai.defends.is_empty();
             let before = |&(g, mark): &(u32, Mark)| ai.at() >= mark && self.host_first(t, g);
             let rests = done || ai.held(t) || ai.grafts.front().is_some_and(before);
-            self.ai_step.is_none() && self.fading.is_none() && rests
+            self.ai_step.is_none() && self.fading.is_none() && !self.waits_in_stride() && rests
         });
         let hands = self.held.is_none()
             && self.dragging.is_none()

@@ -1,0 +1,29 @@
+# E24 L1 (docs/epics/E24-design-last.md §9.17): the map of `leaps.window.txt`, the viewer's own heroes
+# put elsewhere by what they visit. Red's Knight at (10, 10): a two-way monolith at (12, 10), its other
+# at (22, 20); beside that one a Subterranean Gate (its entrance (24, 19)), its pair below; below another
+# two-way monolith (27, 20) of the second colour, its other back at (8, 20) on the surface; a one-way
+# monolith's exit at (10, 20) (ADVEVENT 70). Red's Ranger in a boat on (4, 30) beside a Whirlpool,
+# another at sea: ten Pikemen and three Archers, the weaker stack halved (ADVEVENT 168).
+size = 36
+terrain = "grass"
+underground = { terrain = "subterranean" }
+patches = [{ terrain = "water", from = [1, 26], to = [16, 34] }]
+heroes = [
+    { at = [10, 10], class = 0, map_army = [[0, 10]] },
+    { at = [4, 25], class = 2, map_army = [[0, 10], [2, 3]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [30, 5], faction = 0, owner = 0, buildings = "fort" }]
+boats = [{ at = [4, 26], kind = 1 }]
+view = [0, 0, 0]
+objects = [
+    { def = "AVXmn2g0.def", at = [12, 10] },
+    { def = "AVXmn2g0.def", at = [22, 20] },
+    { def = "AvTCave.def", at = [25, 19] },
+    { def = "AvTCave.def", at = [25, 19], level = 1 },
+    { def = "AVXmn2o0.def", at = [27, 20], level = 1 },
+    { def = "AVXmn2o0.def", at = [8, 20] },
+    { def = "AVXmx1b0.def", at = [10, 20] },
+    { def = "AVXwhrl0.def", at = [6, 29] },
+    { def = "AVXwhrl0.def", at = [14, 32] },
+]

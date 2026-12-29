@@ -7,6 +7,7 @@
 //! - **What takes time**: a step he sees that lies in his view ([`Loop::step_shows`]) at Computer
 //!   Walk Speed, an object taken and a hero beaten there ([`Fade`]). All else is laid at once at
 //!   its place in the order.
+//! - **Between two steps told apart** the hero keeps his stride ([`STRIDE_MS`]), then stands.
 //! - **What takes none**: what was told while a box, a hosted screen or his own battle held the loop
 //!   ([`Loop::laid_until`], [`Loop::overtake`]); everything told so far once a move would begin more
 //!   than [`BEHIND_MS`] after it was told; everything once his own turn is told, whose start shows it
@@ -24,6 +25,11 @@ use super::{AiTurn, DISSOLVE_STEPS, Dissolve, Draw, Loop, Mark, Status, Steps};
 
 /// How long after it was told a move of another's may begin to show, ms (*provisional*).
 pub(super) const BEHIND_MS: u32 = 3000;
+
+/// How long a walker aside keeps its stride after the last step told, ms (*provisional*): another
+/// player's walk is told step by step as he takes it (E24's last task, L7), so its next comes about as
+/// this one ends, and the hero would stand between them.
+pub(super) const STRIDE_MS: u32 = 200;
 
 /// What fades out where it lies on another player's turn, over a draw without it: the view may move
 /// under it, so the draw itself says what the picture before holds ([`Draw::faded`]).
@@ -79,6 +85,15 @@ enum Ahead {
     Attack,
     /// Its own turn.
     Own,
+}
+
+/// What is told of a turn under way after the step just taken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Known {
+    /// Another step of the walk.
+    Step,
+    /// Something else: a battle, another hero's walk, the turn's end.
+    Else,
 }
 
 /// Whether the walks `walks`, the first the turn's `first`th (from 1), attack the viewer before
@@ -247,13 +262,69 @@ impl Loop {
             (self.hero, self.index, self.selected_id) = (None, None, None);
         }
         let tile = |&i: &usize| self.heroes.get(i).map(|h| (i, h.at));
+        // (Not in the original's Replay Opponent Turn, whose records dissolve nothing.)
         let shows = |at: Pos| {
-            let again = self.shows_again() && self.fading.is_none() && self.in_view(at);
+            let again = self.shows_again() && !self.plainly() && self.fading.is_none();
+            let again = again && self.in_view(at);
             (again || self.fades_at(at)) && self.sees(at)
         };
         let seen = lost.iter().filter_map(tile).find(|&(_, at)| shows(at));
         if let Some((hero, at)) = seen {
             self.fade(t, at, Vec::new(), vec![hero]);
+        }
+    }
+
+    /// What comes after the step of the turn under way as far as it is told by `t` and nothing of the
+    /// host's comes first ([`Loop::host_first`]); none where the turn is open there.
+    pub(super) fn next_known(&self, t: u32) -> Option<Known> {
+        let ai = self.ai.as_ref()?;
+        let first = |g: u32| t < g || self.host_first(t, g);
+        let until = ai.grafts.iter().find(|(g, _)| first(*g)).map(|&(_, m)| m);
+        let before = |walks: usize, at: usize, of: fn(&Mark) -> usize| {
+            until.is_none_or(|m| walks < m.walks || walks == m.walks && at < of(&m))
+        };
+        if !ai.steps.is_empty() && before(ai.begun, ai.done, |m| m.steps) {
+            return Some(Known::Step);
+        }
+        let fights = !ai.defends.is_empty() && before(ai.begun, ai.defended, |m| m.defended);
+        let walks = !ai.walks.is_empty() && until.is_none_or(|m| ai.begun < m.walks);
+        let over = until.is_none() && !ai.open;
+        (fights || walks || over).then_some(Known::Else)
+    }
+
+    /// Whether a word or a box of the host's waits to be taken at `t`.
+    fn host_due(&self, t: u32) -> bool {
+        self.host.as_ref().is_some_and(|h| {
+            let word = h.walks.get(self.walks_next);
+            let said = h.boxes.get(self.boxes_next);
+            word.is_some_and(|w| w.at <= t) || said.is_some_and(|b| b.at <= t)
+        })
+    }
+
+    /// The walker aside at the end of its last step told, at `t`: it keeps its stride a while where
+    /// nothing says that it goes no further, nor is anything of the host's to open. Whether it does.
+    pub(super) fn strides(&mut self, t: u32) -> bool {
+        let lifted = self.lifted && !self.host_due(t);
+        (self.told_mut().filter(|told| lifted && !told.passes()))
+            .map(|told| told.stands = Some(t.saturating_add(STRIDE_MS)))
+            .is_some()
+    }
+
+    /// Whether the walker aside waits in its stride for its next step.
+    pub(super) fn waits_in_stride(&self) -> bool {
+        self.lifted && self.told().is_some_and(|told| told.stands.is_some())
+    }
+
+    /// The walker aside that waited long enough for its next step at `t` stands on its tile, the turn at
+    /// rest.
+    pub(super) fn stands_due(&mut self, t: u32) {
+        let due =
+            |told: &super::missed::Told| told.passes() || told.stands.is_some_and(|due| t >= due);
+        if self.waits_in_stride() && (self.host_due(t) || self.told().is_some_and(due)) {
+            self.lifted = false;
+            self.stand();
+            self.keep_hero();
+            self.last_drawn(t);
         }
     }
 

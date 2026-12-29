@@ -12,7 +12,8 @@
 //!   arrow green: a step the points pay today, `timeline::arrows`) and what the path costs (the
 //!   cursor's, `Hover::cursor`). Only today's: a tile beyond it has its way. Since E24 M5
 //!   T11d (protocol v109, MCL-Q37 (a) for them) the tiles it reaches that a monster guards
-//!   (`Moves::guarded`): the cursor's attack there, as the original's guard bit gives it.
+//!   (`Moves::guarded`): the cursor's attack there, as the original's guard bit gives it. Since
+//!   E24 L5 (v171) the towns and garrisons an army defends (`Moves::defended`): the attack too.
 //! - **The way** ([`Way`], E24 M8, design-m8 §8.62): the selected hero's path to one tile past
 //!   today's reach, its later days' arrows red, with the days the cursor shows
 //!   (`GameQuery::Route`).
@@ -67,6 +68,7 @@ use h3_protocol::wire::game::{Moves, Pos as WirePos, ThievesGuild};
 use h3_ui::message::MessageBox;
 
 use crate::finds::HeroShown;
+use crate::hover::Learnt;
 use crate::live::{Arrow, Drawn, HeroStatus, KingdomHero, LiveBoat, Stack, TownListed};
 use crate::notice::Notice;
 use crate::timeline::{self, Answer, Halt, LevelBox, Move, SeenHero};
@@ -102,6 +104,10 @@ pub struct Reach {
     /// T11d, `Moves::guarded` since protocol v109; MCL-Q37 (a) for them): the cursor's attack
     /// there (`Hover::cursor_in`).
     pub guarded: BTreeSet<(i32, i32)>,
+    /// The entrances on the hero's level of the towns and garrisons an army defends against it
+    /// (E24 L5, `Moves::defended` since protocol v171; MCL-Q37 (a), the rest), reached today or
+    /// not: the cursor's attack there too.
+    pub defended: BTreeSet<(i32, i32)>,
     /// Whether the original cuts its hero's walks to the steps the points pay (E24 M8, MCL-Q189
     /// (a); 0x407D9E: a flyer's, a water walker's; [`crate::engine::cut`]), so that none past them
     /// is tried.
@@ -136,6 +142,8 @@ impl Reach {
         }
         let guarded = moves.guarded_tiles().into_iter();
         reach.guarded = guarded.map(|t| (i32::from(t.x), i32::from(t.y))).collect();
+        let defended = (moves.defended.iter()).filter(|t| t.level == moves.origin.level);
+        reach.defended = defended.map(|t| (i32::from(t.x), i32::from(t.y))).collect();
         Some(reach)
     }
 }
@@ -147,6 +155,10 @@ impl Reach {
 pub struct Hosted {
     /// The reaches given, by their stands.
     pub reaches: Vec<(Stand, Arc<Reach>)>,
+    /// What the hints read of the viewer's game with the hero of each stand as it stands (E24 L1,
+    /// E24-design-last.md §9.15: the visit marks and the contents), given with its reach; none given:
+    /// the view's own.
+    pub hints: Vec<(Stand, Arc<Learnt>)>,
     /// The host answers ways (E24 M8, design-m8 §8.62: `GameQuery::Route`): the paths past today's
     /// reach and the cursor's days ([`crate::timeline::Loop::way_asked`]); not taken, today's reach
     /// alone, as before.
@@ -168,6 +180,14 @@ pub struct Hosted {
     /// hero and level as [`Hosted::levels`]; the status window takes them at the visit's last
     /// level-up's close (a Leadership's morale, a Luck's luck: no client table in play).
     pub shown: Vec<((usize, u8), HeroShown)>,
+    /// The viewer's treasury as the engine tells it (E24 L1, design §9.10), by the millisecond it was
+    /// told from: the reply's to the question asked then. What a visit's end shows on the resource
+    /// bar ([`Hosted::treasury_at`]), whatever its telling gave.
+    pub treasury: Vec<(u32, [i32; 7])>,
+    /// Whether the viewer's quest log lists a quest as the engine tells it (E24 L9, design-last
+    /// §9.93), by the millisecond it was told from, as [`Hosted::treasury`]: the Quest Log button's
+    /// state from a visit's end on ([`Hosted::log_lit_at`]).
+    pub log_lit: Vec<(u32, bool)>,
     /// Space's revisits given (E24 M5 T4b), by their stands: the find each tells (its place among
     /// the loop's finds), none where the engine refused it or it tells nothing.
     pub revisits: Vec<(Stand, Option<usize>)>,
@@ -228,6 +248,17 @@ pub struct Hosted {
     /// it): the key V asks it ([`crate::timeline::Loop::world_asked`]); not taken, the key does
     /// nothing, as before.
     pub worlds: bool,
+    /// The host takes the quest log (E24 L9, `docs/epics/E24-design-last.md` §9.93: play's window hosts
+    /// it): the Quest Log button and its key ask it ([`crate::timeline::Loop::quests_asked`]); not
+    /// taken, its notice, as before.
+    pub quests: bool,
+    /// The host takes the Kingdom Overview (E24 L10, design-last §9.105: play's window hosts it): the
+    /// panel's button and its key ask it ([`crate::timeline::Loop::kingdom_asked`]); not taken, its
+    /// notice, as before.
+    pub kingdoms: bool,
+    /// The towns whose screens the overviews closed for, each with the close's millisecond, asked
+    /// there ([`crate::timeline::Loop::close_kingdom`]).
+    pub kingdom_opens: Vec<(u32, OverviewTown)>,
     /// Whether it lays out the popups a right press on the map shows (E24 M6 T9, design-m6 §6.58):
     /// asked by the press ([`crate::timeline::Loop::popup_asked`]); not taken, it shows nothing.
     pub popups: bool,
@@ -262,6 +293,9 @@ pub struct Hosted {
     /// millisecond on, in order (E24 M6 T9, design-m6 §6.62: the turn's start waits for it,
     /// [`crate::timeline::Loop::cover_heard`]).
     pub covers: Vec<(u32, Option<u32>)>,
+    /// How long a monolith's sound is heard, ms, as [`Hosted::covers`] (E24 L1, design §9.17: its
+    /// jump waits for it, [`crate::timeline::Loop::leap_heard`]).
+    pub leaps: Vec<(u32, Option<u32>)>,
     /// The player's program waits for no sound to end (E24 M6 T9, the setting `wait_for_sounds`
     /// off): what plays goes on where a wait's end would cut it.
     pub runs_on: bool,
@@ -316,6 +350,9 @@ pub struct Hosted {
     /// T9, design-m6 §6.57: a hire's purchase), each at its millisecond
     /// ([`crate::timeline::Loop::enlist`]).
     pub enlisted: Vec<(u32, crate::finds::Gain)>,
+    /// The adventure options, the puzzle map, the scenario information and the digs (E24 L8,
+    /// design-last §9.80): what of them the host takes, what it closed and answered.
+    pub screens: timeline::screens::ScreensHost,
     /// The heroes (by their types) whose status the answer to a turn's start's question changed
     /// (E24 M6, design-m6 §6.70), each at its millisecond ([`crate::timeline::Loop::equipped`]).
     pub equipped: Vec<(u32, (u8, HeroShown))>,
@@ -471,6 +508,33 @@ impl Hosted {
             .map(|&(_, army)| army)
     }
 
+    /// The viewer's treasury at `t` as the engine told it last (E24 L1, design §9.10); none told: the
+    /// view's own sums.
+    #[must_use]
+    pub fn treasury_at(&self, t: u32) -> Option<[i32; 7]> {
+        (self.treasury.iter().rev())
+            .find(|&&(at, _)| at <= t)
+            .map(|&(_, have)| have)
+    }
+
+    /// What the hints read with the hero of `stand` (E24 L1, [`Hosted::hints`]), given.
+    #[must_use]
+    pub fn hints_at(&self, stand: Stand) -> Option<&Arc<Learnt>> {
+        self.hints
+            .iter()
+            .find(|(at, _)| *at == stand)
+            .map(|(_, learnt)| learnt)
+    }
+
+    /// Whether the viewer's quest log lists a quest at `t` as the engine told it last (E24 L9,
+    /// design-last §9.93); none told: the start's state stands.
+    #[must_use]
+    pub fn log_lit_at(&self, t: u32) -> Option<bool> {
+        (self.log_lit.iter().rev())
+            .find(|&&(at, _)| at <= t)
+            .map(|&(_, lit)| lit)
+    }
+
     /// The box of `notice` (E24 M5 T4c), given.
     #[must_use]
     pub fn notice(&self, notice: Notice) -> Option<&Arc<MessageBox>> {
@@ -535,6 +599,17 @@ pub enum TownOpened {
     /// A hero's walk into a town of the viewer's (E24 M7 T3a2, its object): the visit ran its
     /// buildings and the learning, so no `Open` is sent.
     Entered(usize),
+}
+
+/// The town whose screen the Kingdom Overview closed for (E24 L10, R-l10-3), as the host's view has
+/// it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OverviewTown {
+    /// Its place in the viewer's list there.
+    pub place: usize,
+    /// Its entrance, what its screen is asked by ([`TownAsked::door`]); none where the map's art does
+    /// not know it.
+    pub door: Option<Pos>,
 }
 
 /// The hero screen asked of the host (E24 M6 T3c1b, `crate::timeline::Loop::hero_asked`): its

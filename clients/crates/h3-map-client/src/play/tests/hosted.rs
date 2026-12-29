@@ -12,6 +12,7 @@ use h3_protocol::wire::game::{
 use h3_sdl::{Event, Key};
 
 use super::end::{kept as kept_of, seen};
+use super::popups::{self, Pressed};
 use super::town::{Drawn, Late, Plan, click, key, open_first, point, told, with_game};
 use super::{Ended, Kept, online_view};
 use crate::dialogs::{Attended, Closed, Dialog as _, Input, attend};
@@ -21,10 +22,12 @@ use crate::window::before::close_open;
 use crate::window::{Session, settled};
 use crate::{
     altar, altar_play, army_play, book_play, files, hero_play, hill_fort_play, market_play,
-    meeting_play, popup_play, recruit_play, tavern_play, thieves_play, town_play, university_play,
-    world_play,
+    meeting_play, options_play, overview_play, puzzle_play, quest_play, recruit_play, tavern_play,
+    thieves_play, town_play, university_play, world_play,
 };
-use h3_map_view::popup::{PopupAsked, PopupOf};
+use h3_map_view::adventure_options::Enabled;
+use h3_map_view::batch::Batch;
+use h3_map_view::popup::{PopupAsked, PopupOf, Stand};
 use h3_render::Bugs;
 
 const GARRISON: &str = include_str!("../../../../../map/army/garrison-own.toml");
@@ -41,6 +44,7 @@ const FORT: &str = include_str!("../../../../../map/hill-fort/fort-mixed.toml");
 const ALTAR: &str = include_str!("../../../../../map/altar/altar-both.toml");
 const CASTER: &str = include_str!("../../../../../map/book/book-caster.toml");
 const CARRIED: &str = include_str!("../../../../../map/hero/hero-carried-part.toml");
+const KINGDOM: &str = include_str!("../../../../../map/overview/overview-few.toml");
 const POPUPS: &str = include_str!("../../../../../map/situations/game-popup.toml");
 
 /// The timer's index of one-minute turns, and the host's milliseconds of its first reading and of
@@ -66,7 +70,7 @@ pub(super) struct Hosts {
 pub(super) const UP: Option<[i32; 2]> = Some([0, -1]);
 pub(super) const EAST: Option<[i32; 2]> = Some([1, 0]);
 
-pub(super) const WINDOWS: [Hosts; 13] = [
+pub(super) const WINDOWS: [Hosts; 17] = [
     Hosts {
         name: "army",
         text: GARRISON,
@@ -144,6 +148,30 @@ pub(super) const WINDOWS: [Hosts; 13] = [
         text: CASTER,
         step: None,
         opens: world,
+    },
+    Hosts {
+        name: "overview",
+        text: KINGDOM,
+        step: None,
+        opens: overview,
+    },
+    Hosts {
+        name: "options",
+        text: CASTER,
+        step: None,
+        opens: options,
+    },
+    Hosts {
+        name: "puzzle",
+        text: CASTER,
+        step: None,
+        opens: puzzle,
+    },
+    Hosts {
+        name: "quests",
+        text: CASTER,
+        step: None,
+        opens: quests,
     },
 ];
 
@@ -342,6 +370,99 @@ fn sacrifices<'s>(
         .map(|d| Box::new(d) as Box<dyn Attended + 's>)
 }
 
+/// What the Kingdom Overview is laid out with (E24 L10).
+pub(super) fn kingdom<'a>(drawn: &'a Drawn<'a>) -> overview_play::Fixed<'a> {
+    overview_play::Fixed {
+        visitors: &[],
+        layout: drawn.layout,
+        town: drawn.town,
+        archives: drawn.archives,
+        tables: drawn.battle,
+        art: drawn.tables,
+        map: drawn.map,
+        catalogue: drawn.texts,
+        manifest: drawn.manifest,
+        picks: None,
+        sod: true,
+        player: 0,
+        bugs: Bugs::Fixed,
+        waiting: false,
+        keys: drawn.keys,
+    }
+}
+
+fn overview<'s>(
+    drawn: &'s Drawn<'s>,
+    s: &'s mut dyn Session,
+    _hero: u16,
+) -> Result<Box<dyn Attended + 's>, String> {
+    // Its fade in over as the tests begin: until then it takes no input and hides the cursor.
+    let memory = h3_map_view::overview::Memory::default();
+    let mut window = overview_play::Hosted::open(s, kingdom(drawn), memory, 0)?;
+    window.tick(BEGAN);
+    Ok(Box::new(window))
+}
+
+/// The adventure options (E24 L8).
+fn options<'s>(
+    drawn: &'s Drawn<'s>,
+    s: &'s mut dyn Session,
+    _hero: u16,
+) -> Result<Box<dyn Attended + 's>, String> {
+    let fixed = options_play::Fixed {
+        layout: drawn.layout,
+        archives: drawn.archives,
+        catalogue: drawn.texts,
+        player: 0,
+        bugs: Bugs::Fixed,
+    };
+    let enabled = Enabled {
+        dig: true,
+        replay: false,
+    };
+    options_play::Hosted::open(s, fixed, enabled, None)
+        .map(|d| Box::new(d) as Box<dyn Attended + 's>)
+}
+
+/// The puzzle map of a map with an Obelisk whose first piece is uncovered (E24 L8), its tables the
+/// test's (leaked, as [`world`]'s).
+fn puzzle<'s>(
+    drawn: &'s Drawn<'s>,
+    s: &'s mut dyn Session,
+    _hero: u16,
+) -> Result<Box<dyn Attended + 's>, String> {
+    let mut tables = files::load_tables(&files::default_map())?;
+    tables.texts = drawn.texts.clone();
+    let tables: &'static h3_map_view::tables::Tables = Box::leak(Box::new(tables));
+    let fixed = puzzle_play::Fixed {
+        layout: drawn.layout,
+        archives: drawn.archives,
+        tables,
+        factions: &drawn.manifest.keys.factions,
+        player: 0,
+        bugs: Bugs::Fixed,
+    };
+    let under = h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+    let told = puzzle_play::tests::told(1);
+    let at = (h3_map_view::live::Moment::default(), BEGAN);
+    puzzle_play::Hosted::open(s, fixed, &told, (Batch::default(), &under), at)
+        .map(|d| Box::new(d) as Box<dyn Attended + 's>)
+}
+
+fn quests<'s>(
+    drawn: &'s Drawn<'s>,
+    s: &'s mut dyn Session,
+    _hero: u16,
+) -> Result<Box<dyn Attended + 's>, String> {
+    let fixed = quest_play::Fixed {
+        layout: drawn.layout,
+        archives: drawn.archives,
+        catalogue: drawn.texts,
+        bugs: Bugs::Fixed,
+    };
+    quest_play::Hosted::open(s, fixed).map(|d| Box::new(d) as Box<dyn Attended + 's>)
+}
+
 /// The view of the world over a map of its own (`crate::world_play::tests`), its tables the test's
 /// (leaked: they outlive the window).
 fn world<'s>(
@@ -357,7 +478,7 @@ fn world<'s>(
         layout: drawn.layout,
         archives: drawn.archives,
         tables,
-        puzzle: None,
+        factions: &[],
         bugs: Bugs::Fixed,
     };
     let format = h3_map_view::compose::FORMAT;
@@ -562,9 +683,25 @@ fn popup(window: &mut dyn Attended) -> Option<(i32, i32)> {
     })
 }
 
-/// The windows whose situations give a right press nothing to hold (a Trading Post's screens and
-/// the view of the world have no popup).
-const NO_POPUP: [&str; 2] = ["market", "world"];
+/// How `window` closed: past its fade out where it has one (the Kingdom Overview's).
+fn gone(window: &mut dyn Attended) -> Option<Closed> {
+    if window.closed().is_none() && window.hides_cursor() {
+        window.tick(BEGAN + 500);
+    }
+    window.closed()
+}
+
+/// The windows whose situations give a right press nothing to hold (a Trading Post's screens, the
+/// view of the world and the quest log have no popup).
+const NO_POPUP: [&str; 3] = ["market", "world", "quests"];
+
+#[test]
+fn the_adventure_options_say_what_the_map_does_next() {
+    let options = WINDOWS.iter().find(|w| w.name == "options").unwrap();
+    with_window(options, UNLIMITED, |window, _| {
+        options_play::tests::played(window);
+    });
+}
 
 #[test]
 fn a_held_popup_hides_the_cursor_until_the_right_button_s_release_or_the_left_button() {
@@ -627,10 +764,10 @@ fn a_key_let_go_under_a_held_popup_clicks_nothing_and_blocks_nothing() {
             assert_eq!(sent(plan), 0, "{name}: {:?}", plan.sent);
             // Its own close: Escape's, or Enter's where Escape has none.
             key(window, BEGAN + 100, Key::Escape);
-            if window.closed().is_none() {
+            if gone(window).is_none() {
                 key(window, BEGAN + 110, Key::Return);
             }
-            assert_eq!(window.closed(), Some(Closed::Return), "{name}");
+            assert_eq!(gone(window), Some(Closed::Return), "{name}");
         });
     }
 }
@@ -1204,7 +1341,7 @@ fn a_button_the_left_button_holds_clicks_at_the_right_one_s_release_in_every_win
                 if window.closed().is_none() && over {
                     key(window, BEGAN + 60, Key::Return);
                 }
-                window.closed().is_some()
+                gone(window).is_some()
             });
             assert!(closes.is_some(), "{name}: {:?}", window.report());
         });
@@ -2022,7 +2159,7 @@ fn a_right_press_and_the_plain_view_of_the_world_over_a_server_show_the_seat_s_o
     // popup of a monster in its reach (asked of the server, none laid out before its answer), of
     // both players' heroes and the view V opens are the same in both; Blue's seat, whose turn it
     // is not, is shown its own hero whole and Red's as an enemy's.
-    with_game(POPUPS, "served-popups", UNLIMITED, |drawn, s| {
+    popups::with_pressed(POPUPS, "served-popups", |assets, drawn, s| {
         let map = s.map().to_path_buf();
         let (mut online, blue, _host) = uploaded_pair("served-popups", &map, None);
         let rules = host_rules();
@@ -2033,13 +2170,7 @@ fn a_right_press_and_the_plain_view_of_the_world_over_a_server_show_the_seat_s_o
             manifest: &manifest,
             ..*drawn
         };
-        let fixed = popup_play::Fixed {
-            layout: drawn.layout,
-            tables: drawn.battle,
-            art: drawn.tables,
-            catalogue: drawn.texts,
-            manifest: &manifest,
-        };
+        let fixed = popups::fixed(drawn);
         let monster = |x, y, creature, count| PopupOf::Monster {
             tile: [x, y, 0],
             creature,
@@ -2067,21 +2198,12 @@ fn a_right_press_and_the_plain_view_of_the_world_over_a_server_show_the_seat_s_o
         ];
         let asks = |of| PopupAsked {
             at: 0,
-            cell: [5, 5],
+            stand: Stand::Cell([5, 5]),
             selected: Some(red),
             of,
         };
         // A popup as laid out, and whether it waited for the server.
-        let laid = |s: &mut dyn Session, of| {
-            for pass in 0..500 {
-                if let Some(laid) = popup_play::lay(s, fixed, &asks(of)).unwrap() {
-                    return (laid, pass > 0);
-                }
-                s.tick(BEGAN).unwrap();
-                std::thread::sleep(std::time::Duration::from_millis(10));
-            }
-            panic!("no answer to {of:?}");
-        };
+        let laid = |s: &mut dyn Session, of| Pressed::new(assets, s).laid(s, fixed, &asks(of));
         let shown_by = |s: &mut dyn Session| {
             let hero = h3_map_view::hero::of_type(&s.view().unwrap(), red).unwrap();
             let before = laid(s, presses[0]).0.unwrap();

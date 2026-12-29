@@ -435,6 +435,32 @@ fn objects_given_by_their_templates_def() {
     );
 }
 
+#[test]
+fn a_hero_s_biography_is_its_type_s() {
+    // E24 L5 (GAM-HER-008): a text and an empty one by the heroes' types, none for the others.
+    let text = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2, biography = "Born at sea" },
+    { at = [12, 10], class = 2, biography = "" },
+    { at = [14, 10], class = 2 },
+    { at = [34, 1], owner = 1 },
+]
+view = [0, 0, 0]
+"#;
+    let (map, extras) = (Situation::parse(text).unwrap())
+        .build(&BTreeMap::new(), &[])
+        .unwrap();
+    let type_of = |i: usize| match &map.objects[i] {
+        MapObject::Hero(hero) => hero.hero_type,
+        other => panic!("{other:?}"),
+    };
+    let given = [(type_of(0), "Born at sea"), (type_of(1), "")];
+    let given = given.map(|(ty, text)| (ty, text.to_string()));
+    assert_eq!(extras.biographies, BTreeMap::from(given));
+}
+
 /// E24 M3 T6a2b: a Seer's Hut's and a Quest Guard's quests by the writer's missions, a hero's and
 /// a monster's by their identifiers (the heroes first, then the extras' objects); a hero or a
 /// monster missing.
@@ -635,6 +661,11 @@ view = [0, 0, 0]
         assert_eq!(raw.header.version, version);
         assert!(raw.objects.iter().any(|o| o.pos.z == 1));
     }
+    // An object below the surface (E24 L1: a Subterranean Gate's pair).
+    let object = "[[objects]]\ndef = \"avccast0.def\"\nat = [9, 9]\nlevel = 1\n";
+    let raw = written(&format!("{text}{object}"));
+    let at = |z| raw.objects.iter().filter(|o| o.pos.z == z).count();
+    assert_eq!(at(1), 2);
     let none = text.replace("faction = 0", "faction = 2");
     let refused = Situation::parse(&none).unwrap();
     assert_eq!(
@@ -1490,6 +1521,7 @@ fn objects_with_their_bodies() {
         line("hut.def", 113, 0),
         line("event.def", 26, 0),
         line("plain.def", 112, 0),
+        line("scroll.def", 93, 0),
     ];
     let text = |objects: &str| {
         format!(
@@ -1503,6 +1535,7 @@ fn objects_with_their_bodies() {
     { def = "shrine.def", at = [5, 6], spell = 53 },
     { def = "hut.def", at = [6, 8], skills = [2, 27] },
     { def = "event.def", at = [5, 10], rewards = { luck = 1, mana = 10, resources = [0, 0, 0, 0, 0, 0, 500], skills = [[2, 1]], creatures = [[1, 5]] } },
+    { def = "scroll.def", at = [5, 12], spell = 53 },
 ]"#,
     );
     let (map, extras) = Situation::parse(&given)
@@ -1556,6 +1589,13 @@ fn objects_with_their_bodies() {
                     computer: false,
                     removed_after_visit: true,
                 })
+            ),
+            (
+                (5, 12),
+                RewardBody::Scroll {
+                    message: None,
+                    spell: 53
+                }
             ),
         ]
     );
@@ -2051,4 +2091,37 @@ fn garrisons_army() {
         refused(r#"objects = [{ def = "dec.def", at = [5, 4], guards = { army = [[0, 1]] } }]"#),
         "dec.def at [5, 4]: a body its class 116 does not take, or more than one"
     );
+}
+
+#[test]
+fn a_prison_holds_the_next_hero_of_its_class() {
+    // E24 L1: after the heroes in the map's order; a class past the game's refused.
+    let of = |class: u8| {
+        let text = format!(
+            r#"size = 36
+terrain = "grass"
+heroes = [{{ at = [34, 34], class = 2 }}, {{ at = [34, 1], owner = 1 }}]
+prisons = [{{ at = [9, 9], class = {class} }}]
+view = [0, 0, 0]
+"#
+        );
+        let situation = Situation::parse(&text).unwrap();
+        situation.build(&BTreeMap::new(), &[])
+    };
+    let (map, _) = of(2).unwrap();
+    let Some(MapObject::Hero(first)) = map.objects.first() else {
+        panic!("{:?}", map.objects);
+    };
+    let Some(MapObject::Prison(prison)) = map.objects.last() else {
+        panic!("{:?}", map.objects);
+    };
+    assert_eq!((map.objects.len(), prison.tile), (3, (9, 9)));
+    assert_eq!(prison.prisoner.class, 2);
+    assert_ne!(prison.prisoner.hero_type, first.hero_type);
+    for class in [18, 200] {
+        assert_eq!(
+            of(class).unwrap_err(),
+            format!("prison at [9, 9]: no hero of class {class}")
+        );
+    }
 }

@@ -1,0 +1,20 @@
+# A find told (E24 L1; clients/map/sequences.toml `find-full`; E24-design-last.md §9.13):
+# the finds with a full backpack, one after another round Red's hero on (8, 8), from the top clockwise:
+# a Corpse's artifact made 1 000 gold (GENRLTXT 47), a Spell Scroll and an artifact left where they are
+# (ADVEVENT 2).
+# Red's town out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off
+# in the fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [8, 8], class = 2, points = 2000, worn = [], backpack = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10] }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [
+    { def = "AVXskds0.def", at = [8, 7] },
+    { def = "AVA0001.def", at = [9, 7], class = 93, spell = 53 },
+    { def = "AVA0007.def", at = [9, 8], class = 5 },
+]
+visits = [{ at = [8, 7], word = 66368 }]
+select = { town = [16, 12] }
+reselect = [8, 8]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

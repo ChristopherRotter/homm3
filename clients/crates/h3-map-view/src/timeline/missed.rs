@@ -24,7 +24,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use crate::hover::Hover;
-use crate::live::{Drawn, LiveHero, Status};
+use crate::live::{Drawn, Kingdom, LiveHero, Selected, Status};
 
 use super::{
     Action, AiTurn, Boats, CURSOR_TYPE, Defend, Ended, Hero, Loop, NextTurn, Owners, Steps,
@@ -61,6 +61,27 @@ impl Ground {
     }
 }
 
+/// The others' last turns kept for the adventure options' Replay Opponent Turn (E24 L8, design-last
+/// §9.84): the turn records the original keeps from a player's turn to its next.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Kept {
+    /// The first of them, by its place among the view's turns.
+    from: usize,
+    /// The map as it found it.
+    before: Arc<Ground>,
+}
+
+/// What Replay Opponent Turn puts back at its end beside the map: the viewer's own turn as it stood.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Back {
+    kingdom: Kingdom,
+    hero: Option<Hero>,
+    index: Option<usize>,
+    id: Option<u8>,
+    player: u8,
+    blackout: bool,
+}
+
 /// The others' turns since the viewer's own last one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Missed {
@@ -71,6 +92,9 @@ pub(super) struct Missed {
     /// A hot seat's cover's sound's wait: its beginning and its end at most.
     wait: Option<(u32, u32)>,
     stage: Stage,
+    /// Shown again in the viewer's own turn (Replay Opponent Turn): what its end puts back; none at
+    /// the turn's start.
+    back: Option<Box<Back>>,
 }
 
 /// How far they came.
@@ -95,6 +119,9 @@ pub(super) struct Told {
     pub(super) begins: bool,
     /// What was told up to this millisecond is laid at once, if anything is.
     pub(super) laid: Option<u32>,
+    /// When the walker, its last step told over, stands, unless its next is told until then
+    /// ([`super::aside::STRIDE_MS`]).
+    pub(super) stands: Option<u32>,
 }
 
 impl Told {
@@ -124,6 +151,11 @@ fn seen(walk: &Steps, sees: &dyn Fn(&Hero) -> bool) -> usize {
 }
 
 impl Missed {
+    /// Whether the turns are taken as they are told.
+    pub(super) const fn waits(&self) -> bool {
+        matches!(self.stage, Stage::Told(_))
+    }
+
     /// The turns as they are told, to change.
     pub(super) fn told_mut(&mut self) -> Option<&mut Told> {
         match &mut self.stage {
@@ -138,6 +170,13 @@ impl Missed {
         if let Stage::Again(again) = &mut self.stage {
             Arc::make_mut(&mut again.after).graft(grown);
         }
+    }
+}
+
+impl Kept {
+    /// What `grown` tells grafted on the map kept.
+    pub(super) fn graft(&mut self, grown: &Hover) {
+        Arc::make_mut(&mut self.before).graft(grown);
     }
 }
 
@@ -190,9 +229,26 @@ impl Loop {
                     at: t,
                     begins: true,
                     laid: None,
+                    stands: None,
                 }),
+                back: None,
             }));
         }
+    }
+
+    /// The view's next turn another's: the first since the viewer's own keeps the map as it stands
+    /// for Replay Opponent Turn, the ones kept before gone.
+    pub(super) fn others_begin(&mut self) {
+        let before = self.next_turn.checked_sub(1);
+        let another = |n: &NextTurn| matches!(n.turn.status, Status::Turn(_));
+        if before.and_then(|n| self.turns.get(n)).is_some_and(another) {
+            return;
+        }
+        self.keep_hero();
+        self.screens.others = Some(Box::new(Kept {
+            from: self.next_turn,
+            before: Arc::new(self.ground()),
+        }));
     }
 
     /// The others' turns as they are told, while the viewer waits through them.
@@ -217,6 +273,90 @@ impl Loop {
         })
     }
 
+    /// Whether the others' turns since the viewer's own last one can be shown again
+    /// (`turn_records_of_another` 0x49DA70): one of them told the viewer something of the map
+    /// (MCL-Q556: the original counts what the viewer never saw too).
+    pub(super) fn replayable(&self) -> bool {
+        let kept = self.screens.others.as_ref();
+        kept.is_some_and(|kept| {
+            self.others_from(kept.from).iter().any(|n| {
+                !(n.walks.is_empty()
+                    && n.heroes.is_empty()
+                    && n.taken.is_empty()
+                    && n.flags.is_empty()
+                    && n.lost.is_empty()
+                    && n.gone.is_empty()
+                    && n.boats.is_empty())
+            })
+        })
+    }
+
+    /// Replay Opponent Turn (`turn_records_replay` 0x49D7A0; E24 L8, design-last §9.84): the map put
+    /// back as the others' last turns found it, drawn and shown, then their walks one after another
+    /// as at the turn's start ([`Loop::again_on`]), Blackout Computer or not; at the end, or at a key
+    /// or a button, the map as it stood.
+    pub(super) fn replay_open(&mut self, t: u32) -> Result<(), Unplayable> {
+        let kept = self.screens.others.clone().filter(|_| self.replayable());
+        let Some(kept) = kept else {
+            self.options_over(t);
+            return Ok(());
+        };
+        self.keep_hero();
+        let back = Back {
+            kingdom: self.kingdom.clone(),
+            hero: self.hero,
+            index: self.index,
+            id: self.selected_id,
+            player: self.player,
+            blackout: core::mem::take(&mut self.blackout),
+        };
+        self.missed = Some(Box::new(Missed {
+            from: kept.from,
+            before: kept.before,
+            wait: None,
+            stage: Stage::Rest(Ended::default()),
+            back: Some(Box::new(back)),
+        }));
+        self.show_again(Ended::default());
+        self.path.clear();
+        self.draw_minimap();
+        self.draw(t);
+        self.again_on(t, false).map(|_| ())
+    }
+
+    /// Replay Opponent Turn over at `t` (0x49D9A1 to 0x49DA5A): the viewer's turn as it stood, its
+    /// hero or town selected again with the view on it (`hero_select` 0x417B20 or `town_select`
+    /// 0x417830 with c), the view drawn and shown.
+    fn replayed(&mut self, t: u32, back: Back) {
+        // The last walk hid the mouse.
+        self.cursor.shown = true;
+        self.kingdom = back.kingdom;
+        (self.hero, self.index, self.selected_id) = (back.hero, back.index, back.id);
+        self.player = back.player;
+        self.blackout = back.blackout;
+        match self.kingdom.selected {
+            Selected::Hero(_) => self.reselect(t),
+            Selected::Town(i) if let Some(Some(chosen)) = self.chosen.towns.get(i).cloned() => {
+                self.choose_town(t, i, chosen);
+            }
+            _ => {
+                self.draw_lists();
+                self.choose(t, true);
+                self.draw_minimap();
+                self.draw(t);
+            }
+        }
+        self.options_over(t);
+        self.idle_message(t);
+    }
+
+    /// Whether the others' walks are being shown again as the original's Replay Opponent Turn does it: a
+    /// single game's. In a server's or a hot seat's the button shows what the turn's start did.
+    pub(super) fn plainly(&self) -> bool {
+        let others = self.host.as_ref().is_some_and(|h| h.others) || self.seat.is_some();
+        !others && self.missed.as_deref().is_some_and(|m| m.back.is_some())
+    }
+
     /// Whether the others' walks are being shown again.
     pub(super) fn shows_again(&self) -> bool {
         matches!(
@@ -238,19 +378,21 @@ impl Loop {
         }
     }
 
+    /// The others' turns from the view's turn `from` on that come before the viewer's next own.
+    fn others_from(&self, from: usize) -> &[NextTurn] {
+        let rest = self.turns.get(from..).unwrap_or_default();
+        let others = |n: &&NextTurn| matches!(n.turn.status, Status::Turn(_));
+        &rest[..rest.iter().take_while(others).count()]
+    }
+
     /// Whether the viewer sees something of the others' turns from the `from`th on, up to its next own
     /// one, that shows again: a step, or what a battle against it changed; nothing under Blackout
     /// Computer.
     pub(super) fn seen_from(&self, from: usize) -> bool {
         let sees = |step: &Hero| self.sees(step.at);
-        let others = self.turns.iter().skip(from);
-        !self.blackout
-            && others
-                .take_while(|n| matches!(n.turn.status, Status::Turn(_)))
-                .flat_map(|n| &n.walks)
-                .any(|walk| {
-                    seen(walk, &sees) > 0 || walk.defends.iter().any(|d| self.changed_by(d))
-                })
+        let mut walks = self.others_from(from).iter().flat_map(|n| &n.walks);
+        let shows = |w: &Steps| seen(w, &sees) > 0 || w.defends.iter().any(|d| self.changed_by(d));
+        !self.blackout && walks.any(shows)
     }
 
     /// Whether the battle `defend` against the viewer changed what the map shows.
@@ -324,6 +466,11 @@ impl Loop {
         self.drawn.replaying = false;
         self.lay(after);
         self.set_cursor(CURSOR_TYPE, self.rules.arrow);
+        if let Some(back) = self.missed.as_mut().and_then(|m| m.back.take()) {
+            self.missed = None;
+            self.replayed(t, *back);
+            return Ok(true);
+        }
         match self.others_shown(t, ended) {
             Some(ended) => self.own_next(t, ended).map(|()| true),
             None => Ok(true),
@@ -396,7 +543,9 @@ impl Loop {
         self.lifted = false;
         self.stand();
         self.keep_hero();
-        if let Some(on) = defend.at.filter(|on| !self.in_view(on.at)) {
+        // (The original's Replay Opponent Turn moves the view to no change.)
+        let away = defend.at.filter(|_| !self.plainly());
+        if let Some(on) = away.filter(|on| !self.in_view(on.at)) {
             self.view = self.centred(on.at);
         }
         for flag in end.flags {

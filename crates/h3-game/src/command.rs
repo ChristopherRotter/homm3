@@ -628,6 +628,9 @@ pub enum GameEvent {
         week: u32,
         /// Its kind.
         kind: WeekKind,
+        /// A normal week's name, its place among the original's fifteen from 0 (GAM-CAL-005; E24
+        /// L5): the same for every player; none for another kind.
+        name: Option<u8>,
     },
     /// A new month started (GAM-CAL-002, GAM-CAL-003, E08 T85b): on its first day after the first
     /// month's, after the week's events, with the kind it drew, before a creature's month's
@@ -637,6 +640,9 @@ pub enum GameEvent {
         month: u32,
         /// Its kind.
         kind: MonthKind,
+        /// A normal month's name, its place among the original's ten from 0 (GAM-CAL-005; E24
+        /// L5), as a week's.
+        name: Option<u8>,
     },
     /// A player's turn started.
     TurnStarted {
@@ -1573,7 +1579,8 @@ impl<S: Sink> h3_adventure::Sink for AdventureSink<'_, S> {
 /// day's maximum and (E24 M6 T9, ADV-MOV-018) whether it can still move that the command changed (`AdventureEventKind::MovementChanged`, to its
 /// owner; SRV-Q26 (b)) and since E08 T115a its battle bonuses and timed marks
 /// (`AdventureEventKind::BonusChanged`, `OnceMarkChanged`, `TimedMarkChanged`; `h3_adventure::
-/// OwnHeroes`), told after each viewer's quick views of other players' heroes that the command
+/// OwnHeroes`), then since E24 L5 what its visits taught the visitor's owner and the once-per-hero
+/// marks its heroes took (`ObjectKnown`, `HeroMarked`), told after each viewer's quick views of other players' heroes that the command
 /// changed or newly made (since E12 T32, [`GameEvent::HeroGlanced`], ADV-INF-007: the team's
 /// armies by slot in them, E10 T3b2's `HeroStackSeen` before). Since E10 T4 (design note §9, §13): once the game is over every command is
 /// refused before anything else ([`GameCommandError::GameOver`], GAM-END-007); after every
@@ -1682,6 +1689,13 @@ fn told<S: Sink>(
     if let Some(own) = own {
         let with = (rules.core(), rules.adventure(), state.heroes());
         own.tell(state.adventure(), with, &mut AdventureSink(sink));
+        let part = rules.adventure();
+        own.tell_taught(
+            state.adventure(),
+            part,
+            state.acting(),
+            &mut AdventureSink(sink),
+        );
     }
     Ok(())
 }

@@ -1,7 +1,7 @@
 # The original's live part at the sequence's 0 (h3map.py frames).
 view = [0, 0, 0]
-cycles = 19
-river_cycles = 19
+cycles = 20
+river_cycles = 20
 frames = 0
 viewer = 0
 anchors = [[6, 5, 0], [31, 5, 0], [33, 32, 0], [16, 12, 0], [6, 4, 0]]
@@ -18,7 +18,7 @@ status = { kind = 3, hero = 16, own_name = 0, skills = [1, 3, 1, 1], morale = 1,
 realm = { kind = 2, halls = [1, 0, 0, 0], allies = [0], enemies = [1] }
 buttons = [0, 1]
 pointer = [700, 300]
-situation = "2d5cc1032cf95f26"
+situation = "1b90a7f92de0b068"
 
 [hover]
 words = [0, 0, 0, 0, 0]
@@ -33,7 +33,7 @@ reach = []
 day_points = 1700
 visits = [[0, -1], [0, -1], [0, -1], [0, -1], [0, -1]]
 standing = 1
-mines = [[4, 4, [[70, 100]]]]
+mines = [[4, 6, [[70, 100]]]]
 banks = []
 shrines = []
 trees = []
@@ -91,8 +91,8 @@ marks = [[30722, 368, 335, 64, 30, 7]]
 [[message]]
 at = 2360
 box = [240, 108, 320, 384]
-texts = ["[GENRLTXT:4]", "[MINEEVNT:4]"]
-pictures = [["resour82.def", 4, "[GENRLTXT:4]"]]
+texts = ["[GENRLTXT:4]", "[MINEEVNT:6]"]
+pictures = [["resour82.def", 6, "[GENRLTXT:4]"]]
 buttons = [30729, 30722]
 style = 1
 chosen = -1
@@ -101,8 +101,8 @@ marks = [[30729, 357, 300, 86, 97, 2], [30722, 368, 431, 64, 30, 6]]
 [[message]]
 at = 2900
 box = [240, 108, 320, 384]
-texts = ["[GENRLTXT:4]", "[MINEEVNT:4]"]
-pictures = [["resour82.def", 4, "[GENRLTXT:4]"]]
+texts = ["[GENRLTXT:4]", "[MINEEVNT:6]"]
+pictures = [["resour82.def", 6, "[GENRLTXT:4]"]]
 buttons = [30729, 30722]
 style = 1
 chosen = -1

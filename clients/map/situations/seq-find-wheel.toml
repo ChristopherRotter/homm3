@@ -1,0 +1,13 @@
+# A find told (E24 L1; clients/map/sequences.toml `find-wheel`; E24-design-last.md §9.13):
+# a Water Wheel's 1 000 gold (ADVEVENT 164, its word's 2 times 500), then empty (165). Red's hero on
+# (5, 5) steps up onto its entrance (5, 4), back and onto it again.
+# Red's town out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off
+# in the fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVMwwhl0.def", at = [5, 4] }]
+visits = [{ at = [5, 4], word = 2 }]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

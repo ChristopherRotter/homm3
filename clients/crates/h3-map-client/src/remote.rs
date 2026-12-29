@@ -73,8 +73,8 @@ use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_protocol::upload;
 use h3_protocol::wire::game::{
-    ArtifactPlace, BegunScreen, GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery,
-    GameReject, HostRules, MapGameInfo, MapOffer, OfferClock, TradeHeld,
+    Answer, ArtifactPlace, BegunScreen, GameAnswer, GameCommand, GameEvent, GameManifest,
+    GameQuery, GameReject, HostRules, MapGameInfo, MapOffer, OfferClock, TradeHeld,
 };
 use h3_protocol::wire::{ClientMessage, OptionValue, Refusal, ServerMessage, is_line};
 use h3_view::remote::{Client, Content, Note, Pace};
@@ -1105,6 +1105,23 @@ impl Host for Remote {
                 return Ok(Ok(()));
             }
         }
+    }
+
+    /// Sent, not waited for (E24's last task, L7): a lost connection sends none, the walk its
+    /// player's order meanwhile.
+    fn stop_walk(&mut self, player: PlayerId, told: &mut Vec<Told>) -> Result<(), String> {
+        self.own(player)?;
+        if !self.unlinked() {
+            let command = GameCommand::Answer {
+                answer: Answer::Stop {},
+            };
+            let seq = self.next();
+            let sent = self.put(ClientMessage::GameCommand { seq, command });
+            if sent.is_err() && self.gone.get().is_some() {
+                return sent;
+            }
+        }
+        self.drain(told)
     }
 
     fn query(&self, player: PlayerId, query: GameQuery) -> Option<GameAnswer> {

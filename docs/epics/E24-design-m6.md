@@ -5066,7 +5066,7 @@ the monsters' and the heroes' popups, on any player's turn.
 - **The press** (`tile_click_path` 0x40A5D0's right branch, 0x40A703 to 0x40A85C; no test of the turn): the
   tile under the mouse as the last move gave it. At the view's middle cell (9, 8) with the hero lifted, on
   its own player's turn, that hero; else by the tile's class 34 the hero, 54 the monster; 33, 98 and every
-  other class, and a tile not explored, the popups that are not built (`MCL-STUB-146`).
+  other class, and a tile not explored, the popups of E24 L3 (design-last §9.30, §9.31).
 - **Held** (`dialog_show_held` 0x530D30, `popup_run_held` 0x602A40): the mouse hidden, the tick alone (the
   palettes' clock), until the right button's release or the left's press or release, which does nothing
   more; every other message dropped. The map's redraws due meanwhile run at its end.

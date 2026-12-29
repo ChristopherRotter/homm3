@@ -4396,6 +4396,7 @@ impl<'g> Battle<'g> {
     /// # Errors
     /// As [`Battle::list_at`]'s.
     pub fn list_before_first_turn(&mut self) -> Result<Option<Vec<Draw>>, String> {
+        // stub: MCL-STUB-187 (against monsters the fade in shows the first activation already)
         let defender = self.record.first_snapshot().map(|o| o.sides[1].colour);
         if !matches!(defender, Some(Some(_))) {
             return Ok(None);

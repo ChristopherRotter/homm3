@@ -17,6 +17,7 @@ fn texts() -> Catalogue {
         r#""marletto-visited": "TOWER0", "garden": "GARDEN", "garden-visited": "GARDEN0", "#,
         r#""library": "LIBRARY", "library-visited": "LIBRARY0", "#,
         r#""library-refused": "LIBRARY NO", "idol": "IDOL", "idol-visited": "IDOL0", "#,
+        r#""arena-visited": "ARENA0", "school-visited": "MAGIC0", "war-visited": "WAR0", "#,
         r#""temple": "TEMPLE", "temple-visited": "TEMPLE0", "#,
         r#""buoy": "BUOY", "buoy-visited": "BUOY0", "swan-pond": "SWAN", "#,
         r#""swan-pond-visited": "SWAN0", "faerie-ring": "RING", "faerie-ring-visited": "RING0", "#,
@@ -50,6 +51,7 @@ fn texts() -> Catalogue {
         r#""shrine-no-book": " NO BOOK", "shrine-wisdom": " WISDOM", "lighthouse": "LIGHT", "#,
         r#""observatory": "TOWER", "pillar": "PILLAR", "deserted": "{{camp}}: DESERTED", "#,
         r#""bank-won": "Beat the {{guards}}: {{reward}}.", "bank-artifact": "the {{artifact}}" }, "#,
+        r#""ask": { "tree-visited": "TREE0" }, "#,
         r#""hint": { "comma": ", ", "and": " and " }, "#,
         r#""quest": { "count": "{{amount}} {{name}}" }, "#,
         r#""turn": { "town-lost": "{{player}}: no town left.", "#,
@@ -247,6 +249,29 @@ fn a_finds_facts_from_its_class_its_word_and_its_marks() {
             })
         );
     }
+    // E24 L5: the Arena, the Schools and the Tree visited; not visited, a question's.
+    for (class, text) in [(4, "ARENA0"), (47, "MAGIC0"), (102, "TREE0"), (107, "WAR0")] {
+        let find = Find::of([class, 0], None, visited, None, sign).unwrap();
+        assert_eq!(Find::asked(class), Some(find.clone()));
+        assert_eq!(told(&find), told_text(text, &[]));
+        assert_eq!(find.gain(&art()), Gain::default());
+        assert_eq!(find.visited(), find);
+        assert_eq!(Find::of([class, 0], None, None, None, sign), None);
+    }
+    assert_eq!(Find::asked(41), None);
+    let tree = |visited| Content::Tree {
+        known: true,
+        price: Some(1),
+        visited,
+    };
+    assert_eq!(
+        Find::of([102, 0], None, None, Some(&tree(Some(true))), sign),
+        Find::asked(102)
+    );
+    for visited in [Some(false), None] {
+        let tree = tree(visited);
+        assert_eq!(Find::of([102, 0], None, None, Some(&tree), sign), None);
+    }
     assert_eq!(
         Find::of([41, 0], None, None, None, sign),
         Some(Find::Library {
@@ -374,21 +399,28 @@ fn a_finds_facts_from_its_class_its_word_and_its_marks() {
         well,
         Find::Well {
             visited: true,
-            full: false
+            full: false,
+            mana: 0
+        }
+    );
+    // Its hero's points against their maximum (E24 L1: what it gives); none known, below it.
+    assert_eq!(
+        well.clone().spell_points(Some((30, 30))),
+        Find::Well {
+            visited: true,
+            full: true,
+            mana: 0
         }
     );
     assert_eq!(
-        well.full(true),
+        well.clone().spell_points(Some((12, 30))),
         Find::Well {
             visited: true,
-            full: true
+            full: false,
+            mana: 18
         }
     );
-    let axis = Find::Primary {
-        skill: 2,
-        visited: false,
-    };
-    assert_eq!(axis.clone().full(true), axis);
+    assert_eq!(well.clone().spell_points(None), well);
 }
 
 #[test]
@@ -429,18 +461,22 @@ fn a_pile_an_artifact_and_a_well() {
     let well = Find::Well {
         visited: false,
         full: false,
+        mana: 18,
     };
     assert_eq!(told(&well), told_text("WELL", &[]));
     assert_eq!(told(&well.visited()), told_text("WELL2", &[]));
     let full = Find::Well {
         visited: false,
         full: true,
+        mana: 0,
     };
     assert_eq!(told(&full), told_text("WELL0", &[]));
     assert_eq!(full.visited(), full);
-    assert!(!well.taken() && well.gain(&art) == Gain::default());
+    assert!(!well.taken() && well.gain(&art).mana == 18);
+    assert_eq!(full.gain(&art), Gain::default());
+    assert_eq!(well.visited().gain(&art), Gain::default());
     // The maximum: 10 times the Knowledge, 1 to 99.
-    assert!(full_mana(10, 0) && !full_mana(9, 1) && full_mana(20, 2) && !full_mana(989, 120));
+    assert_eq!([0, 1, 2, 120].map(max_mana), [10, 10, 20, 990]);
     // The pickup's sounds in turn; none without.
     assert_eq!(pickup(&art, 0), Some("pickup01.wav"));
     assert_eq!(pickup(&art, 3), Some("pickup02.wav"));
@@ -1101,7 +1137,7 @@ fn the_spring_the_sirens_and_the_stables() {
     );
     assert_eq!(spring(0x40).spell_points(None), spring(0x40));
     assert_eq!((max_mana(0), max_mana(3), max_mana(127)), (10, 30, 990));
-    assert!(full_mana(30, 3) && !full_mana(29, 3));
+    assert_eq!(max_mana(3), 30);
 
     // The Sirens: a stack of more than one keeps the double product of its count and 0.7; the
     // lost creatures' hit points the experience; its box with it, else none lost; visited.
@@ -1219,6 +1255,7 @@ fn where_a_handler_shows_both_lists() {
     let well = |visited| Find::Well {
         visited,
         full: false,
+        mana: 0,
     };
     assert_eq!(well(false).lists(), Lists::After);
     assert_eq!(well(true).lists(), Lists::Kept);

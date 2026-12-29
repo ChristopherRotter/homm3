@@ -84,8 +84,10 @@
 //!   up, from the first change of the chat after the opening on ([`Open::said`]), each change
 //!   redrawing the window whole (0x5B06E1: no frames, the message buffer the refresh's number).
 //!
-//! *Not built:* a campaign's refusal of the
-//! Grail (`swap_worn_click` 0x5AF7F0) and the Quest Log (`MCL-STUB-103`).
+//! - **The Quest Log** (E24 L9) of the viewer's hero opens the viewer's quest log over the screen
+//!   (`h3_ui::quest_log`); an ally's hero's nothing.
+//!
+//! *Not built:* a campaign's refusal of the Grail (`swap_worn_click` 0x5AF7F0).
 //! *Deviation* (MCL-Q214 (a), the user): a hot seat's team-mate's hero gifts-only as every ally's.
 
 use alloc::boxed::Box;
@@ -1040,6 +1042,8 @@ pub enum Opening {
     /// The split dialog of the selected stack and the slot pressed, both flags set (T4b2b:
     /// `split_dialog` 0x449E90 from 0x5AF57A).
     Split(Shared),
+    /// The viewer's quest log (its own hero's Quest Log's click, 0x5B1170; E24 L9).
+    Quests,
 }
 
 /// What an input did to the screen, for its host.
@@ -1105,6 +1109,7 @@ pub fn child(
             )
             .map(|split| Child::Split(Box::new(split)));
         }
+        Opening::Quests => return Some(kit.log(view, open.memory.bugs())),
         Opening::Creature(side, slot) => (side, slot, true, false),
         Opening::View {
             side,
@@ -1907,7 +1912,7 @@ impl Open {
     /// Button `id` clicked (`sub_5B10D0`, the release of the left button over it or its key's):
     /// Split the split mode on, the screen refreshed and redrawn and the frames drawn (0x5B11AD);
     /// an arrow its side's backpack rotated ([`Self::rotate`]); the Quest Log its hero's for the
-    /// viewer's (`quest_log_open` 0x52E430: not built); a trade's button the action passed
+    /// viewer's (`quest_log_open` 0x52E430, E24 L9); a trade's button the action passed
     /// (0x5B1245); OK the close.
     fn clicked(&mut self, id: u16) -> Answer {
         if sided(id, SPLIT, 1).is_some() {
@@ -1935,8 +1940,13 @@ impl Open {
                 manage: Manage::Pass {},
             });
         }
-        // stub: MCL-STUB-103 (the meeting's Quest Logs, the quest log unplaced)
-        Answer::Nothing
+        // An ally's hero's opens nothing (0x5B1162: the hero's owner is not the viewing player). The
+        // log is the viewer's own: the original's is the current player's (0x5B116A), the same but
+        // for a trade's player who does not act, who would be shown the other's (MCL-Q565).
+        match sided(id, QUESTS, 1) {
+            Some((side, _)) if self.meeting.ally != Some(side) => Answer::Open(Opening::Quests),
+            _ => Answer::Nothing,
+        }
     }
 
     /// The backpack of `side` rotated by an arrow (99 and 100 the last first,

@@ -1605,9 +1605,15 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             // and the hero's next level the answer tells shows at once, the window kept.
             screen.play(&here, t).map_err(|e| e.to_string())?;
             for timed in &here {
+                let described = open.describes();
                 match open.step(timed.input) {
                     Done::Nothing => {}
+                    Done::Changed if described => screen.window_top(t, "level_up"),
                     Done::Changed => screen.window_changed(t),
+                    Done::Described(offer) => {
+                        open.describe(&kit, offer, (0, Bugs::Original))?;
+                        screen.window_top(t, "message");
+                    }
                     Done::Closed => {
                         let offer = open.offer();
                         level_up = None;
@@ -2397,7 +2403,8 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             || hero_screen
                 .as_ref()
                 .is_some_and(heroes::Screen::hides_cursor)
-            || over.as_ref().is_some_and(town_play::Over::describes);
+            || over.as_ref().is_some_and(town_play::Over::describes)
+            || level_up.as_ref().is_some_and(Shown::describes);
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen).filter(|_| !held) {
             let [cx, cy] = at.unwrap_or([cx, cy]);
             cursor.draw(&mut pixels, cx, cy);
@@ -2462,7 +2469,7 @@ fn university_inputs(input: Input) -> Vec<crate::dialogs::Input> {
 }
 
 mod gate;
-mod heroes;
+pub(crate) mod heroes;
 mod levels;
 mod market;
 mod windows;

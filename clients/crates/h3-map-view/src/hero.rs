@@ -473,6 +473,10 @@ pub struct Screen {
     /// The hero type whose biography the portrait's box shows when the hero's name is its type's
     /// (`hero_screen_proc` 0x4DD705); none: the box shows the hero's name.
     pub biography: Option<u16>,
+    /// The biography the map gives the hero, an empty one too (the hero's +0x3D9 and +0x3DE,
+    /// 0x4DD672; E24 L5): the portrait's box shows it before every other text. None in the view:
+    /// the host asks for it as the screen opens (`GameQuery::Biography`, GAM-HER-008) and sets it.
+    pub map_biography: Option<String>,
     /// Each worn position's scroll's spell in the original's order (a Spell Scroll's; none for
     /// any other artifact or none).
     pub scrolls: [Option<u16>; POSITIONS],
@@ -1144,7 +1148,6 @@ fn screen(
     let type_name = named(format!("hero.{hero_type}"));
     let name = look.name.unwrap_or_else(|| type_name.clone());
     // The type's biography when the name is the type's, a byte compare (0x4DD6D8).
-    // stub: MCL-STUB-102 (a map's own biography, 0x4DD672, not in the view)
     let biography = (name == type_name).then_some(hero_type);
     let class = named(format!("hero-class.{class}"));
     let level = texts.text(
@@ -1253,6 +1256,7 @@ fn screen(
         tactics: own.is_some_and(|own| own.tactics),
         dismiss: own.is_some() && !(critical || visiting || alone),
         biography,
+        map_biography: None,
         // Last: the shown hero's own portrait is refused first.
         quick: heroes
             .iter()
@@ -1539,16 +1543,25 @@ pub fn layout(
         layout.mana_frame,
     ));
     items.push(def(CREST, &layout.crest, [605, 7], [58, 64], 0));
+    let list = items.len();
     for k in 0..LISTED {
         items.push(picture(LIST + i(k), "", [611, 87 + 54 * n(k)], [48, 32]));
     }
-    // The frame's row the shown hero's (0x200/0x35 with y 87 + 54 × its place).
-    items.push(picture(
+    // The frame's row the shown hero's (0x200/0x35 with y 87 + 54 × its place). Of a hero the list
+    // does not hold (a garrison's) the frame, hidden, takes no mouse (0x4E1BC5 removes its states 2
+    // and 4): under the list, whose first row it would cover.
+    let frame = picture(
         LIST_FRAME,
         &layout.list_frame,
         [611, 87 + 54 * n(screen.place.unwrap_or_default())],
         [48, 32],
-    ));
+    );
+    let at = if screen.place.is_some() {
+        items.len()
+    } else {
+        list
+    };
+    items.insert(at, frame);
     items.push(picture(STATUS_BACK, &layout.status, [8, 559], [656, 19]));
     items.push(label(STATUS, [8, 559], [656, 19], (&layout.font, 1, 1)));
     items.push(label(SPECIALTY, [68, 204], [90, 18], small));
@@ -1739,6 +1752,19 @@ pub fn hint(screen: &Screen, id: Option<u16>, texts: &Catalogue) -> String {
     hint_selected(screen, id, None, texts)
 }
 
+/// An artifact place's text (`artifact_hint_text` 0x4DB350): "Empty" without one, "View Spells"
+/// over the Spell Book, else "View %s Info" with its name.
+pub(crate) fn artifact_hint(texts: &Catalogue, artifact: Option<u32>) -> String {
+    match artifact {
+        None => texts.text(HINT_EMPTY, &Args::new()),
+        Some(0) => texts.text(HINT_SPELLS, &Args::new()),
+        Some(n) => {
+            let name = (texts.known(&format!("artifact.{n}"), &Args::new())).unwrap_or_default();
+            texts.text(HINT_ARTIFACT, &Args::new().text("artifact", &name))
+        }
+    }
+}
+
 /// [`hint`] with the stack at slot `selected.0` selected, the split mode `selected.1` (E24 M6
 /// T3c1, `hero_screen_hover` 0x4DB775): over another slot an empty one's "Split %s" in the split
 /// mode, else "Move %s", the same creature's "Combine %s", each with the selected's plural;
@@ -1754,14 +1780,7 @@ pub fn hint_selected(
     let plain = |key: &str| texts.text(key, &Args::new());
     let context = |key: &str, context: &str| texts.text(key, &Args::new().context(context));
     let named = |key: String| texts.known(&key, &Args::new()).unwrap_or_default();
-    let artifact = |artifact: Option<u32>| match artifact {
-        None => plain(HINT_EMPTY),
-        Some(0) => plain(HINT_SPELLS),
-        Some(n) => texts.text(
-            HINT_ARTIFACT,
-            &Args::new().text("artifact", &named(format!("artifact.{n}"))),
-        ),
-    };
+    let artifact = |artifact: Option<u32>| artifact_hint(texts, artifact);
     let hero = || {
         Args::new()
             .text("hero", &screen.name)
@@ -1925,22 +1944,21 @@ pub enum Pressed {
 /// `hero_luck`) with the sign's picture, at [`BOX_TOP`]; a secondary skill's picture, lower or
 /// upper line its description at its level (SSTRAITS' columns 1 to 3) with its picture captioned
 /// by its level's and its name, a place past the hero's skills none; since T3b2b2 (design §6.9)
-/// the portrait's biography: the type's (HeroBios) when the hero's name is its type's, else the
-/// hero's name (0x4DD660). The presses of one button alone are [`pressed`]'s; with an artifact
+/// the portrait's biography (0x4DD660): the map's own when it gives one (E24 L5), else the type's
+/// (HeroBios) when the hero's name is its type's, else the hero's name. The presses of one button alone are [`pressed`]'s; with an artifact
 /// held ([`Open::press`]) the original shows none.
 #[must_use]
 pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
     let at = |first: u16| usize::from(id - first);
     let plain = |text: String| Some(Told::plain(text));
     match id {
-        PORTRAIT => plain(screen.biography.map_or_else(
-            || screen.name.clone(),
-            |ty| {
-                texts
-                    .known(&format!("hero-biography.{ty}"), &Args::new())
-                    .unwrap_or_default()
-            },
-        )),
+        PORTRAIT => plain(match (&screen.map_biography, screen.biography) {
+            (Some(text), _) => text.clone(),
+            (None, None) => screen.name.clone(),
+            (None, Some(ty)) => texts
+                .known(&format!("hero-biography.{ty}"), &Args::new())
+                .unwrap_or_default(),
+        }),
         PRIMARY_ICONS..ARMY => {
             let k = id - PRIMARY_ICONS;
             let [attack, defense, power, knowledge] = screen.primary;

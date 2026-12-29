@@ -13,8 +13,8 @@ use alloc::vec::Vec;
 use h3_adventure::{
     AdventureOutcome, AdventureState, AltarVisit, ArmyRef, ArmySlot, Choice, ChoiceKind, Drowned,
     Exchange, Garrison, HeroGains, HillFortVisit, HireDialog, HireSource, HireTarget, MarketPlace,
-    MarketVisit, Meeting, ObjectTypeId, Offer, OfferKind, Pick, Pos, ServiceVisit, TavernVisit,
-    TownReveal, UniversityPlace, UniversityVisit, WalkPlan, Weekday,
+    MarketVisit, Meeting, Mission, ObjectTypeId, Offer, OfferKind, Pick, Pos, ServiceVisit,
+    TavernVisit, TownReveal, UniversityPlace, UniversityVisit, Viewers, WalkPlan, Weekday,
 };
 use h3_content::{ResourceId, SkillId};
 use h3_contracts::{ArmyStack, HeroId, HeroSex, PlayerId, TownId};
@@ -32,7 +32,7 @@ use crate::command::{
 };
 use crate::conditions::Conditions;
 use crate::end::{Defeat, Ended};
-use crate::looks::HeroLooks;
+use crate::looks::{Biographies, HeroLooks};
 use crate::observe::LevelUpView;
 use crate::town::{self, HeroPool};
 use crate::treasury::Treasuries;
@@ -70,6 +70,7 @@ pub use battle::OpenBattle;
 pub(crate) use battle::{raised_count, seen_by};
 pub use cast::BookSpell;
 pub use day::MonthKind;
+use day::Names;
 pub use trade::Trade;
 
 /// A player of a running game.
@@ -249,7 +250,8 @@ enum Decision {
         owner: PlayerId,
         /// The plan, made at the walk's command.
         walk: Arc<WalkPlan>,
-        /// The steps taken (at least one, fewer than the plan's).
+        /// The steps taken (at least one; fewer than the plan's, or all with a visit from beside due,
+        /// `WalkPlan::ends_by_a_step`).
         taken: usize,
     },
 }
@@ -407,9 +409,10 @@ pub struct GameState {
     /// week's first day after the first from the towns' stream; a normal one until then. Public,
     /// as the month's.
     week: WeekKind,
-    /// Whether the map is a Restoration of Erathia one ([`GameSetup::roe`], E09 T26a2): read only
-    /// by the week's draw.
-    roe: bool,
+    /// The names of a normal month and a normal week (GAM-CAL-005; E24 L5): public, as the kinds.
+    /// One byte, where the RoE flag stood before it went to [`Progression`]: a byte more grows the
+    /// state (the `fork-*` benches).
+    names: Names,
     /// The map's timed events, since E09 T18c the towns' events' facts and since E10 T10a2 the
     /// scenario's settled conditions with their latches ([`Calendar`]): shared by forks, copied
     /// on a latch's write (the rest static); none for a map with none of them (the standard
@@ -563,10 +566,21 @@ impl GameState {
                 .map(|(custom, index)| (HeroId::new(index), custom.look.clone()))
                 .collect(),
         };
+        // rule: GAM-HER-008
+        let biographies = Biographies {
+            types: setup.biographies.clone(),
+            heroes: (customs.iter().zip(0..=u16::MAX))
+                .filter_map(|(custom, index)| {
+                    let own = custom.biography.clone();
+                    own.map(|text| (HeroId::new(index), text))
+                })
+                .collect(),
+        };
         let mut progression = Progression::new(
-            setup.level_limit,
+            (setup.level_limit, setup.roe),
             &setup.banned_skills,
             (customs.iter().map(|custom| custom.sex).collect(), looks),
+            biographies,
             &mut draws,
         );
         let shares = adventure.map().terrain_shares();
@@ -605,6 +619,11 @@ impl GameState {
         // E09 T88 (the town epic's design note §162): each unnamed town's name, the setup
         // stream's last draws, after the Grail's place, in `TownId` order.
         towns.draw_names(rules.towns(), &mut draws);
+        // rule: ADV-QST-014
+        // E24 L9: the quests' text variants and the seers' names, the setup stream's last draws,
+        // after the towns' names, with the heroes their missions name by a look of their own.
+        let named = |mission: &Mission| progression.looks().named(&heroes, mission);
+        adventure.draw_quest_words(rules.adventure(), named, &mut draws);
         let heroes: Arc<Vec<Arc<HeroDetails>>> =
             Arc::new(heroes.into_iter().map(Arc::new).collect());
         // ADR-0017 point 1 (E08 T40): the adventure's start of the game after the levels at
@@ -654,7 +673,7 @@ impl GameState {
             day: 1,
             month: MonthKind::Normal,
             week: WeekKind::Normal,
-            roe: setup.roe,
+            names: Names::default(),
             calendar: Calendar::new(setup, &towns, conditions),
             rng: Rng::for_stream(seed, StreamId::GAME),
             towns_rng,
@@ -701,6 +720,13 @@ impl GameState {
         if let Some(own) = own.filter(|_| !start.0.is_empty()) {
             let with = (rules.core(), rules.adventure(), state.heroes());
             own.tell(&state.adventure, with, &mut AdventureSink(&mut start));
+            let (part, acting) = (rules.adventure(), state.acting());
+            own.tell_taught(
+                &state.adventure,
+                part,
+                acting,
+                &mut AdventureSink(&mut start),
+            );
         }
         // Not shared yet.
         if let Some(calendar) = state.calendar.as_mut().and_then(Arc::get_mut) {
@@ -1969,6 +1995,17 @@ impl GameState {
         self.week
     }
 
+    /// A normal month's name (GAM-CAL-005; E24 L5): its place among the original's ten, from 0;
+    /// none for a creature's month and the Plague, and in the first month, which no message names.
+    pub fn month_name(&self) -> Option<u8> {
+        self.names.month()
+    }
+
+    /// A normal week's name, its place among the original's fifteen, as [`Self::month_name`].
+    pub fn week_name(&self) -> Option<u8> {
+        self.names.week()
+    }
+
     /// The map's timed events in the map's order (GAM-CAL-004, E08 T85b): the setup's, static.
     pub fn events(&self) -> &[TimedEventSetup] {
         self.calendar.as_deref().map_or(&[], |c| &c.events)
@@ -2100,6 +2137,13 @@ impl GameState {
         self.players.get(player.index()).is_some_and(|p| p.acting)
     }
 
+    /// The players whose turn runs ([`Self::is_acting`]).
+    pub(crate) fn acting(&self) -> Viewers {
+        (self.players.iter().zip((0..=u8::MAX).map(PlayerId::new)))
+            .filter(|(player, _)| player.acting)
+            .fold(Viewers::NONE, |acting, (_, id)| acting.with(id))
+    }
+
     /// Adds a command's gains to `player`'s treasury (ADR-0017 point 10: the context applied the
     /// command, and a gain cannot fail), each told to the player alone as the amount it added.
     pub(crate) fn gain<S: Sink>(
@@ -2229,6 +2273,12 @@ impl GameState {
             store[usize::from(hero.raw())] = Arc::new(details);
         }
         copy
+    }
+
+    /// The biographies the map gives its heroes (GAM-HER-008; E24 L5): server-only but for
+    /// [`crate::biography`]'s answer.
+    pub(crate) fn biographies(&self) -> &Biographies {
+        self.progression.biographies()
     }
 
     /// The heroes' looks the map gives (GAM-HER-006, E24 M6 T3a): each hero's own name and
@@ -2422,7 +2472,12 @@ impl CanonicalHash for GameState {
         h.write_u32(self.day);
         self.month.hash_into(h);
         self.week.hash_into(h);
-        h.write_bool(self.roe);
+        h.write_bool(self.progression.is_roe());
+        // v52 (E24 L5): the month's and the week's names.
+        for name in [self.month_name(), self.week_name()] {
+            h.write_u8(u8::from(name.is_some()));
+            name.into_iter().for_each(|name| h.write_u8(name));
+        }
         let events = self.events();
         h.write_len(events.len());
         for event in events {

@@ -1,0 +1,12 @@
+# A find told (E24 L1; clients/map/sequences.toml `find-shrine-again`; E24-design-last.md §9.13):
+# a Shrine of Magic Incantation's Haste learned, then known (ADVEVENT 174 appended, no picture). Red's
+# Cleric on (4, 4) steps right onto it, back and onto it again.
+# Red's town out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off
+# in the fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [4, 4], class = 1 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXl1sh0.def", at = [5, 4], spell = 53 }]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

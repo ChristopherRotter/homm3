@@ -1,0 +1,53 @@
+# E24 L2 (docs/epics/E24-design-last.md §9.23): a hot seat of two humans whose computer attacks the one whose view
+# does not show: on `computers-seat.toml`'s map (write it with `h3-map-view situation map/games/computers-seat.toml
+# --out <m>.h3m`, gzip it), then `h3play.py run clients/map/games/computers-seat.window.txt --map <m>.gz --humans
+# 0,1 --computers fair`. Day 1: Red's cover, its End Turn; Blue's cover, its End Turn; Tan's turn on Blue's map: out
+# of its sight Tan's hero walks to Red's and attacks it: the cover and its box over Blue's screen (GENRLTXT 48:
+# Red's hero, its crest, framed in Blue's colours, `seat-defend-hero`'s), the battle, Red's side by Auto Combat to the
+# result; Blue's map back under the shield, Tan's turn going on; day 2: Red's cover, its turn. Quit.
+
+wait 3
+key Return
+wait 6
+# 0 end-turn
+key e
+wait 1.5
+key Return
+wait 3
+# Blue's cover
+shot blue-cover
+key Return
+wait 6
+shot blue
+# 1 end-turn
+key e
+wait 1.5
+key Return
+# Tan's turn: the attack's cover and its box
+wait 4
+shot attack
+key Return
+wait 7
+shot battle
+await 179 578 fff7de 60
+wait 1
+click 179 578
+await 582 542 e7cb6b 120
+wait 1
+shot result
+click 582 542
+wait 1.5
+shot after
+wait 3
+# day 2: Red's cover
+shot red-cover
+key Return
+wait 6
+shot day2
+quit
+expect colour 1's view:
+expect the view waits
+expect a battle against the viewer told
+expect the defended battle's end laid out
+expect another human's turn came
+expect colour 0's view:

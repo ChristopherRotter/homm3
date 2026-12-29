@@ -1,0 +1,104 @@
+//! Tests of a player's list of towns and of the defended places (E24 L5; TWN-LST-001,
+//! TWN-VEW-010): the start's by their entrances' tiles, a town taken last, one lost closing the
+//! list, the same in a player's world; the towns the map's cursor shows its swords over.
+
+use h3_content::CreatureTypeId;
+use h3_towns::TownSetup;
+
+use super::learn::{RED_HERO, step};
+use super::*;
+use crate::town::capture::capture;
+use crate::{NoopSink, Viewer, defended, observe};
+
+const T: [TownId; 4] = [
+    TownId::new(0),
+    TownId::new(1),
+    TownId::new(2),
+    TownId::new(3),
+];
+const RED: PlayerId = PlayerId::new(0);
+const BLUE: PlayerId = PlayerId::new(1);
+
+/// [`towns_setup`] with four towns of `t:town` and empty garrisons, in this order of ids: red's on
+/// (1, 1), blue's on (3, 0), red's on (3, 3) and red's on (0, 0), before red's first by its tile.
+fn four(rules: &GameRuleset) -> GameSetup {
+    let castle = faction(rules, "t:town");
+    let mut setup = towns_setup(rules);
+    let empty = || TownSetup {
+        garrison: Some(vec![]),
+        ..town(TownFaction::Fixed(castle))
+    };
+    setup.towns = vec![empty(), empty(), empty(), empty()];
+    setup.map.objects = [((1, 1), 0), ((3, 0), 1), ((3, 3), 0), ((0, 0), 0)]
+        .map(|(at, owner)| town_object(rules, at, Some(owner)))
+        .to_vec();
+    setup.heroes[0].pos = Pos::new(2, 1, 0);
+    setup
+}
+
+/// Each player's list: as the engine keeps it and as the player's observation and its world's show
+/// it.
+fn lists(game: &GameState, rules: &GameRuleset) -> [Vec<TownId>; 2] {
+    [RED, BLUE].map(|player| {
+        let list = game.adventure().town_list(player);
+        let seen = |game: &GameState| observe(game, rules, Viewer::Player(player)).town_list;
+        assert_eq!(seen(game), list);
+        assert_eq!(seen(&game.world(rules, player, 5)), list);
+        list
+    })
+}
+
+// covers: TWN-LST-001
+#[test]
+fn a_town_taken_goes_last_in_its_owner_s_list_and_leaves_the_other_s() {
+    let rules = towns_rules();
+    let mut game = GameState::new(&rules, &four(&rules), 7).unwrap();
+    // The new game's: by the tile, row by row, not by the id (`setup_towns` 0x4CAA70).
+    assert_eq!(lists(&game, &rules), [vec![T[3], T[0], T[2]], vec![T[1]]]);
+    let start = game.state_hash();
+    // Blue takes red's first two, the later tile first: each behind the last, red's closing up.
+    capture(&mut game, &rules, (T[0], BLUE), &mut NoopSink);
+    capture(&mut game, &rules, (T[3], BLUE), &mut NoopSink);
+    assert_eq!(lists(&game, &rules), [vec![T[2]], vec![T[1], T[0], T[3]]]);
+    // Red takes one back: last in its list, though its tile is before the other's.
+    capture(&mut game, &rules, (T[3], RED), &mut NoopSink);
+    assert_eq!(lists(&game, &rules), [vec![T[2], T[3]], vec![T[1], T[0]]]);
+    // The order is the state's (the adventure's hash v37), and a world of a world is that world.
+    assert_ne!(game.state_hash(), start);
+    let world = game.world(&rules, RED, 5);
+    assert_eq!(world.world(&rules, RED, 5), world);
+    // A player outside the game has none.
+    assert_eq!(game.adventure().town_list(PlayerId::new(7)), []);
+}
+
+// covers: TWN-VEW-010
+#[test]
+fn a_town_is_defended_by_its_army_or_its_visitor_and_told_to_every_other_team_that_sees_it() {
+    let rules = towns_rules();
+    let mut setup = four(&rules);
+    // Blue's T1 holds a stack; its hero stands off every town.
+    setup.towns[1].garrison = Some(vec![h3_towns::GarrisonStack {
+        slot: 0,
+        creature: h3_towns::GarrisonCreature::Creature(CreatureTypeId::from_raw(0)),
+        count: 1,
+    }]);
+    let mut game = GameState::new(&rules, &setup, 7).unwrap();
+    let at = |x, y| Pos::new(x, y, 0);
+    // Red has no Tavern, so its view of the garrison tells nothing (TWN-VEW-002): the cursor does.
+    let view = observe(&game, &rules, Viewer::Player(RED)).towns[1].clone();
+    assert_eq!((view.garrison.level, view.garrison.stacks.len()), (0, 0));
+    assert_eq!(defended(&game, RED), [at(3, 0)]);
+    // Red's three hold nothing: none for blue, nor for red its own whatever they hold.
+    assert_eq!(defended(&game, BLUE), []);
+    // Red's hero on its T0: a visitor defends it.
+    step(&rules, &mut game, Pos::new(1, 1, 0));
+    assert_eq!(game.adventure().town_visitor(T[0]), Some(RED_HERO));
+    assert_eq!(defended(&game, BLUE), [at(1, 1)]);
+    assert_eq!(defended(&game, RED), [at(3, 0)]);
+    // An ally's is no team's to attack; a player outside the game is told none.
+    let mut allied = setup.clone();
+    allied.players[1].team = 0;
+    let allied = GameState::new(&rules, &allied, 7).unwrap();
+    assert_eq!(defended(&allied, RED), []);
+    assert_eq!(defended(&game, PlayerId::new(7)), []);
+}

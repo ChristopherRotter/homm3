@@ -1,0 +1,24 @@
+# The puzzle map over decorated ground (E24 L8; docs/epics/E24-design-last.md §9.82;
+# clients/map/screens/set.toml): a rectangle of The Mandate of Heaven (trees, mountains, rivers,
+# roads and what lies among them) with the Grail in its middle, the view's place its tile's draws
+# from there, and below it Red's hero among eight Obelisks. The adventure view elsewhere.
+size = 72
+terrain = "grass"
+patches = [{ terrain = "snow", from = [0, 0], to = [20, 12] }, { terrain = "dirt", from = [30, 20], to = [50, 30] }]
+copy = [{ map = "The Mandate of Heaven.h3m", from = [24, 24], to = [45, 43], at = [20, 10], objects = true }]
+heroes = [
+    { at = [12, 60], class = 0 },
+    { at = [60, 60], owner = 1, class = 4 },
+]
+objects = [
+    { def = "AVZgrail.def", at = [30, 20] },
+    { def = "AvXOblG.def", at = [10, 58] },
+    { def = "AvXOblG.def", at = [12, 58] },
+    { def = "AvXOblG.def", at = [14, 58] },
+    { def = "AvXOblG.def", at = [10, 60] },
+    { def = "AvXOblG.def", at = [14, 60] },
+    { def = "AvXOblG.def", at = [10, 62] },
+    { def = "AvXOblG.def", at = [12, 62] },
+    { def = "AvXOblG.def", at = [14, 62] },
+]
+view = [3, 52, 0]

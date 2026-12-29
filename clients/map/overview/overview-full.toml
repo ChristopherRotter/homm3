@@ -1,0 +1,53 @@
+# A large kingdom in the Kingdom Overview (E24 L10; docs/epics/E24-design-last.md §9.106): Red's
+# towns, five, so that the towns' page scrolls: a Castle with a garrison hero (walked in by the
+# harness, `enter`) and a visitor, its dwellings in part upgraded; a Conflux with a garrison of
+# seven stacks alone; a Rampart with a visitor from the start and every dwelling and its upgrade; a
+# Dungeon village; a Tower with its Capitol. Its heroes on the map, six (the garrison's in none):
+# the Overlord of every worn position, seven of the backpack, eight skills and seven stacks; Gelu
+# with his Archers; a Demoniac with a backpack of twelve and a stack alone; a Warlock with a book.
+# Seven kinds of flagged objects and more, eight mines. The heroes' list goes by their types: the
+# Cleric (the visitor), the Druid, the Demoniac, the Overlord, the Warlock, Gelu. Experience below
+# 1 000 (TRAPS).
+size = 36
+terrain = "grass"
+explored = "start"
+heroes = [
+    { at = [3, 11], class = 10, experience = 440, map_army = [[72, 10], [70, 20], [0, 1], [14, 2], [28, 3], [42, 4], [56, 5]], map_primary = [5, 3, 1, 1], map_secondary = [[19, 3], [7, 1], [2, 2], [27, 3], [9, 1], [6, 2], [22, 1], [0, 3]], worn = [[0, 19], [1, 99], [2, 97], [3, 7], [4, 13], [5, 25], [6, 94], [7, 45], [8, 98], [9, 49], [10, 46], [11, 53], [12, 63], [13, 4], [14, 5], [15, 6], [18, 74]], backpack = [20, 8, 23, 24, 30, 31, 32] },
+    { at = [6, 11], class = 2, type = 148, experience = 300, map_army = [[2, 12], [8, 4], [0, 10]], map_primary = [3, 5, 1, 1], worn = [] },
+    { at = [9, 11], class = 6, experience = 700, map_army = [[42, 6]], map_primary = [1, 1, 2, 2], map_secondary = [[7, 1]], backpack = [7, 13, 19, 25, 31, 37, 43, 49, 55, 61, 67, 73] },
+    { at = [4, 8], walk = [[4, 6]], enter = true, class = 0, experience = 120, map_army = [[4, 3], [2, 6]], worn = [] },
+    { at = [4, 9], walk = [[4, 6]], class = 1, experience = 90, map_army = [[10, 1], [0, 8], [2, 5]], worn = [] },
+    { at = [18, 6], class = 3, experience = 60, map_army = [[14, 20]], worn = [] },
+    { at = [12, 11], class = 11, experience = 40, map_army = [[70, 9]], map_primary = [0, 0, 4, 3], map_secondary = [[7, 1]], spells = [15, 16, 46] },
+    { at = [33, 33], owner = 1, class = 9 },
+]
+towns = [
+    { at = [6, 6], faction = 0, owner = 0, buildings = "castle", name = "Ashford", bits = [6, 0, 22, 25, 26, 28], garrison = [] },
+    { at = [13, 6], faction = 8, owner = 0, buildings = "fort", name = "Brimwick", bits = [22, 25], garrison = [[112, 5], [113, 6], [114, 7], [115, 8], [118, 9], [119, 100], [120, 1000]] },
+    { at = [20, 6], faction = 1, owner = 0, buildings = "castle", name = "Cobhollow", bits = [0, 1, 22, 23, 25, 26, 28, 29, 31, 32, 34, 35, 37, 38, 39, 40] },
+    { at = [27, 6], faction = 5, owner = 0, buildings = "village", name = "Dunmere", garrison = [[70, 4]] },
+    { at = [34, 6], faction = 2, owner = 0, buildings = "capitol", name = "Eastmarch", bits = [9, 22] },
+]
+objects = [
+    { def = "AVGpike0.def", at = [4, 16], owner = 0 },
+    { def = "AVGcros0.def", at = [9, 16], owner = 0 },
+    { def = "AVGcros0.def", at = [14, 16], owner = 0 },
+    { def = "AVGangl0.def", at = [19, 16], owner = 0 },
+    { def = "AVGelem0.def", at = [24, 16], owner = 0 },
+    { def = "AVGgolm0.def", at = [29, 16], owner = 0 },
+    { def = "AVXlths0.def", at = [4, 20], owner = 0 },
+    { def = "AVXshyd0.def", at = [9, 20], owner = 0 },
+    { def = "AVCgar10.def", at = [16, 20], owner = 0 },
+    { def = "AVMsawg0.def", at = [21, 20], owner = 0 },
+    { def = "AVMsawg0.def", at = [26, 20], owner = 0 },
+    { def = "AVMgems0.def", at = [31, 20], owner = 0 },
+    { def = "AVMgold0.def", at = [5, 25], owner = 0 },
+    { def = "AVMgold0.def", at = [11, 25], owner = 0 },
+    { def = "AVMalch0.def", at = [17, 25], owner = 0 },
+    { def = "AVMcrys0.def", at = [23, 25], owner = 0 },
+    { def = "AVMsulf0.def", at = [29, 25], owner = 0 },
+]
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [3, 11] }
+bonus = "gold"
+view = [0, 0, 0]

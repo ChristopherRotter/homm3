@@ -155,6 +155,10 @@ pub(super) struct Trace {
     /// The defaults taken since the census was last taken (its `dropped` always 0 here: the
     /// errands count theirs in the turn's record, [`Dropped`]).
     pub(super) census: Census,
+    /// Whether the heroes it selects are kept ([`super::Memory::show`]).
+    pub(super) shown: bool,
+    /// Those not taken yet.
+    pub(super) selected: Vec<HeroId>,
 }
 
 /// How often the policy fell back where a stub stands (E31 T5e1; the sweep's census, `h3 ai
@@ -204,6 +208,13 @@ impl PartialEq for Trace {
 impl Eq for Trace {}
 
 impl Plans {
+    /// `hero` is selected (`hero_select` 0x417B20 at 0x52634C), kept where they are shown.
+    pub(super) fn select(&mut self, hero: HeroId) {
+        if self.1.shown {
+            self.1.selected.push(hero);
+        }
+    }
+
     /// Records the event `event` makes of the kept plans, when the record is on.
     pub(super) fn trace(&mut self, event: impl FnOnce(&Self) -> TraceEvent) {
         if self.1.on {

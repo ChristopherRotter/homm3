@@ -111,11 +111,16 @@ pub(crate) fn def_of(modal: &Modal) -> Option<String> {
 
 /// The creature of the dialog `modal` shown at `steps`' group and frame.
 pub(crate) fn show(modal: &mut Modal, steps: &Steps) {
+    show_at(modal, [steps.group, steps.frame]);
+}
+
+/// The creature of the dialog `modal` shown at `group` and `frame`.
+pub(crate) fn show_at(modal: &mut Modal, [group, frame]: [u32; 2]) {
     for item in &mut modal.open.message.dialog.items {
         if let Item::Def(d) = item
             && d.id == stats::CREATURE
         {
-            (d.group, d.frame) = (steps.group, steps.frame);
+            (d.group, d.frame) = (group, frame);
         }
     }
 }

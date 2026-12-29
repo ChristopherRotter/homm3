@@ -5012,8 +5012,8 @@ numbered by first use and each object `[column, row, template]` by its anchor's 
 (never negative, past the view for one reaching in from the right or below), in the map's order;
 empty from the engine alone (the env) and from a session without the map's pictures. The
 session's `Painter::puzzle` reads them at the origin: the shown tiles by the projection's codes,
-the decoration by the scenery's tiles (masks and anchor, as a snapshot tells scenery;
-`TWN-STUB-26`: the user wants the `.msk`'s cells, here and on the regular map).
+the decoration by the scenery's tiles as a snapshot tells scenery (its picture's cells since
+E24 L8, `E24-design-last.md` §9.82; its masks and anchor before: `TWN-STUB-26`, lifted).
 
 ### 148. The Grail's place (TWN-GRL-001; TD-46; `TWN-QUIRK-31`)
 
