@@ -2328,6 +2328,7 @@ impl<H: Host> Seats<H> {
             due.chosen
                 .extend(turn.chosen.iter().map(|hero| hero.filter(seen)));
             due.steps.clone_from(&turn.steps);
+            due.garrison = turn.garrison;
         }
     }
 
@@ -4238,7 +4239,7 @@ pub(crate) mod tests {
         // for Blue alone, yet Red stays the human in turn while the battle is open (its turn runs,
         // its battle held: before, no human was, and play ended); after the battle as before.
         let rules = h3_battle_client::maps::rules().unwrap();
-        let file = MapFile::new("duel-swift", DUEL_SWIFT);
+        let file = MapFile::new("duel-swift-seat", DUEL_SWIFT);
         let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
         let mut hot = HotSeat::start(&game, &rules).unwrap();
         let (red, blue) = (PlayerId::new(0), PlayerId::new(1));

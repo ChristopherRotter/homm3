@@ -4,8 +4,8 @@
 use h3_map::model::Pos;
 use h3_map_view::engine::{OPENED, REVISIT, Visit, follow, follows, rank};
 use h3_protocol::wire::game::{
-    AdventureCommand, AdventureEvent, Answer, Consent, GameCommand, GameEvent, Pos as WirePos,
-    VisitRest,
+    AdventureCommand, AdventureEvent, Answer, Consent, Decision, GameCommand, GameEvent, LevelUp,
+    Pos as WirePos, PrimarySkill, SkillOffer, VisitRest,
 };
 use h3_protocol::wire::{Outcome, ServerMessage, Side};
 
@@ -215,6 +215,36 @@ fn a_visit_by_space_that_goes_on_is_no_revisit_of_its_own() {
     assert_eq!(keys, [0, REVISIT, follow(REVISIT), REVISIT + 1]);
     assert_eq!(played.leaps[0].0, follow(REVISIT));
     assert_eq!((played.sent.len(), &played.ends[..]), (1, &[None][..]));
+}
+
+#[test]
+fn a_level_open_as_the_record_starts_was_a_guard_s_and_its_visit_goes_on() {
+    // R-l4-6: a server's seat taken again between a guard's battle on a teleporter's entrance and the
+    // jump: the level-up is the opened visit's, the jump the visit's that goes on.
+    let g = game_on(map_file(MAP));
+    let mut view = first(&g);
+    let red = (view.adventure.heroes.iter().find(|h| h.owner == 0)).unwrap();
+    let hero = red.id;
+    view.decision = Some(Decision::LevelUp {
+        level_up: LevelUp {
+            hero,
+            level: 2,
+            primary: PrimarySkill::Attack,
+            offers: [1, 2],
+            levels: [0, 0],
+        },
+    });
+    let answer = GameCommand::Answer {
+        answer: Answer::LevelUp {
+            offer: SkillOffer::First,
+        },
+    };
+    let after = vec![resumed(hero, VisitRest::Object), jump(hero)];
+    let (played, _) = read(&g, &view, vec![accepted(answer), events(after)]);
+    let keys: Vec<_> = played.visits.iter().map(|v| v.walk).collect();
+    assert_eq!(keys, [OPENED, follow(OPENED)]);
+    let leaps: Vec<_> = played.leaps.iter().map(|(w, _)| *w).collect();
+    assert_eq!(leaps, [follow(OPENED)]);
 }
 
 #[test]

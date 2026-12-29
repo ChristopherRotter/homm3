@@ -346,9 +346,10 @@ pub fn play(
     // After the host's loading screen's black, a single game's map faded in (E27 M5 T2a, decision
     // 89; `played`'s first view).
     options.fade_in = true;
-    // The computers' turns on threads of play's (E24 L2), which end with it; in the call where a
-    // script's clock drives the window (a recipe's, `h3_client`'s replay): the same game at the same
-    // milliseconds each time, whatever a thread takes.
+    // The computers' turns on threads of play's (E24 L2), which end with it; none where a script's
+    // clock drives the window, so that no game's milliseconds hang on a thread. (The one such caller, the
+    // shell's replay of a recipe, gives the computers to nobody, `Computers::nobody`: their turns end at
+    // once, with or without.)
     let scripted = window.is_headless();
     let (lines, _, end) = std::thread::scope(|scope| {
         let threads: Threads<'_> = Box::new(move |job| {
@@ -2040,6 +2041,25 @@ where
         self.kept.spoils.take(self.player)
     }
 
+    fn winner(&self, hero: u16) -> Option<(h3_protocol::wire::game::HeroDetails, BTreeSet<u32>)> {
+        let player = self.owner_here(hero).filter(|_| self.sod())?;
+        let seat = self.hot.seat(player)?;
+        let details = h3_map_view::gained::details(seat.view.as_ref()?, hero)?;
+        Some((details.clone(), seat.combinations.clone()))
+    }
+
+    fn winner_asked(&mut self, hero: u16, combinations: BTreeSet<u32>) {
+        if let Some(player) = self.owner_here(hero) {
+            self.hot.remember(player, combinations);
+        }
+    }
+
+    fn winner_assembles(&mut self, hero: u16, whole: u32) {
+        if let Some(player) = self.owner_here(hero) {
+            self.kept.spoils.add(player, hero, whole);
+        }
+    }
+
     fn notes(&mut self) -> Vec<String> {
         self.linked();
         std::mem::take(&mut self.kept.notes)
@@ -2687,6 +2707,18 @@ where
             .fighting()
             .filter(|_| self.waits && !self.hot.online());
         shown.unwrap_or(self.player)
+    }
+
+    /// The human of this machine whose view tells the details of the hero `hero`: its own.
+    fn owner_here(&self, hero: u16) -> Option<PlayerId> {
+        let every = (0..=u8::MAX).map(PlayerId::new);
+        every
+            .map_while(|player| Some((player, self.hot.seat(player)?)))
+            .find(|(_, seat)| {
+                let view = seat.view.as_ref();
+                view.is_some_and(|v| h3_map_view::gained::details(v, hero).is_some())
+            })
+            .map(|(player, _)| player)
     }
 
     /// Whether another human's turn of this machine's game runs (E24 L2): its view's, whose cover

@@ -428,10 +428,11 @@ pub(super) fn lost(lost: &LostView, type_of: &dyn Fn(u16) -> Option<u8>, out: &m
         .extend(boats.filter_map(|p| tile(p.x, p.y, p.level)));
 }
 
-/// The looks `came` of the heroes not `known` from the start, each in place of an earlier one of
-/// its hero in `looks`, else after them.
-pub(super) fn look(looks: &mut Vec<(u16, SeenHero)>, known: &[u16], came: &[(u16, SeenHero)]) {
-    for &(id, seen) in came.iter().filter(|(id, _)| !known.contains(id)) {
+/// The looks `came` of heroes come into sight, each in place of an earlier one of its hero in
+/// `looks`, else after them. One the start shows too (E24 L6's review, R-l6-2): the timeline may have
+/// taken it off the map since, and another player may have hired it.
+pub(super) fn look(looks: &mut Vec<(u16, SeenHero)>, came: &[(u16, SeenHero)]) {
+    for &(id, seen) in came {
         match looks.iter_mut().find(|(held, _)| *held == id) {
             Some(held) => held.1 = seen,
             None => looks.push((id, seen)),

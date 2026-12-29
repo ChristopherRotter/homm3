@@ -12,8 +12,8 @@ use h3_map_view::finds::{Find, FindArt, Gain};
 use h3_map_view::live::Stack;
 use h3_map_view::tables;
 use h3_protocol::wire::game::{
-    AdventureEvent, Answer, Artifact, Consent, GameEvent, HeroChange, NothingWhy, Pos as WirePos,
-    PrimarySkill, SkillOffer, VisitRest,
+    AdventureEvent, Answer, ArmyStack, Artifact, Consent, GameEvent, HeroChange, NothingWhy,
+    Pos as WirePos, PrimarySkill, SkillOffer, VisitRest,
 };
 use h3_protocol::wire::{Outcome, Side};
 
@@ -424,7 +424,8 @@ fn a_monster_that_joins_gives_its_treasure() {
         ..Treasure::default()
     };
     let given = answered(events.clone(), false);
-    assert_eq!(visits::joined_treasure(&given, MONSTER, 0), Some(treasure));
+    let told = |visit: &Visit, nth| visits::joined_treasure(visit, MONSTER, nth);
+    assert_eq!(told(&given, 0), Some((treasure, true)));
     // Another object, a later answer, one fought, one without a treasure (or let go).
     assert_eq!(visits::joined_treasure(&given, 5, 0), None);
     assert_eq!(visits::joined_treasure(&given, MONSTER, 1), None);
@@ -432,4 +433,21 @@ fn a_monster_that_joins_gives_its_treasure() {
     assert_eq!(visits::joined_treasure(&fought, MONSTER, 0), None);
     let bare = answered(vec![removed()], false);
     assert_eq!(visits::joined_treasure(&bare, MONSTER, 0), None);
+    // With no slot free (R-l4-4): not before the army dialog, whose close shows it, though the engine told
+    // it with the acceptance.
+    let stack = ArmyStack {
+        slot: 0,
+        creature: 56,
+        count: 3,
+    };
+    let dialog = GameEvent::ArmyDialogOpened {
+        player: 0,
+        hero: 0,
+        stack,
+    };
+    let mut full = answered(vec![resource(0, 5), dialog], false);
+    assert_eq!([0, 1].map(|nth| told(&full, nth)), [None, None]);
+    full.answers.push((yes, vec![removed()]));
+    let shown = Some((treasure, false));
+    assert_eq!([0, 1, 2].map(|nth| told(&full, nth)), [None, shown, None]);
 }

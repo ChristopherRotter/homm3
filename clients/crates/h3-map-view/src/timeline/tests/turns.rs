@@ -1075,58 +1075,49 @@ fn a_single_game_s_first_day_s_boxes_open_at_its_start() {
 }
 
 #[test]
-fn a_view_that_opens_on_a_computer_s_turn_keeps_the_first_day_s_boxes_for_its_own() {
-    // E24 L6 (`opt-blue`: Arrogance's human Blue, Red's computer before him, `MCL-QUIRK-126`): the
-    // first day's boxes are none over the computer's turn; they open as the viewer's own begins, over
-    // its start redrawn, each adding its resources then; after a question asked before that redraw.
+fn the_first_human_s_first_day_s_boxes_open_over_his_start_redrawn() {
+    // E24 L6 (recorded: `opt-blue`, Arrogance's human Blue): where computers play before the game's first
+    // human (`MCL-QUIRK-126`), the first day's boxes are none over their turns nor over the window they
+    // left, as a later day's: they open over his start redrawn, each adding its resources, after the
+    // question of a starting bonus's combination.
     let (mut start, ..) = computers::computing("ai-walk");
     start.turns[0].first = true;
     let own = start.turns.len() - 1;
-    let told = start.turns[own].turn.kingdom.resources;
-    start.opening = vec![
-        (laid("A timed event.", Style::Ok), [0, 0, 0, 0, 0, 0, 100]),
-        (laid("A town event.", Style::Ok), [5, 0, 0, 0, 0, 0, 0]),
+    let held = start.turns[own].turn.kingdom.resources;
+    let messages = [
+        laid("Assemble?", Style::OkCancel),
+        laid("A timed event.", Style::Ok),
+        laid("A town event.", Style::Ok),
     ];
-    let press = |l: &mut Loop, t: &mut u32| {
-        l.run(*t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
-        l.run(*t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
-        *t += 2;
-    };
-    let asked = laid("Assemble?", Style::OkCancel);
-    for asks in [false, true] {
-        if asks {
-            start.turns[own].before = Some(Before {
-                events: vec![(Arc::clone(&asked), [0; 7])],
-                ..Before::default()
-            });
-        }
-        let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
-        let mut t = 0;
-        while l.ai.is_some() {
-            let s = l.state(t);
-            assert!(s.drawn.message.is_none() && s.drawn.computer, "{t} ms");
-            t += 1;
-            l.run(t, &[]).unwrap();
-            assert!(t < 5_000, "the computer's turn never ends");
-        }
-        let shows = |l: &Loop, message: &Arc<MessageBox>| {
-            (l.drawn().message.as_ref()).is_some_and(|m| Arc::ptr_eq(m, message))
-        };
-        if asks {
-            assert!(shows(&l, &asked) && l.drawn().computer);
-            press(&mut l, &mut t);
-        }
-        assert!(shows(&l, &start.opening[0].0) && !l.drawn().computer);
-        let mut before = told;
-        before[0] -= 5;
-        assert_eq!(l.drawn().kingdom.resources, before);
-        press(&mut l, &mut t);
-        assert!(shows(&l, &start.opening[1].0));
-        assert_eq!(l.drawn().kingdom.resources, told);
-        press(&mut l, &mut t);
-        assert!(l.boxed.is_none() && l.opening.is_empty());
-        assert_eq!(l.kingdom.resources, told);
+    let given = [[0; 7], [0, 0, 0, 0, 0, 0, 100], [5, 0, 0, 0, 0, 0, 0]];
+    start.turns[own].before = Some(Before {
+        events: messages.iter().cloned().zip(given).collect(),
+        opening: true,
+        ..Before::default()
+    });
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let mut t = 0;
+    while l.ai.is_some() {
+        let s = l.state(t);
+        assert!(s.drawn.message.is_none() && s.drawn.computer, "{t} ms");
+        t += 1;
+        l.run(t, &[]).unwrap();
+        assert!(t < 5_000, "the computer's turn never ends");
     }
+    let mut want = held;
+    for (message, given) in messages.iter().zip(given) {
+        let shown = l.drawn().message.as_ref();
+        assert!(shown.is_some_and(|m| Arc::ptr_eq(m, message)));
+        assert!(!l.drawn().computer);
+        want[0] += given[0];
+        want[6] += given[6];
+        assert_eq!(l.drawn().kingdom.resources, want);
+        l.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
+        l.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+        t += 2;
+    }
+    assert!(l.boxed.is_none() && l.kingdom.resources == want);
+    assert_eq!(l.start_answers().len(), 1);
 }
 
 #[test]
