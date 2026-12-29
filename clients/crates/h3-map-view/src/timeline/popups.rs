@@ -185,7 +185,9 @@ impl Loop {
                 row(item).map(|stand| (stand, PopupOf::Hero(hero)))
             }
             i if (id::TOWN_PICTURES..id::TOWN_PICTURES + 5).contains(&i) => {
-                let town = TownOf::Listed(place(id::TOWN_PICTURES, towns_top));
+                let place = place(id::TOWN_PICTURES, towns_top);
+                let chosen = self.chosen.towns.get(place).and_then(Option::as_ref);
+                let town = TownOf::Listed(place, chosen.map(|chosen| chosen.at));
                 row(item).map(|stand| (stand, PopupOf::Town(town)))
             }
             i if (id::MOVEMENT..id::MOVEMENT + 10).contains(&i) => help(Help::Item(14)),
