@@ -2,7 +2,7 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
-## M2 T2c3c — The other objects, the monoliths, the map sizes (2026-12-29, `hota/e34-t2c3c`; cross-lane: adventure)
+## M2 T2c3c — The other objects, the monoliths, the map sizes (2026-12-29, `hota/e34-t2c3c`, #1865; cross-lane: adventure)
 
 - **`h3_harvest::hota::objects`** writes 54 more object types into `packs/hota/adventure.toml`: 29
   objects and 25 monoliths. What a visit does is code, so the gap-fill file has an `[[object]]` row for each by class and subclass;
