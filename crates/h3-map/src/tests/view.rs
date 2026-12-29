@@ -3123,7 +3123,10 @@ fn check_told(
         });
         // A later event of the same batch may have changed its word or taken it off the map.
         let later = removed.contains(&name) || words.iter().any(|(n, _)| *n == name);
-        prop_assert!(shown || later, "{:?} added untold", name);
+        // A Cover's hide of the same new day took it from the viewer again (TWN-COV-001: the
+        // month's monsters come before the Covers); the server's reveal names it lost.
+        let lost = hidden > 0 && !sees(after, name.1);
+        prop_assert!(shown || later || lost, "{:?} added untold", name);
     }
     // The tiles a removed object the viewer saw covered: what covers there may thin out.
     let (width, height) = (
