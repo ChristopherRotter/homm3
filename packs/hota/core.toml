@@ -1748,6 +1748,705 @@ adventure_count = [10, 16]
 target = "base:ballista"
 cost = { "base:gold" = 1500 }
 
+[[spell_override]]
+target = "base:fire_wall"
+power = 15
+
+[[spell_override]]
+target = "base:armageddon"
+power = 40
+
+[[spell_override]]
+target = "base:protection_from_air"
+effect = [50, 50, 25, 25]
+
+[[spell_override]]
+target = "base:protection_from_fire"
+effect = [50, 50, 25, 25]
+
+[[spell_override]]
+target = "base:prot_from_water"
+effect = [50, 50, 25, 25]
+
+[[spell_override]]
+target = "base:prot_from_earth"
+effect = [50, 50, 25, 25]
+
+[[spell_override]]
+target = "base:forgetfulness"
+# not built yet (HTA-STUB-11): takes every enemy at Expert only, one stack at Advanced
+
+[[spell_override]]
+target = "base:fire_elemental"
+# not built yet (HTA-STUB-11): at Advanced 2.5 elementals a point of spell power
+effect = [2, 2, 2, 3]
+
+[[spell_override]]
+target = "base:earth_elemental"
+# not built yet (HTA-STUB-11): at Advanced 2.5 elementals a point of spell power
+effect = [2, 2, 2, 3]
+
+[[hero_class_override]]
+target = "base:knight"
+skill_weights = { "base:pathfinding" = 4, "base:archery" = 5, "base:logistics" = 5, "base:scouting" = 4, "base:diplomacy" = 4, "base:navigation" = 8, "base:leadership" = 10, "base:wisdom" = 3, "base:mysticism" = 2, "base:luck" = 3, "base:ballistics" = 8, "base:eagle_eye" = 2, "base:estates" = 6, "base:fire_magic" = 1, "base:air_magic" = 3, "base:water_magic" = 4, "base:earth_magic" = 2, "base:scholar" = 1, "base:tactics" = 7, "base:artillery" = 5, "base:learning" = 4, "base:offense" = 7, "base:armorer" = 5, "base:intelligence" = 1, "base:sorcery" = 1, "base:resistance" = 5, "base:first_aid" = 2, "interference" = 5 }
+
+[[hero_class_override]]
+target = "base:ranger"
+skill_weights = { "base:pathfinding" = 7, "base:archery" = 8, "base:logistics" = 5, "base:scouting" = 7, "base:diplomacy" = 4, "base:navigation" = 3, "base:leadership" = 6, "base:wisdom" = 3, "base:mysticism" = 3, "base:luck" = 6, "base:ballistics" = 4, "base:eagle_eye" = 2, "base:estates" = 2, "base:air_magic" = 1, "base:water_magic" = 3, "base:earth_magic" = 3, "base:scholar" = 1, "base:tactics" = 5, "base:artillery" = 6, "base:learning" = 4, "base:offense" = 5, "base:armorer" = 8, "base:intelligence" = 2, "base:sorcery" = 2, "base:resistance" = 9, "base:first_aid" = 3, "interference" = 9 }
+
+[[hero_class_override]]
+target = "base:alchemist"
+skill_weights = { "base:pathfinding" = 4, "base:archery" = 5, "base:logistics" = 6, "base:scouting" = 4, "base:diplomacy" = 3, "base:navigation" = 3, "base:leadership" = 3, "base:wisdom" = 6, "base:mysticism" = 4, "base:luck" = 2, "base:ballistics" = 6, "base:eagle_eye" = 3, "base:estates" = 4, "base:fire_magic" = 1, "base:air_magic" = 4, "base:water_magic" = 2, "base:earth_magic" = 3, "base:scholar" = 3, "base:tactics" = 4, "base:artillery" = 4, "base:learning" = 10, "base:offense" = 6, "base:armorer" = 8, "base:intelligence" = 4, "base:sorcery" = 3, "base:resistance" = 5, "base:first_aid" = 2, "interference" = 5 }
+
+[[hero_class_override]]
+target = "base:demoniac"
+skill_weights = { "base:pathfinding" = 4, "base:archery" = 6, "base:logistics" = 10, "base:scouting" = 5, "base:diplomacy" = 4, "base:navigation" = 4, "base:leadership" = 3, "base:wisdom" = 4, "base:mysticism" = 2, "base:luck" = 2, "base:ballistics" = 7, "base:eagle_eye" = 3, "base:estates" = 3, "base:fire_magic" = 4, "base:air_magic" = 2, "base:water_magic" = 1, "base:earth_magic" = 3, "base:scholar" = 2, "base:tactics" = 6, "base:artillery" = 5, "base:learning" = 4, "base:offense" = 8, "base:armorer" = 7, "base:intelligence" = 2, "base:sorcery" = 3, "base:resistance" = 6, "base:first_aid" = 2, "interference" = 6 }
+
+[[hero_class_override]]
+target = "base:death_knight"
+skill_weights = { "base:pathfinding" = 4, "base:archery" = 5, "base:logistics" = 5, "base:scouting" = 4, "base:diplomacy" = 2, "base:navigation" = 8, "base:wisdom" = 6, "base:mysticism" = 4, "base:luck" = 1, "base:ballistics" = 7, "base:eagle_eye" = 4, "base:necromancy" = 10, "base:fire_magic" = 1, "base:air_magic" = 2, "base:water_magic" = 3, "base:earth_magic" = 4, "base:scholar" = 2, "base:tactics" = 5, "base:artillery" = 5, "base:learning" = 4, "base:offense" = 7, "base:armorer" = 5, "base:intelligence" = 5, "base:sorcery" = 4, "base:resistance" = 5, "interference" = 5 }
+
+[[hero_class_override]]
+target = "base:overlord"
+skill_weights = { "base:pathfinding" = 5, "base:archery" = 6, "base:logistics" = 8, "base:scouting" = 5, "base:diplomacy" = 3, "base:navigation" = 4, "base:leadership" = 8, "base:wisdom" = 3, "base:mysticism" = 3, "base:luck" = 1, "base:ballistics" = 7, "base:eagle_eye" = 2, "base:estates" = 4, "base:fire_magic" = 2, "base:air_magic" = 1, "base:earth_magic" = 3, "base:scholar" = 1, "base:tactics" = 10, "base:artillery" = 8, "base:learning" = 4, "base:offense" = 8, "base:armorer" = 6, "base:intelligence" = 1, "base:sorcery" = 2, "base:resistance" = 6, "base:first_aid" = 1, "interference" = 6 }
+
+[[hero_class_override]]
+target = "base:barbarian"
+skill_weights = { "base:pathfinding" = 8, "base:archery" = 7, "base:logistics" = 7, "base:scouting" = 8, "base:diplomacy" = 1, "base:navigation" = 2, "base:leadership" = 5, "base:wisdom" = 2, "base:mysticism" = 3, "base:luck" = 3, "base:ballistics" = 8, "base:eagle_eye" = 2, "base:estates" = 2, "base:fire_magic" = 2, "base:air_magic" = 3, "base:earth_magic" = 3, "base:scholar" = 1, "base:tactics" = 8, "base:artillery" = 8, "base:learning" = 4, "base:offense" = 10, "base:armorer" = 6, "base:intelligence" = 1, "base:sorcery" = 1, "base:resistance" = 6, "base:first_aid" = 1, "interference" = 6 }
+
+[[hero_class_override]]
+target = "base:battle_mage"
+skill_weights = { "base:pathfinding" = 4, "base:archery" = 4, "base:logistics" = 9, "base:scouting" = 4, "base:diplomacy" = 3, "base:leadership" = 4, "base:wisdom" = 6, "base:mysticism" = 4, "base:luck" = 2, "base:ballistics" = 6, "base:eagle_eye" = 5, "base:estates" = 1, "base:fire_magic" = 3, "base:air_magic" = 3, "base:water_magic" = 3, "base:earth_magic" = 3, "base:scholar" = 4, "base:tactics" = 5, "base:artillery" = 4, "base:learning" = 4, "base:offense" = 8, "base:armorer" = 4, "base:intelligence" = 5, "base:sorcery" = 6, "base:resistance" = 4, "base:first_aid" = 4, "interference" = 1 }
+
+[[hero_class_override]]
+target = "base:beastmaster"
+skill_weights = { "base:pathfinding" = 8, "base:archery" = 7, "base:logistics" = 8, "base:scouting" = 7, "base:diplomacy" = 1, "base:navigation" = 8, "base:leadership" = 5, "base:wisdom" = 2, "base:mysticism" = 2, "base:luck" = 2, "base:ballistics" = 7, "base:eagle_eye" = 1, "base:estates" = 1, "base:air_magic" = 1, "base:water_magic" = 2, "base:earth_magic" = 3, "base:scholar" = 1, "base:tactics" = 6, "base:artillery" = 8, "base:learning" = 4, "base:offense" = 5, "base:armorer" = 10, "base:intelligence" = 1, "base:sorcery" = 1, "base:resistance" = 5, "base:first_aid" = 6, "interference" = 5 }
+
+[[hero_class_override]]
+target = "ab:planeswalker"
+skill_weights = { "base:pathfinding" = 6, "base:archery" = 8, "base:logistics" = 8, "base:scouting" = 6, "base:diplomacy" = 2, "base:navigation" = 5, "base:leadership" = 3, "base:wisdom" = 2, "base:mysticism" = 3, "base:luck" = 2, "base:ballistics" = 8, "base:eagle_eye" = 2, "base:estates" = 3, "base:fire_magic" = 3, "base:air_magic" = 2, "base:water_magic" = 2, "base:earth_magic" = 3, "base:scholar" = 1, "base:tactics" = 8, "base:artillery" = 8, "base:learning" = 8, "base:offense" = 9, "base:armorer" = 5, "base:intelligence" = 1, "base:sorcery" = 1, "base:resistance" = 2, "base:first_aid" = 1, "interference" = 2 }
+
+[[hero_class_override]]
+target = "ab:elementalist"
+offer_intervals = [3, 3]
+
+[[hero_override]]
+target = "base:orrin"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:edric"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:griffin", count = [4, 5] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:sylvia"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:lord_haart"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:sorsha"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:christian"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:tyris"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:rion"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:adela"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:cuthbert"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:adelaide"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:ingham"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:sanya"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:loynis"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:caitlin"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:mephala"
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:ufretin"
+skills = [{ skill = "interference", level = 1 }, { skill = "base:luck", level = 1 }]
+army = [{ creature = "base:dwarf", count = [5, 7] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:dwarf", count = [5, 7] }]
+
+[[hero_override]]
+target = "base:jenova"
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:ryland"
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:thorgrim"
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:ivor"
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:wood_elf", count = [2, 4] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:clancy"
+skills = [{ skill = "interference", level = 1 }, { skill = "base:pathfinding", level = 1 }]
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:kyrre"
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:coronius"
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:uland"
+skills = [{ skill = "base:wisdom", level = 1 }, { skill = "base:ballistics", level = 1 }]
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:elleshar"
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:gem"
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:malcom"
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:melodia"
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:alagar"
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:aeris"
+army = [{ creature = "base:centaur", count = [12, 24] }, { creature = "base:dwarf", count = [5, 7] }, { creature = "base:wood_elf", count = [2, 4] }]
+
+[[hero_override]]
+target = "base:piquedram"
+army = [{ creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_gargoyle", count = [5, 7] }]
+
+[[hero_override]]
+target = "base:thane"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:josephine"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_golem", count = [4, 5] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:neela"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:torosar"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:fafner"
+skills = [{ skill = "base:scholar", level = 1 }, { skill = "interference", level = 1 }]
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:rissa"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:iona"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:astral"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:halon"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:serena"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:daremyth"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:theodorus"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:solmyr"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:cyra"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:aine"
+army = [{ creature = "base:gremlin", count = [30, 40] }, { creature = "base:stone_gargoyle", count = [5, 7] }, { creature = "base:stone_golem", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:fiona"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:hell_hound", count = [4, 5] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:rashka"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:gog", count = [5, 7] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:marius"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:gog", count = [5, 7] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:ignatius"
+skills = [{ skill = "base:tactics", level = 1 }, { skill = "interference", level = 1 }]
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:imp", count = [20, 30] }, { creature = "base:imp", count = [20, 30] }]
+
+[[hero_override]]
+target = "base:octavia"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:gog", count = [5, 7] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:calh"
+army = [{ creature = "base:gog", count = [5, 7] }, { creature = "base:gog", count = [5, 7] }, { creature = "base:gog", count = [5, 7] }]
+
+[[hero_override]]
+target = "base:pyre"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:nymus"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:gog", count = [5, 7] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:ayden"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:gog", count = [5, 7] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:xyron"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:gog", count = [5, 7] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:axsis"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:gog", count = [5, 7] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:olema"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:gog", count = [5, 7] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:calid"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:gog", count = [5, 7] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:ash"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:gog", count = [5, 7] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:zydar"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:gog", count = [5, 7] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:xarfax"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:gog", count = [5, 7] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[hero_override]]
+target = "base:straker"
+skills = [{ skill = "base:necromancy", level = 1 }, { skill = "interference", level = 1 }]
+army = [{ creature = "base:walking_dead", count = [6, 8] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:walking_dead", count = [6, 8] }]
+
+[[hero_override]]
+target = "base:vokial"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "base:moandor"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "base:tamika"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "base:isra"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "base:clavius"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "base:septienna"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "base:aislinn"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "base:sandro"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "base:nimbus"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "base:thant"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "base:xsi"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "base:vidomina"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "base:nagash"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "base:lorelei"
+army = [{ creature = "base:harpy", count = [6, 8] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:harpy", count = [6, 8] }]
+
+[[hero_override]]
+target = "base:arlach"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:dace"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:ajit"
+skills = [{ skill = "base:leadership", level = 1 }, { skill = "interference", level = 1 }]
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:beholder", count = [3, 4] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:damacon"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:gunnar"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:synca"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:shakti"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:troglodyte", count = [20, 30] }, { creature = "base:troglodyte", count = [20, 30] }]
+
+[[hero_override]]
+target = "base:alamar"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:jaegar"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:malekith"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:jeddite"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:geon"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:deemer"
+skills = [{ skill = "base:wisdom", level = 1 }, { skill = "base:scouting", level = 1 }]
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:sephinroth"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:darkstorn"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:yog"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:gurnisson"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:jabarkas"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:orc", count = [5, 6] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:shiva"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:gretchin"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:goblin", count = [20, 30] }, { creature = "base:goblin", count = [20, 30] }]
+
+[[hero_override]]
+target = "base:krellion"
+skills = [{ skill = "base:offense", level = 1 }, { skill = "interference", level = 1 }]
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:crag_hack"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:gird"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:vey"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:dessa"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:terek"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:zubin"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:gundula"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:oris"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:saurug"
+skills = [{ skill = "base:wisdom", level = 1 }, { skill = "interference", level = 1 }]
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "base:bron"
+skills = [{ skill = "base:armorer", level = 1 }, { skill = "interference", level = 1 }]
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:basilisk", count = [4, 7] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:drakon"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:gnoll", count = [15, 25] }, { creature = "base:gnoll", count = [15, 25] }]
+
+[[hero_override]]
+target = "base:tazar"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:lizardman", count = [4, 7] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:alkin"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:lizardman", count = [4, 7] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:korbac"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:serpent_fly", count = [3, 4] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:gerwulf"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:broghild"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:lizardman", count = [4, 7] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:mirlanda"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:lizardman", count = [4, 7] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:rosic"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:lizardman", count = [4, 7] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:voy"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:lizardman", count = [4, 7] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:verdish"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:merist"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:lizardman", count = [4, 7] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:styg"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:lizardman", count = [4, 7] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:andra"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:lizardman", count = [4, 7] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "base:tiva"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:lizardman", count = [4, 7] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "ab:thunar"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:air_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [3, 5] }]
+
+[[hero_override]]
+target = "ab:ignissa"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:air_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [3, 5] }]
+
+[[hero_override]]
+target = "ab:lacus"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:water_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [2, 3] }]
+
+[[hero_override]]
+target = "ab:erdamon"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:air_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [3, 5] }]
+
+[[hero_override]]
+target = "ab:fiur"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:air_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [3, 5] }]
+
+[[hero_override]]
+target = "ab:kalt"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:water_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [2, 3] }]
+
+[[hero_override]]
+target = "ab:luna"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:air_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [3, 5] }]
+
+[[hero_override]]
+target = "ab:brissa"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:air_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [3, 5] }]
+
+[[hero_override]]
+target = "ab:ciele"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:air_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [3, 5] }]
+
+[[hero_override]]
+target = "ab:labetha"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:air_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [3, 5] }]
+
+[[hero_override]]
+target = "ab:inteus"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:air_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [3, 5] }]
+
+[[hero_override]]
+target = "ab:aenain"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:air_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [3, 5] }]
+
+[[hero_override]]
+target = "ab:gelare"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:air_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [3, 5] }]
+
+[[hero_override]]
+target = "ab:grindan"
+army = [{ creature = "ab:pixie", count = [15, 25] }, { creature = "base:air_elemental", count = [3, 5] }, { creature = "base:water_elemental", count = [3, 5] }]
+
+[[hero_override]]
+target = "ab:sir_mullich"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "ab:adrienne"
+army = [{ creature = "base:gnoll", count = [15, 25] }, { creature = "base:lizardman", count = [4, 7] }, { creature = "base:serpent_fly", count = [3, 4] }]
+
+[[hero_override]]
+target = "ab:catherine"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+
+[[hero_override]]
+target = "ab:kilgor"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "ab:lord_haart_death_knight"
+name = "Haart Lich"
+army = [{ creature = "base:skeleton", count = [20, 30] }, { creature = "base:walking_dead", count = [6, 8] }, { creature = "base:wight", count = [4, 6] }]
+
+[[hero_override]]
+target = "ab:mutare"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "ab:roland"
+army = [{ creature = "base:pikeman", count = [10, 20] }, { creature = "base:archer", count = [4, 7] }, { creature = "base:griffin", count = [4, 5] }]
+specialty = [{ kind = "creature_specialty", creature = "base:swordsman", bp_per_step = 500, speed = 1 }]
+
+[[hero_override]]
+target = "ab:mutare_drake"
+army = [{ creature = "base:troglodyte", count = [20, 30] }, { creature = "base:harpy", count = [6, 8] }, { creature = "base:beholder", count = [3, 4] }]
+
+[[hero_override]]
+target = "ab:boragus"
+army = [{ creature = "base:goblin", count = [20, 30] }, { creature = "base:wolf_rider", count = [5, 7] }, { creature = "base:orc", count = [5, 6] }]
+
+[[hero_override]]
+target = "ab:xeron"
+army = [{ creature = "base:imp", count = [20, 30] }, { creature = "base:hell_hound", count = [4, 5] }, { creature = "base:hell_hound", count = [4, 5] }]
+
+[[artifact_override]]
+target = "base:ballista"
+cost = { "base:gold" = 1500 }
+
+[[artifact_override]]
+target = "base:centaurs_axe"
+name = "Centaur's Axe"
+
+[[artifact_override]]
+target = "base:equestrians_gloves"
+effects = [{ kind = "land_movement_points", points = 200 }]
+
+[[artifact_override]]
+target = "base:boots_of_speed"
+effects = [{ kind = "land_movement_points", points = 400 }]
+
 [[creature_override]]
 target = "ab:firebird"
 horde_growth = 1

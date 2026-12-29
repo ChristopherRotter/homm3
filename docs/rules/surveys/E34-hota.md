@@ -266,10 +266,12 @@ differ (`E34-installation.md` §3); the gameplay ones:
   instead of casting, shooters may step into a melee) is in code alone, M4's to read. **R** for these.
   **Leads that HotA itself took back** (`log`, 1.3.0 and 1.3.3; the table agrees): the Psychic and
   Magic Elementals' −2 speed, the Imps' and Familiars' +1 hit point, the Orcs' missing melee penalty.
-- **Spells** (SPTRAITS, battle; **D** for the numbers, **R** where the formula changes): Fire
+- **Spells** (SPTRAITS, battle; **D** for the numbers, harvested at M2 T2d2, **R** where the formula changes): Fire
   Wall's power 10 → 15; Armageddon 50 → 40 (40 × Spell Power + 30/30/60/120, `log`); the four
   Protections 70/70/50/50 → 50/50/25/25 (damage kept, in percent); Fire and Earth Elemental
-  summons 3/4 → 2/3 at advanced and expert. In code (`log`, `wiki`): Slow at advanced and expert
+  summons 3/4 → 2/3 at advanced and expert. In code (`dll`, T2d2): Forgetfulness
+  is a mass spell at Expert, not from Advanced (HTA-STUB-11; Fire and Earth Elemental's 2.5 at
+  Advanced too). In code (`log`, `wiki`): Slow at advanced and expert
   is half speed + 1; summoning different elementals in one battle allowed; Dimension Door and Fly
   cannot pass guards; Town Portal and Dimension Door come by the third research (**R**).
 - **Secondary skills** (SSTRAITS: the texts of 16 changed: Pathfinding, Logistics, Scouting,
@@ -284,10 +286,12 @@ differ (`E34-installation.md` §3); the gameplay ones:
   Equestrian's Gloves +300 → +400 and +200; Necromancy artifacts 5/10/15/30 %; Cloak of the Undead
   King not assembled by default; Orb of Inhibition and Recanter's Cloak banned by default).
   **D**/**R**.
-- **Heroes' starting armies** (HOTRAITS: 117 of SoD's heroes have new low–high counts; `log`:
+- **Heroes' starting armies** (HOTRAITS: 147 of SoD's 156 heroes have new low–high counts, harvested at M2 T2d2; `log`:
   every stack and war machine always given). **D**, the "always" a **R**.
 - **Classes** (HCTRAITS: Rampart, Castle, Conflux, Inferno, Necropolis, Stronghold, Fortress …
-  rows changed in their skill and Tavern weights). **D**.
+  rows changed in their skill and Tavern weights). **D**. *(T2d2: the columns moved. Every old weight
+  is SoD's; new are Interference's, in ten classes, and the Elementalist on the magic classes' offer
+  intervals.)*
 - **Hero specialties** (HeroSpec: 156 rows' texts; `notes`/`log`: Luna 100 % → 25 %, Dalton,
   Ergon, Astra's spell, Jeremy's and Miriam's skills). **D** where the kind stays, **R** for new
   formulas.

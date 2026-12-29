@@ -586,6 +586,92 @@ what = "with a Devil in its army, the one in the lower slot alone takes the luck
 sources = ["dll-arch-devil"]
 
 # ---------------------------------------------------------------------------------------------
+# The game's heroes, spells and artifacts: what HotA's code changes of them (T2d2); their numbers are
+# HOTRAITS.TXT's, HCTRAITS.TXT's, SPTRAITS.TXT's, artraits.txt's and movement.txt's.
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dll-hero-records"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, the start-up routine 0x10161160, its writes to the hero records (pointer 0x106463E0) and the specialties (0x106463E4): skill 26 becomes 28 in either place of every hero but number 20 (0x1016B78E to 0x1016B7C9); the first skill's level of hero 25 and the second's of hero 93 become 1 (0x1016B77C, 0x1016B76D); hero 152's creature becomes 6 (0x1016BC86)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "wiki-heroes"
+kind = "wiki"
+ref = "The Inferno's and the heroes' pages: Interference in Horn of the Abyss where the game has Resistance (Ignatius)"
+url = "https://heroes.thelazy.net/index.php/Ignatius"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-forgetfulness"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, 0x1016BC77: Forgetfulness' flags become 0x1445, the bit of a mass version at Expert for the bit of one from Advanced (docs/formats/installation.md, the spell flags)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "lng-summons"
+kind = "original-data"
+ref = "HotA_lng.lod, SPTRAITS.TXT: the Advanced texts of Fire and Earth Elemental give 2.5 a point of spell power, their numbers 2; the wiki's changelog (1.7.0) has 2, 2, 2.5 and 3"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "lod-movement"
+kind = "original-data"
+ref = "HotA.lod, movement.txt: the item bonuses; the Ring of the Wayfarer is the Boots of Speed's line, as in the game's own table"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[skill_change]
+from = "base:resistance"
+to = "interference"
+except = ["Thorgrim"]
+sources = ["dll-hero-records", "wiki-heroes"]
+
+[[hero_change]]
+names = ["Uland"]
+skill_levels = { "base:wisdom" = 1 }
+sources = ["dll-hero-records"]
+
+[[hero_change]]
+names = ["Deemer"]
+skill_levels = { "base:scouting" = 1 }
+sources = ["dll-hero-records"]
+
+# As Q-0006's fix has it.
+[[hero_change]]
+names = ["Roland"]
+specialty = [{ kind = "creature_specialty", creature = "base:swordsman", bp_per_step = 500, speed = 1 }]
+sources = ["dll-hero-records"]
+
+[[unbuilt]]
+stub = "HTA-STUB-11"
+table = "spell"
+names = ["Forgetfulness"]
+what = "takes every enemy at Expert only, one stack at Advanced"
+sources = ["dll-forgetfulness"]
+
+[[unbuilt]]
+stub = "HTA-STUB-11"
+table = "spell"
+names = ["Fire Elemental", "Earth Elemental"]
+what = "at Advanced 2.5 elementals a point of spell power"
+sources = ["lng-summons"]
+
+[[artifact_movement]]
+item = "Equestrian Gloves"
+artifact = "base:equestrians_gloves"
+sources = ["lod-movement"]
+
+[[artifact_movement]]
+item = "Ring of the Wayfarer"
+artifact = "base:boots_of_speed"
+sources = ["lod-movement"]
+
+# ---------------------------------------------------------------------------------------------
 # Skills, spells, classes and heroes
 # ---------------------------------------------------------------------------------------------
 
@@ -597,7 +683,7 @@ url = "docs/rules/surveys/E34-hota.md"
 retrieved = "2026-12-29"
 
 [magic_classes]
-names = ["Navigator", "Artificer", "Elder"]
+names = ["Navigator", "Artificer", "Elder", "Elementalist"]
 sources = ["dll-offers"]
 
 [[source]]
