@@ -8652,11 +8652,20 @@ mod tests {
             in_a_walk(key, given.1).or(given.1.and_then(Command::action))
         };
         assert_eq!(read(Key::Escape), Some(Action::Down));
-        for unbound in [Key::B, Key::Return, Key::LeftShift, Key::Digit7, Key::Other] {
+        for unbound in [Key::B, Key::LeftShift, Key::Digit7, Key::Other] {
             assert_eq!(read(unbound), Some(Action::Down), "{unbound:?}");
         }
         // One of the map's gives its own, which stops the walk as well.
-        for bound in [Key::H, Key::Space, Key::Up, Key::Tab, Key::Digit1] {
+        let bounds = [
+            Key::H,
+            Key::Space,
+            Key::Return,
+            Key::T,
+            Key::Up,
+            Key::Tab,
+            Key::Digit1,
+        ];
+        for bound in bounds {
             assert!(read(bound).unwrap().ends_walk(), "{bound:?}");
         }
         assert!(Action::Down.ends_walk());
