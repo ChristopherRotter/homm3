@@ -51,6 +51,7 @@
 //! screen opens and closes without a fade, as the army dialog (not recorded in play).
 
 use h3_formats::lod::LodArchive;
+use h3_map_view::art::MapArt;
 use h3_map_view::batch::Batch;
 use h3_map_view::book::{Book, Over};
 use h3_map_view::creature::{self, Sources};
@@ -151,6 +152,17 @@ pub(crate) fn price_of(s: &dyn Session, command: &GameCommand, bugs: Bugs) -> Op
         *gain.resources.get_mut(usize::from(resource))? = -i32::try_from(amount).ok()?;
     }
     Some(gain)
+}
+
+/// The viewer's heroes of `view` on a town's entrance by the map's art `map`, whose screens disable
+/// Dismiss whoever opened them ([`Fixed::visitors`]; `hero_screen_refresh` tests the tile of each
+/// hero it shows, 0x4E1A6B to 0x4E1A7A).
+pub(crate) fn visitors(view: &GameObservation, map: &MapArt) -> Vec<u16> {
+    (view.adventure.heroes.iter())
+        .filter(|h| h.owner == view.adventure.viewer)
+        .filter(|h| played::visiting(view, map, h.id))
+        .map(|h| h.id)
+        .collect()
 }
 
 /// The sources of `fixed` and the session's rules.

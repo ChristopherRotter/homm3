@@ -18,6 +18,7 @@ use h3_contracts::{ArmyStack, BattleResult, BattleSide, HeroId, PlayerId};
 
 use super::pool::Away;
 use super::tavern;
+use super::view::Told;
 use crate::command::{AdventureSink, Sink};
 use crate::manage::ManageError;
 use crate::{GameRuleset, GameState};
@@ -188,7 +189,9 @@ pub(crate) fn after_battle<S: Sink>(
 /// ([`Leave::Gone`]): its type free with its record and every artifact it holds (decision 105,
 /// row TWN-4-5), one creature, its spell points full, T-16's points. No draw; nothing more told
 /// (the pool is hidden). A garrison hero leaves its town's garrison likewise, told to its owner
-/// alone (`AdventureState::release_town_hero`).
+/// alone (`AdventureState::release_town_hero`), and its army with it (`hero_leave_game` clears the
+/// seven slots, 0x4DA0E9, and the town's +0xC, 0x4D9F15): the town's views it changes are told to
+/// each of their viewers ([`Told`], SRV-Q26).
 ///
 /// # Errors
 ///
@@ -202,14 +205,18 @@ pub(crate) fn dismiss<S: Sink>(
 ) -> Result<(), ManageError> {
     check_dismissal(state, player, hero)?;
     let held = state.adventure().garrisoned(hero).map(|(town, _)| town);
+    let told = held.map(|town| Told::before::<S>(state, rules, &[town], &[]));
     let (adventure, _) = state.adventure_with_heroes();
-    let sink = &mut AdventureSink(&mut *sink);
+    let gone = &mut AdventureSink(&mut *sink);
     // The check found it in one of the two.
     let removed = match held {
-        Some(town) => adventure.release_town_hero(town, sink),
-        None => adventure.remove_hero(rules.core(), (player, hero), sink),
+        Some(town) => adventure.release_town_hero(town, gone),
+        None => adventure.remove_hero(rules.core(), (player, hero), gone),
     };
     (removed.iter()).for_each(|removed| leave(state, rules, removed, Leave::Gone));
+    if let Some(told) = told {
+        told.tell(state, rules, sink);
+    }
     Ok(())
 }
 

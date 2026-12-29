@@ -96,6 +96,20 @@ towns = "T: the towns' page."
 heroes = "H: the heroes' page at its kept row."
 
 [[run]]
+id = "stale"
+situation = "overview-full"
+steps = [
+    "key:End", "click:0:misc", "shot:misc", "click:12,478", "shot:arrow", "click:towns",
+    "shot:towns", "click:flag-on", "shot:flag", "key:PageDown", "shot:shown",
+]
+[run.why]
+misc = "A row's Misc after End: the bar's value set to the last rows, its thumb still at the first."
+arrow = "Its lower arrow then: the last rows stay, the thumb with them."
+towns = "The towns' page: the thumb at the heroes' last rows, the old slots' edges."
+flag = "A flags' button: its column alone shown, the thumb and the edges as they were."
+shown = "Page Down: the window shown as the flags' button drew it, the thumb at the first row."
+
+[[run]]
 id = "boxes"
 situation = "overview-full"
 steps = [
