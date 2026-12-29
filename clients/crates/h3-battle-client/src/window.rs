@@ -397,7 +397,7 @@ fn online_server(args: &[String]) -> Result<crate::online::Server, String> {
 /// The table of keys: the user's file (`--keys`, else the player's `keys.toml` if there is one,
 /// [`folder::file`]; its viewer's table, `[battle]` here, `[shell]` the shell window's since M2's review of E27) over
 /// the defaults, every key it binds one the adapter knows; and where it came from (E24 M3 T1b, as
-/// the map window's).
+/// the map window's), with the default keys that gave way to it.
 pub fn load_keys<C: h3_ui::keys::Command>(
     path: Option<&Path>,
 ) -> Result<(h3_ui::keys::Keys<C>, String), String> {
@@ -406,7 +406,8 @@ pub fn load_keys<C: h3_ui::keys::Command>(
             let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             let keys = h3_ui::keys::Keys::with_file(&text)
                 .map_err(|e| format!("{}: {e}", path.display()))?;
-            (keys, path.display().to_string())
+            let from = keys.told(&path.display().to_string());
+            (keys, from)
         }
         None => (h3_ui::keys::Keys::original(), "the defaults".to_owned()),
     };

@@ -147,7 +147,8 @@ impl Ground {
 /// puzzle without a map (no Obelisks), or a session whose host gave no pictures.
 ///
 /// # Errors
-/// As [`ToldArt::world`]'s; an object more than a map's side past the view.
+/// As [`ToldArt::world`]'s; [`ArtError::Anchor`]: an object's place lies further past the view than
+/// a picture reaches back ([`MARGIN`]), so that nothing of it stands in the view.
 pub fn art(puzzle: &Puzzle) -> Result<Option<ToldArt>, ArtError> {
     let pictures = &puzzle.pictures;
     let columns = usize::from(puzzle.columns).max(1);
@@ -159,11 +160,20 @@ pub fn art(puzzle: &Puzzle) -> Result<Option<ToldArt>, ArtError> {
         let (column, row) = o.place();
         (column.saturating_add(left), row.saturating_add(top))
     };
+    let rows = puzzle.tiles.len().div_ceil(columns);
+    // Before the small map is made: its side is the farthest object's place.
+    let past = |o: &PuzzleObject| {
+        let (column, row) = o.place();
+        usize::from(column) >= columns + usize::from(left)
+            || usize::from(row) >= rows + usize::from(top)
+    };
+    if let Some(far) = pictures.objects.iter().position(past) {
+        return Err(ArtError::Anchor(far));
+    }
     let reach = pictures.objects.iter().map(|o| {
         let (x, y) = on(o);
         usize::from(x.max(y)) + 1
     });
-    let rows = puzzle.tiles.len().div_ceil(columns);
     let (left, top) = (usize::from(left), usize::from(top));
     let size = reach.fold((left + columns).max(top + rows), usize::max);
     let mut tiles = alloc::vec![0; size * size];

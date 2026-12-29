@@ -778,6 +778,7 @@ fn a_replay_wants_a_turn_that_told_something_of_the_map() {
             turn.lost.clear();
             turn.gone.clear();
             turn.boats.clear();
+            turn.told = Sighted::default();
             change(turn);
         }
         l.replayable()
@@ -787,6 +788,10 @@ fn a_replay_wants_a_turn_that_told_something_of_the_map() {
     assert!(after(&|n| n.taken = vec![0]) && after(&|n| n.flags = vec![(0, 1)]));
     assert!(after(&|n| n.lost = vec![0]) && after(&|n| n.gone = vec![0]));
     assert!(after(&|n| n.boats = vec![boat]));
+    // The fog alone, lifted by an ally or laid by a Cover of Darkness; not a week's growth.
+    assert!(after(&|n| n.told.explored = vec![hero.at]));
+    assert!(after(&|n| n.told.hidden = vec![hero.at]));
+    assert!(!after(&|n| n.told.words = vec![(0, 1)]));
 }
 
 #[test]

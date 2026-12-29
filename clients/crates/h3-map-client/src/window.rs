@@ -1834,13 +1834,14 @@ pub fn run(options: &Options) -> ExitCode {
 
 /// The table of keys: the user's file (`--keys`, else the player's `keys.toml` if there is one,
 /// `h3_battle_client::folder`; its `[map]` table) over the defaults, every key it binds one the
-/// adapter knows; and where it came from.
+/// adapter knows; and where it came from, with the default keys that gave way to it.
 fn load_keys(path: Option<&Path>) -> Result<(Keys, String), String> {
     let (keys, from) = match folder::to_read(path, folder::KEYS)? {
         Some(path) => {
             let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             let keys = Keys::with_file(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-            (keys, path.display().to_string())
+            let from = keys.told(&path.display().to_string());
+            (keys, from)
         }
         None => (Keys::original(), "the defaults".to_owned()),
     };
@@ -2436,6 +2437,7 @@ pub(crate) fn reported(
             let packs = h3_battle_client::assets::packs_dir();
             let mut live = Battles::live(&packs, &options.install, keys.as_deref())?;
             live.waits = options.sounds.wait_for_sounds;
+            lines.extend(live.keys_yielded());
             Some(live)
         }
         None => None,

@@ -212,8 +212,9 @@ impl Loop {
     }
 
     /// Whether the others' turns since the viewer's own last one can be shown again
-    /// (`turn_records_of_another` 0x49DA70): one of them told the viewer something of the map
-    /// (MCL-Q556: the original counts what the viewer never saw too).
+    /// (`turn_records_of_another` 0x49DA70): one of them told the viewer something of the map, its
+    /// fog among it (`reveal_disk` 0x49D39C and `hide_disk` 0x49D615 keep a record each), not what a
+    /// week's start brought (MCL-Q556: the original counts what the viewer never saw too).
     pub(super) fn replayable(&self) -> bool {
         let kept = self.screens.others.as_ref();
         kept.is_some_and(|kept| {
@@ -224,7 +225,9 @@ impl Loop {
                     && n.flags.is_empty()
                     && n.lost.is_empty()
                     && n.gone.is_empty()
-                    && n.boats.is_empty())
+                    && n.boats.is_empty()
+                    && n.told.explored.is_empty()
+                    && n.told.hidden.is_empty())
             })
         })
     }

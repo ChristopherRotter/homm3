@@ -876,11 +876,8 @@ pub(crate) fn host(
             replay.enlist(at, gain);
             run.enlisted.push((at, gain));
         }
-        if let Some(open) = dialog.puzzled() {
-            let at = clock.ms(win.ticks_ns());
-            replay.puzzle_over_world(at, open);
-            run.puzzled.push((at, open));
-        }
+        run.puzzled
+            .extend(puzzled(dialog, replay, clock.ms(win.ticks_ns())));
         dialog.tell(painter, host_ms, change.drawn.waiting)?;
         attend(dialog, host_ms);
         if let Some(closed) = dialog.closed() {
@@ -888,9 +885,20 @@ pub(crate) fn host(
             break;
         }
     }
+    // A puzzle map over it that what closed it took with it.
+    run.puzzled
+        .extend(puzzled(dialog, replay, clock.ms(win.ticks_ns())));
     run.pointer = mouse;
     run.told = dialog.lines();
     Ok(run)
+}
+
+/// What `dialog` said of a puzzle map over it since it was last asked, told the map's `replay` at
+/// its ms `at`.
+fn puzzled(dialog: &mut dyn Attended, replay: &mut Replay, at: u32) -> Option<(u32, bool)> {
+    let open = dialog.puzzled()?;
+    replay.puzzle_over_world(at, open);
+    Some((at, open))
 }
 
 /// The host's wait for input, ms (E24 M7 T8b, K2): until the map's next change (`map`, ns from
