@@ -777,8 +777,12 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    The **month's kind** is game state: normal (the first month's), a creature's month (one of the
    parameters' twelve creatures) or the Plague; drawn at each new month as the parameters' odds
    (5, 4 and 1 in 10); its and the week's effects on the towns are E09 increment 3's (below). The
-   month's and the week's names (the original draws one for its message) are not drawn: a name
-   is the client's, and no draw of ours is the original's.
+   **name** of a normal week and of a normal month (the original draws one of fifteen and one of
+   ten for its message, 0x4C87A6 and 0x4C8FCC) is game state since E24 L5 (GAM-CAL-005; MCL-Q40
+   (a), the user, 2026-12-22): its place in the original's list, the same for every player, told
+   with the week and the month (`WeekStarted`, `MonthStarted`) and kept until the next; a name has
+   no rule's effect, the words are the client's, and no draw of ours is the original's. How it is
+   drawn: point 4. *Amended 2026-12-29 (E24 L5); until then a name was the client's, not drawn.*
    **From E09 increment 3** (GAM-CAL-002 amended; E09 decisions 69 to 77): on the first day of a
    week, before `WeekStarted`, **the week's kind** is drawn (TWN-GRO-002: on a month's first day
    no creature's week; else 1 in 4 a creature's, uniform over the town records' creatures, on an
@@ -1103,6 +1107,17 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    rumour's roll, its leader's tries (one statistic each) and the Grail's roll, by the adventure
    part's `[params.rumours]`. The stream lives with the rumour in the hero pool's block (no fork
    cost), hashed with it; a world (E31) has none.
+   **E24 L5** (the map-client sub-lane's, `cross-lane`; GAM-CAL-005; design note
+   `E24-design-last.md` §9.52) draws **a normal week's and month's name** from **no stream of the
+   state**: a kernel `Rng` of its own for each, its seed the first word of a fresh game stream of
+   the game's seed (`Rng::for_stream(seed, StreamId::GAME)`, the state's own stream not touched)
+   xored with the day (its high 32 bits) and the list's length (its low ones, which keeps the
+   week's name and the month's of one day apart), and one `below` of the list's length from it. So
+   no draw of any stream moves and nothing is added to the state but the two names (one byte, in
+   the state's hash): a name follows from the seed and the day alone, replays keep their outcomes,
+   and the few bits told lead to no seed or later draw in practice. This is the one exception to
+   the named streams (the rumours' above): for a value that changes no rule and no other draw, at
+   fixed days, a stream would only add its position to every state and fork.
 5. **Seeds are server-only** (E08 decision 9). The master seed and the stream positions are
    authoritative state: in the state hash (which never reaches a client either), never in an
    observation or event, never seeded from client data; the observation-hygiene and
@@ -2903,3 +2918,6 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   computer's or a neutral town's garrison without a hero; the versions.
 - 2026-12-22 (E24 M6 T9 `shared/`; MCL-Q214, MCL-Q256, MCL-Q257; the user): point 6 for a network
   game's trade and a hero managed beside a meeting, an army dialog or an exchange.
+- 2026-12-29 (E24 L5 `shared/`; MCL-Q40 (a), the user, 2026-12-22): point 3, a normal week's and month's
+  name drawn by the engine; point 4, from a generator of its own made of the seed and the day, no
+  stream moved.
