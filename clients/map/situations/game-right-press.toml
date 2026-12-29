@@ -6,7 +6,7 @@
 size = 36
 terrain = "grass"
 heroes = [
-    { at = [12, 14], class = 17, experience = 0, map_army = [[13, 50], [0, 7]] },
+    { at = [12, 14], class = 17, map_army = [[13, 50], [0, 7]] },
     { at = [15, 16], class = 0, map_army = [[0, 10], [13, 2]] },
     { at = [30, 30], owner = 1, map_army = [[0, 12]] },
 ]
@@ -21,4 +21,5 @@ objects = [
     { def = "AVCgar10.def", at = [13, 10], owner = 0, guards = { army = [[0, 25], [2, 3]] } },
     { def = "AVCgar10.def", at = [17, 18], owner = 1, guards = { army = [[14, 60], [18, 260]] } },
 ]
+select = { hero = [12, 14] }
 view = [3, 6, 0]
