@@ -3683,6 +3683,15 @@ pub(crate) mod tests {
     /// A writer's map of the situation `text` in a file of its own (`name`), removed when dropped.
     pub(crate) struct MapFile(pub(crate) PathBuf);
 
+    /// `f` on a thread with the stack a program's main one has: the window's whole loop, built for
+    /// tests, needs more than a test's.
+    pub(crate) fn deep<T: Send>(f: impl FnOnce() -> T + Send) -> T {
+        std::thread::scope(|scope| {
+            let thread = std::thread::Builder::new().stack_size(32 << 20);
+            thread.spawn_scoped(scope, f).unwrap().join().unwrap()
+        })
+    }
+
     impl MapFile {
         pub(crate) fn new(name: &str, text: &str) -> Self {
             Self::with(name, text, &[])

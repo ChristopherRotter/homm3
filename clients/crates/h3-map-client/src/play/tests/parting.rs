@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 
 use h3_sdl::{Event, Key, Script, Waited, Window};
 
-use super::MapFile;
+use super::{MapFile, deep};
 use crate::hot_seat::{HotSeat, UNLIMITED};
 use crate::play::{End, Folders, begin, played};
 use crate::window;
@@ -59,6 +59,11 @@ fn ended(keys: &[(u64, Key)]) -> Option<(Vec<String>, End)> {
 
 #[test]
 fn escape_on_play_s_map_asks_and_its_ok_alone_ends_play() {
+    deep(asks);
+}
+
+/// As the test says.
+fn asks() {
     let told = |lines: &[String]| -> Vec<String> {
         let own = lines.iter().filter(|l| l.contains("the quit question"));
         own.map(|l| l.trim_start().split_once(": ").unwrap().1.to_owned())

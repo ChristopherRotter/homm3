@@ -25,7 +25,7 @@ fn the_options_read() {
 fn a_short_game_plays_itself_and_finds_nothing() {
     // With the installation alone (its assets draw the map): a small map of its own for two days, the
     // same game twice.
-    use crate::play::tests::MapFile;
+    use crate::play::tests::{MapFile, deep};
     let install = crate::files::default_install();
     if !install.join("Data").exists() {
         return;
@@ -41,7 +41,7 @@ fn a_short_game_plays_itself_and_finds_nothing() {
         let of = (2, Some(true), &Computers::nobody());
         played((&file.0, 1, 7), of, &install, &rules).unwrap()
     };
-    let (first, again) = (play(), play());
+    let (first, again) = deep(|| (play(), play()));
     assert_eq!(first.found, []);
     assert!(first.checks > 5 && first.ended.0 >= 2, "{:?}", first.ended);
     assert_eq!((&first.steps, first.ended), (&again.steps, again.ended));
