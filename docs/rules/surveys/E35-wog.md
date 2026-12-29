@@ -2,7 +2,7 @@
 
 Date: 2026-11-30. Scope: E35 increment 1 (`docs/epics/E35-wog.md`). §1 the installed ERA build
 (T1a); §2 WoG 3.58f (T1b); §3 the diff (T1c); §4 the features and the fixes (T1d); §5 WoG's
-requirements for E18, the switches and the ERA profile (T1e). Input, not
+requirements for E18, the switches and the ERA profile (T1e), the content's records (§5.4, §5.5; T2). Input, not
 rules (`README.md`): a fact becomes binding when a task writes it into the catalog with its
 sources and tests.
 
@@ -1273,3 +1273,53 @@ no Refugee Camp becomes a creature of WoG's (`packs/wog/adventure.toml`). Three 
 the defender's copies 183 to 191 (equal records and names; their rows are placeholders); the
 Emissaries 160 to 163 (damage 0 to 0, which the battle part refuses); the Santa Gremlin's 1000 casts (the
 pack holds 255); the kind of the area shots (the two Sharpshooters, the Dracolich).
+
+### 5.5 The artifacts' records and the random draws (T2c2, 2026-12-29)
+
+Read from `h3era.exe`, ERA's plugins and the scripts; the harvest is `h3_harvest::wog::artifacts`.
+
+**Where they are.** `artraits.txt` fills a table of 171 records (0x20 bytes) at 0x7B6DA0, which SoD's
+pointer at `S:660B68` then names; the loader's row bound goes from 144 to 171 (`S:44CCA8`). The rows 0 to
+140 are SoD's in every number and position; 141 to 143 are SoD's three unused ones with other names and the
+misc slot; 146 to 156 have no position and no cost. ERA's JSON files give the 171 names and texts again
+and no number.
+
+**Primary skills.** WoG's table (0x7B8358) is SoD's 145 rows and 26 empty ones; one write after it
+(0x706C2B) gives the Crimson Shield 157 its +2 Defense. No other artifact of WoG's has any.
+
+**The Barbarian Lord's Axe 158 is a thirteenth combination** (0x788BF8, 32 records; made at 0x706C23): the
+Ogre's Club 10, the Targ 16, the Crown of the Supreme Magi 22 and the Tunic of the Cyclops King 28. The
+bounds of the assembling code go from 12 to 32 (`S:4DC3C6`, `S:4DC41A`, `S:4DC4A0`, `S:4E33DE`, `S:4E34B3`,
+`S:4E353F`), so it is assembled as SoD's are; its cost stays the table's 50 000 (the loader sums the parts
+of the first twelve alone). HotA's Ironfist of the Ogre has the same four parts.
+
+**No random draw of ERA's gives an artifact of WoG's.** `random_artifact_of_level` (SoD's 0x4C94D0,
+`S:4C9190`) keeps its bound of 144 records, and 141 to 143 keep SoD's disabled mark (+0x1C; the write at
+`S:44CCDD` goes to WoG's table). All 38 callers are SoD's (the map's random artifacts, chests, finds, banks,
+Black Markets, the Artifact Merchants, the start bonus), and the scripts' own random artifact (`UN:J6`) calls
+it too. The eleven bounds that go from 144 to 160 are bit-set tests and loops over the map's bans, not the
+draw.
+
+**WoG hands them out by WoGify** (option 143, on by default; `78 wog - wogify.erm`, function 677). After
+the draws it walks the artifacts lying on the map, skipping a quest's, a customised one and Armageddon's
+Blade, with counters that start at a random place:
+
+| Artifact on the map | Swapped | For |
+|---|---|---|
+| a relic | every 5th | one of 141, 142, 143, 159, 160 |
+| a combination | every 5th, at most two | 158 |
+| a major one | every 8th, at most two of each | 157 or Slava's Ring 155 |
+| a minor one | every 10th | the Warlord's Banner 156 |
+| a treasure, minor or major one left | every 5th | one of the Commanders' 146 to 154 |
+
+It makes the Commanders' artifacts minor ones (class 4) as it places them and Slava's Ring a major one
+(class 8); the table has all ten as relics. The Banner also comes with some banks, the week of monsters and
+the map rules; the Battle Academy sells a Commander's artifact for 15 000, where it asks three times the cost
+of any other. Options 176, 177, 226, 227, 234, 236 to 238, 241 and 243 take single ones out.
+
+**The engine does it otherwise** (E35 decision 24, the user): the pack's artifacts are in the regular pool by
+their class, the Commanders' with WoGify's classes and a cost of 5 000 (the Academy's third); the four that
+WoG prices nowhere cost the middle of SoD's class (141 to 143: 16 000, 156: 1 500). Over 400 new games 9 of
+the 30 minor artifacts being the Commanders' made 30 % of the merchants' minor ones theirs.
+
+**Placeholders, in no pack:** 144 and 145 (named -1 and -2), 161 to 170 (blank, for a map's own scripts).

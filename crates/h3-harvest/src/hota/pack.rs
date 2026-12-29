@@ -37,6 +37,8 @@ const GAME_TOWNS: usize = 9;
 const GAME_TERRAINS: usize = 10;
 /// HotA's terrains.
 const TERRAINS: usize = 2;
+/// The side of the game's largest map, and what each size adds to the one before it.
+const GAME_MAP: (i64, i64) = (144, 36);
 
 /// What the harvest reads: HotA's files, and the game's committed packs the pack stands on.
 #[derive(Debug, Clone, Copy)]
@@ -218,7 +220,7 @@ fn factions(
 
 /// Checks the numbers of `adventure.toml`'s hand-written part against HotA's: each new terrain's step
 /// costs, plain and with the three levels of Pathfinding (`terrain10`'s and `terrain11`'s "Step
-/// costs"; HT-27).
+/// costs"; HT-27), and the largest map (`mapsize0`'s names of the sizes past the game's; HT-31).
 ///
 /// # Errors
 /// A file that does not parse, or every difference found, one per line.
@@ -257,6 +259,16 @@ pub fn check_adventure(dat_bytes: &[u8], adventure: &str) -> Result<(), String> 
                 "adventure.toml: `{id}` costs {ours:?}, HotA's {theirs:?}"
             );
         }
+    }
+    let sizes = dat.text("mapsize0", 7)?.split_whitespace().count();
+    let (largest, step) = GAME_MAP;
+    let theirs = i64::try_from(sizes).map_or(0, |sizes| largest + step * sizes);
+    let ours = file.get("largest_map").and_then(toml::Value::as_integer);
+    if ours != Some(theirs) {
+        let _ = writeln!(
+            wrong,
+            "adventure.toml: the largest map is {ours:?}, HotA's {theirs}"
+        );
     }
     if wrong.is_empty() {
         Ok(())

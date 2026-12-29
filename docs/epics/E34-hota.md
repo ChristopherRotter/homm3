@@ -129,7 +129,7 @@ Scope, tasks and exit verbatim in `E34-archive.md`; each task's record in `E34-l
 ## M2 — The `hota` pack (refined)
 
 Refined 2026-11-30 at M1's checkpoint (HTA-Q2). E18 is done (2026-12-01, ADR-0031): its shape
-is in. **T2a done** 2026-12-05 (decision 10), **T2b done** 2026-12-29 (decision 11), T2c1 to T2c3b done; T2c3c next.
+is in. **T2a done** 2026-12-05 (decision 10), **T2b done** 2026-12-29 (decision 11), T2c done; T2d next.
 
 Scope: HotA 1.8.1's gameplay data, harvested by the hota lane (decision 9) from the user's
 installation into `packs/hota/`, a pack on `sod` (decision 2): the new content (the survey's D
@@ -179,15 +179,14 @@ built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers
     - **T2c3b — done** 2026-12-29 (`E34-log.md`, `## M2 T2c3b`): the three special battlefields with
       their grounds and 47 of the 60 obstacles (HT-29; thirteen are placed by no battle's start; the
       draw's own order is HTA-STUB-8).
-    - **T2c3c — The other objects** (HT-22, HT-25, HT-31): classes 144 to 146 by subclass
-      (`actobj`, `picobj`, `impobj`), the monoliths' new colours, the map sizes. `HotA.dat`'s string 8
-      of each entry says what a visit does (Colosseum: +2 power or knowledge, as the Arena; Gazebo:
-      2 000 experience for 1 000 gold; Mineral Spring: +1 luck, +600 points). On the game's own kinds:
-      the Observation Tower (58, 1), the Cannon Yard (106, 1), a level-4 shrine (88, 3), monoliths 43
-      and 44 to 11, 45 to 20. The amounts not said there are code or HotA's site.
+    - **T2c3c — done** 2026-12-29 (`E34-log.md`, `## M2 T2c3c`): 29 other objects, ten in the
+      game's terms and nineteen named (HTA-STUB-9), the monoliths' channels to 11 and 24, the largest
+      map 252 (HT-22, HT-25, HT-31; the data of HT-23).
 - **T2d — SoD's content changed.** The overrides from `HotA_lng.lod`'s 35 changed tables and
   `HotA.dat`: creatures' numbers (HT-35), spells' numbers (HT-37), artifacts (HT-41), starting
-  armies (HT-42), banks (HT-45), renames (HT-48), fight and AI values (HT-50).
+  armies (HT-42), banks (HT-45), renames (HT-48), fight and AI values (HT-50). Split into T2d1
+  (creatures, no format change), T2d2 (the core's new override kinds), T2d3 (the map's and the
+  towns') by what the pack format has: the lane's `QUEUE.md`.
 - **T2e — The edition switched on, the inboxes filled.** The pack sets each R item's switch to
   HotA's value (E18's shape), HotA's column of E35's switch table confirmed or corrected
   (`docs/rules/surveys/E35-wog.md` §5.2; the survey's HT-42, -47, -52, -54, -60, -61, -62); the items of M3 to M7 go to their lanes' inboxes (battle, adventure,

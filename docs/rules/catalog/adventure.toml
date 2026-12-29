@@ -4915,7 +4915,7 @@ id       = "ADV-OBJ-008"
 title    = "An object entered and never visited: the Market of Time"
 context  = "adventure"
 status   = "verified"
-summary  = "The Market of Time (`ObjectKind::Empty`, the original's class 50 subclass 0; E08 T141a, increment 15's design note section 2; the base pack's `base:market_of_time`, imported from class 50 since map import v29, no body) has no owner, no mark and no parameter. It is entered (class 50 is on neither of the original's lists), not from above: a step onto its entrance ends the move there at the step's price, as every entrance's, and nothing happens: no outcome, no event beyond the step. A hero standing on it has nothing to revisit (*agent's call*: the original's visit of its class does nothing, so no `Revisit` is listed and one is refused, `NothingToRevisit`)."
+summary  = "The Market of Time (`ObjectKind::Empty`, the original's class 50 subclass 0; E08 T141a, increment 15's design note section 2; the base pack's `base:market_of_time`, imported from class 50 since map import v29, no body) has no owner, no mark and no parameter. It is entered (class 50 is on neither of the original's lists), not from above: a step onto its entrance ends the move there at the step's price, as every entrance's, and nothing happens: no outcome, no event beyond the step. A hero standing on it has nothing to revisit (*agent's call*: the original's visit of its class does nothing, so no `Revisit` is listed and one is refused, `NothingToRevisit`). Since E34 M2 T2c3c an object without an effect may also be visited from a neighbour (the `hota` pack's objects of class 145 and 146 whose visits are not built, HTA-STUB-9): the hero stops beside it and nothing happens."
 numeric  = "integer"
 
   [[rule.source]]

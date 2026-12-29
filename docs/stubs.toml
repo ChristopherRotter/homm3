@@ -459,6 +459,12 @@ where  = "crates/h3-harvest/src/wog/creatures.rs::harvest"
 reason = "The `wog` pack's 25 creatures have WoG's numbers, town, level and flags, but none of the abilities that are WoG's code (the Ghost's gains from its kills, the Werewolf's full moon, the Santa Gremlin's gift behind its 1000 casts, the immunities and spells of the 8th-level creatures, ...), only the two SoD's code gives by a flag alone (every neighbour struck, the fire school's immunity). The flag of an area shot is left out of the Arctic and Lava Sharpshooters and the Dracolich, whose shot's kind is not read. The four Emissaries (160 to 163) are in no pack: they do no damage, which the battle part refuses for a creature that is no war machine. No creature of WoG's is another's upgrade yet. Lifted by E35 increment 6 (the new creatures)"
 epic   = "E35"
 
+[[stub]]
+id     = "WOG-STUB-2"
+where  = "crates/h3-harvest/src/wog/artifacts.rs::harvest"
+reason = "The `wog` pack's 18 artifacts have their names, classes, slots and costs, the Crimson Shield's +2 Defense and the parts of the Barbarian Lord's Axe, and nothing of what WoG's code and scripts do with them (the Magic Wand's daily changes, the Gold Tower Arrow, Monster's Power, the shield's and the Axe's strikes, Dragonheart's dragons, the Gate Key's lock, ...). The ten artifacts of the Commanders and the Warlord's Banner have no slot: a hero carries them and has nobody to give them to. Lifted by E35 increments 4 (the Banner, with the stack experience), 5 (the Commanders') and 7 (the rest)"
+epic   = "E35"
+
 # --- hota (HTA-STUB-<n>) ---
 
 [[stub]]
@@ -507,4 +513,10 @@ epic   = "E34"
 id     = "HTA-STUB-8"
 where  = "crates/h3-harvest/src/hota/battlefields.rs (packs/hota/battle.toml's obstacles)"
 reason = "With the hota pack a tile's battle obstacles are not the layout HotA gives it (HT-29, BAT-GEO-004, ADV-QUIRK-5). HotA's code draws a type among the game's 91 usual and 34 absolute ones on the game's grounds (every new type taken out first) and among the ground's own types alone on its new terrains and battlefields (0x10186420, 0x101880E0); generate_original_obstacles draws among the ruleset's whole list, 129 and 43, and passes over the types of another ground. The same types stand with the same chances. Without the hota pack nothing differs. Lifted by a sampler that knows each ground's list, with the battle lane (beside BAT-STUB-25)."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-9"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
+reason = "Nineteen of HotA's map objects do what the adventure has no term for (HT-22 to HT-24): the Temple of Loyalty, Skeleton Transformer, Watering Place, Hermit's Shack, Junkman, Warlock's Lab, Prospector, Trailblazer, Trapper Lodge, Ancient Lamp, Vial of Mana, Seafaring Academy, Observatory, Altar of Mana, Town Gate, Ancient Altar, Airship Yard, the second Hill Fort and the Grave. packs/hota/adventure.toml names each; visited, they do nothing (the Lamp and the Vial also stay). Its five Sea Portals (two-way monoliths 8 and 21 to 24) are monoliths a game's build refuses on water (ADV-QUIRK-44). The Quest Gate (class 212 subclass 1000) has no type: a map with one is refused, for an open gate would change its game."
 epic   = "E34"
