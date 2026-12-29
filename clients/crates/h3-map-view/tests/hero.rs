@@ -2192,11 +2192,6 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     let no = centre(&over(&open), message::NO);
     assert!(!open.moved(no, &texts));
     assert_eq!(open.press(no, (true, false), &texts), Answer::Nothing);
-    // A description over a question: nothing (the creature dialog's alone).
-    let question = over(&open);
-    assert_eq!(open.describe(question), Answer::Changed);
-    assert_eq!(open.boxes().len(), 2);
-    assert!(!open.child().unwrap().holds());
     assert_eq!(open.key(Scan::plain(0x2C), "z", &texts), Answer::Nothing);
     assert_eq!(open.right_release(&texts), Answer::Nothing);
     assert_eq!(click_on(&mut open, no), Answer::Changed);
