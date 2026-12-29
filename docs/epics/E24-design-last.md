@@ -472,7 +472,8 @@ A defended battle's return (`timeline/defend.rs`) uses its outcome alone: each l
 | a monster's treasure, beaten or joined: its artifact | none; ADVEVENT 2 with a full backpack | artifact (8) | none |
 | its resources, each | none | the resource | none |
 
-A resource of a treasure is given as its own box closes: the bar follows. The engine tells a treasure's artifact with no room for it
+A resource of a treasure is given as its own box closes: the bar follows. The group of a monster that joins and what its artifact raises
+show as its removal begins (recorded, `after-join` at 1860), a beaten one's artifact once it is gone (`after-order` at 3880). The engine tells a treasure's artifact with no room for it
 (`NothingGained { why: Full }`, to its owner; it told nothing before). A guarded pile's take is its plain visit's (kind 6).
 
 ### 9.43 A hidden battle (Quick Combat; `CLT-STUB-22`, `MCL-STUB-125`)

@@ -1141,7 +1141,7 @@ pub fn live_reply(
     };
     // A monster's that joined at its army dialog's close (E24 L4).
     if let Some((_, class)) = object {
-        painter.treasured(&mut reply, visit, (class, nth, true))?;
+        painter.treasured(&mut reply, visit, (class, nth), (true, true))?;
     }
     Ok(Some(reply))
 }
@@ -1205,9 +1205,9 @@ fn worn(art: &FindArt, artifact: Option<u16>) -> Gain {
     }
 }
 
-/// The visitor's status `shown` after `answer` in play: with its gain, or where it takes an object off
-/// the map after a battle or a monster's treasure (E24 L4, recorded: `after-order` at 3880), once that
-/// is gone.
+/// The visitor's status `shown` after `answer` in play: with its gain (a joined monster's too, recorded:
+/// `after-join` at 1860), or where it takes an object off the map after a battle (E24 L4, recorded:
+/// `after-order` at 3880), once that is gone.
 pub(crate) fn shown_late(
     answer: &mut Answer,
     shown: Option<HeroShown>,
@@ -1215,7 +1215,7 @@ pub(crate) fn shown_late(
 ) {
     let boxed = !answer.boxes.is_empty();
     let late = match (fought, answer.taken) {
-        (Some(AfterBattle::Taken), _) | (None, Some((_, Fade::Killfade))) => boxed,
+        (Some(AfterBattle::Taken), _) => boxed,
         (Some(_), taken) => taken.is_some(),
         (None, _) => false,
     };
@@ -4626,7 +4626,7 @@ impl<'a> Painter<'a> {
                     }
                     // A monster's treasure that joined (E24 L4): its boxes before its removal.
                     if let (Some(v), Some(reply)) = (visit, &mut question.yes) {
-                        self.treasured(reply, v, (placed_on[0], 0, open.is_some()))?;
+                        self.treasured(reply, v, (placed_on[0], 0), (open.is_some(), false))?;
                     }
                     // Pandora's Box's own text first, a box of its own (design §5.4's table:
                     // `visit_pandora_box` 0x4A0C50; the map's, R2-4): its question's as the
@@ -4814,8 +4814,9 @@ impl<'a> Painter<'a> {
     }
 
     /// The boxes of what the monster of `visit` that joined with its answer `nth` gives (E24 L4,
-    /// `engine::visits::joined_treasure`), on its answer's `reply` whose gain holds it where play's
-    /// (`live`); nothing for another object of `class`.
+    /// `engine::visits::joined_treasure`), on its answer's `reply`, whose gain has its resources in it
+    /// already where `held` (a later question's, by all its events); play's (`live`) an artifact's skill
+    /// by the engine's facts; nothing for another object of `class`.
     ///
     /// # Errors
     /// A box does not lay out.
@@ -4823,23 +4824,33 @@ impl<'a> Painter<'a> {
         &mut self,
         reply: &mut Answer,
         visit: &engine::Visit,
-        (class, nth, live): (u32, usize, bool),
+        (class, nth): (u32, usize),
+        (live, held): (bool, bool),
     ) -> Result<(), String> {
         let Some(treasure) = engine::visits::joined_treasure(visit, class, nth) else {
             return Ok(());
         };
         let (boxes, last) = treasure.told(&self.assets.tables.texts);
-        // What the join itself changed (its creatures, its price) shows as the first box opens.
-        let mut own = reply.gain;
-        for (own, more) in own.resources.iter_mut().zip(treasure.resources) {
-            *own -= if live { more } else { 0 };
+        // Its price is paid as the first box opens; the creatures it brought and what the artifact
+        // raises show with the view's draw before its removal, the last box closed (recorded,
+        // `after-join` at 1860).
+        let mut price = reply.gain.resources;
+        for (paid, more) in price.iter_mut().zip(treasure.resources) {
+            *paid -= if held { more } else { 0 };
         }
+        let paid = Gain {
+            resources: price,
+            ..Gain::default()
+        };
         reply.boxes = (boxes.iter().enumerate())
-            .map(|(k, (told, shows))| Ok((self.told(told)?, if k == 0 { own } else { *shows })))
+            .map(|(k, (told, shows))| Ok((self.told(told)?, if k == 0 { paid } else { *shows })))
             .collect::<Result<_, String>>()?;
-        reply.gain = last;
         let art = &self.assets.tables.map.finds;
-        reply.after = worn(art, treasure.artifact.filter(|_| !live));
+        reply.gain = Gain {
+            resources: last.resources,
+            skills: worn(art, treasure.artifact.filter(|_| !live)).skills,
+            ..reply.gain
+        };
         Ok(())
     }
 
