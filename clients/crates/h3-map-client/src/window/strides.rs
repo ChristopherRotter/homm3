@@ -60,6 +60,12 @@ pub(super) enum Pass {
 }
 
 impl Strides {
+    /// Whether a walk is under way: where the timeline waits for its next step nothing may change on
+    /// the map, so the window looks no further ahead than on another's turn ([`super::ahead`]).
+    pub(super) const fn walks(&self) -> bool {
+        self.0.is_some()
+    }
+
     /// The walk `walk` begun, read up to the viewer's message `read`, still in progress or not.
     pub(super) fn begun(&mut self, walk: usize, read: u32, open: bool) {
         self.0 = open.then_some(On {

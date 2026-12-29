@@ -2,7 +2,7 @@
 //! millisecond at a time until something changes, so a map that stands still costs the whole reach of a
 //! look: on another player's turn, whose map may stand still until the host tells more, the window looks
 //! a little ahead at a time (E24 L2: a look of ten minutes stood play's loop still for a second, and with it
-//! the computers' turns shown).
+//! the computers' turns shown); so too in the viewer's own walk its host takes step by step (L7).
 
 use super::LOOK_AHEAD_MS;
 

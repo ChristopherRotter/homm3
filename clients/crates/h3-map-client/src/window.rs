@@ -3482,7 +3482,10 @@ pub(crate) fn reported(
                 Some(_) if !pending.is_empty() => Ok(next.as_ref().map(|f| f.change.clone())),
                 Some(f) => {
                     let now = clock.ms(win.ticks_ns());
-                    replay.after(f.change.t, looked.past(f.change.t, now, waits))
+                    replay.after(
+                        f.change.t,
+                        looked.past(f.change.t, now, waits || strides.walks()),
+                    )
                 }
                 None => replay.at(0).map(Some),
             }
@@ -6888,7 +6891,7 @@ pub(crate) fn reported(
                     hold = None;
                     let now = clock.ms(win.ticks_ns());
                     replay
-                        .after(t, looked.past(t, now, waits))
+                        .after(t, looked.past(t, now, waits || strides.walks()))
                         .map_err(unplayable)?
                         .map(|c| Frame::of(&mut painter, c, look, (&*win, &mut maker)))
                         .transpose()?

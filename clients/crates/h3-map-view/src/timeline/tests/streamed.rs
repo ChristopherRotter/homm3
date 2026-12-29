@@ -298,6 +298,8 @@ fn a_message_in_the_last_step_waits_where_it_returned_what_is_visited() {
 #[test]
 fn with_show_route_off_a_stop_forgets_the_way() {
     let mut start = hosted_start(3);
+    // (One that cannot move shows its path.)
+    start.kingdom.heroes[0].movable = true;
     let host: &mut Hosted = start.host.as_mut().unwrap();
     host.reaches.push((stand(0), east_reach()));
     host.options.push((
