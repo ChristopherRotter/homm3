@@ -254,6 +254,9 @@ pub struct OtherWalk {
 pub struct OtherEnd {
     /// The walk's steps up to it.
     pub after: usize,
+    /// The number of the record's message that told it (E24 L3, R-l3-5: how far the map is behind
+    /// what it was told, `crate::timeline::Loop::behind`).
+    pub message: Option<u32>,
     /// The pickups taken after it (`ObjectRemoved` of a pile, a campfire, an artifact, a scroll, a
     /// chest or a find: [`pickup`]), by their anchors: the hero turned to the first, its dissolve.
     pub taken: Vec<Pos>,
@@ -327,6 +330,8 @@ pub struct OtherStep {
 struct OtherOpen {
     player: u8,
     colour: u8,
+    /// The number of the message being read.
+    message: u32,
     walks: Vec<OtherWalk>,
     /// Whether the command's events under way have a step (E24 M4 T4c2: an object removed in a
     /// command without one is taken without a walk; E24 M4 T6, R1-3: its first step a new move).
@@ -340,11 +345,13 @@ struct OtherOpen {
 }
 
 impl OtherOpen {
-    /// Player `player`'s turn started, its colour by `observation`.
-    fn new(observation: &GameObservation, player: u8) -> Self {
+    /// Player `player`'s turn started, told in the message numbered `message`, its colour by
+    /// `observation`.
+    fn new(observation: &GameObservation, player: u8, message: u32) -> Self {
         Self {
             player,
             colour: colour(observation, player),
+            message,
             walks: Vec::new(),
             stepped: false,
             apart: false,
@@ -353,9 +360,18 @@ impl OtherOpen {
         }
     }
 
-    /// The next message's events: a command's.
-    fn command(&mut self) {
-        (self.stepped, self.apart) = (false, false);
+    /// The next message, numbered `message`: a command's events.
+    fn command(&mut self, message: u32) {
+        (self.stepped, self.apart, self.message) = (false, false, message);
+    }
+
+    /// The end of a move after `after` steps, told now.
+    fn told(&self, after: usize) -> OtherEnd {
+        OtherEnd {
+            after,
+            message: Some(self.message),
+            ..OtherEnd::default()
+        }
     }
 
     /// What the turn tells now without a step of the command's (E24 M8 T9, *provisional*): an end
@@ -366,12 +382,10 @@ impl OtherOpen {
             self.walks.push(OtherWalk::none());
         }
         let last = self.walks.len() - 1;
+        let told = self.told(self.walks[last].steps.len());
         let walk = &mut self.walks[last];
         if !core::mem::replace(&mut self.apart, true) || walk.ends.is_empty() {
-            walk.ends.push(OtherEnd {
-                after: walk.steps.len(),
-                ..OtherEnd::default()
-            });
+            walk.ends.push(told);
         }
         let end = walk.ends.len() - 1;
         &mut walk.ends[end]
@@ -778,7 +792,7 @@ pub fn played_drawn(
         .and_then(|p| u8::try_from(p).ok());
     let mut other: Option<OtherOpen> = acting
         .filter(|_| waits)
-        .map(|p| OtherOpen::new(&observation, p));
+        .map(|p| OtherOpen::new(&observation, p, loaded.record.header.first));
     // What is due at the next turn table (E24 M4 T6, R1-6: what a turn without a step in sight
     // told; since E24 M8 T9 what a new day tells), and what each table was given.
     let mut due = OtherEnd::default();
@@ -1001,7 +1015,7 @@ pub fn played_drawn(
                 // Where its start's events begin, and the view before them (E24 M7 T6c4).
                 let mut started = None;
                 if let Some(o) = &mut other {
-                    o.command();
+                    o.command(*n);
                 }
                 starting = None;
                 let mut own_told = Sighted::default();
@@ -1274,7 +1288,7 @@ pub fn played_drawn(
                             started = Some((k, observation.clone()));
                         }
                         GameEvent::TurnStarted { player } => {
-                            other = Some(OtherOpen::new(&observation, *player));
+                            other = Some(OtherOpen::new(&observation, *player, *n));
                         }
                         GameEvent::TurnEnded { player } => {
                             if let Some(o) = other.take_if(|o| o.player == *player) {
@@ -1387,7 +1401,7 @@ pub fn played_drawn(
                     (visiting, came_back) = (false, false);
                 }
             }
-            ServerMessage::GameReveal { reveal, .. } => {
+            ServerMessage::GameReveal { n, reveal } => {
                 // An answer's reveal (E24 M5 T4c: a Cartographer's map), kept by its answer.
                 let answered = visits
                     .last_mut()
@@ -1460,7 +1474,7 @@ pub fn played_drawn(
                             // Another player's turn's, an end of its own: its message comes after
                             // the command's events, which a live view may have taken already.
                             (Some(o), _) => {
-                                o.command();
+                                o.command(*n);
                                 o.aside().told.add(sighted);
                             }
                             (None, Some(table)) => at_table(&mut between, table, sighted),
@@ -1764,26 +1778,21 @@ fn other_event(other: &mut OtherOpen, event: &AdventureEvent, seen: &Seen<'_>) {
                 sea: sighted.map(|(_, boat, _)| Sea::Seen(boat)),
                 facing: sighted.and_then(|(.., facing)| facing),
             };
+            let told = other.told(1);
             match other.walks.last_mut().filter(|w| w.hero == *hero) {
                 Some(walk) => {
                     walk.steps.push(step);
                     let after = walk.steps.len();
                     match walk.ends.last_mut().filter(|_| !first) {
                         Some(end) => end.after = after,
-                        None => walk.ends.push(OtherEnd {
-                            after,
-                            ..OtherEnd::default()
-                        }),
+                        None => walk.ends.push(OtherEnd { after, ..told }),
                     }
                 }
                 None => other.walks.push(OtherWalk {
                     hero: *hero,
                     came,
                     steps: vec![step],
-                    ends: vec![OtherEnd {
-                        after: 1,
-                        ..OtherEnd::default()
-                    }],
+                    ends: vec![told],
                 }),
             }
         }

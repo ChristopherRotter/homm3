@@ -732,6 +732,12 @@ impl Replay {
         self.l.popup_asked()
     }
 
+    /// How far the map is behind what its host told as far as the loop ran (E24 L3, [`Loop::behind`]).
+    #[must_use]
+    pub fn behind(&self) -> Option<u32> {
+        self.l.behind()
+    }
+
     /// The popup asked given by the host (E24 M6 T9, [`Loop::give_popup`]), the loop run again from
     /// the millisecond it shows from.
     pub fn give_popup(&mut self, popup: &Popup) {

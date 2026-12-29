@@ -168,7 +168,12 @@ Local: the play tests on the installation (`play::tests::popups`), the harness's
 `sounds --check`, `check-docs`, `check-stubs`, `check-exe-map`; `h3map.py drawn --only` of the popup's and the level-up's
 earlier recordings the same. `h3map.py drawn` in full and the scoped verify are the integrator's.
 
-**Left.** `MCL-STUB-160`, `MCL-STUB-161`.
+**After the review** (R-l3-1 to -6, all mended, each with a test): the town row's popup by the slot's entrance; a
+look let go before its answer forgotten; the turn's expiry after the held text; a long still box played again from half a
+second before the input; a popup told as the screen shows the map, not as the seat's view already knows it
+(`Loop::behind`, `Seats::view_before`; new: `MCL-STUB-187`, the engine's own answers); `map.toml`'s 0x4F0B20.
+
+**Left.** `MCL-STUB-160`, `MCL-STUB-161`, `MCL-STUB-187`.
 
 ## L4 — After a battle
 

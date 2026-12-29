@@ -57,8 +57,9 @@ impl Looks {
     }
 }
 
-/// The popup `asked` laid out from the session's view now, or why not; none outside while a
-/// server's answer has not come. `painter` lays its texts out, `hover` the mouse-over's facts.
+/// The popup `asked` laid out from the session's view as the map shows it (`behind`: the message whose
+/// changes it does not show yet, [`h3_map_view::timeline::Loop::behind`]), or why not; none outside
+/// while a server's answer has not come. `painter` lays its texts out, `hover` the mouse-over's facts.
 ///
 /// # Errors
 /// The session's.
@@ -67,8 +68,11 @@ pub(crate) fn lay(
     fixed: Fixed<'_>,
     (painter, hover): (&mut Painter<'_>, Option<&Hover>),
     asked: &PopupAsked,
+    behind: Option<u32>,
 ) -> Result<Option<Result<MessageBox, String>>, String> {
-    let Some(view) = s.view() else {
+    // stub: MCL-STUB-187 (the engine's own answers below are the game's now)
+    let shown = behind.and_then(|n| s.view_before(n));
+    let Some(view) = shown.or_else(|| s.view()) else {
         return Ok(Some(Err("the session gives no view".into())));
     };
     let (layout, texts) = (fixed.layout, fixed.catalogue);

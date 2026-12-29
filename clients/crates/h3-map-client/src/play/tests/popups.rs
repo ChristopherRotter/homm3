@@ -11,14 +11,16 @@ use h3_map_view::popup::text::Help;
 use h3_map_view::popup::{PopupAsked, PopupOf, Stand, TileOf, TownOf};
 use h3_map_view::status::id;
 use h3_map_view::timeline::{Loop, Rules, Start};
-use h3_protocol::wire::game::{AdventureCommand, GameCommand};
+use h3_protocol::wire::game::{AdventureCommand, GameCommand, GameObservation, Pos};
 use h3_ui::message::{self, MessageBox};
 
 use super::end::{kept as kept_of, seen};
+use super::graft::{View, row, waited_for};
 use super::hosted::{BEGAN, UP, walked};
 use super::town::{Drawn, with_game};
 use super::{Kept, online_view};
 use crate::hot_seat::UNLIMITED;
+use crate::hot_seat::tests::{hero, walk};
 use crate::paint::{self, Assets, Painter, Setup};
 use crate::popup_play;
 use crate::remote::tests::{rules as host_rules, uploaded_pair};
@@ -64,7 +66,7 @@ impl<'a> Pressed<'a> {
     ) -> (Result<MessageBox, String>, bool) {
         for pass in 0..500 {
             let texts = (&mut self.painter, self.start.hover.as_deref());
-            if let Some(laid) = popup_play::lay(s, fixed, texts, asked).unwrap() {
+            if let Some(laid) = popup_play::lay(s, fixed, texts, asked, None).unwrap() {
                 return (laid, pass > 0);
             }
             s.tick(BEGAN).unwrap();
@@ -275,7 +277,7 @@ fn a_released_press_s_answer_is_not_the_next_one_s() {
         let first = asked(500);
         looks.pass(&mut served, Some(&first));
         let texts = (&mut pressed.painter, pressed.start.hover.as_deref());
-        let laid = popup_play::lay(&mut served, fixed(drawn), texts, &first);
+        let laid = popup_play::lay(&mut served, fixed(drawn), texts, &first, None);
         assert!(laid.unwrap().is_none());
         looks.pass(&mut served, None);
         // Blue digs where its hero stands.
@@ -294,7 +296,7 @@ fn a_released_press_s_answer_is_not_the_next_one_s() {
         let next = asked(9_000);
         looks.pass(&mut served, Some(&next));
         let texts = (&mut pressed.painter, pressed.start.hover.as_deref());
-        let laid = popup_play::lay(&mut served, fixed(drawn), texts, &next);
+        let laid = popup_play::lay(&mut served, fixed(drawn), texts, &next, None);
         assert!(laid.unwrap().is_none(), "an old answer");
         let laid = pressed.laid(&mut served, fixed(drawn), &next).0.unwrap();
         let text = line(&laid);
@@ -302,6 +304,93 @@ fn a_released_press_s_answer_is_not_the_next_one_s() {
             .texts
             .text("map.popup.diggable", &h3_ui::text::Args::new());
         assert!(!text.ends_with(&dug), "{text}");
+    });
+}
+
+/// R-l3-5: a popup tells the map as the screen shows it (the original's one state, which another
+/// machine's messages change one after another as it shows them, `network_map_message` 0x482010): Red's
+/// town while Blue's hero walks up to take it, told already, as before the walk; Blue's once it came.
+#[test]
+fn a_town_s_popup_under_its_taker_s_walk_is_as_before_it() {
+    let text = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [5, 5], class = 2 }, { at = [7, 9], owner = 1 }]\n\
+        towns = [{ at = [14, 9], faction = 0, owner = 0, buildings = \"fort\" }, \
+        { at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
+        { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }]\n\
+        view = [0, 0, 0]\n";
+    with_pressed(text, "right-press-taken", |assets, drawn, s| {
+        let map = s.map().to_path_buf();
+        let (mut online, blue, _host) = uploaded_pair("right-press-taken", &map, None);
+        let mut blue = blue.seated();
+        let rules = host_rules();
+        let mut kept = Kept::default();
+        let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
+        assert!(viewed.tick(0).unwrap());
+        let manifest = viewed.record().unwrap().0.header.manifest;
+        let drawn = &Drawn {
+            manifest: &manifest,
+            ..*drawn
+        };
+        let mut view = View::new(assets, &viewed);
+        view.show(200);
+        view.end_turn(&mut viewed);
+        waited_for(&mut viewed, |p| p.others.last().is_some_and(|o| o.open));
+        view.graft(&viewed).unwrap();
+        view.show(view.t + 200);
+        // The town's row of Red's list: its entrance two tiles left of its anchor.
+        let red = viewed.view().unwrap();
+        let first = red.towns.iter().find(|t| t.anchor.y == 9).unwrap();
+        let gate = Pos {
+            x: first.anchor.x - 2,
+            ..first.anchor
+        };
+        let door = [gate.x, gate.y].map(|n| u8::try_from(n).unwrap());
+        let of = TownOf::Listed(
+            0,
+            Some(h3_map::model::Pos {
+                x: door[0],
+                y: door[1],
+                z: 0,
+            }),
+        );
+        let told = |view: &mut View<'_>, viewed: &mut dyn Session| {
+            let asked = PopupAsked {
+                at: view.t,
+                stand: Stand::Row(228),
+                selected: None,
+                of: PopupOf::Town(of),
+            };
+            let behind = view.replay.behind();
+            let texts = (&mut view.painter, view.start.hover.as_deref());
+            let laid = popup_play::lay(viewed, fixed(drawn), texts, &asked, behind);
+            (behind.is_some(), laid.unwrap().unwrap().unwrap())
+        };
+        let before = told(&mut view, &mut viewed);
+        assert!(!before.0);
+        let theirs = PlayerId::new(1);
+        while blue.turn() != Some(theirs) {
+            blue.listen().unwrap();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let (hero, at) = hero(&blue, theirs);
+        let taken = walk(hero, row(at.x, gate.x, at.y));
+        assert_eq!(blue.play(theirs, taken).unwrap(), None);
+        waited_for(&mut viewed, |p| {
+            p.others.last().is_some_and(|o| !o.walks.is_empty())
+        });
+        let held = viewed.view().unwrap();
+        let owner = |view: &GameObservation| {
+            let mut towns = view.towns.iter();
+            towns.find(|t| t.anchor == first.anchor).unwrap().owner
+        };
+        assert_eq!((owner(&red), owner(&held)), (Some(0), Some(1)));
+        view.graft(&viewed).unwrap();
+        view.show(view.t + 100);
+        let walking = told(&mut view, &mut viewed);
+        assert_eq!(walking, (true, before.1.clone()));
+        view.show(view.t + 5_000);
+        let after = told(&mut view, &mut viewed);
+        assert!(!after.0 && after.1 != before.1);
     });
 }
 

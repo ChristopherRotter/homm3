@@ -1729,6 +1729,22 @@ impl<H: Host> Seats<H> {
             .collect()
     }
 
+    /// `player`'s view as the messages it was told before the one numbered `n` left it (E24 L3, R-l3-5):
+    /// the game as a map behind what it was told shows it; none where its record begins later.
+    #[must_use]
+    pub fn view_before(&self, player: PlayerId, n: u32) -> Option<GameObservation> {
+        let told = self.told.get(player.index())?;
+        let later = |m: &ServerMessage| number(m).is_some_and(|k| k >= n);
+        let told = told.split(later).next().unwrap_or_default();
+        let whole = |m: &ServerMessage| matches!(m, ServerMessage::GameSnapshot { .. });
+        let from = told.iter().rposition(whole)?;
+        let mut seat = Seat::new(player, player.raw(), true, None);
+        for message in &told[from..] {
+            seat.fold(message.clone()).ok()?;
+        }
+        seat.view
+    }
+
     /// `player`'s record so far (E24 M8 T1b: its header and its frames as delivered, as
     /// `GameSession::record` writes it: the header line, then one line per message), none for a
     /// player outside the game.

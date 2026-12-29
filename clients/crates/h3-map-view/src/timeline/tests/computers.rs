@@ -1034,6 +1034,30 @@ fn a_computers_moves_each_end_and_take_after_their_own() {
 }
 
 #[test]
+fn the_map_is_behind_by_the_first_message_no_walk_reached() {
+    // R-l3-5: a walk of two commands' moves told in the messages 40 and 43, before its turn, under
+    // way and after each move's end; one shown again hides nothing.
+    let (mut start, ..) = computing("ai-walk");
+    let walk = &mut start.turns[0].walks[0];
+    let told = |after, message| End {
+        after,
+        message: Some(message),
+        ..End::default()
+    };
+    walk.ends = vec![told(2, 40), told(walk.steps.len(), 43)];
+    let mut behind: Vec<_> = (1..=3_000)
+        .step_by(100)
+        .map(|t| run_from(&start, "ai-walk", t).behind())
+        .collect();
+    behind.dedup();
+    assert_eq!(behind, [Some(40), Some(43), None]);
+    let mut again = run_from(&start, "ai-walk", 200);
+    assert_eq!(again.behind(), Some(40));
+    again.drawn.replaying = true;
+    assert_eq!(again.behind(), None);
+}
+
+#[test]
 fn a_computers_move_end_s_other_changes() {
     // E24 M4 T6 (the reviewer's R1-5): at a move's end an object removed at once (a monster
     // beaten: no dissolve), a flag raised in the computer's colour, a hero lost drawn nowhere;
