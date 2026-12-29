@@ -2,4 +2,13 @@
 # pixels inside its box (the cursor's square at a kept pointer masked) or, once closed,
 # of its `answer` line; the pointer kept (`-`: parked).
 # `<id> <sha256, 16 digits> <x>,<y>|-`.
+few 9703399858a937a9 -
+few-expired 9703399858a937a9 -
+few-key 9703399858a937a9 -
+hero 9703399858a937a9 -
+long a809e97cd05b770a -
+many cf68cdc306e492f9 -
+meeting 4528a9fc0f1ae48d -
 none e8c6563249b24198 -
+press-ok ad365f78e88549df 545,518
+seventeen 40a456e0fe9d43b9 -

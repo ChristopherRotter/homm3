@@ -1,6 +1,7 @@
 //! The quest log's texts (E24 L9): each mission's row of the engine's log, the hero's own name, a
 //! type without a log text.
 
+#[cfg(test)]
 extern crate std;
 
 use alloc::string::ToString;
