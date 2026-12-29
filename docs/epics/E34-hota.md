@@ -129,7 +129,7 @@ Scope, tasks and exit verbatim in `E34-archive.md`; each task's record in `E34-l
 ## M2 — The `hota` pack (refined)
 
 Refined 2026-11-30 at M1's checkpoint (HTA-Q2). E18 is done (2026-12-01, ADR-0031): its shape
-is in. **T2a done** 2026-12-05 (decision 10), **T2b done** 2026-12-29 (decision 11), T2c1 to T2c3a done; T2c3b next.
+is in. **T2a done** 2026-12-05 (decision 10), **T2b done** 2026-12-29 (decision 11), T2c1 to T2c3b done; T2c3c next.
 
 Scope: HotA 1.8.1's gameplay data, harvested by the hota lane (decision 9) from the user's
 installation into `packs/hota/`, a pack on `sod` (decision 2): the new content (the survey's D
@@ -176,7 +176,8 @@ built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers
     - **T2c3a — done** 2026-12-29 (`E34-log.md`, `## M2 T2c3a`): 27 dwellings (HT-9, HT-25), the 12
       banks (HT-20), the 7 warehouses (HT-21), the towns' random dwellings, the classes' aggression;
       what is left out is HTA-STUB-7.
-    - **T2c3b — Battlefields and obstacles** (HT-29): the three special battlefields, the 60 obstacles.
+    - **T2c3b — done** 2026-12-29 (`E34-log.md`, `## M2 T2c3b`): the three special battlefields with
+      their grounds and 48 of the 60 obstacles (HT-29; twelve are placed by no battle's start).
     - **T2c3c — The other objects** (HT-22, HT-25, HT-31): classes 144 to 146 by subclass
       (`actobj`, `picobj`, `impobj`), the monoliths' new colours, the map sizes.
 - **T2d — SoD's content changed.** The overrides from `HotA_lng.lod`'s 35 changed tables and

@@ -4,8 +4,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Current state
 
-- **E34** (HotA's content, HotA 1.8.1 as its own edition): M1 closed 2026-11-30 (HTA-Q2; `docs/epics/E34-archive.md`). **M2 is being built**, released whole by the user 2026-12-29 (decision 11, HTA-Q4): T2a (the readers), T2b (the pack's frame), T2c1 (creatures, skills, classes, heroes, artifacts) T2c2 (the three towns) and **T2c3a (dwellings, banks, warehouses) done**.
-- **Next:** **T2c3b**, battlefields and obstacles (`QUEUE.md`, the epic's "M2"), then T2c3c, T2d, T2e.
+- **E34** (HotA's content, HotA 1.8.1 as its own edition): M1 closed 2026-11-30 (HTA-Q2; `docs/epics/E34-archive.md`). **M2 is being built**, released whole by the user 2026-12-29 (decision 11, HTA-Q4): T2a (the readers), T2b (the pack's frame), T2c1 (creatures, skills, classes, heroes, artifacts) T2c2 (the three towns) T2c3a (dwellings, banks, warehouses) and **T2c3b (battlefields, obstacles) done**.
+- **Next:** **T2c3c**, the other map objects and the map sizes (`QUEUE.md`, the epic's "M2"), then T2d, T2e.
 - **Open pull requests:** **#1844** `hota/e34-t2b` (T2b, `cross-lane`: battle, server); `hota/e34-t2c1` stands on it. Watch them until merged; after a squash merge rebase the next with `git rebase --onto origin/master <old base>`.
 - **Owns** (`lanes.toml`): E34's epic, surveys and experiments, this folder (with the reading tools in `tools/`), `packs/hota/`, `crates/h3-harvest/src/hota*` and `crates/h3-harvest/examples/hota*` (decision 9). HotA's rules and clients are built by the domain lanes (decision 4); `docs/exe/`'s files for `HotA.dll` are shared, the capture harness common.
 - **Versions:** the pack's `version` is `harvest-1`.

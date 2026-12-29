@@ -213,6 +213,8 @@ two-way 45 up to 20; border gates 212 with the Quest Gate 1000 and the Grave 100
 - **Battlefields:** Cracked Ice, Dunes and Fields of Glory (`dat` `subterr0`–`2`), and the ship's
   boat and deck fields (`battlefields1`); 9 large and 51 small obstacles (`lobst034`–`042`,
   `sobst091`–`141`, with their hexes). Battle; **D** (E04c's tables), the ship battles **P**.
+  **Harvested at M2 T2c3b**: the three fields and their grounds (class 141), 48 obstacles; `sobst130`
+  to `-141` appear on no terrain or field (left by a battle's own events, M4).
 - **Rivers and roads:** HotA's editor offers SoD's kinds (`wiki` Map Editor): nothing new.
 
 ### 1.8 Map, campaigns and setup
