@@ -185,7 +185,7 @@ commands:
           key:<enter|escape|1-7|a>; a creature's dialog's picture at --type-shown. Open: alone on
           a black screen, the original's profile, its boxes, rows' states and status line
           printed; closed: the hero's army and the treasury.
-  overview <situation.toml> --out <dir> [--input <input>]... [--shown <shot>:<group>,<frame>]...
+  overview <situation.toml> --out <dir> [--input <input>]... [--shown <shot>:<g>,<f>[;<g>,<f>]]...
           [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the Kingdom Overview (E24 L10) of Red's game of the situation's map begun with the
           repository's packs, the heroes it puts into garrisons brought in, after the inputs in

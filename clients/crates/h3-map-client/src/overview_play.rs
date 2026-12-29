@@ -33,7 +33,7 @@ use h3_map_view::creature;
 use h3_map_view::engine::Creatures;
 use h3_map_view::keys::Keys;
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::overview::{self, Answer, Child, Kit, Memory, Open, Opening};
+use h3_map_view::overview::{self, After, Answer, Child, Kit, Memory, Open, Opening};
 use h3_map_view::panels;
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::panel::TownLayout;
@@ -123,6 +123,9 @@ pub(crate) struct Overview<'a> {
     screens: Vec<(u16, TownScreen)>,
     asked: Vec<u16>,
     over: Option<Over<'a>>,
+    /// What shows over it opened at a button's press, whose release is not its (recorded,
+    /// `town-heroes/visitor`: no hover until the mouse moves).
+    pressed: bool,
     creature: Clock,
     hands: Hands,
     /// The host's milliseconds it opened at, ended at, and last passed at.
@@ -325,6 +328,7 @@ impl<'a> Overview<'a> {
             screens: Vec::new(),
             asked: Vec::new(),
             over: None,
+            pressed: false,
             creature: Clock::default(),
             hands: Hands::default(),
             began: now,
@@ -353,13 +357,15 @@ impl<'a> Overview<'a> {
         &self.open
     }
 
-    /// The creature of the dialog or of the hire over it drawn at `shown`, its group and frame (the
-    /// original's as captured), the recordings' viewer's.
-    pub(crate) fn show(&mut self, shown: [u32; 2]) {
+    /// The creatures of the dialog or of the hire's cards over it drawn at `shown`, each its group and
+    /// frame (the original's as captured), the recordings' viewer's.
+    pub(crate) fn show(&mut self, shown: &[[u32; 2]]) {
         match (&mut self.over, self.open.child_mut()) {
             (Some(Over::Hire(hire)), _) => hire.show(shown),
             (None, Some(Child::Creature(open) | Child::Held(open))) => {
-                creature_steps::show_at(&mut open.modal, shown);
+                for &shown in shown {
+                    creature_steps::show_at(&mut open.modal, shown);
+                }
             }
             _ => {}
         }
@@ -404,28 +410,28 @@ impl<'a> Overview<'a> {
             self.screens.extend(answer.map(|answer| (town, answer)));
         }
         if came {
-            self.read(&*s)?;
+            self.read(&*s, After::Told)?;
         }
         Ok(())
     }
 
-    /// The kingdom read again from the session's view.
-    fn read(&mut self, s: &dyn Session) -> Result<(), String> {
+    /// The kingdom read again from the session's view `after` what changed it.
+    fn read(&mut self, s: &dyn Session, after: After) -> Result<(), String> {
         let income = self.income.as_deref();
         let (kingdom, resources) = self.fixed.kingdom(s, income, &self.screens)?;
-        self.open.again(kingdom, resources);
+        self.open.again(kingdom, resources, after);
         self.changed = true;
         self.decode_shown()
     }
 
     /// The kingdom after a change: read again at once, the engine asked again for what it answers.
-    fn renewed(&mut self, s: &mut dyn Session) -> Result<(), String> {
+    fn renewed(&mut self, s: &mut dyn Session, after: After) -> Result<(), String> {
         self.acted = true;
         self.asked.clear();
         if let Some(income) = s.income()? {
             self.income = Some(income.unwrap_or_default());
         }
-        self.read(&*s)?;
+        self.read(&*s, after)?;
         self.ask(s)
     }
 
@@ -496,14 +502,22 @@ impl<'a> Overview<'a> {
                     None => format!("{command:?} taken"),
                     Some(why) => format!("{command:?} refused: {why}"),
                 });
-                self.renewed(s)
+                self.renewed(s, After::Stack)
             }
             Answer::Hero(hero) => {
                 let ally = self.screens.iter().find_map(|(town, screen)| {
                     let ally = screen.allies.iter().find(|a| a.hero == hero)?;
                     Some((*town, whole(ally)))
                 });
-                match HeroScreen::open_told(&*s, self.fixed.hero(), hero, ally) {
+                // No Dismiss but a garrison hero's (0x51F55B: no town under a hero on no tile).
+                let towns = &self.open.kingdom().towns;
+                let held = (towns.iter().filter_map(|t| t.heroes[0].as_ref()))
+                    .any(|held| held.hero == hero);
+                let fixed = hero_play::Fixed {
+                    no_dismiss: !held,
+                    ..self.fixed.hero()
+                };
+                match HeroScreen::open_told(&*s, fixed, hero, ally) {
                     Ok(screen) => {
                         self.over = Some(Over::Hero(Box::new(screen.handed(self.hands))));
                     }
@@ -563,7 +577,7 @@ impl<'a> Overview<'a> {
             let opened = played::hire(&view, (town, &buildings), s.rules())
                 .and_then(|hire| Recruit::open_waiting(&*s, self.fixed.hire(), &hire, now));
             match opened {
-                Ok(hire) => self.over = Some(Over::Hire(Box::new(hire))),
+                Ok(hire) => self.hired(hire),
                 Err(why) => self.lines.push(format!("the recruit dialog: {why}")),
             }
             return Ok(());
@@ -589,7 +603,7 @@ impl<'a> Overview<'a> {
             return Ok(());
         }
         match Recruit::open(&*s, self.fixed.hire(), now) {
-            Ok(hire) => self.over = Some(Over::Hire(Box::new(hire))),
+            Ok(hire) => self.hired(hire),
             Err(why) => {
                 self.lines.push(format!("the recruit dialog: {why}"));
                 let close = WireAnswer::Hire {
@@ -599,6 +613,12 @@ impl<'a> Overview<'a> {
             }
         }
         Ok(())
+    }
+
+    /// The dialog `hire` over the window.
+    fn hired(&mut self, hire: Recruit<'a>) {
+        self.open.hiring(true);
+        self.over = Some(Over::Hire(Box::new(hire)));
     }
 
     /// What shows over the window after an input or a pass: its lines and samples taken; closed,
@@ -627,12 +647,16 @@ impl<'a> Overview<'a> {
         };
         if closed {
             // A spell book changes nothing of the kingdom.
-            let looked = matches!(self.over, Some(Over::Book(_)));
-            self.over = None;
+            let after = match self.over.take() {
+                Some(Over::Hero(_)) => Some(After::Hero),
+                Some(Over::Hire(_)) => Some(After::Hire),
+                Some(Over::Book(_)) | None => None,
+            };
             self.changed = true;
+            self.open.hiring(false);
             self.open.moved(self.hands.mouse);
-            if !looked {
-                self.renewed(s)?;
+            if let Some(after) = after {
+                self.renewed(s, after)?;
             }
         }
         Ok(())
@@ -664,7 +688,9 @@ impl<'a> Overview<'a> {
         };
         // Taken before the answer's: a box goes at its button's release.
         self.heard.extend(self.open.sounds());
-        self.play(s, answer, now)
+        self.play(s, answer, now)?;
+        self.pressed = self.over.is_some();
+        Ok(())
     }
 
     /// `input` at the host's `now` through the session `s`: none while it fades or once it ended;
@@ -672,6 +698,16 @@ impl<'a> Overview<'a> {
     pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
         self.hands.follow(input);
         if self.ended.is_some() || now.saturating_sub(self.began) < BLACK {
+            return;
+        }
+        let released = matches!(
+            input,
+            Input::Event(
+                Event::Click { down: false, .. } | Event::KeyUp(Key::RightButton),
+                _
+            )
+        );
+        if released && core::mem::take(&mut self.pressed) && self.over.is_some() {
             return;
         }
         let given = match &mut self.over {

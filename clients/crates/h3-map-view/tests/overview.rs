@@ -20,8 +20,8 @@ use h3_map_view::hero;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::live::Date;
 use h3_map_view::overview::{
-    self, Answer, CREATURE_AT, Child, Dwelling, Flag, Kingdom, Kit, Memory, Open, Opening, Page,
-    ROWS, Shows, Sources, Stack, Tab, id,
+    self, After, Answer, CREATURE_AT, Child, Dwelling, Flag, Kingdom, Kit, Memory, Open, Opening,
+    Page, ROWS, Shows, Sources, Stack, Tab, id,
 };
 use h3_map_view::panels;
 use h3_map_view::situation::Situation;
@@ -74,6 +74,7 @@ towns = [
     { at = [27, 6], faction = 1, owner = 0, buildings = "village", name = "Dunmere" },
     { at = [34, 6], faction = 0, owner = 0, buildings = "fort", name = "Eastmarch" },
 ]
+select = { town = [6, 6] }
 view = [0, 0, 0]
 "#;
 
@@ -166,6 +167,7 @@ fn texts() -> &'static Catalogue {
                 "resources": {{ "hint": {{ }} }},
                 "town": {{ "income": "{{{{income}}}}", "growth": "+{{{{growth}}}}", "portal": "?",
                     "growth-hint": "{{{{creature}}}} grow", "daily-income": "daily",
+                    "resource-hint": "bar", "resource-help": "bar's help",
                     "special": {{ }} }},
                 "overview": {{ "count": "{{{{count}}}}", "artifacts": "Artifacts:",
                     "growth": "Growth", "available": "Available",
@@ -449,11 +451,11 @@ fn a_town_shows_its_heroes_its_armies_and_its_dwellings() {
     assert_eq!(of(&town.armies[1]), [(2, 5)]);
     assert_eq!(of(&town.armies[0])[..2], [(0, 50), (2, 6)]);
     assert_eq!(town.armies[0][1].as_ref().unwrap().name, "many 2");
-    // Its dwellings ever built: the Pikemen's, the Archers' and the Marksmen's of their one.
+    // Its dwellings ever built: the Pikemen's, and the Marksmen's in the Archers' place.
     let sold: Vec<(u8, u16, &str)> = (town.dwellings.iter())
         .map(|d| (d.building, d.sold.creature, d.sold.name.as_str()))
         .collect();
-    assert_eq!(sold, [(30, 0, "one 0"), (31, 2, "one 2"), (38, 3, "one 3")]);
+    assert_eq!(sold, [(30, 0, "one 0"), (38, 3, "one 3")]);
     assert!(town.portal.is_none());
     assert!(kingdom.towns[3].dwellings.iter().all(|d| d.building == 30));
 
@@ -709,13 +711,13 @@ fn the_mines_count_by_resource_and_the_other_flags_by_kind_in_the_original_s_ord
     assert_eq!(
         flags,
         [
-            (85, 1, "abandoned"),
             (82, 1, "map.town.special"),
-            (81, 1, "Golems"),
-            (80, 1, "Elementals"),
+            (85, 1, "abandoned"),
             (subclass, 2, plural.as_str()),
-            (84, 1, "garrison"),
+            (80, 1, "Elementals"),
+            (81, 1, "Golems"),
             (83, 1, "garrison"),
+            (84, 1, "garrison"),
             (87, 3, "Shipyard"),
         ]
     );
@@ -919,10 +921,10 @@ fn a_town_s_row_lies_as_the_executable_builds_it() {
         Some(([571, 48], [28, 11]))
     );
     assert_eq!(area(row(1, id::GARRISON)), None);
-    // The dwellings side by side, the Marksmen's third at its index's ids; the Portal's last.
-    assert_eq!(area(row(0, id::GROWN + 8)), Some(([152, 102], [32, 32])));
-    assert_eq!(area(row(0, id::SOLD + 8)), Some(([505, 102], [32, 32])));
-    assert_eq!(area(row(0, id::PORTAL)), Some(([542, 102], [32, 32])));
+    // The dwellings side by side, the Marksmen's second at its index's ids; the Portal's last.
+    assert_eq!(area(row(0, id::GROWN + 8)), Some(([115, 102], [32, 32])));
+    assert_eq!(area(row(0, id::SOLD + 8)), Some(([468, 102], [32, 32])));
+    assert_eq!(area(row(0, id::PORTAL)), Some(([505, 102], [32, 32])));
     assert_eq!(text(row(0, id::PORTAL_GROWTH)), "?");
     assert_eq!(text(row(0, id::PORTAL_COUNT)), "9");
 }
@@ -957,7 +959,7 @@ fn the_buttons_turn_the_page_and_the_artifacts() {
         .unwrap();
     let y = 90 + 116 * i32::try_from(first).unwrap();
     click(&mut open, row(first, id::MISC));
-    assert_eq!(of(&open, y), [49, 0]);
+    assert_eq!(of(&open, y), [49, 3, 0]);
     click(&mut open, row(first, id::BACKPACK));
     let carried = [7, 13, 19, 25, 31, 37, 43, 49, 55, 61, 67, 73];
     assert_eq!(of(&open, y), carried[..8]);
@@ -996,7 +998,10 @@ fn the_flags_move_as_the_executable_compares_them() {
     let with = |open: &mut Open<'_>, count: u32| {
         let mut kingdom = open.kingdom().clone();
         kingdom.flags = flags(count);
-        assert_eq!(open.again(kingdom, resources()), Answer::Changed);
+        assert_eq!(
+            open.again(kingdom, resources(), After::Told),
+            Answer::Changed
+        );
     };
     let shown = |open: &Open<'_>| -> Vec<(u32, i32)> {
         (frames(open, &layout().overview.flags).into_iter())
@@ -1078,7 +1083,7 @@ fn the_keys_the_bar_and_the_wheel_move_the_rows() {
     assert_eq!(again.memory(), open.memory());
     let mut fewer = open.kingdom().clone();
     fewer.towns.truncate(2);
-    again.again(fewer, resources());
+    again.again(fewer, resources(), After::Told);
     assert_eq!(again.memory().tops, [0, 0]);
     key(&mut again, 0x4F);
     assert_eq!(again.memory().tops, [0, 0]);
@@ -1176,7 +1181,7 @@ fn a_town_s_items_name_its_heroes_its_stacks_and_what_it_sells() {
         (id::VISITOR, " the Cleric"),
         (id::GARRISON, "view many 2"),
         (id::VISITING, "view many 2"),
-        (id::GROWN + 1, "one 2 grow"),
+        (id::GROWN + 8, "one 3 grow"),
         (id::GROWN_COUNTS, "one 0 grow"),
         (id::SOLD + 8, "view one 3"),
         (id::SOLD_COUNTS, "view one 0"),
@@ -1295,7 +1300,9 @@ fn a_press_tells_the_hero_s_things_in_boxes() {
         id::WORN,
     ] {
         for right in [false, true] {
-            let answer = opening(pressed(&mut open, row(0, item), right));
+            let answer = pressed(&mut open, row(0, item), right);
+            assert_ne!(answer, Answer::Nothing, "{item}");
+            let answer = opening(answer);
             let Opening::Told { told, held } = &answer else {
                 panic!("{answer:?}");
             };
@@ -1460,10 +1467,10 @@ fn a_hero_s_stack_opens_its_dialog_with_what_the_engine_takes() {
     };
     assert_eq!(dialog.modal.open.message.dialog.place, CREATURE_AT);
     assert_eq!(open.key(0x47, "Home"), Answer::Nothing);
-    assert_eq!(open.moved([1, 1]), Answer::Changed);
-    assert_eq!(open.moved([1, 1]), Answer::Nothing);
-    assert_eq!(open.right_press([1, 1]), Answer::Nothing);
     let morale = open.centre(stats::MORALE).unwrap();
+    assert_eq!(open.moved(morale), Answer::Changed);
+    assert_eq!(open.moved(morale), Answer::Nothing);
+    assert_eq!(open.right_press([1, 1]), Answer::Nothing);
     assert!(matches!(open.right_press(morale), Answer::Described(..)));
     assert_eq!(open.describe(boxed("text", Style::Popup)), Answer::Changed);
     assert_eq!(open.right_release(), Answer::Changed);
@@ -1709,20 +1716,101 @@ fn what_a_town_sells_opens_its_hire_or_its_popup() {
     let mut kingdom = open.kingdom().clone();
     kingdom.towns[0].dwellings[0].sold.creature = 9000;
     kingdom.towns.truncate(1);
-    open.again(kingdom, resources());
+    open.again(kingdom, resources(), After::Told);
     assert!(!give(&game, &mut open, acting, &popup));
     assert_eq!(
         pressed(&mut open, row(1, id::SLOT_BACK), false),
         Answer::Nothing
     );
     // The keyed answer writes no hover, a mouse's does.
-    let picture = open.centre(row(0, id::SOLD + 1)).unwrap();
+    let picture = open.centre(row(0, id::SOLD + 8)).unwrap();
     open.moved(picture);
     let kingdom = open.kingdom().clone();
     open.key(0x47, "Home");
-    open.again(kingdom, resources());
-    assert_eq!(open.status(), "view one 2");
+    open.again(kingdom, resources(), After::Told);
+    assert_eq!(open.status(), "view one 3");
     game.view.adventure.heroes.clear();
+}
+
+#[test]
+fn a_page_s_turn_leaves_the_bar_and_the_old_rows_slots_as_they_were_drawn() {
+    // Recorded (`scroll/towns`): the items 100 to 999 alone drawn; whole again with the flags.
+    let game = game();
+    let mut kingdom = game.kingdom();
+    kingdom.towns.truncate(5);
+    let look = &layout().overview;
+    let slots = |open: &Open<'_>| -> Vec<(u32, i32, i32)> {
+        let all = frames(open, &look.slot);
+        all.into_iter().filter(|&(frame, ..)| frame > 3).collect()
+    };
+    let of = |frame: u32| (0..4).map(move |k| (frame, 22, 24 + 116 * k));
+    let bar = |open: &Open<'_>| frames(open, &look.bar.def);
+    let mut open = opened(kingdom.clone(), Memory::default(), Bugs::Original);
+    assert_eq!(slots(&open), of(4).collect::<Vec<_>>());
+    let foot = [look.bar.at[0] + 8, look.bar.at[1] + look.bar.size[1] - 8];
+    open.press(foot);
+    open.release();
+    let stood = bar(&open);
+    click(&mut open, id::TOWNS);
+    // The heroes' slots under the towns', the thumb where the heroes' first row put it.
+    let both = |open: &Open<'_>| {
+        let mut shown = slots(open);
+        shown.sort_unstable();
+        shown
+    };
+    assert_eq!(both(&open), of(4).chain(of(6)).collect::<Vec<_>>());
+    assert_eq!(bar(&open), stood);
+    // The slot left takes no mouse.
+    assert_eq!(open.press([22, 24]), Answer::Nothing);
+    open.release();
+    click(&mut open, id::FLAG_FIRST);
+    assert_eq!(slots(&open), of(6).collect::<Vec<_>>());
+    assert_ne!(bar(&open), stood);
+    let whole = bar(&open);
+    // A backpack's slot over the others left; whole again after a hero's screen.
+    click(&mut open, id::HEROES);
+    click(&mut open, row(0, id::BACKPACK));
+    assert_eq!(both(&open)[..2], [(4, 22, 24), (4, 22, 140)]);
+    assert!(both(&open).contains(&(5, 22, 24)) && both(&open).contains(&(6, 22, 24)));
+    open.whole();
+    assert_eq!(slots(&open).len(), 4);
+    // The gold after a stack's Upgrade stays as it was until a hire writes it; the exit disabled
+    // while the hire runs.
+    let text = |open: &Open<'_>| -> usize {
+        let written = |draw: &&Draw| format!("{draw:?}").contains("9876");
+        open.draws("players").iter().filter(written).count()
+    };
+    let mut richer = resources();
+    richer.texts.insert(1007, "9876".to_owned());
+    let exit = |open: &Open<'_>| {
+        let all = frames(open, &look.button);
+        all.into_iter().find(|&(_, x, y)| (x, y) == (748, 563))
+    };
+    let stood = exit(&open);
+    for (after, shown) in [
+        (After::Stack, 0),
+        (After::Told, 0),
+        (After::Hero, 0),
+        (After::Hire, 1),
+    ] {
+        open.hiring(after == After::Hire);
+        assert_eq!(exit(&open) != stood, after == After::Hire, "{after:?}");
+        open.again(kingdom.clone(), richer.clone(), after);
+        assert_eq!(text(&open), shown, "{after:?}");
+    }
+    open.hiring(false);
+    // The fixed profile draws whole each time.
+    let mut open = opened(kingdom, Memory::default(), Bugs::Fixed);
+    open.press(foot);
+    open.release();
+    click(&mut open, id::TOWNS);
+    assert_eq!(slots(&open), of(6).collect::<Vec<_>>());
+    assert_eq!(bar(&open), whole);
+    let stood = exit(&open);
+    open.hiring(true);
+    assert_eq!(exit(&open), stood);
+    open.again(open.kingdom().clone(), richer, After::Stack);
+    assert_eq!(text(&open), 1);
 }
 
 #[test]

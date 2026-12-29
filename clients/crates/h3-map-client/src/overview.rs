@@ -88,7 +88,7 @@ pub struct Options {
     file: PathBuf,
     steps: Vec<Step>,
     /// The shots' names, and what they show a creature at.
-    shots: Vec<(String, Option<[u32; 2]>)>,
+    shots: Vec<(String, Vec<[u32; 2]>)>,
     install: PathBuf,
     map: PathBuf,
     packs: PathBuf,
@@ -129,7 +129,7 @@ fn step(text: &str) -> Result<Step, String> {
 
 impl Options {
     /// Parses `<situation.toml> --out <dir> [--input <input>]... [--shown
-    /// <shot>:<group>,<frame>]... [--install <dir>] [--map <dir>] [--packs <dir>]` (`--shown` after
+    /// <shot>:<group>,<frame>[;<group>,<frame>]...]... [--install <dir>] [--map <dir>] [--packs <dir>]` (`--shown` after
     /// its shot).
     ///
     /// # Errors
@@ -149,22 +149,26 @@ impl Options {
             match arg.as_str() {
                 "--input" => steps.push(match value.strip_prefix("shot:") {
                     Some(name) => {
-                        shots.push((name.to_owned(), None));
+                        shots.push((name.to_owned(), Vec::new()));
                         Step::Shot(shots.len() - 1)
                     }
                     None => step(value)?,
                 }),
                 "--shown" => {
                     let number = |v: &str| v.parse::<u32>().ok();
-                    let (name, pair) = (value.split_once(':'))
-                        .and_then(|(name, pair)| {
-                            let (group, frame) = pair.split_once(',')?;
-                            Some((name, [number(group)?, number(frame)?]))
+                    let pair = |pair: &str| {
+                        let (group, frame) = pair.split_once(',')?;
+                        Some([number(group)?, number(frame)?])
+                    };
+                    let (name, pairs) = (value.split_once(':'))
+                        .and_then(|(name, pairs)| {
+                            let pairs: Option<Vec<_>> = pairs.split(';').map(pair).collect();
+                            Some((name, pairs?))
                         })
                         .ok_or_else(|| format!("overview: `{value}` is no shot's picture"))?;
                     let shot = (shots.iter_mut().find(|(shot, _)| shot == name))
                         .ok_or_else(|| format!("overview: no shot `{name}` before it"))?;
-                    shot.1 = Some(pair);
+                    shot.1 = pairs;
                 }
                 "--install" => install = Some(PathBuf::from(value)),
                 "--map" => map = Some(PathBuf::from(value)),
@@ -419,7 +423,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
             let (name, shown) = &options.shots[shot];
             lines.push(format!("shot {name}"));
             let png = options.out.join(format!("{name}.png"));
-            lines.extend(shot_of(&mut window, *shown, (layout.frame, &png))?);
+            lines.extend(shot_of(&mut window, shown, (layout.frame, &png))?);
             continue;
         }
         if step == Step::Reopen {
@@ -459,7 +463,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
 /// its lines.
 fn shot_of(
     window: &mut Overview<'_>,
-    shown: Option<[u32; 2]>,
+    shown: &[[u32; 2]],
     (frame, png): ([u32; 2], &Path),
 ) -> Result<Vec<String>, String> {
     let told = window.lines.drain(..);
@@ -481,9 +485,7 @@ fn shot_of(
     };
     lines.push(format!("page {page} {heroes} {towns}"));
     lines.push(format!("status {}", window.model().status()));
-    if let Some(shown) = shown {
-        window.show(shown);
-    }
+    window.show(shown);
     let [width, height] = frame;
     let mut screen = Screen::new(width, height, FORMAT).ok_or("no screen")?;
     window.paint(&mut screen)?;
@@ -504,14 +506,17 @@ mod tests {
         let o = Options::parse(&args(
             "a.toml --out x.png --input hover:#1201 --input click:5,7 --input press:#3 --input \
              rpress:#4 --input release --input rrelease --input key:Home --input reopen --input \
-             shot:one --input shot:two --shown two:2,1 \
+             shot:one --input shot:two --shown two:2,1;3,4 \
              --install i --map m --packs p",
         ))
         .unwrap();
         assert_eq!(o.file, PathBuf::from("a.toml"));
         assert_eq!(
             o.shots,
-            [("one".to_owned(), None), ("two".to_owned(), Some([2, 1]))]
+            [
+                ("one".to_owned(), vec![]),
+                ("two".to_owned(), vec![[2, 1], [3, 4]])
+            ]
         );
         assert_eq!(
             o.steps,

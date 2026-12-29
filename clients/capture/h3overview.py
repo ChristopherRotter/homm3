@@ -113,17 +113,26 @@ def opened(game, mem, how, ident):
     game.clock("freeze")
 
 
-def picture_of(m, mem):
-    """The group and frame of the creature the topmost dialog over the window shows (its creature
-    dialog's, the hire's first card's); None for none."""
+def pictured(m, mem, before):
+    """The items of the creatures shown over the window: its creature dialog's, the hire's cards';
+    those `before` while a question or a description covers them, none on the window itself."""
     top = mem.dialog() or {}
-    wanted = None
     if top.get("box") == CREATURE_BOX:
-        wanted = m.CREATURE_PICTURE
+        wanted = [m.CREATURE_PICTURE]
     elif top.get("vtable") == h3mem.RECRUIT_DIALOG:
-        wanted = m.RECRUIT_CREATURES
-    at = next((i["at"] for i in mem.dialog_items() if i["id"] == wanted), None) if wanted else None
-    return at and [mem.i32(at + m.CREATURE_GROUP), mem.i32(at + m.CREATURE_FRAME)]
+        wanted = [m.RECRUIT_CREATURES + k for k in range(4)]
+    elif top.get("vtable") == h3adv.KINGDOM_VTABLE:
+        return []
+    else:
+        return before
+    items = {i["id"]: i["at"] for i in mem.dialog_items()}
+    return [items[i] for i in wanted if i in items]
+
+
+def pictures_at(m, mem, items):
+    """The group and frame of each of `items`; None for none."""
+    return [[mem.i32(at + m.CREATURE_GROUP), mem.i32(at + m.CREATURE_FRAME)]
+            for at in items] or None
 
 
 def left_to(mem):
@@ -135,14 +144,14 @@ def left_to(mem):
 def capture(m, entry, out):
     """One run: the situation staged, the window opened, each step given and the frozen clock
     stepped after it. Yields each shot: its name, the screen (None once closed), the pointer, a
-    creature's picture's group and frame (None without one), and where the window left to (None
+    creatures' pictures' groups and frames (None without one), and where the window left to (None
     open)."""
     game, mem, _, _ = m.stage(OVERVIEW / f"{entry['situation']}.toml", out)
     buttons = []
     how = entry.get("open", "button")
     try:
         opened(game, mem, how, entry["id"])
-        pointer = m.CREATURE_PARK
+        pointer, creatures = m.CREATURE_PARK, []
         game.move(*pointer)
         m.creature_settle(game)
         for step in entry["steps"]:
@@ -156,7 +165,7 @@ def capture(m, entry, out):
                 game.dump(path)
                 if not np.array_equal(h3drive.xwd565(path.read_bytes()), cap):
                     raise RuntimeError("the screen changed at the frozen clock")
-                yield arg, cap, pointer, picture_of(m, mem), None
+                yield arg, cap, pointer, pictures_at(m, mem, creatures), None
                 continue
             if verb == "reopen":
                 game.clock("run")
@@ -180,6 +189,7 @@ def capture(m, entry, out):
             else:
                 game.key(KEYS[arg])
             m.creature_settle(game)
+            creatures = pictured(m, mem, creatures)
             if left_shown(mem):
                 for _ in range(CLOSE_STEPS // m.CREATURE_SETTLE):
                     m.creature_settle(game)
@@ -220,6 +230,11 @@ def ours_steps(m, steps):
     return given
 
 
+def pairs_text(pairs):
+    """`<group>,<frame>;...`, as the command and drawn.txt write the creatures' pictures."""
+    return ";".join(f"{group},{frame}" for group, frame in pairs)
+
+
 def ours(m, entry, out, pictures):
     """Ours of the run `entry` into `out` (a PNG a shot), its shots' creatures at `pictures`: each
     shot's lines by its name."""
@@ -228,7 +243,7 @@ def ours(m, entry, out, pictures):
         args += ["--input", step]
     for name, shown in pictures.items():
         if shown is not None:
-            args += ["--shown", f"{name}:{shown[0]},{shown[1]}"]
+            args += ["--shown", f"{name}:{pairs_text(shown)}"]
     shots, name = {}, None
     for line in m.run(m.MAP_VIEW, "overview", *args).splitlines():
         if line.startswith("shot "):
@@ -261,20 +276,23 @@ def kept_digests():
 
     lines = [line.split() for line in path.read_text().splitlines()
              if line and not line.startswith("#")]
-    return {ident: (d, pair(pointer), pair(shown)) for ident, d, pointer, shown in lines}
+    def pairs(text):
+        return None if text == "-" else [pair(one) for one in text.split(";")]
+
+    return {ident: (d, pair(pointer), pairs(shown)) for ident, d, pointer, shown in lines}
 
 
 def write_digests(digests):
     lines = ["# Ours of each shot of the Kingdom Overview's runs (h3map.py overview --record): the",
              "# digest of the whole screen (the cursor's square at the pointer masked) or, once closed,",
-             "# where it left to; the pointer and a creature's picture's group and frame (`-`: none).",
-             "# `<run>/<shot> <sha256, 16 digits> <x>,<y>|- <group>,<frame>|-`."]
+             "# where it left to; the pointer and the creatures' pictures' groups and frames (`-`: none).",
+             "# `<run>/<shot> <sha256, 16 digits> <x>,<y>|- <group>,<frame>[;<group>,<frame>]|-`."]
 
     def text(pair):
         return "-" if pair is None else f"{pair[0]},{pair[1]}"
 
     for ident, (d, pointer, shown) in sorted(digests.items()):
-        lines.append(f"{ident} {d} {text(pointer)} {text(shown)}")
+        lines.append(f"{ident} {d} {text(pointer)} {pairs_text(shown) if shown else '-'}")
     (OVERVIEW / "drawn.txt").write_text("\n".join(lines) + "\n")
 
 

@@ -16,6 +16,12 @@
 //!   follows). With fewer than four
 //!   rows End and Page Down begin above the first, where the executable reads past its lists
 //!   (MCL-Q576): here the first. H, T and Enter are the buttons'.
+//! - **What a change draws** (recorded): a page's turn and a row's change the items 100 to 999 alone
+//!   (0x51E657, `kingdom_overview_draw`), so the scroll bar's thumb stays where it was drawn, its value
+//!   set all the same, and what the old rows' slots cover beyond the empty ones stays under the new
+//!   ones (a line of the rows the new page has none of); drawn whole again with the flags' list
+//!   (0x51E7E4) and after a hero's screen (0x51EFD9, 0x51F58D). MCL-Q579: `oddities` fixed, whole
+//!   each time.
 //! - **The page and both top rows** are kept from one opening to the next ([`Memory`], 0x69CC54 and
 //!   0x69CC58), whoever opens it; the artifacts' pages and places begin anew.
 //! - **The hover** (0x520E30): the status line at a move onto another item than the last; over the
@@ -71,6 +77,9 @@ const T: u8 = 0x14;
 const AMOUNTS: u16 = 1001;
 const AREAS: u16 = 1009;
 const LAST_AREA: u16 = 1015;
+
+/// The ids of the slots left under the rows' ([`left_under`]; the executable's are pixels alone).
+const UNDER: u16 = 0xF100;
 
 /// What the window keeps from one opening to the next (0x69CC54, 0x69CC58).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -146,6 +155,19 @@ impl Child {
     }
 }
 
+/// What the kingdom is read again after ([`Open::again`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum After {
+    /// An answer of the engine's came.
+    Told,
+    /// A command of a stack's creature dialog.
+    Stack,
+    /// A hire.
+    Hire,
+    /// A hero's screen.
+    Hero,
+}
+
 /// What an input did to the window, for its host.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Answer {
@@ -204,6 +226,11 @@ pub struct Open<'a> {
     shown: Shown,
     resources: (&'a Dialog, Shown),
     bar: Scrollbar,
+    /// The bar as it was last drawn, and the frames of the rows' slots drawn since the window was
+    /// drawn whole, the last on top (the module's "What a change draws").
+    drawn_bar: Scrollbar,
+    under: [Vec<u32>; ROWS],
+    hiring: bool,
     input: Input,
     samples: Samples,
     /// The item last entered.
@@ -270,6 +297,9 @@ impl<'a> Open<'a> {
             shown: Shown::default(),
             resources: (bar, resources),
             bar: Scrollbar::new(layout.bar.clone(), bugs),
+            drawn_bar: Scrollbar::new(layout.bar.clone(), bugs),
+            under: Default::default(),
+            hiring: false,
             input: Input::new(bugs),
             samples: Samples::default(),
             hovered: None,
@@ -282,6 +312,7 @@ impl<'a> Open<'a> {
             oddities,
         };
         open.turned();
+        open.whole();
         open
     }
 
@@ -357,8 +388,30 @@ impl<'a> Open<'a> {
         self.built();
     }
 
-    /// The window's items and what they show, built again: a button held stays pressed.
+    /// The rows' items built again and drawn over what the window shows.
     fn built(&mut self) {
+        if self.oddities == Bugs::Fixed {
+            self.whole();
+            return;
+        }
+        for (k, under) in self.under.iter_mut().enumerate() {
+            if let Some(Item::Def(slot)) = self.dialog.item(row_id(k, id::SLOT)) {
+                under.retain(|&frame| frame != slot.frame);
+                under.push(slot.frame);
+            }
+        }
+        self.laid();
+    }
+
+    /// The window drawn whole: as it opens, with its flags' list, after a hero's screen over it.
+    pub fn whole(&mut self) {
+        self.drawn_bar = self.bar.clone();
+        self.under = Default::default();
+        self.laid();
+    }
+
+    /// The window's items and what they show, laid out again: a button held stays pressed.
+    fn laid(&mut self) {
         let (mut dialog, mut shown) = frame(self.layout, &self.kingdom, self.flags, self.texts);
         let shows = Shows {
             page: self.memory.page,
@@ -368,6 +421,8 @@ impl<'a> Open<'a> {
         };
         let (items, of_page) = page(self.layout, &self.kingdom, shows, self.texts);
         dialog.items.extend(items);
+        let under = left_under(&self.layout.slot, &self.under);
+        dialog.items.splice(1..1, under);
         shown.states.extend(of_page.states);
         shown.texts.extend(of_page.texts);
         let current = match self.memory.page {
@@ -375,6 +430,7 @@ impl<'a> Open<'a> {
             Page::Towns => id::TOWNS,
         };
         shown.states.entry(current).or_default().disabled = true;
+        shown.states.entry(id::EXIT).or_default().disabled = self.hiring;
         shown.texts.insert(id::STATUS, self.status.clone());
         if let Some(Held::Button { id, over: true } | Held::Key { id, .. }) = self.input.held() {
             shown.states.entry(*id).or_default().pressed = true;
@@ -382,20 +438,33 @@ impl<'a> Open<'a> {
         (self.dialog, self.shown) = (dialog, shown);
     }
 
-    /// The kingdom as it is now (after a command, a hire or a hero's screen, or as an answer of
-    /// the engine's came: `kingdom_overview_draw` with 1, 1) with the resource bar's `resources`:
-    /// the page, its rows, the artifacts' pages and places kept, the status line written for the
-    /// item under the mouse after one the mouse gave.
-    pub fn again(&mut self, kingdom: Kingdom, resources: Shown) -> Answer {
+    /// The kingdom as it is now `after` what changed it (`kingdom_overview_draw` with 1, 1) with the
+    /// resource bar's `resources`: the page, its rows, the artifacts' pages and places kept, the
+    /// status line written for the item under the mouse after one the mouse gave. The original
+    /// writes the resource bar after a hire alone (0x51F714: an Upgrade's gold stays as it was;
+    /// MCL-Q579).
+    pub fn again(&mut self, kingdom: Kingdom, resources: Shown, after: After) -> Answer {
         self.kingdom = kingdom;
-        self.resources.1 = resources;
+        if after == After::Hire || self.oddities == Bugs::Fixed {
+            self.resources.1 = resources;
+        }
         self.tabs.resize(self.kingdom.heroes.len(), Tab::default());
         self.places.resize(self.kingdom.heroes.len(), 0);
         let top = within(self.top(), self.rows());
         self.set_top(top);
-        self.built();
+        match after {
+            After::Hero => self.whole(),
+            After::Told | After::Stack | After::Hire => self.built(),
+        }
         self.hover_again();
         Answer::Changed
+    }
+
+    /// The hire of what a town sells runs over the window or not: the original shows the exit's
+    /// button disabled meanwhile (recorded, `hire/hire`: the hire's Recruit has its id; MCL-Q579).
+    pub fn hiring(&mut self, hiring: bool) {
+        self.hiring = hiring && self.oddities == Bugs::Original;
+        self.laid();
     }
 
     /// The item of the window or of its resource bar that takes the mouse at `point`: the last
@@ -416,7 +485,7 @@ impl<'a> Open<'a> {
         let (bar, shows) = (self.resources.0, &self.resources.1);
         (self.dialog.items.iter().rev())
             .find(|item| of(&self.dialog, &self.shown, item))
-            .filter(|item| item.id() != id::BACKGROUND)
+            .filter(|item| item.id() != id::BACKGROUND && item.id() < UNDER)
             .or_else(|| bar.items.iter().rev().find(|item| of(bar, shows, item)))
     }
 
@@ -726,11 +795,21 @@ impl<'a> Open<'a> {
         }
     }
 
-    /// The creature dialog's `answer`.
-    fn viewed(&mut self, answer: creature::Answer) -> Answer {
+    /// The creature dialog's `answer`, its question open before it or not (`asked`): the mouse that
+    /// closed the question is the dialog's again (recorded, `creatures/kept`).
+    fn viewed(&mut self, asked: bool, answer: creature::Answer) -> Answer {
         match answer {
             creature::Answer::Nothing => Answer::Nothing,
-            creature::Answer::Changed => Answer::Changed,
+            creature::Answer::Changed => {
+                if let Some(Child::Creature(open)) = &mut self.child
+                    && asked
+                    && open.asked.is_none()
+                    && !self.keyed
+                {
+                    open.hover(&mut self.stats, self.mouse);
+                }
+                Answer::Changed
+            }
             creature::Answer::Closed(_) => self.uncovered(),
             creature::Answer::Command(command) => {
                 self.child = None;
@@ -761,9 +840,10 @@ impl<'a> Open<'a> {
                 return self.boxed(&outcome);
             }
             Some(Child::Creature(open)) => {
+                let asked = open.asked.is_some();
                 let answer = open.moved(point);
                 let hovered = open.hover(&mut self.stats, point);
-                return match self.viewed(answer) {
+                return match self.viewed(asked, answer) {
                     Answer::Nothing if hovered => Answer::Changed,
                     answer => answer,
                 };
@@ -787,6 +867,7 @@ impl<'a> Open<'a> {
             self.set_top(top);
             self.built();
         }
+        self.drawn_bar = self.bar.clone();
         Answer::Changed
     }
 
@@ -799,8 +880,9 @@ impl<'a> Open<'a> {
                 return self.boxed(&outcome);
             }
             Some(Child::Creature(open)) => {
+                let asked = open.asked.is_some();
                 let answer = open.press(point);
-                return self.viewed(answer);
+                return self.viewed(asked, answer);
             }
             // A held popup ends at the left button's press too, its click dropped.
             Some(_) => return self.uncovered(),
@@ -833,8 +915,9 @@ impl<'a> Open<'a> {
                 return self.boxed(&outcome);
             }
             Some(Child::Creature(open)) => {
+                let asked = open.asked.is_some();
                 let answer = open.release();
-                return self.viewed(answer);
+                return self.viewed(asked, answer);
             }
             Some(_) => return self.uncovered(),
             None => {}
@@ -874,8 +957,9 @@ impl<'a> Open<'a> {
             }
             Some(Child::Box(_)) => Answer::Nothing,
             Some(Child::Creature(open)) => {
+                let asked = open.asked.is_some();
                 let answer = open.right_release();
-                self.viewed(answer)
+                self.viewed(asked, answer)
             }
             Some(_) => self.uncovered(),
             None => {
@@ -899,8 +983,9 @@ impl<'a> Open<'a> {
                 return self.boxed(&outcome);
             }
             Some(Child::Creature(open)) => {
+                let asked = open.asked.is_some();
                 let answer = boxes.map_or(creature::Answer::Nothing, |key| open.key(key, by));
-                return self.viewed(answer);
+                return self.viewed(asked, answer);
             }
             Some(_) => return Answer::Nothing,
             None => {}
@@ -943,8 +1028,9 @@ impl<'a> Open<'a> {
                 return self.boxed(&outcome);
             }
             Some(Child::Creature(open)) => {
+                let asked = open.asked.is_some();
                 let answer = open.key_up(by);
-                return self.viewed(answer);
+                return self.viewed(asked, answer);
             }
             // Let go under a held popup: the button without its click (CLT-Q39 (b)).
             Some(_) => {
@@ -964,7 +1050,7 @@ impl<'a> Open<'a> {
         }
         // The bar follows the rows first: a key leaves its thumb behind.
         self.bar.set_value(i32::try_from(self.top()).unwrap_or(0));
-        match self.bar.wheel(by) {
+        match self.bar.wheel(by.saturating_neg()) {
             None => Answer::Nothing,
             to => self.scrolled(to),
         }
@@ -990,7 +1076,7 @@ impl<'a> Open<'a> {
                 if self.oddities == Bugs::Original || kinds > FLAGS_SHOWN {
                     self.flags = flags_moved(button, self.flags, kinds);
                 }
-                self.built();
+                self.whole();
                 return Answer::Changed;
             }
             _ => {}
@@ -1024,7 +1110,7 @@ impl<'a> Open<'a> {
             }
             _ => {}
         }
-        self.turned();
+        self.built();
     }
 
     /// The window's draws: its items, the bar, the resource bar, then what shows over it; a
@@ -1033,7 +1119,7 @@ impl<'a> Open<'a> {
     pub fn draws(&self, players: &str) -> Vec<Draw> {
         let (bar, resources) = (self.resources.0, &self.resources.1);
         (self.dialog.draws(&self.shown, players).into_iter())
-            .chain(self.bar.draws(self.dialog.place))
+            .chain(self.drawn_bar.draws(self.dialog.place))
             .chain(bar.draws(resources, players))
             .chain((self.child.iter()).flat_map(|child| child.draws(players)))
             .collect()
@@ -1066,6 +1152,15 @@ impl<'a> Open<'a> {
     pub fn row_item(row: usize, item: u16) -> u16 {
         row_id(row, item)
     }
+}
+
+/// The items of the rows' slots `frames` (`def`'s) left under the window's.
+fn left_under(def: &str, frames: &[Vec<u32>; ROWS]) -> Vec<Item> {
+    let rows = frames.iter().enumerate();
+    rows.flat_map(|(k, frames)| frames.iter().map(move |&frame| (k, frame)))
+        .zip(UNDER..)
+        .map(|((k, frame), id)| super::laid::slot(id, def, k, frame))
+        .collect()
 }
 
 const fn changed(changed: bool) -> Answer {

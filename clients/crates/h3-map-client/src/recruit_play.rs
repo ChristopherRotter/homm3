@@ -242,10 +242,12 @@ impl<'a> Recruit<'a> {
         Ok(hosted)
     }
 
-    /// Its first card's creature drawn at `shown`, its group and frame (the original's as captured),
+    /// Its cards' creatures drawn at `shown`, each its group and frame (the original's as captured),
     /// the Kingdom Overview's recordings' viewer's (E24 L10).
-    pub(crate) fn show(&mut self, shown: [u32; 2]) {
-        self.open.dialog.show(0, shown);
+    pub(crate) fn show(&mut self, shown: &[[u32; 2]]) {
+        for (card, &shown) in shown.iter().enumerate() {
+            self.open.dialog.show(card, shown);
+        }
     }
 
     /// Each card's creature's steps from its DEF's groups (decoded), a war machine's by the

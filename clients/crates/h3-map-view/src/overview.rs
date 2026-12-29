@@ -40,7 +40,7 @@ use serde::Deserialize;
 
 pub use facts::{Dwelling, Flag, HeroRow, Kingdom, Sources, Stack, TownHero, TownRow, of, upgrade};
 pub use laid::{Shows, frame, page};
-pub use open::{Answer, CREATURE_AT, Child, Kit, Memory, Open, Opening, child};
+pub use open::{After, Answer, CREATURE_AT, Child, Kit, Memory, Open, Opening, child};
 
 /// The catalogue's keys the window shows beside its families', the hero screen's, the meeting's and
 /// the town screen's.

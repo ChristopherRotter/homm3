@@ -360,7 +360,7 @@ class OverviewSet(unittest.TestCase):
 
     def test_the_digests_are_kept_by_run_and_shot(self):
         kept = {"a/b": ("0123", [1, 2], None), "a/c": ("to-map", None, None),
-                "a/d": ("4567", [1, 2], [2, 0])}
+                "a/d": ("4567", [1, 2], [[2, 0], [0, 3]])}
         with tempfile.TemporaryDirectory() as folder:
             with mock.patch.object(h3overview, "OVERVIEW", Path(folder)):
                 self.assertEqual(h3overview.kept_digests(), {})

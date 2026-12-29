@@ -139,6 +139,13 @@ kinds "last" begins above the first, the flags at the column's foot, and "one on
 (**MCL-Q575**); with fewer than four rows End and Page Down begin above the first and the executable reads past its lists
 (**MCL-Q576**: ours the first row). H, T, Enter the buttons'. Escape is no key of it.
 
+**What a change draws.** A page's turn draws the items 100 to 999 (0x51E657), a row's change 110 to 999: **not the bar**,
+whose thumb stays where it was drawn though its value is set (a press on it draws it again), and **not the background**, so
+that what the old rows' slots cover beyond the empty ones stays under the new rows (frame 6 is a pixel short of 4 at the
+right top, 4 of 6 at the left foot; a whole line at a row the new page has none of). The flags' moves (0x51E7E4) and a hero's
+screen's close (0x51EFD9, 0x51F58D) draw the window whole; a creature dialog's and a hire's close the rows, a hire's the
+resource bar too; a box's nothing (recorded: `scroll/towns`; **MCL-Q579**). `Open`'s `drawn_bar` and `under` hold it.
+
 **Kept** from one opening to the next (0x69CC54, 0x69CC58, whoever opens it): the page and both top rows; the artifacts'
 pages and the backpacks' places begin anew (**MCL-Q577**: a hot seat's players share them).
 

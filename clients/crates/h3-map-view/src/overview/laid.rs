@@ -256,6 +256,22 @@ pub fn frame(
     (dialog, l.shown)
 }
 
+/// The slot `frame` of the row `k` alone, by the id `id` and the DEF `def`.
+pub(super) fn slot(id: u16, def: &str, k: usize, frame: u32) -> Item {
+    Item::Def(Def {
+        id,
+        def: Some(String::from(def)),
+        at: [22, 24 + ROW * px(k)],
+        size: [701, 113],
+        frame,
+        mirrored: false,
+        group: 0,
+        creature: false,
+        frames_of: None,
+        repeat: None,
+    })
+}
+
 /// The place in a list of the item shown at `k` from the list's place `top`, none below 0.
 pub(super) fn place_of(top: i32, k: usize) -> Option<usize> {
     usize::try_from(top.saturating_add(px(k))).ok()

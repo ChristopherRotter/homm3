@@ -622,6 +622,12 @@ The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lane
   the fixed profile shows them as they were meant, the recordings the original's. **Recommended (b)**, as MCL-Q229 (a slip of
   the display that misleads). Built both: play the original's until the answer, as MCL-Q573 to Q575 by one line
   (`overview_play::ODDITIES`).
+- **MCL-Q579 (L10, a recording): what a page's turn leaves on the Kingdom Overview.** The turn draws the items 100 to 999
+  alone (0x51E657), so the scroll bar's thumb stays where the other page had it though its value is set, and the pixels the
+  old rows' slots cover beyond the empty ones stay (a point at a row's corner; a line along the top and the left of a row
+  the new page has none of), until a click on the bar, on the flags' buttons or a hero's screen draws them again. Options:
+  (a) the original's in both profiles; (b) the fixed profile draws the window whole at each turn. **Recommended (b)**: a
+  scroll bar that shows a wrong place misleads (CLT-Q198). Built as MCL-Q573.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

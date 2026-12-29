@@ -794,6 +794,8 @@ pub mod wire;
 /// answered by `GameAnswer::Income` (amounts by resource). TWN-VEW-009: `AllySeen::Visitor`'s
 /// `screen` (`wire::game::AllyScreen`), what an ally's hero visiting the player's own town shows on
 /// its hero screen, which that window opens from its portrait; `GameQuery::Book` answers for it.
+/// GAM-MAN-003: `Manage::Dismiss` takes a garrison hero (`HeroRemoved` to its owner alone), so
+/// `ManageReject::NotOnMap` is given no more.
 pub const PROTOCOL_VERSION: u32 = 169;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
