@@ -33,10 +33,9 @@ red wait 1.5
 red key e
 red await 446 341 ffefb5 30
 red key Return
-# Blue's scenario information stays open as its turn comes; Back
+# Blue's scenario information closes by itself as its turn comes, as every hosted window does
 blue wait 3
 blue shot blue-02-turn
-blue key Escape
 blue await 712 377 c6beb5 60
 blue wait 1
 blue key Down
