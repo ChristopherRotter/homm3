@@ -1,0 +1,355 @@
+# The Kingdom Overview (E24 L10; docs/epics/E24-design-last.md §9.106; the runbook's "The Kingdom
+# Overview"): each run a situation of this folder, the window opened over the map by the panel's
+# button (`open = "key"`: by K), the pointer parked over the resource bar's date, the clock frozen,
+# then its `steps` in their order: `hover`, `click`, `press`, `rpress` a spot (an item's name, a
+# shown row's `<row>:<name>` or `<row>:<name>:<k>`, `#<item's id>`, or `x,y`), `release`,
+# `rrelease`, `key:<name>`, `park`, `reopen` once closed, the frozen clock stepped after each; each
+# `shot:<name>` a recording compared whole (the cursor's square masked) or, once closed, by where it
+# left to. `why` each shot's reason. drawn.txt holds ours' digests (`--record`).
+
+[[run]]
+id = "heroes"
+situation = "overview-full"
+steps = [
+    "shot:open", "hover:0:portrait", "shot:portrait", "hover:3:army:3", "shot:stack",
+    "hover:3:worn:1", "shot:worn", "hover:3:skill:2", "shot:skill", "hover:0:primary:1",
+    "shot:primary", "hover:0:luck", "shot:luck", "hover:0:morale", "shot:morale",
+    "hover:0:experience", "shot:experience", "hover:0:mana", "shot:mana", "hover:0:specialty",
+    "shot:specialty", "hover:0:equipped", "shot:equipped", "hover:0:misc", "shot:misc",
+    "hover:0:backpack", "shot:backpack", "hover:1:worn:4", "shot:worn-none", "hover:1:slot",
+    "shot:row", "hover:mine:3", "shot:mine", "hover:income", "shot:income", "hover:flag:1",
+    "shot:flag", "hover:resource:6", "shot:resource", "hover:towns", "shot:towns", "hover:heroes",
+    "shot:heroes-off", "hover:exit", "shot:exit",
+]
+[run.why]
+open = "The heroes' page as it opens: four rows of six, the worn artifacts, the mines, the income, seven of nine flags, the heroes' button disabled."
+portrait = "A hero's portrait: its name and class."
+stack = "A stack: GENRLTXT 268's view of it by its plural."
+worn = "A worn artifact's name."
+skill = "A secondary skill's level and name."
+primary = "A primary skill's name."
+luck = "Its luck."
+morale = "Its morale."
+experience = "Its experience."
+mana = "Its spell points."
+specialty = "Its specialty."
+equipped = "The worn artifacts' button."
+misc = "The misc artifacts' button."
+backpack = "The backpack's button."
+worn-none = "A worn position without an artifact: its item is hidden and takes the mouse still."
+row = "The row itself: the line empties."
+mine = "A mine: its name."
+income = "The income's area."
+flag = "A flagged object: its name."
+resource = "The resource bar's gold: its name."
+towns = "The towns' page's button."
+heroes-off = "The heroes' button disabled: it takes the mouse still and names itself."
+exit = "The exit has no text."
+
+[[run]]
+id = "artifacts"
+situation = "overview-full"
+steps = [
+    "click:3:misc", "shot:misc", "hover:3:worn:5", "shot:misc-hover", "click:3:backpack",
+    "shot:backpack", "hover:3:carried:2", "shot:carried-hover", "click:3:on", "shot:seven-on",
+    "click:2:backpack", "shot:twelve", "click:2:on", "shot:twelve-on", "click:2:back",
+    "click:2:back", "shot:twelve-back", "press:2:on", "shot:pressed", "park", "shot:dragged",
+    "release", "shot:released", "click:2:equipped", "shot:equipped", "click:2:backpack",
+    "shot:kept",
+]
+[run.why]
+misc = "The misc page: positions 9 to 17, the 19th (the fifth misc) on none."
+misc-hover = "A misc artifact's name."
+backpack = "A backpack of seven: seven of eight places."
+carried-hover = "A carried artifact's name."
+seven-on = "The arrow of seven: nothing moves."
+twelve = "A backpack of twelve: its first eight."
+twelve-on = "One on."
+twelve-back = "Back twice from the second: round, the last skipped (0x521BE2)."
+pressed = "The arrow held."
+dragged = "The pointer dragged off it: raised."
+released = "Released off it: nothing moves."
+equipped = "The worn page again."
+kept = "The place in the backpack kept."
+
+[[run]]
+id = "scroll"
+situation = "overview-full"
+open = "key"
+steps = [
+    "shot:open", "key:End", "shot:end", "key:Home", "shot:home", "click:12,478", "shot:down",
+    "key:PageDown", "shot:page-down", "key:PageUp", "shot:page-up", "press:12,30", "shot:drag",
+    "hover:12,300", "shot:dragged", "release", "shot:dropped", "key:T", "shot:towns", "key:H",
+    "shot:heroes",
+]
+[run.why]
+open = "Opened by its key."
+end = "End: the last four rows, the bar's thumb where it was (0x522177)."
+home = "Home: the first four."
+down = "The bar's lower arrow: a row on, the thumb with it."
+page-down = "Page Down: within the rows."
+page-up = "Page Up."
+drag = "The thumb held."
+dragged = "The thumb dragged down: the rows follow."
+dropped = "Released."
+towns = "T: the towns' page."
+heroes = "H: the heroes' page at its kept row."
+
+[[run]]
+id = "stale"
+situation = "overview-full"
+steps = [
+    "key:End", "click:0:misc", "shot:misc", "click:12,478", "shot:arrow", "click:towns",
+    "shot:towns", "click:flag-on", "shot:flag", "key:PageDown", "shot:shown",
+]
+[run.why]
+misc = "A row's Misc after End: the bar's value set to the last rows, its thumb still at the first."
+arrow = "Its lower arrow then: the last rows stay, the thumb with them."
+towns = "The towns' page: the thumb at the heroes' last rows, the old slots' edges."
+flag = "A flags' button: its column alone shown, the thumb and the edges as they were."
+shown = "Page Down: the window shown as the flags' button drew it, the thumb at the first row."
+
+[[run]]
+id = "boxes"
+situation = "overview-full"
+steps = [
+    "click:0:skill:0", "shot:skill", "click:ok", "rpress:0:skill:1", "shot:skill-held", "rrelease",
+    "click:0:primary:0", "shot:primary", "click:ok", "click:0:luck", "shot:luck", "click:ok",
+    "rpress:0:morale", "shot:morale-held", "rrelease", "click:0:experience", "shot:experience",
+    "click:ok", "rpress:0:mana", "shot:mana-held", "rrelease", "click:0:specialty",
+    "shot:specialty", "key:Return", "shot:closed", "click:3:worn:1", "shot:worn", "click:ok",
+    "rpress:3:worn:2", "shot:worn-held", "rrelease", "rpress:0:equipped", "shot:equipped-held",
+    "rrelease", "rpress:heroes", "shot:heroes-held", "rrelease", "rpress:towns",
+    "shot:towns-held", "rrelease", "rpress:exit", "shot:exit-held", "rrelease",
+    "click:resource:6", "shot:gold", "click:ok", "rpress:mine:3", "shot:mine-held", "rrelease",
+    "rpress:flag:0", "shot:flag-held", "rrelease",
+]
+[run.why]
+skill = "A secondary skill's text with its picture, in an OK box."
+skill-held = "Another's by the right button: held."
+primary = "A primary skill's text without a picture."
+luck = "The luck's text with its picture."
+morale-held = "The morale's, held."
+experience = "The experience's text, bare."
+mana-held = "The spell points', held."
+specialty = "The specialty's text, bare."
+closed = "Enter on the box."
+worn = "A worn artifact's description."
+worn-held = "Another's, held."
+equipped-held = "An artifacts' button's help."
+heroes-held = "The disabled heroes' button's help: a disabled button takes the right button."
+towns-held = "The towns' button's help."
+exit-held = "The exit's: none."
+gold = "The resource bar's gold: its help in a box."
+mine-held = "A mine: no text."
+flag-held = "A flagged object: no text."
+
+[[run]]
+id = "creatures"
+situation = "overview-full"
+steps = [
+    "click:0:army:2", "shot:stack", "click:dismiss", "shot:question", "click:no", "shot:kept",
+    "click:dismiss", "click:yes", "shot:dismissed", "rpress:3:army:3", "shot:held", "rrelease",
+    "key:End",
+    "click:3:army:0", "shot:archers", "click:upgrade", "shot:upgrade", "click:yes",
+    "shot:upgraded", "click:0:army:0", "shot:alone", "click:ok", "shot:closed",
+]
+[run.why]
+stack = "A stack's dialog at (119, 20) with its Dismiss."
+question = "The Dismiss's question."
+kept = "No: the dialog again."
+dismissed = "Yes: the stack gone, the others closed up side by side."
+held = "Another's by the right button: held, no buttons."
+archers = "Gelu's Archers: his specialty's Upgrade."
+upgrade = "Its question with its price."
+upgraded = "Sharpshooters, the resource bar's gold less."
+alone = "An only stack: no Dismiss."
+closed = "Its OK."
+
+[[run]]
+id = "over"
+situation = "overview-full"
+steps = [
+    "click:0:portrait", "shot:hero", "key:Return", "shot:back", "key:End", "click:2:misc",
+    "click:2:worn:8", "shot:book", "key:Escape", "shot:book-closed",
+]
+[run.why]
+hero = "The hero's screen over the window, its Dismiss disabled."
+back = "Closed: the window again, the pointer over the portrait."
+book = "The spell book's artifact: the hero's book to look at."
+book-closed = "Closed: the window again."
+
+[[run]]
+id = "towns"
+situation = "overview-full"
+steps = [
+    "click:towns", "shot:open", "hover:0:town", "shot:town", "hover:0:visitor", "shot:visitor",
+    "hover:0:garrison-hero", "shot:garrison-hero", "hover:0:garrison:0", "shot:garrison",
+    "hover:0:visiting:1", "shot:visiting", "hover:0:grown:0", "shot:grown", "hover:0:sold:8",
+    "shot:sold", "hover:0:hall", "shot:hall", "hover:0:fort", "shot:fort", "hover:1:garrison:5",
+    "shot:seven", "hover:1:slot", "shot:row", "key:End", "shot:end", "park", "shot:end-parked",
+    "click:heroes", "shot:heroes",
+]
+[run.why]
+open = "The towns' page: a Castle with both its heroes, a Conflux with seven stacks, a Rampart with every dwelling, a village; the towns' button disabled."
+town = "A town's picture: no text."
+visitor = "The visitor: its name and class."
+garrison-hero = "The garrison's hero's."
+garrison = "A garrison hero's stack."
+visiting = "A visitor's stack."
+grown = "A dwelling's growth: its text."
+sold = "What a dwelling has: GENRLTXT 268's of its singular."
+hall = "The hall: no text."
+fort = "The fort: no text."
+seven = "A garrison's stack."
+row = "The row: none."
+end = "End: the last four of five."
+end-parked = "The pointer parked again."
+heroes = "The heroes' page again."
+
+[[run]]
+id = "town-creatures"
+situation = "overview-full"
+steps = [
+    "click:towns", "click:0:garrison:1", "shot:garrison", "click:upgrade", "shot:upgrade",
+    "click:yes", "shot:upgraded", "click:0:visiting:0", "shot:visiting", "click:dismiss",
+    "click:yes", "shot:dismissed", "rpress:0:visiting:1", "shot:held", "rrelease",
+    "click:1:garrison:0", "shot:town", "click:ok", "rpress:0:sold:0", "shot:sold-held", "rrelease",
+    "rpress:2:sold:13", "shot:sold-two", "rrelease", "rpress:0:grown:0", "shot:grown-held",
+    "rrelease",
+]
+[run.why]
+garrison = "A garrison hero's Archers: the town's Upgrade and the Dismiss."
+upgrade = "Its question."
+upgraded = "Marksmen, the gold less."
+visiting = "A visitor's stack: its Dismiss."
+dismissed = "Gone."
+held = "Another by the right button."
+town = "The town's own garrison's."
+sold-held = "What a dwelling sells: the creature's popup."
+sold-two = "The Rampart's Gold Dragons."
+grown-held = "A growth: nothing."
+
+[[run]]
+id = "hire"
+situation = "overview-full"
+steps = [
+    "click:towns", "click:0:sold:0", "shot:hire", "click:308,345", "shot:most", "click:386,345",
+    "shot:hired", "click:2:sold:7", "shot:other", "click:464,345", "shot:cancelled",
+]
+[run.why]
+hire = "The hire of a town's Pikemen over the window."
+most = "Its Max."
+hired = "Recruited: closed, the garrison and the gold after it."
+other = "Another town's."
+cancelled = "Cancelled."
+
+[[run]]
+id = "town-heroes"
+situation = "overview-full"
+steps = [
+    "click:towns", "click:0:visitor", "shot:visitor", "key:Return", "shot:back",
+    "click:0:garrison-hero", "shot:garrison-hero", "key:Return", "rpress:2:visitor",
+    "shot:right", "rrelease",
+]
+[run.why]
+visitor = "The visitor's hero screen."
+back = "The window again."
+garrison-hero = "The garrison hero's."
+right = "The right button on a visitor: its hero screen too."
+
+[[run]]
+id = "leave"
+situation = "overview-full"
+steps = ["click:towns", "click:1:town", "shot:town"]
+[run.why]
+town = "A town's picture: the window closes for that town's screen."
+
+[[run]]
+id = "memory"
+situation = "overview-full"
+steps = [
+    "key:Escape", "shot:escape", "click:0:backpack", "key:End", "click:towns", "key:End",
+    "key:Return", "shot:closed", "reopen", "shot:reopened", "click:heroes", "shot:heroes",
+    "click:exit", "shot:exit",
+]
+[run.why]
+escape = "Escape: the window stays."
+closed = "Enter closes it."
+reopened = "Opened again at the page and the row left."
+heroes = "The heroes' page at its row, its artifacts' pages begun anew."
+exit = "The exit closes it."
+
+[[run]]
+id = "flags"
+situation = "overview-full"
+steps = [
+    "click:flag-on", "shot:on", "click:flag-on", "click:flag-on", "shot:end", "hover:flag:6",
+    "shot:hover", "click:flag-back", "shot:back", "click:flag-first", "shot:first",
+    "click:flag-last", "shot:last", "press:flag-back", "shot:pressed", "release", "rpress:flag-on",
+    "shot:right", "rrelease",
+]
+[run.why]
+on = "One on."
+end = "On past the last: it stays."
+hover = "The last flag's name."
+back = "One back."
+first = "To the first."
+last = "To the last seven."
+pressed = "A button held."
+right = "The right button: no text."
+
+[[run]]
+id = "few"
+situation = "overview-few"
+steps = [
+    "shot:open", "click:0:backpack", "shot:backpack", "hover:1:slot", "shot:empty-hero",
+    "hover:2:slot", "shot:next-row", "hover:0:portrait", "hover:3:slot", "shot:past-row",
+    "click:flag-last", "shot:flag-last", "click:flag-on", "shot:flag-on", "click:flag-first",
+    "shot:flag-first", "click:flag-on", "shot:flag-out", "click:flag-back", "shot:flag-back",
+    "click:12,478", "shot:bar",
+]
+[run.why]
+open = "Two rows; one kind of flag, its counts; no mine."
+backpack = "A backpack of three."
+empty-hero = "A row without artifacts."
+next-row = "The empty row after the last: the line empties."
+past-row = "One further: the line stays as it was (0x520E85)."
+flag-last = "The last with fewer than seven: the flag at the column's foot."
+flag-on = "One on from there."
+flag-first = "The first again."
+flag-out = "One on from the first: it goes out."
+flag-back = "One back."
+bar = "The bar of one step: nothing moves."
+
+[[run]]
+id = "portal"
+situation = "overview-few"
+steps = [
+    "click:towns", "shot:open", "hover:0:portal-grown", "shot:grown", "hover:0:portal",
+    "shot:portal", "rpress:0:portal", "shot:held", "rrelease", "click:0:portal", "shot:hire",
+    "click:464,345", "shot:cancelled",
+]
+[run.why]
+open = "A Dungeon with its Portal of Summoning: its creature after the dwellings', no growth's number."
+grown = "The Portal's growth's picture."
+portal = "What it sells."
+held = "Its popup."
+hire = "Its hire."
+cancelled = "Cancelled."
+
+[[run]]
+id = "ally"
+situation = "overview-ally"
+steps = [
+    "click:towns", "shot:open", "hover:0:visitor", "shot:visitor", "hover:0:visiting:1",
+    "shot:stack", "rpress:0:visiting:0", "shot:held", "rrelease", "click:0:visiting:0",
+    "shot:dialog", "click:ok", "click:0:visitor", "key:Return", "shot:back",
+]
+[run.why]
+open = "A town whose visitor is an ally's hero: its portrait and its army shown."
+visitor = "Its name and class."
+stack = "Its stack."
+held = "Its stack's dialog by the right button."
+dialog = "By the left one: its Dismiss offered (the original tests no owner)."
+back = "Its hero screen opened (the original tests no owner either; seen once the same but for its Tactics button, MCL-QUIRK-200, and the experience each game draws) and closed: the window again."

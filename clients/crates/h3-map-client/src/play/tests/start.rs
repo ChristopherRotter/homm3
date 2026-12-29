@@ -147,7 +147,10 @@ fn set_up(assets: &Assets<'_>, s: &dyn Session, seated: Option<&Seated>) -> Star
         setup.painter.asks_start(&mut setup.start, asked).unwrap();
     }
     if let Some(seated) = seated {
-        setup.painter.play_seat(&mut setup.start, seated).unwrap();
+        setup
+            .painter
+            .play_seat(&mut setup.start, (seated, true))
+            .unwrap();
     }
     setup.start.live = true;
     setup.start

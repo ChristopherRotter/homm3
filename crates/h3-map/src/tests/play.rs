@@ -5092,13 +5092,18 @@ fn landing(
         .filter_map(|e| match e {
             // The movement changes come last (SRV-Q26 (b)), then since E08 T115a the bonuses':
             // `view.rs`' `check_told` reads them; since E24 M5 T11b a sighting comes with its
-            // step or jump, before it, since E24 M8 T10 a turn before a visit from beside.
+            // step or jump, before it, since E24 M8 T10 a turn before a visit from beside; since
+            // E24 L5 what the visit taught (ADV-VIS-006) and marked (ADV-TCH-001) after it, a
+            // flagged object's facts just after its flag (ADV-OWN-003).
             GameEvent::Adventure(AdventureEvent { kind, .. })
                 if !matches!(
                     kind,
                     AdventureEventKind::HeroRemoved { .. }
                         | AdventureEventKind::HeroSighted { .. }
                         | AdventureEventKind::HeroTurned { .. }
+                        | AdventureEventKind::ObjectKnown { .. }
+                        | AdventureEventKind::HeroMarked { .. }
+                        | AdventureEventKind::ObjectOwned { .. }
                         | AdventureEventKind::MovementChanged { .. }
                         | AdventureEventKind::DaySpellsChanged { .. }
                         | AdventureEventKind::BonusChanged { .. }
@@ -9921,8 +9926,8 @@ fn check_timed(
     // creatures tell (the owner's counts, TWN-VEW-004), after its `TownEventFired`; since E09 T60b
     // the map garrisons' a Tavern's build re-tells (its owner's level, `garrisons::Told`: a gap of
     // `master`'s met by the service towns, whose custom sets stand no Tavern); the turn's
-    // points restored, told last (SRV-Q26 (b)), and since E08 T115a the bonuses' and marks':
-    // `check_told` reads them all.
+    // points restored, told last (SRV-Q26 (b)), and since E08 T115a the bonuses' and marks', since
+    // E24 L5 a building visited once's mark (TWN-ONC-001): `check_told` reads them all.
     // E09 T69a: a town event's build of a `reveal` building reveals for the town's owner
     // (TWN-SGT-001, the Lookout Tower), told right after its `TownBuilt` to that player alone; the
     // tiles are the explored grids' (the views' oracles), left out of the comparison.
@@ -9964,7 +9969,8 @@ fn check_timed(
                         | AdventureEventKind::DaySpellsChanged { .. }
                         | AdventureEventKind::BonusChanged { .. }
                         | AdventureEventKind::OnceMarkChanged { .. }
-                        | AdventureEventKind::TimedMarkChanged { .. },
+                        | AdventureEventKind::TimedMarkChanged { .. }
+                        | AdventureEventKind::HeroMarked { .. },
                     ..
                 })
             );
@@ -18433,6 +18439,8 @@ impl Bonused {
                         NothingWhy::Visited => 0,
                         NothingWhy::Full => 1,
                         NothingWhy::Emptied => 2,
+                        // A gift's, no bonus visitable's (ADV-TCH-001, E24 L5).
+                        NothingWhy::Refused => continue,
                     }] += 1;
                 }
                 AdventureEventKind::SirensLoss { .. } => self.sirens[0] += 1,

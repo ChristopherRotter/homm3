@@ -1,0 +1,17 @@
+# E24 L2 (docs/epics/E24-design-last.md §9.23): the map of `computers-seat.window.txt` (a situation's, written by
+# `h3-map-view situation`): a hot seat of Red and Blue against Tan, the computer's. Red's hero on (5, 5) with two
+# stacks of 60 Pikemen, Tan's three tiles east with 5 Angels, Blue's hero far off with its town in sight: on its
+# first turn, after Blue's, Tan attacks Red. Each with a town far off (one left with neither is out of the game).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, map_army = [[0, 60], [0, 60]] },
+    { at = [30, 30], owner = 1 },
+    { at = [8, 5], owner = 2, map_army = [[12, 5]] },
+]
+towns = [
+    { at = [25, 30], faction = 0, owner = 0, buildings = "fort" },
+    { at = [31, 12], faction = 0, owner = 1, buildings = "fort" },
+    { at = [12, 20], faction = 0, owner = 2, buildings = "fort" },
+]
+view = [0, 0, 0]

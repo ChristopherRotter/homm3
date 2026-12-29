@@ -454,3 +454,25 @@ fn the_tiles_lost_count_what_the_later_grid_cleared() {
     let other: BitGrid = BitGrid::new(70, 40, 1);
     assert_eq!(before.lost_in(&other), 71);
 }
+
+#[test]
+fn the_tiles_added_since_a_grid_are_told_leaf_by_leaf() {
+    let mut before: BitGrid = BitGrid::new(70, 40, 2);
+    before.set(p(5, 39, 1), true);
+    before.set(p(31, 3, 0), true);
+    // A fork shares everything: none.
+    let mut now = before.clone();
+    assert_eq!(now.added_since(Some(&before)), []);
+    // The tiles set since, by leaf, then by row and column; a cleared one is none, an untouched
+    // leaf (level 1's) is shared and not read.
+    now.set(p(31, 3, 0), false);
+    for at in [p(69, 39, 0), p(33, 0, 0), p(30, 31, 0), p(2, 3, 0)] {
+        now.set(at, true);
+    }
+    let added = [p(2, 3, 0), p(30, 31, 0), p(33, 0, 0), p(69, 39, 0)];
+    assert_eq!(now.added_since(Some(&before)), added);
+    // Without one, or against a grid of other dimensions, every tile.
+    let all = [added.as_slice(), &[p(5, 39, 1)]].concat();
+    assert_eq!(now.added_since(None), all);
+    assert_eq!(now.added_since(Some(&BitGrid::new(70, 40, 1))), all);
+}

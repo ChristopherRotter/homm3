@@ -23,7 +23,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (§8.62, §8.64, §8.68).
   **Next:** the third look (kit 6 from 7b8aa0c38 in his `clients\out\win` since 2026-12-29 00:42: without an ally's meeting and §8.68, which it does not show), the kit `m8-net`,
   M8's archive.
-  `SRV-STUB-10` deferred by the user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
+  `SRV-STUB-10` lifted by the last task's L5; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lane** (the user, 2026-12-28; `docs/08-work-process.md`, "Sub-lanes"): **`map-client-sub1`** goes on after M6 with
   **"The last task"** (the epic: what is open of E24 and no milestone holds, L1 to L12), a new session's, beside this lane's M8

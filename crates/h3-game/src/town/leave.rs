@@ -12,12 +12,13 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{AdventureState, HeroOnMap};
+use h3_adventure::HeroOnMap;
 use h3_content::{HeroType, LEAVE_POINTS_OVER_CLEARED_ARMY};
 use h3_contracts::{ArmyStack, BattleResult, BattleSide, HeroId, PlayerId};
 
 use super::pool::Away;
 use super::tavern;
+use super::view::Told;
 use crate::command::{AdventureSink, Sink};
 use crate::manage::ManageError;
 use crate::{GameRuleset, GameState};
@@ -176,8 +177,9 @@ pub(crate) fn after_battle<S: Sink>(
 /// The dismissal of `player`'s hero `hero` (GAM-MAN-003; E09 T38b2, design note §69; survey
 /// `E09-tavern.md` §12, the hero screen's button 129, `hero_leave_game` 0x4D9EC0 with (1, 0)):
 /// checked first, in this order, a refusal changing nothing: the player's own hero
-/// (`NotYourHero`: another player's, a tavern hero, one out of the game), on the map (`NotOnMap`:
-/// its garrison hero, whom the town screen offers no dismissal), not a town's visitor on its
+/// (`NotYourHero`: another player's, a tavern hero, one out of the game), on the map or, since E24
+/// L10, in its town's garrison (the Kingdom Overview's portrait opens the hero screen with Dismiss
+/// for a hero on no tile, 0x51F55B; the town screen's never does), not a town's visitor on its
 /// entrance (`InTown`: the original's `hero_screen_refresh` 0x4E1A6B tests the tile, TD-22's
 /// reading, decision 118; VCMI's button does not), since E10 T10b2 not the hero the scenario's
 /// loss keeps (`Critical`, [`check_dismissal`]), not the player's one hero on the map while it
@@ -186,7 +188,10 @@ pub(crate) fn after_battle<S: Sink>(
 /// the players that see its tile, its boat freed, its marks gone) and it leaves without return
 /// ([`Leave::Gone`]): its type free with its record and every artifact it holds (decision 105,
 /// row TWN-4-5), one creature, its spell points full, T-16's points. No draw; nothing more told
-/// (the pool is hidden).
+/// (the pool is hidden). A garrison hero leaves its town's garrison likewise, told to its owner
+/// alone (`AdventureState::release_town_hero`), and its army with it (`hero_leave_game` clears the
+/// seven slots, 0x4DA0E9, and the town's +0xC, 0x4D9F15): the town's views it changes are told to
+/// each of their viewers ([`Told`], SRV-Q26).
 ///
 /// # Errors
 ///
@@ -198,26 +203,26 @@ pub(crate) fn dismiss<S: Sink>(
     (player, hero): (PlayerId, HeroId),
     sink: &mut S,
 ) -> Result<(), ManageError> {
-    let adventure = state.adventure();
-    if adventure
-        .garrisoned(hero)
-        .is_some_and(|(_, held)| held.owner == player)
-    {
-        return Err(ManageError::NotOnMap);
-    }
-    if let Some(on) = adventure.hero(hero).filter(|on| on.owner == player) {
-        check_dismissal(adventure, player, on, state.critical_hero())?;
-    }
+    check_dismissal(state, player, hero)?;
+    let held = state.adventure().garrisoned(hero).map(|(town, _)| town);
+    let told = held.map(|town| Told::before::<S>(state, rules, &[town], &[]));
     let (adventure, _) = state.adventure_with_heroes();
-    let removed = adventure
-        .remove_hero(rules.core(), (player, hero), &mut AdventureSink(&mut *sink))
-        .ok_or(ManageError::NotYourHero(hero))?;
-    leave(state, rules, &removed, Leave::Gone);
+    let gone = &mut AdventureSink(&mut *sink);
+    // The check found it in one of the two.
+    let removed = match held {
+        Some(town) => adventure.release_town_hero(town, gone),
+        None => adventure.remove_hero(rules.core(), (player, hero), gone),
+    };
+    (removed.iter()).for_each(|removed| leave(state, rules, removed, Leave::Gone));
+    if let Some(told) = told {
+        told.tell(state, rules, sink);
+    }
     Ok(())
 }
 
-/// Checks that `player`'s hero on the map `on` may be dismissed (GAM-MAN-003; [`dismiss`]'s map
-/// half, and the listing's, `crate::legal_management`): not a town's visitor on its entrance
+/// Checks that `player` may dismiss the hero `hero` (GAM-MAN-003; [`dismiss`]'s check and the
+/// listing's, `crate::legal_management`): its own, on the map or in its town's garrison (whose
+/// owner has a town, and which stands on no entrance), not a town's visitor on its entrance
 /// (`InTown`, TD-22), since E10 T10b2 not the hero the scenario's loss keeps, `critical`
 /// (`Critical`, GAM-LOS-002: `hero_screen_refresh` 0x4E1A8E, `hero_mission_critical` 0x5F2A40;
 /// E10 decision 40, `cross-lane`), not the player's one hero on the map while it owns no town
@@ -225,19 +230,22 @@ pub(crate) fn dismiss<S: Sink>(
 ///
 /// # Errors
 ///
-/// `InTown`, then `Critical`, then `LastHero`.
+/// `NotYourHero`, `InTown`, then `Critical`, then `LastHero`.
 // rule: GAM-MAN-003, GAM-LOS-002
 pub(crate) fn check_dismissal(
-    adventure: &AdventureState,
+    state: &GameState,
     player: PlayerId,
-    on: &HeroOnMap,
-    critical: Option<HeroId>,
+    hero: HeroId,
 ) -> Result<(), ManageError> {
+    let adventure = state.adventure();
+    let held = adventure.garrisoned(hero).map(|(_, held)| held);
+    let on = (held.or_else(|| adventure.hero(hero))).filter(|on| on.owner == player);
+    let on = on.ok_or(ManageError::NotYourHero(hero))?;
     let map = adventure.map();
-    if map.town_at(on.pos).is_some() {
+    if held.is_none() && map.town_at(on.pos).is_some() {
         return Err(ManageError::InTown);
     }
-    if critical == Some(on.id) {
+    if state.critical_hero() == Some(on.id) {
         return Err(ManageError::Critical);
     }
     let others = adventure

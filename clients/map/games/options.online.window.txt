@@ -1,0 +1,84 @@
+# E24 L8 (design-last §9.80 to §9.84): Red's keys in `options.online.window.sh`: the adventure
+# options, the puzzle map, the dig and Replay Opponent Turn over a server, its answers awaited, and
+# the two windows on another player's turn. Points at scale 1 as `options.window.txt`'s.
+
+await 5 5 ad9252 300
+wait 2
+# The puzzle map by the options' button, then after the first Obelisk, then from the view of the world
+key a
+wait 1
+shot options
+click 304 213
+wait 1.2
+shot puzzle-covered
+click 703 554
+wait 1
+key Right
+wait 2
+shot obelisk
+key Return
+wait 3
+shot puzzle-one
+key Return
+wait 1
+key v
+wait 1
+click 645 554
+wait 3
+shot world-puzzle
+click 703 554
+wait 1
+key Escape
+wait 1
+# The third hero digs: nothing there
+click 641 292
+wait 1
+key d
+wait 2
+shot empty
+key Return
+wait 3
+key e
+wait 1.5
+key Return
+# Day 2: Blue's hero stepped twice in Red's sight
+wait 10
+shot day-2
+key a
+wait 1
+shot options-replay
+click 304 387
+wait 4
+shot replayed
+key e
+wait 1.5
+key Return
+# Day 3 ended: Blue's seat is gone, its turn runs until the server's clock ends it
+wait 10
+key e
+wait 1.5
+key Return
+wait 6
+key a
+wait 1
+shot away-options
+click 304 213
+wait 3
+shot away-puzzle
+click 703 554
+wait 1
+key p
+wait 3
+shot away-puzzle-key
+key Return
+wait 1
+quit
+expect the adventure options: Some(Puzzle)
+expect the puzzle map: 0 of 2 Obelisks, 0 pieces uncovered
+expect the puzzle map: 1 of 2 Obelisks
+expect the puzzle map opened over it
+expect the hero dug
+expect the adventure options: Some(Replay)
+expect the adventure options: Some(Puzzle)
+expect the puzzle map: 1 of 2 Obelisks
+expect the puzzle map: 1 of 2 Obelisks

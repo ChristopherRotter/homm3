@@ -158,7 +158,10 @@ pub use texts::{Texts, texts};
 /// the kind of a computer that plays it.
 /// v44 (AI-STUB-41, AI-Q69; CPU-STA-009): each object's original class (`ObjectSetup::class`), in
 /// no state's hash: a replay's import version moves, no checkpoint.
-pub const MAP_IMPORT_VERSION: u32 = 44;
+/// v45 (E24 L5, the map-client sub-lane's, `cross-lane`; GAM-HER-008): the heroes' biographies: a
+/// placed hero's and a prisoner's own from its body (`HeroDetailsSetup::biography`), SoD's
+/// customised types' from their entries (`GameSetup::biographies`).
+pub const MAP_IMPORT_VERSION: u32 = 45;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

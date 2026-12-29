@@ -1,0 +1,58 @@
+# E24 L9 (design-last §9.93): Red's seat of `quest-log.online.window.sh`, played in its window by its
+# keys (`clients/capture/h3play.py run --connect`: `h3-map-view connect --window --check` under
+# Xvfb), against Blue's seat headless, untimed, on the map of the quest log set's `quests-pair`. Day
+# 1: a key's step north onto the Seer's Hut and back, the Quest Log button lit by the seat's view: its
+# click the log over the map, its OK; the hero screen's Quest Log, both closed; End Turn. Day 2: the
+# log by its key, Enter; End Turn; quit (Escape: the window's report, its check and the record's).
+#
+# The window opens black while the server waits for Blue's seat: the view's frame (its gold at
+# (5, 5)) is awaited first; day 2 by the status bar's date (as `battle.online.window.txt`). The
+# points as `quest-log.window.txt`'s.
+
+# day 1, colour 0: the view opens at Red's turn, no cover (a seat's own window)
+await 5 5 ad9252 300
+wait 2
+key Up
+wait 1.5
+# Red has no town: the engine's check after the turn's first command (GENRLTXT 7); its OK
+key Return
+wait 1
+key Down
+wait 1.5
+shot lit
+click 695 244
+wait 1
+shot log
+click 545 518
+wait 1
+click 641 228
+wait 1.5
+click 405 455
+wait 1
+shot hero-log
+click 545 518
+wait 1
+click 700 541
+wait 1.5
+shot closed
+# 0 end-turn (E, then Enter for the move reminder's question)
+key e
+wait 1.5
+key Return
+# day 2, colour 0
+await 774 584 ffffff 120
+wait 2
+# the days left without a town: its OK
+key Return
+wait 1
+key q
+wait 1
+shot day2
+key Return
+wait 1
+# 0 end-turn: Blue's seat, past its day limit, leaves at its turn
+key e
+wait 1.5
+key Return
+wait 3
+quit

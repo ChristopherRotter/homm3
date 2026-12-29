@@ -54,6 +54,7 @@
 
 extern crate alloc;
 
+pub mod adventure_options;
 pub mod altar;
 pub mod army;
 pub mod art;
@@ -87,9 +88,12 @@ pub mod meeting;
 pub mod minimap;
 pub mod notice;
 pub mod objects;
+pub mod overview;
 pub mod panels;
 pub mod picks;
 pub mod popup;
+pub mod puzzle;
+pub mod quest_log;
 pub mod reach;
 pub mod record;
 pub mod recruit;

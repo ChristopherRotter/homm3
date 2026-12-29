@@ -24,7 +24,7 @@ use super::{
 
 /// Red's hero beside its sawmill and a guarded pile's monster, Blue's town in its sight, Blue's and
 /// Purple's heroes far off, an empty boat.
-const MAP: &str = r#"
+pub(super) const MAP: &str = r#"
 size = 36
 terrain = "grass"
 heroes = [
@@ -65,7 +65,7 @@ fn holed() -> Vec<ObjectTemplate> {
 }
 
 /// The game's first view as its session told it, pictured.
-fn first(g: &Game) -> GameObservation {
+pub(super) fn first(g: &Game) -> GameObservation {
     let record = engine::parse(&hosted_records(g, 0, true)[0]).unwrap();
     let live = engine::live(record, rules(), engine::Live::default()).unwrap();
     live.first().unwrap().clone()
@@ -73,7 +73,11 @@ fn first(g: &Game) -> GameObservation {
 
 /// `messages` after `view` read as play reads its record, on what `view` was told: the record's
 /// walks and turns, and the art told at its start.
-fn read(g: &Game, view: &GameObservation, messages: Vec<ServerMessage>) -> (Played, ToldArt) {
+pub(super) fn read(
+    g: &Game,
+    view: &GameObservation,
+    messages: Vec<ServerMessage>,
+) -> (Played, ToldArt) {
     let mut all = vec![snapshot(view)];
     all.extend(messages);
     let record = engine::parse(&text(&g.header, &all)).unwrap();
@@ -111,7 +115,11 @@ fn blue_s_turn() -> Vec<ServerMessage> {
 }
 
 /// A reveal of the rectangle of `width` by `height` at (`x`, `y`), explored or hidden again.
-fn reveal((x, y): (u16, u16), (width, height): (u16, usize), explored: bool) -> GameReveal {
+pub(super) fn reveal(
+    (x, y): (u16, u16),
+    (width, height): (u16, usize),
+    explored: bool,
+) -> GameReveal {
     let view = if explored {
         Tile::Seen {
             terrain: 2,
@@ -148,7 +156,7 @@ fn reveal((x, y): (u16, u16), (width, height): (u16, usize), explored: bool) -> 
     }
 }
 
-fn revealed(reveal: GameReveal) -> ServerMessage {
+pub(super) fn revealed(reveal: GameReveal) -> ServerMessage {
     ServerMessage::GameReveal { n: 52, reveal }
 }
 

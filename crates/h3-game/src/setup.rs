@@ -3,6 +3,7 @@
 //! players, the heroes' types and starting armies) and hands the adventure context its setup,
 //! which the context validates with the checks its commands use.
 
+use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt;
@@ -218,6 +219,10 @@ pub struct HeroDetailsSetup {
     /// T3a, GAM-HER-006); each `None`: the hero type's, or its disposed hero's
     /// ([`GameSetup::hero_looks`]). Only viewers read it.
     pub look: HeroLook,
+    /// The hero's own biography (a placed hero's or a prisoner's body, AB and SoD; E24 L5,
+    /// GAM-HER-008), an empty one the map's too; `None`: its type's entry's
+    /// ([`GameSetup::biographies`]), else the client's. Only viewers read it.
+    pub biography: Option<String>,
 }
 
 impl HeroDetailsSetup {
@@ -235,6 +240,7 @@ impl HeroDetailsSetup {
             spells: self.spells.clone().or_else(|| entry.spells.clone()),
             sex: self.sex.or(entry.sex),
             look: self.look.over(&entry.look),
+            biography: self.biography.clone().or_else(|| entry.biography.clone()),
         }
     }
 }
@@ -317,6 +323,10 @@ pub struct GameSetup {
     /// ([`HeroDetailsSetup::look`]), whenever it joins the game. Only viewers read them: an empty
     /// look or a type no hero has is kept and never shown; a type's first entry counts.
     pub hero_looks: Vec<(HeroTypeId, HeroLook)>,
+    /// The biographies the map's customised hero types have (SoD's map-wide entries; E24 L5,
+    /// GAM-HER-008), in the map's order: each hero of such a type takes it under its own
+    /// ([`HeroDetailsSetup::biography`]). Only viewers read them; a type's first entry counts.
+    pub biographies: Vec<(HeroTypeId, String)>,
     /// Whether the map is a Restoration of Erathia one (the h3m's format; E09 T26a2, design note
     /// `E09-design.md` §42): a creature's week then names only the town records' creatures that
     /// RoE has (TWN-GRO-002, [`h3_towns::TownRecord::roe`]). Read by nothing else.

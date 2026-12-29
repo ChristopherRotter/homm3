@@ -18,22 +18,27 @@
 //!   in the viewer's turn, from that seat's own events and view lent by the host
 //!   ([`Session::lent`]), its level-up in its colours, answered through its seat; a computer's and a
 //!   server's other seat's none.
+//! - **A right press on an offer** (E24 L3, `docs/epics/E24-design-last.md` §9.33) holds its skill's
+//!   description over the dialog as over the map's, until the button's release or the left one's
+//!   press or release ([`Shown::describe`]).
 
 use std::collections::{BTreeMap, VecDeque};
 
 use h3_game::GameRuleset;
 use h3_map_view::engine::{self, Leveled};
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::levels::{self, LevelUp};
+use h3_map_view::levels::{self, LevelUp, Offer};
 use h3_map_view::status::hero_key;
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::sequence::{Input, Key, Visit};
 use h3_map_view::town::visit::{self, Visited, VisitedTown};
 use h3_protocol::wire::game::{AdventureEvent, GameEvent, GameObservation, SkillOffer};
-use h3_ui::message::{self, Outcome};
+use h3_render::Bugs;
+use h3_ui::message::{self, MessageBox, Outcome};
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Draw, Item};
 
+use crate::creature;
 use crate::town_screen::Kit;
 use crate::window::{Lent, Session};
 
@@ -184,12 +189,13 @@ pub(crate) fn visiting(
     out
 }
 
-/// A level-up's dialog over the screen: the box open, its offers' count and the samples it started
-/// not taken yet (E24 M7 T8b: its build's `nwherolv`).
+/// A level-up's dialog over the screen: the box open, its offers, the samples it started not taken
+/// yet (E24 M7 T8b: its build's `nwherolv`) and an offer's description held over it.
 pub(crate) struct Shown {
     open: message::Open,
-    offers: usize,
+    offers: Vec<Offer>,
     started: Vec<String>,
+    held: Option<MessageBox>,
 }
 
 /// What an input did to the dialog.
@@ -201,6 +207,8 @@ pub(crate) enum Done {
     Changed,
     /// Its OK clicked: it closed.
     Closed,
+    /// A right press on this offer: its description to be shown ([`Shown::describe`]).
+    Described(Offer),
 }
 
 impl Shown {
@@ -246,7 +254,8 @@ impl Shown {
         let sound = &kit.tables.level_up.sound;
         Ok(Self {
             open: message::Open::new(levels::dialog(dialog, up, shown, portrait, colour)),
-            offers: up.offers.len(),
+            offers: up.offers.clone(),
+            held: None,
             started: (!sound.is_empty())
                 .then(|| sound.clone())
                 .into_iter()
@@ -290,6 +299,23 @@ impl Shown {
     /// `box_input`): a press on an offer's picture or frame its choice, elsewhere the box's own;
     /// Enter and Escape its OK's keys.
     pub(crate) fn step(&mut self, input: Input) -> Done {
+        if self.held.is_some() {
+            // `popup_run_held` 0x602A40: every other message dropped.
+            return match input {
+                Input::RightRelease(_) | Input::Click(_) | Input::Press(_) | Input::Release(_) => {
+                    self.held = None;
+                    Done::Changed
+                }
+                _ => Done::Nothing,
+            };
+        }
+        if let Input::RightPress(point) = input
+            && !self.open.holds_mouse()
+        {
+            let offer = levels::offer_at(&self.open.message, point);
+            return (offer.and_then(|n| self.offers.get(n)))
+                .map_or(Done::Nothing, |&offer| Done::Described(offer));
+        }
         let key = |k: Key| match k {
             Key::Return => Some("Return"),
             Key::Escape => Some("Escape"),
@@ -322,6 +348,28 @@ impl Shown {
         }
     }
 
+    /// The description of `offer` ([`Done::Described`]'s) laid out with the parts of `kit` in the
+    /// colours of `player` and held over the dialog.
+    ///
+    /// # Errors
+    /// Its font is not decoded.
+    pub(crate) fn describe(
+        &mut self,
+        kit: &Kit<'_>,
+        offer: Offer,
+        (player, bugs): (u8, Bugs),
+    ) -> Result<(), String> {
+        let text = (offer.description(kit.texts), None);
+        let layout = &kit.layout.message;
+        self.held = Some(creature::popup(&kit.batch, layout, text, (player, bugs))?);
+        Ok(())
+    }
+
+    /// Whether a description is held over it (`popup_run_held` hides the mouse).
+    pub(crate) const fn describes(&self) -> bool {
+        self.held.is_some()
+    }
+
     /// The samples it started since they were last taken (E24 M7 T8b): its build's `nwherolv`,
     /// then its OK's press samples (`h3_ui::press`; none while it is disabled); taken.
     pub(crate) fn sounds(&mut self) -> Vec<String> {
@@ -335,7 +383,7 @@ impl Shown {
         let message = &mut self.open.message;
         match levels::offer_at(message, point) {
             Some(n) => {
-                if levels::choose(message, n, self.offers) {
+                if levels::choose(message, n, self.offers.len()) {
                     Outcome::Changed
                 } else {
                     Outcome::Nothing
@@ -348,7 +396,7 @@ impl Shown {
     /// The offer its OK answers the engine's decision with (the left's first, the right's
     /// second; the left where none is chosen: the OK is disabled until one is).
     pub(crate) fn offer(&self) -> SkillOffer {
-        match levels::chosen(&self.open.message, self.offers) {
+        match levels::chosen(&self.open.message, self.offers.len()) {
             Some(1) => SkillOffer::Second,
             _ => SkillOffer::First,
         }
@@ -360,6 +408,9 @@ impl Shown {
         let message = &self.open.message;
         let mut draws = message.dialog.draws(&message.shown, players);
         draws.extend(levels::frame_draws(message, palette));
+        if let Some(held) = &self.held {
+            draws.extend(held.dialog.draws(&held.shown, players));
+        }
         draws
     }
 }

@@ -1,0 +1,17 @@
+# A hero put elsewhere (E24 L1; clients/map/sequences.toml `leap-whirlpool`; E24-design-last.md §9.17):
+# Red's hero's boat below a Whirlpool, another at (14, 13): ten Pikemen and three Archers, the Archers the
+# weakest stack by fight value (ADVEVENT 168).
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [1, 1], to = [18, 14] }]
+heroes = [
+    { at = [6, 15], class = 2, walk = [[6, 14]], points = 1500, army = [[0, 10], [2, 3]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [28, 12], faction = 0, owner = 0, buildings = "fort" }]
+boats = [{ at = [6, 14], kind = 1 }]
+objects = [{ def = "AVXwhrl0.def", at = [7, 13] }, { def = "AVXwhrl0.def", at = [15, 5] }]
+select = { town = [28, 12] }
+reselect = [6, 14]
+view = [0, 4, 0]
+hidden = [[20, 16, 35, 35]]

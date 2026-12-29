@@ -856,6 +856,9 @@ fn hero_turn(
     if turn.points(hero) == 0 {
         return garrison(state, rules, player, turn, hero);
     }
+    if turn.selection(hero.id).is_none() {
+        plans.select(hero.id);
+    }
     let alone = select(state, rules, turn, (hero, alone));
     let marks = walk::marks(state, rules, player);
     let last = plans.get(hero.id).map(|plan| plan.destination);

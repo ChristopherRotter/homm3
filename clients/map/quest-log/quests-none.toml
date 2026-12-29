@@ -1,0 +1,8 @@
+# No quest (E24 L9; set.toml): the hero screen's Quest Log opens an empty log.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2 },
+    { at = [34, 34], owner = 1 },
+]
+view = [0, 0, 0]

@@ -52,6 +52,7 @@ pub mod message;
 pub mod music;
 pub mod paint;
 pub mod press;
+pub mod quest_log;
 pub mod recruit;
 pub mod scrollbar;
 pub mod shipyard;

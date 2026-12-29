@@ -36,10 +36,14 @@ pub enum GameEvent {
     WeekStarted {
         week: u32,
         kind: Week,
+        /// A normal week's name (v171, E24 L5; [`super::GameObservation::week_name`]).
+        name: Option<u8>,
     },
     MonthStarted {
         month: u32,
         kind: Month,
+        /// A normal month's name (v171).
+        name: Option<u8>,
     },
     TurnStarted {
         player: u8,
@@ -682,11 +686,28 @@ pub enum AdventureEvent {
         tile: Pos,
         boat: u8,
     },
-    // E10 T3b2 (v91): a part of what an ally's visit taught the viewer of an object.
+    // E10 T3b2 (v91): a part of what an ally's visit taught the viewer of an object; since v171
+    // (E24 L5) of what its own did, told after the command, and that a find it knew is emptied.
     ObjectKnown {
         object_type: u16,
         anchor: Pos,
         part: KnownPart,
+    },
+    /// E24 L5 (v171; ADV-TCH-001 to -003, TWN-ONC-001): a hero of the viewer's took an object's
+    /// once-per-hero mark ([`super::OwnMapHero::marks`]).
+    HeroMarked {
+        hero: u16,
+        object_type: u16,
+        anchor: Pos,
+    },
+    /// E24 L5 (v171; ADV-OWN-003, MCL-Q48 (a)): what the viewer's team sees of an object it just
+    /// flagged: a mine's production (a freed abandoned mine's drawn resource), a Shipyard's boat
+    /// tile.
+    ObjectOwned {
+        object_type: u16,
+        anchor: Pos,
+        production: Option<Amount>,
+        boat_tile: Option<Pos>,
     },
     /// E24 M5 T11b (v104; SRV-Q26 (c)): a hero came into the viewer's sight, told just before
     /// the step, jump or garrison exit that brings it there: what the viewer sees of it, its
@@ -732,8 +753,8 @@ pub enum AdventureEvent {
     },
 }
 
-/// A part of what a player learned of an object by its ally's visit (`h3_adventure::KnownPart`;
-/// E10 T3b2, v91): [`super::Known`] part by part.
+/// A part of what a player learned of an object by its own or its ally's visit
+/// (`h3_adventure::KnownPart`; E10 T3b2, v91): [`super::Known`] part by part.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum KnownPart {
     /// A Shrine's spell; none for one without a spell to give.
@@ -758,17 +779,25 @@ pub enum KnownPart {
     },
     /// That the viewer's team visited it, nothing more.
     Visited,
+    /// A skill a University offers, in its draw's order (v171): its visitor's owner's alone.
+    Offered {
+        /// The skill's handle.
+        skill: u16,
+    },
 }
 
-/// Why a bonus visitable's visit gave nothing (`h3_adventure::NothingWhy`).
+/// Why a visit gave nothing (`h3_adventure::NothingWhy`): a bonus visitable's, since v171 a
+/// once-per-hero gift's (MCL-Q42 (a)).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum NothingWhy {
-    /// The hero holds the kind's mark.
+    /// The hero holds the kind's mark, or the object's own once-per-hero mark.
     Visited,
     /// The hero's spell points are at or above what the object gives.
     Full,
     /// The Magic Spring's entrance is emptied this week.
     Emptied,
+    /// The Library of Enlightenment does not admit the hero (its level; v171).
+    Refused,
 }
 
 /// Why an accepted cast on the map failed, its spell points spent but for `NoBoat`
