@@ -31,13 +31,14 @@ done
 [ -d "$install/Data" ] || { echo "no installation: $install (or INSTALL=<dir>)" >&2; exit 2; }
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/computers-saved.XXXXXX")
-# The installation with this map alone (links: nothing of the original is copied or written).
+# The installation with this map alone: links, the map a copy (play takes none that leads out of `Maps`), gone with
+# the scratch directory.
 mkdir -p "$work/install/Maps" "$work/shots" "$work/player/games"
 for entry in "$install"/*; do
     name=$(basename "$entry")
     [ "${name,,}" = maps ] || ln -s "$(realpath "$entry")" "$work/install/$name"
 done
-ln -s "$(realpath "$install/Maps/Elbow Room.h3m")" "$work/install/Maps/"
+cp "$(realpath "$install/Maps/Elbow Room.h3m")" "$work/install/Maps/Elbow Room.h3m"
 printf '[battle]\nmusic_volume = 0\nsound_volume = 0\n\n[game]\ncomputer = "%s"\n' "$variant" \
     > "$work/player/settings.toml"
 
@@ -69,8 +70,9 @@ plays() {
             "" | "#"*) continue ;;
         esac
         [ -n "$on" ] || continue
+        kill -0 "$pid" 2> /dev/null || { fail "$part: the program ended before: $line"; break; }
         # shellcheck disable=SC2086 # the command's words
-        H3PLAY_DISPLAY=$at H3PLAY_TITLE="h3-client shell" python3 "$root/clients/capture/h3play.py" \
+        H3PLAY_DISPLAY=$at H3PLAY_TITLE="h3-client shell" timeout 150 python3 "$root/clients/capture/h3play.py" \
             do $line --out "$work/shots" > /dev/null || { fail "$part: $line"; break; }
     done < "$root/clients/map/games/computers-saved.window.txt"
     for _ in $(seq 60); do kill -0 "$pid" 2> /dev/null || break; sleep 1; done

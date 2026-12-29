@@ -6286,7 +6286,7 @@ pub(crate) fn reported(
                 start.chat.left.push((t, left));
             }
             let runs = !shown.left && s.returned(host_ms(win))?;
-            thinking.woke(win.ticks_ns());
+            thinking.fought(win.ticks_ns());
             // The view opened again (E24 M8 T8a): the battle, still open, is fought before it.
             if let Some(line) = left_anew(s, &replay, t, host_ms(win)) {
                 lines.push(line);
@@ -6820,6 +6820,7 @@ pub(crate) fn reported(
     }
     flash.stop(win);
     let seconds = win.ticks_ns().saturating_sub(started) / 1_000_000;
+    let waited_through = thinking.told(win.ticks_ns());
     lines.push(win.describe());
     if let Some((library, player)) = &*audio {
         lines.push(format!(
@@ -6863,7 +6864,7 @@ pub(crate) fn reported(
         summary(&mut maker.made_us),
         texture.describe()
     ));
-    lines.extend(thinking.told());
+    lines.extend(waited_through);
     let mut ok = report.difference.is_none();
     if let Some(list) = &battles {
         lines.push(format!(

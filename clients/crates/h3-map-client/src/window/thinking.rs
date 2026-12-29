@@ -40,13 +40,20 @@ impl Thinking {
         }
     }
 
-    /// The loop back from asking for input at `now`, or from a battle hosted in it.
+    /// The loop back from asking for input at `now`.
     pub fn woke(&mut self, now: u64) {
         self.woke = Some(now);
     }
 
-    /// The report's line; none without a wait.
-    pub fn told(&self) -> Option<String> {
+    /// The loop back from a battle hosted in it at `now`: the wait counts from here.
+    pub fn fought(&mut self, now: u64) {
+        self.woke = Some(now);
+        self.since = self.since.map(|_| now);
+    }
+
+    /// The report's line as the view ends at `now`; none without a wait.
+    pub fn told(&mut self, now: u64) -> Option<String> {
+        self.asks(now, false);
         let ms = |ns: u64| format!("{}.{}", ns / 1_000_000, ns / 100_000 % 10);
         (self.waits > 0).then(|| {
             format!(
@@ -69,7 +76,7 @@ mod tests {
     fn a_wait_s_length_and_the_loop_s_longest_stretch_in_it_are_told() {
         const MS: u64 = 1_000_000;
         let mut thinking = Thinking::default();
-        assert_eq!(thinking.told(), None);
+        assert_eq!(thinking.told(0), None);
         // Not waiting: the loop's stretches are none of its.
         thinking.woke(0);
         thinking.asks(90 * MS, false);
@@ -84,9 +91,13 @@ mod tests {
         thinking.asks(201 * MS, true);
         thinking.woke(210 * MS);
         thinking.asks(221 * MS + MS / 2, false);
+        // One whose view is left in it, a battle fought at its start.
+        thinking.woke(300 * MS);
+        thinking.asks(301 * MS, true);
+        thinking.fought(9_000 * MS);
         assert_eq!(
-            thinking.told().unwrap(),
-            "the computers' turns: 2 waited through, 35.2 ms on average, 50.0 at most; the loop at \
+            thinking.told(9_010 * MS).unwrap(),
+            "the computers' turns: 3 waited through, 26.8 ms on average, 50.0 at most; the loop at \
              work without asking for input 20.0 ms at most"
         );
     }
