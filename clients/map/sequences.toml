@@ -4075,465 +4075,465 @@ inputs = [
 [[sequence]]
 id = "quest-level"
 situation = "seq-quest-level"
-ms = 3900
+ms = 1700
 hero_speed = 4
 seed = 7
 sound = true
 why = "a Seer's Hut's first visit: the proposal of a level with its picture, then the progress text at the next one"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
-    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
-    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Down" }, { at = 760, keyup = "Down" },
+    { at = 1000, keydown = "Up" }, { at = 1060, keyup = "Up" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-skills"
 situation = "seq-quest-skills"
-ms = 3900
+ms = 1700
 hero_speed = 4
 seed = 7
 why = "the primary skills: the proposal's four pictures at most, the progress text's of the two the hero lacks, its days left without a deadline (MCL-Q566)"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
-    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
-    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Down" }, { at = 760, keyup = "Down" },
+    { at = 1000, keydown = "Up" }, { at = 1060, keyup = "Up" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-hero"
 situation = "seq-quest-hero"
-ms = 3900
+ms = 1700
 hero_speed = 4
 seed = 7
 why = "a hero to defeat: named, no picture, at both visits"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
-    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
-    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Down" }, { at = 760, keyup = "Down" },
+    { at = 1000, keydown = "Up" }, { at = 1060, keyup = "Up" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-monster"
 situation = "seq-quest-monster"
-ms = 3900
+ms = 1700
 hero_speed = 4
 seed = 7
 why = "a monster to defeat: its creature's plural and the map's third it stands in, its picture without a count"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
-    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
-    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Down" }, { at = 760, keyup = "Down" },
+    { at = 1000, keydown = "Up" }, { at = 1060, keyup = "Up" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-artifacts"
 situation = "seq-quest-artifacts"
-ms = 3900
+ms = 1700
 hero_speed = 4
 seed = 7
 why = "three artifacts: the proposal's pictures, the progress text's of the two the hero does not carry"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
-    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
-    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Down" }, { at = 760, keyup = "Down" },
+    { at = 1000, keydown = "Up" }, { at = 1060, keyup = "Up" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-creatures"
 situation = "seq-quest-creatures"
-ms = 3900
+ms = 1700
 hero_speed = 4
 seed = 7
 why = "two stacks of creatures: the progress text's only of the one the army lacks"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
-    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
-    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Down" }, { at = 760, keyup = "Down" },
+    { at = 1000, keydown = "Up" }, { at = 1060, keyup = "Up" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-resources"
 situation = "seq-quest-resources"
-ms = 3900
+ms = 1700
 hero_speed = 4
 seed = 7
 why = "two resources: the progress text's only of the gold the treasury lacks"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
-    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
-    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Down" }, { at = 760, keyup = "Down" },
+    { at = 1000, keydown = "Up" }, { at = 1060, keyup = "Up" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-be-hero"
 situation = "seq-quest-be-hero"
-ms = 3900
+ms = 1700
 hero_speed = 4
 seed = 7
 why = "to be another hero: named, no picture"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
-    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
-    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Down" }, { at = 760, keyup = "Down" },
+    { at = 1000, keydown = "Up" }, { at = 1060, keyup = "Up" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-player"
 situation = "seq-quest-player"
-ms = 3900
+ms = 1700
 hero_speed = 4
 seed = 7
 why = "to belong to another colour: named, no picture"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
-    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
-    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Down" }, { at = 760, keyup = "Down" },
+    { at = 1000, keydown = "Up" }, { at = 1060, keyup = "Up" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-nine"
 situation = "seq-quest-nine"
-ms = 2400
+ms = 1000
 hero_speed = 4
 seed = 7
 why = "nine artifacts asked: the proposal's two boxes, eight pictures and one (message_box_pictures)"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1700, keydown = "Return" }, { at = 1760, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-deadline"
 situation = "seq-quest-deadline"
-ms = 3900
+ms = 1700
 hero_speed = 4
 seed = 7
 why = "a deadline: the days left after the proposal's and the progress text"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
-    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
-    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Down" }, { at = 760, keyup = "Down" },
+    { at = 1000, keydown = "Up" }, { at = 1060, keyup = "Up" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-deadline-list"
 situation = "seq-quest-deadline-list"
-ms = 3900
+ms = 1700
 hero_speed = 4
 seed = 7
 why = "a deadline of artifacts asked: the days left after the proposal alone"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
-    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
-    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Down" }, { at = 760, keyup = "Down" },
+    { at = 1000, keydown = "Up" }, { at = 1060, keyup = "Up" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-own"
 situation = "seq-quest-own"
-ms = 3900
+ms = 1700
 hero_speed = 4
 seed = 7
 why = "the map's own texts with the days left at both visits"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
-    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
-    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Down" }, { at = 760, keyup = "Down" },
+    { at = 1000, keydown = "Up" }, { at = 1060, keyup = "Up" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-done-experience"
 situation = "seq-quest-done-experience"
-ms = 2300
+ms = 1000
 hero_speed = 4
 seed = 7
 why = "a met quest's question with its reward's picture (experience), accepted"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-done-mana"
 situation = "seq-quest-done-mana"
-ms = 2300
+ms = 1000
 hero_speed = 4
 seed = 7
 why = "a met quest's question with its reward's picture (spell points), accepted"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-done-morale"
 situation = "seq-quest-done-morale"
-ms = 2300
+ms = 1000
 hero_speed = 4
 seed = 7
 why = "a met quest's question with its reward's picture (morale), accepted"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-done-luck"
 situation = "seq-quest-done-luck"
-ms = 2300
+ms = 1000
 hero_speed = 4
 seed = 7
 why = "a met quest's question with its reward's picture (luck), accepted"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-done-primary"
 situation = "seq-quest-done-primary"
-ms = 2300
+ms = 1000
 hero_speed = 4
 seed = 7
 why = "a met quest's question with its reward's picture (a primary skill), accepted"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-done-secondary"
 situation = "seq-quest-done-secondary"
-ms = 2300
+ms = 1000
 hero_speed = 4
 seed = 7
 why = "a met quest's question with its reward's picture (a secondary skill), accepted"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-done-spell"
 situation = "seq-quest-done-spell"
-ms = 2300
+ms = 1000
 hero_speed = 4
 seed = 7
 why = "a met quest's question with its reward's picture (a spell), accepted"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-done-creatures"
 situation = "seq-quest-done-creatures"
-ms = 2300
+ms = 1000
 hero_speed = 4
 seed = 7
 why = "a met quest's question with its reward's picture (creatures), accepted"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-done-resource"
 situation = "seq-quest-done-resource"
-ms = 2300
+ms = 1000
 hero_speed = 4
 seed = 7
 sound = true
 why = "a resources quest's question, its reward another resource: taken and given at the OK"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-done-artifact"
 situation = "seq-quest-done-artifact"
-ms = 2300
+ms = 1000
 hero_speed = 4
 seed = 7
 why = "an artifact quest's question, its reward an artifact"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-done-nothing"
 situation = "seq-quest-done-nothing"
-ms = 2300
+ms = 1000
 hero_speed = 4
 seed = 7
 why = "a met quest that gives nothing: its question without a picture"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-done-own"
 situation = "seq-quest-done-own"
-ms = 2300
+ms = 1000
 hero_speed = 4
 seed = 7
 why = "the map's own completion text, no days left after it"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-refused"
 situation = "seq-quest-refused"
-ms = 2000
+ms = 800
 hero_speed = 4
 seed = 7
 why = "a met quest's question refused by Escape: nothing changes"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Escape" }, { at = 1060, keyup = "Escape" },
+    { at = 400, keydown = "Escape" }, { at = 460, keyup = "Escape" },
 ]
 
 [[sequence]]
 id = "quest-at-once"
 situation = "seq-quest-at-once"
-ms = 2800
+ms = 1200
 hero_speed = 4
 seed = 7
 why = "a first visit that meets the quest: the proposal, then the question"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1800, keydown = "Return" }, { at = 1860, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-empty"
 situation = "seq-quest-empty"
-ms = 1900
+ms = 800
 hero_speed = 4
 seed = 7
 why = "a hut without a quest: one of its three empty messages (the first, by the seed)"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-expired"
 situation = "seq-quest-expired"
-ms = 1900
+ms = 800
 hero_speed = 4
 seed = 7
 why = "a hut past its quest's deadline: the empty message (the first, by the seed)"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-guard"
 situation = "seq-quest-guard"
-ms = 3300
+ms = 1300
 hero_speed = 4
 seed = 7
 why = "a Quest Guard visited from beside: its proposal, then its progress text"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Up" }, { at = 760, keyup = "Up" },
     { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1700, keydown = "Up" }, { at = 1760, keyup = "Up" },
-    { at = 2600, keydown = "Return" }, { at = 2660, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-guard-done"
 situation = "seq-quest-guard-done"
-ms = 2600
+ms = 1500
 hero_speed = 4
 seed = 7
 sound = true
 why = "a met Quest Guard's question accepted: it is taken away with a pickup's sound"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "quest-guard-expired"
 situation = "seq-quest-guard-expired"
-ms = 1900
+ms = 800
 hero_speed = 4
 seed = 7
 why = "a Quest Guard past its quest's deadline: its own text"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "border-tent"
 situation = "seq-border-tent"
-ms = 3900
+ms = 1700
 hero_speed = 4
 seed = 7
 why = "a Keymaster's Tent entered twice: its key given, then held already"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
-    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
-    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
+    { at = 700, keydown = "Down" }, { at = 760, keyup = "Down" },
+    { at = 1000, keydown = "Up" }, { at = 1060, keyup = "Up" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "border-guard"
 situation = "seq-border-guard"
-ms = 1700
+ms = 800
 hero_speed = 4
 seed = 7
 why = "a Border Guard whose key is not held, visited from beside"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]
 
 [[sequence]]
 id = "border-gate"
 situation = "seq-border-gate"
-ms = 1700
+ms = 800
 hero_speed = 4
 seed = 7
 why = "a Border Gate whose key is not held, visited from beside"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
-    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 400, keydown = "Return" }, { at = 460, keyup = "Return" },
 ]

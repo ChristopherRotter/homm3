@@ -46,7 +46,7 @@ impl Errand {
         view: &GameObservation,
         creatures: &Creatures,
     ) -> Option<Self> {
-        let (object, shown) = events.iter().rev().find_map(|event| match event {
+        let shown = events.iter().find_map(|event| match event {
             GameEvent::Adventure {
                 event:
                     AdventureEvent::QuestShown {
@@ -54,16 +54,19 @@ impl Errand {
                         anchor,
                         ..
                     },
-            } => Some(((*object_type, *anchor), true)),
+            } => Some((*object_type, *anchor)),
+            _ => None,
+        });
+        let asked = events.iter().find_map(|event| match event {
             GameEvent::OfferOpened {
                 object_type,
                 anchor,
                 ..
-            } => Some(((*object_type, *anchor), false)),
+            } => Some((*object_type, *anchor)),
             _ => None,
-        })?;
-        let errand = Self::of(object, view, creatures);
-        (shown || errand.asked.is_some()).then_some(errand)
+        });
+        let errand = Self::of(shown.or(asked)?, view, creatures);
+        (shown.is_some() || errand.asked.is_some()).then_some(errand)
     }
 
     /// The quest object the quest's offer `decision` asks about, open as the view begins; none for

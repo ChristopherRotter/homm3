@@ -417,6 +417,23 @@ A situation's quest takes a `deadline`, three `texts` and a `reward`; with `ques
 meets of each quest (`[hover]`'s `quest_checks`, `Mem.quest_checks`: the check read type by type), the map file gives the
 rest (`paint::errands`). Kept texts are named by their record (`h3lod.quest_label`).
 
+### 9.98 In play
+
+- **The facts.** `engine::errands::Errand` goes with the visit (`Visit::errand`): the object the events tell of
+  (`QuestShown`, or `OfferOpened` of a quest in the log), its log's quest, its seer (`Known::Seer`), its reward, the question's
+  own text and experience. The session tells the log after the events (`GameQuests`), so the errand is filled then
+  (`Errand::log`) and keeps a quest its completion takes out of the log.
+- **The telling** (§9.14's way): `Told::Errand` is boxes alone, `Ask::Quest` the question after the same boxes. Each visit asks
+  again until the quest is gone; the answer is the player's, never the engine's default. The OK shows no box: the bar, the
+  hero's panel, the level-ups, the army dialog and a combination's question are the reply's, as any visit's.
+- **A border** (`visits::border`): the tent by `KeyGained`; a closed guard or gate by the engine's walk ending beside it with
+  nothing asked, since the engine tells no event for it.
+- **The Quest Log's button** without a host (R-l9-2): a record's by the log its session told with each visit's walk, a
+  recording's by its `[[quest_log]]` rows (`timeline::Took::logs`, `lit`; `Loop::logged`).
+- **Played:** `clients/map/games/errands.window.txt` on `errands.toml`, in a hot seat and over a server
+  (`visits.online.window.sh errands`): a quest refused, asked again, taken with two levels; a guard passed; gold paid for gems;
+  Archangels without room; a hut without a quest, a tent twice, its guard, a closed gate.
+
 ## L10 — The Kingdom Overview (§9.100 to §9.109)
 
 *Nothing yet.*

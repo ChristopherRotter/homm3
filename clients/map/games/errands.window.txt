@@ -2,15 +2,9 @@
 # borders, on `errands.toml` (this folder): write its map with `h3-map-view situation
 # map/games/errands.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
 # clients/map/games/errands.window.txt --map <m>.gz --humans 0 --drawn-cursor --seconds 300` (a single
-# game of Red's, play's seed 0).
+# game of Red's, play's seed 0). Points at scale 1: a level-up's first offer (349, 410), its OK (533, 492).
 wait 4
 shot start
-# the guard's own words: not level 3
-key Home
-wait 1.6
-shot guard-asks
-key Return
-wait 1.2
 # the hut's proposal, the Axe's picture, the days left; the log's button lit
 key Up
 wait 1.6
@@ -18,16 +12,27 @@ shot hut-asks
 key Return
 wait 1.2
 shot button-lit
+# the guard's own words: not level 3
+key Left
+wait 1.6
+shot guard-asks
+key Return
+wait 1.2
 # visited again without the Axe: the progress text
 key space
 wait 1.6
 shot hut-waits
 key Return
 wait 1.2
-# the Axe, from (10, 10)
+# the gate below (10, 10), its key not held; the Axe beside it
 key Down
 wait 1.6
-key Next
+key Down
+wait 1.6
+shot gate-closed
+key Return
+wait 1.2
+key Right
 wait 1.6
 shot axe
 key Return
@@ -45,10 +50,14 @@ shot asked-again
 key Return
 wait 1.5
 shot level-up
-key Return
+click 349 410
+wait 0.5
+click 533 492
 wait 1.5
 shot level-up-2
-key Return
+click 349 410
+wait 0.5
+click 533 492
 wait 1.5
 shot rewarded
 # the hut's quest is gone: its empty message
@@ -67,8 +76,6 @@ shot guard-gone
 # the hut that asks gold: its proposal, then its question at once
 key Right
 wait 1.6
-key Right
-wait 1.6
 shot gold-asks
 key Return
 wait 1.6
@@ -79,15 +86,15 @@ shot gold-paid
 # the hut without a quest
 key Right
 wait 1.6
-key Right
-wait 1.6
 shot nobody
 key Return
 wait 1.2
-# the tent's key, its Border Guard, another colour's gate
-key Right
+# the tent's key, held already at the second visit, and its Border Guard
+key Next
 wait 1.6
 key Right
+wait 1.6
+key Prior
 wait 1.6
 shot tent
 key Return
@@ -97,16 +104,12 @@ wait 1.6
 shot tent-again
 key Return
 wait 1.2
-key Prior
+key Right
 wait 1.6
 shot border-guard
 key Return
 wait 2
-key Right
-wait 1.6
-shot gate-closed
-key Return
-wait 1.2
+shot border-gone
 # the Ranger: two Archangels and no room
 key h
 wait 1.5
