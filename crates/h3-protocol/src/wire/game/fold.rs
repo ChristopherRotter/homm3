@@ -65,10 +65,11 @@ impl GameObservation {
     /// Folds one of the viewer's events (`crate::map::game::events`, in their order) into this
     /// view: what the event carries, nothing the rules derive; the gaps the module names stay as
     /// they were. Since protocol v81 the viewer's list of heroes follows its heroes on the map
-    /// ([`Self::keep_list`]).
+    /// ([`Self::keep_list`]), since v169 its list of towns the towns it owns ([`Self::keep_towns`]).
     pub fn fold(&mut self, event: &GameEvent) {
         self.fold_event(event);
         self.keep_list();
+        self.keep_towns();
     }
 
     /// Keeps the viewer's list of heroes ([`GameObservation::hero_list`], GAM-HER-003; E08 T141a)
@@ -87,6 +88,21 @@ impl GameObservation {
         for hero in heroes.iter().filter(|hero| hero.owner == viewer) {
             if !self.hero_list.contains(&hero.id) {
                 self.hero_list.push(hero.id);
+            }
+        }
+    }
+
+    /// Keeps the viewer's list of towns ([`GameObservation::town_list`], TWN-LST-001) in step with
+    /// the towns it owns: one it lost leaves the list, the rest closing up, and one it took joins
+    /// its end (one an event: a capture's).
+    fn keep_towns(&mut self) {
+        let viewer = Some(self.viewer);
+        let towns = &self.towns;
+        self.town_list
+            .retain(|&id| towns.iter().any(|t| t.town == id && t.owner == viewer));
+        for town in towns.iter().filter(|town| town.owner == viewer) {
+            if !self.town_list.contains(&town.town) {
+                self.town_list.push(town.town);
             }
         }
     }

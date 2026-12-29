@@ -21,7 +21,7 @@ use super::economy::{Drawn, block, contents, fortune, in_object_order, kind_at};
 use super::{Added, AdventureState, MapObject, Monster, Resolved, Weekly, aggression_between};
 use crate::command::{AdventureEvent, AdventureEventKind, Sink};
 use crate::ruleset::{AdventureRuleset, MAX_MONSTER_COUNT, MarkLifetime, ObjectTypeId, Passage};
-use crate::setup::{Holds, Pos, Scenery, TileMask};
+use crate::setup::{Holds, MONSTER_CLASS, Pos, Scenery, TileMask};
 
 /// A creature month's monster on `anchor` (ADV-MON-014; the original's `place_object` 0x4C9890):
 /// of the months' monster type, one tile blocked and visited from its neighbours, no treasure,
@@ -37,6 +37,7 @@ fn month_monster(object_type: ObjectTypeId, anchor: Pos, monster: Monster) -> Ma
         monster: Some(monster),
         guards: None,
         scenery: Scenery::Other,
+        class: MONSTER_CLASS,
         holds: Holds::Nothing,
         resolved: Resolved::Nothing,
     }

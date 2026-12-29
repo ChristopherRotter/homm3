@@ -11,9 +11,17 @@
 //! `examples/hota_list.rs` lists both files as the tools do and decodes `HotA.lod` into a plain
 //! LOD.
 
+pub mod adventure;
+pub mod content;
 pub mod dat;
+pub mod edition;
+pub mod gapfill;
 pub mod lod;
 pub mod names;
+pub mod numbers;
+pub mod pack;
+pub mod sources;
+pub mod towns;
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};

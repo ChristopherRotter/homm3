@@ -13,6 +13,7 @@ use h3_contracts::{
 };
 use h3_heroes::HeroChange;
 use h3_kernel::Rng;
+use h3_kernel::rng::CrtRand;
 
 use super::*;
 use crate::town::pool::HeroStatus;
@@ -1408,12 +1409,23 @@ fn a_hidden_battle_of_human_sides_ends_by_the_simulation_past_round_30() {
     assert!(shown.battle(RED).is_some());
 }
 
+/// The original's obstacles for blue's tile (GAM-BAT-001, `installation.md` §7.66): its `rand`
+/// seeded from the tile, one draw for a shown battle's opening sound, then the obstacles' own.
 // covers: GAM-BAT-001
 #[test]
 fn the_obstacles_follow_the_tile_under_adv_quirk_5() {
     let rules = rules_for("t:tile");
     // 110 291 × 2 + 167 801 × 2 + 81 569.
     let seed = 637_753;
+    let layout = |game: &GameState, hidden: bool| {
+        let mut rand = CrtRand::new(seed);
+        if !hidden {
+            rand.rand();
+        }
+        let mut setup = expected_setup(game, &rules, 0);
+        setup.obstacles = h3_battle::generate_original_obstacles(rules.battle(), &setup, &mut rand);
+        setup
+    };
     let mut layouts = Vec::new();
     for game_seed in [5, 6] {
         let (game, _, before) = attacked(&rules, game_seed);
@@ -1421,7 +1433,7 @@ fn the_obstacles_follow_the_tile_under_adv_quirk_5() {
         let mut stream = before.stream(RED);
         let battle_seed = stream.next_u64();
         assert_eq!(game.stream(RED), stream);
-        let setup = expected_setup(&before, &rules, seed);
+        let setup = layout(&before, false);
         let expected = BattleState::new(rules.battle(), &setup, battle_seed).unwrap();
         assert_eq!(game.battle(RED).unwrap().state(), &expected);
         layouts.push(setup.obstacles);
@@ -1429,6 +1441,16 @@ fn the_obstacles_follow_the_tile_under_adv_quirk_5() {
     // The same tile, the same obstacles, whatever the game's seed.
     assert_eq!(layouts[0], layouts[1]);
     assert!(!layouts[0].is_empty());
+    // A hidden battle (both players' Quick Combat) plays no opening sound: its own layout there.
+    let before = GameState::new(&rules, &three_players(), 5).unwrap();
+    let (hidden, game) = quick_attack(&rules, [true, true], [true, true]);
+    assert!(hidden);
+    let setup = layout(&before, true);
+    let mut expected =
+        BattleState::new(rules.battle(), &setup, before.stream(RED).next_u64()).unwrap();
+    expected.hide(&setup);
+    assert_eq!(game.battle(RED).unwrap().state(), &expected);
+    assert_ne!(setup.obstacles, layouts[0]);
 }
 
 // covers: GAM-BAT-001

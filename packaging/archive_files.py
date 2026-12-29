@@ -48,6 +48,7 @@ TAKEN = {
 # What stays out of them, each with its reason (`*` as in a shell).
 LEFT_OUT = {
     "server": {
+        "packs/hota/*": "Horn of the Abyss's pack is being made (E34 M2): no HotA map loads yet",
         "packs/wog/*": "In the Wake of Gods, being built (E35): no rule of it is played yet",
     },
     "client": {

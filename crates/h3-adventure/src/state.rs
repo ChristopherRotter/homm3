@@ -237,6 +237,10 @@ pub struct MapObject {
     pub guards: Option<Guards>,
     /// What it is among a battle's surroundings (GAM-BAT-011, E08 T54).
     pub scenery: Scenery,
+    /// The original's class of it as the setup gives it ([`ObjectSetup::class`]), a drawn random
+    /// dwelling's by its draw. Not in the state's hash: no rule of the game reads it, only the
+    /// computer player's Grail target (CPU-STA-009).
+    pub class: u16,
     /// What the map put in it (E08 T61a; [`Holds`]).
     pub holds: Holds,
     /// What the build drew for it beside what the map put in it (E08 T61b; [`Resolved`]).
@@ -1156,6 +1160,7 @@ impl StaticMap {
                 monster: None,
                 guards,
                 scenery: object.scenery,
+                class: object.class,
                 holds: object.holds.clone(),
                 resolved: Resolved::Nothing,
             },
@@ -1880,6 +1885,8 @@ impl AdventureState {
             }
         }
         state.boats = Boats::new(part, &state.map, &setup.map.boats, &refused)?;
+        // rule: TWN-LST-001
+        state.list_towns();
         Ok(state)
     }
 
@@ -2254,6 +2261,13 @@ impl AdventureState {
     /// visiting after the landing; an object or a hero in a boat is visited from the boat's tile.
     /// The drop after a step is [`Pricing::left_by`]'s; a boarding's and a landing's conversion
     /// follows it (D-41).
+    ///
+    /// The path's last step alone may cost more than the points left before it (MCL-Q189 (a)): it
+    /// is checked as any step, then not made, and the points left are gone, as in the original,
+    /// whose walk tries each next step (`hero_move_step` 0x480864 to 0x48087A). A walk that ends
+    /// before it (an event) keeps its points. Not a flying or water-walking hero's, whose walk the
+    /// original cuts to the steps the points pay (0x407D9E, 0x56A288), but as the move's one step
+    /// (a direction key's, 0x409056). Refused as before from no points: nothing would change.
     // rule: ADV-MOV-006, ADV-MOV-007, ADV-MOV-008, ADV-MOV-009, ADV-MOV-010, ADV-FOG-003
     // rule: ADV-OBJ-003, ADV-MON-006, GAM-MET-001, ADV-MOV-011, ADV-OBJ-007, GAM-TEM-003
     // rule: ADV-SEA-002, ADV-SEA-003, ADV-SEA-004, ADV-SEA-005
@@ -2274,7 +2288,8 @@ impl AdventureState {
     /// fires, the compromise's cut, a visit, a guard, a boarding or a landing), with nothing
     /// written and nothing drawn. With `record`, each step's points left and node too
     /// ([`Plan::steps`]: a sink that keeps events, a walk). `start` the points the hero starts
-    /// with, its own when `None` (E31 T5f3: [`Self::move_points`]). A move refused on what the
+    /// with, its own when `None` (E31 T5f3: [`Self::move_points`], a question: refused at a last
+    /// step they do not pay, which a move tries). A move refused on what the
     /// player has explored, or at water an object is entered from, may still be the original
     /// computer's ([`Self::plan_of_a_computer`], E12 T38, T47).
     ///
@@ -2366,6 +2381,11 @@ impl AdventureState {
         // the tiles it had not explored are checked against what they reveal.
         let blind = mode == Mode::Fly(Fog::Assumed);
         let movement_left = start.unwrap_or(hero.movement);
+        // The original tries a walk's next step whatever it costs, but a flyer's and a water
+        // walker's only when it is a key's.
+        let lifted = matches!(mode, Mode::Fly(_) | Mode::WaterWalk);
+        let tries = start.is_none() && (!lifted || path.len() == 1);
+        let mut unpaid = false;
         let start = hero.pos;
         let (mut at, mut from, mut points) =
             (start, self.live(start, self.map.at(start)), movement_left);
@@ -2424,9 +2444,13 @@ impl AdventureState {
                 met => met,
             };
             let cost = pricing.step_by(mode, (&from, &to), direction % 2 == 1, points);
-            let left = points
-                .checked_sub(cost)
-                .ok_or(AdventureCommandError::TooFewPoints { step, cost, points })?;
+            let Some(left) = points.checked_sub(cost) else {
+                if last && tries && (step > 0 || points > 0) {
+                    unpaid = true;
+                    break;
+                }
+                return Err(AdventureCommandError::TooFewPoints { step, cost, points });
+            };
             points = pricing.left_by(mode, met, &to, left);
             if record {
                 steps.push((points, kind));
@@ -2463,6 +2487,9 @@ impl AdventureState {
             let (walked, left) = stand.map_or((0, movement_left), |(step, left)| (step + 1, left));
             (at, points) = (walked.checked_sub(1).map_or(start, |i| path[i]), left);
             (walked, PlanEnd::Cut(cut))
+        } else if unpaid {
+            points = 0;
+            (path.len() - 1, PlanEnd::Unpaid)
         } else {
             let stays = visit.is_some_and(|met| !met.enters());
             let end = PlanEnd::Arrive {
@@ -2569,9 +2596,9 @@ impl AdventureState {
 
     /// A planned move's end (F5, `move_hero`'s cut, its third part), the hero on `at` after
     /// `walked` steps of `path`: the compromise's cut (the undone passes' reveals and the tile
-    /// that stopped it, a guard there attacking), an event's stop (its guard first) or the
-    /// path's end (the visit, the guard, the boarding, the landing, the meeting, the battle), as
-    /// [`Self::move_hero`] says.
+    /// that stopped it, a guard there attacking), an event's stop (its guard first), a last step
+    /// not paid (nothing more) or the path's end (the visit, the guard, the boarding, the landing,
+    /// the meeting, the battle), as [`Self::move_hero`] says.
     // rule: ADV-OBJ-003, ADV-MON-006, GAM-MET-001, ADV-MOV-011, ADV-OBJ-007, GAM-TEM-003
     // rule: ADV-SEA-002, ADV-SEA-003
     pub(crate) fn end_move<S: Sink>(
@@ -2619,6 +2646,14 @@ impl AdventureState {
                 return AdventureOutcome {
                     dropped: path.len() - walked,
                     ..outcome
+                };
+            }
+            // The step the points left did not pay: tried, not made, the hero not turned to it
+            // (0x480864 comes before the turn, 0x480946).
+            PlanEnd::Unpaid => {
+                return AdventureOutcome {
+                    dropped: path.len() - walked,
+                    ..AdventureOutcome::default()
                 };
             }
             PlanEnd::Arrive {
@@ -4202,7 +4237,8 @@ impl CanonicalHash for AdventureState {
     /// and, last, the Grail's place, 0 for none or 1, its tile and whether it lies buried
     /// (`town`'s `grail.rs`' `hash_grail`); the heroes' facings are left out (`facings.rs`:
     /// drawn, read by no rule); since v34 the static map's quests in the objects'
-    /// contents ([`Holds`]' tag 12) and, last, the quests' block (`quests.rs`' `hash_quests`).
+    /// contents ([`Holds`]' tag 12) and the quests' block (`quests.rs`' `hash_quests`); since v37,
+    /// last, the towns' places in their owners' lists (`town`'s `list.rs`' `hash_town_list`).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(ADVENTURE_STATE_HASH_VERSION);
         h.write_u64(self.map.content_hash());
@@ -4287,6 +4323,8 @@ impl CanonicalHash for AdventureState {
         self.hash_grail(h);
         // v34 (E12 T14a): the quests.
         self.hash_quests(h);
+        // v37: the towns' places in their owners' lists.
+        self.hash_town_list(h);
     }
 }
 

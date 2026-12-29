@@ -17,6 +17,10 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-28 (the town lane, `town/inbox-2026-12-28`, `cross-lane`; **changed in your paths, for your
+  review, nothing to do**): protocol v169, `wire::game::GameObservation::town_list` (the viewer's own
+  list of towns, TWN-LST-001), kept by the fold (`keep_towns`) as `hero_list` is.
+
 - 2026-12-23 (the map client lane, E24 M8's second look, `map-client/e24-m8-look2-load`, `cross-lane` with the user's
   consent, protocol v168; **for your review**): a whole game is saved and loaded over the network (`h3-server`'s
   `saves.rs`, `whole/saving.rs`, `whole/loading.rs`; `<data>/saves/`), and no longer pauses: nobody in it for
@@ -81,18 +85,14 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   since (protocol v132: `computers`, `whole::Prepared::computers`); what it leaves of T5d2 is an
   operator's list in a `[[map]]`, if you want one. Else archive it.
 - 2026-12-22 (the ai lane, E31 T7d6 and T7d8, `cross-lane` with the user's consent, AI-Q96;
-  **changed in your crate, for your review; one question, yours to decide with the client and
-  map-client lanes**): under `faithful` a battle with no human side is decided at its start
+  **changed in your crate, for your review**): under `faithful` a battle with no human side is decided at its start
   (GAM-BAT-018 behind AI-QUIRK-7): the watchers get its `BattleStarted` and `BattleEnded` alone
   (before them `HeroSighted`, where a jump's exit has just shown the defending hero), no `Battle`
   events, and no battle stays open. No wire change. `faithful`'s core hash is 0x65618d9da75fd099,
-  `src/tests/record.rs`' quoted one with it (line 248). **The question:** a *fought* battle at a
-  jump's exit its player had not in sight: `BattleStarted` names the defending hero before any view
-  or event has shown it, until the command ends and the view shows it (on `master` too; found by
-  reading, not met in a test). The quick battle tells `HeroSighted` first in the same case (E31
-  T7d6's fix: `BattleStart::newly`, `AdventureState::tell_seen`; ADV-FOG-004). The same line before
-  a fought battle's start would change the events of human games, so nothing was changed. If you
-  want it, the adventure lane builds it (the event's owner).
+  `src/tests/record.rs`' quoted one with it (line 248). **The question, whether a
+  fought battle at a jump's exit should tell `HeroSighted` first, is answered** (CLT-Q199 (a), the user,
+  2026-12-28): the events stay; `BattleStarted` may name a hero its player's view does not hold yet (the note at the
+  event, `wire/game/event.rs`).
 
 - 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **what the client needs from the
   server, the user's answers of the day: "as the original's"**; each decision in

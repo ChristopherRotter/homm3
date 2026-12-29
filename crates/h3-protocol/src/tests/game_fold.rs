@@ -724,6 +724,8 @@ fn view() -> GameObservation {
     for (id, town) in (0..).zip(&mut view.towns) {
         town.town = id;
     }
+    let owned = |town: &&Town| town.owner == Some(view.viewer);
+    view.town_list = (view.towns.iter().filter(owned)).map(|t| t.town).collect();
     view
 }
 
@@ -4099,6 +4101,40 @@ fn a_freed_prisoner_folds_as_a_hire_and_joins_the_end_of_its_owners_list() {
         .map(|h| h.id)
         .collect();
     assert_eq!(other.hero_list, others);
+}
+
+/// v169 (TWN-LST-001): a town the viewer takes joins the end of its list, one it loses leaves it, the
+/// rest closing up; another player's capture from another leaves it.
+// covers: TWN-LST-001
+#[test]
+fn the_viewers_list_of_towns_follows_the_captures() {
+    let captured = |town, owner| {
+        adventure(AdventureEvent::TownCaptured {
+            town,
+            anchor: at(2, 1),
+            owner,
+        })
+    };
+    let mut v = view();
+    let first = v.towns[0].clone();
+    v.towns = (0..4)
+        .map(|town| Town {
+            town,
+            owner: [Some(1), Some(0), None, Some(1)][usize::from(town)],
+            ..first.clone()
+        })
+        .collect();
+    v.town_list = vec![3, 0];
+    let mut after = |town, owner| {
+        fold(&mut v, &[captured(town, owner)]);
+        v.town_list.clone()
+    };
+    assert_eq!(after(2, 0), [3, 0]);
+    assert_eq!(after(1, 1), [3, 0, 1]);
+    assert_eq!(after(3, 0), [0, 1]);
+    assert_eq!(after(3, 1), [0, 1, 3]);
+    // A town out of the view changes nothing.
+    assert_eq!(after(9, 1), [0, 1, 3]);
 }
 
 /// E24 M6 T9 (v161, GAM-TEM-005): a trade: the visited hero's owner sees the visitor whole from its

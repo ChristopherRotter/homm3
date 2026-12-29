@@ -87,7 +87,10 @@ pub use state::{
     STACK_CAPACITY, Stack, StackFlags, StackId, StackTraits, UNLIMITED_RETALIATIONS,
 };
 pub use tactics::{TacticsPhase, TacticsRounds};
-pub use terrain::{generate_battlefield_obstacles, generate_obstacles, generate_setup_obstacles};
+pub use terrain::{
+    generate_battlefield_obstacles, generate_obstacles, generate_original_obstacles,
+    generate_setup_obstacles,
+};
 pub use turn::{TurnOrder, turn_order};
 
 #[cfg(test)]

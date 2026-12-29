@@ -88,6 +88,7 @@ fn casters() -> (h3_game::GameRuleset, GameSetup, Replay, MapPictures) {
             monster: None,
             guards: None,
             scenery: Scenery::Other,
+            class: 0,
             holds: Holds::Nothing,
             owner: None,
         });

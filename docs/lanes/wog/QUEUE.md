@@ -14,6 +14,8 @@ Epic: `docs/epics/E35-wog.md` (increment 2, the pack, in progress; 3 to 14 cut).
 - **T2e — The options' table** (the 213 rule options and ERA's toggles with their keys, kinds, defaults, dependencies and increments; each declared in `options.toml` by the increment that builds it). Status: `ready`.
 - **T2f — The harness under ERA** (ERA 2.304 under Wine with the mod list cut; a battle and a day recorded). Status: `ready`.
 
+The map import's table (increment 8, format 0x33): HotA's pack has it as `packs/hota/numbers.toml`, written by `h3_harvest::hota::numbers` from the packs' `# original id` (E34 T2b); make WoG's `numbers.toml` the same way, `wog::pack::numbers` then folding into that module (with the hota lane).
+
 After them increment 2's checkpoint with the user: decision 23, the ADR draft's acceptance (decision 21).
 
 ## Inbox

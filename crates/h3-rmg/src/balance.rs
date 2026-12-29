@@ -19,13 +19,16 @@ use crate::settings::{COLOURS, MapSize, SettingsError};
 
 mod crossing;
 mod frame;
+mod passages;
 mod queue;
 mod travel;
 mod ways;
 
 pub use crossing::Crossing;
 pub use frame::TravelFrame;
+pub(crate) use passages::Passages;
 use travel::WEEK;
+pub(crate) use travel::entrance;
 pub use travel::{NEVER, Pace};
 
 /// The worth of one, so that shares of it stay whole numbers.
