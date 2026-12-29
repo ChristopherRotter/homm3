@@ -481,14 +481,32 @@ view with cells that draw nothing is not told, so that it cannot shape the order
 - The pictures' held texts: three over the hero screen (`box-skill-`, `box-morale-`, `box-assemble-picture-held`), one over the
   meeting (`skill-picture`), the book (`combat-text-picture`) and the overview (`box-pictures`): exact.
 - The town screen's (`dungeon-box-help`) corrected ours twice: the Academy's one picture had another id than the boxes of
-  several, so its text never showed, and a right press beside it reached the town under the box. TOWN_EXACT
+  several, so its text never showed, and a right press beside it reached the town under the box. Then its numbers differed in the
+  cursor's place under the held text alone; mended, to be compared again ("Left").
 - `game-asks`: the chest's box with both amounts, 43 frames exact (three differed before by 136 pixels).
-- `seat-defend-town`, `-garrison`: Auto Combat enabled as the original's (479 pixels before). DEFEND_EXACT
+- `seat-defend-town` (once): Auto Combat enabled as the original's (frames 12 610 to 12 860 exact, 479 pixels before).
 
-PLAYED_HERE
+**Mended by the way.**
+- A computer's first command began in the battle's fade in already: its shooter without its count box, 1 586 to 1 818 pixels of
+  `seat-defend-town`'s frames at 11 910 to 12 010. Every stack stands until the fade's end (`Moment::before_first_turn`).
+- The installation's tests of the hosted windows failed for L8's two (GitHub skips them): a left button did not end the
+  adventure options' held help, as every held box's (`popup_run_held` 0x602A40); the puzzle map has no popup, which the tests did
+  not know.
+
+**Played:** `box-pictures.window.txt`, a hot seat in its window: over the hero screen, the meeting, the book, the overview and the
+town each text shows while the button is held and goes at its release, the box as before; 97 of 97 frames read back exact,
+its nine expected lines met. The same at a server's seat is written, not run (`box-pictures.online.window.sh`, "Left").
 
 **Sounds:** none: no box here plays a sample of its own; no row of the ledger changes.
 
-CHECKS_HERE
+**Checks:** `ci-run clients` 52598168342 green on 83128808b (coverage of the pure crates 100 %), `ci-run engine` 52594694344 green
+on f8f497fec (no code of the engine since). Locally: play's tests of the popups 4 of 4, of the hosted windows, the town, the quest log,
+the overview, the screens and the grafts 83 of 86 (the three mended above, run again: "Left"); `check-docs`,
+`check-stubs`, `check-exe-map`, `exe.py check`, `cited`, `sounds --check`, the harness's Python tests.
 
-**Left.** Nothing of L12's list. `MCL-STUB-188` is L3's.
+**Left.** Nothing of L12's list to build; `MCL-STUB-188` is L3's. On the joined build, after which this list goes:
+- `drawn --only dungeon-box-help --record` (exact expected);
+- `seat-defend-town` recorded a second time, both compared (0 expected at 11 910 to 12 010), its frames kept; the integrator's
+  `seat-defend-garrison`, `-level` and `-hero` compared again with `--reuse`;
+- `drawn --record --only` for `game-asks` and `seat-defend-*`: their digests in `drawn.txt` are the old ones;
+- both window games of the boxes' pictures; the three hosted tests.
