@@ -863,7 +863,7 @@ impl Sound {
     }
 
     /// The puzzle map's window opened at `t` (E24 L8, design-last §9.82: its constructor's end
-    /// 0x52C5D2, `effects_stop_all` 0x599D90 with 1): every sample ended (a step's, the ambient
+    /// 0x52C4D9, `effects_stop_all` 0x599D90 with 1): every sample ended (a step's, the ambient
     /// loops), the music faded out, then its own sound `name`. Nothing on another's turn (the
     /// sound manager's +0x84 clear: no sample plays, the turn's tune goes on).
     pub fn puzzle(&mut self, t: u32, name: &str) {

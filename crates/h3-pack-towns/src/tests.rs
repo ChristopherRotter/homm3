@@ -640,7 +640,8 @@ fn the_pieces_covered_tiles_parse() {
     assert_eq!(covers.len(), 48);
     assert!(covers.iter().all(|masks| masks.len() == 17));
     assert_eq!(covers[9][..7], [0, 0, 0, 0x1C, 0x1C, 0x1C, 0]);
-    // The touched tiles (E24 L8) alike: the tiles the rectangle meets, columns 2 to 4, rows 2 to 5.
+    // The touched tiles (E24 L8) alike: the tiles the rectangle meets as they are
+    // drawn (the columns from −8), columns 2 to 4, rows 2 to 5.
     let touches = &vale(&part).puzzle.touches;
     assert_eq!(touches[9][..7], [0, 0, 0x1C, 0x1C, 0x1C, 0x1C, 0]);
     // Given, hexadecimal or not, each piece's masks from the view's top, the rows past the last

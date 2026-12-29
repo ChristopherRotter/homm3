@@ -1134,8 +1134,9 @@ fn the_travel_and_grail_parts_compile_as_given() {
     // holds, a mask a row of the view's two rows: piece 0's column 0 above 48, piece 1's column
     // 1 in both rows.
     assert_eq!(record.puzzle.covers, [vec![0b01, 0], vec![0b10, 0b10]]);
-    // The touched tiles (E24 L8) alike: those each rectangle meets on the tiles' shown parts.
-    assert_eq!(record.puzzle.touches, [vec![0b01, 0b01], vec![0b10, 0b10]]);
+    // The touched tiles (E24 L8) alike: those each rectangle meets as they are drawn, the Grail's
+    // tile (1, 1) in the view's middle: the columns from −16 and 16, the rows from −24 and 8.
+    assert_eq!(record.puzzle.touches, [vec![0b11, 0b11], vec![0b10, 0b10]]);
     // Given, each piece's masks to the view's rows, the rows left out empty.
     let mut given = packs();
     keep(&mut given).puzzle.covers = vec![vec![0b11], vec![0, 0b01]];

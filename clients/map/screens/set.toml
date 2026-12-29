@@ -70,6 +70,7 @@ id = "puzzle-all"
 situation = "puzzle-inland"
 window = "puzzle"
 visited = 8
+mark = [9, 7]
 why = "Every Obelisk: the whole view, no piece left."
 
 [[screen]]
@@ -117,6 +118,7 @@ situation = "puzzle-corner"
 window = "puzzle"
 visited = 4
 faction = 2
+mark = [9, 8]
 why = "The same with every piece of Tower's gone."
 
 [[screen]]

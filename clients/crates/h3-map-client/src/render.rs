@@ -256,9 +256,21 @@ pub(crate) struct Laid<'a> {
     pub bugs: Bugs,
 }
 
-/// What is drawn over a still's screen before its parked cursor, with its decoded assets.
+/// The parked mouse over what is drawn over a still.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Mouse {
+    /// The still's own cursor.
+    Still,
+    /// A frame of the default cursor, as a window set it.
+    Default(u32),
+    /// Hidden.
+    Hidden,
+}
+
+/// What is drawn over a still's screen before its parked cursor, with its decoded assets; the
+/// cursor it leaves.
 pub(crate) type Over<'o> =
-    dyn FnMut(&Laid<'_>, &mut Batch, &mut h3_render::screen::Screen) -> Result<(), String> + 'o;
+    dyn FnMut(&Laid<'_>, &mut Batch, &mut h3_render::screen::Screen) -> Result<Mouse, String> + 'o;
 
 /// Draws the still (or checks the record's start: `--check`); what `run` prints after
 /// `render: `.
@@ -403,6 +415,7 @@ pub(crate) fn rendered(options: &Options, over: Option<&mut Over<'_>>) -> Result
         batch.add(&name, &data).map_err(|e| e.to_string())?;
     }
     let mut screen = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
+    let mut mouse = Mouse::Still;
     if let Some(over) = over {
         let laid = Laid {
             art: &art,
@@ -414,20 +427,27 @@ pub(crate) fn rendered(options: &Options, over: Option<&mut Over<'_>>) -> Result
             view: options.view,
             bugs: options.bugs,
         };
-        over(&laid, &mut batch, &mut screen)?;
+        mouse = over(&laid, &mut batch, &mut screen)?;
     }
-    if let Some([x, y]) = pointer {
+    if let Some([x, y]) = pointer.filter(|_| mouse != Mouse::Hidden) {
         // The parked mouse's cursor (E24 M3 T2a): the arrow, as the mouse manager draws it over
         // all (0x50D8B0) at the point less its hot spot; since E24 M4 T3b2 over the view the
         // map's cursor there.
         let art = &layout.cursor;
-        let name = art.def.to_ascii_uppercase();
+        let (def, frame) = match mouse {
+            Mouse::Default(frame) => (&art.default_def, frame),
+            _ => (&art.def, frame),
+        };
+        let name = def.to_ascii_uppercase();
         let (_, data) = files::find(&archives, &name)?.ok_or(format!("{name}: in no archive"))?;
         batch.add(&name, &data).map_err(|e| e.to_string())?;
-        let [hx, hy] = usize::try_from(frame)
-            .ok()
-            .and_then(|f| art.hot.get(f).copied())
-            .unwrap_or_default();
+        let [hx, hy] = match mouse {
+            Mouse::Default(_) => art.default_hot,
+            _ => usize::try_from(frame)
+                .ok()
+                .and_then(|f| art.hot.get(f).copied())
+                .unwrap_or_default(),
+        };
         let hot = (
             u32::try_from(hx).unwrap_or(0),
             u32::try_from(hy).unwrap_or(0),
@@ -435,7 +455,7 @@ pub(crate) fn rendered(options: &Options, over: Option<&mut Over<'_>>) -> Result
         let cursor = batch
             .sprite(&name)
             .and_then(|s| h3_ui::cursor::Cursor::read(s, frame, hot, screen.format()))
-            .ok_or_else(|| format!("{}: no frame {frame}", art.def))?;
+            .ok_or_else(|| format!("{def}: no frame {frame}"))?;
         cursor.draw(&mut screen, x, y);
     }
     let out = options.out();

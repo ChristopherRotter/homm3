@@ -30,7 +30,7 @@ use h3_render::screen::Screen;
 use crate::army_play::decode;
 use crate::creature::popup;
 use crate::hot_seat::HotSeat;
-use crate::render::{self, Laid};
+use crate::render::{self, Laid, Mouse};
 use crate::{files, play, script};
 
 /// The game's seed: what it tells of the puzzle draws on none of it.
@@ -184,7 +184,9 @@ pub fn run(options: &Options) -> ExitCode {
                 Window::Options(enabled, hovered) => {
                     over_options((*enabled, *hovered), &options.inputs, over, &mut lines)
                 }
-                Window::Puzzle(puzzle) => over_puzzle(options, puzzle, over, &mut lines),
+                Window::Puzzle(puzzle) => {
+                    over_puzzle(options, puzzle, over, &mut lines).map(|()| Mouse::Still)
+                }
             }
         }),
     );
@@ -237,7 +239,7 @@ fn over_options(
     inputs: &[Input],
     (laid, batch, screen): Still<'_, '_>,
     lines: &mut Vec<String>,
-) -> Result<(), String> {
+) -> Result<Mouse, String> {
     use adventure_options::Answer;
     let viewer = laid.live.viewer;
     let look = &laid.layout.adventure_options;
@@ -269,7 +271,7 @@ fn over_options(
                         || "closed".to_owned(),
                         |choice| format!("chosen {}", named(choice)),
                     ));
-                    return Ok(());
+                    return Ok(Mouse::Still);
                 }
             }
         }
@@ -281,7 +283,12 @@ fn over_options(
     paint(
         &open.draws(&laid.layout.player_palette),
         (laid, batch, screen),
-    )
+    )?;
+    Ok(match open.cursor() {
+        _ if open.popup().is_some() => Mouse::Hidden,
+        Some(frame) => Mouse::Default(frame),
+        None => Mouse::Still,
+    })
 }
 
 /// The puzzle the game the map begins tells `own`'s player after its script, and the key of its

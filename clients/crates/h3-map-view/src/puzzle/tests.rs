@@ -259,7 +259,13 @@ fn batch(names: &BTreeSet<String>) -> Batch {
                 n if n.starts_with("PUZCAS") => (96, 64, 13),
                 _ => (8, 8, 20),
             };
-            let pixels = vec![colour; usize::try_from(w * h).unwrap()];
+            let mut pixels = vec![colour; usize::try_from(w * h).unwrap()];
+            // The window's background is open where the view is.
+            if name == "PUZZLE.PCX" {
+                for row in pixels.chunks_mut(800).take(552).skip(8) {
+                    row[8..600].fill(0);
+                }
+            }
             batch
                 .add(name, &build::pcx_indexed(w, h, &pixels, &palette))
                 .unwrap();
@@ -311,6 +317,12 @@ fn the_uncovered_pieces_dissolve_off_the_grey_map() {
         grey.r.abs_diff(grey.b) <= 12 && grey.r.abs_diff(grey.g) <= 12,
         "{grey:?}"
     );
+    // The gems' rims beside the view: over the background as the window opens, under it once its
+    // items are drawn again; within the view the gem stays.
+    assert_eq!(first.pixel(7, 20), first.pixel(20, 20));
+    assert_eq!(last.pixel(7, 20), last.pixel(300, 4));
+    assert_eq!(last.pixel(20, 20), first.pixel(20, 20));
+    assert_ne!(last.pixel(7, 20), last.pixel(20, 20));
     // Between, neither; past the last step the last.
     let mid = canvas.screen(4);
     assert!(at(&mid, gone) != Some(map) && at(&mid, gone) != at(&first, gone));
@@ -320,6 +332,7 @@ fn the_uncovered_pieces_dissolve_off_the_grey_map() {
     let canvas = Canvas::new(&under, &closed, &batch, look).unwrap();
     assert!(!canvas.dissolves());
     assert_eq!(canvas.screen(0).pixels(), canvas.screen(3).pixels());
+    assert_eq!(canvas.screen(0).pixel(7, 20), last.pixel(7, 20));
     // An asset missing, of either picture or over the map.
     let without = |name: &str| {
         let mut names = shown.names();
@@ -327,16 +340,20 @@ fn the_uncovered_pieces_dissolve_off_the_grey_map() {
         Canvas::new(&under, &shown, &self::batch(&names), look).is_err()
     };
     assert!(without("PUZZLE.PCX") && without("TREE.DEF"));
+    let none = Draw::Dialog(ui::Draw::Picture {
+        picture: "NONE.PCX".to_string(),
+        x: 0,
+        y: 0,
+        player: None,
+        size: None,
+    });
     let mut lone = shown.clone();
     if let Some([_, over]) = &mut lone.opened {
-        over.draws.push(Draw::Dialog(ui::Draw::Picture {
-            picture: "NONE.PCX".to_string(),
-            x: 0,
-            y: 0,
-            player: None,
-            size: None,
-        }));
+        over.draws.push(none.clone());
     }
+    assert!(Canvas::new(&under, &lone, &batch, look).is_err());
+    let mut lone = shown.clone();
+    lone.items.draws.push(none);
     assert!(Canvas::new(&under, &lone, &batch, look).is_err());
 }
 

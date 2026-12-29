@@ -102,12 +102,12 @@ fn the_hint_is_written_as_the_mouse_enters_an_item() {
     assert_eq!(w.moved(at(id::WORLD)), Answer::Nothing);
     // The background empties it; outside too, the default cursor there.
     assert_eq!(w.moved([400, 300]), Answer::Changed);
-    assert_eq!((hint(&w).as_deref(), w.cursor()), (Some(""), None));
+    assert_eq!((hint(&w).as_deref(), w.cursor()), (Some(""), Some(1)));
     assert_eq!(w.hovered(), Some(id::BACKGROUND));
     assert_eq!(w.moved([10, 10]), Answer::Changed);
     assert_eq!((w.hovered(), w.cursor()), (None, Some(0)));
     assert_eq!(w.moved(at(id::OK)), Answer::Changed);
-    assert_eq!((w.hovered(), w.cursor()), (Some(id::OK), None));
+    assert_eq!((w.hovered(), w.cursor()), (Some(id::OK), Some(1)));
     // The original's next window starts with it entered: nothing written until the mouse left it.
     // Play's starts with none.
     let look = &layout().adventure_options;

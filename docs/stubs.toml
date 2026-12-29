@@ -426,12 +426,6 @@ reason = "A walled town whose faction's record draws natural obstacles in a sieg
 epic   = "E11"
 
 [[stub]]
-id     = "TWN-STUB-26"
-where  = "crates/h3-protocol/src/session/game/pictures.rs::Painter::puzzle"
-reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles and its anchor (E09 T81b2, decision 306: the user, for now), as the session's regular view tells its scenery once a tile is seen (Painter::scenery, E24 M8 T2b2). The original places an object on every tile of its picture's width x height (the .msk's: placement 0x505B20, E24-design.md section 2.1) and draws a body piece only in the colour mask's cells and a shadow only in the shadow mask's (section 2.2), so a tree's crown over a passable tile counts there and an empty cell does not. The user: to be made exact as the original, here and in the regular view (the map-client lane's inbox, 2026-12-08). The map's file holds no .msk: the host must give the session each template's size and two masks; a tile in sight then tells the decoration with a body or shadow cell on it. Handed on to E24 at E09's close (E09 T92, decision 335)"
-epic   = "E24"
-
-[[stub]]
 id     = "TWN-STUB-28"
 where  = "crates/h3-towns/src/ruleset.rs::TownRecord::first_line"
 reason = "A level-keyed input read by the level's first line (E09 T91d2b, design note E09-design.md section 169, E18's L2): a record may hold several creature lines of one level (HotA's Factory's two level-7 lines), but the map's and the original's inputs name a level, not a line: the neutral garrison week's drawn level (TWN-GRO-006), a map's random garrison stack { level, upgraded } and the neutral garrison's rows by level (TWN-SET-004), the computer's SoD tables by level (the build values of the dwellings 30 + level and the upgrades 37 + level, the artifacts' town growth, the visit's dwelling). Each reads the level's first line (TownRecord::first_line: the lowest place, the lines' levels non-decreasing), its step 1 for an upgraded one; a level without a line reads nothing. Which of a level's lines HotA's map stacks, garrison draws and the original's tables mean (by line order, by slot): E34 decides (its survey's L2)"

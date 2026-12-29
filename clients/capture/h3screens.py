@@ -8,7 +8,6 @@ begins, after Red's hero 0 walked onto as many of them."""
 
 import gzip
 import json
-import re
 import struct
 import sys
 import time
@@ -143,6 +142,11 @@ def shown(mem, window):
     return bool(top) and top["vtable"] == VTABLES[window]
 
 
+# The Obelisks ours' hero walks onto a day, for the engine's marks (the window's date is the
+# still's).
+VISITS_A_DAY = 2
+
+
 def order(sit):
     """The situation's Obelisks as the game numbers them (by level, row, column)."""
     found = [tuple(o["at"]) for o in sit.get("objects", []) if o["def"].lower().startswith("avxobl")]
@@ -216,7 +220,6 @@ def capture(entry, out):
             raise RuntimeError("the screen changed at the frozen clock")
         sit = {**sit, "view": [*mem.view(), mem.view_level()]}
         live = h3map.live_part(mem, sit, turn, k, k_rivers)
-        live = re.sub(r"^frames = .*$", f"frames = {mem.frame_steps()}", live, flags=re.M)
         (out / "live.toml").write_text("# The original's live part under the window "
                                        "(h3map.py screens).\n" + live)
         cursor = mem.cursor()
@@ -240,13 +243,21 @@ def ours(entry, out, live_path, png):
     if entry["window"] == "options":
         args += ["--dig"]
     else:
-        script = [f"0 to 0 {x},{y},0" for x, y in order(sit)[:entry.get("visited", 0)]]
+        script = []
+        for k, (x, y) in enumerate(order(sit)[:entry.get("visited", 0)]):
+            if k and k % VISITS_A_DAY == 0:
+                script += ["0 end-turn", "1 end-turn"]
+            script.append(f"0 to 0 {x},{y},0")
         (out / "script.txt").write_text("\n".join(script) + "\n")
         args += ["--script", out / "script.txt", "--step", str(entry.get("step", STEPS))]
         args += ["--faction", str(entry.get("faction", 0))]
         if "mark" in entry:
             args += ["--mark", ",".join(str(v) for v in entry["mark"])]
     for step in entry.get("inputs", []):
+        verb, arg = split_input(step)
+        if verb in ("press", "right", "click"):
+            # The mouse comes there first, as the harness moves it.
+            args += ["--input", f"move:{arg[0]},{arg[1]}"]
         args += ["--input", ours_input(step)]
     return h3map.run(*args).splitlines()
 
@@ -358,8 +369,10 @@ def recorded(entry, out, digests, options):
     n, where = h3cap.compare(cap, h3cap.png565(out / "ours.png"), mask, out / "diff.png")
     # The window gone in both, by the choice the entry names.
     said = next((line for line in lines if line == "closed" or line.startswith("chosen ")), None)
+    # Not on top: the window before its loop, one under the help it holds, one closed.
     dissolving = entry["window"] == "puzzle" and entry.get("step", STEPS) < STEPS
-    same = said == closes(entry) and (dissolving or on == (said is None))
+    helped = (entry.get("inputs") or [""])[-1].startswith("right:")
+    same = said == closes(entry) and (dissolving or on == (said is None and not helped))
     known = entry.get("differing")
     verdict = "CHANGED" if not same or (known is not None and n != known) else (
         "new" if known is None else "ok")

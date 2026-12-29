@@ -59,6 +59,7 @@ pub(super) fn map_pictures(raw: &h3_map::RawMap) -> Arc<MapPictures> {
                     .then_some(o.template)
             })
             .collect(),
+        cells: layer.templates.iter().map(|t| t.cells).collect(),
         templates: (layer.templates.into_iter())
             .map(|t| TemplatePicture {
                 def: t.def,
@@ -472,8 +473,36 @@ fn decoration(template: &TemplatePicture) -> bool {
         && !(139..=146).contains(&class)
 }
 
+/// The tiles an object of the map draws on: its picture's cells where `pictures` holds them (E24
+/// L8), else its masks' tiles and its anchor's.
+pub(super) fn drawn_on(
+    pictures: &MapPictures,
+    template: u32,
+    object: &h3_adventure::MapObject,
+    map: &h3_adventure::StaticMap,
+) -> Vec<h3_adventure::Pos> {
+    let cells = pictures.cells.get(template as usize).copied().unwrap_or(0);
+    if cells == 0 {
+        return object.tiles(map).chain([object.anchor]).collect();
+    }
+    let a = object.anchor;
+    (0..48)
+        .filter(|k| cells >> k & 1 == 1)
+        .filter_map(|k: u16| {
+            let (x, y) = (a.x.checked_sub(k % 8)?, a.y.checked_sub(k / 8)?);
+            Some(h3_adventure::Pos::new(x, y, a.level))
+        })
+        .collect()
+}
+
 #[test]
 fn a_puzzle_shows_the_maps_terrain_and_decoration_where_it_is_in_sight() {
+    // By the cells the pictures draw (E24 L8), and by the masks where the host knows none.
+    puzzled(true);
+    puzzled(false);
+}
+
+fn puzzled(known: bool) {
     // E09 T81b2 (decision 306): the duel's map with two Obelisks, one on each player's first
     // hero's tile (entered there), and the Grail on its first drawn decoration's anchor. Red's
     // hero revisits its Obelisk: 1 of 2, 18 of the 48 pieces. Red's puzzle then carries the map's
@@ -482,6 +511,10 @@ fn a_puzzle_shows_the_maps_terrain_and_decoration_where_it_is_in_sight() {
     let (rules, mut setup, replay) = one("duel-s3560-d28");
     let raw = raw(&replay.map.path);
     let mut pictures = (*map_pictures(&raw)).clone();
+    assert!(pictures.cells.iter().any(|&cells| cells != 0));
+    if !known {
+        pictures.cells.clear();
+    }
     let start = replay.new_game(&rules, &setup).unwrap();
     let hero = |id| start.adventure().hero(HeroId::new(id)).unwrap();
     let obelisk = |anchor| ObjectSetup {
@@ -594,18 +627,18 @@ fn a_puzzle_shows_the_maps_terrain_and_decoration_where_it_is_in_sight() {
         .map(|at| u16::try_from(at).unwrap())
         .collect();
     assert_eq!(off, expected);
-    // The decoration with a tile in sight (its masks' or its anchor's, as a snapshot's scenery:
-    // `TWN-STUB-26`), in the map's order, by its anchor's place in the view; nothing else.
+    // The decoration drawing on a tile in sight, as a snapshot's scenery, in the map's order, by
+    // its anchor's place in the view; nothing else.
     let place = |at: u16, from: i32| u16::try_from(i32::from(at) - from).unwrap();
-    let in_sight = |object: &h3_adventure::MapObject| {
-        object
-            .tiles(map)
-            .chain([object.anchor])
-            .any(|pos| shown.contains(&pos))
+    let in_sight = |i: usize, object: &h3_adventure::MapObject| {
+        let template = pictures.objects[i].unwrap_or(u32::MAX);
+        drawn_on(&pictures, template, object, map)
+            .iter()
+            .any(|pos| shown.contains(pos))
     };
     let mut skipped = 0;
     let expected: Vec<(u16, u16, &TemplatePicture)> = (map.objects().iter().enumerate())
-        .filter(|&(_, object)| in_sight(object))
+        .filter(|&(i, object)| in_sight(i, object))
         .filter_map(|(i, object)| {
             let template = &pictures.templates[pictures.objects[i]? as usize];
             let told = object.object_type.is_none() && decoration(template);

@@ -468,7 +468,7 @@ pub struct PuzzleParams {
 
 impl PuzzleParams {
     /// The view's columns and rows: its sides in tiles, a tile shown in part counted (the
-    /// original's 19 and 17, the last column half shown).
+    /// original's 19 and 17; drawn, the first and the last column 24 pixels of 32 each).
     pub fn tiles(&self) -> [u16; 2] {
         self.view.map(|side| side.div_ceil(self.tile.max(1)))
     }

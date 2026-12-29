@@ -523,9 +523,8 @@ pub struct PuzzlePictures {
     /// The decoration drawn on the tiles in sight, in the map's order among themselves (a tile's
     /// draw list keeps it at equal layers, as [`super::Pictures::objects`]): an object of the
     /// map's file of a class 114 to 161 but the Hole's (124) and 139 to 146 (the river deltas'),
-    /// its template not flat (priority 0), with a tile on a tile in sight. Its tiles are its
-    /// masks' and its anchor's, as the session's own scenery (`TWN-STUB-26`: not yet the cells its
-    /// picture covers). Such objects never leave the map.
+    /// its template not flat (priority 0), its picture drawing a body or a shadow on a tile in
+    /// sight, as the session's own scenery. Such objects never leave the map.
     pub objects: Vec<PuzzleObject>,
 }
 

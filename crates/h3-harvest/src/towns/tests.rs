@@ -515,9 +515,10 @@ fn harvests_the_town_files_that_compile() {
         "    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x20000, 0x30000, 0x30000],\n  ]\n  \
          touches = [\n"
     ));
-    // Its touched tiles after them (E24 L8), those with any drawn pixel of its picture: piece 0 the
-    // columns 0 to 2 (its pixels to 73) of the rows 0 to 2, its corner's tile by the pixels past the
-    // corner, piece 1 the columns 2 to 4, piece 47 the columns 16 to 18, the last cut at 592.
+    // Its touched tiles after them (E24 L8), those with any drawn pixel of its picture as they are
+    // drawn, the columns from 8 pixels left of the view: piece 0 the columns 0 to 2 (its pixels to
+    // 73) of the rows 0 to 2, its corner's tile by the pixels past the corner, piece 1 the columns 2
+    // (from 56) to 4, piece 47 the columns 16 to 18 (from 568), the last cut at 592.
     let touches = "  touches = [\n    [0x7, 0x7, 0x7],\n    [0x1C, 0x1C, 0x1C],\n";
     assert_eq!(base.matches(touches).count(), 2);
     assert!(ab.contains(touches));

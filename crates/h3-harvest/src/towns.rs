@@ -740,21 +740,28 @@ fn covers(spec: &TownPuzzle, place: [u16; 2], picture: &PuzzlePicture) -> String
     written(masks)
 }
 
-/// A piece's touched tiles (E24 L8): over the view's tiles, each tile whose shown part (the last
-/// column's and row's cut at the view's side) holds a drawn pixel (not 0) of the picture at `place`;
-/// written as [`covers`].
+/// A piece's touched tiles (E24 L8): over the view's tiles as they are drawn, the Grail's before its
+/// shift in the view's middle (`h3_towns::PuzzleParams::touched`: the original's columns from 8
+/// pixels left of the rectangle), each tile whose shown part holds a drawn pixel (not 0) of the
+/// picture at `place`; written as [`covers`].
 fn touches(spec: &TownPuzzle, place: [u16; 2], picture: &PuzzlePicture) -> String {
     let tile = usize::from(spec.tile.max(1));
     let [columns, rows] = spec.view.map(|side| usize::from(side).div_ceil(tile));
     let mut masks = vec![0_u64; rows];
     let width = usize::from(picture.size[0]).max(1);
+    // The tile a pixel of the view lies on along an axis.
+    let on = |axis: usize, at: usize| {
+        let middle = usize::from(spec.grail[axis]) * tile + tile / 2;
+        (at + middle).saturating_sub(usize::from(spec.view[axis] / 2)) / tile
+    };
     let drawn = (picture.pixels.iter().enumerate()).filter(|&(_, &pixel)| pixel != 0);
     for (i, _) in drawn {
         let x = usize::from(place[0]) + i % width;
         let y = usize::from(place[1]) + i / width;
         let shown = x < usize::from(spec.view[0]) && y < usize::from(spec.view[1]);
-        if shown && x / tile < columns.min(64) {
-            masks[y / tile] |= 1 << (x / tile);
+        let (column, row) = (on(0, x), on(1, y));
+        if shown && column < columns.min(64) && row < rows {
+            masks[row] |= 1 << column;
         }
     }
     written(masks)

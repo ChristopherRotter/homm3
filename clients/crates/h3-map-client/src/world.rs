@@ -105,7 +105,9 @@ pub fn run(options: &Options) -> ExitCode {
     let mut lines = Vec::new();
     let drawn = render::rendered(
         &options.render,
-        Some(&mut |laid, batch, screen| over(options, laid, batch, screen, &mut lines)),
+        Some(&mut |laid, batch, screen| {
+            over(options, laid, batch, screen, &mut lines).map(|()| render::Mouse::Still)
+        }),
     );
     for line in lines {
         println!("{line}");

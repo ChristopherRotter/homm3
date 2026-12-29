@@ -289,6 +289,9 @@ pub struct Picture {
     pub covered: Scene,
     /// The map's view, then the pieces still covered and the gems; none where nothing opens.
     pub opened: Option<[Scene; 2]>,
+    /// The window's items alone, drawn again as its loop begins (`dialog_run_modal` 0x5FF460, after
+    /// the pieces' dissolve): its background, open where the view is, over the gems' rims beside it.
+    pub items: Scene,
 }
 
 impl Picture {
@@ -318,8 +321,8 @@ impl Picture {
             flags: tables.map.owners.palette.clone(),
             bugs,
         };
-        let items = open.draws(&layout.player_palette).into_iter();
-        let covered = items.chain(facts.draws(true)).map(Draw::Dialog);
+        let items = || open.draws(&layout.player_palette).into_iter();
+        let covered = items().chain(facts.draws(true)).map(Draw::Dialog);
         let opened = match &facts.ground {
             Some(ground) if facts.opens() => {
                 let view = puzzled::scene(ground, (tables, layout), moment, facts.mark, bugs)?;
@@ -331,6 +334,7 @@ impl Picture {
         Ok(Self {
             covered: over(covered.chain(gems()).collect()),
             opened,
+            items: over(items().map(Draw::Dialog).collect()),
         })
     }
 
@@ -345,11 +349,12 @@ impl Picture {
     }
 }
 
-/// The window's two pictures: every piece on it, and the uncovered ones gone.
+/// The window's pictures: every piece on it as it opens, and as it stays, the uncovered ones gone.
 #[derive(Debug, Clone)]
 pub struct Canvas {
-    covered: Screen,
-    opened: Option<Screen>,
+    /// Before the dissolve, where there is one.
+    covered: Option<Screen>,
+    stays: Screen,
     area: [i32; 4],
 }
 
@@ -367,26 +372,29 @@ impl Canvas {
         let mut covered = under.clone();
         reduced::onto(&mut covered, &picture.covered, batch)?;
         covered.copy_rect(under, layout.bar.map(i64::from));
-        let opened = match &picture.opened {
+        let mut stays = covered.clone();
+        let covered = match &picture.opened {
             None => None,
             Some([view, over]) => {
-                let mut opened = covered.clone();
-                reduced::onto(&mut opened, view, batch)?;
+                let opened = &mut stays;
+                reduced::onto(opened, view, batch)?;
                 let [left, top, right, bottom] = layout.area;
                 let [hue, saturation] = layout.tint;
                 adjust_hue_saturation(
-                    &mut opened,
+                    opened,
                     [left, top],
                     [right.saturating_sub(left), bottom.saturating_sub(top)],
                     Tint { hue, saturation },
                 );
-                reduced::onto(&mut opened, over, batch)?;
-                Some(opened)
+                reduced::onto(opened, over, batch)?;
+                Some(covered)
             }
         };
+        reduced::onto(&mut stays, &picture.items, batch)?;
+        stays.copy_rect(under, layout.bar.map(i64::from));
         Ok(Self {
             covered,
-            opened,
+            stays,
             area: layout.area,
         })
     }
@@ -394,21 +402,20 @@ impl Canvas {
     /// Whether it dissolves as it opens.
     #[must_use]
     pub const fn dissolves(&self) -> bool {
-        self.opened.is_some()
+        self.covered.is_some()
     }
 
     /// What shows at the dissolve's step `step`: from 0 (every piece) to [`STEPS`] and past it (the
     /// uncovered ones gone).
     #[must_use]
     pub fn screen(&self, step: u8) -> Screen {
-        match &self.opened {
-            Some(opened) if step >= STEPS => opened.clone(),
-            Some(opened) => {
-                let mut screen = self.covered.clone();
-                screen.dissolve_rect(opened, self.area.map(i64::from), step);
+        match &self.covered {
+            Some(covered) if step < STEPS => {
+                let mut screen = covered.clone();
+                screen.dissolve_rect(&self.stays, self.area.map(i64::from), step);
                 screen
             }
-            None => self.covered.clone(),
+            _ => self.stays.clone(),
         }
     }
 }

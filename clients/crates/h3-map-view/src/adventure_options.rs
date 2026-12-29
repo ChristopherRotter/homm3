@@ -15,8 +15,9 @@
 //!   entered (as MCL-Q230).
 //! - **The right press** over a button, a disabled one's too, holds its record's second text in a
 //!   popup ([`Answer::Help`]).
-//! - **The cursor**: the adventure cursor's arrow over the window, the default cursor's outside it
-//!   once the mouse moved there ([`Open::cursor`]).
+//! - **The cursor**: the adventure cursor's arrow until the mouse enters another item, then the
+//!   default cursor's frame 1 over one, the background too, and its arrow (frame 0) outside the
+//!   window ([`Open::cursor`]; `mouse_set_cursor` at 0x40585C and 0x4058D7).
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -181,8 +182,8 @@ pub struct Open {
     texts: Vec<(u16, String, String)>,
     /// The item last entered, none outside the window.
     hovered: Option<u16>,
-    /// The default cursor set outside the window.
-    outside: bool,
+    /// The default cursor's frame as the mouse's last entering set it.
+    cursor: Option<u32>,
     /// The help the right button holds.
     popup: Option<MessageBox>,
 }
@@ -220,7 +221,7 @@ impl Open {
                 .map(|&(id, hint, help)| (id, text(hint), text(help)))
                 .collect(),
             hovered: hovered.filter(|_| bugs == Bugs::Original),
-            outside: false,
+            cursor: None,
             popup: None,
         }
     }
@@ -231,11 +232,11 @@ impl Open {
         self.hovered
     }
 
-    /// The default cursor's frame shown (0, its arrow) where the mouse left the window; none: the
-    /// adventure cursor's arrow.
+    /// The default cursor's frame shown: 1 over an item, 0 (its arrow) where the mouse left the
+    /// window; none until the mouse entered another item: the adventure cursor's arrow.
     #[must_use]
     pub const fn cursor(&self) -> Option<u32> {
-        if self.outside { Some(0) } else { None }
+        self.cursor
     }
 
     /// The help the right button holds, if any.
@@ -279,7 +280,7 @@ impl Open {
             return Answer::Nothing;
         }
         self.hovered = entered;
-        self.outside = entered.is_none();
+        self.cursor = Some(entered.is_some().into());
         let of = |id: u16| self.texts.iter().find(|(t, ..)| *t == id);
         let hint = entered
             .and_then(of)

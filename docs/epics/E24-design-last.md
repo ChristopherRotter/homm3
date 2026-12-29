@@ -49,7 +49,8 @@ Replay on another player's turn (`player_is_human_both`); Replay without another
 Its procedure 0x405730 reads the texts by item less 1 from 0x6A6530: Help.txt's records 370 to 374 and 376, column 0 the
 hint, column 1 the right press's help. A disabled item is found by the mouse too: it has both. The item last entered
 (0x65F46C) is no field of the dialog: the next window starts with it. Play's starts with none, as MCL-Q230 answered for
-the Hill Fort's.
+the Hill Fort's. **The cursor** stays the adventure cursor's arrow until the mouse enters another item, then the default
+cursor's frame 1 over one (the background too) and frame 0 outside (0x40585C, 0x4058D7; recorded).
 
 After the dialog the result's command runs (1 the view of the world with no spell, 2 the puzzle map, 3 the scenario
 information, 4 the dig, 5 the replay), then, **where a hero was lifted before**, `mobilize_hero` with 0, 0, 1: the hero
@@ -98,12 +99,25 @@ team (0x4A9872: ADVEVENT 96's box, then the map; a later one ADVEVENT 97's box a
 **The cross is never ours in play** (decision 284, the user's: neither the view's place on the map nor the Grail's tile is
 told, even after the dig); a recording's comparison draws it from the entry's `mark`.
 
+- **As its loop begins** (`dialog_run_modal` 0x5FF460) the window's items are drawn again: `puzzle.pcx`, open (index 0) where
+  the view is, over the gems' rims beside it (recorded: the rims show only while the pieces dissolve).
+- **The view's tiles** are the adventure view's: the columns from x = 0, the first and the last 24 pixels of the rectangle's
+  wide, not 32 from its left (recorded); the covered tiles' centres of the original's computer (0x52C8B0) lie 8 pixels right
+  of theirs.
+
 **What the session tells** (protocol v169, `cross-lane`): the original draws the map under every pixel no covered piece's
 picture draws, so a tile at an opening's edge shows in part. The engine told the pictures of those tiles alone whose
 centre shows, which would leave holes along every edge. Since L8 each piece's *touched* tiles are harvested beside its
-covered ones (`touches`, the pack's `[town.puzzle]`) and the pictures are told of every tile an uncovered piece touches
-(`h3_game::puzzle_opened`); one of them off the map has the frame of the map's edge the original draws there
-(`PuzzleEdge`). The tiles' codes (`Puzzle::tiles`, the env's too) and every hash stay as they were. MCL-Q557.
+covered ones (`touches`, the pack's `[town.puzzle]`, on the tiles as they are drawn) and the pictures are told of every tile
+an uncovered piece touches (`h3_game::puzzle_opened`); one of them off the map has the frame of the map's edge the original
+draws there (`PuzzleEdge`). The tiles' codes (`Puzzle::tiles`, the env's too) and every hash stay as they were. MCL-Q557.
+
+**The scenery's cells** (`TWN-STUB-26` lifted, the user's wish of 2026-12-08; `cross-lane`): the original places an object on
+every tile of its picture and draws a piece in the cells its `.msk` colours or shades (0x505B20), so a mountain whose anchor
+lies below the view still shows its peak in it. A map's file holds no `.msk`; `h3_map::pictures` has the 591 scenery
+pictures' cells (`pictures/cells.rs`, written and checked by `clients/capture/h3cells.py`), the hosts give them with the
+map's pictures (`MapPictures::cells`, never told), and the session tells scenery by them: the puzzle's, the view of the
+world's and the regular view's. A picture the table lacks counts by its masks and its anchor, as before.
 
 **Ours:** the model and the drawing `h3_map_view::puzzle` with `scene::puzzled`, play's host `puzzle_play`; while the
 pieces dissolve the inputs wait, as in the original's loop.

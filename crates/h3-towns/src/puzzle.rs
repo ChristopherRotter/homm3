@@ -236,25 +236,41 @@ impl PuzzleParams {
             .collect()
     }
 
+    /// Where the view's first tile is drawn, x and y from the view's corner (E24 L8): the view's
+    /// middle is the middle of the Grail's tile before its shift ([`Self::grail`]). The original's
+    /// adventure view: its columns from 8 pixels left of the puzzle's rectangle, its rows from its
+    /// top (0x40F3F0; the tile (9, 8) in the middle of 592 x 544), so the first and the last column
+    /// show 24 pixels each. The covered tiles' centres ([`Self::covered`]) are the original's
+    /// computer's, 8 pixels right of the drawn ones (`puzzle_mask_piece` 0x52C8B0).
+    // rule: TWN-PUZ-002
+    fn drawn_from(&self) -> [i32; 2] {
+        let tile = i32::from(self.tile);
+        [0, 1].map(|axis| {
+            i32::from(self.view[axis]) / 2 - (i32::from(self.grail[axis]) * tile + tile / 2)
+        })
+    }
+
     /// The view's tiles whose shown part meets `piece`'s rectangle, a mask a row of the view's rows
     /// (E24 L8): what an opaque picture of the rectangle touches, a record's touched tiles without
     /// the harvested ones ([`Puzzle::touches`]).
     // rule: TWN-PUZ-002
     pub fn touched(&self, piece: &crate::PuzzlePiece) -> Vec<u64> {
-        let tile = u32::from(self.tile);
-        let [columns, rows] = self.tiles().map(u32::from);
-        // Whether tile `i`'s shown part, cut at the view's `side`, meets `from..from + length`.
-        let meets = |i: u32, side: u16, from: u16, length: u16| {
-            let from = u32::from(from);
-            let end = (i * tile + tile).min(u32::from(side));
-            i * tile < from + u32::from(length) && from < end
+        let tile = i32::from(self.tile);
+        let [columns, rows] = self.tiles().map(i32::from);
+        let first = self.drawn_from();
+        // Whether tile `i`'s shown part, cut at the view's sides, meets `from..from + length`.
+        let meets = |axis: usize, i: i32, from: u16, length: u16| {
+            let from = i32::from(from);
+            let start = first[axis] + i * tile;
+            let end = (start + tile).min(i32::from(self.view[axis]));
+            start < from + i32::from(length) && from < end
         };
         let mask = (0..columns.min(64))
-            .filter(|&c| meets(c, self.view[0], piece.x, piece.width))
+            .filter(|&c| meets(0, c, piece.x, piece.width))
             .fold(0_u64, |mask, c| mask | 1 << c);
         (0..rows)
             .map(|r| {
-                if meets(r, self.view[1], piece.y, piece.height) {
+                if meets(1, r, piece.y, piece.height) {
                     mask
                 } else {
                     0

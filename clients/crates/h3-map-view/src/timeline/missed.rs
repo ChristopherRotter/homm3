@@ -271,6 +271,8 @@ impl Loop {
     /// hero or town selected again with the view on it (`hero_select` 0x417B20 or `town_select`
     /// 0x417830 with c), the view drawn and shown.
     fn replayed(&mut self, t: u32, back: Back) {
+        // The last walk hid the mouse.
+        self.cursor.shown = true;
         self.kingdom = back.kingdom;
         (self.hero, self.index, self.selected_id) = (back.hero, back.index, back.id);
         self.player = back.player;

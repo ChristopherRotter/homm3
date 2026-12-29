@@ -32,7 +32,7 @@ pub(crate) fn played(dialog: &mut dyn Attended) {
     assert!(!dialog.changed());
     // Another point's hint, then the default cursor outside.
     dialog.input(&event(Event::Pointer(Some((300, 150)))), 0);
-    assert!(dialog.changed() && dialog.cursor_frame().is_none());
+    assert!(dialog.changed() && dialog.cursor_frame() == Some(1));
     dialog.input(&event(Event::Pointer(Some((10, 10)))), 0);
     assert_eq!(dialog.cursor_frame(), Some(0));
     // Its help held by the right button.
