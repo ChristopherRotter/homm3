@@ -521,3 +521,11 @@ the import.
 SoD's and AB's packs, `core.toml` and `battle.toml` regenerated unchanged; a game with `wog` loads, plays a day and
 replays (`h3-files`). A separate script without the harvester's code: 598 comparisons with the raw tables, the
 executable, ERA's object file and the guide, two different, both names the guide has otherwise (Antichrist, Hell Rift).
+
+## Decision 27 — WoG's creatures in the random draws (2026-12-29, increment 2, after T2c5)
+
+The user asked whether the creatures' list `not_random_monsters` had the same reason as the artifacts' (WOG-Q9), and
+agreed to one pool for the random monsters and the Refugee Camps (WOG-Q10's first half). The list is gone, and with it
+`adventure.toml`'s hand-written part; a test holds that each of the 25 creatures has a level, counts for the map, a
+growth and a price. In the engine's own pools (`AdventureRuleset::random_monsters`, `faithful`; a throwaway test) WoG has
+3 of 23 creatures at level 3, 1 of 19 at 4, 3 of 23 at 5, 7 of 26 at 6 and 11 of 29 at 7. No other lane's file changed.
