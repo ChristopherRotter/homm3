@@ -1055,8 +1055,8 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         (
             "--recounts",
             "65535",
-            "the generation: settings: the attempts, tries, redraws, recounts, moves and work come to 5476231040 \
-             site pairs: at most 4000000000",
+            "the generation: settings: the attempts, tries, redraws, recounts, moves and work come to 5484007040 \
+             site pairs: at most 4800000000",
         ),
         ("--look", "x", "--look: `x` is not a number in range"),
         (
