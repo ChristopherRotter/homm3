@@ -234,6 +234,13 @@ fn another_human_s_level_up_after_a_computer_s_attack_is_asked_in_the_view_shown
                 std::thread::sleep(std::time::Duration::from_millis(1));
             }
             assert!(blues.held_level().is_some());
+            // Nothing of the computers' to do until Red answers: the table stays here (R-l2-8: each pass
+            // sent it to a thread again).
+            while blues.hot.host().away() {
+                blues.waited(500).unwrap();
+            }
+            blues.waited(500).unwrap();
+            assert!(!blues.hot.host().away());
             let offer = Answer::LevelUp {
                 offer: h3_protocol::wire::game::SkillOffer::First,
             };
