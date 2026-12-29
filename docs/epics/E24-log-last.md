@@ -104,7 +104,8 @@ the window's items are drawn again after the dissolve; the default cursor's fram
 **Played:** `clients/map/games/options.window.txt` (hot seat: the options by button and key, the dig refused and done, the
 puzzle, Obelisks' visits), `world.window.txt` (the puzzle over the view of the world), `options.online.window.sh` (two
 clients of a server; on the other's turn Dig and Replay disabled, the puzzle opens): every change of each window drawn again
-headless without a difference. 138, 105 and 294 changes, 28 expectations met.
+headless without a difference, before the merge and after it (then with the server's debug build of v171, which the script
+runs: an older one is refused as `Protocol`).
 
 **Sounds:** six call sites' rows built (0x40EF1E, 0x40F000, 0x40F0C7 the dig's, 0x41A874 the puzzle's, 0x41AA69 and 0x5FCB55
 the terrain's track after it); `sounds --check` covers all 156.
