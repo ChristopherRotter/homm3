@@ -625,22 +625,15 @@ reworked (a state-hash change anyway). Blocks nothing.
 
 ### WoG lane (`WOG-Q<n>`)
 
-#### WOG-Q10 — WoG's creatures in the random draws, and WoGify's own swaps (E35 T2c2; for increment 2's checkpoint, blocks nothing)
+#### WOG-Q10 — WoGify's own swap of artifacts (E35 T2c2; for increment 2's checkpoint, blocks nothing)
 
-WOG-Q9 put WoG's artifacts into the regular random draws. Two things of the same kind are still as ERA has
-them; nothing of WoG's is played yet, so both can wait for the checkpoint.
+WOG-Q9 put WoG's artifacts into the regular random draws. The question's first half, the creatures, is answered
+(2026-12-29: in the draws too, E35 decision 27, `lanes/wog/QUESTIONS-ANSWERED.md`).
 
-1. **The creatures.** ERA draws no random monster and no Refugee Camp's creature among WoG's own; WoGify
-   (option 139) turns some monsters of the map into them. The pack follows with its
-   `not_random_monsters` list. (a) Drop the list: a random monster of a level can be one of WoG's, 11 of
-   the 25 being of level 7 (the nine of the 8th level, the Gorynych, the Dracolich), so a random level 7
-   guard is often far stronger, and a Refugee Camp can offer them. (b) Drop it for the monsters and keep it for the
-   camps (one list today: a small change in the adventure lane). (c) Keep it until the creatures'
-   abilities are built (increment 6). *Recommendation:* (b), with increment 6.
-2. **WoGify's option 143** ("new artifacts", on by default) swaps artifacts on the map for WoG's. With them
-   in the draws, building the swap too would hand them out twice. (a) The option decides whether WoG's
-   artifacts are in the draws. (b) The swap is built as well. *Recommendation:* (a), at increment 8 (off
-   needs the draws' list of artifacts left out, the adventure lane's).
+**WoGify's option 143** ("new artifacts", on by default) swaps artifacts on the map for WoG's. With them
+in the draws, building the swap too would hand them out twice. (a) The option decides whether WoG's
+artifacts are in the draws, as option 139 does for the creatures (decision 27). (b) The swap is built as well.
+*Recommendation:* (a), at increment 8 (off needs the draws' list of artifacts left out, the adventure lane's).
 
 ### Web lane (`WEB-Q<n>`)
 
