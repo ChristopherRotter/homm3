@@ -691,8 +691,10 @@ MCL-Q49, another builder's.)
   `exe.py check`, `cited` (0 uncovered), `sounds --check`, `check-docs`, `check-stubs` and the harness's 263 Python tests.
   With the installation, which GitHub lacks (`h3-map-client`'s `play`, `audio`, `sounds`, `battles` and `window` tests): 272
   passed, 4 failed, none in code of this package: three held-popup tests on L8's windows (`play::tests::hosted`; they fail
-  on the joined branch too) and `world_play::tests::the_window_over_a_map` (two sounds at the puzzle map's opening where
-  the test counts one; its files are the joined branch's, not run there).
+  on the joined branch too), and `world_play::tests::the_window_over_a_map`, whose count was wrong, mended: it pressed the
+  puzzle map's key twice and counted the two presses' samples as one. The original plays one a press (`button_press`
+  0x4568B8), none in the window's procedure (`view_world_proc`), and `Obelisk.wav` at the puzzle map's opening
+  (0x41A874), which is the map's cue here.
 - **Left, for the joined binary:** (1) `key-enter`'s frames against the viewer's, its `-frames.txt` and `drawn.txt` row;
   `gate-arrows` and `key-enter-hero` against play's frames (`h3play.py against`); (2) `enter.window.txt` and
   `ally-events.window.txt` played: the second showed that the owner of the level-up kept the view, mended since

@@ -131,6 +131,9 @@ fn the_window_over_a_map() {
     for input in key(Key::P) {
         hosted.input(&input, 1300);
     }
+    // One sample a press (`button_press` 0x4568B8); the window's procedure plays none, and the
+    // puzzle map's own (0x41A874) is the map's (`Hosted::puzzled`).
+    assert_eq!(sounds(&mut hosted), 1);
     assert!(matches!(hosted.over, Some(Over::Leaving(1300))));
     assert_eq!((hosted.due(), hosted.shift), (Some(1350), Some(0)));
     assert!(drawn(&mut hosted) == whole);
