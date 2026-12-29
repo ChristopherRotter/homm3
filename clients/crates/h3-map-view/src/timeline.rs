@@ -11730,15 +11730,25 @@ impl Loop {
         opened: TownOpened,
         why: Unplayable,
     ) -> Result<(), Unplayable> {
+        let door = match opened {
+            TownOpened::Listed(i) => self.chosen.towns.get(i).and_then(Option::as_ref),
+            TownOpened::Map(_) | TownOpened::Entered(_) => None,
+        };
+        let door = door.map(|c| c.at);
+        self.town_by(t, (opened, door), why)
+    }
+
+    /// [`Loop::town_screen`], a list's town by its entrance `door`.
+    fn town_by(
+        &mut self,
+        t: u32,
+        (opened, door): (TownOpened, Option<Pos>),
+        why: Unplayable,
+    ) -> Result<(), Unplayable> {
         let Some(host) = self.host.as_ref().filter(|h| h.towns) else {
             return self.screen(why, Notice::Town);
         };
         if !host.closed.contains(&t) {
-            let door = match opened {
-                TownOpened::Listed(i) => self.chosen.towns.get(i).and_then(Option::as_ref),
-                TownOpened::Map(_) | TownOpened::Entered(_) => None,
-            };
-            let door = door.map(|c| c.at);
             self.town_asked.get_or_insert(TownAsked {
                 at: t,
                 opened,

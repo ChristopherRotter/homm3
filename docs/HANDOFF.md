@@ -14,7 +14,7 @@ Read first, then your lane's HANDOFF: the lane index and the few traps that cros
 | wog | E35 (WoG's content): its epic and survey; `packs/wog/`, `h3-harvest`'s `wog` module, `h3-wog`, the WoG ledger and catalog (from T2a1) | [HANDOFF](lanes/wog/HANDOFF.md), [QUEUE](lanes/wog/QUEUE.md) |
 | ai | `h3-sim`, `h3-ffi`, `python/`; `h3-game`'s `computer`; E31 done; E13 in progress (2026-12-28) | [HANDOFF](lanes/ai/HANDOFF.md), [QUEUE](lanes/ai/QUEUE.md) |
 | server | `h3-protocol`, `h3-server`, `packaging/`; E22 (packaging) built, M2 closed; the user's part open (two Windows starts, the release) | [HANDOFF](lanes/server/HANDOFF.md), [QUEUE](lanes/server/QUEUE.md) |
-| client | `clients/` (own Cargo workspace): the battle client (E17), the game shell (E27), done; next E28 M1, E32 M1 | [HANDOFF](lanes/client/HANDOFF.md), [QUEUE](lanes/client/QUEUE.md) |
+| client | `clients/` (own Cargo workspace): the battle client (E17), the game shell (E27), done; next E28 M1, E32 M1, E29 M2 | [HANDOFF](lanes/client/HANDOFF.md), [QUEUE](lanes/client/QUEUE.md) |
 | map-client | adventure map client: `clients/crates/h3-map…`, `clients/map/`; sub-lane `map-client-sub1` (E24's last task) beside it | [HANDOFF](lanes/map-client/HANDOFF.md), [QUEUE](lanes/map-client/QUEUE.md); sub-lane in `lanes/map-client/sub1/` |
 | web | `web/` (from E21 M1 T1): the web portal, E21 | [HANDOFF](lanes/web/HANDOFF.md), [QUEUE](lanes/web/QUEUE.md) |
 

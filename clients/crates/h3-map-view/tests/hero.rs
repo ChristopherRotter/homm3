@@ -513,11 +513,15 @@ fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
     assert_eq!(garrisoned.place, None);
     let knight_s = screen_of(&held, &manifest, knight).unwrap();
     assert_eq!(knight_s.place, Some(0));
-    // In no row: the list's frame hidden (E24 M7 T9: `hero_screen_refresh` 0x4E1BC5).
+    // In no row: the list's frame hidden (E24 M7 T9: `hero_screen_refresh` 0x4E1BC5), and the list's
+    // first row, which it lies on, takes the mouse (E24 L10: its state 2 removed too).
+    let first = [hero::PLACE[0] + 611 + 24, hero::PLACE[1] + 87 + 16];
     let layout = the_layout();
     for (screen, hidden) in [(&garrisoned, true), (&knight_s, false)] {
         let laid = hero::layout(&layout, screen, (0, true), &catalogue());
         assert_eq!(laid.shown.state(LIST_FRAME).hidden, hidden);
+        let taking = laid.dialog.item_at(first).map(|item| item.id());
+        assert_eq!(taking, Some(if hidden { LIST } else { LIST_FRAME }));
     }
     let catalogue = catalogue();
     let sources = Sources {

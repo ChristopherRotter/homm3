@@ -822,7 +822,8 @@ pub mod wire;
 ///   TWN-VEW-009: `AllySeen::Visitor`'s `screen` (`wire::game::AllyScreen`), what an ally's hero
 ///   visiting the player's own town shows on its hero screen, which that window opens from its
 ///   portrait; `GameQuery::Book` answers for it. GAM-MAN-003: `Manage::Dismiss` takes a garrison hero
-///   (`HeroRemoved` to its owner alone), so `ManageReject::NotOnMap` is given no more.
+///   (`HeroRemoved` to its owner alone, its town's emptied bar to that view's players by
+///   `TownChanged`), so `ManageReject::NotOnMap` is given no more.
 /// - L8 (§9.82): a puzzle's pictures (`wire::game::PuzzlePictures`) of every tile an uncovered piece
 ///   lays open in part or whole, no longer those alone whose centre shows, and `edges`, the map's
 ///   edge's picture on each such tile off the map (`PuzzleEdge`); never the view's place on the map
