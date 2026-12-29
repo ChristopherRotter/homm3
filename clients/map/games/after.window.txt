@@ -127,8 +127,33 @@ await 582 542 e7cb6b 120
 wait 1
 key Return
 wait 3
-shot garrison
+shot garrison-raised
+key Return
+wait 1.5
+shot garrison-exchange
 key Return
 wait 1.5
 shot garrison-closed
+# Blue's hero, whose Ring of Life completes the Elixir of Life: asked over the battle, his artifact's box, his leaving
+key Down
+wait 1.5
+key Down
+wait 1.5
+key Down
+wait 4
+click 179 578
+wait 12
+shot hero-asked
+key Return
+wait 3
+shot hero-result
+key Return
+wait 3
+shot hero-captured
+key Return
+wait 3
+shot hero-raised
+key Return
+wait 2.5
+shot hero-gone
 quit
