@@ -84,6 +84,20 @@ fn the_computers_play_their_turns_the_same_on_a_thread_and_in_the_call() {
     assert!(idle.final_hash != replays[0].final_hash);
 }
 
+/// `game` begun with Quick Combat on, its computers on `threads`, until Blue's first turn; its replay.
+fn first<'r>(game: &Game, rules: &'r GameRuleset, threads: Option<Threads<'r>>) -> Replay {
+    let mut hot = HotSeat::start_on(game, rules, (threads, Some(true))).unwrap();
+    while hot.turn().is_none() {
+        hot.listen().unwrap();
+        std::thread::yield_now();
+    }
+    assert_eq!(hot.turn(), Some(BLUE));
+    // Nothing is left to send as play begins.
+    assert_eq!(hot.quick_combat(true), Ok((0, None)));
+    hot.here().unwrap();
+    hot.replay(game).unwrap()
+}
+
 #[test]
 fn quick_combat_at_the_start_comes_before_a_computer_that_plays_first() {
     // The review's R-l2-1: Red's computer plays before the humans Blue and Tan (the engine's colour
@@ -98,32 +112,21 @@ fn quick_combat_at_the_start_comes_before_a_computer_that_plays_first() {
         view = [0, 0, 0]\n";
     let file = MapFile::with("computers-first", map, &[CASTLE]);
     let game = game(&file, &[1, 2], Variant::Fair, &rules);
-    let begun = |threads: Option<Threads<'_>>| {
-        let mut hot = HotSeat::start_on(&game, &rules, (threads, Some(true))).unwrap();
-        while hot.turn().is_none() {
-            hot.listen().unwrap();
-            std::thread::yield_now();
-        }
-        assert_eq!(hot.turn(), Some(BLUE));
-        // Nothing is left to send as play begins.
-        assert_eq!(hot.quick_combat(true), Ok((0, None)));
-        hot.here().unwrap();
-        hot.replay(&game).unwrap()
-    };
-    let called = begun(None);
+    let called = first(&game, &rules, None);
     let on = h3_game::GameCommand::QuickCombat { on: true };
     for (n, player) in [BLUE, PlayerId::new(2)].into_iter().enumerate() {
-        let first = (h3_game::Actor::Player(player), on.clone());
-        assert_eq!(called.commands[n], first);
+        let given = (h3_game::Actor::Player(player), on.clone());
+        assert_eq!(called.commands[n], given);
     }
     let reds = &called.commands[2..];
     assert!(reds.len() > 1, "Red's computer has work: {reds:?}");
     assert!((reds.iter()).all(|(actor, _)| *actor == h3_game::Actor::Player(RED)));
-    let at_once = begun(Some(Box::new(|job| job())));
+    let at_once = first(&game, &rules, Some(Box::new(|job| job())));
     let threaded = std::thread::scope(|scope| {
-        begun(Some(Box::new(move |job| {
+        let threads: Threads<'_> = Box::new(move |job| {
             scope.spawn(job);
-        })))
+        });
+        first(&game, &rules, Some(threads))
     });
     for replay in [at_once, threaded] {
         assert_eq!(replay.commands, called.commands);
