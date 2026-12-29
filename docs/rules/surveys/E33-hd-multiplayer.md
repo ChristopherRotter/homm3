@@ -197,8 +197,8 @@ first.
 - **A battle between humans, Competitive:** the attacker's clock stands still and goes on after it
   with what it had. Each creature's turn has *creature* to itself, afresh (0x0117FA90,
   `next_stack_to_act`); nothing is carried over.
-- **A save** keeps the kind, the times and every bank; the running player's is stored as it stands
-  plus 5 s (0x01184D80).
+- **A save** keeps the kind, the times and every bank; HD's automatic ones store the running
+  player's as it stands plus 5 s (0x01184D80).
 - **Simultaneous turns:** each machine runs its own player's clock; several run at once. Taking a
   day back stops it (0x01179140).
 
@@ -209,7 +209,7 @@ first.
 | on the map | the original's end of turn | the same | the same |
 | in a battle against a monster, a garrison, a computer | the clock stands still | **nothing**: never over while the battle runs (0x011804E0), the turn ends after it | **the battle is finished by the quick combat** (0x0117F990) |
 | in a battle between humans | no limit | no limit | the creature **defends**; in the tactics phase **the phase ends**; an aimed spell is dropped (0x0117F8F0) |
-| a level-up's dialog | the original's (at least 15 s) | **stands still** (0x011805A0) | at least **7 s**, then the original's choice |
+| a level-up's dialog | the original's (at least 15 s) | **nothing**: the time counts on but is never over while it is open (0x011805A0, 0x011804E0) | at least **7 s**, then the original's choice |
 | a question or a message | at least 15 s | at least 15 s | at least **7 s** (0x01180F90, 0x01180FE0) |
 | the battle's result | the original's | the original's | 7 s (0x0117F840) |
 | a popup held open | stays | stays | closed (0x01180D40) |
@@ -227,7 +227,7 @@ for a battle between players, off by default.
 | A battle against no human | the turn's timer runs on | the same with *battle* first; at the end of it all Casual lets it run, Competitive plays it out (which the server does today) |
 | A battle between players | Fischer's base and increment, or none | Casual none; Competitive a fresh time per creature's turn, its end a Defend, not the computer for the rest |
 | The attacker's timer in it | stopped | the same |
-| A level-up | every other timer stops, 60 s | Casual: the owner's stops, without an end; Competitive: 7 s at least. **Several players at once:** it can no longer stop everybody (E33 M2, GAM-DEC-002) |
+| A level-up | every other timer stops, 60 s | Casual: the owner's time counts on, the dialog has no end; Competitive: 7 s at least. **Several players at once:** it can no longer stop everybody (E33 M2, GAM-DEC-002) |
 | The start of the turn | waits for the client's word, at most 15 s | Casual the same, but without an end |
 | Several clocks at once | a timer per player exists | needed as it is |
 
@@ -263,7 +263,7 @@ HotA's content.** "Under HotA": what `HW_HOTA.dll` keeps of a rule.
 | **Closed objects** | Cartographers (class 13) and Hill Forts (35) are not entered | 0x10003760, 0x100037E0 | no | adventure | switch |
 | **Monsters never join** | neither free nor for gold; they flee or fight | 0x10003860 | kept, but for monsters with a mark of their own (*open*: which) | adventure | switch |
 | **Buildings barred** | Necropolis: the Necromancy Amplifier (21), the upgraded fourth dwelling (40); Conflux: the upgraded first, sixth and seventh (37, 42, 43) | 0x100043A0, 0x10004460 | no (the version test at 0x10014FE0 is never met) | town | switch |
-| **Creatures barred** | Vampire Lord (63), Sprite (119), Magic Elemental (121), Phoenix (131): not hired in a town, not upgraded to | 0x10004F10, 0x10004BA0 | no | town | switch |
+| **Creatures barred** | Vampire Lord (63), Sprite (119), Magic Elemental (121), Phoenix (131): not hired (in a town, *inferred*: the dialog's flag +0x90), not upgraded to | 0x10004F10, 0x10004BA0 | no | town | switch |
 | **Necromancy raises Skeletons alone** | whatever the Cloak of the Undead King would give; without the skill the Cloak gives nothing | 0x10005700, 0x10005730 | no | `h3-heroes` | switch |
 | **Isra and Vidomina** | heroes 69 and 78 are not offered Necromancy at a level-up while their skill levels sum to less than 23 (all others Expert) | 0x100042B0 | no | `h3-heroes` | switch |
 | **The poorest start** | a human at Impossible starts with 5 ore and 2 500 gold (0 and 0 without the rules) | 0x1001BD30, 0x10020FE0 | amounts of its own (`HW.patch.start_res_*`, not read) | adventure (setup) | switch |
