@@ -4,6 +4,7 @@ clients/capture/: `python3 -m unittest test_h3play`."""
 import argparse
 import contextlib
 import io
+import re
 import subprocess
 import sys
 import tempfile
@@ -25,13 +26,16 @@ class CommandFiles(unittest.TestCase):
         self.assertEqual(h3play.parse("rclick 100 60"), ("rclick", ["100", "60"]))
         # E24 M7 T6b4: the right button held, then released (what a right press holds open).
         self.assertEqual(h3play.parse("rdown 284 376"), ("rdown", ["284", "376"]))
+        self.assertEqual(h3play.parse("drag 640 40 760 150 12"),
+                         ("drag", ["640", "40", "760", "150", "12"]))
         self.assertEqual(h3play.parse("rup"), ("rup", []))
         self.assertEqual(h3play.parse("quit"), ("quit", []))
         self.assertIsNone(h3play.parse("   # a comment"))
         self.assertIsNone(h3play.parse(""))
         # E24 M8 T5c3: a word typed into the focused window (the chat's text).
         self.assertEqual(h3play.parse("type hello  # the chat"), ("type", ["hello"]))
-        for bad in ("click 800 10", "click 1", "rclick 0 600", "rdown 1", "rup 3 4", "wait -1",
+        for bad in ("drag 640 40 800 150 12", "drag 640 40 760 150 0", "drag 640 40 760 150",
+                    "click 800 10", "click 1", "rclick 0 600", "rdown 1", "rup 3 4", "wait -1",
                     "press 3 4", "key", "type", "type two words"):
             with self.assertRaises(ValueError):
                 h3play.parse(bad)
@@ -90,8 +94,14 @@ class CommandFiles(unittest.TestCase):
         files = sorted(GAMES.glob("*.window.txt"))
         self.assertTrue(files)
         for path in files:
-            lines = [h3play.parse(l) for l in path.read_text(encoding="utf-8").splitlines()]
+            # A runner's file in parts, each begun by its name (E24 L2, `computers-saved.window.sh`,
+            # which ends the plays itself): its lines read.
+            text = path.read_text(encoding="utf-8")
+            parts = re.split(r"(?m)^== \w+$", text)
+            lines = [h3play.parse(l) for part in parts for l in part.splitlines()]
             verbs = [l[0] for l in lines if l]
+            if len(parts) > 1:
+                continue
             # What it expects of the report may follow the quit.
             played = [v for v in verbs if v != "expect"]
             self.assertIn(played[-1], ("quit", "over"), path.name)

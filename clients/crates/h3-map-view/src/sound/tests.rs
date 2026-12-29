@@ -101,7 +101,10 @@ fn the_tables_sounds_are_the_originals() {
     assert_eq!(r.flying, "horse10.wav");
     // The roads' (E24 L11, MCL-Q11 (c)): each terrain's but the water's, in no list the map loads.
     let roads: Vec<(u8, &str)> = r.roads.iter().map(|(c, n)| (*c, n.as_str())).collect();
-    assert_eq!((roads[0], roads[7]), ((0, "horse20.wav"), (7, "horse27.wav")));
+    assert_eq!(
+        (roads[0], roads[7]),
+        ((0, "horse20.wav"), (7, "horse27.wav"))
+    );
     assert_eq!((roads.len(), roads[8]), (9, (9, "horse29.wav")));
     assert_eq!(r.road_wavs().len(), 9);
     assert!(r.road_wavs().iter().all(|name| !r.wavs().contains(name)));
@@ -1056,7 +1059,9 @@ fn a_walk_on_a_road_sounds_as_the_player_s_option_says() {
             },
             |_, _| None,
         );
-        tiles.roads = (0..100).map(|i| i / 10 == 2 && (1..=6).contains(&(i % 10))).collect();
+        tiles.roads = (0..100)
+            .map(|i| i / 10 == 2 && (1..=6).contains(&(i % 10)))
+            .collect();
         tiles
     };
     let walked = |on: bool| {

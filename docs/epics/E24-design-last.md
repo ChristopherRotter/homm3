@@ -556,7 +556,152 @@ town's screen and back to the map, the button: the towns' page where it was left
 
 ## L11 — Sounds and small ones (§9.110 to §9.119)
 
-*Nothing yet.*
+2026-12-29, builder L11. Eleven small items, each its own section; what each sounds is in its "Sounds:" line.
+
+### 9.110 A battle's start sound and its track (MCL-Q96 (a))
+
+- **Read:** `battle_start` 0x462A20 draws `random_between(1, 8) - 1` for `battle%02d.wav` (0x462AEF) and
+  `random_between(1, 4)` for `combat%02d` (0x46305A) from the C library's generator, which the game seeds with
+  the clock: any of the eight and of the four, anew for each battle, in no order a player could know.
+- **Built:** `h3_map_client::battles::Battles::opening`: the opening's seed mixed from the client's own picks'
+  seed (`Live::picks`, the game's; a record's 0) and the battle's number, so each battle of a game has its own
+  and what is loaded ahead (`Loading`, `Player::ahead`) is what plays. With it go Eagle Eye's boxes' pickup
+  sounds (`h3_view::eagle_eye::pickups`, the same seed: always the same row before). Before, every battle
+  opened with seed 0: one start sound, and `COMBAT04`.
+- **Sounds:** `BATTLE00` to `07`, `COMBAT01` to `04` (the ledger's 0x462B0A, 0x463085: built before, now drawn).
+
+### 9.111 Enter on the map (MCL-Q108 (a))
+
+- **Read:** `adventure_key_down` 0x408C40, scan code 28 (0x409606), by the screen player's record
+  (`game_screen_player` 0x4CE9B0), in this order:
+
+| What is selected | What Enter does |
+|---|---|
+| a town (+0x3F) | its screen: `hero_move_loop` 0x407B80 with the manager's +0x40 at 3 (0x408204) |
+| nothing | nothing |
+| a hero lifted off its tile (the manager's +0x20C: after a choice, a walk, a step) | its screen (+0x40 at 2, 0x408301) |
+| a hero standing on it (a scroll, the minimap or a screen put it back) | chosen again, as Space does (0x40968E to 0x40970A): Move Hero disabled, a path shown cleared and the view drawn, `hero_select` with 0, not-here, 1: the view centred on it, its path made again |
+
+  The recording that opened the question had the view scrolled off the hero: "it moved the view".
+  On another player's turn (the not-here flag) the same screens; the hero is chosen for the viewer
+  alone, nothing cleared (0x409662).
+- **Built:** `timeline/enter.rs` (`Loop::enter`, a box's OK's key with no box open), the key table's
+  `open-selected` (Enter; `Command::Open`), Space's first half shared (`Loop::stand_up`). The keypad's Enter is
+  Enter everywhere (`h3-sdl`: one scan code, as the original reads it).
+- **Recorded:** `key-enter` (the hero chosen again twice, the second time with a path shown) and
+  `key-enter-hero` (the screen opened by the key, closed by Escape).
+- **Sounds:** the terrain's music and the surroundings at the choice, as every choice of a hero; the screens'
+  own.
+
+### 9.112 A visit's end asks for the music again (0x4AAB70)
+
+- **Read:** `visit_and_update` 0x4AAAA0 ends, after its redraws, with `music_resume` 0x59AC00 where the sound
+  manager's +0x8C is 0: the track the music's thread opened last asked for again. The flag is set as a stream
+  opens (0x59A9CF) and cleared by `music_stop_fade` alone (0x59B27F), so a track or a battle's tune that ends
+  by itself leaves it set. It is clear after a fade with nothing to follow: a hot seat's cover
+  (`music_fade_out` 0x59B010, from 0x4CA8CD), a network game's turn window (0x419CAE), a lost focus's stub, a
+  music setting of 0.
+- **Built:** `Sound::visit_end` from `Loop::visit_redraws`: after a cover's fade with nothing asked since, the
+  track it closed. The turn's start asks for its terrain's track right after the cover, so on a map it is
+  heard only where the view opens on rock (no track). The setting of 0 and the focus stay the window's, which
+  asks again as they end (§8.53).
+- **Sounds:** the ledger's 0x4AAB70 `built`: no row of this lane is `missing` any more.
+
+### 9.113 A music track begins at once
+
+- **Read:** `music_thread` 0x59A840 opens the pending track's file (0x59A9F4) and starts its stream in the
+  same breath (0x59AB2F); the fade in follows. Miles decodes as it plays.
+- **Ours until now** decoded a track whole before the music could open it: about 180 ms for two minutes of it,
+  a silence between two tracks and at a map's start that the original has not; a battle waited for the
+  threads still decoding.
+- **Built:** `h3_battle_client::tracks`: a track is read on a thread of its own, its length counted from
+  its frames' headers, its first two seconds decoded and handed over (`Decoding::take`), the rest sent two seconds at
+  a time while it plays. `HostSound::open_track` keeps it; the model of the music's thread (`h3_ui::music`)
+  needs the length alone, so nothing of it changed. The map's library, the battle's, and the shell's three
+  tracks use it; while a track is being opened the window's wait is at most 5 ms, so the music begins at the
+  pass after its first part came. Nothing in the loop decodes or waits: the parts come faster than they are heard.
+- **Measured** (§9.117's table).
+- **A computer's turn** plays by the same path: its `AITheme0` to `2` asked at the turn's start is opened as
+  every track, one battle's return in it too (`computer_turn_music` 0x4C6FB6).
+- **Sounds:** every track of the installation; the gate's `sounds` check decodes each to its end.
+
+### 9.114 The roads' step sounds, an option (MCL-Q11 (c))
+
+- **The original** loads `horse00` to `horse10` alone and plays the step sound of the terrain whatever the tile
+  (§3.11). `Heroes3.snd` holds `HORSE20` to `27` and `29` too: each terrain's with more footsteps (the user's
+  ear, 2026-11-27), none for water.
+- **The option** (the user, 2026-12-28: wanted, off by default): `road_step_sounds = true` in `settings.toml`'s
+  `[sound]`, beside `wait_for_sounds`. A walk then sounds as the road's where the hero's tile has a road, and
+  turns from one to the other where a road begins or ends, at the lifted hero's frame 0 or its next wrap, as the
+  terrain's step sound turns. The music, a boat, a flyer and the direction keys' silent steps are as ever.
+- **Built:** the tables' `road_step` by terrain (`base.toml`), `SoundRules::roads`, `TileSounds::road`,
+  `Sound::on_roads` (off unless play tells it: every comparison has the original's), `switches::Sounds`; the
+  nine samples are decoded only with the option on.
+- **Sounds:** `HORSE20` to `27`, `29`, the client's own use of the game's files: no site of the executable plays
+  them, so no row of the ledger.
+
+### 9.115 A game the server does not host (MCL-Q127 (b))
+
+- **The original** ends the Multiplayer dialog with no box when a session cannot be opened (recorded,
+  `net-host`'s `open-refused`), and ours did the same, the reason on standard error alone: met at once by a
+  player whose two unfinished games are still held for his address (the inbox, 2026-12-22).
+- **Built** (the user, 2026-12-22 and 2026-12-28: a box in the client's words, as Join's refusal has):
+  `Told::NotHosted(Some(reason))`: one box saying why over the dialog's second stage, which stays, its network
+  open again after it. The reasons: as many games as the server takes, or as this address may have
+  (`TooManyGames`); no game of a player's own (`NoSuchRules`, or no rules for hosts' maps at all); an account
+  needed; the server closing; a name it does not take; no saves for a load. A link gone since the press is
+  the connection's box. `Told::NotHosted(None)`, the dialog ended with no word, is the comparisons' alone.
+- **Sounds:** the box's OK's press, as every button's.
+
+### 9.116 The walker's pose at a hot seat's start and after unseen moves (MCL-Q82)
+
+- **Read:** the pose is the adventure manager's +0x1FC, the group the lifted hero is drawn in. The view draws it
+  while +0x1EC is set (`view_objects_pass` 0x411301 to 0x41149B, the shadows' 0x411A34). Everything that sets
+  +0x1EC writes the group first by the facing of the hero it lifts: `hero_select` (0x417CF6, then 0x417E3D or
+  0x41801F), a step (0x4808AA, 0x480922), a boat boarded or left (0x4A10F9, 0x49E709); `adventure_hero_stop`
+  clears it (0x417752). At a human's start `player_turn_start` puts the old hero back (`hero_deselect`
+  0x4CCA94), then selects (0x4CCAB4).
+- **So nothing shows another pose than ours.** What the four `seat-defend-*` comparisons listed is that word in
+  memory between two lifts: left from before the sequence began, or by a computer's hero's moves out of the
+  viewer's sight. No frame of them differs by it. In play the moves another player's hero makes unseen are
+  not told to the viewer, and must not be. Nothing to build; the gap files say why.
+- **Sounds:** none.
+
+### 9.117 The minimap's drag, and a track's begin, measured
+
+@@MEASURE@@
+
+### 9.118 The arrows a Castle Gate leaves (`MCL-STUB-212`), an ally's visitor at a town event's building (`MCL-STUB-219`)
+
+- **The arrows. Read:** `hero_relocate` selects its hero with `hero_select`'s last flag clear, which skips both the
+  clearing of the path shown (+0x4C, 0x417B5B) and its making again (0x417F64). With no visitor in the town
+  shown last nothing is chosen at the close, so the arrows laid from the old entrance stay on the map, Move
+  Hero as it was, until the next choice. They are drawn alone: a click on their end counts as the destination's
+  second (0x40A9CE) and `hero_move_loop` makes the path from where the hero stands (0x407D4E, 0x407DA9), so it
+  walks there at once by its true way; Move Hero's button the same.
+- **Built:** the path kept where the gate alone selects (`Loop::sent`, `Loop::choose_unshown`), known by its
+  first arrow (`Loop::strayed`: no neighbour of the hero's tile the way it says), never walked along: its end
+  clicked, or Move Hero, makes the path from the hero's tile first. The hero stands on the entrance, not lifted
+  (`adventure_hero_stop` at the relocation's end), so Space and Enter choose it again.
+- **The visitor. Read** (§7.95): every box of `town_visit_buildings` but the Vortex's, and the Academy's level-up,
+  go to the hero's owner human here, in the town's owner's turn too.
+- **Built:** the host lends a hot seat's viewer what the other humans' seats were told of their own heroes by the
+  command whose events tell a town event's build in the viewer's towns (`Seats::lent`, `engine::Live::lent`, by the
+  message's number); `town::fired::of` gives each building the gifts of its own kind (the Stables' mark, a
+  primary skill, the experience: another seat's record tells no build, and a town has one of each kind).
+  Nothing is lent over a server, whose client holds its own seat's frames alone (`docs/06-security.md`).
+- **The level-up** the Academy gave an ally's hero held the game with no box asking it: every command of the
+  viewer's refused, its End Turn too. It now opens over the map as the view opens, in its owner's colours, and
+  is answered through its seat (`window/opened.rs`, `held`), as a decision of the viewer's own is.
+- **Sounds:** the boxes' and the level-up's own (`nwherolv`).
+
+### 9.119 The harness
+
+- `test_h3altar` counts 38 recordings and 228 shots: the set grew by `book`, `book-keys` and `book-tome` on
+  2026-12-23 (§6.58), its test did not, and no gate runs the harness's tests.
+- `test_h3play` reads a runner's file in parts (`== begun`, `== loaded`: L2's `computers-saved`), which it took
+  for a play of its own.
+- `h3play.py`'s verb `drag`: the left button held through a row of moves 10 ms apart.
 
 ## L12 — Records, and what was never recorded (§9.120 to §9.129)
 

@@ -7369,7 +7369,9 @@ impl Loop {
     /// where the hero stands (`hero_move_loop` 0x407D4E, 0x407DA9).
     pub(super) fn strayed(&self) -> bool {
         let first = self.path.first().map(|&(way, arrow)| (way, arrow.at));
-        self.hero.zip(first).is_some_and(|(hero, (way, at))| self.next(hero.at, way) != Some(at))
+        self.hero
+            .zip(first)
+            .is_some_and(|(hero, (way, at))| self.next(hero.at, way) != Some(at))
     }
 
     /// The map heroes (their indexes among the map's heroes) whose kingdom row is asleep.

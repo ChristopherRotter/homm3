@@ -857,8 +857,7 @@ pub fn load(files: &[TableFile], top: &str) -> Result<Tables, TableError> {
                 if art.cycles.iter().any(|[first, last]| first > last) {
                     return Err(entry(&what, "a cycle's first entry is after its last"));
                 }
-                if !zero && (art.music.is_some() || art.step.is_some() || art.road_step.is_some())
-                {
+                if !zero && (art.music.is_some() || art.step.is_some() || art.road_step.is_some()) {
                     return Err(entry(&what, "only a terrain has music and a step sound"));
                 }
                 if into.insert(art.code, art.clone()).is_some() {

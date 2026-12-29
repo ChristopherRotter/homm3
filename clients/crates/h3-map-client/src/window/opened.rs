@@ -86,7 +86,9 @@ fn held(
     (start, ids): (&mut Start, &[(u16, usize)]),
 ) -> Result<(), String> {
     let levels = super::held_boxes(painter, s)?;
-    let kind = s.held_level().map(|(leveled, _)| u16::from(leveled.up.hero));
+    let kind = s
+        .held_level()
+        .map(|(leveled, _)| u16::from(leveled.up.hero));
     let hero = kind.zip(s.view()).and_then(|(kind, view)| {
         let mut looks = view.heroes.iter();
         looks.find(|h| h.hero_type == kind).map(|h| h.id)

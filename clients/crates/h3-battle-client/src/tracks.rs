@@ -163,7 +163,10 @@ fn decode(install: &Path, name: &str, first: &Sender<Result<Track, String>>) {
         }
     };
     let mut reader = SliceReader::<i16>::new(&bytes);
-    let (rate, channels) = (reader.sample_rate(), reader.channels().map_or(0, |c| c as u16));
+    let (rate, channels) = (
+        reader.sample_rate(),
+        reader.channels().map_or(0, |c| c as u16),
+    );
     let frames = reader.total_samples().unwrap_or(0);
     // A track whose frames do not decode holds no samples (M2 T6a, the reviewer's R2-1: the music's
     // fade waited for them for ever).

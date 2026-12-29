@@ -901,7 +901,10 @@ mod tests {
         // number and the game's seed, the same for what loads it ahead; none of them always.
         let packs = h3_battle_client::assets::packs_dir();
         let mut battles = Battles::live(&packs, Path::new("nowhere"), None).unwrap();
-        let mut seen = [std::collections::BTreeSet::new(), std::collections::BTreeSet::new()];
+        let mut seen = [
+            std::collections::BTreeSet::new(),
+            std::collections::BTreeSet::new(),
+        ];
         for draws in [0, 7, u64::MAX] {
             battles.draws = draws;
             for n in 0..100 {

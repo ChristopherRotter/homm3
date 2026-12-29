@@ -269,7 +269,9 @@ fn an_ally_s_visitor_s_gifts_are_the_ones_its_own_seat_was_told() {
             change,
         };
         let others = [
-            changed(HeroChange::GainPrimary { primary: [1, 0, 0, 0] }),
+            changed(HeroChange::GainPrimary {
+                primary: [1, 0, 0, 0],
+            }),
             changed(HeroChange::SetSpellPoints { points: 9 }),
         ];
         assert_eq!(gifts(&others), []);

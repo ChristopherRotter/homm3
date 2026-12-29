@@ -2077,13 +2077,22 @@ fn the_arrows_shown_before_a_castle_gate_stay_until_the_next_choice() {
         ..stand(0)
     };
     let laid = |to: Pos| Reach {
-        paths: vec![vec![Arrow { at: at(6, 4), arrow: 10 }, Arrow { at: to, arrow: 1 }]],
+        paths: vec![vec![
+            Arrow {
+                at: at(6, 4),
+                arrow: 10,
+            },
+            Arrow { at: to, arrow: 1 },
+        ]],
         ..Reach::default()
     };
     let reaches = vec![(there, Arc::new(laid(at(5, 3))))];
     let sent = town_closed_with(&start, unshown, select, reaches);
     let s = sent.state(20);
-    assert_eq!((s.arrows, s.drawn.path.clone()), (arrows.clone(), arrows.clone()));
+    assert_eq!(
+        (s.arrows, s.drawn.path.clone()),
+        (arrows.clone(), arrows.clone())
+    );
     assert_eq!(s.buttons.move_hero, shown.buttons.move_hero);
     assert!(sent.strayed() && !sent.lifted && sent.reach_asked().is_none());
     assert_eq!(sent.hero.unwrap().at, at(7, 5));

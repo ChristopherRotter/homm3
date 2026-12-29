@@ -1420,7 +1420,10 @@ pub(crate) mod tests {
         };
         // Frames 1 and 2 at 114: each channel's sample × 114 / 127.
         let mut music = Decoded::from(music);
-        assert_eq!(run_samples(&mut music, &run(1, 2, 114)), [897, -29_413, 4, 5]);
+        assert_eq!(
+            run_samples(&mut music, &run(1, 2, 114)),
+            [897, -29_413, 4, 5]
+        );
         assert_eq!(run_samples(&mut music, &run(0, 1, FULL)), [127, -127]);
         // Past the end: nothing.
         assert!(run_samples(&mut music, &run(3, 2, FULL)).is_empty());

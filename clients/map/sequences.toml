@@ -724,6 +724,24 @@ inputs = [
     { at = 5800, keydown = "space" }, { at = 5820, keyup = "space" },
 ]
 
+# Enter on the map with nothing open over it (E24 L11, design-last §9.111, MCL-Q108): the hero put back by
+# a scroll chosen again (the view centred on it, lifted), without a path, then with one shown (its path
+# cleared, then made again). With the hero lifted Enter opens its screen, with a town selected the town's:
+# a click's screens, recorded by their own sets.
+[[sequence]]
+id = "key-enter"
+situation = "seq-walk"
+ms = 1500
+points = 2000
+why = "Enter with nothing open: the hero standing on its tile chosen again, the view centred on it"
+inputs = [
+    { at = 100, keydown = "ctrl+Right" }, { at = 120, keyup = "ctrl+Right" },
+    { at = 300, keydown = "Return" }, { at = 320, keyup = "Return" },
+    { at = 500, click = [440, 344] }, { at = 500, pointer = [700, 300] },
+    { at = 800, keydown = "ctrl+Left" }, { at = 820, keyup = "ctrl+Left" },
+    { at = 1100, keydown = "Return" }, { at = 1120, keyup = "Return" },
+]
+
 [[sequence]]
 id = "walk-stop-key"
 situation = "seq-walk"
@@ -4052,6 +4070,37 @@ inputs = [
     { at = 100, press = [641, 228] }, { at = 160, release = [641, 228] }, { at = 161, pointer = [700, 300] },
     { at = 500, keydown = "d" }, { at = 560, keyup = "d" },
     { at = 900, keydown = "Return" }, { at = 960, keyup = "Return" },
+]
+
+[[sequence]]
+id = "gate-arrows"
+situation = "game-gate-arrows"
+ms = 6200
+hero_speed = 4
+seed = 7
+drawn = false
+why = "a path shown (100), the town under the hero opened by Space (500), its Castle Gate to the third town (1900), the second town shown by Down, without a visitor, Exit (3260): the hero selected on the third town's entrance, the arrows laid from the first town's kept; their end clicked once (4200): the path from the hero's tile walked at once"
+inputs = [
+    { at = 100, click = [440, 440] }, { at = 101, pointer = [700, 300] },
+    { at = 500, keydown = "space" }, { at = 560, keyup = "space" },
+    { at = 1500, click = [258, 215] }, { at = 1700, click = [392, 255] },
+    { at = 1900, click = [294, 482] },
+    { at = 2500, keydown = "Down" }, { at = 2550, keyup = "Down" },
+    { at = 3200, press = [768, 559] }, { at = 3260, release = [768, 559] },
+    { at = 3261, pointer = [700, 300] },
+    { at = 4200, click = [120, 120] }, { at = 4201, pointer = [700, 300] },
+]
+
+[[sequence]]
+id = "key-enter-hero"
+situation = "game-dismiss"
+ms = 1600
+seed = 7
+drawn = false
+why = "Enter with the selected hero lifted (100): its screen, as its portrait's second click opens it; Escape closes it (900)"
+inputs = [
+    { at = 100, keydown = "Return" }, { at = 160, keyup = "Return" },
+    { at = 840, keydown = "Escape" }, { at = 900, keyup = "Escape" },
 ]
 
 [[sequence]]
