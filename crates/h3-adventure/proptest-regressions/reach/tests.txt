@@ -10,3 +10,4 @@ cc 8efabc93fe96301083b9994723e92225383b200256089f248211d7ce7dfa1aa8 # shrinks to
 cc 3c683dcc794c795ee6242cd1c5204d11ca4b5cfaf18c97b7efc4f918f26d4816
 cc e480b42be147825b9fb4ae4b88c9da8b6be90c3eda90aa07202bec75b213dd99
 cc d6c9b6e4d4b310888bd91ef7938e53df90c9b9fc9d2ac15176c57b56e7f751c2
+cc de6121cdec22bee18f648247ba3af3e16fdd80884d7f65805d63315101735b49 # shrinks to cells = [20, 0, 0, 19, 13, 19, 0, 0, 0, 13, 10, 15, 8, 0, 13, 0, 13, 19, 4, 19, 8, 0, 13, 0, 13, 17, 19, 0, 19, 13, 13, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], width = 7, height = 5, start = (4, 0), others = [(1, 3)], creatures = [3], faithful = false, picks = [620, 612], key = false, (mode, level, both, free) = (2, 1, false, false), towns = [(5, 6, 0), (2, 4, 0)], refuges = [false, false, false, false], reefs = 9008991849142009856

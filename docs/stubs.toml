@@ -241,7 +241,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-13"
 # where  = "clients/crates/h3-map-client/src/hot_seat.rs::HotSeat::duels"
-# reason = "A computer colour's attack on a human of a hot seat (the defended battle) is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so none attacks, and the host refuses such a battle with an error. Narrowed by E24 M5 T8 (F1, R1-3): a human's attack on a computer's hero, town or garrison is played, the computer's side by the host's battle AI as that player's commands, its level-up answered with the engine's default. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
+# reason = "A computer colour's attack on a human of a hot seat (the defended battle) is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player; the walks the view missed before it, E24 M8, design-m8 section 8.64): play's computers take no turn (MCL-STUB-5), so none attacks, and the host refuses such a battle with an error. Narrowed by E24 M5 T8 (F1, R1-3): a human's attack on a computer's hero, town or garrison is played, the computer's side by the host's battle AI as that player's commands, its level-up answered with the engine's default. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
 # epic   = "E24"
 
 # MCL-STUB-36, a comment for the same reason; its marker `// stub: MCL-STUB-36` is in the code.
@@ -270,13 +270,6 @@ epic   = "E16"
 # id     = "MCL-STUB-97"
 # where  = "clients/crates/h3-client/src/save/kept.rs::of_server"
 # reason = "Load Game over TCP/IP hosts the saves of the open server's games alone (E24 M8, design-m8 section 8.63): the original lists every save with two colours for humans (`scenario_list_build` 0x582B40), single and hot-seat games' too, sends the whole file to all, and opens a network game's save alone as well. Ours leaves the local saves out of the host's list (the original's notice where none is left) and the network saves out of Load Game's Single Scenario and Hot Seat. Lifted for local saves by their upload, judged by the server's re-run (design-m8's P7); a network save opened alone would need the server's secrets on the player's machine and stays out"
-# epic   = "E24"
-
-# MCL-STUB-85, a comment for the same reason; its marker `// stub: MCL-STUB-85` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-85"
-# where  = "clients/crates/h3-map-client/src/town_play.rs::tavern_open"
-# reason = "An ally's town opened from afar is read alone (E24 M8, MCL-Q195, design-m8 section 8.57): the tavern's Recruit, the Shipyard's Build, the Portal of Summoning's hire and the Skeleton Transformer over the ally's garrison are disabled, and the guild offers the ally's hero no spell book, where the original tests no owner and serves whoever opened the screen for his own gold (`town_tavern_click` 0x5D82B0, `town_screen_proc` 0x5D36B4, `town_portal_hire` 0x5D2950, `town_skeleton_transformer_open` 0x5D2F90, `mage_guild_open` 0x5CE560). The engine admits these commands from the town's owner and, the visit's services, a visiting ally alone (`town::command::access`, TWN-TAV-003, TWN-REC-001, TWN-SHY-001, TWN-TRF-001, TWN-GLD-007). Lifted or kept by MCL-Q180's answer (the town lane's commands with it)"
 # epic   = "E24"
 
 # MCL-STUB-86, a comment for the same reason; its marker `// stub: MCL-STUB-86` is in the code.

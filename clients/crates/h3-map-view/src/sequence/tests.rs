@@ -53,7 +53,7 @@ fn reads_a_hot_seat() {
 #[test]
 fn reads_the_recorded_sequences() {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
-    assert_eq!(sequences.sequence.len(), 228);
+    assert_eq!(sequences.sequence.len(), 231);
     // A sequence the viewer does not draw (E24 M7 T6c2): `drawn = false`, read; the three
     // play shows and the viewer cannot (E24 M6 T9, M8: `h3play.py against` compares them).
     let undrawn = |s: &&Sequence| s.drawn.is_some();

@@ -1,0 +1,1 @@
+# The record's gaps from the original's timeline (`game-road-first --record`, as `game-walk-gaps.txt`): none.
