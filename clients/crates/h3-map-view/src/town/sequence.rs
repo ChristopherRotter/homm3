@@ -1334,11 +1334,13 @@ impl<'a> Screen<'a> {
         }
         match input {
             // A box has its own loop: the town's procedure sees no move under it, nor a press
-            // beside its buttons.
+            // beside its buttons, the right button's among them (E24 L12, recorded:
+            // `dungeon-box-help` at 820).
             Input::Pointer(point)
             | Input::Click(point)
             | Input::Press(point)
             | Input::Release(point)
+            | Input::RightPress(point)
                 if self.popup.is_some() =>
             {
                 self.pointer = point;

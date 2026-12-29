@@ -974,6 +974,15 @@ fn a_boxs_one_picture_takes_the_picture_id() {
     assert_eq!(m.shown.texts[&PICTURE], "View Air");
     // The picture keeps its own colours.
     assert!(!m.shown.players.contains_key(&PICTURE));
+    // Its hidden frame is a told box's (E24 L12, the town's boxes; recorded).
+    let [x, y] = m.dialog.place;
+    assert_eq!(
+        m.picture_at([x + 84, y + 102]),
+        Some(("spellScr.def", 9)),
+        "{:?}",
+        m.frames().map(|f| f.1).collect::<Vec<_>>()
+    );
+    assert_eq!(m.picture_at([x + 83, y + 102]), None);
 }
 
 #[test]

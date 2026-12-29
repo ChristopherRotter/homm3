@@ -602,7 +602,11 @@ impl MessageBox {
         let [px, py] = self.dialog.place;
         self.dialog.items.iter().filter_map(move |item| {
             let Item::Def(def) = item else { return None };
-            let slot = (0..SLOTS).find(|&slot| slot_ids(slot)[0] == def.id)?;
+            // One picture alone ([`layout`]) has the executable's own id.
+            let slot = match def.id {
+                PICTURE => 0,
+                id => (0..SLOTS).find(|&slot| slot_ids(slot)[0] == id)?,
+            };
             let [left, top] = [px + def.at[0] - 1, py + def.at[1] - 1];
             let frame = [left, top, left + def.size[0] + 2, top + def.size[1] + 2];
             def.def.is_some().then_some((slot, def, frame))

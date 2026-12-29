@@ -794,8 +794,14 @@ impl<'a> Screen<'a> {
             let (held, ok) = (popup.held, popup.ok);
             let top = top_of(&opened);
             match input {
-                Input::Pointer(_) | Input::Click(_) | Input::Press(_) | Input::Release(_) => {}
                 Input::RightRelease(_) if held => self.window_box_gone(t, top),
+                // The right button beside a box's picture does nothing, as over the town (E24 L12).
+                Input::Pointer(_)
+                | Input::Click(_)
+                | Input::Press(_)
+                | Input::Release(_)
+                | Input::RightPress(_)
+                | Input::RightRelease(_) => {}
                 Input::KeyDown(Key::Return | Key::Escape) if !held => {
                     if !ok {
                         self.samples.press();

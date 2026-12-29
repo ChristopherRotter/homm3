@@ -1998,6 +1998,10 @@ fn a_box_s_picture_held_right_tells_what_it_is() {
         );
         assert_eq!(message(screen.popup.as_ref().unwrap()).0, "scholars");
     }
+    // Beside it the right button does nothing to the town under the box (recorded).
+    give(&mut screen, Input::RightPress([600, 300]));
+    give(&mut screen, Input::RightRelease([600, 300]));
+    assert_eq!(message(screen.popup.as_ref().unwrap()).0, "scholars");
     // Nothing while the mouse holds the OK, for another picture's kind or a box without one, nor
     // once no box shows.
     give(&mut screen, Input::Press(ok));
