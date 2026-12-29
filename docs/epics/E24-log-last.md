@@ -501,7 +501,7 @@ its nine expected lines met. The same at a server's seat is written, not run (`b
 
 **Checks:** `ci-run clients` 52598168342 green on 83128808b (coverage of the pure crates 100 %), `ci-run engine` 52594694344 green
 on f8f497fec (no code of the engine since). Locally: play's tests of the popups 4 of 4, of the hosted windows, the town, the quest log,
-the overview, the screens and the grafts 83 of 86 (the three mended above, run again: "Left"); `check-docs`,
+the overview, the screens and the grafts 83 of 86, the other three, mended above, passed after it (8 of 8 with the popups'); `check-docs`,
 `check-stubs`, `check-exe-map`, `exe.py check`, `cited`, `sounds --check`, the harness's Python tests.
 
 **Left.** Nothing of L12's list to build; `MCL-STUB-188` is L3's. On the joined build, after which this list goes:
@@ -509,4 +509,4 @@ the overview, the screens and the grafts 83 of 86 (the three mended above, run a
 - `seat-defend-town` recorded a second time, both compared (0 expected at 11 910 to 12 010), its frames kept; the integrator's
   `seat-defend-garrison`, `-level` and `-hero` compared again with `--reuse`;
 - `drawn --record --only` for `game-asks` and `seat-defend-*`: their digests in `drawn.txt` are the old ones;
-- both window games of the boxes' pictures; the three hosted tests.
+- both window games of the boxes' pictures.
