@@ -2300,8 +2300,9 @@ where
         let player = read.player;
         let fact = leave::told_over(read.hot, read.clock, player)?;
         let view = read.hot.seat(player)?.view.as_ref()?;
-        let viewer = (view, read.rules, player, true);
-        let notice = leaving::words_of(viewer, painter, |w| w.fact(&fact));
+        let viewer = (view, read.rules, player);
+        // (Over a server every such box closes by itself, its turns timed or not.)
+        let notice = leaving::words_of(viewer, (true, false), painter, |w| w.fact(&fact));
         Some((fact, notice))
     }
 

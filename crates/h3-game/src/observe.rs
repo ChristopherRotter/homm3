@@ -927,6 +927,7 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
             }),
         GameEvent::ResourceGained { player: owner, .. }
         | GameEvent::ResourceSent { player: owner, .. }
+        | GameEvent::ResourceAsked { player: owner, .. }
         | GameEvent::TradeOpened { player: owner, .. }
         | GameEvent::TradePassed { player: owner, .. }
         | GameEvent::TradeClosed { player: owner }

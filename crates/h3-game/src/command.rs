@@ -286,6 +286,17 @@ pub enum MarketAnswer {
         /// The recipient.
         to: PlayerId,
     },
+    /// Asks a human ally for a resource (screen `Transfer`, ADV-MKT-009; `ai_ally_resource_share`
+    /// 0x4294FB, `MCL-STUB-152`): a computer's alone, beside its gifts (CPU-TWN-015); it moves
+    /// nothing and tells the asked player alone (`ResourceAsked`), whose answer nobody reads.
+    /// Refused (`Recipient`) for an asker that is a human, a recipient that is the actor, no player
+    /// of the game, a defeated one, a computer or no ally.
+    Ask {
+        /// The resource.
+        resource: ResourceId,
+        /// The player asked.
+        to: PlayerId,
+    },
     /// Sells `lots` lots of the creatures in the hero's army's slot `slot` for `take` (screen
     /// `Sell`, ADV-MKT-005): the adventure's check (`h3_adventure::AdventureState::check_sale`:
     /// the slot, the lot, the amount, the army's last creature kept), then the stack lowered
@@ -687,6 +698,17 @@ pub enum GameEvent {
         resource: ResourceId,
         /// The amount sent (what the treasury gained of it is the gain's own).
         amount: u32,
+    },
+    /// A computer ally asks a human player for a resource (ADV-MKT-009, `MarketAnswer::Ask`; E24
+    /// L5b): the original's box names the asker and the resource, no amount
+    /// (`ai_ally_resource_share` 0x4294FB, `network_gift_asked` 0x406A20). Seen by the player.
+    ResourceAsked {
+        /// The player asked.
+        player: PlayerId,
+        /// The player that asks.
+        from: PlayerId,
+        /// The resource.
+        resource: ResourceId,
     },
     /// A visit's offer opened as a pending decision of its player (GAM-DEC-001, ADV-VIS-001):
     /// its treasury can pay the price, which the object's type gives.

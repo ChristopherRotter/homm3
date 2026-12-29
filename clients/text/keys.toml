@@ -4126,6 +4126,18 @@ id = "map.gift.sent"
 args = { player = "text" }
 original = [{ at = "GENRLTXT:359", printf = ["player"] }]
 
+# A computer ally's request for resources (E24 L5b, E24-design-last.md §9.117:
+# `ai_ally_resource_share` 0x429521, over a network `network_gift_asked` 0x406A20): one, several.
+[[key]]
+id = "map.gift.asked"
+args = { player = "text", resource = "text" }
+original = [{ at = "GENRLTXT:360", printf = ["player", "resource"] }]
+
+[[key]]
+id = "map.gift.asked-several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:361", printf = ["player"] }]
+
 [[key]]
 id = "map.end.vanquished"
 args = { player = "text" }

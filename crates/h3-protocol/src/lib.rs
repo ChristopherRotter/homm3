@@ -818,7 +818,13 @@ pub mod wire;
 /// (`wire::game::Object::artifact`); the defended towns and garrisons of the cursor
 /// (`wire::game::Moves::defended`, TWN-VEW-010); `GameQuery::Biography`, the map's biography of a
 /// hero (GAM-HER-008).
-pub const PROTOCOL_VERSION: u32 = 172;
+///
+/// v173 (E24 L5b, the same lane, `cross-lane`): a computer ally asks a human player for a resource
+/// (ADV-MKT-009, `MCL-STUB-152` lifted): `GameEvent::ResourceAsked`, told to it alone after the gift
+/// beside it; `wire::game::MarketAnswer::Ask`, a computer's alone. An artifact the map places is named
+/// as a random one's draw is (`wire::game::Object::artifact`, ADV-PIK-007), and a Cartographer
+/// bought already tells its visitor so (`NothingGained`, ADV-VIS-001).
+pub const PROTOCOL_VERSION: u32 = 173;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

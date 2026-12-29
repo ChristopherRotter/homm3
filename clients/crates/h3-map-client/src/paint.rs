@@ -31,6 +31,7 @@ use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::{self, ComposeError, Composer, FORMAT};
 use h3_map_view::damage::{Held, History, drop_held};
 use h3_map_view::director::{self, Pace};
+use h3_map_view::ending;
 use h3_map_view::finds::plain::{self, Plain};
 use h3_map_view::finds::{self, Find, Gain, Lists, Told};
 use h3_map_view::hover::{self, Content, Facts, Hover, Learnt, Marks, Tile};
@@ -3283,6 +3284,22 @@ impl<'a> Painter<'a> {
     /// The box's fonts are not decoded, or a picture does not read.
     pub(crate) fn told_box(&mut self, told: &Told) -> Result<Arc<MessageBox>, String> {
         self.told(told)
+    }
+
+    /// What another player's machine or a computer told ([`ending::Notice`]) laid out by its own call
+    /// (E24 L5b, design-last §9.117): a gift's and a request's up to eight pictures.
+    ///
+    /// # Errors
+    /// As [`Self::told_box`].
+    pub(crate) fn notice_box(
+        &mut self,
+        notice: &ending::Notice,
+    ) -> Result<Arc<MessageBox>, String> {
+        if notice.listed {
+            self.pictured(&notice.told)
+        } else {
+            self.told(&notice.told)
+        }
     }
 
     /// The name of the player of the colour `colour` in a box (E24 M8 T8b): a hot seat's typed

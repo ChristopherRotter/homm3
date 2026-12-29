@@ -1109,7 +1109,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut other = bytes;
     other[0] = 1;
     assert_eq!(Memory::decode(&other), Err(MemoryError::Version(1)));
-    assert_eq!(MEMORY_ENCODING_VERSION, 26);
+    assert_eq!(MEMORY_ENCODING_VERSION, 27);
     // A fold of the start: its searches and its place.
     let folding = holding(Turn {
         pass: Pass::Start,

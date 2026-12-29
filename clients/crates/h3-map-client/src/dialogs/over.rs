@@ -94,7 +94,7 @@ impl<'d> Over<'d> {
             if !waiting {
                 notice.adds = [0; 7];
             }
-            let message = painter.told_box(&notice.told)?;
+            let message = painter.notice_box(&notice)?;
             self.open(&fact, &notice, MessageBox::clone(&message), now);
         }
         Ok(())

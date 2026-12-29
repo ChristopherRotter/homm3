@@ -4668,6 +4668,19 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "ADV-MKT-009"
+title    = "A computer asks a human ally for a resource"
+context  = "adventure"
+status   = "implemented"
+summary  = "In its market window's transfer screen a computer player asks a human player of its team that is still in the game for a resource (`MarketAnswer::Ask`): nothing moves, nothing is answered, and the asked player alone is told who asks for what, with no amount (`GameEvent::ResourceAsked`), as the original's box names them. Refused: an asker that is a human, a recipient that is the actor, no player of the game, a defeated one, a computer or of another team (`MarketError::Recipient`), then no resource of the game (`NoPrice`); the original's human has no such request, so none is a human's command here. When and for what a computer asks: CPU-TWN-015. E24 L5b."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 L5b, design E24-design-last.md section 9.117): ai_ally_resource_share 0x429110: with a share given (0x429273) to a human ally (0x429390), each resource whose means are below its demand (a share below 0, 0x4294FE) is a picture without an amount (0x42950E: 0) of one box on this machine (0x429521; GENRLTXT 360 with the asker's colour and the resource for one, 361 with the colour for several, 0x4295C8, 0x3A98 ms while the turn timer is on, 0x429741), or message 1075 with the colour and the resource to another machine (0x42953D to 0x429574); no answer is read"
+  confidence = "high"
+
+[[rule]]
 id       = "ADV-ALT-001"
 title    = "The Altar of Sacrifice's visit: the screens by the hero's class's faction"
 context  = "adventure"

@@ -970,7 +970,8 @@ pub enum MarketError {
     SameResource,
     /// The lots (a transfer's amount) are 0 or above the most.
     Amount(u32),
-    /// A transfer's recipient is the actor or not a player still in the game (the game's).
+    /// A transfer's recipient is the actor or not a player still in the game (the game's); a
+    /// request's is no human ally of the computer that asks (ADV-MKT-009).
     Recipient,
     /// The slot holds no stack of the hero's army.
     Slot(u8),
@@ -980,7 +981,7 @@ pub enum MarketError {
     /// The entry is not one of the Black Market's stock, or it was bought.
     Entry(u8),
     /// No lot or price in the resource: a creature or an artifact of no cost in it, a price that
-    /// rounds to 0, a resource the market does not value.
+    /// rounds to 0, a resource the market does not value; a request for no resource of the game.
     NoPrice,
     /// The hero cannot receive the artifact (A-46 fixed, `ADV-QUIRK-48`: refused before paying).
     NoRoom,

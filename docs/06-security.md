@@ -391,7 +391,9 @@ gate checks that every change is told.
   every change is an existing event (`ResourcePaid`, `ResourceGained`, `StackChanged`,
   `HeroChanged`, `BoatBuilt`, `DecisionClosed`), told to whom E08 tells it: `ResourceGained` to a
   transfer's recipient alone, with who sent it since E24 M6 T9 (`ResourceSent`, ADV-MKT-004: the
-  original's message names the sender), `BoatBuilt` by the fog's rules, `StackChanged` and `HeroChanged` to
+  original's message names the sender); a computer's request of a human ally to that ally alone
+  (`ResourceAsked`, ADV-MKT-009, E24 L5b), who asks and for which resource, as the original's box
+  tells (so what the asker is short of), never an amount; `BoatBuilt` by the fog's rules, `StackChanged` and `HeroChanged` to
   the owner and to the viewers who see the army or the hero. The fold gate covers each.
 
 ### The buildings for heroes and the map, the creature upgrade (E09 increment 7)

@@ -4,8 +4,10 @@
 //! original writes both treasuries; the engine takes the human's transfer (the market window's
 //! `MarketAnswer::Transfer`, 1 : 1 to any player), so the gifts are an errand of the frame
 //! ([`Shares`], CPU-TRN-006): the market window of the player's first town with a Marketplace,
-//! each ally's transfers, the leave. The original's messages to a local human (GENRLTXT 359 to
-//! 361, no answer read) and its network items are not the rule's.
+//! each ally's transfers, the leave. Since E24 L5b (`MCL-STUB-152`) a human ally that is given
+//! something is also asked for what the giver itself is short of ([`asked`], 0x4294FB), by
+//! `MarketAnswer::Ask` after its gifts. The original's boxes (GENRLTXT 359 to 361, no answer read)
+//! and its network items are the client's.
 
 use alloc::vec::Vec;
 
@@ -84,6 +86,20 @@ pub(super) fn given(ctx: &Ctx<'_>, ally: PlayerId) -> Vec<(ResourceId, u32)> {
         .collect()
 }
 
+/// What the player asks a human ally for beside its gifts (`ai_ally_resource_share` 0x4294FB;
+/// CPU-TWN-015), in the core's order: each resource its record's demand is above its means of
+/// (the share below 0, 0x429161). Its own needs, so the fair variant's the same.
+// rule: CPU-TWN-015
+fn asked(ctx: &Ctx<'_>) -> Vec<ResourceId> {
+    let record = &*ctx.record;
+    let short = record.means.iter().zip(&record.demand);
+    let short = short.map(|(means, demand)| means.wrapping_sub(*demand) < 0);
+    (0..=u16::MAX)
+        .zip(short)
+        .filter_map(|(r, short)| short.then_some(ResourceId::from_raw(r)))
+        .collect()
+}
+
 /// The middle's gifts in progress (`ai_turn_middle` 0x428DD0 at 0x428EB0 to 0x429002;
 /// CPU-TWN-015), an errand of the frame (CPU-TRN-006): the market window's town, the allies in
 /// order, the next of them, whether the window is open.
@@ -128,8 +144,9 @@ impl Shares {
     /// The gifts' next batch (CPU-TWN-015; `Errand::resume` gives it), false at their end: the
     /// next ally with something to give ([`given`], computed on the state the earlier gifts
     /// made: the original recomputes none of the giver's weights between its allies), its
-    /// transfers after the window's opening (`TownCommand::Market`) when it is not open yet; with
-    /// no ally left the window's leave when it is open.
+    /// transfers after the window's opening (`TownCommand::Market`) when it is not open yet, then
+    /// to a human the requests ([`asked`]: nothing to give, nothing asked, 0x429273); with no ally
+    /// left the window's leave when it is open.
     // rule: CPU-TWN-015
     pub(super) fn next(&mut self, ctx: &mut Ctx<'_>, queue: &mut Vec<Step>) -> bool {
         while let Some(&ally) = self.allies.get(usize::from(self.next)) {
@@ -145,6 +162,12 @@ impl Shares {
             let transfers = gifts.into_iter();
             queue
                 .extend(transfers.map(|(resource, amount)| Step::Transfer(resource, amount, ally)));
+            // A human's seat the policy plays asks nobody (ADV-MKT-009: a computer's alone).
+            let human = |p| ctx.state.human(p) == Some(true);
+            if human(ally) && !human(ctx.player) {
+                let wanted = asked(ctx).into_iter();
+                queue.extend(wanted.map(|resource| Step::Ask(resource, ally)));
+            }
             return true;
         }
         if self.open {

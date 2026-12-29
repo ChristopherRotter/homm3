@@ -2521,7 +2521,8 @@ fn check_told(
                 prop_assert!(decision.is_none());
             }
             // E24 M6 T9 (ADV-MKT-004): who sent the resources it gained, told to the receiver.
-            GameEvent::ResourceSent { player, from, .. } => {
+            GameEvent::ResourceSent { player, from, .. }
+            | GameEvent::ResourceAsked { player, from, .. } => {
                 prop_assert_eq!(player, viewer);
                 prop_assert!(from != viewer);
             }

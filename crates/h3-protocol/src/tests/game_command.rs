@@ -105,6 +105,10 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             amount: 40,
             to: PlayerId::new(1),
         }),
+        Answer::Market(MarketAnswer::Ask {
+            resource: Handle::from_raw(2),
+            to: PlayerId::new(1),
+        }),
         Answer::Market(MarketAnswer::Sell {
             slot: 4,
             take: Handle::from_raw(6),

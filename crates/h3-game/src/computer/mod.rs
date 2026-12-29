@@ -251,7 +251,8 @@ fn slips(rules: &GameRuleset) -> bool {
 /// the least, 10: its candidates, walks and its answer to a guarded one's question; a guarded one
 /// shows no guards until that question, as before; and a find or the Pyramid it knows that
 /// another team empties stays not emptied in its world until its own next visit (ADV-VIS-006,
-/// R-l5-3). The faithful one's choices unchanged.
+/// R-l5-3). The faithful one's choices unchanged but for this: both ask a human ally they give
+/// something for what they are short of themselves (CPU-TWN-015, ADV-MKT-009).
 pub const POLICY_VERSION: u32 = 44;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`

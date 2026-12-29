@@ -84,8 +84,9 @@ use super::walk::Walk;
 /// v25 (E31 T7f3, AI-Q98): the tiles the player was refused a dig on this week (after what the
 /// week's visits left: the count, each tile in ascending order); v26 (E13 T2): the goal question
 /// open (last in the turn, `super::goals::Open::encode`) and the walk to a goal an agent chose, the
-/// heroes in sight as it started.
-pub const MEMORY_ENCODING_VERSION: u32 = 26;
+/// heroes in sight as it started; v27 (E24 L5b): the steps' request of an ally (tag 23: the
+/// resource u16, the player u8).
+pub const MEMORY_ENCODING_VERSION: u32 = 27;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not

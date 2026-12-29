@@ -1401,8 +1401,9 @@ amount less 20 (gold: less 10 000), less its recruit reserve (+0x8); dropped bel
 weights are recomputed (`ai_resource_weights` on its record, during the giver's turn) and each
 share is held to its demand less its means. A human ally gets every share as it stands
 (0x42933B), written from treasury to treasury, with no question: a message with the gifts'
-pictures (GENRLTXT 359) and one naming the giver's shortages (360, 361), each with the turn
-timer's 15-s timeout, no answer read. Hidden: the ally's treasury, and a computer ally's plans.
+pictures (GENRLTXT 359, no timeout on this machine) and one naming the giver's shortages (360, 361;
+only after a gift, 0x429273; without amounts) with the turn timer's 15-s timeout, no answer read
+(built at E24 L5b: `MarketAnswer::Ask`, ADV-MKT-009). Hidden: the ally's treasury, and a computer ally's plans.
 No draws, no floats. **A choice**: a human with a Marketplace can transfer resources 1:1 to any
 player (market screen 1, `market_transfer_proc` 0x5ED550); the computer does it without the
 screen and only to allies.

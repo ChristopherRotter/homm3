@@ -43,7 +43,7 @@ where
         kept.facts.extend(facts);
     }
     let over = |fact: &Fact| match fact {
-        Fact::Sent { .. } => true,
+        Fact::Sent { .. } | Fact::Asked { .. } => true,
         Fact::Defeated { player: out, .. } => *out != player.raw(),
         Fact::TownLost { .. } => false,
     };

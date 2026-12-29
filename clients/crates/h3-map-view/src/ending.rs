@@ -15,6 +15,9 @@
 //!   E24-design-m6.md` §6.60): over a server what any player sent the viewer, each resource in a box
 //!   of its own that closes by itself after 15 s; on one machine a computer's alone, all it sent at
 //!   a time in one box until its OK.
+//! - **A computer ally's request for resources** ([`Fact::Asked`]; E24 L5b, `docs/epics/
+//!   E24-design-last.md` §9.117), the same way: each its own box over a server, all of a time in one
+//!   on one machine, which closes by itself only while the turns are timed.
 //! - **The end** ([`Words::end`]): what the viewer is told once the game is over, and whether it
 //!   won: a conquest's 660 to the winning team; a goal's own text to the player who met it (a hot
 //!   seat: to any viewer, won or lost), a network game's to the others, which names the winners
@@ -43,8 +46,8 @@ pub const GIFT_MS: u32 = 15_000;
 
 /// The string catalogue's keys the boxes show (`clients/text/keys.toml`): the eliminations', the
 /// conquest's, the losses', then each goal's by its code;
-/// a server's game lost; a gift's.
-pub const KEYS: [&str; 55] = [
+/// a server's game lost; a gift's; a computer ally's request's.
+pub const KEYS: [&str; 57] = [
     "map.end.vanquished",
     "map.end.banished",
     "map.end.eliminated",
@@ -100,6 +103,8 @@ pub const KEYS: [&str; 55] = [
     "map.end.transport.several",
     "map.gone.lost",
     "map.gift.sent",
+    "map.gift.asked",
+    "map.gift.asked-several",
 ];
 
 /// Something a view's player is told of a player's standing, or of what a player sent it.
@@ -118,13 +123,20 @@ pub enum Fact {
         /// Why.
         why: DefeatReason,
     },
-    // stub: MCL-STUB-152 (a computer ally's requests for resources)
     /// A player sent the viewer resources (ADV-MKT-004, `GameEvent::ResourceSent`; E24 M6 T9).
     Sent {
         /// The player that sent them.
         from: u8,
         /// Each resource with the amount sent, in the order they came.
         gifts: Vec<(u16, u32)>,
+    },
+    /// A computer ally asks the viewer for resources (ADV-MKT-009, `GameEvent::ResourceAsked`; E24
+    /// L5b, design-last §9.117), beside what it sent.
+    Asked {
+        /// The player that asks.
+        from: u8,
+        /// The resources, in the order they came.
+        wanted: Vec<u16>,
     },
 }
 
@@ -215,6 +227,14 @@ impl Standing {
                     let gifts = [(resource, amount)].into();
                     facts.push(Fact::Sent { from, gifts });
                 }
+                GameEvent::ResourceAsked {
+                    player,
+                    from,
+                    resource,
+                } if player == me => {
+                    let wanted = [resource].into();
+                    facts.push(Fact::Asked { from, wanted });
+                }
                 _ => {}
             }
         }
@@ -245,6 +265,9 @@ pub struct Notice {
     /// The resources it tells of, which the resource bar takes once it closed
     /// (`network_gift_received` 0x406D30: the treasury's, then the bar's drawing).
     pub adds: [i32; 7],
+    /// Whether `message_box_pictures` 0x4F7690 shows it (a gift's and a request's: up to eight
+    /// pictures, the text centred), not `message_box` (three at most).
+    pub listed: bool,
 }
 
 /// What the boxes' words are taken from.
@@ -258,6 +281,8 @@ pub struct Words<'a> {
     pub viewer: u8,
     /// Whether the game is a server's, each player on a machine of its own.
     pub online: bool,
+    /// Whether its turns are timed (`turn_timer_on` 0x557A80).
+    pub timed: bool,
     /// The name of the player at a place (a hot seat's typed name, else its colour's).
     pub name: &'a dyn Fn(u8) -> String,
     /// The original's number of a creature's handle.
@@ -279,7 +304,8 @@ impl Words<'_> {
     /// a box for each resource over a server (`market_transfer_proc` 0x5ED610 and a computer's
     /// `ai_ally_resource_share` 0x4293F8 send each its own message 1074); on one machine nothing of
     /// a human's (it sends in a network game alone) and all a computer sent at a time in one box
-    /// (0x4293E4).
+    /// (0x4293E4), then all it asks for in another (0x429521; its own message 1075 each over a
+    /// server, 0x429535).
     #[must_use]
     pub fn boxes(&self, facts: Vec<Fact>) -> Vec<Fact> {
         let human = |player: u8| {
@@ -300,6 +326,16 @@ impl Words<'_> {
                     all.extend(gifts);
                     continue;
                 }
+                (
+                    Fact::Asked { from, wanted },
+                    Some(Fact::Asked {
+                        from: last,
+                        wanted: all,
+                    }),
+                ) if !self.online && from == last => {
+                    all.extend(wanted);
+                    continue;
+                }
                 _ => {}
             }
             told.push(fact);
@@ -312,7 +348,10 @@ impl Words<'_> {
     /// eliminated` 0x556780; in a hot seat only for want of a hero and a town), another's (6, or 9
     /// when its days ran out) with its name and crest, closing by itself in a network game; a
     /// gift's (`network_gift_received` 0x406BF0: GENRLTXT 359 with the giver's name, the resources'
-    /// pictures with their amounts), over a server for 15 s.
+    /// pictures with their amounts), over a server for 15 s; a computer ally's request (GENRLTXT 360
+    /// with its name and the resource's, 361 with its name for several, their pictures without a
+    /// caption), over a server for 15 s (`network_gift_asked` 0x406A20), on one machine while
+    /// `Words::timed` (0x429741).
     #[must_use]
     pub fn fact(&self, fact: &Fact) -> Notice {
         let named = |key: &str, player: u8| {
@@ -343,6 +382,19 @@ impl Words<'_> {
                 };
                 (told, self.online.then_some(GIFT_MS))
             }
+            Fact::Asked { from, ref wanted } => {
+                let args = Args::new().text("player", &(self.name)(from));
+                let text = if let [resource] = wanted[..] {
+                    let resource = self.known(&format!("resource.{resource}"), &Args::new());
+                    let args = args.text("resource", &resource);
+                    self.texts.text("map.gift.asked", &args)
+                } else {
+                    self.texts.text("map.gift.asked-several", &args)
+                };
+                let pictures = wanted.iter().map(|&r| (r.into(), 0)).collect();
+                let closes = self.online || self.timed;
+                (Told { text, pictures }, closes.then_some(GIFT_MS))
+            }
             Fact::TownLost { .. } => (named("map.turn.town-lost", self.viewer), None),
             Fact::Defeated { player, why } => {
                 let banished = why == DefeatReason::DaysOut;
@@ -359,7 +411,13 @@ impl Words<'_> {
                 }
             }
         };
-        Notice { told, ms, adds }
+        let listed = matches!(fact, Fact::Sent { .. } | Fact::Asked { .. });
+        Notice {
+            told,
+            ms,
+            adds,
+            listed,
+        }
     }
 
     /// The end `result` as the viewer is told it: its box (none where nothing more is told) and

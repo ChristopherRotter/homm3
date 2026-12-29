@@ -27,9 +27,19 @@ fn allied(rules: &GameRuleset, (market, teamed): (bool, bool)) -> GameState {
 }
 
 /// [`allied`] with green human when `human`.
-fn allied_as(rules: &GameRuleset, (market, teamed): (bool, bool), human: bool) -> GameState {
+fn allied_as(rules: &GameRuleset, shape: (bool, bool), human: bool) -> GameState {
+    seated(rules, shape, (false, human))
+}
+
+/// [`allied`] with red and green human when `red` and `human`.
+fn seated(
+    rules: &GameRuleset,
+    (market, teamed): (bool, bool),
+    (red, human): (bool, bool),
+) -> GameState {
     let mut state = on_day(rules, 1, (30_000, 100), |s| {
         players(1)(s);
+        s.players[0].human = red;
         s.players[1].team = 0;
         s.players.push(PlayerSetup {
             colour: 2,
@@ -211,6 +221,78 @@ fn the_gifts_go_through_the_first_market_to_the_computers_then_the_humans() {
         Errand::of(Routine::Shares(shares)),
     );
     assert_eq!(commands, []);
+}
+
+// covers: ADV-MKT-009, CPU-TWN-015
+#[test]
+fn a_human_ally_given_something_is_asked_for_what_the_giver_is_short_of() {
+    // Gold in plenty, the wood 25 short: asked of each human ally after its gifts, never of a
+    // computer nor of one that is given nothing (0x429273).
+    let rules = rules_with(|_, _| {});
+    let short = || Record {
+        means: vec![60_000, 5],
+        demand: vec![10_000, 30],
+        ..giving()
+    };
+    let steps = |state: &GameState, mut record: Record| {
+        let mut ctx = Ctx {
+            state,
+            rules: &rules,
+            player: RED,
+            record: &mut record,
+            kept: &[],
+            fog: SearchFog::Computer,
+        };
+        let mut shares = Shares::of(&ctx).unwrap();
+        let mut queue = Vec::new();
+        while shares.next(&mut ctx, &mut queue) {}
+        queue
+    };
+    let humans = allied_as(&rules, (true, true), true);
+    let expected = [
+        Step::Market(T0),
+        Step::Transfer(GOLD, 14_000, BLUE),
+        Step::Ask(TIMBER, BLUE),
+        Step::Transfer(GOLD, 14_000, GREEN),
+        Step::Ask(TIMBER, GREEN),
+        Step::Leave,
+    ];
+    assert_eq!(steps(&humans, short()), expected);
+    let asks = |steps: Vec<Step>| {
+        let asked = steps
+            .into_iter()
+            .filter(|step| matches!(step, Step::Ask(..)));
+        asked.collect::<Vec<_>>()
+    };
+    let computer = allied(&rules, (true, true));
+    assert_eq!(asks(steps(&computer, short())), [Step::Ask(TIMBER, BLUE)]);
+    // Nothing given (a reserve that leaves no share): nothing asked.
+    let reserved = Record {
+        reserve: vec![14_001, 0],
+        ..short()
+    };
+    assert_eq!(steps(&humans, reserved), []);
+    // A human's seat the policy plays gives and asks nothing.
+    let seat = seated(&rules, (true, true), (true, true));
+    let given = steps(&seat, short());
+    assert!(given.contains(&Step::Transfer(GOLD, 14_000, BLUE)));
+    assert_eq!(asks(given), []);
+    // The engine takes it: the asked player alone told, nothing moved.
+    let mut applied = allied(&rules, (true, false));
+    let mut record = short();
+    let ctx = Ctx {
+        state: &applied,
+        rules: &rules,
+        player: RED,
+        record: &mut record,
+        kept: &[],
+        fog: SearchFog::Computer,
+    };
+    let errand = Errand::of(Routine::Shares(Shares::of(&ctx).unwrap()));
+    let commands = drive(&mut applied, &rules, &mut short(), errand);
+    assert_eq!(commands[2], Step::Ask(TIMBER, BLUE).command());
+    assert_eq!(commands.len(), 4);
+    assert_eq!(applied.treasury(BLUE).unwrap()[1], 10);
 }
 
 // covers: CPU-TRN-005, CPU-TWN-015

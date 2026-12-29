@@ -501,6 +501,7 @@ fn a_box_told_over_a_dialog_takes_its_input_and_holds_what_closes_it() {
         },
         ms: Some(15_000),
         adds: [0, 0, 0, 0, 0, 0, 500],
+        listed: true,
     };
     let event = |event| Input::Event(event, None);
     let press = |down| Event::Click {

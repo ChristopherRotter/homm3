@@ -486,6 +486,13 @@ pub enum MarketAnswer {
         /// The recipient.
         to: u8,
     },
+    /// Asks a human ally for a resource: a computer's alone (ADV-MKT-009; E24 L5b, v173).
+    Ask {
+        /// The resource.
+        resource: u16,
+        /// The player asked.
+        to: u8,
+    },
     /// Sells whole lots of a stack of the hero's army (ADV-MKT-005).
     Sell {
         /// The army's slot.

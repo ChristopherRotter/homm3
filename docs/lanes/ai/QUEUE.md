@@ -74,11 +74,11 @@ the goals' environment, T1 and T2 done (`E13-log.md`); each task's scope is in t
   placed artifact at the mean value once and it gained nothing (`E31-design.md`). Survey rows 32 and 45
   are updated.
 
-- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-chat`; **asked, no hurry**): the original's computer
-  also **asks** a human ally for resources (`MCL-STUB-152`; `ai_ally_resource_share` 0x4294FB, a share below 0:
-  design-m6 §6.60). Your computer computes the shares it gives alone (CPU-TWN-015). Needed: an event beside
-  `ResourceSent`, told to the asked player alone (who asks, each resource with its amount); the client's box is E24's
-  "The last task".
+- 2026-12-29 (`map-client-sub1`, E24 L5b, `cross-lane`; **the request of 2026-12-23 is built, for you to know**): a
+  computer that gives a human ally something also **asks** it for what it is short of itself, in both variants
+  (`computer::shares::asked`, CPU-TWN-015 amended, ADV-MKT-009; design-last §9.117): `MarketAnswer::Ask` after the
+  gifts' transfers, `GameEvent::ResourceAsked` to the asked player alone. Nothing moves and no choice changes, but the
+  policy's commands do, so it goes into the same `POLICY_VERSION` 44; `MEMORY_ENCODING_VERSION` 27 (`Step::Ask`).
 
 - 2026-12-22 (this lane, E31 T7d12; **a small decision, for whoever next touches the towns' values**): under
   `strict-fixed`, and any rules without `TWN-QUIRK-40`'s flag, the **faithful** variant's value of an own
