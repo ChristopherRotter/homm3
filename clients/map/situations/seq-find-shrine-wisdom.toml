@@ -1,0 +1,13 @@
+# A find told (E24 L1; clients/map/sequences.toml `find-shrine-wisdom`; E24-design-last.md §9.13):
+# a Shrine of the third circle's spell above the hero's Wisdom (ADVEVENT 129, 130 appended, no
+# picture): Air Shield (level 3) for a Cleric without Wisdom. Red's hero on (4, 4), its book with Magic
+# Arrow alone, steps right onto it.
+# Red's town out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off
+# in the fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [4, 4], class = 1, spells = [15], map_secondary = [[2, 1]] }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXl3sh0.def", at = [5, 4], spell = 28 }]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

@@ -41,9 +41,12 @@ use toml::Table;
 use super::{Creatures, panels, played};
 use crate::art::MapArt;
 use crate::casts::{explored_since, tile};
-use crate::live::{Chosen, Drawn, Kingdom, LiveBoat, TOWN_CLASS, TownListed};
+use crate::live::{
+    Chosen, ChosenHero, Drawn, HeroStatus, Kingdom, KingdomHero, LiveBoat, TOWN_CLASS, TownListed,
+};
 use crate::reach::TownAfter;
 use crate::tables::TownArt;
+use crate::timeline::SeenHero;
 
 /// What the screen's moves changed between the views `before` (at its opening) and `after` (at
 /// its close) of the same viewer, the heroes it `placed` on the map by their ids (since E24 M7
@@ -78,37 +81,9 @@ pub fn town_after(
         .filter(|h| h.owner == viewer && (!mine(after, h.id) || again(h.id)))
         .filter_map(|h| type_of(before, h.id))
         .collect();
-    // Every hero the view before showed is known but those placed again: those it did not are
-    // the come ones.
-    let mut known: Vec<u16> = (before.adventure.heroes.iter())
-        .map(|h| h.id)
-        .filter(|&id| !again(id))
-        .collect();
-    let own: Vec<_> = after
-        .adventure
-        .heroes
-        .iter()
-        .filter(|h| h.owner == viewer)
-        .cloned()
-        .collect();
-    let came = played::seen_heroes(&own, after, &mut known, rules);
-    let mut table = Table::new();
-    panels::lists(&mut table, after, picks, art, (rules, creatures));
-    let kingdom = table
-        .get("kingdom")
-        .and_then(Kingdom::read)
-        .unwrap_or_default();
-    let chosen = table
-        .get("chosen")
-        .and_then(Chosen::read)
-        .unwrap_or_default();
-    let heroes = panels::kingdom_heroes(after)
-        .into_iter()
-        .map(|(_, _, info)| u8::try_from(info.hero_type).unwrap_or(u8::MAX))
-        .zip(kingdom.heroes)
-        .zip(chosen.heroes.into_iter().flatten())
-        .map(|((id, row), chosen)| (id, row, chosen.status))
-        .collect();
+    let came = come((before, after), again, rules);
+    let (kingdom, chosen) = lists(after, picks, art, (rules, creatures));
+    let heroes = listed(after, kingdom.heroes, chosen.heroes);
     let towns = (kingdom.towns.into_iter().zip(chosen.towns))
         .filter_map(|(row, chosen)| chosen.map(|chosen| TownListed { row, chosen }))
         .collect();
@@ -126,6 +101,72 @@ pub fn town_after(
         // The host's to tell (`crate::reach::TownAfter::unshown`).
         unshown: false,
     }
+}
+
+/// What a Prison's visit that freed its prisoner changed between the views `before` and `after` of
+/// its events (E24 L1, `docs/epics/E24-design-last.md` §9.16): the hero come and the kingdom's
+/// heroes after it, as [`town_after`]'s; all else the visit's own.
+#[must_use]
+pub(super) fn freed(
+    (before, after): (&GameObservation, &GameObservation),
+    art: &MapArt,
+    (rules, creatures): (&GameRuleset, &Creatures),
+) -> TownAfter {
+    let (kingdom, chosen) = lists(after, None, art, (rules, creatures));
+    TownAfter {
+        came: come((before, after), |_| false, rules),
+        heroes: listed(after, kingdom.heroes, chosen.heroes),
+        ..TownAfter::default()
+    }
+}
+
+/// The viewer's heroes of `after` that `before` did not show on the map, and those put there
+/// `again`: every other hero of the view before is known.
+fn come(
+    (before, after): (&GameObservation, &GameObservation),
+    again: impl Fn(u16) -> bool,
+    rules: &GameRuleset,
+) -> Vec<SeenHero> {
+    let mut known: Vec<u16> = (before.adventure.heroes.iter())
+        .map(|h| h.id)
+        .filter(|&id| !again(id))
+        .collect();
+    let own: Vec<_> = (after.adventure.heroes.iter())
+        .filter(|h| h.owner == before.adventure.viewer)
+        .cloned()
+        .collect();
+    played::seen_heroes(&own, after, &mut known, rules)
+}
+
+/// The kingdom's lists of `after` and their choices, as a turn's panels are made
+/// (`panels::lists`).
+fn lists(
+    after: &GameObservation,
+    picks: Option<u64>,
+    art: &MapArt,
+    numbered: (&GameRuleset, &Creatures),
+) -> (Kingdom, Chosen) {
+    let mut table = Table::new();
+    panels::lists(&mut table, after, picks, art, numbered);
+    let kingdom = table.get("kingdom").and_then(Kingdom::read);
+    let chosen = table.get("chosen").and_then(Chosen::read);
+    (kingdom.unwrap_or_default(), chosen.unwrap_or_default())
+}
+
+/// The kingdom's heroes of `after` in the hero list's order, each by its type with its `rows` row
+/// and its `chosen` status window.
+fn listed(
+    after: &GameObservation,
+    rows: Vec<KingdomHero>,
+    chosen: Vec<Option<ChosenHero>>,
+) -> Vec<(u8, KingdomHero, HeroStatus)> {
+    panels::kingdom_heroes(after)
+        .into_iter()
+        .map(|(_, _, info)| u8::try_from(info.hero_type).unwrap_or(u8::MAX))
+        .zip(rows)
+        .zip(chosen.into_iter().flatten())
+        .map(|((id, row), chosen)| (id, row, chosen.status))
+        .collect()
 }
 
 /// Whether a hosted visit window changed on the map more than its visitor `visitor` (E24 M6 T8,

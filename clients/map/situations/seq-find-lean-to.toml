@@ -1,0 +1,13 @@
+# A find told (E24 L1; clients/map/sequences.toml `find-lean-to`; E24-design-last.md §9.13):
+# a Lean-to's four ore (ADVEVENT 64, its word's bits 6 to 9 and 10 to 13), then empty (65). Red's
+# hero on (5, 5) steps up onto it, back and onto it again.
+# Red's town out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off
+# in the fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVMlean0.def", at = [5, 4] }]
+visits = [{ at = [5, 4], word = 2304 }]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

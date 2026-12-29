@@ -36,7 +36,42 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
 
 ## L1 — The visits that tell nothing
 
-*Nothing yet.*
+2026-12-29, builder `l1`, branch `map-client/e24-last-l1`. Design: `E24-design-last.md` §9.10 to §9.18.
+
+- **Read** (`docs/exe/map.toml`, the ADVEVENT ids added to the summaries): the handlers of classes 12, 22, 29, 39, 49, 55, 62,
+  81, 82, 86, 88 to 90, 93, 101, 103, 105, 109, 111, 113, the monoliths, `visit_and_update`, `hero_relocate`'s callers.
+- **Found:** the viewer's own hero's jump through a monolith, a gate or a Whirlpool was shown nowhere in play: the hero stayed on
+  the entrance and its next walk was refused (`NotNeighbour { step: 0 }`), checked with the base's client on a two-monolith map.
+- **Built:** the bar follows the engine's treasury at every visit's end (`purse.rs`, `Loop::visit_redraws`); the finds of the
+  classes 12, 22, 29, 39, 55, 81, 82, 86, 93, 101 (its artifact), 105, 109 (`finds/gifts.rs`), of 49, 88 to 90 and 113 (the
+  refusals and the full ones too), of the Prison (62: the freed hero on the map, in the list and in the walks after it),
+  ADVEVENT 2's full backpack, and of the monoliths, the gate and the Whirlpool with **the hero's jump** (`timeline/leaps.rs`,
+  shared with Town Portal and Dimension Door); an object visited from beside ends its walk in play (a Corpse left the next
+  walk refused); a monster's zone on a teleporter's entrance is fought on the monster.
+- **Stubs:** `MCL-STUB-23` and `-25` lifted; `MCL-STUB-154` (a Seer's Hut's and a Quest Guard's boxes), `-155` (a Whirlpool's box
+  before a battle on its exit) and `-156` (Space's visit in the record player) new. No question.
+- **Harness:** `h3map.py` tells `[[freed]]` and `[[leap]]` of a recording's live part; `h3mem.py`'s `write_fields` skips a hero's
+  own object and a boat's (anchored one column right of their tile); the parking's hint before a sequence's 0 is awaited in
+  either order (`look_over_view`: a busy machine showed it before or after the first read, and the run timed out).
+- **Recorded under Wine, 23 sequences, each exact twice** (the viewer's timeline and every frame, 0 pixels differing; kept files
+  and `drawn.txt`): `find-wheel`, `-mystical`, `-lean-to`, `-wagon`, `-wagon-artifact`, `-well`, `-well-full`, `-shrine-again`,
+  `-shrine-no-book`, `-shrine-wisdom`, `-hut-again`, `-hut-full`, `-hut-empty`, `-pickups`, `-sea`, `-full`, `-full-sea`,
+  `-prison`, `-prison-crowded`, `-nowhere`, `leap-monolith`, `-gate`, `-whirlpool`. They corrected the build four times (§9.11,
+  "From the recordings"). Of the older recordings only `find-witch-hut` and `find-shrine` showed a box of these classes.
+- **Played:** `gifts.window.txt` and `leaps.window.txt` (`clients/map/games/`) in a local game and, by `visits.online.window.sh`,
+  over a local `h3-server`: every box, the resource bar the engine's treasury at rest after each of the seven new treasuries, the
+  Prison's Knight walking, four jumps each with a walk from where the hero came out, no walk refused; every change the headless
+  loop's. On day 2 the empty Wheel and Garden told; the empty Lean-to told nothing (L5's event).
+- **Sounds:** the rows of these visits, `pickup%02d.82M` and `telptout.wav` in `docs/exe/sounds.toml` (§9.18).
+- **Checks:** `ci-run clients` green, run 52456370242 (fa4564b83, with L9 merged in); before the merge 52450832621. `exe.py check`,
+  `cited` (0 uncovered), `sounds --check` (156), `check-docs`, `check-stubs`, `check-arch` ok. The harness's Python tests pass
+  but `test_h3altar`'s count (38 entries, 35 expected: stale before L1). Ours drawn against `drawn.txt`: the 23 new sequences and 125
+  older ones of visits, walks, battles and landings the same. The teleporters' golden replays as records: 20 of 22 views to their
+  end (`MCL-STUB-156`). Both games, local and over a server, played again on the merged build: exit 0.
+- **Left:** `MCL-STUB-154` to `-156`; L5's "already visited" boxes and the events the empty Corpse, Lean-to and Wagon and the
+  Shrine's and Hut's refusals stand on in play; a monster's zone on any other entrance (a mine's) still cuts to the battle with
+  nothing after it on the map (L4). Not recorded: a monolith's exit another hero stands on, a guarded monolith, a treasure
+  chest's artifact with a full backpack.
 
 ## L2 — The computers play in a local game
 
