@@ -157,7 +157,7 @@ async fn a_seat_saves_in_anyones_turn_and_the_others_hear_that_it_did() {
     let at = bytes(&config, &friday.save);
     assert!(journal::read_to(&path, Some(at)).is_ok());
     assert!(journal::read_to(&path, Some(at - 1)).is_err());
-    // Both hear that it was made and by whom, nothing else of it (v171); player 0's next save is its
+    // Both hear that it was made and by whom, nothing else of it (v172); player 0's next save is its
     // own automatic one, at its turn's end, which nobody hears of.
     let by = |m: ServerMessage| match m {
         ServerMessage::GameSavedBy { player } => Some(player),

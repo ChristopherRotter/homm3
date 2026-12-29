@@ -1,4 +1,4 @@
-//! A hero's ways on the wire (E24 M8, the third look, v171; `docs/epics/E24-design-m8.md` §8.70;
+//! A hero's ways on the wire (E24 M8, the third look, v172; `docs/epics/E24-design-m8.md` §8.70;
 //! ADV-MOV-012): its routes to every tile in one answer, exactly what [`super::Route`] answers for
 //! each, so that a client shows the mouse's cursor and a click's path in their own frame.
 //!

@@ -139,12 +139,16 @@ fn a_walk_in_the_view_shows_as_it_happens_and_the_view_stands() {
         assert_eq!((d.view, l.view), (view, view));
         assert!(!l.idle() && !l.settled(t));
     }
-    // Then on its tile, the map settled; no step's sound.
-    on_to(&mut l, &actions, 1660);
+    // In its stride where its next step may come yet, then on its tile, the map settled; no step's
+    // sound.
+    on_to(&mut l, &actions, 1859);
+    assert!(l.drawn().aside && l.drawn().offset == [0, 0] && !l.settled(1859));
+    assert_ne!(l.drawn().lifted.unwrap()[0], l.group(1));
+    on_to(&mut l, &actions, 1860);
     let d = l.drawn();
     assert!(!d.aside && d.lifted.is_none() && d.offset == [0, 0]);
     assert_eq!(d.heroes[WALKER].at, after(&whole, 15));
-    assert!(l.idle() && l.settled(1660));
+    assert!(l.idle() && l.settled(1860));
     let step = |c: &Cue| matches!(c, Cue::Effect { name, .. } if name.starts_with("horse"));
     assert!(!l.take_cues().iter().any(|(_, c)| step(c)));
     // The viewer's own turn told at 700, in the walk's sixth step: the step to its end, the rest at
@@ -167,8 +171,8 @@ fn at_enemy_speed_four_each_step_s_one_draw_stands() {
     start.computer.speed = 4;
     let l = to(&open(&start), &actions, 160 + 15 * 20 - 1);
     assert!(l.drawn().aside && l.ai_step.is_some());
-    let mut l = to(&open(&start), &actions, 160 + 15 * 20);
-    assert!(!l.drawn().aside && l.settled(460));
+    let mut l = to(&open(&start), &actions, 160 + 15 * 20 + 200);
+    assert!(!l.drawn().aside && l.settled(660));
     assert!(l.take_held().is_empty());
 }
 
@@ -214,7 +218,7 @@ fn the_viewer_s_own_input_goes_on_under_a_walk() {
     assert_eq!(l.drawn().pressed, [panels::id::KINGDOM]);
     on_to(&mut l, &actions, 1659);
     assert!(l.drawn().aside);
-    on_to(&mut l, &actions, 1660);
+    on_to(&mut l, &actions, 1860);
     assert_eq!(l.drawn().heroes[WALKER].at, after(&start, 15));
 }
 
@@ -276,13 +280,13 @@ fn no_time_passes_for_a_walk_under_a_box_or_a_screen_of_the_host_s() {
     for under in [true, false] {
         let mut replay =
             Replay::new(rules(Bugs::Original), &half(&start), actions.clone()).unwrap();
-        assert!(replay.at(659).unwrap().drawn.aside && !replay.at(660).unwrap().drawn.aside);
+        assert!(replay.at(859).unwrap().drawn.aside && !replay.at(860).unwrap().drawn.aside);
         if under {
-            assert_eq!(replay.overtake(800), [800]);
+            assert_eq!(replay.overtake(900), [900]);
         }
-        replay.grow_turns(800, &whole);
-        let c = replay.at(800).unwrap();
-        assert_eq!((c.drawn.aside, replay.settled(800)), (!under, Ok(under)));
+        replay.grow_turns(900, &whole);
+        let c = replay.at(900).unwrap();
+        assert_eq!((c.drawn.aside, replay.settled(900)), (!under, Ok(under)));
         let at = after(&start, if under { 15 } else { 6 });
         assert_eq!(replay.heroes()[WALKER].at, at);
     }
@@ -313,7 +317,7 @@ fn the_walks_never_fall_far_behind() {
     let (shown, given, actions) = played_live(start, actions, (&[], &told), 8000);
     assert!(as_headless(&shown, &given, &actions));
     // The fifth, told at 1000, begins at 4160, 3160 ms after: it and the three after it at once.
-    assert_eq!(spans(&shown, |d| d.aside), [[160, 4159], [6000, 6999]]);
+    assert_eq!(spans(&shown, |d| d.aside), [[160, 4159], [6000, 7199]]);
 }
 
 #[test]
@@ -762,7 +766,7 @@ fn an_ally_s_meeting_waits_for_its_walk_and_what_was_told_after_it_for_the_meeti
         let on_from = if told == 400 { 662 } else { 1200 };
         assert_eq!(
             spans(&shown, |d| d.aside),
-            [[160, 659], [on_from, on_from + 999]]
+            [[160, 659], [on_from, on_from + 1199]]
         );
         assert_eq!(replay.settled(5000), Ok(true));
         // The walk over, the viewer's hero selected and in the middle; no window called.
@@ -904,4 +908,37 @@ fn the_map_stands_still_under_the_exchange_screen() {
     assert!(frames(&shown[2499]) > frames(&shown[1999]));
     assert!(replay.dialog_asked().is_none() && replay.settled(2499) == Ok(true));
     assert!(as_headless(&shown, &given, &actions));
+}
+
+#[test]
+fn a_walk_told_step_by_step_goes_on_in_its_stride() {
+    // E24's last task, L7: each step a command of its own, told as its owner takes it: here a little
+    // late, a little early, then after a pause. The hero never stands between steps that come within
+    // [`aside::STRIDE_MS`]; live as its headless check, which knows every step from its start.
+    let (start, actions) = server();
+    let whole = start.turns[0].walks[0].clone();
+    let told = |n: usize| {
+        let mut turn = open(&start).turns;
+        turn[0].walks[0] = Steps {
+            steps: whole.steps[..n].to_vec(),
+            ends: (1..=n).map(moved).collect(),
+            ..whole.clone()
+        };
+        turn
+    };
+    let mut first = start.clone();
+    first.turns = told(1);
+    let grafts: Vec<_> = [(300, 2), (380, 3), (900, 4)]
+        .map(|(t, n)| (t, told(n)))
+        .to_vec();
+    let (shown, given, given_actions) = played_live(first, actions, (&[], &grafts), 1500);
+    assert!(as_headless(&shown, &given, &given_actions));
+    // From 160 to the third step's end (500) and its stride, then the fourth's.
+    assert_eq!(spans(&shown, |d| d.aside), [[160, 699], [900, 1199]]);
+    let stands = given.turns.len();
+    assert_eq!(stands, 1);
+    let standing = to(&given, &given_actions, 1).group(whole.steps[0].facing.number());
+    let strides = |t: usize| shown[t].drawn.lifted.is_some_and(|l| l[0] != standing);
+    assert!((170..=699).all(strides));
+    assert_eq!(shown[700].drawn.heroes[WALKER].at, whole.steps[2].at);
 }

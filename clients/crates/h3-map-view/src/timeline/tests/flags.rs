@@ -6,9 +6,11 @@ use super::*;
 
 use h3_ui::message::Style;
 
+use super::hosted::stand;
 use super::turns::{laid, started_by};
 use crate::hover::{Content, Facts};
 use crate::objects::DrawLists;
+use crate::replay::Replay;
 use crate::sound::tests::{map_with, sound, template, tiles};
 
 /// The sequences' situations, timelines and kept live parts (their inputs and times the committed
@@ -97,6 +99,7 @@ fn flagged(id: &str) -> Found {
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     }
 }
 
@@ -272,6 +275,59 @@ fn hovering(start: &mut Start, class: u32, guards: bool, more: &str) {
         .unwrap()
         .records;
     start.hover = Some(Hover::new(&art, &live, &records, &lists).unwrap());
+}
+
+#[test]
+fn the_host_s_hints_come_with_the_reach_where_the_hero_stands() {
+    // E24 L1 (`MCL-STUB-23` lifted, design-last §9.15): what the engine's view holds of the objects
+    // laid over the start's at the mouse's next look, once for a stand; another stand's not.
+    let mut start = hovering_start(true);
+    let facts = "visits = [[0, 0], [0, -1]]";
+    hovering(&mut start, 23, false, facts);
+    start.index = Some(0);
+    start.moves = Some(Vec::new());
+    let shown = |visited| hover::Visit {
+        known: true,
+        visited: Some(visited),
+    };
+    let learnt = |visited| {
+        Arc::new(hover::Learnt {
+            visits: vec![shown(visited)],
+            contents: BTreeMap::new(),
+        })
+    };
+    let first = |r: &Replay| r.map().hover.as_ref().unwrap().facts().visits[0];
+    let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    r.add_hints(stand(3), &learnt(false));
+    r.add_hints(stand(0), &learnt(true));
+    r.add_reach(1, stand(0), &Arc::new(Reach::default()));
+    let before = first(&r);
+    for (t, at) in [(1, on(5, 4)), (2, on(4, 4))] {
+        r.give(t, Action::Pointer(at));
+        r.at(t).unwrap();
+        assert_eq!(first(&r), shown(true), "{t}");
+    }
+    assert_ne!(before, shown(true));
+}
+
+#[test]
+fn a_mine_s_guards_told_are_the_mouse_over_s() {
+    // `MCL-STUB-25` lifted: beaten in a battle, the engine's `GuardsChanged` once the map waits.
+    let (mut start, _, _, _) = flagging("flag-mine");
+    hovering(&mut start, 53, true, "");
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    let guards = |l: &Loop| match l.hover.as_ref().unwrap().facts().contents.get(&0) {
+        Some(Content::Mine { guards, .. }) => guards.len(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(guards(&l), 1);
+    let told = Sighted {
+        guards: vec![(0, None)],
+        ..Sighted::default()
+    };
+    l.learn(1, told);
+    l.run(1, &[]).unwrap();
+    assert_eq!(guards(&l), 0);
 }
 
 #[test]

@@ -1,0 +1,20 @@
+# E24 L2 (docs/epics/E24-design-last.md §9.23): the map of `computers-days.window.txt` (a situation's, written by
+# `h3-map-view situation`). Red's hero with twenty Archangels beside its Castle, which no computer attacks;
+# Blue's Castle and hero in its sight to the east, piles of wood and gold about them for Blue's hero to walk to.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2, map_army = [[13, 20]] },
+    { at = [17, 12], owner = 1, map_army = [[0, 10]] },
+]
+towns = [
+    { at = [9, 6], faction = 0, owner = 0, buildings = "castle" },
+    { at = [20, 11], faction = 0, owner = 1, buildings = "fort" },
+]
+view = [0, 0, 0]
+objects = [
+    { def = "AVTgold0.def", at = [14, 9], amount = 10 },
+    { def = "AVTwood0.def", at = [13, 13], amount = 10 },
+    { def = "AVTgold0.def", at = [12, 7], amount = 10 },
+    { def = "AVTwood0.def", at = [7, 13], amount = 10 },
+]

@@ -136,7 +136,8 @@ fn the_file_holds_the_commanders() {
         assert!(pack.wog.contains(text), "{text}");
     }
     let names: Vec<&str> = pack.files().iter().map(|(name, _)| *name).collect();
-    assert_eq!(names, ["core.toml", "battle.toml", "wog.toml"]);
+    let all = ["core.toml", "battle.toml", "adventure.toml", "wog.toml"];
+    assert_eq!(names, all);
 }
 
 #[test]
@@ -217,6 +218,7 @@ fn commanders_unlike_the_oracles_are_refused() {
 fn the_file_holds_the_stack_experience() {
     let pack = harvest(&inputs()).unwrap();
     let text = pack.wog.split_once("\n[stack_experience]\n").unwrap().1;
+    let (text, _) = text.split_once("\n[[map_object]]\n").unwrap();
     let growing = "[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]";
     let expected = format!(
         r#"ranks = ["Rank 1", "Rank 2", "Rank 3", "Rank 4", "Rank 5", "Rank 6", "Rank 7", "Rank 8", "Rank 9", "Rank 10", "Rank 11"]

@@ -6117,7 +6117,7 @@ player's own turn. A single game and every recording: as they were.
 
 ### 8.70 The third look, the net part: the cursor's days, a save's announcement, the doubled list entry (M8, 2026-12-29)
 
-Three notes of the user's third look (kit 6, 17:44). `cross-lane` client, server and adventure; protocol **v171**; no rule of
+Three notes of the user's third look (kit 6, 17:44). `cross-lane` client, server and adventure; protocol **v172**; no rule of
 the game changed, no state hash, no journal format.
 
 **The cursor over far tiles never shows the wait for a server.** "The cursor flickers when changing the hovered tile": past

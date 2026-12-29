@@ -1,0 +1,19 @@
+# A find told (E24 L1; clients/map/sequences.toml `find-prison-crowded`; E24-design-last.md §9.16): a
+# Prison left of the first of Red's eight heroes (ADVEVENT 103): nothing changes.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [6, 5], class = 0 },
+    { at = [2, 9], class = 2 },
+    { at = [4, 9], class = 1 },
+    { at = [6, 9], class = 3 },
+    { at = [8, 9], class = 4 },
+    { at = [10, 9], class = 5 },
+    { at = [12, 9], class = 6 },
+    { at = [14, 9], class = 7 },
+    { at = [32, 32], owner = 1 },
+]
+prisons = [{ at = [5, 5], class = 2 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

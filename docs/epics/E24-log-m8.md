@@ -2675,7 +2675,7 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
 
 - **The start:** the user's notes of kit 6 (17:44, parts 2 and 5); `map-client/e24-m8-look3-net`, `cross-lane` server and
   adventure.
-- **Built** (design-m8 §8.70), protocol **v171**: `GameQuery::Ways` (`h3-adventure`'s `search/ways.rs` over the mouse's run, a
+- **Built** (design-m8 §8.70), protocol **v172**: `GameQuery::Ways` (`h3-adventure`'s `search/ways.rs` over the mouse's run, a
   `Watch` on it; `h3_game::legal_ways`; `wire/game/ways.rs`, `map/game/ways.rs`; `reach/ways.rs`, `timeline/goals.rs`,
   `window/ways.rs`); `GameSavedBy` (`session/game/saving.rs`, told by `tell_presence`; `Presence::Saved`, `Linked::Saved`);
   `Lobby::loading`, `Registry::list`, `Saves::listed` and the row's words (`Row::running`).

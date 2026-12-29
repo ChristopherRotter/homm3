@@ -1,0 +1,26 @@
+# Land's popups (E24 L3; clients/map/sequences.toml `popup-ground`; design-last §9.30): the view past
+# the map's top left corner; each terrain in a patch of its own, a Cursed Ground, the Magic Plains, an
+# event and a Hole on grass, tiles not explored on the right.
+size = 36
+terrain = "grass"
+patches = [
+    { terrain = "dirt", from = [0, 1], to = [2, 3] },
+    { terrain = "sand", from = [3, 1], to = [5, 3] },
+    { terrain = "snow", from = [6, 1], to = [8, 3] },
+    { terrain = "swamp", from = [9, 1], to = [11, 3] },
+    { terrain = "rough", from = [12, 1], to = [14, 3] },
+    { terrain = "lava", from = [0, 6], to = [2, 8] },
+    { terrain = "subterranean", from = [3, 6], to = [5, 8] },
+    { terrain = "water", from = [6, 6], to = [8, 8] },
+    { terrain = "rock", from = [9, 6], to = [11, 8] },
+]
+heroes = [{ at = [30, 30], class = 2 }, { at = [34, 34], owner = 1 }]
+towns = [{ at = [16, 30], faction = 0, owner = 0, buildings = "fort" }]
+objects = [
+    { def = "AVXcrsd0.def", class = 21, at = [7, 13] },
+    { def = "AVXplns0.def", at = [15, 13] },
+    { def = "AVZevnt0.def", at = [12, 10], rewards = { luck = 1 } },
+    { def = "AVLhold0.def", at = [14, 10] },
+]
+view = [-2, -2, 0]
+hidden = [[14, 4, 16, 6]]

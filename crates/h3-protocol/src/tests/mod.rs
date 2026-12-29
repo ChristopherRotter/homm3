@@ -34,6 +34,7 @@ mod game_seats;
 mod game_session;
 mod game_texts;
 mod game_trade;
+mod game_walking;
 mod game_watch;
 mod game_word;
 mod game_world;

@@ -62,6 +62,12 @@ the goals' environment, T1 to T4 done (`E13-log.md`); each task's scope is in th
 
 ## Inbox
 
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in your
+  paths, for your review**): `POLICY_VERSION` **45**: a fair computer's world names the artifact a random one on the map became, so it is worth its value
+  (it was worth the least, 10); one the map places is still worth 10 until the task's second pull request (R-l5-1). **For you:** the scores measured
+  before (0.541, 0.412) are another player's; the world still shows no guards on such an artifact. Local games are played by `h3_sim::computer::Host`,
+  fair by default (`Host::reseed`, `Host::remember` are new).
+
 - 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batch AI, wave 2: after B, T and A2**): M6 whole in one go, `docs/epics/E34-hota.md`. It interrupts
   nothing: E13 goes on until those three are merged; reading may start earlier. Known already: the retreat test skips the
   Shackles of War with one hero (0x1014C8E0); `ai_hero_walk` leaves out three stretches (H:4301E3, H:43023C, H:430256);

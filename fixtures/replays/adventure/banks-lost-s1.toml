@@ -36,13 +36,13 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x9eb616c10f4ee820",
-    "0xfe82a50453dd2f44",
-    "0xcc6bd67180fa9d08",
-    "0x2a25dd1134c728ee",
-    "0xbd4ab56e0add6437",
-    "0x4010705adfb0aedb",
-    "0x36535fbe595a112b",
+    "0x845d6abe980e17c3",
+    "0x8009ad43f9e59bbb",
+    "0x4f3e20669f94c693",
+    "0x98ee99fff69708cd",
+    "0xa91726a4d70bd34a",
+    "0xbffc26a9f20d0df0",
+    "0x3b9a1e14cf88482a",
 ]
 
 [replay]
@@ -72,18 +72,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e08-banks-36.h3m"
 hash = "0xda3dd80d4aa94083"
-import_version = 44
+import_version = 45
 
 [result]
 day = 2
-final_hash = "0x36535fbe595a112b"
+final_hash = "0x3b9a1e14cf88482a"
 
 [[players]]
 colour = 0

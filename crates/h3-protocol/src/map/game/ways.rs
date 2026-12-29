@@ -1,4 +1,4 @@
-//! A hero's ways ([`Ways`], v171) of the engine's (`h3_game::legal_ways`).
+//! A hero's ways ([`Ways`], v172) of the engine's (`h3_game::legal_ways`).
 
 use alloc::vec;
 use alloc::vec::Vec;

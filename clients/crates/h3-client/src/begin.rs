@@ -30,6 +30,7 @@ use std::path::{Path, PathBuf};
 use h3_content::{FactionId, HeroTypeId};
 use h3_game::{BonusChoice, FactionChoice, GameRuleset, GameSetup, Handicap};
 use h3_map::{Limits, RawMap};
+use h3_map_client::computers::Computers;
 use h3_view::shell::scenario::{Begun, Bonus};
 
 /// The bar's steps the client takes as its work goes: the map read, the setup made, the setup
@@ -54,6 +55,10 @@ pub struct Game {
     /// The turn's duration (`turndur.txt`'s record): play's session's clock (`CLT-STUB-11`
     /// lifted with play's call).
     pub duration: u8,
+    /// Who plays the colours no human holds (E24 L2): the settings file's choice as the game was
+    /// begun ([`Computers::read_file`]; the fair computer player without one), a loaded game's its
+    /// save's; a restart's the same. No memories: play's own ([`Computers::begun`]).
+    pub computers: Computers,
 }
 
 impl Game {
@@ -71,6 +76,7 @@ impl Game {
             seed,
             played: Vec::new(),
             goals: Vec::new(),
+            computers: self.computers.begun(),
             loaded: false,
         }
     }
@@ -171,6 +177,7 @@ pub fn game(setup: GameSetup, begun: &Begun) -> Game {
         bonuses: begun.records.map(|r| r.bonus),
         handicaps: begun.records.map(|r| r.handicap),
         duration: begun.duration,
+        computers: Computers::default(),
     }
 }
 
@@ -342,6 +349,7 @@ mod tests {
                 seed: 0x1234,
                 played: Vec::new(),
                 goals: Vec::new(),
+                computers: Computers::default(),
                 loaded: false,
             }
         );

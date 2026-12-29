@@ -461,6 +461,8 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
             day: 1,
             month: Month::Normal {},
             week: Week::Normal {},
+            month_name: None,
+            week_name: None,
             players: Vec::new(),
             turn_group: vec![0],
             treasury: Vec::new(),

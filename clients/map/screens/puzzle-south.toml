@@ -1,0 +1,17 @@
+# The puzzle map at the map's south-east corner (E24 L8; docs/epics/E24-design-last.md §9.82;
+# clients/map/screens/set.toml): as `puzzle-corner`, the Grail beside the last column and row.
+size = 36
+terrain = "swamp"
+copy = [{ map = "The Mandate of Heaven.h3m", from = [24, 24], to = [38, 36], at = [21, 23], objects = true }]
+heroes = [
+    { at = [8, 10], class = 0 },
+    { at = [2, 2], owner = 1, class = 4 },
+]
+objects = [
+    { def = "AVZgrail.def", at = [33, 34] },
+    { def = "AvXOblG.def", at = [7, 8] },
+    { def = "AvXOblG.def", at = [9, 8] },
+    { def = "AvXOblG.def", at = [7, 12] },
+    { def = "AvXOblG.def", at = [9, 12] },
+]
+view = [0, 2, 0]

@@ -126,6 +126,15 @@ pub struct Facts {
     /// hero's u16 +0x55 and +0xCD); none without a hero selected or in a live part written
     /// before.
     pub standing: Option<i32>,
+    /// The objects that refuse the selected hero for more than knowing what they teach, by the
+    /// original's tests (E24 L1, E24-design-last.md §9.13; a recording's alone: play's refusals are
+    /// the visit's own, `crate::engine::visits`): 1 a Shrine without a Spell Book worn, 2 one whose
+    /// spell is above its Wisdom, 3 a Witch Hut with eight skills known
+    /// ([`crate::finds::Find::refused`]).
+    pub refused: BTreeMap<usize, u8>,
+    /// The selected hero's backpack is full (`hero_backpack_count` 0x4D90C0 at 64; E24 L1, a
+    /// recording's alone, [`crate::finds::Find::backpack`]).
+    pub full_backpack: bool,
     /// The contents of the objects of the owners' and contents' hints (E24 M3 T6a2b, design
     /// §4.12), by object: a mine's, a creature bank's, a Shrine's, a Tree of Knowledge's, a Witch
     /// Hut's, a Seer's Hut's and a Quest Guard's; none for a live part written before.
@@ -171,6 +180,24 @@ pub struct Marks {
     pub known: bool,
 }
 
+/// What the hints read of the viewer's game with one of its heroes selected (E24 L1,
+/// E24-design-last.md §9.15, `MCL-STUB-23` lifted): the marks and the contents the engine's view
+/// holds as the hero stands ([`crate::engine::learnt`]), which come with the host's reach
+/// ([`crate::reach::Hosted::hints`]); laid over the start's by [`Hover::learn`].
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Learnt {
+    /// Per map object, as [`Facts::visits`].
+    pub visits: Vec<Visit>,
+    /// As [`Facts::contents`].
+    pub contents: BTreeMap<usize, Content>,
+}
+
+/// The classes of [`VISITS`] whose mark the hint shows only with a hero selected (design §4.11).
+pub(crate) const BY_HERO: [u32; 27] = [
+    4, 11, 14, 22, 23, 28, 30, 31, 32, 38, 39, 41, 47, 48, 49, 51, 52, 56, 61, 63, 64, 92, 94, 96,
+    100, 107, 110,
+];
+
 /// The live part's `[hover]` table as it is written.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -191,6 +218,10 @@ struct Written {
     scopes: Vec<(u8, u16)>,
     #[serde(default)]
     standing: Option<i32>,
+    #[serde(default)]
+    refused: Vec<(usize, u8)>,
+    #[serde(default)]
+    full_backpack: u8,
     #[serde(flatten)]
     contents: contents::Written,
 }
@@ -212,6 +243,26 @@ enum WrittenName {
 }
 
 impl Facts {
+    /// The guards the contents of object `object` hold kind by kind (E24 L3: `army_add_stack`
+    /// 0x44ACE0 brings a kind's stacks together at the first of them): each kind's creature and
+    /// count, none for an object without guards.
+    #[must_use]
+    pub fn guards(&self, object: usize) -> Vec<(u32, u32)> {
+        let (Some(Content::Mine { guards, .. }) | Some(Content::Bank { guards, .. })) =
+            self.contents.get(&object)
+        else {
+            return Vec::new();
+        };
+        let mut kinds: Vec<(u32, u32)> = Vec::new();
+        for &(creature, count) in guards {
+            match kinds.iter_mut().find(|(kind, _)| *kind == creature) {
+                Some((_, all)) => *all = all.saturating_add(count),
+                None => kinds.push((creature, count)),
+            }
+        }
+        kinds
+    }
+
     /// Each town whose name is [`MAP_TOWN_NAME`] named as its map names it, `names` the map's in
     /// its order of towns (`MapArt::town_names`: the game's towns are the map's, E24 M4 T3b2);
     /// a town the map leaves unnamed keeps the mark (no text).
@@ -253,7 +304,9 @@ impl Facts {
     /// per object: known 0 or 1, the mark -1 none, 0 not visited, 1 visited; left out none
     /// known), since E24 M5 T10d `scopes` ([`Scope`]: `[[kind, key], ...]`, one per object: 0
     /// no mark, 1 the object's own, 2 the once-mark `key`'s, 3 the type `key`'s timed mark; left
-    /// out, none), since E24 M5 T9c1 `standing` (left out, none), since T6a2b the contents' lists ([`contents::Written`]; left out, none). None when
+    /// out, none), since E24 M5 T9c1 `standing` (left out, none), since E24 L1 `refused`
+    /// (`[[object, reason], ...]`; left out, none) and `full_backpack` (1; left out, not), since
+    /// T6a2b the contents' lists ([`contents::Written`]; left out, none). None when
     /// a part is missing or wrong.
     #[must_use]
     pub fn read(
@@ -348,6 +401,8 @@ impl Facts {
                 })
                 .collect::<Option<_>>()?,
             standing: w.standing,
+            refused: w.refused.into_iter().collect(),
+            full_backpack: flag(w.full_backpack)?,
             contents,
         })
     }
@@ -599,6 +654,23 @@ pub(crate) fn monster_text(texts: &Catalogue, creature: u32, count: u32) -> Stri
 }
 
 impl Hint {
+    /// The hint with no hero selected (E24 L1: a town chosen in the view): a mark a hero keeps not
+    /// shown (design §4.11), the name alone where nothing else is known.
+    #[must_use]
+    pub fn unselected(self) -> Self {
+        match self {
+            Self::Visits { class, bonus, .. } if BY_HERO.contains(&class) => match bonus {
+                None => Self::Object(class),
+                bonus => Self::Visits {
+                    class,
+                    bonus,
+                    visited: None,
+                },
+            },
+            hint => hint,
+        }
+    }
+
     /// The hint's text by `texts`, a hero's own names `names` (the map's, by type).
     #[must_use]
     pub fn text(&self, names: &BTreeMap<u8, String>, texts: &Catalogue) -> String {
@@ -1017,13 +1089,33 @@ impl Hover {
         }
     }
 
-    /// Object `object` visited in the view as `marks` tells (E24 M5 T10d, `MCL-STUB-23` narrowed: a
-    /// find's visit, as its boxes close): marked, each object sharing its mark ([`Scope`]) with
-    /// it; its kind known, each object of its class and subclass with it. An object whose hint
+    /// What the engine's view holds of the objects with the selected hero as it stands (E24 L1,
+    /// E24-design-last.md §9.15: [`Learnt`]) in place of what the hints read before: an asked
+    /// object's mark, a Keymaster's Tent's, one a battle dropped, another hero's, a Shrine's spell
+    /// and a mine's guards.
+    pub fn learn(&mut self, learnt: &Learnt) {
+        let held = self.facts.visits.len();
+        self.facts.visits.clone_from(&learnt.visits);
+        self.facts.visits.resize(held, Visit::default());
+        self.facts.contents.clone_from(&learnt.contents);
+    }
+
+    /// Object `object`'s guards as they stand now (E24 L1, `MCL-STUB-25` lifted: `GuardsChanged`: a
+    /// mine's or a bank's beaten, a mine's its owner left): none, or a stack of their creature with
+    /// the first count of their word; an object of another kind as it is.
+    pub fn guards(&mut self, object: usize, now: Option<(u32, u32)>) {
+        if let Some(Content::Mine { guards, .. } | Content::Bank { guards, .. }) =
+            self.facts.contents.get_mut(&object)
+        {
+            *guards = now.into_iter().collect();
+        }
+    }
+
+    /// Object `object` visited in the view as `marks` tells (E24 M5 T10d: a find's visit, as its boxes close): marked, each object sharing its mark ([`Scope`])
+    /// with it; its kind known, each object of its class and subclass with it. An object whose hint
     /// shows no mark gets none; without the scopes (a recording's live part) the object alone,
-    /// where its hint shows a mark.
-    // stub: MCL-STUB-23 (a once-mark a battle in the view drops stays marked; an asked object's
-    // mark and a Keymaster's Tent's key not followed: until the next view)
+    /// where its hint shows a mark. Until the hero's next reach brings the engine's own
+    /// ([`Hover::learn`]).
     pub fn mark(&mut self, object: usize, marks: Marks) {
         let kinds: BTreeMap<usize, (u32, u32)> = if marks.known {
             self.tiles
@@ -1186,25 +1278,36 @@ impl Hover {
         middle: bool,
         selected: Option<Selection>,
     ) -> Option<Tile> {
+        self.hint_place(at, middle, selected).map(|(tile, _)| tile)
+    }
+
+    /// [`Hover::hint_tile`]'s tile with where it lies: `at`, or its object's entrance.
+    #[must_use]
+    pub fn hint_place(
+        &self,
+        at: [i32; 3],
+        middle: bool,
+        selected: Option<Selection>,
+    ) -> Option<(Tile, [i32; 3])> {
         if middle && let Some(s) = selected.filter(|s| s.lifted) {
             let shown = Selection { lifted: false, ..s };
-            return self.current(at, Some(shown));
+            return self.current(at, Some(shown)).map(|tile| (tile, at));
         }
         let tile = self.current(at, selected)?;
         let Some(door) = self.entrance(at, &tile) else {
-            return Some(tile);
+            return Some((tile, at));
         };
         if door == at {
-            return Some(tile);
+            return Some((tile, at));
         }
         let there = self.current(door, selected).unwrap_or(tile);
         if there.class == tile.class {
-            return Some(there);
+            return Some((there, door));
         }
         if there.class == crate::live::HERO_CLASS || there.class == crate::live::BOAT_CLASS {
-            return self.base(door);
+            return self.base(door).map(|tile| (tile, door));
         }
-        Some(there)
+        Some((there, door))
     }
 
     /// Whether `at` lies on the map and the viewer has explored it (`position_on_map` 0x4B1330,
@@ -1245,9 +1348,13 @@ impl Hover {
     /// ([`Hover::hint_tile`]).
     #[must_use]
     pub fn hint(&self, at: [i32; 3], middle: bool, selected: Option<Selection>) -> Hint {
-        let Some(tile) = self.hint_tile(at, middle, selected) else {
-            return Hint::Empty;
-        };
+        self.hint_tile(at, middle, selected)
+            .map_or(Hint::Empty, |tile| self.hint_of(&tile))
+    }
+
+    /// The hint of the hint tile `tile` by its class.
+    #[must_use]
+    pub fn hint_of(&self, tile: &Tile) -> Hint {
         match tile.class {
             0 | 3 | 26 | 36 => match tile.ground {
                 0 => Hint::Empty,
@@ -1281,9 +1388,21 @@ impl Hover {
             // message buffer (0x40C33E, 0x40C342), so its bar shows the buffer's last text; the
             // client's fix shows nothing (MCL-Q27 (a), as MCL-Q21's family; T7b2, F3-2).
             MONSTER => Hint::Empty,
-            class if tile.entrance && VISITS.contains(&class) => self.visits(class, &tile),
-            class => self.contents(class, &tile),
+            class if tile.entrance && VISITS.contains(&class) => self.visits(class, tile),
+            class => self.contents(class, tile),
         }
+    }
+
+    /// This mouse-over with the game's facts `facts` in its own's place and object `object`'s owner
+    /// `owner` (E24 L3: play's popup of a tile, from the view as it stands at the press).
+    #[must_use]
+    pub fn with_facts(&self, facts: Facts, (object, owner): (usize, Option<u8>)) -> Self {
+        let mut fresh = Self {
+            facts,
+            ..self.clone()
+        };
+        fresh.own(object, owner);
+        fresh
     }
 
     /// The hint of a class of the owners' and contents' cases (E24 M3 T6a2b, design §4.12): the
@@ -1453,7 +1572,8 @@ impl Hover {
         let points = selected.map_or(0, |s| s.points);
         let days = cost.map(|&cost| days(cost, points, self.facts.day_points));
         let level = u8::try_from(at[2]).unwrap_or(u8::MAX);
-        let guarded = self.facts.guarded.explored(at[0], at[1], level);
+        let guarded = self.facts.guarded.explored(at[0], at[1], level)
+            || (self.current(at, selected)).is_some_and(|tile| self.armed(&tile));
         self.cursor_in(at, selected, days, guarded)
     }
 
@@ -1519,7 +1639,8 @@ impl Hover {
     }
 
     /// [`Hover::cursor`] with the days the selected hero's path to the tile takes, 0 today (none: the
-    /// tile not reached), and whether a monster guards it (`guarded`): in play the host's (E24 M5
+    /// tile not reached), and whether a monster guards it, or an army the town or garrison it is the
+    /// entrance of (`guarded`: one kind, the attack; E24 L5): in play the host's (E24 M5
     /// T4a and T11d, `crate::reach`; past today's reach since E24 M8, design-m8 §8.62), else the
     /// facts'. The original's days end at 3 (0x40E9AF).
     #[must_use]
@@ -1611,11 +1732,6 @@ impl Hover {
                 action = -1;
                 frame::ARROW
             }
-            GARRISON | crate::live::TOWN_CLASS
-                if tile.entrance && !ours(tile.owner) && self.armed(&tile) =>
-            {
-                frame::ATTACK
-            }
             crate::live::HERO_CLASS if ours(tile.owner) => frame::EXCHANGE,
             crate::live::HERO_CLASS | MONSTER => frame::ATTACK,
             _ => kind(&tile, guarded, boat),
@@ -1644,11 +1760,14 @@ impl Hover {
         })
     }
 
-    /// Whether a town's or garrison's tile holds an army that defends it.
+    /// Whether `tile` is the entrance of a town or garrison of another team that holds an army by
+    /// the facts (0x40EAD7, 0x40EB40: the attack's kind, as a guarded tile's).
     fn armed(&self, tile: &Tile) -> bool {
-        tile.object
-            .and_then(|o| self.facts.armed.get(o).copied())
-            .unwrap_or(false)
+        let held = || tile.object.and_then(|o| self.facts.armed.get(o));
+        [GARRISON, crate::live::TOWN_CLASS].contains(&tile.class)
+            && tile.entrance
+            && !self.allied(tile.owner, self.viewer)
+            && held() == Some(&true)
     }
 }
 
@@ -1826,6 +1945,22 @@ pub struct PanelItems {
     /// The status window's box (its picture 2000's: E24 M3 T6b2, design §4.14): its items, the
     /// dialog's newest, take a press before every other.
     status: Option<[i32; 4]>,
+    /// The resource bar's items that have a right-click text (E24 L3: the amounts, each one's
+    /// picture's area and the date): their pair ([`bar_pair`]) and box, taking a press before the
+    /// dialog's own items.
+    bar: Vec<(u8, [i32; 4])>,
+}
+
+/// The resource bar's item `item`'s pair of texts (`panel_hint_index` 0x402C50: the amounts' and
+/// their areas', gold's first, then the date's); none for its picture and the client's own.
+const fn bar_pair(item: u16) -> Option<u8> {
+    match item {
+        1001..=1006 => Some((item - 1001) as u8 + 19),
+        1009..=1014 => Some((item - 1009) as u8 + 19),
+        1007 | 1015 => Some(18),
+        1008 => Some(25),
+        _ => None,
+    }
 }
 
 impl PanelItems {
@@ -1858,7 +1993,25 @@ impl PanelItems {
                 let (x, y) = (sx.saturating_add(x), sy.saturating_add(y));
                 [x, y, x.saturating_add(w), y.saturating_add(h)]
             });
-        Self { items, status }
+        let [bx, by] = layout.resource_bar.place;
+        let bar = (layout.resource_bar.items.iter())
+            .filter_map(|item| {
+                let told = bar_pair(item.id()).zip(item.area());
+                told.map(|(pair, ([x, y], [w, h]))| {
+                    let (x, y) = (bx.saturating_add(x), by.saturating_add(y));
+                    (pair, [x, y, x + w, y + h])
+                })
+            })
+            .collect();
+        Self { items, status, bar }
+    }
+
+    /// The pair of texts of the resource bar's item under `point`, if one with a text lies there.
+    #[must_use]
+    pub fn in_bar(&self, [x, y]: [i32; 2]) -> Option<u8> {
+        (self.bar.iter())
+            .find(|(_, [l, t, r, b])| (*l..*r).contains(&x) && (*t..*b).contains(&y))
+            .map(|&(pair, _)| pair)
     }
 
     /// The box of item `id` (left, top, right, bottom; the last two exclusive), if the dialog

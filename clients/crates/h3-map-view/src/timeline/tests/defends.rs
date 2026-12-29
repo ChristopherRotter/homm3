@@ -607,7 +607,9 @@ fn a_network_game_s_defender_wins_and_levels_up_for_the_host() {
     actions.insert(2760, vec![Action::BoxKeyUp(Key::Ok)]);
     let (shown, given, actions) = played_live(start, actions, (&[end], &[]), 8000);
     assert!(as_headless(&shown, &given, &actions));
-    assert_eq!(given.host.as_ref().unwrap().levels[0].0, (1, 2));
+    // Its answer's key its battle's own (E24 L2, R-l2-3).
+    let key = (defend::defended_key(NETWORK), 2);
+    assert_eq!(given.host.as_ref().unwrap().levels[0].0, key);
     let l = attacked_to(&given, &actions, 2699);
     assert!(l.boxed() && l.drawn().left.is_empty() && l.turn_timer.is_none());
     let l = attacked_to(&given, &actions, 2760);
@@ -617,6 +619,47 @@ fn a_network_game_s_defender_wins_and_levels_up_for_the_host() {
     assert_eq!(l.chosen.heroes.len(), 1);
     let l = attacked_to(&given, &actions, 8000);
     assert!(l.ai.is_none() && l.next_turn == 2);
+}
+
+#[test]
+fn a_defender_s_level_up_is_asked_whatever_the_view_answered_before() {
+    // E24 L2 (the review's R-l2-3): the viewer's own heroes' level-ups to level 2, and an earlier
+    // defended battle's, were answered in this view: the defender's to level 2 is asked all the
+    // same (the answer found under a hero's own key closed its box and asked nobody, so the engine
+    // waited for ever). The attack in sight, and one with no step in sight.
+    for bare in [false, true] {
+        let (mut start, mut actions, mut end) = network(None);
+        end.winner = 1;
+        end.levels = vec![hosted_level()];
+        let walks = &mut start.turns[0].walks;
+        if bare {
+            let steps = Steps {
+                hero: usize::MAX,
+                steps: Vec::new(),
+                defends: walks[0].defends.clone(),
+                ends: Vec::new(),
+                seen: Some(false),
+                ..walks[0].clone()
+            };
+            *walks = vec![steps];
+            assert!(walks[0].bare());
+        }
+        let known = start.host.as_mut().unwrap();
+        known.levels = (0..start.heroes.len())
+            .chain([defend::defended_key(NETWORK - 1)])
+            .map(|hero| ((hero, 2), Vec::new()))
+            .collect();
+        let answered = known.levels.len();
+        actions.insert(2700, vec![Action::BoxKey(Key::Ok)]);
+        actions.insert(2760, vec![Action::BoxKeyUp(Key::Ok)]);
+        let (shown, given, actions) = played_live(start, actions, (&[end], &[]), 8000);
+        assert!(as_headless(&shown, &given, &actions));
+        let levels = &given.host.as_ref().unwrap().levels;
+        assert_eq!(levels.len(), answered + 1, "asked of the host");
+        assert_eq!(levels[answered].0, (defend::defended_key(NETWORK), 2));
+        let l = attacked_to(&given, &actions, 8000);
+        assert!(l.ai.is_none() && l.next_turn == 2);
+    }
 }
 
 #[test]
@@ -822,6 +865,7 @@ fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
                 track: "losecombat".into(),
                 clip: None,
             }),
+            over: None,
         }),
         ..end
     };
@@ -865,6 +909,63 @@ fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
     assert_eq!(l.drawn().left, [0]);
     let l = attacked_to(&start, &actions, 8_000);
     assert!(l.ai.is_none() && l.next_turn == 2);
+}
+
+#[test]
+fn a_hidden_attack_whose_end_shows_no_window_goes_on_all_the_same() {
+    // E24 L2 (the review's R-l2-2): the end of a hidden attack given at 2000 with no result window (a
+    // record without the battle's snapshots). A question of its still open there keeps it; its close
+    // ends the battle as the window's OK does, the viewer's hero gone, the computer's turn on.
+    let (mut start, actions, end) = network(None);
+    start.turns[0].walks[0].defends[0].hidden = Some(Hidden::default());
+    let end = Defend {
+        hidden: Some(Hidden {
+            over: Some(2_000),
+            ..Hidden::default()
+        }),
+        ..end
+    };
+    let ask = HiddenAsk {
+        at: 1_800,
+        dialog: laid("Retreat?", Style::OkCancel),
+        answer: None,
+    };
+    for asked in [false, true] {
+        let mut start = start.clone();
+        let mut replay = Replay::new(rules(Bugs::Original), &start, actions.clone()).unwrap();
+        let mut shown: Vec<Change> = vec![replay.at(1_700).unwrap()];
+        let battle = replay.battle_asked().unwrap();
+        assert!(battle.hidden);
+        if asked {
+            replay.hidden_ask(NETWORK, &ask);
+            start.add_hidden_ask(NETWORK, &ask);
+        }
+        start.add_defended(&end);
+        replay.add_defended(&end);
+        start.add_battle(NETWORK, None, None);
+        replay.add_battle(battle, None, None);
+        shown.push(replay.at(1_999).unwrap());
+        assert_eq!(shown[1].drawn.message.is_some(), asked);
+        if asked {
+            replay.give(2_100, Action::BoxKey(Key::Ok));
+            replay.give(2_160, Action::BoxKeyUp(Key::Ok));
+            shown.push(replay.at(2_160).unwrap());
+            let answer = replay.hidden_asked().unwrap();
+            assert_eq!((answer.battle, answer.k, answer.ok), (NETWORK, 0, true));
+            replay.add_hidden_answer(&answer);
+            start.add_hidden_answer(&answer);
+        }
+        shown.push(replay.at(8_000).unwrap());
+        let actions = replay.actions().clone();
+        assert!(as_headless(&shown, &start, &actions));
+        let over = if asked { 2_160 } else { 2_000 };
+        let l = attacked_to(&start, &actions, over - 1);
+        assert!(l.switching.is_some());
+        let l = attacked_to(&start, &actions, over + 1);
+        assert!(l.switching.is_none() && l.battles().is_empty());
+        let l = attacked_to(&start, &actions, 8_000);
+        assert!(l.ai.is_none() && l.next_turn == 2);
+    }
 }
 
 #[test]

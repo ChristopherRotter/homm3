@@ -1,7 +1,7 @@
 //! What a running game's server tells a seat of the others' connections and of the host's role
 //! (E24 M8 T8b, `docs/epics/E24-design-m8.md` §8.50 step b7, protocol v157, *provisional*,
 //! MCL-Q150 (a)): a seat away with what is left of its grace, one held again, the player who hosts
-//! the game from now on; and who saved it under a name (v171, §8.70). Without a number and in no record, so neither told the seat's view nor
+//! the game from now on; and who saved it under a name (v172, §8.70). Without a number and in no record, so neither told the seat's view nor
 //! asked for again: kept until a call takes them, as the chat's lines. A re-join is told those away
 //! anew, and the host again: the host's role is told once here.
 
@@ -25,7 +25,7 @@ pub enum Presence {
     Back(PlayerId),
     /// The player hosts the game now (its pause pauses it).
     Host(PlayerId),
-    /// The player, the seat's own too, saved the game under a name (E24 M8, v171, design-m8 §8.70).
+    /// The player, the seat's own too, saved the game under a name (E24 M8, v172, design-m8 §8.70).
     Saved(PlayerId),
 }
 

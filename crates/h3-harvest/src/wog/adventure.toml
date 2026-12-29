@@ -1,0 +1,31 @@
+# ADV-MON-003: no random monster and no Refugee Camp becomes a creature of WoG's. Code reading
+# (h3era.exe; survey E35-wog.md section 5.4): random_creature_by_level (SoD's 0x4C92C0, S:4C8F80
+# there) draws among the creatures 0 to 144 in WoG too: neither WoG nor ERA patches it, while WoG
+# raises 179 other bounds on creatures to 197.
+not_random_monsters = [
+    "supreme_archangel",
+    "diamond_dragon",
+    "lord_of_thunder",
+    "hell_baron",
+    "blood_dragon",
+    "darkness_dragon",
+    "ghost_behemoth",
+    "hell_hydra",
+    "sacred_phoenix",
+    "ghost",
+    "fire_messenger",
+    "earth_messenger",
+    "air_messenger",
+    "water_messenger",
+    "gorynych",
+    "war_zealot",
+    "arctic_sharpshooter",
+    "lava_sharpshooter",
+    "nightmare",
+    "santa_gremlin",
+    "sylvan_centaur",
+    "sorceress",
+    "werewolf",
+    "hell_steed",
+    "dracolich",
+]

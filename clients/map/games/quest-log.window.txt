@@ -1,0 +1,97 @@
+# E24 L9 (design-last §9.93): the quest log in play, on the quest log set's `quests-pair` situation
+# (Red's two Knights beside each other at (10, 10) and (11, 10), a Seer's Hut north and one south of
+# the second, Blue's hero far off): write its map with `h3-map-view situation
+# map/quest-log/quests-pair.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/quest-log.window.txt --map <m>.gz --drawn-cursor`. Before a visit the Quest Log
+# button is dark: its click and its key do nothing. Up onto the first hut (its quest asks a level the
+# Knight has not) and back: the button lit at the visit's end by the engine's log, its click the log
+# over the map with one row; the row clicked and Escape do nothing, the bar's arrow is drawn, the OK
+# closes it; the key Q again, closed by Enter. The hero screen's Quest Log over the hero screen, both
+# closed. Then the meeting with the second Knight, the log from each hero's button over it, closed;
+# the OK of the meeting. Points at scale 1: the button (695, 244); the log at (205, 32), its first row
+# (400, 163), its bar's lower arrow (548, 479), its OK (545, 518); the hero screen's button (405, 455)
+# and Exit (700, 541); the meeting's
+# buttons (36, 62) and (766, 62), its OK (764, 582).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# no quest seen yet: the button dark
+click 695 244
+wait 1
+key q
+wait 1
+shot dark
+# up onto the hut and back down
+key Up
+wait 1.5
+shot told
+# Red has no town: the engine's check after the turn's first command (GENRLTXT 7); its OK
+key Return
+wait 1
+shot visited
+key Down
+wait 1.5
+shot lit
+# the button: the log, one row
+click 695 244
+wait 1
+shot log
+click 400 163
+wait 0.5
+key Escape
+wait 0.5
+click 548 479
+wait 1
+shot still
+click 545 518
+wait 1
+shot closed
+# the key Q, Enter
+key q
+wait 1
+shot key
+key Return
+wait 1
+# the hero screen's Quest Log
+click 641 228
+wait 1.5
+click 405 455
+wait 1
+shot hero-log
+click 545 518
+wait 1
+shot hero
+click 700 541
+wait 1.5
+# the meeting's
+key Right
+wait 2
+shot meeting
+click 36 62
+wait 1
+shot first
+click 545 518
+wait 1
+click 766 62
+wait 1
+shot second
+key Return
+wait 1
+click 764 582
+wait 1.5
+shot after
+quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the quest log opened: 1 quests
+expect the quest log closed: its OK
+expect the quest log hosted
+expect the quest log opened: 1 quests
+expect the quest log closed: its OK
+expect the quest log hosted
+expect opened Quests (1)
+expect the meeting opened Quests (1)
+expect the meeting opened Quests (1)

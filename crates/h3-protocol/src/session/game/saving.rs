@@ -5,7 +5,7 @@
 //! - **Who may save** ([`GameSession::may_save`]): any seat of the running game, in its turn or not,
 //!   a battle open or not. Nothing of the game changes and no entry is made.
 //! - **Who hears it** ([`GameSession::tell_saved`]): the save itself its seat alone; that a *named*
-//!   one was made, and by whom, every seat (`GameSavedBy`, v171, the user's wish: §8.70), the saver's
+//!   one was made, and by whom, every seat (`GameSavedBy`, v172, the user's wish: §8.70), the saver's
 //!   too, with the seats' presence ([`GameSession::tell_presence`]). A seat away then hears it at its
 //!   next join, once a saver however often he saved: what is owed is a set of players, so a seat that
 //!   stays away costs nothing. A line lost with a connection that broke is lost, as a chat's.
