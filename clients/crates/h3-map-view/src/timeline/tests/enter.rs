@@ -136,3 +136,22 @@ fn t_chooses_the_next_town_round_the_list() {
     assert_eq!((l.kingdom.selected, l.index), (Selected::Town(0), walker));
     assert_eq!((l.view.x, l.view.y), (3 - 9, 2 - 8));
 }
+
+#[test]
+fn a_recording_refuses_the_screens_and_a_choice_it_does_not_know() {
+    let refused = Err(Unplayable::Panel(PARK));
+    let recorded = |selected| {
+        let mut start = clicking(selected);
+        (start.live, start.host) = (false, None);
+        start
+    };
+    let r = rules(Bugs::Fixed);
+    let start = recorded(Selected::Town(0));
+    let mut l = Loop::start(r.clone(), &start).unwrap();
+    assert_eq!(l.run(1, &ENTER), refused);
+    // T from the first town to the second, whose choice the recording does not give.
+    let mut start = start;
+    start.chosen.towns[1] = None;
+    let mut l = Loop::start(r, &start).unwrap();
+    assert_eq!(l.run(1, &[Action::NextTown]), refused);
+}

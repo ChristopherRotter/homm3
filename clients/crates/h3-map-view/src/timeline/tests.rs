@@ -553,6 +553,7 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-portal-below",
             "cast-portal-list-none",
             "dismiss",
+            "gate-arrows",
             "tavern-hire"
         ]
     );

@@ -111,17 +111,20 @@ fn the_defaults_are_the_originals_keys_and_the_windows() {
     assert_eq!(chords[43].1.to_string(), "Space");
     assert_eq!(chords[44].1.to_string(), "V");
     assert_eq!(chords[45].1.to_string(), "S");
-    assert_eq!(chords[46].1.to_string(), "Return");
-    assert_eq!(chords[48].1.to_string(), "1");
-    assert_eq!(chords[49].1.to_string(), "2");
+    // E24 L11: T, the next town; the map's own Enter before the box's.
+    assert_eq!(chords[46].1.to_string(), "T");
+    assert_eq!(chords[47].1.to_string(), "Return");
+    assert_eq!(chords[48].1.to_string(), "Return");
+    assert_eq!(chords[50].1.to_string(), "1");
+    assert_eq!(chords[51].1.to_string(), "2");
     // E24 M6 T5c1: the book's Escape and Return, A, C and the arrows.
-    assert_eq!(chords[50].1.to_string(), "Escape");
-    assert_eq!(chords[57].1.to_string(), "Down");
+    assert_eq!(chords[52].1.to_string(), "Escape");
+    assert_eq!(chords[59].1.to_string(), "Down");
     // E24 M8 T5b2c4b: the chat edit's Tab, Return, Escape, F1 to F8 and its own keys.
-    assert_eq!(chords[58].1.to_string(), "Tab");
-    assert_eq!(chords[61].1.to_string(), "F1");
-    assert_eq!(chords[74].1.to_string(), "BackSpace");
-    assert_eq!(chords[83].1.to_string(), "Escape");
+    assert_eq!(chords[60].1.to_string(), "Tab");
+    assert_eq!(chords[63].1.to_string(), "F1");
+    assert_eq!(chords[76].1.to_string(), "BackSpace");
+    assert_eq!(chords[85].1.to_string(), "Escape");
 }
 
 #[test]
