@@ -2871,7 +2871,13 @@ impl<'a> Painter<'a> {
         match start.turns.first_mut().filter(|n| n.first) {
             Some(first) if matches!(first.turn.status, Status::Turn(_)) => {
                 first.first = false;
+                // Its date the viewer's own turn's (E24 L2: the cover's bar and its date's window
+                // show the day that began, `covered_view_new_week` 0x4CA8B6, design §5.31).
+                let own = (start.turns.iter())
+                    .rfind(|n| !matches!(n.turn.status, Status::Turn(_)))
+                    .map(|n| n.turn.kingdom.date);
                 let mut replay = self.opening(cover);
+                replay.turn.kingdom.date = own.unwrap_or(replay.turn.kingdom.date);
                 replay.cover = replay.cover.map(|c| Cover {
                     opening: false,
                     replay: true,

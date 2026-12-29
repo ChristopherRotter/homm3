@@ -119,6 +119,7 @@ mod front;
 pub(crate) mod opened;
 mod options;
 pub(crate) mod talk;
+mod thinking;
 mod ways;
 use talk::Talk;
 
@@ -2768,6 +2769,8 @@ pub(crate) fn reported(
     let mut ended_turn: Option<Ended> = None;
     // Another human's turn came (E24 L2): the view left once it showed what came before it.
     let mut passing = false;
+    // How the loop fares while the computers think (E24 L2).
+    let mut thinking = thinking::Thinking::default();
     // The view's end by the game's word (E24 M8 T8b, `crate::leaving`).
     let mut ending = leaving::Ending::default();
     // The last battle against the waiting viewer the window was called to the front for (E24 M8 T10).
@@ -3028,7 +3031,10 @@ pub(crate) fn reported(
         let (events, typed) = if backlog.is_empty() {
             // The keys a hosted dialog or a battle took since the last pass (R7-2).
             held.follow(win.held());
+            let local = waits && session.as_deref().is_some_and(|s| !s.online());
+            thinking.asks(win.ticks_ns(), local);
             let events = win.wait(timeout);
+            thinking.woke(win.ticks_ns());
             (events, win.typed().to_vec())
         } else {
             (std::mem::take(&mut backlog), Vec::new())
@@ -6280,6 +6286,7 @@ pub(crate) fn reported(
                 start.chat.left.push((t, left));
             }
             let runs = !shown.left && s.returned(host_ms(win))?;
+            thinking.woke(win.ticks_ns());
             // The view opened again (E24 M8 T8a): the battle, still open, is fought before it.
             if let Some(line) = left_anew(s, &replay, t, host_ms(win)) {
                 lines.push(line);
@@ -6856,6 +6863,7 @@ pub(crate) fn reported(
         summary(&mut maker.made_us),
         texture.describe()
     ));
+    lines.extend(thinking.told());
     let mut ok = report.difference.is_none();
     if let Some(list) = &battles {
         lines.push(format!(
