@@ -84,6 +84,7 @@ fn a_reveal_on_another_s_turn_is_drawn_on_the_minimap() {
         }],
         seen: None,
         defends: Vec::new(),
+        glass: Vec::new(),
         came: None,
     }];
     let l = waiting(&start);

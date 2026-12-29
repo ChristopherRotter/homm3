@@ -96,7 +96,7 @@ use h3_battle_client::live::Question;
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_game::GameSetup;
-use h3_map_view::engine::{GameRecord, Live};
+use h3_map_view::engine::{GameRecord, HostTurn, Live};
 use h3_map_view::hero::Held;
 use h3_map_view::turn::Attacked;
 use h3_protocol::codec;
@@ -648,6 +648,9 @@ pub struct Seats<H> {
     /// How many `GameEvents` each player was told, by player (E24 L2): the session tells every
     /// player one for each command, so the same number names the same command in each record.
     batches: Vec<usize>,
+    /// What this machine's host shows of the computers' turns (E24 L6, [`Told::Turn`]), by player:
+    /// of the command whose events come next, and of those that came, by their messages' numbers.
+    turns: Vec<(Option<HostTurn>, Vec<HostTurn>)>,
     /// The computers' attacks on the humans here ([`Attack`]), in order.
     attacks: Vec<Attack>,
 }
@@ -714,6 +717,7 @@ impl<'r> HotSeat<'r> {
             asked: VecDeque::new(),
             answered: Vec::new(),
             batches: vec![0; game.setup.players.len()],
+            turns: vec![(None, Vec::new()); game.setup.players.len()],
             attacks: Vec::new(),
         };
         hot.deliver(told)?;
@@ -1828,7 +1832,8 @@ impl<H: Host> Seats<H> {
             let mut messages = told.clone();
             self.others_attacked(player, &mut messages);
             let record = GameRecord { header, messages };
-            return Ok((record, Live { picks }));
+            let turns = self.turns[player.index()].1.clone();
+            return Ok((record, Live { picks, turns }));
         };
         let later = told
             .iter()
@@ -1845,7 +1850,9 @@ impl<H: Host> Seats<H> {
         let mut messages: Vec<_> = core::iter::once(snapshot).chain(later.cloned()).collect();
         self.others_attacked(player, &mut messages);
         header.first = left.n;
-        Ok((GameRecord { header, messages }, Live { picks }))
+        let turns = self.turns[player.index()].1.iter();
+        let turns = turns.filter(|turn| turn.n > left.n).cloned().collect();
+        Ok((GameRecord { header, messages }, Live { picks, turns }))
     }
 
     /// The machine's Quick Combat setting `on` (play's `Settings::quick_combat`, E24 M8 T6c,
@@ -1939,6 +1946,11 @@ impl<H: Host> Seats<H> {
                     self.hidden_asked(player, question);
                     continue;
                 }
+                // What this machine shows of a computer's command (E24 L6), whose frames follow.
+                Told::Turn(turn) => {
+                    self.turn_shown(&turn);
+                    continue;
+                }
                 // A restarted server's (E24 M8 T8a): what it told before is another record.
                 Told::Afresh(player) => {
                     if let Some(seat) = self.seats.get_mut(player.index()) {
@@ -1972,8 +1984,10 @@ impl<H: Host> Seats<H> {
                 self.renew(to);
                 begun.push(to);
             }
-            if matches!(message, ServerMessage::GameEvents { .. }) {
+            if let ServerMessage::GameEvents { n, .. } = &message {
                 self.batches[to.index()] += 1;
+                let (due, kept) = &mut self.turns[to.index()];
+                kept.extend(due.take().map(|turn| HostTurn { n: *n, ..turn }));
             }
             if human {
                 self.went_on(to, &message);
@@ -1996,6 +2010,24 @@ impl<H: Host> Seats<H> {
             }
         }
         Ok(())
+    }
+
+    /// What the host shows of a computer's next command (E24 L6, `turn`) kept for each human's next
+    /// `GameEvents`, that command's: a hero chosen by its id where the player's view holds it now
+    /// (what it sees), else as one it does not see. One whose command the game refused is told with
+    /// the next's.
+    fn turn_shown(&mut self, turn: &HostTurn) {
+        for (seat, (due, _)) in self.seats.iter().zip(&mut self.turns) {
+            let Some(view) = seat.view.as_ref().filter(|_| seat.human) else {
+                continue;
+            };
+            let seen = |hero: &u16| view.adventure.heroes.iter().any(|h| h.id == *hero);
+            let due = due.get_or_insert_default();
+            due.glass = turn.glass.or(due.glass);
+            due.chosen
+                .extend(turn.chosen.iter().map(|hero| hero.filter(seen)));
+            due.steps.clone_from(&turn.steps);
+        }
     }
 
     /// The human `player`'s messages begin anew (E24 M8 T8a: a record cut or told afresh while its
@@ -2268,6 +2300,7 @@ impl<H: Host> Seats<H> {
             opening: vec![None; seats.len()],
             renewed: 0,
             batches: vec![0; seats.len()],
+            turns: vec![(None, Vec::new()); seats.len()],
             attacks: Vec::new(),
             seats,
             fights: VecDeque::new(),

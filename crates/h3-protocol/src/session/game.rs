@@ -213,7 +213,7 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::Pos;
+use h3_adventure::{AdventureEvent, AdventureEventKind, Pos};
 use h3_battle::{BattleSide, LegalCommands};
 use h3_contracts::{HeroId, PlayerId};
 use h3_game::computer::{Memory, Variant};
@@ -487,6 +487,23 @@ struct Viewer {
     /// What it holds on its cursor in its open trade, and what it was told the other holds (E24 M6
     /// T9).
     holds: held::Holds,
+}
+
+/// The step `event` tells (E24 L6): its hero, the tile stepped onto and the points left.
+fn stepped(event: &h3_game::GameEvent) -> Option<(HeroId, Pos, u32)> {
+    match event {
+        h3_game::GameEvent::Adventure(AdventureEvent {
+            kind:
+                AdventureEventKind::HeroStepped {
+                    hero,
+                    to: Some(to),
+                    points: Some(points),
+                    ..
+                },
+            ..
+        }) => Some((*hero, *to, *points)),
+        _ => None,
+    }
 }
 
 impl Viewer {
@@ -787,6 +804,8 @@ pub struct GameSession<'r> {
     /// Whether the game goes on from a save ([`GameEntry::Loaded`]; E24 M8, v168): its start tells
     /// no first day's events.
     resumes: bool,
+    /// The steps the last command of a player told, whoever sees them ([`Self::walked`]).
+    walked: Vec<(HeroId, Pos, u32)>,
 }
 
 /// The most system steps one [`GameSession::drive`] takes (E16 M5 T20, *provisional*): the rest
@@ -900,6 +919,15 @@ impl<'r> GameSession<'r> {
             }
         }
         self
+    }
+
+    /// Every step of a hero in what the last command of a player told ([`Self::play`]), with its tile
+    /// and the points it left (E24 L6), for a host that plays the players nobody watches
+    /// ([`Self::unwatched`]; none kept in any other session): what it shows of their turns (the
+    /// hourglass), never a viewer's.
+    #[must_use]
+    pub fn walked(&self) -> &[(HeroId, Pos, u32)] {
+        &self.walked
     }
 
     /// Hosts the game of `setup` as [`GameSession::start`] builds it, for connections (E16 M5
@@ -1231,6 +1259,7 @@ impl<'r> GameSession<'r> {
             names: Vec::new(),
             saves: false,
             resumes: false,
+            walked: Vec::new(),
         })
     }
 
@@ -1979,6 +2008,7 @@ impl<'r> GameSession<'r> {
         command: GameCommand,
         out: &mut Vec<GameOutbound>,
     ) -> Result<(), GameReject> {
+        self.walked.clear();
         let applied = self.apply(Origin::Host(Actor::Player(player)), command);
         self.answer(player, seq, applied, out)
     }
@@ -2659,6 +2689,10 @@ impl<'r> GameSession<'r> {
     /// and a battle's snapshot when one opens for it; then each player that may act its turn.
     fn tell(&mut self, told: Told<'_>, out: &mut Vec<GameOutbound>) {
         let Told { events, ended, .. } = told;
+        // Where a host plays players nobody watches (E24 L6).
+        if self.viewers.iter().any(|viewer| viewer.unwatched) {
+            self.walked.extend(events.iter().filter_map(stepped));
+        }
         // A seat away at its player's end has not heard it (E24 M8 T8b).
         self.miss(&events);
         for (player, viewer) in players()

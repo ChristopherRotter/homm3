@@ -247,7 +247,7 @@ fn what_the_others_changed_comes_undone_and_again_at_its_place() {
             ..end(5)
         },
         End {
-            taken: vec![(Pos { x: 21, y: 24, z: 0 }, 0)],
+            taken: vec![(Pos { x: 21, y: 24, z: 0 }, 0, Fade::Pickup)],
             told: Sighted {
                 gone: vec![4],
                 ..Sighted::default()

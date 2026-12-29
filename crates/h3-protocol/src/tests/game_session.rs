@@ -512,7 +512,7 @@ fn check(
 fn a_player_nobody_watches_is_told_nothing_and_changes_nothing() {
     // E24 L2: an in-process host's computer colours. The first player's frames and record are the
     // whole session's, the others' none, the game the same. Every eighth golden replay.
-    let mut nth = 0;
+    let (mut nth, mut walked) = (0, 0);
     golden(|name, rules, setup, replay| {
         nth += 1;
         if nth % 8 != 1 {
@@ -530,6 +530,7 @@ fn a_player_nobody_watches_is_told_nothing_and_changes_nothing() {
         // One more than the game has: none.
         let others: Vec<PlayerId> = (1..=8).map(PlayerId::new).collect();
         let mut session = prepared().unwatched(&others).launch(&mut out);
+        let mut own = Vec::new();
         for (seq, (actor, engine)) in (0..).zip(&replay.commands) {
             let wire = command(engine);
             for (session, out) in [(&mut whole, &mut all), (&mut session, &mut out)] {
@@ -539,6 +540,14 @@ fn a_player_nobody_watches_is_told_nothing_and_changes_nothing() {
                 }
                 .unwrap();
             }
+            // The steps of the command are kept for the host that plays them (E24 L6), whoever sees
+            // them; in no other session.
+            assert!(whole.walked().is_empty(), "{name}");
+            if *actor == Actor::Player(first) {
+                let steps = session.walked().iter();
+                own.extend(steps.map(|&(hero, _, left)| (hero.raw(), left)));
+            }
+            walked += session.walked().len();
         }
         // A refusal is told to nobody there either.
         let refused = GameCommand::Battle {
@@ -553,7 +562,12 @@ fn a_player_nobody_watches_is_told_nothing_and_changes_nothing() {
         assert!(out == all, "{name}: the first player's frames");
         assert_eq!(session.record(first), whole.record(first), "{name}");
         assert_eq!(session.state(), whole.state(), "{name}");
+        assert!(
+            session.walked().is_empty(),
+            "a refused command walks nobody"
+        );
     });
+    assert!(walked > 0);
 }
 
 #[test]
