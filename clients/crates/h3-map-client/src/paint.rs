@@ -2763,16 +2763,7 @@ impl<'a> Painter<'a> {
             text: turn::under_attack(texts, &turn::seat_name(texts, colour, name), kind),
             pictures: vec![(finds::CREST, i32::from(colour))],
         };
-        let pictures = self.pictures(&told)?;
-        let assets = self.assets;
-        Ok(Arc::new(message::told(
-            &assets.layout.message,
-            self.fonts()?,
-            &told.text,
-            Style::Ok,
-            &pictures,
-            (framed, assets.bugs),
-        )))
+        self.told_as(&told, Style::Ok, framed)
     }
 
     /// The battles a server's view defends (E24 M8 T6b1, design-m8 §8.36, *provisional*: the
@@ -3432,7 +3423,8 @@ impl<'a> Painter<'a> {
 
     /// A hidden battle's question `text` over the map (E24 M8 T6c, design-m8 §8.39: Auto Combat's
     /// GENRLTXT 414, or the offer's 130 with the gold's picture of its `price`), style 2 (OK and
-    /// Cancel) framed in the viewer's colours, as a find's question is laid out.
+    /// Cancel) framed in `framed`'s colours (none: the viewer's; E24 L2, R-l2-4: the highest human's
+    /// in a hot seat's computer's turn), as a find's question is laid out.
     ///
     /// # Errors
     /// The box's fonts or the gold's DEF are not decoded.
@@ -3440,13 +3432,14 @@ impl<'a> Painter<'a> {
         &mut self,
         text: &str,
         price: Option<u32>,
+        framed: Option<u8>,
     ) -> Result<Arc<MessageBox>, String> {
         let gold = |price: u32| (6, i32::try_from(price).unwrap_or(i32::MAX));
         let told = Told {
             text: text.to_owned(),
             pictures: price.map(gold).into_iter().collect(),
         };
-        self.told_in(&told, Style::OkCancel)
+        self.told_as(&told, Style::OkCancel, framed.unwrap_or(self.live.viewer))
     }
 
     /// The question of combination `whole`'s assembly after a gain (E24 M6 T6h, design-m6 §6.48:
@@ -3632,8 +3625,18 @@ impl<'a> Painter<'a> {
         })
     }
 
-    /// `told` in a box of `style` (E24 M4 T2b2: a question's OK and Cancel).
+    /// `told` in a box of `style` (E24 M4 T2b2: a question's OK and Cancel), in the viewer's colours.
     fn told_in(&mut self, told: &Told, style: Style) -> Result<Arc<MessageBox>, String> {
+        self.told_as(told, style, self.live.viewer)
+    }
+
+    /// `told` in a box of `style` framed in `framed`'s colours.
+    fn told_as(
+        &mut self,
+        told: &Told,
+        style: Style,
+        framed: u8,
+    ) -> Result<Arc<MessageBox>, String> {
         let pictures = self.pictures(told)?;
         let assets = self.assets;
         Ok(Arc::new(message::told(
@@ -3642,7 +3645,7 @@ impl<'a> Painter<'a> {
             &told.text,
             style,
             &pictures,
-            (self.live.viewer, assets.bugs),
+            (framed, assets.bugs),
         )))
     }
 

@@ -124,7 +124,7 @@ fn fought(
     let (lent, shown) = battles::host_game(
         win,
         &mut list,
-        (seat, None),
+        (seat, None, None),
         &mut serve,
         (sound.take(), run),
         &samples,

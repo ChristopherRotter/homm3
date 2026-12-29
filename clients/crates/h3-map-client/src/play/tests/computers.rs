@@ -126,6 +126,7 @@ fn a_computer_s_attack_on_the_viewer_is_fought_in_its_view_which_waits_on() {
         assert_eq!((ended, grew), (Ended::Waits, true));
         let began = viewed.hot.began(RED).unwrap();
         assert_eq!(viewed.attacked(began), None);
+        assert_eq!(window::viewing(&viewed, began), None);
         let mut seat = viewed.battle(200, began).unwrap();
         assert_eq!(seat.humans(), [false, true]);
         fight(&mut seat, |s| served(&mut viewed, s), strike);
@@ -169,6 +170,9 @@ fn a_hot_seat_s_view_shows_the_computers_after_it_and_is_left_at_the_next_human_
             (attack.colour, attack.name.as_deref(), attack.kind),
             (0, Some("Ann"), Attacked::Hero)
         );
+        // It shows in the highest human's colours, whoever fights it (R-l2-4); no other battle does.
+        assert_eq!(window::viewing(&blues, began), Some(1));
+        assert_eq!(window::viewing(&blues, began + 1), None);
         assert!(blues.opening(began).is_some());
         let mut seat = blues.battle(300, began).unwrap();
         fight(&mut seat, |s| served(&mut blues, s), strike);

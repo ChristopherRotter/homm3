@@ -1624,6 +1624,20 @@ fn told_since(added: &[NextTurn], g: u32) -> Option<String> {
     (!turns.is_empty()).then(|| format!("{g} ms: turns told since: {}", turns.join("; ")))
 }
 
+/// The highest human's colour of a hot seat (`viewing_player` 0x4CEA20 in a computer's turn, MCL-Q79
+/// (a)): what the screen's boxes are framed in then; none in a game of one human.
+fn highest(s: &dyn Session) -> Option<u8> {
+    let names = &s.seated()?.names;
+    names.iter().map(|&(colour, _)| colour).max()
+}
+
+/// The colour whose view the battle `battle` of `s`'s record shows where a computer began it against
+/// a hot seat's human (E24 L2, R-l2-4: recorded, `seat-defend-hero`'s result window in Blue's
+/// frame, Red the defender), as `Start::viewing` gives a record's; none: the battle's own.
+pub(crate) fn viewing(s: &dyn Session, battle: u32) -> Option<u8> {
+    s.attacked(battle).and_then(|_| highest(s))
+}
+
 /// The computers' attacks laid on `turns`, a game's of this machine (E24 L2, design §5.34): each
 /// shown one of a hot seat's with its cover's box ([`Session::attacked`]), framed in the highest
 /// human's colours; none sends the view to what it attacks ([`Defend::at`] none: a network game's
@@ -1637,9 +1651,7 @@ pub(crate) fn attacks_told(
     turns: &mut [NextTurn],
     s: &dyn Session,
 ) -> Result<(), String> {
-    let framed = s
-        .seated()
-        .and_then(|s| s.names.iter().map(|(c, _)| *c).max());
+    let framed = highest(s);
     for walk in turns.iter_mut().flat_map(|n| &mut n.walks) {
         for defend in &mut walk.defends {
             defend.at = None;
@@ -6362,6 +6374,7 @@ pub(crate) fn reported(
                     .map_or_else(battles::Samples::new, |(library, _)| {
                         talk::samples(art, |name| library.sample(name).cloned())
                     });
+                let viewing = viewing(s, asked.battle);
                 let chat = talk.insert(Talk::new(
                     s,
                     (&tables.texts, art, &samples),
@@ -6394,7 +6407,7 @@ pub(crate) fn reported(
                 let hosted = battles::host_game(
                     &mut *win,
                     list,
-                    (seat, loaded),
+                    (seat, loaded, viewing),
                     &mut serve,
                     (sound, run),
                     &samples,
