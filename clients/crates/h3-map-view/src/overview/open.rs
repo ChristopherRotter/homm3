@@ -486,7 +486,11 @@ impl<'a> Open<'a> {
         (self.dialog.items.iter().rev())
             .find(|item| of(&self.dialog, &self.shown, item))
             .filter(|item| item.id() != id::BACKGROUND && item.id() < UNDER)
-            .or_else(|| bar.items.iter().rev().find(|item| of(bar, shows, item)))
+            .or_else(|| {
+                // Its last ids are the fixed profile's wide amounts, none of the original's.
+                let items = bar.items.iter().filter(|item| item.id() <= LAST_AREA);
+                items.rev().find(|item| of(bar, shows, item))
+            })
     }
 
     /// The row and the item of its family `id` is, and the row's place in the page's list.

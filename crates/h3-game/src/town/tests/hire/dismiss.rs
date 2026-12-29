@@ -217,6 +217,7 @@ fn a_garrison_hero_is_dismissed_out_of_its_town() {
     assert_eq!(free.pool().status(hero_type), Some(HeroStatus::Free));
     // Not the hero whose loss loses the scenario.
     setup.loss = crate::Loss::Hero(Some(RED_HERO));
+    setup.players[1].human = false;
     let mut kept = garrisoned(&setup);
     assert!(!listed(&rules, &kept, RED, RED_HERO));
     let refused = run(&rules, &mut kept, RED, dismiss(RED_HERO));
