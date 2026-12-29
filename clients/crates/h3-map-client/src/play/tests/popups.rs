@@ -4,14 +4,16 @@
 //! seat's popup tells is the view's and the engine's for that seat alone. On the installation's
 //! archives (skipped without them).
 
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use h3_contracts::PlayerId;
 use h3_map_view::popup::text::Help;
 use h3_map_view::popup::{PopupAsked, PopupOf, Stand, TileOf, TownOf};
+use h3_map_view::replay::Replay;
 use h3_map_view::status::id;
-use h3_map_view::timeline::{Loop, Rules, Start};
-use h3_protocol::wire::game::{AdventureCommand, GameCommand, GameObservation, Pos};
+use h3_map_view::timeline::{Action, Loop, Rules, Start};
+use h3_protocol::wire::game::{AdventureCommand, GameCommand, Pos};
 use h3_ui::message::{self, MessageBox};
 
 use super::end::{kept as kept_of, seen};
@@ -308,10 +310,11 @@ fn a_released_press_s_answer_is_not_the_next_one_s() {
 }
 
 /// R-l3-5: a popup tells the map as the screen shows it (the original's one state, which another
-/// machine's messages change one after another as it shows them, `network_map_message` 0x482010): Red's
-/// town while Blue's hero walks up to take it, told already, as before the walk; Blue's once it came.
+/// machine's messages change one after another as it shows them, `network_map_message` 0x482010): under
+/// a held popup the others' turn stands still, so Red's town that Blue's hero has taken meanwhile is
+/// told as before the walk; Blue's once the button is let go.
 #[test]
-fn a_town_s_popup_under_its_taker_s_walk_is_as_before_it() {
+fn a_town_s_popup_is_the_town_the_screen_shows() {
     let text = "size = 36\nterrain = \"grass\"\n\
         heroes = [{ at = [5, 5], class = 2 }, { at = [7, 10], owner = 1 }]\n\
         towns = [{ at = [14, 9], faction = 0, owner = 0, buildings = \"fort\" }, \
@@ -332,34 +335,24 @@ fn a_town_s_popup_under_its_taker_s_walk_is_as_before_it() {
             ..*drawn
         };
         let mut view = View::new(assets, &viewed);
+        view.start.host.get_or_insert_default().popups = true;
+        let shows = Rules::new(assets.tables, assets.layout, assets.bugs);
+        view.replay = Replay::new(shows, &view.start, BTreeMap::new()).unwrap();
         view.show(200);
         view.end_turn(&mut viewed);
         waited_for(&mut viewed, |p| p.others.last().is_some_and(|o| o.open));
         view.graft(&viewed).unwrap();
         view.show(view.t + 200);
-        // The town's row of Red's list: its entrance two tiles left of its anchor.
-        let red = viewed.view().unwrap();
-        let first = red.towns.iter().find(|t| t.anchor.y == 9).unwrap();
-        let gate = Pos {
-            x: first.anchor.x - 2,
-            ..first.anchor
+        // The town list's first row held.
+        for action in [Action::Pointer([771, 228]), Action::RightPress] {
+            view.replay.give(view.t + 1, action);
+        }
+        view.show(view.t + 2);
+        let asked = view.replay.popup_asked().unwrap();
+        let PopupOf::Town(TownOf::Listed(0, Some(door))) = asked.of else {
+            panic!("{asked:?}");
         };
-        let door = [gate.x, gate.y].map(|n| u8::try_from(n).unwrap());
-        let of = TownOf::Listed(
-            0,
-            Some(h3_map::model::Pos {
-                x: door[0],
-                y: door[1],
-                z: 0,
-            }),
-        );
         let told = |view: &mut View<'_>, viewed: &mut dyn Session| {
-            let asked = PopupAsked {
-                at: view.t,
-                stand: Stand::Row(228),
-                selected: None,
-                of: PopupOf::Town(of),
-            };
             let behind = view.replay.behind();
             let texts = (&mut view.painter, view.start.hover.as_deref());
             let laid = popup_play::lay(viewed, fixed(drawn), texts, &asked, behind);
@@ -372,25 +365,29 @@ fn a_town_s_popup_under_its_taker_s_walk_is_as_before_it() {
             blue.listen().unwrap();
             std::thread::sleep(Duration::from_millis(5));
         }
+        let gate = Pos {
+            x: door.x.into(),
+            y: door.y.into(),
+            level: door.z,
+        };
         let (hero, at) = hero(&blue, theirs);
         let mut path = row(at.x, gate.x, at.y);
         path.push(gate);
-        let taken = walk(hero, path);
-        assert_eq!(blue.play(theirs, taken).unwrap(), None);
+        assert_eq!(blue.play(theirs, walk(hero, path)).unwrap(), None);
         waited_for(&mut viewed, |p| {
             p.others.last().is_some_and(|o| !o.walks.is_empty())
         });
-        let held = viewed.view().unwrap();
-        let owner = |view: &GameObservation| {
-            let mut towns = view.towns.iter();
-            towns.find(|t| t.anchor == first.anchor).unwrap().owner
+        let owned = |s: &dyn Session| {
+            let towns = s.view().unwrap().towns;
+            towns.iter().filter(|t| t.owner == Some(0)).count()
         };
-        assert_eq!((owner(&red), owner(&held)), (Some(0), Some(1)));
+        assert_eq!(owned(&viewed), 1);
         view.graft(&viewed).unwrap();
-        view.show(view.t + 100);
-        let walking = told(&mut view, &mut viewed);
-        assert_eq!(walking, (true, before.1.clone()));
-        view.show(view.t + 5_000);
+        view.show(view.t + 3_000);
+        let held = told(&mut view, &mut viewed);
+        assert_eq!(held, (true, before.1.clone()));
+        view.replay.give(view.t + 1, Action::RightRelease);
+        view.show(view.t + 3_000);
         let after = told(&mut view, &mut viewed);
         assert!(!after.0 && after.1 != before.1);
     });

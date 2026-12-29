@@ -347,10 +347,11 @@ none, one and two Taverns and under Expert Visions, the lists' rows among them.
   view (`engine::popups::hint`, the mouse-over's facts are a turn's start's), with the lore of the hero selected now.
 - **The original has one state.** Another machine's turn comes as messages that change it one after another, each as it is
   shown (`network_map_message` 0x482010: a hero's step walked, `town_change_owner`, `set_mine_owner` and the others after
-  it), so a popup under a walk tells the map before what the walk comes to. Ours is told a command whole and plays it
-  after: `Loop::behind` names the first message whose changes no walk shown reached yet (each move's end carries its
-  message's number, `End::message`), and the popup reads the seat's view before it (`Seats::view_before`, its record folded
-  again). The engine's own answers (Visions, the dig, the guards' kinds) are the game's now: `MCL-STUB-187`.
+  it), so a popup never tells more than the map under it. Ours is told a command whole and shows it after: at once
+  since MCL-Q336, but not while a popup or a box of the viewer's holds the others' turn, nor before a battle whose turn
+  has not come. `Loop::behind` names the first message whose changes the map does not show yet (each move's end carries
+  its message's number, `End::message`), and the popup reads the seat's view before it (`Seats::view_before`, its record
+  folded again). The engine's own answers (Visions, the dig, the guards' kinds) are the game's now: `MCL-STUB-187`.
 - **A row of the town list** is its slot's town by its entrance (`TownOf::Listed`, as the town screen's `TownAsked::door`): the
   view's list may stand in another order (a town taken) or lack one (a town lost).
 - **A look let go before its answer** is forgotten (`Session::forget_looks`): the next press on the tile asks again.

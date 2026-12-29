@@ -5761,11 +5761,11 @@ impl Loop {
     }
 
     /// How far the map is behind what its host told, on another player's turn (E24 L3, R-l3-5): the
-    /// number of the first message whose changes no walk shown reached yet; none where the map shows
-    /// all of it, or a walk again (`Draw::replaying`). The original has one state, which another
-    /// machine's messages change one after another as it shows them (`network_map_message` 0x482010:
-    /// a hero's step walked, then `town_change_owner`), so a popup under a walk tells the map as it was
-    /// before the walk's end.
+    /// number of the first message whose changes it does not show yet, held by a popup or a box of the
+    /// viewer's, a walk shown or a battle to come; none where it shows all of it, or a walk again
+    /// (`Draw::replaying`). The original has one state, which another machine's messages change one
+    /// after another as it shows them (`network_map_message` 0x482010: a hero's step walked, then
+    /// `town_change_owner`), so a popup never tells more than the map under it.
     #[must_use]
     pub fn behind(&self) -> Option<u32> {
         let told = |walk: &Steps| {
