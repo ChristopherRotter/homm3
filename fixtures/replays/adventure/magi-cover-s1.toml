@@ -37,18 +37,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e12-magi-36.h3m"
 hash = "0xaecf696f07ff4567"
-import_version = 44
+import_version = 45
 
 [result]
 day = 2
-final_hash = "0xaa5e8a8a919fddb9"
+final_hash = "0xd791eb3c059c5cbe"
 
 [[players]]
 colour = 0
