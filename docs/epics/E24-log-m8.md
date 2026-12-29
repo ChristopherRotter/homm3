@@ -2636,3 +2636,32 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   tests on the installation; `ci.yml` 52498603500 all but one property test of the ai lane's (`h3-sim`'s
   `two_games_alike_to_a_player_are_seen_alike`, a random game; nothing of this branch is in its crates).
 - **Sounds:** none new.
+
+### M8, the third look: the others' walks as they happen, and all of them at one's own turn (2026-12-29)
+
+- **The start:** the user's third look by hand (kit 6, parts 3 and 4, 17:44; `QUESTIONS-ANSWERED.md`, MCL-Q336 and MCL-Q193
+  again); `map-client/e24-m8-live`. The client alone: no server, protocol, engine or hash change.
+- **Built** (design-m8 §8.69): `timeline/aside.rs`, a walk drawn aside in the view that stands (`Walking::aside`,
+  `Draw::aside`), what fades where it lies (`Fading`, `Draw::faded`), what is laid at once (under a box or a screen of the
+  host's, `Hosted::overtaken`; more than 3 s behind; the own turn told); `timeline/missed.rs`, one replay of every turn since
+  the viewer's own, a battle against it by its outcome (`Loop::fought_again`); `timeline/before.rs`, the host's word an order
+  alone; `window/met.rs`, the meeting told at once. `timeline/parts.rs`, `Delayed` and `misses_anew` gone.
+- **Order:** what the host tells is taken where it was told, a walk showing or not: a graft waits for the word or box
+  told before it (`Loop::host_first`), a word is no earlier than the graft told before it (`Loop::grafted_at`).
+- **Tests:** `timeline/tests/aside.rs` (20; it takes `before.rs`' place), `missed.rs`, `defends.rs`; the scene's (the picture at
+  the view's middle, moved); `play/tests/attacks.rs` (4; `before.rs` until now), `met.rs` (3), `missed.rs` over the loopback.
+- **Found with it:** a replay run on by `Replay::at` alone keeps each change with its whole loop (`Replay::after` forgets
+  them, which the window calls at each pass). The running map's comparison waited so for maps that stand at an open box
+  or a battle asked of the host, never settled, and was killed at 4.2 GB. It waits for the walks alone now, ten minutes
+  of the map's at most.
+- **Runs on the installation, in windows over a local server:** `defend` (the computer's walk, its battle, Red's own hero fading
+  at its place in the replay), `meet`, `duel`, `judgement-day.online`: every frame read back exact, made afresh the same and the
+  headless loop's; a walk, an attack and the replay after it looked at frame by frame.
+- **The waiting view's cost:** a map of 144 x 144 with seven computers' heroes about the viewer's, three turns, each of them walking
+  in the view (`--check` on, its own second composing and reading back counted in): 30 to 37 % of a CPU while waiting, 41 to 43 % in
+  the replay, 12 % standing idle; a frame made in 1.6 ms (median; p95 6.5, max 31.5); 436 MB at its highest in play, 0.3 MB more
+  after three turns. *Myth and Legend* (144 x 144, two levels, eight players), three turns, none of their heroes in sight: 435 MB,
+  flat.
+- **Checks:** CHECKS
+- **Sounds:** none new: a walk aside, what fades in it and the replay are silent, as the walks were.
+- **Left:** the original's own button (`MCL-STUB-7`), a computer's attack in a hot seat's play (`MCL-STUB-13`), as before.
