@@ -3365,30 +3365,53 @@ python3 clients/capture/h3shell.py run --group hota [--record]   # hota-map, hot
 
 ## HD
 
-E29 M1 T2 (*provisional*; the client lane; what HD changes: `docs/rules/surveys/E29-hd.md`). Plain HD 5.8.0 on the
+E29 M1 T2, M2 T2 (*provisional*; the client lane; what HD changes: `docs/rules/surveys/E29-hd.md`). Plain HD 5.8.0 on the
 SoD game, without HotA (E29's reference), runs in an instance of its own: run directory `original-data/hd/wine/game`,
 prefix `~/.wine-hd`. `hd-setup.sh` makes it from `setup.sh`'s staging set and HD's files
 (`original-data/hd/hd-5.8.0.tar`, 44 MB, on the user's computer in the repo's `original-data/hd/`; the script unpacks it
 into `original-data/hd/install`), their SHA-256 checked. The recipes are `h3shell.py`'s, group `hd` (`shell/hd.toml`,
-digests in `shell/kept/hd.txt`):
+digests in `shell/kept/hd.txt`), each at four sizes, one size a call and a display a size:
 
 ```
 clients/capture/hd-setup.sh
-export H3_RUN=$PWD/original-data/hd/wine WINEPREFIX=~/.wine-hd H3_DISPLAY=:96 \
-    H3_EXE='_HD3_Data\Heroes3.exe' H3_SIZE=1024x768
-python3 clients/capture/h3shell.py run --group hd [--record]
+(cd clients && cargo build --release -p h3-client -p h3-battle-client -p h3-map-client)   # the recipes' own maps, the viewer
+export H3_RUN=$PWD/original-data/hd/wine WINEPREFIX=~/.wine-hd H3_EXE='_HD3_Data\Heroes3.exe'
+for s in 800x600:95 1024x768:96 1180x664:94 1920x1080:93; do      # about 8 minutes a size, each recipe twice
+    H3_SIZE=${s%:*} H3_DISPLAY=:${s#*:} python3 clients/capture/h3shell.py run --group hd [--record]
+done
+env -u H3_EXE python3 clients/capture/h3shell.py drawn --group hd [--record]   # ours, no Wine: 800 x 600 until E29 M2 T1
 ```
 
 - **The instance:** `H3_EXE` as above makes `h3drive.py` start HD as its launcher does, HD's own copy of SoD 3.2 with
   the pack's name as the argument, **without a network** (`unshare -n`, as root): HD's crash window offers to send a
-  report, and nothing of ours goes there. `H3_SIZE` is the display's and HD's resolution; a recipe's `size` must match it.
+  report, and nothing of ours goes there. `H3_SIZE` is the display's and HD's resolution; `run` takes the recipes of its size.
+- **A recipe at several sizes** (M2 T2; `sizes`): it stands for one a size, `hd-map@1024x768`; `--only hd-map` names them
+  all. Its points are the original's at 800 x 600 with the letter of what they stand on (`h3shell.py`'s `STEPS`: `c` a
+  centred screen, `b` the battle, `g` the Thieves' Guild, `r` the side panel, `h` the map by the hero's tile), so a new size
+  needs no new numbers; `tall:` before a step takes it from 664 lines on. The rules are the survey's §3, tested.
+- **800 x 600 too:** there HD shows what it changes besides the size (its bars' art, the scenario screen's place), and the
+  viewer compares today. **To tell HD's change from a fault of ours,** play the same recipe on the original: a copy of it
+  without `exe`, `sizes = ["800x600"]`, in a scratch group (never committed), in the GOG instance. T2 did: ours is the original
+  to the pixel in every window of the group (E24's Kingdom Overview and puzzle on its branch), and four faults of ours came out.
+- **`shot` and `box`:** a `shot` is the whole screen, for the layouts; a `box` one window of it, whose digest is the same at every
+  size where HD only moves the window (`test_h3shell.py` holds that), so a layout task can check a window before the map behind it.
+- **The recipes' own map** (`map_situation = "hd.toml"`, `shell/maps/`; a map situation as the map client's, written by
+  `h3-map-view situation`, compressed by the harness): every hero, town and army given, the start's bonus the one artifact
+  the map leaves (`banned_artifacts`; Artifact chosen in the advanced options), the difficulty chosen (HD opens at Expert,
+  the original at Normal), so nothing of a new game is a draw but the phase of the heroes' flags (masked).
+- **Into play in small steps:** after Begin the recipes cross the map's fade in 50 ms steps. The viewer hands over to play
+  at the end of the step that reaches the black: a long one there starts play's animations late, and every flag and pose differs.
+- **The extras** that have a switch are off (`HD_EXTRAS_OFF`), as ours are not built (E29 M3); a recipe with `extras = true`
+  has HD's defaults (`hd-battle-extras`, `hd-quick`). Those without one are masked, each named at the top of `hd.toml`.
 - **Settings:** HD keeps the game's settings and its own in `_HD3_Data/Settings/sod.ini`, not in the registry. Each run
   writes it from HD's defaults with setup.sh's values, the harness's (`HD_SETTINGS`: the 16-bit DirectDraw renderer, one
-  thread, the game's own frame rate, no update, no extra saves, **HD+ off**: the reference, E29's decision 8) and the
-  recipe's `hd` table. With HD+ on (`hd-quick`; E33's features) its quick combat has a switch of its own, `HD.QuickCombat`.
+  thread, the game's own frame rate and cursor, no update, no extra saves, **HD+ off**: the reference, E29's decision 8),
+  the extras' (above) and the recipe's `hd` table. With HD+ on (`hd-quick`; E33's features) its quick combat has a switch of its own, `HD.QuickCombat`.
 - **The clock** is `xdd.dll`'s, frozen from the first read as in the shell's recipes; a new game's draws follow from it.
-  All seven recipes (23 shots, at least one per class of screen in the survey's §3) came out the same twice, no box masked.
+  Every shot is the same twice.
 - **The maps' file dates** are set to one time: HD's scenario screen shows them.
+- **A shot that repeats another's digest is a stuck recipe:** M1 kept the Kingdom Overview as the spell book, the system
+  options and the puzzle too (with HD+ off Escape does not close it, and the group was recorded again without a look at the shots).
 - **A battle:** `situation = "grass.toml"` plays a map of the battle's captures (`h3-view situation`, the release build of
   `h3-battle-client`); its key, Right, steps into the battle. The walk and the load take real time: `wait` steps before the clock moves on (without
   them one run in six showed the idle poses a frame apart).

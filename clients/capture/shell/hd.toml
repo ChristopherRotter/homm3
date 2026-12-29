@@ -1,113 +1,156 @@
-# E29 M1 T2: plain HD 5.8.0 (HD's own copy of SoD 3.2 with HD_SOD.dll) in its own instance
-# (hd-setup.sh; the runbook, "HD"), one recipe per class of screen the survey found
-# (docs/rules/surveys/E29-hd.md §3); run with H3_RUN, WINEPREFIX, H3_EXE='_HD3_Data\Heroes3.exe'
-# and H3_SIZE=1024x768. HD's settings are its defaults with the harness's over them (h3shell.py,
-# HD_SETTINGS): HD+ off, the reference (E29, decision 8), but for hd-quick, which exists only with it.
+# E29 M1 T2, M2 T2: plain HD 5.8.0 (HD's own copy of SoD 3.2 with HD_SOD.dll) in its own instance
+# (hd-setup.sh; the runbook, "HD"), the screens of the survey's layouts
+# (docs/rules/surveys/E29-hd.md, sections 2.1 and 3), each recipe at four sizes: the original's,
+# where HD shows what it changes besides the size and the viewer compares today, and the three E29
+# builds for, 1024 x 768, the user's 1180 x 664 (HD's least height with the long lists) and
+# 1920 x 1080. Run with H3_RUN, WINEPREFIX, H3_EXE='_HD3_Data\Heroes3.exe', H3_SIZE and a display a
+# size. HD's settings are its defaults with the harness's over them (h3shell.py, HD_SETTINGS,
+# HD_EXTRAS_OFF): HD+ off, the reference (E29, decision 8), but for hd-quick, which exists only with
+# it, and the extras that have a switch off but where `extras` says so.
 #
-# The coordinates are the 1024 x 768 screen's: a centred window's are the original's plus
-# (112, 84); the side panel's buttons stand in two columns (918 and 951) at 211 + 32 k. New Game
-# and Single Scenario (755, 159), Begin (609, 637). The new game's draws are the frozen clock's
-# seed, the same in every run: Deemer (Dungeon) on Xathras' Prize, whose opening event Return
-# closes. The pointer waits at (600, 600), over the map's rock.
+# The points are the original's with the anchor of what they stand on (h3shell.py, STEPS). A `shot`
+# is the whole screen; a `box` one window of it, whose digest is the same at every size when HD only
+# moves it. The masks are what E29 M3 builds and the survey names: hd-shell's 4 x 4 mark (HD-83), a
+# letter's pixel (HD-66), the hero screen's third button (HD-29), specialty (HD-82) and banner
+# (HD-65), the system options' sixth box (HD-22) and chosen speed (HD-65), and from 664 lines on the
+# side panel's four new buttons (HD-14); and the heroes' flags, whose phase each load draws.
+#
+# In play the map is maps/hd.toml, where nothing else is drawn by lot. After Begin the clock crosses
+# the map's fade in 50 ms steps: the viewer hands over to play at the end of a step, so a longer one
+# would start play's animations late.
 
 [[recipe]]
 id = "hd-shell"
-what = "E29 T2: the full-screen class: the main menu, the scenario screen, its list, HD's random map setup, the advanced options"
+what = "HD-2: the full-screen class: the main menu, New Game's, the scenario screen, its list, HD's random map setup, the advanced options"
 exe = "_HD3_Data\\Heroes3.exe"
-size = "1024x768"
+sizes = ["800x600", "1024x768", "1180x664", "1920x1080"]
 maps = ["Xathras Prize.h3m"]
 steps = [
-  "move:560,40", "step:3000:100", "shot:menu", "click:755,159", "step:500", "click:755,159", "step:1000",
-  "shot:scenario", "click:640,174", "step:500", "shot:list", "click:640,198", "step:500", "shot:random",
-  "click:640,602", "step:500", "shot:advanced",
+  "move:c400,560", "step:3000:100",
+  "mask:c0,370,4,374", "shot:menu", "box:menu-box:c0,0,800,600", "unmask",
+  "click:c643,75", "move:c400,560", "step:500", "shot:new", "box:new-box:c0,0,800,600",
+  "click:c643,75", "step:1000", "click:c553,479", "move:c400,590", "step:200", "shot:scenario", "box:scenario-box:c0,0,800,600",
+  "click:c528,90", "step:500", "shot:list", "box:list-box:c0,0,800,600",
+  "click:c528,114", "step:500", "shot:random", "click:c528,518", "step:500", "shot:advanced", "box:advanced-box:c0,0,800,600",
+]
+
+[[recipe]]
+id = "hd-shell-more"
+what = "HD-2: the high scores, the credits' first page, the campaigns' screen"
+exe = "_HD3_Data\\Heroes3.exe"
+sizes = ["800x600", "1024x768", "1180x664", "1920x1080"]
+maps = ["Xathras Prize.h3m"]
+steps = [
+  "move:c400,560", "step:3000:100", "click:c643,304", "move:c400,590", "step:1000", "shot:scores", "box:scores-box:c0,0,800,600",
+  "key:Escape", "step:1000", "shot:back",
+  "click:c643,414", "move:c400,590", "step:4000:50",
+  "mask:c463,553,464,554", "shot:credits", "box:credits-box:c0,0,800,600", "unmask", "key:Escape", "step:1000",
+  "click:c643,75", "step:500", "click:c646,298", "move:c400,560", "step:1000", "shot:campaigns",
 ]
 
 [[recipe]]
 id = "hd-map"
-what = "E29 T2: the grown adventure screen: a message box, the map, the quick menu (F5), the view of the world"
+what = "HD-3 to HD-6: the grown adventure screen: a new game's, explored by a Redwood Observatory, the view of the world, the puzzle; the quick menu (HD-15)"
 exe = "_HD3_Data\\Heroes3.exe"
-size = "1024x768"
-maps = ["Xathras Prize.h3m"]
+sizes = ["800x600", "1024x768", "1180x664", "1920x1080"]
+map_situation = "hd.toml"
 steps = [
-  "move:560,40", "step:3000:100", "click:755,159", "step:500", "click:755,159", "step:1000",
-  "click-wait:609,637:3000", "move:600,600", "step:6000:100", "shot:story", "key:Return", "step:500",
-  "shot:map", "click:918,243", "step:500", "shot:world", "key:Return", "step:500",
+  "move:c400,560", "step:3000:100", "click:c643,75", "step:500", "click:c643,75", "step:1000",
+  "click:c553,479", "click:c528,518", "step:500", "click:c382,145", "step:200", "click-wait:c497,553:3000",
+  "step:50", "step:50", "step:50", "step:50", "move:r700,560", "step:500:50", "move:r701,560", "step:500:50", "tall:mask:r679,228,743,292", "mask:h288,240,338,249", "shot:start",
+  "click:h208,280", "step:500", "shot:path", "unmask", "tall:mask:r679,228,743,292", "click:h208,280", "move:r700,560", "step:3500:50", "move:r701,560", "step:500:50", "shot:visit", "key:Return", "step:500:50", "move:r700,560", "step:500:50",
+  "mask:h300,240,320,249", "mask:h416,240,434,249", "shot:map", "unmask",
+  "key:v", "step:1000:50", "shot:world", "key:Escape", "step:1000:50",
+  "key:p", "step:3000:50", "tall:mask:r679,228,743,292", "shot:puzzle", "unmask", "key:Escape", "step:1000:50",
   "key:F5", "step:500", "shot:quick",
 ]
 
 [[recipe]]
 id = "hd-windows"
-what = "E29 T2: the windows over the map: the hero screen, the kingdom overview, the doubled spell book, the system options, the puzzle"
+what = "HD-7: the windows over the map: the hero screen, the kingdom overview, the spell book (HD-32), the system options"
 exe = "_HD3_Data\\Heroes3.exe"
-size = "1024x768"
-maps = ["Xathras Prize.h3m"]
+sizes = ["800x600", "1024x768", "1180x664", "1920x1080"]
+map_situation = "hd.toml"
 steps = [
-  "move:560,40", "step:3000:100", "click:755,159", "step:500", "click:755,159", "step:1000",
-  "click-wait:609,637:3000", "move:600,600", "step:6000:100", "key:Return", "step:500",
-  "click:865,211", "step:300", "click:865,211", "step:1000:50", "shot:hero", "key:Escape", "step:500",
-  "click:918,211", "step:1000:50", "shot:kingdom", "key:Escape", "step:500",
-  "click:951,339", "step:1500:50", "shot:book", "key:Escape", "step:1500:50",
-  "click:951,371", "step:500", "shot:system", "key:Escape", "step:500",
-  "click:918,275", "step:3000:50", "shot:puzzle",
+  "move:c400,560", "step:3000:100", "click:c643,75", "step:500", "click:c643,75", "step:1000",
+  "click:c553,479", "click:c528,518", "step:500", "click:c382,145", "step:200", "click-wait:c497,553:3000",
+  "step:50", "step:50", "step:50", "step:50", "move:r700,560", "step:500:50", "move:r701,560", "step:500:50",
+  "click:r641,220", "move:c700,560", "step:1000:50", "tall:mask:r679,228,743,292",
+  "mask:c435,437,654,473", "mask:c132,192,186,227", "mask:c669,14,744,79", "shot:hero", "box:hero-box:c64,7,736,593", "unmask", "key:Escape", "step:500",
+  "key:c", "step:1500:50", "tall:mask:r679,228,743,292", "shot:book", "key:Escape", "step:1500:50",
+  "mask:c405,271,608,295", "mask:c235,133,281,165", "key:o", "step:500", "shot:system", "box:system-box:c159,56,640,543", "unmask", "key:Escape", "step:500",
+  "tall:mask:r679,228,743,292", "key:k", "step:1000:50", "shot:kingdom", "box:kingdom-box:c0,0,800,600",
 ]
 
 [[recipe]]
 id = "hd-town"
-what = "E29 T2: the town screen over the darkened map, the Thieves' Guild (G), Recruit All (the fort's icon), the Tavern"
-# Deemer walks two tiles south of the gate first, (402, 408), so that nobody visits the town.
+what = "HD-8, HD-9: the town screen over the darkened map, the Thieves' Guild (G, HD-27), the Tavern, Recruit All (HD-36)"
 exe = "_HD3_Data\\Heroes3.exe"
-size = "1024x768"
-maps = ["Xathras Prize.h3m"]
+sizes = ["800x600", "1024x768", "1180x664", "1920x1080"]
+map_situation = "hd.toml"
 steps = [
-  "move:560,40", "step:3000:100", "click:755,159", "step:500", "click:755,159", "step:1000",
-  "click-wait:609,637:3000", "move:600,600", "step:6000:100", "key:Return", "step:500",
-  "click:402,408", "step:500", "click:402,408", "step:4000:50",
-  "click:998,227", "step:300", "click:998,227", "move:560,300", "step:2000:50", "shot:town",
-  "key:g", "step:500", "shot:guild", "key:Escape", "step:500",
-  "click:250,516", "move:560,300", "step:500", "shot:all", "key:Escape", "step:500",
-  "click:360,410", "move:560,300", "step:1000:50", "shot:tavern",
+  "move:c400,560", "step:3000:100", "click:c643,75", "step:500", "click:c643,75", "step:1000",
+  "click:c553,479", "click:c528,518", "step:500", "click:c382,145", "step:200", "click-wait:c497,553:3000",
+  "step:50", "step:50", "step:50", "step:50", "move:r700,560", "step:500:50", "move:r701,560", "step:500:50",
+  "click:r771,222", "step:300", "click:r771,222", "move:c448,216", "step:2000:50", "tall:mask:r679,228,743,292", "shot:town", "box:town-box:c0,0,800,600",
+  "click:c28,293", "move:c448,560", "step:1000:50", "key:t", "step:500", "shot:guild", "box:guild-box:g0,0,800,600",
 ]
 
 [[recipe]]
 id = "hd-meeting"
-what = "E29 T2: the enlarged exchange screen (the swap manager): a hero hired in the town meets Deemer"
+what = "HD-7: the exchange screen (HD-31's large form): the Knight steps to the Ranger beside him"
 exe = "_HD3_Data\\Heroes3.exe"
-size = "1024x768"
-maps = ["Xathras Prize.h3m"]
+sizes = ["800x600", "1024x768", "1180x664", "1920x1080"]
+map_situation = "hd.toml"
 steps = [
-  "move:560,40", "step:3000:100", "click:755,159", "step:500", "click:755,159", "step:1000",
-  "click-wait:609,637:3000", "move:600,600", "step:6000:100", "key:Return", "step:500",
-  "click:402,408", "step:500", "click:402,408", "step:4000:50",
-  "click:998,227", "step:300", "click:998,227", "move:560,300", "step:2000:50",
-  "click:360,410", "step:1000:50", "click:633,513", "step:1000:50", "key:Escape", "step:1000:50",
-  "click:402,400", "move:600,600", "step:500", "shot:path",
-  "click:402,400", "move:600,600", "step:4000:50", "shot:meeting",
+  "move:c400,560", "step:3000:100", "click:c643,75", "step:500", "click:c643,75", "step:1000",
+  "click:c553,479", "click:c528,518", "step:500", "click:c382,145", "step:200", "click-wait:c497,553:3000",
+  "step:50", "step:50", "step:50", "step:50", "move:r700,560", "step:500:50", "move:r701,560", "step:500:50",
+  "click:h336,280", "move:r700,560", "step:500", "tall:mask:r679,228,743,292", "mask:h288,240,338,249", "shot:path", "unmask", "tall:mask:r679,228,743,292", "click:h336,280", "move:r700,560", "step:3500:50", "move:r701,560", "step:500:50", "shot:meeting",
 ]
 
 [[recipe]]
 id = "hd-quick"
-what = "E29 T2: HD+'s quick combat, its result shown with Cancel to fight the battle on the screen"
+what = "E29 M1 T2: HD+'s quick combat (HR-13), its result shown with Cancel to fight the battle on the screen"
 exe = "_HD3_Data\\Heroes3.exe"
-size = "1024x768"
+sizes = ["1024x768"]
 situation = "grass.toml"
 hd = { "HD+" = 1, "HD.QuickCombat" = 1 }
+extras = true
 steps = [
-  "move:560,40", "step:3000:100", "click:755,159", "step:500", "click:755,159", "step:1000",
-  "click-wait:609,637:3000", "move:600,600", "step:6000:100", "shot:map",
-  "key:Right", "move:600,740", "step:3000:50", "shot:result",
+  "move:c448,20", "step:3000:100", "click:c643,75", "step:500", "click:c643,75", "step:1000",
+  "click-wait:c497,553:3000",
+  "step:50", "step:50", "step:50", "step:50", "move:c488,516", "step:1000:50", "shot:map",
+  "key:Right", "move:c488,656", "step:3000:50", "shot:result",
 ]
 
 [[recipe]]
 id = "hd-battle"
-what = "E29 T2: the battle screen (the battle captures' grass situation): the creature queue, the heroes' and stacks' information beside the field"
+what = "HD-10, HD-11: the battle over the darkened map (the battle captures' grass situation), the field, the panel in two rows; the queue (HD-45), the windows beside the field (HD-47)"
 exe = "_HD3_Data\\Heroes3.exe"
-size = "1024x768"
+sizes = ["800x600", "1024x768", "1180x664", "1920x1080"]
 situation = "grass.toml"
 # The walk into the battle and its load take real time: `wait` lets them end before the clock moves
 # on (without it one run in six showed the idle poses a frame apart).
 steps = [
-  "move:560,40", "step:3000:100", "click:755,159", "step:500", "click:755,159", "step:1000",
-  "click-wait:609,637:3000", "move:600,600", "step:6000:100",
-  "settle:1", "key:Right", "step:200:50", "wait:2", "step:200:50", "wait:2", "step:200:50", "wait:2",
-  "move:600,740", "step:2400:50", "shot:battle",
+  "move:c448,20", "step:3000:100", "click:c643,75", "step:500", "click:c643,75", "step:1000",
+  "click-wait:c497,553:3000",
+  "step:50", "step:50", "step:50", "step:50", "move:c488,516", "step:1000:50",
+  "settle:1", "key:Right", "step:200:10", "wait:2", "step:200:10", "wait:2", "step:200:10", "wait:2",
+  "move:b400,598", "step:2400:50", "shot:battle", "box:field-box:b0,0,800,556",
+]
+
+[[recipe]]
+id = "hd-battle-extras"
+what = "HD-45 to HD-47 (E29 M3): the same battle with HD's extras as its defaults have them: the queue in the panel's second row, the heroes' and stacks' windows beside the field"
+exe = "_HD3_Data\\Heroes3.exe"
+sizes = ["1024x768", "1180x664", "1920x1080"]
+situation = "grass.toml"
+extras = true
+steps = [
+  "move:c400,560", "step:3000:100", "click:c643,75", "step:500", "click:c643,75", "step:1000",
+  "click-wait:c497,553:3000",
+  "step:50", "step:50", "step:50", "step:50", "move:c488,516", "step:1000:50",
+  "settle:1", "key:Right", "step:200:10", "wait:2", "step:200:10", "wait:2", "step:200:10", "wait:2",
+  "move:b400,598", "step:2400:50", "shot:battle",
 ]

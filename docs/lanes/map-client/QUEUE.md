@@ -83,7 +83,8 @@ that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 lea
 - 2026-12-29 (the client lane, E29 M1, CLT-Q200, the user): **E29 is split by screen; yours are the adventure screen and what opens from
   it** (`docs/epics/E29-hd-mod.md`, decision 9; M2's T5 and T6: the grown adventure screen, the windows over the map; `E29-hd.md` §3 has
   every place). They start after E24's last task and the client lane's T1 to T3 (the size a value, the frame, the darkened map). The
-  harness records HD at 1024 × 768 already (`clients/capture/README.md`, "HD"). M3's extras of your screens: `E29-hd.md` §2.2.
+  harness has HD at 1024 × 768, 1180 × 664, 1920 × 1080 and 800 × 600 (T2, 2026-12-29; `clients/capture/README.md`, "HD"), and `E29-hd.md` §3.1 lists
+  what HD draws otherwise at any size: T5's bars and minimap, T6's town and guild. M3's extras of your screens: `E29-hd.md` §2.2.
 
 - 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batch MC, wave 2: after C1 and A1.2, best when E24 has closed**): HotA on the map and its three
   town screens, MC1 to MC4 of `docs/epics/E34-hota.md`, one checkpoint at its end. Known already: the ambient sounds by

@@ -1,7 +1,7 @@
 # E29 — The HD mod's content: layouts, interface extras and fix toggles
 
 Status: **M1 closed** (2026-12-29, with the user, CLT-Q200): plain HD surveyed and running in the capture
-harness; **M2 refined, starts once E24's last task is merged** (decision 10); M3, M4 sketched.
+harness; **M2 in progress: T2 done** (2026-12-29); T1 starts once E24's last task is merged (decisions 10, 12); M3, M4 sketched.
 Refined 2026-11-30 (M0).
 Lanes: **client** and **map-client**, split by screen (decision 6); the epic file is the client
 lane's. Follows E17, E24 and E27 (the compositor, the layouts as data, the capture harness under
@@ -67,11 +67,14 @@ The user, 2026-12-29 (M1 T3, CLT-Q200), on the survey:
     invited in the Tavern (HR-15), the Castle Gate to allied Infernos (HR-16), random map templates of one's own with the
     roads' kinds chosen (HR-17). The other 14 of the survey's §4 are in the engine already or go to their lanes as notes.
 
+12. **T2 before E24's last task is merged** (the user, 2026-12-29, CLT-Q201), since it is the harness alone; T1 waits as decision 10 says.
+    Not chosen: T1 at once, on E24's branch or on `master` (55 files changed alike).
+
 ## M1 — The survey and the reference (closed 2026-12-29)
 
 `docs/rules/surveys/E29-hd.md` (80 features HD-1 to HD-80, the layouts' formulas, the rules HR-1 to HR-18, the count),
-`E29-hd-places.tsv` (every function HD changes); plain HD in the harness, group `hd`, 23 shots recorded twice
-(`clients/capture/README.md`, "HD"). The scope and the refinement's facts: `E29-archive.md`; the record: `E29-log.md`.
+`E29-hd-places.tsv` (every function HD changes); plain HD in the harness, group `hd`, 23 shots recorded twice (three of them the
+same stuck screen, found and replaced by M2 T2; `clients/capture/README.md`, "HD"). The scope and the refinement's facts: `E29-archive.md`; the record: `E29-log.md`.
 
 ## M2 — The layouts (refined 2026-12-29)
 
@@ -85,10 +88,9 @@ layout option is the client's own setting, never a game's. *Sounds:* none new; a
   about 25 files of `clients/crates`); an origin per screen in the layout format; mouse and dialogs by the origin; fades and
   dissolves over the whole screen (HD-12). *Acceptance:* `drawn` unchanged at 800 × 600; at 1024 × 768 every screen at the
   survey's place on black. *Depends on:* E24's last task merged.
-- **T2 — Ours beside HD's** (client; harness). `h3shell.py drawn` for the group `hd` (a recipe's `size` given to the viewer), the
-  sizes 1180 × 664 (the user's) and 1920 × 1080 recorded beside 1024 × 768; the new game's draws made the engine's, or
-  masked, as the shell's "Into play" recipes do. *Mind:* `h3mem.py` does not know SoD 3.2's data addresses.
-  *Depends on:* no task (the harness alone); starts with M2 (decision 10).
+- **T2 — Ours beside HD's** (client; harness): **done 2026-12-29** (`E29-log.md`). The group `hd` at 800 × 600, 1024 × 768, 1180 × 664 and
+  1920 × 1080 on a map without draws, HD's extras off or masked; `drawn` compares ours at 800 × 600 today. What HD draws otherwise at any
+  size: the survey's §3.1. *Left to T1:* `drawn` gives the viewer a recipe's `size` (`drawn_command` leaves the others out until then).
 - **T3 — The full-screen class** (client): HD-2, the frame and the leather behind the menus, the scenario screen, campaign,
   loading, scores, credits, clips; the windows' frame line and shadow (HD-7's look, a piece both lanes use) and the darkened map
   behind a screen (HD-8, HD-10's look). *Depends on:* T1, T2.
