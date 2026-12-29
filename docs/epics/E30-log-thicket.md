@@ -394,12 +394,12 @@ water, the attempts from 120, 60, 51 to 153 and 108 to 216 more seeds a size. Al
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **`base:faithful`:** redraws, recounts, moves | 1, 50, 0 | 1, 20, 0 | 2, 30, 100 | 1, 30, 80 | 2, 30, 70 | 0, 40, 110 | 0, 30, 60 | 0, 50, 300 |
 | `sod:default` | **1.93** | **1.97** | **1.96** | **1.97** | **1.98** | **1.98** | **1.97** | **1.94** |
-| on `budget.sh`'s maps alone | 1.93 | 1.92 | 1.94 | 1.97 | 2.04 | 2.12 | 1.95 | 2.29 |
+| the same, put right by callgrind (part 10) | 2.04 | 2.02 | 2.00 | 1.99 | 2.00 | 2.01 | 1.98 | 1.92 |
 | `sod:fair` | 9, 100, 100 | 7, 100, 100 | 12, 100, 300 | 7, 100, 300 | 12, 100, 300 | 6, 100, 300 | 8, 100, 300 | 8, 100, 300 |
 | | **5.92** | **5.55** | **5.83** | **5.97** | **5.92** | **5.80** | **5.78** | **5.96** |
 | **`base:strict-fixed`:** the same | 1, 10, 0 | 0, 13, 0 | 1, 30, 60 | 0, 30, 130 | 1, 30, 60 | 0, 47, 0 | 1, 45, 0 | 0, 40, 90 |
-| `sod:default` | **2.15** | **1.96** | **1.98** | **1.98** | **1.98** | **1.97** | **1.91** | **1.98** |
-| on `budget.sh`'s maps alone | 2.09 | 1.96 | 1.98 | 2.01 | 2.05 | 2.33 | 2.38 | 1.84 |
+| `sod:default` | **2.03** | **1.90** | **1.98** | **1.98** | **1.98** | **1.97** | **1.91** | **1.98** |
+| put right by callgrind | 2.15 | 1.99 | 2.01 | 2.02 | 2.00 | 2.00 | 1.93 | 1.97 |
 | `sod:fair` | 6, 100, 100 | 4, 100, 100 | 9, 100, 300 | 5, 100, 300 | 9, 100, 300 | 4, 100, 300 | 7, 100, 300 | 4, 50, 300 |
 | | **5.40** | **5.61** | **5.90** | **5.99** | **5.52** | **5.56** | **5.50** | **5.94** |
 
@@ -517,10 +517,46 @@ the largest map that is half the cap more at worst, so it is written down at `FI
   with that little search, 0 of 250 with the preset's. So it comes with layouts hardly
   searched, no preset's.
 
+### 10. `budget.sh` with callgrind (2026-12-29)
+
+`sod:default` as it is now, `benches/rmg/budget.sh --each`, and the same with `-- --profile base:strict-fixed`, divided by
+that rule's own old cost (`E30-log-kinds.md`). Millions of instructions a map, means over 15, 9, 7 and 6 maps a water:
+
+| | S | S2 | M | M2 | L | L2 | XL | XL2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`base:faithful`:** the original, old | 242 | 396 | 1 244 | 1 587 | 2 984 | 4 315 | 5 846 | 8 260 |
+| the original today | 106 | 209 | 437 | 780 | 1 173 | 2 118 | 2 355 | 4 174 |
+| ours | 494 | 780 | 2 464 | 3 153 | 6 155 | 9 264 | 11 452 | 18 781 |
+| of it the search for the layout | 195 | 308 | 697 | 783 | 1 563 | 3 884 | 7 024 | 7 752 |
+| **times the old cost, callgrind** | **2.04** | **1.97** | **1.98** | **1.99** | **2.06** | **2.15** | **1.96** | **2.27** |
+| DynamoRIO's count of the same maps | 1.93 | 1.92 | 1.94 | 1.97 | 2.04 | 2.12 | 1.95 | 2.29 |
+| with all seeds' attempts (the final table, put right) | 2.04 | 2.02 | 2.00 | 1.99 | 2.00 | 2.01 | 1.98 | 1.92 |
+| **`base:strict-fixed`:** the original, old | 226 | 297 | 1 044 | 1 249 | 2 749 | 3 412 | 5 433 | 6 202 |
+| the original today | 129 | 174 | 432 | 606 | 1 164 | 1 663 | 2 427 | 3 144 |
+| ours | 472 | 591 | 2 103 | 2 557 | 5 698 | 8 049 | 13 070 | 11 371 |
+| of it the search for the layout | 179 | 311 | 832 | 885 | 1 938 | 2 474 | 2 538 | 4 053 |
+| **times the old cost, callgrind** | **2.09** | **1.99** | **2.01** | **2.05** | **2.07** | **2.36** | **2.41** | **1.83** |
+| DynamoRIO's count of the same maps | 1.97 | 1.90 | 1.98 | 2.01 | 2.05 | 2.33 | 2.38 | 1.84 |
+| with all seeds' attempts (the final table, put right) | 2.15 | 1.99 | 2.01 | 2.02 | 2.00 | 2.00 | 1.93 | 1.97 |
+
+(S2's 1.90 by `strict-fixed` is reckoned from the count with 20 recounts.)
+
+**Where the two differ, and why.**
+
+- **On L2 and XL2 by `faithful`, on L2 and XL by `strict-fixed`** the script says 2.15 to 2.41. That is the few maps: 18 or 21 a size, and one
+  made two or three times costs as much as three to six others. On these maps XL by `strict-fixed` takes 1.33 attempts, on 234 it takes 1.17. The table takes
+  the attempts from all seeds, so it is what counts.
+- **On S the table was wrong.** DynamoRIO counts the whole process, and 599 million of it were taken for the start; on S it is 570 to
+  575 now. That is 0.1 times the old cost of S and 0.01 of XL's. Recounts are a little dearer by callgrind as well. So `faithful`'s S takes
+  2.04, its S2 2.02, and they stay, as its table is final. By `strict-fixed` S keeps 10 recounts and S2 has 13 for 20 (20: 2.06). `sod:fair`'s
+  prices on S and S2 are 0.1 to 0.2 too low in the table for the same reason, about six times at most.
+- **One map is refused:** L by `strict-fixed`, normal water, seed 1: no start for one of the players on any of four attempts, before this
+  part's changes too. The original makes it, so the script ends there; L was run a water at a time, normal water from seed 2.
+
 ### Still open
 
 - The trade of part 7 for `faithful`'s L2, XL and XL2, and for XL2 by `strict-fixed`: a map made again out of the search for the layout.
 - A few made-up small worlds (11 of 267 000 in the review, e.g. its 1274307) keep a way beside a place that the plan reaches only past
   a guard: `why` counts cells, not places.
-- The prices by `benches/rmg/budget.sh` with callgrind, on a quiet machine.
+- `benches/rmg/budget.sh` ends where a preset is refused a map the original makes (part 10). It could take the next seed and say so.
 - A redraw without a forced way round a guard could be kept before a fairer one with one. One map in 939 asks for it. Not built.
