@@ -88,6 +88,7 @@
 //! open battle the seat only sees gets none: its messages then go on as before at the next
 //! `GameEvents` or the call's end); a seat's turn, level-up and battle read from its own view.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use h3_battle_client::battle::Remote as _;
@@ -736,6 +737,9 @@ pub struct Seats<H> {
     opening: Vec<Option<Opening>>,
     /// How many times a player's messages began anew (E24 M8 T8a, [`Seats::renew`]).
     renewed: u32,
+    /// The view last asked of before a message ([`Seats::view_before`]), by its player, the message's
+    /// number and `renewed` then: a popup asks at every pass of the window.
+    before: RefCell<Option<([u32; 3], GameObservation)>>,
     /// The queries sent and not answered yet (E24 M8 T5a, [`Seats::ask`]), in the order sent (the
     /// host's answers come in it), each by its player and whether it is still wanted (not when
     /// its player commanded since: its answer would tell the state before the command).
@@ -813,6 +817,7 @@ impl<'r> HotSeat<'r> {
             given: vec![0; seats.len()],
             opening: vec![None; seats.len()],
             renewed: 0,
+            before: RefCell::default(),
             seats,
             fights: VecDeque::new(),
             asked: VecDeque::new(),
@@ -1867,9 +1872,22 @@ impl<H: Host> Seats<H> {
     }
 
     /// `player`'s view as the messages it was told before the one numbered `n` left it (E24 L3, R-l3-5):
-    /// the game as a map behind what it was told shows it; none where its record begins later.
+    /// the game as a map behind what it was told shows it; none where its record begins later. The
+    /// last one asked is kept: its messages are folded once, not at each pass (R-l12-7: about 2 300 of
+    /// them on a small map's day 29).
     #[must_use]
     pub fn view_before(&self, player: PlayerId, n: u32) -> Option<GameObservation> {
+        let of = [player.raw().into(), n, self.renewed];
+        if let Some((_, view)) = self.before.borrow().as_ref().filter(|(k, _)| *k == of) {
+            return Some(view.clone());
+        }
+        let view = self.folded_before(player, n)?;
+        *self.before.borrow_mut() = Some((of, view.clone()));
+        Some(view)
+    }
+
+    /// [`Seats::view_before`], folded.
+    fn folded_before(&self, player: PlayerId, n: u32) -> Option<GameObservation> {
         let told = self.told.get(player.index())?;
         let later = |m: &ServerMessage| number(m).is_some_and(|k| k >= n);
         let told = told.split(later).next().unwrap_or_default();
@@ -2574,6 +2592,7 @@ impl<H: Host> Seats<H> {
             given: vec![0; seats.len()],
             opening: vec![None; seats.len()],
             renewed: 0,
+            before: RefCell::default(),
             batches: vec![0; seats.len()],
             turns: vec![(None, Vec::new()); seats.len()],
             attacks: Vec::new(),

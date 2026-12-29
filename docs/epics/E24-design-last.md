@@ -1621,8 +1621,9 @@ picture is the box's too, no longer the town's under it (it opened a dwelling's 
 Read already (E24-design-m7 §7.45): `apply_timed_event` 0x4CD710 adds each amount, sets the player's to 0 where it falls below, and
 the box pictures the change made. A hot seat's cover (`paint::timed_events`) did the sum without the floor, so the bar would
 show an amount below 0 and the box the map's own number; it takes the change as the town events' box does
-(`town_events::change_made`), event after event. An event with neither text nor resources opens no box here (the original's
-empty one is a slip, the user's word).
+(`town_events::change_made`), event after event. Its box is the town events' too (`town_events::message`): one, the event's own
+text or none over a picture for each change. An event with neither text nor resources opens no box here (the original's empty
+one is a slip, the user's word).
 
 ### 9.122 Town Portal to an ally's town
 

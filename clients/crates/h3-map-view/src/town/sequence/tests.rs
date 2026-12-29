@@ -2003,6 +2003,17 @@ fn a_box_s_picture_held_right_tells_what_it_is() {
     give(&mut screen, Input::RightPress([600, 300]));
     give(&mut screen, Input::RightRelease([600, 300]));
     assert_eq!(message(screen.popup.as_ref().unwrap()).0, "scholars");
+    // R-l12-1 (CLT-Q39): Enter held as the text opens and let go under it draws the OK up without
+    // its click; Escape's release is no plain box's.
+    let ok_down = |screen: &Screen<'_>| screen.popup.as_ref().unwrap().ok;
+    give(&mut screen, Input::KeyDown(Key::Return));
+    give(&mut screen, Input::RightPress(on));
+    give(&mut screen, Input::KeyUp(Key::Escape));
+    assert!(ok_down(&screen) && screen.described().is_some());
+    give(&mut screen, Input::KeyUp(Key::Return));
+    assert!(!ok_down(&screen) && screen.described().is_some());
+    give(&mut screen, Input::RightRelease(on));
+    assert_eq!(message(screen.popup.as_ref().unwrap()).0, "scholars");
     // Nothing while the mouse holds the OK, for another picture's kind or a box without one, nor
     // once no box shows.
     give(&mut screen, Input::Press(ok));
@@ -2023,12 +2034,17 @@ fn a_box_s_picture_held_right_tells_what_it_is() {
         shows: Shows::Ask {
             text: "buy it?".into(),
             picture: Some(Picture::Of(17, 0)),
-            no: false,
+            no: true,
         },
         ok: false,
     });
     screen.give_help([300, 200, 350, 250]);
     assert!(screen.helps(on));
+    // Its No, which Escape holds, goes up under the text too.
+    give(&mut screen, Input::RightPress(on));
+    give(&mut screen, Input::KeyUp(Key::Escape));
+    let shows = screen.popup.as_ref().map(|p| &p.shows);
+    assert!(matches!(shows, Some(Shows::Ask { no: false, .. })));
 }
 
 #[test]

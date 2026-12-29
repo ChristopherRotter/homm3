@@ -122,9 +122,25 @@ impl Screen<'_> {
                 self.cursor.at = super::drawn_at(self.opening.bugs, point);
                 self.cursor_line(t);
             }
+            // A key held as the text opened: its button goes up without its click (CLT-Q39).
+            Input::KeyUp(key @ (Key::Return | Key::Escape)) => self.key_let_go(t, key),
             Input::RightPress(_) | Input::KeyDown(_) | Input::KeyUp(_) => {}
         }
         true
+    }
+
+    /// The button of the box that `key` holds drawn up: No Escape's in a question, else the OK
+    /// (Yes) Enter's, over a window Escape's too.
+    fn key_let_go(&mut self, t: u32, key: Key) {
+        let window = self.opened.is_some();
+        let held = (self.popup.as_mut()).and_then(|popup| match &mut popup.shows {
+            Shows::Ask { no, .. } if key == Key::Escape => Some(no),
+            _ if key == Key::Return || window => Some(&mut popup.ok),
+            _ => None,
+        });
+        if held.is_some_and(core::mem::take) {
+            self.changed(t);
+        }
     }
 
     /// The enabled DEF button of the topmost at `point`: the box's, else the hall's (or its

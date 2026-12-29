@@ -110,20 +110,18 @@ pub struct Moment {
 impl Moment {
     /// The battle before its first turn (E17 M5 T4c2a: behind the tactics phase's message,
     /// `battle_start` 0x4631E5, before the battle loop's first idle step): no stack outlined or
-    /// marked, nothing shaded, the flags at their start frames (0x463F29). A computer's first
-    /// command, which plays from the battle's start on, has not begun either: every stack stands
-    /// on its hex, no projectile flies (E24 L12, recorded: `seat-defend-town`'s fade in).
+    /// marked, nothing shaded, the flags at their start frames (0x463F29). What acts first on its
+    /// own, a computer's stack or hero or a turret, plays from the battle's start on and has not
+    /// begun either: every stack, hero and turret stands, no projectile flies (E24 L12, recorded:
+    /// `seat-defend-town`'s fade in).
     pub fn before_first_turn(&mut self) {
         self.poses.clear();
+        self.heroes = [None; 2];
+        self.turrets = [None; 3];
         self.projectile = None;
         self.active = None;
         self.marked = None;
         self.shade.clear();
-        for (hero, start) in self.heroes.iter_mut().zip(FLAG_START) {
-            if let Some(hero) = hero {
-                hero.flag = start;
-            }
-        }
     }
 
     /// The battle at `t` of `timeline` (E17 M2 T4b-2a).

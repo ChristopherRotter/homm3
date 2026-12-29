@@ -386,6 +386,8 @@ fn a_town_s_popup_is_the_town_the_screen_shows() {
         view.show(view.t + 3_000);
         let held = told(&mut view, &mut viewed);
         assert_eq!(held, (true, before.1.clone()));
+        // The next pass asks the same (R-l12-7: its view is the one kept).
+        assert_eq!(told(&mut view, &mut viewed), held);
         view.replay.give(view.t + 1, Action::RightRelease);
         view.show(view.t + 3_000);
         let after = told(&mut view, &mut viewed);

@@ -199,7 +199,7 @@ look let go before its answer forgotten; the turn's expiry after the held text; 
 second before the input; a popup told as the screen shows the map, not as the seat's view already knows it
 (`Loop::behind`, `Seats::view_before`; new: `MCL-STUB-188`, the engine's own answers); `map.toml`'s 0x4F0B20.
 
-**Left.** `MCL-STUB-160`, `MCL-STUB-161`, `MCL-STUB-188`.
+**Left.** `MCL-STUB-160`, `MCL-STUB-188` (`MCL-STUB-161` is lifted by L12).
 
 ## L4 — After a battle
 
@@ -737,6 +737,22 @@ MCL-Q49, another builder's.)
 - The installation's tests of the hosted windows failed for L8's two (GitHub skips them): a left button did not end the
   adventure options' held help, as every held box's (`popup_run_held` 0x602A40); the puzzle map has no popup, which the tests did
   not know.
+
+**The review's findings** (2026-12-29, no must-fix), each with a test but where told:
+- R-l12-1: a key held as a box's text opens and let go under it draws its button up without its click (CLT-Q39), on the map,
+  over the town's boxes and in the town's level-up; the OK stayed stuck before.
+- R-l12-2: a turret's first shot and a computer hero's first spell do not show in the battle's fade in either.
+- R-l12-3: a map's timed event without a text has the empty text in its box, not a Pandora's Box' (`event_told` by
+  `town_events::message`); a gain and a loss stand in one box. Older than L12.
+- R-l12-4: a told box's own 15 s wait under a held text on the map too. R-l12-5: the right button's release clicks the OK of a gift's
+  box that the left one holds.
+- R-l12-6: the record player's new parts (`played_defends`, `played_lost`, `grow`) have no test of their own. The review ran
+  `h3-map-view record` over 40 records of 20 golden games, 38 to their end with every battle handed over, the last town lost and the
+  days left among them. The two of `travel-grail-lost` are refused, as every record on `e09-travel-36.h3m`: the map holds a Grail, which
+  the import takes as the setup's (since 8 December at the latest) and `engine::kept` still counts as an object. Older than this run, the
+  record player's on a map's file alone.
+- R-l12-7: measured with the development build, one fold of the longest record (`banks-s161-d28`, 2 269 messages, 2.5 MB) takes 37 ms;
+  not measured with a release build. The last view asked is kept, so a held popup folds once.
 
 **Played:** `box-pictures.window.txt`, a hot seat in its window: over the hero screen, the meeting, the book, the overview and the
 town each text shows while the button is held and goes at its release, the box as before; 97 of 97 frames read back exact,

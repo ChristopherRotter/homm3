@@ -16,7 +16,7 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use h3_ui::message::{MessageBox, Open};
+use h3_ui::message::{MessageBox, Open, Outcome};
 use h3_ui::ui::{Dialog, Shown};
 
 use crate::hover::{COUNT, GARRISON, MONSTER, Tile};
@@ -25,7 +25,7 @@ use crate::panels::id;
 use crate::popup::text::Help;
 use crate::popup::{Popup, PopupAsked, PopupOf, Stand, TileOf, TownOf, pictures};
 
-use super::{Action, Boxed, DEFAULT_CURSOR, Loop, Told, Unplayable};
+use super::{Action, Boxed, DEFAULT_CURSOR, Loop, Told, Unplayable, key_name};
 use crate::levels;
 
 impl Loop {
@@ -306,6 +306,12 @@ impl Loop {
         }
         if ends_hold(action) {
             self.described_gone();
+        } else if let Action::BoxKeyUp(key) = action
+            && let Some(boxed) = self.boxed.as_mut()
+            && boxed.open.let_go(Some(key_name(key))) == Outcome::Changed
+        {
+            // A key held as the text opened: the button it holds goes up without its click (CLT-Q39).
+            self.drawn.message = Some(Arc::new(boxed.open.message.clone()));
         }
         Ok(true)
     }
