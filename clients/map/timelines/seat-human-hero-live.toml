@@ -1,7 +1,7 @@
 # The original's live part at the sequence's 0 (h3map.py frames).
 view = [2, 4, 0]
-cycles = 0
-river_cycles = 0
+cycles = 4
+river_cycles = 4
 frames = 0
 viewer = 0
 anchors = [[9, 12, 0], [12, 12, 0], [8, 30, 0], [26, 31, 0]]
@@ -32,6 +32,7 @@ guarded = ["000000000000000000000000000000000000", "0000000000000000000000000000
 reach = [[11, 12, 300]]
 day_points = 1630
 visits = [[0, -1], [0, -1], [0, -1], [0, -1]]
+standing = 1
 mines = []
 banks = []
 shrines = []

@@ -456,3 +456,45 @@ view with cells that draw nothing is not told, so that it cannot shape the order
 ## L12 — Records, and what was never recorded
 
 *Nothing yet.*
+
+## The first pull request (2026-12-29)
+
+L1, L2, L3, L5, L7, L8, L9 and L10, each reviewed by a second agent, joined on `map-client/e24-last`; an integrator's record.
+
+- **Versions:** protocol **v171**, one for the eight (each had taken its own; `master` took v169 and v170 meanwhile); game state hash v52, map
+  import v45; the computer's policy v45 (R-l5-2); adventure v37 and towns v6 are `master`'s. The 189 adventure goldens played again from
+  their own commands: every command accepted, the same last days, only hash and version lines moved.
+- **Built twice:** the town list; the town lane's stays (TWN-LST-001, #1846), L5's went (§9.57).
+- **A map battle's own obstacles** (BAT-GEO-004, GAM-BAT-001, `master`'s #1846) **against the original:** nine recorded sequences changed, each in
+  exactly the three frames of the dissolve into the battle. Six recorded again under Wine, twice each: the same counts in those frames both
+  times; one round of each with the timeline exactly as recorded (`battle-won` both), the other with a screen split by a millisecond, the machine
+  overloaded. Pixels that differ from the original's:
+
+  | Sequence | Before | Now |
+  |---|---|---|
+  | `battle-won`, `battle-retreat` | 46 223, 47 409, 43 588 | 3 882, 4 116, **0** |
+  | `battle-mine`, `battle-mine-retreat` | 31 033, 32 749, 29 010 | 3 891, 4 125, **0** |
+  | `battle-garrison` | 43 817, 44 878, 51 453 | 1 476, 1 585, 7 865 |
+  | `seat-human-hero` | 41 935, 43 083, 43 393 | **0, 0, 0** |
+
+  What is left is no obstacle: when the first stack becomes active in the fade in (`MCL-STUB-187`). Not recorded again: `seat-defend-hero`, `-garrison`
+  and `-level` (14 s each, past the harness's time under that load); ours changed in the same three frames alone, and their `-frames.txt` still count
+  against our old obstacles.
+- **`seat-defend-hero`'s script** walked a row an obstacle closes now: 73, 78, then the attack from 82; every other frame as recorded.
+- **Two bench baselines** at CI's counts (run 52560621274): `month-start-xl-144` -2.41 %, `random-play-teleporters-36` -2.03 %, both less work, most of
+  it `master`'s drift below the gate. The sandbox built without link-time optimisation, so its own counts (+9 %) are another program's.
+- **Played after the joins:** `gifts` (637 frames), `facts` (677), `options` and the new `computers-replay` (192: Replay Opponent Turn after a computer's turn of
+  this machine), each frame read back exact, every expectation met, on 7ae62fcc3, before L7 and L10's fixes were joined.
+- **Left for the second:** R-l1-2 (with L4), R-l3-1, R-l5-1, R-l9-1, the reviews' "should fix" ones, L4, L6, L9b, L11, L12. About two seconds pass between the click on
+  Replay Opponent Turn and its first frame (told to L8's builder; in L8's own runs too).
+- **The shell's screens** (`h3shell.py drawn`, 107 recipes): 87 as recorded, 20 not. 19 by `master` since that record (2026-12-04), none by the eight; nine recorded once more under
+  Wine: 34 pixels differ, the starting bonus's digits outside the masks, and the hint below the first day's box (the client lane's inbox has the list). The 20th is
+  ours: **`opt-blue`**, a single human who is not first in turn: his first day's box shows at once, in the view that opens waiting (L2), over the computer's flag and hourglass; the
+  original shows it as his own turn begins, over his hero's panel. L6's builder has it, for the second.
+- **Checks on the last code** (17ccd530b; after it one test of the server, documents and records): `ci-run clients` 52593848240 and `ci-run engine` 52593849583 green (coverage
+  100 %, replays, bench, gates). `cargo xtask verify --scope map-client --summary --with-original-data`: every step but `check-lane`, which `--cross-lane` passes. Drawn again and the
+  same: every still and every sequence but the nine above (249 of 283 on 5eba1bb48, the rest and six samples on the last code), the town's families, the overview's stills.
+  The server's test of a silent side across a restart compared a running timer exactly and failed at random; it allows the milliseconds now.
+- **Tests that need the installation** (GitHub skips them), run here: `script::tests` pass, Judgement Day's pinned hash with them; three of `play::tests::hosted`
+  fail (`a_button_the_left_button_holds…`, `a_held_popup_hides_the_cursor…`, `a_key_let_go_under_a_held_popup…`), on L8's options and puzzle windows, and
+  `world_play::tests::the_window_over_a_map` (two sounds at the puzzle map's opening, one expected; L11's run on his branch). The three are mended on L12's branch; the fourth is open, for the second.
