@@ -713,7 +713,8 @@ fn check_growth_params(def: &TownParamsDef) -> Result<()> {
 /// record's ids kept, the appended after), the roles checked again over the whole record. Nothing
 /// appended: the record as it is.
 fn append(scope: &Scope<'_>, entry: &mut Entry, patch: &TownPatch) -> Result<()> {
-    if patch.creatures.is_empty() && patch.buildings.is_empty() {
+    let changes = &patch.building_changes;
+    if patch.creatures.is_empty() && patch.buildings.is_empty() && changes.is_empty() {
         return Ok(());
     }
     // The appended references in the overriding pack's closure; the record's own, and an
@@ -725,6 +726,28 @@ fn append(scope: &Scope<'_>, entry: &mut Entry, patch: &TownPatch) -> Result<()>
     for def in &patch.buildings {
         scope.amounts(&def.cost)?;
         war_machine(scope, &entry.key, def)?;
+    }
+    for (i, change) in changes.iter().enumerate() {
+        if let Some(cost) = &change.cost {
+            scope.amounts(cost)?;
+        }
+        let twice = changes.iter().take(i).any(|c| c.key == change.key);
+        let mut defs = entry.building_defs.iter_mut();
+        let Some(def) = defs.find(|d| d.key == change.key).filter(|_| !twice) else {
+            return Err(invalid_town(
+                &entry.key,
+                "an override changes a building twice or one the record has not",
+            ));
+        };
+        if let Some(name) = &change.name {
+            def.name.clone_from(name);
+        }
+        if let Some(cost) = &change.cost {
+            def.cost.clone_from(cost);
+        }
+        if let Some(requires) = &change.requires {
+            def.requires.clone_from(requires);
+        }
     }
     entry.closure.extend(scope.closure.iter().cloned());
     entry.line_defs.extend(patch.creatures.iter().cloned());
