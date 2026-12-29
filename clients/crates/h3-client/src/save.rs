@@ -544,19 +544,44 @@ pub fn recorded(
     install: &Path,
     rules: &GameRuleset,
 ) -> Result<Recorded, String> {
-    let maps = install.join(h3_battle_client::maps::MAPS);
-    let file = game
-        .map
-        .strip_prefix(&maps)
-        .ok()
-        .and_then(Path::to_str)
-        .ok_or_else(|| format!("{}: not a map of {}", game.map.display(), maps.display()))?
-        .to_owned();
+    let file = file_of(game, install)?;
     let map_ref = map(install, &file)?;
     let (replay, state) = engine(game, map_ref, rules).map_err(|e| format!("{file}: {e}"))?;
     Ok(Recorded {
         replay,
         state,
+        file,
+    })
+}
+
+/// The file in the installation `install`'s `Maps` play's game `game` is on.
+///
+/// # Errors
+/// Its map is none of them.
+fn file_of(game: &h3_map_client::play::Game, install: &Path) -> Result<String, String> {
+    let maps = install.join(h3_battle_client::maps::MAPS);
+    let file = game.map.strip_prefix(&maps).ok().and_then(Path::to_str);
+    file.map(str::to_owned)
+        .ok_or_else(|| format!("{}: not a map of {}", game.map.display(), maps.display()))
+}
+
+/// Play's game `game` recorded as [`recorded`]'s from what its host holds of it (E24 L2): its
+/// journal's replay, the map named as a save names it, and its state; no command run again (a game
+/// against computers has thousands: a month on the largest map took a second or more).
+///
+/// # Errors
+/// The map is not one of the installation's `Maps` or does not read.
+pub fn standing(
+    game: &h3_map_client::play::Game,
+    held: h3_map_client::play::Standing,
+    install: &Path,
+) -> Result<Recorded, String> {
+    let file = file_of(game, install)?;
+    let mut replay = held.replay;
+    replay.map = map(install, &file)?;
+    Ok(Recorded {
+        replay,
+        state: held.state,
         file,
     })
 }

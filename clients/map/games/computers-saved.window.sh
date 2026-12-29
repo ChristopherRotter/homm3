@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # E24 L2 (docs/epics/E24-design-last.md §9.24): a single game against computers from the main menu, saved in the
 # middle and loaded, in the game's own program (`h3-client shell --window`): the loaded game's computers go on as
-# the saved one's. On `Elbow Room.h3m` alone: New Game, Single Scenario, Begin; two End Turns; Save (S) as `middle`;
+# the saved one's. On `Free for All.h3m` alone: New Game, Single Scenario, Begin; two End Turns; Save (S) as `middle`;
 # two End Turns more; Save as `whole`; quit. Then the program again: Load Game, `middle`, two End Turns, Save as
 # `loaded`; quit. By the lines of `computers-saved.window.txt` (`h3play.py do`), the settings file's `[game]`
 # naming the variant.
@@ -38,7 +38,7 @@ for entry in "$install"/*; do
     name=$(basename "$entry")
     [ "${name,,}" = maps ] || ln -s "$(realpath "$entry")" "$work/install/$name"
 done
-cp "$(realpath "$install/Maps/Elbow Room.h3m")" "$work/install/Maps/Elbow Room.h3m"
+cp "$(realpath "$install/Maps/Free for All.h3m")" "$work/install/Maps/Free for All.h3m"
 printf '[battle]\nmusic_volume = 0\nsound_volume = 0\n\n[game]\ncomputer = "%s"\n' "$variant" \
     > "$work/player/settings.toml"
 
