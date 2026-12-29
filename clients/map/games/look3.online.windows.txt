@@ -1,0 +1,170 @@
+# E24 M8's third look (design-m8 §8.70): the lines of `look3.online.window.sh`'s two windows, as
+# `load.online.windows.txt` has them. Red is Ann, Blue Bob.
+
+# The new game, as `begin.online.windows.txt` begins it, without its colours and choices.
+red await 548 190 ffffb5 90
+red click 643 70
+red wait 1
+red click 649 180
+red wait 1
+red type Ann
+red click 578 271
+red wait 2
+red click 578 157
+red wait 1
+red click 342 353
+red wait 4
+red click 514 91
+red wait 2
+red click 220 135
+red wait 1
+blue await 548 190 ffffb5 90
+blue click 643 70
+blue wait 1
+blue click 649 180
+blue wait 1
+blue type Bob
+blue click 578 271
+blue wait 3
+blue click 300 178
+blue wait 1
+blue click 578 214
+blue wait 4
+red click 497 561
+red await 5 5 ad9252 90
+blue await 5 5 ad9252 90
+red await 396 356 633c21 30
+red key Return
+red await 396 356 f7df84 30
+red key Return
+red wait 2
+# The mouse over near and far tiles, a walk to the last one, and over them again.
+red move 260 240
+red wait 0.3
+red move 420 240
+red wait 0.3
+red move 420 120
+red wait 0.3
+red move 560 300
+red wait 0.3
+red move 100 100
+red wait 0.3
+red move 60 420
+red wait 0.3
+red move 300 400
+red wait 0.3
+red move 500 480
+red wait 0.3
+red shot red-01-far
+red click 300 240
+red wait 1
+red click 300 240
+red wait 3
+red move 260 240
+red wait 0.3
+red move 420 240
+red wait 0.3
+red move 420 120
+red wait 0.3
+red move 560 300
+red wait 0.3
+red move 100 100
+red wait 0.3
+red move 60 420
+red wait 0.3
+red move 300 400
+red wait 0.3
+red move 500 480
+red wait 0.3
+red shot red-02-after-the-walk
+# Ann saves by the key S: her box, and in both chats the system's line.
+red key s
+red wait 2
+red key BackSpace
+red key BackSpace
+red key BackSpace
+red key BackSpace
+red key BackSpace
+red key BackSpace
+red key BackSpace
+red type Friday
+red wait 1
+red key Return
+red wait 3
+red key Return
+red wait 1
+red shot red-03-saved
+blue shot blue-01-saved
+red quit
+blue quit
+red report ^main-menu
+blue report ^main-menu
+red await 548 190 ffffb5 60
+blue await 548 190 ffffb5 60
+# Ann's lobby by Load Game, her first save selected; Bob's list under Load Game.
+red click 645 192
+red wait 1
+red click 649 180
+red wait 1
+red click 578 271
+red wait 2
+red shot red-04-her-list
+red click 578 157
+red wait 1
+red click 342 353
+red wait 4
+red shot red-05-lobby
+blue click 645 192
+blue wait 1
+blue click 649 180
+blue wait 1
+blue click 578 271
+blue wait 3
+blue shot blue-02-one-entry
+# She looks at her other save: his list stays.
+red click 220 160
+red wait 3
+blue shot blue-03-still-one
+# She gives the lobby up: the old game again, running.
+red key Escape
+red wait 3
+blue wait 2
+blue shot blue-04-running
+# She hosts again, Friday chosen; Bob joins from his list of one.
+red click 645 192
+red wait 1
+red click 649 180
+red wait 1
+red click 578 271
+red wait 2
+red click 578 157
+red wait 1
+red click 342 353
+red wait 4
+red click 220 160
+red wait 1
+blue wait 2
+blue shot blue-05-one-again
+blue click 300 178
+blue wait 1
+blue click 578 214
+blue wait 4
+red click 497 561
+red await 5 5 ad9252 90
+blue await 5 5 ad9252 90
+red await 712 377 c6beb5 60
+red wait 3
+red move 420 120
+red wait 1
+red shot red-06-loaded
+red quit
+blue quit
+red report ^main-menu
+blue report ^main-menu
+red await 548 190 ffffb5 60
+blue await 548 190 ffffb5 60
+red click 643 520
+blue click 643 520
+red wait 1
+red key Return
+blue key Return

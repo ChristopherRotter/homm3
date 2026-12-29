@@ -81,11 +81,12 @@ pub const KEYS: [&str; 6] = [
 /// T8a, [`link_text`]); since E24 M8 T8b why its seat is gone (the host's boxes), and another seat
 /// away and back; why a server's game was not saved (design-m8 §8.63); a chat line the server
 /// refused (§8.29).
-pub const OWN_KEYS: [&str; 17] = [
+pub const OWN_KEYS: [&str; 18] = [
     "map.clock.battle-expired",
     "map.link.lost",
     "map.link.back",
     "map.chat.unsaid",
+    "map.chat.saved",
     "map.save.off",
     "map.save.name",
     "map.save.full",
