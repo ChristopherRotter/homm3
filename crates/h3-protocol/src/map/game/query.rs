@@ -21,7 +21,7 @@ use super::{
 };
 use crate::map::{castable, query as battle_query};
 use crate::wire::game::{
-    ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, GuardKind, Held,
+    Amount, ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, GuardKind, Held,
     HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves,
     PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour,
     SpellTargets, TileGlance, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
@@ -38,7 +38,7 @@ use crate::wire::{Query, WireU64};
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
 /// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145), the tavern's rumour
 /// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v161), what a
-/// tile tells beside the view (`h3_game::tile_glance`, v171).
+/// tile tells beside the view (`h3_game::tile_glance`, v172).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -166,7 +166,23 @@ pub fn answer(
                     .map(|view| held(&view)),
             }
         }
+        // rule: GAM-RES-003, GAM-RES-004, TWN-INC-001, TWN-INC-002, GAM-HCP-002
+        GameQuery::Income => GameAnswer::Income {
+            income: (player.index() < state.players())
+                .then(|| income(&state.day_income(rules, player, false))),
+        },
     }
+}
+
+/// A day's income on the wire ([`GameAnswer::Income`], v171; E24 L10): the engine's amounts by
+/// resource, those of 0 left out.
+#[must_use]
+pub fn income(amounts: &[u32]) -> Vec<Amount> {
+    (0..=u16::MAX)
+        .zip(amounts)
+        .filter(|&(_, &amount)| amount > 0)
+        .map(|(resource, &amount)| Amount { resource, amount })
+        .collect()
 }
 
 /// A held artifact on the wire ([`Held`], v161; E24 M6 T9): the engine's.
@@ -261,7 +277,7 @@ pub fn glance(glance: h3_game::MonsterGlance) -> MonsterGlance {
     }
 }
 
-/// What a tile tells beside the view on the wire ([`TileGlance`], v171; E24 L3): the engine's.
+/// What a tile tells beside the view on the wire ([`TileGlance`], v172; E24 L3): the engine's.
 #[must_use]
 pub fn tile_glance(glance: &h3_game::TileGlance) -> TileGlance {
     TileGlance {

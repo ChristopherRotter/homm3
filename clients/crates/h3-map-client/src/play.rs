@@ -72,7 +72,7 @@ use h3_map::model::Pos;
 use h3_map_view::engine::{self, GameRecord, Leveled, Live, viewer_towns};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
-    AdventureCommand, Answer, ArmyStack, ArtifactPlace, BookSpell, Decision, GameAnswer,
+    AdventureCommand, Amount, Answer, ArmyStack, ArtifactPlace, BookSpell, Decision, GameAnswer,
     GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeldStep, HeroFacts,
     MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Route, Rumour, ThievesGuild, TileGlance,
     TownCommand, TownOffer, TownScreen, TradeHeld,
@@ -923,6 +923,9 @@ struct Kept {
     /// §6.22: one per play session, every view's and player's, as the original's one global);
     /// none before the first book.
     book: Option<BookMemory>,
+    /// The Kingdom Overview's page and rows as the last one left them (E24 L10): one per play
+    /// session as [`Self::book`].
+    overview: h3_map_view::overview::Memory,
     /// The colours of the last town's quick view (E24 L3, [`window::Session::quick_colours`]).
     quick_colours: Option<u8>,
     /// The spell book's page turns' clips once read (E24 M6 T9, `crate::page_turn`).
@@ -1792,6 +1795,15 @@ where
         }))
     }
 
+    fn income(&mut self) -> Result<Option<Option<Vec<Amount>>>, String> {
+        // E24 L10: the day's income, the engine's; asked without waiting as the rumour.
+        let asked = self.hot.ask(self.player, GameQuery::Income)?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Income { income }) => income,
+            _ => None,
+        }))
+    }
+
     fn thieves_guild(&mut self) -> Result<Option<Option<ThievesGuild>>, String> {
         // E24 M6 T6c2b: the Thieves' Guild from a map Tavern's dialog, the engine's
         // (`h3_game::thieves_guild`: level 0 while the decision is a map Tavern's and the viewer
@@ -1809,6 +1821,14 @@ where
 
     fn keep_book(&mut self, memory: BookMemory) {
         self.kept.book = Some(memory);
+    }
+
+    fn overview_memory(&self) -> h3_map_view::overview::Memory {
+        self.kept.overview
+    }
+
+    fn keep_overview(&mut self, memory: h3_map_view::overview::Memory) {
+        self.kept.overview = memory;
     }
 
     fn page_turns(&self) -> Option<Arc<PageTurns>> {
@@ -3430,6 +3450,7 @@ pub(crate) mod tests {
     mod missed;
     mod opened;
     mod over;
+    mod overview;
     mod popups;
     mod quest_log;
     mod rejoin;

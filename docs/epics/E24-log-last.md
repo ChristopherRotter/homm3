@@ -137,7 +137,7 @@ nothing (the text's own case for it is never reached), and an empty list slot, i
   `MessageBox::picture_at`.
 - A level-up's descriptions over the map, the town screen and the Altar.
 - Engine and wire (`cross-lane`): `h3_adventure`'s `AdventureState::tile_glance`, `h3_game::tile_glance`,
-  `GameQuery::Tile` and `GameAnswer::Tile`, protocol v171, rule ADV-INF-009, `docs/06-security.md`'s projections.
+  `GameQuery::Tile` and `GameAnswer::Tile`, protocol v172, rule ADV-INF-009, `docs/06-security.md`'s projections.
 - Harness: a held text, a town's and a garrison's quick view, a box's pictures' frames in the `[[popup]]` tables.
 - With L9 joined: a visited hut's and guard's seer and quest in the hint and the popup, from the viewer's quest log
   (`engine::hover::quest_row`); a done hut's seer in the popup (`TileGlance::seer`).
@@ -238,7 +238,39 @@ earlier recordings the same. `h3map.py drawn` in full and the scoped verify are 
 
 ## L10 — The Kingdom Overview
 
-*Nothing yet.*
+(2026-12-28 and -29, builder `l10`; design-last §9.100 to §9.107; protocol v171, `cross-lane`.)
+
+- **Read:** the window whole: its opener, page, constructor, drawing, presses, hover, procedure, bar and flags (14
+  functions, 3 strings and the globals in `docs/exe/map.toml`). No artifact or creature moves between heroes in it.
+  Its only opener is the map's button 3 or K; its only way on is a town's picture.
+- **Built, the client:** `h3_map_view::overview` (`facts`, `laid`, `open`), `crate::overview_play` (hosted in play, on
+  another player's turn too), `crate::overview` (the recordings' viewer, `h3-map-view overview`), the loop's ask
+  (`timeline::kingdom`, `reach::Hosted::kingdoms`); the heroes' page offers the specialists' Upgrade
+  (`creature::open_away`). `MCL-STUB-7` narrowed: its notice for this window only where a host takes none.
+- **Built, the engine and the wire** (`cross-lane`: server, town, adventure): `GameQuery::Income` (GAM-RES-003's day,
+  the asker's alone); `AllySeen::Visitor`'s `AllyScreen` (TWN-VEW-009: the overview opens an ally's visitor's hero
+  screen, its owner's quest log and its book with it); `Manage::Dismiss` of a garrison hero (GAM-MAN-003: the overview
+  offers it).
+- **Recorded:** 16 runs of three situations, 150 shots (`clients/map/overview/`, `h3overview.py`), every one the whole
+  screen exact in two passes under Wine. They corrected the first reading in nine places (§9.106). Not recorded: End
+  and Page Down with fewer than four rows (MCL-Q576), the fades, the ally's visitor's hero screen whole (§9.106).
+- **Played:** `overview.window.txt` (a hot seat of one, `overview-full`): 68 of 68 frames read back exact, every
+  expected line met. `overview.online.window.sh` (Red's seat in its window against a local server, `overview-few`):
+  every frame exact in two runs (98 and 95), Red's six commands in the server's journal and no other, each seat's
+  record the server's. `play/tests/overview.rs`: a hot seat's and a server's pictures the same, Blue's seat on Red's
+  turn changes nothing; the shared window tests (`play/tests/hosted.rs`): the turn's end, a dropped connection, late
+  answers, the held popups and buttons.
+- **Sounds:** none of its own (no call site in 0x51BD50 to 0x5225D0); its buttons `button.wav` through `h3-ui`'s
+  standard button, as the dialogs' over it.
+- **Checks:** `ci-run clients` 52477693782 (coverage of the pure crates 100 %) and `ci-run engine` 52477743348 green on
+  54b7d881f, the merge of L1 (the last commit of code). What follows ran on the merge of L5 and L9 before it.
+  Locally, since GitHub skips what needs the installation: play's tests of the overview, the hosted windows, the
+  ally's town and the quest log (48 passed); `exe.py check`, `cited` (0 uncovered) and `sounds --check` (156 call
+  sites); the overview's 150 shots drawn again after the merge and the same. The harness's Python tests: all but
+  `test_h3altar`'s count of its set (35 written, 38 there: the shared branch's own, not of this package).
+- **Questions:** MCL-Q572 to MCL-Q579. `overview_play::ODDITIES` turns Q573 to Q575, Q578 and Q579 to the fixed
+  profile in one line; until the user answers, play shows the original's.
+- **Left:** nothing of the window.
 
 ## L11 — Sounds and small ones
 

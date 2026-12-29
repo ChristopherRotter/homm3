@@ -605,14 +605,11 @@ pub fn legal_management(
     let disassemblies = positions
         .filter(|&at| check_disassemble(details, core, at).is_ok())
         .map(|at| Manage::Disassemble { hero, at });
-    // E09 T38b2 (GAM-MAN-003): outside a decision, a hero on the map that may be dismissed;
-    // since E10 T10b2 not the loss's hero (decision 40).
-    let critical = state.critical_hero();
-    let dismissal = (together == Together::Alone)
-        .then(|| adventure.hero(hero))
-        .flatten()
-        .filter(|on| crate::town::leave::check_dismissal(adventure, player, on, critical).is_ok())
-        .map(|_| Manage::Dismiss { hero });
+    // E09 T38b2 (GAM-MAN-003): outside a decision, a hero that may be dismissed; since E10 T10b2
+    // not the loss's hero (decision 40), since E24 L10 a garrison hero too.
+    let dismissal = (together == Together::Alone
+        && crate::town::leave::check_dismissal(state, player, hero).is_ok())
+    .then_some(Manage::Dismiss { hero });
     // E12 T46 (GAM-MAN-004): a specialist's upgrades at a price its player holds.
     let upgrades = state.specialty_upgrades(rules, player, (hero, details));
     let mut listed: Vec<Manage> = army

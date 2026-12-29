@@ -2469,7 +2469,7 @@ fn university_inputs(input: Input) -> Vec<crate::dialogs::Input> {
 }
 
 mod gate;
-mod heroes;
+pub(crate) mod heroes;
 mod levels;
 mod market;
 mod windows;

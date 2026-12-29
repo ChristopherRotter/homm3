@@ -14,8 +14,9 @@
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
 //! the tavern's rumour (`h3_game::rumour`, [`Rumour`]); since v161 what a screen shows while its
 //! player holds an artifact (`h3_game::held_artifact`, [`Held`]); since v163 (E24 M8 T10, MCL-Q171
-//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]); since v171 (E24 L3) what a
-//! right press on a tile tells beside the view (`h3_game::tile_glance`, [`TileGlance`]).
+//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]); since v171 (E24 L10) the
+//! player's day's income (`h3_game::GameState::day_income`, [`GameQuery::Income`]); since v172 (E24 L3)
+//! what a right press on a tile tells beside the view (`h3_game::tile_glance`, [`TileGlance`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -110,7 +111,7 @@ pub enum GameQuery {
         at: Pos,
     },
     /// What a right press on the tile `at` tells beside the view (`h3_game::tile_glance`;
-    /// ADV-INF-009, v171): asked as the client's popup of a tile opens (the original's
+    /// ADV-INF-009, v172): asked as the client's popup of a tile opens (the original's
     /// `object_popup_text`), at any time.
     Tile {
         /// The tile, an object's entrance where the pressed tile is one of its others.
@@ -147,6 +148,11 @@ pub enum GameQuery {
         /// What was done with it so far, in order; empty: just taken up.
         steps: Vec<HeldStep>,
     },
+    /// What the player's kingdom gains a day as it stands now (`h3_game::GameState::day_income`
+    /// of a day that begins no week; GAM-RES-003, GAM-RES-004, TWN-INC-001, -002, GAM-HCP-002,
+    /// v171; E24 L10): asked as the Kingdom Overview opens, whose "Daily Income" is its gold, and
+    /// at any time.
+    Income,
 }
 
 /// The answer to a [`GameQuery`] (E16 M5 T11, v50), by the question's kind.
@@ -235,7 +241,7 @@ pub enum GameAnswer {
         /// popup (the creature and its count's word).
         glance: Option<MonsterGlance>,
     },
-    /// What a tile tells beside the view (v171).
+    /// What a tile tells beside the view (v172).
     Tile {
         /// The tile asked about.
         at: Pos,
@@ -281,6 +287,12 @@ pub enum GameAnswer {
         /// an `onto` neither the player's nor its open meeting's ally's
         /// (`h3_game::held_artifact`).
         held: Option<Held>,
+    },
+    /// The player's day's income (v171).
+    Income {
+        /// Each resource it gains with its amount, in the core's order, none at 0; none for a
+        /// player not in the game.
+        income: Option<Vec<Amount>>,
     },
 }
 
@@ -439,7 +451,7 @@ pub struct MonsterGlance {
     pub answer: GlanceAnswer,
 }
 
-/// What a right press on a tile tells beside the view (E24 L3, v171; ADV-INF-009;
+/// What a right press on a tile tells beside the view (E24 L3, v172; ADV-INF-009;
 /// `h3_game::TileGlance`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -454,7 +466,7 @@ pub struct TileGlance {
     pub seer: Option<u8>,
 }
 
-/// A kind among an object's guards (E24 L3, v171; `h3_game::GuardKind`).
+/// A kind among an object's guards (E24 L3, v172; `h3_game::GuardKind`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GuardKind {
@@ -840,13 +852,16 @@ pub struct AllyHero {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum AllySeen {
-    /// The visitor of the player's own town, whose portrait opens no hero screen.
+    /// The visitor of the player's own town, whose portrait opens no hero screen on the town's, but
+    /// does on the Kingdom Overview's row of it.
     Visitor {
         /// Each stack's numbers with the hero and the town: its dialog's.
         stacks: Vec<StackFacts>,
         /// Whether the town's Mage Guild offers it a spell book for the player's gold
         /// (TWN-GLD-007).
         book: bool,
+        /// What its hero screen shows (v171, E24 L10: the Kingdom Overview's portrait opens it).
+        screen: AllyScreen,
     },
     /// The garrison hero of the ally's town that a hero of the player's visits, whose portrait
     /// opens its hero screen: what that shows, so neither its base primary skills, the levels last
@@ -874,6 +889,33 @@ pub enum AllySeen {
         /// Log opens, as [`super::GameObservation::quests`] tells the viewer its own.
         quests: Vec<QuestLogEntry>,
     },
+}
+
+/// What an ally's visitor's hero screen shows ([`AllySeen::Visitor`], v171; `h3_game::AllyScreen`): the
+/// same as [`AllySeen::Held`] tells of a garrison hero.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AllyScreen {
+    /// Its level.
+    pub level: u8,
+    /// Its experience points.
+    pub experience: u32,
+    /// Its secondary skills with their levels, in display order.
+    pub skills: Vec<SkillLevel>,
+    /// Its worn artifacts by position, one entry per position of the ruleset's slots.
+    pub worn: Vec<Option<Artifact>>,
+    /// Its backpack's artifacts, in backpack order.
+    pub backpack: Vec<Artifact>,
+    /// Its spell points.
+    pub mana: u16,
+    /// Its facts as its owner has them (GAM-HER-004), its owner's Alliance's flag among them.
+    pub facts: HeroFacts,
+    /// Its battle formation.
+    pub formation: Formation,
+    /// Its tactics flag.
+    pub tactics: bool,
+    /// Its owner's quest log.
+    pub quests: Vec<QuestLogEntry>,
 }
 
 /// A town's Artifact Merchants for the player's hero there (`h3_game::MerchantsView`; MCL-Q315

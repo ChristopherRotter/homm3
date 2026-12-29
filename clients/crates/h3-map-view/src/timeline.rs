@@ -2687,6 +2687,9 @@ pub struct Loop {
     world_asked: Option<u32>,
     /// The quest log asked of the host, by its millisecond (E24 L9).
     quests_asked: Option<u32>,
+    /// The Kingdom Overview asked of the host (E24 L10: [`Hosted::kingdoms`]); none since
+    /// [`Loop::close_kingdom`].
+    kingdom_asked: Option<KingdomAsked>,
     /// The Thieves' Guild's window asked of the host (E24 M7 T6b4: [`Hosted::thieves`]); none
     /// since [`Loop::close_thieves`].
     thieves_asked: Option<ThievesAsked>,
@@ -3748,6 +3751,7 @@ impl Loop {
             book_asked: None,
             world_asked: None,
             quests_asked: None,
+            kingdom_asked: None,
             thieves_asked: None,
             ally_asked: None,
             entered: None,
@@ -4266,6 +4270,7 @@ impl Loop {
             || self.thieves_asked.as_ref().is_some_and(|a| a.at < t)
             || self.world_asked.is_some_and(|at| at < t)
             || self.quests_asked.is_some_and(|at| at < t)
+            || self.kingdom_asked.is_some_and(|a| a.at < t)
             || self.window_open
             || self.host.as_ref().is_some_and(|h| {
                 h.closes
@@ -4507,7 +4512,7 @@ impl Loop {
                 .get(i)
                 .map_or(Ok(()), |found| self.found_done(t, i, found));
         }
-        Ok(())
+        self.opened_from_kingdom(t)
     }
 
     /// The walk asked of the host (E24 M5 T4a, [`Start::host`]): a path's walk or a key's step
@@ -5938,8 +5943,8 @@ impl Loop {
                 self.walk_path(t);
                 Ok(())
             }
+            panels::id::KINGDOM => self.kingdom_screen(t),
             // stub: MCL-STUB-7 (the screens of M6 and M7 a notice in play)
-            panels::id::KINGDOM => self.screen(Unplayable::Command(id), Notice::Kingdom),
             panels::id::QUESTS => self.quest_log(t),
             panels::id::ADVENTURE => self.screen(Unplayable::Command(id), Notice::Adventure),
             panels::id::SYSTEM => self.system_options(t),
@@ -13355,6 +13360,8 @@ use goals::{Goals, Led};
 mod hand;
 mod hidden;
 mod hold;
+mod kingdom;
+pub use kingdom::KingdomAsked;
 mod leaps;
 mod minimap;
 mod missed;

@@ -723,7 +723,7 @@ T21, accepted at ADV-Q75; built by T24a to T34c and audited by T35 (as built bel
   bounds the monster's aggression and tells its flee flag) and the price to that player alone;
   every failure the same `None`; no turn check (a look), nothing changes, nothing is recorded
   (A-70 as `ADV-QUIRK-82` says).
-- **The tile query** (`GameQuery::Tile`, `h3_game::tile_glance`, ADV-INF-009; E24 L3, v171: the
+- **The tile query** (`GameQuery::Tile`, `h3_game::tile_glance`, ADV-INF-009; E24 L3, v172: the
   original's popup of a tile) answers a player for a tile it explored, or one an object it sees is
   visited from: whether the ground can be dug, the kinds of the guards its hint shows (a mine's,
   a bank's its team visited), each with the size word of its count, never a count, and the seer of a
