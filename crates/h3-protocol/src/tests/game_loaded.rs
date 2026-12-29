@@ -234,9 +234,19 @@ fn a_game_hosted_again_tells_the_last_round_into_its_records() {
         }
         other => other,
     };
-    let hosts: Vec<GameEntry> = carried(&journal).into_iter().map(given).collect();
+    let mut hosts: Vec<GameEntry> = carried(&journal).into_iter().map(given).collect();
     let told = new().reopened_told(&hosts).unwrap();
     assert_eq!(told.state().state_hash(), s.state().state_hash());
+    assert_eq!(lines(&told, P0), (Some(true), 2));
+    // So is a turn the system ended, blue's; another command ends none.
+    let system = h3_game::GameCommand::System(SystemCommand::EndTurn { player: P1 });
+    let setting = h3_game::GameCommand::QuickCombat { on: true };
+    hosts.push(GameEntry::Command(Actor::System, system));
+    hosts.push(GameEntry::Command(Actor::Player(P0), setting));
+    let told = new().reopened_told(&hosts).unwrap();
+    let silent = new().reopened(&hosts).unwrap();
+    assert_eq!(told.state().state_hash(), silent.state().state_hash());
+    assert!(told.state().is_acting(P0));
     assert_eq!(lines(&told, P0), (Some(true), 2));
     // A command the game refuses, red's again in blue's turn: no game, as without a word.
     let refused = GameEntry::Numbered(P0, 4, h3_game::GameCommand::EndTurn);
