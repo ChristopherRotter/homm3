@@ -1643,6 +1643,7 @@ fn the_underground_is_drawn_as_the_surface() {
 fn walking(live: &Live, index: usize, group: u32, frame: u32, offset: [i32; 2]) -> Live {
     let mut live = live.clone();
     live.walking = crate::live::Walking {
+        aside: false,
         offset,
         lifted: Some(Lifted {
             hero: index,
@@ -1715,6 +1716,62 @@ fn a_lifted_hero_is_drawn_at_the_views_middle_and_once_more_blended() {
     assert_eq!(heroes_of(&s, Pass::Body).len(), 12);
     assert!(heroes_of(&s, Pass::Body).iter().all(|p| p.1 == 2));
     assert!(heroes_of(&drawn(&art, &live, &shapes, at(0, 0)), Pass::Body).is_empty());
+}
+
+#[test]
+fn a_hero_walking_aside_is_the_same_picture_on_its_own_way_over_a_view_that_stands() {
+    // E24 M8, design-m8 §8.69: the hero stepping west onto (20, 20), 20 pixels short of it, in the view
+    // that has it at the middle; aside in one three columns and two rows off: every piece of it moved by
+    // them less the offset, the map's where they stand without a walk.
+    let (art, mut live) = art_with(vec![]);
+    live.heroes = vec![land_hero(20, 20, 3, 2, Facing::Left)];
+    live.moment.frames = 11;
+    let shapes = hero_shapes(&art, &[("af02.def", 8), ("ah03_.def", 8)]);
+    let passes = [Pass::Shadow, Pass::Body, Pass::Blend];
+    let slid = walking(&live, 0, 7, 3, [-20, 0]);
+    let mut aside = slid.clone();
+    aside.walking.aside = true;
+    let middle = drawn(&art, &slid, &shapes, at(11, 12));
+    let there = drawn(&art, &aside, &shapes, at(8, 10));
+    for pass in passes {
+        let moved: Vec<HeroSeen> = heroes_of(&middle, pass)
+            .into_iter()
+            .map(|(def, group, frame, [x, y], mirrored, [l, t, r, b])| {
+                let (dx, dy) = (96 + 20, 64);
+                let clip = [l + dx, t + dy, r + dx, b + dy];
+                (def, group, frame, [x + dx, y + dy], mirrored, clip)
+            })
+            .collect();
+        assert!(!moved.is_empty());
+        assert_eq!(heroes_of(&there, pass), moved, "{pass:?}");
+    }
+    let still = drawn(&art, &live, &shapes, at(8, 10));
+    assert_eq!(
+        pieces(&there, Pass::Terrain),
+        pieces(&still, Pass::Terrain)
+    );
+    assert_eq!(there.view, still.view);
+    // Cut at the view's side and at the map's, in both ways of drawing; on another level not drawn.
+    for bugs in [Bugs::Original, Bugs::Fixed] {
+        let clips = |live: &Live, view: ViewAt| -> Vec<[i32; 4]> {
+            let s = drawn_with(&art, live, &shapes, view, bugs);
+            passes
+                .iter()
+                .flat_map(|&pass| heroes_of(&s, pass))
+                .map(|p| p.5)
+                .collect()
+        };
+        let left = clips(&aside, at(20, 12));
+        assert!(!left.is_empty() && left.iter().all(|c| c[0] >= 8), "{left:?}");
+        let mut edge = aside.clone();
+        edge.heroes[0].at = pos(0, 20);
+        edge.walking.offset = [0, 0];
+        let cut = clips(&edge, at(-9, 12));
+        assert!(!cut.is_empty() && cut.iter().all(|c| c[0] >= 32 * 9), "{cut:?}");
+    }
+    let mut below = aside;
+    below.heroes[0].at.z = 1;
+    assert!(super::lifted(&below, 0).is_none() && super::lifted(&below, 1).is_some());
 }
 
 #[test]

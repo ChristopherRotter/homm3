@@ -6641,7 +6641,10 @@ impl Loop {
                 if last {
                     self.stand();
                     // One aside back on its tile between its moves (E24 M8, design-m8 §8.69).
-                    self.lifted &= !told;
+                    if told {
+                        self.lifted = false;
+                        self.keep_hero();
+                    }
                     if !beside {
                         self.last_drawn(t);
                     }
@@ -12800,14 +12803,23 @@ impl Loop {
             },
             None => self.view,
         };
+        // A walk aside keeps its frame until its next (the view drawn meanwhile: E24 M8).
+        let aside = self.lifted && self.told().is_some();
+        let stands = aside
+            && self.drawn.aside
+            && (self.drawn.offset, self.drawn.hero) == (self.walk.offset, self.hero);
+        let lifted = match self.drawn.lifted.filter(|_| stands) {
+            Some(shown) => Some(shown),
+            None => self.lifted.then_some([self.walk.group, self.walk.frame]),
+        };
         self.drawn = Draw {
             view,
             frames: self.steps,
             cycles: self.ticks.saturating_sub(1),
             offset: self.walk.offset,
-            aside: self.lifted && self.told().is_some(),
+            aside,
             hero: self.hero,
-            lifted: self.lifted.then_some([self.walk.group, self.walk.frame]),
+            lifted,
             path: self.arrows(),
             minimap: self.drawn.minimap.clone(),
             kingdom: Arc::clone(&self.drawn.kingdom),
