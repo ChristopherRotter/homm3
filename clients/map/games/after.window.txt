@@ -97,10 +97,13 @@ shot pile-taken
 # the mine beside a monster: the battle, the removal, then the mine's own box and flag
 key Right
 wait 1.5
+shot mine-way
 key Next
 wait 1.5
+shot mine-below
 key Prior
 wait 4
+shot mine-battle
 click 179 578
 await 582 542 e7cb6b 120
 wait 1

@@ -6,6 +6,7 @@
 
 use h3_map::model::Pos;
 use h3_map_view::engine::{follow, follows};
+use h3_map_view::finds::HeroShown;
 use h3_map_view::hover::Hover;
 use h3_map_view::reach::Fought;
 use h3_map_view::timeline::{Answer, Fight, Found, LevelBox, Question, Start};
@@ -107,6 +108,27 @@ pub(super) fn rest(fought: &Fought) -> Option<&Answer> {
     fought.answer.as_ref().or(own)
 }
 
+/// The rest of the battle `battle` as `start` holds it: its walk's fight's own, else the answer's that
+/// began it.
+pub(super) fn rest_of(start: &Start, battle: u32) -> Option<&Answer> {
+    let of = |f: &Fight| f.battle == battle;
+    let own = (start.finds.iter().filter_map(|f| f.fight.as_ref())).find(|f| of(f));
+    let mut answers = start.host.iter().flat_map(|h| &h.answers).map(|(_, a)| a);
+    own.and_then(|f| f.wake.rest.as_deref())
+        .or_else(|| answers.find(|a| a.fight.as_ref().is_some_and(of)))
+}
+
+/// The winner's status `shown` after a level-up of the battle whose rest is `rest`, without what the
+/// prize it leaves raises, which the engine gave already: that shows once its object is gone (recorded,
+/// `after-order` at 3880).
+pub(super) fn before_prize(rest: Option<&Answer>, mut shown: HeroShown) -> HeroShown {
+    let prize = rest.map_or([0; 4], |rest| rest.after.skills);
+    for (skill, more) in shown.skills.iter_mut().zip(prize) {
+        *skill = skill.saturating_sub(more);
+    }
+    shown
+}
+
 /// The level-ups the visit of `found` opens, by what shows them one after another: its own, then its
 /// question's replies' and its battle's rest's (a reward's, after its boxes).
 pub(super) fn groups(found: &Found) -> Vec<Vec<LevelBox>> {
@@ -206,5 +228,25 @@ mod tests {
             ..Answer::default()
         };
         assert!(!asks_on(Some(&taken), &[]) && !asks_on(None, &[]));
+    }
+
+    #[test]
+    fn a_level_up_s_status_waits_for_the_prize() {
+        // The window game `after`: a treasure's Centaur's Axe (Attack 2), the engine's by the time of the
+        // level-up before its box.
+        let shown = HeroShown {
+            skills: [3, 0, 4, 2],
+            morale: 1,
+            luck: 0,
+        };
+        let mut rest = Answer::default();
+        assert_eq!(before_prize(None, shown), shown);
+        assert_eq!(before_prize(Some(&rest), shown), shown);
+        rest.after.skills = [2, 0, 0, 0];
+        let before = HeroShown {
+            skills: [1, 0, 4, 2],
+            ..shown
+        };
+        assert_eq!(before_prize(Some(&rest), shown), before);
     }
 }

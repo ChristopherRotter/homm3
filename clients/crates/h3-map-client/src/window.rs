@@ -6776,6 +6776,7 @@ pub(crate) fn reported(
             // GAM-BAT-008): the battle's rest laid out again from the record, the engine's reward
             // given.
             let last = !levels_hold(next.iter().map(|l| l.hosted));
+            let of_battle = resting.map(|(battle, _)| battle);
             let mut asks_next = false;
             if last && let Some((battle, answered)) = resting.take() {
                 let view = (&mut painter, &mut start, &mut replay);
@@ -6805,7 +6806,8 @@ pub(crate) fn reported(
                 .iter()
                 .find(|&&(_, i)| i == asked.hero)
                 .map(|&(id, _)| id);
-            let status = status_of(s, hero);
+            let rest = of_battle.and_then(|battle| after::rest_of(&start, battle));
+            let status = status_of(s, hero).map(|shown| after::before_prize(rest, shown));
             let host = hosted(&mut start);
             host.levels.push(((asked.hero, asked.level), next.clone()));
             host.shown

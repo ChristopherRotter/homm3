@@ -1196,8 +1196,9 @@ pub(crate) fn answer_fight(
     })
 }
 
-/// What the hero's skills gain by the `artifact` a record's battle gave it, by the tables (the test
-/// tooling's: play shows the engine's facts, [`shown_late`]); nothing without one.
+/// What the hero's skills gain by the `artifact` a battle gave it, by the tables (play shows the engine's
+/// facts over it, [`shown_late`]; a level-up's status before it lacks it,
+/// `crate::window`'s `after::before_prize`); nothing without one.
 fn worn(art: &FindArt, artifact: Option<u16>) -> Gain {
     Gain {
         skills: artifact.map_or([0; 4], |artifact| art.skills_of(artifact)),
@@ -4861,7 +4862,7 @@ impl<'a> Painter<'a> {
     /// artifact's box, what they give and the object taken with a pickup's sound; a scroll taken;
     /// a dwelling's flag (its hire the engine's next decision); Pandora's Box's rewards the
     /// question's own reply already, the Box taken with a pickup's sound (since E24 M5 T6e3).
-    /// An artifact's skills the tables' for a record alone (`live` false; E24 M6 T3a).
+    /// A plain artifact's skills the tables' for a record alone (`live` false; E24 M6 T3a).
     pub(crate) fn spoiled(
         &mut self,
         yes: &mut Answer,
@@ -4880,7 +4881,7 @@ impl<'a> Painter<'a> {
             Spoils::Prize(prize, gain) => {
                 // What it raises shows once its object is gone (recorded, `after-artifact` at 2280).
                 yes.gain = *gain;
-                yes.after = worn(art, (!live).then_some(prize.0));
+                yes.after = worn(art, Some(prize.0));
                 let told = finds::spoils::prize(*prize, texts);
                 yes.boxes = vec![(self.told(&told)?, Gain::default())];
                 yes.taken = Some((o, Fade::Pickup));
@@ -4891,7 +4892,7 @@ impl<'a> Painter<'a> {
                     .map(|(told, shows)| Ok((self.told(told)?, *shows)))
                     .collect::<Result<_, String>>()?;
                 yes.gain = gain;
-                yes.after = worn(art, treasure.artifact.filter(|_| !live));
+                yes.after = worn(art, treasure.artifact);
             }
             Spoils::Event(rewards) => {
                 let hero = self.name_of(visit.hero_type);
