@@ -2179,7 +2179,7 @@ id       = "ADV-MON-011"
 title    = "A monster's treasure artifact after a win or a join"
 context  = "adventure"
 status   = "verified"
-summary  = "A wandering monster whose treasure holds an artifact gives it, before the treasure's resources, to the hero that beat it (its side won and the monster has nothing left) or that it joined (an accepted offer to join, free or for gold, room or not), when the hero can receive it (`h3_heroes::can_receive_artifact`; under ADV-QUIRK-22's flag a full backpack loses it even with a body position free); else it is lost. A draw, a lost battle or a monster that flees gives none of it. E08 T62a: `AdventureState::end_monster_battle`, `join`."
+summary  = "A wandering monster whose treasure holds an artifact gives it, before the treasure's resources, to the hero that beat it (its side won and the monster has nothing left) or that it joined (an accepted offer to join, free or for gold, room or not), when the hero can receive it (`h3_heroes::can_receive_artifact`; under ADV-QUIRK-22's flag a full backpack loses it even with a body position free); else it is lost. Since E24 L4 the loss for want of room is told to the hero's owner (`NothingGained`, full, of the monster), as the original's box tells it (ADVEVENT 2, `monster_treasure` 0x4A6BAC). A draw, a lost battle or a monster that flees gives none of it. E08 T62a: `AdventureState::end_monster_battle`, `join`."
 numeric  = "integer"
 quirks   = ["ADV-QUIRK-22"]
 

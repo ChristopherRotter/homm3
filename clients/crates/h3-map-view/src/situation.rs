@@ -28,6 +28,7 @@ use h3_map::writer::{
     Message, Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player,
     Prison, QuestTexts, RewardBody, RewardObject, RiverKind, Road, RoadKind, SCROLL_OBJECT,
     SHRINE_OBJECTS, SIGN_OBJECTS, Teams, Terrain, TimedEvent, Town, TownBuildings, TownEvent,
+    Treasure,
     Underground, VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
 };
 
@@ -557,7 +558,8 @@ pub struct ObjectSpec {
     /// and their message's text (T2b1): the game asks it before their battle; an empty one makes
     /// a pile's guards fight at once and an artifact's question the game's own. Since E24 M5 T6b
     /// a garrison's (33, 219) army, without a text, the garrison its `owner`'s (design §5.34).
-    /// Since E24 M5 T6e2 an event's and Pandora's Box's (with its `rewards`; design §5.37).
+    /// Since E24 M5 T6e2 an event's and Pandora's Box's (with its `rewards`; design §5.37), since
+    /// E24 L4 a Spell Scroll's (with its `spell`).
     #[serde(default)]
     pub guards: Option<GuardsSpec>,
     /// A garrison's (33, 219) flag whether its owner may take its troops back (E24 M6 T4a,
@@ -572,8 +574,19 @@ pub struct ObjectSpec {
     pub message: Option<String>,
 }
 
-/// A wandering monster's body (E24 M4 T2b1; the writer's `Monster`): no message or treasure,
-/// it grows.
+/// What a wandering monster gives when beaten (E24 L4; the writer's `Treasure`, without a message).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TreasureSpec {
+    /// Its resources, in resource order.
+    #[serde(default)]
+    pub resources: [i32; 7],
+    /// Its artifact.
+    #[serde(default)]
+    pub artifact: Option<u16>,
+}
+
+/// A wandering monster's body (E24 M4 T2b1; the writer's `Monster`): no message, it grows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MonsterSpec {
@@ -584,6 +597,9 @@ pub struct MonsterSpec {
     /// It never flees.
     #[serde(default)]
     pub never_flees: bool,
+    /// What it gives when beaten (E24 L4); none nothing.
+    #[serde(default)]
+    pub treasure: Option<TreasureSpec>,
 }
 
 /// An object's guards and their message (E24 M4 T2b1; the writer's `Guards` and `Message`).
@@ -740,7 +756,11 @@ impl ObjectSpec {
                     disposition: m.disposition,
                     never_flees: m.never_flees,
                     fixed_count: false,
-                    treasure: None,
+                    treasure: m.treasure.map(|t| Treasure {
+                        text: String::new(),
+                        resources: t.resources,
+                        artifact: t.artifact,
+                    }),
                 }))
             }
             (None, Some(spell), None, None, None)
@@ -748,9 +768,10 @@ impl ObjectSpec {
             {
                 reward(RewardBody::Shrine(Some(*spell)))
             }
-            (None, Some(spell), None, None, None) if class == SCROLL_OBJECT && guards.is_none() => {
+            // Since E24 L4 with its guards.
+            (None, Some(spell), None, None, None) if class == SCROLL_OBJECT => {
                 reward(RewardBody::Scroll {
-                    message: None,
+                    message: guarded(),
                     spell: *spell,
                 })
             }

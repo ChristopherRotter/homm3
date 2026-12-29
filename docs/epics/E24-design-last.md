@@ -403,7 +403,100 @@ type by the picture's DEF and frame, its text), held as a level-up's offer's (§
 
 ## L4 — After a battle (§9.40 to §9.49)
 
-*Nothing yet.*
+`crates/h3-map-view/src/timeline/aftermath.rs` holds the one order; `engine/resume.rs`, `engine/visits.rs` and
+`finds/spoils.rs` what fills it; `h3-map-client`'s `window/after.rs` play's questions after it.
+
+### 9.40 The one order (`battle_end` 0x477470, `adventure_battle` 0x4AE2F8 on)
+
+Read whole once, so that no caller keeps an order of its own. In the battle's screen (or, hidden, over the map):
+
+1. the armies, the experience, the creatures raised (counted, not told), Eagle Eye's spell learnt; the beaten hero's artifacts taken
+   (0x46A070) with **the question of the combination they complete**;
+2. the result window; for a human winner Eagle Eye's box (0x476FE0), then the captured artifacts' (0x4772B0).
+
+Back on the map, the hero not lifted yet (recorded, `battle-garrison`; design-m7 §7.106):
+
+3. the attacker's level-ups (0x4AE324), then the defender's (0x4AE42C; its owner's own, the attacker waiting: 0x4AE3DA); only the
+   winner has any;
+4. where the winning attacker is a human here: the **creatures raised**, their `pickup%02d` sound (0x4AE56B) and box (GENRLTXT 147
+   for one, 146 for more; picture type 21). 0x59A410 ends the sound as the box closes;
+5. the hero **lifted and chosen again** (`mobilize_hero(0, 0, 1)`, `Loop::choose_again`): its path made again and move hero off, the
+   status window with what its level-ups raised, the ambient sounds. Not before the boxes: recorded, `after-order` at 1860. For a
+   winner 0x4AE8F3 does it, but a beaten hero's leaving did it before its own sound (`hero_leave_game` 0x4D9FD9), so it comes
+   first in every outcome. Then the **outcome**: a beaten attacker leaves (sound and dissolve), a beaten defender leaves, a draw
+   both, the attacker first (`battle_aftermath`). A town's garrison hero (kind -1) leaves with **neither sound nor dissolve**
+   (0x4ACBB0 and 0x4AC930 both jump past them);
+6. the **visit's own rest**, by its handler: a town taken, a garrison's owner (its flag drawn with the exchange's close:
+   `battle-garrison-exchange`), a monster's treasure and removal (0x4A6B30), a guarded object's prize and removal, an event's rewards,
+   a mine's flag, a bank's boxes; a reward's level-ups after its boxes;
+7. what the engine asks next (a garrison's exchange, a reward's army dialog, a dwelling's hire), then the visit that goes on.
+
+The panels show the hero with the army (and in play the spell points) the battle left it from the map's return on, before the fade
+in; an artifact's skill once its object is gone. A hero met by a guard inside its step keeps its old movement bar until then
+(`event_due`). Only a monster is drawn attacking.
+
+**The hero that is lost** (`Loop::left_map`, `next_choice`; `mobilize_hero` 0x4175E0): the first hero awake that can move, else the first
+town; with a town chosen already the one after it (`next_town_find` 0x4BAB40). A monster's or guards' battle chooses twice
+(`monster_battle` 0x4AC917 after 0x4AE8F3), so of two towns the second is chosen (`after-lost`); after a draw the second hero's own
+leaving chooses before its sound (`hero_leave_game` 0x4D9FD9), so its dissolve runs in the view already moved, where it rarely shows
+(`after-draw` 1830 to 2350; MCL-Q525). The visit's end lights sleep's button by the hero gone (0x4AAB3F), a town chosen or not
+(`Buttons::sleep`; MCL-Q524).
+
+`Aftermath` walks these stages (`Stage::{Levels, Defender, Wait, Raised, Outcome}`), one `After::Battle` of the loop: the same for
+a battle shown and hidden, begun by a walk or an answer, in play and from a record, and for the attacker's view of a hot seat.
+A defended battle's return (`timeline/defend.rs`) uses its outcome alone: each lost hero in turn, then the flags.
+
+### 9.41 Every battle told, and the visit that goes on
+
+- **Told:** a battle no question began is its visit's `Told::Fight` whatever the object (a guarded pile, a scroll, a garrison beside a
+  monster's, a hero's, a town's, an event's); no plain cut is left in a visit. `MCL-STUB-22` ends here (`-21` and `-12`'s garrison
+  ended with M7's review, §7.106).
+- **The engine tells where a visit goes on** (protocol v170, `cross-lane`; GAM-DEC-007): `GameEvent::VisitResumed { player, hero, rest }`,
+  to the hero's owner alone, first of what follows: `Object` (the entered object after its guard, or an Altar's return), `Won` (what the
+  won battle leaves), `Event` (the event on the tile), `Jump` (after the battle on a teleporter's exit). Nothing is guessed from
+  the events' order any more (`rest_at` keeps the old reading for records before v170).
+- **A visit of its own:** the batch is cut there (`engine/resume.rs`), and after a guard (a battle, an offer opened or refused) what follows
+  is a second visit keyed `follow(walk)`, past every walk's key, so no walk's end tells it: the end of the one before it does
+  (`Loop::go_on`). So a mine, a dwelling, a monolith or a second battle in a monster's zone is told as on any other day, a join and a
+  flight let go included, and two battles of one walk are two finds. An Altar's return has met no guard: the same visit.
+- **The Whirlpool** whose exit a hero stands on shows ADVEVENT 168's box, then the battle (`MCL-STUB-155`): a fight has a first box.
+
+### 9.42 The boxes (`finds/spoils.rs`)
+
+| What | Text | Picture | Sound |
+|---|---|---|---|
+| creatures raised | GENRLTXT 147, 146 | creatures (21) | `pickup%02d`, ended at the close |
+| a guarded artifact's or scroll's prize | ADVEVENT 8 | artifact (8), a scroll's spell (9) | none of its own; the removal's |
+| an event with guards, before them | the map's text, else ADVEVENT 16 | none | none |
+| its rewards after them | the game's own of each kind (ADVEVENT 181, 183 ...), as an event without a text | as an unguarded event's | none |
+| a monster's treasure, beaten or joined: its artifact | none; ADVEVENT 2 with a full backpack | artifact (8) | none |
+| its resources, each | none | the resource | none |
+
+A resource of a treasure is given as its own box closes: the bar follows. The group of a monster that joins and what its artifact raises
+show as its removal begins (recorded, `after-join` at 1860), a beaten one's artifact once it is gone (`after-order` at 3880). The engine tells a treasure's artifact with no room for it
+(`NothingGained { why: Full }`, to its owner; it told nothing before). A guarded pile's take is its plain visit's (kind 6).
+
+### 9.43 A hidden battle (Quick Combat; `CLT-STUB-22`, `MCL-STUB-125`)
+
+`Hidden` carries what a shown battle's screen shows: `asks` (the retreat's, and since L4 the combination's question before the result
+window), `result`, and `after` (Eagle Eye's box, the captured artifacts'), laid out by `hidden.rs` from the battle's own
+telling (`h3_battle_client::results`), with the map's pictures. The result window stands under the boxes after it, its clip still
+(`Draw::under`; recorded, `after-hidden`, `after-hidden-whole`). The mouse is the busy cursor through the questions, the
+battle's pointer over the result, a box's own after it; the palettes step every 110 ms meanwhile (as recorded, the writer not read). The
+hero is shown with the army, the spell points and the skills of the captured artifacts at the map's return (`Wake::gain`: a record's by
+the tables, play's the engine's facts). A sequence played from its record lays them too, the experience by the record's packs. The answer to the combination goes to `Gains::spoil`; a yes is
+played once no decision is open, as a gain's.
+
+### 9.44 Play's questions after a battle (`window/after.rs`)
+
+At a walk's reply, an answer's, a level-up's and a battle's return the window asks the session for its open decision once: it is the
+visit's next question (`next_question`, `Answer::then`), or the question of the visit that goes on (`gone_on`), whose find is given with
+the battle's result. `MCL-STUB-20`'s army dialog is one. What none of them asks M7's review opens over the map (`window/opened.rs`,
+§7.106): no choice is made for a player. Two things the games
+found: under Quick Combat the battle is over as the walk's reply comes, so a decision open then is the battle's return's, not the walk's
+question (`visits::fought_at_once`); and a reward's level-up, or one of the visit that goes on, counts as asked (`after::asks_on`), or its
+dialog came twice. **Another human's level** (`held_levels`): from the events told its seat since the last
+command, so a level with one offer or none, which the engine takes at once, has its dialog too (`MCL-STUB-26`).
 
 ## L5 — What the engine must tell: texts and lists (§9.50 to §9.59)
 

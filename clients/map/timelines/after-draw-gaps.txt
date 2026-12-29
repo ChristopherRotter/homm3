@@ -1,0 +1,21 @@
+# The record's gaps from the original's timeline (E24 L4, design-last §9.40):
+# `h3-map-view sequences after-draw --record` plays the sequence from its script's engine record
+# and lists its timeline's differences from the recorded one, `- ` the original's line and
+# `+ ` ours, in order; they must be these.
+# MCL-Q81: the palettes' steps after a hot seat's battle 10 ms later than ours (`seat-human-hero`'s).
+- 1240 cycles 4 4
++ 1230 cycles 4 4
+- 1440 cycles 5 5
++ 1430 cycles 5 5
++ 1630 cycles 6 6
+- 1640 cycles 6 6
++ 1830 cycles 7 7
+- 1840 cycles 7 7
+- 2040 cycles 8 8
+- 2240 cycles 9 9
++ 2030 cycles 8 8
++ 2230 cycles 9 9
+- 2440 cycles 10 10
++ 2430 cycles 10 10
+- 2640 cycles 11 11
++ 2630 cycles 11 11

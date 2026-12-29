@@ -118,6 +118,19 @@ fn red(view: &GameObservation) -> (u16, &HeroDetails) {
 }
 
 #[test]
+fn a_winner_without_what_it_took_of_the_beaten() {
+    // E24 L4 (design-last §9.43): one of each artifact taken, a worn one first, one it does not
+    // hold left out.
+    let g = game();
+    let (_, details) = red(&g.view);
+    let after = wearing(details, &[(6, LIFE), (9, VIAL)], &[LIFE, HELMET, AXE]);
+    let before = gained::without(&after, &[LIFE, HELMET, VITALITY]);
+    assert_eq!(before, wearing(details, &[(9, VIAL)], &[LIFE, AXE]));
+    let before = gained::without(&after, &[LIFE, LIFE]);
+    assert_eq!(before, wearing(details, &[(9, VIAL)], &[HELMET, AXE]));
+}
+
+#[test]
 fn a_part_gained_and_worn_completes_its_combination_once() {
     let g = game();
     let (id, details) = red(&g.view);
@@ -267,17 +280,19 @@ fn a_reward_s_question_comes_at_its_part_s_gift() {
         ..Gain::default()
     };
     let fight = Fight {
-        attacker: 0,
+        attacker: Some(0),
         battle: 3,
         winner: 0,
         after: h3_map_view::timeline::AfterBattle::of_guards(0, false),
         experience: 0,
         object: None,
         army: None,
+        mana: None,
         defender: None,
         defender_levels: Vec::new(),
         defender_wait: None,
         hidden: None,
+        wake: Default::default(),
     };
     let whole = Answer {
         boxes: vec![

@@ -206,6 +206,8 @@ impl GameObservation {
             // Where they join is the rules' (SRV-Q27 (2)): the hero's army comes with the
             // command's `GameArmies` (E24 M8 T3d, [`Self::armies_told`]).
             GameEvent::CreaturesRaised { .. } => {}
+            // What of a visit goes on (E24 L4): its own events tell it.
+            GameEvent::VisitResumed { .. } => {}
             GameEvent::LevelUpOpened {
                 player: _,
                 hero,

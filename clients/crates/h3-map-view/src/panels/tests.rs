@@ -118,6 +118,7 @@ fn move_hero_needs_a_green_arrow_or_the_timeline_s_word() {
         next_hero: true,
         left: false,
         off: false,
+        sleep: false,
     };
     assert!(!moved(vec![arrow(1)], Some(off)));
     assert!(moved(

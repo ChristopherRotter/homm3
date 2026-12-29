@@ -1,0 +1,23 @@
+# A compliant monster with a treasure that joins (E24 L4; `after-join`): its group taken into the
+# army, then its treasure's artifact and gold, a box each, then its removal (`monster_join_free`
+# 0x4A7130). Red's town out of the way, so that no visit's scenario test warns of a town lost;
+# Blue's hero far off; the scripted games' start as `seq-battle-won`'s.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, experience = 0, map_army = [[41, 10]], map_secondary = [], worn = [] },
+    { at = [30, 5], class = 5, map_army = [[28, 20]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+explored = "start"
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [30, 5] }
+reselect = [5, 5]
+
+[[objects]]
+def = "AVWpeas.def"
+at = [5, 4]
+monster = { count = 10, disposition = 0, treasure = { artifact = 7, resources = [0, 0, 0, 0, 0, 0, 500] } }

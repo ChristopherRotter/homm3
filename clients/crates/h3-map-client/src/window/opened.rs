@@ -199,7 +199,7 @@ fn standing(s: &dyn Session, id: u16) -> Option<Pos> {
 }
 
 /// A find of the game's open decision alone: its question or its level-ups, on no walk.
-fn found_of(ask: Option<Question>, levels: Vec<LevelBox>) -> Found {
+pub(super) fn found_of(ask: Option<Question>, levels: Vec<LevelBox>) -> Found {
     Found {
         at: Pos::default(),
         first: Vec::new(),

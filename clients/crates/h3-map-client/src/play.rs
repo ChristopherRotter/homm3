@@ -2045,9 +2045,7 @@ where
         Some((began, self.hot.unseen(self.player)))
     }
 
-    // Its owner's open decision alone: a level with no offer or one, which the engine takes at
-    // once (GAM-BAT-008), shows no dialog.
-    // stub: MCL-STUB-26 (another human's levels without a decision)
+    // Its owner's open decision; those the engine takes at once: `held_levels`.
     fn held_level(&self) -> Option<(Leveled, u8)> {
         let other = self.held_other()?;
         let Some(Decision::LevelUp { level_up }) = self.hot.decision(other) else {
@@ -2056,6 +2054,26 @@ where
         let seat = self.hot.seat(other)?;
         let leveled = engine::leveled(seat.view.as_ref()?, self.rules, &level_up)?;
         Some((leveled, seat.colour))
+    }
+
+    // From the events its owner was told since the last command (the battle's last, or the answer to
+    // the level before), the `LevelGained` that takes the answered one left out.
+    fn held_levels(&self, answered: Option<u8>) -> Vec<(Leveled, u8)> {
+        let others = (self.hot.seats().iter()).filter(|s| s.player != self.player);
+        let mut levels = Vec::new();
+        for seat in others {
+            let Some(view) = seat.view.as_ref() else {
+                continue;
+            };
+            let events = self.hot.since_command(seat.player);
+            let taken = |e: &&GameEvent| !matches!(e, GameEvent::LevelGained { level, .. } if Some(*level) == answered);
+            levels.extend(
+                (events.iter().filter(taken))
+                    .filter_map(|e| engine::told_level(view, self.rules, e))
+                    .map(|leveled| (leveled, seat.colour)),
+            );
+        }
+        levels
     }
 
     // Another human's level-up the battle left holding the game (E24 M5 T8, F1, R1-2: a two

@@ -1,0 +1,25 @@
+# A hero lost with towns alone left (E24 L4; `after-lost`): Red's one hero retreats from the
+# savage Troglodytes; its two towns: which is chosen, and sleep's button lit with a town chosen
+# (`visit_and_update` 0x4AAB3F). Start as `seq-battle-retreat`'s but the selection written through
+# the first town.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, experience = 0, map_army = [[41, 10]], map_secondary = [], worn = [] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [
+    { at = [16, 12], faction = 0, owner = 0, buildings = "fort" },
+    { at = [10, 26], faction = 1, owner = 0, buildings = "fort" },
+]
+view = [0, 0, 0]
+explored = "start"
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [16, 12] }
+reselect = [5, 5]
+
+[[objects]]
+def = "AVWtrog0.def"
+at = [5, 4]
+monster = { count = 20, disposition = 4, never_flees = true }

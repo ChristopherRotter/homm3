@@ -875,7 +875,7 @@ fn a_random_monster_fought_where_the_walk_stopped_attacks_as_what_it_became() {
     assert_eq!((at, blocks), ((22, 22, 0), None));
     assert_eq!(
         attacker,
-        5 * 2,
+        Some(5 * 2),
         "the Royal Griffins' attack, not the Pikemen's"
     );
 }

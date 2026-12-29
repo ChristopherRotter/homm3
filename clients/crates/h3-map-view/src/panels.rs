@@ -254,7 +254,7 @@ pub fn disabled(kingdom: &Kingdom, buttons: Buttons, levels: usize) -> [(u16, bo
     [
         (id::UNDERGROUND, levels < 2),
         (id::QUESTS, !kingdom.quests),
-        (id::SLEEP, !shown),
+        (id::SLEEP, !(shown || buttons.sleep)),
         (id::MOVE_HERO, !(hero && buttons.move_hero)),
         (id::CAST, !shown),
         (id::NEXT_HERO, !buttons.next_hero),

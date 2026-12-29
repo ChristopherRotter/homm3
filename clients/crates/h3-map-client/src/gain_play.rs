@@ -24,8 +24,8 @@ use h3_content::Ruleset;
 use h3_contracts::PlayerId;
 use h3_map_view::finds::HeroShown;
 use h3_map_view::gained::{self, Completed};
-use h3_map_view::reach::Pick;
-use h3_map_view::timeline::{Answer, Found, Move, Question, Start};
+use h3_map_view::reach::{HiddenAsked, Pick};
+use h3_map_view::timeline::{Answer, Found, HiddenAsk, Move, Question, Start};
 use h3_protocol::wire::game::{GameCommand, HeroDetails, Manage};
 
 use crate::host::Host;
@@ -214,6 +214,16 @@ pub(crate) enum Shown<'a> {
     Answer(&'a mut Answer, bool),
 }
 
+/// A question a hidden battle's end asks over the map before its result window (E24 L4): its battle,
+/// its place among the battle's questions, the hero that won and the combination.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Spoil {
+    battle: u32,
+    k: usize,
+    hero: u16,
+    whole: u32,
+}
+
 /// The gains of the map's visits in play: the hero's details before the command, the questions
 /// posed and not answered yet, the assemblies waiting and how many questions were posed.
 #[derive(Debug, Default)]
@@ -222,6 +232,8 @@ pub(crate) struct Gains {
     due: Vec<Due>,
     assemblies: Assemblies,
     posed: u8,
+    /// What a hero beaten in a hidden battle left the winner to assemble, not answered yet.
+    spoils: Vec<Spoil>,
 }
 
 impl Gains {
@@ -260,13 +272,82 @@ impl Gains {
         self.assemblies.play(s, now, lines)
     }
 
-    /// The questions of what the command gave, posed in what the view shows of it, `shown`. A
-    /// beaten hero's artifacts are asked of over the battle's screen ([`Spoils`]); not where the
-    /// battle is hidden (`MCL-STUB-125`).
+    /// The combinations the artifacts `taken` of a hero beaten in the hidden battle `battle` complete
+    /// for the winner `hero` (E24 L4, `MCL-STUB-125` lifted; `battle_capture_artifacts` 0x46A070
+    /// before the result window), each a question over the map after the `told` ones of the battle, at
+    /// the map's `at`: the hero's details before it are those it has now less what it took.
     ///
     /// # Errors
     /// A box that does not lay out.
-    // stub: MCL-STUB-125 (the spoils of a hero beaten in a hidden battle)
+    pub(crate) fn spoiled(
+        &mut self,
+        painter: &mut Painter<'_>,
+        s: &mut dyn Session,
+        (hero, taken): (u16, &[u16]),
+        (battle, told, at): (u32, usize, u32),
+    ) -> Result<Vec<HiddenAsk>, String> {
+        let Some(after) = details(&*s, hero).filter(|_| !taken.is_empty()) else {
+            return Ok(Vec::new());
+        };
+        let mut remembered = s.combinations();
+        let before = gained::without(&after, taken);
+        let done = gained::completed(s.rules().core(), (&before, &after), &mut remembered);
+        s.remember(remembered);
+        // What it took is no gain of the visit's.
+        if let Some((_, known)) = self.before.0.as_mut().filter(|(h, _)| *h == hero) {
+            *known = after;
+        }
+        let mut asks = Vec::new();
+        for (k, Completed { whole, .. }) in (told..).zip(done) {
+            self.spoils.push(Spoil {
+                battle,
+                k,
+                hero,
+                whole,
+            });
+            asks.push(HiddenAsk {
+                at,
+                dialog: painter.assembly_question(whole, None)?.asked,
+                answer: None,
+            });
+        }
+        Ok(asks)
+    }
+
+    /// The answer `asked` of a hidden battle's question of its spoils ([`Gains::spoiled`]) at the
+    /// host's `now`: a yes' assembly played, or kept until the open decision closes; its hero, none
+    /// where the question is another's.
+    ///
+    /// # Errors
+    /// The session's.
+    pub(crate) fn spoil(
+        &mut self,
+        s: &mut dyn Session,
+        asked: &HiddenAsked,
+        (now, lines): (u64, &mut Vec<String>),
+    ) -> Result<Option<u16>, String> {
+        let of = |q: &Spoil| (q.battle, q.k) == (asked.battle, asked.k);
+        let Some(at) = self.spoils.iter().position(of) else {
+            return Ok(None);
+        };
+        let Spoil { hero, whole, .. } = self.spoils.remove(at);
+        lines.push(format!(
+            "the beaten hero's combination {whole} answered {}",
+            if asked.ok { "yes" } else { "no" }
+        ));
+        if asked.ok {
+            self.assemblies.add(hero, whole);
+            self.assemblies.play(s, now, lines)?;
+        }
+        Ok(Some(hero))
+    }
+
+    /// The questions of what the command gave, posed in what the view shows of it, `shown`. A
+    /// beaten hero's artifacts are asked of over the battle's screen ([`Spoils`]), or over the map
+    /// where the battle is hidden ([`Gains::spoiled`]).
+    ///
+    /// # Errors
+    /// A box that does not lay out.
     pub(crate) fn pose(
         &mut self,
         painter: &mut Painter<'_>,
@@ -311,6 +392,26 @@ impl Gains {
             });
         }
         Ok(())
+    }
+
+    /// The finds `gone` of the visits that go on after a guard's (E24 L4, `crate::window::after`), each
+    /// with the visitor's status `shown` after it and the questions of what it gave.
+    ///
+    /// # Errors
+    /// As [`Gains::pose`]'s.
+    pub(crate) fn told(
+        &mut self,
+        painter: &mut Painter<'_>,
+        s: &mut dyn Session,
+        (mut gone, shown): (Vec<Found>, Option<HeroShown>),
+    ) -> Result<Vec<Found>, String> {
+        for found in &mut gone {
+            found.gain.shown = shown;
+            if found.fight.is_none() && found.ask.is_none() {
+                self.pose(painter, s, Shown::Found(found))?;
+            }
+        }
+        Ok(gone)
     }
 
     /// The questions of what the walk gave, posed in its visit's find among `found`, its new

@@ -53,9 +53,9 @@ fn reads_a_hot_seat() {
 #[test]
 fn reads_the_recorded_sequences() {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
-    assert_eq!(sequences.sequence.len(), 324);
-    // A sequence the viewer does not draw (E24 M7 T6c2): `drawn = false`, read; the four
-    // play shows and the viewer cannot (E24 M6 T9, M8: `h3play.py against` compares them).
+    assert_eq!(sequences.sequence.len(), 338);
+    // A sequence the viewer does not draw (E24 M7 T6c2): `drawn = false`, read; those play shows
+    // and the viewer cannot (E24 M6 T9, M8: `h3play.py against` compares them; E24 L4).
     let undrawn = |s: &&Sequence| s.drawn.is_some();
     let ids = sequences
         .sequence
@@ -65,6 +65,8 @@ fn reads_the_recorded_sequences() {
     let known = [
         "game-path",
         "battle-garrison-exchange",
+        "after-join",
+        "after-hidden-whole",
         "dismiss",
         "tavern-hire",
     ];
@@ -78,6 +80,7 @@ fn reads_the_recorded_sequences() {
     assert!(sequences.get("scroll-0").unwrap().script.is_empty());
     assert_eq!(walk.engine_seed, None);
     assert_eq!(sequences.get("game-level").unwrap().engine_seed, Some(74));
+    assert_eq!(sequences.get("after-order").unwrap().battle_seed, Some(7));
     // The battle step's plan (E24 M4 T5b2): accepted, one or one per battle.
     let won = sequences.get("battle-won").unwrap();
     assert_eq!(won.battle, Some(BattlePlan::One(Plan::Word("auto".into()))));

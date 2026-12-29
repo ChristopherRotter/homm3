@@ -9,7 +9,7 @@ use alloc::sync::Arc;
 
 use h3_ui::message::Key;
 
-use super::{Boxed, HiddenAsk, Loop, Phase, Start, Told};
+use super::{Boxed, HiddenAsk, Loop, Phase, Start, Told, Unplayable};
 use crate::reach::HiddenAsked;
 
 impl Loop {
@@ -44,6 +44,39 @@ impl Loop {
                 .push((asked.battle, asked.k));
         }
         self.hidden_asked = None;
+    }
+
+    /// A hidden battle's result window left by its OK (E24 L4): gone, or standing under the boxes after
+    /// it with its clip's last frame (recorded, `after-hidden` 860 to 1460).
+    pub(super) fn hidden_result_left(&mut self) {
+        let shown = self.drawn.clip.take();
+        self.clip_close();
+        let hidden = self.switching.as_ref().map(|s| &s.hidden);
+        let result = hidden.filter(|h| !h.after.is_empty());
+        self.drawn.under = result
+            .and_then(|h| h.result.as_ref())
+            .map(|r| Arc::clone(&r.dialog));
+        self.drawn.clip = if self.drawn.under.is_some() {
+            shown
+        } else {
+            None
+        };
+    }
+
+    /// A hidden battle's boxes after its result window (E24 L4, [`super::Hidden::after`]), from its
+    /// box `k` on at `t`: each opens with a pickup's sound, the map's return after the last.
+    pub(super) fn hidden_told(&mut self, t: u32, k: usize) -> Result<(), Unplayable> {
+        let told = (self.switching.as_ref()).and_then(|s| s.hidden.after.get(k));
+        if let Some(told) = told.cloned() {
+            self.pickup_sound(t);
+            self.open_box(told, Told::HiddenBox(k));
+            return Ok(());
+        }
+        (self.drawn.under, self.drawn.clip) = (None, None);
+        (self.switching.take())
+            .map(|switching| self.after_battle(t, switching))
+            .transpose()
+            .map(|_| ())
     }
 
     /// The key a record's answer presses in the open hidden battle's question (E24 M8 T6c: the

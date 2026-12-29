@@ -14,7 +14,7 @@ use h3_kernel::{CanonicalHash, StateHasher};
 use super::GameState;
 use super::goals::Moment;
 use crate::GameRuleset;
-use crate::command::{AdventureSink, Sink};
+use crate::command::{AdventureSink, GameEvent, Sink, VisitRest};
 
 /// What a visit still owes its hero (GAM-DEC-007).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -134,11 +134,28 @@ impl GameState {
     /// (`AdventureState::fire_held_event`: nothing for a hero no longer on its tile), each applied
     /// as a command's outcome; or a held jump (`AdventureState::arrive`, E08 T105b1: nothing for a
     /// mover the battle took off the map), whose arrival opens nothing; or the scenario's tests of
-    /// a visit's or an event's end (E10 T10b1b).
+    /// a visit's or an event's end (E10 T10b1b). Since E24 L4 the hero's owner is told what goes on
+    /// (`GameEvent::VisitResumed`) before it, but for an experience and the tests.
     // rule: ADV-MON-006, ADV-RWD-001, ADV-PIK-004, ADV-PIK-013, ADV-TCH-008, ADV-OBJ-007
     // rule: TWN-CAP-003, ADV-TEL-007
     fn run_rest<S: Sink>(&mut self, rules: &GameRuleset, held: Held, sink: &mut S) {
         let Held { owner, hero, rest } = held;
+        // What goes on, told first (E24 L4), for a hero still its owner's on the map.
+        let resumed = match rest {
+            Rest::Visit => Some(VisitRest::Object),
+            Rest::Won(_) => Some(VisitRest::Won),
+            Rest::Event(_) => Some(VisitRest::Event),
+            Rest::Jump(_) => Some(VisitRest::Jump),
+            Rest::Experience(_) | Rest::Tests { .. } => None,
+        };
+        let stands = (self.adventure.hero(hero)).is_some_and(|h| h.owner == owner);
+        if let Some(rest) = resumed.filter(|_| stands) {
+            sink.emit(GameEvent::VisitResumed {
+                player: owner,
+                hero,
+                rest,
+            });
+        }
         match rest {
             Rest::Visit => {
                 // The visitor's owner's stream: a jump after its entrance's guard draws its exit

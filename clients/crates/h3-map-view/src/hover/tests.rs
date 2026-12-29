@@ -891,6 +891,7 @@ fn which_items_take_the_mouse() {
         next_hero: true,
         left: false,
         off: false,
+        sleep: false,
     };
     // Disabled on one level, enabled on two; the quest log takes it, disabled or not.
     assert!(!takes(id::UNDERGROUND, &k, on, 1));
@@ -958,6 +959,7 @@ fn a_stills_parked_hint() {
         next_hero: true,
         left: false,
         off: false,
+        sleep: false,
     });
     assert_eq!(parked_hint(&l, &live, 1, [695, 276]), Hint::Panel(6));
 }
