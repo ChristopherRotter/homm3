@@ -84,11 +84,19 @@ in-play mode of it, M8 T11's walks shown again.
   faction. Never the view's place, never the Grail's mark (decision 284).
 - **Replay Opponent Turn** on M8 T11's `timeline/missed.rs`: the map as the others' turns found it kept for the whole turn,
   in a single game's view too.
-- **The session** (protocol v171): the puzzle's pictures of every tile an uncovered piece touches (`touches`, harvested), a
-  frame of the map's edge for one off the map (MCL-Q557); the scenery told by the cells its picture draws
-  (`h3_map::pictures`' table, `clients/capture/h3cells.py`; `TWN-STUB-26` lifted, for the regular view too).
+- **The session** (protocol v171, v169 before the merge of L5 and L9): the puzzle's pictures of every tile an uncovered
+  piece touches (`touches`, harvested), a frame of the map's edge for one off the map (MCL-Q557); the scenery told by the
+  cells its picture draws (`h3_map::pictures`' table, `clients/capture/h3cells.py`; `TWN-STUB-26` lifted, for the regular
+  view too).
 
-**Recorded** (`h3map.py screens`, `clients/map/screens/set.toml`): @RECORDED@
+**Recorded** (`h3map.py screens`, `clients/map/screens/set.toml`): 24 screens under Wine, each twice, all as recorded
+(kept parts and `drawn.txt` committed): the options opened, hinted, held, helped and closed; the puzzle covered, with one,
+six and all Obelisks, two steps of its dissolve, OK held, closed, in the map's two corners, and the pieces of all nine
+factions. 16 of them without a differing pixel; the other eight with the 2 to 7 pixels no piece of their faction covers
+(Castle, Tower, Dungeon, Fortress), where the original shows the map before a piece is gone and ours is told nothing
+(MCL-Q557). `world --drawn` unchanged. Not recorded: the dig and its boxes (the message box and its pictures are recorded
+elsewhere; played), Replay Opponent Turn (its walks are M8 T11's; the original's needs a second player's turn before each
+capture; read and played).
 
 What the recordings corrected in the reading: the view's columns lie from the screen's left edge, not from the rectangle's;
 the window's items are drawn again after the dissolve; the default cursor's frame 1 shows over an item of the options.
@@ -96,12 +104,16 @@ the window's items are drawn again after the dissolve; the default cursor's fram
 **Played:** `clients/map/games/options.window.txt` (hot seat: the options by button and key, the dig refused and done, the
 puzzle, Obelisks' visits), `world.window.txt` (the puzzle over the view of the world), `options.online.window.sh` (two
 clients of a server; on the other's turn Dig and Replay disabled, the puzzle opens): every change of each window drawn again
-headless without a difference. @PLAYED@
+headless without a difference. 138, 105 and 294 changes, 28 expectations met.
 
 **Sounds:** six call sites' rows built (0x40EF1E, 0x40F000, 0x40F0C7 the dig's, 0x41A874 the puzzle's, 0x41AA69 and 0x5FCB55
 the terrain's track after it); `sounds --check` covers all 156.
 
-**Checks:** @CHECKS@
+**Checks** (the last code commit `76966ee1c`, the merge of `map-client/e24-last` with L1's net, L5's first and L9): GitHub's
+`clients.yml` run 52472905306 and `ci.yml` run 52472904567 green (fmt, clippy, every test, 100 % coverage, `check-docs`,
+`check-stubs`, `check-exe-map`). Locally: `exe.py check` and `cited` (12,902 addresses, none uncovered), `sounds --check`,
+`h3cells.py` as the archives have them, the harness's tests but one that failed before L8 too (`test_h3altar`: it expects
+35 recordings of a set of 38).
 
 **Left:** the scenario information in play (`MCL-STUB-175`: a notice; the shell's panel wants an in-play mode with the
 players' rows, lent through `play::Dialogs`, in a campaign's game the campaign's screen); an object that reaches into the
