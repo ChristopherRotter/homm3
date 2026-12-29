@@ -100,9 +100,10 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
 - **Sounds:** the OK's `button.wav` as it goes down (`button_press` 0x4568B8, its ledger row set); the
   opening, the rows and the bar have none in the original. The button that opens it presses through the
   panel's and the screens' own.
-- **Checks:** `ci-run clients` 52425895400 green on a47022982 (the last commit of the clients' code; coverage
-  of the pure crates 100 %), `ci-run engine` 52432270121 green on 9008e3f8c (coverage, replays, gates,
-  bench). Locally: the three quest goldens and the three shipped maps' verified; `exe.py check`, `cited`
+- **Checks:** `ci-run clients` 52444112233 green on fe98521ed (the last commit of code; coverage of the pure
+  crates 100 %), `ci-run engine` 52437686679 green on 9c34dfcb6 (coverage, replays, gates, bench; no
+  engine code after it). Locally, since GitHub skips what needs the installation: play's tests of the
+  hosted windows, the quest log, the ally's town, the hero screen and the meeting; the three quest goldens and the three shipped maps' verified; `exe.py check`, `cited`
   and `sounds --check`; the harness's `test_h3quests`; ours drawn again and the same: `quest-log` 32,
   `hero` 185, `meeting` 165, the sequence `hover-quests` (44 frames), whose hint shares its lists.
 - **Questions:** MCL-Q564 (who draws a seer's name and a quest's text: the engine, as built), MCL-Q565
