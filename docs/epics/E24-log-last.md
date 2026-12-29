@@ -155,11 +155,18 @@ enemy's and neutral towns and garrisons), `popup-garrison-colours`, `level-up-he
 four readings: nothing past the map's edge, the help boxes' place (their right edge at 592), the default cursor under a
 held text, a garrison's box in the last town's colours.
 
-**Played** (PLAYED)
+**Played.** `map/games/right-press.window.txt`, a hot seat of two: every press of the package on Red's turn and Blue's own
+rows on Blue's, each popup awaited on the screen while the button is held; every frame read back exact, each box 10 to
+26 ms after its press. `map/games/right-press.online.window.sh`, two windows at a local server's game: Red's presses on its
+turn, Blue's five while it waits, a level-up's offer; the reports and each seat's record whole. The first runs told every
+popup and drew only some: the window's look ahead (Built).
 
 **Sounds:** none: no popup plays a sample, nor does the press; no row of the ledger changes.
 
-**Checks** (CHECKS)
+**Checks.** On GitHub: the clients' and the engine's workflows (the branch's last code commit; the final report names it).
+Local: the play tests on the installation (`play::tests::popups`), the harness's tests, `exe.py check`, `cited` and
+`sounds --check`, `check-docs`, `check-stubs`, `check-exe-map`; `h3map.py drawn --only` of the popup's and the level-up's
+earlier recordings the same. `h3map.py drawn` in full and the scoped verify are the integrator's.
 
 **Left.** `MCL-STUB-160`, `MCL-STUB-161`.
 
