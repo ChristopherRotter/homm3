@@ -2812,6 +2812,7 @@ fn a_record_s_meeting_tells_what_scholar_taught_alone() {
         revealed: Vec::new(),
         battle: None,
         scholar: taught.clone(),
+        decision: None,
     };
     let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml");
     let text = std::fs::read_to_string(assets).unwrap();
