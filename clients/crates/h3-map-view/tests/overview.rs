@@ -745,7 +745,7 @@ fn opened(kingdom: Kingdom, memory: Memory, bugs: Bugs) -> Open<'static> {
         kingdom,
         (&town_layout().kingdom_bar, resources()),
         memory,
-        bugs,
+        (bugs, bugs),
     )
 }
 
@@ -1144,7 +1144,8 @@ fn the_status_line_names_what_the_mouse_is_over() {
     open.moved([400, 300]);
     open.release();
     assert_eq!(open.memory().page, Page::Heroes);
-    // The disabled page's button takes no mouse; on the other page it does.
+    // The current page's button takes the mouse disabled too.
+    assert_eq!(line(&mut open, id::HEROES), "heroes'");
     click(&mut open, id::TOWNS);
     assert_eq!(line(&mut open, id::HEROES), "heroes'");
 }
@@ -1722,4 +1723,47 @@ fn what_a_town_sells_opens_its_hire_or_its_popup() {
     open.again(kingdom, resources());
     assert_eq!(open.status(), "view one 2");
     game.view.adventure.heroes.clear();
+}
+
+#[test]
+fn the_display_s_slips_are_gone_in_the_fixed_profile() {
+    // MCL-Q573 to Q575: back in a backpack as on, the flags standing while every kind shows, the
+    // bar's thumb with the keys' rows.
+    let game = game();
+    let mut kingdom = game.kingdom();
+    let first = (kingdom.heroes.iter())
+        .position(|h| h.backpack.len() == 12)
+        .unwrap();
+    kingdom.heroes.swap(0, first);
+    kingdom.heroes[0].backpack.truncate(9);
+    kingdom.flags = vec![Flag {
+        frame: 1,
+        count: 1,
+        name: String::new(),
+    }];
+    let mut open = opened(kingdom, Memory::default(), Bugs::Fixed);
+    click(&mut open, row(0, id::BACKPACK));
+    let shown = |open: &Open<'_>| {
+        let of = frames(open, &layout().overview.artifacts);
+        of.into_iter().find(|&(_, _, y)| y == 90).unwrap().0
+    };
+    assert_eq!(shown(&open), 7);
+    click(&mut open, row(0, id::CARRIED_BACK));
+    assert_eq!(shown(&open), 55);
+    click(&mut open, row(0, id::CARRIED_ON));
+    assert_eq!(shown(&open), 7);
+    let flags = |open: &Open<'_>| frames(open, &layout().overview.flags);
+    let stand = flags(&open);
+    for button in [id::FLAG_LAST, id::FLAG_ON] {
+        click(&mut open, button);
+        assert_eq!(flags(&open), stand);
+    }
+    let bar = |open: &Open<'_>| frames(open, &layout().overview.bar.def);
+    let before = bar(&open);
+    open.key(0x4F, "End");
+    assert_ne!(bar(&open), before);
+    let mut original = opened(open.kingdom().clone(), Memory::default(), Bugs::Original);
+    let before = bar(&original);
+    original.key(0x4F, "End");
+    assert_eq!(bar(&original), before);
 }

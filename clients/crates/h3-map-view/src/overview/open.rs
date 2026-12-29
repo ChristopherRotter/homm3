@@ -6,12 +6,14 @@
 //!   at its remembered top row; a hero's artifacts' its page of them; an arrow of the backpack a
 //!   place on or back, round, only past eight: *on* from nine artifacts, *back* from ten and round
 //!   one fewer, so that back from the first place skips the last (0x521BE2 to 0x521C6C: the last
-//!   place taken for the count; MCL-Q573); the exit closes.
+//!   place taken for the count; MCL-Q573: `oddities` fixed, back as on); the exit closes.
 //! - **The flags** ([`flags_moved`], 0x51E7F0, compared without a sign): to the first, to the last
 //!   seven, one back while above the first, one on. With fewer than seven the last seven begin
-//!   above the first, the flags at the column's foot, and one on leaves the first out (MCL-Q574).
+//!   above the first, the flags at the column's foot, and one on leaves the first out (MCL-Q574:
+//!   `oddities` fixed, the list stands while every kind shows).
 //! - **The keys** (0x522177, at the key's going down): Home and End the first and the last rows,
-//!   Page Up and Page Down four; the scroll bar keeps its thumb (MCL-Q575). With fewer than four
+//!   Page Up and Page Down four; the scroll bar keeps its thumb (MCL-Q575: `oddities` fixed, it
+//!   follows). With fewer than four
 //!   rows End and Page Down begin above the first, where the executable reads past its lists
 //!   (MCL-Q576): here the first. H, T and Enter are the buttons'.
 //! - **The page and both top rows** are kept from one opening to the next ([`Memory`], 0x69CC54 and
@@ -214,6 +216,9 @@ pub struct Open<'a> {
     /// Whether the last input was a key's: its close or answer writes no hover ([`Open::again`]).
     keyed: bool,
     bugs: Bugs,
+    /// The profile of its display's slips (the module's documentation; `MCL-QUIRK-146`'s is
+    /// [`super::Sources::bugs`]).
+    oddities: Bugs,
 }
 
 /// The flags' list moved by its button `button` from its place `top` over `count` kinds
@@ -240,14 +245,14 @@ fn within(top: usize, rows: usize) -> usize {
 impl<'a> Open<'a> {
     /// The window of `kingdom` opened with `layout` and `texts` over the resource bar `bar` (the
     /// town layout's, `[kingdom_bar]`) showing `resources`, at the page and rows `memory` keeps, in
-    /// the profile `bugs`.
+    /// the profile `bugs`, its display's slips in the profile `oddities`.
     #[must_use]
     pub fn new(
         (layout, texts): (&'a OverviewLayout, &'a Catalogue),
         kingdom: Kingdom,
         (bar, resources): (&'a Dialog, Shown),
         memory: Memory,
-        bugs: Bugs,
+        (bugs, oddities): (Bugs, Bugs),
     ) -> Self {
         let mut open = Self {
             layout,
@@ -274,6 +279,7 @@ impl<'a> Open<'a> {
             mouse: [0, 0],
             keyed: false,
             bugs,
+            oddities,
         };
         open.turned();
         open
@@ -395,7 +401,8 @@ impl<'a> Open<'a> {
     /// The item of the window or of its resource bar that takes the mouse at `point`: the last
     /// added whose box holds it and which is not disabled, a hidden one too (`dialog_item_at`
     /// 0x5FF3E0 tests the enabled bit alone: a worn position without an artifact); with
-    /// `disabled` a disabled button too (the right press's, `def_button_message` 0x4567AD).
+    /// `disabled` a disabled button too (the right press's, `def_button_message` 0x4567AD, and the
+    /// hover's: the current page's button names itself, recorded).
     fn under(&self, point: [i32; 2], disabled: bool) -> Option<&Item> {
         let of = |dialog: &'_ Dialog, shown: &Shown, item: &Item| {
             let [x, y] = [point[0] - dialog.place[0], point[1] - dialog.place[1]];
@@ -540,7 +547,7 @@ impl<'a> Open<'a> {
         if self.input.holds_button() || self.bar.held() {
             return false;
         }
-        let entered = self.under(point, false).map(Item::id);
+        let entered = self.under(point, true).map(Item::id);
         if self.hovered == entered {
             return false;
         }
@@ -910,6 +917,10 @@ impl<'a> Open<'a> {
             _ => return Answer::Nothing,
         };
         self.set_top(to);
+        if self.oddities == Bugs::Fixed {
+            let rows = self.rows();
+            bar_set(&mut self.bar, rows, to);
+        }
         self.built();
         Answer::Changed
     }
@@ -975,7 +986,10 @@ impl<'a> Open<'a> {
                 return Answer::Changed;
             }
             id::FLAG_FIRST | id::FLAG_LAST | id::FLAG_BACK | id::FLAG_ON => {
-                self.flags = flags_moved(button, self.flags, self.kingdom.flags.len());
+                let kinds = self.kingdom.flags.len();
+                if self.oddities == Bugs::Original || kinds > FLAGS_SHOWN {
+                    self.flags = flags_moved(button, self.flags, kinds);
+                }
                 self.built();
                 return Answer::Changed;
             }
@@ -1001,6 +1015,9 @@ impl<'a> Open<'a> {
             id::MISC => *tab = Tab::Misc,
             id::BACKPACK => *tab = Tab::Backpack,
             id::CARRIED_ON if carried > CARRIED_SHOWN => *from = (*from + 1) % carried,
+            id::CARRIED_BACK if self.oddities == Bugs::Fixed && carried > CARRIED_SHOWN => {
+                *from = (*from + carried - 1) % carried;
+            }
             // The last place taken for the count (0x521BE2).
             id::CARRIED_BACK if carried > CARRIED_SHOWN + 1 => {
                 *from = (*from + carried - 2) % (carried - 1);

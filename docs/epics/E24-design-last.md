@@ -144,8 +144,8 @@ pages and the backpacks' places begin anew (**MCL-Q577**: a hot seat's players s
 
 ### 9.103 The hover
 
-`kingdom_overview_hover` 0x520E30 at a move onto another item than the last (`dialog_item_at`: a hidden item takes the
-mouse, a disabled one not): the hero screen's hints (HEROSCRN) for a hero's items, "View %s Info" with a stack's plural or
+`kingdom_overview_hover` 0x520E30 at a move onto another item than the last (a hidden item
+and a disabled button take the mouse: the current page's names itself, recorded): the hero screen's hints (HEROSCRN) for a hero's items, "View %s Info" with a stack's plural or
 what a town sells' singular, an artifact's name, GENRLTXT 589 over a growth, a hero's name and class over both portraits of
 a town's row; Overview.txt 11 to 15 for the pages' and the artifacts' buttons; the mines' names; a flag's: its creature's
 plural, the executable's own "Elementals" and "Golems" (0x681850, 0x681848), "Lighthouse", the garrison's object's name,

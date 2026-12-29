@@ -599,15 +599,15 @@ The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lane
   0x521C6C: the last occupied place taken for the count), so back from the first place shows the last but one first, and
   nine artifacts have no way back. Options: (a) the original's in both profiles; (b) the fixed profile round the count from
   nine, the recordings the original's. **Recommended (b)** (as MCL-Q229: a slip of the display, no rule rests on it).
-  Built (a) for now. Blocks nothing.
+  Built both: play the original's until the answer (`overview_play::ODDITIES`, `Bugs::Original`). Blocks nothing.
 - **MCL-Q574 (L10, a reading and recordings): the flagged objects' list with fewer than seven kinds.** Its moves compare
   without a sign (0x51E7F0, 0x51E6C1): "to the last" goes to the count less seven, below 0, the flags then at the column's
   foot; "one on" from the first goes on, the first flag out of sight. Options: (a) the original's in both profiles; (b) the
-  fixed profile leaves the list where it is while every kind shows. **Recommended (b)**, as MCL-Q573. Built (a) for now.
+  fixed profile leaves the list where it is while every kind shows. **Recommended (b)**, as MCL-Q573. Built as MCL-Q573.
 - **MCL-Q575 (L10, a reading and recordings): the keys of the Kingdom Overview leave its scroll bar's thumb.** Home, End,
   Page Up and Page Down move the rows and not the bar (0x522177); the next click on an arrow goes on from the thumb's place,
   so the rows jump. Options: (a) the original's in both profiles; (b) the fixed profile's thumb follows (the user's word for
-  the client lane's lists, CLT-Q198: a list always follows its bar). **Recommended (b)**. Built (a) for now.
+  the client lane's lists, CLT-Q198: a list always follows its bar). **Recommended (b)**. Built as MCL-Q573.
 - **MCL-Q576 (L10, a reading): End and Page Down in a Kingdom Overview of fewer than four rows.** The top row becomes the
   count less four, below 0, and only Page Up tests that (0x522177): the executable draws rows from the bytes before its
   lists (another table's: a hero or a town of anyone's, or a crash). Options: (a) the first row; (b) nothing else is
@@ -616,6 +616,12 @@ The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lane
   both pages' top rows are kept from one opening to the next (0x69CC54, 0x69CC58) and never set anew at a turn's or a
   game's start: a hot seat's second player opens it on the first's page and row (held within his own rows). Options: (a) the
   original's; (b) kept by player. **Recommended (a)**: harmless, a row's number tells nothing. Built (a).
+- **MCL-Q578 (L10, a reading and a recording): the Kingdom Overview's Elemental Conflux and Golem Factory** (MCL-QUIRK-146).
+  A slip (an assignment for a comparison, 0x5208E0) shows them as a Basilisk Pit and a Behemoth Crag, with those
+  creatures' names; the pictures and the words made for them never show. Options: (a) the original's in both profiles; (b)
+  the fixed profile shows them as they were meant, the recordings the original's. **Recommended (b)**, as MCL-Q229 (a slip of
+  the display that misleads). Built both: play the original's until the answer, as MCL-Q573 to Q575 by one line
+  (`overview_play::ODDITIES`).
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

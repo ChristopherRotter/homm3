@@ -98,7 +98,9 @@ fn an_ally_s_visitor_is_told_to_the_town_s_owner_alone_while_it_stands_there() {
     // On blue's turn too; red's hero to nobody at red's own town.
     assert_eq!(told((&rules, &game), BLUE, T0), []);
     end_turn(&rules, &mut game, RED);
-    assert_eq!(told((&rules, &game), RED, T0), allies);
+    let allies = told((&rules, &game), RED, T0);
+    assert_eq!(allies.iter().map(|a| a.id).collect::<Vec<_>>(), [BLUE_HERO]);
+    assert_eq!(seen((&rules, &game), &allies[0], BLUE), Some(false));
     // Blue's hero steps off: red is told nothing more of it.
     let away = AdventureCommand::MoveHero {
         hero: BLUE_HERO,

@@ -43,7 +43,7 @@ income = "The income's area."
 flag = "A flagged object: its name."
 resource = "The resource bar's gold: its name."
 towns = "The towns' page's button."
-heroes-off = "The heroes' button disabled takes no mouse."
+heroes-off = "The heroes' button disabled: it takes the mouse still and names itself."
 exit = "The exit has no text."
 
 [[run]]
