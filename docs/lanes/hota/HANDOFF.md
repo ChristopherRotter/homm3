@@ -6,7 +6,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 - **E34** (HotA's content, HotA 1.8.1 as its own edition): M1 closed 2026-11-30 (HTA-Q2; `docs/epics/E34-archive.md`). **M2 (the `hota` pack) is built**, released whole by the user 2026-12-29 (decision 11, HTA-Q4): T2a (the readers), T2b (the pack's frame), T2c (the new content), T2d (SoD's content changed), T2e (the rules listed, the lanes' inboxes filled). Its exit holds (`E34-log.md`, `## M2 T2e`).
 - **Next:** **M2's checkpoint with the user**: what is in the pack and what is named as not built (HTA-STUB-1 to -12); which of M3 to M7 is released, in which order. Recommended: M3 first (the adventure lane: nothing reads a HotA map yet), beside it M4's rules read already (luck, Shackles, starting armies and dwellings, map dwellings). After it M2 moves to `E34-archive.md` and the README's epic row to 2/2 (a `shared/` change).
-- **Open pull requests, in merge order:** **#1870** `hota/e34-t2d1` (T2d1, on `master`); **#1871** `shared/e34-t2d2` (pack format v57, `cross-lane`, on `master`); **#1872** `hota/e34-t2d2` (T2d2, on both); **#1874** `hota/e34-t2d3` (T2d3, `cross-lane`, on #1872); **#PRNUM** `hota/e34-t2e` (T2e, `cross-lane`, on #1874).
+- **Open pull requests, in merge order:** **#1870** `hota/e34-t2d1` (T2d1, on `master`); **#1871** `shared/e34-t2d2` (pack format v57, `cross-lane`, on `master`); **#1872** `hota/e34-t2d2` (T2d2, on both); **#1874** `hota/e34-t2d3` (T2d3, `cross-lane`, on #1872); **#1875** `hota/e34-t2e` (T2e, `cross-lane`, on #1874).
 - **Owns** (`lanes.toml`): E34's epic, surveys and experiments, this folder (with the reading tools in `tools/`), `packs/hota/`, `crates/h3-harvest/src/hota*` and `crates/h3-harvest/examples/hota*` (decision 9). HotA's rules and clients are built by the domain lanes (decision 4); `docs/exe/`'s files for `HotA.dll` are shared, the capture harness common.
 - **Versions:** the pack's `version` is `harvest-1`.
 - **Ids:** questions `HTA-Q<n>` (next 5), quirks `HTA-QUIRK-<n>` (next 1), stubs `HTA-STUB-<n>` (next 13), decisions next 13, survey items `HT-<n>` (next 73).
@@ -15,7 +15,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Recent sessions
 
-### 2026-12-29 — M2 T2e: the rules listed, the inboxes filled (#PRNUM)
+### 2026-12-29 — M2 T2e: the rules listed, the inboxes filled (#1875)
 
 Same session as T2d. HotA's column of E35's switch table read in `HotA.dll` (survey §3, "Read at M2 T2e"); the pack lists 21 changed rules by their proposed switches (HTA-STUB-12); seven inboxes. The hook reader missed 42 patches of a kind (`skip`), found and in `hota-map.toml` now (`TRAPS.md`).
 
