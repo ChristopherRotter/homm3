@@ -284,7 +284,8 @@ and the resource bar, a level-up's offers (`MCL-STUB-146` lifted), its review's 
 
 **L4 — After a battle:** done 2026-12-29 (`E24-log-last.md`, "L4"; §9.40 to §9.44): the raised creatures' box and sound, a guarded pile's, artifact's and event's rest, a hidden
 battle's boxes, another human's level, a draw on the map (`MCL-STUB-12`, `-14`, `-22`, `-26`, `-155`, `CLT-STUB-22` lifted). Left: a map's own text on
-a wandering monster (`MCL-STUB-163`), a combination asked in a record's battle (`MCL-STUB-125`).
+a wandering monster (`MCL-STUB-163`), a combination asked in a record's battle (`-125`), such boxes' own 15 s in a network game (`-164`), a seat taken again amid
+a battle's rest (`-165`).
 
 **L5 — What the engine must tell:** done 2026-12-29 (`E24-log-last.md`, "L5"; §9.50 to §9.58): the week's and the month's names, the refusals, the marks, the exact monsters, the
 cursor's defended towns, a map's biographies, a random artifact's picture (`MCL-STUB-1`, `-102`, `-216`, `SRV-STUB-4`, `-10` lifted; the town list is the town
@@ -292,7 +293,8 @@ lane's, TWN-LST-001); L5b (§9.116, §9.117): an artifact the map places named, 
 lifted). Left: a computer ally's gift and request told at the next turn's start on one machine (`MCL-STUB-167`).
 
 **L6 — A computer's turn as the original shows it:** done 2026-12-29 (`E24-log-last.md`, "L6"; §9.60 to §9.62): a step out of the fog and into it, the hourglass's level, the view on
-every hero in sight, what it takes from beside, a beaten hero's dissolve (MCL-Q43 to Q46, `MCL-STUB-88` lifted). Left: each computer's crest in turn on the panel (`MCL-STUB-224`).
+every hero in sight, what it takes from beside, each computer's crest in turn,
+a beaten hero's dissolve (MCL-Q43 to Q46, `MCL-STUB-88`, `-224` lifted). Left: nothing known.
 
 **L7 — A click or a key stops a walk:** done 2026-12-29 (`E24-log-last.md`, "L7"; §9.70 to §9.76): a walk taken step by step, over a server on its clock (`MCL-STUB-24` lifted).
 Left: a walk's pace is not in the server's journal (a restored game's goes on at 150 ms a step).
@@ -307,7 +309,7 @@ Left: a walk's pace is not in the server's journal (a restored game's goes on at
 
 **L11 — Sounds and small ones:** done 2026-12-29 (`E24-log-last.md`, "L11"; §9.110 to §9.119): each battle's own start sound and track, the music at once and again at a visit's end,
 Enter's and T's keys, a road's step sound as an option, a Castle Gate's arrows, an ally's visitor at a town event's building, another human's turn named, the minimap's drag, a
-refused Host said (`MCL-STUB-212`, `-219`, `-223` lifted; MCL-Q82 read, nothing to build). Left: the map's keys L and N (`MCL-STUB-184`).
+refused Host said (`MCL-STUB-184`, `-212`, `-219`, `-223` lifted; MCL-Q82 read, nothing to build). Left: nothing known.
 
 **L12 — Records, and what was never recorded:** done 2026-12-29 (`E24-log-last.md`, "L12"; §9.120 to §9.124): a record's questions, days left, last warning and defended battles, the scripted
 games' humans, the texts of a box's pictures over every screen (`MCL-STUB-4`, `-15`, `-16`, `-70`, `-161` lifted); recorded: Town Portal to an ally's town, Dimension Door

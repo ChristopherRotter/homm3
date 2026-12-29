@@ -688,8 +688,8 @@ turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an al
   explored he is off the map, unless what is explored shows him (what he did since was told to nobody). Seen again he is added
   as he is then, in his player's colours, and his next walk is that hero's, whether the view's start showed him or not
   (`OtherWalk::came` for each hero come into sight since, by his type: the timeline's one standing).
-- A hero chosen: the panel's step, the view on him, drawn. The original shows it for as long as it thinks; ours holds the draw as
-  a step's at speed 4 (one frame of the window, 20 ms, *provisional*), so that a hero standing still is seen.
+- A hero chosen: the panel's step, the view on him, drawn. The original shows it for as long as its machine thinks, a time of no
+  number; ours holds the draw as a step's at speed 4 (one frame of the window, 20 ms), so that a hero standing still is seen.
 - A pickup from beside, a monster beaten, a hero lost: turned, dissolved, with their sounds; in a server's view as before (T11,
   the user's design: at once while waiting, no dissolve in the walks shown again, as the original's records).
 - An attack in a game on one machine: the view stays on the attacker, also one who attacks from beside without a step.
@@ -1458,8 +1458,12 @@ town's screen and back to the map, the button: the towns' page where it was left
   (`next_town_find` 0x4BAB40: the first with none selected, else the one after it, round to the first; an
   ally's, in no list of the player's, nothing), with what a click on its slot does: Move Hero disabled, a
   shown path cleared, `town_select`. `Loop::next_town`, the key table's `next-town`; on another player's turn
-  the viewer's own, as Next Hero. The keys the function takes and ours lacks (L, N: a game
-  loaded, a new one) are `MCL-STUB-184`; P, I and D came with L8.
+  the viewer's own, as Next Hero. P, I and D came with L8.
+- **N and L, read and built** (scan codes 49, 0x409359, and 38, 0x4093C9; `MCL-STUB-184` lifted): in a multiplayer game
+  (`game_is_multiplayer` 0x4CEC90: a network game or a hot seat) nothing, whosever turn it is else; a question of
+  style 2 (GENRLTXT 68, the same as Restart's, and 69), whose OK sets `screen_request` 0x6976D8 to 101 or 102 and ends
+  play: New Game's menu, Load Game's. `Loop::ask_leave`, `Loop::left_for`, `End::NewGame` beside `End::Load`; the key
+  table's `new-game` and `load-game`.
 - **Sounds:** the terrain's music and the surroundings at the choice, as every choice of a hero or town; the
   screens' own.
 
@@ -1644,7 +1648,8 @@ town's screen and back to the map, the button: the towns' page where it was left
 - **The client:** `h3_map_view::ending`'s `Fact::Asked`, gathered and closed as the gift's (`Words::boxes`, `Words::fact`,
   `Words::timed`). Its name is the asker's as every box here names a player (a hot seat's typed one, else the colour's).
 - **When (`MCL-STUB-167`):** the original shows both boxes in the middle of the giver's turn (0x4294E8, 0x42976A), which waits for them; ours, since
-  M6 T9, when the viewer's next turn shows, so after that day's events' boxes. The same boxes, in another place.
+  M6 T9, when the viewer's next turn shows, so after that day's events' boxes; over a server too where both turns arrive together,
+  as a server's computers' do. The same boxes, in another place.
 - **Found on the way:** the gift's box on one machine showed three resources at most, `message_box`'s; the original's is
   `message_box_pictures` 0x4F7690's, up to eight, its text centred. Both boxes are laid out so now (`Notice::listed`).
 

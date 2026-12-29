@@ -512,10 +512,15 @@ fn a_lost_hero_s_next_choice_is_made_once_or_twice_by_what_it_lost_to() {
     let chosen = |fight: Fight, away: bool| {
         let mut start = start.clone();
         start.finds[0].fight = Some(fight);
+        // (The switch under way: the walk found its battle.)
+        let mut l = run_start(&start, &actions, 600);
         if away {
-            start.finds[0].at = Pos { x: 1, y: 1, z: 0 };
+            Arc::make_mut(&mut l.finds)[0].at = Pos { x: 1, y: 1, z: 0 };
         }
-        let mut l = run_start(&start, &actions, 1_310);
+        for t in 601..=1_310 {
+            l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+                .unwrap();
+        }
         // The gold a surrender paid is the engine's by then: the bar with the visit's end (R-l4-5).
         let bar = [9, 0, 0, 0, 0, 0, 0];
         l.host = Some(Arc::new(Hosted {
@@ -546,8 +551,9 @@ fn a_lost_hero_s_next_choice_is_made_once_or_twice_by_what_it_lost_to() {
 
 #[test]
 fn the_time_run_out_under_a_battle_s_box_ends_what_it_held() {
-    // R-l4-7: the raised creatures' box and the boxes after a hidden battle's window gone with the turn:
-    // nothing of the battle left to a later level-up, no window told again.
+    // R-l4-7: the raised creatures' box gone with the turn: nothing of the battle left to a later
+    // level-up. The boxes of a hidden battle stay (the original's timer stands through the battle:
+    // 0x4AD4AC to 0x4AE942), each told once, the expiry's box after them.
     let hosted = |mut start: Start| {
         start.clock = Some(clock(true));
         start
@@ -585,9 +591,15 @@ fn the_time_run_out_under_a_battle_s_box_ends_what_it_held() {
         },
         Vec::new(),
     ));
-    let [before, l] = expired_at(&over, &north(&[300]), 500);
-    assert_eq!(open_text(&before), Some("Learned.".into()));
-    assert!(before.switching.is_some() && before.drawn().under.is_some());
+    let [_, mut l] = expired_at(&over, &north(&[300]), 500);
+    let keys = north(&[600]);
+    let mut shown = Vec::new();
+    for t in 501..=2_500 {
+        shown.extend(open_text(&l).filter(|text| shown.last() != Some(text)));
+        l.run(t, keys.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert_eq!(shown, ["Learned."]);
     assert!(l.boxed.as_ref().is_some_and(|b| b.told == Told::Expired));
     assert!(l.switching.is_none() && l.drawn().under.is_none());
     // A question of a battle not over stays the host's.

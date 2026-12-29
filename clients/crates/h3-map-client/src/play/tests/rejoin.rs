@@ -604,8 +604,8 @@ fn a_seat_taken_again_after_a_restart_on_day_1_opens_where_the_game_stands() {
     // still sees that its own turn has begun: its walk is not played to it a second time.
     let near = "size = 36\nterrain = \"grass\"\n\
         heroes = [{ at = [5, 5] }, { at = [8, 7], owner = 1 }]\nview = [0, 0, 0]\n";
-    let file = MapFile::new("rejoin-round", near);
-    let (mut red, blue, host) = uploaded_pair("rejoin-round", &file.0, None);
+    let file = MapFile::new("rejoin-restart-day-1", near);
+    let (mut red, blue, host) = uploaded_pair("rejoin-restart-day-1", &file.0, None);
     let (ours, at) = hero(&red, RED);
     let south = WirePos { y: at.y + 1, ..at };
     assert_eq!(red.play(RED, walk(ours, vec![south])).unwrap(), None);

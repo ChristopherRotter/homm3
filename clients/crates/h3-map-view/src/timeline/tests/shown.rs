@@ -276,8 +276,15 @@ fn a_hero_found_in_the_fog_he_went_into_walks_on_as_one() {
         start.turns.extend([again, own]);
         let mut l = run(&start, &actions, 1_700);
         assert!(l.ai.is_none() && l.strayed == [hero]);
-        assert!(l.explore(&[end]));
-        assert_eq!(l.drawn().left.len(), 0, "at the next draw");
+        let near: Vec<Pos> = (0..9)
+            .map(|i| Pos {
+                x: end.x + i % 3 - 1,
+                y: end.y + i / 3 - 1,
+                ..end
+            })
+            .collect();
+        assert!(l.hide(&near) && l.left.is_empty());
+        assert!(l.explore(&near));
         assert_eq!(l.left, [hero]);
         if there {
             l.see(&look);
@@ -341,10 +348,9 @@ fn the_hourglass_waits_empty_until_its_host_tells_of_points_used() {
     start.turns[0].open = true;
     start.turns[0].walks.clear();
     start.host = Some(Hosted::default());
-    let l = run(&start, &actions, 700);
-    let (level, sand) = glass(&l);
-    assert_eq!(level, 0);
-    assert!(sand > 5, "{sand}");
+    // Its turn from 160 on, a step each 50 ms.
+    let l = run(&start, &actions, 420);
+    assert_eq!(glass(&l), (0, 5));
 }
 
 #[test]
@@ -465,7 +471,6 @@ fn a_hero_chosen_at_once_takes_the_steps_told_later() {
     assert_eq!(l.index, Some(hero));
     let mut grown = start.turns[0].clone();
     grown.walks = vec![first, told];
-    grown.open = false;
     l.grow_turns(3, &[grown]);
     l.run(3, &[]).unwrap();
     assert_eq!(l.heroes[hero].at, step.at);
