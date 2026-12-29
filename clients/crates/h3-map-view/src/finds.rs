@@ -160,7 +160,7 @@ pub const OBELISK: [&str; 2] = ["map.find.obelisk", "map.find.obelisk-visited"];
 /// movement objects' ([`BONUSES`], the Fountain of Fortune's); since E24 M5 T9c3 the Magic
 /// Spring's, the Sirens' and the Stables'; since E24 M7 T6b4 a Den of Thieves' ([`DEN`]);
 /// since E24 L8 an Obelisk's ([`OBELISK`]).
-pub const KEYS: [&str; 97] = [
+pub const KEYS: [&str; 98] = [
     "map.find.per-day",
     "map.find.level",
     "map.find.count",
