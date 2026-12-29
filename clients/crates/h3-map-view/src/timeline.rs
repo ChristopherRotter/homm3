@@ -2000,6 +2000,8 @@ pub struct Answer {
     /// The boat it puts on the map (E24 M6 T6a, design-m6 §6.31: a Shipyard's Build), drawn at the
     /// view's next draw.
     pub boat: Option<LiveBoat>,
+    /// The artifact of a won battle's prize or treasure (E24 L4), which play's status before it lacks.
+    pub prize: Option<u16>,
 }
 
 /// The viewer's boxes of a turn without a town (E24 M4 T2a2, design §5.3): the warning at its
@@ -9309,6 +9311,7 @@ impl Loop {
                     Defender::Town(town, colour) => self.captured(t, find, town, colour),
                     Defender::Hero | Defender::Garrison(..) => self.visited(t, find),
                 }
+                self.flushed(&mut queued);
                 return self.resume(t, queued);
             }
 
@@ -9348,7 +9351,10 @@ impl Loop {
                         self.finish_beside(t);
                         queued = steps;
                     }
-                    Some(After::Visited(i)) => self.visited(t, i),
+                    Some(After::Visited(i)) => {
+                        self.visited(t, i);
+                        self.flushed(&mut queued);
+                    }
                     _ => return Ok(()),
                 }
                 self.resume(t, queued)?;
@@ -13836,8 +13842,8 @@ pub fn changed(before: &Screen, after: &Screen, masked: &[[i32; 4]]) -> Option<[
 }
 
 mod aftermath;
-pub use aftermath::Wake;
 use aftermath::{Aftermath, Fallen};
+pub use aftermath::{Wake, chooses_twice};
 mod before;
 mod chat;
 pub use chat::sent;

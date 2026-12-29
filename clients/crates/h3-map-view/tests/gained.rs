@@ -395,6 +395,37 @@ fn a_find_s_question_comes_before_its_object_is_taken() {
     });
 }
 
+#[test]
+fn an_event_s_question_comes_before_the_box_that_shows_its_artifact() {
+    // `grant_rewards` 0x49FA90 at an event (0x4A0FAA): the boxes before it the event's, the others the
+    // question's answer's.
+    let at = Tile { x: 3, y: 4, z: 0 };
+    let shows = |mana| Gain {
+        mana,
+        ..Gain::default()
+    };
+    let told = |found: &h3_map_view::timeline::Found| {
+        let boxes = found.first.iter().map(|(_, gain)| gain.mana);
+        boxes.collect::<Vec<_>>()
+    };
+    for (cut, before, after) in [(1, vec![1], vec![2, 3]), (9, vec![1, 2, 3], vec![])] {
+        let mut found = gained::alone(at, 7);
+        found.first = (1..=3)
+            .map(|k| (boxed(k, "artifact.def", 7), shows(k)))
+            .collect();
+        found.gain = shows(4);
+        let mut rest = None;
+        gained::pose_event(&mut found, cut, |left| {
+            rest = Some(left);
+            question()
+        });
+        assert_eq!((told(&found), &found.ask), (before, &Some(question())));
+        let rest = rest.unwrap();
+        let left: Vec<_> = rest.boxes.iter().map(|(_, gain)| gain.mana).collect();
+        assert_eq!((left, rest.gain, rest.taken), (after, shows(4), None));
+    }
+}
+
 /// The gains of a record of `messages` on `g`'s map.
 fn gains(g: &Game, messages: Vec<ServerMessage>) -> Vec<Gained> {
     gains_in(Version::Sod, g, messages)

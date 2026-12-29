@@ -115,3 +115,35 @@ fn a_beaten_hero_s_part_asks_the_winner_s_assembly_over_the_battle() {
         );
     }
 }
+
+#[test]
+fn a_hidden_battle_s_yes_waits_for_the_winner_s_own_turn() {
+    // R-l4-3: a hidden battle in a computer's turn, the viewer's hero or another human's of the hot seat
+    // attacked: asked by its owner's view and memory, its yes the engine's in his own turn.
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let file = MapFile::with("spoils-hidden", &map(RED), &[CASTLE]);
+    let game = begin(&file.0, None, (1, hot_seat::UNLIMITED), &rules).unwrap();
+    let mut hot = HotSeat::start(&game, &rules).unwrap();
+    let (reds, blues) = (hero(&hot, RED).0, hero(&hot, BLUE).0);
+    let mut kept = Kept::default();
+    let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
+    for (own, wears) in [(reds, 94), (blues, 95)] {
+        let (details, asked) = viewed.winner(own).unwrap();
+        let worn = details.worn.iter().flatten();
+        assert!(worn.into_iter().any(|a| a.artifact == wears) && asked.is_empty());
+    }
+    assert_eq!(viewed.winner(9_999), None);
+    viewed.winner_asked(blues, BTreeSet::from([131]));
+    let asked = |viewed: &crate::play::Viewed<'_, _>, player| {
+        viewed.hot.seat(player).unwrap().combinations.clone()
+    };
+    assert_eq!(asked(&viewed, RED), BTreeSet::new());
+    assert_eq!(asked(&viewed, BLUE), BTreeSet::from([131]));
+    viewed.winner_assembles(reds, 131);
+    viewed.winner_assembles(blues, 131);
+    viewed.waits = true;
+    assert_eq!(viewed.spoils(), []);
+    viewed.waits = false;
+    assert_eq!(viewed.spoils(), [(reds, 131)]);
+    assert_eq!(viewed.kept.spoils.take(BLUE), [(blues, 131)]);
+}

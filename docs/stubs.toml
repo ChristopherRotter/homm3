@@ -146,6 +146,20 @@ epic   = "E16"
 # reason = "A map's own text on a wandering monster (`monster_visit_decision` 0x4A7740 shows it before the monster's answer, whatever the answer), and on an artifact, a Spell Scroll or a resource pile without guards (`visit_guarded_artifact` 0x49F070, `visit_guarded_scroll` 0x4A5A80, `visit_guarded_resource`: the text in place of the pickup's own), is not shown (E24 L4, design-last section 9.42): the engine does not tell it (its `NothingGained`, `HeroChanged` and offers carry no text; an event's, a box's and guards' questions do). Lifted with the engine telling the visitor's owner the text (an adventure event as `EventFired`'s, `cross-lane`) and the view a box before the visit's own"
 # epic   = "E24"
 
+# MCL-STUB-164, a comment for the same reason; its marker `// stub: MCL-STUB-164` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-164"
+# where  = "clients/crates/h3-map-view/src/timeline/aftermath.rs::Loop::raised_told"
+# reason = "In a network game the boxes after a battle close by themselves after 15 s (`message_box`'s network timeout 0x3A98): the raised creatures' (0x4AE640), Eagle Eye's and the captured artifacts' (0x47784D, 0x477951, 0x47795D; over the battle's screen and, hidden, over the map), and the result window by a deadline of its own (docs/epics/E17-design.md). Ours stand until they are answered or the turn's time runs out. Lifted when the timeline knows that its host is a server and gives these boxes their deadline"
+# epic   = "E24"
+
+# MCL-STUB-165, a comment for the same reason; its marker `// stub: MCL-STUB-165` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-165"
+# where  = "clients/crates/h3-map-view/src/engine/resume.rs::guarded"
+# reason = "A server's seat taken again between a won battle's level-up and what the battle leaves (E24 L4's review, R-l4-6): the level-up open as the view opens is asked, and an object's visit or an event that goes on after it is shown (its jump, its box, its question), but what the guards left (a treasure's, a prize's, a reward's boxes; `VisitRest::Won`) is told by no box, for the battle lies before the record: the army, the bar and the object taken change without a word. Nothing is lost. Lifted when a server tells a seat that comes back the battle its open decision came after"
+# epic   = "E24"
+
 # MCL-STUB-36, a comment for the same reason; its marker `// stub: MCL-STUB-36` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-36"
