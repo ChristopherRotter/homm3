@@ -374,17 +374,6 @@ pub fn told(visit: &Visit, class: [u32; 2], hero: &str) -> Option<Told> {
     guards_asked(visit, class)
         .or_else(|| thieves(&visit.events).map(Told::Thieves))
         .or_else(|| shown(visit, class, hero))
-        .or_else(|| {
-            let tells = |e: &GameEvent| {
-                matches!(
-                    e,
-                    GameEvent::Adventure {
-                        event: AdventureEvent::QuestShown { .. }
-                    }
-                )
-            };
-            (visit.errand.is_some() && visit.events.iter().any(tells)).then_some(Told::Errand)
-        })
         .or_else(|| visit.flag.map(|flag| Told::Flagged { flag }))
         .or_else(|| {
             (class[0] != EVENT && removes(&visit.events)).then(|| Told::Taken {
@@ -1313,6 +1302,18 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             gift(visit, class, gained, taken).and_then(find)
         }
         ARENA | PANDORA | CHEST | SCHOOL | SCHOOL_OF_WAR => asked(visit, class, hero),
+        // A quest object's answered question, else the boxes it told (E24 L9b).
+        SEER | QUEST_GUARD => asked(visit, class, hero).or_else(|| {
+            let tells = |e: &GameEvent| {
+                matches!(
+                    e,
+                    GameEvent::Adventure {
+                        event: AdventureEvent::QuestShown { .. }
+                    }
+                )
+            };
+            events.iter().any(tells).then_some(Told::Errand)
+        }),
         MINE | LIGHTHOUSE => {
             let find = match class {
                 // stub: MCL-Q55 (a record's mine's income: the tables', SRV-STUB-10)
