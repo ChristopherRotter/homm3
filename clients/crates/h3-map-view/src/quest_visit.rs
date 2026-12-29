@@ -127,7 +127,8 @@ impl Asked {
     /// The quest of the log's `entry`, its hero by the map's `looks`, its creatures by `creatures`.
     #[must_use]
     pub fn of(entry: &QuestLogEntry, looks: &HeroLooks, creatures: &Creatures) -> Self {
-        let (names, quest) = quest_log::quest(entry, looks, creatures);
+        let names = quest_log::own_name(entry, looks).into_iter().collect();
+        let quest = quest_log::quest(entry, looks, creatures);
         let monster = match &entry.mission {
             QuestMission::DefeatMonster { monster } => monster.as_ref().map(|monster| {
                 let at = monster.anchor;

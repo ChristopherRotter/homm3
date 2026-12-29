@@ -93,6 +93,7 @@ fn game_with(rules: &GameRuleset, owner: Option<PlayerId>, imps: u32) -> GameSta
     setup.heroes[0].army = HeroArmy::Custom(vec![imp(1, imps)]);
     setup.map.objects = vec![ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: ANCHOR,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

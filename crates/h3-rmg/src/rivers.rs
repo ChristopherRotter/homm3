@@ -32,7 +32,7 @@ const GEM_POND: u32 = 5;
 /// The Water Wheel's class (T1a1 read it as a shipyard).
 const WATER_WHEEL: u32 = 109;
 /// The river delta's class (its prototypes' class group, +0x928).
-const DELTA: usize = 143;
+pub(crate) const DELTA: usize = 143;
 /// Snow, the land of an icy river.
 const SNOW: u32 = 3;
 

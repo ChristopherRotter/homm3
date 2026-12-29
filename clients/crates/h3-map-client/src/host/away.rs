@@ -6,9 +6,10 @@
 //! nothing the loop does reaches the table meanwhile but a call that needs it, which has it back
 //! first, between two commands ([`Away::back`]).
 
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, TryRecvError, channel};
+use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 
 use super::Told;
 use super::table::Table;
@@ -42,18 +43,32 @@ impl<'r> Away<'r> {
     /// `table` run on a thread of `threads`, until no computer's turn runs ([`Table::thinks`]) or a
     /// human is to move.
     pub fn send(mut table: Box<Table<'r>>, threads: &Threads<'r>) -> Self {
+        Self::start(threads, move |sent, stop| {
+            let ran = table.run(
+                &|table| stop.load(Ordering::Relaxed) || !table.thinks(),
+                &mut |told| {
+                    // Nobody takes it once play left ([`Away`] dropped).
+                    let _ = sent.send(Sent::Told(told));
+                },
+            );
+            let _ = sent.send(Sent::Back(table, ran));
+        })
+    }
+
+    /// `work` on a thread of `threads`, given where it sends and what stops it. A panic in it ends
+    /// it there with no table sent, so that [`Away::take`] and [`Away::back`] tell play, which ends
+    /// with [`BROKE_OFF`] (R-l2-5: a scope whose thread panicked panics itself at its end, and the
+    /// whole program ended with it).
+    fn start(
+        threads: &Threads<'r>,
+        work: impl FnOnce(&Sender<Sent<'r>>, &AtomicBool) + Send + 'r,
+    ) -> Self {
         let (sender, sent) = channel();
         let stop = Arc::new(AtomicBool::new(false));
         let stopped = Arc::clone(&stop);
         threads(Box::new(move || {
-            let ran = table.run(
-                &|table| stopped.load(Ordering::Relaxed) || !table.thinks(),
-                &mut |told| {
-                    // Nobody takes it once play left ([`Away`] dropped).
-                    let _ = sender.send(Sent::Told(told));
-                },
-            );
-            let _ = sender.send(Sent::Back(table, ran));
+            // (Its message is on standard error.)
+            let _ = catch_unwind(AssertUnwindSafe(move || work(&sender, &stopped)));
         }));
         Self { sent, stop }
     }
@@ -100,3 +115,38 @@ impl Drop for Away<'_> {
 
 /// The thread ended with no table: it broke off (a panic, told on standard error).
 const BROKE_OFF: &str = "the computers' turns broke off";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_turn_that_breaks_off_is_an_error_of_play_not_the_program_s_end() {
+        // R-l2-5: the computers' turns panic on play's thread after a command: what it told comes, then
+        // the error, and play's scope ends as after any turn.
+        let ends = std::thread::scope(|scope| {
+            let threads: Threads<'_> = Box::new(move |job| {
+                scope.spawn(job);
+            });
+            let breaks = |sent: &Sender<Sent<'_>>, _: &AtomicBool| {
+                let _ = sent.send(Sent::Told(Vec::new()));
+                panic!("a computer's turn (the test's)");
+            };
+            let mut told = Vec::new();
+            let taken = Away::start(&threads, breaks);
+            let ended = loop {
+                match taken.take(&mut told) {
+                    Ok(None) => std::thread::yield_now(),
+                    Ok(Some(_)) => panic!("no table was sent"),
+                    Err(why) => break why,
+                }
+            };
+            let waited = Away::start(&threads, breaks).back(&mut told);
+            [Some(ended), waited.err()]
+        });
+        assert_eq!(
+            ends,
+            [Some(BROKE_OFF.to_owned()), Some(BROKE_OFF.to_owned())]
+        );
+    }
+}

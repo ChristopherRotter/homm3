@@ -109,6 +109,7 @@ impl AdventureState {
             object_type: object.object_type,
             drawn: object.drawn,
             scenery: object.scenery,
+            class: object.class,
             contents: kind.map_or_else(Vec::new, least_contents),
             monster: (object.monster.as_ref())
                 .map(|monster| guessed_monster(part, monster, self.count_of(index, monster))),

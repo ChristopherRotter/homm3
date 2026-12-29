@@ -157,7 +157,11 @@ fn recounts_change_the_guards_counts_alone() {
     let mut kept = 0;
     for seed in 0..5 {
         let run = |recounts| {
-            let s = tried(1, recounts, base);
+            // The moves come after them, and another map gets others.
+            let mut s = tried(1, recounts, base);
+            if let Generator::Objective(o) = &mut s.generator {
+                o.moves = 0;
+            }
             generate(core, part, &s, seed, &mut NoTrace).unwrap()
         };
         let maps = [0, 5, 20].map(run);

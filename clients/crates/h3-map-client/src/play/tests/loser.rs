@@ -32,7 +32,7 @@ const BLUE: PlayerId = PlayerId::new(1);
 
 /// How a side loses its battle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Leaves {
+pub(super) enum Leaves {
     Fell,
     Fled,
     Surrendered,
@@ -72,7 +72,7 @@ fn map(from: u16, loses: PlayerId, (rises, three): (bool, bool)) -> String {
 }
 
 /// `online` read on until `player`'s turn runs in it.
-fn in_turn(online: &mut Online, player: PlayerId) {
+pub(super) fn in_turn(online: &mut Online, player: PlayerId) {
     for _ in 0..1_000 {
         online.listen().unwrap();
         if online.turn() == Some(player) {
@@ -96,7 +96,7 @@ fn command(legal: &[Command], loses: bool, leaves: Leaves) -> Command {
 
 /// The battle of both `sides`, each a view and its seat, the first the attacker's, fought until one
 /// `loses` as it `leaves`.
-fn fought(
+pub(super) fn fought(
     sides: &mut [(&mut dyn Session, &mut GameSeat); 2],
     (attacker_loses, leaves): (bool, Leaves),
 ) {

@@ -386,7 +386,7 @@ const COLOURS: u32 = 8;
 const RESOURCES: u32 = 8;
 
 /// A family's text of entry `n`, empty past its `count` (the original reads past its tables).
-fn entry(texts: &Catalogue, family: &str, n: u32, count: u32) -> String {
+pub(crate) fn entry(texts: &Catalogue, family: &str, n: u32, count: u32) -> String {
     if n < count {
         texts.text(&alloc::format!("{family}.{n}"), &Args::new())
     } else {
@@ -402,7 +402,7 @@ fn more(texts: &Catalogue, text: &str) -> String {
 
 /// A creature's name: its plural, or its singular for one (`count`); empty past the last named
 /// or past the catalogue's family (T7b2, F3-3).
-fn creature(texts: &Catalogue, id: u32, count: u32) -> String {
+pub(crate) fn creature(texts: &Catalogue, id: u32, count: u32) -> String {
     if id <= LAST_CREATURE {
         let args = Args::new().count(i64::from(count));
         texts
@@ -415,12 +415,17 @@ fn creature(texts: &Catalogue, id: u32, count: u32) -> String {
 
 /// A family's entry named by data (a hero, an artifact, a spell, a skill): empty when the
 /// catalogue has none (MCL-Q21 (a); T7b2, F3-3).
-fn named(texts: &Catalogue, key: &str) -> String {
+pub(crate) fn named(texts: &Catalogue, key: &str) -> String {
     texts.known(key, &Args::new()).unwrap_or_default()
 }
 
 /// A hero's name: the map's own when it has one, else its type's.
-fn hero_name(names: &BTreeMap<u8, String>, texts: &Catalogue, id: u8, own: bool) -> String {
+pub(crate) fn hero_name(
+    names: &BTreeMap<u8, String>,
+    texts: &Catalogue,
+    id: u8,
+    own: bool,
+) -> String {
     match names.get(&id) {
         Some(name) if own => name.clone(),
         _ => named(texts, &hero_key(id)),

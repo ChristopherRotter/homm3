@@ -789,16 +789,20 @@ pub mod wire;
 /// `GameReject::AlreadyAsked` an older record's; one nobody is in stops, its spectators told
 /// `GoodbyeReason::Abandoned`.
 ///
+/// v169 (the town lane, `cross-lane` server; MCL-Q38 (a), TWN-LST-001):
+/// `wire::game::GameObservation::town_list`, the viewer's own list of towns in the original's
+/// order, which the fold keeps as it keeps `hero_list`.
+///
 /// v170 (E24's last task, the map client lane's sub-lane 1, `cross-lane` adventure, town and server;
 /// design-last), its packages' additions together:
 /// - L5 (§9.50): what the engine tells of an ally's garrison hero at a visit of its town has its
 ///   owner's quest log (`wire::game::AllySeen::Held`'s `quests`; TWN-VEW-009, ADV-QST-011, MCL-Q331
 ///   (b)). A normal week's and month's name, drawn by the engine (GAM-CAL-005): `WeekStarted`'s and
-///   `MonthStarted`'s `name`, `wire::game::GameObservation::week_name` and `month_name`. The
-///   viewer's list of towns (TWN-CAP-004): `GameObservation::town_list`. A once-per-hero gift's
-///   refusals (ADV-TCH-001): `NothingGained` told there too, `wire::game::NothingWhy::Refused`. What
-///   a visit teaches its visitor's owner, told after the command (`SRV-STUB-4` lifted):
-///   `AdventureEvent::ObjectKnown` to it too, `KnownPart::Offered`, `AdventureEvent::HeroMarked`.
+///   `MonthStarted`'s `name`, `wire::game::GameObservation::week_name` and `month_name`. A
+///   once-per-hero gift's refusals (ADV-TCH-001): `NothingGained` told there too,
+///   `wire::game::NothingWhy::Refused`. What a visit teaches its visitor's owner, told after the
+///   command (`SRV-STUB-4` lifted): `AdventureEvent::ObjectKnown` to it too, `KnownPart::Offered`,
+///   `AdventureEvent::HeroMarked`.
 ///   What a flagged object's new owner's team sees (`SRV-STUB-10` lifted):
 ///   `AdventureEvent::ObjectOwned`. The monsters that ask gold to join, exactly
 ///   (`OfferKind::JoinForGold`'s `asking`); an artifact on the map (`wire::game::Object::artifact`);
@@ -818,6 +822,11 @@ pub mod wire;
 ///   lays open in part or whole, no longer those alone whose centre shows, and `edges`, the map's
 ///   edge's picture on each such tile off the map (`PuzzleEdge`); never the view's place on the map
 ///   nor the Grail's tile, as before.
+/// - L3 (§9.32; ADV-INF-009): what a right press on a tile tells beside the view, the original's
+///   popup of a tile: `wire::game::GameQuery::Tile` answered by `GameAnswer::Tile`
+///   (`wire::game::TileGlance`, `GuardKind`): whether the ground can be dug, the kinds of the guards
+///   the viewer's hint shows, each with the word of its count, and the seer of a Seer's Hut its own
+///   hero visited.
 /// - L9b (§9.96, §9.98): a quest object's visit in play: the map's own quest texts told with what
 ///   shows them (MCL-Q62 (a)): `AdventureEvent::QuestShown`'s `text`, the proposal or the progress,
 ///   and `OfferKind::Quest`'s, the completion, with the experience its reward gives that hero

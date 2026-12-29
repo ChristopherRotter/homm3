@@ -5,7 +5,7 @@
 # plays a battle through its TLS, and brings the server back from a backup on a volume of its own,
 # as README.md ("The image") tells the operator to:
 #
-#   packaging/image/try-compose.sh <image.tar> <homm3-server-…-compose.tar.gz> [--client FILE]
+#   packaging/image/try-compose.sh <image.tar> <hommage-server-…-compose.tar.gz> [--client FILE]
 #
 #   --client FILE     as try-image.sh's
 #
@@ -82,7 +82,7 @@ grep -qx 'localhost, 127.0.0.1 {' "$work/Caddyfile" || fail "Caddyfile: no h3.ex
 grep -qxF "public_url = \"$public\"" "$work/server.toml" || fail "server.toml: no public_url to set"
 cat > "$work/override.yaml" <<OVERRIDE
 services:
-  h3-server:
+  hommage-server:
     image: $image # from the file, not from the registry
     pull_policy: never
   caddy:
@@ -90,7 +90,7 @@ services:
 OVERRIDE
 
 as_root install -d -o 65532 -g 65532 -m 700 "$work/backup"
-compose run --rm --no-deps h3-server check server.toml > "$work/check" 2>&1 || {
+compose run --rm --no-deps hommage-server check server.toml > "$work/check" 2>&1 || {
     cat "$work/check" >&2
     fail "the configuration does not check"
 }
@@ -106,7 +106,7 @@ for ((i = 0; i < 150; i++)); do
     sleep 0.2
 done
 [ -s "$work/root.crt" ] || fail "Caddy made no certificate: $(compose logs caddy)"
-published=$(compose ps --format '{{.Service}} {{.Ports}}' | grep '^h3-server ' | grep -c -- '->' || true)
+published=$(compose ps --format '{{.Service}} {{.Ports}}' | grep '^hommage-server ' | grep -c -- '->' || true)
 [ "$published" -eq 0 ] || fail "the server's own port is published"
 
 "$here/tls-relay.py" "$work/root.crt" localhost "$port" > "$work/relay" 2> "$work/relay.log" &
@@ -135,11 +135,11 @@ note "$public, its certificate checked: $(cat "$work/battle")"
 key() {
     local i card
     for ((i = 0; i < 150; i++)); do
-        ! card=$(compose exec -T h3-server h3-server card server.toml 2> /dev/null) || break
+        ! card=$(compose exec -T hommage-server hommage-server card server.toml 2> /dev/null) || break
         sleep 0.2
     done
     grep -E '^key +[0-9a-f]{64}$' <<< "$card" | tail -c 65 ||
-        fail "no card with a key: $(compose logs h3-server)"
+        fail "no card with a key: $(compose logs hommage-server)"
 }
 must() {
     "$@" > "$work/said" 2>&1 || {
@@ -150,12 +150,12 @@ must() {
 
 # A backup of the running server, and a restore of it into an empty volume; the old one stays.
 first=$(key)
-must compose exec -T h3-server h3-server backup server.toml /backup/one
+must compose exec -T hommage-server hommage-server backup server.toml /backup/one
 SECONDS=0
 must compose down
 note "stopped and gone in $SECONDS s"
 printf 'volumes:\n  data:\n    name: %s\n' "$project-restored" >> "$work/override.yaml"
-must compose run --rm --no-deps h3-server restore server.toml /backup/one
+must compose run --rm --no-deps hommage-server restore server.toml /backup/one
 must compose up --detach
 [ "$(key)" = "$first" ] || fail "restored, it has another key"
 docker volume inspect "${project}_data" > /dev/null || fail "the volume from before the restore is gone"

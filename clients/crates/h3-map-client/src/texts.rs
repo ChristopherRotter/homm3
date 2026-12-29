@@ -21,7 +21,8 @@ use h3_map_view::asks::Traits;
 use h3_map_view::{
     adventure_options, altar, army, asks, book, casts, clock, creature, ending, finds, garrison,
     hero, hill_fort, hover, levels, market, meeting, notice, overview, panels, popup, puzzle,
-    quest_log, quest_visit, recruit, scholar, shipyard, split, status, tavern, town, turn, university, world,
+    quest_log, quest_visit, recruit, scholar, shipyard, split, status, tavern, town, turn,
+    university, world,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -45,8 +46,11 @@ use crate::files;
 /// screen's labels (`hero-specialty.5`, `hero-screen.0`, §6.6); since E24 M6 T3b2b1 a specialty's
 /// and a secondary skill's descriptions (`hero-specialty-text.5`, `secondary-skill-text.7`, §6.8);
 /// since E24 M6 T3b2b2 a hero type's biography and an artifact's description (`hero-biography.5`,
-/// `artifact-text.7`, §6.9).
-pub const FAMILIES: [&str; 40] = [
+/// `artifact-text.7`, §6.9); since E24 L3 the panels' items' right-click texts and the terrains'
+/// names (`map-help.7`, `terrain-name.2`, `docs/epics/E24-design-last.md` §9.30).
+pub const FAMILIES: [&str; 42] = [
+    "map-help",
+    "terrain-name",
     "artifact-slot",
     "hero",
     "town-name",
@@ -238,6 +242,8 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(overview::KEYS)
         .chain(altar::KEYS)
         .chain(popup::KEYS)
+        .chain(popup::text::KEYS)
+        .chain(popup::pictures::KEYS)
         .chain(quest_log::KEYS)
         .chain(quest_visit::KEYS)
         .chain(world::TEXTS.map(|(_, key)| key))
@@ -487,6 +493,8 @@ mod tests {
                 .chain(overview::KEYS)
                 .chain(altar::KEYS)
                 .chain(popup::KEYS)
+                .chain(popup::text::KEYS)
+                .chain(popup::pictures::KEYS)
                 .chain(quest_log::KEYS)
                 .chain(quest_visit::KEYS)
                 .chain(world::TEXTS.map(|(_, key)| key))

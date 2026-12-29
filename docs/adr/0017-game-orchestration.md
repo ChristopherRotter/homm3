@@ -918,11 +918,13 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    exercised by commands). Agents' and bots' own choices stay outside the game
    state (the kernel's `AGENT` stream, in the env). The kernel's stream ids gain the per-player
    form (a shared change in T2). **A battle's randomness** (increment 3): its obstacles come
-   from the battle lane's generator (`h3_battle::generate_setup_obstacles`, until it ports the
-   original's) with a kernel `Rng` seeded by the profile (`ADV-QUIRK-5`, fix-optional, E08
-   decision 26): in `faithful` the original's tile seed `110 291 x + 167 801 y + 81 569` (32-bit;
-   the defender's tile, the level not included), so a tile's obstacles are predictable as in
-   the original; in `strict-fixed` a second draw from the attacking player's stream. The battle's
+   from the battle lane's generators by the profile (`ADV-QUIRK-5`, fix-optional, E08
+   decision 26): in `faithful` the original's (`h3_battle::generate_original_obstacles`, since
+   2026-12-28, MCL-Q49) with the C runtime's `rand` seeded by the tile, `110 291 x + 167 801 y +
+   81 569` (32-bit; the defender's tile, the level not included), so a tile's obstacles are
+   predictable as in the original, one layout for its shown battles and one for its hidden ones;
+   in `strict-fixed` ours (`generate_setup_obstacles`) with a kernel `Rng` seeded by a second
+   draw from the attacking player's stream. The battle's
    **own seed** (every later draw) is drawn from the attacking player's stream when it starts
    and lives in the battle's state, server-only as every stream (point 5). A monster's split
    (ADR-0016 point 4) takes its two draws from the tile in `faithful` (`ADV-QUIRK-6`) and from

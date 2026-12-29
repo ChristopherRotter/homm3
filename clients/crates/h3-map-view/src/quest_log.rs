@@ -111,25 +111,22 @@ const fn named(entry: &QuestLogEntry) -> Option<u16> {
     }
 }
 
-/// The quest of the engine's log's `entry` by the original's numbers, with the hero it names by the
-/// map's `looks` where they name it ([`text`]'s `names`).
-#[must_use]
-pub fn quest(
-    entry: &QuestLogEntry,
-    looks: &HeroLooks,
-    creatures: &Creatures,
-) -> (BTreeMap<u8, String>, Quest) {
-    // A hero without a look of its own is told without its id: its type's look alone.
-    let own = named(entry).and_then(|hero_type| {
-        let look = looks.of(entry.hero.unwrap_or(u16::MAX), hero_type);
-        u8::try_from(hero_type).ok().zip(look.name)
-    });
-    let names: BTreeMap<u8, String> = own.into_iter().collect();
-    let quest = Quest {
+/// The own name of the hero `entry`'s mission names, with its type, where the map's `looks` give it
+/// one (GAM-HER-006): a hero without a look of its own is told without its id, its type's look
+/// alone.
+pub(crate) fn own_name(entry: &QuestLogEntry, looks: &HeroLooks) -> Option<(u8, String)> {
+    let hero_type = named(entry)?;
+    let look = looks.of(entry.hero.unwrap_or(u16::MAX), hero_type);
+    u8::try_from(hero_type).ok().zip(look.name)
+}
+
+/// `entry`'s quest as the original holds it, by its numbers.
+pub(crate) fn quest(entry: &QuestLogEntry, looks: &HeroLooks, creatures: &Creatures) -> Quest {
+    let own = own_name(entry, looks).is_some();
+    Quest {
         variant: entry.variant,
-        mission: mission(&entry.mission, creatures, !names.is_empty()),
-    };
-    (names, quest)
+        mission: mission(&entry.mission, creatures, own),
+    }
 }
 
 /// The rows of the engine's quest log `log`, in its order, its heroes named by the map's `looks`
@@ -143,8 +140,8 @@ pub fn rows(
 ) -> Vec<String> {
     log.iter()
         .map(|entry| {
-            let (names, quest) = quest(entry, looks, creatures);
-            text(&names, texts, &quest, entry.seer)
+            let names: BTreeMap<u8, String> = own_name(entry, looks).into_iter().collect();
+            text(&names, texts, &quest(entry, looks, creatures), entry.seer)
         })
         .filter(|row| !row.is_empty())
         .collect()

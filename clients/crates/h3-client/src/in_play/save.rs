@@ -58,7 +58,6 @@ use h3_view::shell::menu::Did;
 use h3_view::shell::scenario::{Bonus, Entry, Playing, Scenario};
 
 use crate::save::{Recorded, kept};
-use crate::saves::Which;
 use h3_battle_client::writes;
 use h3_map_client::play::Written;
 use h3_map_client::saved::{AUTOSAVE, Kept};
@@ -67,11 +66,13 @@ use h3_map_client::setup::entry;
 /// The placeholder of the saved box's name (`shell.scenario.saved`, GENRLTXT 351's `%s`).
 pub(crate) const NAME: &str = "{{name}}";
 
-/// Where Save's screen lists its saves and writes the game: the saves' folder, the installation
+/// Where Save's screen lists its saves and writes the game: the saves' folder and that of servers'
+/// games' files (the same one but in an install: `crate::saves::Folders`), the installation
 /// its saves' maps are read from (and the game's map named in), the rules, what a save the client
 /// cannot read shows.
 pub(crate) struct Folder<'d> {
     pub games: &'d Path,
+    pub servers: &'d Path,
     pub install: &'d Path,
     pub rules: &'d GameRuleset,
     pub broken: &'d crate::saves::Broken,
@@ -200,7 +201,7 @@ impl Saves<'_> {
         self.over(playing)
     }
 
-    /// The save `kept` of a server's game, written into the saves' folder (E24 M8): the one `asked`
+    /// The save `kept` of a server's game, written into the folder of those (E24 M8): the one `asked`
     /// under the file's name its screen confirmed, the automatic one's as `AUTOSAVE.GM<n>` unless the
     /// player set Autosave off (`autosave`; the original's test, 0x4C70B1). A file of another save of
     /// that server it takes the place of is the server's to drop.
@@ -225,7 +226,7 @@ impl Saves<'_> {
         if !crate::saves::plain(&file) {
             return Err(format!("{file}: not a save's file name"));
         }
-        let path = self.folder.games.join(file);
+        let path = self.folder.servers.join(file);
         let before = kept::read(&path).ok().flatten();
         kept::write(&path, kept)?;
         let dropped = before.filter(|before| {
@@ -277,11 +278,12 @@ impl Saves<'_> {
         };
         let Folder {
             games,
+            servers,
             install,
             rules,
             broken,
         } = self.folder;
-        let listing = crate::saves::listing(games, install, rules, broken, Which::All);
+        let listing = crate::saves::every((games, servers), install, rules, broken);
         crate::shell::tell_unread(&listing.unread);
         let mut saves = listing.entries;
         if let Some(times) = &self.times {
@@ -349,7 +351,7 @@ impl SaveScreen<'_, '_> {
                         self.changed |= refused.changed;
                     }
                     Err(Refused::Failed(e)) => {
-                        eprintln!("h3-client: Save: {e}");
+                        say!("shell: Save: {e}");
                         self.closed = Some(Closed::Return);
                     }
                 }

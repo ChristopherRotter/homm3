@@ -83,7 +83,7 @@ pub const KEYS: [&str; 35] = [
 ];
 
 /// The forms of a spell's description by mastery (the catalogue's family `spell-text`).
-const MASTERY_FORMS: [&str; 4] = ["none", "basic", "advanced", "expert"];
+pub(crate) const MASTERY_FORMS: [&str; 4] = ["none", "basic", "advanced", "expert"];
 
 /// The book's keys by the original's scan code (`spell_book_proc` 0x59D1B4, the battle's too):
 /// Escape and Enter close, A and C the bookmarks, the left and right arrows the pages, the up and

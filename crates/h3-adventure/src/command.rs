@@ -31,7 +31,9 @@ pub enum AdventureCommand {
     /// Moves one of the player's heroes along `path` today (ADV-MOV-003 to ADV-MOV-007): each
     /// tile a neighbour of the one before (the first of the hero's), each step paid from the
     /// points left. The path is validated step by step and rejected whole: a step the hero
-    /// cannot pay is a rejection, not the original's stop that wastes the rest (survey §1.3).
+    /// cannot pay is a rejection, but for the path's last (ADV-MOV-006, MCL-Q189 (a)): the
+    /// original's walk tries it, so the hero walks the steps before it and the points left are
+    /// gone (survey §1.3); a flying or water-walking hero's only as the move's one step.
     /// Its last step may visit an object (ADV-OBJ-003): a step toward a pickup's, a border
     /// guard's or a border gate's visitable tile visits it from the tile before, which the hero
     /// does not leave (E08 T13b, T15a, T15b); a step onto a Cartographer's, an observatory's or a
@@ -168,7 +170,8 @@ pub enum AdventureCommandError {
     /// `FlyTo`'s hero does not fly today (ADV-MOV-016, E12 T39): neither a flying level nor the
     /// day's Fly, or it is in a boat.
     NotFlying,
-    /// A step costs more than the points left before it (ADV-MOV-006).
+    /// A step costs more than the points left before it (ADV-MOV-006): one before the path's
+    /// last, or a last one the original's walk does not try.
     TooFewPoints {
         /// The step.
         step: usize,
@@ -421,7 +424,8 @@ pub struct AdventureOutcome {
     /// [`crate::AdventureState::hire`].
     pub hire: Option<HireDialog>,
     /// The steps of the move's path not taken (ADV-MOV-011, E08 T62b2): an event fired on the
-    /// tile of an earlier step and ended the move there; 0 for every other outcome.
+    /// tile of an earlier step and ended the move there, or (ADV-MOV-006) the points left did not
+    /// pay the last; 0 for every other outcome.
     pub dropped: usize,
     /// The hero and the tile of a won battle against an object's guards whose reward comes after
     /// the winner's levels (GAM-DEC-007, E08 T63b; survey `E08-rewards.md` §8.1, the original's

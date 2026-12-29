@@ -86,7 +86,7 @@ def trial(archive, work, runner):
     """What goes wrong, a line each."""
     (work / "un pâcked").mkdir()
     top = unpack(archive, work / "un pâcked")
-    program = next((top / name for name in ("h3-client.exe", "h3-client") if (top / name).is_file()), None)
+    program = next((top / name for name in ("hommage.exe", "hommage") if (top / name).is_file()), None)
     if not program:
         yield "no program in it"
         return
@@ -102,9 +102,9 @@ def trial(archive, work, runner):
     nothing_there = f"{no_game}: no installation of Heroes III Complete"
     tries = [
         # The command, its exit code, what it must say.
-        (["version"], 0, f"h3-client {version} "),
+        (["version"], 0, f"hommage {version} "),
         (["--version"], 0, commit[1]),
-        (["--help"], 0, "usage: h3-client"),
+        (["--help"], 0, "usage: hommage"),
         (["check"], 0, data),
         (["install"], 1, nothing_there),
         (["install", str(folders["elsewhere"])], 1, "no installation of Heroes III Complete"),
@@ -113,7 +113,7 @@ def trial(archive, work, runner):
         ([], 1, nothing_there),
     ]
     for arguments, code, words in tries:
-        shown = " ".join(["h3-client", *arguments[:1]])
+        shown = " ".join(["hommage", *arguments[:1]])
         try:
             done = subprocess.run([*runner, str(program), *arguments], cwd=folders["elsewhere"], env=env,
                                   stdin=subprocess.DEVNULL, capture_output=True, timeout=120)  # fmt: skip

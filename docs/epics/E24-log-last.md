@@ -113,17 +113,68 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
   another human's level-up after a computer's attack in a hot seat, an attack under Quick Combat. The three window games
   again on the joined build: exact, the same hashes; `War of the Mighty.h3m` the same 912 commands, twice the same hash, another
   than before the join (L9's quest words in the state), the loop's longest stretch 58 ms. `computers-saved.window.sh` not run again.
-  *Red at the end, not this branch's by reading (not replayed on `master`):* the last `ci-run engine`, docs alone changed since the
-  green one (run 52472594382), met a random case of `h3-map`'s `views_move_as_the_events_say` (`tests/view.rs:3126`, a monster
-  "added untold"; `cc b96f25759360a66353b64d9f3796ef46d40f6126d5efc8d407d4d450a131906f`): the adventure lane's. `h3map.py drawn --only` of
+  *Red once:* the last `ci-run engine`, docs alone changed since the green one (run 52472594382), met a random case of `h3-map`'s
+  `views_move_as_the_events_say` (`tests/view.rs`, a monster "added untold"; `cc b96f2575…`): the property's expectation, a
+  creature month's monster on a tile a Necropolis' Cover hides on the same new day; mended by 753424d72. `h3map.py drawn --only` of
   `seat-defend-hero`, `-town`, `-garrison`, `-level` and `seat-new-day-ai` before the join: every frame the same; `h3play.py`'s
   tests; `exe.py check`, `cited`, `sounds --check`; `check-docs`, `check-stubs`.
+- **The review** (2026-12-29, R-l2-1 to R-l2-8), each mended with its test but the first: a hot seat's hidden attack on the human
+  whose view does not show, which hung (R-l2-2); a defender's level-up taken as answered before, which hung (R-l2-3); the
+  defended battle's colours (R-l2-4); a panic on the computers' thread, which ended the program (R-l2-5); a combination agreed to in
+  a computer's turn (R-l2-6, `MCL-STUB-157`); no view to what is attacked (R-l2-7); the computers asked at every pass
+  while a human decides (R-l2-8). **R-l2-1** (the original plays every human before the computers) is the engine's turn order: with
+  the user.
 - **Left:** L6's (the view on a computer's hero that stands still, the glass's level, a hero out of the fog); `CLT-S2` (a colour
   that changes hands at a load).
 
 ## L3 — The right mouse button on the adventure screen
 
-*Nothing yet.*
+2026-12-28/29, builder `l3`. Design: §9.30 to §9.34.
+
+**Read.** `panel_right_click` 0x402E70 and `object_popup_text` 0x4137C0 whole (with its two quest texts 0x5743E0,
+0x572E40), the start of `tile_click_path` 0x40A5D0, `garrison_quick_view_create` 0x5307D0's box and colours,
+`quick_view_place` 0x530CA0, `terrname_load` 0x5B92A0, `level_up_dialog_proc` 0x4F9780's right press again,
+`choice_frame_popup` 0x4F0B20 whole. Two readings the recordings corrected or settled: a press past the map's edge shows
+nothing (the text's own case for it is never reached), and an empty list slot, its bars and the status bar show nothing.
+
+**Built.**
+- `h3-map-view`: `popup::text`, `popup::towns`, `popup::pictures`, `engine::popups`; `timeline::popups` (what lies under
+  the mouse; a text held over a box). `h3-map-client`: `popup_play`, the painter's `popups`. `h3-ui`:
+  `MessageBox::picture_at`.
+- A level-up's descriptions over the map, the town screen and the Altar.
+- Engine and wire (`cross-lane`): `h3_adventure`'s `AdventureState::tile_glance`, `h3_game::tile_glance`,
+  `GameQuery::Tile` and `GameAnswer::Tile`, protocol v170, rule ADV-INF-009, `docs/06-security.md`'s projections.
+- Harness: a held text, a town's and a garrison's quick view, a box's pictures' frames in the `[[popup]]` tables.
+- With L9 joined: a visited hut's and guard's seer and quest in the hint and the popup, from the viewer's quest log
+  (`engine::hover::quest_row`); a done hut's seer in the popup (`TileGlance::seer`).
+- The window shows a popup at once: over a map on which nothing moves it ran the loop 600 s ahead for its next change,
+  about a second, so the box came late or not before the release (M6's popups too; found in the hot-seat game's shots).
+- `MCL-STUB-146` lifted. New: `MCL-STUB-160` (the hint of a hut whose quest is done names no seer), `MCL-STUB-161` (a box's
+  pictures over the other windows). Questions MCL-Q516, MCL-Q517, MCL-Q518.
+
+**Recorded** (each twice, every frame exact both times, its timeline as ours; kept with their digests): `popup-ground` (each
+terrain, special grounds, an event, a Hole, the dark, past the edge), `popup-visits-a`, `popup-visited-a`, `popup-visited-b`,
+`popup-owners`, `popup-banks`, `popup-teach`, `popup-quests` (every class of the hints), `popup-panels` (every panel item, both
+lists' rows, the empty slots and places that show nothing), `popup-towns-0` to `-3` (the levels 0 to 3 of own, ally's,
+enemy's and neutral towns and garrisons), `popup-garrison-colours`, `level-up-help`, `popup-box-chest`, `-event`, `-hut`,
+`-shrine`, `-artifact`, `-school`, `-temple`, `-fortune`; over the town screen `dungeon-level-help`. The recordings corrected
+four readings: nothing past the map's edge, the help boxes' place (their right edge at 592), the default cursor under a
+held text, a garrison's box in the last town's colours.
+
+**Played.** `map/games/right-press.window.txt`, a hot seat of two: every press of the package on Red's turn and Blue's own
+rows on Blue's, each popup awaited on the screen while the button is held; every frame read back exact, each box 10 to
+26 ms after its press. `map/games/right-press.online.window.sh`, two windows at a local server's game: Red's presses on its
+turn, Blue's five while it waits, a level-up's offer; the reports and each seat's record whole. The first runs told every
+popup and drew only some: the window's look ahead (Built).
+
+**Sounds:** none: no popup plays a sample, nor does the press; no row of the ledger changes.
+
+**Checks.** On GitHub: the clients' and the engine's workflows (the branch's last code commit; the final report names it).
+Local: the play tests on the installation (`play::tests::popups`), the harness's tests, `exe.py check`, `cited` and
+`sounds --check`, `check-docs`, `check-stubs`, `check-exe-map`; `h3map.py drawn --only` of the popup's and the level-up's
+earlier recordings the same. `h3map.py drawn` in full and the scoped verify are the integrator's.
+
+**Left.** `MCL-STUB-160`, `MCL-STUB-161`.
 
 ## L4 — After a battle
 
@@ -132,9 +183,9 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
 ## L5 — What the engine must tell: texts and lists
 
 **2026-12-29, sub-lane map-client-sub1, `cross-lane` (engine, wire, map import and writer, the client's use).** Design:
-[`E24-design-last.md`](E24-design-last.md) §9.50 to §9.58. Protocol **v170** (the branch's one number since its joins), game state hash **v52**, town state hash **v7**,
-map import **v44**. Lifted: `MCL-STUB-1`, `MCL-STUB-102`, `MCL-STUB-216`, `SRV-STUB-4`, `SRV-STUB-10`. New rules GAM-CAL-005,
-GAM-HER-008, TWN-CAP-004, TWN-VEW-010; amended ADV-TCH-001, ADV-VIS-006, ADV-OWN-003, ADV-MON-008, ADV-PIK-007, ADV-QST-011,
+[`E24-design-last.md`](E24-design-last.md) §9.50 to §9.58. Protocol **v170** (the branch's one number since its joins), game state hash **v52**,
+map import **v45** (as built v44; `master` took that one). Lifted: `MCL-STUB-1`, `MCL-STUB-102`, `SRV-STUB-4`, `SRV-STUB-10`. New rules GAM-CAL-005,
+GAM-HER-008, TWN-VEW-010; amended ADV-TCH-001, ADV-VIS-006, ADV-OWN-003, ADV-MON-008, ADV-PIK-007, ADV-QST-011,
 TWN-VEW-009.
 
 - **Read:** the four visits' first tests (0x49E7D0, 0x4A33E0, 0x4A7A40, 0x4A6710; the Library's 0x4A3280), the names' draws

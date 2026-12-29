@@ -103,6 +103,8 @@ loading as fast as the original's and the content configured per expansion, as t
   addresses, no per-expansion split, and the fixes would still need a committed file.
 - **Converting the assets once into PNG atlases:** a slow first start and a second copy of the
   truth that can drift from the archives.
+  *Clarified 2026-12-28 (the user, E22 M4 T8):* the player's own copy (ADR-0009, amendment 6) is no
+  conversion: the archives unchanged, read by the same code, if the player asks for it.
 - **Loading at checkpoints from memory-mapped archives** (no engine change; `unsafe`, a crash
   instead of an error when a file changes, implicit page-fault I/O, no mapping in a browser) or
   **from archives read whole at start** (212 MiB read and held for the session, no path to the

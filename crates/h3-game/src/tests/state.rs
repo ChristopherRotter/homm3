@@ -83,6 +83,7 @@ fn the_setup_stream_draws_the_objects_contents_after_the_armies_and_experience()
     let mut setup = setup();
     setup.map.objects.push(ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: Pos::new(3, 3, 0),
         blocked: TileMask::default(),
         visitable: TileMask::from_bits(1),

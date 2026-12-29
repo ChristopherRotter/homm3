@@ -1503,9 +1503,9 @@ fn inverse_game(
         heroes: g.heroes.iter().map(info_back).collect(),
         hero_looks: Arc::new(looks_back(&g.hero_looks)),
         hero_list: g.hero_list.iter().copied().map(HeroId::new).collect(),
+        town_list: g.town_list.iter().copied().map(TownId::new).collect(),
         adventure: inverse(&g.adventure),
         towns: g.towns.iter().map(town_back).collect(),
-        town_list: g.town_list.iter().copied().map(TownId::new).collect(),
         garrisons: g.garrisons.iter().map(map_garrison_back).collect(),
         tavern: g.tavern.each_ref().map(|t| t.as_ref().map(tavern_back)),
         battle,
@@ -2447,6 +2447,7 @@ pub(super) fn every_game_part(
         hero_looks: Arc::new(looks()),
         // The viewer's two heroes on the map in its list's order, not by id (E08 T141a, GAM-HER-003).
         hero_list: vec![HeroId::new(5), HeroId::new(4)],
+        town_list: vec![TownId::new(2), TownId::new(0)],
         adventure: every_part(),
         towns: vec![
             town(FortLevel::None, false),
@@ -2456,8 +2457,6 @@ pub(super) fn every_game_part(
         ],
         // E08 T114b: in object order, not the wire's: an own one by slot with its removable
         // flag, another's at a tavern level, a neutral one at level 0.
-        // E24 L5 (v170): the viewer's own, in its list's order.
-        town_list: vec![TownId::new(3), TownId::new(1)],
         garrisons: vec![
             garrison(p(9, 4, 0), Some(1), 3),
             garrison(p(3, 4, 0), Some(0), 2),

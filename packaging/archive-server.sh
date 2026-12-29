@@ -5,12 +5,12 @@
 #   packaging/archive-server.sh <target> [--out DIR] [--release TAG]
 #                                        [--binary FILE] [--notices FILE] [--source FILE]
 #
-# It writes <DIR>/homm3-server-<version>-<target>.tar.gz (.zip for Windows), by default into
+# It writes <DIR>/hommage-server-<version>-<target>.tar.gz (.zip for Windows), by default into
 # target/package/, and beside it the .sha256; it prints the archive's path as its only line on
 # standard output. The targets are build-server.sh's.
 #
 # In the archive's one folder, of the archive's name:
-#   h3-server[.exe]    packaging/build-server.sh's, or --binary's
+#   hommage-server[.exe]  packaging/build-server.sh's `h3-server`, or --binary's
 #   server.toml        packaging/server/: a real host's configuration, its battles in scenarios/
 #   example.toml       crates/h3-server/server.example.toml with this folder's paths
 #   packs/             the content packs, as committed (decision 5: the harvested ones too)
@@ -18,7 +18,7 @@
 #   LICENSE-GPL-3.txt, LICENSE-GPL-2.txt: the program's licence, and its source's
 #   NOTICES.txt (packaging/notices.py's, or --notices'), Cargo.lock
 #   SOURCE.txt         where this very commit's source is (packaging/source.py's, or --source's)
-#   h3-server.service  on Linux: the systemd unit, packaging/server/
+#   hommage-server.service  on Linux: the systemd unit, packaging/server/
 #   web/               web/dist/, the portal and the operator's page, once E21 has built it here
 #
 # The same commit, binary and web/dist/ give the same bytes: the content is what git tracks, the
@@ -108,7 +108,7 @@ if [ -n "$changed" ]; then
     note "this checkout has local changes: the archive is for trials only"
 fi
 
-name=homm3-server-$version-$target
+name=hommage-server-$version-$target
 work=$(mktemp -d "$out/.archive.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 folder=$work/$name
@@ -119,7 +119,7 @@ if [ -z "$binary" ]; then
     [ -x packaging/build-server.sh ] || fail "no packaging/build-server.sh; --binary FILE names a program built otherwise"
     binary=$(packaging/build-server.sh "$target")
 fi
-cp "$binary" "$folder/h3-server$exe"
+cp "$binary" "$folder/hommage-server$exe"
 # text <file given, or none> <script> <file in the archive> [option...]: one of the texts the GPL asks for.
 text() {
     if [ -n "$1" ]; then
@@ -154,6 +154,6 @@ else
     note "no web/dist: packed without the portal and the operator's page"
 fi
 
-"$python" packaging/write-archive.py "$folder" "$out/$name.$kind" --mtime "$time" --program "h3-server$exe"
+"$python" packaging/write-archive.py "$folder" "$out/$name.$kind" --mtime "$time" --program "hommage-server$exe"
 note "$(wc -c < "$out/$name.$kind") bytes, sha256 $(cut -d' ' -f1 "$out/$name.$kind.sha256")"
 echo "$out/$name.$kind"

@@ -45,8 +45,10 @@ goes_with = [
 
 # --- The programs -------------------------------------------------------------------------------
 
+# `package` is cargo's name, `name` the program's in its archive (E22, decision 16).
 [program.server]
 package = "h3-server"
+name = "hommage-server"
 manifest = "Cargo.toml"
 deny = "deny.toml"
 targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl", "x86_64-pc-windows-gnu"]
@@ -55,6 +57,7 @@ targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl", "x86_64-pc
 # window and sound libraries, glibc's; packaging/client/build-client.sh builds it.
 [program.client]
 package = "h3-client"
+name = "hommage"
 manifest = "clients/Cargo.toml"
 deny = "clients/deny.toml"
 targets = ["x86_64-pc-windows-gnu", "x86_64-unknown-linux-gnu"]
@@ -79,11 +82,11 @@ Version 3 and not 2, because graviola, a library built into most of the project'
 file under the Apache License 2.0 alone: version 3 goes with that licence, version 2 does not. \
 SOURCE.txt says where the source of this very build is.
 
-Copyright (c) 2026 the authors of homm3, https://github.com/ChristopherRotter/homm3, and of the parts \
-below.
+Copyright (c) 2026 the authors of HoMMage, https://github.com/ChristopherRotter/homm3, and of the \
+parts below.
 
-It is an unofficial program for fans of Heroes of Might and Magic III. The project is not \
-affiliated with or endorsed by Ubisoft or any other owner of the Heroes of Might and Magic \
+HoMMage is an unofficial rules engine for Heroes III, made by fans of Heroes of Might and Magic III. \
+The project is not affiliated with or endorsed by Ubisoft or any other owner of the Heroes of Might and Magic \
 trademarks and copyrights; the game's name says what the program works with and is its owner's.
 
 Other people's code rewritten into this program's own source:

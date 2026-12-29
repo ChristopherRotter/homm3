@@ -29,8 +29,8 @@
 //!
 //! *Not built* (no caller needs them): a text above 200 pixels high (the executable's scrolling
 //! text), the styles 3 to 6, 8 and 9, the hidden frames around the pictures of the other styles
-//! (never shown there), a choice frame's right-click popup (`choice_frame_popup` 0x4F0B20), the
-//! network game's timeout.
+//! (never shown there; a right press on one: [`MessageBox::picture_at`]), the network game's
+//! timeout.
 //!
 //! *The client's* (E17 M5 T8b2): the text's width stops at 578 when a word is wider (the
 //! executable's box takes the word whole, past the screen) and the box at 768 × 576, so a server's
@@ -576,6 +576,22 @@ impl MessageBox {
                 outline(at, a.size, palette)
             })
             .collect()
+    }
+
+    /// The picture under `point`, its DEF and frame: one of [`told`]'s or [`pictures`]', by the hidden
+    /// frame one pixel out around it (E24 L3: a right press on it, `choice_frame_popup` 0x4F0B20).
+    #[must_use]
+    pub fn picture_at(&self, [x, y]: [i32; 2]) -> Option<(&str, u32)> {
+        let [px, py] = self.dialog.place;
+        self.dialog.items.iter().find_map(|item| {
+            let Item::Def(def) = item else { return None };
+            let of_slot = (0..SLOTS).any(|slot| slot_ids(slot)[0] == def.id);
+            let [left, top] = [px + def.at[0] - 1, py + def.at[1] - 1];
+            let [right, bottom] = [left + def.size[0] + 2, top + def.size[1] + 2];
+            let over = (left..right).contains(&x) && (top..bottom).contains(&y);
+            let name = def.def.as_deref().filter(|_| of_slot && over)?;
+            Some((name, def.frame))
+        })
     }
 
     /// The box placed at `at` as `message_box_layout` 0x4F5D80 places a box given its corner

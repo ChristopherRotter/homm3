@@ -18,6 +18,7 @@ flag messages: "ADVEVENT:86", "RANDSIGN:24", "MINEEVNT:0"); since E24 M4's label
 "+2 [PRISKILL:0]", "[other: 3 characters]").
 """
 
+import os
 import re
 import struct
 import sys
@@ -25,7 +26,8 @@ import zlib
 from functools import lru_cache
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parent.parent.parent / "original-data" / "wine" / "game" / "Data"
+RUN = os.environ.get("H3_RUN") or Path(__file__).resolve().parent.parent.parent / "original-data" / "wine"
+DATA = Path(RUN) / "game" / "Data"
 # The archives in the order the game searches them for a bitmap's name (its row 3: the base
 # archive first, the AB one for the names it lacks; design §3.1, 0x559320). Until E17 M3 T6c-2 the
 # harness took the AB copies first, whose GENRLTXT differs from record 79 on and Help.txt from 96.
