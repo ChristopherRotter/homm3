@@ -89,6 +89,7 @@ pub fn clock(duration: u8) -> Result<Clock, String> {
     Ok(Clock {
         turn_ms: (*minutes > 0).then(|| u64::from(*minutes) * 60_000),
         begin_ms: None,
+        screen_ms: None,
         level_up_ms: None,
         battle: None,
     })

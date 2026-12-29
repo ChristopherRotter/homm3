@@ -17,7 +17,7 @@ use std::time::Duration;
 
 use h3_contracts::PlayerId;
 use h3_game::{Actor, SystemCommand};
-use h3_protocol::session::game::{Allowance, Clock, GameEntry};
+use h3_protocol::session::game::{Allowance, Began, Clock, GameEntry};
 use h3_protocol::wire::game::{GameClock, GameCommand, GameEvent, OfferClock, Timer};
 use h3_protocol::wire::{ClientMessage, Command, GoodbyeReason, ServerMessage};
 use tokio::time::Instant;
@@ -64,6 +64,7 @@ const fn clock(turn_ms: u64, level_up_ms: u64, battle: Option<Allowance>) -> Clo
     Clock {
         turn_ms: Some(turn_ms),
         begin_ms: None,
+        screen_ms: None,
         level_up_ms: Some(level_up_ms),
         battle,
     }
@@ -282,7 +283,7 @@ async fn a_turns_time_starts_at_its_players_word_which_the_journal_keeps() {
     running.shutdown().await;
     // The journal: the wait, the word, the whole turn.
     let read = turn_clock(data, game);
-    let word = GameEntry::Begun(PlayerId::new(0));
+    let word = GameEntry::Begun(PlayerId::new(0), Began::Turn);
     let word = read.iter().position(|e| *e == word).unwrap();
     assert!(
         matches!(read[word - 1], GameEntry::Elapsed(ms) if ms >= TURN_MS / 5),
