@@ -160,6 +160,30 @@ const STATS: &str = r#"{
         "artifact_clover": "-clover", "skill_basic": "-l1",
         "temporary_less": "-temp -{{amount}}", "temporary_more": "-temp +{{amount}}" } }"#;
 
+/// What an ally's visitor's hero screen shows (E24 L10): of the first level, nothing worn.
+fn visitor_screen() -> h3_protocol::wire::game::AllyScreen {
+    h3_protocol::wire::game::AllyScreen {
+        level: 1,
+        experience: 60,
+        skills: Vec::new(),
+        worn: Vec::new(),
+        backpack: Vec::new(),
+        mana: 10,
+        facts: h3_protocol::wire::game::HeroFacts {
+            primary: [1; 4],
+            morale: 0,
+            luck: 0,
+            mana_max: 10,
+            morale_luck: Vec::new(),
+            stacks: Vec::new(),
+            alliance: false,
+        },
+        formation: Formation::Loose,
+        tactics: false,
+        quests: Vec::new(),
+    }
+}
+
 fn game() -> (GameObservation, GameManifest) {
     game_of(MAP)
 }
@@ -616,6 +640,7 @@ fn an_ally_s_garrison_hero_a_town_tells_shows_its_screen_a_visitor_none() {
         seen: AllySeen::Visitor {
             stacks: Vec::new(),
             book: true,
+            screen: visitor_screen(),
         },
         ..ally_hero
     };
@@ -976,6 +1001,7 @@ fn a_screen() -> Screen {
         tactics: true,
         dismiss: false,
         biography: None,
+        map_biography: None,
         scrolls: [None; hero::POSITIONS],
         backpack_scrolls: vec![None; 3],
         asks: [None; hero::POSITIONS],
@@ -1336,6 +1362,15 @@ fn a_press_of_either_button_on_the_portrait_shows_the_biography() {
         hero::told(&screen, PORTRAIT, &texts),
         Some(Told::plain("Name".into()))
     );
+    // E24 L5 (0x4DD672): the map's own before either, an empty one an empty box.
+    for (type_s, text) in [(Some(4), "the map's"), (None, "the map's"), (Some(4), "")] {
+        screen.biography = type_s;
+        screen.map_biography = Some(text.to_string());
+        assert_eq!(
+            hero::told(&screen, PORTRAIT, &texts),
+            Some(Told::plain(text.into()))
+        );
+    }
 }
 
 #[test]

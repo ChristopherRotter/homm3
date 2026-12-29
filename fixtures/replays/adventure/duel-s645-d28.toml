@@ -836,39 +836,39 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x7b12655012565990",
-    "0xcccd0270e8300378",
-    "0x2de959d166398d7f",
-    "0xe2ec0dc02524fc7f",
-    "0xab4bdb282423696c",
-    "0x2ff66eed6f32024b",
-    "0x2adad77fc3099b33",
-    "0xc054d1ded3d5ddb0",
-    "0x2a6c78502be6ef54",
-    "0x0e11aa1f930d9538",
-    "0x1168568ce9f1e341",
-    "0x4d01a6367aad3eb6",
-    "0x911332671ebbe5dd",
-    "0x41b30f2b694243a1",
-    "0x157844c1f91e6963",
-    "0xe4e48d1160487745",
-    "0xf7196705f8d6920d",
-    "0x33d76f362585c115",
-    "0xe9ab29f3655a0804",
-    "0xd543b98229fe8d31",
-    "0xb438aa720bc72d3d",
-    "0x64d0cfdef331951f",
-    "0x2b468bfa83bdc277",
-    "0x76ca34fe74230f41",
-    "0x000adb767168f1aa",
-    "0xa1184fccf2571be6",
-    "0x9093fd986fd8a1c5",
-    "0xfd3bc5c87c779ff7",
-    "0x372d47bcf6b2165a",
-    "0x5f703d705be2cd0a",
-    "0xfc7a5184d941c599",
-    "0xb2c5074210a3bf6a",
-    "0x90cb020bb4510142",
+    "0xed1253c25fb705d4",
+    "0x6e3d632d9835504a",
+    "0x8ad2386847155d01",
+    "0x10b3610348483d59",
+    "0xeffae3e6dc32a816",
+    "0x0dd552394e4dad94",
+    "0xfd9f87596630d43c",
+    "0xb5280ad7ce65c387",
+    "0x868f38ea8e4245ab",
+    "0x03710ee7b71b9b53",
+    "0x55b9a48d617903b6",
+    "0x90f7af9238257041",
+    "0x16893456470b7982",
+    "0x77841c4da51548c1",
+    "0x30ba104407ef8dc1",
+    "0xe966f7f705289f67",
+    "0xcc66641bccc4575b",
+    "0x56c6ccd0f7ec52d7",
+    "0x26538564ae53689e",
+    "0x771f7b952fd8fce3",
+    "0x8fcd126ecab15473",
+    "0xd126b1cd7a5430ad",
+    "0x34d2717a14acbb4d",
+    "0x4433f1d951fcb1df",
+    "0xf83b49bf85867440",
+    "0x0801d2f7c5ae2588",
+    "0x04ff8fbe1263a8ff",
+    "0x4f4be7092fc575ed",
+    "0x61fb3853d4ec62dc",
+    "0xb9199a55bdc8f9e4",
+    "0x96f57c847e1bd903",
+    "0xae4d3bd4dca96bc8",
+    "0x75d164678622e908",
 ]
 
 [replay]
@@ -899,18 +899,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 36
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e08-duel-36.h3m"
 hash = "0x5918efa3271a85e0"
-import_version = 43
+import_version = 44
 
 [result]
 day = 29
-final_hash = "0x6de3f1e66fae464a"
+final_hash = "0xfe79f3a3195bc7a8"
 
 [[players]]
 colour = 0

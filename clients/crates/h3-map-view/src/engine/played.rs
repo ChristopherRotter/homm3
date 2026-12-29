@@ -14,8 +14,8 @@
 //!   live part's `[[turn]]` table as a recording's (`crate::live::Turn::read`): the kingdom by the panels
 //!   (`super::panels`) of the observation folded to it, the date's window at its first frame
 //!   (`player_turn_start` 0x4CC7D0 asks it, design §5.1), the week's and the month's kind as the
-//!   fold holds them, a normal one's name the client's (MCL-Q40 (b): the week's number less one
-//!   modulo the names, the month's likewise; the original draws it). The table holds no
+//!   fold holds them, a normal one's name the one the game drew (GAM-CAL-005, E24 L5: MCL-Q40
+//!   (a), the same for every player). The table holds no
 //!   millisecond (`at` 0) and no heroes or boats: nothing moves out of the viewer's own turns in
 //!   T4a2's games (the other players' turns are T4c's). Since E24 M4 T4b2 the table is built once
 //!   the message's events are folded: the engine tells the heroes' new points after
@@ -83,7 +83,11 @@ use crate::scholar::{self, Scholar};
 use crate::tables::TownArt;
 use crate::timeline::{CastSeen, Leap, Move, Sea, SeenHero, Sighted};
 use crate::town::{self, fired::Fired};
-use crate::turn::{MONTH_NAMES, WEEK_NAMES};
+
+/// A week as the record's events told it: its name, where it is a normal one's, and its kind.
+type NamedWeek = (Option<u8>, Week);
+/// A month likewise.
+type NamedMonth = (Option<u8>, Month);
 
 /// The date's window (`Status`'s kind 1) at its first frame.
 const DATE_WINDOW: i64 = 1;
@@ -788,11 +792,9 @@ pub fn played_drawn(
     let mut ends = Vec::new();
     let mut turns = Vec::new();
     let mut open: Option<Open> = None;
-    // The week's and the month's numbers by the start's day (E24 M5 T3b: a live start's; 1 at
-    // the game's), each 7 and 28 days.
-    let day = observation.day.max(1) - 1;
-    let mut week = (day / 7 + 1, observation.week.clone());
-    let mut month = (day / 28 + 1, observation.month);
+    // The week's and the month's names and kinds as the start holds them (E24 L5).
+    let mut week = (observation.week_name, observation.week.clone());
+    let mut month = (observation.month_name, observation.month);
     let mut visits: Vec<Visit> = Vec::new();
     let mut took = Vec::new();
     let mut freed = Vec::new();
@@ -1316,8 +1318,16 @@ pub fn played_drawn(
                                 walk.sea = landed(*at, *boat, *facing).or(walk.sea);
                             }
                         }
-                        GameEvent::WeekStarted { week: n, kind } => week = (*n, kind.clone()),
-                        GameEvent::MonthStarted { month: n, kind } => month = (*n, *kind),
+                        GameEvent::WeekStarted {
+                            week: _,
+                            kind,
+                            name,
+                        } => week = (*name, kind.clone()),
+                        GameEvent::MonthStarted {
+                            month: _,
+                            kind,
+                            name,
+                        } => month = (*name, *kind),
                         GameEvent::TurnStarted { player } if *player == viewer => {
                             starts = true;
                             started = Some((k, observation.clone()));
@@ -2490,7 +2500,7 @@ fn computer_turn(
     loaded: &Loaded,
     art: &MapArt,
     rules: &GameRuleset,
-    (week, month): (&(u32, Week), (u32, Month)),
+    (week, month): (&NamedWeek, NamedMonth),
     (colour, heroes): (u8, usize),
 ) -> Value {
     let mut table = Table::new();
@@ -2537,8 +2547,8 @@ fn turn(
     loaded: &Loaded,
     art: &MapArt,
     rules: &GameRuleset,
-    week: &(u32, Week),
-    month: (u32, Month),
+    week: &NamedWeek,
+    month: NamedMonth,
 ) -> (Value, Vec<Option<ChosenTown>>) {
     // The panels' kingdom; their status window, kingdom's window and heroes' choices are the
     // start's.
@@ -2577,16 +2587,16 @@ fn turn(
     (Value::Table(table), towns)
 }
 
-/// A week's `[kind, name or creature]` (`crate::live::Calendar`): a normal one's name the
-/// client's (MCL-Q40 (b)), a building's week the Deity's (kind 2; since E24 M5 T4c, design §5.29,
-/// with the engine's creatures and growth, `[2, creature, upgrade, bonus]`, −1 none: the line's
-/// first two steps, the original's box's two, of the wire's list since E09 T91e); a creature by
-/// the original's number (`creatures`, E24 M5 T4c).
-fn week_calendar(&(n, ref kind): &(u32, Week), creatures: &Creatures) -> Value {
+/// A week's `[kind, name or creature]` (`crate::live::Calendar`): a normal one's name the one the
+/// game drew (E24 L5, MCL-Q40 (a); none told, the first week's: the list's first, no message naming
+/// it), a building's week the Deity's (kind 2; since E24 M5 T4c, design §5.29, with the engine's
+/// creatures and growth, `[2, creature, upgrade, bonus]`, −1 none: the line's first two steps, the
+/// original's box's two, of the wire's list since E09 T91e); a creature by the original's number
+/// (`creatures`, E24 M5 T4c).
+fn week_calendar(&(name, ref kind): &NamedWeek, creatures: &Creatures) -> Value {
     let number = |c: u16| i64::from(creatures.number(c));
     match *kind {
-        // stub: MCL-Q40 (a normal week's name: the client's)
-        Week::Normal {} => row(&[0, name(n, WEEK_NAMES)]),
+        Week::Normal {} => row(&[0, name.map_or(0, i64::from)]),
         Week::Creature { creature } => row(&[1, number(creature)]),
         Week::Of {
             ref creatures,
@@ -2599,18 +2609,12 @@ fn week_calendar(&(n, ref kind): &(u32, Week), creatures: &Creatures) -> Value {
 }
 
 /// A month's `[kind, name or creature]` (as [`week_calendar`]; the Plague kind 2).
-fn month_calendar((n, kind): (u32, Month), creatures: &Creatures) -> Value {
+fn month_calendar((name, kind): NamedMonth, creatures: &Creatures) -> Value {
     match kind {
-        // stub: MCL-Q40 (a normal month's name: the client's)
-        Month::Normal {} => row(&[0, name(n, MONTH_NAMES)]),
+        Month::Normal {} => row(&[0, name.map_or(0, i64::from)]),
         Month::Creature { creature } => row(&[1, i64::from(creatures.number(creature))]),
         Month::Plague {} => row(&[2, 0]),
     }
-}
-
-/// The client's name of the `n`-th week or month among `names` (MCL-Q40 (b)).
-fn name(n: u32, names: u16) -> i64 {
-    int(usize::try_from(n.saturating_sub(1) % u32::from(names.max(1))).unwrap_or(0))
 }
 
 /// The viewer's explored tiles, level by level, row by row (the view's bits; a map is at most 252

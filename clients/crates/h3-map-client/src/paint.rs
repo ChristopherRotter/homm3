@@ -33,7 +33,7 @@ use h3_map_view::damage::{Held, History, drop_held};
 use h3_map_view::director::{self, Pace};
 use h3_map_view::finds::plain::{self, Plain};
 use h3_map_view::finds::{self, Find, Gain, Lists, Told};
-use h3_map_view::hover::{self, Facts, Hover, Learnt, Marks, Tile};
+use h3_map_view::hover::{self, Content, Facts, Hover, Learnt, Marks, Tile};
 use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
@@ -3886,6 +3886,7 @@ impl<'a> Painter<'a> {
                                 levels: Vec::new(),
                                 town: None,
                                 thieves: None,
+                                puzzle: false,
                             });
                             continue;
                         }
@@ -3909,7 +3910,13 @@ impl<'a> Painter<'a> {
                         && (tile.word)
                             .and_then(|word| finds::gifts::Gift::of(tile.class, word))
                             .is_none();
-                    if asks || chooses || !finds::CLASSES.contains(&tile.class) {
+                    // The Arena, a School or the Tree visited asks nothing (E24 L5): its find.
+                    let own = match facts.contents.get(&o) {
+                        Some(Content::Tree { visited, .. }) => *visited,
+                        _ => facts.visits.get(o).and_then(|v| v.visited),
+                    };
+                    let visited = own == Some(true) && Find::asked(tile.class).is_some();
+                    if asks || chooses || !(visited || finds::CLASSES.contains(&tile.class)) {
                         // A question's find (E24 M4 T2b2 part A1).
                         if let Some(found) = self.asked((pos, o), tile, body, facts)? {
                             out.push(found);
@@ -3976,6 +3983,7 @@ impl<'a> Painter<'a> {
                         levels: Vec::new(),
                         town: None,
                         thieves: None,
+                        puzzle: false,
                     });
                 }
             }
@@ -4083,6 +4091,7 @@ impl<'a> Painter<'a> {
                     .collect::<Result<Vec<_>, String>>()?,
                 town: None,
                 thieves: None,
+                puzzle: false,
             };
             match told {
                 // A savage monster fought at once (E24 M4 T5b2, design §5.21): visited from
@@ -4165,7 +4174,7 @@ impl<'a> Painter<'a> {
                 }
                 // A neutral mine's guards fought after their question (E24 M4 T5b2, design §5.21):
                 // ADVEVENT 84's question (Part A's), its OK the battle's switch, then ADVEVENT 85's
-                // box and MINEEVNT's by the mine's resource (MCL-Q48: its subclass), the flag past
+                // box and MINEEVNT's by the mine's resource (MCL-Q48 (a): as told), the flag past
                 // them. Since E24 M4 T6 (the reviewers' R5-4, R3-2) the battle's outcome decides:
                 // the boxes only after the hero's win; lost, retreated or drawn none, the hero
                 // gone where the record takes it off the map, the flag the record's alone (E24 M5
@@ -4390,6 +4399,16 @@ impl<'a> Painter<'a> {
                     found.first = vec![(self.told(&said)?, Gain::default())];
                     found.thieves = Some(Arc::new(guild));
                 }
+                // An Obelisk (E24 L8, design-last §9.82; 0x4A9872): its box, and after the
+                // player's first visit's its puzzle map where the host takes it (`Found::puzzle`).
+                Visited::Obelisk { first } => {
+                    let said = Told {
+                        text: texts.text(finds::OBELISK[usize::from(!first)], &Args::new()),
+                        pictures: Vec::new(),
+                    };
+                    found.first = vec![(self.told(&said)?, Gain::default())];
+                    found.puzzle = first;
+                }
                 // An event's boxes (E24 M8 T9, `MCL-STUB-14` narrowed): a map file's, by what the
                 // record told it gave.
                 Visited::Event {
@@ -4418,8 +4437,8 @@ impl<'a> Painter<'a> {
     }
 
     /// A neutral mine's guards beaten (E24 M4 T5b2, design §5.21; `visit_mine` 0x4A39A0): ADVEVENT
-    /// 85's box, then MINEEVNT's by its `resource` (MCL-Q48: its subclass), the record player's and
-    /// play's (E24 M5 T6e2).
+    /// 85's box, then MINEEVNT's by its `resource` (MCL-Q48 (a): the one the game drew, as the
+    /// engine tells it), the record player's and play's (E24 M5 T6e2).
     fn mine_beaten(&mut self, resource: u8) -> Result<Vec<(Arc<MessageBox>, Gain)>, String> {
         let texts = &self.assets.tables.texts;
         let beaten = Told {
@@ -4627,6 +4646,7 @@ impl<'a> Painter<'a> {
             levels: Vec::new(),
             town: None,
             thieves: None,
+            puzzle: false,
         }))
     }
 
@@ -4782,6 +4802,7 @@ impl<'a> Painter<'a> {
                 levels: Vec::new(),
                 town: None,
                 thieves: None,
+                puzzle: false,
             });
         }
         Ok(Found {
@@ -4803,6 +4824,7 @@ impl<'a> Painter<'a> {
             levels: Vec::new(),
             town: None,
             thieves: None,
+            puzzle: false,
         })
     }
 

@@ -58,34 +58,34 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x4bd3a7a04ff360ae",
-    "0x4b5150b3b1b57b20",
-    "0xb07f5425f0b481f3",
-    "0xcbb23485fbcbf400",
-    "0xaf10e11b36aad08f",
-    "0x25e342078b878517",
-    "0xe1f6134a246f3461",
-    "0x2760831ec703aa6f",
-    "0xadd85caa624b4f34",
-    "0x6b2ee4748f7a7701",
-    "0x336a0abb6445e196",
-    "0x55ad9084de822ad4",
-    "0x9fbdaf16a67dfef5",
-    "0x6bed806efc673ad8",
-    "0x073054121c4dc533",
-    "0x9e6ccefef3bce8b7",
-    "0x74dd20700a08538c",
-    "0x430e5d6060f2fba1",
-    "0x30d4060cb9a69ab3",
-    "0x85acbb5af2effd4f",
-    "0x709be8586b3429e6",
-    "0x25d6df868bb3cecc",
-    "0x4160647f9054d1c7",
-    "0x086573c61ce8cf6c",
-    "0xe469b1ad395e757a",
-    "0x421c39b03f4f4cda",
-    "0xdf22ecd8ddabf889",
-    "0xc79cb081d3ec514b",
+    "0x7c62b0822ac0f702",
+    "0xa2ee2902b42fe944",
+    "0xadcdd9286a7dea5b",
+    "0x37eca6d52de1e270",
+    "0x3edebd6576ee04fb",
+    "0xcb9a1a96d8cf506f",
+    "0x5187fdcb997ad5e9",
+    "0x4103471cf0c5c0dd",
+    "0xd6c27d60d1ac51c2",
+    "0x007727526f74c1b3",
+    "0xc3aba7ba444430a8",
+    "0xa2eb2d40da2da64e",
+    "0xaad6839a4908154f",
+    "0x9c753bfa3917ded6",
+    "0x52e1b815c817f73c",
+    "0x2905730726700a92",
+    "0x9a24076b9a078827",
+    "0x19b31e3589077740",
+    "0x894c2410fd6f315c",
+    "0xf04a890ecc71d73e",
+    "0x1486415827799051",
+    "0x8fe941679a56d8b4",
+    "0x07b667768e4336b1",
+    "0x2788e564caadab80",
+    "0xf2dfbedfdee375cc",
+    "0x7b6e3b56982cb1fa",
+    "0x30246c5fae22d247",
+    "0x2e89983afbc95e73",
 ]
 
 [replay]
@@ -115,18 +115,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 36
 checkpoint_every = 2
 
 [map]
 path = "fixtures/maps/e09-builds-36.h3m"
 hash = "0x36e954b6f38638d8"
-import_version = 43
+import_version = 44
 
 [result]
 day = 29
-final_hash = "0xe95484864896b94a"
+final_hash = "0xeb782c6afac93cb1"
 
 [[players]]
 colour = 0

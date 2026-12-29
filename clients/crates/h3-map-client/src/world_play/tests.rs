@@ -6,7 +6,6 @@ use h3_map::Limits;
 use h3_map_view::compose::FORMAT;
 use h3_map_view::situation::Situation;
 use h3_protocol::wire::game::{Pos, SightKind, WorldSight};
-use h3_ui::message::{Style, layout as laid};
 
 use super::*;
 
@@ -68,20 +67,7 @@ fn the_window_over_a_map() {
     let catalogue = crate::texts::catalogue(&install, &dir, &archives).unwrap();
     tables.texts = catalogue;
     let kept = kept(&archives, &tables, &layout);
-    let mut fonts = Batch::default();
-    for name in [&layout.message.font, &layout.message.caption_font] {
-        decode(&mut fonts, &archives, name).unwrap();
-    }
-    let font = |name: &str| fonts.font(&name.to_ascii_uppercase()).unwrap();
-    let message = &layout.message;
-    let puzzle = laid(
-        message,
-        (font(&message.font), font(&message.caption_font)),
-        "a puzzle",
-        Style::Ok,
-        None,
-        (0, Bugs::Original),
-    );
+    let factions = ["base:castle".to_owned()];
     let cast = Cast {
         spell: 5,
         mastery: 1,
@@ -104,7 +90,7 @@ fn the_window_over_a_map() {
             layout: &layout,
             archives: &archives,
             tables: &tables,
-            puzzle: Some(&puzzle),
+            factions: &factions,
             bugs: Bugs::Original,
         };
         let view = ViewAt { x: 20, y: 20, z: 0 };
@@ -117,7 +103,7 @@ fn the_window_over_a_map() {
     };
     // The spell's artifact where the plain view shows nothing.
     let (mut hosted, mut plain) = (open(Some(&cast)), open(None));
-    assert!(hosted.changed && hosted.boxed.is_none());
+    assert!(hosted.changed && hosted.over.is_none());
     let first = drawn(&mut hosted);
     assert!(!hosted.changed);
     assert!(first != drawn(&mut plain));
@@ -140,19 +126,73 @@ fn the_window_over_a_map() {
     assert!(near[0].starts_with("the view of the world shows 38 x 34 tiles from ("));
     assert_eq!(sounds(&mut hosted), 1);
     assert!(first != drawn(&mut hosted));
-    // The puzzle map's notice over it, which takes the keys, then the close at the key's release.
+    // The puzzle map over it: the window fades out in three steps, then black, the puzzle asked.
+    let whole = drawn(&mut hosted);
     for input in key(Key::P) {
         hosted.input(&input, 1300);
     }
-    assert!(hosted.boxed.is_some());
+    assert!(matches!(hosted.over, Some(Over::Leaving(1300))));
+    assert_eq!((hosted.due(), hosted.shift), (Some(1350), Some(0)));
+    assert!(drawn(&mut hosted) == whole);
+    hosted.over(1350).unwrap();
+    assert_eq!((hosted.due(), hosted.shift), (Some(1400), Some(1)));
+    assert!(hosted.changed && drawn(&mut hosted) != whole);
+    hosted.over(1360).unwrap();
+    assert!(!hosted.changed);
+    // Keys meanwhile do nothing.
+    for input in key(Key::Escape) {
+        hosted.input(&input, 1370);
+    }
+    hosted.over(1450).unwrap();
+    assert!(matches!(hosted.over, Some(Over::Asked)));
+    assert_eq!((hosted.due(), hosted.puzzled), (None, None));
+    let mut black = Screen::new(800, 600, FORMAT).unwrap();
+    black.fill(0);
+    assert!(drawn(&mut hosted) == black);
+    hosted.over(1460).unwrap();
+    // None told: the window again.
+    let rules = h3_battle_client::maps::rules().unwrap();
+    hosted.answered(&rules, None, 1470);
+    assert!(hosted.over.is_none() && drawn(&mut hosted) == whole);
     assert_eq!(
         report(&mut hosted),
-        ["the puzzle map is not built, its notice"]
+        ["no puzzle map over it: the session tells none"]
     );
-    for input in key(Key::Return) {
-        hosted.input(&input, 1400);
+    // One told: its map in the window's place, OK its close, then it fades out in turn.
+    let puzzle = Puzzle {
+        obelisks: 1,
+        visited: 0,
+        faction: 0,
+        pieces: h3_protocol::wire::WireU64(0),
+        columns: 19,
+        tiles: vec![0; 19 * 17],
+        pictures: Default::default(),
+    };
+    for input in key(Key::P) {
+        hosted.input(&input, 2000);
     }
-    assert!(hosted.boxed.is_none() && hosted.closed.is_none());
+    hosted.over(2150).unwrap();
+    hosted.answered(&rules, Some(&puzzle), 2150);
+    assert_eq!(hosted.puzzled.take(), Some(true));
+    assert_eq!(report(&mut hosted), ["the puzzle map opened over it"]);
+    let shown = drawn(&mut hosted);
+    assert!(shown != whole && hosted.due().is_none());
+    assert_eq!(sounds(&mut hosted), 1);
+    for input in key(Key::Return) {
+        hosted.input(&input, 2200);
+    }
+    assert_eq!(
+        (hosted.puzzled.take(), sounds(&mut hosted)),
+        (Some(false), 1)
+    );
+    assert!(matches!(hosted.over, Some(Over::Returning(2200, _))));
+    assert!(drawn(&mut hosted) == shown);
+    hosted.over(2300).unwrap();
+    assert!(drawn(&mut hosted) != shown);
+    hosted.over(2350).unwrap();
+    assert!(hosted.over.is_none() && hosted.closed.is_none());
+    assert!(drawn(&mut hosted) == whole);
+    report(&mut hosted);
     let [down, up] = key(Key::Escape);
     hosted.input(&down, 1500);
     assert!(hosted.closed.is_none());
@@ -169,7 +209,7 @@ fn the_window_over_a_map() {
         layout: &layout,
         archives: &archives,
         tables: &tables,
-        puzzle: None,
+        factions: &[],
         bugs: Bugs::Original,
     };
     assert!(

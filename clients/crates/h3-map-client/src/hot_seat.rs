@@ -756,6 +756,12 @@ impl<'r> HotSeat<'r> {
 }
 
 impl<H: Host> Seats<H> {
+    /// What the game is made of ([`Host::manifest`]).
+    #[must_use]
+    pub fn manifest(&self) -> &h3_protocol::wire::game::GameManifest {
+        self.host.manifest()
+    }
+
     /// The seats, by player.
     #[must_use]
     pub fn seats(&self) -> &[Seat] {
@@ -2557,25 +2563,25 @@ pub(crate) mod tests {
             let observed = observe(hot.state(), rules, Viewer::Player(seat.player));
             // The map's pictures are the session's alone (E24 M8 T2b3a; [`told_as_the_file`]
             // checks them); since E24 M8 T3c an own hero's facts are told (`GameFacts`). Since E24
-            // M8 T3e1 a view after its battle is its frames' too, so the parts the fold leaves as
-            // they were are left out, as the protocol's fold test leaves them: what a new owner's
-            // team sees of a flagged object (`SRV-STUB-10`), what a visit tells the visitor's
-            // owner (`SRV-STUB-4`), a Cartographer's type (`SRV-STUB-11`).
+            // M8 T3e1 a view after its battle is its frames' too, so the part the fold leaves as
+            // it was is left out, as the protocol's fold test leaves it: a Cartographer's type
+            // (`SRV-STUB-11`). What a visit taught (E24 L5) is held in the order it was told, not
+            // the map's.
             let unpictured = |view: &GameObservation| {
                 let mut view = view.clone();
                 view.adventure.pictures = Pictures::default();
-                for object in &mut view.adventure.objects {
-                    (object.production, object.boat_tile) = (None, None);
-                }
+                let at = |p: WirePos| (p.level, p.y, p.x);
                 for hero in &mut view.adventure.heroes {
                     if let Some(own) = &mut hero.own {
-                        own.marks.clear();
+                        own.marks.sort_by_key(|m| (m.object_type, at(m.anchor)));
                     }
                 }
                 for hero in &mut view.adventure.garrison_heroes {
-                    hero.own.marks.clear();
+                    let marks = &mut hero.own.marks;
+                    marks.sort_by_key(|m| (m.object_type, at(m.anchor)));
                 }
-                view.adventure.known.clear();
+                let known = &mut view.adventure.known;
+                known.sort_by_key(|k| (k.object_type, at(k.anchor)));
                 view.adventure.bought.clear();
                 view
             };
@@ -4164,7 +4170,8 @@ pub(crate) mod tests {
                 "{ def = \"AvMAbMG.def\", at = [6, 4] }".into(),
                 mine.clone(),
                 [53, 7],
-                |s| *s == Spoils::Mine { resource: 7 },
+                // The resource the game drew for it (E24 L5, MCL-Q48 (a)).
+                |s| *s == Spoils::Mine { resource: 2 },
             ),
             (
                 "dwelling",

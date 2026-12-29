@@ -93,6 +93,11 @@ fn a_shipyard_s_visit_flags_it_then_offers_a_boat_on_its_tile() {
         told_kinds[..],
         [
             AdventureEventKind::ObjectFlagged { owner: RED, .. },
+            AdventureEventKind::ObjectOwned {
+                production: None,
+                boat_tile: Some(_),
+                ..
+            },
             AdventureEventKind::TilesRevealed { .. }
         ]
     ));

@@ -28,18 +28,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 36
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e10-goal-transport-36.h3m"
 hash = "0x540149d3c59763f4"
-import_version = 43
+import_version = 44
 
 [result]
 day = 1
-final_hash = "0x6ded8b71db9681aa"
+final_hash = "0x4810ecace54f6d90"
 
 [[players]]
 colour = 0

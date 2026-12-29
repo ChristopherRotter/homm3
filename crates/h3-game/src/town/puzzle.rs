@@ -195,6 +195,20 @@ pub fn puzzle_origin(state: &GameState, rules: &GameRuleset) -> Option<PuzzleOri
     origin(state, &rules.towns().params()?.puzzle)
 }
 
+/// Which tiles of the view of `faction`'s puzzle with `pieces` uncovered lie open in part or whole
+/// (E24 L8; TWN-PUZ-002: [`h3_towns::PuzzleParams::opened`]), as [`PuzzleView::tiles`]: more than
+/// those it tells, whose centres alone it tests. What a player of the original sees of the map
+/// round an opening's edge, for the session's pictures of a puzzle; none for a faction without a
+/// record or a town part without the puzzle's parameters.
+// rule: TWN-PUZ-002
+pub fn puzzle_opened(rules: &GameRuleset, faction: FactionId, pieces: u64) -> Vec<bool> {
+    let part = rules.towns();
+    let record = part.params().zip(part.town(faction));
+    record.map_or_else(Vec::new, |(params, record)| {
+        params.puzzle.opened(&record.puzzle, pieces)
+    })
+}
+
 /// [`puzzle_origin`] by the town part's puzzle parameters `params`.
 fn origin(state: &GameState, params: &PuzzleParams) -> Option<PuzzleOrigin> {
     let map = state.adventure().map();
