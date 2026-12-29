@@ -2498,7 +2498,7 @@ inputs = [
 # original walked them, its recorded `hero` lines; every End Turn followed by Blue's, the computer
 # player's that cannot move). `h3map.py` makes the record from it (`frames`, `drawn`) and the viewer
 # plays the sequence from the record (`sequences <id> --record`): its timeline's differences from
-# the original's are the gaps listed in `timelines/<id>-gaps.txt` (MCL-Q40; MCL-Q39's gone since E24 M8).
+# the original's are the gaps listed in `timelines/<id>-gaps.txt` (MCL-Q39's gone since E24 M8, MCL-Q40's since E24 L5).
 
 [[sequence]]
 id = "game-walk"
@@ -2571,8 +2571,8 @@ id = "game-week"
 situation = "game-turns"
 ms = 7600
 seed = 1
-rolls = { week_chance = 2, week_name = 4 }
-why = "a scripted game's week: End Turn seven times, the second week's start with its message (the engine's week 2 a normal one: the original's draw forced to it, its name 4), closed by Enter"
+rolls = { week_chance = 2, week_name = 12 }
+why = "a scripted game's week: End Turn seven times, the second week's start with its message (the engine's week 2 a normal one: the original's draws forced to it and to the name the engine drew, 12: E24 L5), closed by Enter"
 inputs = [
     { at = 100, keydown = "e" }, { at = 160, keyup = "e" },
     { at = 1100, keydown = "e" }, { at = 1160, keyup = "e" },

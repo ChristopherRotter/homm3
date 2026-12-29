@@ -116,6 +116,9 @@ view where the original keeps it from the player (`docs/06-security.md` names ea
   viewer takes a Tree's mark from its content's row, every other's from the visits'.
 - **The biography** (`box-biography-map`, `-empty`): a map's text and an empty one, by SoD's customised hero types, which the
   map writer now writes (`Extras::biographies`: nothing else of the type customised).
+- **The engine's draws written on the original's map:** a week's name (`rolls.week_name`) and an abandoned mine's resource
+  (a `visits` entry's `resource`, the record's +0x1) are forced to what the engine drew under the sequence's `engine_seed`, so
+  `game-week`'s and `battle-mine`'s boxes are the same picture in both (E24-design.md §5.13's 361 pixels and §5.21's gone).
 - **`facts.window.txt`:** one map with every fact play can show without a stronger hero (§9.51 to §9.57); an undefended neutral
   town cannot be written: the game gives one without a garrison a drawn one, so the town is taken by a battle.
 

@@ -74,11 +74,18 @@ TWN-VEW-009.
   (`HeroSpec::biography`, the map writer's `Extras::biographies`).
 - **The goldens** (189) rehashed from their own commands: only the hash lines and the two versions moved. `h3-server`'s and the
   scripts' pinned hashes with them.
-- **Recorded** (each twice, exact): `find-arena-visited`, `find-school-visited`, `find-war-visited`, `find-tree-visited` (the frames 0
-  differing); the hero screen's `box-biography-map` and `box-biography-empty` (0 differing). Not recorded: a week's drawn name (the
-  original's own draw, its box recorded since E24 M4 with a written one), a freed mine's box (recorded since E24 M4 T5b2, ours by
-  the drawn resource now), the gold offer (`ask-join-gold`), the swords and a visited bank's hint (`hover-owners`, `hover-banks`).
-- **Played:** `clients/map/games/facts.window.txt` on `facts.toml`'s map (@PLAYED@).
+- **Recorded** (each twice, exact): `find-arena-visited`, `find-school-visited`, `find-war-visited`, `find-tree-visited` (every
+  frame 0 differing); the hero screen's `box-biography-map` and `box-biography-empty` (0 differing). **Again, with the original's
+  draw forced to ours:** `game-week` (`rolls.week_name = 12`, the engine's drawn name under seed 1): its nine frames of the week's
+  box, 361 pixels each until now, 0 differing; `battle-mine` (`resource = 6`, a new key of a situation's `visits`: the resource the
+  engine drew, written on the original's mine): its two frames of the freed mine's box, 16 007 pixels each until now, 0
+  differing (the battle's three stay, `battle-mine-frames.txt`), with `battle-mine-retreat` of the same map. Not recorded: the gold
+  offer (`ask-join-gold` has it), the swords and a visited bank's hint (`hover-owners`, `hover-banks` have them).
+- **Played:** `clients/map/games/facts.window.txt` on `facts.toml`'s map in play's window (a single game, seed 7,
+  day 8): the biography's box over the hero screen; the Library's refusal; the Arena's choice, then its visited box by Space;
+  the freed mine's Ore, the drawn resource, in its box; the random artifact in its own picture; the town taken last in the
+  list; the swords with the day over the farther town's entrance; the second week "of the Raven", the engine's name. 678 of 678
+  frames read back exact, 801 of 801 as composed afresh, 678 of 678 as the headless loop's, 0 lines amiss.
 - **Sounds:** none new: a visit's sound is its class's (`visit_sound` 0x4AB410, `Sounds::visit_sound`), the same at a visited object;
   the boxes' OK the standard button's.
 - **Speed:** `month-start-xl-144` rose 5.9 % at first: `event_at` went out of line in the month's walk when the crate's units moved;
