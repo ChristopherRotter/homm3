@@ -1,0 +1,21 @@
+# E24 L4 (docs/epics/E24-design-last.md §9.42): a monster with a treasure that joins, in play against the original's recording
+# `after-join` (`clients/map/sequences.toml`; a record's offer is not drawn, `MCL-STUB-15`), on its situation: write its map
+# with `h3-map-view situation map/situations/seq-after-join.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/after-join.window.txt --map <m>.gz --humans 0 --drawn-cursor --frames <f>` and `h3play.py against <f>
+# <the recording's out folder> --at 1860:close` (the last box's close on: the dissolve).
+wait 3
+move 700 300
+wait 1
+key Up
+wait 2
+shot offer
+key Return
+wait 2
+shot artifact
+key Return
+wait 2
+shot gold
+key Return
+wait 3
+shot gone
+quit

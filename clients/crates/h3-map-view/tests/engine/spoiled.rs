@@ -335,6 +335,7 @@ fn every_battle_begun_with_no_question_is_told() {
         offer: SkillOffer::First,
     };
     levelled.answers.push((level, Vec::new()));
+    assert!(visits::fought_at_once(&levelled));
     assert!(matches!(
         laid(&levelled, 79, true).map(|l| l.told),
         Some(Told::Fight { .. })
@@ -342,6 +343,7 @@ fn every_battle_begun_with_no_question_is_told() {
     let mut asked = visit(Vec::new(), vec![ended(Side::Attacker)]);
     let consent = Consent::Accept;
     asked.answers.push((Answer::Offer { consent }, Vec::new()));
+    assert!(!visits::fought_at_once(&asked));
     assert!(!matches!(
         laid(&asked, 79, true).map(|l| l.told),
         Some(Told::Fight { .. })

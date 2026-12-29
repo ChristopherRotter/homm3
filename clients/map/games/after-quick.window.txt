@@ -32,7 +32,10 @@ wait 2
 shot event-raised
 key Return
 wait 1.5
-shot event-rewards
+shot event-experience
+key Return
+wait 1.5
+shot event-gold
 key Return
 wait 1.5
 shot event-level

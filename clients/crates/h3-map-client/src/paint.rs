@@ -898,8 +898,15 @@ pub fn live_walks(
     // The names of the heroes sighted since too (E24 M6 T3a, MCL-Q61).
     painter.art.hero_names.clone_from(&played.names);
     // The decisions' creatures by the original's numbers (E24 M5 T6e1: a dwelling's guards').
+    // One that came after a battle its walk began is the battle's return's (E24 L4: a hidden one is
+    // over as the walk's reply comes; `crate::window`'s next question).
+    let fought = |walk: usize| {
+        let mut visits = played.visits.iter().filter(|v| v.walk == walk);
+        visits.any(engine::visits::fought_at_once)
+    };
     let open: Vec<(usize, Decision)> = open
         .iter()
+        .filter(|(walk, _)| !fought(*walk))
         .map(|(walk, decision)| (*walk, loaded.creatures.decision(decision)))
         .collect();
     let finds = painter.record_finds(

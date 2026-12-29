@@ -65,6 +65,7 @@ fn reads_the_recorded_sequences() {
     let known = [
         "game-path",
         "battle-garrison-exchange",
+        "after-join",
         "after-hidden-whole",
         "dismiss",
         "tavern-hire",

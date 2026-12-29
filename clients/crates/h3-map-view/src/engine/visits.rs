@@ -2208,6 +2208,14 @@ fn fighting(visit: &Visit, [_, subclass]: [u32; 2]) -> Option<Told> {
     Some(fight_of(battle, visit.hero, subclass))
 }
 
+/// Whether `visit` began its battle with no question (E24 L4): a decision the game holds open on it
+/// came after the battle, no question of the visit's own (Quick Combat's battle is over as the walk's
+/// reply comes, its reward's army dialog open).
+#[must_use]
+pub fn fought_at_once(visit: &Visit) -> bool {
+    visit.battle.is_some() && !answered(visit)
+}
+
 /// Whether an answer of `visit`'s is a question's own, not a level-up's.
 fn answered(visit: &Visit) -> bool {
     let level = |answer: &Answer| matches!(answer, Answer::LevelUp { .. });
