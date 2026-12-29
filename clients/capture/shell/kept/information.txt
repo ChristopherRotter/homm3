@@ -15,10 +15,13 @@ info-pair difficulty-press t5700 5f5a6044a7fd13a8
 info-pair back-press t5900 459566dfce0e8e7a
 info-pair back-left t6100 a04714ee377ecfe4
 info-pair again t8000 e5fd51bdc7b03b47
+info-artifact dialog t1510 0c37a47db9349191 differs t1500 0c37a47db9349191
+info-resources dialog t1500 de77a68f57b7de1a
 info-upgrade dialog t1500 9fb4735eebc97142
 info-grail dialog t1500 0acac277f592a691
 info-hero dialog t1510 e168b0f260f7bbb3 differs t1500 e168b0f260f7bbb3
 info-capture dialog t1500 80b909f0677adb36
+info-monster dialog t1600 a95d18e477cd7b4f
 info-below dialog t1500 ab039292007b1efb
 info-dwellings dialog t1510 1f891e02920d1bb4 differs t1500 1f891e02920d1bb4
 info-mines dialog t1500 8cb11778a3e057eb

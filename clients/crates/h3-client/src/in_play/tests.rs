@@ -636,6 +636,7 @@ fn the_scenario_information_shows_over_the_map_until_back() {
             screen: &prototype,
             folder: Folder {
                 games: &games,
+                servers: &games,
                 install: &install,
                 rules: &rules,
                 broken: &broken,
