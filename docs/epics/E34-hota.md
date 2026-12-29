@@ -184,7 +184,9 @@ built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers
       map 252 (HT-22, HT-25, HT-31; the data of HT-23).
 - **T2d — SoD's content changed.** The overrides from `HotA_lng.lod`'s 35 changed tables and
   `HotA.dat`: creatures' numbers (HT-35), spells' numbers (HT-37), artifacts (HT-41), starting
-  armies (HT-42), banks (HT-45), renames (HT-48), fight and AI values (HT-50).
+  armies (HT-42), banks (HT-45), renames (HT-48), fight and AI values (HT-50). Split into T2d1
+  (creatures, no format change), T2d2 (the core's new override kinds), T2d3 (the map's and the
+  towns') by what the pack format has: the lane's `QUEUE.md`.
 - **T2e — The edition switched on, the inboxes filled.** The pack sets each R item's switch to
   HotA's value (E18's shape), HotA's column of E35's switch table confirmed or corrected
   (`docs/rules/surveys/E35-wog.md` §5.2; the survey's HT-42, -47, -52, -54, -60, -61, -62); the items of M3 to M7 go to their lanes' inboxes (battle, adventure,
