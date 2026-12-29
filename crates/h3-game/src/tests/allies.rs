@@ -721,9 +721,9 @@ fn what_a_visit_teaches_its_team_is_told_to_the_visitor_s_ally_and_shown_to_it()
         let seen = observe(&state, &rules, Viewer::Player(player));
         assert_eq!(seen.adventure.known, std::slice::from_ref(&entry));
     }
-    // Blue apart: nothing told, nothing known.
+    // Blue apart: nothing told it, nothing known; the visitor its own.
     let (state, known) = run_game(false);
-    assert_eq!(known, []);
+    assert_eq!(known, [own]);
     assert_eq!(
         observe(&state, &rules, Viewer::Player(BLUE))
             .adventure

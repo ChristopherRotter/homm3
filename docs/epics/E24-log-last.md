@@ -52,7 +52,40 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
 
 ## L5 — What the engine must tell: texts and lists
 
-*Nothing yet.*
+**2026-12-29, sub-lane map-client-sub1, `cross-lane` (engine, wire, map import and writer, the client's use).** Design:
+[`E24-design-last.md`](E24-design-last.md) §9.50 to §9.58. Protocol **v169**, game state hash **v52**, town state hash **v7**,
+map import **v44**. Lifted: `MCL-STUB-1`, `MCL-STUB-102`, `MCL-STUB-216`, `SRV-STUB-4`, `SRV-STUB-10`. New rules GAM-CAL-005,
+GAM-HER-008, TWN-CAP-004, TWN-VEW-010; amended ADV-TCH-001, ADV-VIS-006, ADV-OWN-003, ADV-MON-008, ADV-PIK-007, ADV-QST-011,
+TWN-VEW-009.
+
+- **Read:** the four visits' first tests (0x49E7D0, 0x4A33E0, 0x4A7A40, 0x4A6710; the Library's 0x4A3280), the names' draws
+  (0x4C87A6, 0x4C8FCC) and their one reader 0x4CC7D0, the gold offer 0x4A7250, the cursor's swords (0x40EA1F on,
+  `town_defended` 0x5BDFE0), the portrait's box 0x4DD660, the random artifact's picture 0x4C9990, the towns' lists (0x4C61E0,
+  0x5BE2D0). Each compared with VCMI where it has the thing; the names are the original's alone.
+- **Built, engine and wire:** a gift's refusal told (`NothingWhy::Refused` new); what a visit teaches its own player and marks on
+  its hero told after the command by the written bits (`OwnHeroes::tell_taught`, `BitGrid::added_since`); `ObjectOwned` after a
+  flag; the names from a generator of their own, no stream moved, kept in one byte (`Names`; the RoE flag moved to the cold
+  `Progression`, so a fork costs what it did); `JoinForGold::asking`; `h3_game::defended` in `Moves`; `Object::artifact`;
+  `GameQuery::Biography`; `h3_towns::Town::taken` and `h3_game::town_list`. An ally's quests at the visit
+  (`AllySeen::Held::quests`), whose use is L9's. The fold keeps all of it: over every golden replay it equals the view.
+- **Built, client:** `Find::Asked` and the Library's refusal; the drawn names on the weeks' and months' boxes; the exact number
+  asking gold; a freed mine's resource (`visits::mined`); `Reach::defended`; a visited bank's guards; `engine::became` for
+  artifacts; the map's biography on the hero screen; the lists by `town_list`. The situations write a biography
+  (`HeroSpec::biography`, the map writer's `Extras::biographies`).
+- **The goldens** (189) rehashed from their own commands: only the hash lines and the two versions moved. `h3-server`'s and the
+  scripts' pinned hashes with them.
+- **Recorded** (each twice, exact): `find-arena-visited`, `find-school-visited`, `find-war-visited`, `find-tree-visited` (the frames 0
+  differing); the hero screen's `box-biography-map` and `box-biography-empty` (0 differing). Not recorded: a week's drawn name (the
+  original's own draw, its box recorded since E24 M4 with a written one), a freed mine's box (recorded since E24 M4 T5b2, ours by
+  the drawn resource now), the gold offer (`ask-join-gold`), the swords and a visited bank's hint (`hover-owners`, `hover-banks`).
+- **Played:** `clients/map/games/facts.window.txt` on `facts.toml`'s map (@PLAYED@).
+- **Sounds:** none new: a visit's sound is its class's (`visit_sound` 0x4AB410, `Sounds::visit_sound`), the same at a visited object;
+  the boxes' OK the standard button's.
+- **Speed:** `month-start-xl-144` rose 5.9 % at first: `event_at` went out of line in the month's walk when the crate's units moved;
+  `#[inline]` on it, now -1.12 % against its baseline. The forks as before (+0 instructions).
+- **Checks:** @CHECKS@
+- **Left:** L9's use of the quests (`MCL-STUB-220`). A School too dear for its visitor (ADVEVENT 73) is told as `OfferRefused`; its
+  box is L1's.
 
 ## L6 — A computer's turn as the original shows it
 

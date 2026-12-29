@@ -109,6 +109,16 @@ view where the original keeps it from the player (`docs/06-security.md` names ea
   `town_list`, kept by the fold from `TownCaptured`. The lists of the panels, the town screen and `Tab` follow it. A player's
   world keeps the places' order, not their numbers: which towns others took, and when, stays unknown.
 
+### 9.58 The recordings and the game
+
+- **The visited boxes** (`find-arena-visited`, `-school-`, `-war-`, `-tree-visited`): the hero's mark written by the situation
+  (`visits`; a Tree's needs `hero = true`, its mark being the hero's own field), a step up onto the entrance, the box, Enter. The
+  viewer takes a Tree's mark from its content's row, every other's from the visits'.
+- **The biography** (`box-biography-map`, `-empty`): a map's text and an empty one, by SoD's customised hero types, which the
+  map writer now writes (`Extras::biographies`: nothing else of the type customised).
+- **`facts.window.txt`:** one map with every fact play can show without a stronger hero (§9.51 to §9.57); an undefended neutral
+  town cannot be written: the game gives one without a garrison a drawn one, so the town is taken by a battle.
+
 ## L6 — A computer's turn as the original shows it (§9.60 to §9.69)
 
 *Nothing yet.*

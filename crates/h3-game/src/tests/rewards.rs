@@ -231,10 +231,23 @@ fn the_arena_is_answered_with_one_of_its_skills_and_cannot_be_left() {
     let events = play(&mut first, &rules, RED, answered(attack)).unwrap();
     assert_eq!(
         events,
-        [closed, changed(HeroChange::GainPrimary([2, 0, 0, 0]))]
+        [
+            closed,
+            changed(HeroChange::GainPrimary([2, 0, 0, 0])),
+            marked(&rules, "t:arena")
+        ]
     );
-    // Marked: a second visit opens nothing.
-    assert!(visit(&mut state, &rules).is_empty());
+    // Marked: a second visit opens nothing, told why (E24 L5).
+    let nothing = GameEvent::Adventure(AdventureEvent {
+        kind: AdventureEventKind::NothingGained {
+            hero: HERO,
+            object_type: rules.adventure().object_type_by_key("t:arena").unwrap(),
+            anchor: AT,
+            why: h3_adventure::NothingWhy::Visited,
+        },
+        seen_by: Viewers::NONE.with(RED),
+    });
+    assert_eq!(visit(&mut state, &rules), [nothing]);
 }
 
 // covers: ADV-TCH-002, GAM-DEC-005

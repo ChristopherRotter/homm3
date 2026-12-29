@@ -118,10 +118,20 @@ fn templates() -> Vec<ObjectTemplate> {
             "0".repeat(47)
         )
     };
+    // An artifact's own (E24 L5): from 128 on the editor's number is one more (MCL-Q3).
+    let artifact = |a: u32| {
+        format!(
+            "AVA{:04}.def 0{} 1{} 111111111 000000001 5 {a} 4 0",
+            a + u32::from(a >= 128),
+            "1".repeat(47),
+            "0".repeat(47)
+        )
+    };
     LINES
         .iter()
         .map(|line| (*line).to_owned())
         .chain((0..160).map(monster))
+        .chain((0..144).map(artifact))
         .map(|line| ObjectTemplate::from_objects_txt(&line).unwrap())
         .collect()
 }
@@ -9687,8 +9697,10 @@ fn told_in_file(told: &ToldArt, art: &MapArt) -> Vec<usize> {
 fn play_s_view_drawn_from_its_frames_is_the_file_s() {
     // E24 M8 T2b3b2 (design-m8 section 8.4): Red's record of a pictured game drawn from its frames
     // alone (no file) as on the map's file: its start's objects the file's, each walk's reveal
-    // the file's, the objects told by Red's walk north after the start's.
-    let g = game_on(map_file(&north_map()));
+    // the file's, the objects told by Red's walk north after the start's. E24 L5: a random artifact
+    // among them.
+    let random = "\n[[objects]]\ndef = \"AVArand.def\"\nat = [9, 3]\n";
+    let g = game_on(map_file(&(north_map() + random)));
     let text = hosted_records(&g, 1, true).swap_remove(0);
     let file = engine::load(&text, &g.bytes, rules()).unwrap();
     let record = engine::parse(&text).unwrap();
@@ -9742,6 +9754,13 @@ fn play_s_view_drawn_from_its_frames_is_the_file_s() {
         shown.add(ours.sighted.clone());
     }
     assert!(!shown.pictures.is_empty() && !shown.words.is_empty() && !shown.owners.is_empty());
+    // The artifact the game drew, by the original's copy's DEF and its own (MCL-Q3).
+    let mut drawn = shown.pictures.iter().filter(|(_, d)| d.class == 5);
+    let (_, artifact) = drawn.next().unwrap();
+    let number = artifact.subclass;
+    assert_eq!(artifact.def, format!("ava{number:04}.def"));
+    let own = format!("AVA{:04}.def", number + u32::from(number >= 128));
+    assert_eq!(artifact.own, Some(own));
 }
 
 #[test]

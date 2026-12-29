@@ -1110,12 +1110,10 @@ fn became(
     // The artifact the game drew, by its own DEF (E24 L5: `Object::artifact`; design §2.7:
     // `ava%04d.def` of its number, class 5 with it as the subclass).
     if (visits::RANDOM_ARTIFACT..=visits::RANDOM_RELIC).contains(&class) {
-        let artifact = u32::from(object.artifact?);
-        return Some((
-            alloc::format!("ava{artifact:04}.def"),
-            visits::ARTIFACT,
-            artifact,
-        ));
+        return object.artifact.map(|artifact| {
+            let def = alloc::format!("ava{artifact:04}.def");
+            (def, visits::ARTIFACT, u32::from(artifact))
+        });
     }
     if !RANDOM_MONSTERS.contains(&class) {
         return None;

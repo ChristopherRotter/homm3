@@ -90,14 +90,12 @@ fn named(m: &mut RawMap) {
 
 /// The hygiene's map with every random artifact a given one (E24 L5): which artifact a random one
 /// became is drawn at the game's build (ADV-OBJ-006), which the other game's seed moves, and every
-/// viewer that sees it sees which (ADV-PIK-007). By its object's index, of the treasures.
+/// viewer that sees it sees which (ADV-PIK-007). So the random templates (classes 65 to 69) are
+/// five artifacts', in place: an object's kind is read by its template's number ([`kind`]).
 fn given_artifacts(m: &mut RawMap) {
-    for index in 0..m.objects.len() {
-        let mut template = m.templates[m.objects[index].template as usize].clone();
+    for template in &mut m.templates {
         if (65..=69).contains(&template.class) {
-            (template.class, template.subclass) = (5, 10 + u32::try_from(index).unwrap() % 20);
-            m.objects[index].template = u32::try_from(m.templates.len()).unwrap();
-            m.templates.push(template);
+            (template.class, template.subclass) = (5, template.class - 55);
         }
     }
 }
