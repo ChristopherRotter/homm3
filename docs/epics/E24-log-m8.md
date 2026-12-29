@@ -2579,6 +2579,21 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
 - **Sounds:** none new.
 - **Left:** a message between two steps does not stop our walk (`MCL-STUB-24`), so it does not save the points either.
 
+### M8: every timer waits for its player's screen (2026-12-29)
+
+- **The start:** the user's word of 2026-12-29, 09:19 ("Never leave any steps out. Timers give a grace period before they
+  start."), to MCL-Q193's build; `map-client/e24-m8-grace`, `cross-lane` server.
+- **Built** (design-m8 §8.68), protocol **v170**: `ScreenBegun` (`BegunScreen`), `Duel::begins`, `Clock::screen_ms`, the
+  journal's words by `Began`; `session/game/clock.rs`'s waits of a side in a battle, a level-up, the turn after a battle and an
+  asked ally's meeting. The client says each (`GameSeat::begin`, `Session::begun`, `Host::begin`), again at a re-join;
+  `before::SHARE`, `Hosted::battle_ms`, `Session::battle_limit` and the leaving out of steps gone.
+- **Tests:** `h3-protocol`'s `tests/game_screens.rs` (8), `h3-server`'s `tests/clock.rs` (a silent side across a restart),
+  `h3-map-client`'s `play/tests/grace.rs` (3) and `before.rs` (the siege, its walks shorter and longer than the wait),
+  `h3-map-view`'s `timeline/tests/before.rs` (40 s of walks, each step shown).
+- **Stubs:** `MCL-STUB-90` lifted. **Sounds:** none new.
+CHECKS
+- **Left:** a client that takes its seat up inside a battle cannot name it: the 15 s begin its time.
+
 ### M8: an ally's meeting while waiting, the walks before the exchange (2026-12-29)
 
 - **The start:** the user's answer of 2026-12-29, 09:19; `map-client/e24-m8-meeting-walks`, with
