@@ -813,7 +813,11 @@ pub enum QuestText {
         missing: u32,
     },
     /// A Quest Guard's expired text.
-    Expired,
+    Expired {
+        /// Its variant, 0 to 2 (ADV-QST-014; v171): no log lists a guard first visited past its
+        /// deadline.
+        variant: u8,
+    },
 }
 
 /// A change of a hero's details (`h3_heroes::HeroChange`).

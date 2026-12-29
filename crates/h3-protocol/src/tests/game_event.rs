@@ -267,7 +267,7 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
                 w::QuestText::Empty => QuestText::Empty,
                 w::QuestText::Proposal => QuestText::Proposal,
                 w::QuestText::Progress { missing } => QuestText::Progress { missing },
-                w::QuestText::Expired => QuestText::Expired,
+                w::QuestText::Expired { variant } => QuestText::Expired { variant },
             },
         },
         A::QuestCompleted {
@@ -2371,7 +2371,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             hero,
             object_type: ty,
             anchor: at,
-            shown: QuestText::Expired,
+            shown: QuestText::Expired { variant: 2 },
         },
         K::QuestCompleted {
             hero,

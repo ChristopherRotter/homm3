@@ -235,7 +235,7 @@ impl Teller {
                         QuestText::Proposal => Some(TextKind::QuestFirst),
                         QuestText::Progress { .. } => Some(TextKind::QuestNext),
                         // The original's own alone.
-                        QuestText::Empty | QuestText::Expired => None,
+                        QuestText::Empty | QuestText::Expired { .. } => None,
                     };
                     let found = kind.and_then(|kind| self.named(kind, *object_type, *anchor));
                     Some((text, found))
@@ -452,7 +452,7 @@ mod tests {
         assert_eq!(shown(at(1), QuestText::Proposal), told("Bring it"));
         let progress = QuestText::Progress { missing: 1 };
         assert_eq!(shown(at(1), progress), told("Not yet"));
-        for own in [QuestText::Empty, QuestText::Expired] {
+        for own in [QuestText::Empty, QuestText::Expired { variant: 1 }] {
             assert_eq!(shown(at(1), own), None);
         }
         assert_eq!(shown(at(2), QuestText::Proposal), None);

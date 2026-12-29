@@ -795,7 +795,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
                 Quest::Empty => QuestText::Empty,
                 Quest::Proposal => QuestText::Proposal,
                 Quest::Progress { missing } => QuestText::Progress { missing },
-                Quest::Expired => QuestText::Expired,
+                Quest::Expired { variant } => QuestText::Expired { variant },
             },
             // The map's own the session's (v171).
             text: None,

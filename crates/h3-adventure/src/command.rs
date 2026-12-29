@@ -1464,7 +1464,10 @@ pub enum QuestText {
         missing: u32,
     },
     /// A Quest Guard's expired text (E12 T15b).
-    Expired,
+    Expired {
+        /// Its text's variant (ADV-QST-014): no log lists a guard first visited past its deadline.
+        variant: u8,
+    },
 }
 
 /// Why a Shipyard's visit makes no boat offer (ADV-SHY-002, E08 T84b2; survey `E08-economy.md`

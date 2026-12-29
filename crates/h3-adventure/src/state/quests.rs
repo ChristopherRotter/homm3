@@ -254,7 +254,9 @@ impl AdventureState {
                 sink.emit(tell(QuestText::Empty));
                 self.quest_visited(index, player, sink);
             } else if held.is_some() {
-                sink.emit(tell(QuestText::Expired));
+                let place = map.quest_index(index);
+                let variant = place.map_or(0, |place| self.quest_words(place).variant);
+                sink.emit(tell(QuestText::Expired { variant }));
             }
             return AdventureOutcome::default();
         };

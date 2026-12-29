@@ -582,7 +582,10 @@ fn a_quest_s_deadline_texts_and_rewards() {
     objects.push(object(10, ", quest = { level = 6 }, deadline = 4"));
     objects.push(object(11, ""));
     let texts = r#"["Bring!", "", "Give?"]"#;
-    objects.push(object(12, &format!(", quest = {{ level = 7 }}, texts = {texts}")));
+    objects.push(object(
+        12,
+        &format!(", quest = {{ level = 7 }}, texts = {texts}"),
+    ));
     let situation = Situation::parse(&format!(
         "size = 36\nterrain = \"grass\"\nheroes = [{{ at = [34, 34], class = 2 }}, {{ at = [34, 1], owner = 1 }}]\nview = [0, 0, 0]\nobjects = [\n{}\n]",
         objects.join("\n")
@@ -594,7 +597,10 @@ fn a_quest_s_deadline_texts_and_rewards() {
         .collect();
     assert_eq!(
         given,
-        [(10, Some(4), ["", "", ""]), (12, None, ["Bring!", "", "Give?"])]
+        [
+            (10, Some(4), ["", "", ""]),
+            (12, None, ["Bring!", "", "Give?"])
+        ]
     );
     let laid: Vec<Reward> = situation.layout(&extras).rewards.into_values().collect();
     assert_eq!(laid, rewards.map(|(_, reward)| reward));

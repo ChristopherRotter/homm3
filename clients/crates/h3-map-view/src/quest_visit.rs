@@ -164,13 +164,7 @@ pub struct Place {
 /// The box of `says` for the quest `asked`, `own` the map's own text. The question without its
 /// reward's picture ([`reward`]).
 #[must_use]
-pub fn told(
-    texts: &Catalogue,
-    asked: &Asked,
-    says: Says,
-    own: Option<&str>,
-    place: Place,
-) -> Told {
+pub fn told(texts: &Catalogue, asked: &Asked, says: Says, own: Option<&str>, place: Place) -> Told {
     let mission = &asked.quest.mission;
     let shown = match says {
         Says::Progress { missing } if missing != 0 => lacking(mission, missing),
@@ -192,9 +186,7 @@ pub fn told(
         own.is_none() && place.original,
     ) {
         let days = last - i64::from(place.day);
-        let args = Args::new()
-            .context(&asked.context())
-            .number("days", days);
+        let args = Args::new().context(&asked.context()).number("days", days);
         text.push(' ');
         text.push_str(&texts.text("map.quest.days", &args));
     }

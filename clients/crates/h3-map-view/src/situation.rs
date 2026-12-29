@@ -26,9 +26,9 @@ use h3_map::writer::{
     ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS, AnyObject, AnyTown, EVENT_OBJECT, Event, Extras,
     Format, GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Layout, Map, MapObject,
     Message, Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player,
-    QuestTexts, RewardBody, RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, SIGN_OBJECTS, Teams,
-    Terrain, TimedEvent, Town, TownBuildings, TownEvent, Underground, VERTICAL_GARRISON_OBJECT,
-    WITCH_HUT_OBJECT,
+    QuestTexts, RewardBody, RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, SIGN_OBJECTS,
+    Teams, Terrain, TimedEvent, Town, TownBuildings, TownEvent, Underground,
+    VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
 };
 
 use serde::Deserialize;
@@ -491,7 +491,7 @@ pub struct ObjectSpec {
     /// A Seer's Hut's or a Quest Guard's quest (E24 M3 T6a2b); none without one.
     #[serde(default)]
     pub quest: Option<QuestSpec>,
-    /// Its quest's last day, counted from 0 (E24 L9b); none without one.
+    /// Its quest's last day, counted from 1 (E24 L9b); none without one.
     #[serde(default)]
     pub deadline: Option<u32>,
     /// Its quest's three texts, our own words, Latin-1 (E24 L9b): the proposal, the progress text and

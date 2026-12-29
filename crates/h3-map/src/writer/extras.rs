@@ -96,7 +96,7 @@ pub struct Extras {
 /// A quest's deadline and its three texts as the map gives them (E24 L9b).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct QuestTexts {
-    /// The last day it can be completed, from 0 (-1 in the map without one).
+    /// The last day it can be completed, counted from 1 (-1 in the map without one).
     pub deadline: Option<u32>,
     /// The proposal, the progress text and the completion's question; empty the game's own.
     pub texts: [String; 3],

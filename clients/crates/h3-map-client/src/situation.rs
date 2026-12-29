@@ -104,5 +104,5 @@ pub fn map_bytes(
         &situation.layout(&extras),
         situation.format(),
     )
-        .map_err(|e| format!("the writer refuses the situation's map: {e}"))
+    .map_err(|e| format!("the writer refuses the situation's map: {e}"))
 }
