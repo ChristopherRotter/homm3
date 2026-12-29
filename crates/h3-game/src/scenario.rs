@@ -10,8 +10,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::Pos;
 use h3_content::{CreatureTypeId, FactionId, HeroTypeId};
-use h3_contracts::{HeroId, PlayerId, TownId};
-use h3_towns::FortLevel;
+use h3_contracts::{FortLevel, HeroId, PlayerId, TownId};
 
 use crate::conditions::{Goal, Loss, Victory};
 use crate::{GameRuleset, GameState};

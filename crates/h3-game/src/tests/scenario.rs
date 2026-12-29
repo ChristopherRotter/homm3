@@ -43,7 +43,8 @@ fn every_player_is_told_as_the_game_was_begun() {
     assert_eq!(view.monster, None);
     // No player past the game's; a player's world, which nobody asks, keeps none.
     assert_eq!(state.first_hero(PlayerId::new(2)), None);
-    assert_eq!(state.world(&rules, RED, 1).first_hero(RED), None);
+    let red = PlayerId::new(0);
+    assert_eq!(state.world(&rules, red, 1).first_hero(red), None);
     // A player without a hero.
     let mut lone = setup;
     lone.heroes.truncate(1);
@@ -95,7 +96,7 @@ fn the_conditions_name_their_town_or_their_monster() {
     let record = state.towns().get(blue).unwrap();
     let level = h3_towns::fort_level(record, rules.towns());
     let fortified = scenario(&state, &rules).victory_town.unwrap().fortified;
-    assert_eq!(fortified, level != h3_towns::FortLevel::None);
+    assert_eq!(fortified, level != FortLevel::None);
     // The monster by its creature and where it stands, never its tile.
     let view = told(&rules, &setup, Goal::Monster(Some(2)), Loss::Standard);
     let side = setup.map.width;
