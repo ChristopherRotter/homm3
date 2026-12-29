@@ -504,7 +504,7 @@ view with cells that draw nothing is not told, so that it cannot shape the order
 - R-l12-6: the record player's new parts (`played_defends`, `played_lost`, `grow`) have no test of their own. The review ran
   `h3-map-view record` over 40 records of 20 golden games, 38 to their end with every battle handed over, the last town lost and the
   days left among them. The two of `travel-grail-lost` are refused, as every record on `e09-travel-36.h3m`: the map holds a Grail, which
-  the import takes as the setup's (since 8 December at the latest) and `engine::kept` still counts as an object. Older than this run, the
+  the import takes as the setup's (since 6 December) and `engine::kept` still counts as an object. Older than this run, the
   record player's on a map's file alone.
 - R-l12-7: measured with the development build, one fold of the longest record (`banks-s161-d28`, 2 269 messages, 2.5 MB) takes 37 ms;
   not measured with a release build. The last view asked is kept, so a held popup folds once.
