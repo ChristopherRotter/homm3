@@ -2064,3 +2064,90 @@ Docs only, one worker, on `map-client/e24-m7-answers` after the answers above; t
   6/8 M. The quirks ledger keeps its place in the lane's folder until `lanes.toml` names the other (the queue).
 - **The epic's "The last task"** falls to the first milestone's lane that finished, which is M7's: nobody has taken it,
   the sub-lane having ended; the user's to give.
+
+### M7's review, item 3 — no choice of a player's is ever made for him (2026-12-24)
+
+One worker on `map-client/e24-m7-choices` after M7's closure, on the user's answer to the archive's third entry
+("Players should always get their rightful choice", 2026-12-23, 22:38). Design §7.106. No engine, protocol or layout
+change; no kit.
+
+- **Shown failing first:** `choice-garrison.window.txt` on `master`'s build: the level-up after Blue's garrison
+  answered with the first skill and the garrison's exchange closed, both unseen, two lines in the report alone.
+- **Built:** `window::opened::over` (whatever the game holds open that nothing asked, asked over the idle map; T10's
+  find opened at any time), in place of `close_levels`, `close_unasked` and the every-one of `before::close_open`;
+  `Session::answer_default` gone; the garrison's battle a find's fight (`Defender::Garrison`); the winner's levels
+  before the lift and the monster's removal after every battle; the town screen's unasked level-ups left to the map;
+  a chest's choice asked on no chest; an army dialog that does not open an error.
+- **Found on the way:** the won garrison's exchange, closed unseen as well (GAM-DEC-009); a server's view opened on a
+  chest's choice took the gold; the order of a beaten monster's removal and its winner's levels was ours, not the
+  original's; a hidden battle's question at a view's start (`MCL-STUB-222`).
+- **Recorded** (the original under Wine): `battle-garrison` (to the level-up's OK; three runs the same; ours from the
+  engine's record, seed 136: no gap in the timeline, every frame of the map exact, the battle's own three aside as
+  `battle-won`'s) and `battle-garrison-exchange` (to the end; two runs the same). Play's own frames against it
+  (`h3play.py against`): the level-up and the map after the exchange exact but for the hero's flag's phase.
+- **Played by hand** (the second skill chosen each time): `choice-garrison.window.txt` (two Archers left in the
+  garrison), `choice-event.window.txt` (an event's six Unicorns, then a guarded Pandora's Box's Gold Dragon, each
+  swapped into a full army), 94 of 94 and 115 of 115 frames exact; the garrison with Quick Combat too (84 of 84);
+  `town-levels` 95 of 95 and `town-build-visit` 93 of 93.
+- **As before:** `judgement-day.window.txt` by hand (128 commands, day 8, its replay the script's byte for byte, the
+  hash the pinned one), `levelup.online.window.sh` (two windows over a server: the level-ups' own time, their
+  run-out by the server, the wait's box), every situation and sequence of `h3map.py drawn`. Not run: coverage,
+  `clients/scripts/check.sh`, the scoped verify.
+- **Stubs:** `MCL-STUB-20`, `-21` lifted, `-12`, `-22` narrowed, `-222` new. No question.
+
+### The last computer's window under a turn's first boxes (M7's review, item 5, 2026-12-23)
+
+One worker, branch `map-client/e24-m7-crest`; design §7.107. A known difference of the closure's list ("no window
+read from the turns before"), so built as the original's. No protocol, engine or layout change.
+
+- **Built:** in play the panel under a timed event's or a town event's boxes at a turn's start shows the crest of the
+  player whose turn began last, with the hourglass, in place of the viewer's own window from before End Turn;
+  after a computer's turn in sight its window as its last step left it.
+- **Fixed with it:** a hot seat down to one human lost the boxes of his turn's events (`paint::cover_turns`).
+- **Read:** one panel serves all the computers' turns, its step gives it each next crest; a hot seat's cover asks for
+  the date's window.
+- **Registered:** MCL-Q339 (a computer without a hero), `MCL-STUB-224` (each crest in turn while the computers think).
+- **Checked:** the tests and clippy of `h3-map-view` and `h3-map-client`; 30 drawn sequences with turns the same,
+  `turn-town-visit` among them; the play games `town-events` (64 of 64 frames read back exact, Blue's crest and the
+  hourglass seen under the first box, the first box's gold added) and `town-events-seat` (25, 19 and 31, all exact, the
+  date's window under every box). **The seat's script had fallen out of step** since a player without a town is told
+  his days left (M8 T8b): it stopped on Blue's day 1 with every frame "exact"; it takes one Enter more now. A game's
+  "exact" says nothing of how far it came: its last shot, or its replay's day, does. Tests alone: the window after a
+  computer's turn in sight, several computers, a server's game, the lone human's boxes. Not run: the coverage,
+  `check.sh`, the scoped verify.
+
+### M7's join — the two review fixes merged, reviewed and gated (2026-12-28)
+
+One worker on `map-client/e24-m7-choices`: `map-client/e24-m7-crest` merged in, then `master` twice (#1827 to #1830:
+M8's second look, saved network games, the starting combination's question, the others' moves at once). Design
+§7.106 (its bullets of 2026-12-28) and §7.107.
+
+- **The question of the review:** can a human's level-up or reward's question still be answered without him, be asked
+  twice, or hold the game? **Mended:** a visit's decision closed by default as a view opened in another's turn; two
+  heroes' level-ups of one level taken for one another at a run-out; the battle's rest lost when the last level-up ran
+  out on the server (its events, told with no command, were no part of the battle's: `engine::played`; the window laid
+  no rest out: `window::rested`); a hidden battle's question at a view's start asked (`MCL-STUB-222` lifted,
+  `window::unseen`). **Fits:** M6's question of a starting combination is the client's own and comes with the first
+  turn's boxes; it stands over the window the player before left now. **Tested, no fault:** a network save with a
+  level-up open, loaded.
+- **A hang found by the games** (`choice-garrison` after the merge of #1827): the view stood for ever, no frame more,
+  after a window closed with the mouse over a tile past today's reach: the way there was asked before the window's
+  answer and after it in one millisecond, and each answer unsaid the other's (`reach::ways::Ways::known`, design-m8
+  §8.62). On `master` since #1827.
+- **Left as M8 decided it** (design-m8 §8.63): a loaded save in which a colour changes hands answers a level-up that
+  holds the game by its default first.
+- **The play games:** each town game's last shots looked at. Out of step beside crest's `town-events-seat`:
+  `town-list-three` (since T6e2 the Enter for a building's notice hired the Tavern's hero; Escape now). All of them, the
+  two `choice-*` games and `judgement-day` end with `expect (<n> commands, day <d>,` now, `h3play.py` says where a file
+  expects nothing, and its display keeps itself (`-noreset`: a window made
+  as the look at it reset it found none).
+- **Registered:** `MCL-STUB-223` (crest's finding: another human's turn in a server's game has the crest and the
+  hourglass, not the line over it and his name).
+- **Checked** (the tree with `master` at #1840): clippy, both crates' tests with the original's files (455 and the view's
+  30 programs), `h3map.py drawn` whole (56 situations, every sequence and dialog set: 0 not the same), the 32 town
+  games, `choice-garrison`, `choice-event`, `choice.online` (new: a level-up run out before a Pandora's Box's Gold Dragon),
+  `judgement-day` (128 commands, the pinned hash), `quick.online` as before and with `AGAIN=1` (the server started again
+  with the retreat question open), every frame exact; `clients/scripts/check.sh` whole without the original's files
+  (coverage 100 %); the docs', stubs', rules', lane's, `exe.py`'s and the harness's own checks. The games and `drawn` ran
+  before the merge of #1836 to #1841, nine of the games, `choice.online`,
+  `quick.online` with `AGAIN=1` and `levelup.online` once more after it.

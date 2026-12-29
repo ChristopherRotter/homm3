@@ -100,9 +100,9 @@ use h3_map_view::engine::{GameRecord, Live};
 use h3_map_view::hero::Held;
 use h3_protocol::codec;
 use h3_protocol::wire::game::{
-    AdventureEvent, ArmyStack, Decision, GameAnswer, GameClock, GameCommand, GameEvent,
-    GameObservation, GameQuery, GameQuestion, GameRecordHeader, GameReject, GameResult, HeldStep,
-    HeroFacts, Pos,
+    AdventureEvent, ArmyStack, BegunScreen, Decision, GameAnswer, GameClock, GameCommand,
+    GameEvent, GameObservation, GameQuery, GameQuestion, GameRecordHeader, GameReject, GameResult,
+    HeldStep, HeroFacts, Pos,
 };
 use h3_protocol::wire::{ServerMessage, Side};
 use h3_sim::adventure::replay::Replay;
@@ -936,26 +936,6 @@ impl<H: Host> Seats<H> {
 /// T5b2a, *provisional*: the server sends it right after the command's events).
 const TURN_FRAMES: u32 = 16;
 
-impl HotSeat<'_> {
-    /// `player`'s first open decision answered with the engine's default (the host's,
-    /// [`Local::answer_default`]) as its command, the computers' turns ended after it; whether it
-    /// had one (E24 M5 T8, F1, R1-2: play's for another human's level-up held in the viewer's
-    /// turn, which no view asks yet).
-    ///
-    /// # Errors
-    /// The game rejects it; a frame does not read or fold; a computer may not end its turn.
-    pub fn answer_default(&mut self, player: PlayerId) -> Result<bool, String> {
-        let mut told = Vec::new();
-        let answered = self.host.answer_default(player, &mut told);
-        self.deliver(told)?;
-        if !answered? {
-            return Ok(false);
-        }
-        self.settle()?;
-        Ok(true)
-    }
-}
-
 impl<H: Host> Seats<H> {
     /// The humans of the battle held by side, attacker first (E24 M5 T7a: a script's battle line
     /// is the side's that acts); none without one.
@@ -1034,6 +1014,14 @@ impl<H: Host> Seats<H> {
     #[must_use]
     pub fn began(&self, player: PlayerId) -> Option<u32> {
         self.fights.front()?.began(player)
+    }
+
+    /// The battle shown has begun on its players' screen (E24 M8, design-m8 §8.68), told the host by
+    /// its name; one taken up inside it has none told: its time runs by the host's own bound.
+    pub(crate) fn begin_battle(&mut self) {
+        if let Some((heroes, tile)) = self.fights.front().and_then(|fight| fight.key) {
+            self.host.begin(BegunScreen::Battle { heroes, tile });
+        }
     }
 
     /// The seat of the battle `player`'s message numbered `n` started, wherever it stands in the
@@ -1149,6 +1137,7 @@ impl<H: Host> Seats<H> {
                     let auto = Auto::Answer { asked, ok };
                     refused.extend(self.auto(seat, (player, seq), auto)?);
                 }
+                ToHost::Begun => self.begin_battle(),
             }
         }
         self.settle()?;
@@ -3402,17 +3391,6 @@ pub(crate) mod tests {
         }
         assert_eq!(hot.turn(), Some(red));
         views_are_the_engine_s(&hot, &rules);
-        // The engine's default answers the same way for a host that asks no one (play's, F1).
-        let mut hot = HotSeat::start(&game, &rules).unwrap();
-        assert!(!hot.answer_default(blue).unwrap());
-        assert_eq!(hot.play(red, walk(ours, vec![east])).unwrap(), None);
-        let mut seat = hot.battle().unwrap();
-        fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
-        hot.returned();
-        while hot.held() == Some(blue) {
-            assert!(hot.answer_default(blue).unwrap());
-        }
-        assert_eq!(hot.turn(), Some(red));
     }
 
     /// Red's hero beside Blue's, each its colour's.

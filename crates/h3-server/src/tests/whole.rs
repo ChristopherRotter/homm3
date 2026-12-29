@@ -232,6 +232,7 @@ fn a_map_offer_is_configured() {
         Clock {
             turn_ms: None,
             begin_ms: None,
+            screen_ms: Some(15_000),
             level_up_ms: Some(60_000),
             battle: None,
         }
@@ -243,6 +244,7 @@ fn a_map_offer_is_configured() {
         Clock {
             turn_ms: Some(240_000),
             begin_ms: Some(15_000),
+            screen_ms: Some(15_000),
             level_up_ms: None,
             battle: Some(Allowance {
                 base_ms: 90_000,

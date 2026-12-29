@@ -339,6 +339,18 @@ impl Replay {
         self.l.level_open()
     }
 
+    /// Whether a battle of the viewer's is under way as far as the loop ran ([`Loop::fights`]).
+    #[must_use]
+    pub const fn fights(&self) -> bool {
+        self.l.fights()
+    }
+
+    /// Whether a hidden battle's question is open as far as the loop ran ([`Loop::hidden_open`]).
+    #[must_use]
+    pub fn hidden_open(&self) -> bool {
+        self.l.hidden_open()
+    }
+
     /// The battle whose wait shows as far as the loop ran (E24 M8 T6b3, [`Loop::wait_open`]).
     #[must_use]
     pub fn wait_open(&self) -> Option<u32> {
@@ -529,6 +541,13 @@ impl Replay {
     #[must_use]
     pub fn dialog_asked(&self) -> Option<u32> {
         self.l.dialog_asked()
+    }
+
+    /// The host's own dialog opened over the map at `t` (E24 M8, [`Loop::open_dialog`]), known to the
+    /// loop until [`Replay::close_dialog`].
+    pub fn open_dialog(&mut self, t: u32) {
+        self.each(|l| l.open_dialog(t));
+        self.again_from(t.max(1));
     }
 
     /// Whether that dialog is Save's screen, by its key ([`Loop::save_asked`]; E24 M8).

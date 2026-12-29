@@ -13,6 +13,7 @@ use h3_ui::message::MessageBox;
 
 use super::{Loop, NextTurn, Told};
 use crate::finds::Gain;
+use crate::reach::Hosted;
 
 /// A box the host tells over the map ([`Loop::say_box`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -115,7 +116,7 @@ impl Loop {
             && self.gating.is_none()
             && self.shipyarding.is_none()
             && !self.under_dialog(t);
-        let asked = self.dialog_asked.is_some()
+        let asked = self.dialog_asked.is_some_and(|at| at <= t)
             || self.walk_asked.is_some()
             || self.answer_asked.is_some()
             || self.level_asked.is_some()
@@ -128,15 +129,17 @@ impl Loop {
     }
 
     /// Whether the map stands idle at `t` with everything the host told shown: its turns' starts
-    /// and walks, the missed ones it asked for ([`Loop::show_walks`]), its boxes (the window's: the
-    /// view may end).
+    /// and walks, the missed ones it asked for ([`Loop::show_walks`]), its boxes, its finds (the
+    /// window's: the view may end).
     #[must_use]
     pub fn settled(&self, t: u32) -> bool {
-        let host = self.host.as_ref();
-        let [boxes, walks] = host.map_or([0; 2], |h| [h.boxes.len(), h.walks.len()]);
+        let told = |h: &Hosted| {
+            self.boxes_next >= h.boxes.len()
+                && self.opens_next >= h.opens.len()
+                && self.walks_next >= h.walks.len()
+        };
         self.free(t)
-            && self.boxes_next >= boxes
-            && self.walks_next >= walks
+            && self.host.as_deref().is_none_or(told)
             && self.begun_turns() >= self.told_turns()
     }
 

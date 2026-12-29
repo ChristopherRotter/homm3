@@ -435,6 +435,7 @@ pub fn window<'l>(
 }
 
 /// Another player's turn's window (0x453250): the crest's, the sand's and the glass's frames.
+// stub: MCL-STUB-223 (another human's in a server's game: the line over the crest and his name)
 fn turn_window(status: TurnStatus) -> Shown {
     let mut shown = Shown {
         frames: BTreeMap::from([

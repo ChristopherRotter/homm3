@@ -106,6 +106,7 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
     let clock = Clock {
         turn_ms: Some(240_000),
         begin_ms: None,
+        screen_ms: None,
         level_up_ms: None,
         battle: Some(Allowance {
             base_ms: u64::MAX,
@@ -163,6 +164,7 @@ fn the_rules_for_hosts_maps_name_a_map_offers_rules_and_no_map() {
     let clock = Clock {
         turn_ms: None,
         begin_ms: None,
+        screen_ms: None,
         level_up_ms: Some(u64::MAX),
         battle: Some(Allowance {
             base_ms: 180_000,

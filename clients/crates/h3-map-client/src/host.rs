@@ -27,8 +27,7 @@
 //!   plays a hidden battle's human sides (Quick Combat, GAM-BAT-017: [`Host::settle`]), a question
 //!   there told the seats ([`Told::Asked`]).
 //! - **S**, the hot seat's own (one screen for several humans, no counterpart over a server):
-//!   [`Local`]'s own methods, outside the trait: another human's level-up answered by its default
-//!   ([`Local::answer_default`]), the starts as drawn and Restart's setup ([`Local::drawn`],
+//!   [`Local`]'s own methods, outside the trait: the starts as drawn and Restart's setup ([`Local::drawn`],
 //!   [`Local::restarted`]), Save's game ([`Local::saved`]) and the game's replay
 //!   ([`Local::replay`]).
 //!
@@ -55,7 +54,7 @@ use h3_protocol::session::game::{
     Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
-    GameAnswer, GameCommand, GameManifest, GameQuery, GameReject, MapIdentity,
+    BegunScreen, GameAnswer, GameCommand, GameManifest, GameQuery, GameReject, MapIdentity,
 };
 use h3_protocol::wire::{Command, ServerMessage, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -90,6 +89,7 @@ pub fn clock(duration: u8) -> Result<Clock, String> {
     Ok(Clock {
         turn_ms: (*minutes > 0).then(|| u64::from(*minutes) * 60_000),
         begin_ms: None,
+        screen_ms: None,
         level_up_ms: None,
         battle: None,
     })
@@ -254,6 +254,11 @@ pub trait Host {
     /// # Errors
     /// Nothing came within `within`, a ping neither; the connection ended.
     fn wait(&self, within: std::time::Duration) -> Result<bool, String>;
+
+    /// The seat's screen has begun what a timer of the host's waits for (H; E24 M8, design-m8
+    /// §8.68): a server is told it (`ClientMessage::ScreenBegun`), again at a re-join; nothing for
+    /// a host whose clock waits for no screen.
+    fn begin(&mut self, _screen: BegunScreen) {}
 
     /// Whether the host is away (H; E24 M8 T8a, design-m8 §8.50): a server's connection lost and
     /// dialed again, a command refused or left until it is back; never in-process.
@@ -505,19 +510,14 @@ impl<'r> Local<'r> {
         })
     }
 
-    /// `player`'s first open decision answered with the engine's default (S for a human: E24 M5
-    /// T8, F1, R1-2, another human's level-up held in the viewer's turn; H for a computer:
+    /// `player`'s first open decision, a computer's, answered with the engine's default (H:
     /// `h3_game::default_answer`, the hosting layer's answer for a player who gives none; for a
-    /// level-up the offer the original's choice takes) as its command numbered by the host, its
+    /// level-up the offer the original's choice takes; never a human's: E24 M7's review, item 3) as its command numbered by the host, its
     /// frames to `told`; whether it had one. Nothing after it ([`Host::settle`]'s).
     ///
     /// # Errors
     /// The game rejects it; a frame does not read.
-    pub fn answer_default(
-        &mut self,
-        player: PlayerId,
-        told: &mut Vec<Told>,
-    ) -> Result<bool, String> {
+    fn answer_default(&mut self, player: PlayerId, told: &mut Vec<Told>) -> Result<bool, String> {
         let state = self.session.state();
         let Some(answer) = h3_game::default_answer(state, self.rules, player) else {
             return Ok(false);

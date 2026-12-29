@@ -63,6 +63,15 @@ the goals' environment, T1 and T2 done (`E13-log.md`); each task's scope is in t
 
 ## Inbox
 
+- 2026-12-28 (the rmg lane, E30 T7a and T7b, `e30/verdict`; **a finding of about 10 000 fair games, no hurry**;
+  `docs/epics/E30-log-verdict.md`): **the fair player (policy version 43) gives a refused command** in three games:
+  `MoveHero` with a path of one step, refused `NotNeighbour { step: 0 }` (`base:faithful`, Normal). The smallest, S,
+  15 times from day 55, the first `HeroId(1)` to (10, 14, 0):
+  `h3 rmg generate --out s1009.h3m --preset sod:default --seed 1009 --size s --levels 2 --water none --humans none
+  --players 2 --computers 0`, then `h3 ai sweep s1009.h3m --days 112 --profiles base:faithful --difficulties 1
+  --seed 11 --out <folder>`. The game goes on by the system's step. (The first mover's loss that stood here was this
+  lane's own error: T7b.)
+
 - 2026-12-28 (the map client lane, E24 M8, MCL-Q189 (a); **for you to know, nothing to do**): `MoveHero` now takes a path
   whose last step alone is not paid and sets the hero's points to 0 (ADV-MOV-006). The computer's play is unchanged:
   `move_points` still names that step (`TooFewPoints`), and CPU-WLK-003 keeps the lost points in its turn's own

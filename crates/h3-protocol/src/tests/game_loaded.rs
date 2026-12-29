@@ -31,6 +31,7 @@ const TIMED: GameOptions = GameOptions {
     clock: Clock {
         turn_ms: Some(60_000),
         begin_ms: Some(5_000),
+        screen_ms: None,
         level_up_ms: Some(20_000),
         battle: Some(Allowance {
             base_ms: 30_000,

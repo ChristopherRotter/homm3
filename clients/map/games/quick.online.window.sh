@@ -17,6 +17,11 @@
 #
 #   clients/map/games/quick.online.window.sh [--keep]
 #
+# AGAIN=1 (E24 M7's review, item 3, design-m7 §7.106; `MCL-STUB-222` lifted): the server is stopped and
+# started again while day 3's question stands open: the window loses it, dials again and opens its
+# view again, which asks the question over the map; its OK the Retreat, the result window, the view
+# opened once more from there. The keys are the same (its first Enter comes after the restart).
+#
 # Needs the installation's files the window reads (`original-data/install`, or INSTALL=<dir>),
 # xdotool, Xvfb and ImageMagick (as `h3play.py`); builds `h3-server` (the root's workspace) and
 # `h3-map-view` (the clients', release: the window's frames are read back as they are made). PORT=
@@ -43,6 +48,7 @@ commands=${COMMANDS:-$root/clients/map/games/quick.online.window.txt}
 port=${PORT:-7979}
 seconds=${SECONDS_RUN:-300}
 days=${DAYS:-3}
+again=${AGAIN:-}
 keep=${1:-}
 
 [ -d "$install/Data" ] || { echo "no installation: $install (or INSTALL=<dir>)" >&2; exit 2; }
@@ -53,6 +59,12 @@ view=$root/clients/target/release/h3-map-view
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/quick-window.XXXXXX")
 map=$work/quick.h3m
+if [ -n "$again" ]; then
+    # The question a second time, once the view opened again after the restart.
+    sed '/^shot day3-asked$/a wait 10\nawait 441 349 ffefbd 60\nwait 1\nshot day3-again' \
+        "$commands" > "$work/again.window.txt"
+    commands=$work/again.window.txt
+fi
 (cd "$root/clients" && "$view" situation "$situation" --out "$work/bare.h3m" --install "$install") \
     > "$work/situation.txt"
 gzip -c "$work/bare.h3m" > "$map"
@@ -72,21 +84,29 @@ profile = "base:faithful"
 seeds = [0, 0]                      # the game's and its computer's: every run alike
 EOF
 
-"$server" "$work/server.toml" > "$work/server.log" 2>&1 &
-server_pid=$!
+server_pid=
+serve() {
+    "$server" "$work/server.toml" >> "$work/server.log" 2>&1 &
+    server_pid=$!
+    for _ in $(seq 100); do
+        (exec 3<> "/dev/tcp/127.0.0.1/$port") 2> /dev/null && return
+        sleep 0.1
+    done
+    echo "the server does not answer" >&2
+    return 1
+}
 red_pid=
+blue_pid=
 cleanup() {
     [ -z "$red_pid" ] || kill "$red_pid" 2> /dev/null || true
+    [ -z "$blue_pid" ] || kill "$blue_pid" 2> /dev/null || true
     python3 "$root/clients/capture/h3play.py" stop 2> /dev/null || true
     kill "$server_pid" 2> /dev/null || true
     wait "$server_pid" 2> /dev/null || true
     if [ "$keep" = --keep ]; then echo "kept: $work"; else rm -rf "$work"; fi
 }
 trap cleanup EXIT
-for _ in $(seq 100); do
-    (exec 3<> "/dev/tcp/127.0.0.1/$port") 2> /dev/null && break
-    sleep 0.1
-done
+serve
 
 address=ws://127.0.0.1:$port
 common=(--pins "$work/pins.txt" --packs "$root/packs")
@@ -99,17 +119,41 @@ python3 "$root/clients/capture/h3play.py" run "$commands" --install "$install" \
     --out "$work/red" --seconds "$seconds" --connect "$quoted" > "$work/red.out" 2>&1 &
 red_pid=$!
 # A fresh data directory's first game is game 1: Blue joins it once Red's upload created it.
-blue=0
-for _ in $(seq 300); do
+(
     blue=0
-    "$view" connect "$address" --game 1 --player 1 --name blue --days "$days" \
-        --record "$work/blue.jsonl" "${common[@]}" > "$work/blue.txt" 2>&1 || blue=$?
-    [ "$blue" != 0 ] && grep -q "refused: NoSuchGame" "$work/blue.txt" || break
-    sleep 0.1
+    for _ in $(seq 300); do
+        blue=0
+        "$view" connect "$address" --game 1 --player 1 --name blue --days "$days" \
+            --record "$work/blue.jsonl" "${common[@]}" > "$work/blue.txt" 2>&1 || blue=$?
+        [ "$blue" != 0 ] && grep -q "refused: NoSuchGame" "$work/blue.txt" || break
+        sleep 0.1
+    done
+    exit "$blue"
+) &
+blue_pid=$!
+# The server stopped (SIGTERM twice: the first only drains it) and started again on the same data and
+# port, day 3's question open.
+restarted=no
+while [ -n "$again" ] && kill -0 "$red_pid" 2> /dev/null; do
+    if grep -qF '"command":"0 move 0 6,5,0"' "$work/data/whole/1.journal" 2> /dev/null; then
+        sleep 5
+        kill -TERM "$server_pid"
+        sleep 0.3
+        kill -TERM "$server_pid" 2> /dev/null || true
+        wait "$server_pid" 2> /dev/null || true
+        sleep 1.5
+        serve
+        restarted=yes
+        break
+    fi
+    sleep 0.2
 done
 red=0
 wait "$red_pid" || red=$?
 red_pid=
+blue=0
+wait "$blue_pid" || blue=$?
+blue_pid=
 
 failed=0
 report=$work/red/play.txt
@@ -127,16 +171,28 @@ count() {
     [ "$(grep -cE -- "$2" "$1")" = "$3" ] \
         || { echo "not $3 in $(basename "$1"): $2" >&2; failed=1; }
 }
-# Red's window: its check whole, day 1's battle hosted and closed, the setting sent, two hidden
-# battles with nothing hosted, day 3's question and its answer, its record.
-expect "$report" "read back: ([0-9]+) of \\1 frames exact"
-expect "$report" "afresh: ([0-9]+) of \\1 frames made as the same frame"
-expect "$report" "headless: ([0-9]+) of \\1 changes shown as the headless loop's\$"
+# Red's window: its check whole (each view's), day 1's battle hosted and closed, the setting sent, two
+# hidden battles with nothing hosted, day 3's question and its answer, its record.
+views=1
+[ -z "$again" ] || views=3
+count "$report" "read back: ([0-9]+) of \\1 frames exact" "$views"
+count "$report" "afresh: ([0-9]+) of \\1 frames made as the same frame" "$views"
+count "$report" "headless: ([0-9]+) of \\1 changes shown as the headless loop's\$" "$views"
 count "$report" " ms: the battle hosted, [0-9]+ frames shown, closed: " 1
 count "$report" " ms: day 2: Quick Combat on \\(1 sent\\)\$" 1
-count "$report" " ms: the hidden battle's end came at [0-9]+ ms, nothing hosted\$" 2
 count "$report" " ms: the hidden battle asks Retreat over the map\$" 1
-count "$report" " ms: the hidden battle's question 0 answered OK\$" 1
+if [ -n "$again" ]; then
+    [ "$restarted" = yes ] || { echo "the server was not started again: no day 3" >&2; failed=1; }
+    count "$report" " ms: the hidden battle's end came at [0-9]+ ms, nothing hosted\$" 1
+    count "$report" " ms: the view opens again: the server restarted and told the game afresh\$" 1
+    count "$report" "a battle open as the view opens \\(the record's events [0-9]+\\), hidden\$" 1
+    count "$report" " ms: the hidden battle's Retreat open as the view opened: its box over the map\$" 1
+    count "$report" " ms: the hidden battle's Retreat answered OK\$" 1
+    count "$report" " ms: the view opens again: its hidden battle is over\$" 1
+else
+    count "$report" " ms: the hidden battle's end came at [0-9]+ ms, nothing hosted\$" 2
+    count "$report" " ms: the hidden battle's question 0 answered OK\$" 1
+fi
 expect "$report" "^the seat's record: the server's, messages 1 to [0-9]+\$"
 expect "$work/blue.txt" "^the seat's record: the server's, messages 1 to [0-9]+\$"
 # Red's commands as the server took them (its journal): its three steps, its three End Turns,

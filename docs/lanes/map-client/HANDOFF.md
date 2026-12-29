@@ -63,6 +63,10 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-28, E24 M7's two review fixes joined** (one worker; `map-client/e24-m7-choices`, ready for its pull
+  request): no choice of a player's is made for him any more, a run-out's rest and a hidden battle's question included,
+  and the last computer's crest under a turn's first boxes; the town's play games say how far they came. The log's "M7's
+  join"; what is left of it: the epic's "The last task" (L6, L11).
 - **2026-12-28, M8's answers** (a lead, two builders): #1830's red CI was a gap of `h3-map`'s play property (a bonus visit after a
   battle decided in the same command); then MCL-Q189 (a) (a step not paid takes the points left, `cross-lane` adventure) and
   MCL-Q193 (attacked while waiting: the walks missed so far before the battle), the log's two entries.
@@ -70,6 +74,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   decision there, design-m6 §6.70); the specialists' Upgrade away from a town built (§6.71); M6 and its review list archived,
   the sub-lane given the last task (its M6 queue's archive at the end of `QUEUE-ARCHIVE.md`). **Worth keeping:** before a milestone
   closes, read the inbox once for facts told after the window was built: that Upgrade stood there and on no list.
-- **2026-12-23, E24 M7 closed** (docs only, one worker, after the user's five answers on the same branch): the kit
-  `m7d` passed; M7 and its review list archived, the sub-lane's folder gone (its queue's archive at the end of
-  `QUEUE-ARCHIVE.md`). The log's "M7's closure".
