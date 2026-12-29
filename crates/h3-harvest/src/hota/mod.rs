@@ -12,6 +12,7 @@
 //! LOD.
 
 pub mod adventure;
+pub mod battlefields;
 pub mod content;
 pub mod dat;
 pub mod edition;

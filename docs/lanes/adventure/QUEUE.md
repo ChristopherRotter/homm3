@@ -8,6 +8,12 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-29 (the hota lane, #1852's CI): `h3-map`'s `every_step_keeps_the_commands_invariants` fails
+  on plain `master` (cc63c9947) with the seed
+  `cc 4f350f9e39a1893631ebb889bc3cd3570dea1be680cbb10dca2a93df76ca7495`: "a battle at (3, 5, 0)"
+  (`tests/play.rs`, the ADV-GAR-005 check): the battle is anti-magic, the garrison the check finds
+  under the tile before the command is not one, or none. The check or the engine: not looked into.
+  1.7 s with `PROPTEST_CASES=1` once the line is in `proptest-regressions/tests/play.txt`.
 - 2026-12-28 (the map client lane, E24 M8, MCL-Q189 (a), `cross-lane` with the user's consent; **changed in your
   paths, for your review; nothing to do**): **`MoveHero` and `Walk` take a path whose last step alone the points left
   do not pay** (ADV-MOV-006): the hero walks the steps before it and his points are 0, as the original's walk
