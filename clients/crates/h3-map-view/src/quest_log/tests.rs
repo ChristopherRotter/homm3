@@ -20,7 +20,7 @@ use std::sync::OnceLock;
 const HERO: u16 = 20;
 
 /// The repository's packs, Complete's content, the faithful profile.
-fn rules() -> &'static GameRuleset {
+pub(crate) fn rules() -> &'static GameRuleset {
     static RULES: OnceLock<GameRuleset> = OnceLock::new();
     RULES.get_or_init(|| {
         let packs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../packs");

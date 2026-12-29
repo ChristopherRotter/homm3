@@ -424,6 +424,9 @@ pub(crate) fn map_texts(texts: h3_map::Texts) -> MapTexts {
                 Kind::Guards => TextKind::Guards,
                 Kind::Sign => TextKind::Sign,
                 Kind::Event => TextKind::Event,
+                Kind::QuestFirst => TextKind::QuestFirst,
+                Kind::QuestNext => TextKind::QuestNext,
+                Kind::QuestDone => TextKind::QuestDone,
             },
             text: cut(o.text),
         })

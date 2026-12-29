@@ -356,10 +356,16 @@ fn a_recording_s_prisoner_and_jump_from_its_live_part() {
         "[[leap]]\nto = [1, 6, 0]\nrevealed = []\narmy = 3\n".into(),
         "[[leap]]\nto = [1, 6, 0]\nrevealed = []\narmy = [[0, 1]]\n".into(),
         "[[leap]]\nto = [1, 6]\nrevealed = []\narmy = []\n".into(),
+        "[[quest_log]]\nlit = 1\n".into(),
+        "[[quest_log]]\nat = 9\n".into(),
+        "[[quest_log]]\nat = -1\nlit = 1\n".into(),
     ];
     for text in none {
         assert_eq!(read(&text), None, "{text}");
     }
+    // The Quest Log's button (E24 L9b).
+    let rows = "[[quest_log]]\nat = 9\nlit = 1\n[[quest_log]]\nat = 12\nlit = 0\n";
+    assert_eq!(read(rows).unwrap().lit, [(9, true), (12, false)]);
     let row = "[[leap]]\nto = [1, 6, 0]\nrevealed = [[0, 6, 0]]\n\
                army = [[0, 5], [-1, 0], [-1, 0], [-1, 0], [-1, 0], [-1, 0], [-1, 0]]\n";
     let took = read(row).unwrap();

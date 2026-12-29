@@ -148,4 +148,4 @@ pub fn rows(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

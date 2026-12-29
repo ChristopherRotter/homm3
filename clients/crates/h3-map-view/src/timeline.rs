@@ -4483,10 +4483,12 @@ impl Loop {
     }
 
     /// The Quest Log button at a visit's end (`visit_and_update` 0x4AAAA0's `quest_log_state` with
-    /// 1): in play by the engine's log after it (E24 L9, design-last §9.93), else as the view
+    /// 1): in play by the engine's log after it (E24 L9, design-last §9.93), without a host as a
+    /// record's or a recording's visit left it (E24 L9b: [`Loop::logged`]), else as the view
     /// started.
     fn log_button(&mut self, t: u32) {
-        if let Some(lit) = self.host.as_ref().and_then(|h| h.log_lit_at(t)) {
+        let hosted = self.host.as_ref().and_then(|h| h.log_lit_at(t));
+        if let Some(lit) = hosted.or_else(|| self.logged(t)) {
             self.kingdom.quests = lit;
         }
         if self.drawn.kingdom.quests != self.kingdom.quests {
@@ -8424,7 +8426,16 @@ impl Loop {
             self.open_box(next, Told::Answer(i, k, Box::new(answer)));
             return Ok(());
         }
+        let mana = self.mana_shown();
         self.gain(answer.gain);
+        // The original's visit's end draws the lists and shows none of them: the spell points a
+        // question gave stand on the mana bar at its next show, in the status window at once (E24
+        // L9b, recorded, `quest-done-mana`); the client's bar at once, as a cast's (MCL-Q14).
+        if self.rules.bugs == Bugs::Original && answer.gain.mana != 0 {
+            let has = self.mana_shown();
+            self.window_mana(|_| has);
+            self.show_mana(mana);
+        }
         // Its boat (E24 M6 T6a, design-m6 §6.31: a Shipyard's Build, `create_boat` 0x4BB250's
         // `hero_show`): drawn at the view's next draw (recorded, `shipyard-build`'s at 680), in
         // place of a boat a record tells there too.
@@ -8442,6 +8453,23 @@ impl Loop {
             return self.answer_end(t, i, *answer);
         }
         Ok(())
+    }
+
+    /// The selected hero's spell points as the hero list last showed them.
+    fn mana_shown(&self) -> Option<i32> {
+        let hero = self.selected_hero();
+        let shown = hero.and_then(|hero| self.drawn.kingdom.heroes.get(hero));
+        shown.map(|hero| hero.mana)
+    }
+
+    /// The selected hero's spell points shown as `mana` on the hero list, memory's as they are.
+    fn show_mana(&mut self, mana: Option<i32>) {
+        let hero = self.selected_hero();
+        let drawn = Arc::make_mut(&mut self.drawn.kingdom);
+        let slot = hero.and_then(|hero| drawn.heroes.get_mut(hero));
+        for (slot, mana) in slot.into_iter().zip(mana) {
+            slot.mana = mana;
+        }
     }
 
     /// Find `i`'s guards' battle's rest after the winner's level-ups (E24 M5 T6e2, design §5.37,
@@ -8855,7 +8883,7 @@ impl Loop {
         // (E24 M5 T4b).
         let n = match &mut self.picks {
             Some(picks) => picks.below(self.rules.finds.pickups.len()),
-            None => taken,
+            None => taken.saturating_add(self.took.pickup),
         };
         let name = match fade {
             Fade::Pickup => pickup(&self.rules.finds, n),
@@ -9884,6 +9912,8 @@ impl Loop {
             if let Some(drawn) = Arc::make_mut(&mut self.drawn.kingdom).heroes.get_mut(i) {
                 drawn.mana = mana;
             }
+            // A window with its own (a cast's, [`Loop::spend_mana`]) has them too.
+            self.window_mana(|own| own.map(|_| mana));
         }
         let morale = gain.morale[usize::from(self.kingdom.date.day == 7)];
         let army = gain.army.iter().flatten().count() > 0 || gain.emptied != 0;
@@ -10690,17 +10720,23 @@ impl Loop {
             hero.mana = mana;
         }
         self.draw_slot();
+        self.window_mana(|_| Some(mana));
+    }
+
+    /// The selected hero's status windows' own spell points ([`HeroStatus::mana`]) as `set` makes
+    /// them of what they are (none: the window shows the list's).
+    fn window_mana(&mut self, set: impl Fn(Option<i32>) -> Option<i32>) {
         let kingdom = &mut self.kingdom;
         for status in [&mut kingdom.status, &mut kingdom.selection] {
             if let Some(Status::Hero(hero)) = status {
-                hero.mana = Some(mana);
+                hero.mana = set(hero.mana);
             }
         }
         if let Some(Some(chosen)) = self
             .selected_hero()
             .and_then(|i| self.chosen.heroes.get_mut(i))
         {
-            chosen.status.mana = Some(mana);
+            chosen.status.mana = set(chosen.status.mana);
         }
     }
 

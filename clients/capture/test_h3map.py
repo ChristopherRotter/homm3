@@ -1169,6 +1169,15 @@ class HotSeat(unittest.TestCase):
         self.assertEqual(h3map.chat_added([a], [a, a]), [a])
         self.assertEqual(h3map.chat_added([a, b], [a, b]), [])
 
+    def test_what_the_original_drew(self):
+        # E24 L9b: a pickup's sound among the seven, an empty hut's message among the three.
+        entry = {"id": "x", "situation": "x", "ms": 5}
+        for drew in ({}, {"pickup": 6}, {"empty": 2}):
+            h3map.sequence_inputs({**entry, "drew": drew})
+        for drew in ([], {"pickup": 7}, {"empty": 3}, {"empty": True}, {"other": 0}):
+            with self.assertRaises(ValueError):
+                h3map.sequence_inputs({**entry, "drew": drew})
+
     def test_the_hot_seat_sequences_pass_their_checks(self):
         # Every one in `sequences.toml` since E24 M5 T6c (`to-record.toml` removed).
         kept = tomllib.loads((CLIENTS / "map/sequences.toml").read_text())["sequence"]

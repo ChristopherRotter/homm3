@@ -89,10 +89,10 @@ use h3_protocol::wire::{Outcome, Side};
 
 use super::creatures::NONE;
 use super::played::{Battled, Held, Taught, Visit};
-use crate::asks::{Ask, Offer as AskOffer, Recruit, Reveal};
+use crate::asks::{Ask, Offer as AskOffer, QuestAsk, Recruit, Reveal};
 use crate::finds::gifts::{self, Gift, Lesson};
 use crate::finds::plain::{self, Plain};
-use crate::finds::{Find, FindArt, Gain, Refusal};
+use crate::finds::{Find, FindArt, Gain, Refusal, Told as Said};
 use crate::hover::Marks;
 use crate::live::{KingdomTown, Stack};
 use crate::notice::Notice;
@@ -201,6 +201,12 @@ const SHRINE: u32 = 88;
 const SHRINE_THIRD: u32 = 90;
 /// A Witch Hut's (E24 L1).
 const HUT: u32 = 113;
+/// A Seer's Hut's, a Quest Guard's (E24 L9b).
+const SEER: u32 = 83;
+const QUEST_GUARD: u32 = 215;
+/// A Keymaster's Tent's and a Border Gate's (E24 L9b).
+const TENT: u32 = 10;
+const BORDER_GATE: u32 = 212;
 /// The Redwood Observatory's (E24 M5 T4c).
 const OBSERVATORY: u32 = 58;
 /// The Pillar of Fire's.
@@ -314,6 +320,9 @@ pub enum Told {
     /// Subterranean Gate's, a Whirlpool's that took nothing): no box, the jump the loop's
     /// ([`crate::timeline::Took::leaps`]).
     Leap,
+    /// A Seer's Hut's or a Quest Guard's visit that asks nothing (E24 L9b): the boxes its errand
+    /// tells ([`super::errands::Errand::boxes`]).
+    Errand,
     /// A record's meeting after what Scholar taught (E24 M6 T9, design-m6 §6.59): its box alone, the
     /// meeting's window not a record's.
     Scholar(Scholar),
@@ -590,6 +599,9 @@ pub fn opened(
                 reveal: Reveal::None,
             }),
             (OfferKind::Pass {}, BORDER_GUARD) => Some(Ask::Pass),
+            // A quest's completion (E24 L9b): its text and picture its errand's
+            // (`super::errands::Errand::question`).
+            (OfferKind::Quest { .. }, _) => Some(quest(class, Gain::default())),
             // The hire's questions (E24 M6 T2b, design §6.4): their OK the engine's accept, the
             // hire dialog the engine opens then play's (`crate::recruit`). A random dwelling the
             // view did not resolve by the offer's creatures (E24 M6 T8, R1-1).
@@ -870,6 +882,8 @@ pub fn live(
                 flees: false,
             }
         }
+        // What the completion took and gave, the record's (E24 L9b).
+        Ask::Quest(_) => quest(class[0], given(visit, after)),
         ask => ask,
     };
     Some(Told::Ask {
@@ -877,6 +891,18 @@ pub fn live(
         answered,
         flag,
     })
+}
+
+/// A quest's completion's question at an object of `class` whose answer gives `gain` (E24 L9b).
+fn quest(class: u32, gain: Gain) -> Ask {
+    Ask::Quest(Box::new(QuestAsk {
+        told: Said {
+            text: String::new(),
+            pictures: Vec::new(),
+        },
+        gain,
+        guard: class == QUEST_GUARD,
+    }))
 }
 
 /// What the answers of a record's visit give, by what the panels show (E24 M5 T4b: a live
@@ -957,7 +983,6 @@ fn slots_after(visit: &Visit, events: &[GameEvent]) -> [Option<Stack>; 7] {
 }
 
 /// What [`told`] builds of `visit` beyond its flag alone.
-// stub: MCL-STUB-154 (a Seer's Hut's and a Quest Guard's text and reward's box)
 fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told> {
     let events = &visit.events;
     // Whether a battle's end took the hero off the map (`HeroRemoved`).
@@ -1341,6 +1366,18 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             gift(visit, class, gained, taken).and_then(find)
         }
         ARENA | PANDORA | CHEST | SCHOOL | SCHOOL_OF_WAR => asked(visit, class, hero),
+        // A quest object's answered question, else the boxes it told (E24 L9b).
+        SEER | QUEST_GUARD => asked(visit, class, hero).or_else(|| {
+            let tells = |e: &GameEvent| {
+                matches!(
+                    e,
+                    GameEvent::Adventure {
+                        event: AdventureEvent::QuestShown { .. }
+                    }
+                )
+            };
+            events.iter().any(tells).then_some(Told::Errand)
+        }),
         MINE | LIGHTHOUSE => {
             let find = match class {
                 // stub: MCL-Q55 (a record's mine's income: the tables')
@@ -1546,6 +1583,33 @@ fn backpack(visit: &Visit, class: u32, beside: bool) -> Option<Told> {
     })
 }
 
+/// A border's object's visit told by its text alone (E24 L9b, `visit_object` 0x4A84F0's cases): a
+/// Keymaster's Tent's key given (`KeyGained`) or held already, a Border Guard or a Border Gate visited
+/// from `beside` it with nothing asked: its key not held.
+fn border(visit: &Visit, class: u32, beside: bool) -> Option<Told> {
+    let gained = visit.events.iter().any(|e| {
+        matches!(
+            e,
+            GameEvent::Adventure {
+                event: AdventureEvent::KeyGained { .. }
+            }
+        )
+    });
+    let asked = !visit.answers.is_empty() || visit.battle.is_some();
+    let plain = match class {
+        TENT if gained => Plain::Key,
+        TENT if !asked => Plain::KeyHeld,
+        BORDER_GUARD | BORDER_GATE if beside && !asked => Plain::Locked,
+        _ => return None,
+    };
+    Some(Told::Find {
+        find: Find::Plain(plain),
+        gain: Gain::default(),
+        taken: false,
+        flag: None,
+    })
+}
+
 /// A dwelling's hire with the record's answer (E24 M4 T4b2, design §5.15), its flag raised first
 /// in `flag`'s colour where the record says so: accepted, its free creatures as the record tells
 /// them (`CreaturesJoined`, `JoinRefused` for want of room, `NoneToRecruit`); none for another
@@ -1710,6 +1774,14 @@ fn asked(visit: &Visit, class: u32, hero: &str) -> Option<Told> {
             let gain = gained.skills.iter().copied().max().unwrap_or(0);
             let war = class == SCHOOL_OF_WAR;
             (Ask::School { gain, price, war }, answered)
+        }
+        // A quest's completion (E24 L9b), taken or not.
+        (SEER | QUEST_GUARD, Answer::Offer { consent }) => {
+            let answered = match consent {
+                Consent::Accept => Answered::Yes,
+                Consent::Decline => Answered::No,
+            };
+            (quest(class, given(visit, after)), answered)
         }
         (CHEST, Answer::Chest { choice }) => {
             // stub: MCL-Q41 (a choice's parts not in the record: the one not taken none)
@@ -1941,6 +2013,7 @@ impl Kept {
             | Told::Levels { .. }
             | Told::Scholar(_)
             | Told::Leap
+            | Told::Errand
             | Told::Notice(_)
             | Told::Obelisk { .. }
             | Told::Thieves(_) => none,
@@ -2042,7 +2115,8 @@ fn laid(
         None => return None,
     };
     let mut told = laid_live(visit, open, (class, word), hero)
-        .or_else(|| backpack(visit, class[0], beside))?;
+        .or_else(|| backpack(visit, class[0], beside))
+        .or_else(|| border(visit, class[0], beside))?;
     // A record's pickup with the tables' skills (the test tooling's); play's status takes the
     // engine's facts after the walk instead (E24 M6 T3a, MCL-Q65: `Gain::shown`, the window's).
     if let Told::Find {
@@ -2082,6 +2156,8 @@ fn laid(
         | Told::Event { .. }
         | Told::Obelisk { .. }
         | Told::Thieves(_) => false,
+        // A guard's from beside it (E24 L9b).
+        Told::Errand => beside,
         // A find's object left on the map visited from beside too (E24 L1: a class the game never
         // enters).
         Told::Find { taken, .. } => *taken || beside,

@@ -174,13 +174,6 @@ epic   = "E16"
 # reason = "A guarded pile, scroll or artifact whose guards fight at once from the walk (ADV-PIK-004: no message text) shows no rest in play or in the record player (E24 M5 T8, F3, R3-4, design section 5.40): its battle is hosted, but `fighting` and `shown` tell no find for those classes, so the resources, the object taken and its removal show only at the view's next start. Its winner's level-ups and an army dialog after it are asked over the map since E24 M7's review, item 3 (`window::opened::over`, design-m7 section 7.106). Lifted with such a walk's battle told as an answer's fight with its rest (`Spoils` by class through `switch_out`, `fought_after` and `add_rest`: M to L)"
 # epic   = "E24"
 
-# MCL-STUB-154, a comment for the same reason; its marker `// stub: MCL-STUB-154` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-154"
-# where  = "clients/crates/h3-map-view/src/engine/visits.rs::shown"
-# reason = "A Seer's Hut's (83) and a Quest Guard's (215) visit tells its text nowhere in play (E24 L1, design-last section 9.18, read): `QuestShown` and `QuestCompleted` have no reading in `visits::shown`, so the quest's proposal, its progress, its expiry and the completion's box with the reward's picture are missing; the completed quest's offer is asked as before and its reward reaches the resource bar (the visit's end shows the engine's treasury) and the hero's panel. Lifted with the quests' texts read (the map's own by the session, the originals' defaults of SEERHUT.TXT by the catalogue) as the quest log needs them (L9: M)"
-# epic   = "E24"
-
 # MCL-STUB-167, a comment for the same reason; its marker `// stub: MCL-STUB-167` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-167"
@@ -323,13 +316,6 @@ epic   = "E16"
 # id     = "MCL-STUB-187"
 # where  = "clients/crates/h3-battle-client/src/battle.rs::Battle::list_before_first_turn"
 # reason = "When the first stack becomes active in a map battle's fade in (found 2026-12-29, as the original's own obstacles, BAT-GEO-004, no longer hid it): the original fades the battle in as built and activates the first stack at the fade's end. Against monsters ours shows the first activation in the fade's two frames already (the stack's outline, the panel's dark buttons and book, the flags' step: 3 882 and 4 116 pixels of `battle-won`'s frames at 250 and 300 ms; `list_before_first_turn` gives none for a neutral defender, whose panel as built is not read); against a player's garrison ours keeps the battle as built one frame past the fade (7 865 pixels of `battle-garrison`'s at 350 ms, with the defender's panel). Both last a frame or two of 50 ms and hide nothing. To lift: the panel as built for a neutral's battle read (`battle_start` 0x462D24), then both compared with the recordings"
-# epic   = "E24"
-
-# MCL-STUB-160, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-160` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-160"
-# where  = "clients/crates/h3-map-view/src/engine/hover.rs::table"
-# reason = "The mouse-over's hint of a Seer's Hut the viewer visited shows its name alone once the quest is done, or where the hut never held one (E24 L3, design-last section 9.32), where the original goes on naming the seer (`seer_hut_hint` 0x5741B0: the record's bit of the player and the name +0x11, with or without a quest): the view tells a seer with a quest log's entry alone (ADV-QST-011), and a finished quest is in no log. The right press's popup asks the engine and has it (`TileGlance::seer`, ADV-INF-009). Lifted when the view tells the seers of the huts its player visited"
 # epic   = "E24"
 
 # MCL-STUB-161, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-161` is in the code.

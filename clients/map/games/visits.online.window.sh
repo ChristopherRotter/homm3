@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# E24 L1 (docs/epics/E24-design-last.md §9.10 to §9.17): the visits' three window games over a server:
-# `gifts.window.txt` on `gifts.toml`, `leaps.window.txt` on `leaps.toml` and `meets.window.txt` on
-# `meets.toml` (this folder), each by Red's seat of a local `h3-server` in a window under Xvfb (`h3play.py
-# run --connect`: `h3-map-view connect --window --check`), Blue the server's computer; the seeds pinned.
+# E24 L1 (docs/epics/E24-design-last.md §9.10 to §9.17): the visits' window games over a server:
+# `gifts.window.txt` on `gifts.toml`, `leaps.window.txt` on `leaps.toml`, `meets.window.txt` on
+# `meets.toml` and, since L9b (§9.98), `errands.window.txt` on `errands.toml` (this folder), each by Red's
+# seat of a local `h3-server` in a window under Xvfb (`h3play.py run --connect`: `h3-map-view connect
+# --window --check`), Blue the server's computer; the seeds pinned.
 #
-#   clients/map/games/visits.online.window.sh [gifts|leaps|meets]... [--keep]
+#   clients/map/games/visits.online.window.sh [gifts|leaps|meets|errands]... [--keep]
 #
 # Needs the installation's files the window reads (`original-data/install`, or INSTALL=<dir>), xdotool,
 # Xvfb and ImageMagick (as `h3play.py`), and `h3-server` (the root's workspace, built here) and
@@ -25,7 +26,7 @@ games=()
 for word in "$@"; do
     case $word in --keep) keep=1 ;; *) games+=("$word") ;; esac
 done
-[ ${#games[@]} -gt 0 ] || games=(gifts leaps meets)
+[ ${#games[@]} -gt 0 ] || games=(gifts leaps meets errands)
 
 [ -d "$install/Data" ] || { echo "no installation: $install (or INSTALL=<dir>)" >&2; exit 2; }
 [ -x "$root/target/debug/h3-server" ] || (cd "$root" && cargo build -q -p h3-server --bin h3-server)

@@ -805,9 +805,11 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             shown: match shown {
                 Quest::Empty => QuestText::Empty,
                 Quest::Proposal => QuestText::Proposal,
-                Quest::Progress => QuestText::Progress,
-                Quest::Expired => QuestText::Expired,
+                Quest::Progress { missing } => QuestText::Progress { missing },
+                Quest::Expired { variant } => QuestText::Expired { variant },
             },
+            // The map's own the session's (v171).
+            text: None,
         },
         K::QuestCompleted {
             hero,
@@ -1089,6 +1091,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
                 },
                 EnginePart::Emptied(emptied) => KnownPart::Emptied { emptied },
                 EnginePart::Visited => KnownPart::Visited,
+                EnginePart::Seer(seer) => KnownPart::Seer { seer },
                 EnginePart::Offered(skill) => KnownPart::Offered { skill: skill.raw() },
             },
         },

@@ -12,8 +12,8 @@ use h3_map_view::objects::{DrawLists, Shapes};
 use h3_map_view::popup::towns::WHOLE;
 use h3_map_view::status::StatusArt;
 use h3_protocol::wire::game::{
-    Amount, CreatureCount, GameObservation, GuardKind, HeroLook, OwnLook, QuestLogEntry,
-    QuestMission,
+    Amount, CreatureCount, GameObservation, GuardKind, HeroLook, Known, KnownObject, OwnLook,
+    QuestLogEntry, QuestMission,
 };
 
 use super::{
@@ -304,6 +304,13 @@ fn a_visited_quest_s_hint_is_the_quest_log_s() {
         quest: None,
     };
     assert_eq!(met(Hint::Object(83), Some(4)), done);
+    // E24 L9b: the view knows its seer (ADV-VIS-006), so the hint names it without the popup's query.
+    o.adventure.known.push(KnownObject {
+        object_type,
+        anchor,
+        known: Known::Seer { seer: 4 },
+    });
+    assert_eq!(told(&o, 83), done);
     assert_eq!(met(Hint::Object(83), None), Hint::Object(83));
     assert_eq!(met(Hint::Object(215), Some(4)), Hint::Object(215));
 }

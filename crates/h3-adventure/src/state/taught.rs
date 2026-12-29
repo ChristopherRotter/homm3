@@ -60,7 +60,8 @@ impl AdventureState {
                     tell(KnownPart::Offered(skill));
                 }
             }
-            Known::Visited => tell(KnownPart::Visited),
+            // A seer is told by its hut's own visit ([`Self::tell_seer`]), never through here.
+            Known::Visited | Known::Seer(_) => tell(KnownPart::Visited),
         }
     }
 

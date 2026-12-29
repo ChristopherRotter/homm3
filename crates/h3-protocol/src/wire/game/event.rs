@@ -538,13 +538,14 @@ pub enum AdventureEvent {
         anchor: Pos,
         text: Option<String>,
     },
-    // E12 T15a (v134): a quest object's visit, what it told (its text the client's, by type and
-    // anchor), the owner's alone.
+    // E12 T15a (v134): a quest object's visit, what it told, the owner's alone; since E24 L9b
+    // (v171) with the map's own proposal or progress text, if it writes one (else the client's).
     QuestShown {
         hero: u16,
         object_type: u16,
         anchor: Pos,
         shown: QuestText,
+        text: Option<String>,
     },
     // E12 T15a (v134): a quest completed, the owner's alone.
     QuestCompleted {
@@ -785,6 +786,11 @@ pub enum KnownPart {
     },
     /// That the viewer's team visited it, nothing more.
     Visited,
+    /// A Seer's Hut's seer (v171).
+    Seer {
+        /// Its place among the names.
+        seer: u8,
+    },
     /// A skill a University offers, in its draw's order (v171): its visitor's owner's alone.
     Offered {
         /// The skill's handle.
@@ -837,9 +843,19 @@ pub enum QuestText {
     /// The quest's first text, at the player's first visit.
     Proposal,
     /// The quest's progress text, at a later visit whose hero does not meet the mission.
-    Progress,
+    Progress {
+        /// What of the mission's list, as the quest log tells it, the hero does not bring, a bit
+        /// each entry, the first the lowest (the first 32; v171): the primary skills, the
+        /// artifacts, the creatures or the resources the original's text and pictures name; 0 for
+        /// a mission without a list.
+        missing: u32,
+    },
     /// A Quest Guard's expired text.
-    Expired,
+    Expired {
+        /// Its variant, 0 to 2 (ADV-QST-014; v171): no log lists a guard first visited past its
+        /// deadline.
+        variant: u8,
+    },
 }
 
 /// A change of a hero's details (`h3_heroes::HeroChange`).

@@ -1557,6 +1557,20 @@ fn hosted(start: &mut Start) -> &mut Hosted {
     start.host.get_or_insert_default()
 }
 
+/// What the `run` of a dialog hosted at `t` leaves besides its close: its `report` and the lines of
+/// the boxes told over it in play's report, what it showed in the map's status window in the start
+/// kept for the headless loop (R-l9-7).
+fn hosted_told(
+    lines: &mut Vec<String>,
+    host: &mut Hosted,
+    (t, report): (u32, Vec<String>),
+    run: &dialogs::Run,
+) {
+    let told = report.into_iter().chain(run.told.iter().cloned());
+    lines.extend(told.map(|line| format!("{t} ms: {line}")));
+    host.enlisted.extend(run.enlisted.iter().cloned());
+}
+
 /// The factions' keys by their numbers, of the manifest beside the battle's tables; none without.
 fn factions(sources: Option<&(h3_view::tables::Tables, GameManifest)>) -> &[String] {
     sources.map_or(&[], |(_, manifest)| &manifest.keys.factions)
@@ -5428,7 +5442,7 @@ pub(crate) fn reported(
                     };
                     let stop = stop_ns.map(|s| started.saturating_add(s));
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
-                    lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    hosted_told(lines, hosted(&mut start), (t, dialog.report()), &run);
                     let over = &mut hosted(&mut start).screens.over_world;
                     over.extend(&run.puzzled);
                     drop(dialog);
@@ -5530,7 +5544,7 @@ pub(crate) fn reported(
                     };
                     let stop = stop_ns.map(|s| started.saturating_add(s));
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
-                    lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    hosted_told(lines, hosted(&mut start), (t, dialog.report()), &run);
                     drop(dialog);
                     lines.push(format!(
                         "{t} ms: the quest log hosted, {} frames shown, {}",
@@ -8221,6 +8235,7 @@ fn summary(us: &mut [u64]) -> String {
 mod tests {
     use super::*;
 
+    use h3_map_view::finds::Gain;
     use h3_map_view::timeline::Direction;
     use h3_protocol::wire::game::{
         Amount, Choice, HireAnswer, LevelUp, ObjectRef, Offer, OfferKind, PrimarySkill,
@@ -8254,6 +8269,29 @@ mod tests {
         fs::remove_file(&file).unwrap();
         let said = String::from_utf8_lossy(&out.stdout);
         assert!(out.status.success() && said.contains("1 passed"), "{said}");
+    }
+
+    #[test]
+    fn what_was_told_over_a_hosted_dialog_stays_in_the_report_and_the_start() {
+        // R-l9-7: an ally's gift arriving over the quest log or the view of the world.
+        let mut host = Hosted::default();
+        let mut lines = vec!["1 ms: before".to_owned()];
+        let gain = Gain {
+            mana: 3,
+            ..Gain::default()
+        };
+        let run = dialogs::Run {
+            closed: Some(Closed::Return),
+            quit: false,
+            pointer: None,
+            frames: 2,
+            told: vec!["a gift".to_owned()],
+            enlisted: vec![(9, gain)],
+            puzzled: Vec::new(),
+        };
+        hosted_told(&mut lines, &mut host, (7, vec!["closed".to_owned()]), &run);
+        assert_eq!(lines, ["1 ms: before", "7 ms: closed", "7 ms: a gift"]);
+        assert_eq!(host.enlisted, [(9, gain)]);
     }
 
     #[test]

@@ -250,13 +250,16 @@ fn slips(rules: &GameRuleset) -> bool {
 /// reward's stacks joined one at a time in slot order (CPU-ARM-008), the Grail target's cells keyed
 /// by the original's object class (CPU-STA-009); v45 (E24 L5, ADV-PIK-007): the fair variant's
 /// world names the artifact a random one on the map became, as its player sees its picture, so it
-/// is worth its value where it was worth the least; the faithful one's choices unchanged; v46 (2026-12-29, E24 L5b, the map client's sub-lane, `cross-lane`; R-l5-2):
-/// it names an artifact the map places too (ADV-PIK-007), so that one is worth its value to the
-/// player as well (CPU-OBJ-003): its candidates, walks and its answer to a guarded one's question;
-/// a guarded one shows no guards until that question, as before; and a find or the Pyramid it knows
-/// that another team empties stays not emptied in its world until its own next visit (ADV-VIS-006,
-/// R-l5-3). The faithful one's choices unchanged but for this: both ask a human ally they give
-/// something for what they are short of themselves (CPU-TWN-015, ADV-MKT-009).
+/// is worth its value where it was worth the least; the faithful one's choices unchanged; v46
+/// (2026-12-29, E24 L5b and L9b, the map client's sub-lane, `cross-lane`; R-l5-2): it names an
+/// artifact the map places too (ADV-PIK-007), so that one is worth its value to the player as well
+/// (CPU-OBJ-003): its candidates, walks and its answer to a guarded one's question; a guarded one
+/// shows no guards until that question, as before; a find or the Pyramid it knows that another team
+/// empties stays not emptied in its world until its own next visit (ADV-VIS-006, R-l5-3); and a
+/// Seer's Hut it visited stays visited there, its quest gone or not (the view keeps the seer's
+/// name, ADV-VIS-006), so a finished one is worth 0 to it in every week, as to the original's. The
+/// faithful one's choices unchanged but for this: both ask a human ally they give something for
+/// what they are short of themselves (CPU-TWN-015, ADV-MKT-009).
 pub const POLICY_VERSION: u32 = 46;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`

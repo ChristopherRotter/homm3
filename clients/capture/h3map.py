@@ -1254,6 +1254,8 @@ def live_part(mem, sit, turn, k, k_rivers, kingdom=None):
     # The game's facts the mouse-over reads (E24 M3 T6a1; design §4.10), a table of its own last.
     hover = mem.hover(mem.current_player(), ids_from("HOTRAITS.TXT", 2),
                       ids_from("TownName.txt", 0), sit["view"][2], getattr(mem, "reach", None))
+    if sit.get("quest_checks"):  # E24 L9b: a quest object's visit's facts.
+        hover["quest_checks"] = mem.quest_checks(mem.current_player(), hover["words"])
     # What choosing each hero and town shows (E24 M3 T6b1), a table before the last.
     chosen = chosen_toml(mem, heroes) if getattr(mem, "chosen", None) else ""
     return ("".join(f"{key} = {value}\n" for key, value in live.items()) + chosen
@@ -1587,6 +1589,7 @@ def own_texts(sit):
     if isinstance(sit, dict):
         return [t for k, v in sit.items()
                 for t in ([v] if k in ("text", "message") and isinstance(v, str)
+                          else [w for w in v if w] if k == "texts"  # A quest's three (E24 L9b).
                           else own_texts(v))]
     if isinstance(sit, list):
         return [t for v in sit for t in own_texts(v)]
@@ -1914,7 +1917,7 @@ def sequence_inputs(entry):
     # string per command as `h3 adventure run --script` reads them).
     unknown = set(entry) - {"id", "situation", "ms", "why", "inputs", "status", "rolls",
                             "seed", "sound", "script", "engine_seed", "battle", "hot_seat",
-                            "duration", "start", "drawn", "offers", "stepped", *OPTIONS}
+                            "duration", "start", "drawn", "offers", "stepped", "drew", *OPTIONS}
     battle_plans(entry)
     hot_seat_of(entry)
     script = entry.get("script", [])
@@ -1944,6 +1947,13 @@ def sequence_inputs(entry):
     if not (isinstance(stepped, list) and len(stepped) == 2
             and all(isinstance(n, int) and not isinstance(n, bool) and n >= 0 for n in stepped)):
         raise ValueError(f"{entry['id']}: `stepped` is [ms, points]: {stepped!r}")
+    # What the original's generator drew, for the viewer alone (E24 L9b): a pickup's sound among the
+    # seven, an empty Seer's Hut's message among the three.
+    drew = entry.get("drew", {})
+    if not (isinstance(drew, dict) and set(drew) <= {"pickup", "empty"}
+            and all(isinstance(n, int) and not isinstance(n, bool) and 0 <= n < most
+                    for n, most in ((drew.get("pickup", 0), 7), (drew.get("empty", 0), 3)))):
+        raise ValueError(f"{entry['id']}: `drew` is {{ pickup = 0 to 6, empty = 0 to 2 }}: {drew!r}")
     # The status window's kind asked at 0 and its end (E24 M3 T5b2; design §4.9).
     if "status" in entry:
         status = entry["status"]
@@ -2335,6 +2345,8 @@ def sequence(entry, out, sparse=False):
         stood, explored_first, cast = mem.selected(), explored_now(mem), False
         jailed = ({h["index"] for h in mem.heroes() if h["owner"] == mem.current_player()}
                   if sit.get("prisons") else None)
+        # E24 L9b: the Quest Log's button, set at a visit's end (a situation's with `quest_checks`).
+        lit = mem.quest_log_lit() if sit.get("quest_checks") else None
         for i in range(entry["ms"]):
             t = game.clock("step 1", settle_reads=500)
             # Each step one millisecond (M2 T6a, the reviewer's R3-6): an input at a skipped one
@@ -2398,6 +2410,9 @@ def sequence(entry, out, sparse=False):
             if jailed is not None and len(mem.player(mem.current_player())["heroes"]) > len(jailed):
                 finds.append(freed_toml(mem, jailed, t - t0))
                 jailed = None
+            if lit is not None and (now_lit := mem.quest_log_lit()) != lit:
+                lit = now_lit
+                finds.append(f"\n[[quest_log]]\nat = {t - t0}\nlit = {lit}\n")
             # A hot seat's hand-over (E24 M5 T5): the new colour shown, its kingdom and explored
             # tiles as memory holds them in that millisecond (what its start will show).
             if hot and states[-1]["shown"] != states[-2]["shown"]:

@@ -1815,6 +1815,7 @@ impl Adventure {
             (KnownPart::Skill { skill }, _) => Known::Skill { skill },
             (KnownPart::Emptied { emptied }, _) => Known::Emptied { emptied },
             (KnownPart::Visited, _) => Known::Visited,
+            (KnownPart::Seer { seer }, _) => Known::Seer { seer },
             (KnownPart::Offered { skill }, Some(Known::Skills { skills })) => {
                 if !skills.contains(&skill) {
                     skills.push(skill);

@@ -283,6 +283,10 @@ pub enum Known {
     /// bank's team mark (increment 13's design note §10: its level, its reward and whether it is
     /// looted never show; the hint by the mark is T125a's).
     Visited,
+    /// A Seer's Hut's seer, by its place among the names (ADV-QST-014; E24 L9b): the hut's own
+    /// player's visit tells it (`seer_hut_hint` 0x5741B0 by the hut's visited bit), its quest held
+    /// or not.
+    Seer(u8),
 }
 
 /// One part of what a player learned of an object by its team's visit (ADV-VIS-006, E10 T3b2;
@@ -300,6 +304,8 @@ pub enum KnownPart {
     Emptied(bool),
     /// [`Known::Visited`].
     Visited,
+    /// [`Known::Seer`].
+    Seer(u8),
     /// A skill of [`Known::Skills`], in the draw's order (E24 L5: told to the University's
     /// visitor's owner alone).
     Offered(SkillId),
@@ -737,8 +743,9 @@ impl AdventureState {
     /// The static map's objects only: a visit teaches nothing of a monster (E08 T85a's audit).
     // rule: ADV-VIS-006
     fn known_by(&self, part: &AdventureRuleset, viewer: PlayerId) -> Vec<KnownObject> {
+        let seers = self.known_seers(viewer);
         if self.visits().is_none() {
-            return Vec::new();
+            return seers.collect();
         }
         self.map()
             .objects()
@@ -755,6 +762,7 @@ impl AdventureState {
                     known: known_of(self, viewer, &ty.kind, (index, object)),
                 })
             })
+            .chain(seers)
             .collect()
     }
 }

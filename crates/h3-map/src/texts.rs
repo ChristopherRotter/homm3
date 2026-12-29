@@ -17,8 +17,8 @@ use crate::pictures::PicturesError;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Texts {
     /// The static layer's objects' own texts (the objects' indices as [`crate::Pictures::objects`]'
-    /// and the import's static objects'), in that order; an object without one, or with an empty
-    /// one, left out.
+    /// and the import's static objects'), in that order, a quest's three in the kinds' order; an
+    /// object without one, or with an empty one, left out.
     pub objects: Vec<ObjectText>,
     /// The map's timed events' messages in the map's order (the engine's
     /// `h3_game::TimedEventSetup::message`); an empty one empty.
@@ -54,6 +54,13 @@ pub enum TextKind {
     Sign,
     /// An event's (26) message (ADV-OBJ-007).
     Event,
+    /// A quest's (a Seer's Hut's, 83, a Quest Guard's, 215) text at a player's first visit, its
+    /// proposal (ADV-QST-004; E24 L9b).
+    QuestFirst,
+    /// A quest's text at a later visit, its progress.
+    QuestNext,
+    /// A quest's completion text, its question's.
+    QuestDone,
 }
 
 /// The texts of a raw map.
@@ -81,6 +88,18 @@ pub fn texts(map: &RawMap) -> Result<Texts, PicturesError> {
                 _ => Vec::new(),
             });
         }
+        let quest = match &object.body {
+            Body::SeerHut(task) => task.as_ref().map(|task| &task.quest),
+            Body::QuestGuard(quest) => quest.as_ref(),
+            _ => None,
+        };
+        let quests = quest.into_iter().flat_map(|quest| {
+            [
+                (TextKind::QuestFirst, windows_1252(&quest.first_visit)),
+                (TextKind::QuestNext, windows_1252(&quest.next_visit)),
+                (TextKind::QuestDone, windows_1252(&quest.completed)),
+            ]
+        });
         let text = match &object.body {
             Body::Pandora { message, .. } => message_text(message.as_ref(), TextKind::Pandora),
             Body::Resource { message, .. } | Body::Scroll { message, .. } => {
@@ -91,9 +110,14 @@ pub fn texts(map: &RawMap) -> Result<Texts, PicturesError> {
             Body::Event(event) => message_text(event.message.as_ref(), TextKind::Event),
             _ => None,
         };
-        if let Some((kind, text)) = text.filter(|(_, t)| !t.is_empty()) {
-            objects.push(ObjectText { index, kind, text });
-        }
+        let own = text.into_iter().chain(quests);
+        objects.extend(
+            (own.filter(|(_, t)| !t.is_empty())).map(|(kind, text)| ObjectText {
+                index,
+                kind,
+                text,
+            }),
+        );
         index = index.saturating_add(1);
     }
     let timed = (map.events.iter())

@@ -257,6 +257,8 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             object_type,
             anchor,
             shown,
+            // The map's own the session's alone (v171).
+            text: _,
         } => K::QuestShown {
             hero: id(hero),
             object_type: ty(object_type),
@@ -264,8 +266,8 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             shown: match shown {
                 w::QuestText::Empty => QuestText::Empty,
                 w::QuestText::Proposal => QuestText::Proposal,
-                w::QuestText::Progress => QuestText::Progress,
-                w::QuestText::Expired => QuestText::Expired,
+                w::QuestText::Progress { missing } => QuestText::Progress { missing },
+                w::QuestText::Expired { variant } => QuestText::Expired { variant },
             },
         },
         A::QuestCompleted {
@@ -480,6 +482,7 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
                 }
                 w::KnownPart::Emptied { emptied } => KnownPart::Emptied(emptied),
                 w::KnownPart::Visited => KnownPart::Visited,
+                w::KnownPart::Seer { seer } => KnownPart::Seer(seer),
                 w::KnownPart::Offered { skill } => KnownPart::Offered(Handle::from_raw(skill)),
             },
         },
@@ -2408,13 +2411,13 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             hero,
             object_type: ty,
             anchor: at,
-            shown: QuestText::Progress,
+            shown: QuestText::Progress { missing: 5 },
         },
         K::QuestShown {
             hero,
             object_type: ty,
             anchor: at,
-            shown: QuestText::Expired,
+            shown: QuestText::Expired { variant: 2 },
         },
         K::QuestCompleted {
             hero,
@@ -2682,6 +2685,11 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             object_type: ty,
             anchor: at,
             part: KnownPart::Visited,
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Seer(47),
         },
         // E24 L5 (v171): a University's skill, a once-per-hero mark, a flagged object's facts.
         K::ObjectKnown {

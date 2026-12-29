@@ -1,0 +1,13 @@
+# A border's visit (E24 L9b; clients/map/sequences.toml `border-tent`; E24-design-last.md §9.97):
+# a Keymaster's Tent entered twice: its key given, then held already.
+# Red's hero on (5, 5) steps up to (5, 4); Red's town out of the way, Blue's hero far off in the fog.
+# The treasury written, since the turn's start draws its bonus anew at each recording, before the hero is chosen: a second one, first in his list by its type, stands far off.
+size = 36
+terrain = "grass"
+heroes = [{ at = [12, 2], class = 0 }, { at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+resources = [20, 10, 20, 10, 10, 10, 20500]
+select = { hero = [5, 5] }
+hidden = [[20, 16, 35, 35]]
+objects = [{ def = "AVXkey00.def", at = [5, 4] }]

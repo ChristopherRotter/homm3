@@ -576,25 +576,19 @@ original keeps the frame's picture loaded (0x4071C8) and every message box gives
 file's own blue. Options: (a) as built: the viewing player's colours always; (b) blue until a box was shown. Recommended: (a);
 only a map without a message on its first day shows the difference, and only until any box. Blocks nothing.
 
-**MCL-Q564** (2026-12-29, E24 L9, a design choice; for the user and the adventure lane) **Who draws a
-Seer's name and a quest's text variant.** The original draws both as it reads the map (one of 48
-names, no two huts alike; one of three texts) and keeps them for the game, so every player reads the
-same. E12's decision 28 left both to the client. Built since E24 L9: the engine draws them when the
-game is built, after every other draw of the setup, and tells them with the quest log's entries
-(ADV-QST-014, protocol v171), as MCL-Q40 (a) has the engine draw a week's name and TWN-NAM-001 a
-town's. Options: (a) as built; (b) each client draws its own: two players of a network game read
-other names for the same hut, and a client that knows only the huts it has seen cannot keep the
-names apart. **Recommended (a).** Only the hash of a game with such objects moved (three golden
-replays).
+**MCL-Q566** (2026-12-29, E24 L9b, a slip of the original's, recorded: `quest-skills`) **A quest for primary
+skills counts the days to a deadline it does not have.** Where the hero comes back without the skills, the game's
+own progress text ends with "You must return in %d days" even when the map sets no deadline (0x56DC82 tests none:
+the days to day -1, so a negative number); every other text of the visits says it with a deadline alone. Options:
+(a) as the original; (b) the sentence with a deadline alone, as the other texts. Built: (a), as the rule asks until
+your answer. **Recommended (b)**, the recordings going on with the original's.
 
-**MCL-Q565** (2026-12-29, E24 L9, a reading) **The meeting's Quest Log in a network trade.** The button
-of the viewing player's own hero opens the log of the **current player** (`swap_button_click`
-0x5B116A), not of the hero's owner as the hero screen's does. In a single game and a hot seat both are
-the same. In a network game's trade the player whose hero is visited is not the current one: his own
-Quest Log would show him the quests of the ally who visits him. Options: (a) his own quests; (b) the
-original's, the visitor's quests told to him while the trade is open (the server's, as TWN-VEW-009
-tells a garrison hero's). Built: (a), since no fact tells him another's quests. **Recommended (a):** a
-slip of the original's, and another player's hidden facts stay hidden.
+**MCL-Q567** (2026-12-29, E24 L9b, a design choice) **What a seer says when the engine's own fix refuses the hero.**
+The original lets a hero hand over its last creatures (A-68) and loses a reward the hero cannot take (ADV-QUIRK-81);
+our engine refuses both, so the quest is not completed though the hero brings all it asks. The original has no words
+for that. Built: the progress text with the whole list and its pictures, as if he brought nothing. Options: (a) as
+built; (b) words of our own that name the reason (no creature would be left; no room for the reward).
+**Recommended (b)** with the client's own texts, as other fixed exploits' refusals; small.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

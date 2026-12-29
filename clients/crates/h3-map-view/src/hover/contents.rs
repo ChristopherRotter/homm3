@@ -477,6 +477,11 @@ pub fn seer_name(texts: &Catalogue, seer: u8) -> String {
     entry(texts, "seer-name", u32::from(seer), SEER_NAMES)
 }
 
+/// The name of the flag of the colour `colour`, as the texts have it (`player_colour_names`).
+pub(crate) fn flag(texts: &Catalogue, colour: u8) -> String {
+    entry(texts, "player-colour", u32::from(colour), COLOURS)
+}
+
 /// A quest's list, what its texts name (the quest's vtable +0x18): a level's number, the primary
 /// skills, artifacts, creatures and resources joined, a hero's or a monster's name; nothing for
 /// belonging to a player (0x572650 gives an empty string: its hint names the colour itself).
@@ -544,9 +549,7 @@ pub fn quest_text(
     let key = alloc::format!("map.quest.{}", quest.mission.kind());
     let what = match &quest.mission {
         Mission::Level(n) => return texts.text(&key, &args.number("level", i64::from(*n))),
-        Mission::BePlayer(c) => {
-            entry(texts, "player-colour", u32::from(*c), COLOURS).to_ascii_lowercase()
-        }
+        Mission::BePlayer(c) => flag(texts, *c).to_ascii_lowercase(),
         mission => quest_list(names, texts, mission),
     };
     texts.text(&key, &args.text("what", &what))

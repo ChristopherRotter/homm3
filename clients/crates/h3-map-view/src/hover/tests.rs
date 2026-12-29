@@ -150,6 +150,12 @@ fn the_facts_read_from_the_live_parts_table() {
     assert_eq!(f.standing, None);
     let standing = read(&format!("{FACTS}standing = 7\n"), 12);
     assert_eq!(standing.map(|f| f.standing), Some(Some(7)));
+    // What the hero meets of the quests (E24 L9b): none left out, a flag else none.
+    assert!(f.quest_checks.is_empty());
+    let checks = |rows| read(&format!("{FACTS}quest_checks = {rows}\n"), 12);
+    let met = checks("[[1, 1, 0], [3, 0, 5]]").unwrap().quest_checks;
+    assert_eq!(met, [(1, (true, 0)), (3, (false, 5))].into());
+    assert!(checks("[[1, 2, 0]]").is_none());
     // What refuses it and its full backpack (E24 L1): none left out, else as written.
     assert!(f.refused.is_empty() && !f.full_backpack);
     let refused = format!("{FACTS}refused = [[3, 2], [4, 4]]\nfull_backpack = 1\n");

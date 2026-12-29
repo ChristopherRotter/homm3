@@ -509,6 +509,9 @@ impl<'a> HeroScreen<'a> {
                         .heroes
                         .get(k)
                         .ok_or_else(|| format!("no hero listed at row {k}"))?;
+                    // An ally's hero's facts are its own screen's alone (R-l9-1: the Quest Log's owner
+                    // is the shown hero's, 0x4DD5B6); no row leads back to it.
+                    self.ally = self.ally.take().filter(|(_, ally)| ally.hero == hero);
                     let shows = (hero, self.ally.as_ref());
                     let (screen, window) = shown(&self.fixed, &*s, shows, None)?;
                     self.hero = hero;

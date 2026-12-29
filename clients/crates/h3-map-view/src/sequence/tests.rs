@@ -53,7 +53,7 @@ fn reads_a_hot_seat() {
 #[test]
 fn reads_the_recorded_sequences() {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
-    assert_eq!(sequences.sequence.len(), 289);
+    assert_eq!(sequences.sequence.len(), 324);
     // A sequence the viewer does not draw (E24 M7 T6c2): `drawn = false`, read; the four
     // play shows and the viewer cannot (E24 M6 T9, M8: `h3play.py against` compares them).
     let undrawn = |s: &&Sequence| s.drawn.is_some();
@@ -251,6 +251,18 @@ fn a_computers_turns_options() {
         Err("s: `blackout` 2 is not 0 or 1".into())
     );
     assert_eq!(one("blackout = 0").blackout(), Ok(false));
+}
+
+#[test]
+fn a_sequence_tells_what_the_original_drew() {
+    // E24 L9b: the sixth pickup's sound of a guard passed, the second text of an empty hut.
+    let sequences = Sequences::parse(SEQUENCES).unwrap();
+    let drew = |id: &str| sequences.get(id).unwrap().drew;
+    let of = |pickup, empty| Drew { pickup, empty };
+    assert_eq!(
+        ["quest-guard-done", "quest-empty", "quest-guard"].map(drew),
+        [of(5, 0), of(0, 1), of(0, 0)]
+    );
 }
 
 #[test]

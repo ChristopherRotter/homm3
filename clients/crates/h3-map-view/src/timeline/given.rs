@@ -11,6 +11,7 @@ use alloc::vec::Vec;
 use h3_map::model::Pos;
 
 use super::{Found, Loop, SeenHero, Sighted, TownAfter, TownListed};
+use crate::engine::{OPENED, REVISIT};
 use crate::finds::{Gain, Lists};
 use crate::live::{HeroStatus, Kingdom, KingdomHero, Live, LiveHero, Selected, Stack, Status};
 
@@ -26,6 +27,14 @@ pub struct Took {
     pub freed: Vec<(usize, Arc<TownAfter>)>,
     /// Where each teleporter's visit put its hero.
     pub leaps: Vec<(usize, Leap)>,
+    /// Whether the viewer's quest log lists a quest from each visit's end on that told or changed
+    /// one (E24 L9b, R-l9-2: a record's, as its session told the log; play's button is its host's).
+    pub logs: Vec<(usize, bool)>,
+    /// A recording's Quest Log's button by its millisecond (`[[quest_log]]`).
+    pub lit: Vec<(u32, bool)>,
+    /// The first pickup's sound's place among the pickups' in a recording
+    /// ([`crate::sequence::Drew::pickup`]); the next in turn from it.
+    pub pickup: usize,
 }
 
 /// A hero put on another tile at once by its visit.
@@ -47,7 +56,8 @@ impl Took {
     /// A recording's, over its `live` part at 0: `[[freed]]` with the `hero` come as a row of the
     /// live part's, its `id`, whether its name is its `own_name` and the `kingdom` with it, last in
     /// its list; `[[leap]]` with `to` and `revealed`, `[x, y, level]` each, and the hero's `army`
-    /// there, `[creature, count]` a slot (-1 none). None for a table that is neither.
+    /// there, `[creature, count]` a slot (-1 none); `[[quest_log]]` with `at` and `lit` (0 or 1).
+    /// None for a table that is none of them.
     #[must_use]
     pub fn read(table: &toml::Table, live: &Live) -> Option<Self> {
         let rows = |key: &str| table.get(key).and_then(toml::Value::as_array);
@@ -73,10 +83,20 @@ impl Took {
                 })
             })
             .collect::<Option<_>>();
-        freed.zip(leaps).map(|(freed, leaps)| Self {
+        let lit = (rows("quest_log").into_iter().flatten())
+            .map(|row| {
+                let number = |key: &str| row.get(key).and_then(toml::Value::as_integer);
+                let at = number("at").and_then(|at| u32::try_from(at).ok());
+                at.zip(number("lit").map(|lit| lit == 1))
+            })
+            .collect::<Option<_>>();
+        (freed.zip(leaps).zip(lit)).map(|((freed, leaps), lit)| Self {
             towns: Vec::new(),
             freed,
             leaps,
+            logs: Vec::new(),
+            lit,
+            pickup: 0,
         })
     }
 }
@@ -209,6 +229,23 @@ impl Loop {
         leaps
             .find(|(w, _)| Some(*w) == walk)
             .map(|(_, leap)| leap.clone())
+    }
+
+    /// Whether the Quest Log's button is lit after the visit told last, at `t`, where the visits
+    /// themselves say so (no host's: [`super::Loop::log_button`]): a recording's by its millisecond;
+    /// a record's by the last log its session told up to that visit, the ones Space told so far
+    /// among them (their keys lie past every walk's: [`REVISIT`]).
+    pub(super) fn logged(&self, t: u32) -> Option<bool> {
+        let timed = self.took.lit.iter().rev().find(|(at, _)| *at <= t);
+        let walks = self.told.iter().filter_map(|&find| self.told_at(find));
+        let walk = walks.filter(|&walk| walk < OPENED).max();
+        let past = |key: usize| match key.checked_sub(REVISIT) {
+            Some(revisit) => revisit < self.revisits,
+            None => key == OPENED || walk.is_some_and(|walk| key <= walk),
+        };
+        let last = || self.took.logs.iter().rev().find(|(key, _)| past(*key));
+        let told = timed.map(|(_, lit)| *lit);
+        told.or_else(|| last().map(|(_, lit)| *lit))
     }
 
     /// The hero a Prison's visit freed, `after` it, on the map at `t` as the Prison leaves it

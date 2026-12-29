@@ -163,6 +163,7 @@ fn an_open_offer_is_answered_through_the_env() {
             offer: offer.clone(),
             guards: None,
             asking: None,
+            experience: 0,
         })
     );
     let mut declined = Vec::new();
@@ -182,6 +183,7 @@ fn an_open_offer_is_answered_through_the_env() {
             offer: offer.clone(),
             guards: None,
             asking: None,
+            experience: 0,
         })
     );
     let gold = offer.price()[0].0.index();

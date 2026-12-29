@@ -81,6 +81,7 @@ mod after;
 mod changes;
 mod creatures;
 mod dwellings;
+pub mod errands;
 mod gains;
 mod hover;
 mod panels;

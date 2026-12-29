@@ -455,9 +455,52 @@ E18):
   `hero` 185, `meeting` 165, the sequence `hover-quests` (44 frames), whose hint shares its lists.
 - **Questions:** MCL-Q564 (who draws a seer's name and a quest's text: the engine, as built), MCL-Q565
   (the meeting's Quest Log in a network trade: his own quests, as built).
-- **Left:** nothing of the window. Beside it, seen in play and not of this package: a Seer's Hut's and a
-  Quest Guard's visit still tells none of its texts (its question a notice the engine's default
-  declines).
+- **Left:** nothing.
+
+### L9b — The visits of the quest objects and the borders
+
+(2026-12-29, builder `l9`; design-last §9.96 to §9.98; protocol v171, `cross-lane`.)
+
+- **Read:** `seer_hut_visit` 0x573670 and `quest_guard_visit` 0x572B60 with all they call: the nine quest types' five
+  methods, their texts and pictures, the rewards' pictures and gifts, `message_box_pictures` 0x4F7690, the borders' branches of
+  `visit_object` (23 new entries of `docs/exe/map.toml`).
+- **Built, the engine** (`cross-lane`): what the client cannot know is told: the map's own quest texts at the moment they are
+  shown (`QuestShown`'s `text`, the offer's), which entries of its list the hero lacks (`QuestText::Progress`), the reward's
+  experience with Learning (`DecisionView::Offer`'s `experience`), an expired guard's variant, a visited hut's seer
+  (`Known::Seer`, ADV-VIS-006). The map writer writes a quest's deadline and texts (`Extras::quest_texts`), for the
+  recordings' and the games' maps.
+- **Built, the client:** `h3_map_view::quest_visit` (the texts, the pictures, the days left, the reward's picture),
+  `engine::errands` (a visit's errand from the events, the view and the quest log), `Told::Errand` and `Ask::Quest` in the visits,
+  the borders' boxes; the Quest Log's button without a host; `[[quest_log]]`, `quest_checks`, `deadline`, `texts` and `reward` of a
+  situation, in the harness too. Lifted: `MCL-STUB-154` (these visits told nothing) and `MCL-STUB-160` (the hint of a hut whose
+  quest is done names its seer).
+- **Recorded:** 35 sequences (`clients/map/sequences.toml`, `quest-*` and `border-*`; §9.97 lists them), each exact in two runs
+  under Wine and ours 0 pixels from them: the nine types at the first visit and at a later one, the deadline's days, the map's own
+  texts, nine artifacts in two boxes, every reward's picture, yes and no, a hut without a quest and past the deadline, the
+  guard asked, passed and past the deadline, the tent twice, a closed guard and a closed gate. Not recorded, with the
+  reasons in §9.97: a quest for creatures accepted, the two dialogs after a reward, the empty message's other two texts.
+  A map with a monster or a tent draws the turn start's bonus otherwise at each run, a date asks for a hero chosen after it: those
+  situations write the treasury and give Red a second hero that stands first in his list.
+- **Played:** `clients/map/games/errands.window.txt` on `errands.toml`: a quest refused, asked again by Space, given its Axe for two
+  levels; a guard with the map's own words, passed at level 3; 1 000 gold for ten gems; Archangels without room; a hut without a
+  quest; a tent twice, its guard; a closed gate; the mouse over the first hut with its quest and after it. In a hot seat's
+  window 348 of 348 frames exact, its eight expected lines met; over a server (`visits.online.window.sh errands`) 348 of 348, the
+  seat's record the server's (messages 1 to 126). The record player shows both records whole (R-l9-2: the button as the
+  log was told, Space's visits among the walks').
+- **Found on the way:** a cast's own number in the status window stayed after a later visit's spell points
+  (`Loop::window_mana`); mended for every gain.
+- **Sounds:** none of their own: the step's and the boxes' `button.wav` as recorded (`quest-level`, `quest-done-resource`); a Quest Guard
+  passed goes with a pickup's sound and its dissolve (`artifact_pickup_remove` 0x49E170, recorded in `quest-guard-done`); no row of
+  `docs/exe/sounds.toml` changes.
+- **Checks:** `ci-run clients` 52607413548 green on d8ddfa0e2 (coverage of the pure crates 100 %), `ci-run engine` 52606476436 green on
+  a8ead262f (coverage, replays, gates, bench; no engine code after it). Locally, since GitHub skips what needs the installation:
+  play's tests of the quest log, the popups and an ally's town (10 of 10); `exe.py check`, `cited` and `sounds --check`; the
+  harness's `test_h3map` and `test_h3quests`.
+- **Questions:** MCL-Q566 (a quest for skills counts the days of a deadline it does not have), MCL-Q567 (what a seer says when
+  the engine's own fix refuses the hero).
+- **Left:** no stub. With the joined build: `quest-empty` and `quest-expired` compared again (ours showed the first of the three
+  messages, the recordings' seed drew the second: `drew`) and `quest-guard-done`'s third sample (its 14 frames are exact);
+  `drawn.txt`'s digests of the 35; both window games once more.
 
 ## L10 — The Kingdom Overview
 

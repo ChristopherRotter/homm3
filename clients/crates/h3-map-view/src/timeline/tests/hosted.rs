@@ -1564,15 +1564,27 @@ fn a_record_s_space_tells_its_own_visits_one_after_another() {
         ..Found::bare(at(5, 4))
     };
     l.finds = Arc::new(vec![found(2, "THIRD."), found(0, "FIRST.")]);
+    // The Quest Log's button by the logs the session told (E24 L9b): the first visit's, the second
+    // told none, the third's.
+    l.took = Arc::new(Took {
+        logs: vec![
+            (crate::engine::REVISIT, true),
+            (crate::engine::REVISIT + 2, false),
+        ],
+        ..Took::default()
+    });
+    let mut lit = Vec::new();
     let mut shown = Vec::new();
     for t in [1, 10, 20] {
         l.run(t, &[Action::Visit]).unwrap();
         shown.push(l.drawn().message.clone());
         l.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
         l.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+        lit.push(l.drawn().kingdom.quests);
     }
     let told = |text: &str| Some(laid(text, Style::Ok));
     assert_eq!(shown, [told("FIRST."), None, told("THIRD.")]);
+    assert_eq!(lit, [true, true, false]);
     // Without a hero it is taken all the same.
     l.hero = None;
     l.run(30, &[Action::Visit]).unwrap();

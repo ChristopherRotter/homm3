@@ -3,6 +3,7 @@
 
 use super::*;
 
+use crate::engine::{OPENED, REVISIT};
 use crate::replay::Replay;
 
 use super::director::record_start;
@@ -114,6 +115,36 @@ fn on_another_player_s_turn_the_viewer_s_log_opens_too() {
 }
 
 #[test]
+fn space_s_visit_that_tells_nothing_lights_the_button_too() {
+    // R-l9-6: Space's visit (0x408E65) is `visit_and_update`'s as a step's: its end by the engine's
+    // log and treasury though it told no box.
+    let mut start = hovering_start(true);
+    start.index = Some(0);
+    start.moves = Some(Vec::new());
+    start.kingdom.quests = false;
+    start.host = Some(Hosted {
+        log_lit: vec![(1, true)],
+        treasury: vec![(1, [7, 0, 0, 0, 0, 0, 0])],
+        ..Hosted::default()
+    });
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    // On the shipwreck's entrance.
+    l.hero = Some(Hero {
+        at: Pos { x: 1, y: 0, z: 0 },
+        facing: Direction::South,
+    });
+    let before = l.clone();
+    l.run(1, &[Action::Visit]).unwrap();
+    let asked = l.revisit_asked().unwrap();
+    assert!(!l.drawn().kingdom.quests);
+    let mut l = before;
+    l.add_revisit(&asked, None);
+    l.run(1, &[Action::Visit]).unwrap();
+    let shown = &l.drawn().kingdom;
+    assert_eq!((shown.quests, shown.resources[0]), (true, 7));
+}
+
+#[test]
 fn a_visit_s_end_lights_the_button_by_the_engine_s_log() {
     // `visit_and_update` 0x4AAAA0's `quest_log_state` 0x4039B0: at the walk's end by what the
     // engine's log lists then, told before that or with the reply; a hut's only quest completed
@@ -154,4 +185,39 @@ fn a_visit_s_end_lights_the_button_by_the_engine_s_log() {
     assert!(!r.at(1_000).unwrap().drawn.kingdom.quests);
     r.log_lit(1, true);
     assert!(r.at(1_000).unwrap().drawn.kingdom.quests);
+}
+
+#[test]
+fn without_a_host_the_button_is_as_the_visits_left_it() {
+    // R-l9-2: a record's by the log its session told with each visit's walk, the last told up to the
+    // visit's; a recording's by the button's own millisecond.
+    let walk = [(1, Action::Walk(EAST))];
+    let shown = |took: Took, visits: bool| {
+        let mut start = record_start();
+        start.took = Arc::new(took);
+        if visits {
+            let mut found = Found::bare(EAST);
+            found.walk = Some(0);
+            start.finds = vec![found];
+        }
+        run(&start, &walk, 1_000).unwrap().drawn().kingdom.quests
+    };
+    let logs = |logs: &[(usize, bool)]| Took {
+        logs: logs.to_vec(),
+        ..Took::default()
+    };
+    assert!(shown(logs(&[(0, true), (1, false)]), true));
+    assert!(!shown(logs(&[(0, true), (0, false)]), true));
+    assert!(!shown(logs(&[(1, true)]), true));
+    // A decision's open as the record starts comes before every walk's, Space's visits after them.
+    assert!(shown(logs(&[(OPENED, true), (1, false)]), true));
+    assert!(!shown(logs(&[(REVISIT, true)]), true));
+    // A walk that visits nothing changes nothing.
+    assert!(!shown(logs(&[(0, true)]), false));
+    let lit = |at| Took {
+        lit: vec![(at, true)],
+        ..Took::default()
+    };
+    assert!(shown(lit(1), false));
+    assert!(!shown(lit(5_000), false));
 }

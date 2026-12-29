@@ -865,6 +865,9 @@ pub mod wire;
 ///   visited Seer's Hut's seer in the view's `known` (`wire::game::Known::Seer`, `KnownPart::Seer`;
 ///   ADV-QST-014, ADV-VIS-006).
 pub const PROTOCOL_VERSION: u32 = 172;
+=======
+pub const PROTOCOL_VERSION: u32 = 172;
+>>>>>>> origin/map-client/e24-last-l9b
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -142,7 +142,7 @@ the view drawn again and dissolved between the two with a pickup's sound; then t
   monolith's jump (0x41DA33).
 - **Left to L5:** the "already visited" boxes of the Arena, both Schools, the Tree of Knowledge and the Library's refusal, and
   the events §9.12 and the empty Corpse, Lean-to and Wagon stand on.
-- **Left:** a Seer's Hut's and a Quest Guard's boxes in play (`MCL-STUB-154`): their texts are the session's.
+- A Seer's Hut's and a Quest Guard's boxes in play (`MCL-STUB-154`) came with L9b (§9.96 to §9.98).
 - **Left:** the box before a battle on a Whirlpool's exit (`MCL-STUB-155`).
 
 ## L2 — The computers play in a local game (§9.20 to §9.29)
@@ -360,7 +360,7 @@ none, one and two Taverns and under Expert Visions, the lists' rows among them.
 - **A quest's text** comes from the viewer's quest log (L9's `QuestLogEntry::variant`, `seer` and `hero`): the `[hover]`
   table's `quests` rows (`engine::hover::quest_row`), so the mouse-over's hint has it too. A hut whose quest is done is in no
   log and keeps its seer's name in the original (the record's bit stays): the popup shows it by the glance's `seer`
-  (`engine::popups::met`), the hint not yet (`MCL-STUB-160`).
+  (`engine::popups::met`), the hint by the view's `Known::Seer` (since L9b, §9.98).
 - **The box shows at once.** Under a held popup nothing moves on the map, and the window, looking for its next change,
   ran the loop 600 s ahead: about a second in which it did nothing, so the box came late or not before the release (M6's
   popups too, and any dialog over a still map). L2 had it look a little ahead at a time on another player's turn
@@ -964,6 +964,90 @@ where its picture is clear (9 627 pixels of the torn edge): what lies under show
 **Not recorded:** an ally's garrison hero's (its log is the same window; the owner's quests are the
 engine's test); a turn's time running out over it (the base procedure's, as every dialog's); a network
 trade's meeting (MCL-Q565).
+
+### 9.96 A quest object's visit (read 2026-12-29)
+
+`seer_hut_visit` 0x573670 (`visit_object`'s case 83) and `quest_guard_visit` 0x572B60 (case 215):
+
+1. No quest (a hut's cleared by its completion), or the deadline passed: a hut sets the colour's bit and shows SeerHut.txt's
+   record 1 in the column `crt_rand % 3` with its seer's name; a guard without a quest does nothing, an expired one shows
+   record 1 in its variant's guard's column and sets no bit.
+2. The colour's first visit: the proposal (vtable +0x14); a later one that fails the check: the progress text (+0x10).
+   Then the bit is set.
+3. The check passes: a yes/no box (style 2) of the completion text, a hut's with its reward's picture. Yes: the take
+   (+0xC), then the hut's reward (`seer_reward_give` 0x573C80) with **no box** and the quest cleared, or the guard off the
+   map (`artifact_pickup_remove` 0x49E170: a pickup's sound, its dissolve). No: nothing.
+
+- **A default text** is SeerHut.txt's record 5t - 3 (proposal), 5t - 2 (progress) or 5t - 1 (completion) of the type t (1 to
+  9), in the columns 1 to 3 (a seer's variants) or 4 to 6 (a guard's), with the quest's list (§9.91), a level or a colour in
+  lower case; a monster's with the third of the map it stands in (`direction_names` 0x6A5C48: ARRAYTXT 148 to 156; x < w/3,
+  up to 2w/3, past it) and " underground" (0x683228) below. A hero or a monster the map does not name builds none.
+- **The progress text** names what the hero lacks alone, in full amounts, of skills, artifacts, creatures and resources, and
+  shows those pictures alone; the map's own text stands whole. The engine tells which entries (`QuestText::Progress`).
+- **The days left** ("deadline less today", record 47 after a space) follow every proposal but resources' (0x571B42) and the
+  progress texts of a level, a hero, a monster, "be a hero" and "be a colour's"; not those of artifacts, creatures and
+  resources (0x56FADA, 0x570ABF, 0x571A2E); the skills' own text with a deadline, their **default without any test**
+  (0x56DC82): without a deadline to the day -1 (recorded; built so, MCL-Q566).
+- **Pictures** (`message_box_picture` 0x4F4EB0's types): a level 17; skills 31 to 34 with the value and bit 16 (value and
+  name, no "+"); a monster 21 without a count; artifacts 8, creatures 21, resources their own, eight to a box, the text on the
+  first alone (`message_box_pictures` 0x4F7690, its 0x4F782E); none for a hero or a colour. The question's by the reward's kind
+  (`seer_reward_picture_value` 0x573F10): experience 17 (with Learning), spell points 35, morale 14, luck 11, a resource,
+  a primary skill 31 to 34, a secondary 20, an artifact 8, a spell 9, creatures 21.
+- **The borders** (`visit_object`): a Border Guard without the key ADVEVENT 18, with it 17's question (§5.4); a Border Gate (212)
+  without the key 18; a Keymaster's Tent 19 the first time, then 20. Boxes of their text alone.
+
+**Built.** `h3_map_view::quest_visit` (pure): the texts, the pictures, the reward's picture, by `Asked` (the log's quest and what
+the texts name). The engine tells the rest (v171): a visited hut's seer (`Known::Seer`), the map's own texts
+(`QuestShown::text`, `OfferKind::Quest::text`), the missing entries, the experience with Learning, an expired guard's variant.
+The empty message's variant is the original's own draw: the view takes the three in turn (as a pickup's sound).
+
+### 9.97 The recordings
+
+A situation's quest takes a `deadline`, three `texts` and a `reward`; with `quest_checks` the harness writes what the selected hero
+meets of each quest (`[hover]`'s `quest_checks`, `Mem.quest_checks`: the check read type by type), the map file gives the
+rest (`paint::errands`). Kept texts are named by their record (`h3lod.quest_label`).
+
+**35 recordings, each exact twice, ours 0 pixels from them** (`clients/map/sequences.toml`, `quest-*` and `border-*`):
+
+- each of the nine types at the first visit and at a later one that does not meet it (`quest-level` with its sounds, `-skills`,
+  `-hero`, `-monster`, `-artifacts`, `-creatures`, `-resources`, `-be-hero`, `-player`), nine artifacts in two boxes
+  (`-nine`), a deadline that shows its days and one that does not (`-deadline`, `-deadline-list`), the map's own texts (`-own`);
+- the question accepted with each reward's picture (`quest-done-experience`, `-mana`, `-morale`, `-luck`, `-resource` with its sounds,
+  `-primary`, `-secondary`, `-artifact`, `-spell`, `-creatures`, `-nothing`) and in the map's own words (`-own`), refused by Escape
+  (`quest-refused`), asked at the first visit (`quest-at-once`);
+- a hut without a quest (`quest-empty`) and past the deadline (`quest-expired`); a Quest Guard asked twice, passed with its sound
+  and past its deadline (`quest-guard`, `-guard-done`, `-guard-expired`);
+- the tent twice, a closed Border Guard and a closed Border Gate (`border-tent`, `border-guard`, `border-gate`).
+
+What the recordings corrected in the reading: the text stands on a list's first box alone; the skills' days without a deadline;
+the spell points of a reward stand in the status window at once and on the hero list's bar at its next show.
+What the original's generator drew in a recording and no fact at its start tells, its sequence says (`drew`: the empty hut's
+message, a pickup's sound); play draws its own.
+
+**Not recorded:** a quest for creatures accepted (the harness's recording has no fact for stacks that leave the army; the game of
+§9.98 pays gold and gives up an artifact, the engine's tests the stacks); creatures without room and levels after a reward
+(both dialogs have recordings of their own, `clients/map/army` and the sequences `level-up-*`; the game shows both after a quest); the empty messages'
+second and third text (the same box by another draw).
+
+### 9.98 In play
+
+- **The facts.** `engine::errands::Errand` goes with the visit (`Visit::errand`): the object the events tell of
+  (`QuestShown`, or `OfferOpened` of a quest in the log), its log's quest, its seer (`Known::Seer`), its reward, the question's
+  own text and experience. The session tells the log after the events (`GameQuests`), so the errand is filled then
+  (`Errand::log`) and keeps a quest its completion takes out of the log.
+- **The telling** (§9.14's way): `Told::Errand` is boxes alone, `Ask::Quest` the question after the same boxes. Each visit asks
+  again until the quest is gone; the answer is the player's, never the engine's default. The OK shows no box: the bar, the
+  hero's panel, the level-ups, the army dialog and a combination's question are the reply's, as any visit's.
+- **A border** (`visits::border`): the tent by `KeyGained`; a closed guard or gate by the engine's walk ending beside it with
+  nothing asked, since the engine tells no event for it.
+- **The Quest Log's button** without a host (R-l9-2): a record's by the log its session told with each visit's walk, a
+  recording's by its `[[quest_log]]` rows (`timeline::Took::logs`, `lit`; `Loop::logged`).
+- **The mouse-over and the right press** name a visited hut's quest by the viewer's log (L3, §9.32); a hut's whose quest
+  is done, or that never held one, its seer alone (`seer_hut_hint` 0x5741B0 reads the bit and the name) by `Known::Seer`
+  (`engine::hover`; `MCL-STUB-160` lifted), from the first visit's end on (§9.10's `Learnt`).
+- **Played:** `clients/map/games/errands.window.txt` on `errands.toml`, in a hot seat and over a server
+  (`visits.online.window.sh errands`): a quest refused, asked again, taken with two levels; a guard passed; gold paid for gems;
+  Archangels without room; a hut without a quest, a tent twice, its guard, a closed gate.
 
 ## L10 — The Kingdom Overview (§9.100 to §9.109)
 

@@ -38,7 +38,8 @@
 //! - **A Black Market's stock** (row 35) while its window is open to the viewer, else empty.
 //! - **A quest** (rows 15, 37): a quest of the viewer's log whole (its target monster renumbered),
 //!   held and visited by the viewer alone, its defeat record empty, with what it speaks with
-//!   (ADV-QST-014, E24 L9: the log tells it); any other none.
+//!   (ADV-QST-014, E24 L9: the log tells it); any other none, but a hut's visited bit and its
+//!   seer's name where the viewer visited it (E24 L9b).
 //! - **An open question** (row 27, E31 T6e4b1; the caller's [`WorldShown::offer`]): what it tells
 //!   the viewer kept at its object: a guarded artifact's or scroll's guards' first stack
 //!   (ADV-PIK-007) standing alone at the middle count of its word; a monster's price to join
@@ -680,14 +681,17 @@ pub(in crate::state) fn first_fortune(kind: Option<&ObjectKind>) -> i8 {
 }
 
 /// The quests' block of a world `map` (rows 15, 37): each quest object's state as the build gives
-/// it to what the world's object holds, a quest of the viewer's log (the only quests a world's
-/// objects hold) visited by the viewer alone; none for a map without quest objects.
-pub(super) fn world_quests(map: &StaticMap, viewer: PlayerId) -> Option<Arc<[QuestState]>> {
+/// it to what the world's object holds (a quest of the viewer's log alone), visited by the viewer
+/// alone where it `visited` it; none for a map without quest objects.
+pub(super) fn world_quests(
+    map: &StaticMap,
+    viewer: PlayerId,
+    visited: impl Fn(usize) -> bool,
+) -> Option<Arc<[QuestState]>> {
     let quests: Vec<QuestState> = (map.quests.iter())
         .map(|&index| {
-            let holds = &map.objects[index].holds;
-            let mut state = QuestState::at_start(holds);
-            if matches!(holds, Holds::Quest(_)) {
+            let mut state = QuestState::at_start(&map.objects[index].holds);
+            if visited(index) {
                 state.visited = bit(viewer);
             }
             state

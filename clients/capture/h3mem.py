@@ -2258,10 +2258,10 @@ class Mem:
         tops = [self.i32(dialog + HERO_TOP), self.i32(dialog + TOWN_TOP)]
         # The Quest Log's state as shown (E24 M3 T6a2b): `quest_log_state` 0x4039B0 sets it at the
         # map's start and after a visit, not when the harness writes a quest's visitors.
-        quests = self.item_states([QUEST_LOG])[QUEST_LOG] & 0x20 == 0
+        quests = self.quest_log_lit()
         resources = list(struct.unpack_from("<7i", raw, 0x9C))
         return {"heroes": rows, "towns": town_rows, "selected": chosen, "tops": tops,
-                "quests": int(quests), "resources": resources, "date": list(self.date())}
+                "quests": quests, "resources": resources, "date": list(self.date())}
 
     def buttons(self):
         """Move hero's and next hero's states on the adventure screen (E24 M3 T2a; design §4.1),
@@ -2269,6 +2269,10 @@ class Mem:
         +0x44), a state with bit 8 or 0x20 disabled."""
         states = self.item_states([MOVE_HERO, NEXT_HERO])
         return [int(not states[i] & 0x28) for i in (MOVE_HERO, NEXT_HERO)]
+
+    def quest_log_lit(self):
+        """Whether the Quest Log's button is enabled as shown, 0 or 1 (its item's bit 0x20 clear)."""
+        return int(self.item_states([QUEST_LOG])[QUEST_LOG] & 0x20 == 0)
 
     def item_states(self, ids):
         """The states (u16 +0x16) of the adventure dialog's items `ids` (the manager's +0x44),
@@ -2767,6 +2771,56 @@ class Mem:
         else:
             values = list(struct.unpack_from("<7i", raw, 0x40))
         return [kind, variant, values, pairs]
+
+    def quest_checks(self, colour, words):
+        """What the selected hero of player `colour` meets of each Seer's Hut's and Quest Guard's
+        quest (E24 L9b; E24-design-last.md §9.97), `[[object, met, missing], ...]` for the
+        viewer's recordings (play's are the engine's), `words` the objects' entrances' (`hover`'s):
+        `met` the type's check (vtable +8) by its reading; `missing` a bit an entry of its list (the lowest the first) that its
+        progress text names, 0 without a list."""
+        game = self.game()
+        hero = self.visit_state(colour)["hero"]
+        if hero is None:
+            return []
+        rows = []
+        worn = [struct.unpack_from("<i", hero, WORN + 8 * k)[0] for k in range(WORN_SLOTS)]
+        held = worn + [struct.unpack_from("<i", hero, BACKPACK + 8 * k)[0]
+                       for k in range(BACKPACK_SLOTS)]
+        army = struct.unpack_from("<14i", hero, ARMY)
+        money = struct.unpack("<7i", self.read(game + PLAYERS + PLAYER_SIZE * colour + 0x9C, 28))
+        templates = self.map_templates()
+        for i, (o, word) in enumerate(zip(self.map_objects(), words)):
+            cls = templates[o[3]][1]
+            if cls not in (83, 215):
+                continue
+            vector, size = QUEST_VECTORS[0 if cls == 83 else 1]
+            address = self.u32(self.u32(game + vector) + size * word)
+            if not address:
+                continue
+            kind, _, values, pairs = self.quest(address, lambda _: 0)
+            if kind == 1:
+                met = [struct.unpack_from("<H", hero, HERO_LEVEL)[0] >= values[0]]
+            elif kind == 2:
+                skills = struct.unpack_from("<4b", hero, PRIMARY)
+                met = [v <= 0 or s >= v for s, v in zip(skills, values)]
+            elif kind == 3:
+                met = [self.u32(address + 0x48) >> colour & 1 == 1]
+            elif kind == 4:
+                met = [self.i32(address + 0x4C) == colour]
+            elif kind == 5:
+                met = [a in held for a in values]
+            elif kind == 6:
+                met = [sum(n for t, n in zip(army[:7], army[7:]) if t == c) >= count
+                       for c, count in pairs]
+            elif kind == 7:
+                met = [money[k] >= n for k, n in enumerate(values) if n > 0]
+            elif kind == 8:
+                met = [struct.unpack_from("<i", hero, HERO_ID)[0] == values[0]]
+            else:
+                met = [values[0] == colour]
+            missing = sum(1 << k for k, m in enumerate(met) if not m) if kind in (2, 5, 6, 7) else 0
+            rows.append([i, int(all(met)), missing])
+        return rows
 
     def write_content(self, cls, tile, word, subclass, colour, known, visited, hero, guards,
                       resource=None):
