@@ -51,8 +51,23 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
 - **Stubs:** `MCL-STUB-23` and `-25` lifted; `MCL-STUB-154` (a Seer's Hut's and a Quest Guard's boxes), `-155` (a Whirlpool's box
   before a battle on its exit) and `-156` (Space's visit in the record player) new. No question.
 - **Harness:** `h3map.py` tells `[[freed]]` and `[[leap]]` of a recording's live part; `h3mem.py`'s `write_fields` skips a hero's
-  own object (anchored one column right of its tile).
-RESULTS
+  own object and a boat's (anchored one column right of their tile); the parking's hint before a sequence's 0 is awaited in
+  either order (`look_over_view`: a busy machine showed it before or after the first read, and the run timed out).
+- **Recorded under Wine, 23 sequences, each exact twice** (the viewer's timeline and every frame, 0 pixels differing; kept files
+  and `drawn.txt`): `find-wheel`, `-mystical`, `-lean-to`, `-wagon`, `-wagon-artifact`, `-well`, `-well-full`, `-shrine-again`,
+  `-shrine-no-book`, `-shrine-wisdom`, `-hut-again`, `-hut-full`, `-hut-empty`, `-pickups`, `-sea`, `-full`, `-full-sea`,
+  `-prison`, `-prison-crowded`, `-nowhere`, `leap-monolith`, `-gate`, `-whirlpool`. They corrected the build four times (§9.11,
+  "From the recordings"). Of the older recordings only `find-witch-hut` and `find-shrine` showed a box of these classes.
+- **Played:** `gifts.window.txt` and `leaps.window.txt` (`clients/map/games/`) in a local game and, by `visits.online.window.sh`,
+  over a local `h3-server`: every box, the resource bar the engine's treasury at rest after each of the seven new treasuries, the
+  Prison's Knight walking, four jumps each with a walk from where the hero came out, no walk refused; every change the headless
+  loop's. On day 2 the empty Wheel and Garden told; the empty Lean-to told nothing (L5's event).
+- **Sounds:** the rows of these visits, `pickup%02d.82M` and `telptout.wav` in `docs/exe/sounds.toml` (§9.18).
+- **Checks:** CHECKS
+- **Left:** `MCL-STUB-154` to `-156`; L5's "already visited" boxes and the events the empty Corpse, Lean-to and Wagon and the
+  Shrine's and Hut's refusals stand on in play; a monster's zone on any other entrance (a mine's) still cuts to the battle with
+  nothing after it on the map (L4). Not recorded: a monolith's exit another hero stands on, a guarded monolith, a treasure
+  chest's artifact with a full backpack.
 ## L2 — The computers play in a local game
 
 *Nothing yet.*
