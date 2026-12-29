@@ -64,17 +64,18 @@ fn seats(red: &str, tan: &str) -> String {
     )
 }
 
-/// [`seats`]': Red's hero with fifteen Angels and two parts of the Elixir of Life (131), Tan's with ten
-/// and its third part (it attacks them and loses).
+/// [`seats`]': Red's hero with fifteen Angels and two parts of the Wizard's Well (138), Tan's with
+/// thirteen and its third part, the Mystic Orb of Mana (75): it attacks them, a human's army worth less to it
+/// than it is, and loses. (Mana alone: no part that its estimate of the battle reads.)
 fn parts() -> String {
     seats("OWN", "THEIRS")
         .replace(
             "map_army = OWN",
-            "map_army = [[12, 15]], worn = [[6, 94], [9, 96]]",
+            "map_army = [[12, 15]], worn = [[9, 73], [10, 74]]",
         )
         .replace(
             "map_army = THEIRS",
-            "map_army = [[12, 10]], worn = [[6, 95]]",
+            "map_army = [[12, 13]], worn = [[9, 75]]",
         )
 }
 
@@ -372,19 +373,19 @@ fn an_attack_from_beside_sends_no_view_to_what_it_attacks_on_this_machine() {
 
 #[test]
 fn a_combination_agreed_to_in_a_computer_s_turn_is_assembled_as_its_player_s_begins() {
-    // E24 L2 (the review's R-l2-6): a computer's hero attacks Red's and loses; its Ring of Life
-    // completes the Elixir of Life, asked of Red whoever's view shows the battle. The engine takes the
+    // E24 L2 (the review's R-l2-6): a computer's hero attacks Red's and loses; its Mystic Orb
+    // completes the Wizard's Well, asked of Red whoever's view shows the battle. The engine takes the
     // assembly in Red's own turn alone: played as it begins, in this view or in Red's next one.
     let rejoins = |viewed: &mut Viewed<'_, Local<'_>>, own: u16| {
         let (mut gains, mut lines) = (Gains::default(), Vec::new());
-        assert_eq!(viewed.spoils(), [(own, 131)]);
+        assert_eq!(viewed.spoils(), [(own, 138)]);
         assert_eq!(viewed.spoils(), []);
-        gains.start(own, 131);
+        gains.start(own, 138);
         gains.assemble(viewed, (1_000, &mut lines)).unwrap();
         let view = viewed.view().unwrap();
         let details = h3_map_view::gained::details(&view, own).unwrap();
         let worn: Vec<u16> = (details.worn.iter().flatten().map(|a| a.artifact)).collect();
-        assert!(worn.contains(&131) && !worn.contains(&95), "{lines:?}");
+        assert!(worn.contains(&138) && !worn.contains(&75), "{lines:?}");
     };
     for alone in [true, false] {
         let file = MapFile::with("view-spoils", &parts(), &[CASTLE]);
@@ -404,10 +405,10 @@ fn a_combination_agreed_to_in_a_computer_s_turn_is_assembled_as_its_player_s_beg
             let mut seat = viewed.battle(300, began).unwrap();
             fight(&mut seat, |s| served(&mut viewed, s), strike);
             served(&mut viewed, &mut seat);
-            assert_eq!(seat.assembly(), Some(131), "alone: {alone}");
+            assert_eq!(seat.assembly(), Some(138), "alone: {alone}");
             seat.assembly_answered(true);
             served(&mut viewed, &mut seat);
-            assert!(viewed.hot.seat(RED).unwrap().combinations.contains(&131));
+            assert!(viewed.hot.seat(RED).unwrap().combinations.contains(&138));
             viewed.returned(400).unwrap();
             // Red's hero levels up: asked first, in the view shown. No assembly meanwhile.
             for _ in 0..40 {
