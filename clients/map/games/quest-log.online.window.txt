@@ -3,7 +3,7 @@
 # Xvfb), against Blue's seat headless, untimed, on the map of the quest log set's `quests-pair`. Day
 # 1: a key's step north onto the Seer's Hut and back, the Quest Log button lit by the seat's view: its
 # click the log over the map, its OK; the hero screen's Quest Log, both closed; End Turn. Day 2: the
-# log by its key, Enter; quit (Escape: the window's report, its check and the record's).
+# log by its key, Enter; End Turn; quit (Escape: the window's report, its check and the record's).
 #
 # The window opens black while the server waits for Blue's seat: the view's frame (its gold at
 # (5, 5)) is awaited first; day 2 by the status bar's date (as `battle.online.window.txt`). The
@@ -42,9 +42,17 @@ key Return
 # day 2, colour 0
 await 774 584 ffffff 120
 wait 2
+# the days left without a town: its OK
+key Return
+wait 1
 key q
 wait 1
 shot day2
 key Return
 wait 1
+# 0 end-turn: Blue's seat, past its day limit, leaves at its turn
+key e
+wait 1.5
+key Return
+wait 3
 quit

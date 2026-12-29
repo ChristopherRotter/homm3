@@ -92,11 +92,19 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
   from the hero screen and from the meeting. The visits lie where the engine lets a hero step: a Seer's
   Hut is not entered from above, so none of the situations' visited huts lies below its hero.
 - **Played:** `quest-log.window.txt` (hot seat, `quests-pair`): dark before the first visit, lit at its
-  end, the log by the button and by Q, from the hero screen, from both heroes of the meeting; PLAYED
+  end, the log by the button and by Q, from the hero screen, from both heroes of the meeting: 121 of 121
+  frames exact, every expected line met. `quest-log.online.window.sh` (Red's seat in its window against a
+  local server, the same map): the log on day 1 by the button and from the hero screen, on day 2 by Q,
+  121 of 121 frames exact, nothing of the log sent (Red's four commands in the journal: two steps, two End
+  Turns), each seat's record the server's.
 - **Sounds:** the OK's `button.wav` as it goes down (`button_press` 0x4568B8, its ledger row set); the
   opening, the rows and the bar have none in the original. The button that opens it presses through the
   panel's and the screens' own.
-- **Checks:** CHECKS
+- **Checks:** `ci-run clients` 52425895400 green on a47022982 (the last commit of the clients' code; coverage
+  of the pure crates 100 %), `ci-run engine` 52432270121 green on 9008e3f8c (coverage, replays, gates,
+  bench). Locally: the three quest goldens and the three shipped maps' verified; `exe.py check`, `cited`
+  and `sounds --check`; the harness's `test_h3quests`; ours drawn again and the same: `quest-log` 32,
+  `hero` 185, `meeting` 165, the sequence `hover-quests` (44 frames), whose hint shares its lists.
 - **Questions:** MCL-Q564 (who draws a seer's name and a quest's text: the engine, as built), MCL-Q565
   (the meeting's Quest Log in a network trade: his own quests, as built).
 - **Left:** nothing of the window. Beside it, seen in play and not of this package: a Seer's Hut's and a

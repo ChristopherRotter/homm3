@@ -106,7 +106,10 @@ An ally's quests (MCL-Q331 (b)) are L5's: `AllySeen::Held::quests`, laid into th
 - **`h3_ui::quest_log`** (common): the layout's `[quest_log]`, `layout`, `Open` (`press`, `moved`,
   `release`, `key`, `key_up`, `sounds`, `draws`). **Over the map** `crate::quest_play` hosts it: the button
   and its key ask it of the host (`Loop::quests_asked`, `Hosted::quests`), on another player's turn too;
-  it sends nothing, so a server's seat needs no more than its view. **Over the hero screen and the
+  it sends nothing, so a server's seat needs no more than its view. The button is lit at a view's start
+  by the engine's log (`engine/panels.rs`) and set again at every visit's end (`visit_and_update`
+  0x4AAAA0's `quest_log_state`): `Hosted::log_lit`, told from the session's view after each reply as
+  L1's treasury is (`crate::purse`, §9.10). **Over the hero screen and the
   meeting** it is their child (`hero::Child::Quests`), every input its own until its OK.
 - **`MCL-STUB-103`** and **`MCL-STUB-220`** lifted, `MCL-STUB-7`'s notice of the quest log gone from
   play (`Notice::Quests` is left to a loop whose host takes no quest log).

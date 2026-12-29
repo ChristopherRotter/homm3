@@ -6,7 +6,7 @@
 # set's `quests-pair` (written by `h3-map-view situation`, gzipped as the server takes a map). The
 # game's turns are untimed and its seeds pinned (`seeds`). Day 1: a Seer's Hut visited, the log by
 # the button lit at the visit's end, over the map and from the hero screen; End Turn; day 2: the log
-# by its key; quit. The log is the seat's own view's: nothing of it is sent.
+# by its key; End Turn; quit. The log is the seat's own view's: nothing of it is sent.
 #
 #   clients/map/games/quest-log.online.window.sh [--keep]
 #
@@ -14,12 +14,12 @@
 # xdotool, Xvfb and ImageMagick (as `h3play.py`); builds `h3-server` (the root's workspace) and
 # `h3-map-view` (the clients', release: the window's frames are read back as they are made). PORT=
 # the server's port (7979), SECONDS_RUN= the window's seconds (`--check`, 300), DAYS= Blue's day
-# limit (2: it leaves at day 3), COMMANDS= another command file.
+# limit (1: it leaves at day 2), COMMANDS= another command file.
 #
 # The expectations: each seat ends well (Red's window's check held: every frame read back exact,
 # every frame made afresh the same, the headless loop's check of the whole view the same); Red's
 # report holds the log over the map twice and over the hero screen once, one quest each; the
-# server's journal holds Red's two steps and its End Turn and no other command of Red's; each seat's
+# server's journal holds Red's two steps and its two End Turns and no other command of Red's; each seat's
 # record is the server's from its first message (checked by each client against the server's at its
 # end, byte for byte). It prints both reports and ends 0 when all came; --keep keeps the scratch
 # directory (as `quick.online.window.sh`'s).
@@ -31,7 +31,7 @@ situation=$root/clients/map/quest-log/quests-pair.toml
 commands=${COMMANDS:-$root/clients/map/games/quest-log.online.window.txt}
 port=${PORT:-7979}
 seconds=${SECONDS_RUN:-300}
-days=${DAYS:-2}
+days=${DAYS:-1}
 keep=${1:-}
 
 [ -d "$install/Data" ] || { echo "no installation: $install (or INSTALL=<dir>)" >&2; exit 2; }
@@ -123,13 +123,13 @@ count "$report" "the quest log opened: 1 quests" 2
 count "$report" "opened Quests \\(1\\)" 1
 expect "$report" "^the seat's record: the server's, messages 1 to [0-9]+\$"
 expect "$work/blue.txt" "^the seat's record: the server's, messages 1 to [0-9]+\$"
-# Red's commands as the server took them (its journal): its two steps and its End Turn, nothing of
-# the logs.
+# Red's commands as the server took them (its journal): its two steps and its two End Turns, nothing
+# of the logs. (Once the window left, the server's computer plays its seat: unnumbered.)
 journal=$work/data/whole/1.journal
 for command in "0 move 0 10,9,0" "0 move 0 10,10,0" "0 end-turn"; do
     grep -qF -- "\"command\":\"$command\"" "$journal" \
         || { echo "missing in the journal: $command" >&2; failed=1; }
 done
-[ "$(grep -cE '"command":"0 ' "$journal")" = 3 ] \
-    || { echo "the journal: not three commands of Red's" >&2; failed=1; }
+[ "$(grep -cE '"Numbered":\{"seq":[0-9]+,"command":"0 ' "$journal")" = 4 ] \
+    || { echo "the journal: not four numbered commands of Red's" >&2; failed=1; }
 exit "$failed"
