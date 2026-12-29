@@ -11562,9 +11562,16 @@ impl Loop {
         self.rehint = false;
     }
 
-    /// The selected hero as the mouse-over reads it.
+    /// The selected hero as the mouse-over reads it: on another player's turn that takes the input the
+    /// walker, the current player's selection (E24 M8, design-m8 §8.69: until then under the name of
+    /// the viewer's own hero chosen last).
     fn selection(&self) -> Option<Selection> {
-        let (hero, id) = (self.hero?, self.selected_id?);
+        let id = if self.drawn.waiting {
+            self.index.and_then(|index| self.record_index(index))
+        } else {
+            self.selected_id
+        };
+        let (hero, id) = (self.hero?, id?);
         let points = self
             .selected_hero()
             .and_then(|i| self.kingdom.heroes.get(i))

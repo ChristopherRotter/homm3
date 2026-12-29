@@ -6095,11 +6095,15 @@ scrolls, clicks, screens, chat and idle redraws run between and under its frames
   else is laid at once at its place in the order. "Don't show" shows none.
 - **At their moment:** a flag, the fog, a teleport, a boat left or boarded with the step's draw; an object taken and a
   beaten hero fade where they lie (`Fading`: 8 x 65 ms, drawn from the draw itself, so the view may move under it).
-- **Under a box, a hosted screen or his own battle** no time passes: what was told meanwhile is laid at once after it
+- **Told step by step:** a player's walk goes out a step a command as he takes it (E24's last task, §9.70 of
+  `E24-design-last.md`), so its next step comes about as this one's frames end, a little early or late. The hero keeps his
+  stride between them and stands only when none came for **200 ms** (`STRIDE_MS`, *provisional*), at once where something
+  of the host's waits to open.
+- **Under a box, a hosted screen, a popup or his own battle** no time passes: what was told meanwhile is laid at once after it
   (`Hosted::overtaken`; a walk caught in its step too).
 - **Never far behind** (*provisional*): a move that would begin more than **3 s** after it was told (`BEHIND_MS`) is laid at
-  once with everything told so far, then walks show again as they come. So at most one move and 3 s behind, and a whole
-  move or none. As his own turn is told, everything left is laid at once: the replay shows it.
+  once with everything told so far, then walks show again as they come. So at most one move and 3 s behind (a move is a
+  command: a whole walk of a computer's, one step of a player's). As his own turn is told, everything left is laid at once: the replay shows it.
 
 **What opens on his screen** (an attack, an ally's meeting, his own end): the live walks up to it first, nothing again; a
 key or a button down lays what is left of them and does nothing more (only while one of these is due); then his hero or
@@ -6111,6 +6115,12 @@ exchange closed before never opens (§8.64); the screen's word of §8.68 is give
 a battle (`parts::Place`, `Delayed`, `misses_anew` gone). A battle against him is no screen: at its place its flags change
 and its beaten heroes fade, his own or the attacker's, the view on it; then the later walks. So a hero beaten in another
 players' battle. An object taken goes at once, as the original's replay. No walk and no battle seen: the turn at once.
+
+**Replay Opponent Turn** (§9.84 of `E24-design-last.md`) in a server's or a hot seat's game shows the very same, frame for
+frame, battles and fades too; in a single game as the original's records: a beaten hero goes at once, the view stays.
+
+**The mouse** over a walk aside: its hero's hint and popup on the tile he steps onto, under his own name (until then the
+viewer's own hero's, chosen last).
 
 **Hot seat:** the same whole replay from the box's OK; an attack's battle comes at once after its box, its walks at the
 player's own turn. A single game and every recording: as they were.

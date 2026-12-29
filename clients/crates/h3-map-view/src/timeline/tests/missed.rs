@@ -693,7 +693,7 @@ fn own_turn(others: bool) -> (Start, Loop, BTreeMap<u32, Vec<Action>>) {
 }
 
 /// Replay Opponent Turn chosen in the adventure options, asked at `t`, closed at the next.
-fn replay(l: &mut Loop, t: u32) {
+pub(super) fn replay(l: &mut Loop, t: u32) {
     let keys = [
         Action::Key(Hotkey::Adventure),
         Action::KeyUp(Hotkey::Adventure),

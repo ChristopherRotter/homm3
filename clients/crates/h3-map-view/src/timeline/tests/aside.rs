@@ -8,9 +8,10 @@ use h3_ui::message::Style;
 
 use super::battles::as_headless;
 use super::defends::{attacked_to, network, played_live};
-use super::missed::{WALKER, ok, on, seat, steps, to};
+use super::missed::{WALKER, ok, on, replay, seat, steps, to};
 use super::turns::laid;
 use super::waiting::item;
+use crate::popup::{Popup, PopupOf};
 use crate::replay::{Change, Replay};
 use crate::sound::Cue;
 use crate::sound::tests::{sound, tiles};
@@ -941,4 +942,89 @@ fn a_walk_told_step_by_step_goes_on_in_its_stride() {
     let strides = |t: usize| shown[t].drawn.lifted.is_some_and(|l| l[0] != standing);
     assert!((170..=699).all(strides));
     assert_eq!(shown[700].drawn.heroes[WALKER].at, whole.steps[2].at);
+}
+
+#[test]
+fn a_right_press_shows_the_walker_s_popup_and_holds_its_walk() {
+    // E24's last task, L3: the popup of what lies under the mouse, on another's turn too. Over the
+    // walker aside its own, on the tile it steps onto; held, no time passes for the walk (as under any
+    // box); its rest at the button's release at once, what is told after it as it happens.
+    let (mut start, actions) = server();
+    start.host.as_mut().unwrap().popups = true;
+    let start = open(&start);
+    let id = start.hover.as_ref().unwrap().facts().heroes[WALKER].0;
+    let point = |l: &Loop, at: Pos| {
+        [
+            32 * (i32::from(at.x) - l.view.x) + 16,
+            32 * (i32::from(at.y) - l.view.y) + 16,
+        ]
+    };
+    let mut l = to(&start, &actions, 385);
+    let on = point(&l, after(&start, 3));
+    let whose = |l: &Loop, at| l.popup_of(at).map(|(_, of)| of);
+    // (The mouse's move tells the mouse-over where the heroes stand.)
+    l.run(385 + 1, &[Action::Pointer(on)]).unwrap();
+    assert_eq!(whose(&l, on), Some(PopupOf::Hero(id)));
+    let left = point(&l, after(&start, 1));
+    assert!(!matches!(whose(&l, left), Some(PopupOf::Hero(_))));
+    l.run(387, &[Action::RightPress]).unwrap();
+    assert_eq!(l.popup_asked().map(|a| a.at), Some(387));
+    l.give_popup(Popup {
+        asked: 387,
+        at: 390,
+        laid: Some(laid("The walker.", Style::Popup)),
+    });
+    on_to(&mut l, &actions, 2000);
+    assert!(l.boxed() && l.drawn().aside && l.drawn().message.is_some());
+    assert_eq!(l.heroes()[WALKER].at, after(&start, 3));
+    l.run(2001, &[Action::RightRelease]).unwrap();
+    on_to(&mut l, &actions, 2003);
+    assert!(!l.boxed() && !l.drawn().aside && l.settled(2003));
+    let end = after(&start, 15);
+    assert_eq!(l.heroes()[WALKER].at, end);
+    let there = point(&l, end);
+    l.run(2004, &[Action::Pointer(there)]).unwrap();
+    assert_eq!(whose(&l, there), Some(PopupOf::Hero(id)));
+}
+
+#[test]
+fn replay_opponent_turn_shows_what_the_turn_s_start_did_a_battle_against_the_viewer_too() {
+    // Over a server the button shows again the very walk, flag and fade of the turn's start; in a
+    // single game as the original's records do it: the hero off the map at its place, no dissolve.
+    let (mut start, actions, end) = attacked();
+    start.host.as_mut().unwrap().screens.options = true;
+    let lost = Defend {
+        lost: vec![start.heroes[0].at],
+        flags: vec![(3, 1)],
+        ..end
+    };
+    let (shown, given, actions) = played_live(start, actions, (&[lost], &[]), 6000);
+    let [from, till] = spans(&shown, |d| d.replaying)[0];
+    let map = |d: &Draw| {
+        let fade = d.fading.as_ref().map(|f| (f.heroes.clone(), f.step));
+        let walk = (d.view, d.offset, d.hero, d.lifted);
+        (walk, d.left.clone(), d.owners.clone(), fade)
+    };
+    let mut l = to(&given, &actions, 6000);
+    let plain = l.clone();
+    replay(&mut l, 6100);
+    for t in from..=till {
+        let now = 6101 + u32::try_from(t - from).unwrap();
+        if now > 6101 {
+            l.run(now, &[]).unwrap();
+        }
+        assert_eq!(map(l.drawn()), map(&shown[t].drawn), "{t} ms");
+    }
+    l.run(l.now + 1, &[]).unwrap();
+    assert!(!l.drawn().replaying && l.left == [0]);
+    let mut l = plain;
+    Arc::make_mut(l.host.as_mut().unwrap()).others = false;
+    replay(&mut l, 6100);
+    let mut left = false;
+    while l.drawn().replaying {
+        assert!(l.drawn().fading.is_none());
+        left |= l.drawn().left == [0];
+        l.run(l.now + 1, &[]).unwrap();
+    }
+    assert!(left && l.now == 6101 + 1500);
 }

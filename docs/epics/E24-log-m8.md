@@ -2669,7 +2669,10 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
 - **Checks:** `h3-map-view`'s and `h3-map-client`'s tests whole (1300 and 465 of their own; the recordings' among them, none
   moved), clippy, fmt, the changed modules' coverage in `h3-map-view` whole, `check-arch`, `-docs`, `-stubs`, `-exe-map`, `-lane`.
 - **Sounds:** none new: a walk aside, what fades in it and the replay are silent, as the walks were.
-- **Left:** the original's own button (`MCL-STUB-7`), a computer's attack in a hot seat's play (`MCL-STUB-13`), as before.
+- **With E24's last task** (#1881, merged into it): a player's walk told step by step kept its hero standing for a moment
+  after each step: he keeps his stride now (`aside::STRIDE_MS`, `Loop::next_known`: what is told by now, in a loop started
+  afresh too). Its Replay Opponent Turn runs on the same replay (`missed::Kept`, `Back`; `Loop::plainly` a single game's). A
+  right press or a hint over another player's walker named the viewer's own hero chosen last (`Loop::selection`).
 
 ### M8: the third look, the net part (2026-12-29)
 
