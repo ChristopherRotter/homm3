@@ -53,6 +53,7 @@ class Screens(unittest.TestCase):
             with tempfile.TemporaryDirectory() as out:
                 live = Path(out) / "live.toml"
                 live.write_text("view = [3, 52, 0]\n")
+                (Path(out) / "map.h3m").write_bytes(b"a map")
                 lines = h3screens.ours(entry, Path(out), live, Path(out) / "ours.png")
                 self.assertEqual((Path(out) / "script.txt").read_text(), "0 to 0 10,58,0\n")
             args = [str(a) for a in run.call_args.args]

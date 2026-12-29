@@ -589,8 +589,12 @@ impl AdventureLayout {
 }
 
 /// The keys whose strings with a dot name no archive entry: a hint's text (a catalogue's key), the
-/// tavern's clip (a video archive's).
-const NOT_FILES: [&str; 2] = ["hint", "clip"];
+/// tavern's clip (a video archive's), a window's and the dig's sounds (the sound archives': E24 L8,
+/// [`WAVS`]).
+const NOT_FILES: [&str; 4] = ["hint", "clip", WAVS[0], WAVS[1]];
+
+/// The keys of the sounds, a WAV's name each.
+const WAVS: [&str; 2] = ["sound", "found"];
 
 /// The archive entry names of the layout's `value` under `key`, in every table and list below it,
 /// upper-cased into `out`: a font's or a palette's by its key's end, any other string with a dot
@@ -609,7 +613,11 @@ fn files(key: &str, value: &toml::Value, out: &mut BTreeSet<String>) -> Result<(
             } else if key.ends_with("palette") {
                 name(file, ".PAL")?;
             } else if NOT_FILES.contains(&key) || !file.contains('.') {
-                return Ok(());
+                return if WAVS.contains(&key) {
+                    name(file, ".WAV")
+                } else {
+                    Ok(())
+                };
             } else {
                 name(file, ".PCX")
                     .or_else(|_| name(file, ".DEF"))

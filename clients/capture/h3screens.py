@@ -6,6 +6,7 @@ over it at the frozen clock by its key, its inputs given, and the whole screen c
 are written over the map's first Obelisks for Red; ours are the engine's, of the game the same map
 begins, after Red's hero 0 walked onto as many of them."""
 
+import gzip
 import json
 import re
 import struct
@@ -231,7 +232,10 @@ def ours(entry, out, live_path, png):
     path = SCREENS / f"{entry['situation']}.toml"
     sit = tomllib.loads(path.read_text())
     x, y, z = tomllib.loads(Path(live_path).read_text())["view"]
-    args = [h3map.MAP_VIEW, entry["window"], out / "map.h3m", "--view", f"{x},{y},{z}",
+    # A game begins on a gzip-compressed map alone (a puzzle's), as every shipped one is.
+    packed = out / "map.gz"
+    packed.write_bytes(gzip.compress((out / "map.h3m").read_bytes(), mtime=0))
+    args = [h3map.MAP_VIEW, entry["window"], packed, "--view", f"{x},{y},{z}",
             "--live", live_path, "--bugs", "original", "--out", png]
     if entry["window"] == "options":
         args += ["--dig"]

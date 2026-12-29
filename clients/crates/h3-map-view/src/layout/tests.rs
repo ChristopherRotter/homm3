@@ -801,6 +801,22 @@ fn refuses_a_layout_that_breaks_its_rules() {
             "opens = 1",
             "the world view opens at no zoom 1",
         ),
+        // E24 L8: the puzzle map's and the dig's sounds.
+        (
+            "\"Obelisk.wav\"",
+            "\"Obelisk.mp3\"",
+            "`Obelisk.mp3` is not a .WAV name",
+        ),
+        (
+            "\"UltimateArtifact.wav\"",
+            "\"UltimateArtifact\"",
+            "`UltimateArtifact` is not a .WAV name",
+        ),
+        (
+            "step_ms = 220",
+            "step_ms = 0",
+            "the puzzle map's area [8, 8, 600, 552] or its dissolve's step of 0 ms",
+        ),
         // Every table's by its keys (E24 M6 T8, R7-7: the hero screen's and the meeting's).
         (
             "list_frame = \"hpsyyy.pcx\"",
