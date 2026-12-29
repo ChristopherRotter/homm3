@@ -73,8 +73,8 @@ use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_protocol::upload;
 use h3_protocol::wire::game::{
-    ArtifactPlace, GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject,
-    HostRules, MapGameInfo, MapOffer, OfferClock, TradeHeld,
+    Answer, ArtifactPlace, BegunScreen, GameAnswer, GameCommand, GameEvent, GameManifest,
+    GameQuery, GameReject, HostRules, MapGameInfo, MapOffer, OfferClock, TradeHeld,
 };
 use h3_protocol::wire::{ClientMessage, OptionValue, Refusal, ServerMessage, is_line};
 use h3_view::remote::{Client, Content, Note, Pace};
@@ -265,6 +265,8 @@ pub struct Remote {
     lines: RefCell<Lines>,
     /// The day of the turn the seat's screen began last (E24 M8 T10, [`Remote::begun`]).
     begun: Cell<Option<u32>>,
+    /// What else it has begun last (E24 M8, [`Host::begin`]).
+    screen: Cell<Option<BegunScreen>>,
     /// How long a call under way at a loss waits, and how long an unattended session dials at all.
     in_place: Cell<Duration>,
     give_up: Cell<Option<Duration>>,
@@ -371,6 +373,7 @@ impl Remote {
             renewed: Cell::new(false),
             lines: RefCell::new(Lines::new()),
             begun: Cell::new(None),
+            screen: Cell::new(None),
             in_place: Cell::new(IN_PLACE),
             give_up: Cell::new(None),
         }
@@ -1034,6 +1037,19 @@ impl Online {
 }
 
 impl Host for Remote {
+    // Named, so that one said again begins no other. A turn's word said before a battle would begin
+    // the turn's time after it too soon, were it said again.
+    fn begin(&mut self, screen: BegunScreen) {
+        if matches!(screen, BegunScreen::Battle { .. }) {
+            self.begun.set(None);
+        }
+        self.screen.set(Some(screen));
+        if !self.away() {
+            // A connection lost with it: said again at the re-join.
+            let _ = self.put(ClientMessage::ScreenBegun { screen });
+        }
+    }
+
     fn play(
         &mut self,
         player: PlayerId,
@@ -1089,6 +1105,23 @@ impl Host for Remote {
                 return Ok(Ok(()));
             }
         }
+    }
+
+    /// Sent, not waited for (E24's last task, L7): a lost connection sends none, the walk its
+    /// player's order meanwhile.
+    fn stop_walk(&mut self, player: PlayerId, told: &mut Vec<Told>) -> Result<(), String> {
+        self.own(player)?;
+        if !self.unlinked() {
+            let command = GameCommand::Answer {
+                answer: Answer::Stop {},
+            };
+            let seq = self.next();
+            let sent = self.put(ClientMessage::GameCommand { seq, command });
+            if sent.is_err() && self.gone.get().is_some() {
+                return sent;
+            }
+        }
+        self.drain(told)
     }
 
     fn query(&self, player: PlayerId, query: GameQuery) -> Option<GameAnswer> {

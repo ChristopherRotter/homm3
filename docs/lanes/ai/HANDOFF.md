@@ -42,6 +42,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   environment (T1 to T8), T1 to T4 done (`h3_game::computer::choose_or_ask`,
   `h3_sim::goals::GoalEnv` and its `observation`). **Next: T5**, the reward and the batch (`QUEUE.md`). The score to beat: the fair
   player's own goals in the learner's seat, 0.57 ± 0.08 at Hard. E25's increment 11 stays paused.
+- **E34's batch AI** (HotA's computer player) is released for when the batches B, T and A2 are merged (the inbox); E13 goes on.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
 ## Standing traps

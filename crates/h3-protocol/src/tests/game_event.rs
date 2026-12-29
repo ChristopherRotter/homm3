@@ -2698,7 +2698,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             anchor: at,
             part: KnownPart::Visited,
         },
-        // E24 L5 (v170): a University's skill, a once-per-hero mark, a flagged object's facts.
+        // E24 L5 (v171): a University's skill, a once-per-hero mark, a flagged object's facts.
         K::ObjectKnown {
             object_type: ty,
             anchor: at,

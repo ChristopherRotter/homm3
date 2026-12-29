@@ -25,15 +25,18 @@ def h2g(a):
     return None,'unpaired'
 KIND={'WriteLoHookEx':'lohook','CreateLoHookEx':'lohook','WriteHiHook':'hihook','CreateHiHook':'hihook','WriteDword':'dword','CreateDwordPatch':'dword',
  'WriteByte':'byte','CreateBytePatch':'byte','WriteJmp':'jmp','CreateDataPatchVA':'data','CreateAsmHookVA':'asmhook','CreateAsmPatchVA':'asmpatch'}
+KIND['skip']='skip'
+skips=pickle.load(open(paths.w('skips.pkl'),'rb'))
+sites=[(s,calls) for s,(F,calls,fl) in res.items() if calls]+[(s,[('skip',[a,to],None)]) for s,a,to in skips]
 rows=[]
-for s,(F,calls,fl) in sorted(res.items()):
-    if not calls: continue
+for s,calls in sorted(sites):
     for name,args,extra in calls:
         if name not in KIND: continue
         a=args[0]; kind=KIND[name]; handler=None; detail=''
         if kind=='lohook': handler=args[1]
         elif kind=='hihook': handler=args[4]; detail=f"type={['call','splice','funcptr'][args[1]] if args[1]<3 else args[1]} sub={['direct','extended','safe'][args[2]] if args[2]<3 else args[2]} conv={['stdcall','thiscall','fastcall','cdecl'][args[3]] if args[3]<4 else args[3]}"
         elif kind=='jmp': handler=args[1]
+        elif kind=='skip': detail=f'to=0x{args[1]:X}'
         elif kind in('dword','byte'):
             v=args[1]; detail='value=runtime' if 0x0EAD0000<=v<0x0EAD0010 else f'value=0x{v:X}'
         if handler is not None and 0x0EAD0000<=handler<0x0EAD0010: handler=None; detail+=' handler=runtime'

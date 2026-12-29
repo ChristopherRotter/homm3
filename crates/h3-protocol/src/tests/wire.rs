@@ -181,6 +181,23 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         ClientMessage::GameAutoAnswer { seq: 22, ok: false },
         // E24 M8 T10 (v163): the turn's word, and a battle turn's targets whole.
         ClientMessage::TurnBegun { day: u32::MAX },
+        // E24 M8 (v170).
+        ClientMessage::ScreenBegun {
+            screen: game::BegunScreen::Battle {
+                heroes: [Some(u16::MAX), None],
+                tile: game::Pos {
+                    x: 1,
+                    y: 2,
+                    level: 1,
+                },
+            },
+        },
+        ClientMessage::ScreenBegun {
+            screen: game::BegunScreen::Meeting { heroes: [3, 4] },
+        },
+        ClientMessage::ScreenBegun {
+            screen: game::BegunScreen::LevelUp { hero: 3, level: 9 },
+        },
         ClientMessage::GameQuery {
             seq: 22,
             query: game::GameQuery::BattleTargets,
@@ -411,7 +428,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 43,
             query: game::GameQuery::TownScreen { town: 2 },
         },
-        // E24 L3 (v170).
+        // E24 L3 (v171).
         ClientMessage::GameQuery {
             seq: 44,
             query: game::GameQuery::Tile {
@@ -444,7 +461,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 46,
             query: game::GameQuery::Rumour,
         },
-        // E24 L5 (v170).
+        // E24 L5 (v171).
         ClientMessage::GameQuery {
             seq: 146,
             query: game::GameQuery::Biography { hero: 3 },
@@ -459,7 +476,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
                 steps: held_steps(),
             },
         },
-        // E24 L10 (v170).
+        // E24 L10 (v171).
         ClientMessage::GameQuery {
             seq: 48,
             query: game::GameQuery::Income,
@@ -1446,6 +1463,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         left_ms: u32::MAX,
                         running: true,
                     },
+                    begins: true,
                 }),
                 level_up: Some(game::Timer {
                     left_ms: 60_000,
@@ -1561,7 +1579,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     pictures: game::PuzzlePictures {
                         palette: vec![game::TilePicture([4, 21, 0, 0, 0, 0, 2])],
                         tiles: vec![0, 1],
-                        // E24 L8 (v170): a tile open off the map, its edge's picture.
+                        // E24 L8 (v171): a tile open off the map, its edge's picture.
                         edges: vec![game::PuzzleEdge(0, 33)],
                         templates: vec![game::TemplatePicture {
                             def: "AVLtree0.def".into(),
@@ -1706,7 +1724,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                 },
                                 formation: game::Formation::Tight,
                                 tactics: true,
-                                // v170 (E24 L5): its owner's quest log.
+                                // v171 (E24 L5): its owner's quest log.
                                 quests: vec![game::QuestLogEntry {
                                     object_type: 83,
                                     anchor: game::Pos {
@@ -1717,7 +1735,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                     mission: game::QuestMission::Level { level: 12 },
                                     deadline: Some(28),
                                     reward: None,
-                                    // v170 (E24 L9): its variant and its seer.
+                                    // v171 (E24 L9): its variant and its seer.
                                     variant: 2,
                                     seer: Some(47),
                                     hero: None,
@@ -1774,7 +1792,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 screen: None,
             },
         },
-        // E24 L3 (v170): a tile beside the view, one with guards and none.
+        // E24 L3 (v171): a tile beside the view, one with guards and none.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 45,
@@ -1886,7 +1904,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 }),
             },
         },
-        // E24 L10 (v170): the day's income, and none.
+        // E24 L10 (v171): the day's income, and none.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 55,
@@ -1908,7 +1926,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 51,
             answer: game::GameAnswer::Rumour { rumour: None },
         },
-        // E24 L5 (v170): a hero's biography of the map's, and none.
+        // E24 L5 (v171): a hero's biography of the map's, and none.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 146,
@@ -2261,7 +2279,7 @@ pub(super) fn moves() -> game::Moves {
         steps: vec![2, 8 + 3, 0, 3 * 8 + 2],
         left: vec![1401, 1201, 0, 1301],
         guarded: vec![2],
-        // v170 (E24 L5): a town another team's army defends.
+        // v171 (E24 L5): a town another team's army defends.
         defended: vec![game::Pos {
             x: 9,
             y: 4,
@@ -2420,6 +2438,22 @@ fn the_json_is_serdes_default_enum_form() {
     assert_eq!(
         text(&ClientMessage::TurnBegun { day: 8 }),
         r#"{"TurnBegun":{"day":8}}"#
+    );
+    let screen = |screen| text(&ClientMessage::ScreenBegun { screen });
+    assert_eq!(
+        screen(game::BegunScreen::Battle {
+            heroes: [Some(3), None],
+            tile: game::Pos {
+                x: 5,
+                y: 6,
+                level: 0,
+            },
+        }),
+        r#"{"ScreenBegun":{"screen":{"Battle":{"heroes":[3,null],"tile":{"x":5,"y":6,"level":0}}}}}"#
+    );
+    assert_eq!(
+        screen(game::BegunScreen::LevelUp { hero: 3, level: 9 }),
+        r#"{"ScreenBegun":{"screen":{"LevelUp":{"hero":3,"level":9}}}}"#
     );
     assert_eq!(
         serde_json::to_string(&ServerMessage::GameAsked {
@@ -2760,7 +2794,7 @@ fn the_json_is_serdes_default_enum_form() {
         serde_json::to_string(&puzzle).unwrap(),
         r#"{"palette":[[4,21,0,0,0,0,2]],"tiles":[0,1,1],"templates":[],"objects":[[20,3,0]]}"#
     );
-    // E24 L8 (v170): the tiles open but off the map, `[place, frame]`, left out where none is.
+    // E24 L8 (v171): the tiles open but off the map, `[place, frame]`, left out where none is.
     let edged = game::PuzzlePictures {
         edges: vec![game::PuzzleEdge(19, 16)],
         ..puzzle.clone()

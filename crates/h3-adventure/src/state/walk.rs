@@ -320,6 +320,28 @@ impl WalkPlan {
             .is_none_or(|&(_, stop)| stop)
     }
 
+    /// Whether the walk ends with a visit from the tile its last step leaves the hero on, of what
+    /// stands on the path's last tile (an object or a hero not entered; E24's last task, L7): the
+    /// original's walk makes it by a step of its own (`visit_from_neighbour`, from
+    /// `hero_move_step` 0x4805E0) and reads the input before it (`hero_move_loop` 0x407F80), so a
+    /// host's step makes it alone and a stop before it leaves it unmade (GAM-DEC-014).
+    pub const fn visits_from_beside(&self) -> bool {
+        ends_beside(
+            matches!(self.end, WalkEnd::Arrive { .. }),
+            self.path.len(),
+            self.steps.len(),
+        )
+    }
+
+    /// Whether the walk's end is a step of its own, behind its last: a visit from beside
+    /// ([`Self::visits_from_beside`]), or the path's last step where the points left do not pay it,
+    /// tried and not made, which takes them (ADV-MOV-006, MCL-Q189 (a)). The original's walk tries it
+    /// in a pass of its own too, the input read before it (0x407F80), so a stop before it leaves the
+    /// hero its points (GAM-DEC-014).
+    pub const fn ends_by_a_step(&self) -> bool {
+        self.visits_from_beside() || matches!(self.end, WalkEnd::Unpaid)
+    }
+
     /// The tile the walk's first `taken` steps leave the hero on.
     fn tile_after(&self, taken: usize) -> Pos {
         taken
@@ -327,6 +349,13 @@ impl WalkPlan {
             .and_then(|step| self.path.get(step).copied())
             .unwrap_or(self.start)
     }
+}
+
+/// Whether a move along a path of `path` tiles ends beside its last one: it goes to the path's end
+/// (`arrives`: no event's stop, no cut) in `walked` steps, fewer than its tiles
+/// ([`WalkPlan::visits_from_beside`]).
+const fn ends_beside(arrives: bool, path: usize, walked: usize) -> bool {
+    arrives && walked < path
 }
 
 /// The game state hash's part of a held walk (F5, game state hash v46).
@@ -427,7 +456,8 @@ impl MovePoints {
 
 impl AdventureState {
     /// `Walk` (F5, ADV-MOV-013, GAM-DEC-014): `MoveHero`'s plan ([`Self::plan_move`], the same
-    /// errors), then a plan of at most one step runs whole ([`Self::run_plan`]: nothing held);
+    /// errors), then a plan of at most one step, an end by a step of its own one more
+    /// ([`WalkPlan::ends_by_a_step`]), runs whole ([`Self::run_plan`]: nothing held);
     /// otherwise its first step is taken ([`Self::walk_step`]) and the rest returned as the
     /// outcome's walk in progress, the outcome holding nothing else.
     ///
@@ -443,7 +473,9 @@ impl AdventureState {
         sink: &mut S,
     ) -> Result<AdventureOutcome, AdventureCommandError> {
         let plan = self.plan_move(rules, (player, id), path, (true, None))?;
-        if plan.walked <= 1 {
+        let goes_on = matches!(plan.end, PlanEnd::Arrive { .. } | PlanEnd::Unpaid);
+        let one_more = ends_beside(goes_on, path.len(), plan.walked);
+        if plan.walked + usize::from(one_more) <= 1 {
             return Ok(self.run_plan(rules, (player, id), path, plan, turn, sink));
         }
         let walk = WalkPlan {
@@ -583,8 +615,8 @@ impl AdventureState {
         self.end_move(rules, (player, walk.hero, index), ends, end, turn, sink)
     }
 
-    /// The end of a walk its owner stopped after `taken` steps, short of its last (ADV-MOV-013;
-    /// [`Self::walk_on`]'s stop node): nothing visited (the original's stopped walk returned no
+    /// The end of a walk its owner stopped after `taken` steps, short of its last or before its
+    /// visit from beside (ADV-MOV-013; [`Self::walk_on`]'s stop node): nothing visited (the original's stopped walk returned no
     /// object, 0x4080E9), a garrison of the team crossed without its exchange (D-59), the hero's
     /// points those of its last step, the rest of the path dropped. A guard of the tile does not
     /// attack while `ADV-QUIRK-72` is on (`quirk.adventure.stopped_flight_unguarded`: the
@@ -619,8 +651,9 @@ impl AdventureState {
     /// to the step `stop` ([`Self::walk_step`]) and its owner's stop there ([`Self::walk_on`],
     /// [`Self::walk_stopped`]). By construction it leaves what those commands leave, so a player
     /// gains nothing by it, and it is refused for no reason that reads a tile but `Walk`'s own: a
-    /// walk that ends by `stop` (an event, the compromise's cut, a visit from that tile) ends as
-    /// it does ([`Self::walk_end`]), told by no refusal.
+    /// walk that ends by `stop` (an event, the compromise's cut, a visit from that tile, before
+    /// which the walk itself may be stopped) ends as it does ([`Self::walk_end`]), told by no
+    /// refusal.
     ///
     /// # Errors
     ///

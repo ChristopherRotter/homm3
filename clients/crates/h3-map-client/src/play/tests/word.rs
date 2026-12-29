@@ -54,7 +54,7 @@ fn a_server_s_turn_s_time_starts_as_the_view_begins_it() {
     // A turn that passed on has no word to begin.
     let words = || {
         let begun = |e: &&h3_protocol::session::game::GameEntry| {
-            matches!(e, h3_protocol::session::game::GameEntry::Begun(_))
+            matches!(e, h3_protocol::session::game::GameEntry::Begun(..))
         };
         host.journal(1).iter().filter(begun).count()
     };

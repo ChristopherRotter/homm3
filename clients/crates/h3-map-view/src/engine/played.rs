@@ -71,6 +71,7 @@ use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
 use toml::{Table, Value};
 
 use super::gains::{Gained, Gains};
+use super::steps::{Stream, Walker, revealed};
 use super::visits::winner;
 use super::{Art, Creatures, Loaded, Refused, after, changes, int, panels, resume, row};
 use crate::art::told::ToldArt;
@@ -83,7 +84,7 @@ use crate::objects;
 use crate::reach::TownAfter;
 use crate::scholar::{self, Scholar};
 use crate::tables::TownArt;
-use crate::timeline::{CastSeen, Direction, Halt, Leap, Move, Sea, SeenHero, Sighted};
+use crate::timeline::{CastSeen, Direction, Halt, Later, Leap, Move, Sea, SeenHero, Sighted};
 use crate::town::{self, fired::Fired};
 use crate::turn;
 
@@ -146,6 +147,8 @@ pub struct Played {
     /// ([`Visit::levels`]; since E24 M4 T6, the reviewer's R2-3, the record's start's experience
     /// is no longer followed through the tables' thresholds).
     pub levels: Vec<Leveled>,
+    /// The viewer's walk in progress as the record ends (L7), to read its steps on; play's alone.
+    pub walker: Option<Walker>,
     /// Each of [`Played::moves`]' hero, the record's id (E24 M4 T4c: a hero's walks chain from
     /// where its last left it).
     pub walkers: Vec<u16>,
@@ -735,7 +738,8 @@ struct Open {
     radius: i32,
     /// Whether the hero can still move then ([`Move::can_move`]).
     can_move: Option<bool>,
-    before: Vec<Pos>,
+    /// The view's bits before it.
+    before: Vec<WireU64>,
     end: Option<Pos>,
     /// The hero's steps the record tells (E24 M4 T6: [`Move::stops`]).
     steps: usize,
@@ -749,6 +753,8 @@ struct Open {
     sighted: Sighted,
     /// Its hero flies ([`flies`]).
     flying: bool,
+    /// Streamed step by step (`Walk`: L7, `super::steps`).
+    stream: Option<Stream>,
 }
 
 /// The walks and turns of `loaded`'s record (the module's documentation), its map's art `art`
@@ -907,6 +913,14 @@ pub fn played_drawn(
     for (i, message) in messages.iter().map(|(i, m)| (*i, &**m)).skip(1) {
         let art = told.as_ref().map_or(file_art, |t| &t.art);
         match message {
+            // The walk's own stop (L7): what its steps tell goes on.
+            ServerMessage::GameAccepted {
+                command:
+                    GameCommand::Answer {
+                        answer: Answer::Stop {},
+                    },
+                ..
+            } if (open.as_mut().and_then(|w| w.stream.as_mut())).is_some_and(Stream::stop) => {}
             ServerMessage::GameAccepted { command, .. } => {
                 starting = None;
                 close(
@@ -940,6 +954,7 @@ pub fn played_drawn(
                     GameCommand::Adventure {
                         command:
                             command @ (AdventureCommand::MoveHero { hero, path }
+                            | AdventureCommand::Walk { hero, path, .. }
                             | AdventureCommand::FlyTo { hero, path, .. }),
                     } => {
                         let tiles = path[..steps(command, path.len())]
@@ -978,7 +993,7 @@ pub fn played_drawn(
                             left: Vec::new(),
                             radius: scouting(&observation, *hero, rules),
                             can_move: None,
-                            before: explored(&observation, art),
+                            before: observation.adventure.explored.clone(),
                             end: None,
                             steps: 0,
                             sea: None,
@@ -986,6 +1001,8 @@ pub fn played_drawn(
                             boats: core::mem::take(&mut told_boats),
                             sighted: core::mem::take(&mut told_sighted),
                             flying: flies(&observation, *hero, rules),
+                            stream: matches!(command, AdventureCommand::Walk { .. })
+                                .then(Stream::default),
                         });
                     }
                     GameCommand::Answer { answer } => {
@@ -1043,6 +1060,8 @@ pub fn played_drawn(
                 }
             }
             ServerMessage::GameEvents { n, events } => {
+                // A streamed walk's step, or its end (L7): its own opening and close are no visit's.
+                let closed = open.as_mut().and_then(|walk| walk.command(events));
                 leaping = false;
                 // The visit that goes on after its guard's (E24 L4): one of its own.
                 let next = resume::next(events, &visits, (&observation, &loaded.creatures));
@@ -1053,7 +1072,11 @@ pub fn played_drawn(
                 }
                 // A visit's events, their creatures by the original's numbers (E24 M5 T4c).
                 if let Some(visit) = visits.last_mut().filter(|_| visiting) {
-                    let numbered = events.iter().map(|e| loaded.creatures.event(e));
+                    let own = |&(k, e): &(usize, &GameEvent)| {
+                        Some(k) != closed && !matches!(e, GameEvent::WalkOpened { .. })
+                    };
+                    let numbered = (events.iter().enumerate().filter(own))
+                        .map(|(_, e)| loaded.creatures.event(e));
                     match visit.answers.last_mut() {
                         Some((_, after)) => after.extend(numbered),
                         None => visit.events.extend(numbered),
@@ -1486,55 +1509,22 @@ pub fn played_drawn(
                     .last_mut()
                     .filter(|v| visiting && open.is_none() && !v.answers.is_empty());
                 let before = observation.adventure.explored.clone();
-                let types: Vec<(u16, u8)> = (observation.heroes.iter())
-                    .filter_map(|h| u8::try_from(h.hero_type).ok().map(|t| (h.id, t)))
-                    .collect();
-                observation.reveal(reveal);
                 // What it shows of the map's objects (E24 M5 T8, R2-10): the answer's, else the
-                // open walk's, else the next walk's (as its boats). Play's what it told first
-                // (E24 M8 T2b3b2).
-                let numbers = (rules, &loaded.creatures, templates);
-                let seen = (&observation, &reveal.adventure.objects[..]);
-                let mut sighted = match (told.as_mut(), &loaded.file) {
-                    (Some(t), _) => {
-                        let held = (t.reveal(&reveal.adventure.pictures, &observation.adventure))
-                            .map_err(Refused::Told)?
-                            .start;
-                        changes::resolve_dwellings(t, held, by);
-                        // One added in play that the view shows only now (E24 M8 T9, R3-7).
-                        let added = changes::add_missing(t, &reveal.adventure.objects, by);
-                        let mut sighted = super::sighted_told((t, held), by, seen, &before);
-                        sighted.added = added;
-                        sighted
-                    }
-                    (None, Some(file)) => {
-                        let objects = (&file.raw, &file.setup.map.objects[..], &kept[..]);
-                        super::sighted(objects, file_art, numbers, seen, &before)
-                    }
-                    (None, None) => return Err(Refused::Setup),
-                };
+                // open walk's, else the next walk's (as its boats).
+                let file = (loaded.file.as_ref()).map(|file| (file, file_art, &kept[..]));
+                let mut sighted = revealed(
+                    reveal,
+                    &mut observation,
+                    (told.as_mut(), file),
+                    (&known, &mut looks),
+                    by,
+                )?;
                 let art = told.as_ref().map_or(file_art, |t| &t.art);
-                // The heroes it brings into sight (E24 M5 T12a, MCL-Q94 (a)); since E24 M8 T9 one
-                // seen before too, where it stands now.
-                let came = looks_of(&reveal.adventure.heroes, &observation, rules);
-                changes::look(&mut looks, &known, &came);
-                sighted.heroes.extend(came.iter().map(|&(_, seen)| seen));
-                // What it hides again (E24 M8 T9, R3-1).
-                sighted.hidden = hidden_since(&observation, art, &before);
-                if let Some(told) = &told {
-                    let find = |t: u16, at: WirePos| told.find_at((t, at), &[]);
-                    changes::towns_shown(&reveal.towns, &observation, &find, by, &mut sighted);
-                }
-                let type_of = |id: u16| types.iter().find(|(h, _)| *h == id).map(|&(_, t)| t);
-                changes::lost(&reveal.lost, &type_of, &mut sighted);
                 // The empty boats it shows (E24 M4 T6, the reviewer's R3-3): the open walk's, else
                 // the next walk's or table's.
                 let boats = reveal.adventure.boats.iter().filter_map(live_boat);
                 match (open.as_mut(), casts.last_mut().filter(|_| casting)) {
-                    (Some(walk), _) => {
-                        walk.boats.extend(boats);
-                        walk.sighted.add(sighted);
-                    }
+                    (Some(walk), _) => walk.shown(boats.collect(), sighted),
                     // A cast's own (E24 M6 T8, R4-3): neither the next walk's nor told apart.
                     (None, Some(cast)) => {
                         cast.boats.extend(boats);
@@ -1603,12 +1593,18 @@ pub fn played_drawn(
                 let numbers = (rules, &loaded.creatures);
                 opening_fired = town::fired::of(events, &observation, art, numbers, picks);
             }
-            ServerMessage::GameTurn { .. } => close(
-                &mut open,
-                &observation,
-                (art, &visits),
-                (&mut moves, &mut ends, &mut walkers),
-            ),
+            // (A streamed walk's stop alone is its owner's to give until its end, L7.)
+            ServerMessage::GameTurn { .. } => {
+                if let Some(over) = open.take_if(|walk| !walk.goes_on()) {
+                    visiting &= !unvisited(&over, &mut visits, visiting);
+                    close(
+                        &mut Some(over),
+                        &observation,
+                        (art, &visits),
+                        (&mut moves, &mut ends, &mut walkers),
+                    );
+                }
+            }
             ServerMessage::GameSnapshot {
                 observation: snapshot,
                 ..
@@ -1650,6 +1646,10 @@ pub fn played_drawn(
         }
     }
     let art = told.as_ref().map_or(file_art, |t| &t.art);
+    let walking = open.as_ref().filter(|w| w.goes_on()).map(|w| w.hero);
+    if let Some(walk) = &open {
+        unvisited(walk, &mut visits, visiting);
+    }
     close(
         &mut open,
         &observation,
@@ -1705,6 +1705,8 @@ pub fn played_drawn(
         between,
         defended,
         names: super::hero_names(&observation),
+        walker: (walking.zip(told.clone()))
+            .map(|(hero, told)| Walker::new(hero, told, observation, (known, looks))),
         told,
         fired,
         before: last_began,
@@ -1837,6 +1839,7 @@ fn command_of(command: &GameCommand) -> Command {
         GameCommand::Adventure {
             command:
                 command @ (AdventureCommand::MoveHero { hero, path }
+                | AdventureCommand::Walk { hero, path, .. }
                 | AdventureCommand::FlyTo { hero, path, .. }),
         } => path[..steps(command, path.len())]
             .last()
@@ -2409,6 +2412,46 @@ fn level_up(
     })
 }
 
+impl Open {
+    /// A command's `events` begin: the place of the event that closes the streamed walk, if one
+    /// does ([`Stream::command`]).
+    fn command(&mut self, events: &[GameEvent]) -> Option<usize> {
+        let points = self.left.last().copied().flatten();
+        let points = points.and_then(|points| u32::try_from(points).ok());
+        let path = (self.hero, self.tiles.len());
+        (self.stream.as_mut())?.command(events, path, (self.steps, points))
+    }
+
+    /// Whether its next step, or its stop, is still to come.
+    fn goes_on(&self) -> bool {
+        self.stream.as_ref().is_some_and(Stream::open)
+    }
+
+    /// The empty `boats` and what else a reveal shows: its own, or a later step's of a streamed one.
+    fn shown(&mut self, boats: Vec<LiveBoat>, sighted: Sighted) {
+        let later = Later { boats, sighted };
+        let own = match &mut self.stream {
+            Some(stream) => stream.reveal(later),
+            None => Some(later),
+        };
+        if let Some(own) = own {
+            self.boats.extend(own.boats);
+            self.sighted.add(own.sighted);
+        }
+    }
+}
+
+/// Whether the streamed `walk` visited nothing, in progress or stopped by its owner (L7): its visit,
+/// the last of `visits` where it is `visiting`, taken away.
+fn unvisited(walk: &Open, visits: &mut Vec<Visit>, visiting: bool) -> bool {
+    let none = |s: &Stream| s.open() || s.halted();
+    let unvisited = walk.stream.as_ref().is_some_and(none);
+    if unvisited && visiting {
+        visits.pop();
+    }
+    unvisited
+}
+
 /// Why the walk `walk` ended on the tile before its path's last, its visit `visit`'s events told
 /// and `observation` folded ([`Move::halt`]): an event there, its guards' battle too; else a last
 /// step the points left did not pay (ADV-MOV-006, MCL-Q189 (a)), which no visit from beside leaves:
@@ -2471,26 +2514,30 @@ fn close(
         return;
     };
     let steps = walk.tiles.len();
-    let revealed: Vec<Pos> = explored(observation, art)
-        .into_iter()
-        .filter(|t| !walk.before.contains(t))
-        .collect();
+    let revealed = explored_since(observation, art, &walk.before);
     // The record's walk short of its path (E24 M4 T6): its last node visited from beside, or
     // stopped on the way after its last step told.
     let stops = (walk.steps < steps).then_some(walk.steps);
+    // One in progress, or its owner's stop (L7), ended by nothing it met.
+    let short = walk.goes_on() || walk.stream.as_ref().is_some_and(Stream::halted);
     let visit = visits.last().filter(|v| v.walk == out.len());
-    let halt = halted(&walk, visit, observation, art);
+    let halt = (!short)
+        .then(|| halted(&walk, visit, observation, art))
+        .flatten();
     let last = match stops {
-        Some(n) if n + 1 < steps || halt == Some(Halt::Event) => n.saturating_sub(1),
+        Some(n) if n + 1 < steps || short || halt == Some(Halt::Event) => n.saturating_sub(1),
         _ => steps.saturating_sub(1),
     };
+    let stops = stops.filter(|_| !walk.goes_on());
     let taken = walk.steps.min(steps);
+    let goes_on = walk.goes_on();
     let points = left_by_step(&walk.left, walk.points, (last, steps));
     let per_step = stepped(&walk.tiles[..taken], revealed, (walk.radius, steps));
     out.push(Move {
         tiles: walk.tiles,
         points,
-        can_move: walk.can_move,
+        // The engine's word is the walk's at its end, not a step's on the way (L7).
+        can_move: walk.can_move.filter(|_| !goes_on),
         revealed: per_step,
         sea: walk.sea,
         battle: walk.battle,
@@ -2499,6 +2546,7 @@ fn close(
         halt,
         sighted: walk.sighted,
         flying: walk.flying,
+        stream: walk.stream.and_then(|stream| stream.told(taken)),
     });
     ends.push(walk.end);
     walkers.push(walk.hero);
@@ -2726,15 +2774,13 @@ fn month_calendar((name, kind): NamedMonth, creatures: &Creatures) -> Value {
     }
 }
 
-/// The viewer's explored tiles, level by level, row by row (the view's bits; a map is at most 252
-/// tiles a side).
-fn explored(observation: &GameObservation, art: &MapArt) -> Vec<Pos> {
-    explored_since(observation, art, &[])
-}
-
-/// The viewer's explored tiles that the view's bits `before` did not hold, as [`explored`] orders
-/// them (E24 M5 T4c: an answer's reveal).
-fn explored_since(observation: &GameObservation, art: &MapArt, before: &[WireU64]) -> Vec<Pos> {
+/// The viewer's explored tiles that the view's bits `before` did not hold, level by level, row by
+/// row (a map is at most 252 tiles a side; E24 M5 T4c: an answer's reveal, a walk's).
+pub(super) fn explored_since(
+    observation: &GameObservation,
+    art: &MapArt,
+    before: &[WireU64],
+) -> Vec<Pos> {
     let a = &observation.adventure;
     let stride = usize::from(a.stride);
     let size = u8::try_from(art.size).unwrap_or(u8::MAX);
@@ -2757,8 +2803,12 @@ fn explored_since(observation: &GameObservation, art: &MapArt, before: &[WireU64
 }
 
 /// The viewer's tiles that the view's bits `before` held explored and the view's do not now, as
-/// [`explored`] orders them (E24 M8 T9, R3-1: a Cover of Darkness's hide).
-fn hidden_since(observation: &GameObservation, art: &MapArt, before: &[WireU64]) -> Vec<Pos> {
+/// [`explored_since`] orders them (E24 M8 T9, R3-1: a Cover of Darkness's hide).
+pub(super) fn hidden_since(
+    observation: &GameObservation,
+    art: &MapArt,
+    before: &[WireU64],
+) -> Vec<Pos> {
     let now = &observation.adventure.explored;
     if before.iter().zip(now).all(|(b, n)| b.0 & !n.0 == 0) {
         return Vec::new();
@@ -2773,7 +2823,7 @@ fn hidden_since(observation: &GameObservation, art: &MapArt, before: &[WireU64])
 /// colour, its boat under its owner's flag, facing right), with the mouse-over's facts (its type,
 /// whether the view's looks name it: since E24 M6 T3a, MCL-Q61); one whose type `observation`
 /// (the view with the reveal folded) does not hold, or off the map's range, left out.
-fn looks_of(
+pub(super) fn looks_of(
     revealed: &[MapHero],
     observation: &GameObservation,
     rules: &GameRuleset,

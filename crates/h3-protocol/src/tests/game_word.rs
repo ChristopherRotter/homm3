@@ -14,8 +14,8 @@ use crate::codec;
 use crate::map::game::manifest;
 use crate::session::ConnId;
 use crate::session::game::{
-    Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameRestoreError, GameSession,
-    Spectators,
+    Began, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameRestoreError,
+    GameSession, Spectators,
 };
 use crate::wire::game::{GameClock, GameCommand, GameReject, Timer};
 use crate::wire::{ClientMessage, ServerMessage};
@@ -122,7 +122,7 @@ fn a_turns_timer_starts_at_its_players_word() {
     assert_eq!(begun(&mut s, 0, 1), [turn(60_000, false)]);
     assert_eq!(
         entries(&mut s),
-        [GameEntry::Elapsed(9_000), GameEntry::Begun(P0)]
+        [GameEntry::Elapsed(9_000), GameEntry::Begun(P0, Began::Turn)]
     );
     // Said again (a seat that came back), nothing.
     s.elapse(29_000, &mut out);
@@ -217,13 +217,13 @@ fn a_restore_keeps_the_wait_and_the_word() {
     assert_eq!(view(&r, P0), turn(60_000, true));
     begun(&mut s, 0, 1);
     journal.extend(entries(&mut s));
-    assert_eq!(journal.last(), Some(&GameEntry::Begun(P0)));
+    assert_eq!(journal.last(), Some(&GameEntry::Begun(P0, Began::Turn)));
     let mut r = reopen(&journal).unwrap();
     send(&mut r, conn(1), join(1, Some(&token(P1))));
     r.elapse(1_000_000, &mut out);
     assert_eq!(view(&r, P0), turn(60_000, false));
     // A player the game does not have: another game's journal.
-    journal.push(GameEntry::Begun(PlayerId::new(7)));
+    journal.push(GameEntry::Begun(PlayerId::new(7), Began::Turn));
     let at = journal.len() - 1;
     assert_eq!(
         reopen(&journal).err(),

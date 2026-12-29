@@ -4,10 +4,9 @@ Pre-refined tasks of the wog lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-Epic: `docs/epics/E35-wog.md` (increment 2, the pack, in progress; 3 to 14 cut). Each task's scope in full is in the epic's "Increment 2". T2b onwards is released (decision 23, 2026-12-28). Done: T2a (2026-12-04), T2b and T2c1 (2026-12-29: `packs/wog/`, 25 creatures, `h3-harvest --wog`), T2c2 (2026-12-29: 18 artifacts).
+Epic: `docs/epics/E35-wog.md` (increment 2, the pack, in progress; 3 to 14 cut). Each task's scope in full is in the epic's "Increment 2". T2b onwards is released (decision 23, 2026-12-28). Done: T2a (2026-12-04), T2b and T2c1 (2026-12-29: `packs/wog/`, 25 creatures, `h3-harvest --wog`), T2c2 (2026-12-29: 18 artifacts), T2c3 and T2c4 (2026-12-29: `wog.toml`, the Commanders and the stack
+experience).
 
-- **T2c3 — The Commanders** (`znpc00`, `znpc01`, the creatures 174 to 182; 183 to 191 are the defender's copies). Status: `ready`.
-- **T2c4 — The experience tables** (`crexpbon`, `crexpmod`, `zcrexp`; levels 1 to 7 and single creatures). Status: `ready`.
 - **T2c5 — The map's tables** (the banks, the objects' templates, the 8th level's dwellings, the specialties). Status: `ready`.
 - **T2d — SoD's content changed**, what is left: Resurrection's chance in Necropolis' guild (10 → 0; needs a guild weights' patch, with the town lane), the object names. Status: `ready`.
 - **T2e — The options' table** (the 213 rule options and ERA's toggles with their keys, kinds, defaults, dependencies and increments; each declared in `options.toml` by the increment that builds it). Status: `ready`.
@@ -15,9 +14,8 @@ Epic: `docs/epics/E35-wog.md` (increment 2, the pack, in progress; 3 to 14 cut).
 
 The map import's table (increment 8, format 0x33): HotA's pack has it as `packs/hota/numbers.toml`, written by `h3_harvest::hota::numbers` from the packs' `# original id` (E34 T2b); make WoG's `numbers.toml` the same way, `wog::pack::numbers` then folding into that module (with the hota lane).
 
-After them increment 2's checkpoint with the user: decisions 23 and 24, WOG-Q10, the ADR draft's acceptance
-(decision 21). `packs/README.md`'s paragraph on `wog/` (the battle lane's, `cross-lane`) names the creatures
-alone: bring it up to date once, then.
+After them increment 2's checkpoint with the user: decisions 23 to 25, WOG-Q10, the switch for ERA's
+regeneration (survey §5.2), the ADR draft's acceptance (decision 21).
 
 ## Inbox
 

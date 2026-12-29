@@ -87,6 +87,7 @@ mod panels;
 mod played;
 pub mod popups;
 mod resume;
+mod steps;
 pub mod visits;
 
 pub(crate) use changes::word as first_count_of;
@@ -103,6 +104,8 @@ pub use played::{
     Played, REVISIT, Taught, Visit, cut, follow, follows, leveled, pickup, played, played_drawn,
     told_level,
 };
+
+pub use steps::{StepTold, Walker};
 
 /// A random hero (class 70): the import places it as a hero, not a static object.
 const RANDOM_HERO: u32 = 70;

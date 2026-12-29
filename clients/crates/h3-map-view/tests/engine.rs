@@ -45,6 +45,8 @@ mod popups;
 mod resumed;
 #[path = "engine/spoiled.rs"]
 mod spoiled;
+#[path = "engine/steps.rs"]
+mod steps;
 
 /// The map: Red's hero beside the objects, Blue's in its sight, Purple's far off; a water tile with
 /// an empty boat; a random resource, monster, artifact and dwelling, Red's sawmill and a pile of

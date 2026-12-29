@@ -43,9 +43,9 @@ use crate::reach::{
 use crate::sound::Cue;
 use crate::timeline::screens::{Dig, DigAsked, ScreenAsked, Shut};
 use crate::timeline::{
-    Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
-    HostClose, KingdomAsked, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed,
-    Unplayable,
+    Action, Answer, Attacked, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
+    HostClose, HostWalks, KingdomAsked, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted,
+    Start, StepAsked, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -340,6 +340,18 @@ impl Replay {
         self.l.level_open()
     }
 
+    /// Whether a battle of the viewer's is under way as far as the loop ran ([`Loop::fights`]).
+    #[must_use]
+    pub const fn fights(&self) -> bool {
+        self.l.fights()
+    }
+
+    /// Whether a hidden battle's question is open as far as the loop ran ([`Loop::hidden_open`]).
+    #[must_use]
+    pub fn hidden_open(&self) -> bool {
+        self.l.hidden_open()
+    }
+
     /// The battle whose wait shows as far as the loop ran (E24 M8 T6b3, [`Loop::wait_open`]).
     #[must_use]
     pub fn wait_open(&self) -> Option<u32> {
@@ -509,6 +521,19 @@ impl Replay {
         said
     }
 
+    /// The walks the waiting viewer missed shown from `t` on, after the turns told so far, before what
+    /// the host then opens over the map, its hero there selected with `on` (E24 M8, MCL-Q193,
+    /// [`Loop::show_walks`]): known to the loop from 0 on, it runs again from the latest change kept
+    /// before `t`; over once the map is settled ([`Replay::settled`]). The word as told, for the
+    /// headless check.
+    pub fn show_walks(&mut self, t: u32, on: Option<Attacked>) -> HostWalks {
+        let after = self.l.told_turns();
+        let walks = HostWalks { at: t, after, on };
+        self.each(|l| l.show_walks(walks));
+        self.again_from(t.max(1));
+        walks
+    }
+
     /// The last town's warning `dialog` of the End Turn whose change asked the host at `t` (E24 M8
     /// T8b, [`Loop::warn_turns`]), the loop run again from before it.
     pub fn warn_turns(&mut self, t: u32, dialog: &Arc<MessageBox>) {
@@ -544,6 +569,13 @@ impl Replay {
     #[must_use]
     pub fn dialog_asked(&self) -> Option<u32> {
         self.l.dialog_asked()
+    }
+
+    /// The host's own dialog opened over the map at `t` (E24 M8, [`Loop::open_dialog`]), known to the
+    /// loop until [`Replay::close_dialog`].
+    pub fn open_dialog(&mut self, t: u32) {
+        self.each(|l| l.open_dialog(t));
+        self.again_from(t.max(1));
     }
 
     /// Whether that dialog is Save's screen, by its key ([`Loop::save_asked`]; E24 M8).
@@ -827,6 +859,33 @@ impl Replay {
     /// just before what ended it, which the loop is run again for.
     pub fn add_finds(&mut self, finds: &[Found]) {
         self.each(|l| l.add_finds(finds));
+    }
+
+    /// The next step of the streamed walk under way, or its stop, asked of the host as far as the
+    /// loop ran (E24's last task, L7, [`Loop::step_asked`]).
+    #[must_use]
+    pub const fn step_asked(&self) -> Option<StepAsked> {
+        self.l.step_asked()
+    }
+
+    /// How long a step of the viewer's walk takes (L7, [`Loop::step_ms`]).
+    #[must_use]
+    pub fn step_ms(&self) -> u32 {
+        self.l.step_ms()
+    }
+
+    /// Whether a message that ends the streamed walk under way waits, as far as the loop ran (L7,
+    /// [`Loop::stopping`]).
+    #[must_use]
+    pub fn stopping(&self) -> bool {
+        self.l.stopping()
+    }
+
+    /// The engine's walks with what the host told of the one under way by `t`, and the finds its end
+    /// tells (L7, [`Loop::tell_walk`]), the loop run again from before `t`.
+    pub fn tell_walk(&mut self, t: u32, moves: &Arc<Vec<Move>>, finds: &[Found]) {
+        self.each(|l| l.tell_walk(moves, finds));
+        self.again_from(t.max(1));
     }
 
     /// The walk `asked` refused by the engine (E24 M5 T4a), the loop run again from before it.

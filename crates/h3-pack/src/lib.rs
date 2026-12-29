@@ -16,14 +16,15 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use h3_content::{
-    Affects, ArtifactClass, ArtifactDef, ArtifactSlotDef, ArtifactSlotOverride, CompileError,
-    ContentKey, ContentPack, CreatureAbility, CreatureAbilityDef, CreatureDef, CreatureFlag,
-    CreatureInfoDef, CreatureOverride, CreaturePatch, CreatureSelector, CreatureStat, FactionDef,
-    HeroClassDef, HeroClassOverride, HeroClassPatch, HeroEffect, HeroEffectDef, HeroOverride,
-    HeroParamsDef, HeroPatch, HeroTypeDef, KeyError, OptionDecl, OptionKind, OptionRequirement,
-    OptionValue, PackManifest, ProfileDef, RAISED_LEVELS, RaisedCreature, ResourceDef, Ruleset,
-    SecondarySkillDef, SpellCategory, SpellDef, SpellGrant, SpellSchoolDef, SpellScope,
-    StartingStackDef, SwitchDef, TerrainDef,
+    Affects, ArtifactClass, ArtifactDef, ArtifactOverride, ArtifactPatch, ArtifactSlotDef,
+    ArtifactSlotOverride, CompileError, ContentKey, ContentPack, CreatureAbility,
+    CreatureAbilityDef, CreatureDef, CreatureFlag, CreatureInfoDef, CreatureOverride,
+    CreaturePatch, CreatureSelector, CreatureStat, FactionDef, HeroClassDef, HeroClassOverride,
+    HeroClassPatch, HeroEffect, HeroEffectDef, HeroOverride, HeroParamsDef, HeroPatch, HeroTypeDef,
+    KeyError, OptionDecl, OptionKind, OptionRequirement, OptionValue, PackManifest, ProfileDef,
+    RAISED_LEVELS, RaisedCreature, ResourceDef, Ruleset, SecondarySkillDef, SpellCategory,
+    SpellDef, SpellGrant, SpellOverride, SpellPatch, SpellSchoolDef, SpellScope, StartingStackDef,
+    SwitchDef, TerrainDef,
 };
 use serde::{Deserialize, Serialize};
 
@@ -96,6 +97,8 @@ struct PackFile {
     #[serde(default)]
     spell: Vec<SpellDto>,
     #[serde(default)]
+    spell_override: Vec<SpellOverrideDto>,
+    #[serde(default)]
     secondary_skill: Vec<SkillDto>,
     #[serde(default)]
     hero_class: Vec<HeroClassDto>,
@@ -111,6 +114,8 @@ struct PackFile {
     artifact_slot_override: Vec<ArtifactSlotOverrideDto>,
     #[serde(default)]
     artifact: Vec<ArtifactDto>,
+    #[serde(default)]
+    artifact_override: Vec<ArtifactOverrideDto>,
     #[serde(default)]
     profile: Vec<ProfileDto>,
     #[serde(default)]
@@ -239,6 +244,17 @@ struct SpellDto {
     granted_by_name_only: bool,
 }
 
+/// `[[spell_override]]` (pack format v57, E34 M2 T2d2): a spell of the closure gets new numbers
+/// in its data row.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SpellOverrideDto {
+    target: String,
+    cost: Option<[u16; 4]>,
+    power: Option<u16>,
+    effect: Option<[u16; 4]>,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum SpellCategoryDto {
@@ -279,13 +295,15 @@ struct HeroClassDto {
 }
 
 /// `[[hero_class_override]]` (pack format v44, E08 T26b): a hero class of the closure gets new
-/// offer intervals, gated by `fixes` as a creature override.
+/// offer intervals, gated by `fixes` as a creature override; since v57 (E34 M2 T2d2) also new
+/// skill weights (the whole list).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct HeroClassOverrideDto {
     target: String,
     fixes: Option<String>,
     offer_intervals: Option<[u8; 2]>,
+    skill_weights: Option<BTreeMap<String, u8>>,
 }
 
 /// `[[hero]]`: a hero type.
@@ -312,7 +330,8 @@ struct HeroDto {
 
 /// `[[hero_override]]` (pack format v34, E04b T8e): a hero type of the closure gets a new
 /// specialty (the whole list), gated by `fixes` as a creature override; since v55 (E12 T4c) also
-/// new starting skills (the whole list).
+/// new starting skills (the whole list); since v57 (E34 M2 T2d2) a new name and a new starting
+/// army (the whole list).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct HeroOverrideDto {
@@ -320,6 +339,8 @@ struct HeroOverrideDto {
     fixes: Option<String>,
     specialty: Option<Vec<EffectDto>>,
     skills: Option<Vec<HeroSkillDto>>,
+    name: Option<String>,
+    army: Option<Vec<StartingStackDto>>,
 }
 
 #[derive(Deserialize)]
@@ -412,6 +433,17 @@ struct ArtifactDto {
     /// takes.
     #[serde(default)]
     grail: bool,
+}
+
+/// `[[artifact_override]]` (pack format v57, E34 M2 T2d2): an artifact of the closure gets a new
+/// name, value or list of effects.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ArtifactOverrideDto {
+    target: String,
+    name: Option<String>,
+    cost: Option<BTreeMap<String, u32>>,
+    effects: Option<Vec<EffectDto>>,
 }
 
 #[derive(Deserialize)]
@@ -1057,6 +1089,28 @@ fn cost(pack: &str, cost: BTreeMap<String, u32>) -> Result<Vec<(ContentKey, u32)
         .collect()
 }
 
+/// A hero class's skill weights.
+fn weights(pack: &str, list: BTreeMap<String, u8>) -> Result<Vec<(ContentKey, u8)>, KeyError> {
+    list.into_iter()
+        .map(|(k, w)| Ok((reference(pack, &k)?, w)))
+        .collect()
+}
+
+/// A hero's starting army.
+fn starting_army(
+    pack: &str,
+    list: Vec<StartingStackDto>,
+) -> Result<Vec<StartingStackDef>, KeyError> {
+    list.into_iter()
+        .map(|s| {
+            Ok(StartingStackDef {
+                creature: reference(pack, &s.creature)?,
+                count: s.count,
+            })
+        })
+        .collect()
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ProfileDto {
@@ -1192,6 +1246,20 @@ pub fn parse_pack(text: &str) -> Result<ContentPack, PackError> {
             granted_by_name_only: s.granted_by_name_only,
         });
     }
+    let spell_overrides = file
+        .spell_override
+        .into_iter()
+        .map(|o| {
+            Ok(SpellOverride {
+                target: ContentKey::parse(&o.target)?,
+                patch: SpellPatch {
+                    cost: o.cost,
+                    power: o.power,
+                    effect: o.effect,
+                },
+            })
+        })
+        .collect::<Result<Vec<_>, KeyError>>()?;
     let skills = file
         .secondary_skill
         .into_iter()
@@ -1217,11 +1285,7 @@ pub fn parse_pack(text: &str) -> Result<ContentPack, PackError> {
                 faction: reference(&pack_id, &c.faction)?,
                 primary: c.primary,
                 primary_gain: c.primary_gain,
-                skill_weights: c
-                    .skill_weights
-                    .into_iter()
-                    .map(|(k, w)| Ok((reference(&pack_id, &k)?, w)))
-                    .collect::<Result<_, KeyError>>()?,
+                skill_weights: weights(&pack_id, c.skill_weights)?,
                 offer_intervals: c.offer_intervals,
             })
         })
@@ -1235,6 +1299,7 @@ pub fn parse_pack(text: &str) -> Result<ContentPack, PackError> {
                 fixes: o.fixes,
                 patch: HeroClassPatch {
                     offer_intervals: o.offer_intervals,
+                    skill_weights: o.skill_weights.map(|w| weights(&pack_id, w)).transpose()?,
                 },
             })
         })
@@ -1254,16 +1319,7 @@ pub fn parse_pack(text: &str) -> Result<ContentPack, PackError> {
                     .collect::<Result<_, KeyError>>()?,
                 spell_book: h.spell_book,
                 spells: references(&pack_id, &h.spells)?,
-                army: h
-                    .army
-                    .into_iter()
-                    .map(|s| {
-                        Ok(StartingStackDef {
-                            creature: reference(&pack_id, &s.creature)?,
-                            count: s.count,
-                        })
-                    })
-                    .collect::<Result<_, KeyError>>()?,
+                army: starting_army(&pack_id, h.army)?,
                 war_machines: references(&pack_id, &h.war_machines)?,
                 specialty: effects(&pack_id, h.specialty)?,
             })
@@ -1286,6 +1342,8 @@ pub fn parse_pack(text: &str) -> Result<ContentPack, PackError> {
                                 .collect::<Result<_, KeyError>>()
                         })
                         .transpose()?,
+                    name: o.name,
+                    army: o.army.map(|a| starting_army(&pack_id, a)).transpose()?,
                 },
             })
         })
@@ -1356,6 +1414,20 @@ pub fn parse_pack(text: &str) -> Result<ContentPack, PackError> {
             })
         })
         .collect::<Result<Vec<_>, PackError>>()?;
+    let artifact_overrides = file
+        .artifact_override
+        .into_iter()
+        .map(|o| {
+            Ok(ArtifactOverride {
+                target: ContentKey::parse(&o.target)?,
+                patch: ArtifactPatch {
+                    name: o.name,
+                    cost: o.cost.map(|c| cost(&pack_id, c)).transpose()?,
+                    effects: o.effects.map(|e| effects(&pack_id, e)).transpose()?,
+                },
+            })
+        })
+        .collect::<Result<Vec<_>, PackError>>()?;
     let profiles = file
         .profile
         .into_iter()
@@ -1379,6 +1451,7 @@ pub fn parse_pack(text: &str) -> Result<ContentPack, PackError> {
         creature_overrides,
         spell_schools,
         spells,
+        spell_overrides,
         skills,
         hero_classes,
         heroes,
@@ -1387,6 +1460,7 @@ pub fn parse_pack(text: &str) -> Result<ContentPack, PackError> {
         artifact_slots,
         artifact_slot_overrides,
         artifacts,
+        artifact_overrides,
         profiles,
         hero_params,
         switches: file
