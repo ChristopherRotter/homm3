@@ -2149,8 +2149,10 @@ impl<'r> GameSession<'r> {
     /// 4. A hidden battle's human side to act without an open question, in a game with a
     ///    computer (E24 M8 T6c, GAM-BAT-017; [`Self::hidden`]): the computer's command as the
     ///    player's, or its question told (no command; the battle waits for the answer).
-    /// 5. A player whose turn ran out and who fights no battle: its first open decision's
-    ///    default answer, or its turn's end when it has none.
+    /// 5. A player whose turn ran out and who fights no battle: its walk in progress walked out
+    ///    (its next step at once, no pace waited for: the original ends the turn once the hero
+    ///    stands, L7's review, R-l7-4), else its first open decision's default answer, or its
+    ///    turn's end when it has none. A handed-over colour's walk is stopped.
     /// 6. A walk in progress whose pace ran: its next step (E24's last task, L7, [`walking`]).
     ///
     /// In steps 1 and 5 a handed-over colour (`computer_plays`) is the host's computer player's
@@ -2262,7 +2264,9 @@ impl<'r> GameSession<'r> {
             let player = self.walks.due()?;
             return Some(vec![system(SystemCommand::Step { player })]);
         };
-        let step = system(if state.has_decision(player) {
+        let step = system(if state.walk(player).is_some() && !self.computer_plays(player) {
+            SystemCommand::Step { player }
+        } else if state.has_decision(player) {
             SystemCommand::Answer { player }
         } else {
             SystemCommand::EndTurn { player }

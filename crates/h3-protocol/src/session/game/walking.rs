@@ -11,8 +11,10 @@
 //!   game restored (the pace is no entry), has [`STEP_MS`].
 //! - **Whose.** A game of connections' alone: the in-process host asks each step itself
 //!   ([`super::GameSession::system`]), when its player's screen has shown the one before.
-//! - **What ends it.** Its last step; its owner's `Stop`, at once; the end of its turn's time, whose
-//!   default answer is that stop; its player handed over (the computer's answer, or that default).
+//! - **What ends it.** Its last step; its owner's `Stop`, at once; its player handed over (the
+//!   computer's answer, or the walk's default, that stop). **The end of its turn's time** walks it
+//!   out: every step left at once, then the turn's end, as the original's, whose loop reads no clock
+//!   (`hero_move_loop` 0x407B80), ends the turn once the hero stands; the seat gains no time by it.
 //!   A seat's lost connection does not: the walk is its player's order and goes on at its pace, but
 //!   not in a game nobody is in, where no time counts ([`super::GameSession::elapse`]).
 //! - **Who is told what.** Every step is a command of its own, so each viewer is told what it may see

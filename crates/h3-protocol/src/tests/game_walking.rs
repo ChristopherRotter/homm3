@@ -290,17 +290,24 @@ fn a_walk_s_pace_is_bounded() {
 
 // covers: GAM-DEC-014
 #[test]
-fn the_turn_s_end_stops_the_walk_and_its_time_is_counted_through_it() {
+fn the_turn_s_end_walks_the_walk_out_and_its_time_is_counted_through_it() {
     let clock = Clock {
         turn_ms: Some(1_000),
         ..Clock::UNLIMITED
     };
     let (mut s, acting, waiting) = hosted(clock);
-    let (hero, path, _) = path(&s, acting, 5);
+    let (hero, path, moved) = path(&s, acting, 5);
     elapse(&mut s, 700);
     send(&mut s, conn(acting), walk(1, (hero, &path), Some(200)));
+    // Two steps by the clock, the rest at once as the time runs out: he arrives, as by `MoveHero`,
+    // and the turn ends in the same millisecond (L7's review, R-l7-4: the original's).
     elapse(&mut s, 1_100);
-    assert_eq!(at(&s, hero), path[1]);
+    assert_eq!((at(&s, hero), path.len()), (path[4], 5));
+    let points = |s: &GameState| {
+        let hero = s.adventure().hero(h3_contracts::HeroId::new(hero));
+        hero.unwrap().movement
+    };
+    assert_eq!(points(s.state()), points(&moved));
     assert!(s.state().is_acting(waiting) && !s.state().has_decision(acting));
     let system = |command| GameEntry::Command(Actor::System, h3_game::GameCommand::System(command));
     let entries: Vec<GameEntry> = s.drain_entries().collect();
@@ -312,7 +319,9 @@ fn the_turn_s_end_stops_the_walk_and_its_time_is_counted_through_it() {
             GameEntry::Elapsed(200),
             stepped(acting),
             GameEntry::Elapsed(100),
-            system(SystemCommand::Answer { player: acting }),
+            stepped(acting),
+            stepped(acting),
+            stepped(acting),
             system(SystemCommand::EndTurn { player: acting }),
         ]
     );
