@@ -6916,9 +6916,7 @@ impl Loop {
                 for index in lost.into_iter().chain(gone).rev() {
                     leaving.push_front(Leaving::Hero(index, seen));
                 }
-                if let Some(ai) = &mut self.ai {
-                    ai.leaving = leaving;
-                }
+                self.ai = self.ai.take().map(|ai| AiTurn { leaving, ..ai });
                 continue;
             }
             // The walk's battle against a hot seat's human at its end (E24 M5 T6c); since E24 M8

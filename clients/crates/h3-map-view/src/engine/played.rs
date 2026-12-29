@@ -401,12 +401,9 @@ impl OtherOpen {
     /// The hourglass's level `level` told here (E24 L6): after the last walk's steps so far, before
     /// the first one in a walk of none.
     fn glass(&mut self, level: u8) {
-        if self.walks.is_empty() {
-            self.walks.push(OtherWalk::none());
-        }
-        if let Some(walk) = self.walks.last_mut() {
-            walk.glass.push((walk.steps.len(), level));
-        }
+        let mut walk = self.walks.pop().unwrap_or_else(OtherWalk::none);
+        walk.glass.push((walk.steps.len(), level));
+        self.walks.push(walk);
     }
 
     /// The turn of the hero `hero` came (E24 L6, [`OtherWalk::chosen`]), its look `came` where the

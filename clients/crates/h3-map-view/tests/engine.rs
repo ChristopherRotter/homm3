@@ -3637,6 +3637,27 @@ fn a_computer_s_turn_is_read_with_what_this_machine_s_host_shows_of_it() {
     assert_eq!((walks_on.hero, walks_on.chosen), (blue, true));
     assert_eq!(walks_on.steps.len(), 2);
     assert_eq!(walks_on.glass, [(2, 5)]);
+    // One come into sight since the view's start (`HeroSighted`) is chosen with its look.
+    let (stranger, look) = (blue + 60, g.observation.heroes[0].hero_type + 1);
+    let sighted = event(AdventureEvent::HeroSighted {
+        hero: stranger,
+        hero_type: Some(look),
+        owner: 1,
+        pos: pos(12, 9),
+        boat: None,
+        facing: 3,
+    });
+    let chosen = [HostTurn {
+        n: 61,
+        chosen: vec![Some(stranger)],
+        ..HostTurn::default()
+    }];
+    let walks = played(vec![vec![sighted], vec![takes(13, 12)]], Some(&chosen));
+    let theirs = walks.last().unwrap();
+    assert_eq!((theirs.hero, theirs.chosen), (stranger, true));
+    let came = theirs.came.unwrap();
+    assert_eq!((u16::from(came.id), came.hero.at), (look, tile(12, 9)));
+    assert_eq!(theirs.ends[0].taken, [(tile(13, 12), Fade::Pickup)]);
     // A server's view is told none of it: what is taken with no step is nobody's.
     let walks = played(commands, Some(&[]));
     assert!(walks[0].bare() && walks.iter().all(|w| !w.chosen && w.glass.is_empty()));
@@ -3654,6 +3675,17 @@ fn a_computer_s_turn_is_read_with_what_this_machine_s_host_shows_of_it() {
         panic!("{walks:?}");
     };
     assert_eq!((walk.hero, walk.chosen, walk.steps.len()), (blue, true, 1));
+    // One nobody told of that turns takes nothing: nobody's.
+    let unknown = event(AdventureEvent::HeroTurned {
+        hero: stranger,
+        facing: 2,
+    });
+    let walks = played(vec![vec![unknown, takes(13, 12)]], None);
+    assert!(
+        walks
+            .iter()
+            .all(|w| !w.chosen && w.ends.iter().all(|e| e.taken.is_empty()))
+    );
     // Each turn comes with the hero's look, facing what it takes (E24 M8 T10).
     let looks = |end: &OtherEnd| -> Vec<_> {
         let heroes = end.told.heroes.iter();

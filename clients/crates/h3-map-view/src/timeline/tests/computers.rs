@@ -1066,6 +1066,12 @@ fn a_computers_move_end_s_other_changes() {
     let l = run_from(&start, "ai-walk", 3000);
     assert!(l.drawn.gone.contains(&2) && l.owners.contains(&(3, Some(1))));
     assert_eq!(l.drawn.left, [1]);
+    // One come into sight since the start, by its type.
+    let id = start.hover.as_ref().unwrap().facts().heroes[1].0;
+    let turn = &mut start.turns[1];
+    (turn.lost, turn.gone) = (Vec::new(), vec![id]);
+    let l = run_from(&start, "ai-walk", 3000);
+    assert_eq!(l.drawn.left, [1]);
 }
 
 #[test]
@@ -1522,15 +1528,20 @@ fn what_grows_an_open_turn() {
     assert!(grows(&known, &ended));
     known.walks[0].ends[0].after = 2;
     assert!(!grows(&known, &ended));
-    // A step taken unseen and a boat boarded among the known steps keep theirs, the new ones'
+    // A step taken unseen, one into the fog and a boat boarded among the known steps keep theirs, the new ones'
     // own after them.
     let (open, whole) = grown_from(2);
     let (mut known, mut grown) = (open.turns[0].clone(), whole[0].clone());
     grown.walks[0].unseen = vec![1, 3];
+    grown.walks[0].out = vec![0, 2];
     grown.walks[0].sea = vec![(0, Sea::Board(1)), (4, Sea::Board(2))];
     known.walks[0].unseen = vec![1];
+    known.walks[0].out = vec![0];
     known.walks[0].sea = vec![(0, Sea::Board(1))];
     assert!(grows(&known, &grown));
+    let mut stays = known.clone();
+    stays.walks[0].out.clear();
+    assert!(!grows(&stays, &grown));
     known.walks[0].unseen.clear();
     assert!(!grows(&known, &grown));
 }
