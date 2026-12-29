@@ -1360,7 +1360,9 @@ pub fn played_drawn(
                     turns.push(table);
                     towns.push(chosen);
                     // What its start fired (E24 M7 T6c4, design-m7 §7.49).
-                    let picks = loaded.live.as_ref().and_then(|l| l.picks);
+                    let told_by = loaded.live.as_ref();
+                    let picks = told_by.and_then(|l| l.picks);
+                    let lent = told_by.map_or(&[][..], |l| l.lent_at(*n));
                     let numbers = (rules, &loaded.creatures);
                     for event in started.iter().flat_map(|(k, _)| &events[*k..]) {
                         if let GameEvent::DaysLeft { player, days } = event
@@ -1370,7 +1372,8 @@ pub fn played_drawn(
                         }
                     }
                     fired.extend(started.take().map(|(k, before)| {
-                        let of = town::fired::of(&events[k..], &before, art, numbers, picks);
+                        let from = (picks, lent);
+                        let of = town::fired::of(&events[k..], &before, art, numbers, from);
                         (turns.len() - 1, of)
                     }));
                     lists.push(list(&observation, viewer));
@@ -1501,10 +1504,14 @@ pub fn played_drawn(
             ServerMessage::GameQuests { quests, .. } => observation.quests_told(quests),
             // The game's start's events (E24 M7 T8b, `MCL-STUB-8` lifted): told, not folded (the
             // snapshot shows what they made).
-            ServerMessage::GameStartEvents { events, .. } => {
-                let picks = loaded.live.as_ref().and_then(|l| l.picks);
+            ServerMessage::GameStartEvents { n, events } => {
+                let live = loaded.live.as_ref();
+                let from = (
+                    live.and_then(|l| l.picks),
+                    live.map_or(&[][..], |l| l.lent_at(*n)),
+                );
                 let numbers = (rules, &loaded.creatures);
-                opening_fired = town::fired::of(events, &observation, art, numbers, picks);
+                opening_fired = town::fired::of(events, &observation, art, numbers, from);
             }
             ServerMessage::GameTurn { .. } => close(
                 &mut open,

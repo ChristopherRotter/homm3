@@ -64,7 +64,9 @@ use h3_map::writer::ObjectTemplate;
 use h3_map::{Limits, MAP_IMPORT_VERSION, RawMap};
 use h3_protocol::map::game::manifest;
 use h3_protocol::record::{self, RecordError};
-use h3_protocol::wire::game::{GameObservation, GameRecordHeader, MapIdentity, Object, Town};
+use h3_protocol::wire::game::{
+    GameEvent, GameObservation, GameRecordHeader, MapIdentity, Object, Town,
+};
 use h3_protocol::wire::{ServerMessage, WireU64};
 use h3_protocol::{PROTOCOL_VERSION, RECORD_FORMAT_VERSION};
 use toml::{Table, Value};
@@ -294,6 +296,19 @@ pub struct Live {
     /// The seed of the client's own picks in play (E24 M5 T4b, `crate::picks`: an unnamed
     /// town's name); none: the picks in turn.
     pub picks: Option<u64>,
+    /// What the other humans at this machine were told of their own heroes by the commands whose
+    /// events tell a town event's build in the viewer's towns, by those events' message's number
+    /// in the viewer's record (E24 L11, `MCL-STUB-219` lifted: an ally's visitor's gifts of the
+    /// building, [`crate::town::fired::of`]). None over a server.
+    pub lent: Vec<(u32, Vec<GameEvent>)>,
+}
+
+impl Live {
+    /// What is lent of the viewer's message numbered `n`.
+    pub(crate) fn lent_at(&self, n: u32) -> &[GameEvent] {
+        let lent = self.lent.iter().find(|(at, _)| *at == n);
+        lent.map_or(&[], |(_, events)| events)
+    }
 }
 
 /// Reads the record `text` of a game on the map file `map` under the viewer's `rules`.

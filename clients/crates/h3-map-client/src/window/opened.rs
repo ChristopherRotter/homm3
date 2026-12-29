@@ -6,11 +6,17 @@
 //! ([`h3_map_view::engine::OPENED`]), laid out as a walk's, opened over the map
 //! ([`h3_map_view::replay::Replay::open_find`]).
 //!
+//! Another human's level-up open in the viewer's turn as its view opens (E24 L11: a town event's
+//! Academy at a hot seat's turn start levelled an ally's visitor up, GAM-DEC-002: until it is
+//! answered the game takes no command of the viewer's) opens over the map the same, in its owner's
+//! colours ([`held`]).
+//!
 //! What no box can ask ([`h3_map_view::notice::visitor`]: a town's own window, whose town screen is
 //! not open) is closed before the view as before ([`super::before::close_open`]:
 //! `MCL-STUB-93`).
 
 use h3_map_view::engine::OPENED;
+use h3_map_view::finds::{Gain, Lists};
 use h3_map_view::notice;
 use h3_map_view::replay::Replay;
 use h3_map_view::timeline::{Found, LevelBox, Start};
@@ -44,6 +50,7 @@ pub(crate) fn lay(
     let open = s.decision().filter(|d| asked(d, s.waits()));
     let Some((decision, hero)) = open.and_then(|d| notice::visitor(&d).map(|hero| (d, hero)))
     else {
+        held(s, painter, (start, ids))?;
         return Ok(None);
     };
     let Some(&(_, index)) = ids.iter().find(|(id, _)| *id == hero) else {
@@ -64,6 +71,53 @@ pub(crate) fn lay(
     let opens = (AT, start.finds.len() - 1, index);
     hosted(start).opens.push(opens);
     Ok(Some(hero))
+}
+
+/// Another human's level-up that holds the game in the viewer's turn as its view opens
+/// ([`Session::held_level`]) opened over the map at its start, its box in its owner's colours, for
+/// its hero among the map's (`ids`); nothing without one. Its answer goes through its seat, the
+/// next level's box after it (the host's answer to a level-up asked, as after a two humans' battle).
+///
+/// # Errors
+/// The painter's.
+fn held(
+    s: &dyn Session,
+    painter: &mut Painter<'_>,
+    (start, ids): (&mut Start, &[(u16, usize)]),
+) -> Result<(), String> {
+    let levels = super::held_boxes(painter, s)?;
+    let kind = s.held_level().map(|(leveled, _)| u16::from(leveled.up.hero));
+    let hero = kind.zip(s.view()).and_then(|(kind, view)| {
+        let mut looks = view.heroes.iter();
+        looks.find(|h| h.hero_type == kind).map(|h| h.id)
+    });
+    let index = hero.and_then(|hero| ids.iter().find(|(id, _)| *id == hero));
+    let Some((&(_, index), hero)) = index.zip(index.and_then(|(_, i)| start.heroes.get(*i))) else {
+        return Ok(());
+    };
+    let found = Found {
+        at: hero.at,
+        first: Vec::new(),
+        again: None,
+        gain: Gain::default(),
+        found: None,
+        taken: None,
+        event: false,
+        lists: Lists::Kept,
+        blocks: None,
+        ask: None,
+        flag: None,
+        marked: None,
+        fight: None,
+        walk: Some(OPENED),
+        levels,
+        town: None,
+        thieves: None,
+    };
+    start.finds.push(found);
+    let opens = (AT, start.finds.len() - 1, index);
+    hosted(start).opens.push(opens);
+    Ok(())
 }
 
 /// The levels of the map's hero `hero` that a find holding `levels` opens: its own, then those the

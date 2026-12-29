@@ -356,7 +356,8 @@ pub enum Action {
     /// when it shows pressed, 0x456451).
     RightRelease,
     /// A message box's hotkey pressed (E24 M4 T1a: Enter the OK's, Escape the Cancel's,
-    /// `message_box_build` 0x4F6990): its button pressed; on the map with no box open nothing.
+    /// `message_box_build` 0x4F6990): its button pressed; on the map with no box open Enter the
+    /// map's own (E24 L11: the selected hero's or town's screen), Escape nothing.
     BoxKey(Key),
     /// Its key released: the button it pressed clicks.
     BoxKeyUp(Key),
@@ -5204,12 +5205,13 @@ impl Loop {
             Action::World => self.world(t)?,
             Action::Save => self.save(t)?,
             Action::RightPress => self.popup(t)?,
-            // A box's keys with no box open: nothing (*provisional*: the map's own keys,
-            // `adventure_key_down` 0x408C40, were not read for Enter and Escape).
+            // Enter with no box open is the map's own (E24 L11); a box's other keys nothing (Escape
+            // the window's quit question's, `adventure_key_down` 0x40943A).
+            Action::BoxKey(Key::Ok) => self.enter(t)?,
             Action::Up
             | Action::PathPress(_)
             | Action::RightRelease
-            | Action::BoxKey(_)
+            | Action::BoxKey(Key::Cancel)
             | Action::BoxKeyUp(_)
             | Action::Offer(_)
             | Action::Down
@@ -5281,6 +5283,8 @@ impl Loop {
             Action::Save => self.save(t),
             // A right press on the map tests none either (0x40A703).
             Action::RightPress => self.popup(t),
+            // Nor does Enter but for its choice of the hero (0x409606; E24 L11).
+            Action::BoxKey(Key::Ok) => self.enter(t),
             // A direction key alone and Space step and visit with the current player's hero alone
             // (0x408C40's own test); a box's keys with none open and the record player's nothing.
             Action::Step(_)
@@ -5289,7 +5293,7 @@ impl Loop {
             | Action::Up
             | Action::PathPress(_)
             | Action::RightRelease
-            | Action::BoxKey(_)
+            | Action::BoxKey(Key::Cancel)
             | Action::BoxKeyUp(_)
             | Action::Offer(_)
             | Action::Down
@@ -5933,6 +5937,9 @@ impl Loop {
             // Move Hero (0x409C80, `hero_move_loop`'s mode 7): the hero along its path, as its
             // destination's second click.
             panels::id::MOVE_HERO => {
+                if self.strayed() {
+                    self.make_path(t);
+                }
                 self.walk_path(t);
                 Ok(())
             }
@@ -7286,7 +7293,7 @@ impl Loop {
             self.leave(index);
         }
         for &(id, at) in &after.moved {
-            self.sent(id, at);
+            self.sent(id, at, after.unshown);
         }
         self.explore(&after.revealed);
         let mut came_asleep = Vec::new();
@@ -7314,10 +7321,10 @@ impl Loop {
 
     /// The map hero of record index `id` on the tile `at` now, facing as it did (E24 M7 T6e4,
     /// design-m7 §7.81: a town's Castle Gate, `hero_relocate` 0x41D930); its path from the old tile
-    /// gone, shown or kept (its destination stays, `goals`). Nothing for a hero not on
-    /// the map.
-    // stub: MCL-STUB-212 (the old path's arrows gone where no visitor is chosen at the close)
-    fn sent(&mut self, id: u8, at: Pos) {
+    /// gone, shown or kept (its destination stays, `goals`), but where the gate alone selects its
+    /// hero (`unshown`): the arrows shown then stay ([`Loop::choose_unshown`]). Nothing for a hero
+    /// not on the map.
+    fn sent(&mut self, id: u8, at: Pos, unshown: bool) {
         let Some(index) = self.standing_hero(id) else {
             return;
         };
@@ -7327,22 +7334,42 @@ impl Loop {
             .for_each(|c| c.path.clear());
         if self.index == Some(index) {
             self.hero = self.hero.map(|h| Hero { at, ..h });
-            self.path.clear();
-            self.buttons.move_hero = false;
+            if !unshown {
+                self.path.clear();
+                self.buttons.move_hero = false;
+            }
         }
     }
 
     /// The kingdom's hero `i` chosen as a Castle Gate selected it alone (E24 M7 T9, design-m7
     /// §7.98, [`TownAfter::unshown`]): [`Loop::choose_hero`] with no terrain's music asked, the
-    /// ambient sounds as at every `hero_select` (0x4180FF).
+    /// ambient sounds as at every `hero_select` (0x4180FF); a path shown and Move Hero as they were
+    /// (E24 L11, `MCL-STUB-212` lifted: with its last flag clear `hero_select` neither clears the
+    /// path's flag, 0x417B5B, nor makes the path, 0x417F64), so the arrows laid from the old
+    /// entrance stay until the next choice ([`Loop::strayed`]); the hero left standing on its
+    /// entrance (`hero_relocate`'s `adventure_hero_stop`).
     fn choose_unshown(&mut self, t: u32, i: usize, chosen: ChosenHero) {
         let sound = self.sound.take();
-        self.choose_hero(t, i, chosen);
+        let (path, moves) = (core::mem::take(&mut self.path), self.buttons.move_hero);
+        self.take_hero(t, i, chosen);
+        (self.path, self.buttons.move_hero) = (path, moves);
+        self.unshown();
+        self.put_back();
+        self.draw(t);
+        self.look_again();
         self.sound = sound;
         let middle = self.middle();
         if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
             sound.select(t, middle, hero.at, false);
         }
+    }
+
+    /// Whether the path shown leads from another tile than the hero's: its arrows as they were laid
+    /// before a Castle Gate sent it ([`Loop::choose_unshown`]). A walk makes the path again from
+    /// where the hero stands (`hero_move_loop` 0x407D4E, 0x407DA9).
+    pub(super) fn strayed(&self) -> bool {
+        let first = self.path.first().map(|&(way, arrow)| (way, arrow.at));
+        self.hero.zip(first).is_some_and(|(hero, (way, at))| self.next(hero.at, way) != Some(at))
     }
 
     /// The map heroes (their indexes among the map's heroes) whose kingdom row is asleep.
@@ -10903,14 +10930,7 @@ impl Loop {
             return Ok(());
         }
         if !self.lifted {
-            self.buttons.move_hero = false;
-            if !self.path.is_empty() {
-                let path = core::mem::take(&mut self.path);
-                self.draw(t);
-                self.step_objects(t);
-                self.path = path;
-            }
-            self.reselect(t);
+            self.stand_up(t);
         }
         // The hero's tile as the hero's lift leaves it (`hero_select`: the object under it, its
         // own class and entrance gone; observed in memory). Without the mouse-over's facts it
@@ -10961,6 +10981,20 @@ impl Loop {
             }
         }
         true
+    }
+
+    /// The selected hero standing on its tile chosen again by a key (Space's 0x408D06 to 0x408D83,
+    /// Enter's 0x40968E to 0x40970A): move hero disabled, a path shown cleared with the view drawn
+    /// and shown and the objects' step when due, then [`Loop::reselect`].
+    fn stand_up(&mut self, t: u32) {
+        self.buttons.move_hero = false;
+        if !self.path.is_empty() {
+            let path = core::mem::take(&mut self.path);
+            self.draw(t);
+            self.step_objects(t);
+            self.path = path;
+        }
+        self.reselect(t);
     }
 
     /// The selected hero chosen again (`hero_select` 0x417B20 with 0, 0, 1, as
@@ -11015,6 +11049,14 @@ impl Loop {
     /// the whole screen shown (0x418082); the mouse's move posted with the view's column
     /// forgotten (0x418146: +0xEC 0, the row kept) and taken at once.
     fn choose_hero(&mut self, t: u32, i: usize, chosen: ChosenHero) {
+        self.take_hero(t, i, chosen);
+        self.make_path(t);
+        self.draw(t);
+        self.look_again();
+    }
+
+    /// [`Loop::choose_hero`] up to its path made again.
+    fn take_hero(&mut self, t: u32, i: usize, chosen: ChosenHero) {
         self.buttons.move_hero = false;
         // Sleep and cast a spell drawn by the choice (`hero_select`'s button states).
         (self.buttons.left, self.buttons.off) = (false, false);
@@ -11034,9 +11076,6 @@ impl Loop {
             .unwrap_or_default();
         self.lift(t, true);
         self.buttons.move_hero = self.green();
-        self.make_path(t);
-        self.draw(t);
-        self.look_again();
     }
 
     /// The kingdom's town `i` chosen (`town_select` 0x417830 with 0, 1; design §4.13): the
@@ -11378,7 +11417,8 @@ impl Loop {
         // A hero that cannot move is shown its path again (0x40A986); a recording's own facts do
         // not tell it.
         let again = self.walks_again() && (self.can_move_on() || !self.routed());
-        if again && self.path.last().is_some_and(|(_, a)| pos(a) == tile) {
+        let shown = self.path.last().is_some_and(|(_, a)| pos(a) == tile);
+        if again && shown && !self.strayed() {
             self.walk_path(t);
             return Ok(());
         }
@@ -11620,7 +11660,8 @@ impl Loop {
 
     /// The path's steps a walk takes: onto its green arrows, in order.
     fn path_steps(&self) -> VecDeque<(Direction, Pos)> {
-        let green = self.path.iter().take_while(|(_, a)| a.arrow <= GREEN);
+        let steps = if self.strayed() { &[][..] } else { &self.path };
+        let green = steps.iter().take_while(|(_, a)| a.arrow <= GREEN);
         self.todays(green.map(|&(d, a)| (d, a.at)).collect())
     }
 
@@ -12747,13 +12788,17 @@ impl Loop {
     /// 1); the cast's and sleep's set by the selected hero, drawn at the next show (their states the
     /// same hero's); the status window built again and shown (`status_window_choose` with 1, 1, 1);
     /// the resource bar drawn and shown (`resource_bar_update` with 1, 1): since E24 L1 (design
-    /// §9.10) the engine's treasury in play, whatever the visit told.
+    /// §9.10) the engine's treasury in play, whatever the visit told. Then the music asked for again
+    /// where it stands closed (0x4AAB70, E24 L11: [`Sound::visit_end`]).
     fn visit_redraws(&mut self, t: u32) {
         self.draw_minimap();
         self.log_button(t);
         self.choose(t, true);
         if !self.purse(t) {
             self.draw_bar();
+        }
+        if let Some(sound) = &mut self.sound {
+            sound.visit_end(t);
         }
     }
 
@@ -13339,6 +13384,7 @@ pub use chat::sent;
 mod clip;
 mod clock;
 mod defend;
+mod enter;
 mod given;
 mod goals;
 use goals::{Goals, Led};

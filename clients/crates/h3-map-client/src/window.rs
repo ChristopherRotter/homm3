@@ -88,7 +88,7 @@ use h3_ui::keys::Window as Own;
 use crate::altar;
 use crate::altar_play;
 use crate::army_play;
-use crate::audio::{Library, Player};
+use crate::audio::{Library, OPENING_MS, Player};
 use crate::battles::{self, Battles};
 use crate::book_play;
 use crate::cast_play;
@@ -2492,6 +2492,7 @@ pub(crate) fn reported(
             let packs = h3_battle_client::assets::packs_dir();
             let mut live = Battles::live(&packs, &options.install, keys.as_deref())?;
             live.waits = options.sounds.wait_for_sounds;
+            live.draws = picks.unwrap_or_default();
             Some(live)
         }
         None => None,
@@ -2604,6 +2605,9 @@ pub(crate) fn reported(
     // In play the walks and the reach are the hot seat's host's (E24 M5 T4a); the screens without
     // a decision their notices (E24 M5 T4c).
     if session.is_some() {
+        if let Some(sound) = &mut start.sound {
+            sound.on_roads(options.sounds.road_step_sounds);
+        }
         start.host = Some(Hosted {
             picks,
             notices: painter.notices()?,
@@ -2685,6 +2689,10 @@ pub(crate) fn reported(
         let mut rules = rules.clone();
         if let (Some(_), Some((battle_tables, _))) = (&town_tables, &army_sources) {
             rules.effects.extend(town_play::samples(battle_tables));
+        }
+        // The roads' step sounds where the player's option plays them (E24 L11).
+        if options.sounds.road_step_sounds {
+            rules.effects.extend(rules.road_wavs());
         }
         rules
     });
@@ -3080,11 +3088,15 @@ pub(crate) fn reported(
             None => next.as_ref().and_then(|f| clock.until(now, f.change.t)),
         };
         // A question to a server's host open (E24 M8 T5a): the window wakes soon to ask again.
-        let timeout = wait_ms(due, after_battle).min(if std::mem::take(&mut polls) {
-            POLL_MS
-        } else {
-            WAIT_MS
-        });
+        // A track being opened (E24 L11): the music begins at the pass after its first part came.
+        let opening = audio.as_ref().is_some_and(|(library, _)| library.opens());
+        let timeout = wait_ms(due, after_battle)
+            .min(if std::mem::take(&mut polls) {
+                POLL_MS
+            } else {
+                WAIT_MS
+            })
+            .min(if opening { OPENING_MS } else { WAIT_MS });
 
         let mut redraw = std::mem::take(&mut after_battle);
         // The pointer's last move not yet given (a batch's moves are one).
@@ -3296,6 +3308,7 @@ pub(crate) fn reported(
                     | Command::Visit
                     | Command::World
                     | Command::Save
+                    | Command::Open
                     | Command::Message(_)
                     | Command::Offer(_)
                     | Command::Book(_)
@@ -6568,7 +6581,7 @@ pub(crate) fn reported(
                 let hosted = battles::host_game(
                     &mut *win,
                     list,
-                    (seat, loaded),
+                    (asked.battle, seat, loaded),
                     &mut serve,
                     (sound, run),
                     &samples,
@@ -7317,7 +7330,7 @@ fn first_live(
     (list, audio): (&Battles, Option<&mut (Library, Player)>),
     n: u32,
 ) -> Option<battles::Loading> {
-    let tracks = list.tracks();
+    let tracks = list.tracks(n);
     let sound = audio.is_some();
     if let Some((library, player)) = audio {
         player.ahead(library, &tracks);

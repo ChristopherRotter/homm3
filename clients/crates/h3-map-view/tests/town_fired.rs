@@ -18,12 +18,13 @@ use h3_map_view::situation::Situation;
 use h3_map_view::town::fired::{self, Fired};
 use h3_map_view::town::visit::Visited;
 use h3_protocol::map::game::{events, observe};
-use h3_protocol::wire::game::{GameEvent, GameObservation};
+use h3_protocol::wire::game::{GameEvent, GameObservation, HeroChange};
 
-/// The game's templates: a Castle, a hero's.
-const LINES: [&str; 2] = [
+/// The game's templates: a Castle, a hero's, a Dungeon.
+const LINES: [&str; 3] = [
     "AVCcasx0.def 000001110000011110001111111111111111111111111111 001000000000000000000000000000000000000000000000 011111111 011111111 98 0 1 0",
     "AVTrndm0.def 011111111111111111111111111111111111111111111111 100000000000000000000000000000000000000000000000 111111111 000000001 76 0 5 0",
+    "AVCdunx0.def 000001110000011110001111111111111111111111111111 001000000000000000000000000000000000000000000000 011111111 011111111 98 5 1 0",
 ];
 
 /// Red's Castle with Red's hero on its entrance; a timed event and the town's event of Red's on
@@ -68,13 +69,21 @@ fn game(text: &str) -> (MapArt, GameState) {
 
 const RED: PlayerId = PlayerId::new(0);
 
+const BLUE: PlayerId = PlayerId::new(1);
+
 /// `player`'s End Turn's events as Red's view is told them.
 fn end_turn(state: &mut GameState, player: u8) -> Vec<GameEvent> {
+    let [red, _] = both_told(state, player);
+    red
+}
+
+/// `player`'s End Turn's events as Red's view and as Blue's is told them.
+fn both_told(state: &mut GameState, player: u8) -> [Vec<GameEvent>; 2] {
     let mut sink = Vec::new();
     let command = GameCommand::EndTurn;
     let actor = Actor::Player(PlayerId::new(player));
     apply(state, rules(), actor, command, &mut sink).unwrap();
-    events(&sink, Viewer::Player(RED))
+    [RED, BLUE].map(|viewer| events(&sink, Viewer::Player(viewer)))
 }
 
 /// Red's day-2 start: the view before it and its events from its `TurnStarted` on, the session's
@@ -106,7 +115,7 @@ fn red_day_two() -> (MapArt, GameObservation, Vec<GameEvent>) {
 fn a_day_s_timed_and_town_events_as_the_engine_tells_them() {
     let (art, before, start) = red_day_two();
     let creatures = Creatures::new(rules());
-    let fired = fired::of(&start, &before, &art, (rules(), &creatures), None);
+    let fired = fired::of(&start, &before, &art, (rules(), &creatures), (None, &[]));
     let held = before.treasury[0];
     assert_eq!(held, 20, "Red's wood");
     let [timed, Fired::Town(town)] = &fired[..] else {
@@ -151,7 +160,7 @@ fn a_start_s_events_read_the_same_on_the_view_after_them() {
     }
     assert_ne!(after.towns, before.towns);
     let creatures = Creatures::new(rules());
-    let of = |seen| fired::of(&start, seen, &art, (rules(), &creatures), None);
+    let of = |seen| fired::of(&start, seen, &art, (rules(), &creatures), (None, &[]));
     assert_eq!(of(&after), of(&before));
 }
 
@@ -162,7 +171,7 @@ fn red_day_one(text: &str) -> (GameObservation, Vec<Fired>) {
     let seen = observe(&state, rules(), Viewer::Player(RED));
     let start = events(state.start_events(), Viewer::Player(RED));
     let creatures = Creatures::new(rules());
-    let fired = fired::of(&start, &seen, &art, (rules(), &creatures), None);
+    let fired = fired::of(&start, &seen, &art, (rules(), &creatures), (None, &[]));
     (seen, fired)
 }
 
@@ -206,4 +215,63 @@ fn a_first_day_s_event_s_creatures_alone() {
     };
     assert!(town.built.is_empty());
     assert_eq!(town.added, [(0, 5)]);
+}
+
+/// Red's town of `faction` with Blue's hero, Red's ally's, on its entrance; the town's event of
+/// Red's on day 2 builds `bits`.
+fn ally_s(faction: u8, bits: &str) -> String {
+    format!(
+        r#"
+size = 36
+terrain = "grass"
+heroes = [{{ at = [32, 32] }}, {{ at = [6, 3], owner = 1, class = 2 }}]
+towns = [{{ at = [8, 3], faction = {faction}, owner = 0, buildings = "fort", name = "Brightmoor", bits = [3], events = [
+    {{ message = "A town event.", resources = [0, 0, 0, 0, 0, 0, 0], players = [0], day = 2, bits = {bits} }},
+] }}]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+view = [0, 0, 0]
+"#
+    )
+}
+
+#[test]
+fn an_ally_s_visitor_s_gifts_are_the_ones_its_own_seat_was_told() {
+    // E24 L11 (`MCL-STUB-219` lifted): Blue's hero on Red's town takes the Stables' mark and the
+    // Academy's experience of Red's start's buildings; Red's record tells neither, Blue's of the
+    // same command both, each the box of its own building.
+    for (faction, bits, building, gift) in [
+        (0, "[6, 20, 22]", 21, Visited::Stables),
+        (5, "[6, 21, 22]", 23, Visited::Scholars(1000)),
+    ] {
+        let (art, mut state) = game(&ally_s(faction, bits));
+        let _ = end_turn(&mut state, 0);
+        let before = observe(&state, rules(), Viewer::Player(RED));
+        let [told, lent] = both_told(&mut state, 1);
+        let creatures = Creatures::new(rules());
+        let gifts = |lent: &[GameEvent]| -> Vec<(u8, Vec<Visited>)> {
+            let from = (None, lent);
+            let fired = fired::of(&told, &before, &art, (rules(), &creatures), from);
+            let [Fired::Town(town)] = &fired[..] else {
+                panic!("{fired:?}");
+            };
+            assert_eq!(town.built.len(), 3, "{:?}", town.built);
+            let given = town.built.iter().filter(|(_, boxes)| !boxes.is_empty());
+            given.cloned().collect()
+        };
+        assert_eq!(gifts(&[]), [], "Red's record alone");
+        assert_eq!(gifts(&lent), [(building, vec![gift])], "{lent:?}");
+        // What another kind of building gives, and what none does, is no box of these.
+        let hero = before.adventure.heroes.iter().find(|h| h.owner == 1);
+        let changed = |change| GameEvent::HeroChanged {
+            player: 1,
+            hero: hero.unwrap().id,
+            change,
+        };
+        let others = [
+            changed(HeroChange::GainPrimary { primary: [1, 0, 0, 0] }),
+            changed(HeroChange::SetSpellPoints { points: 9 }),
+        ];
+        assert_eq!(gifts(&others), []);
+    }
 }

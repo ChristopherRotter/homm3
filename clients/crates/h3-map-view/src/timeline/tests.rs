@@ -3347,6 +3347,7 @@ mod defends;
 mod dialogs;
 mod director;
 mod ends;
+mod enter;
 mod finds;
 mod flags;
 mod gates;

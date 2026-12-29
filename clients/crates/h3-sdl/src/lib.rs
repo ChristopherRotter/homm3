@@ -237,7 +237,8 @@ impl Key {
             SDLK_W => Self::W,
             SDLK_Z => Self::Z,
             SDLK_LEFT => Self::Left,
-            SDLK_RETURN => Self::Return,
+            // The keypad's too: one scan code (28), as the original reads keys (E24 L11).
+            SDLK_RETURN | SDLK_KP_ENTER => Self::Return,
             SDLK_PAGEUP => Self::PageUp,
             SDLK_PAGEDOWN => Self::PageDown,
             SDLK_END => Self::End,

@@ -251,7 +251,19 @@ fn every_command_has_a_name_and_the_maps_its_action() {
         Keys::original().command(Context::Map, false, "S"),
         Some(Command::Save)
     );
-    let own = |n: &String| n == "view-world" || n == "save-game";
+    // Enter, the selected hero's or town's screen (E24 L11): a box's OK's key, the map's own with
+    // no box open.
+    let open = Command::from_name("open-selected").unwrap();
+    assert_eq!((names[30].as_str(), open), ("open-selected", Command::Open));
+    let ok = Key::Ok;
+    assert_eq!(
+        (open.action(), open.release()),
+        (Some(Action::BoxKey(ok)), Some(Action::BoxKeyUp(ok)))
+    );
+    let keys = Keys::original();
+    let enter = [Context::Map, Context::Message].map(|c| keys.command(c, false, "Return"));
+    assert_eq!(enter, [Some(Command::Open), Some(Command::Message(ok))]);
+    let own = |n: &String| ["view-world", "save-game", "open-selected"].contains(&n.as_str());
     let names: Vec<String> = names.into_iter().filter(|n| !own(n)).collect();
     assert_eq!(
         names[28..32],
