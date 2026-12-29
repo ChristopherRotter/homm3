@@ -1605,12 +1605,14 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             // and the hero's next level the answer tells shows at once, the window kept.
             screen.play(&here, t).map_err(|e| e.to_string())?;
             for timed in &here {
+                let described = open.describes();
                 match open.step(timed.input) {
                     Done::Nothing => {}
+                    Done::Changed if described => screen.window_top(t, "level_up"),
                     Done::Changed => screen.window_changed(t),
                     Done::Described(offer) => {
                         open.describe(&kit, offer, (0, Bugs::Original))?;
-                        screen.window_changed(t);
+                        screen.window_top(t, "message");
                     }
                     Done::Closed => {
                         let offer = open.offer();

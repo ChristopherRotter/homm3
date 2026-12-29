@@ -2019,8 +2019,14 @@ impl<'f, 's> Hosted<'f, 's> {
         let Some((_, shown)) = self.level_up.as_mut() else {
             return;
         };
+        let described = shown.describes();
         match shown.step(input) {
             levels::Done::Nothing => return,
+            // The held description gone (E24 L3): the dialog the topmost again with its cursor.
+            levels::Done::Changed if described => {
+                self.screen.window_top(at, "level_up");
+                return;
+            }
             levels::Done::Changed => {
                 self.screen.window_changed(at);
                 return;
@@ -2030,8 +2036,9 @@ impl<'f, 's> Hosted<'f, 's> {
                 let colours = (self.fixed.colour, self.fixed.bugs);
                 if let Err(why) = shown.describe(&self.kit, offer, colours) {
                     self.lines.push(format!("at {at} ms: {why}"));
+                    return;
                 }
-                self.screen.window_changed(at);
+                self.screen.window_top(at, "message");
                 return;
             }
             levels::Done::Closed => {}
