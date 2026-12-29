@@ -626,7 +626,7 @@ slip of the original's, and another player's hidden facts stay hidden.
   fixed profile leaves the list where it is while every kind shows. **Recommended (b)**, as MCL-Q573. Built as MCL-Q573.
 - **MCL-Q575 (L10, a reading and recordings): the keys of the Kingdom Overview leave its scroll bar's thumb.** Home, End,
   Page Up and Page Down move the rows and not the bar (0x522177); the next click on an arrow goes on from the thumb's place,
-  so the rows jump. Options: (a) the original's in both profiles; (b) the fixed profile's thumb follows (the user's word for
+  so the rows jump, until a page's or an artifacts' button sets the bar's value (0x51E3D1; its thumb still not drawn). Options: (a) the original's in both profiles; (b) the fixed profile's thumb follows (the user's word for
   the client lane's lists, CLT-Q198: a list always follows its bar). **Recommended (b)**. Built as MCL-Q573.
 - **MCL-Q576 (L10, a reading): End and Page Down in a Kingdom Overview of fewer than four rows.** The top row becomes the
   count less four, below 0, and only Page Up tests that (0x522177): the executable draws rows from the bytes before its
@@ -645,9 +645,11 @@ slip of the original's, and another player's hidden facts stay hidden.
 - **MCL-Q579 (L10, a recording): what a page's turn leaves on the Kingdom Overview.** The turn draws the items 100 to 999
   alone (0x51E657), so the scroll bar's thumb stays where the other page had it though its value is set, and the pixels the
   old rows' slots cover beyond the empty ones stay (a point at a row's corner; a line along the top and the left of a row
-  the new page has none of), until a click on the bar, on the flags' buttons or a hero's screen draws them again. Of the same
-  kind: the resource bar keeps its gold after a stack's Upgrade (a hire alone writes it, 0x51F714), and the exit's button
-  shows disabled while a hire runs (its Recruit has the same id). Options:
+  the new page has none of), until a click on the bar (its thumb) or a hero's screen draws them again; the flags' buttons
+  draw them right but show their own column alone (0x51E8A1, 0x521A38), so the rest follows with the next change that shows
+  the window. Of the same kind: the resource bar keeps its gold after a stack's Upgrade (a hire alone writes it, 0x51F714),
+  the exit's button shows disabled while a hire runs (its Recruit has the same id), and the Daily Income keeps the figure of
+  the window's opening whatever is changed in it (0x51ECA2, its one call; built so in every profile and host). Options:
   (a) the original's in both profiles; (b) the fixed profile draws the window whole, and right, at each change.
   **Recommended (b)**: a scroll bar at a wrong place and gold already spent mislead (CLT-Q198). Built as MCL-Q573.
 

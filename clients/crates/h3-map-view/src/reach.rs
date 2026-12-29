@@ -245,9 +245,9 @@ pub struct Hosted {
     /// panel's button and its key ask it ([`crate::timeline::Loop::kingdom_asked`]); not taken, its
     /// notice, as before.
     pub kingdoms: bool,
-    /// The towns whose screens the overviews closed for: the close's millisecond and the town's
-    /// place in the viewer's list, asked there ([`crate::timeline::Loop::close_kingdom`]).
-    pub kingdom_opens: Vec<(u32, usize)>,
+    /// The towns whose screens the overviews closed for, each with the close's millisecond, asked
+    /// there ([`crate::timeline::Loop::close_kingdom`]).
+    pub kingdom_opens: Vec<(u32, OverviewTown)>,
     /// Whether it lays out the popups a right press on the map shows (E24 M6 T9, design-m6 §6.58):
     /// asked by the press ([`crate::timeline::Loop::popup_asked`]); not taken, it shows nothing.
     pub popups: bool,
@@ -578,6 +578,17 @@ pub enum TownOpened {
     /// A hero's walk into a town of the viewer's (E24 M7 T3a2, its object): the visit ran its
     /// buildings and the learning, so no `Open` is sent.
     Entered(usize),
+}
+
+/// The town whose screen the Kingdom Overview closed for (E24 L10, R-l10-3), as the host's view has
+/// it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OverviewTown {
+    /// Its place in the viewer's list there.
+    pub place: usize,
+    /// Its entrance, what its screen is asked by ([`TownAsked::door`]); none where the map's art does
+    /// not know it.
+    pub door: Option<Pos>,
 }
 
 /// The hero screen asked of the host (E24 M6 T3c1b, `crate::timeline::Loop::hero_asked`): its

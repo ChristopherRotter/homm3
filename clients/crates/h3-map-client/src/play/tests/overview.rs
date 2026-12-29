@@ -5,23 +5,29 @@
 
 use h3_contracts::PlayerId;
 use h3_map_view::overview::{Memory, Open, Page, id};
+use h3_map_view::reach::{TownAsked, TownOpened};
+use h3_protocol::wire::game::{Pos as WirePos, TownCommand, TownHeroChange};
 use h3_sdl::{Event, Key};
 
 use super::end::{kept as kept_of, seen};
 use super::hosted::{BEGAN, kingdom};
-use super::town::{Drawn, point, told, with_game};
+use super::screens::THREE_TOWNS;
+use super::town::{Drawn, point, told, with_drawn, with_game};
 use super::{Kept, online_view};
 use crate::dialogs::Input;
 use crate::hot_seat::UNLIMITED;
+use crate::hot_seat::tests::{hero, walk};
 use crate::overview_play::{Fixed, Left, Overview};
 use crate::remote::tests::{rules as host_rules, uploaded_pair};
-use crate::window::Session;
+use crate::town_play::asked_town;
+use crate::window::{Ended, Session};
 
 const FEW: &str = include_str!("../../../../../map/overview/overview-few.toml");
 const FULL: &str = include_str!("../../../../../map/overview/overview-full.toml");
 /// Blue's Knight on the entrance of its ally Red's Castle.
 const ALLY: &str = include_str!("../../../../../map/town/situations/castle-ally.toml");
 const RED: PlayerId = PlayerId::new(0);
+const BLUE: PlayerId = PlayerId::new(1);
 /// Past the window's fades.
 const SHOWN: u64 = BEGAN + 1_000;
 /// The creature dialog's Dismiss.
@@ -106,7 +112,13 @@ fn played(drawn: &Drawn<'_>, s: &mut dyn Session) -> Vec<Vec<u16>> {
     click(&mut window, s, Open::row_item(0, id::TOWN));
     assert_eq!(window.left(), None);
     window.tick(s, SHOWN + 150);
-    assert_eq!(window.left(), Some(Left::Town(0)));
+    let entrance = window.model().kingdom().towns[0].entrance;
+    let Some(Left::Town(left)) = window.left() else {
+        panic!("{:?}", window.lines);
+    };
+    assert_eq!(left.place, 0);
+    let door = left.door.map(|p| [p.x, p.y, p.z].map(i32::from));
+    assert!(door.is_some() && door == entrance);
     assert_eq!(window.memory().page, Page::Towns);
     shown
 }
@@ -200,14 +212,217 @@ fn what_it_opens_shows_over_it_and_its_page_is_kept() {
         window.tick(s, SHOWN);
         window.tick(s, SHOWN);
         let after = window.model().kingdom().resources[6];
-        assert!(after <= gold, "{:?}", window.lines);
-        assert!(told(&window.lines, "Recruit"), "{:?}", window.lines);
+        assert!(after < gold, "{:?}", window.lines);
+        assert!(
+            told(&window.lines, "Hire { answer: Buy"),
+            "{:?}",
+            window.lines
+        );
         // Closed by its error, at once.
         window.shut("the connection dropped", SHOWN);
         assert_eq!(window.left(), Some(Left::Map));
         assert_eq!(window.memory().page, Page::Towns);
         let again = Overview::open(s, kingdom(drawn), window.memory(), SHOWN).unwrap();
         assert_eq!(again.memory(), window.memory());
+    });
+}
+
+/// Red's two towns, a hero of Estates on the first one's entrance, one on the second's, one afar.
+const GARRISONED: &str = "size = 36\nterrain = \"grass\"\n\
+    heroes = [{ at = [6, 10], class = 0, map_army = [[0, 20], [4, 6]], map_secondary = [[13, 3]] }, \
+    { at = [18, 10], class = 1 }, { at = [30, 30], class = 2 }, { at = [33, 33], owner = 1 }]\n\
+    towns = [{ at = [8, 10], faction = 0, owner = 0, buildings = \"fort\" }, \
+    { at = [20, 10], faction = 0, owner = 0, buildings = \"fort\" }]\n\
+    view = [0, 0, 0]\n";
+
+/// The place in the hero screen's list of the overview's `k`-th hero.
+fn listed(k: usize) -> (i32, i32) {
+    (699, 110 + 54 * i32::try_from(k).unwrap())
+}
+
+/// A left click at `at`.
+fn click_at(window: &mut Overview<'_>, s: &mut dyn Session, at: (i32, i32)) {
+    window.input(s, &point(at), SHOWN);
+    for down in [true, false] {
+        window.input(s, &Input::Event(Event::Click { down, at }, None), SHOWN);
+    }
+}
+
+#[test]
+fn a_garrison_hero_s_screen_dismisses_it_with_its_army_and_no_visitor_of_its_list() {
+    // 0x51F55B: its screen opens with Dismiss. Of its list a hero on a town's entrance has none
+    // (R-l10-4, the tile of each hero shown: 0x4E1A6B), one afar has. Dismissed, its army is gone
+    // with it from the town's row (R-l10-1), and the day's gold stays what it was as the window
+    // opened (R-l10-5), its Estates lost at the next opening.
+    with_game(GARRISONED, "overview-garrison", UNLIMITED, |drawn, s| {
+        assert_eq!(s.tick(BEGAN), Ok(true));
+        let enter = TownCommand::Heroes {
+            town: 0,
+            change: TownHeroChange::Enter {},
+        };
+        assert_eq!(s.town(BEGAN, enter), Ok(None));
+        let visitors = crate::hero_play::visitors(&s.view().unwrap(), drawn.map);
+        assert_eq!(visitors.len(), 1);
+        let memory = Memory {
+            page: Page::Towns,
+            tops: [0; 2],
+        };
+        let fixed = Fixed {
+            visitors: &visitors,
+            ..kingdom(drawn)
+        };
+        let mut window = opened(s, fixed, memory);
+        let row = |window: &Overview<'_>| window.model().kingdom().towns[0].clone();
+        let held = row(&window);
+        assert!(held.heroes[0].is_some());
+        assert_eq!(held.armies[0].iter().flatten().count(), 2);
+        let income = window.model().kingdom().income.unwrap();
+        // Each hero of the list: Dismiss, and the question's Escape.
+        let heroes: Vec<u16> = (window.model().kingdom().heroes.iter())
+            .map(|h| h.screen.hero)
+            .collect();
+        assert_eq!(heroes.len(), 2);
+        click(&mut window, s, Open::row_item(0, id::GARRISON_HERO));
+        for (k, hero) in heroes.iter().enumerate() {
+            click_at(&mut window, s, listed(k));
+            let bare = picture(&mut window);
+            key(&mut window, s, Key::D);
+            let asks = picture(&mut window) != bare;
+            assert_eq!(asks, !visitors.contains(hero), "{hero}: {:?}", window.lines);
+            if asks {
+                key(&mut window, s, Key::Escape);
+            }
+        }
+        key(&mut window, s, Key::Escape);
+        window.tick(s, SHOWN);
+        // Its own screen's: gone, with its stacks.
+        click(&mut window, s, Open::row_item(0, id::GARRISON_HERO));
+        key(&mut window, s, Key::D);
+        key(&mut window, s, Key::Return);
+        window.tick(s, SHOWN);
+        settle(&mut window, s);
+        assert!(told(&window.lines, "ismiss"), "{:?}", window.lines);
+        let left = row(&window);
+        assert_eq!(left.heroes[0], None, "{:?}", window.lines);
+        assert_eq!(left.armies[0].iter().flatten().count(), 0);
+        assert_eq!(window.model().kingdom().heroes.len(), 2);
+        assert_eq!(window.model().kingdom().income, Some(income));
+        let again = opened(s, fixed, memory);
+        assert_eq!(again.model().kingdom().income, Some(income - 500));
+    });
+}
+
+#[test]
+fn the_day_s_gold_of_a_server_is_the_opening_s() {
+    // R-l10-5 (0x51ECA2, the original's one call): asked as the window opens, taken once it comes,
+    // never asked again, whatever is changed: Red's two heroes' Estates, one dismissed.
+    with_game(GARRISONED, "overview-income", UNLIMITED, |drawn, s| {
+        let map = s.map().to_path_buf();
+        let (mut online, blue, _host) = uploaded_pair("overview-income", &map, None);
+        let rules = host_rules();
+        let mut kept = Kept::default();
+        let mut served = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
+        let s: &mut dyn Session = &mut served;
+        let manifest = s.record().unwrap().0.header.manifest;
+        let enter = TownCommand::Heroes {
+            town: 0,
+            change: TownHeroChange::Enter {},
+        };
+        assert_eq!(s.town(BEGAN, enter), Ok(None));
+        let fixed = Fixed {
+            manifest: &manifest,
+            ..kingdom(drawn)
+        };
+        let memory = Memory {
+            page: Page::Towns,
+            tops: [0; 2],
+        };
+        let mut window = Overview::open(s, fixed, memory, BEGAN).unwrap();
+        assert_eq!(window.model().kingdom().income, None);
+        settle(&mut window, s);
+        let income = window.model().kingdom().income.unwrap();
+        click(&mut window, s, Open::row_item(0, id::GARRISON_HERO));
+        key(&mut window, s, Key::D);
+        key(&mut window, s, Key::Return);
+        settle(&mut window, s);
+        let row = &window.model().kingdom().towns[0];
+        assert_eq!(row.heroes[0], None, "{:?}", window.lines);
+        assert_eq!(row.armies[0].iter().flatten().count(), 0);
+        assert_eq!(window.model().kingdom().income, Some(income));
+        let again = opened(s, fixed, memory);
+        assert_eq!(again.model().kingdom().income, Some(income - 500));
+        drop(blue);
+    });
+}
+
+#[test]
+fn a_town_lost_on_another_s_turn_leaves_the_window_and_each_picture_opens_its_own() {
+    // R-l10-3: Red's kingdom open on Blue's turn, whose hero walks into the first, empty town: the
+    // rows are the two left at the next pass, without an answer. The first row's picture closes the
+    // window for that town, by its entrance: the map's list still holds the lost one at its place
+    // (`chosen.towns`, the loop's own test), the session's finds it first.
+    with_drawn(THREE_TOWNS, "overview-lost", |drawn, file| {
+        let (mut online, blue, _host) = uploaded_pair("overview-lost", &file.0, None);
+        let mut blue = blue.seated();
+        let rules = host_rules();
+        let map = std::path::PathBuf::from("game 1");
+        let mut kept = Kept::default();
+        let mut red = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
+        assert_eq!(red.end_turn(0).unwrap(), Ended::Waits);
+        let fixed = Fixed {
+            waiting: true,
+            ..kingdom(drawn)
+        };
+        let memory = Memory {
+            page: Page::Towns,
+            tops: [0; 2],
+        };
+        let mut window = opened(&mut red, fixed, memory);
+        let towns = |window: &Overview<'_>| -> Vec<(u16, Option<[i32; 3]>)> {
+            let towns = &window.model().kingdom().towns;
+            towns.iter().map(|t| (t.town, t.entrance)).collect()
+        };
+        let before = towns(&window);
+        assert_eq!(before.len(), 3);
+        for _ in 0..1_000 {
+            blue.listen().unwrap();
+            if blue.turn() == Some(BLUE) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let (theirs, at) = hero(&blue, BLUE);
+        let gate = WirePos { y: at.y - 1, ..at };
+        assert_eq!(blue.play(BLUE, walk(theirs, vec![gate])).unwrap(), None);
+        for _ in 0..1_000 {
+            red.passed(SHOWN).unwrap();
+            window.tick(&mut red, SHOWN);
+            if towns(&window).len() == 2 {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert_eq!(towns(&window), before[1..]);
+        click(&mut window, &mut red, Open::row_item(0, id::TOWN));
+        window.tick(&mut red, SHOWN + 150);
+        let Some(Left::Town(left)) = window.left() else {
+            panic!("{:?}", window.lines);
+        };
+        assert_eq!(
+            left.door.map(|p| [p.x, p.y, p.z].map(i32::from)),
+            before[1].1
+        );
+        // What the loop asks of the host with it: the town itself, whatever the map's places.
+        let asked = |door| {
+            let asked = TownAsked {
+                at: 0,
+                opened: TownOpened::Listed(1),
+                door,
+                waiting: true,
+            };
+            asked_town(&red.view().unwrap(), &asked, &drawn.sources(&[]))
+        };
+        assert_eq!(asked(left.door), Some(TownOpened::Listed(0)));
     });
 }
 

@@ -23,7 +23,7 @@ use crate::window::{Ended, Session as _};
 
 /// Red's three towns, the first with nobody in it, Blue's hero below its gate; both in reach of
 /// each other's sight, Red's hero far off.
-const THREE_TOWNS: &str = "size = 36\nterrain = \"grass\"\n\
+pub(super) const THREE_TOWNS: &str = "size = 36\nterrain = \"grass\"\n\
     heroes = [{ at = [30, 30] }, { at = [6, 11], owner = 1 }]\n\
     towns = [{ at = [8, 10], faction = 0, owner = 0, buildings = \"fort\" }, \
     { at = [20, 10], faction = 0, owner = 0, buildings = \"fort\" }, \
