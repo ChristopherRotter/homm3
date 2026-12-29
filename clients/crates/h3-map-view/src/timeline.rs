@@ -7142,6 +7142,10 @@ impl Loop {
             self.sea_unseen(to.at, sea);
             return false;
         }
+        // The boat it comes into sight in, or none (E24 M8 T9, R3-6), before any of it is drawn.
+        if matches!(sea, Some(Sea::Seen(_))) {
+            self.sea_unseen(to.at, sea);
+        }
         // Not on another player's turn that takes the input (E24 M8 T5b2c1, *provisional*:
         // `network_map_message` 0x482010 not read): the mouse stays the viewer's.
         if !self.drawn.waiting {
