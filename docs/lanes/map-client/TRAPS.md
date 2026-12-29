@@ -1355,3 +1355,5 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   - *"no single object anchored" in a situation:* a hero's or a boat's object sits one column right of its tile. A map with an underground takes no seed.
   - *An online script holds the play lock for minutes:* it builds with cargo. Build first.
   - *postcard no longer reads a wire type:* never `skip_serializing_if` on one.
+  - *A baseline measured locally is 9 % off GitHub's:* the counts depend on the release profile. A sandbox that builds with
+    `CARGO_PROFILE_RELEASE_LTO=off` (or any override) measures another program: take CI's count, name its run.
