@@ -81,7 +81,7 @@ the goals' environment, T1 to T4 done (`E13-log.md`); each task's scope is in th
 
 - 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in your
   paths, for your review**): `POLICY_VERSION` **45**: a fair computer's world names the artifact a random one on the map became, so it is worth its value
-  (it was worth the least, 10); one the map places is still worth 10 until the task's second pull request (R-l5-1). **For you:** the scores measured
+  (it was worth the least, 10); one the map places since v46, the task's second pull request (R-l5-1: the entry above). **For you:** the scores measured
   before (0.541, 0.412) are another player's; the world still shows no guards on such an artifact. Local games are played by `h3_sim::computer::Host`,
   fair by default (`Host::reseed`, `Host::remember` are new).
 

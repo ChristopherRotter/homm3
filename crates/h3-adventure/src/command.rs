@@ -2127,13 +2127,15 @@ pub enum AdventureEventKind {
     /// Warrior's Tomb or a Pyramid is emptied, that a Fountain of Fortune was visited
     /// ([`crate::Known`], part by part: [`crate::KnownPart`]; a price entry by entry, a free one
     /// as one part without an entry). Seen by each of the visitor's allies that did not know it,
-    /// not for what the visitor's owner alone learns (a Corpse, a Lean To, a Magic Spring, a
+    /// or knew it as not emptied before this visit emptied it, not for what the visitor's owner
+    /// alone learns (a Corpse, a Lean To, a Magic Spring, a
     /// University: the original's player record or dialog). Told after the
     /// visit's change of the object (a find's emptying), as it stands then; the observation's
     /// [`crate::AdventureObservation::known`] holds it from there. Since E24 L5 (`SRV-STUB-4`
     /// lifted) after the command ([`OwnHeroes::tell_taught`]) to the visitor's owner too, for all
-    /// it learned, a University's skills one by one ([`crate::KnownPart::Offered`]), and to every
-    /// player that knew a find or a Pyramid a visit since emptied.
+    /// it learned, a University's skills one by one ([`crate::KnownPart::Offered`]). Whether a find
+    /// or a Pyramid is emptied is what the player's team's own last visit left (E24 L5b): that
+    /// another team empties it later is told to nobody, so a host waits for no such event.
     ObjectKnown {
         /// The object's type.
         object_type: ObjectTypeId,

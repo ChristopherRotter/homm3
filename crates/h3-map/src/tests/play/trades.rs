@@ -1060,6 +1060,13 @@ pub(super) fn check_trade_listing(
                 amount: held(state, actor, gold) + 1,
                 to: other,
             }));
+            // A request is a computer's alone (ADV-MKT-009; E24 L5b).
+            if state.human(actor) == Some(true) {
+                refused.push(Answer::Market(MarketAnswer::Ask {
+                    resource: gold,
+                    to: other,
+                }));
+            }
             refused.push(Answer::Market(MarketAnswer::Sell {
                 slot: 7,
                 take: gold,

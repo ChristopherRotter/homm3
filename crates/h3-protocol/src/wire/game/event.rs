@@ -693,7 +693,8 @@ pub enum AdventureEvent {
         boat: u8,
     },
     // E10 T3b2 (v91): a part of what an ally's visit taught the viewer of an object; since v171
-    // (E24 L5) of what its own did, told after the command, and that a find it knew is emptied.
+    // (E24 L5) of what its own did, told after the command. A find's or a Pyramid's emptying is as
+    // the viewer's team's own last visit left it: another team's is never told.
     ObjectKnown {
         object_type: u16,
         anchor: Pos,
