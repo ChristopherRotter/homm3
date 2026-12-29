@@ -11183,6 +11183,20 @@ impl Loop {
         true
     }
 
+    /// The selected hero standing on its tile chosen again by a key (Space's 0x408D06 to 0x408D83,
+    /// Enter's 0x40968E to 0x40970A): move hero disabled, a path shown cleared with the view drawn
+    /// and shown and the objects' step when due, then [`Loop::reselect`].
+    fn stand_up(&mut self, t: u32) {
+        self.buttons.move_hero = false;
+        if !self.path.is_empty() {
+            let path = core::mem::take(&mut self.path);
+            self.draw(t);
+            self.step_objects(t);
+            self.path = path;
+        }
+        self.reselect(t);
+    }
+
     /// Space's visit at `t`: its sound first (`visit_and_update` 0x408E65; E24 M5 T9b), whatever it
     /// tells, then its find `told`; with none its end's quest log and resource bar all the same
     /// (E24 L1, L9).

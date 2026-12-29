@@ -200,7 +200,7 @@ the loop worked in one stretch without asking for input, `window/thinking.rs`):
 - *The look ahead.* After each change the window looks for the map's next one up to ten minutes on, a millisecond of the
   timeline at a time. On a computer's turn with nothing in sight the map stands still, so the look ran to its end: 0.7 s on
   a middle map, 1.1 s on the largest, longer than the computers took. A view that waits looks half a second ahead at a
-  time (`window/ahead.rs`; a server's too); since L11 every view whose clock runs (§9.117).
+  time (`window/ahead.rs`; a server's too); since L3 and L11 all of play does (§9.117).
 - *Save.* Its screen had the engine run the whole game again, twice, for a replay the host already holds. With idle computers
   that was nothing; against seven computers a game has some 200 commands a day. Play now hands Save the host's journal and
   state (`Dialogs::save_standing`, `play::Standing`). The load still runs them again, under its loading screen.
@@ -1082,7 +1082,23 @@ town's screen and back to the map, the button: the towns' page where it was left
 
 ### 9.117 The minimap's drag, and a track's begin, measured
 
-@@MEASURE@@
+- **How:** the left button held on the minimap through moves sent at a fixed pace, there and back, the minimap's
+  part of the screen read meanwhile as fast as it goes: how many places of the view's frame show, and how long
+  one stands (a small X program of the measuring, not kept; `h3play.py`'s `drag` sends the same moves). The small
+  `game-play` map, on a machine of two cores with six to nine jobs besides, so only the ratios count.
+- **What was slow:** not the drawing. While the button is held the map stands still (§4.14: no idle step), so
+  after each move the window's look for the map's next change ran its whole ten minutes, a millisecond of the
+  timeline at a time: 210 ms of the processor's time at a move, 600 to 700 ms by the clock there, with nothing
+  shown meanwhile. L3 met the same look under a held popup, and its cure is the joined one: in play the window
+  looks half a second past the clock at a time (`window/ahead.rs`).
+
+@@TABLE@@
+- **The original's** loop draws the minimap and the view at every move it finds in its queue and waits for
+  nothing (§4.14); ours takes the moves that came since its last pass as one and draws once a pass, so it is
+  never behind by more than the frame it is making.
+- **A track's begin:** the queue's figure was about 180 ms after the request, the time of its decoding. Now the
+  map's first track is heard in the pass that asks it (both at 70 ms of the view's clock), and a track asked over
+  another at the end of that one's fade (1 s, the original's).
 
 ### 9.118 The arrows a Castle Gate leaves (`MCL-STUB-212`), an ally's visitor at a town event's building (`MCL-STUB-219`)
 
