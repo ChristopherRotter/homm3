@@ -77,7 +77,18 @@ fn the_defaults_are_the_originals_keys_and_the_windows() {
         );
         assert_eq!(keys.command(Context::Map, false, key), None, "{key}");
     }
-    assert_eq!(keys.command(Context::Map, false, "P"), None);
+    // The adventure options' own on the map (E24 L8): P, I and D.
+    for (key, shortcut) in [
+        ("P", Shortcut::Puzzle),
+        ("I", Shortcut::Scenario),
+        ("D", Shortcut::Dig),
+    ] {
+        assert_eq!(
+            keys.command(Context::Map, false, key),
+            Some(Command::Shortcut(shortcut))
+        );
+        assert_eq!(keys.command(Context::Map, true, key), None);
+    }
     // The panels' hotkeys (E24 M3 T6b1): the original's letters.
     for (key, hotkey) in [
         ("K", Hotkey::Kingdom),
@@ -100,7 +111,7 @@ fn the_defaults_are_the_originals_keys_and_the_windows() {
     }
     // Every command bound, in the table's order: the map's twice (the key and the keypad's).
     let chords = keys.chords();
-    assert_eq!(chords.len(), 89);
+    assert_eq!(chords.len(), 92);
     let mut commands: Vec<Command> = chords.iter().map(|&(c, _)| c).collect();
     commands.dedup();
     assert_eq!(commands, Command::all());
@@ -111,20 +122,22 @@ fn the_defaults_are_the_originals_keys_and_the_windows() {
     assert_eq!(chords[43].1.to_string(), "Space");
     assert_eq!(chords[44].1.to_string(), "V");
     assert_eq!(chords[45].1.to_string(), "S");
+    assert_eq!(chords[46].1.to_string(), "P");
+    assert_eq!(chords[48].1.to_string(), "D");
     // E24 L11: T, the next town; the map's own Enter before the box's.
-    assert_eq!(chords[46].1.to_string(), "T");
-    assert_eq!(chords[47].1.to_string(), "Return");
-    assert_eq!(chords[48].1.to_string(), "Return");
-    assert_eq!(chords[50].1.to_string(), "1");
-    assert_eq!(chords[51].1.to_string(), "2");
+    assert_eq!(chords[49].1.to_string(), "T");
+    assert_eq!(chords[50].1.to_string(), "Return");
+    assert_eq!(chords[51].1.to_string(), "Return");
+    assert_eq!(chords[53].1.to_string(), "1");
+    assert_eq!(chords[54].1.to_string(), "2");
     // E24 M6 T5c1: the book's Escape and Return, A, C and the arrows.
-    assert_eq!(chords[52].1.to_string(), "Escape");
-    assert_eq!(chords[59].1.to_string(), "Down");
+    assert_eq!(chords[55].1.to_string(), "Escape");
+    assert_eq!(chords[62].1.to_string(), "Down");
     // E24 M8 T5b2c4b: the chat edit's Tab, Return, Escape, F1 to F8 and its own keys.
-    assert_eq!(chords[60].1.to_string(), "Tab");
-    assert_eq!(chords[63].1.to_string(), "F1");
-    assert_eq!(chords[76].1.to_string(), "BackSpace");
-    assert_eq!(chords[85].1.to_string(), "Escape");
+    assert_eq!(chords[63].1.to_string(), "Tab");
+    assert_eq!(chords[66].1.to_string(), "F1");
+    assert_eq!(chords[79].1.to_string(), "BackSpace");
+    assert_eq!(chords[88].1.to_string(), "Escape");
 }
 
 #[test]
@@ -208,7 +221,7 @@ fn the_spell_book_takes_its_keys_in_its_own_context() {
 #[test]
 fn every_command_has_a_name_and_the_maps_its_action() {
     let all = Command::all();
-    assert_eq!(all.len(), 72);
+    assert_eq!(all.len(), 75);
     for &command in &all {
         assert_eq!(Command::from_name(&command.name()), Some(command));
     }
@@ -255,13 +268,20 @@ fn every_command_has_a_name_and_the_maps_its_action() {
         Keys::original().command(Context::Map, false, "S"),
         Some(Command::Save)
     );
+    // P, I and D (E24 L8), likewise.
+    assert_eq!(names[30..33], ["puzzle-map", "scenario-information", "dig"]);
+    let dig = Command::from_name("dig").unwrap();
+    assert_eq!(
+        (dig.action(), dig.release()),
+        (Some(Action::Shortcut(Shortcut::Dig)), Some(Action::Up))
+    );
     // Enter, the selected hero's or town's screen (E24 L11): a box's OK's key, the map's own with
     // no box open.
     let open = Command::from_name("open-selected").unwrap();
-    assert_eq!((names[31].as_str(), open), ("open-selected", Command::Open));
+    assert_eq!((names[34].as_str(), open), ("open-selected", Command::Open));
     // T, the next town, at its key down.
     let town = Command::from_name("next-town").unwrap();
-    assert_eq!((names[30].as_str(), town), ("next-town", Command::NextTown));
+    assert_eq!((names[33].as_str(), town), ("next-town", Command::NextTown));
     assert_eq!(
         (town.action(), town.release()),
         (Some(Action::NextTown), Some(Action::Up))
@@ -277,7 +297,9 @@ fn every_command_has_a_name_and_the_maps_its_action() {
     let enter = [Context::Map, Context::Message].map(|c| keys.command(c, false, "Return"));
     assert_eq!(enter, [Some(Command::Open), Some(Command::Message(ok))]);
     let own = |n: &String| {
-        ["view-world", "save-game", "next-town", "open-selected"].contains(&n.as_str())
+        let after = ["puzzle-map", "scenario-information", "dig"];
+        let last = ["view-world", "save-game", "next-town", "open-selected"];
+        after.contains(&n.as_str()) || last.contains(&n.as_str())
     };
     let names: Vec<String> = names.into_iter().filter(|n| !own(n)).collect();
     assert_eq!(
@@ -365,7 +387,7 @@ fn every_command_has_a_name_and_the_maps_its_action() {
 #[test]
 fn a_users_file_overrides_command_by_command() {
     let keys = Keys::with_file(
-        "# mine\n[map]\npause = [\"Space\", \"P\", \"P\"]\nquit = []\nhero-north = [\"W\"]\n\
+        "# mine\n[map]\npause = [\"Space\", \"P\", \"P\"]\npuzzle-map = []\nquit = []\nhero-north = [\"W\"]\n\
          scroll-north = [\"Ctrl+W\", \"Ctrl+Up\"]\nwake = [\"J\"]\nvisit = []\n",
     )
     .unwrap();
@@ -400,7 +422,7 @@ fn a_users_file_overrides_command_by_command() {
         Some(Command::Window(Window::Frame))
     );
     let chords = keys.chords();
-    assert_eq!(chords.len(), 88);
+    assert_eq!(chords.len(), 90);
     assert!(
         chords
             .iter()

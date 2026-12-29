@@ -418,22 +418,22 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x6c77db34b6dc5640",
-    "0x5427639268ee8b92",
-    "0x9691cf444c1656eb",
-    "0x24009af43fd11160",
-    "0xe9958a2bfdc6a076",
-    "0x4ba899af42f7f742",
-    "0x5706b5ba60215159",
-    "0xd6f5d1231044eff2",
-    "0xec526c8424ddef46",
-    "0x75e8f549715e18c4",
-    "0x5936bffdfeff2a7b",
-    "0x7015bc2c0d7e890f",
-    "0x86a3436107e77714",
-    "0x6cbd017a62730ffb",
-    "0xc00aad7ae816765a",
-    "0xa00f603f14057556",
+    "0xe2519b6eba7c9204",
+    "0x6bef68500cec8810",
+    "0x891db657c45d054d",
+    "0x9684fd7d864efe1e",
+    "0xb70f5fde50187cb0",
+    "0x2b60ba10f458d898",
+    "0xe6ee12ed9cce00ff",
+    "0x36a0bca65aa1d020",
+    "0xb62e215cd6d57d84",
+    "0xa08c4a35408ac3fe",
+    "0x0c1b2238857bebdd",
+    "0x7e3fee42f6e47aa1",
+    "0x7fd74ae1a54c3520",
+    "0xffae44934244b31b",
+    "0xa0d0e93c4a668382",
+    "0x884dae177456bd29",
 ]
 
 [replay]
@@ -464,18 +464,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 36
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e08-dwellings-36.h3m"
 hash = "0xbbd135d542e15bc3"
-import_version = 43
+import_version = 44
 
 [result]
 day = 23
-final_hash = "0x5b3962b49397f7e1"
+final_hash = "0x9a4d24208aeb722d"
 
 [[players]]
 colour = 0

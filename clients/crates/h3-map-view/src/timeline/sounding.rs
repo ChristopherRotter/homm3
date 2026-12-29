@@ -82,6 +82,8 @@ pub(super) enum Sounded {
     Relocated(Box<Cast>),
     /// A teleporter's jump's (E24 L1, [`Loop::leapt`]).
     Leapt(usize),
+    /// A dig's ([`Loop::dug`]; E24 L8).
+    Dug,
 }
 
 impl Loop {
@@ -233,6 +235,7 @@ impl Loop {
             Sounded::Scuttled(cast) => self.scuttled(t, &cast, queued),
             Sounded::Relocated(cast) => self.relocated(t, &cast, queued),
             Sounded::Leapt(find) => self.leapt(t, find, queued),
+            Sounded::Dug => self.dug(t, queued),
         }
     }
 }

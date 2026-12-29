@@ -130,6 +130,7 @@ fn a_rank_uncovers_the_piece_the_order_gives_it() {
         order: vec![2, 0, 1],
         pieces: vec![piece(0, 0, 1, 1); 3],
         covers: vec![],
+        touches: vec![],
     };
     assert_eq!(puzzle.pieces(0b011), 0b101);
     assert_eq!(puzzle.pieces(0b100), 0b010);
@@ -186,6 +187,7 @@ fn a_tile_shows_where_its_shown_part_s_centre_lies_under_no_covered_piece() {
         order: vec![0, 1, 2, 3],
         pieces,
         covers: vec![],
+        touches: vec![],
     };
     let full = puzzle(vec![
         piece(0, 0, 50, 32),
@@ -248,4 +250,61 @@ fn a_piece_s_own_covered_tiles_are_those_whose_whole_tile_s_centre_its_rectangle
         ..params
     };
     assert_eq!(wide.covered(&piece(0, 0, 100, 1)), [u64::MAX]);
+}
+
+// covers: TWN-PUZ-002
+#[test]
+fn an_uncovered_piece_lays_open_every_tile_it_touches_in_part_or_whole() {
+    // The original's view: its columns drawn from 8 pixels left of the rectangle, the rows from its
+    // top, the first and the last column 24 pixels each (the Grail's tile in the middle).
+    let column = |x| ORIGINAL.touched(&piece(x, 0, 1, 1))[0];
+    assert_eq!([column(0), column(23), column(24)], [1, 1, 1 << 1]);
+    assert_eq!([column(567), column(568)], [1 << 17, 1 << 18]);
+    assert_eq!([column(591), column(592)], [1 << 18, 0]);
+    let row = |y| (ORIGINAL.touched(&piece(0, y, 1, 1)).iter()).position(|&mask| mask == 1);
+    assert_eq!([row(31), row(32), row(543)], [Some(0), Some(1), Some(16)]);
+    assert_eq!(row(544), None);
+    // 80 × 96 in tiles of 32, the Grail in the middle: the columns from −8, the last cut at 80.
+    let params = PuzzleParams {
+        pieces: 2,
+        tile: 32,
+        view: [80, 96],
+        grail: [1, 1],
+    };
+    // A rectangle touches each tile its pixels meet: from 23 to 25 two columns, 32 rows down one.
+    assert_eq!(params.touched(&piece(23, 0, 2, 32)), [0b011, 0, 0]);
+    assert_eq!(params.touched(&piece(24, 31, 32, 2)), [0b010, 0b010, 0]);
+    // The last column's shown part ends at 80.
+    assert_eq!(params.touched(&piece(79, 0, 9, 1)), [0b100, 0, 0]);
+    assert_eq!(params.touched(&piece(80, 0, 9, 1)), [0, 0, 0]);
+    let puzzle = Puzzle {
+        order: vec![0, 1],
+        pieces: vec![piece(0, 0, 50, 64), piece(40, 0, 40, 64)],
+        covers: vec![],
+        touches: vec![vec![0b011, 0b001], vec![0b110, 0b111]],
+    };
+    let opened = |uncovered: u64| -> Vec<u8> {
+        let tiles = params.opened(&puzzle, uncovered);
+        assert_eq!(tiles.len(), 9);
+        (0..9).filter(|&t| tiles[usize::from(t)]).collect()
+    };
+    assert_eq!(opened(0), []);
+    // The second column shows in part under either piece alone.
+    assert_eq!(opened(0b01), [0, 1, 3]);
+    assert_eq!(opened(0b10), [1, 2, 3, 4, 5]);
+    assert_eq!(opened(0b11), [0, 1, 2, 3, 4, 5]);
+    // Past 64 columns nothing is kept.
+    let wide = PuzzleParams {
+        tile: 1,
+        view: [66, 1],
+        grail: [33, 0],
+        ..params
+    };
+    let all = Puzzle {
+        touches: vec![wide.touched(&piece(0, 0, 66, 1))],
+        ..puzzle
+    };
+    let tiles = wide.opened(&all, 1);
+    assert_eq!(tiles.iter().filter(|&&t| t).count(), 64);
+    assert_eq!((tiles.len(), tiles[63], tiles[64]), (66, true, false));
 }

@@ -344,6 +344,9 @@ pub enum Action {
     World,
     /// S (E24 M8, design-m8 §8.63): Save's screen, at its key down.
     Save,
+    /// P, I or D (E24 L8, design-last §9.80): the puzzle map, the scenario information, the dig,
+    /// at its key down.
+    Shortcut(screens::Shortcut),
     /// T (E24 L11, `adventure_key_down` 0x40953D): the player's next town chosen, at its key down.
     NextTown,
     /// Another key released (a direction key's, Space's; E24 M3 T6b3): a message in the input
@@ -443,6 +446,7 @@ impl Action {
                 | Self::Visit
                 | Self::World
                 | Self::Save
+                | Self::Shortcut(_)
                 | Self::NextTown
         )
     }
@@ -728,6 +732,10 @@ pub struct Rules {
     /// The ping's word a typed line is compared with (E24 M8 T5b2c4b: GENRLTXT 73, `chat_send`
     /// 0x5547C0, ASCII's case ignored).
     pub ping: String,
+    /// The puzzle map's sound (E24 L8, design-last §9.82).
+    pub puzzle: String,
+    /// The digging's sound and the Grail's found one's (E24 L8, design-last §9.81).
+    pub dig: [String; 2],
 }
 
 impl Rules {
@@ -768,6 +776,8 @@ impl Rules {
             ping: tables
                 .texts
                 .text("map.chat.ping-word", &h3_ui::text::Args::new()),
+            puzzle: layout.puzzle.sound.clone(),
+            dig: [&layout.dig.sound, &layout.dig.found].map(String::clone),
         }
     }
 
@@ -1537,6 +1547,10 @@ pub struct Found {
     /// that takes its window ([`Hosted::thieves`]) the window asked of it at its box's close
     /// ([`Loop::thieves_asked`]), the visit's end after the window's close.
     pub thieves: Option<Arc<h3_protocol::wire::game::ThievesGuild>>,
+    /// Whether its visit shows the puzzle map after its box (E24 L8, design-last §9.82: an
+    /// Obelisk's first, `visit_object` 0x4A9911): with a host that takes it
+    /// ([`screens::ScreensHost::puzzles`]) asked at the box's close, the visit's end after it.
+    pub puzzle: bool,
 }
 
 impl Found {
@@ -2891,6 +2905,8 @@ pub struct Loop {
     ends: BTreeMap<u8, Ended>,
     /// The others' turns the viewer waits through and what shows again of them (E24 M8 T11).
     missed: Option<Box<missed::Missed>>,
+    /// The adventure options, the puzzle map, the scenario information and the dig (E24 L8).
+    screens: screens::Screens,
     viewer: u8,
     /// A timed turn's clock (E24 M5 T5 part five, design §5.32: [`Start::clock`]): the turn timer
     /// as it runs, the tick's next 60-ms call, the screen chat, the last warning given (its
@@ -3588,6 +3604,9 @@ enum Told {
     /// A hidden battle's result window (E24 M8 T6c, [`HiddenResult`]): its close the map's return
     /// ([`Loop::after_battle`]).
     HiddenResult,
+    /// A dig's box `k` (E24 L8, [`screens::Dig::boxes`]): its close the next, after the last the
+    /// dig's end.
+    Dig(usize),
     /// The box `k` the host told over the map (E24 M8 T8b, [`HostBox`]): its close told the host
     /// ([`Loop::boxes_closed`]), then the idle step.
     Host(usize),
@@ -3849,6 +3868,7 @@ impl Loop {
                 .then_some((0, true)),
             ends: BTreeMap::new(),
             missed: None,
+            screens: screens::Screens::default(),
             viewer: start.player,
             clock: start.clock.clone().map(Arc::new),
             turn_timer: None,
@@ -4271,6 +4291,7 @@ impl Loop {
             || self.book_asked.is_some_and(|a| a.at < t)
             || self.thieves_asked.as_ref().is_some_and(|a| a.at < t)
             || self.world_asked.is_some_and(|at| at < t)
+            || self.screens.over(t)
             || self.quests_asked.is_some_and(|at| at < t)
             || self.kingdom_asked.is_some_and(|a| a.at < t)
             || self.window_open
@@ -4426,23 +4447,28 @@ impl Loop {
     /// selected hero ([`Stand::answers`]): its reach asked again after every hosted window.
     fn dialog_gone(&mut self, t: u32) -> Result<(), Unplayable> {
         let closes = self.host.as_ref().map_or(&[][..], |h| h.closes.as_slice());
-        let Some((asked, closing)) = closes.iter().find(|(_, c)| c.at == t) else {
+        let Some((asked, closing)) = closes.iter().find(|(_, c)| c.at == t).cloned() else {
             return Ok(());
         };
-        let (asked, point, told, select, after) = (
-            *asked,
-            closing.point,
-            closing.told.clone(),
-            closing.select,
-            closing.after.clone(),
-        );
+        let Closing {
+            point,
+            told,
+            select,
+            after,
+            music,
+            ..
+        } = closing;
         // What the window changed (a cast, worn artifacts, an army's moves) changes the reach.
         self.answers_taken += 1;
+        // The adventure options, the puzzle map, the scenario information (E24 L8).
+        if self.screen_gone(t, asked, point)? {
+            return Ok(());
+        }
         // The track the dialog asked for (E24 M7 T8b: the town screen's): the map's requests
         // compare with it from now. The close asks none of its own: the town's track plays on
         // over the map (`town_screen_done`, `manager_run`) until the visitor's selection on
         // another terrain or the walk's end asks for the terrain's ([`Sound::window_music`]).
-        if let (Some(track), Some(sound)) = (&closing.music, &mut self.sound) {
+        if let (Some(track), Some(sound)) = (&music, &mut self.sound) {
             sound.window_music(track);
         }
         self.pointer = point;
@@ -4507,6 +4533,11 @@ impl Loop {
         }
         // A hero's entry's visit ended after its town screen (E24 M7 T3a2): its rest, as after a
         // find's last box ([`Loop::found_done`]).
+        self.entry_over(t, asked)
+    }
+
+    /// The visit that asked for the hosted window of `asked`, if one did, ended after its close.
+    fn entry_over(&mut self, t: u32, asked: u32) -> Result<(), Unplayable> {
         if let Some((_, i)) = self.entered.filter(|(at, _)| *at == asked) {
             self.entered = None;
             let finds = Arc::clone(&self.finds);
@@ -4530,6 +4561,9 @@ impl Loop {
             Arc::make_mut(hover).graft(theirs);
             if let Some(missed) = &mut self.missed {
                 missed.graft(theirs);
+            }
+            if let Some(others) = &mut self.screens.others {
+                others.graft(theirs);
             }
         }
         if let (Some(sound), Some(tiles)) = (&mut self.sound, &grown.tiles) {
@@ -4823,6 +4857,7 @@ impl Loop {
         self.dialog_gone(t)?;
         self.enlisted(t);
         self.equip(t);
+        self.world_puzzles(t);
         // A battle's switch (E24 M4 T5b2): the map stopped until its end, then the battle's
         // result on the map.
         if self.switching.is_some() {
@@ -5212,6 +5247,7 @@ impl Loop {
             Action::Visit => self.visit(t)?,
             Action::World => self.world(t)?,
             Action::Save => self.save(t)?,
+            Action::Shortcut(key) => self.shortcut(t, key)?,
             Action::NextTown => self.next_town(t)?,
             Action::RightPress => self.popup(t)?,
             // Enter with no box open is the map's own (E24 L11); a box's other keys nothing (Escape
@@ -5287,9 +5323,10 @@ impl Loop {
                 Ok(())
             }
             Action::KeyUp(key) => self.key_up(t, key),
-            // V tests no turn (0x409340), nor does S (0x4094A3).
+            // V tests no turn (0x409340), nor do S (0x4094A3), P and I.
             Action::World => self.world(t),
             Action::Save => self.save(t),
+            Action::Shortcut(key) => self.shortcut(t, key),
             Action::NextTown => self.next_town(t),
             // A right press on the map tests none either (0x40A703).
             Action::RightPress => self.popup(t),
@@ -5956,7 +5993,7 @@ impl Loop {
             panels::id::KINGDOM => self.kingdom_screen(t),
             // stub: MCL-STUB-7 (the screens of M6 and M7 a notice in play)
             panels::id::QUESTS => self.quest_log(t),
-            panels::id::ADVENTURE => self.screen(Unplayable::Command(id), Notice::Adventure),
+            panels::id::ADVENTURE => self.options_open(t),
             panels::id::SYSTEM => self.system_options(t),
             id if panels::id::HEROES.contains(&id) || panels::id::TOWNS.contains(&id) => {
                 let towns = panels::id::TOWNS.contains(&id);
@@ -6561,6 +6598,7 @@ impl Loop {
         if server {
             self.misses(None);
         }
+        self.others_begin();
         let waiting = self.at_once();
         self.next_turn += 1;
         let NextTurn {
@@ -7689,6 +7727,7 @@ impl Loop {
                 return self.turn_change(t);
             }
             Told::Cast(cast) => return self.cast_closed(t, &cast),
+            Told::Dig(k) => return self.dig_box(t, k + 1),
             Told::Host(k) => self.host_closed(t, k, id),
             Told::Popup(_) => self.popup_gone(),
             // A hidden battle's question answered, its result window closed (E24 M8 T6c).
@@ -7780,6 +7819,11 @@ impl Loop {
             }
             self.entered = Some((t, i));
             return Ok(());
+        }
+        // An Obelisk's puzzle map after its box (E24 L8; `visit_object` 0x4A9911).
+        if found.puzzle && self.host.as_ref().is_some_and(|h| h.screens.puzzles) {
+            self.entered = Some((t, i));
+            return self.puzzle_open(t);
         }
         self.found_done(t, i, found)
     }
@@ -9896,6 +9940,7 @@ impl Loop {
             self.spend_mana(cast.mana);
             self.choose(t, true);
         }
+        self.options_over(t);
         [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, self.rules.arrow];
         self.idle_message(t);
         Ok(())
@@ -13420,6 +13465,7 @@ mod options;
 pub use options::Options;
 mod opened;
 mod popups;
+pub mod screens;
 mod shipyards;
 mod sounding;
 mod towns;

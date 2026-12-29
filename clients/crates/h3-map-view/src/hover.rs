@@ -1525,7 +1525,8 @@ impl Hover {
         let points = selected.map_or(0, |s| s.points);
         let days = cost.map(|&cost| days(cost, points, self.facts.day_points));
         let level = u8::try_from(at[2]).unwrap_or(u8::MAX);
-        let guarded = self.facts.guarded.explored(at[0], at[1], level);
+        let guarded = self.facts.guarded.explored(at[0], at[1], level)
+            || (self.current(at, selected)).is_some_and(|tile| self.armed(&tile));
         self.cursor_in(at, selected, days, guarded)
     }
 
@@ -1591,7 +1592,8 @@ impl Hover {
     }
 
     /// [`Hover::cursor`] with the days the selected hero's path to the tile takes, 0 today (none: the
-    /// tile not reached), and whether a monster guards it (`guarded`): in play the host's (E24 M5
+    /// tile not reached), and whether a monster guards it, or an army the town or garrison it is the
+    /// entrance of (`guarded`: one kind, the attack; E24 L5): in play the host's (E24 M5
     /// T4a and T11d, `crate::reach`; past today's reach since E24 M8, design-m8 §8.62), else the
     /// facts'. The original's days end at 3 (0x40E9AF).
     #[must_use]
@@ -1683,11 +1685,6 @@ impl Hover {
                 action = -1;
                 frame::ARROW
             }
-            GARRISON | crate::live::TOWN_CLASS
-                if tile.entrance && !ours(tile.owner) && self.armed(&tile) =>
-            {
-                frame::ATTACK
-            }
             crate::live::HERO_CLASS if ours(tile.owner) => frame::EXCHANGE,
             crate::live::HERO_CLASS | MONSTER => frame::ATTACK,
             _ => kind(&tile, guarded, boat),
@@ -1716,11 +1713,14 @@ impl Hover {
         })
     }
 
-    /// Whether a town's or garrison's tile holds an army that defends it.
+    /// Whether `tile` is the entrance of a town or garrison of another team that holds an army by
+    /// the facts (0x40EAD7, 0x40EB40: the attack's kind, as a guarded tile's).
     fn armed(&self, tile: &Tile) -> bool {
-        tile.object
-            .and_then(|o| self.facts.armed.get(o).copied())
-            .unwrap_or(false)
+        let held = || tile.object.and_then(|o| self.facts.armed.get(o));
+        [GARRISON, crate::live::TOWN_CLASS].contains(&tile.class)
+            && tile.entrance
+            && !self.allied(tile.owner, self.viewer)
+            && held() == Some(&true)
     }
 }
 

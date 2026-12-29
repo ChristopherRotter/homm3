@@ -121,6 +121,12 @@ pub struct AdventureLayout {
     pub altar: crate::altar::AltarLayout,
     /// The view of the world (E24 M6 T6g, design-m6 §6.46: `view_world_run` 0x5FBF90).
     pub world: crate::world::WorldLayout,
+    /// The Adventure Options window (E24 L8, design-last §9.80: `adventure_options_run` 0x41AB00).
+    pub adventure_options: crate::adventure_options::OptionsLayout,
+    /// The dig's sounds (E24 L8, design-last §9.81: `hero_dig` 0x40EC90).
+    pub dig: crate::adventure_options::DigSounds,
+    /// The puzzle map (E24 L8, design-last §9.82: `puzzle_map_show` 0x41A7F0).
+    pub puzzle: crate::puzzle::PuzzleLayout,
     /// The chat edit over the status bar (E24 M8 T5b2c4b, design-m8 §8.30: `chat_edit_create`
     /// 0x5541A0 at 0x401FEA, the adventure dialog's item 38): its box, font, colour and alignment;
     /// its picture the status bar's (`AdRollvr.pcx`). None: no edit drawn.
@@ -329,6 +335,7 @@ impl AdventureLayout {
         }
         self.world.check()?;
         name(&self.world.symbols, ".DEF")?;
+        self.puzzle.check()?;
         let view = &self.view;
         let [left, top, right, bottom] = view.clip;
         let [width, height] = self.frame.map(i64::from);
@@ -393,7 +400,9 @@ impl AdventureLayout {
             .chain(&self.level_up.dialog.items)
             .chain(&self.level_up.two)
             .chain(&self.level_up.one)
-            .chain(&self.world.dialog.items);
+            .chain(&self.world.dialog.items)
+            .chain(&self.adventure_options.dialog.items)
+            .chain(&self.puzzle.dialog.items);
         let mut out = Vec::new();
         for item in items {
             match item {
@@ -595,8 +604,12 @@ impl AdventureLayout {
 }
 
 /// The keys whose strings with a dot name no archive entry: a hint's text (a catalogue's key), the
-/// tavern's clip (a video archive's).
-const NOT_FILES: [&str; 2] = ["hint", "clip"];
+/// tavern's clip (a video archive's), a window's and the dig's sounds (the sound archives': E24 L8,
+/// [`WAVS`]).
+const NOT_FILES: [&str; 4] = ["hint", "clip", WAVS[0], WAVS[1]];
+
+/// The keys of the sounds, a WAV's name each.
+const WAVS: [&str; 2] = ["sound", "found"];
 
 /// The archive entry names of the layout's `value` under `key`, in every table and list below it,
 /// upper-cased into `out`: a font's or a palette's by its key's end, any other string with a dot
@@ -615,7 +628,11 @@ fn files(key: &str, value: &toml::Value, out: &mut BTreeSet<String>) -> Result<(
             } else if key.ends_with("palette") {
                 name(file, ".PAL")?;
             } else if NOT_FILES.contains(&key) || !file.contains('.') {
-                return Ok(());
+                return if WAVS.contains(&key) {
+                    name(file, ".WAV")
+                } else {
+                    Ok(())
+                };
             } else {
                 name(file, ".PCX")
                     .or_else(|_| name(file, ".DEF"))

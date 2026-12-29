@@ -931,6 +931,42 @@ impl Sound {
         self.closed = None;
     }
 
+    /// The puzzle map's window opened at `t` (E24 L8, design-last §9.82: its constructor's end
+    /// 0x52C4D9, `effects_stop_all` 0x599D90 with 1): every sample ended (a step's, the ambient
+    /// loops), the music faded out, then its own sound `name`. Nothing on another's turn (the
+    /// sound manager's +0x84 clear: no sample plays, the turn's tune goes on).
+    pub fn puzzle(&mut self, t: u32, name: &str) {
+        if !self.heard {
+            return;
+        }
+        self.stop_step(t);
+        for (i, slot) in self.slots.iter_mut().enumerate() {
+            if slot.sound.take().is_some() {
+                self.cues.push((t, Cue::LoopStop { slot: i }));
+            }
+            slot.distance = FAR;
+        }
+        self.asked = None;
+        self.window = false;
+        self.cues.push((t, Cue::Fade));
+        self.effect(t, name);
+    }
+
+    /// The puzzle map closed at `t` (0x41AA69 to 0x41AAC8): what is left of its sound `name` cut,
+    /// the track of the terrain asked for last asked again (it comes back where it faded), and
+    /// `around` a middle, with the hero standing by it, the surroundings looked for anew; none
+    /// over the view of the world.
+    pub fn puzzle_over(&mut self, t: u32, name: &str, around: Option<([i32; 3], Option<Pos>)>) {
+        if !self.heard {
+            return;
+        }
+        self.effect_end(t, name);
+        self.music(t, self.terrain);
+        if let Some((middle, standing)) = around {
+            self.ambient(t, middle, true, standing);
+        }
+    }
+
     /// Whether the hero of the walk to come flies (E24 M6 T8, R4-5, design-m6 §6.51: the
     /// manager's +0x388 in place of the terrain's, 0x407CCB and 0x481351), until told again.
     pub const fn fly(&mut self, flying: bool) {

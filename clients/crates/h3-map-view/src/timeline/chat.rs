@@ -74,6 +74,9 @@ impl Loop {
             Action::Save => {
                 edit.typed('s');
             }
+            Action::Shortcut(key) => {
+                edit.typed(key.letter());
+            }
             Action::NextTown => {
                 edit.typed('t');
             }

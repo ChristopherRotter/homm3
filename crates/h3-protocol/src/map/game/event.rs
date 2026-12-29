@@ -70,13 +70,15 @@ fn event(e: &EngineEvent) -> GameEvent {
             player: player.raw(),
         },
         EngineEvent::DayStarted { day } => GameEvent::DayStarted { day },
-        EngineEvent::WeekStarted { week, kind } => GameEvent::WeekStarted {
+        EngineEvent::WeekStarted { week, kind, name } => GameEvent::WeekStarted {
             week,
             kind: week_kind(kind),
+            name,
         },
-        EngineEvent::MonthStarted { month, kind } => GameEvent::MonthStarted {
+        EngineEvent::MonthStarted { month, kind, name } => GameEvent::MonthStarted {
             month,
             kind: month_kind(kind),
+            name,
         },
         EngineEvent::TurnStarted { player } => GameEvent::TurnStarted {
             player: player.raw(),
@@ -1003,6 +1005,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
                 Why::Visited => NothingWhy::Visited,
                 Why::Full => NothingWhy::Full,
                 Why::Emptied => NothingWhy::Emptied,
+                Why::Refused => NothingWhy::Refused,
             },
         },
         K::SirensLoss {
@@ -1077,7 +1080,29 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
                 },
                 EnginePart::Emptied(emptied) => KnownPart::Emptied { emptied },
                 EnginePart::Visited => KnownPart::Visited,
+                EnginePart::Offered(skill) => KnownPart::Offered { skill: skill.raw() },
             },
+        },
+        // E24 L5 (v170).
+        K::HeroMarked {
+            hero,
+            object_type,
+            anchor,
+        } => AdventureEvent::HeroMarked {
+            hero: hero.raw(),
+            object_type: object_type.raw(),
+            anchor: pos(anchor),
+        },
+        K::ObjectOwned {
+            object_type,
+            anchor,
+            production,
+            boat_tile,
+        } => AdventureEvent::ObjectOwned {
+            object_type: object_type.raw(),
+            anchor: pos(anchor),
+            production: production.map(amount),
+            boat_tile: boat_tile.map(pos),
         },
         // E09 T80a (v118).
         K::ObeliskVisited {

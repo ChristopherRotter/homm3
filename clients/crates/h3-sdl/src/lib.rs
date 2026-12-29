@@ -91,6 +91,8 @@ pub enum Key {
     F,
     /// H.
     H,
+    /// I (E24 L8: the adventure map's scenario information).
+    I,
     /// K (E24 M3 T6b1: the adventure map's hotkeys).
     K,
     /// L (E27 M2 T6b1: the main menu's Load Game).
@@ -222,6 +224,7 @@ impl Key {
             SDLK_E => Self::E,
             SDLK_F => Self::F,
             SDLK_H => Self::H,
+            SDLK_I => Self::I,
             SDLK_K => Self::K,
             SDLK_L => Self::L,
             SDLK_M => Self::M,
@@ -297,6 +300,7 @@ impl Key {
             Self::E => "E",
             Self::F => "F",
             Self::H => "H",
+            Self::I => "I",
             Self::K => "K",
             Self::L => "L",
             Self::M => "M",
@@ -356,7 +360,7 @@ impl Key {
     }
 
     /// Every key a table may name, in the enum's order: all but [`Key::Other`].
-    pub const ALL: [Self; 67] = [
+    pub const ALL: [Self; 68] = [
         Self::Escape,
         Self::Space,
         Self::Right,
@@ -370,6 +374,7 @@ impl Key {
         Self::E,
         Self::F,
         Self::H,
+        Self::I,
         Self::K,
         Self::L,
         Self::M,

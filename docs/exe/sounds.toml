@@ -96,8 +96,8 @@ sample = "DIGSOUND.82M"
 what = "a hero digs"
 area = "adventure"
 owner = "map-client (E24)"
-status = "stub"
-stub = "MCL-STUB-7"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline/screens.rs (Loop::dig: E24 L8; waited for after the boxes, Loop::dig_box), clients/map/layouts/adventure.toml ([dig])"
 
 [[site]]
 va = 0x40F000
@@ -106,8 +106,8 @@ sample = "UltimateArtifact.wav"
 what = "the Grail dug up"
 area = "adventure"
 owner = "map-client (E24)"
-status = "stub"
-stub = "MCL-STUB-7"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline/screens.rs (Loop::dig: E24 L8), clients/map/layouts/adventure.toml ([dig])"
 
 [[site]]
 va = 0x40F0C7
@@ -116,8 +116,8 @@ sample = "terrain track (terrain_music_tracks)"
 what = "after a dig's boxes"
 area = "adventure"
 owner = "map-client (E24)"
-status = "stub"
-stub = "MCL-STUB-7"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline/screens.rs (Loop::dig_box: E24 L8), sound.rs (Sound::walk_music: a repeat the original drops too)"
 
 [[site]]
 va = 0x417AF8
@@ -186,8 +186,8 @@ sample = "Obelisk.wav"
 what = "the puzzle map opens"
 area = "adventure"
 owner = "map-client (E24)"
-status = "stub"
-stub = "MCL-STUB-7"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline/screens.rs (Loop::puzzle_open: E24 L8), sound.rs (Sound::puzzle: every sample ended and the music faded before it)"
 
 [[site]]
 va = 0x41AA69
@@ -196,8 +196,8 @@ sample = "terrain track (terrain_music_tracks)"
 what = "the puzzle map closes"
 area = "adventure"
 owner = "map-client (E24)"
-status = "stub"
-stub = "MCL-STUB-7"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline/screens.rs (Loop::puzzle_gone: E24 L8), sound.rs (Sound::puzzle_over: its sample ended, the track again, the surroundings)"
 
 [[site]]
 va = 0x41C549
@@ -1586,5 +1586,5 @@ sample = "terrain track (terrain_music_tracks)"
 what = "a message to the view of the world with no music playing: the terrain's track asked again (after the puzzle map its button shows)"
 area = "adventure"
 owner = "map-client-sub1 (E24 M6)"
-status = "stub"
-stub = "MCL-STUB-121"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline/screens.rs (Loop::world_puzzles: E24 L8, the track asked again at the puzzle map's close), clients/crates/h3-map-client/src/world_play.rs"

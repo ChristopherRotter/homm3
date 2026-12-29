@@ -16,7 +16,7 @@ use crate::reach::TownOpened;
 
 use super::{Loop, Unplayable};
 
-// stub: MCL-STUB-184 (I, L and N: the scenario information, a game loaded, a new one)
+// stub: MCL-STUB-184 (L and N: a game loaded, a new one)
 impl Loop {
     /// Enter pressed at `t` with nothing open over the map (the module's text).
     pub(super) fn enter(&mut self, t: u32) -> Result<(), Unplayable> {

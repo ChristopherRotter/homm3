@@ -2,5 +2,4 @@
 # sequences game-week --record` plays the sequence from its script's engine record and lists its
 # timeline's differences from the recorded one, `- ` the original's line and `+ ` ours, in order;
 # they must be these.
-# None: week 2's name is the client's (MCL-Q40 (b)), which only the message's frames show
-# (`game-week-frames.txt`).
+# None: week 2's name is the engine's, the original's draw forced to it (`rolls`; E24 L5, MCL-Q40 (a)).

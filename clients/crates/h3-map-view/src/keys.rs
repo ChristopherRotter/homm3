@@ -28,6 +28,7 @@ use h3_ui::chat::ChatKey;
 use h3_ui::keys::{self, Chord, Window};
 use h3_ui::message::Key;
 
+use crate::timeline::screens::Shortcut;
 use crate::timeline::{Action, Direction, Hotkey};
 
 /// The map window's table of keys.
@@ -77,8 +78,25 @@ const fn chat_action(key: ChatKey) -> Action {
     }
 }
 
+/// The adventure options' keys on the map (E24 L8), in the table's order: each its name and the
+/// original's key.
+const SHORTCUTS: [(Shortcut, &str, &str); 3] = [
+    (Shortcut::Puzzle, "puzzle-map", "P"),
+    (Shortcut::Scenario, "scenario-information", "I"),
+    (Shortcut::Dig, "dig", "D"),
+];
+
 /// A message box's keys.
 const MESSAGE: [Key; 2] = [Key::Ok, Key::Cancel];
+
+/// `key`'s name in a user's file ([`SHORTCUTS`]).
+const fn shortcut_name(key: Shortcut) -> &'static str {
+    match key {
+        Shortcut::Puzzle => SHORTCUTS[0].1,
+        Shortcut::Scenario => SHORTCUTS[1].1,
+        Shortcut::Dig => SHORTCUTS[2].1,
+    }
+}
 
 /// A box key's name and the original's key (its button's hotkey, `message_box_build` 0x4F6990),
 /// as the battle's table names them.
@@ -143,6 +161,9 @@ pub enum Command {
     /// Save's screen (the original's S, `adventure_key_down` 0x4094A3: `game_save_dialog` with no
     /// test of the turn; E24 M8, design-m8 §8.63): at its key down.
     Save,
+    /// The puzzle map, the scenario information, the dig (the original's P, I and D; E24 L8,
+    /// design-last §9.80): at its key down.
+    Shortcut(Shortcut),
     /// The next town chosen (the original's T, `adventure_key_down` 0x40953D; E24 L11): at its key
     /// down.
     NextTown,
@@ -219,6 +240,7 @@ impl Command {
             Self::Visit => Some(Action::Visit),
             Self::World => Some(Action::World),
             Self::Save => Some(Action::Save),
+            Self::Shortcut(key) => Some(Action::Shortcut(key)),
             Self::NextTown => Some(Action::NextTown),
             Self::Open => Some(Action::BoxKey(Key::Ok)),
             Self::Message(key) => Some(Action::BoxKey(key)),
@@ -242,6 +264,7 @@ impl Command {
             | Self::Visit
             | Self::World
             | Self::Save
+            | Self::Shortcut(_)
             | Self::NextTown
             | Self::Offer(_)
             | Self::Chat(_) => Some(Action::Up),
@@ -264,6 +287,7 @@ impl keys::Command for Command {
         all.push(Self::Visit);
         all.push(Self::World);
         all.push(Self::Save);
+        all.extend(SHORTCUTS.map(|(key, ..)| Self::Shortcut(key)));
         all.push(Self::NextTown);
         all.push(Self::Open);
         all.extend(MESSAGE.map(Self::Message));
@@ -284,6 +308,7 @@ impl keys::Command for Command {
             Self::Visit => "visit".into(),
             Self::World => "view-world".into(),
             Self::Save => "save-game".into(),
+            Self::Shortcut(key) => shortcut_name(key).into(),
             Self::NextTown => "next-town".into(),
             Self::Open => "open-selected".into(),
             Self::Message(key) => message_key(key).0.into(),
@@ -318,6 +343,9 @@ impl keys::Command for Command {
         defaults.push((Self::Visit, Vec::from([Chord::new(false, "Space")])));
         defaults.push((Self::World, Vec::from([Chord::new(false, "V")])));
         defaults.push((Self::Save, Vec::from([Chord::new(false, "S")])));
+        for (key, _, letter) in SHORTCUTS {
+            defaults.push((Self::Shortcut(key), Vec::from([Chord::new(false, letter)])));
+        }
         defaults.push((Self::NextTown, Vec::from([Chord::new(false, "T")])));
         defaults.push((Self::Open, Vec::from([Chord::new(false, "Return")])));
         for key in MESSAGE {
@@ -364,6 +392,7 @@ impl keys::Command for Command {
             | Self::Visit
             | Self::World
             | Self::Save
+            | Self::Shortcut(_)
             | Self::NextTown
             | Self::Open
             | Self::Window(_) => Some(Context::Map),

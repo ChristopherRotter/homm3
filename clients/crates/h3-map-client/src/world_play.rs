@@ -12,12 +12,17 @@
 //! - **Input:** the pointer, the left button, Escape, Enter, 1, 2, 4 and P (the original's hotkeys
 //!   by their scan codes); the right button does nothing (no item has a help), its release ends a
 //!   held button's press as the left's does.
-//! - **The puzzle map's button** shows its notice over the window (`MCL-STUB-121`).
+//! - **The puzzle map's button** and P (E24 L8, `docs/epics/E24-design-last.md` §9.83,
+//!   `MCL-STUB-121` lifted; `view_world_proc` 0x5FCC69): the window faded out in three steps
+//!   ([`Over`]), the viewer's puzzle map ([`crate::puzzle_play`]) in its place, that faded out in
+//!   turn, then the window again round the part's middle. The map's sounds hear of it by the map's
+//!   loop ([`Dialog::puzzled`]).
 //! - **The palettes** step on while it is open (`adventure_tick` in its modal loop), seen when the
 //!   map is drawn again: here from the window's opening moment, a step each `cycle_ms`.
 
 use h3_content::WORLD_VIEW_HERO_HIDES_OBJECT;
 use h3_formats::lod::LodArchive;
+use h3_game::GameRuleset;
 use h3_map_view::art::MapArt;
 use h3_map_view::batch::Batch;
 use h3_map_view::layout::AdventureLayout;
@@ -29,17 +34,18 @@ use h3_map_view::world::{
     self, Answer, Canvas, Open, Reveals, Showing, Source, Told,
     told::{self, Ground},
 };
-use h3_protocol::wire::game::WorldView;
+use h3_protocol::wire::game::{Puzzle, WorldView};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::edit::{ESCAPE, RETURN};
-use h3_ui::message::{self, Key as BoxKey, MessageBox, Outcome};
+use h3_view::shell::start::{FADE_STEP, faded};
 
 use crate::decoded::{self, decode};
 use crate::dialogs::{Attended, Closed, Dialog, Input, Telling};
 use crate::files;
 use crate::paint::Painter;
+use crate::puzzle_play;
 use crate::window::Session;
 
 /// The map as the painter draws it, copied for the window.
@@ -53,13 +59,34 @@ pub(crate) struct Kept {
 }
 
 /// What the window is laid out and drawn with: the map client's layout, archives and tables, the
-/// puzzle map's notice, the profile.
+/// factions' keys by their numbers (the puzzle map's pictures; none: no puzzle map), the profile.
 pub(crate) struct Fixed<'a> {
     pub layout: &'a AdventureLayout,
     pub archives: &'a [LodArchive<'a>],
     pub tables: &'a Tables,
-    pub puzzle: Option<&'a MessageBox>,
+    pub factions: &'a [String],
     pub bugs: Bugs,
+}
+
+/// A fade out's steps, each `FADE_STEP` ms: the channels shifted down 0, 1 and 2 bits, then black.
+const FADES: u64 = 3;
+
+/// The puzzle map over the window: what of it goes on, from a host's millisecond.
+enum Over<'a> {
+    /// The window fades out from.
+    Leaving(u64),
+    /// The screen is black, the puzzle asked of the session.
+    Asked,
+    /// The puzzle map shows.
+    Shown(Box<puzzle_play::Window<'a>>),
+    /// The puzzle map fades out from.
+    Returning(u64, Box<puzzle_play::Window<'a>>),
+}
+
+/// The shift of a fade out begun at `since`, at the host's `now`; none once it is black.
+fn fade(since: u64, now: u64) -> Option<u8> {
+    let step = now.saturating_sub(since) / u64::from(FADE_STEP);
+    u8::try_from(step).ok().filter(|_| step < FADES)
 }
 
 /// A cast's view of the world: the original's spell, the mastery, what the engine told of what
@@ -87,8 +114,13 @@ pub(crate) struct World<'a> {
     reveals: Reveals,
     open: Open,
     canvas: Canvas,
-    /// The puzzle map's notice over it.
-    boxed: Option<message::Open>,
+    /// The adventure screen under it, whose resource bar the puzzle map shows.
+    under: Screen,
+    /// The puzzle map over it, the fade's shift last shown, whether it opened or closed since the
+    /// map's loop was last told.
+    over: Option<Over<'a>>,
+    shift: Option<u8>,
+    puzzled: Option<bool>,
     /// The host's millisecond it opened at, for the palettes' steps, and the moment then.
     since: (u64, Moment),
     mouse: [i32; 2],
@@ -161,7 +193,10 @@ impl<'a> World<'a> {
             canvas: Canvas::new(under),
             told: known,
             beneath,
-            boxed: None,
+            under: under.clone(),
+            over: None,
+            shift: None,
+            puzzled: None,
             mouse: [0, 0],
             changed: true,
             closed: None,
@@ -177,7 +212,7 @@ impl<'a> World<'a> {
         Ok(hosted)
     }
 
-    /// The assets of the window's items (and its box's) decoded.
+    /// The assets of the window's items decoded.
     fn decode_items(&mut self) -> Result<(), String> {
         for draw in self.items() {
             for name in h3_ui::paint::names(&draw) {
@@ -187,15 +222,9 @@ impl<'a> World<'a> {
         Ok(())
     }
 
-    /// The window's items and the box over them.
+    /// The window's items.
     fn items(&self) -> Vec<h3_ui::ui::Draw> {
-        let players = &self.fixed.layout.player_palette;
-        let mut draws = self.open.draws(players);
-        if let Some(boxed) = &self.boxed {
-            let message = &boxed.message;
-            draws.extend(message.dialog.draws(&message.shown, players));
-        }
-        draws
+        self.open.draws(&self.fixed.layout.player_palette)
     }
 
     /// The map and the minimap drawn again at the host's `now`, shown as `showing` says.
@@ -251,12 +280,9 @@ impl<'a> World<'a> {
                 ));
             }
             Answer::Puzzle => {
-                // stub: MCL-STUB-121 (the view of the world's puzzle map a notice)
-                self.lines
-                    .push("the puzzle map is not built, its notice".into());
-                self.boxed = self.fixed.puzzle.cloned().map(message::Open::new);
+                self.over = Some(Over::Leaving(now));
+                self.shift = Some(0);
                 self.changed = true;
-                self.decode_items()?;
             }
             Answer::Closed => {
                 self.lines.push("the view of the world closed".into());
@@ -266,41 +292,80 @@ impl<'a> World<'a> {
         Ok(())
     }
 
-    /// `input` given to the box over the window, if one shows; whether one did.
-    fn boxed(&mut self, input: &Input) -> bool {
-        let Some(boxed) = &mut self.boxed else {
-            return false;
-        };
-        let outcome = match *input {
-            Input::Event(Event::Pointer(Some((x, y))), _) => boxed.moved([x, y]),
-            Input::Event(Event::Click { down: true, at }, _) => boxed.press([at.0, at.1]),
-            Input::Event(Event::Click { down: false, .. }, _) => boxed.release(),
-            Input::Event(Event::KeyUp(Key::RightButton), _) if boxed.holds_mouse() => {
-                boxed.release()
+    /// The puzzle map over the window at the host's `now`: a fade's next step or its end, OK's
+    /// close.
+    fn over(&mut self, now: u64) -> Result<(), String> {
+        let shift = match &mut self.over {
+            Some(Over::Leaving(since) | Over::Returning(since, _)) => fade(*since, now),
+            Some(Over::Shown(window)) => {
+                window.tick(now);
+                self.changed |= window.changed();
+                Some(0)
             }
-            Input::Event(Event::Key(Key::Return), _) => boxed.key(BoxKey::Ok, Key::Return.name()),
-            Input::Event(Event::Key(Key::Escape), _) => {
-                boxed.key(BoxKey::Cancel, Key::Escape.name())
-            }
-            Input::Event(Event::KeyUp(k), _) => boxed.key_up(k.name()),
-            Input::Typed(_) | Input::Event(..) => Outcome::Nothing,
+            Some(Over::Asked) | None => return Ok(()),
         };
-        self.heard.extend(boxed.sounds());
-        match outcome {
-            Outcome::Nothing => {}
-            Outcome::Changed => self.changed = true,
-            Outcome::Closed(_) => {
-                self.boxed = None;
+        self.changed |= shift != self.shift;
+        self.shift = shift;
+        self.over = match self.over.take() {
+            Some(Over::Leaving(_)) if shift.is_none() => Some(Over::Asked),
+            Some(Over::Shown(window)) if window.closed() => {
+                self.puzzled = Some(false);
                 self.changed = true;
+                Some(Over::Returning(now, window))
+            }
+            Some(Over::Returning(..)) if shift.is_none() => {
+                self.drawn(Showing::All, now)?;
+                None
+            }
+            over => over,
+        };
+        Ok(())
+    }
+
+    /// The session's answer `puzzle` to the puzzle asked, by the game's `rules`: its map opened at
+    /// the host's `now`; none, or one that does not draw, the window again (told).
+    fn answered(&mut self, rules: &GameRuleset, puzzle: Option<&Puzzle>, now: u64) {
+        let fixed = puzzle_play::Fixed {
+            layout: self.fixed.layout,
+            archives: self.fixed.archives,
+            tables: self.fixed.tables,
+            factions: self.fixed.factions,
+            player: self.kept.live.viewer,
+            bugs: self.fixed.bugs,
+        };
+        let over = (self.kept.batch.clone(), &self.under);
+        let at = (self.kept.live.moment, now);
+        let opened = puzzle.ok_or_else(|| "the session tells none".to_owned());
+        let opened = opened.and_then(|p| puzzle_play::Window::open(fixed, rules, p, over, at));
+        self.changed = true;
+        match opened {
+            Ok(window) => {
+                self.lines.push("the puzzle map opened over it".into());
+                self.puzzled = Some(true);
+                self.over = Some(Over::Shown(Box::new(window)));
+            }
+            Err(why) => {
+                self.lines.push(format!("no puzzle map over it: {why}"));
+                self.over = None;
             }
         }
-        true
+        self.shift = Some(0);
     }
 
     /// `input` given to the window at the host's `now`.
     fn take(&mut self, input: &Input, now: u64) -> Result<(), String> {
-        if self.boxed(input) {
-            return Ok(());
+        if let Some(over) = &mut self.over {
+            // The mouse's point is kept for the window's own (`mouse_position_now` at its return).
+            if let Input::Event(Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. }, _) =
+                *input
+            {
+                self.mouse = [x, y];
+            }
+            if let Over::Shown(window) = over {
+                window.input(input, now);
+                self.heard.extend(window.sounds());
+            }
+            return self.over(now);
         }
         let answer = match *input {
             Input::Event(Event::Pointer(Some((x, y))), _) => {
@@ -361,16 +426,44 @@ impl World<'_> {
         self.heard.extend(self.open.sounds());
     }
 
-    /// Its screen and its items drawn over `screen`.
+    /// Its screen and its items drawn over `screen`, or the puzzle map over it; a fade's step of
+    /// either.
     ///
     /// # Errors
     /// A draw's asset does not decode.
     fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
         self.changed = false;
-        screen.clone_from(self.canvas.screen());
-        let draws = self.items();
-        let from = (&mut self.kept.batch, self.fixed.archives);
-        decoded::paint(screen, &draws, from, self.fixed.bugs)
+        match &mut self.over {
+            Some(Over::Shown(window) | Over::Returning(_, window)) => window.draw(screen)?,
+            Some(Over::Asked) => {}
+            Some(Over::Leaving(_)) | None => {
+                screen.clone_from(self.canvas.screen());
+                let draws = self.items();
+                let from = (&mut self.kept.batch, self.fixed.archives);
+                decoded::paint(screen, &draws, from, self.fixed.bugs)?;
+            }
+        }
+        match self.shift.filter(|_| self.over.is_some()) {
+            _ if matches!(self.over, Some(Over::Asked)) => screen.fill(0),
+            Some(shift) if shift > 0 => {
+                let from = screen.clone();
+                faded(&from, screen, shift);
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// The host's millisecond of its next change by the clock.
+    fn due(&self) -> Option<u64> {
+        match &self.over {
+            Some(Over::Leaving(since) | Over::Returning(since, _)) => {
+                let next = u64::from(self.shift.unwrap_or(0)) + 1;
+                Some(since + next * u64::from(FADE_STEP))
+            }
+            Some(Over::Shown(window)) => window.due(),
+            Some(Over::Asked) | None => None,
+        }
     }
 }
 
@@ -393,6 +486,35 @@ impl Dialog for Hosted<'_, '_> {
         self.world.input(input, now);
     }
 
+    fn tick(&mut self, now: u64) {
+        if self.world.closed.is_some() {
+            return;
+        }
+        if let Err(why) = self.world.over(now) {
+            self.world.shut(&why);
+        }
+        if matches!(self.world.over, Some(Over::Asked)) {
+            match self.s.puzzle() {
+                // A server's not answered yet: asked again at the next pass.
+                Ok(None) => {}
+                Ok(Some(puzzle)) => self.world.answered(self.s.rules(), puzzle.as_ref(), now),
+                Err(why) => self.world.shut(&why),
+            }
+        }
+    }
+
+    fn waits(&self) -> bool {
+        matches!(self.world.over, Some(Over::Asked))
+    }
+
+    fn due(&self) -> Option<u64> {
+        self.world.due()
+    }
+
+    fn puzzled(&mut self) -> Option<bool> {
+        self.world.puzzled.take()
+    }
+
     fn changed(&self) -> bool {
         self.world.changed
     }
@@ -403,10 +525,6 @@ impl Dialog for Hosted<'_, '_> {
 
     fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
         self.world.draw(screen)
-    }
-
-    fn boxed(&self) -> bool {
-        self.world.boxed.is_some()
     }
 
     fn sounds(&mut self) -> Vec<String> {
