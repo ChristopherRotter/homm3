@@ -143,6 +143,7 @@ fn visit(events: Vec<GameEvent>, end: Vec<GameEvent>) -> Visit {
             hidden: false,
         }),
         scholar: None,
+        errand: None,
     }
 }
 
