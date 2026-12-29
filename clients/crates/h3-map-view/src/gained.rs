@@ -281,5 +281,6 @@ pub fn alone(at: Pos, walk: usize) -> Found {
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     }
 }

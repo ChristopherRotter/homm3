@@ -66,6 +66,7 @@ use h3_map_view::reach::{
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
+use h3_map_view::timeline::screens::{Screen, ScreensHost, Shut};
 use h3_map_view::timeline::{
     self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, Hero, LevelBox, NextTurn, Rules,
     SeenHero, Start, Typed, Unplayable,
@@ -74,10 +75,10 @@ use h3_map_view::town::played;
 use h3_map_view::town::sequence::BUILD_SAMPLE;
 use h3_protocol::wire::game::{
     Amount, Answer as WireAnswer, ArenaChoice, ArmyStack, ArtifactPlace, BookSpell, CastReject,
-    ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameObservation, HeldStep,
-    HeroFacts, HeroInfo, HireTarget, MapHero, MonsterGlance, MovedArtifact, Moves, Pos as WirePos,
-    Route, Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen,
-    Trade, TradeHeld,
+    ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameManifest,
+    GameObservation, HeldStep, HeroFacts, HeroInfo, HireTarget, MapHero, MonsterGlance,
+    MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour, SchoolChoice, SkillOffer,
+    ThievesGuild, TownCommand, TownOffer, TownScreen, Trade, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -105,8 +106,10 @@ use crate::page_turn::{self, PageTurns};
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
 use crate::popup_play;
+use crate::puzzle_play;
 use crate::quest_play;
 use crate::recruit_play;
+use crate::screens_play::{self, Opened, Undug};
 use crate::shipyard_play;
 use crate::start_gain::Completed;
 use crate::tavern_play;
@@ -772,6 +775,17 @@ pub(crate) trait Session {
     ) -> Result<Option<Option<Vec<BookSpell>>>, String> {
         Ok(Some(None))
     }
+    /// The biography the map gives the hero `hero` (`GameQuery::Biography`, protocol v170,
+    /// GAM-HER-008; E24 L5: asked as its hero screen opens): none where the map gives it none, for
+    /// a hero whose screen the viewer may not open, and without a host (each source but play's).
+    /// Asked without waiting, as [`Session::book`]: none outside while its answer has not come; a
+    /// look, so on any player's turn.
+    ///
+    /// # Errors
+    /// The session's.
+    fn biography(&mut self, _hero: u16) -> Result<Option<Option<String>>, String> {
+        Ok(Some(None))
+    }
     /// The viewer's hero `hero` casts the spell `spell` at `target` (`GameCommand::Cast`, E24 M6
     /// T5f1, design-m6 §6.29: the hosted book's close on Fly, Water Walk, Summon Boat, Town Portal
     /// below Advanced, Visions, Disguise, no target; since E24 M6 T5f2, design-m6 §6.30, the
@@ -827,7 +841,7 @@ pub(crate) trait Session {
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
         Ok(Some(None))
     }
-    /// The viewer's day's income (`GameQuery::Income`, protocol v171, GAM-RES-003; E24 L10: asked as
+    /// The viewer's day's income (`GameQuery::Income`, protocol v170, GAM-RES-003; E24 L10: asked as
     /// the Kingdom Overview opens and after what changes it): none for a player not in the game, and
     /// none without a host (each source but play's). Asked without waiting, as [`Session::rumour`].
     ///
@@ -847,6 +861,34 @@ pub(crate) trait Session {
     /// The session's.
     fn thieves_guild(&mut self) -> Result<Option<Option<ThievesGuild>>, String> {
         Ok(Some(None))
+    }
+    /// The viewer's puzzle map (E24 L8: `GameQuery::Puzzle`, `h3_game::puzzle`; decision 284: never
+    /// its place on the map), on another player's turn too: none without a host (each source but
+    /// play's) or a puzzle. Asked without waiting, as [`Session::rumour`].
+    ///
+    /// # Errors
+    /// The session's.
+    fn puzzle(&mut self) -> Result<Option<Option<Puzzle>>, String> {
+        Ok(Some(None))
+    }
+    /// The viewer's hero `hero` digs where it stands at the host's `now` (E24 L8:
+    /// `AdventureCommand::Dig`): its events as the viewer sees them, or why it was not taken.
+    ///
+    /// # Errors
+    /// The session's.
+    fn dig(&mut self, _now: u64, _hero: u16) -> Result<Result<Vec<GameEvent>, Undug>, String> {
+        Ok(Err(Undug::Other("no host".to_owned())))
+    }
+    /// Whether the host has the scenario information (E24 L8, `crate::dialogs::Dialogs::scenario`).
+    fn informs(&self) -> bool {
+        false
+    }
+    /// The scenario information over the map at the host's `now`.
+    ///
+    /// # Errors
+    /// The host's: its files do not load; it has none.
+    fn scenario(&mut self, _now: u64) -> Result<Box<dyn Attended + '_>, String> {
+        Err("the host has no scenario information".to_owned())
     }
     /// The spell book's memory as the last book on the map left it (E24 M6 T5c2, design-m6
     /// §6.22: the original's one 0x684B40, shared by the cast button's book and the hero
@@ -1409,6 +1451,11 @@ fn hosted(start: &mut Start) -> &mut Hosted {
     start.host.get_or_insert_default()
 }
 
+/// The factions' keys by their numbers, of the manifest beside the battle's tables; none without.
+fn factions(sources: Option<&(h3_view::tables::Tables, GameManifest)>) -> &[String] {
+    sources.map_or(&[], |(_, manifest)| &manifest.keys.factions)
+}
+
 /// Whether `decision` is one the view asks at a visit (E24 M5 T4b): an offer or a choice; since
 /// E24 M5 T4c (design §5.28) every other window too, as its notice (`h3_map_view::notice`); a
 /// level-up rides on the record's `LevelUpOpened`.
@@ -1538,11 +1585,13 @@ enum Asked {
     Revisit,
     /// A click on a Shipyard of the player's team (E24 M6 T9).
     Shipyard,
+    /// A dig (E24 L8).
+    Dig,
 }
 
 /// The kind of `asked` (each kind with the millisecond it was asked at, if it was) answered
 /// first (E24 M5 T8, R2-5): the earliest, in one millisecond by [`Asked`]'s order.
-fn first_asked(asked: [(Asked, Option<u32>); 6]) -> Option<Asked> {
+fn first_asked(asked: [(Asked, Option<u32>); 7]) -> Option<Asked> {
     asked
         .into_iter()
         .filter_map(|(kind, at)| Some((at?, kind)))
@@ -2633,6 +2682,15 @@ pub(crate) fn reported(
             books: army_sources.is_some(),
             // V's plain view of the world hosted (E24 M6 T9, `crate::world_play`).
             worlds: true,
+            // The adventure options, the puzzle map, the scenario information and the dig (E24 L8,
+            // `crate::screens_play`).
+            screens: ScreensHost {
+                options: army_sources.is_some(),
+                puzzles: army_sources.is_some(),
+                scenarios: session.as_deref().is_some_and(Session::informs),
+                digs: true,
+                ..ScreensHost::default()
+            },
             // The Quest Log's button's dialog hosted (E24 L9, `crate::quest_play`).
             quests: true,
             // The Kingdom Overview hosted (E24 L10, `crate::overview_play`; `MCL-STUB-7` narrowed).
@@ -2863,6 +2921,8 @@ pub(crate) fn reported(
     // What the record told of the map in the viewer's own turns apart that the map was given or a
     // turn's start carries (E24 M8 T9, R3-1), and whether the town screen's builds revealed any.
     let mut learnt = painter.loose().len();
+    // The item the adventure options' window last had entered (E24 L8: 0x65F46C).
+    let mut hovered = None;
     let mut town_revealed = false;
     'run: loop {
         let now = win.ticks_ns();
@@ -3307,6 +3367,7 @@ pub(crate) fn reported(
                     | Command::Visit
                     | Command::World
                     | Command::Save
+                    | Command::Shortcut(_)
                     | Command::Message(_)
                     | Command::Offer(_)
                     | Command::Book(_)
@@ -3395,6 +3456,7 @@ pub(crate) fn reported(
                     | Action::Visit
                     | Action::World
                     | Action::Save
+                    | Action::Shortcut(_)
                     | Action::Up
                     | Action::Choose(_)
                     | Action::Walk(_)
@@ -4861,14 +4923,11 @@ pub(crate) fn reported(
                         };
                         let under = painter.screen(&change.drawn, change.buttons, hidden)?;
                         let kept = painter.kept();
-                        let puzzle = (start.host.as_ref())
-                            .and_then(|h| h.notice(Notice::Puzzle))
-                            .cloned();
                         let fixed = world_play::Fixed {
                             layout: &layout,
                             archives: &archives,
                             tables: &tables,
-                            puzzle: puzzle.as_deref(),
+                            factions: factions(army_sources.as_ref()),
                             bugs: options.bugs,
                         };
                         let view = (change.drawn.view, &under);
@@ -4930,6 +4989,8 @@ pub(crate) fn reported(
                                 let said = dialog.report().into_iter().chain(run.told.clone());
                                 lines.extend(said.map(|l| format!("{at} ms: {l}")));
                                 hosted(&mut start).enlisted.extend(run.enlisted.clone());
+                                let over = &mut hosted(&mut start).screens.over_world;
+                                over.extend(&run.puzzled);
                                 drop(dialog);
                                 lines.push(format!(
                                     "{at} ms: the view of the world hosted, {} frames shown, {}",
@@ -5035,14 +5096,11 @@ pub(crate) fn reported(
                 ..change.cursor
             };
             let under = painter.screen(&change.drawn, change.buttons, hidden)?;
-            let puzzle = (start.host.as_ref())
-                .and_then(|h| h.notice(Notice::Puzzle))
-                .cloned();
             let fixed = world_play::Fixed {
                 layout: &layout,
                 archives: &archives,
                 tables: &tables,
-                puzzle: puzzle.as_deref(),
+                factions: factions(army_sources.as_ref()),
                 bugs: options.bugs,
             };
             let view = (change.drawn.view, &under);
@@ -5086,6 +5144,8 @@ pub(crate) fn reported(
                     let stop = stop_ns.map(|s| started.saturating_add(s));
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
                     lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    let over = &mut hosted(&mut start).screens.over_world;
+                    over.extend(&run.puzzled);
                     drop(dialog);
                     lines.push(format!(
                         "{t} ms: the plain view of the world hosted, {} frames shown, {}",
@@ -5307,6 +5367,143 @@ pub(crate) fn reported(
             renew = true;
             continue;
         }
+        // The adventure options, the puzzle map or the scenario information asked (E24 L8,
+        // `crate::screens_play`): hosted over the map, still under it; a server's puzzle not
+        // answered yet asked again at the next pass. Then told closed, what it said the loop's.
+        'screens: {
+            if let Some(s) = session.as_deref_mut()
+                && let Some(asked) = replay.screen_asked()
+                && asked.at <= clock.ms(win.ticks_ns())
+            {
+                let t = asked.at;
+                let fixed = screens_play::Fixed {
+                    layout: &layout,
+                    archives: &archives,
+                    tables: &tables,
+                    factions: factions(army_sources.as_ref()),
+                    bugs: options.bugs,
+                };
+                let opened = match asked.screen {
+                    Screen::Options(enabled) => Some(fixed.options(&mut *s, enabled, hovered)),
+                    Screen::Scenario => Some(s.scenario(host_ms(win)).map(Opened::Scenario)),
+                    Screen::Puzzle => match s.puzzle()? {
+                        None => None,
+                        Some(None) => Some(Err("the session tells none".to_owned())),
+                        Some(Some(puzzle)) => {
+                            let ms = clock.ms(win.ticks_ns());
+                            let change = replay.at(ms).map_err(unplayable)?;
+                            let hidden = Cursor {
+                                shown: false,
+                                ..change.cursor
+                            };
+                            let under = painter.screen(&change.drawn, change.buttons, hidden)?;
+                            let kept = painter.kept();
+                            let fixed = fixed.puzzle(s.colour());
+                            let at = (kept.live.moment, host_ms(win));
+                            let over = (kept.batch, &under);
+                            let window =
+                                puzzle_play::Hosted::open(&mut *s, fixed, &puzzle, over, at);
+                            Some(window.map(Opened::Puzzle))
+                        }
+                    },
+                };
+                let Some(opened) = opened else {
+                    polls = true;
+                    break 'screens;
+                };
+                // Not opened: told, and closed as its OK does.
+                let shut = match opened {
+                    Ok(mut opened) => {
+                        let map = dialogs::Map {
+                            painter: &mut painter,
+                            replay: &mut replay,
+                            clock: &clock,
+                            frame: look.frame,
+                            hardware: look.hardware().then_some(&mut hw),
+                            bugs: options.bugs,
+                        };
+                        // The map's cues and the focus as under the host's dialogs.
+                        let mut serve = |replay: &mut Replay,
+                                         ms: u32,
+                                         first: Vec<sound::Cue>,
+                                         focus: &[bool]|
+                         -> Result<(), String> {
+                            dialogs::follow_focus(focus, &mut focused, |on| {
+                                if let Some((library, player)) = &mut *audio {
+                                    player.focus(library, on, &mut *lines);
+                                }
+                            });
+                            let Some((library, player)) = &mut *audio else {
+                                return Ok(());
+                            };
+                            for cue in first {
+                                player.cue(library, ms, &cue, &mut *lines);
+                            }
+                            for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                                player.cue(library, t, &cue, &mut *lines);
+                                if options.cues.is_some() {
+                                    cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                                }
+                            }
+                            player.service(library, &mut *lines);
+                            Ok(())
+                        };
+                        let stop = stop_ns.map(|s| started.saturating_add(s));
+                        let dialog = opened.dialog();
+                        let run = dialogs::host(&mut *win, dialog, map, mouse, stop, &mut serve)?;
+                        let said = dialog.report().into_iter().chain(run.told.clone());
+                        lines.extend(said.map(|l| format!("{t} ms: {l}")));
+                        hosted(&mut start).enlisted.extend(run.enlisted.clone());
+                        if let Opened::Options(dialog) = &opened {
+                            hovered = dialog.hovered();
+                        }
+                        lines.push(format!(
+                            "{t} ms: the {} hosted, {} frames shown, {}",
+                            opened.name(),
+                            run.frames,
+                            if run.closed.is_some() {
+                                "closed"
+                            } else {
+                                "not closed"
+                            }
+                        ));
+                        mouse = run.pointer.or(mouse);
+                        if run.quit {
+                            end = End::Quit;
+                            break 'run;
+                        }
+                        opened.shut()
+                    }
+                    Err(why) => {
+                        lines.push(format!("{t} ms: {:?} did not open: {why}", asked.screen));
+                        match asked.screen {
+                            Screen::Options(_) => Shut::Options(None),
+                            Screen::Puzzle => Shut::Puzzle,
+                            Screen::Scenario => Shut::Scenario,
+                        }
+                    }
+                };
+                let closing = Closing {
+                    at: clock.ms(win.ticks_ns()).max(t.saturating_add(1)),
+                    point: mouse.unwrap_or(OFF),
+                    told: None,
+                    select: None,
+                    after: None,
+                    music: None,
+                };
+                let host = hosted(&mut start);
+                host.closed.push(t);
+                host.closes.push((t, closing.clone()));
+                host.screens.shut.push((t, shut));
+                replay.close_screen(t, shut, Some(closing));
+                mouse_again = true;
+                maker.recycle(next.take());
+                texture.held = None;
+                hw = None;
+                after_battle = true;
+                continue 'run;
+            }
+        }
         // A Den of Thieves' window asked (E24 M7 T6b4, design-m7 §7.44; `MCL-STUB-7` narrowed): at
         // its box's close, the guild the visit told hosted over the map, still under it
         // (`crate::thieves_play`, `crate::dialogs::host`), its facts the engine's view's; then told
@@ -5452,6 +5649,7 @@ pub(crate) fn reported(
             (Asked::Level, replay.level_asked().map(|a| a.at)),
             (Asked::Revisit, replay.revisit_asked().map(|a| a.at)),
             (Asked::Shipyard, replay.shipyard_asked().map(|a| a.at)),
+            (Asked::Dig, replay.dig_asked().map(|a| a.at)),
         ]);
         // A walk asked of the host (E24 M5 T4a, design §5.26): the session plays its `MoveHero`;
         // taken, its facts and its end's finds from the record (the walk's change made again from
@@ -6415,6 +6613,58 @@ pub(crate) fn reported(
             renew = true;
             continue;
         }
+        // A dig asked of the host (E24 L8, `crate::screens_play::dig`): the session plays the
+        // engine's `Dig`; what it tells, taken or refused, the loop's.
+        if first == Some(Asked::Dig)
+            && let Some(s) = session.as_deref_mut()
+            && let Some(asked) = replay.dig_asked()
+        {
+            let t = asked.at;
+            let id = (ids.iter().find(|&&(_, i)| i == asked.stand.hero)).map(|&(id, _)| id);
+            let told = match id {
+                Some(id) => s.dig(host_ms(win), id)?,
+                None => Err(Undug::Other("no hero of the view's there".to_owned())),
+            };
+            lines.push(match &told {
+                Ok(_) => format!("{t} ms: the hero dug"),
+                Err(why) => format!("{t} ms: the dig refused: {why:?}"),
+            });
+            let mut seen = timeline::Sighted::default();
+            let mut left = (0, false);
+            if told.is_ok() {
+                let label = format!("play: colour {}'s view", s.colour());
+                let (record, live) = s.record()?;
+                paint::live_told(&mut painter, (record, s.rules(), live), label)?;
+                if let Some(grown) = painter.grown()? {
+                    start.tell(&grown);
+                    replay.tell(&grown);
+                }
+                for facts in &painter.loose()[learnt..] {
+                    seen.add(facts.clone());
+                }
+                learnt = painter.loose().len();
+                let view = s.view();
+                let heroes = view.iter().flat_map(|v| &v.adventure.heroes);
+                let own = heroes
+                    .filter(|h| Some(h.id) == id)
+                    .find_map(|h| h.own.as_ref());
+                left = own.map_or(left, |own| {
+                    (
+                        i32::try_from(own.movement).unwrap_or(i32::MAX),
+                        own.can_move,
+                    )
+                });
+            }
+            let name = Some(layout.dig.sound.as_str());
+            let sample = waited(audio.as_ref(), name, options.sounds);
+            let mut lay = |text: &str| painter.plain(text);
+            let dig = screens_play::dig(&told, &tables.texts, &mut lay, (seen, sample, left))?;
+            let dig = Arc::new(dig);
+            hosted(&mut start).screens.dug.push((t, Arc::clone(&dig)));
+            replay.add_dig(&asked, &dig);
+            renew = true;
+            continue;
+        }
         // The selected hero's reach asked of the host where it stands (E24 M5 T4a): the session's
         // `Moves` answer, a click's paths and the cursor's costs (none: no tile reached).
         if first == Some(Asked::Reach)
@@ -7118,6 +7368,7 @@ pub(crate) fn reported(
                 || replay.level_asked().is_some()
                 || replay.revisit_asked().is_some()
                 || replay.shipyard_asked().is_some()
+                || replay.dig_asked().is_some()
                 || replay.target_asked().is_some()
             {
                 renew = true;
@@ -7726,6 +7977,7 @@ mod tests {
                 (Asked::Level, None),
                 (Asked::Revisit, revisit),
                 (Asked::Shipyard, None),
+                (Asked::Dig, None),
             ])
         };
         assert_eq!(asked(Some(9), Some(4), None), Some(Asked::Walk));
@@ -7757,6 +8009,7 @@ mod tests {
             steps: Vec::new(),
             left: Vec::new(),
             guarded: Vec::new(),
+            defended: Vec::new(),
         };
         let (reach, line) = reach_of(3, Some(&moves), &table).unwrap();
         assert_eq!(reach, Reach::default());

@@ -589,6 +589,28 @@ heroes. Built (a). Blocks nothing.
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
 
+#### MCL-Q556 — When Replay Opponent Turn is enabled (E24 L8, a difference)
+
+The original enables the button where a turn record of another player's is kept (0x49DA70), also one the viewer saw nothing
+of: an enabled button whose replay shows nothing tells that somebody acted in the dark. A server never tells a view what
+it did not see (ADR-0008), so the client cannot know it. Options: (a) enabled where the others' turns told the viewer
+something of the map (built); (b) enabled after every other player's turn, whether it told something or not. Recommended:
+(a): the button then always shows something, and nothing hidden is hinted at. Blocks nothing.
+
+#### MCL-Q557 — The puzzle's pictures at the openings' edges (E24 L8, `cross-lane`; touches decision 284)
+
+The puzzle's projection told the pictures of those view tiles alone whose centre an uncovered piece lays open ("nothing at a
+piece's tabs", TWN-PUZ-002; decision 304 fixed the half-shown column's centre). The original draws the map under every
+uncovered pixel, so its openings end along the jigsaw's edge; ours would have had holes there, a tile's part each. Built:
+the pictures of every tile an uncovered piece touches (protocol v170), and for such a tile off the map the frame of the
+map's edge drawn there. Still never told: the view's place, the Grail's tile, a tile no uncovered piece touches. What it
+adds: a changed client could show the whole of a tile the original shows in part, and an edge's frame tells its column or
+row modulo 4, which the original's player sees on the screen as well. Kept from the player as before: a few pixels that no
+piece of four factions' pictures covers (Castle 2, Tower 4, Dungeon 7, Fortress 3), where the original shows the grey map
+from the start; ours shows what was under the window there until a piece beside them is gone. Options: (a) as built; (b) the pictures by the
+centres alone and the edges' parts left black; (c) as built, the edges' frames replaced by one plain frame. Recommended:
+(a), what a player of the original sees. Blocks nothing; (b) and (c) are small changes of the session.
+
 **MCL-Q564** (2026-12-29, E24 L9, a design choice; for the user and the adventure lane) **Who draws a
 Seer's name and a quest's text variant.** The original draws both as it reads the map (one of 48
 names, no two huts alike; one of three texts) and keeps them for the game, so every player reads the
@@ -650,6 +672,19 @@ slip of the original's, and another player's hidden facts stay hidden.
   shows disabled while a hire runs (its Recruit has the same id). Options:
   (a) the original's in both profiles; (b) the fixed profile draws the window whole, and right, at each change.
   **Recommended (b)**: a scroll bar at a wrong place and gold already spent mislead (CLT-Q198). Built as MCL-Q573.
+
+- **MCL-Q524 (L4, a reading and recordings): sleep's button lit with a town chosen.** A visit in which the selected hero is
+  lost ends by drawing sleep's button for that hero (`visit_and_update` 0x4AAB3F: any hero given; cast a spell's test 0x403BF0 also
+  asks for its owner, which it no longer has), after the next choice. With no hero left a town is chosen and the button stays lit
+  until the next choice; pressing it does nothing (recorded, `after-lost`, `after-draw`). Options: (a) the original's in both
+  profiles; (b) the fixed profile draws it disabled. **Recommended (b)**: a lit button that does nothing misleads. Built (a)
+  (`Buttons::sleep`), one line to change.
+- **MCL-Q525 (L4, a reading and recordings): which town is shown after a lost battle, and a draw's second hero.** The player's next
+  choice is made more than once: after a battle against a monster or an object's guards twice (0x4AE8F3, then 0x4AC917), so with
+  two towns and no hero the second is shown (`after-lost`); after a draw between two heroes once inside the second hero's leaving
+  (0x4D9FD9), before its sound, so the second hero fades out in a view that no longer shows it (`after-draw`). Options: (a) the
+  original's in both profiles; (b) the fixed profile shows the second hero's leaving where the battle was, and the first town.
+  **Recommended (a)**: nothing misleads and no state differs. Built (a).
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

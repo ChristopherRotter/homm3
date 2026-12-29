@@ -385,6 +385,10 @@ fn the_walks_frames_are_m2_t3bs() {
             "find-garden",
             "find-library",
             "find-library-refused",
+            "find-arena-visited",
+            "find-school-visited",
+            "find-war-visited",
+            "find-tree-visited",
             "find-idol",
             "find-idol-seventh",
             "find-buoy",
@@ -3383,6 +3387,7 @@ mod popups;
 mod quest_log;
 mod replies;
 mod run_outs;
+mod screens;
 mod seats;
 mod shipyards;
 mod sounding;

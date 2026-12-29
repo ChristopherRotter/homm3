@@ -640,12 +640,19 @@ fn the_pieces_covered_tiles_parse() {
     assert_eq!(covers.len(), 48);
     assert!(covers.iter().all(|masks| masks.len() == 17));
     assert_eq!(covers[9][..7], [0, 0, 0, 0x1C, 0x1C, 0x1C, 0]);
+    // The touched tiles (E24 L8) alike: the tiles the rectangle meets as they are
+    // drawn (the columns from −8), columns 2 to 4, rows 2 to 5.
+    let touches = &vale(&part).puzzle.touches;
+    assert_eq!(touches[9][..7], [0, 0, 0x1C, 0x1C, 0x1C, 0x1C, 0]);
     // Given, hexadecimal or not, each piece's masks from the view's top, the rows past the last
     // left out: piece p over the column bits of p in row 1.
     let given: Vec<String> = (0..48).map(|p| format!("[0, {p:#x}]")).collect();
     let text = VALE.replace(
         "  pieces = [\n",
-        &format!("  covers = [{}]\n  pieces = [\n", given.join(", ")),
+        &format!(
+            "  covers = [{0}]\n  touches = [{0}]\n  pieces = [\n",
+            given.join(", ")
+        ),
     );
     let part = compile(
         &[
@@ -657,6 +664,7 @@ fn the_pieces_covered_tiles_parse() {
     .unwrap();
     let covers = &vale(&part).puzzle.covers;
     assert!((0..48).all(|p| covers[p][..3] == [0, p as u64, 0]));
+    assert_eq!(&vale(&part).puzzle.touches, covers);
     // A mask is a number of 64 bits at least 0.
     let syntax = |text: &str| matches!(parse(text), Err(TownPackError::Syntax(_)));
     assert!(syntax(&text.replace("[0, 0x1]", "[0, -1]")));

@@ -113,6 +113,40 @@ fn tavern<T: PartialEq>(
         .all(|(x, y)| x.as_ref().map(f) == y.as_ref().map(f))
 }
 
+/// A hero's once-per-hero marks by object, whatever the order they were told in.
+fn marks(marks: &[ObjectRef]) -> BTreeSet<(u16, u8, u16, u16)> {
+    let key = |at: &ObjectRef| (at.object_type, at.anchor.level, at.anchor.y, at.anchor.x);
+    marks.iter().map(key).collect()
+}
+
+/// What a view's player knows of the objects, by object, whatever the order it learned it in.
+fn known(view: &GameObservation) -> BTreeMap<(u16, u8, u16, u16), &Known> {
+    (view.adventure.known.iter())
+        .map(|k| {
+            let at = k.anchor;
+            ((k.object_type, at.level, at.y, at.x), &k.known)
+        })
+        .collect()
+}
+
+/// `view` with its known objects and its heroes' marks in one order, by object: a fold keeps them as
+/// they were told, `observe` in the map's order (E24 L5).
+fn ordered(view: &GameObservation) -> GameObservation {
+    let mut view = view.clone();
+    let place = |object_type, at: Pos| (object_type, at.level, at.y, at.x);
+    let known = &mut view.adventure.known;
+    known.sort_by_key(|k| place(k.object_type, k.anchor));
+    for own in view
+        .adventure
+        .heroes
+        .iter_mut()
+        .filter_map(|h| h.own.as_mut())
+    {
+        own.marks.sort_by_key(|at| place(at.object_type, at.anchor));
+    }
+    view
+}
+
 /// The parts, every field of the view in one of them, each with the stubs (`docs/stubs.toml`) of
 /// the gaps that let the fold differ there (SRV-Q26, SRV-Q27 (2)): the gate (E16 M5 T3c2).
 const PARTS: &[Part] = &[
@@ -120,6 +154,18 @@ const PARTS: &[Part] = &[
         name: "day, week and month",
         stubs: &[],
         agree: |a, b| (a.day, &a.week, a.month) == (b.day, &b.week, b.month),
+    },
+    // E24 L5 (v170, GAM-CAL-005).
+    Part {
+        name: "the week's and the month's names",
+        stubs: &[],
+        agree: |a, b| (a.week_name, a.month_name) == (b.week_name, b.month_name),
+    },
+    // E24 L5 (v170, TWN-CAP-004): the order of a town taken, the fold's own.
+    Part {
+        name: "the list of towns",
+        stubs: &[],
+        agree: |a, b| a.town_list == b.town_list,
     },
     Part {
         name: "turns",
@@ -260,9 +306,11 @@ const PARTS: &[Part] = &[
         agree: |a, b| own(a, b, |o| (o.bonuses.clone(), o.timed.clone())),
     },
     Part {
+        // E24 L5 (v170): `SRV-STUB-4` lifted, told by `HeroMarked`; in the order they came, not
+        // the map's.
         name: "once-marks",
-        stubs: &["SRV-STUB-4"],
-        agree: |a, b| own(a, b, |o| o.marks.clone()),
+        stubs: &[],
+        agree: |a, b| own(a, b, |o| marks(&o.marks)),
     },
     Part {
         name: "explored tiles",
@@ -314,8 +362,9 @@ const PARTS: &[Part] = &[
         agree: |a, b| objects(a, b, |o| o.owner),
     },
     Part {
+        // E24 L5 (v170): `SRV-STUB-10` lifted, told by `ObjectOwned`; the Shipyards' tiles too.
         name: "mine production",
-        stubs: &["SRV-STUB-10"],
+        stubs: &[],
         agree: |a, b| objects(a, b, |o| o.production),
     },
     Part {
@@ -330,13 +379,15 @@ const PARTS: &[Part] = &[
     },
     Part {
         name: "shipyard tiles",
-        stubs: &["SRV-STUB-10"],
+        stubs: &[],
         agree: |a, b| objects(a, b, |o| o.boat_tile),
     },
     Part {
+        // E24 L5 (v170): `SRV-STUB-4` lifted, told by `ObjectKnown` to the visitor's owner too;
+        // in the order they were learned, not the map's.
         name: "known objects",
-        stubs: &["SRV-STUB-4"],
-        agree: |a, b| a.adventure.known == b.adventure.known,
+        stubs: &[],
+        agree: |a, b| known(a) == known(b),
     },
     Part {
         name: "bought",
@@ -660,7 +711,7 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
                 // The views' battles agree between its snapshots only by its own events.
                 view.battle.clone_from(&observed.battle);
                 assert!(
-                    any || *view == observed,
+                    any || *view == observed || ordered(view) == ordered(&observed),
                     "{name} command {step}: a part misses a field"
                 );
                 *view = observed;
@@ -767,6 +818,7 @@ const fn object(object_type: u16, anchor: Pos, blocked: u64, visitable: u64) -> 
         guards: None,
         visited: false,
         boat_tile: None,
+        artifact: None,
         town: None,
     }
 }
@@ -800,10 +852,12 @@ fn the_fold_keeps_the_calendar_the_turns_and_the_treasury() {
                     creatures: vec![Some(42), Some(43)],
                     bonus: 15,
                 },
+                name: None,
             },
             GameEvent::MonthStarted {
                 month: 2,
                 kind: Month::Plague {},
+                name: None,
             },
             GameEvent::TurnStarted { player: 0 },
             GameEvent::TurnStarted { player: 1 },
@@ -4202,4 +4256,119 @@ fn a_trade_shows_the_visited_hero_s_owner_the_visitor_until_it_closes() {
     fold(&mut own, &close);
     assert_eq!((own.trade, own.decision.is_none()), (None, true));
     assert_eq!(known(&own), (false, false));
+}
+
+/// E24 L5 (v170): the week's and month's names, the list of towns by what the view owns, the
+/// once-per-hero marks, a University's skills and what a flagged object's owner's team sees.
+#[test]
+fn the_fold_keeps_the_names_the_town_list_the_marks_and_a_flagged_object_s_facts() {
+    let mut v = view();
+    fold(
+        &mut v,
+        &[
+            GameEvent::WeekStarted {
+                week: 6,
+                kind: Week::Normal {},
+                name: Some(14),
+            },
+            GameEvent::MonthStarted {
+                month: 3,
+                kind: Month::Normal {},
+                name: Some(0),
+            },
+        ],
+    );
+    assert_eq!((v.week_name, v.month_name), (Some(14), Some(0)));
+    // The list: a town taken goes last, one lost leaves it, one another player takes changes
+    // nothing of it.
+    let town = |id, owner| Town {
+        town: id,
+        owner,
+        ..v.towns[0].clone()
+    };
+    v.towns = vec![town(1, Some(1)), town(2, Some(0)), town(3, Some(1))];
+    v.town_list = vec![3, 1];
+    let taken = |town, owner| {
+        adventure(AdventureEvent::TownCaptured {
+            town,
+            anchor: at(0, 0),
+            owner,
+        })
+    };
+    fold(&mut v, &[taken(2, 1)]);
+    assert_eq!(v.town_list, [3, 1, 2]);
+    fold(&mut v, &[taken(3, 0)]);
+    assert_eq!(v.town_list, [1, 2]);
+    fold(&mut v, &[taken(3, 1)]);
+    assert_eq!(v.town_list, [1, 2, 3]);
+    // A mark once; another player's hero's, which no view holds, nothing.
+    let marked = |hero| {
+        adventure(AdventureEvent::HeroMarked {
+            hero,
+            object_type: 100,
+            anchor: at(2, 2),
+        })
+    };
+    let own = v.adventure.heroes.iter().find(|h| h.own.is_some());
+    let own = own.unwrap().id;
+    let held = |v: &GameObservation| {
+        let hero = v.adventure.heroes.iter().find(|h| h.id == own).unwrap();
+        hero.own.clone().unwrap().marks
+    };
+    let before = held(&v).len();
+    fold(&mut v, &[marked(own), marked(own), marked(999)]);
+    assert_eq!(held(&v).len(), before + 1);
+    // A University's skills one by one, each once.
+    let offered = |skill| {
+        adventure(AdventureEvent::ObjectKnown {
+            object_type: 104,
+            anchor: at(1, 2),
+            part: KnownPart::Offered { skill },
+        })
+    };
+    fold(&mut v, &[offered(7), offered(2), offered(7)]);
+    let skills = Known::Skills { skills: vec![7, 2] };
+    assert_eq!(v.adventure.known.last().map(|k| &k.known), Some(&skills));
+    // A mine the viewer's team flags: its production after the flag; another team's flag takes
+    // what only the owner's team saw, the guards' hint kept.
+    let mine = Object {
+        guards: Some(Guards {
+            creature: Some(8),
+            count_word: 2,
+            army: Some(vec![stack(0, 9)]),
+        }),
+        ..object(53, at(3, 0), 0, 0)
+    };
+    v.adventure.objects = vec![mine];
+    let flagged = |owner| {
+        adventure(AdventureEvent::ObjectFlagged {
+            object_type: 53,
+            anchor: at(3, 0),
+            owner,
+        })
+    };
+    let owned = |anchor| {
+        adventure(AdventureEvent::ObjectOwned {
+            object_type: 53,
+            anchor,
+            production: Some(Amount {
+                resource: 5,
+                amount: 1,
+            }),
+            boat_tile: Some(at(4, 0)),
+        })
+    };
+    fold(&mut v, &[flagged(1), owned(at(3, 0)), owned(at(9, 9))]);
+    let mine = &v.adventure.objects[0];
+    assert_eq!(
+        mine.production.map(|p| (p.resource, p.amount)),
+        Some((5, 1))
+    );
+    assert_eq!((mine.owner, mine.boat_tile), (Some(1), Some(at(4, 0))));
+    assert!(mine.guards.as_ref().unwrap().army.is_some());
+    fold(&mut v, &[flagged(0)]);
+    let mine = &v.adventure.objects[0];
+    assert_eq!((mine.production, mine.boat_tile), (None, None));
+    let guards = mine.guards.as_ref().unwrap();
+    assert_eq!((guards.count_word, &guards.army), (2, &None));
 }

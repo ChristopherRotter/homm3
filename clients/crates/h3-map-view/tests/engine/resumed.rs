@@ -1,5 +1,5 @@
 //! A guard's visit and the visit that goes on after it (E24 L4, `docs/epics/E24-design-last.md`
-//! §9.41; GAM-DEC-007, protocol v172's `VisitResumed`), as play reads its record.
+//! §9.41; GAM-DEC-007, protocol v170's `VisitResumed`), as play reads its record.
 
 use h3_map::model::Pos;
 use h3_map_view::engine::{OPENED, REVISIT, Visit, follow, follows};

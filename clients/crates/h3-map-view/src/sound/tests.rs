@@ -892,6 +892,11 @@ fn another_s_turn_plays_its_tune_alone_and_the_own_start_the_map_s_again() {
     s.take();
     s.others_turn(5, Some("AITheme1"));
     assert!(!s.heard() && !s.stepping());
+    // The puzzle map opened and closed on it plays nothing and leaves the turn's tune (E24 L8).
+    let before = s.clone();
+    s.puzzle(5, "Obelisk.wav");
+    s.puzzle_over(5, "Obelisk.wav", Some(([1, 1, 0], None)));
+    assert_eq!(s, before);
     assert_eq!(
         s.take(),
         [
