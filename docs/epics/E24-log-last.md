@@ -314,6 +314,8 @@ TWN-VEW-009.
   the gates at the second try: `h3-server`'s `a_side_that_never_begins_its_battle_…` compares a running timer to the millisecond,
   mended on `map-client/e24-last`). No golden's hash moved, only the header's format line. `exe.py check`, `cited`, `sounds --check`
   ok; `test_h3map` and `test_h3adv` pass (176).
+- **L5b's review** (no must fix): the contract's texts of what is known emptied (R-l5b-1), a defeated ally and a human's request refused
+  in tests (R-l5b-2), the inbox entries that still said a placed artifact is untold (R-l5b-3).
 - **Left:** `MCL-STUB-167` (when the two boxes show). The request over a server is tested in the view alone (`tests/ending.rs`), not played.
 
 ## L6 — A computer's turn as the original shows it

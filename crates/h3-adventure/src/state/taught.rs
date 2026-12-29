@@ -2,7 +2,7 @@
 //! server's client folds its view from the events): the once-per-hero marks its heroes took
 //! ([`AdventureEventKind::HeroMarked`]) and what it learned itself of the objects it visited
 //! ([`AdventureEventKind::ObjectKnown`], ADV-VIS-006; its allies are told at the visit), a known
-//! find that a later visit emptied among them. Read from the visits' block as it was before the
+//! find that a later one of its own emptied among them (another team's is never told). Read from the visits' block as it was before the
 //! command ([`crate::OwnHeroes`]), so that no visit pays for it. Its own module (the adventure
 //! lane's trap: code added to a module of the reach's unit can move its codegen).
 

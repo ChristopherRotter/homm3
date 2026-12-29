@@ -1575,7 +1575,7 @@ town's screen and back to the map, the button: the towns' page where it was left
   own record of their own needs, which holds nothing hidden from them; a human's seat the policy plays asks nobody.
 - **The client:** `h3_map_view::ending`'s `Fact::Asked`, gathered and closed as the gift's (`Words::boxes`, `Words::fact`,
   `Words::timed`). Its name is the asker's as every box here names a player (a hot seat's typed one, else the colour's).
-- **When (`MCL-STUB-167`):** the original shows both boxes in the middle of the giver's turn, which waits for them; ours, since
+- **When (`MCL-STUB-167`):** the original shows both boxes in the middle of the giver's turn (0x4294E8, 0x42976A), which waits for them; ours, since
   M6 T9, when the viewer's next turn shows, so after that day's events' boxes. The same boxes, in another place.
 - **Found on the way:** the gift's box on one machine showed three resources at most, `message_box`'s; the original's is
   `message_box_pictures` 0x4F7690's, up to eight, its text centred. Both boxes are laid out so now (`Notice::listed`).

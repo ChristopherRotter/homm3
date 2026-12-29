@@ -275,7 +275,9 @@ pub enum Known {
     Price(Vec<(ResourceId, u32)>),
     /// A University's skills, in the draw's order.
     Skills(Vec<SkillId>),
-    /// Whether a find is emptied, as it stands now.
+    /// Whether a find or a Pyramid is emptied, as the viewer's team's own last visit left it (E24
+    /// L5b): one that another team empties later stays not emptied here until the team's next
+    /// visit, as the original's hint reads the visit's mark alone. Not whether it is now.
     Emptied(bool),
     /// That the viewer's team visited it, nothing more (E08 T115b; increment 12's design note
     /// §10: a Fountain of Fortune, whose value never shows, a Magic Spring, whose entrances' state

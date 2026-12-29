@@ -8,8 +8,8 @@
 //! human's 10 000).
 
 use super::*;
-use crate::project;
 use crate::town::market::trader;
+use crate::{Defeat, DefeatReason, project};
 use h3_adventure::Trader;
 
 /// The rules under `profile` with one row of factors (resources 0.30, artifacts 0.20).
@@ -191,6 +191,16 @@ fn a_computer_asks_a_human_ally_for_a_resource_and_tells_it_alone() {
     let nothing = ResourceId::from_raw(u16::MAX);
     let wrong = run(&rules, &mut game, RED, ask(nothing, BLUE));
     assert_eq!(wrong, refused(MarketError::NoPrice));
+    // An ally out of the game is asked no more (GAM-END-003).
+    let defeat = Defeat {
+        day: 1,
+        why: DefeatReason::NoHeroNoTown,
+    };
+    game.set_defeated(BLUE, Some(defeat));
+    let before = game.clone();
+    let wrong = run(&rules, &mut game, RED, ask(WOOD, BLUE));
+    assert_eq!(wrong, refused(MarketError::Recipient));
+    assert_eq!(game, before);
     for (red, blue, team) in [(true, true, 0), (false, false, 0), (false, true, 1)] {
         let mut game = game_of(red, blue, team);
         let before = game.clone();
