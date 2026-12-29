@@ -333,6 +333,17 @@ impl<C: Command> Keys<C> {
         Ok(Self { bound, by_chord })
     }
 
+    /// The table without the command `command`: its chords give nothing, or the next command bound
+    /// to them (E24's last task: play's battles have no quit key, as the original's).
+    #[must_use]
+    pub fn without(mut self, command: C) -> Self {
+        self.bound.remove(&command);
+        for commands in self.by_chord.values_mut() {
+            commands.retain(|&c| c != command);
+        }
+        self
+    }
+
     /// The command a key gives in `context`, with Ctrl held or not (and Shift not).
     #[must_use]
     pub fn command(&self, context: C::Context, ctrl: bool, key: &str) -> Option<C> {

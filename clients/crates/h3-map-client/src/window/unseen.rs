@@ -105,7 +105,7 @@ impl Unseen {
 }
 
 /// `dialog` told over the map at `t`, kept for the headless check: its place among the host's boxes.
-fn say((_, replay, start): View<'_, '_>, t: u32, dialog: Arc<MessageBox>) -> usize {
+pub(super) fn say((_, replay, start): View<'_, '_>, t: u32, dialog: Arc<MessageBox>) -> usize {
     let said = replay.say_box(t, dialog, (None, [0; 7]));
     let boxes = &mut start.host.get_or_insert_with(Default::default).boxes;
     boxes.push(said);

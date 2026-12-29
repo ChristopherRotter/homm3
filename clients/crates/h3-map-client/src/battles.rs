@@ -379,7 +379,7 @@ pub fn host_game(
     let prepared = Prepared::new(&ground).map_err(|e| format!("the battle does not load: {e}"))?;
     let setup = Setup {
         library,
-        keys: battles.keys.clone(),
+        keys: play_s(battles.keys.clone()),
         settings,
         settings_path: battles.settings_path.clone(),
         book_memory: battles.book,
@@ -413,6 +413,14 @@ pub fn host_game(
     shown.last = hosted.shown().map(|f| f.screen.clone());
     shown.pointer = hosted.pointer();
     Ok((sound, shown))
+}
+
+/// The battle's keys `keys` in play: without the viewers' quit (E24's last task, the soak's finding: it
+/// ended the program). Escape over the bare battle is then a key without a command, as the original's
+/// (`battle_buttons`' switch 0x4758FB has no case for it): it stops Auto Combat and does nothing else; a
+/// box's, the book's and an aim's own Escape stay.
+fn play_s(keys: Keys) -> Keys {
+    keys.without(Command::Window(Own::Quit))
 }
 
 /// The lines typed in a battle since its last host pass, and whether a dialog covers it

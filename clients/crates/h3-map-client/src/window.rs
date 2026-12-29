@@ -126,6 +126,7 @@ mod front;
 mod grafts;
 pub(crate) mod opened;
 mod options;
+mod parting;
 mod strides;
 pub(crate) mod talk;
 mod thinking;
@@ -2806,6 +2807,7 @@ pub(crate) fn reported(
         }
     }
     let mut unseen = session.as_deref().and_then(unseen::Unseen::of);
+    let mut parting = parting::Parting::default();
     let mut routing = ways::Routing::default();
     // The viewer's walk its host takes step by step (E24's last task, L7), and how soon the loop is
     // to look again, ms.
@@ -3226,6 +3228,14 @@ pub(crate) fn reported(
             }
             polls = true;
         }
+        // The quit question's answer ([`parting`]): OK ends play to the main menu.
+        let t = clock.ms(now);
+        if let Some((at, answer)) = parting.answered(|k| replay.box_closed(k, t)) {
+            lines.push(format!("{at} ms: the quit question answered: {answer:?}"));
+            if answer == parting::Answer::Parts {
+                break 'run;
+            }
+        }
         // What the player is told of the eliminations and of the end (E24 M8 T8b, design-m8
         // §8.50): each a box over the map; the view left once the game is over, or the viewer out
         // of a server's, and all of it was shown.
@@ -3341,6 +3351,8 @@ pub(crate) fn reported(
             (std::mem::take(&mut backlog), Vec::new())
         };
         let mut typed = typed.into_iter().peekable();
+        // Escape on play's map ([`parting`]).
+        let mut parts = false;
         for (i, event) in events.into_iter().enumerate() {
             // The characters typed before this event (the chat edit's: what the keyboard prints).
             while let Some((_, c)) = typed.next_if(|&(at, _)| at <= i) {
@@ -3461,6 +3473,12 @@ pub(crate) fn reported(
                 // viewer's own too (L7's review).
                 Some(Command::Window(Own::Quit))
                     if again_at.is_some_and(|t| clock.ms(now) < t.saturating_add(LATE_MS)) => {}
+                // In play the original's question, asked below.
+                Some(Command::Window(Own::Quit))
+                    if session.is_some() && (options.by_hand || !unattended) =>
+                {
+                    parts = true;
+                }
                 Some(Command::Window(Own::Quit)) => break 'run,
                 // Unattended, the window's other keys do nothing; in play those that run the
                 // view's clock apart from the session's ([`clock_key`]).
@@ -3610,6 +3628,15 @@ pub(crate) fn reported(
         }
         input.extend(pointer.map(Action::Pointer));
         let ms = clock.ms(win.ticks_ns());
+        // The quit question asked ([`parting`]), after the change shown as an input.
+        if parts {
+            let t = ms.max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let view = (&mut painter, &mut replay, &mut start);
+            if parting.ask(view, t)? {
+                lines.push(format!("{t} ms: Escape: the quit question"));
+                renew = true;
+            }
+        }
         // The player's input, after the change shown.
         if look.live && !input.is_empty() {
             let t = ms.max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
