@@ -1,0 +1,20 @@
+# A battle under Quick Combat won against another player's hero (E24 L4; `after-hidden`;
+# `battle_end` 0x4772B0 over the map): Red's 10 Titans against the one Skeleton of Blue's hero
+# beside it, which wears the Centaurs Axe (7): the result window, the captured artifact's box,
+# then the beaten hero off the map. Red's town out of the way, so that no visit's scenario test
+# warns of a town lost; Blue's hero far off; the scripted games' start as `seq-battle-won`'s.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, experience = 0, map_army = [[41, 10]], map_secondary = [], worn = [] },
+    { at = [30, 5], class = 5, map_army = [[28, 20]] },
+    { at = [6, 5], owner = 1, class = 6, experience = 0, map_army = [[56, 1]], worn = [[3, 7]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+explored = "start"
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [30, 5] }
+reselect = [5, 5]

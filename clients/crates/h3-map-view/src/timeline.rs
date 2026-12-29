@@ -216,6 +216,10 @@ pub const FADE_BLACK: u8 = u8::MAX;
 /// pending step back across the battle, design §5.19).
 const BACK_CYCLE_MS: u32 = 20;
 
+/// The palettes' period while a hidden battle's boxes stand over the map, ms (E24 L4, *provisional*:
+/// recorded, `after-hidden` 200 to 1520 and `after-hidden-whole` 200 to 1960; its writer not read).
+const HIDDEN_CYCLE_MS: u32 = 110;
+
 /// The last green arrow (1 to 25 green, a step the hero pays today; 26 to 50 red: design §2.10).
 pub use crate::live::GREEN;
 pub use before::HostWalks;
@@ -1175,6 +1179,7 @@ impl Start {
     /// `answer`, its fight kept.
     pub fn add_rest(&mut self, battle: u32, answer: &Answer) {
         rest_in(self.host.as_mut(), battle, answer);
+        aftermath::rest_in_finds(&mut self.finds, battle, answer);
     }
 
     /// The end of a battle the viewer defended as the host gave it (E24 M8 T6b1, design-m8
@@ -1603,7 +1608,7 @@ pub struct Fight {
     /// The monster's picture's frame in the attack DEF (as [`Question::attacker`]: twice its
     /// creature; plus 1 with the hero left of it, added at the visit; since E24 M5 T6a a fight
     /// told where the walk stopped has it added already, [`Fight::object`]).
-    pub attacker: u32,
+    pub attacker: Option<u32>,
     /// The battle: the record's number of the `GameEvents` whose `BattleStarted` began it.
     pub battle: u32,
     /// The winner: 0 the attacker, 1 the defender (an attacker's retreat too).
@@ -1622,6 +1627,9 @@ pub struct Fight {
     /// host's; a record's since E24 M8 T3d its `GameArmies` after the battle, `SRV-STUB-9`
     /// lifted). None: as it was (no army told: unchanged, or a record before protocol v129).
     pub army: Option<[Option<Stack>; 7]>,
+    /// The hero's spell points after it, shown with its army (E24 L4: play's, the engine's view after
+    /// the battle). None: as they were (a record's).
+    pub mana: Option<i32>,
     /// Another player's side the battle is fought against (E24 M5 T6c, design §5.34): no attack
     /// drawn before it, [`AfterBattle::Beaten`] and [`AfterBattle::Captured`] after it. None: a
     /// monster's, a guards'.
@@ -1642,6 +1650,8 @@ pub struct Fight {
     /// Hidden (E24 M8 T6c, design-m8 §8.39: Quick Combat, GAM-BAT-017): its boxes over the map in
     /// place of the battle's switch ([`Hidden`]). None: shown.
     pub hidden: Option<Hidden>,
+    /// What it tells before its handler goes on, and that handler's rest (E24 L4, [`Wake`]).
+    pub wake: Wake,
 }
 
 /// A hidden battle's boxes over the map (E24 M8 T6c, design-m8 §8.39, *provisional*: Quick
@@ -1657,6 +1667,9 @@ pub struct Hidden {
     pub asks: Vec<HiddenAsk>,
     /// The result window; none until the host gives it (live: [`Loop::add_battle`]).
     pub result: Option<HiddenResult>,
+    /// The boxes after its close, one after another, each with a pickup's sound as it opens (E24
+    /// L4; `battle_end` 0x477951, 0x47795D: Eagle Eye's message, the captured artifacts').
+    pub after: Vec<Arc<MessageBox>>,
     /// When its end came with no window to show (live, the host's millisecond; E24 L2, R-l2-2): it
     /// ends then, once the last question closed, as the window's OK ends it. None else.
     pub over: Option<u32>,
@@ -1750,15 +1763,15 @@ impl Defender {
 
     /// What the map shows after a fight against it (E24 M5 T6c, design §5.34; E24 M5 T8, F5,
     /// R5-1): its town taken; its hero beaten (another hero `beaten` off the map, the visitor not
-    /// `lost`: a draw takes both, `MCL-STUB-12`); its garrison the viewer's (the visitor `won`);
-    /// else the visitor gone where it is `lost`, or nothing.
+    /// `lost`: a draw takes both, E24 L4); its garrison the viewer's (the visitor `won`); else the
+    /// visitor gone where it is `lost`, or nothing.
     #[must_use]
     pub const fn after(self, won: bool, beaten: bool, lost: bool) -> AfterBattle {
         match self {
             Self::Town(..) => AfterBattle::Captured,
             Self::Garrison(..) if won => AfterBattle::Captured,
             Self::Hero if beaten && !lost => AfterBattle::Beaten,
-            // stub: MCL-STUB-12 (a draw against a hero: the defender stays drawn)
+            Self::Hero if beaten => AfterBattle::Draw,
             Self::Hero | Self::Garrison(..) => AfterBattle::of_fight(false, lost),
         }
     }
@@ -1781,6 +1794,10 @@ pub enum AfterBattle {
     /// read, E24 M5 T1b), then the monster is taken off as [`AfterBattle::Taken`]'s
     /// (`monster_fight`'s rest: none left), *provisional*: not recorded.
     Both,
+    /// A draw against another player's hero (E24 L4, `adventure_battle` 0x4AE860): the selected
+    /// hero leaves as [`AfterBattle::Lost`]'s, then the defending one as [`AfterBattle::Beaten`]'s
+    /// (a town's garrison hero, not on the map, with nothing shown), then the next choice.
+    Draw,
     /// Nothing more (the monster stands: a defender beaten elsewhere, not built; since E24 M4 T6,
     /// R5-4, a mine's guards' battle lost by a hero the record keeps).
     Stays,
@@ -1953,6 +1970,9 @@ pub struct Answer {
     pub then: Option<Box<Question>>,
     /// The object taken off the map, and its sound.
     pub taken: Option<(usize, Fade)>,
+    /// The level-ups its experience reaches (E24 L4: a won battle's reward's, after the winner's own),
+    /// due after its gain.
+    pub levels: Vec<LevelBox>,
     /// What the panels show at the taken object's dissolve's end (E24 M4 T2c: a chest's
     /// experience, its levels after the chest's removal).
     pub after: Gain,
@@ -2497,6 +2517,9 @@ pub struct Draw {
     pub shipyard: Option<Arc<ShipyardOpen>>,
     /// The clip over a hidden battle's result window (E24 M8, design-m8 §8.54); none without one.
     pub clip: Option<ClipFrame>,
+    /// A hidden battle's result window standing under a box after it, its clip still (E24 L4: recorded,
+    /// `after-hidden` at 860); none else.
+    pub under: Option<Arc<MessageBox>>,
 }
 
 /// What a battle's switch shows (E24 M4 T5b2, design §5.21, *provisional*: the host draws it,
@@ -2856,15 +2879,17 @@ pub struct Loop {
     /// the level-ups due (E24 M4 T6, the reviewer's R2-3: [`Found::levels`]).
     leveling: Option<usize>,
     due_levels: VecDeque<LevelBox>,
-    /// Whether the selected hero is lifted again after its battle's level-ups under way
-    /// ([`Loop::lift_after`]).
-    lift_due: bool,
     /// Play's status after a reply whose level-ups follow its gain (E24 M6 T3a, [`Gain::shown`]):
     /// taken at the last level-up's close, not before their dialogs.
     shown_due: Option<HeroShown>,
     /// A guards' battle's rest waiting for the winner's level-ups (E24 M5 T6e2, design §5.37,
-    /// [`After::Rest`]): the battle and the answer that began it, its fight taken.
+    /// [`Loop::rest_after`]): the battle and the answer that began it, its fight taken.
     rest: Option<(u32, Box<Answer>)>,
+    /// The sound of the raised creatures' box while it is open (E24 L4, [`Told::Raised`]).
+    raised_sound: Option<String>,
+    /// The hero that came back from a battle not chosen again yet (E24 L4, [`Loop::choose_again`]):
+    /// what its level-ups raised.
+    chosen_again: Option<Vec<Gain>>,
     /// The boats in memory and the map's water ([`Start::boats`], [`Start::water`]), and the boat's
     /// visit the step under way ends with (E24 M4 T2d2).
     boats: Boats,
@@ -3270,13 +3295,11 @@ struct Boxed {
     deadline: Option<u32>,
 }
 
-/// A wait's box under way (E24 M8 T6b3, [`Told::Wait`]): its battle (the host's key), the
-/// monster a draw takes off after the loser's leave, the creature's item, its frames, the one
-/// shown and when the next is due.
+/// A wait's box under way (E24 M8 T6b3, [`Told::Wait`]): its battle's end, which goes on after it,
+/// the creature's item, its frames, the one shown and when the next is due.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Waiting {
-    battle: u32,
-    monster: Option<usize>,
+    battle: Box<Aftermath>,
     creature: u16,
     frames: u32,
     frame: u32,
@@ -3311,22 +3334,11 @@ enum After {
     /// A visit's end with nothing more to show (E24 M4 T6, the reviewer's R2-3: a battle whose
     /// monster stands, [`Loop::visited`]).
     Visited(usize),
-    /// A battle won against another player's side (E24 M5 T6c, the find's place): its
-    /// defending hero's leave or its town's capture, then the visit's end ([`Loop::won`]).
-    Won(usize, Defender),
-    /// A wandering monster beaten (the find's place, the monster's object): taken off the map after
-    /// the winner's level-ups ([`Loop::monster_taken`]).
-    Taken(usize, usize),
+    /// A battle's end after its winner's or its defender's level-ups (E24 L4, [`Loop::aftermath`]).
+    Battle(Box<Aftermath>),
     /// A computer's attack on a hot seat's human (E24 M5 T6c, design §5.34): what its end
     /// changes on the map, then the computer's turn ([`Loop::defended_end`]).
     Defended,
-    /// A guards' battle's rest (E24 M5 T6e2, design §5.37: the find's place): the answer that
-    /// began it shown after the winner's level-ups ([`Loop::rest_after`]).
-    Rest(usize),
-    /// The selected hero's battle lost to a defending human whose hero levels up (E24 M5 T9b,
-    /// design §5.42: [`Fight::defender_levels`]): the hero's leave after them, a draw's monster
-    /// with it ([`Loop::lost`]).
-    Lost(Option<usize>),
 }
 
 /// An object's dissolve under way (E24 M4 T2a2 part B, design §5.3): its start, the draw before
@@ -3427,9 +3439,8 @@ enum Then {
     /// its animation next, then its turn going on.
     AiBoard(Hero, bool),
     /// A hero a battle took off the map (E24 M4 T5b2): its slot left out of the kingdom's list,
-    /// then the player's next hero or town; since E24 M4 T6 (R5-4, a draw) the monster to take
-    /// off after it, if any.
-    Lost(Option<usize>),
+    /// then the player's next hero or town; since E24 M4 T6 (R5-4, a draw) what leaves with it.
+    Lost(Fallen),
     /// The actions given meanwhile, then the idle step (E24 M4 T6: a draw's monster taken).
     Resume,
     /// A monster a battle took off the map from a find told where the walk stopped (E24 M5 T6a,
@@ -3532,8 +3543,7 @@ enum Due {
 /// entered (`after_step_guard_check`, 0x48169D: its fight or its offer told where the walk
 /// stopped); every other visit comes after the step.
 fn in_step(found: &Found) -> bool {
-    let monster = || found.ask.as_ref().is_some_and(|q| q.attacker.is_some());
-    found.blocks.is_none() && (found.event || found.fight.is_some() || monster())
+    found.blocks.is_none() && (found.event || found.guards())
 }
 
 /// What a path's last node takes in place of a step (E24 M4 T6, [`Loop::last_node`]).
@@ -3689,8 +3699,13 @@ enum Told {
     /// to play ([`Loop::hidden_asked`]), then the next box.
     Hidden(usize),
     /// A hidden battle's result window (E24 M8 T6c, [`HiddenResult`]): its close the map's return
-    /// ([`Loop::after_battle`]).
+    /// ([`Loop::after_battle`]), since E24 L4 after [`Hidden::after`]'s boxes.
     HiddenResult,
+    /// One of a hidden battle's boxes after its result window (E24 L4, [`Hidden::after`]).
+    HiddenBox(usize),
+    /// Necromancy's raised creatures' box after a won battle (E24 L4, [`Wake::raised`]): its close
+    /// goes on with the battle's end.
+    Raised(Box<Aftermath>),
     /// A dig's box `k` (E24 L8, [`screens::Dig::boxes`]): its close the next, after the last the
     /// dig's end.
     Dig(usize),
@@ -3788,6 +3803,7 @@ impl Loop {
                 gate: None,
                 shipyard: None,
                 clip: None,
+                under: None,
             },
             hero: start.hero,
             lifted: false,
@@ -3895,9 +3911,10 @@ impl Loop {
             level_ups: Arc::new(start.level_ups.clone()),
             leveling: None,
             due_levels: VecDeque::new(),
-            lift_due: false,
             shown_due: None,
             rest: None,
+            raised_sound: None,
+            chosen_again: None,
             boats: start.boats.clone(),
             water: Arc::clone(&start.water),
             aboard: None,
@@ -4685,6 +4702,12 @@ impl Loop {
         self.walk_asked = None;
     }
 
+    /// The finds of the visits that go on after their guard's (E24 L4, [`Loop::go_on`]), given by the
+    /// host with what ended it.
+    pub fn add_finds(&mut self, finds: &[Found]) {
+        Arc::make_mut(&mut self.finds).extend_from_slice(finds);
+    }
+
     /// The walk `asked` refused by the engine (E24 M5 T4a): played again from its stand it changes
     /// nothing; the question cleared.
     pub fn refuse_walk(&mut self, asked: &WalkAsked) {
@@ -4836,7 +4859,9 @@ impl Loop {
             switching.fight = fought.fight.clone();
             // A hidden one's result window (E24 M8 T6c), its questions told so far kept.
             if let Some(given) = switching.fight.hidden.take() {
+                switching.hidden.asks.extend(given.asks);
                 (switching.hidden.result, switching.hidden.over) = (given.result, given.over);
+                switching.hidden.after = given.after;
             }
             if let (Some(rest), Some(answer)) = (&mut switching.rest, &fought.answer) {
                 **rest = answer.clone();
@@ -4865,7 +4890,9 @@ impl Loop {
             switching.fight.winner = end.winner;
             // A hidden one's result window (E24 M8 T6c).
             if let Some(given) = &end.hidden {
+                switching.hidden.asks.extend(given.asks.iter().cloned());
                 switching.hidden.result.clone_from(&given.result);
+                switching.hidden.after.clone_from(&given.after);
                 switching.hidden.over = given.over;
             }
         }
@@ -4874,17 +4901,23 @@ impl Loop {
     /// The rest of the answer whose battle is `battle` laid out again once the winner's level-ups
     /// were answered (E24 M5 T6e2, design §5.37: live, the engine gives a won guards' battle's
     /// reward, a mine's flag, a dwelling's hire after them, GAM-DEC-007): the host's answer and
-    /// the rest waiting for them ([`After::Rest`]) take `answer`, their fight kept.
+    /// the rest waiting for them ([`Loop::rest_after`]) take `answer`, their fight kept; since E24 L4
+    /// a walk's fight's own rest too ([`Wake::rest`]).
     pub fn add_rest(&mut self, battle: u32, answer: &Answer) {
         rest_in(self.host.as_mut().map(Arc::make_mut), battle, answer);
+        aftermath::rest_in_finds(
+            Arc::make_mut(&mut self.finds).as_mut_slice(),
+            battle,
+            answer,
+        );
         if let Some((_, waiting)) = self.rest.as_mut().filter(|(b, _)| *b == battle) {
             **waiting = answer.clone();
         }
         if let Some(switching) = self.switching.as_mut()
             && switching.fight.battle == battle
-            && let Some(rest) = &mut switching.rest
         {
-            **rest = answer.clone();
+            let rest = (switching.rest.as_mut()).or(switching.fight.wake.rest.as_mut());
+            rest.into_iter().for_each(|rest| **rest = answer.clone());
         }
     }
 
@@ -5202,7 +5235,14 @@ impl Loop {
             if !self.dissolving.as_ref().is_some_and(|d| d.holds) && !battle {
                 self.ticks = self.ticks.saturating_add(1);
             }
-            self.palette_at = t.saturating_add(self.rules.cycle_ms);
+            // Over a hidden battle's boxes sooner (E24 L4, [`HIDDEN_CYCLE_MS`]).
+            let hidden = self.switching.as_ref().map(|s| s.phase) == Some(Phase::Hidden);
+            let cycle = if hidden {
+                HIDDEN_CYCLE_MS
+            } else {
+                self.rules.cycle_ms
+            };
+            self.palette_at = t.saturating_add(cycle);
         }
         if t >= self.poll_at {
             self.cursor.at = self.rules.drawn_at(self.pointer);
@@ -7816,16 +7856,15 @@ impl Loop {
                 return Ok(());
             }
             Told::HiddenResult => {
-                self.clip_close();
-                return (self.switching.take())
-                    .map(|switching| self.after_battle(t, switching))
-                    .transpose()
-                    .map(|_| ());
+                self.hidden_result_left();
+                return self.hidden_told(t, 0);
             }
+            Told::HiddenBox(k) => return self.hidden_told(t, k + 1),
             // The wait ended by the host (E24 M8 T6b3): the loser's leave.
-            Told::Wait(waiting) => {
-                self.lost(t, waiting.monster);
-                return Ok(());
+            Told::Wait(waiting) => return self.aftermath(t, waiting.battle),
+            Told::Raised(battle) => {
+                self.raised_closed(t);
+                return self.aftermath(t, battle);
             }
             Told::Event => {
                 // The start's redraws due since run in that millisecond (recorded:
@@ -7916,6 +7955,16 @@ impl Loop {
         // marks the mouse-over's (E24 M5 T10d).
         self.raise(found.flag);
         self.mark(found.marked);
+        // Its battle after its warning (E24 L4: an event's guards, a Whirlpool's exit's hero).
+        if let Some(fight) = &found.fight {
+            if found.gain != Gain::default() {
+                self.gain(found.gain);
+                self.visiting(i);
+            }
+            self.battle_stop(t);
+            self.switch_out(t, i, fight.clone(), None);
+            return Ok(());
+        }
         // Its question after its first boxes (E24 M4 T2b2).
         if self.ask(t, i) {
             return Ok(());
@@ -8152,13 +8201,13 @@ impl Loop {
         // M5 T9b another human's defending hero's: its hero is none of the viewer's panels'
         // (`hero_level_up` 0x4AE42C), the mouse not looked at.
         if leveling.after != After::Defended && leveling.hero.is_none() {
-            self.gain(leveling.raised);
+            // After a battle shown as the hero is chosen again (E24 L4: [`Loop::choose_again`]).
+            match &mut self.chosen_again {
+                Some(owed) => owed.push(leveling.raised),
+                None => self.gain(leveling.raised),
+            }
             self.column = None;
             self.moved();
-        }
-        // The hero lifted again after its battle's levels.
-        if core::mem::take(&mut self.lift_due) {
-            self.lift_after(t, true);
         }
         match leveling.after {
             After::Found(i) => self.found_end(t, i),
@@ -8171,20 +8220,8 @@ impl Loop {
                 self.visited(t, i);
                 Ok(())
             }
-            After::Won(i, defender) => {
-                self.won(t, i, defender);
-                Ok(())
-            }
-            After::Taken(i, object) => {
-                self.monster_taken(t, i, object);
-                Ok(())
-            }
             After::Defended => self.defended_end(t),
-            After::Rest(i) => self.rest_after(t, i),
-            After::Lost(monster) => {
-                self.lost(t, monster);
-                Ok(())
-            }
+            After::Battle(battle) => self.aftermath(t, battle),
         }
     }
 
@@ -8237,11 +8274,9 @@ impl Loop {
         // *provisional*: its zone entered, as an offer there is told): drawn as its attack, the
         // view drawn and shown, the hero put back on its tile, then the battle's switch, as a
         // fight from beside ([`Loop::visit_beside`]).
-        if let (Some(fight), None) = (&found.fight, found.blocks) {
-            self.drawn.attacking = fight.object.map(|object| Attacking {
-                object,
-                frame: fight.attacker,
-            });
+        if let (Some(fight), None, true) = (&found.fight, found.blocks, found.first.is_empty()) {
+            let attack = fight.object.zip(fight.attacker);
+            self.drawn.attacking = attack.map(|(object, frame)| Attacking { object, frame });
             self.draw(t);
             self.step_objects(t);
             self.battle_stop(t);
@@ -8443,6 +8478,7 @@ impl Loop {
         self.raise(answer.flag.take());
         // The levels its experience reaches (E24 M4 T2c: Pandora's Box's after its rewards'
         // boxes, `grant_rewards`).
+        self.due_levels.extend(core::mem::take(&mut answer.levels));
         if let Some(After::Answer(i, answer)) =
             self.level_up(t, After::Answer(i, Box::new(answer)))?
         {
@@ -8468,19 +8504,6 @@ impl Loop {
         }
     }
 
-    /// Find `i`'s guards' battle's rest after the winner's level-ups (E24 M5 T6e2, design §5.37,
-    /// [`After::Rest`]): the answer that began it, its boxes, its flag and what follows them
-    /// ([`Loop::answered`]); none: the visit's end.
-    fn rest_after(&mut self, t: u32, i: usize) -> Result<(), Unplayable> {
-        match self.rest.take() {
-            Some((_, answer)) => self.answered(t, i, 0, *answer),
-            None => {
-                self.visited(t, i);
-                Ok(())
-            }
-        }
-    }
-
     /// Find `i`'s answer's end after its gain (and since E24 M4 T2c its level-ups): the status
     /// window built again where the answer does, its next question asked, its object taken
     /// ([`Loop::take`], what [`Answer::after`] gives shown at the dissolve's end) or its terrains
@@ -8501,7 +8524,10 @@ impl Loop {
             return Ok(());
         }
         if let Some((object, fade)) = answer.taken {
-            self.take(t, object, answer.after, fade);
+            // A guard's, met where the walk ended (E24 L4): the visit's end after its dissolve.
+            let guard = self.finds.get(i).is_some_and(Found::guards);
+            let then = if guard { Then::Visited(i) } else { Then::Taken };
+            self.take_then(t, object, answer.after, fade, then);
             return Ok(());
         }
         if self.reveal(answer.reveal) {
@@ -8537,6 +8563,10 @@ impl Loop {
             return;
         }
         self.drawn.attacking = None;
+        // The visit that goes on after its guard's (E24 L4).
+        if self.go_on(t, i) {
+            return;
+        }
         // The jump after a battle or a meeting on a teleporter's exit (E24 L1; `visit_hero`
         // 0x4A2800, then `hero_relocate` where the mover still stands).
         if let Some(leap) = self.leaps(i) {
@@ -8614,7 +8644,9 @@ impl Loop {
         }
     }
 
-    /// Whether the selected hero stands on an event not told yet (E24 M4 T2a2 part B).
+    /// Whether the visit where the selected hero's step ended runs inside it ([`in_step`]) and is not told
+    /// yet: an event (E24 M4 T2a2 part B) or since E24 L4 a guard met there (recorded, `after-mine`'s
+    /// movement bar at 100).
     fn event_due(&self) -> bool {
         let at = self.hero.map(|h| h.at);
         self.finds.iter().enumerate().any(|(i, f)| {
@@ -8622,7 +8654,7 @@ impl Loop {
             let walk = f
                 .walk
                 .is_none_or(|w| self.walking.is_some_and(|(m, _)| m == w));
-            f.event && walk && Some(f.at) == at && !self.told.contains(&i)
+            in_step(f) && walk && Some(f.at) == at && !self.told.contains(&i)
         })
     }
 
@@ -8689,9 +8721,10 @@ impl Loop {
             // T1a, design §5.22), then the battle's switch. Since E24 M5 T6c another player's
             // hero or town the same, nothing drawn attacking (design §5.34).
             let left = u32::from(hero.at.x < found.at.x);
-            self.drawn.attacking = fight.defender.is_none().then_some(Attacking {
+            let attacker = fight.attacker.filter(|_| fight.defender.is_none());
+            self.drawn.attacking = attacker.map(|frame| Attacking {
                 object,
-                frame: fight.attacker + left,
+                frame: frame + left,
             });
             // A click's walk made its path again before a guarded object's or a monster's visit
             // (`hero_move_loop` 0x4080C9, the visit at 0x4080E9): with none left move hero off
@@ -8875,12 +8908,7 @@ impl Loop {
         if let Then::Freed(after) = &then {
             self.let_out(t, after);
         }
-        // The pickup's sound in turn (a recording's, a record's), in play the client's own pick
-        // (E24 M5 T4b).
-        let n = match &mut self.picks {
-            Some(picks) => picks.below(self.rules.finds.pickups.len()),
-            None => taken.saturating_add(self.took.pickup),
-        };
+        let n = self.pickup_pick(taken);
         let name = match fade {
             Fade::Pickup => pickup(&self.rules.finds, n),
             Fade::Killfade => Some(self.rules.finds.killfade.as_str()),
@@ -8954,7 +8982,7 @@ impl Loop {
                 self.ai_animate(t, to, single);
                 return self.ai_on(t).map(|_| ());
             }
-            Then::Lost(monster) => self.left_map(t, queued, monster)?,
+            Then::Lost(fallen) => self.left_map(t, queued, fallen)?,
             Then::Dismissed(after) => {
                 self.draw_minimap();
                 self.draw_lists();
@@ -9321,12 +9349,12 @@ impl Loop {
     ) {
         let battle = fight.battle;
         let mut hidden = fight.hidden.take().unwrap_or_default();
+        // The host's questions as it told them, then those the battle's end asks (E24 L4).
         let told = self.host.as_deref().map(|h| &h.hidden);
-        hidden.asks.extend(
-            (told.into_iter().flatten())
-                .filter(|(b, _)| *b == battle)
-                .map(|(_, ask)| ask.clone()),
-        );
+        let told = (told.into_iter().flatten())
+            .filter(|(b, _)| *b == battle)
+            .map(|(_, ask)| ask.clone());
+        hidden.asks.splice(..0, told);
         self.due = due;
         self.switching = Some(Switching {
             phase: Phase::Hidden,
@@ -9373,7 +9401,14 @@ impl Loop {
         if let (Some(sound), Some(track)) = (&mut self.sound, &track) {
             sound.tune(t, track);
         }
+        // The mouse as the battle sets it (E24 L4, recorded: `after-hidden` at 100, `-whole` at 100
+        // and 860): the busy cursor through its questions, the battle's pointer over the result.
+        let (kind, frame) = match told {
+            Told::HiddenResult => (BATTLE_CURSOR, self.rules.battle_cursor),
+            _ => (DEFAULT_CURSOR, self.rules.busy),
+        };
         self.open_box(dialog, told);
+        self.set_cursor(kind, frame);
         self.clip_open(t, clip);
     }
 
@@ -9382,17 +9417,16 @@ impl Loop {
     /// OK does, once no box of its is open and no question of its waits.
     fn hidden_end(&mut self, t: u32) -> Result<(), Unplayable> {
         let ended = |switching: &Switching| {
-            let Hidden { asks, result, over } = &switching.hidden;
+            let hidden = &switching.hidden;
             switching.phase == Phase::Hidden
-                && asks.len() <= switching.answered
-                && result.is_none()
-                && over.is_some_and(|at| at <= t)
+                && hidden.asks.len() <= switching.answered
+                && hidden.result.is_none()
+                && hidden.over.is_some_and(|at| at <= t)
         };
-        let over = self.boxed.is_none() && self.switching.as_ref().is_some_and(ended);
-        match self.switching.take_if(|_| over) {
-            Some(switching) => self.after_battle(t, switching),
-            None => Ok(()),
+        if self.boxed.is_none() && self.switching.as_ref().is_some_and(ended) {
+            return self.hidden_told(t, 0);
         }
+        Ok(())
     }
 
     /// A hidden battle's question `k` closed at `t` with its OK where `ok` (E24 M8 T6c): live, the
@@ -9446,6 +9480,12 @@ impl Loop {
             self.set_cursor(CURSOR_TYPE, self.rules.arrow);
         }
         self.cursor.shown = false;
+        // The hero with what the battle left it (E24 L4: recorded, `after-order`'s raised Skeletons at
+        // 710, before the fade in).
+        let left = self.switching.as_ref().filter(|_| !defended);
+        if let Some((army, mana)) = left.map(|s| (s.fight.army, s.fight.mana)) {
+            self.army_left(army, mana);
+        }
         // Every item drawn (`adventure_full_update`): the lists, the chat's edit over the hint
         // (E24 M5 T6c: `seat-human-hero`'s hint from its click gone by the lists' draw at 1 830);
         // in a server's view the minimap (E24 M8 T10).
@@ -9462,260 +9502,13 @@ impl Loop {
         self.rephase(t, Phase::Map);
     }
 
-    /// A battle's result on the map at the end of its switch at `t` (E24 M4 T5b2, design §5.19's
-    /// rest, *provisional*): a beaten monster taken off the map with `killfade.82M` (its dissolve
-    /// holding the cycling, the experience gained at its end, the visit's step's end after it).
-    fn after_battle(&mut self, t: u32, switching: Switching) -> Result<(), Unplayable> {
-        let Switching {
-            find, fight, rest, ..
-        } = switching;
-        // A computer's attack on a hot seat's human (E24 M5 T6c): its own return.
-        if fight.after == AfterBattle::Defended {
-            return self.defended_after(t);
-        }
-        // The mouse shown after `manager_run` (0x4AE30F). The battle's visitor is the selected hero
-        // ([`Loop::visit_beside`], [`Loop::answered`]).
-        self.cursor.shown = true;
-        // Live, its army as the engine projects it (E24 M5 T6a: its losses).
-        if let Some(army) = fight.army {
+    /// The selected hero back from a battle with the `army` and the `mana` it left it, each where told.
+    pub(super) fn army_left(&mut self, army: Option<[Option<Stack>; 7]>, mana: Option<i32>) {
+        if let Some(army) = army {
             self.army_now(army);
         }
-        // The winner's levels first (`hero_level_up` 0x4AE324, recorded: `battle-garrison`), over
-        // the map as `manager_run` drew it; the hero lifted again after them (0x4AE8F3), a beaten
-        // monster taken by its caller after that (`monster_fight`).
-        let stays = !matches!(fight.after, AfterBattle::Lost | AfterBattle::Both);
-        if stays {
-            self.gain(Gain {
-                experience: fight.experience,
-                ..Gain::default()
-            });
-            self.due_levels = self.levels_due()?;
-        }
-        self.lift_due = !self.due_levels.is_empty();
-        if self.lift_due {
-            self.stand();
-            self.draw(t);
-        } else {
-            self.lift_after(t, stays);
-        }
-        // The monster: the find's blocking object, else the fight's own (E24 M5 T6a: live, told
-        // where the walk stopped or by an answer on the way, [`Fight::object`]).
-        let beside = self.finds.get(find).and_then(|f| f.blocks);
-        let object = beside.or(fight.object);
-        match (fight.after, object) {
-            // The answer's boxes after the battle, its flag past them (E24 M4 T5b2: a mine's).
-            // Since E24 M5 T6e2 (design §5.37) after the winner's level-ups, as the original's
-            // (`adventure_battle` 0x4AE324 before the handler's rest; the engine's reward after
-            // them, GAM-DEC-007): live, the rest laid out again once they are answered
-            // ([`Loop::add_rest`]).
-            (AfterBattle::Boxes, _) => {
-                self.draw(t);
-                self.rest = rest.map(|answer| (fight.battle, answer));
-                if let Some(After::Rest(find)) = self.levels_shown(t, After::Rest(find)) {
-                    return self.rest_after(t, find);
-                }
-            }
-            (AfterBattle::Taken, Some(object)) => {
-                if let Some(After::Taken(find, object)) =
-                    self.levels_shown(t, After::Taken(find, object))
-                {
-                    self.monster_taken(t, find, object);
-                }
-            }
-            // Another player's side beaten (E24 M5 T6c, design §5.34): the winner's level-ups
-            // first (`adventure_battle` 0x4AE324), then the defending hero's leave or the town's
-            // capture.
-            (AfterBattle::Beaten | AfterBattle::Captured, _) => {
-                self.draw(t);
-                let defender = fight.defender.unwrap_or(Defender::Hero);
-                if let Some(After::Won(find, defender)) =
-                    self.levels_shown(t, After::Won(find, defender))
-                {
-                    self.won(t, find, defender);
-                }
-            }
-            (AfterBattle::Lost | AfterBattle::Both, _) => {
-                // A draw's monster taken off after the hero (E24 M4 T6, R5-4).
-                let monster = object.filter(|_| fight.after == AfterBattle::Both);
-                // A defending human's level-ups first (E24 M5 T9b, design §5.42: 0x4AE42C, before
-                // the outcomes' 0x4AE6AC), its hero the one on the find's tile.
-                let hero = self.defender_hero(find).unwrap_or(usize::MAX);
-                let after = After::Lost(monster);
-                if let Some(After::Lost(monster)) =
-                    self.defender_level_up(t, hero, fight.defender_levels, after)
-                {
-                    // A network game's wait for them (E24 M8 T6b3, design-m8 §8.38: 0x4AE3DA, its
-                    // box before the outcomes' 0x4AE6AC).
-                    match fight.defender_wait {
-                        Some(wait) => self.open_wait(t, (fight.battle, monster), &wait),
-                        None => self.lost(t, monster),
-                    }
-                }
-            }
-            _ => {
-                self.draw(t);
-                // Its levels (E24 M4 T6, R2-3: a record's, none dropped), then the visit's end.
-                if let Some(After::Visited(find)) = self.levels_shown(t, After::Visited(find)) {
-                    self.visited(t, find);
-                }
-            }
-        }
-        Ok(())
-    }
-
-    /// The selected hero's battle lost at `t` (its fight's [`AfterBattle::Lost`] or
-    /// [`AfterBattle::Both`], `monster` a draw's), `battle_aftermath` 0x4AC930's way: the view shown
-    /// with the hero, its objects stepped (`view_show_step`: recorded, `battle-retreat`'s at 810,
-    /// the flag's frame the step's), the hero leaving the game (none selected, the lists drawn
-    /// so), then its dissolve (`killfade.82M`, the palettes cycling on) into the view without it.
-    /// The view's draw shows the hero lifted, the panel's sleep and cast a spell as its selection
-    /// left them until the next choice (E24 M5 T1a, design §5.22: recorded, `battle-retreat` 810
-    /// to 1265).
-    fn lost(&mut self, t: u32, monster: Option<usize>) {
-        self.step_objects(t);
-        // Its tile and facing kept in the map's heroes (as a choice away from it does).
-        self.keep_path();
-        self.aim(None);
-        let (slot, index) = (self.selected_hero(), self.index);
-        // The engine's walk under way ends here (E24 M4 T6: the next visit from beside takes the
-        // next), the slot left told ([`Loop::slots_left`]).
-        self.walking = None;
-        self.slots_left.extend(slot);
-        self.kingdom.selected = Selected::None;
-        self.buttons.left = !self.buttons.off;
-        // Its slot out of the kingdom's list at once (`hero_leave_game` 0x4D9EC0: recorded,
-        // `battle-retreat`'s list at 810).
-        let mut i = 0;
-        self.kingdom.heroes.retain(|_| {
-            i += 1;
-            Some(i - 1) != slot
-        });
-        let mut i = 0;
-        self.chosen.heroes.retain(|_| {
-            i += 1;
-            Some(i - 1) != slot
-        });
-        self.draw_lists();
-        self.draw(t);
-        self.lifted = false;
-        self.hero = None;
-        self.index = None;
-        self.selected_id = None;
-        self.left.extend(index);
-        self.lose(t, Then::Lost(monster));
-    }
-
-    /// The selected hero lifted again after its battle at `t`, the view drawn (`mobilize_hero(0, 0,
-    /// 1)`, design §5.19; at `adventure_battle`'s end, 0x4AE8F3, after the winner's level-ups:
-    /// recorded, `battle-garrison-exchange` at 1 660; E24 M5 T1a, design §5.22, *provisional*:
-    /// recorded, every `battle-*` at the fade in's end without one; a retreated hero shows lifted in
-    /// `adventure_battle`'s draw before it leaves, 0x4AE6BB, by a lift not read): its path made
-    /// again, none to the tile it fought for, so move hero is disabled (recorded, `battle-won` at
-    /// 810). Its sounds where it `stays` on the map (E24 M5 T1c, MCL-Q52 (a), design §5.24): the
-    /// lift's `hero_select` restarts the ambient sounds around the view's middle (0x4180FF: each
-    /// slot stopped and emptied, then found again), so the loops the hand-over's
-    /// `effects_stop_all` ended play again, and asks for the terrain's music only where it differs
-    /// from the one asked for last (none on the same terrain: the walk's end asks for it again
-    /// after the visit's rest, E24 M5 T6a, MCL-Q47, [`Loop::walk_end_music`]). A hero that leaves
-    /// restarts none here: the next choice's lift does ([`Loop::left_map`]).
-    fn lift_after(&mut self, t: u32, stays: bool) {
-        self.path.clear();
-        self.buttons.move_hero = false;
-        self.lifted = true;
-        self.stand();
-        self.draw(t);
-        if stays {
-            let middle = self.middle();
-            if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
-                sound.select(t, middle, hero.at, true);
-            }
-        }
-    }
-
-    /// The monster `object` find `find`'s battle beat taken off the map at `t` after the winner's
-    /// level-ups (`monster_fight` 0x4A6C60's rest: `killfade.82M`, the view's middle dissolved);
-    /// where its walk ended before the visit (E24 M5 T6a) the visit's end after the dissolve.
-    fn monster_taken(&mut self, t: u32, find: usize, object: usize) {
-        let gain = Gain::default();
-        if self.finds.get(find).is_some_and(|f| f.blocks.is_some()) {
-            self.take(t, object, gain, Fade::Killfade);
-        } else {
-            self.take_then(t, object, gain, Fade::Killfade, Then::Visited(find));
-        }
-    }
-
-    /// The defending hero's level-ups `levels` (E24 M5 T9b, design §5.42:
-    /// [`Fight::defender_levels`]) shown one after another from `t`, the hero `hero` (its place
-    /// among the map's heroes: the host's key), `after` following the last; `after` given back
-    /// when there are none. As a defended battle's (`seat-defend-level`, design §5.34): over the
-    /// map as the return left it, none of the viewer's panels'.
-    fn defender_level_up(
-        &mut self,
-        t: u32,
-        hero: usize,
-        levels: Vec<LevelBox>,
-        after: After,
-    ) -> Option<After> {
-        let mut rest = VecDeque::from(levels);
-        let Some(open) = rest.pop_front() else {
-            return Some(after);
-        };
-        self.open_level(
-            t,
-            Leveling {
-                open,
-                rest,
-                raised: Gain::default(),
-                after,
-                hero: Some(hero),
-            },
-        );
-        None
-    }
-
-    /// The other player's hero find `find`'s battle was fought against (E24 M5 T6c): the map's
-    /// hero standing on the find's tile (since E24 L1 on its teleporter's exit), not the selected
-    /// one nor one gone; none where none stands there (a town's garrison's).
-    fn defender_hero(&self, find: usize) -> Option<usize> {
-        let exit = self.leaps(find).map(|leap| leap.to);
-        let at = exit.or_else(|| self.finds.get(find).map(|f| f.at));
-        (0..self.heroes.len()).find(|&i| {
-            Some(self.heroes[i].at) == at && Some(i) != self.index && !self.left.contains(&i)
-        })
-    }
-
-    /// A battle against another player's side won at `t` (E24 M5 T6c, design §5.34,
-    /// *provisional*), find `find`'s, after the winner's level-ups: its defending hero (the map's
-    /// hero standing on the find's tile, not the selected one) leaves as a beaten defender does
-    /// (`adventure_battle` 0x4AE80F: the view drawn and shown with the objects' step,
-    /// `hero_leave_game`, `hero_loss_effect` with 0, then the minimap and the lists,
-    /// [`Then::Beaten`]); or its town (the find's object) becomes the viewer's (`town_visit`'s
-    /// change of owner after the return, 0x4AB35C: its flag in `colour`, the town at the end of
-    /// the kingdom's list with no choice of its own, both lists and the minimap drawn, the view
-    /// with it; no town screen); then the visit's end. Since E24 M5 T8 (F5, R5-1, *provisional*:
-    /// read, not recorded) a town's beaten visitor (the map's hero in its gate) leaves first, as a
-    /// beaten defender, the town taken at its dissolve's end ([`Then::Beaten`]). Since E24 M7's
-    /// review (item 3, design-m7 §7.106) a map garrison the viewer's in memory
-    /// (`garrison_set_owner` 0x4C6960), then the find the host opens after it, its exchange
-    /// ([`Loop::open_find`]); none: the visit's end.
-    fn won(&mut self, t: u32, find: usize, defender: Defender) {
-        let beaten = self.defender_hero(find);
-        match (defender, beaten) {
-            (Defender::Town(town, colour), None) => self.captured(t, find, town, colour),
-            // Its exchange in the same millisecond, the flag drawn at its close alone (recorded,
-            // `battle-garrison-exchange` at 1 660 and 2 660).
-            (Defender::Garrison(object, colour), _) => {
-                self.raise(Some((object, colour)));
-                if !self.find_opens(t) {
-                    self.visited(t, find);
-                }
-            }
-            _ => {
-                self.step_objects(t);
-                self.draw(t);
-                self.left.extend(beaten);
-                self.lose(t, Then::Beaten(find, defender));
-            }
+        if let Some(mana) = mana {
+            self.spend_mana(mana);
         }
     }
 
@@ -9737,41 +9530,6 @@ impl Loop {
         Arc::make_mut(&mut self.drawn.kingdom)
             .status
             .clone_from(&self.kingdom.status);
-    }
-
-    /// A hero's dissolve off the map ended at `t` (E24 M4 T5b2, design §5.19): the lists and the
-    /// minimap drawn (`hero_list_update`, `minimap_redraw`), then the player's next hero or town
-    /// chosen as `mobilize_hero(0, 0, 1)` does with none selected (*provisional*: the first hero,
-    /// else the first town), the actions given meanwhile, the idle step; since E24 M4 T6 (R5-4,
-    /// a draw) `monster` taken off the map first if any (`monster_fight`'s rest after
-    /// `battle_aftermath`: `killfade.82M`, the actions given meanwhile after its dissolve).
-    fn left_map(
-        &mut self,
-        t: u32,
-        queued: Vec<Action>,
-        monster: Option<usize>,
-    ) -> Result<(), Unplayable> {
-        self.draw_lists();
-        self.draw_minimap();
-        // The next choice draws sleep and cast a spell again ([`Buttons::left`]).
-        (self.buttons.left, self.buttons.off) = (false, false);
-        if self.kingdom.heroes.is_empty() {
-            if let Some(chosen) = self.chosen.towns.first().cloned().flatten() {
-                self.choose_town(t, 0, chosen);
-            }
-        } else {
-            self.choose_slot(t, 0)?;
-        }
-        if let Some(object) = monster {
-            self.take_then(t, object, Gain::default(), Fade::Killfade, Then::Resume);
-            self.dissolving = self.dissolving.take().map(|d| Dissolving { queued, ..d });
-            return Ok(());
-        }
-        // The walk's end's request after the next choice's own (E24 M5 T6a, design §5.33,
-        // MCL-Q47: a repeat where that choice asked for its terrain's track).
-        self.walk_end_music(t);
-        self.cursor.shown = true;
-        self.resume(t, queued)
     }
 
     /// The hero screen's dismissal at its close at `t` (E24 M6 T3c1b, design-m6 §6.11; recorded
@@ -11311,7 +11069,7 @@ impl Loop {
     fn choose_hero(&mut self, t: u32, i: usize, chosen: ChosenHero) {
         self.buttons.move_hero = false;
         // Sleep and cast a spell drawn by the choice (`hero_select`'s button states).
-        (self.buttons.left, self.buttons.off) = (false, false);
+        (self.buttons.left, self.buttons.off, self.buttons.sleep) = (false, false, false);
         self.path.clear();
         self.lifted = false;
         let hero = self.heroes.get(chosen.hero).copied();
@@ -11349,7 +11107,7 @@ impl Loop {
     fn choose_town_as(&mut self, t: u32, (selected, i): (Selected, usize), chosen: ChosenTown) {
         self.lifted = false;
         // Sleep and cast a spell drawn disabled by the choice (`town_select`'s button states).
-        (self.buttons.left, self.buttons.off) = (false, false);
+        (self.buttons.left, self.buttons.off, self.buttons.sleep) = (false, false, false);
         self.hero = None;
         self.index = None;
         self.selected_id = None;
@@ -12173,8 +11931,12 @@ impl Loop {
                     return None;
                 }
                 // The visit of an entrance the walk ends on (`visit_and_update`, the path's
-                // 0x4080E9, a key's 0x4090A9; E24 M5 T9b): its sound first.
-                self.visit_sound(t, self.hero.map(|h| h.at));
+                // 0x4080E9, a key's 0x4090A9; E24 M5 T9b): its sound first; since E24 L4 after its
+                // guard's visit where it has one ([`Loop::go_on`]).
+                let guarded = (self.find_here()).is_some_and(|i| self.finds[i].guards());
+                if !guarded {
+                    self.visit_sound(t, self.hero.map(|h| h.at));
+                }
                 // A find on its last tile told (E24 M4 T2a2): its box empties the queue; a
                 // teleporter's jump keeps it for its dissolve's end (E24 L1).
                 if self.tell_find(t) {
@@ -13219,6 +12981,7 @@ impl Loop {
             gate: self.drawn.gate.take(),
             shipyard: self.drawn.shipyard.take(),
             clip: self.drawn.clip.take(),
+            under: self.drawn.under.take(),
         };
         self.choose(t, false);
     }
@@ -13715,6 +13478,9 @@ pub fn changed(before: &Screen, after: &Screen, masked: &[[i32; 4]]) -> Option<[
     found
 }
 
+mod aftermath;
+pub use aftermath::Wake;
+use aftermath::{Aftermath, Fallen};
 mod before;
 mod chat;
 pub use chat::sent;

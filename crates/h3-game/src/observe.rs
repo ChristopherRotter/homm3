@@ -971,6 +971,7 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         | GameEvent::GarrisonStackSeen { player: owner, .. }
         | GameEvent::HeroChanged { player: owner, .. }
         | GameEvent::CreaturesRaised { player: owner, .. }
+        | GameEvent::VisitResumed { player: owner, .. }
         | GameEvent::OfferOpened { player: owner, .. }
         | GameEvent::OfferRefused { player: owner, .. }
         | GameEvent::OfferAnswered { player: owner, .. }

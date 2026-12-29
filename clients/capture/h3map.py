@@ -1917,8 +1917,10 @@ def sequence_inputs(entry):
     # string per command as `h3 adventure run --script` reads them).
     unknown = set(entry) - {"id", "situation", "ms", "why", "inputs", "status", "rolls",
                             "seed", "sound", "script", "engine_seed", "battle", "hot_seat",
-                            "duration", "start", "drawn", "offers", "stepped", "drew", *OPTIONS}
+                            "duration", "start", "drawn", "offers", "stepped", "battle_seed", "drew",
+                            *OPTIONS}
     battle_plans(entry)
+    battle_seed(entry)
     hot_seat_of(entry)
     script = entry.get("script", [])
     if not (isinstance(script, list) and all(isinstance(c, str) and c.strip() for c in script)):
@@ -2049,6 +2051,18 @@ def battle_plans(entry):
         raise ValueError(f"{entry['id']}: `battle` is a battle plan or a list of them: "
                          f"{entry['battle']!r}")
     return plans
+
+
+def battle_seed(entry):
+    """The seed the generator takes again at each battle's result window (E24 L4, `battle_seed`:
+    the clock frozen there), so that what is drawn after the battle (a level-up's offers) is the
+    same however many draws the battle took; None without it. It asks a `battle`."""
+    seed = entry.get("battle_seed")
+    if seed is not None and (not isinstance(seed, int) or isinstance(seed, bool) or seed < 0
+                             or not entry.get("battle")):
+        raise ValueError(f"{entry['id']}: `battle_seed` is a whole number of a sequence with a "
+                         f"`battle`: {seed!r}")
+    return seed
 
 
 def battle_toml(record, t):
@@ -2557,6 +2571,8 @@ def sequence(entry, out, sparse=False):
                 # battle's millisecond): whose colours a defended battle's window takes.
                 np.savez_compressed(out / f"result{at:05d}.npz", screen=game.settled())
                 mem.write_u32(h3mem.PALETTE_TICK_TIME, now + tick_ahead)
+                if battle_seed(entry) is not None:
+                    game.seed(battle_seed(entry))
                 jumps.append((opened, now, at))
                 t0 = now - at
                 states[-1]["battle"] = [record["winner"]]

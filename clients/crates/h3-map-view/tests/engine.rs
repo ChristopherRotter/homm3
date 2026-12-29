@@ -43,6 +43,10 @@ mod errands;
 mod given;
 #[path = "engine/popups.rs"]
 mod popups;
+#[path = "engine/resumed.rs"]
+mod resumed;
+#[path = "engine/spoiled.rs"]
+mod spoiled;
 #[path = "engine/steps.rs"]
 mod steps;
 
@@ -2489,8 +2493,8 @@ fn a_visit_s_creatures_by_the_original_s_numbers() {
     let [visit] = &played.visits[..] else {
         panic!("one visit: {:?}", played.visits);
     };
-    // A creature raised is no reading of a visit's: the record's handle.
-    assert_eq!(visit.events, walked([139, 118, 146, peasant]));
+    // A creature raised too (E24 L4: the box after the battle).
+    assert_eq!(visit.events, walked([139, 118, 146, 139]));
     assert_eq!(visit.answers[0].1, answered([118, 139]));
     let gain = engine::visits::gain(&visit.events[..1]);
     assert_eq!(gain.army[1].map(|s| s.creature), Some(139));
@@ -6623,9 +6627,9 @@ fn what_a_record_s_battles_tell() {
     ] {
         assert_eq!(fight(vec![end(result)]).map(|f| f.1), Some(winner));
     }
-    // Not ended yet, or another class's: no battle told.
+    // Not ended yet: no battle told; any other class's begun with no question is (E24 L4).
     assert_eq!(fight(Vec::new()), None);
-    assert!(!matches!(
+    assert!(matches!(
         visits::told(&visit(vec![won.clone()], Vec::new()), [96, 0], "Rion"),
         Some(Told::Fight { .. })
     ));
@@ -9465,7 +9469,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
         visits::answer_fight(&unended, 0),
         Some(fight(-1, false, false))
     );
-    // A visit with answers is no walk's fight; another class's none.
+    // A visit with answers is no walk's fight; another class's is, told as its own (E24 L4).
     let other = visit(Vec::new(), Vec::new());
     let mine = visits::lay(
         core::slice::from_ref(&other),
@@ -9474,7 +9478,14 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
         &tables.map.finds,
         |_| String::new(),
     );
-    assert!(mine.is_empty());
+    assert!(matches!(
+        mine[..],
+        [Laid {
+            told: Told::Fight { .. },
+            class: [53, 7],
+            ..
+        }]
+    ));
     assert!(
         lay(&unended, Some(&[]), false)
             .iter()
@@ -9585,7 +9596,8 @@ fn a_battle_against_another_player_s_hero_or_town_is_its_fight() {
         experience: if winner == 0 { 506 } else { 0 },
         beaten,
         captured,
-        army: None,
+        // A lost hero's army is gone before it leaves (E24 L4).
+        army: lost.then_some([None; 7]),
         hidden: false,
     };
     // Live before the battle's end: its fight with no result.
@@ -9801,7 +9813,7 @@ fn what_a_won_guards_battle_leaves() {
     assert_eq!((resource, amount, gain.resources[6]), (6, 500, 500));
     assert!(matches!(
         visits::spoils(&rest(vec![removed.clone(), artifact.clone()]), [5, 7]),
-        Some(Spoils::Find(Find::Artifact { artifact: 7 }, _))
+        Some(Spoils::Prize((7, None), _))
     ));
     assert_eq!(
         visits::spoils(&rest(vec![removed.clone()]), [93, 0]),

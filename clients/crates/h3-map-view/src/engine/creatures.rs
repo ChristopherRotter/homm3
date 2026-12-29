@@ -280,6 +280,8 @@ impl Creatures {
                 *from = self.number(*from);
                 *to = self.number(*to);
             }
+            // E24 L4: Necromancy's.
+            GameEvent::CreaturesRaised { creature, .. } => *creature = self.number(*creature),
             GameEvent::HeroChanged {
                 change: HeroChange::LearnSpell { spell },
                 ..

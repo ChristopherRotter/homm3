@@ -191,7 +191,44 @@ earlier recordings the same. `h3map.py drawn` in full and the scoped verify are 
 
 ## L4 — After a battle
 
-*Nothing yet.*
+**2026-12-29, L4** (one builder, `map-client/e24-last-l4`; design §9.40 to §9.45). `MCL-STUB-12`, `-14`, `-20`, `-22`, `-26`,
+`-155` and `CLT-STUB-22` lifted, `-125` narrowed to a record's battle, `-163` new. `cross-lane`: `h3-game`
+(`GameEvent::VisitResumed`), `h3-protocol` (v170), `h3-adventure` (a treasure's artifact with no room told). No state hash, replay or
+map-import version changed.
+
+- **Read:** `battle_end` 0x477470 and `adventure_battle` 0x4AE2F8 to 0x4AE940 whole for their order (§9.40); `battle_aftermath`,
+  `hero_loss_effect` (corrected: kind -1 has neither sound nor dissolve), `monster_treasure`, `event_fire`, the guarded artifact's and
+  scroll's prize; for what the draw's recording showed `hero_leave_game`'s `mobilize_hero` (0x4D9FD9), `next_town_find` and
+  `visit_and_update`'s buttons (0x4AAB3F).
+- **Built:** `timeline/aftermath.rs`, the one order for every battle (M7's review's garrison in it); the engine's word where a visit goes on, a visit of its own after a
+  guard's (`engine/resume.rs`); the boxes (`finds/spoils.rs`); a hidden battle's question and boxes (`hidden.rs`, `gain_play.rs`);
+  play's next question after a battle and another human's levels (`window/after.rs`, `play.rs`). R-l1-2, R-l1-5 (a) and R-l1-9
+  are this split, a test each (`tests/engine/resumed.rs`). *Found by the recordings:* the winner is chosen again only after its
+  level-ups and the raised creatures' box (move hero lit, the level's skill unshown until then); a draw's second hero leaves in the
+  view already moved to the next choice; sleep's button lit with a town chosen (MCL-Q524).
+- **Recorded** (Wine, `h3map.py frames`, each exact twice, timeline, sounds and every kept frame): `after-order`, `-raised`, `-pile`,
+  `-scroll`, `-artifact`, `-event`, `-event-bare`, `-mine`, `-monolith`, `-join`, `-lost`, `-hidden`, `-hidden-whole`, `-draw`. (`after-hidden`'s
+  first two passes each split one draw over two milliseconds, `after-draw`'s first kept a half-drawn frame: three passes, two alike.)
+  *Ours against them* from each script's record: no gap in nine (`-order` to `-mine`, `-lost`), the battle's three fades alone in the frames, as
+  `battle-won`'s; `-draw` the palettes 10 ms late (MCL-Q81), the town's drawn name and the lost hero's spell points; `-monolith` the
+  jump's last draw, which waits for its sound. `-join` and `-hidden-whole` a record cannot show (`MCL-STUB-15`, `-125`).
+- **Played** (`h3play.py`, Xvfb, the drawn cursor): `after-seats` (two humans, the defender that wins: level 2 with one offer, level 3
+  with none, in his colours; 72 of 72 frames read back exact, all as the headless loop's); `after` and `after-quick` as far as the event's
+  level-up, `after-join` against its recording. *Found by them and mended, tested:* a decision open after a hidden battle was taken for
+  the walk's question; a reward's level-up was asked twice; a joined monster's gold counted twice on the bar, its group shown at the first
+  box; a hidden battle's army, spell points and captured skills not shown.
+- **Sounds:** 0x4AE56B built (the pickup's sound before the raised creatures' box, ended with it); the others' rows stand.
+- **Checks:** `ci-run clients` 52601554580 green (1dca4f7f9, before the last merge); `exe.py check`, `cited`, `sounds --check`, `check-docs`,
+  `check-stubs`, the harness's 265 tests. The engine's run 52567922555: all but `bench` (`month-start-xl-144` -2.4 %, the joined branch's own
+  gain) and one random case of `a_viewer_learns_nothing_it_cannot_see` (L5's `ObjectKnown`, mended on the joined branch since).
+- **To do on the joined build:** `after-hidden` compared again (cursor, palettes, experience and skills mended since), `after-join` against
+  its recording, `after` and `after-quick` to their ends, `after` over a server (`visits.online.window.sh after`), the digests of the new
+  sequences in `drawn.txt`, `drawn --only` of the older `battle-*`, `seat-*` and `leap-*`.
+- **Left:** `MCL-STUB-125` (a record's battle asks no combination), `MCL-STUB-163` (a map's own text on a monster, an unguarded
+  artifact, scroll or pile: the engine tells none). Not recorded, with the reason (a garrison's battle and its
+  exchange are M7's review's, `battle-garrison*`): a creature raised after a hidden battle, Eagle Eye's box over the map (the
+  spell learnt is the battle's draw); a defending human's level with one offer or none (the box is `level-up-one`'s and `-none`'s);
+  a reward's army dialog after guards (`gain-*`'s and the army dialog's own recordings; played).
 
 ## L5 — What the engine must tell: texts and lists
 

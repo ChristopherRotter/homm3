@@ -3,7 +3,7 @@
 
 use super::*;
 
-use crate::engine::{OPENED, REVISIT};
+use crate::engine::{OPENED, REVISIT, follow};
 use crate::replay::Replay;
 
 use super::director::record_start;
@@ -212,6 +212,12 @@ fn without_a_host_the_button_is_as_the_visits_left_it() {
     // A decision's open as the record starts comes before every walk's, Space's visits after them.
     assert!(shown(logs(&[(OPENED, true), (1, false)]), true));
     assert!(!shown(logs(&[(REVISIT, true)]), true));
+    // The visit that goes on after a guard's has its own, told once it is (E24 L4).
+    assert!(!shown(logs(&[(0, false), (follow(0), true)]), true));
+    assert!(!shown(
+        logs(&[(OPENED, false), (follow(OPENED), true)]),
+        true
+    ));
     // A walk that visits nothing changes nothing.
     assert!(!shown(logs(&[(0, true)]), false));
     let lit = |at| Took {

@@ -1,8 +1,10 @@
 //! What the fair player's own visits left on the map this week (E31 T7c; CPU-TRN-007). Its world
 //! shows every weekly object, dwelling and Magic Spring as its week begins, whoever emptied it
-//! (`GameState::world`: the game shows a player no such thing, survey §5.2 rows 16, 42, 44), and a
-//! Seer's Hut whose quest its log no longer holds as one it never saw (row 15); a human who has
-//! been there remembers. Without it the player's heroes came back to what they had emptied, one
+//! (`GameState::world`: the game shows a player no such thing, survey §5.2 rows 16, 42, 44); a human
+//! who has been there remembers. (A Seer's Hut it visited stays visited in its world, its quest gone
+//! or not, since E24 L9b: the view keeps the seer's name, ADV-VIS-006, row 15. Before, one whose
+//! quest its log no longer held was one it never saw again once the week turned.)
+//! Without it the player's heroes came back to what they had emptied, one
 //! step off and on again, until their points were spent. Kept in the turn's record
 //! ([`super::start::Record::left`]) from the walk's visits ([`Left::visited`]) and the hire
 //! dialog's end ([`Left::keep`]) until the week turns; the object values read it ([`Left::at`]).

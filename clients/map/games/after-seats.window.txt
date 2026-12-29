@@ -1,0 +1,35 @@
+# E24 L4 (docs/epics/E24-design-last.md §9.40, §9.44): the defending hero of another human wins, in the hot seat, on
+# `after-seats.toml` (this folder): write its map with `h3-map-view situation map/games/after-seats.toml --out <m>.h3m`,
+# gzip it (`gzip -c`), then `h3play.py run clients/map/games/after-seats.window.txt --map <m>.gz --humans 0,1
+# --drawn-cursor` (play's seed 0).
+wait 4
+key Return
+wait 2
+shot start
+key Right
+wait 1.5
+key Right
+wait 4
+shot battle
+# Blue's Archangels first: one blow takes the Skeletons (two humans fight by hand)
+move 90 315
+wait 1
+shot aimed
+click 90 315
+wait 4
+shot blow
+await 582 542 e7cb6b 60
+wait 1
+shot result
+key Return
+wait 3
+shot level-one-offer
+key 1
+wait 0.5
+key Return
+wait 2
+shot level-none
+key Return
+wait 3
+shot after
+quit

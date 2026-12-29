@@ -855,6 +855,12 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The finds of the visits that go on after their guard's (E24 L4, [`Loop::add_finds`]), given
+    /// just before what ended it, which the loop is run again for.
+    pub fn add_finds(&mut self, finds: &[Found]) {
+        self.each(|l| l.add_finds(finds));
+    }
+
     /// The next step of the streamed walk under way, or its stop, asked of the host as far as the
     /// loop ran (E24's last task, L7, [`Loop::step_asked`]).
     #[must_use]

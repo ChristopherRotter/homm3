@@ -56,6 +56,7 @@ use crate::live::{FoundStatus, Stack};
 
 pub mod gifts;
 pub mod plain;
+pub mod spoils;
 
 use gifts::{Gift, Lesson};
 use plain::Plain;

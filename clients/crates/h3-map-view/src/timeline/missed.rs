@@ -234,9 +234,11 @@ impl Loop {
 
     /// How far the other's turn under way went.
     pub(super) fn under_way(&self) -> Option<Place> {
-        let mark = self.ai.as_ref()?.at();
         let turn = self.next_turn.saturating_sub(1);
-        Some(Place { turn, mark })
+        (self.ai.as_ref()).map(|ai| Place {
+            turn,
+            mark: ai.at(),
+        })
     }
 
     /// Whether another's turn under way is taken at once, nothing of it shown as it goes; what it

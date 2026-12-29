@@ -1,0 +1,20 @@
+# As `seq-after-hidden`, the captured artifact the last part of a combination (E24 L4; `after-
+# hidden-whole`): Red's hero wears the Ring of Vitality (94) and the Vial of Lifeblood (96),
+# Blue's the Ring of Life (95): the Elixir of Life's question before the result window
+# (`battle_capture_artifacts` 0x46A070). Red's town out of the way, so that no visit's scenario
+# test warns of a town lost; Blue's hero far off; the scripted games' start as `seq-battle-won`'s.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, experience = 0, map_army = [[41, 10]], map_secondary = [], worn = [[6, 94], [9, 96]] },
+    { at = [30, 5], class = 5, map_army = [[28, 20]] },
+    { at = [6, 5], owner = 1, class = 6, experience = 0, map_army = [[56, 1]], worn = [[7, 95]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+explored = "start"
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [30, 5] }
+reselect = [5, 5]

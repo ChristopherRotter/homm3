@@ -869,6 +869,7 @@ fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
                 track: "losecombat".into(),
                 clip: None,
             }),
+            after: Vec::new(),
             over: None,
         }),
         ..end

@@ -19,7 +19,7 @@ use h3_game::{
     ArmyRef, ArmySlot, ArtifactPlace, BuildingId, BuildingSet, DefeatReason, EndReason, GameEvent,
     GameResult, GarrisonStackView, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
     GuildSlots, HeroChange, HireSeen, HireTarget, MonthKind, PlayerKind, Position,
-    ThievesGuildView, TownBuildingsView, Viewer, WeekKind,
+    ThievesGuildView, TownBuildingsView, Viewer, VisitRest, WeekKind,
 };
 use h3_heroes::{ArtifactInstance, OfferLevels, PrimarySkill as EnginePrimary};
 use h3_kernel::handle::Handle;
@@ -884,6 +884,16 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             creature: Handle::from_raw(creature),
             count,
         },
+        G::VisitResumed { player, hero, rest } => GameEvent::VisitResumed {
+            player: p(player),
+            hero: id(hero),
+            rest: match rest {
+                w::VisitRest::Object => VisitRest::Object,
+                w::VisitRest::Won => VisitRest::Won,
+                w::VisitRest::Event => VisitRest::Event,
+                w::VisitRest::Jump => VisitRest::Jump,
+            },
+        },
         G::LevelUpOpened {
             player,
             hero,
@@ -1573,6 +1583,26 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             hero,
             creature,
             count: 4,
+        },
+        GameEvent::VisitResumed {
+            player: P0,
+            hero,
+            rest: VisitRest::Object,
+        },
+        GameEvent::VisitResumed {
+            player: P0,
+            hero,
+            rest: VisitRest::Won,
+        },
+        GameEvent::VisitResumed {
+            player: P0,
+            hero,
+            rest: VisitRest::Event,
+        },
+        GameEvent::VisitResumed {
+            player: P0,
+            hero,
+            rest: VisitRest::Jump,
         },
         GameEvent::LevelUpOpened {
             player: P0,
@@ -2708,7 +2738,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
 fn every_event_maps_back_for_its_viewers_and_round_trips() {
     let all = every_event();
     let distinct: BTreeSet<String> = all.iter().map(kinds).collect();
-    // The game's 72 kinds of event (the adventure's as one; E08 T114a2: `ExchangeOpened`; T114b:
+    // The game's 73 kinds of event (the adventure's as one; E08 T114a2: `ExchangeOpened`; T114b:
     // `GarrisonChanged`, `GarrisonStackSeen`; E09 T37a: `TavernOffered`, `TavernPartSeen`; T38a1:
     // `HeroHired`, `HiredPartSeen`; T39a: `TavernOpened`; T39b2: `ThievesGuildSeen`,
     // `GuildPartSeen`; E08 T133b: `MarketOpened`; T134a: `AltarOpened`; T134b1:
@@ -2718,8 +2748,8 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`; E12 T32: `HeroGlanced`
     // and `HeroStackGlanced` in `HeroStackSeen`'s place; E24 M8 T6c: `QuickCombatSet`; M7 R6:
     // `TownCreaturesAdded`; M6 T9: `ResourceSent`, `TradeOpened`,
-    // `TradePassed`, `TradeClosed`, `MeetingTaught`).
-    assert_eq!(distinct.len(), 72, "{distinct:?}");
+    // `TradePassed`, `TradeClosed`, `MeetingTaught`; L4: `VisitResumed`).
+    assert_eq!(distinct.len(), 73, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);

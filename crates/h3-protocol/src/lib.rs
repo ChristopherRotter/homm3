@@ -833,6 +833,9 @@ pub mod wire;
 ///   (`wire::game::TileGlance`, `GuardKind`): whether the ground can be dug, the kinds of the guards
 ///   the viewer's hint shows, each with the word of its count, and the seer of a Seer's Hut its own
 ///   hero visited.
+/// - L4 (§9.41): a visit that goes on after its guard's visit or its battle is told so
+///   (`wire::game::GameEvent::VisitResumed`; GAM-DEC-007), and a monster's treasure whose artifact
+///   finds no room (`NothingGained` with `NothingWhy::Full`; ADV-MON-011).
 /// - L7 (§9.71; `cross-lane` adventure and server; MCL-Q87 (b), MCL-Q39 (a), GAM-DEC-014,
 ///   GAM-SYS-004): a server steps a seat's walk in progress on its clock (`session::game::walking`):
 ///   `wire::game::AdventureCommand::Walk`'s `step_ms`, how long the seat's client shows a step, none in

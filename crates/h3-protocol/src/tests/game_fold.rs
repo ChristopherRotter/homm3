@@ -1300,6 +1300,11 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 creature: 3,
                 count: 2,
             },
+            GameEvent::VisitResumed {
+                player: 1,
+                hero: 4,
+                rest: VisitRest::Won,
+            },
             GameEvent::GroupLost {
                 player: 1,
                 hero: 4,

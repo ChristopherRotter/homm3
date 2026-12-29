@@ -188,6 +188,7 @@ fn live_kingdom(text: &str) -> (Kingdom, Option<Buttons>) {
         next_hero: flags[1] == 1,
         left: false,
         off: false,
+        sleep: false,
     };
     (kingdom, Some(buttons))
 }
@@ -553,6 +554,20 @@ fn the_walks_frames_are_m2_t3bs() {
             "battle-garrison",
             "battle-garrison-exchange",
             "battle-mine-retreat",
+            "after-order",
+            "after-raised",
+            "after-pile",
+            "after-scroll",
+            "after-artifact",
+            "after-event",
+            "after-event-bare",
+            "after-mine",
+            "after-monolith",
+            "after-join",
+            "after-lost",
+            "after-hidden",
+            "after-hidden-whole",
+            "after-draw",
             "seat-clock-walk",
             "chat-typing",
             "seat-human-hero",
@@ -1859,6 +1874,7 @@ fn move_hero_and_next_hero_through_a_walk() {
         next_hero,
         left: false,
         off: false,
+        sleep: false,
     };
     let walk = |l: &mut Loop| {
         l.run(1, &[Action::Click(tile(21, 17))]).unwrap();
@@ -3397,6 +3413,7 @@ fn a_hotkeys_up_during_a_hold_releases_its_button_in_the_client() {
 }
 
 mod after_casts;
+mod aftermath;
 mod asks;
 mod battles;
 mod before;

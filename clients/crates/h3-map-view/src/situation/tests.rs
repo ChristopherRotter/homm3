@@ -1621,6 +1621,7 @@ fn objects_with_their_bodies() {
     { def = "hut.def", at = [6, 8], skills = [2, 27] },
     { def = "event.def", at = [5, 10], rewards = { luck = 1, mana = 10, resources = [0, 0, 0, 0, 0, 0, 500], skills = [[2, 1]], creatures = [[1, 5]] } },
     { def = "scroll.def", at = [5, 12], spell = 53 },
+    { def = "scroll.def", at = [5, 14], spell = 54, guards = { army = [[0, 1]] } },
 ]"#,
     );
     let (map, extras) = Situation::parse(&given)
@@ -1680,6 +1681,16 @@ fn objects_with_their_bodies() {
                 RewardBody::Scroll {
                     message: None,
                     spell: 53
+                }
+            ),
+            (
+                (5, 14),
+                RewardBody::Scroll {
+                    message: Some(Message {
+                        text: String::new(),
+                        guards: Some([Some((0, 1)), None, None, None, None, None, None]),
+                    }),
+                    spell: 54
                 }
             ),
         ]
@@ -1744,7 +1755,7 @@ fn questions_bodies_and_words() {
     { def = "pile.def", at = [5, 4], guards = { army = [[0, 10]], text = "Fight?" } },
     { def = "art.def", at = [5, 6], guards = { army = [[0, 10], [1, 2]] } },
     { def = "box.def", at = [5, 8], rewards = { resources = [0, 0, 0, 0, 0, 0, 1500] } },
-    { def = "peas.def", at = [5, 10], monster = { count = 10, disposition = 0, never_flees = true } },
+    { def = "peas.def", at = [5, 10], monster = { count = 10, disposition = 0, never_flees = true, treasure = { artifact = 7, resources = [0, 3, 0, 0, 0, 0, 0] } } },
     { def = "chest.def", at = [7, 7] },
     { def = "box.def", at = [5, 12], rewards = { mana = 1 }, guards = { army = [[0, 1]] } },
     { def = "event.def", at = [5, 14], rewards = { mana = 1 }, guards = { army = [[0, 1]], text = "Ambush" } },
@@ -1808,7 +1819,14 @@ visits = [{ at = [5, 10], aggression = -4 }, { at = [7, 7], gold = 1000 }]"#,
         ),
         ((5, 10), 10, 0, true)
     );
-    assert!(!monster.fixed_count && monster.treasure.is_none());
+    assert!(!monster.fixed_count);
+    // E24 L4: what it gives when beaten.
+    let treasure = Treasure {
+        text: String::new(),
+        resources: [0, 3, 0, 0, 0, 0, 0],
+        artifact: Some(7),
+    };
+    assert_eq!(monster.treasure, Some(treasure));
     // E24 M5 T6e2 (design §5.37): Pandora's Box's and an event's guards in their message.
     let mut one = [None; 7];
     one[0] = Some((0, 1));

@@ -3682,6 +3682,27 @@ original = [{ at = "ADVEVENT:20" }]
 id = "map.find.border-closed"
 original = [{ at = "ADVEVENT:18" }]
 
+# What a battle on the map tells beside its result (E24 L4; docs/epics/E24-design-last.md §9.42):
+# Necromancy's raised creatures (`adventure_battle` 0x4AE570), the prize of an artifact's or a
+# scroll's guards (0x49F540, 0x4A5B7B), an event's guards without a text (`event_fire` 0x4A0F4A).
+[[key]]
+id = "map.find.raised"
+args = { creature = "text", amount = "number" }
+plural = true
+original = [
+    { form = "one", at = "GENRLTXT:147", printf = ["creature"] },
+    { form = "other", at = "GENRLTXT:146", printf = ["amount", "creature"] },
+]
+
+[[key]]
+id = "map.find.prize"
+args = { item = "text" }
+original = [{ at = "ADVEVENT:8", printf = ["item"] }]
+
+[[key]]
+id = "map.find.event-guards"
+original = [{ at = "ADVEVENT:16" }]
+
 # A flag raised (E24 M4 T2d1; docs/epics/E24-design.md §5.6): a Lighthouse taken (`visit_object`'s
 # case 42, 0x4A9479: ADVEVENT 69, no picture). A mine's box: the `mine-event` family.
 [[key]]

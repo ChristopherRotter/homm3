@@ -28,7 +28,7 @@ use super::{
 use crate::map::{from_engine, outcome};
 use crate::wire::game::{
     AdventureEvent, CastFailure, DaySpells, Formation, GameEvent, HeroChange, KnownPart,
-    NothingWhy, OfferLevels, QuestText, ShipyardBlock, WorldView,
+    NothingWhy, OfferLevels, QuestText, ShipyardBlock, VisitRest, WorldView,
 };
 
 /// The events `viewer` may see, in order, on the wire (`h3_game::project`); the others are
@@ -204,6 +204,16 @@ fn event(e: &EngineEvent) -> GameEvent {
             hero: hero.raw(),
             creature: creature.raw(),
             count,
+        },
+        EngineEvent::VisitResumed { player, hero, rest } => GameEvent::VisitResumed {
+            player: player.raw(),
+            hero: hero.raw(),
+            rest: match rest {
+                h3_game::VisitRest::Object => VisitRest::Object,
+                h3_game::VisitRest::Won => VisitRest::Won,
+                h3_game::VisitRest::Event => VisitRest::Event,
+                h3_game::VisitRest::Jump => VisitRest::Jump,
+            },
         },
         EngineEvent::LevelUpOpened {
             player,

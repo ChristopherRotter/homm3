@@ -1830,6 +1830,17 @@ class CastTables(unittest.TestCase):
         table = tomllib.loads(h3map.popup_toml(mem, {**shown, "ids": [2000]}, 700))["popup"][0]
         self.assertEqual((table["hero"]["level"], table["hero"]["window"]["morale"]), (1, 0))
 
+    def test_a_battle_s_seed_asks_a_battle(self):
+        # E24 L4: `battle_seed`, the generator seeded again at a battle's result window.
+        entry = {"id": "s", "situation": "x", "ms": 10, "battle": "auto"}
+        self.assertIsNone(h3map.battle_seed(entry))
+        self.assertEqual(h3map.battle_seed({**entry, "battle_seed": 7}), 7)
+        h3map.sequence_inputs({**entry, "battle_seed": 7})
+        for bad in ({"battle_seed": True}, {"battle_seed": -1}, {"battle_seed": "7"},
+                    {"battle_seed": 7, "battle": []}):
+            with self.assertRaises(ValueError, msg=bad):
+                h3map.battle_seed({**entry, **bad})
+
     def test_the_right_button_is_an_input_as_the_left(self):
         # E24 M6 T5e: `rpress` and `rrelease`, a release only once pressed.
         entry = {"id": "s", "situation": "x", "ms": 10}
