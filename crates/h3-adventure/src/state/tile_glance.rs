@@ -68,7 +68,7 @@ impl AdventureState {
     /// not; none for any other object.
     fn seer_met(&self, viewer: PlayerId, index: usize) -> Option<u8> {
         let place = self.map.quest_index(index)?;
-        let met = self.quest(index)?.visited_by(viewer);
+        let met = (self.quest(index)).is_some_and(|state| state.visited_by(viewer));
         self.quest_words(place).seer.filter(|_| met)
     }
 
