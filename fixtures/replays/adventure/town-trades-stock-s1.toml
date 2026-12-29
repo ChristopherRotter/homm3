@@ -11,16 +11,16 @@ commands = [
     "0 answer market leave",
 ]
 checkpoints = [
-    "0x20bdebd3cf6bf5be",
-    "0x7a1e9ba0469f892c",
-    "0x71efcf660b26ac8b",
-    "0xbba9958944a18f4e",
-    "0x701f9f8c6d88b05e",
-    "0x9a76496574f93965",
-    "0x3d2bb98f16e5cd35",
-    "0xf508823c6e11d48f",
-    "0x62529a588d029dd6",
-    "0xf508823c6e11d48f",
+    "0x1f34188d8dc2371f",
+    "0x510413f12c47ae9c",
+    "0xa70b309cf509514b",
+    "0xc67800208091faba",
+    "0x54f6cb269464ac6a",
+    "0xc971aed080b9b11f",
+    "0xda9b0690f3709f8f",
+    "0xd919111d6fc4a295",
+    "0x68b935669c25d880",
+    "0xd919111d6fc4a295",
 ]
 
 [replay]
@@ -51,17 +51,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 1
 
 [map]
 path = "fixtures/maps/e09-trades-36.h3m"
 hash = "0x5e02d020056aa8d3"
-import_version = 44
+import_version = 45
 
 [result]
 day = 2
-final_hash = "0xf508823c6e11d48f"
+final_hash = "0xd919111d6fc4a295"
 
 [[players]]
 colour = 0

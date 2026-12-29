@@ -7,6 +7,7 @@
 use alloc::vec::Vec;
 
 use crate::objects::{Object, ObjectFault, Shape};
+use crate::painter::ROCK;
 
 /// +0x28 bit 28, the land bit.
 const LAND: u32 = 1 << 28;
@@ -66,6 +67,11 @@ impl Cell {
     /// The road type, +0x24 bits 26-29 (0 none).
     pub const fn road(&self) -> u32 {
         self.tile >> 26 & 0xF
+    }
+
+    /// The river type, +0x24 bits 14-17 (0 none).
+    pub const fn river(&self) -> u32 {
+        self.tile >> 14 & 0xF
     }
 
     /// The zone byte as the signed index the placing tests compare (-1 none).
@@ -300,6 +306,37 @@ impl Cells {
             }
         }
         Ok(())
+    }
+
+    /// Whether nobody stands on the cell of index `i`: something closes it, or it is rock.
+    pub(crate) fn shut(&self, i: usize) -> bool {
+        self.cells[i].tile_data & FREE == 0 || self.cells[i].land() == u32::from(ROCK)
+    }
+
+    /// Takes `object`, whose body closes the cell of index `i`, off the cell: its place on the
+    /// list, none if it is not on it. The cell is free once nothing else stands on it.
+    pub(crate) fn unlist(&mut self, i: usize, object: u32) -> Option<usize> {
+        let list = &mut self.objects[i];
+        let place = list.iter().position(|&o| o == object)?;
+        list.remove(place);
+        if list.is_empty() {
+            self.cells[i].tile_data |= FREE;
+        }
+        Some(place)
+    }
+
+    /// [`Cells::unlist`] taken back: `object` closes the cell of index `i` again, at `place` on its
+    /// list.
+    pub(crate) fn relist(&mut self, i: usize, object: u32, place: usize) {
+        self.objects[i].insert(place, object);
+        self.cells[i].tile_data &= !FREE;
+    }
+
+    /// The placed objects have other indices, each its own in `now`.
+    pub(crate) fn recount(&mut self, now: &[u32]) {
+        for o in self.objects.iter_mut().flatten() {
+            *o = now[*o as usize];
+        }
     }
 
     /// Placed object `removed` taken out of the placed objects: every later object's index on

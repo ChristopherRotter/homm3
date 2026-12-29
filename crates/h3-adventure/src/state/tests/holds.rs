@@ -189,6 +189,7 @@ fn type_of(rules: &Rules, k: &str) -> ObjectTypeId {
 fn object(rules: &Rules, x: u16, k: &str, holds: Holds) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: Pos::new(x, 0, 0),
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

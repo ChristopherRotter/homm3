@@ -153,6 +153,7 @@ fn fixed(
 ) -> ObjectSetup {
     ObjectSetup {
         scenery: Scenery::default(),
+        class: 0,
         anchor: at,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

@@ -111,6 +111,24 @@ const fn named(entry: &QuestLogEntry) -> Option<u16> {
     }
 }
 
+/// The own name of the hero `entry`'s mission names, with its type, where the map's `looks` give it
+/// one (GAM-HER-006): a hero without a look of its own is told without its id, its type's look
+/// alone.
+pub(crate) fn own_name(entry: &QuestLogEntry, looks: &HeroLooks) -> Option<(u8, String)> {
+    let hero_type = named(entry)?;
+    let look = looks.of(entry.hero.unwrap_or(u16::MAX), hero_type);
+    u8::try_from(hero_type).ok().zip(look.name)
+}
+
+/// `entry`'s quest as the original holds it, by its numbers.
+pub(crate) fn quest(entry: &QuestLogEntry, looks: &HeroLooks, creatures: &Creatures) -> Quest {
+    let own = own_name(entry, looks).is_some();
+    Quest {
+        variant: entry.variant,
+        mission: mission(&entry.mission, creatures, own),
+    }
+}
+
 /// The rows of the engine's quest log `log`, in its order, its heroes named by the map's `looks`
 /// (GAM-HER-006) where they name them; those without a log text left out.
 #[must_use]
@@ -122,17 +140,8 @@ pub fn rows(
 ) -> Vec<String> {
     log.iter()
         .map(|entry| {
-            // A hero without a look of its own is told without its id: its type's look alone.
-            let own = named(entry).and_then(|hero_type| {
-                let look = looks.of(entry.hero.unwrap_or(u16::MAX), hero_type);
-                u8::try_from(hero_type).ok().zip(look.name)
-            });
-            let names: BTreeMap<u8, String> = own.into_iter().collect();
-            let quest = Quest {
-                variant: entry.variant,
-                mission: mission(&entry.mission, creatures, !names.is_empty()),
-            };
-            text(&names, texts, &quest, entry.seer)
+            let names: BTreeMap<u8, String> = own_name(entry, looks).into_iter().collect();
+            text(&names, texts, &quest(entry, looks, creatures), entry.seer)
         })
         .filter(|row| !row.is_empty())
         .collect()

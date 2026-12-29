@@ -86,7 +86,7 @@ fn each_quest_draws_a_variant_and_each_hut_a_name_no_earlier_hut_has() {
     assert_ne!(hash_of(&again), hash_of(&state));
 }
 
-// covers: ADV-QST-011, ADV-QST-014
+// covers: ADV-QST-011, ADV-QST-014, ADV-INF-009
 #[test]
 fn the_log_tells_a_quest_s_words_and_a_map_without_one_draws_nothing() {
     let rules = rules();
@@ -108,6 +108,23 @@ fn the_log_tells_a_quest_s_words_and_a_map_without_one_draws_nothing() {
     let of = |place: usize| (drawn[place].variant, drawn[place].seer);
     assert_eq!(told, [of(1), of(0)]);
     assert_eq!(told[1].1, None);
+
+    // A right press on the hut tells its seer to the player who visited it, once
+    // its quest is done too, and to no other; a guard and the land have none.
+    let blue = PlayerId::new(1);
+    let hut = Pos::new(1, 0, 0);
+    reveal(&mut state.explored[usize::from(blue.raw())], hut, 2);
+    let seer = |state: &AdventureState, player, x| {
+        let glance = state.tile_glance(&rules.1, player, Pos::new(x, 0, 0));
+        glance.map(|glance| glance.seer)
+    };
+    assert_eq!(seer(&state, RED, 1), Some(drawn[1].seer));
+    assert_eq!(seer(&state, blue, 1), Some(None));
+    assert_eq!(seer(&state, RED, 0), Some(None));
+    assert_eq!(seer(&state, RED, 3), Some(None));
+    Arc::make_mut(state.quests.as_mut().unwrap())[1].held = false;
+    assert_eq!(state.quest_log(&rules.1, &[], RED).len(), 1);
+    assert_eq!(seer(&state, RED, 1), Some(drawn[1].seer));
 
     let mut bare = map(&rules, vec![]);
     let (before, mut draws) = (hash_of(&bare), Rng::from_seed(4));

@@ -81,7 +81,7 @@ version=$(of '{{index .Config.Labels "org.opencontainers.image.version"}}')
 commit=$(of '{{index .Config.Labels "org.opencontainers.image.revision"}}')
 said=$(docker run --rm --platform "$platform" "$image" --version)
 case "$said" in
-    "h3-server $version "*"$commit"*) note "$said" ;;
+    "hommage-server $version "*"$commit"*) note "$said" ;;
     *) fail "the program is '$said', the image $version of $commit" ;;
 esac
 
@@ -90,21 +90,21 @@ docker create --name "$name" --platform "$platform" "$image" > /dev/null
 docker export "$name" | tar -tvf - > "$work/files"
 docker rm --volumes "$name" > /dev/null
 strange=$(awk '$1 !~ /^d/ { print $6 }' "$work/files" |
-    grep -vE '^(opt/h3-server/.*|etc/ssl/certs/ca-certificates\.crt|usr/share/doc/ca-certificates/copyright|\.dockerenv|dev/console|etc/(hostname|hosts|resolv\.conf|mtab))$' || true)
+    grep -vE '^(opt/hommage-server/.*|etc/ssl/certs/ca-certificates\.crt|usr/share/doc/ca-certificates/copyright|\.dockerenv|dev/console|etc/(hostname|hosts|resolv\.conf|mtab))$' || true)
 [ -z "$strange" ] || fail "files nobody expects:"$'\n'"$strange"
 own=$(awk '$2 !~ /^0\/0$/ && $2 !~ /^root\/root$/ { print $2, $6 }' "$work/files")
-[ "$own" = "65532/65532 opt/h3-server/data/" ] || fail "the server's user owns more or less than its data:"$'\n'"$own"
+[ "$own" = "65532/65532 opt/hommage-server/data/" ] || fail "the server's user owns more or less than its data:"$'\n'"$own"
 note "$(grep -c . "$work/files") files and folders, only data/ the server's own"
 
 # Starts it as compose.yaml does, but reached from this machine alone, and waits until it serves.
 begin() {
     docker run --detach --name "$name" --platform "$platform" --publish 127.0.0.1::7878 \
-        --volume "$name:/opt/h3-server/data" --read-only --cap-drop ALL \
+        --volume "$name:/opt/hommage-server/data" --read-only --cap-drop ALL \
         --security-opt no-new-privileges:true "$image" > /dev/null
     address=$(docker port "$name" 7878/tcp)
     # The image's own health check, asked at once.
     for ((i = 0; i < 300; i++)); do
-        ! docker exec "$name" h3-server card server.toml > "$work/card" 2> /dev/null || return 0
+        ! docker exec "$name" hommage-server card server.toml > "$work/card" 2> /dev/null || return 0
         [ "$(docker inspect --format '{{.State.Running}}' "$name")" = true ] || break
         sleep 0.2
     done
@@ -120,7 +120,7 @@ key() {
 begin
 first=$(key)
 note "serves on $address as $(docker inspect --format '{{.Config.User}}' "$name")"
-docker exec "$name" h3-server check server.toml > "$work/check" 2>&1 || {
+docker exec "$name" hommage-server check server.toml > "$work/check" 2>&1 || {
     cat "$work/check" >&2
     fail "its configuration does not check"
 }

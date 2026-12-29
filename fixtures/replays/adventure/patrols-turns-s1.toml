@@ -12,8 +12,8 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x10bcb696c8fcab16",
-    "0x64b95dfb4d2200ce",
+    "0x9bf13641e51cb39c",
+    "0xbb7f6c720dbe0574",
 ]
 
 [replay]
@@ -44,17 +44,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e12-patrols-36.h3m"
 hash = "0x27e0f50494b21d1e"
-import_version = 44
+import_version = 45
 
 [result]
 day = 3
-final_hash = "0x0be4eaf1ca5a34e3"
+final_hash = "0xabe6c213c5b82537"
 
 [[players]]
 colour = 0

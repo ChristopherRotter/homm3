@@ -31,7 +31,7 @@ agent at a time. Tasks: `QUEUE.md` here. Traps: `../TRAPS.md`, by area. Budget: 
   - An artifact on the pointer goes back where it was picked up at every close; a loaded game asks nothing of its start (§6.70).
   - The hand kits' sources and the audit of the review lists are on the branch `map-client/e24-m6-t9-review`
     (`docs/lanes/map-client/review-m6/`, not for merging): `m6b/dryrun.py` plays two windows side by side.
-- **Other lanes:** `CLT-S2` (the client lane's queue) waits for L2 and changes the same `save.rs`; L5's town list, L11's resources asked and
+- **Other lanes:** `CLT-S2` (the client lane's queue) waits for L2 and changes the same `save.rs`; L5's town list (done 2026-12-28, TWN-LST-001), L11's resources asked and
   obstacles wait for the town, ai and battle lanes (told in their inboxes). M8's agent changes `timeline.rs`, `play.rs` and `window.rs` too:
   merge `master` before each push.
 - **Open pull requests:** none of the last task.

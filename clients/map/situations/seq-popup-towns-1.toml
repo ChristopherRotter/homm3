@@ -1,0 +1,39 @@
+# Towns' and garrisons' popups (E24 L3; clients/map/sequences.toml `popup-towns-1`; design-last
+# §9.31): in Red's towns one Tavern stands: the level 1. Red's
+# town with a garrison hero, its ally Blue's, Tan's (an enemy's) with seven stacks and a neutral
+# one; Red's garrison, Tan's and a neutral anti-magic one.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [13, 14], class = 17, map_army = [[13, 50]] },
+    { at = [2, 14], class = 0, map_army = [[0, 12000], [2, 9]] },
+    { at = [31, 20], owner = 1, map_army = [[0, 10]] },
+    { at = [31, 24], owner = 2, map_army = [[0, 10]] },
+]
+towns = [
+    { at = [5, 4], faction = 0, owner = 0, buildings = "castle", bits = [3, 6], silo = true, garrison_hero = [2, 14] },
+    { at = [11, 4], faction = 1, owner = 1, buildings = "citadel", garrison = [[14, 30], [18, 4]] },
+    { at = [17, 4], faction = 6, owner = 2, buildings = "fort", garrison = [[84, 4], [86, 9], [88, 19], [90, 49], [92, 99], [94, 499], [96, 12000]] },
+    { at = [5, 10], faction = 3, buildings = "village", garrison = [[42, 3], [44, 1000]] },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+select = { hero = [13, 14] }
+view = [0, 0, 0]
+
+[[objects]]
+def = "AVCgar10.def"
+at = [10, 10]
+owner = 0
+guards = { army = [[0, 25], [2, 3]] }
+
+[[objects]]
+def = "AVCgar10.def"
+at = [14, 10]
+owner = 2
+guards = { army = [[84, 60], [88, 260], [90, 2]] }
+
+[[objects]]
+def = "AVCgar20.def"
+at = [10, 14]
+guards = { army = [[116, 7]] }

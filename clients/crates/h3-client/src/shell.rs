@@ -354,34 +354,38 @@ impl Options {
 
     /// The options with the installation settled (E22 M4): the one named; else a replay's the
     /// checkout's copy, as the viewers', and a window's found or asked for
-    /// ([`crate::install::settle`]).
+    /// ([`crate::install::settle`]). None when the player quit at a question.
     ///
     /// # Errors
     /// A window's: the one named is none, or none is found and nobody names one.
-    fn settled(&self) -> Result<Self, String> {
+    fn settled(&self) -> Result<Option<Self>, String> {
         let named = Some(self.install.as_path()).filter(|dir| !dir.as_os_str().is_empty());
         let install = match (&self.mode, named) {
-            (Mode::Window(_), named) => crate::install::settle(named)?,
+            (Mode::Window(_), named) => match crate::install::settle(named)? {
+                Some(install) => install,
+                None => return Ok(None),
+            },
             (_, Some(dir)) => dir.to_path_buf(),
             (_, None) => h3_battle_client::install::default_dir(),
         };
-        Ok(Self {
+        Ok(Some(Self {
             install,
             ..self.clone()
-        })
+        }))
     }
 
-    /// The saves' folder: `--games`'s, else a window's the player's ([`crate::saves::folder`]),
+    /// The saves' folders: `--games`'s, else a window's the player's ([`crate::saves::folder`]),
     /// a replay's [`crate::saves::GAMES`] in the working directory, never the player's own saves.
     ///
     /// # Errors
     /// There is no folder for them, or it is in an installation.
-    fn games(&self) -> Result<PathBuf, String> {
-        match (&self.games, &self.mode) {
-            (Some(games), _) => writes::settled(games.clone()),
-            (None, Mode::Window(_)) => crate::saves::folder(),
-            (None, _) => writes::settled(PathBuf::from(crate::saves::GAMES)),
-        }
+    fn games(&self) -> Result<crate::saves::Folders, String> {
+        let one = match (&self.games, &self.mode) {
+            (Some(games), _) => games.clone(),
+            (None, Mode::Window(_)) => return crate::saves::folder(),
+            (None, _) => PathBuf::from(crate::saves::GAMES),
+        };
+        writes::settled(one).map(crate::saves::Folders::one)
     }
 
     /// The system options' settings (E27 M5 T2b1, *provisional*): the settings file's
@@ -416,7 +420,7 @@ impl Options {
         let (settings, notes) = h3_view::shell::system::Settings::read(text.as_deref())
             .map_err(|e| format!("{}: {e}", from()))?;
         for note in notes {
-            eprintln!("h3-client shell: settings: {}: {note}", from());
+            say!("shell: settings: {}: {note}", from());
         }
         Ok((settings, path))
     }
@@ -478,7 +482,7 @@ pub fn run(options: &Options) -> ExitCode {
     match drawn(options) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("h3-client shell: {e}");
+            say!("shell: {e}");
             ExitCode::FAILURE
         }
     }
@@ -526,7 +530,9 @@ pub fn check() -> Result<String, String> {
 /// A replay or the window.
 fn drawn(options: &Options) -> Result<(), String> {
     assets::check_data()?;
-    let options = &options.settled()?;
+    let Some(options) = &options.settled()? else {
+        return Ok(());
+    };
     match &options.mode {
         Mode::Words(_) => Ok(()),
         // A replay's High Scores start from the defaults (as the recipes' runs: no HiScore.dat)
@@ -559,7 +565,7 @@ fn words(intro: bool, script: Option<&Path>) -> ExitCode {
         Some(path) => match fs::read_to_string(path) {
             Ok(script) => script.lines().map(String::from).collect(),
             Err(e) => {
-                eprintln!("h3-client shell: {}: {e}", path.display());
+                say!("shell: {}: {e}", path.display());
                 return ExitCode::FAILURE;
             }
         },
@@ -650,6 +656,8 @@ struct Drawer {
     /// The saves' folder and what a save the client cannot list shows (E27 M4 T4b1: the window
     /// lists the folder again at each opening of the load mode).
     games: PathBuf,
+    /// The folder of servers' games' files, the same one but in an install (`crate::saves::Folders`).
+    servers: PathBuf,
     broken: crate::saves::Broken,
 }
 
@@ -669,9 +677,10 @@ impl Drawer {
     fn load(
         install: &Path,
         bugs: Bugs,
-        (maps, games, listed): (Option<&[String]>, PathBuf, bool),
+        (maps, folders, listed): (Option<&[String]>, crate::saves::Folders, bool),
         scores: Option<(&Path, Option<&str>)>,
     ) -> Result<Self, String> {
+        let crate::saves::Folders { games, servers } = folders;
         let path = assets::clients_dir().join("layouts").join("shell.toml");
         let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let layout = look::parse_layout(&text).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -760,6 +769,7 @@ impl Drawer {
             rules,
             play,
             games,
+            servers,
             broken,
         })
     }
@@ -2079,7 +2089,7 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
         if let Some(file) = r.take_deleted()
             && let Err(e) = crate::saves::delete(&drawer.games, &file)
         {
-            eprintln!("h3-client shell: delete: {e}");
+            say!("shell: delete: {e}");
         }
         // The lost screen's sound (E27 M5 T6a), the won screen's (T6b), listed as the start's
         // below.
@@ -2320,6 +2330,7 @@ fn replayed_play(
         screen: &drawer.menus.scenario,
         folder: crate::in_play::Folder {
             games: &drawer.games,
+            servers: &drawer.servers,
             install: &options.install,
             rules: &drawer.rules,
             broken: &drawer.broken,
@@ -2474,7 +2485,7 @@ fn in_window(
     let mut host = match HostSound::open(drawer.bugs) {
         Ok(host) => Some(host),
         Err(e) => {
-            eprintln!("h3-client shell: no sound ({e})");
+            say!("shell: no sound ({e})");
             None
         }
     };
@@ -2600,7 +2611,7 @@ fn in_window(
     // E27: the battle window's `load_keys`, the shell's `[shell]` table).
     let (keys, keys_from) =
         h3_battle_client::window::load_keys::<Command>(options.keys.as_deref())?;
-    eprintln!("h3-client shell: keys: {keys_from}");
+    say!("shell: keys: {keys_from}");
     // What takes the inputs on the screen, opened as its screen shows (`on`: the screen it was
     // opened for; `previous`: what took them before, the Multiplayer dialog's menu).
     let mut front: Option<Front> = None;
@@ -2633,7 +2644,7 @@ fn in_window(
         })
         .map_err(|e| format!("the words' thread: {e}"))?;
     let mut win = Window::open(&Config {
-        title: String::from("h3-client shell"),
+        title: h3_battle_client::version::TITLE.to_owned(),
         width: WIDTH,
         height: HEIGHT,
         scale,
@@ -2700,7 +2711,7 @@ fn in_window(
             } else {
                 ("lost", "held")
             };
-            eprintln!("h3-client shell: {did} the focus: the sound {sound}");
+            say!("shell: {did} the focus: the sound {sound}");
         }
         let mut inputs = if starting {
             Vec::new()
@@ -2771,16 +2782,22 @@ fn in_window(
                 if let Some(path) = settings_file.as_deref()
                     && let Err(e) = network::name::keep(path, &name)
                 {
-                    eprintln!("h3-client shell: settings: {}: {e}", path.display());
+                    say!("shell: settings: {}: {e}", path.display());
                 }
             }
             // The load mode's Delete (E27 M4 T4b2): its OK deletes the file from the client's own
             // folder (the original does not check its `DeleteFileA`: a failure told).
+            // The list a server's load shows is of its games' files.
+            let listed = if room.is_some() {
+                &drawer.servers
+            } else {
+                &drawer.games
+            };
             if let Some(Front::Scenario(s)) = front.as_mut()
                 && let Some(file) = s.take_deleted()
-                && let Err(e) = crate::saves::delete(&drawer.games, &file)
+                && let Err(e) = crate::saves::delete(listed, &file)
             {
-                eprintln!("h3-client shell: delete: {e}");
+                say!("shell: delete: {e}");
             }
             if did.sample
                 && effects > 0
@@ -2799,8 +2816,8 @@ fn in_window(
                 // The loaded game whose humans changed left as play's stub ends (CLT-STUB-13,
                 // narrowed: the engine's step that sets a loaded game's humans).
                 if let (Ended::Play(_), Some((loaded, _))) = (ended, loaded.take()) {
-                    eprintln!(
-                        "h3-client shell: {} left (CLT-STUB-13: its humans changed)",
+                    say!(
+                        "shell: {} left (CLT-STUB-13: its humans changed)",
                         loaded.game.file
                     );
                     seated = None;
@@ -2839,7 +2856,7 @@ fn in_window(
             if host.playing() != playing.as_deref() {
                 playing = host.playing().map(str::to_owned);
                 let track = playing.as_deref().unwrap_or("-");
-                eprintln!("h3-client shell: the music {track}, volume {music_volume} of 127");
+                say!("shell: the music {track}, volume {music_volume} of 127");
             }
             presses.retain(|&stream| {
                 let playing = host.clip_playing(stream);
@@ -2890,7 +2907,7 @@ fn in_window(
             let before = shell.screen();
             let entering = matches!(&front, Some(Front::Won(w)) if !w.entered());
             if let Some(refusal) = refused_word(before, &line, entering) {
-                eprintln!("h3-client shell: {refusal}");
+                say!("shell: {refusal}");
                 println!("{}", text::describe(before));
                 continue;
             }
@@ -2959,7 +2976,7 @@ fn in_window(
                 room = network.take_entered().map(Room::new);
                 // A load's list: this player's saves of the server (E24 M8, design-m8 §8.63).
                 if let Some(room) = room.as_mut().filter(|room| room.loads()) {
-                    let entries = room.list_saves(&drawer.games, &pins);
+                    let entries = room.list_saves(&drawer.servers, &pins);
                     menus.load.set_entries(entries);
                     menus.load.set_offset(h3_sdl::local_offset().unwrap_or(0));
                 }
@@ -3001,15 +3018,15 @@ fn in_window(
                 match outcome {
                     Some(Ok(mut begun)) => {
                         begun.computers = computers(settings_file.as_deref());
-                        eprintln!(
-                            "h3-client shell: {} begun, {} players: played at the fade's black",
+                        say!(
+                            "shell: {} begun, {} players: played at the fade's black",
                             begun.file,
                             begun.setup.players.len()
                         );
                         game = Some(begun);
                     }
                     Some(Err(e)) => {
-                        eprintln!("h3-client shell: the game's setup refused: {e}");
+                        say!("shell: the game's setup refused: {e}");
                         if let Some(Front::Play(p)) = front.as_mut() {
                             p.notice(drawer.play.refused.clone());
                         }
@@ -3027,10 +3044,10 @@ fn in_window(
                         // The hot seat's names decide who is human (CLT-Q160 (a)); a single load
                         // makes the current player the only one (E27 M4 T6, CLT-Q170 (a)).
                         let humans = load.humans(seated.take());
-                        eprintln!("h3-client shell: who is human after the load: {humans:?}");
+                        say!("shell: who is human after the load: {humans:?}");
                         if let Some(play) = load.played_as(&options.install, humans.as_ref()) {
-                            eprintln!(
-                                "h3-client shell: {} loaded, day {}: played at the fade's black",
+                            say!(
+                                "shell: {} loaded, day {}: played at the fade's black",
                                 load.game.file,
                                 load.state.day()
                             );
@@ -3041,8 +3058,8 @@ fn in_window(
                             game = Some(begin);
                             None
                         } else {
-                            eprintln!(
-                                "h3-client shell: {} loaded, day {}: its humans changed, the \
+                            say!(
+                                "shell: {} loaded, day {}: its humans changed, the \
                                  game kept (CLT-STUB-13)",
                                 load.game.file,
                                 load.state.day()
@@ -3052,7 +3069,7 @@ fn in_window(
                         }
                     }
                     Some(Err(e)) => {
-                        eprintln!("h3-client shell: the save refused: {e}");
+                        say!("shell: the save refused: {e}");
                         Some(&drawer.play.load_refused)
                     }
                     None => None,
@@ -3103,7 +3120,7 @@ fn in_window(
             let passed = shown.pass(s, &options.install);
             dirty |= passed.changed | s.tick(now(&win));
             for note in &passed.notes {
-                eprintln!("h3-client shell: network: {note}");
+                say!("shell: network: {note}");
             }
             for sound in passed.sounds {
                 let still = |h: &HostSound| chat_stream.is_some_and(|c| h.clip_playing(c));
@@ -3162,14 +3179,14 @@ fn in_window(
         if let (Some(launching), Some(Front::Play(p))) = (launched.as_mut(), front.as_mut()) {
             let went = launching.pass();
             for note in &went.notes {
-                eprintln!("h3-client shell: online: {note}");
+                say!("shell: online: {note}");
             }
             for _ in 0..went.steps {
                 p.step();
             }
             dirty |= went.steps > 0;
             if let Some(why) = &went.lost {
-                eprintln!("h3-client shell: online: {why}");
+                say!("shell: online: {why}");
                 p.notice(drawer.play.lost.clone());
             }
             if went.ready || went.lost.is_some() {
@@ -3340,7 +3357,7 @@ fn in_window(
             None
         };
         if let Some(mut handed) = handed {
-            eprintln!("h3-client shell: {}", handed.told());
+            say!("shell: {}", handed.told());
             // The menus' music still decoding (a process begun in play, `--online`): missing until
             // it is there, or the music's thread would wait for it through the whole of play
             // (E24 M8, design-m8 §8.53).
@@ -3411,7 +3428,7 @@ fn in_window(
                 // A checked run ends with its failure (E24 M8 T7e: `--check`, the runners').
                 Err(e) if options.check.is_some() => return Err(e),
                 Err(e) => {
-                    eprintln!("h3-client shell: play refused the game: {e}");
+                    say!("shell: play refused the game: {e}");
                     let notice = match &handed {
                         Handed::Game(_) => &drawer.play.refused,
                         Handed::Seat(_) => &drawer.play.lost,
@@ -3471,7 +3488,7 @@ fn in_window(
             win.present(&frame.xrgb())?;
             let shows = (&frame, matches!(front, Some(Front::Ending(_))));
             if let Some(told) = (ended.as_mut()).and_then(|b| b.shown(shows, win.shown_at())) {
-                eprintln!("h3-client shell: {told}");
+                say!("shell: {told}");
                 ended = None;
             }
             dirty = false;
@@ -3538,7 +3555,7 @@ fn pointer_after_play(win: &Window) -> Option<[i32; 2]> {
 /// `crate::saves::Listing::unread`), a line each on standard error.
 pub(crate) fn tell_unread(unread: &[String]) {
     for line in unread {
-        eprintln!("h3-client shell: saves: {line}");
+        say!("shell: saves: {line}");
     }
 }
 
@@ -3557,7 +3574,7 @@ fn save_scores(
     match write(path, &text) {
         Ok(()) => false,
         Err(e) => {
-            eprintln!("h3-client shell: scores: {}: {e}", path.display());
+            say!("shell: scores: {}: {e}", path.display());
             s.write_failed()
         }
     }
@@ -3699,7 +3716,7 @@ fn hosted(
         notes.extend(more);
         notes.dedup();
         for note in notes {
-            eprintln!("h3-client shell: settings: {note}");
+            say!("shell: settings: {note}");
         }
         (graphics, sounds)
     });
@@ -3730,6 +3747,7 @@ fn hosted(
         screen: &drawer.menus.scenario,
         folder: crate::in_play::Folder {
             games: &drawer.games,
+            servers: &drawer.servers,
             install: &options.install,
             rules: &drawer.rules,
             broken: &drawer.broken,
@@ -4256,7 +4274,8 @@ mod tests {
             let why = with("--settings", &file).settings().unwrap_err();
             assert!(why.contains("never writes"), "{why}");
             let own = root.join("saves");
-            assert_eq!(with("--games", own.to_str().unwrap()).games(), Ok(own));
+            let one = crate::saves::Folders::one(own.clone());
+            assert_eq!(with("--games", own.to_str().unwrap()).games(), Ok(one));
         }
         let scores = parse(&["--window", "--scores", &inside("scores.toml")]).unwrap();
         assert!(folder::settled(scores.scores, folder::SCORES).is_err());

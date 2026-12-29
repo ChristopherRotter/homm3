@@ -515,11 +515,11 @@ impl<'r> Table<'r> {
         }
     }
 
-    /// `player`'s first open decision answered with the engine's default (S for a human: E24 M5
-    /// T8, F1, R1-2, another human's level-up held in the viewer's turn; H for a computer:
+    /// `player`'s first open decision answered with the engine's default (H for a computer:
     /// `h3_game::default_answer`, the hosting layer's answer for a player who gives none; for a
-    /// level-up the offer the original's choice takes) as its command numbered by the host, its
-    /// frames to `told`; whether it had one. Nothing after it ([`Self::run`]'s).
+    /// level-up the offer the original's choice takes; S for a human of a game with no window,
+    /// `HotSeat::fought_out`, never in play: E24 M7's review, item 3) as its command numbered by the
+    /// host, its frames to `told`; whether it had one. Nothing after it ([`Self::run`]'s).
     ///
     /// # Errors
     /// The game rejects it; a frame does not read.

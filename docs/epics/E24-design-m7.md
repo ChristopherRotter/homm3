@@ -4639,9 +4639,9 @@ town screen's buttons, boxes, portraits and shows (the queue's items 2 to 6 and 
   "MCL-Q38's list order" is gone (`castle-hall`'s Ashford was the original's second for this); what is
   left there is the treasury the harness writes (the resource bar and the hall's marks by it, no
   other pixel).
-  **Left (`MCL-STUB-216`):** a town taken later stands last in the original's list until its end; ours
-  by its tile from the next view on, for want of an order in the view (the heroes' is there,
-  `hero_list`).
+  **Since 2026-12-28 the engine's** (TWN-LST-001, the town lane; `MCL-STUB-216` lifted): the view
+  tells the viewer's list (`GameObservation::town_list`, protocol v169), a town taken later last
+  until its end; `viewer_towns` reads it.
 
 ### 7.93 An ally's hero on the town's bars (M7 T9, item 9, 2026-12-22)
 
@@ -5050,3 +5050,139 @@ and the inbox's last look at the town's hire.
   `the_vortex_enters_its_loop_with_new_facts_in_the_client_s_profile_alone`; `town/sequence/tests.rs`'s Portal's hire
   (the deadline held); play's `a_hire_without_room_shows_its_box_over_the_dialog_kept_open`.
 - **Sounds:** none.
+
+### 7.106 No choice of a player's is ever made for him (M7's review, item 3, 2026-12-24)
+
+The user, 2026-12-23, 22:38, on the review's entry "a level-up that cannot be laid out takes the default skill":
+**"Players should always get their rightful choice."** Binding for the whole client. `MCL-STUB-20` and `-21`
+lifted, `-12` and `-22` narrowed.
+
+- **Where the client answered for a player before:**
+
+  | Case | What he lost |
+  |---|---|
+  | A level-up after a battle no find told: another's or a neutral map garrison's, a guarded pile, scroll or artifact fought at once from the walk (`MCL-STUB-22`), an event's guards (an event is no object of the view's) | the skill: the first offer was taken |
+  | A won garrison's exchange (GAM-DEC-009) | leaving troops in it: closed unseen |
+  | An event's reward's creatures with no room (GAM-DEC-004) | the creatures: lost unseen |
+  | A level-up the town screen could not lay out, or whose answer was refused | the skill, at the town's close |
+  | Another human's level-up in the viewer's turn after such a battle (a hot seat) | the other player's skill |
+  | Over a server, a level-up open as a view opens whose hero stands on no tile of the map (a town's garrison hero), and a treasure chest's choice (the engine takes the chest off before it asks, so the new view knew no chest) | the skill; the experience: the gold was taken |
+  | The army dialog where it does not open (a broken installation): a notice whose OK closed it | the creatures |
+
+- **One mechanism** (`window::opened::over`, T10's find opened over the map, design-m8 §8.57, now at any time):
+  whatever the game holds open that no box of the view asked is laid out as a find of its own (`engine::OPENED`)
+  and opens once nothing holds the map: the level-up's dialog, the visit's window (the army dialog, the garrison's
+  exchange) or its question. Asked for at a battle's return and after a battle's last level-up, so that it opens in
+  the millisecond the map is free, and at every pass of the window's loop on an idle map, for whatever else leaves
+  one open: a refused answer, the town screen's close, a server's decision come late. It answers nothing.
+  - A hero that is not the selected one, stands on no tile or is another human's: its dialog in its owner's
+    colours, the viewer's panels as they are (`Loop::find_opens`); a level asked again after a refused answer has a
+    key of its own, or its first answer's facts would close it.
+  - The levels after it: by what its answer's events tell (`opened::levels_after`), never by another find with a
+    level of the same number (`laid_after`).
+  - **What does not lay out ends play with an error that names it**, the game's decision as it stands: a level-up's
+    dialog, a question with no box, an army dialog that does not open. `Session::answer_default` is gone: no call
+    of the client can give a human's default any more (the host's own, for a computer, stays).
+- **The town screen** (`town_play`): a level-up that does not lay out, or whose answer the game refuses, is left open
+  with every later one of the visit (their answers would go to the first), and the map asks them after the close.
+- **A view's start** (`before::close_open`): closes a town's own window alone (`MCL-STUB-93`: nothing is lost, the
+  player opens the town again), never a level-up nor a visit's decision.
+- **The original's garrison, read and recorded.** `visit_object`'s case 33 (0x4A9061): no question,
+  `adventure_battle` 0x4AD470, then `garrison_set_owner` 0x4C6960, then `garrison_exchange_dialog` 0x5D1130. Inside
+  the battle's function the winner's `hero_level_up` (0x4AE324) comes right after `manager_run`'s return, before the
+  loser's leave and before the lift (`mobilize_hero`, 0x4AE8F3). Recorded (`battle-garrison`, `-exchange`, the
+  situation `seq-battle-garrison`: Red's Ranger 10 points short of level 2, Blue's 15 Peasants): the hero walks
+  **onto** the entrance (100) and the screen fades to the battle (350); back (710 to 810) the level-up stands over the
+  map at 810, the fade in's end, nothing else changed; its OK's release at 1 660 closes it and opens the exchange
+  **in the same millisecond**, move hero disabled and the Defense raised in the panel only then; the garrison's flag
+  and the minimap are not drawn before the exchange's close (2 660).
+- **Built from it:**
+  - A map garrison's battle (33 and 219; another's or a neutral one's) is a find's fight (`Defender::Garrison`): the
+    fades in place of the plain cut, the level-up, the flag, the exchange in that millisecond (`Loop::won`).
+  - **The order after every battle** (a known difference of ours until now, *provisional* in §5.22 and §5.24): the
+    winner's levels come before the hero is lifted again, before the ambient sounds' restart and before a beaten
+    monster's removal (`monster_fight` runs after `adventure_battle`), which came first.
+- **The exceptions that stay:** the server's own time limit for a level-up in a timed game (60 s, the user's); a
+  computer's side and an absent player's; the headless record player, which replays.
+- **A hidden battle's question** (Quick Combat: retreat? pay to save the army?) that stands open as a server's seat's
+  view opens (2026-12-28; `MCL-STUB-222`, for some days, lifted; before, answered Cancel): the view opens where the game
+  stands and asks it (`before::Before::Asks`, `window::unseen`): its box over the map, the host's battle going on after
+  each answer, the result window at its end (the clip's slot bare, no tune: *provisional*, the original has no such
+  case), then the view opens once more from there, for no
+  walk of its own began the battle. A level-up is asked at that view's start.
+- **The review of the merged tree** (2026-12-28; can a human's choice still be made without him, asked twice, or
+  hold the game?), mended:
+  - A visit's decision that stood open as a view opened in another player's turn was closed with its default
+    (`before::close_open` went by the turn): it closes what no hero's visit asks alone, the rest is asked in his turn.
+  - Two heroes of a town at one level (a build's experience): the first one's level-up run out on the server, its
+    dialog went on and its answer went to the second. A level-up is told by its hero and its level
+    (`Session::level_open`, `opened::leveler`, `levels_after`).
+  - The last level-up after a guards' battle run out on the server: the battle's rest (the reward's boxes and its army
+    dialog's place in them) was not laid out; now as after an answer (`window::rested`).
+  - M6's question of a starting combination (design-m6 §6.70) is no second mechanism: the client's own, asked with the
+    first turn's boxes; it now stands over the window the player before left, as they do (§7.107).
+  - A network game saved while a level-up stood open, loaded (design-m8 §8.63): asked at the view's start by the same
+    way, tested.
+- **Left:** loading a network save where a colour changes hands while a level-up of a human who is there holds the game
+  answers it with its default: M8's decision (design-m8 §8.63, as the engine lets nobody else act then). A guarded pile's
+  or an event's rest shows as before (`MCL-STUB-14`, `-22`). A window but the army dialog that does not open still has
+  its notice, whose OK leaves it: the visit can be made again.
+- **Tests:** play's `play/tests/opened.rs` (the viewer's levels, two in a row, in a hot seat and over a server;
+  another human's; a hero off the map; an event's army dialog and a garrison's exchange, with the error where no box
+  can be laid out; the town screen's refused level-up; the chest at a view's start), `hosted.rs`, `rejoin.rs`; the
+  timeline's `battles.rs` and `opened.rs`; `paint.rs`'s and the engine's chest.
+- **Sounds:** the level-up's own (`nwherolv.82m`, M5's) and the hosted windows' (M6's); no new button, no new row.
+
+### 7.107 The last computer's window under a turn's first boxes in play (M7's review, item 5, 2026-12-23)
+
+§7.49 left one known difference: a turn that starts with a timed event's or a town event's boxes opens them
+over the screen the computers' turns left, whose bottom right panel shows the last computer's crest and the
+hourglass in the original (recorded, `turn-town-visit`, §7.48), and in play still the viewer's own hero's,
+town's or date's window from before End Turn. Read again for it (`status_window_choose` 0x415DE0,
+`status_window_other_turn` 0x415F20, `status_other_turn_create` 0x453250, `status_other_turn_step` 0x4536F0
+whole; `next_player_turn`'s two starts 0x4C74F3 and 0x4C7710, `ai_player_turn`'s and `ai_hero_turn`'s first
+calls):
+
+- **One panel for all the computers' turns.** The first computer's turn builds it (its crest, the sand and the
+  glass at 0); while it shows, the next one's builds none (0x415F3E). The step gives it the next crest: called at
+  each hero's turn and from its planning, once 50 ms have passed since the last, it finds another current player,
+  sets the crest and empties the glass; the sand goes on where it was. So a player sees each crest in turn while
+  the computers think, and at last the last one's.
+- **A human's start touches it not before its boxes** (0x4C7710 to 0x4CC83F: the minimap and four buttons), so
+  it stands under them until the start's redraw asks for the date's window (0x4CC8A7).
+- **A hot seat's cover is no such place:** it asks for the date's window itself (§5.31; recorded, the `seat-*`
+  sequences), so the boxes over it show the new day's date, as built.
+- **A server's game:** the message of another player's turn begun (1016) builds the panel anew each time
+  (0x405F53), a human's too; `turn_start_screen` draws no panel before the boxes. The last turn begun is shown
+  there as well.
+
+**Built:**
+
+- `engine::Played::before`: the window of the player whose turn began last before each of the viewer's (the
+  record's `TurnStarted`, told to every player, seen or not: the turns' order, a beaten player's place passed over),
+  as `turn::window` builds it: the crest, the sand and the glass at 0, the value a computer's 1 000 alone.
+  **No hero's points are told or guessed** (MCL-Q43: the glass's level comes from the server one day, no number;
+  this window then takes it).
+- `timeline::Before::last`, set by `Painter::played_starts`; `Loop::before_open` shows it as `turn::left` has it:
+  the last player's own window already drawn (its turn in sight, `Loop::ai_end`) stays as its last step left it;
+  another computer's gives the new crest its sand; the viewer's own gives way. A recording's `Before::status` (the
+  facts read under the first box) is as before, and `read_under` with it: play's first box adds its resources.
+- No facing: the walk's group shows on no hero (none is selected under the boxes), and another player's hero's
+  facing out of sight is nothing to tell.
+
+**A computer without a hero** (MCL-Q339): it takes no step, so the original keeps the crest of the computer before
+it. Ours shows the last computer's whether it has a hero or not; the original's would tell the player that it has none.
+
+**Left** (`MCL-STUB-224`): each crest in turn while the computers think. In a single game and a hot seat their turns
+take no time yet (`MCL-STUB-5`), so there is nothing to show it in; it comes with E31's computers' turns, together with
+the panel kept from one computer's turn in sight to the next (ours begins it anew: the sand from its first frame). Small.
+
+**Found with it, fixed:** a hot seat down to one human covers each of his turns too (MCL-Q73), but lost the boxes its
+start fired, and his resource bar opened the day without what they give (taken off for the boxes to add):
+`paint::cover_turns` puts them over the cover now, as `Painter::play_seat` does. Tested, not played.
+
+**Found with it, not built** (`MCL-STUB-223`): another human's turn in a server's game shows the crest and the hourglass alone; the original
+writes a line over the crest and the player's name under it (`medfont.fnt`, GENRLTXT 631 at (0, 20), the name at
+(0, 123): 0x453537 to 0x4535F9; §5.2 left it out for want of such a turn).
+
+**Sounds:** none.

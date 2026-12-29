@@ -1,22 +1,23 @@
-# h3 — a Heroes of Might and Magic III rules engine
+# HoMMage — an unofficial rules engine for Heroes III
 
-A headless, deterministic, high-performance rules engine for **Heroes of Might and Magic III**
-(Restoration of Erathia, Armageddon's Blade, Shadow of Death), written in Rust. It is built as the
-simulation backend for **reinforcement-learning self-play**: millions of battles and adventure-map
-games, reproducible bit for bit, with a state-of-the-art AI trained on top. Playable clients,
-a game server and a training pipeline are being built around the engine, outside the core.
+HoMMage is an unofficial rules engine for **Heroes of Might and Magic III** (Restoration of Erathia,
+Armageddon's Blade, Shadow of Death): headless, deterministic, high-performance, written in Rust. It
+is built as the simulation backend for **reinforcement-learning self-play**: millions of battles and
+adventure-map games, reproducible bit for bit, with a state-of-the-art AI trained on top. Playable
+clients, a game server and a training pipeline are being built around the engine, outside the core.
 
 Licensed **GPL-2.0-or-later** ([LICENSE](LICENSE), [ADR-0009](docs/adr/0009-license-and-reference-material.md)).
 The programs, once released, are passed on under GPL version 3, which a library in them needs.
-`h3` is a working name; the first release gets another ([OPEN-QUESTIONS Q2](docs/OPEN-QUESTIONS.md)).
+The name is HoMM and *homage*; the repository, the crates (`h3-…`) and the `h3` tool keep their
+shorter ones for now.
 
 > **Not affiliated with or endorsed by** Ubisoft or any other owner of the *Heroes of Might and
-> Magic* trademarks and copyrights. The repository contains no game assets, graphics,
-> sound, maps or flavour text. Parts of the toolchain (the harvester, the code-reading tools, the
-> clients) work on **your own legitimate copy of the game**, which stays outside the repository
-> (`original-data/` is git-ignored and guarded by a gate). The committed `packs/` hold gameplay data
-> (numbers and names) harvested from the game's tables and labelled public sources; the tests use
-> invented, synthetic content.
+> Magic* trademarks and copyrights. The repository contains no game assets, graphics, sound, maps or
+> flavour text. **To play you need your own legitimate copy of the game**, Heroes of Might and Magic
+> III Complete, which the client only reads. The harvester and the code-reading tools work on it
+> too; it stays outside the repository (`original-data/` is git-ignored and guarded by a gate). The
+> committed `packs/` hold gameplay data (numbers and names) harvested from the game's tables and
+> labelled public sources; the tests use invented, synthetic content.
 
 ## Why this engine is different
 
@@ -41,7 +42,7 @@ The programs, once released, are passed on under GPL version 3, which a library 
 ## Status
 
 The project is developed incrementally, in parallel work lanes ([docs/BACKLOG.md](docs/BACKLOG.md)
-has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-12-28.
+has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-12-29.
 
 Progress is the share of an epic's refined increments (**I**) or milestones (**M**) that are closed;
 epics whose later increments are still sketches grow as those get refined, so their bar can step back.
@@ -70,20 +71,20 @@ epics whose later increments are still sketches grow as those get refined, so th
 | [E25](docs/epics/E25-battle-ai-v2.md) | Battle AI v2: beat the faithful system actor | ai | `▓▓▓▓▓▓▓▓▓▓` 10 I done, open-ended | I10 closed (the ceiling: +0.085 possible against the fair actor, #2 holds +0.026); paused for E31 (done 2026-12-23); I11 (expert iteration) when it resumes |
 | [E11](docs/epics/E11-historical-rules.md) | Historical rules of RoE and AB | battle | `░░░░░░░░░░` planned | waits for the original media of the older editions |
 | [E31](docs/epics/E31-original-computer-player.md) | The original's computer player: the adventure AI read from the executable, faithful then fair | ai | `██████████` done (I1–I7) | 2026-12-23 (the adventure turns of `Heroes3.exe` ported as a policy, `h3_game::computer`: three traces equal to the original's on days 1 to 7; the fair variant, which knows only what its player may know, the default; fair against faithful 0.541 ± 0.038 on generated maps, where 0.5 is parity, 0.412 ± 0.049 on the six shipped 1v1 maps; both inside the turn budget on every shipped map) |
-| [E30](docs/epics/E30-custom-map-generator.md) | Custom map generator: maps made to configurable objectives (layout, then obstacles and objects, then games as the verdict) | rmg | `███████░░░` 5/7 I | I1 closed (2026-12-21: eleven objectives a layout is scored by, the baseline of the original's layouts, the float lab whose best search halves the original's cost, ADR-0032); I2 closed (2026-12-22: the objective layout in the engine and in `h3 rmg`, its cost 5.8 % for the original's 15.2 % over 4 736 cases); I3 closed (2026-12-22: the zones' sizes repaired, a better search, the sea drawn first, 3.3 %), the layout phase with it; I4 closed (2026-12-23: every finished map's balance and look judged, a failed one made again); I6 closed (2026-12-23: the fairest of several maps kept: by our own balance measure 13 % unfair for the original's 23 % with two players, 6 % by `sod:fair`); I5 (obstacles) being built; I7 (simulated games) prepared: its pilot of 5 716 games has not shown yet that the custom maps also play more evenly |
+| [E30](docs/epics/E30-custom-map-generator.md) | Custom map generator: maps made to configurable objectives (layout, then obstacles and objects, then games as the verdict) | rmg | `██████████` done (I1–I7) | I1 closed (2026-12-21: eleven objectives a layout is scored by, the baseline of the original's layouts, the float lab whose best search halves the original's cost, ADR-0032); I2 closed (2026-12-22: the objective layout in the engine and in `h3 rmg`, its cost 5.8 % for the original's 15.2 % over 4 736 cases); I3 closed (2026-12-22: the zones' sizes repaired, a better search, the sea drawn first, 3.3 %), the layout phase with it; I4 closed (2026-12-23: every finished map's balance and look judged, a failed one made again); I6 closed (2026-12-23: the fairest of several maps kept: by our own balance measure 13 % unfair for the original's 23 % with two players, 6 % by `sod:fair`); I5 closed (2026-12-29: nobody walks round a guard between zones except where the map leaves no other way, obstacles near guards moved where that is fairer); I7 closed (2026-12-29: 12 000 games between computer players on S and M, both presets meet all six goals; on M `sod:fair` plays more evenly than the original's maps by the rule fixed beforehand, but custom M maps leave more games undecided (22 to 23 % for 12 %), and over the decided games alone the lead is within chance) |
 | [E12](docs/epics/E12-map-objects.md) | The map objects' long tail: quests, information objects, the Sign, the Sanctuary, everything left on the map, the original computer's own map rules | adventure | `██████████` done (I1–I4) | 2026-12-22 |
 | [E13](docs/epics/E13-adventure-ai.md) | Adventure AI (hierarchical): a learned policy chooses goals, the fair computer player carries them out | ai | `░░░░░░░░░░` 0/1 I | I1 in progress (the goals' environment; the later increments are sketches) |
 | [E29](docs/epics/E29-hd-mod.md) | The HD mod's content: HD's layouts, interface extras and fix toggles, plain HD the reference | client, map-client | `░░░░░░░░░░` planned | refined (M1: the survey and the harness under HD; M2–M4 sketched); after E27 and E24 |
+| [E33](docs/epics/E33-simultaneous-turns.md) | Simultaneous turns without races, HD's timers and tournament rules, as choices of a network game | adventure, server, map-client, client | `░░░░░░░░░░` 0/6 M | refined 2026-12-29 (M1: the survey of HD and the measured waiting; M2–M6 sketched) |
 | [E28](docs/epics/E28-ranked-play.md) | Ranked play in the native client: login, ladders, matches, server browser | client | `░░░░░░░░░░` 0/4 M | refined 2026-12-21 (M1: the account and the ladders in the window, its T1 done with E22; M2–M4 sketched) |
 | [E32](docs/epics/E32-graphics-options.md) | Graphics options: per effect the original's look or a modern one (shadows, colour depth, text) | client, map-client | `░░░░░░░░░░` 0/6 M | refined 2026-12-21 (M1: the modern shadow in battle; M2–M6 sketched) |
 | [E21](docs/epics/E21-web-portal.md) | Web portal: a server's ladders, games and replays on the web, then ranked matches and the operator's page | web | `░░░░░░░░░░` 0/3 M | refined 2026-12-21 (M1: the open portal; M2, M3 sketched) |
-| [E22](docs/epics/E22-packaging-hosting.md) | Packaging and hosting: server archives, backup and upgrade, image, releases, later the clients | server, client | `███░░░░░░░` 1/4 M | M2 closed (backup, restore, upgrade); M1 (the server's archives, its checkpoint passed) and M4 (the player's package) built and waiting for the user's Windows machine, M3 (the image, the release workflow) for the first release, which waits for the user's hand test of the client on a server (built: TCP/IP) and for the project's own name; all tried on GitHub's machines, nothing is published |
+| [E22](docs/epics/E22-packaging-hosting.md) | Packaging and hosting: server archives, backup and upgrade, image, releases, later the clients | server, client | `███░░░░░░░` 1/4 M | M2 closed (backup, restore, upgrade); M1 (the server's archives, its checkpoint passed) and M4 (the player's package) built and waiting for the user's Windows machine, M3 (the image, the release workflow) for the first release, which waits for the user's hand test of the client on a server (built: TCP/IP); all tried on GitHub's machines, nothing is published |
 | [E18](docs/epics/E18-extensions.md) | HotA and WoG playable together: the extension shape (ranking, game options, switches, counts) | shared, then the owning lanes | `██████████` done | 2026-12-01 (ADR-0031; the counts' fixes in the lanes' inboxes) |
 | [E35](docs/epics/E35-wog.md) | WoG's content: In the Wake of Gods as a `wog` pack set, its scripts ported natively | wog, then the domain lanes | `█████░░░░░` 1/2 I | I1 closed (the catalogue, the diff, the survey, the oracle ERA 2.304, the ADR draft; the cut, WOG-Q5); I2 (the `wog` pack and the options) refined, 3–14 cut (ERA's layer, the core, the options, the computer player, the clients, the generator, WoG with HotA); E18's shape folded in; I2 started with T2a, the lane's paths and the readers (WOG-Q6), the rest after the base game |
 | [E34](docs/epics/E34-hota.md) | HotA's content: Horn of the Abyss 1.8.1 as its own edition | hota, then the domain lanes | `█████░░░░░` 1/2 M | M1 closed (the reading, the survey, the harness under HotA); M2 (the `hota` pack) refined, M3–M7 sketched; the building after the base game and E18 (HotA and WoG together) |
 
-Not started yet (sketches in the backlog): HD's simultaneous turns and tournament features (E33),
-campaigns (E20), save import (E19).
+Not started yet (sketches in the backlog): campaigns (E20), save import (E19).
 
 ## Quick start
 

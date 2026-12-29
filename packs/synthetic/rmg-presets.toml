@@ -7,6 +7,7 @@ tries = 2
 attempts = 3
 look = 2500
 gate_room = 30
+passages_hold = false
 
 [preset.work]
 partition_units_on = { small = [1000, 2000], medium = [3000, 4000], large = [5000, 6000], extra_large = [7000, 8000] }
@@ -19,6 +20,10 @@ partition_units_off = { small = [3, 2], medium = [1, 0], large = [0, 4], extra_l
 [preset.recounts]
 partition_units_on = { small = [5, 6], medium = [7, 8], large = [9, 10], extra_large = [0, 11] }
 partition_units_off = { small = [4, 7], medium = [6, 9], large = [8, 12], extra_large = [13, 0] }
+
+[preset.moves]
+partition_units_on = { small = [10, 20], medium = [30, 40], large = [50, 60], extra_large = [70, 80] }
+partition_units_off = { small = [12, 22], medium = [32, 42], large = [52, 62], extra_large = [72, 82] }
 
 [preset.sea.normal.partition_units_on]
 small = { chance = [2500, 2600], share = [[500, 1500], [600, 1700]] }
@@ -68,6 +73,7 @@ key = "synthetic:strict"
 tries = 3
 attempts = 1
 gate_room = 0
+passages_hold = true
 
 [preset.work]
 partition_units_on = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
@@ -78,6 +84,10 @@ partition_units_on = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_la
 partition_units_off = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 
 [preset.recounts]
+partition_units_on = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+partition_units_off = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+
+[preset.moves]
 partition_units_on = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 partition_units_off = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 
@@ -133,3 +143,7 @@ partition_units_off = { small = [2, 1], medium = [4, 3], large = [6, 5], extra_l
 [variant.recounts]
 partition_units_on = { small = [9, 10], medium = [11, 12], large = [13, 14], extra_large = [15, 16] }
 partition_units_off = { small = [10, 9], medium = [12, 11], large = [14, 13], extra_large = [16, 15] }
+
+[variant.moves]
+partition_units_on = { small = [15, 25], medium = [35, 45], large = [55, 65], extra_large = [75, 85] }
+partition_units_off = { small = [25, 15], medium = [45, 35], large = [65, 55], extra_large = [85, 75] }

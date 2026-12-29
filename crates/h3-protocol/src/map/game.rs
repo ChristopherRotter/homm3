@@ -73,7 +73,9 @@ pub(crate) use command::place_to_engine;
 pub use command::{cast_reject, command, command_to_engine, reject};
 pub use event::{ended, events};
 pub use manifest::{host_rules, key_tables, manifest, map_offer, offer_clock};
-pub use query::{answer, book_spell, glance, held, moves, puzzle, rumour, town_screen, trade_held};
+pub use query::{
+    answer, book_spell, glance, held, moves, puzzle, rumour, tile_glance, town_screen, trade_held,
+};
 pub use world::{world_effect, world_view};
 
 /// What `viewer` may know of the game, on the wire (`h3_game::observe`).
@@ -263,9 +265,9 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         heroes,
         hero_looks,
         hero_list,
+        town_list,
         adventure,
         towns,
-        town_list,
         garrisons,
         tavern,
         battle,
@@ -318,9 +320,9 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         heroes: heroes.iter().map(hero_info).collect(),
         hero_looks: looks_wire(hero_looks),
         hero_list: hero_list.iter().map(|hero| hero.raw()).collect(),
+        town_list: town_list.iter().map(|town| town.raw()).collect(),
         adventure: adventure_view(adventure),
         towns: towns.iter().map(town).collect(),
-        town_list: town_list.iter().map(|town| town.raw()).collect(),
         garrisons: map_garrisons(garrisons),
         tavern: tavern.each_ref().map(|view| view.as_ref().map(tavern_hero)),
         battle: battle.as_ref().map(crate::map::observation),

@@ -459,7 +459,7 @@ impl Store {
         }
         let named = match named(&self.data) {
             Ok(named) => named,
-            Err(e) => return eprintln!("h3-server: stored maps all kept: {e}"),
+            Err(e) => return say!("stored maps all kept: {e}"),
         };
         for name in names {
             if Key::of_file(&name).is_some_and(|key| !named.contains(&key)) {
@@ -474,7 +474,7 @@ impl Store {
         match named(&self.data) {
             Ok(named) if named.contains(&key) => {}
             Ok(_) => removed(&file(&self.data, key)),
-            Err(e) => eprintln!("h3-server: stored map {} kept: {e}", key.file()),
+            Err(e) => say!("stored map {} kept: {e}", key.file()),
         }
     }
 }
@@ -509,7 +509,7 @@ fn named(data: &Path) -> Result<BTreeSet<Key>, String> {
 fn removed(path: &Path) {
     match fs::remove_file(path) {
         Err(e) if e.kind() != io::ErrorKind::NotFound => {
-            eprintln!("h3-server: stored map {}: {e}", path.display());
+            say!("stored map {}: {e}", path.display());
         }
         _ => {}
     }

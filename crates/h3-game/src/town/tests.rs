@@ -487,6 +487,7 @@ pub(super) fn town_object(
         monster: None,
         guards: None,
         scenery: Scenery::Ownable,
+        class: 98,
         holds: Holds::Town {
             formation: Formation::Loose,
         },

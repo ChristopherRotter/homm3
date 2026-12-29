@@ -77,6 +77,7 @@ fn type_of(rules: &Rules, k: &str) -> ObjectTypeId {
 fn placed(rules: &Rules, k: &str, at: Pos) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: at,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

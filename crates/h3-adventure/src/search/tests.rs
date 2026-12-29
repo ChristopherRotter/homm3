@@ -186,6 +186,7 @@ fn object(rules: &Rules, k: &str, at: Pos, owner: Option<PlayerId>, holds: Holds
         } else {
             Scenery::default()
         },
+        class: 0,
         anchor: at,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

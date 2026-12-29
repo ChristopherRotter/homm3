@@ -5,7 +5,6 @@
 //! the static map's since T124b1 (`state::banks`), the visit, the battle and the reward since
 //! T124b2 (ADV-BNK-003 to -005, the same module).
 
-use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use h3_content::{ArtifactClass, ContentKey, CreatureTypeId};
@@ -21,9 +20,13 @@ use super::{ObjectKind, Scope};
 /// survey `docs/rules/surveys/E08-banks.md` §2).
 pub const BANK_LEVELS: usize = 4;
 
-/// The most guard stacks a bank's level names before the split: the original's four count
-/// columns (`CrBanks.txt`'s columns 3, 6, 8 and 10; survey §2).
-pub const BANK_GUARDS: usize = 4;
+/// The most guard stacks a bank's level names before the split: the seven of the original's level
+/// record (types at +0x0, counts at +0x1C; survey §2), of which `CrBanks.txt` fills four; HotA's
+/// banks fill up to six (E34 M2 T2c3a).
+pub const BANK_GUARDS: usize = 7;
+
+/// The fewest named stacks that stand as they are (survey §3): fewer are split into five.
+const BANK_UNSPLIT: usize = 4;
 
 /// The largest count of a bank's reward creature: the original keeps it in a signed byte (the
 /// level's +0x58, the record's +0x58; survey §2).
@@ -57,8 +60,8 @@ pub enum BankQuestion {
 pub struct BankLevel {
     /// The chance of this level, in percent; a type's levels' chances add up to 100.
     pub chance: u8,
-    /// The guards in the table's order before the split: one to [`BANK_GUARDS`] distinct
-    /// creatures, none a war machine, each count from 1 to the part's `max_stack_count`.
+    /// The guards in the table's order before the split: one to [`BANK_GUARDS`] stacks, none of a
+    /// war machine, each count from 1 to the part's `max_stack_count`.
     pub guards: Vec<(CreatureTypeId, u32)>,
     /// The chance, in percent (0 to 100), that the split's upgrade slot is upgraded.
     pub upgrade: u8,
@@ -105,7 +108,7 @@ impl ObjectKind {
 pub struct BankLevelDef {
     /// The chance, in percent: from 1, a type's levels' together 100.
     pub chance: u8,
-    /// The guards: one to [`BANK_GUARDS`] distinct core creatures, none a war machine, each count
+    /// The guards: one to [`BANK_GUARDS`] stacks of core creatures, none a war machine, each count
     /// from 1 (and at most `max_stack_count`, checked when every pack is in).
     pub guards: Vec<(ContentKey, u32)>,
     /// The upgrade chance, at most 100.
@@ -179,11 +182,8 @@ fn compile_level(scope: &Scope<'_>, def: &BankLevelDef) -> Compiled<BankLevel> {
         Ok(resources) => resources,
         Err(reason) => return Ok(Err(reason)),
     };
-    let distinct = guards.iter().map(|g| g.0).collect::<BTreeSet<_>>().len() == guards.len();
     Ok(if !(1..=BANK_GUARDS).contains(&guards.len()) {
-        Err("a bank's level has no guard or more than four")
-    } else if !distinct {
-        Err("a bank's level names a guard twice")
+        Err("a bank's level has no guard or more than seven")
     } else if guards.iter().any(|g| scope.war_machine(g.0)) {
         Err("a bank's guard is a war machine")
     } else if guards.iter().any(|g| g.1 == 0) {
@@ -209,7 +209,7 @@ fn compile_level(scope: &Scope<'_>, def: &BankLevelDef) -> Compiled<BankLevel> {
 /// The stacks a level's guards stand as after the split (survey §3, ADV-BNK-002): five for one
 /// to three named stacks (their counts divided into the empty slots), else the named ones.
 pub(crate) const fn bank_stacks(guards: usize) -> usize {
-    if guards < BANK_GUARDS { 5 } else { guards }
+    if guards < BANK_UNSPLIT { 5 } else { guards }
 }
 
 /// A bank's levels, once the part's bounds are known: every guard count at most

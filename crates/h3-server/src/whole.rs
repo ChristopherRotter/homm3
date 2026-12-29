@@ -930,7 +930,7 @@ impl Prepared {
         let written = Writer::reopen(&path, complete)
             .and_then(|mut j| j.append_game(session.drain_entries()).map(|()| j));
         let unwritten = |e: std::io::Error| {
-            eprintln!("h3-server: game {game}: the journal does not write ({e}): not restored");
+            say!("game {game}: the journal does not write ({e}): not restored");
             lock(registry).stopped(game, None);
         };
         let mut journal = written.map_err(unwritten).ok()?;
@@ -957,7 +957,7 @@ impl Prepared {
                 return None;
             }
             Fate::Unstarted if listing.is_none() => {
-                eprintln!("h3-server: game {game} loaded");
+                say!("game {game} loaded");
                 return Some((session, journal));
             }
             Fate::Unstarted => {
@@ -986,7 +986,7 @@ impl Prepared {
             lock(registry).reopen_map(self.origin, info, hosted);
             drop(done);
         }
-        eprintln!("h3-server: game {game} restored");
+        say!("game {game} restored");
         Some((session, journal))
     }
 
@@ -1008,12 +1008,12 @@ impl Prepared {
             let (path, complete) = (journal.path().to_path_buf(), journal.len());
             drop(journal);
             if self.stores.saves.keep(game, &path) {
-                eprintln!("h3-server: game {game}: nobody is in it: it stops, kept for its saves");
+                say!("game {game}: nobody is in it: it stops, kept for its saves");
                 return Ok(None);
             }
             journal = Writer::reopen(&path, complete)?;
         }
-        eprintln!("h3-server: game {game}: nobody is in it, and it has no save: it is over");
+        say!("game {game}: nobody is in it, and it has no save: it is over");
         session.forsaken(out);
         journal.append_game(session.drain_entries())?;
         Ok(Some(journal))
@@ -1096,12 +1096,12 @@ impl Prepared {
             elapse(session, &mut Vec::new());
             session.flush_time();
             if let Err(e) = append(journal, session) {
-                eprintln!("h3-server: game {game}: the journal does not write ({e}) at the stop");
+                say!("game {game}: the journal does not write ({e}) at the stop");
             }
         };
         elapse(&mut session, &mut out);
         if let Err(e) = append(&mut journal, &mut session) {
-            eprintln!("h3-server: game {game}: the journal does not write ({e}): it stops");
+            say!("game {game}: the journal does not write ({e}): it stops");
             return stop(&conns, registry, game);
         }
         // A restored game whose journal ends at the command that voided it, or one the computer's
@@ -1117,7 +1117,7 @@ impl Prepared {
         let timer = match timer {
             Ok(timer) => timer,
             Err(e) => {
-                eprintln!("h3-server: game {game}: no timer ({e}): it stops");
+                say!("game {game}: no timer ({e}): it stops");
                 return stop(&conns, registry, game);
             }
         };
@@ -1223,8 +1223,8 @@ impl Prepared {
                                 return turn_away(&mut inbox, GoodbyeReason::Abandoned);
                             }
                             Err(e) => {
-                                eprintln!(
-                                    "h3-server: game {game}: the journal does not write ({e}): it \
+                                say!(
+                                    "game {game}: the journal does not write ({e}): it \
                                      stops"
                                 );
                                 return stop(&conns, registry, game);
@@ -1247,7 +1247,7 @@ impl Prepared {
                 empty_since.or_else(|| Some(Instant::now()))
             };
             if let Err(e) = append(&mut journal, &mut session) {
-                eprintln!("h3-server: game {game}: the journal does not write ({e}): it stops");
+                say!("game {game}: the journal does not write ({e}): it stops");
                 return stop(&conns, registry, game);
             }
             // The automatic saves of the seats whose turns ended, and those asked for (E24 M8, the
@@ -1257,7 +1257,7 @@ impl Prepared {
             {
                 let due = Turns::due(&mut turns, &session);
                 if let Err(e) = self.save((&mut session, journal), (due, asked), &mut out) {
-                    eprintln!("h3-server: game {game}: the journal does not write ({e}): it stops");
+                    say!("game {game}: the journal does not write ({e}): it stops");
                     return stop(&conns, registry, game);
                 }
             }
@@ -1306,7 +1306,7 @@ impl Prepared {
                 self.discard(journal);
                 lock(registry).leave(game);
                 turn_away(&mut inbox, GoodbyeReason::Abandoned);
-                return eprintln!("h3-server: game {game} abandoned before it started");
+                return say!("game {game} abandoned before it started");
             }
             let now = status(&session);
             let accounts = owned(&session);
@@ -1329,7 +1329,7 @@ impl Prepared {
                 (idle, registry.signal())
             };
             if left_all {
-                return eprintln!("h3-server: game {game} ended: its seats and spectators left");
+                return say!("game {game} ended: its seats and spectators left");
             }
             // A drain or a stop the full inbox missed (M2 T5e's review).
             let started = session.started();
@@ -1410,7 +1410,7 @@ impl Prepared {
         let session = match session {
             Ok(session) => session.named(self.names.clone(), offer.info.saves),
             Err(e) => {
-                eprintln!("h3-server: game {game} of `{}` not created: {e}", offer.id);
+                say!("game {game} of `{}` not created: {e}", offer.id);
                 lock(registry).leave(game);
                 return None;
             }
@@ -1429,7 +1429,7 @@ impl Prepared {
         match journal {
             Ok(journal) => Some((session, journal)),
             Err(e) => {
-                eprintln!("h3-server: game {game} not created: {e}");
+                say!("game {game} not created: {e}");
                 lock(registry).leave(game);
                 None
             }

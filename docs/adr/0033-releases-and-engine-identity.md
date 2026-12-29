@@ -1,7 +1,8 @@
 # ADR-0033: Releases and the engine's identity (E22)
 
 - Status: Accepted (user, 2026-12-22, SRV-Q45 point 7: the draft confirmed at E22 M1's checkpoint for
-  the versions below 1.0, SemVer from 1.0 on added; numbered and moved here the same day)
+  the versions below 1.0, SemVer from 1.0 on added; numbered and moved here the same day); point 7
+  amended 2026-12-28 (the user, Q2: the project's name)
 - Date: 2026-12-21
 - Deciders: the user (E22's decisions 4 to 8, SRV-Q42; SRV-Q43 to SRV-Q47) + the server lane's session
   (E22 M1 T1: the static build's trial)
@@ -65,9 +66,12 @@ the new rules, and only a state hash may notice.
 7. **What a release holds**: a server's archive per target (x86_64 and aarch64 Linux, x86_64 Windows)
    and an image, each with all packs, the harvested ones too (ADR-0009, amendment 2), the licence,
    the notices and where the commit's source is; clients as portable archives, without an installer.
-   Nothing of the original game. The project gets a name of its own before the first release (Q2, open;
-   until then `homm3` and `h3`, marked as unofficial). The programs are passed on under GPL version 3,
-   the source stays GPL-2.0-or-later (ADR-0009, SRV-Q43).
+   Nothing of the original game. The project gets a name of its own before the first release (Q2).
+   *Amended 2026-12-28 (the user, Q2):* it is **HoMMage**, "an unofficial rules engine for Heroes III";
+   what a release leaves with a player or a host is called `hommage` (the programs `hommage` and
+   `hommage-server`, the archives, the image, the service, the links' scheme `hommage://`, the player's
+   folder); the repository, the crates and what is on the wire or in a file keep their names. The
+   programs are passed on under GPL version 3, the source stays GPL-2.0-or-later (ADR-0009, SRV-Q43).
 8. **Where it comes from**: GitHub Releases and GitHub's container registry, built by a workflow the
    user approves each time, the origin of each file attested by GitHub. No signing key is kept. A
    published release is never changed (GitHub's immutability, SRV-Q44), and **only the newest one gets

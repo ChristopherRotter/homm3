@@ -12,7 +12,8 @@
 # h3-client.map, the linker's list of what is in the program (packaging/notices.py --map compares it
 # with the licences' notices). It prints the program's path as its only line on standard output. The
 # build's intermediate files go to clients/target/ (or CARGO_TARGET_DIR). A last line on standard
-# error says which glibc the program asks for.
+# error says which glibc the program asks for. The program's name is cargo's; in the archive it is
+# `hommage` (archive-client.sh).
 #
 # No static musl program, unlike the server: SDL 3 is linked statically, but it loads the
 # system's window, graphics and sound libraries as it runs, which are glibc's.
@@ -101,7 +102,7 @@ target_dir=${CARGO_TARGET_DIR:-$root/clients/target}
 if [ "$container" = true ]; then
     engine=${CONTAINER_ENGINE:-docker}
     command -v "$engine" > /dev/null || fail "no $engine: --container needs Docker or Podman"
-    image=homm3-client-build
+    image=hommage-client-build
     "$engine" build --quiet --tag "$image" --file "$here/Containerfile" "$here" >&2 ||
         fail "the build image did not build"
     cargo fetch --locked --target "$target" >&2
@@ -139,7 +140,7 @@ fi
 
 # No path of the machine it was built on in the program: a panic names its source file, and so do
 # SDL's checks (the C compiler's prefix maps). The last prefix that matches wins.
-remapped=("$root=/homm3" "$cargo_home=/cargo")
+remapped=("$root=/hommage" "$cargo_home=/cargo")
 flags=()
 cflags=
 for map in "${remapped[@]}"; do

@@ -28,10 +28,10 @@
 //!   plays a hidden battle's human sides (Quick Combat, GAM-BAT-017: [`Host::settle`]), a question
 //!   there told the seats ([`Told::Asked`]).
 //! - **S**, the hot seat's own (one screen for several humans, no counterpart over a server):
-//!   [`Local`]'s own methods, outside the trait: another human's level-up answered by its default
-//!   ([`Local::answer_default`]), the starts as drawn and Restart's setup ([`Local::drawn`],
-//!   [`Local::restarted`]), Save's game ([`Local::saved`]) and the game's replay
-//!   ([`Local::replay`]).
+//!   [`Local`]'s own methods, outside the trait: the starts as drawn and Restart's setup
+//!   ([`Local::drawn`], [`Local::restarted`]), Save's game ([`Local::saved`]), the game's replay
+//!   ([`Local::replay`]) and, in a game with no window, a human's decision answered by its default
+//!   ([`Local::answer_default`]).
 //!
 //! *Provisional* (T1b, agent decisions): the hot seat holds a [`Local`] and its seats' side calls
 //! it through [`Host`] alone, the S reads through `Local`'s own methods; the host keeps each

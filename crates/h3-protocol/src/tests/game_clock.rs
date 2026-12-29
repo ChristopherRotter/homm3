@@ -452,6 +452,10 @@ fn a_battle_against_a_monster_runs_on_and_is_played_out_at_the_turns_end() {
     let mut out = Vec::new();
     assert_eq!(s.deadline(), Some(15_000));
     s.elapse(61_000, &mut out);
+    // A battle longer than one call's steps goes on at the next readings, due at once.
+    while s.deadline() == Some(61_000) {
+        s.elapse(61_000, &mut out);
+    }
     let entries: Vec<GameEntry> = s.drain_entries().collect();
     assert_eq!(entries[0], GameEntry::Elapsed(60_000));
     let system: Vec<&h3_game::GameCommand> = entries[1..]
