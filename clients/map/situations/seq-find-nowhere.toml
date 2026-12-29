@@ -1,0 +1,10 @@
+# Two finds told (E24 L1; clients/map/sequences.toml `find-nowhere`; E24-design-last.md §9.16): a one-way
+# monolith's exit above Red's hero (ADVEVENT 70) and a Subterranean Gate without a pair (its entrance
+# (7, 4); 153).
+size = 36
+terrain = "grass"
+heroes = [{ at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXmx1b0.def", at = [5, 4] }, { def = "AvTCave.def", at = [8, 4] }]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

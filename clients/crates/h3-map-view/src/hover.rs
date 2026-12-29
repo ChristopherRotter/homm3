@@ -126,6 +126,15 @@ pub struct Facts {
     /// hero's u16 +0x55 and +0xCD); none without a hero selected or in a live part written
     /// before.
     pub standing: Option<i32>,
+    /// The objects that refuse the selected hero for more than knowing what they teach, by the
+    /// original's tests (E24 L1, E24-design-last.md §9.13; a recording's alone: play's refusals are
+    /// the visit's own, `crate::engine::visits`): 1 a Shrine without a Spell Book worn, 2 one whose
+    /// spell is above its Wisdom, 3 a Witch Hut with eight skills known
+    /// ([`crate::finds::Find::refused`]).
+    pub refused: BTreeMap<usize, u8>,
+    /// The selected hero's backpack is full (`hero_backpack_count` 0x4D90C0 at 64; E24 L1, a
+    /// recording's alone, [`crate::finds::Find::backpack`]).
+    pub full_backpack: bool,
     /// The contents of the objects of the owners' and contents' hints (E24 M3 T6a2b, design
     /// §4.12), by object: a mine's, a creature bank's, a Shrine's, a Tree of Knowledge's, a Witch
     /// Hut's, a Seer's Hut's and a Quest Guard's; none for a live part written before.
@@ -171,6 +180,24 @@ pub struct Marks {
     pub known: bool,
 }
 
+/// What the hints read of the viewer's game with one of its heroes selected (E24 L1,
+/// E24-design-last.md §9.15, `MCL-STUB-23` lifted): the marks and the contents the engine's view
+/// holds as the hero stands ([`crate::engine::learnt`]), which come with the host's reach
+/// ([`crate::reach::Hosted::hints`]); laid over the start's by [`Hover::learn`].
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Learnt {
+    /// Per map object, as [`Facts::visits`].
+    pub visits: Vec<Visit>,
+    /// As [`Facts::contents`].
+    pub contents: BTreeMap<usize, Content>,
+}
+
+/// The classes of [`VISITS`] whose mark the hint shows only with a hero selected (design §4.11).
+pub(crate) const BY_HERO: [u32; 27] = [
+    4, 11, 14, 22, 23, 28, 30, 31, 32, 38, 39, 41, 47, 48, 49, 51, 52, 56, 61, 63, 64, 92, 94, 96,
+    100, 107, 110,
+];
+
 /// The live part's `[hover]` table as it is written.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -191,6 +218,10 @@ struct Written {
     scopes: Vec<(u8, u16)>,
     #[serde(default)]
     standing: Option<i32>,
+    #[serde(default)]
+    refused: Vec<(usize, u8)>,
+    #[serde(default)]
+    full_backpack: u8,
     #[serde(flatten)]
     contents: contents::Written,
 }
@@ -253,7 +284,9 @@ impl Facts {
     /// per object: known 0 or 1, the mark -1 none, 0 not visited, 1 visited; left out none
     /// known), since E24 M5 T10d `scopes` ([`Scope`]: `[[kind, key], ...]`, one per object: 0
     /// no mark, 1 the object's own, 2 the once-mark `key`'s, 3 the type `key`'s timed mark; left
-    /// out, none), since E24 M5 T9c1 `standing` (left out, none), since T6a2b the contents' lists ([`contents::Written`]; left out, none). None when
+    /// out, none), since E24 M5 T9c1 `standing` (left out, none), since E24 L1 `refused`
+    /// (`[[object, reason], ...]`; left out, none) and `full_backpack` (1; left out, not), since
+    /// T6a2b the contents' lists ([`contents::Written`]; left out, none). None when
     /// a part is missing or wrong.
     #[must_use]
     pub fn read(
@@ -348,6 +381,8 @@ impl Facts {
                 })
                 .collect::<Option<_>>()?,
             standing: w.standing,
+            refused: w.refused.into_iter().collect(),
+            full_backpack: flag(w.full_backpack)?,
             contents,
         })
     }
@@ -599,6 +634,23 @@ pub(crate) fn monster_text(texts: &Catalogue, creature: u32, count: u32) -> Stri
 }
 
 impl Hint {
+    /// The hint with no hero selected (E24 L1: a town chosen in the view): a mark a hero keeps not
+    /// shown (design §4.11), the name alone where nothing else is known.
+    #[must_use]
+    pub fn unselected(self) -> Self {
+        match self {
+            Self::Visits { class, bonus, .. } if BY_HERO.contains(&class) => match bonus {
+                None => Self::Object(class),
+                bonus => Self::Visits {
+                    class,
+                    bonus,
+                    visited: None,
+                },
+            },
+            hint => hint,
+        }
+    }
+
     /// The hint's text by `texts`, a hero's own names `names` (the map's, by type).
     #[must_use]
     pub fn text(&self, names: &BTreeMap<u8, String>, texts: &Catalogue) -> String {
@@ -1017,13 +1069,33 @@ impl Hover {
         }
     }
 
-    /// Object `object` visited in the view as `marks` tells (E24 M5 T10d, `MCL-STUB-23` narrowed: a
-    /// find's visit, as its boxes close): marked, each object sharing its mark ([`Scope`]) with
-    /// it; its kind known, each object of its class and subclass with it. An object whose hint
+    /// What the engine's view holds of the objects with the selected hero as it stands (E24 L1,
+    /// E24-design-last.md §9.15: [`Learnt`]) in place of what the hints read before: an asked
+    /// object's mark, a Keymaster's Tent's, one a battle dropped, another hero's, a Shrine's spell
+    /// and a mine's guards.
+    pub fn learn(&mut self, learnt: &Learnt) {
+        let held = self.facts.visits.len();
+        self.facts.visits.clone_from(&learnt.visits);
+        self.facts.visits.resize(held, Visit::default());
+        self.facts.contents.clone_from(&learnt.contents);
+    }
+
+    /// Object `object`'s guards as they stand now (E24 L1, `MCL-STUB-25` lifted: `GuardsChanged`: a
+    /// mine's or a bank's beaten, a mine's its owner left): none, or a stack of their creature with
+    /// the first count of their word; an object of another kind as it is.
+    pub fn guards(&mut self, object: usize, now: Option<(u32, u32)>) {
+        if let Some(Content::Mine { guards, .. } | Content::Bank { guards, .. }) =
+            self.facts.contents.get_mut(&object)
+        {
+            *guards = now.into_iter().collect();
+        }
+    }
+
+    /// Object `object` visited in the view as `marks` tells (E24 M5 T10d: a find's visit, as its boxes close): marked, each object sharing its mark ([`Scope`])
+    /// with it; its kind known, each object of its class and subclass with it. An object whose hint
     /// shows no mark gets none; without the scopes (a recording's live part) the object alone,
-    /// where its hint shows a mark.
-    // stub: MCL-STUB-23 (a once-mark a battle in the view drops stays marked; an asked object's
-    // mark and a Keymaster's Tent's key not followed: until the next view)
+    /// where its hint shows a mark. Until the hero's next reach brings the engine's own
+    /// ([`Hover::learn`]).
     pub fn mark(&mut self, object: usize, marks: Marks) {
         let kinds: BTreeMap<usize, (u32, u32)> = if marks.known {
             self.tiles

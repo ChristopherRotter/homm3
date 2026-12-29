@@ -27,7 +27,7 @@
 //!   yet: their hint is their name, as before a visit).
 //!   No rule is copied into the client for them (the user, 2026-11-19).
 
-use alloc::collections::BTreeSet;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec::Vec;
 
 use h3_adventure::{ObjectKind, ObjectTypeId};
@@ -40,7 +40,7 @@ use toml::{Table, Value};
 
 use super::{Creatures, int, row};
 use crate::art::MapArt;
-use crate::hover::{SEVERAL, SIZES, VISITS};
+use crate::hover::{self, BY_HERO, Learnt, SEVERAL, SIZES, VISITS, Visit};
 use crate::live::TOWN_CLASS;
 use crate::objects;
 use crate::status::town_name_value;
@@ -65,11 +65,6 @@ const WITCH_HUT: u32 = 113;
 const TENT: u32 = 10;
 /// The Fountain of Fortune: its bonus known by the player's own visit (design §4.11).
 const FORTUNE: u32 = 30;
-/// The classes of [`VISITS`] whose mark the hint shows only with a hero selected (design §4.11).
-const BY_HERO: [u32; 27] = [
-    4, 11, 14, 22, 23, 28, 30, 31, 32, 38, 39, 41, 47, 48, 49, 51, 52, 56, 61, 63, 64, 92, 94, 96,
-    100, 107, 110,
-];
 /// Of those, the ones a player's visit marks (the player record's bits, the Pyramid's word).
 const BY_PLAYER: [u32; 4] = [22, 39, 48, 63];
 /// The Water Wheel and the Windmill: a mark only once the player visited them.
@@ -147,13 +142,13 @@ pub(super) fn table(
         .iter()
         .map(|&(t, _, h)| row(&[i64::from(t), class_of(t), i64::from(own_name(h.id, t))]))
         .collect();
-    let selected = mine.first().map(|&(_, _, h)| h);
-    let own = selected.and_then(|h| h.own.as_ref());
-    let details = selected
-        .and_then(|h| info(h.id))
-        .and_then(|i| i.details.as_ref());
+    let seer = Seer::of(
+        observation,
+        mine.first().map(|&(_, _, h)| h.id),
+        (rules, sight.creatures),
+    );
+    let own = seer.own;
     let teams: Vec<i64> = super::teams(observation).map(i64::from).to_vec();
-    let kinds: BTreeSet<u16> = adventure.kinds.iter().copied().collect();
     let mut words = Vec::with_capacity(sight.views.len());
     let mut armed = Vec::with_capacity(sight.views.len());
     let mut visits = Vec::with_capacity(sight.views.len());
@@ -170,10 +165,6 @@ pub(super) fn table(
         };
         let level = object.anchor.level;
         let at_entrance = |p: &Pos| (i32::from(p.x), i32::from(p.y), p.level) == (ex, ey, level);
-        let reference = ObjectRef {
-            object_type: object.object_type,
-            anchor: object.anchor,
-        };
         let word = match class {
             MONSTER => object.monster.map_or(0, |m| first_count(m.count_word)),
             TOWN_CLASS => object
@@ -197,42 +188,10 @@ pub(super) fn table(
             _ => false,
         };
         armed.push(Value::Integer(i64::from(defended)));
-        let kind = rules
-            .adventure()
-            .object_type(ObjectTypeId::from_raw(object.object_type))
-            .map(|t| &t.kind);
-        let known = adventure
-            .known
-            .iter()
-            .find(|k| (k.object_type, k.anchor) == (object.object_type, object.anchor))
-            .map(|k| &k.known);
-        let player_visited = known.is_some() || object.visited;
-        let hero_visited = own.is_some_and(|o| marked(o, reference, kind));
-        let bonus = if class == FORTUNE {
-            known.is_some()
-        } else {
-            kinds.contains(&object.object_type)
-        };
-        let mark = if class == TENT {
-            let colour = u32::from(adventure.keys) >> subclass & 1;
-            i64::from(colour)
-        } else if BY_PLAYER.contains(&class) {
-            selected.map_or(-1, |_| i64::from(player_visited || hero_visited))
-        } else if BY_HERO.contains(&class) {
-            selected.map_or(-1, |_| i64::from(hero_visited))
-        } else if ONCE_VISITED.contains(&class) {
-            if player_visited { 1 } else { -1 }
-        } else if VISITS.contains(&class) && ![35, 104].contains(&class) {
-            i64::from(player_visited)
-        } else {
-            -1
-        };
-        visits.push(row(&[i64::from(bonus), mark]));
-        scopes.push(row(&scope(class, kind, object.object_type)));
-        let numbers = sight.creatures;
-        contents.add(
-            index, class, subclass, object, known, bonus, own, details, numbers,
-        );
+        let visit = seer.visit((index, class, subclass), object, &mut contents);
+        let mark = visit.visited.map_or(-1, i64::from);
+        visits.push(row(&[i64::from(visit.known), mark]));
+        scopes.push(row(&scope(class, seer.kind(object), object.object_type)));
     }
     let rows = art.size.saturating_mul(art.levels);
     // stub: MCL-Q37 (the tiles a monster guards: none in the record; in play the reach's)
@@ -257,6 +216,140 @@ pub(super) fn table(
     t.insert("scopes".into(), Value::Array(scopes));
     contents.insert(&mut t);
     t
+}
+
+/// What the hints read of the view `observation` with the viewer's hero `hero` selected (E24 L1,
+/// E24-design-last.md §9.15; none: a town, whose view shows no hero's mark), under `rules` and the
+/// creatures' numbers `creatures`: `objects` the map's objects the view shows, each its index, its
+/// class as the game loads it, its subclass and the view's, of `count`. None where the contents do
+/// not read (an index past the map's).
+#[must_use]
+pub fn learnt<'a>(
+    observation: &GameObservation,
+    hero: Option<u16>,
+    numbered: (&GameRuleset, &Creatures),
+    objects: impl Iterator<Item = (usize, u32, u32, &'a Object)>,
+    count: usize,
+) -> Option<Learnt> {
+    let seer = Seer::of(observation, hero, numbered);
+    let mut visits = alloc::vec![Visit::default(); count];
+    let mut contents = Contents::default();
+    for (index, class, subclass, object) in objects {
+        let visit = seer.visit((index, class, subclass), object, &mut contents);
+        (visits.get_mut(index).into_iter()).for_each(|slot| *slot = visit);
+    }
+    let mut table = Table::new();
+    contents.insert(&mut table);
+    let contents = hover::contents::read(table, count);
+    contents.map(|contents| Learnt { visits, contents })
+}
+
+/// A view's reader of what the hints show of its objects with one of its heroes selected (E24 L1:
+/// [`table`]'s, [`learnt`]'s).
+struct Seer<'a> {
+    observation: &'a GameObservation,
+    rules: &'a GameRuleset,
+    creatures: &'a Creatures,
+    /// The object kinds its team knows.
+    kinds: BTreeSet<u16>,
+    /// What its player learnt of the objects, by their type and anchor.
+    known: BTreeMap<(u16, u8, u16, u16), &'a Known>,
+    /// The selected hero, its own view and its details.
+    selected: bool,
+    own: Option<&'a OwnMapHero>,
+    details: Option<&'a HeroDetails>,
+}
+
+impl<'a> Seer<'a> {
+    fn of(
+        observation: &'a GameObservation,
+        hero: Option<u16>,
+        (rules, creatures): (&'a GameRuleset, &'a Creatures),
+    ) -> Self {
+        let adventure = &observation.adventure;
+        let mut heroes = adventure.heroes.iter();
+        let own = hero.and_then(|id| heroes.find(|h| h.id == id)?.own.as_ref());
+        let mut infos = observation.heroes.iter();
+        let details = hero.and_then(|id| infos.find(|i| i.id == id)?.details.as_ref());
+        Self {
+            observation,
+            rules,
+            creatures,
+            kinds: adventure.kinds.iter().copied().collect(),
+            known: (adventure.known.iter())
+                .map(|k| (place(k.object_type, k.anchor), &k.known))
+                .collect(),
+            selected: hero.is_some(),
+            own,
+            details,
+        }
+    }
+
+    /// The rules' kind of `object`.
+    fn kind(&self, object: &Object) -> Option<&'a ObjectKind> {
+        self.rules
+            .adventure()
+            .object_type(ObjectTypeId::from_raw(object.object_type))
+            .map(|t| &t.kind)
+    }
+
+    /// What the hint shows of `object`, the map's `index`, of `class` and `subclass`: its kind
+    /// known and its mark; its contents' row added to `contents`.
+    fn visit(
+        &self,
+        (index, class, subclass): (usize, u32, u32),
+        object: &Object,
+        contents: &mut Contents,
+    ) -> Visit {
+        let reference = ObjectRef {
+            object_type: object.object_type,
+            anchor: object.anchor,
+        };
+        let key = place(object.object_type, object.anchor);
+        let known = self.known.get(&key).copied();
+        let player_visited = known.is_some() || object.visited;
+        let kind = self.kind(object);
+        let hero_visited = self.own.is_some_and(|o| marked(o, reference, kind));
+        let bonus = if class == FORTUNE {
+            known.is_some()
+        } else {
+            self.kinds.contains(&object.object_type)
+        };
+        let visited = if class == TENT {
+            let keys = u32::from(self.observation.adventure.keys);
+            Some(keys >> subclass & 1 == 1)
+        } else if BY_PLAYER.contains(&class) {
+            self.selected.then_some(player_visited || hero_visited)
+        } else if BY_HERO.contains(&class) {
+            self.selected.then_some(hero_visited)
+        } else if ONCE_VISITED.contains(&class) {
+            player_visited.then_some(true)
+        } else if VISITS.contains(&class) && ![35, 104].contains(&class) {
+            Some(player_visited)
+        } else {
+            None
+        };
+        contents.add(
+            index,
+            class,
+            subclass,
+            object,
+            known,
+            bonus,
+            self.own,
+            self.details,
+            self.creatures,
+        );
+        Visit {
+            known: bonus,
+            visited,
+        }
+    }
+}
+
+/// An object's place in a map by its type `object_type` and anchor: level, row, column.
+fn place(object_type: u16, a: Pos) -> (u16, u8, u16, u16) {
+    (object_type, a.level, a.y, a.x)
 }
 
 /// The first count of the size word `word` (the view's, ADV-FOG-006): what the hint's

@@ -54,6 +54,12 @@ use serde::Deserialize;
 use crate::hover::{Content, Visit};
 use crate::live::{FoundStatus, Stack};
 
+pub mod gifts;
+pub mod plain;
+
+use gifts::{Gift, Lesson};
+use plain::Plain;
+
 /// The pictures' DEFs by type and the finds' numbers (the tables' `[map.finds]`; design §5.3,
 /// `message_box_picture` 0x4F4EB0).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -627,6 +633,8 @@ pub enum Find {
         visited: bool,
         /// The hero's spell points at their maximum or above.
         full: bool,
+        /// The spell points it gives: the maximum less the hero's (E24 L1).
+        mana: i32,
     },
     /// A mine (53, E24 M4 T2d1, design §5.6: `visit_mine` 0x4A39A0) not of the visitor's team
     /// and without guards: its resource (its record's +1, the live part's contents), told by
@@ -651,6 +659,15 @@ pub enum Find {
     /// record's, from its `ObjectEmpty`; `visit_refugee_camp` 0x4A4600): ADVEVENT 44 with the
     /// object's name, no picture.
     Deserted,
+    /// What an object of [`gifts::CLASSES`] gave, or that it held nothing (E24 L1).
+    Gift(Gift),
+    /// What a Scholar taught (E24 L1).
+    Lesson(Lesson),
+    /// An artifact or a Spell Scroll a full backpack leaves where it is (E24 L1:
+    /// [`gifts::BACKPACK`]).
+    Backpack,
+    /// A box of its text alone (E24 L1: [`plain`]).
+    Plain(Plain),
 }
 
 /// What a find's visit changes that the panels show (E24 M4 T2a2, *provisional*: the engine's
@@ -735,11 +752,15 @@ pub struct Told {
 /// T9c1 the Marletto Tower, the Garden of Revelation, the Idol of Fortune, the Library of
 /// Enlightenment and the Mercenary Camp; since T9c2 the luck, morale and movement objects,
 /// [`BONUSES`] and the Fountain of Fortune; since T9c3 the Magic Spring, the Sirens and the
-/// Stables).
-pub const CLASSES: [u32; 29] = [
-    5, 11, 14, 23, 28, 30, 31, 32, 38, 41, 48, 49, 51, 52, 56, 61, 64, 79, 88, 89, 90, 91, 92, 94,
-    96, 100, 110, 112, 113,
+/// Stables; since E24 L1 [`gifts::CLASSES`], the Scholar, a Prison, a one-way monolith's exit
+/// and a Subterranean Gate without a pair).
+pub const CLASSES: [u32; 44] = [
+    5, 11, 12, 14, 22, 23, 28, 29, 30, 31, 32, 38, 39, 41, 44, 48, 49, 51, 52, 55, 56, 61, 62, 64,
+    79, 81, 82, 86, 88, 89, 90, 91, 92, 93, 94, 96, 100, 101, 103, 105, 109, 110, 112, 113,
 ];
+
+/// The heroes a player has on the map at most (`visit_prison` 0x4A3F70).
+const MOST_HEROES: usize = 8;
 
 /// A luck, morale or movement object's box ([`Find::Bonus`], E24 M5 T9c2, design §5.44): its
 /// class, its box's key and its visited box's (ADVEVENT's), and the morale and luck its visit
@@ -988,6 +1009,7 @@ impl Find {
             49 => Self::Well {
                 visited,
                 full: false,
+                mana: 0,
             },
             // E24 M5 T9c3: each entrance its own word (`setup_magic_spring` 0x4C17C9).
             SPRING => Self::Spring {
@@ -1006,7 +1028,13 @@ impl Find {
                 upgrades: false,
                 army: [None; 7],
             },
-            _ => return None,
+            gifts::SCHOLAR => Self::Lesson(Lesson::of(word?)?),
+            // A hero with room for its prisoner ([`Find::crowded`] says otherwise).
+            plain::PRISON => Self::Plain(Plain::Freed),
+            plain::EXIT => Self::Plain(Plain::Exit),
+            // One with a pair leaps: a recording's `[[leap]]` ([`crate::timeline::Took`]).
+            plain::GATE => Self::Plain(Plain::Gate),
+            _ => Self::Gift(Gift::of(class, word?)?),
         })
     }
 
@@ -1104,16 +1132,6 @@ impl Find {
         }
     }
 
-    /// A Magic Well's find with the hero's spell points `full` (at their maximum or above: the
-    /// viewer's [`full_mana`]); any other find as it is.
-    #[must_use]
-    pub fn full(self, full: bool) -> Self {
-        match self {
-            Self::Well { visited, .. } => Self::Well { visited, full },
-            other => other,
-        }
-    }
-
     /// A Magic Spring's find for a hero whose spell points and maximum are `held` (E24 M5 T9c3:
     /// the live part's, the maximum [`max_mana`]'s; none known: below it): at twice the maximum
     /// or above full (`visit_magic_spring` 0x4A3690's `jl`), else the points that bring them
@@ -1129,7 +1147,62 @@ impl Find {
                     mana: twice.saturating_sub(mana).max(0),
                 }
             }
+            // A Magic Well's (`visit_magic_well` 0x4A3730): at the maximum or above full, else the
+            // points that bring them there (E24 L1).
+            (Self::Well { visited, .. }, Some((mana, most))) => Self::Well {
+                visited,
+                full: mana >= most,
+                mana: most.saturating_sub(mana).max(0),
+            },
             (other, _) => other,
+        }
+    }
+
+    /// A Shrine's or a Witch Hut's find that refuses the hero as the live part's `[hover]` facts tell
+    /// (E24 L1, [`crate::hover::Facts::refused`]: 1 no Spell Book worn, 2 a spell above its Wisdom, 3
+    /// eight skills known); none told, and any other find, as it is.
+    #[must_use]
+    pub fn refused(self, reason: Option<u8>) -> Self {
+        match (self, reason) {
+            (Self::Shrine { level, spell, .. }, Some(reason @ (1 | 2))) => Self::Shrine {
+                level,
+                spell,
+                refusal: Some(if reason == 1 {
+                    Refusal::NoBook
+                } else {
+                    Refusal::Wisdom
+                }),
+            },
+            (Self::WitchHut { skill, known, .. }, Some(3)) => Self::WitchHut {
+                skill,
+                known,
+                full: true,
+            },
+            (find, _) => find,
+        }
+    }
+
+    /// A Prison's find of a kingdom of `heroes` heroes on the map (E24 L1; `visit_prison` 0x4A3F70:
+    /// eight or more, the prisoner stays); any other find as it is.
+    #[must_use]
+    pub fn crowded(self, heroes: usize) -> Self {
+        match self {
+            Self::Plain(Plain::Freed) if heroes >= MOST_HEROES => Self::Plain(Plain::Crowded),
+            find => find,
+        }
+    }
+
+    /// The find of a hero whose backpack is `full` (E24 L1; `hero_backpack_count` 0x4D90C0 at 64 or
+    /// more, tested first by each handler): an artifact and a Spell Scroll left where they are
+    /// ([`Find::Backpack`]), a [`Gift`]'s artifact turned as its handler turns it
+    /// ([`Gift::full`]); any other find as it is.
+    #[must_use]
+    pub fn backpack(self, full: bool) -> Self {
+        match self {
+            Self::Artifact { .. } if full => Self::Backpack,
+            Self::Gift(gift) if full && gift.class == gifts::SCROLL => Self::Backpack,
+            Self::Gift(gift) if full => Self::Gift(gift.full()),
+            find => find,
         }
     }
 
@@ -1266,9 +1339,11 @@ impl Find {
             Self::Well {
                 visited: false,
                 full: false,
+                ..
             } => Self::Well {
                 visited: true,
                 full: true,
+                mana: 0,
             },
             Self::Sign { .. }
             | Self::Pile { .. }
@@ -1280,7 +1355,11 @@ impl Find {
             | Self::Observatory { .. }
             | Self::Deserted
             | Self::Asked { .. }
+            | Self::Lesson(_)
+            | Self::Backpack
+            | Self::Plain(_)
             | Self::Library { .. } => self.clone(),
+            Self::Gift(gift) => Self::Gift(gift.visited()),
         }
     }
 
@@ -1289,7 +1368,12 @@ impl Find {
     /// 0x49E170).
     #[must_use]
     pub const fn taken(&self) -> bool {
-        matches!(self, Self::Pile { .. } | Self::Artifact { .. })
+        match self {
+            Self::Pile { .. } | Self::Artifact { .. } | Self::Lesson(_) => true,
+            Self::Gift(gift) => gift.taken(),
+            Self::Plain(plain) => plain.taken(),
+            _ => false,
+        }
     }
 
     /// Where its handler shows both lists and the whole screen itself ([`Lists`]; E24 M5's
@@ -1318,8 +1402,8 @@ impl Find {
     /// Temple's morale, a pile's resource, an artifact's primary skills
     /// (`art`'s; since E24 M5 T9c3 a Magic Spring's spell points, the Sirens' experience and
     /// losses, the Stables' Champions); since E24 M4 T2c the Learning Stone's experience (`art`'s, its levels after its
-    /// box: `visit_learning_stone` 0x4A6330); nothing visited, nothing else (*provisional*: the
-    /// Well's spell points not shown, the viewer knowing no maximum).
+    /// box: `visit_learning_stone` 0x4A6330); since E24 L1 a [`Gift`]'s, a [`Lesson`]'s primary
+    /// skill and the Well's spell points; nothing visited, nothing else.
     #[must_use]
     pub fn gain(&self, art: &FindArt) -> Gain {
         let resources = |resource: i32, amount: i32| {
@@ -1409,6 +1493,26 @@ impl Find {
             },
             Self::Artifact { artifact } => Gain {
                 skills: art.skills_of(*artifact),
+                ..Gain::default()
+            },
+            // E24 L1: a scroll's item its spell, no artifact of the table.
+            Self::Gift(gift) => Gain {
+                resources: gift.resources,
+                skills: (gift.item)
+                    .filter(|_| gift.class != gifts::SCROLL)
+                    .map_or([0; 4], |item| art.skills_of(item)),
+                ..Gain::default()
+            },
+            Self::Lesson(Lesson::Primary { skill }) => Gain {
+                skills: core::array::from_fn(|s| i8::from(s == usize::from(*skill))),
+                ..Gain::default()
+            },
+            Self::Well {
+                visited: false,
+                full: false,
+                mana,
+            } => Gain {
+                mana: *mana,
                 ..Gain::default()
             },
             Self::Stone { visited: false } => Gain {
@@ -1629,6 +1733,10 @@ impl Find {
             Self::Lighthouse => alone("map.find.lighthouse"),
             Self::Observatory { fire: false } => alone("map.find.observatory"),
             Self::Observatory { fire: true } => alone("map.find.pillar"),
+            Self::Gift(gift) => gift.told(texts),
+            Self::Lesson(lesson) => lesson.told(texts),
+            Self::Backpack => alone(gifts::BACKPACK),
+            Self::Plain(plain) => alone(plain.key()),
             Self::Deserted => {
                 let camp = format!("object.{}", crate::asks::CAMP);
                 let name = texts.known(&camp, &Args::new()).unwrap_or_default();
@@ -1650,16 +1758,9 @@ fn primary_keys(skill: u8) -> (&'static str, &'static str) {
         .unwrap_or_default()
 }
 
-/// Whether a hero's spell points `mana` are at their maximum or above, its Knowledge `knowledge`
-/// (the bonuses' survey §10.3, HER-MAN-001: 10 times the Knowledge clamped to 1 to 99, times the
-/// Intelligence's factor; *provisional*: the viewer knows no hero's skills, so none).
-#[must_use]
-pub fn full_mana(mana: i32, knowledge: i8) -> bool {
-    mana >= max_mana(knowledge)
-}
-
-/// A hero's spell points' maximum by its Knowledge `knowledge` (as [`full_mana`]: 10 times the
-/// Knowledge clamped to 1 to 99; *provisional*: Intelligence's factor not known, so 1).
+/// A hero's spell points' maximum by its Knowledge `knowledge` (the bonuses' survey §10.3,
+/// HER-MAN-001: 10 times the Knowledge clamped to 1 to 99; *provisional*: Intelligence's factor
+/// not known, so 1).
 #[must_use]
 pub fn max_mana(knowledge: i8) -> i32 {
     10 * i32::from(knowledge.clamp(1, 99))

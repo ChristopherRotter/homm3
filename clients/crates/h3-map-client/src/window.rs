@@ -67,7 +67,7 @@ use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
 use h3_map_view::timeline::{
     self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, Hero, LevelBox, NextTurn, Rules,
-    Start, Typed, Unplayable,
+    SeenHero, Start, Typed, Unplayable,
 };
 use h3_map_view::town::played;
 use h3_map_view::town::sequence::BUILD_SAMPLE;
@@ -1689,6 +1689,24 @@ fn note_come_out(ids: &mut Vec<(u16, usize)>, heroes: &[Hero], came: &[(u16, Pos
     }
 }
 
+/// The hero `freed` from a Prison (E24 L1) noted in `ids` for its walks once it stands on the map
+/// among the view's `heroes` (the Prison's dissolve puts it there), its id by its type in the
+/// session's `view`; whether it does.
+fn note_freed(
+    ids: &mut Vec<(u16, usize)>,
+    heroes: &[Hero],
+    freed: &SeenHero,
+    view: impl FnOnce() -> Option<GameObservation>,
+) -> bool {
+    let stands = heroes.iter().any(|h| h.at == freed.hero.at);
+    if let Some(view) = stands.then(view).flatten() {
+        let info = (view.heroes.iter()).find(|i| i.hero_type == u16::from(freed.id));
+        let came = info.map(|i| (i.id, freed.hero.at));
+        note_come_out(ids, heroes, came.as_slice());
+    }
+    stands
+}
+
 /// Where the window's map is shown (E24 M5 T2b): a window of its own and the sound's device opened
 /// by the map (the command's), or a host's window and sound lent to it (the shell's, for play:
 /// [`crate::play`]), the sound handed back as the map ends, an error's end too.
@@ -2277,6 +2295,8 @@ pub(crate) fn reported(
     let mut opened: Vec<(usize, Decision)> = Vec::new();
     // The gains' combination questions (E24 M6 T6h, design-m6 §6.48).
     let mut gains = Gains::default();
+    // How many of the visits' freed heroes are noted (E24 L1).
+    let mut freed = 0;
     // The treasury the resource bar follows (E24 L1, `crate::purse`).
     let mut purse = crate::purse::Purse::default();
     // The Quest Log button's state, told the same way (E24 L9).
@@ -2621,13 +2641,16 @@ pub(crate) fn reported(
     }
     // How long a hand-over's cover's sound is heard, as last told the loop (E24 M6 T9, MCL-Q89):
     // before its first cover, then at each change (the volumes, the window's own key).
-    let cover = &tables.map.turn.cover;
+    // Since E24 L1 a monolith's too (its jump waits for it).
+    let waited_for = [&tables.map.turn.cover, &tables.map.cast.town_portal];
     let mut cover_heard = None;
     if session.is_some() {
-        let length = waited(audio.as_ref(), Some(cover), options.sounds);
-        hosted(&mut start).covers.push((0, length));
-        replay.cover_heard(0, length);
-        cover_heard = Some(length);
+        let lengths = waited_for.map(|name| waited(audio.as_ref(), Some(name), options.sounds));
+        hosted(&mut start).covers.push((0, lengths[0]));
+        hosted(&mut start).leaps.push((0, lengths[1]));
+        replay.cover_heard(0, lengths[0]);
+        replay.leap_heard(0, lengths[1]);
+        cover_heard = Some(lengths);
     }
     let mut cue_lines: Vec<String> = Vec::new();
     // The track the music plays as heard, for the cues' log (E24 M5 T6a: a fade's end shows as
@@ -3214,12 +3237,14 @@ pub(crate) fn reported(
         // review, F4-8).
         let mut regained = false;
         if let Some(told) = &mut cover_heard {
-            let length = waited(audio.as_ref(), Some(cover), options.sounds);
-            if length != *told {
+            let lengths = waited_for.map(|name| waited(audio.as_ref(), Some(name), options.sounds));
+            if lengths != *told {
                 let ms = clock.ms(win.ticks_ns());
-                hosted(&mut start).covers.push((ms, length));
-                replay.cover_heard(ms, length);
-                *told = length;
+                hosted(&mut start).covers.push((ms, lengths[0]));
+                hosted(&mut start).leaps.push((ms, lengths[1]));
+                replay.cover_heard(ms, lengths[0]);
+                replay.leap_heard(ms, lengths[1]);
+                *told = lengths;
             }
         }
         for &has_focus in win.focus_changes() {
@@ -3374,6 +3399,18 @@ pub(crate) fn reported(
             look.hardware = false;
             renew = true;
         }
+        // A prisoner freed noted for its walks (E24 L1).
+        if let Some(seen) = (start.took.freed.iter().flat_map(|(_, a)| &a.came)).nth(freed)
+            && let Some(s) = session.as_deref()
+            && note_freed(&mut ids, &replay.heroes(), seen, || s.closing_view())
+        {
+            freed += 1;
+        }
+        // What the bar shows at rest after each treasury told, for the report (E24 L1).
+        let map = replay.map();
+        let rest = map.idle() && replay.asked_at().is_none();
+        let bar = purse.rest(rest, replay.ran(), map.drawn().kingdom.resources);
+        lines.extend(bar.map(|said| format!("{} ms: {said}", replay.ran())));
         // The treasury as the last reply left it (E24 L1): what the visits' ends show on the bar.
         if let Some(s) = session.as_deref_mut()
             && let Some((at, have)) = purse.follow(s.treasury(), clock.ms(win.ticks_ns()))
@@ -6099,6 +6136,14 @@ pub(crate) fn reported(
                 let (reach, line) = reach_of(t, moves.as_ref(), &tables.map.walk.arrows)?;
                 lines.push(line);
                 let reach = Arc::new(reach);
+                // What its hints read with the hero there (E24 L1, `MCL-STUB-23` lifted).
+                let learnt = (id.zip(s.view()))
+                    .and_then(|(id, view)| painter.learnt(&view, id, s.rules()))
+                    .map(Arc::new);
+                if let Some(learnt) = learnt {
+                    hosted(&mut start).hints.push((stand, Arc::clone(&learnt)));
+                    replay.add_hints(stand, &learnt);
+                }
                 hosted(&mut start).reaches.push((stand, Arc::clone(&reach)));
                 // Asked as the view opened, the mouse over the map (E24 M8 T8a): the frame at 0, not
                 // shown yet, made with it.

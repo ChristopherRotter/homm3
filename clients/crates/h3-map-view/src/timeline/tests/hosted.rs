@@ -27,6 +27,11 @@ fn at(x: u8, y: u8) -> Pos {
 
 /// `walking`'s loop at hero speed 3, live with a host and no walk known, its hero selected.
 fn hosted() -> Loop {
+    Loop::start(rules(Bugs::Fixed), &asking()).unwrap()
+}
+
+/// [`hosted`]'s start.
+pub(super) fn asking() -> Start {
     let mut start = walking_start(3, Vec::new());
     start.live = true;
     start.heroes = start.hero.into_iter().collect();
@@ -38,11 +43,11 @@ fn hosted() -> Loop {
         ..KingdomHero::default()
     }];
     start.kingdom.selected = Selected::Hero(0);
-    Loop::start(rules(Bugs::Fixed), &start).unwrap()
+    start
 }
 
 /// The stand of the selected hero after `walks` walks.
-fn stand(walks: usize) -> Stand {
+pub(super) fn stand(walks: usize) -> Stand {
     Stand {
         hero: 0,
         walks,
@@ -54,7 +59,7 @@ fn stand(walks: usize) -> Stand {
 
 /// A reach of [`east_in_order`]'s path (the engine's paths come in their order, `Reach::of`), each
 /// tile at 100 points a step.
-fn east_reach() -> Arc<Reach> {
+pub(super) fn east_reach() -> Arc<Reach> {
     Arc::new(Reach {
         paths: vec![east_in_order()],
         costs: (18..=21)

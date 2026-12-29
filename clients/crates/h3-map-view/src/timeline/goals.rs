@@ -339,6 +339,14 @@ impl Loop {
         true
     }
 
+    /// The tiles the visit's change shows, taken from it: shown before its end (E24 L1: a
+    /// teleporter's jump's).
+    pub(super) fn owed_tiles(&mut self) -> Vec<Pos> {
+        let owed = self.goals.owed.as_mut();
+        owed.map(|(_, tiles)| core::mem::take(tiles))
+            .unwrap_or_default()
+    }
+
     /// The change a visit left is told otherwise (a town screen's close, a turn's start).
     pub(super) fn owe_nothing(&mut self) {
         self.goals.owed = None;
