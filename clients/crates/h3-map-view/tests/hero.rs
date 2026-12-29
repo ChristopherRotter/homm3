@@ -2100,18 +2100,26 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
         .map
         .unwrap()
         .status;
-    // A box laid out without its picture (none built here).
+    // A box laid out with a primary skill's picture, none with another's (none built here).
     let told = |told: &Told, style: Style| -> Option<MessageBox> {
-        told.picture.is_none().then(|| {
-            message::told(
-                &layout.message,
-                (&font, &font),
-                &told.text,
-                style,
-                &[],
-                (0, Bugs::Fixed),
-            )
-        })
+        let picture = match told.picture {
+            None => None,
+            Some((31..=34, _)) => Some(message::Picture {
+                def: "pskil42.def".to_owned(),
+                frame: 0,
+                size: [42, 42],
+                caption: String::new(),
+            }),
+            Some(_) => return None,
+        };
+        Some(message::told(
+            &layout.message,
+            (&font, &font),
+            &told.text,
+            style,
+            picture.as_slice(),
+            (0, Bugs::Fixed),
+        ))
     };
     let kit = Kit {
         sources: &sources,
@@ -2334,6 +2342,32 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
         assert!(open.child().is_none());
         assert_eq!(open.selection(), (None, false));
     }
+    // E24 L12 (`choice_frame_popup` 0x4F0B20): the right button on a box's picture holds what it is
+    // over the box until its release; nothing beside the picture, nor over the split dialog.
+    let attack = item(&open, hero::PRIMARY_ICONS);
+    let pressed = open.press(attack, (false, false), &texts);
+    assert_eq!(opening(&mut open, pressed), Answer::Changed);
+    let shown = over(&open);
+    let frame = shown.frames().next().unwrap().1;
+    let picture = [frame[0], frame[1]];
+    let described = open.press(picture, (true, false), &texts);
+    assert_eq!(described, Answer::Described("attack's".into(), None));
+    assert_eq!(open.press([0, 0], (true, false), &texts), Answer::Nothing);
+    assert!(!open.child().unwrap().holds());
+    let draws = open.draws("PLAYERS.PAL").len();
+    assert_eq!(open.describe(shown.clone()), Answer::Changed);
+    assert!(open.child().unwrap().holds());
+    assert_eq!(open.boxes().len(), 3);
+    assert!(open.draws("PLAYERS.PAL").len() > draws);
+    assert_eq!(open.right_release(&texts), Answer::Changed);
+    assert!(!open.child().unwrap().holds());
+    assert_eq!(open.right_release(&texts), Answer::Nothing);
+    assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Changed);
+    assert_eq!(open.key_up("r", &texts), Answer::Changed);
+    split(&mut open);
+    assert_eq!(open.press(cancel, (true, false), &texts), Answer::Nothing);
+    open.describe(shown);
+    assert_eq!(open.boxes().len(), 2);
 }
 
 // E24 L9 (`docs/epics/E24-design-last.md` §9.92): Quest Log opens the quests of the view the host lays

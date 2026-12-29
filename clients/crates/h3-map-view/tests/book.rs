@@ -194,15 +194,21 @@ fn font() -> Font {
     }
 }
 
-/// `told` laid out without its picture (none built here).
+/// `told` laid out with its picture's DEF, if it has one.
 fn laid(told: &Told, style: Style) -> MessageBox {
     let font = font();
+    let picture = told.picture.map(|(_, subtype)| message::Picture {
+        def: "spells.def".to_owned(),
+        frame: u32::try_from(subtype).unwrap(),
+        size: [78, 65],
+        caption: String::new(),
+    });
     message::told(
         &layout().message,
         (&font, &font),
         &told.text,
         style,
-        &[],
+        picture.as_slice(),
         (0, Bugs::Fixed),
     )
 }
@@ -431,6 +437,30 @@ fn the_cast_button_s_book_casts_refuses_describes_and_holds_its_help() {
     );
     assert_eq!(book.key_up("r"), Answer::Changed);
     assert!(book.over().is_none());
+    // E24 L12 (`choice_frame_popup` 0x4F0B20): the right button on the box's picture holds what it
+    // is over the box, the mouse hidden, until its release.
+    book.press(&mut memory, &texts, (place(1), false));
+    let shown = laid(&told, Style::Ok);
+    book.give(Some(shown.clone()), Style::Ok);
+    let [left, top, ..] = shown.frames().next().unwrap().1;
+    let Answer::Open(what, Style::Popup) = book.press(&mut memory, &texts, ([left, top], true))
+    else {
+        panic!("no picture's text");
+    };
+    let named = h3_map_view::popup::pictures::told(&texts, 9, 15).unwrap();
+    assert_eq!(what, Told::plain(named.text));
+    assert!(!book.over().unwrap().holds());
+    assert_eq!(
+        book.give(Some(laid(&what, Style::Popup)), Style::Popup),
+        Answer::Changed
+    );
+    assert!(book.over().unwrap().holds());
+    assert_eq!(book.boxes().len(), 3);
+    assert_eq!(book.right_release(), Answer::Changed);
+    assert_eq!(book.boxes().len(), 2);
+    book.key(&mut memory, &texts, (RETURN, "r"));
+    book.key_up("r");
+    assert!(book.over().is_none());
     // Its OK held by the left button and the right one released: clicked (§6.63).
     book.give(Some(laid(&told, Style::Ok)), Style::Ok);
     assert_eq!(book.right_release(), Answer::Nothing);
@@ -466,7 +496,7 @@ fn the_cast_button_s_book_casts_refuses_describes_and_holds_its_help() {
     );
     assert_eq!(book.give(None, Style::Popup), Answer::Nothing);
     book.give(Some(laid(&held, Style::Popup)), Style::Popup);
-    assert!(matches!(book.over(), Some(Over::Held(_))));
+    assert!(matches!(book.over(), Some(over @ Over::Held(_)) if over.holds()));
     assert_eq!(book.boxes().len(), 2);
     assert!(book.draws("PLAYERS.PAL").len() > book.open.dialog_draws(&layout.book, "P", 0).len());
     assert!(!book.moved(&mut memory, &texts, place(1)));
