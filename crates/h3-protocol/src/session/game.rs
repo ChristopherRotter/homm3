@@ -403,13 +403,14 @@ pub enum GameEntry {
 /// of the player whose turn runs, or of the one that ended its last the longest ago; the game's
 /// start before each had one.
 fn last_round(entries: &[GameEntry], players: usize) -> usize {
-    let ends = |entry: &GameEntry| match entry {
-        GameEntry::Command(_, command) | GameEntry::Numbered(_, _, command) => matches!(
-            command,
-            h3_game::GameCommand::EndTurn
-                | h3_game::GameCommand::System(SystemCommand::EndTurn { .. })
-        ),
-        _ => false,
+    use h3_game::GameCommand::{EndTurn, System};
+    // A seat's own command is never the system's.
+    let ends = |entry: &GameEntry| {
+        matches!(
+            entry,
+            GameEntry::Command(_, EndTurn | System(SystemCommand::EndTurn { .. }))
+                | GameEntry::Numbered(_, _, EndTurn)
+        )
     };
     let places = entries.iter().enumerate().rev();
     let first =

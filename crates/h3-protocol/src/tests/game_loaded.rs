@@ -237,6 +237,11 @@ fn a_game_hosted_again_tells_the_last_round_into_its_records() {
     let told = new().reopened_told(&hosts).unwrap();
     assert_eq!(told.state().state_hash(), s.state().state_hash());
     assert_eq!(lines(&told, P0), (Some(true), 2));
+    // A command the game refuses, red's again in blue's turn: no game, as without a word.
+    let refused = GameEntry::Numbered(P0, 4, h3_game::GameCommand::EndTurn);
+    let entries: Vec<GameEntry> = journal.into_iter().chain([refused]).collect();
+    assert!(new().reopened(&entries).is_err());
+    assert!(new().reopened_told(&entries).is_err());
 }
 
 #[test]

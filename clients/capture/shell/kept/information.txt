@@ -1,0 +1,27 @@
+# E27 M1 T2: the original's shell captures of shell/information.toml (h3shell.py run --record): per shot
+# `<id> <shot> t<ms> <digest>`, per clip `<id> <clip> clip <frames>@<first>-<last> <digest>`; numbers only.
+info-pair dialog t3600 a04714ee377ecfe4
+info-pair town-popup t3700 4b73e3c916d1852d
+info-pair hero-popup t3900 c96556e8e9f488aa
+info-pair bonus-popup t4100 4f8b0bc10bb2f06a
+info-pair teams t4300 75ecbc1bb716c8b8
+info-pair size-popup t4500 85f247a55304f36a
+info-pair handicap-right t4700 1e95fa1fbf721b13
+info-pair flag-right t4900 83d1d463751db3b5
+info-pair difficulty-right t5100 666cb232f4c21b6e
+info-pair duration-right t5300 027362f1bc59ecd3
+info-pair name-right t5500 0b53fd9e2ce5362f
+info-pair difficulty-press t5700 5f5a6044a7fd13a8
+info-pair back-press t5900 459566dfce0e8e7a
+info-pair back-left t6100 a04714ee377ecfe4
+info-pair again t8000 e5fd51bdc7b03b47
+info-upgrade dialog t1500 9fb4735eebc97142
+info-grail dialog t1500 0acac277f592a691
+info-hero dialog t1510 e168b0f260f7bbb3 differs t1500 e168b0f260f7bbb3
+info-capture dialog t1500 80b909f0677adb36
+info-below dialog t1500 ab039292007b1efb
+info-dwellings dialog t1510 1f891e02920d1bb4 differs t1500 1f891e02920d1bb4
+info-mines dialog t1500 8cb11778a3e057eb
+info-transport dialog t1500 9e15fe1716c85af5
+info-hero-lost dialog t1510 258ff480fe0722c0 differs t1500 258ff480fe0722c0
+info-standard dialog t1500 af24eb7eab372696
