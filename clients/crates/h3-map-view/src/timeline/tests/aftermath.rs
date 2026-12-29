@@ -122,6 +122,11 @@ fn a_won_battle_tells_its_levels_its_raised_and_its_treasure_before_the_monster_
     assert_eq!(of(1_010), [pickup.as_str()]);
     assert_eq!(of(1_210), [format!("end {pickup}")]);
     assert_eq!(of(1_410), [rules(Bugs::Original).finds.killfade.as_str()]);
+    // The same with no sound of the loop's.
+    let mut silent = start.clone();
+    silent.sound = None;
+    let l = run_start(&silent, &actions, 1_210);
+    assert_eq!(open_text(&l), Some("Treasure.".into()));
 }
 
 #[test]
@@ -163,6 +168,11 @@ fn an_event_warns_before_its_guards_battle_and_rewards_after_it() {
     assert_eq!(at(1_510 + 250), (Some("Learned.".into()), true));
     assert_eq!(at(2_010), (Some("Level 2.".into()), true));
     assert_eq!(at(2_310), (None, true));
+    // One that gives nothing with its warning.
+    let mut bare = start.clone();
+    bare.finds[0].gain = Gain::default();
+    let l = run_start(&bare, &actions, 1_400);
+    assert!(l.boxed.is_none() && l.switched(BATTLE));
 }
 
 #[test]
@@ -322,9 +332,16 @@ fn a_hidden_battle_s_boxes_come_after_its_window() {
     let mut boxes = hidden(0, [Some(false), None], Some(0));
     let spoils = boxes.asks.pop().unwrap();
     boxes.after = vec![laid("Learned.", Style::Ok), laid("Taken.", Style::Ok)];
+    let mut army = [None; 7];
+    army[0] = Some(Stack {
+        creature: 2,
+        count: 4,
+    });
     let start = won(
         Fight {
             hidden: Some(boxes.clone()),
+            army: Some(army),
+            mana: Some(3),
             ..fight(0, AfterBattle::Taken)
         },
         Vec::new(),
@@ -337,7 +354,14 @@ fn a_hidden_battle_s_boxes_come_after_its_window() {
     // The result window stands under them.
     let under = |t| run_start(&start, &actions, t).drawn().under.is_some();
     assert_eq!([310, 410, 510, 610].map(under), [false, true, true, false]);
+    // The hero with what the battle left it at the map's return, not before.
+    let left = |l: &Loop| match &l.kingdom.status {
+        Some(Status::Hero(hero)) => (hero.army == army, hero.mana == Some(3)),
+        other => panic!("the hero's window: {other:?}"),
+    };
+    assert_eq!(left(&run_start(&start, &actions, 510)), (false, false));
     let mut l = run_start(&start, &actions, 610);
+    assert_eq!(left(&l), (true, true));
     assert!(l.drawn().gone.contains(&OBJECT));
     let pickups = &rules(Bugs::Original).finds.pickups;
     let heard = sounds(&mut l);

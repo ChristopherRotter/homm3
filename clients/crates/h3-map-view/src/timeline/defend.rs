@@ -315,7 +315,7 @@ impl Loop {
         let on_map = |&at: &Pos| {
             (0..self.heroes.len()).find(|&i| self.heroes[i].at == at && !self.left.contains(&i))
         };
-        let beaten = (lost.iter().enumerate()).find_map(|(k, at)| Some((k, on_map(at)?)));
+        let beaten = (lost.iter().enumerate()).find_map(|(k, at)| on_map(at).map(|i| (k, i)));
         let Some((k, beaten)) = beaten else {
             let flags = core::mem::take(&mut defend.flags);
             if !flags.is_empty() {

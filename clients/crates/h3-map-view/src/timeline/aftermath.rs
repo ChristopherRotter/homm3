@@ -26,7 +26,7 @@ use h3_ui::message::MessageBox;
 
 use super::{
     Action, After, AfterBattle, Answer, Defender, Dissolving, Fade, Fight, Found, Gain, LevelBox,
-    Leveling, Loop, Selected, Switching, Then, Told, Unplayable,
+    Leveling, Loop, Phase, Selected, Switching, Then, Told, Unplayable,
 };
 use crate::engine::follow;
 use crate::finds::pickup;
@@ -75,9 +75,7 @@ pub(super) struct Fallen {
 pub(super) fn rest_in_finds(finds: &mut [Found], battle: u32, answer: &Answer) {
     let fights = finds.iter_mut().filter_map(|f| f.fight.as_mut());
     for fight in fights.filter(|f| f.battle == battle) {
-        if let Some(rest) = &mut fight.wake.rest {
-            **rest = answer.clone();
-        }
+        (fight.wake.rest.iter_mut()).for_each(|rest| **rest = answer.clone());
     }
 }
 
@@ -106,6 +104,7 @@ impl Loop {
     pub(super) fn after_battle(&mut self, t: u32, switching: Switching) -> Result<(), Unplayable> {
         let Switching {
             find,
+            phase,
             mut fight,
             rest,
             ..
@@ -120,7 +119,7 @@ impl Loop {
         // ([`Loop::visit_beside`], [`Loop::answered`]).
         self.cursor.shown = true;
         // A hidden battle's: its army as the engine projects it (E24 M5 T6a: its losses).
-        if fight.hidden.is_some() {
+        if phase == Phase::Hidden {
             self.army_left(fight.army, fight.mana);
         }
         // The rest its handler goes on with: the answer that began it, else its own.
@@ -246,11 +245,12 @@ impl Loop {
     /// A pickup's sound played at `t` with nothing taken (a box's of a battle's end): its name.
     pub(super) fn pickup_sound(&mut self, t: u32) -> Option<alloc::string::String> {
         let n = self.pickup_pick(self.drawn.gone.len());
-        let name = pickup(&self.rules.finds, n)?;
-        if let Some(sound) = &mut self.sound {
-            sound.effect(t, name);
-        }
-        Some(name.into())
+        pickup(&self.rules.finds, n).map(|name| {
+            if let Some(sound) = &mut self.sound {
+                sound.effect(t, name);
+            }
+            name.into()
+        })
     }
 
     /// The outcome of the battle `fight` of find `find` at `t` and the handler's rest (the module's
@@ -452,9 +452,7 @@ impl Loop {
                 }
             }
             _ => {
-                if let Some(beaten) = beaten {
-                    self.beaten(t, beaten);
-                }
+                beaten.into_iter().for_each(|beaten| self.beaten(t, beaten));
                 self.lose(t, Then::Beaten(find, defender));
             }
         }
@@ -488,7 +486,12 @@ impl Loop {
         self.draw_minimap();
         if let Some(defender) = fallen.defender {
             self.beaten(t, defender);
+        }
+        // Once, after a monster's or an object's guards' battle twice.
+        for _ in 0..=usize::from(fallen.again) {
             self.next_choice(t)?;
+        }
+        if let Some(defender) = fallen.defender {
             // Its dot stands on the minimap that choice drew (it leaves its owner's list after:
             // `hero_leave_game` 0x4DA101; recorded, `after-draw` 1830 to 2350).
             self.left.pop();
@@ -501,10 +504,6 @@ impl Loop {
             self.lose(t, Then::Lost(fallen));
             self.dissolving = self.dissolving.take().map(|d| Dissolving { queued, ..d });
             return Ok(());
-        }
-        self.next_choice(t)?;
-        if fallen.again {
-            self.next_choice(t)?;
         }
         // The visit's end draws sleep by the hero gone (0x4AAB3F, [`Buttons::sleep`]).
         self.buttons.sleep = matches!(self.kingdom.selected, Selected::Town(_));

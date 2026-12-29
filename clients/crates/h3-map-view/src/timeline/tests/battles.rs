@@ -1916,6 +1916,8 @@ fn a_guards_battle_s_rest_waits_for_the_winner_s_level_ups() {
     );
     let mut replay = Replay::new(rules(Bugs::Original), &start, BTreeMap::new()).unwrap();
     replay.add_rest(BATTLE, &stale);
+    // The finds of what goes on after a guard's visit (E24 L4).
+    replay.add_finds(&start.finds);
 }
 
 #[test]

@@ -4855,9 +4855,7 @@ impl Loop {
             && switching.fight.battle == battle
         {
             let rest = (switching.rest.as_mut()).or(switching.fight.wake.rest.as_mut());
-            if let Some(rest) = rest {
-                **rest = answer.clone();
-            }
+            rest.into_iter().for_each(|rest| **rest = answer.clone());
         }
     }
 
