@@ -636,6 +636,8 @@ turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an al
   Blackout Computer (0x5262B6), **never in a network game** (0x5262C4). A hero not the selected one is selected
   (`hero_select` 1, 0, 1), the view on him where shown. One already selected (he walked last) moves no view. So the view goes to
   every hero with points whose turn comes in sight, also one that then stands still.
+- **One panel for all the computers' turns** (0x415F3E; design-m7 §7.107): the next computer's builds none while one shows; the
+  panel's next step gives it the new crest and an empty glass, its sand going on. A server's game builds it anew each turn.
 - **The hourglass:** its value is 1 000 and the heroes' maximum movement (`hero_max_movement`) as the turn starts; what is
   left the points of the heroes in the player's list (on the map, none in a garrison), at most the value; its target
   (value - left) x 9 / value. Each step of the panel, at most one in 50 ms, raises it by one frame while below, never down.
@@ -666,6 +668,11 @@ turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an al
   each step too; a hero is given only where the viewer's own view holds him. A step's level goes with its tile only where the
   viewer's own message tells that tile; after a last step it does not tell, the level comes with the next message, without a tile. A record written to a file has neither: its glass
   rises a frame a step as before, and no hero that stands still is shown (a listed difference).
+- **A hero who goes into a garrison** is told, to a viewer that does not see it, as one who leaves the map (`HeroRemoved`), as a lost
+  one is. The host tells its own view which commands move heroes at a town (`HostTurn::garrison`): that one is hidden at once
+  (0x4B9FC0 to `hero_hide` 0x4D76E0: no picture, no sound), a lost one dissolves. One of a player out of the game is hidden too
+  (`hero_leave_game`). A server's view shows either at once (its turns are taken at once), its walks shown again dissolve none.
+- **No level told yet:** the glass stands empty while the computer thinks before its first command (no point is used), the sand runs.
 - **Who took an object from beside, and who attacks without a step,** follow from the hero whose turn it is; in a record without
   that, from a turn told in the same command (`HeroTurned`, ADV-MOV-017).
 
@@ -673,17 +680,24 @@ turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an al
 
 - A step out of the fog or into it is a step like any other: the hero drawn on his way, the view on his new tile, under the fog too
   (MCL-Q31). He then stands where he went, under the shroud, until a step brings him back; once a tile there or beside it is
-  explored he is off the map, unless what is explored shows him (what he did since was told to nobody).
+  explored he is off the map, unless what is explored shows him (what he did since was told to nobody). Seen again he is added
+  as he is then, in his player's colours, and his next walk is that hero's, whether the view's start showed him or not
+  (`OtherWalk::came` for each hero come into sight since, by his type: the timeline's one standing).
 - A hero chosen: the panel's step, the view on him, drawn. The original shows it for as long as it thinks; ours holds the draw as
   a step's at speed 4 (one frame of the window, 20 ms, *provisional*), so that a hero standing still is seen.
 - A pickup from beside, a monster beaten, a hero lost: turned, dissolved, with their sounds; in a server's view as before (T11,
   the user's design: at once while waiting, no dissolve in the walks shown again, as the original's records).
 - An attack in a game on one machine: the view stays on the attacker, also one who attacks from beside without a step.
 - A hero who comes out of the fog in a boat he boarded unseen is in it from that step's first frame (`Sea::Seen`).
-- The first day's boxes of the map's events where a computer plays before the viewer (strict colour order, `MCL-QUIRK-126`): not
-  over the computer's turn, but as the viewer's own begins, over his start redrawn (`Start::opening` kept by the loop). The
-  original has no turn before his (`opt-blue`), so that the recipes' replay, whose clock is a script's, plays the computers in
-  the call: its first view is the viewer's own turn, as recorded.
+- The first day's boxes of the map's events where computers play before the game's first human (strict colour order,
+  `MCL-QUIRK-126`): the engine fires them as his turn starts, as on any later day, but the original's game begins there
+  (`opt-blue`): they open over his start redrawn (`engine::Played::first_day`, `Before::opening`), not over the last computer's
+  window as a later day's do (design-m7 §7.48). In a hot seat too, whose first human is covered before the computers' turns.
+- A hot seat's first cover closed while the computers still play: their turns are none he missed (§5.50's replay), so they show as
+  any other of a computer's here: the shield, the busy cursor, the hourglass, each step; nothing takes the input.
+- Replay Opponent Turn counts what the turns told of the map: not the hourglass's level nor a hero who stood still.
+- A computer's turn in which the viewer saw no step ends without a step of the objects' animation (recorded, `game-ai-boat`'s day 3;
+  out of sight by `view_shown`, 0x417776; what clears it on day 3 was not read).
 
 ## L7 — A click or a key stops a walk (§9.70 to §9.79)
 

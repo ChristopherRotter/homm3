@@ -2291,6 +2291,7 @@ impl<H: Host> Seats<H> {
             due.chosen
                 .extend(turn.chosen.iter().map(|hero| hero.filter(seen)));
             due.steps.clone_from(&turn.steps);
+            due.garrison = turn.garrison;
         }
     }
 

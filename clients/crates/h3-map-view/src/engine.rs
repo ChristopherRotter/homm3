@@ -315,6 +315,13 @@ pub struct Live {
 }
 
 impl Live {
+    /// What this machine's host shows of the computer's command told as the message `n` (E24 L6):
+    /// [`Live::turns`] are in their messages' order.
+    pub(crate) fn turn_at(&self, n: u32) -> Option<&HostTurn> {
+        let at = self.turns.binary_search_by_key(&n, |turn| turn.n).ok()?;
+        self.turns.get(at)
+    }
+
     /// What is lent of the viewer's message numbered `n`.
     pub(crate) fn lent_at(&self, n: u32) -> &[GameEvent] {
         let lent = self.lent.iter().find(|(at, _)| *at == n);
@@ -339,6 +346,11 @@ pub struct HostTurn {
     pub chosen: Vec<Option<u16>>,
     /// The level after each of its steps that changes it, by the tile stepped onto.
     pub steps: Vec<(Pos, u8)>,
+    /// The command moves heroes between a town's entrance and its garrison (`town_visitor_to_garrison`
+    /// 0x4B9FC0, `town_swap_heroes`): the one it hides (`hero_hide` 0x4D76E0) is gone at once, with no
+    /// dissolve and no sound, where a viewer that does not see the garrison is told a hero leaving the
+    /// map as a lost one does.
+    pub garrison: bool,
 }
 
 /// Reads the record `text` of a game on the map file `map` under the viewer's `rules`.

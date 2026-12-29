@@ -842,6 +842,25 @@ fn a_replay_wants_a_turn_that_told_something_of_the_map() {
     };
     assert!(!start.turns.is_empty() && !after(&|_| ()));
     assert!(after(&|n| n.heroes = vec![(WALKER, hero)]));
+    // Nor what this machine's host alone shows (R-l6-5): the hourglass's level, a hero whose turn came
+    // and who stood still; what he took from beside is something.
+    let walk = start.turns.iter().find_map(|n| n.walks.first()).unwrap();
+    let still = Steps {
+        steps: Vec::new(),
+        ends: Vec::new(),
+        glass: vec![(0, 3)],
+        ..walk.clone()
+    };
+    let level = Steps {
+        hero: usize::MAX,
+        ..still.clone()
+    };
+    assert!(level.bare() && !after(&|n| n.walks = vec![level.clone(), still.clone()]));
+    let took = Steps {
+        ends: vec![End::default()],
+        ..still.clone()
+    };
+    assert!(after(&|n| n.walks = vec![took.clone()]));
     assert!(after(&|n| n.taken = vec![0]) && after(&|n| n.flags = vec![(0, 1)]));
     assert!(after(&|n| n.lost = vec![0]) && after(&|n| n.gone = vec![0]));
     assert!(after(&|n| n.boats = vec![boat]));

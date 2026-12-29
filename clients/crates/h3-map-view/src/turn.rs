@@ -349,6 +349,7 @@ pub fn before(turn: &Turn) -> Option<Before> {
         last: None,
         facing,
         events: Vec::new(),
+        opening: false,
     })
 }
 
