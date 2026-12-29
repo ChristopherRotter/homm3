@@ -20,8 +20,8 @@ use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
     altar, army, asks, book, casts, clock, creature, ending, finds, garrison, hero, hill_fort,
-    hover, levels, market, meeting, notice, panels, popup, quest_log, recruit, scholar, shipyard,
-    split, status, tavern, town, turn, university, world,
+    hover, levels, market, meeting, notice, overview, panels, popup, quest_log, recruit, scholar,
+    shipyard, split, status, tavern, town, turn, university, world,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -161,7 +161,8 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// the casts' boxes', [`casts::KEYS`]; since E24 M6 T6a the Shipyard's dialog's and boxes',
 /// [`shipyard::KEYS`]; since E24 M6 T6b the University's dialog's, [`university::KEYS`]; since
 /// E24 M6 T6c1b the tavern dialog's, [`tavern::KEYS`]; since E24 M6 T6d1 the market window's,
-/// [`market::KEYS`]; since E24 M6 T6e a Hill Fort's, [`hill_fort::KEYS`]; since E24 M6 T6f the
+/// [`market::KEYS`]; since E24 M6 T6e a Hill Fort's, [`hill_fort::KEYS`]; since E24 L10 the Kingdom
+/// Overview's, [`overview::KEYS`]; since E24 M6 T6f the
 /// Altar of Sacrifice's, [`altar::KEYS`]; since E24 M6 T6g the view of the world's,
 /// [`world::TEXTS`]; since E24 M8 T8b the eliminations' and the end's, [`ending::KEYS`]), each
 /// one it must
@@ -235,6 +236,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(tavern::KEYS)
         .chain(market::KEYS)
         .chain(hill_fort::KEYS)
+        .chain(overview::KEYS)
         .chain(altar::KEYS)
         .chain(popup::KEYS)
         .chain(quest_log::KEYS)
@@ -476,6 +478,7 @@ mod tests {
                 .chain(tavern::KEYS)
                 .chain(market::KEYS)
                 .chain(hill_fort::KEYS)
+                .chain(overview::KEYS)
                 .chain(altar::KEYS)
                 .chain(popup::KEYS)
                 .chain(quest_log::KEYS)

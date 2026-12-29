@@ -10,7 +10,7 @@ size = 36
 terrain = "grass"
 heroes = [
     { at = [5, 5], class = 9, experience = 600, map_army = [[41, 10]], map_secondary = [[12, 1]], worn = [] },
-    { at = [30, 5], class = 5, map_army = [[28, 20]] },
+    { at = [30, 5], class = 12, map_army = [[28, 20]] },
     { at = [32, 32], owner = 1 },
 ]
 towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]

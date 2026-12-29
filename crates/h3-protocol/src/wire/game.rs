@@ -49,10 +49,11 @@ pub use event::{
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    AllyHero, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held,
-    HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact,
-    Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures,
-    PuzzleTile, Route, Rumour, SpellTargets, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
+    AllyHero, AllyScreen, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer,
+    Held, HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance,
+    MovedArtifact, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject,
+    PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets, TownOffer, TownScreen, TradeHeld,
+    UpgradeOffer,
 };
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldMark, WorldObject, WorldPictures, WorldSight,
@@ -866,7 +867,7 @@ pub enum DefeatReason {
     DaysOut,
 }
 
-/// What of a visit goes on (`h3_game::VisitRest`, GAM-DEC-007; v171, E24 L4).
+/// What of a visit goes on (`h3_game::VisitRest`, GAM-DEC-007; v172, E24 L4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum VisitRest {
     /// The entered object's visit after its guard's, or an altar's return.

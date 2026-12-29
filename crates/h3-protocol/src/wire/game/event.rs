@@ -123,7 +123,7 @@ pub enum GameEvent {
         creature: u16,
         count: u32,
     },
-    // E24 L4 (v171, GAM-DEC-007): a visit goes on; what follows is its rest's.
+    // E24 L4 (v172, GAM-DEC-007): a visit goes on; what follows is its rest's.
     VisitResumed {
         player: u8,
         hero: u16,

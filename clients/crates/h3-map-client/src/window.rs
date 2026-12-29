@@ -58,6 +58,7 @@ use h3_map_view::finds::HeroShown;
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::{Stack, Status};
 use h3_map_view::notice::{self, Notice};
+use h3_map_view::overview;
 use h3_map_view::popup::Popup;
 use h3_map_view::reach::{
     Closing, Fought, Hosted, LevelAsked, Pick, Reach, TownAfter, TownAsked, TownOpened,
@@ -72,7 +73,7 @@ use h3_map_view::timeline::{
 use h3_map_view::town::played;
 use h3_map_view::town::sequence::BUILD_SAMPLE;
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, ArenaChoice, ArmyStack, ArtifactPlace, BookSpell, CastReject,
+    Amount, Answer as WireAnswer, ArenaChoice, ArmyStack, ArtifactPlace, BookSpell, CastReject,
     ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameObservation, HeldStep,
     HeroFacts, HeroInfo, HireTarget, MapHero, MonsterGlance, MovedArtifact, Moves, Pos as WirePos,
     Route, Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen,
@@ -99,6 +100,7 @@ use crate::hill_fort_play;
 use crate::leaving::{self, Leaving};
 use crate::market_play;
 use crate::meeting_play;
+use crate::overview_play;
 use crate::page_turn::{self, PageTurns};
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
@@ -825,6 +827,15 @@ pub(crate) trait Session {
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
         Ok(Some(None))
     }
+    /// The viewer's day's income (`GameQuery::Income`, protocol v171, GAM-RES-003; E24 L10: asked as
+    /// the Kingdom Overview opens and after what changes it): none for a player not in the game, and
+    /// none without a host (each source but play's). Asked without waiting, as [`Session::rumour`].
+    ///
+    /// # Errors
+    /// The session's.
+    fn income(&mut self) -> Result<Option<Option<Vec<Amount>>>, String> {
+        Ok(Some(None))
+    }
     /// The Thieves' Guild the viewer may open now (`GameQuery::ThievesGuild`, TWN-TAV-007; E24 M6
     /// T6c2b, design-m6 §6.36: asked at a map Tavern's dialog's Thieves' Guild button, the
     /// engine's guild at the viewer's tavern count, level 0 where it owns no Tavern: a map Tavern
@@ -846,6 +857,14 @@ pub(crate) trait Session {
     /// The spell book's memory now `memory`, kept for the next book on the map (E24 M6 T5c2);
     /// nothing kept without a host.
     fn keep_book(&mut self, _memory: BookMemory) {}
+    /// The Kingdom Overview's page and top rows as the last one left them (E24 L10: the original's
+    /// globals 0x69CC54 and 0x69CC58, every view's and player's); its heroes' page from the first
+    /// before the first one, or without a host.
+    fn overview_memory(&self) -> overview::Memory {
+        overview::Memory::default()
+    }
+    /// They are now `memory`, kept for the next one; nothing kept without a host.
+    fn keep_overview(&mut self, _memory: overview::Memory) {}
     /// The spell book's page turns' clips (E24 M6 T9, design-m6 §6.58) while the host's Animate
     /// SpellBook is on; none (the turns at once) while it is off, before they are read, or without
     /// a host (each source but play's).
@@ -2521,6 +2540,8 @@ pub(crate) fn reported(
         .map(|_| h3_battle_client::videos::Videos::open(&options.install));
     // The town screen's tables and layout in play (E24 M7 T3a, `crate::town_play`), read at the
     // start: no freeze at its opening (its DEFs decoded as it opens).
+    // The next town screen opens over a black screen (E24 L10: from the Kingdom Overview).
+    let mut town_from_black = false;
     let town_tables = match &session {
         Some(_) => Some((
             crate::town::load_table(&options.map)?,
@@ -2614,6 +2635,8 @@ pub(crate) fn reported(
             worlds: true,
             // The Quest Log's button's dialog hosted (E24 L9, `crate::quest_play`).
             quests: true,
+            // The Kingdom Overview hosted (E24 L10, `crate::overview_play`; `MCL-STUB-7` narrowed).
+            kingdoms: town_tables.is_some() && army_sources.is_some(),
             // The ways past today's reach (E24 M8, `GameQuery::Route`), the heroes' destinations.
             routes: true,
             goals: session.as_deref().map(Session::goals).unwrap_or_default(),
@@ -4232,6 +4255,12 @@ pub(crate) fn reported(
                         (outlines, options.bugs),
                         &events,
                     );
+                    // From the Kingdom Overview over the black its close left (E24 L10).
+                    let black = std::mem::take(&mut town_from_black);
+                    let opened = opened.map(|dialog| match black {
+                        true => dialog.over_black(),
+                        false => dialog,
+                    });
                     match opened {
                         Ok(mut dialog) => {
                             let map = dialogs::Map {
@@ -4555,6 +4584,157 @@ pub(crate) fn reported(
                     lines.push(format!("{t} ms: the hero screen did not open: {why}"));
                     hosted(&mut start).closed.push(t);
                     replay.close_hero(t, None);
+                }
+            }
+            continue;
+        }
+        // The Kingdom Overview asked (E24 L10, design-last §9.105; `MCL-STUB-7` narrowed): the
+        // panel's button 3 or K. Hosted over the map, still under it (`crate::overview_play`,
+        // `crate::dialogs::host`), its facts the engine's, its commands the session's; then told
+        // closed with what they changed on the map, as the town screen's close, and the map faded
+        // in; closed for a town, its screen asked at the close (`Hosted::kingdom_opens`), over the black.
+        if let Some(s) = session.as_deref_mut()
+            && let Some(asked) = replay.kingdom_asked()
+            && asked.at <= clock.ms(win.ticks_ns())
+            && let (Some(town_tables), Some((battle_tables, manifest))) =
+                (&town_tables, &army_sources)
+        {
+            let t = asked.at;
+            let before = s.view().filter(|_| !asked.waiting);
+            let map_art = painter.art().clone();
+            let fixed = overview_play::Fixed {
+                layout: &layout,
+                town: town_tables,
+                archives: &archives,
+                tables: battle_tables,
+                art: &tables.map,
+                map: &map_art,
+                catalogue: &tables.texts,
+                manifest,
+                picks,
+                sod: sod_map(&*s),
+                player: s.colour(),
+                bugs: options.bugs,
+                waiting: asked.waiting,
+                keys: &keys,
+            };
+            // None opens once the viewer's own turn came (E24 M8 T9, R4-5), as a town's.
+            let came = asked.waiting && !waits;
+            let memory = s.overview_memory();
+            let opened = match came {
+                true => Err(KeptMessage::Turn.told().to_owned()),
+                false => overview_play::Hosted::open(&mut *s, fixed, memory, host_ms(win)),
+            };
+            match opened {
+                Ok(mut dialog) => {
+                    let map = dialogs::Map {
+                        painter: &mut painter,
+                        replay: &mut replay,
+                        clock: &clock,
+                        frame: look.frame,
+                        hardware: look.hardware().then_some(&mut hw),
+                        bugs: options.bugs,
+                    };
+                    // The map's cues and the focus as under the host's dialogs.
+                    let mut serve = |replay: &mut Replay,
+                                     ms: u32,
+                                     first: Vec<sound::Cue>,
+                                     focus: &[bool]|
+                     -> Result<(), String> {
+                        dialogs::follow_focus(focus, &mut focused, |on| {
+                            if let Some((library, player)) = &mut *audio {
+                                player.focus(library, on, &mut *lines);
+                            }
+                        });
+                        let Some((library, player)) = &mut *audio else {
+                            return Ok(());
+                        };
+                        for cue in first {
+                            player.cue(library, ms, &cue, &mut *lines);
+                        }
+                        for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                            player.cue(library, t, &cue, &mut *lines);
+                            if options.cues.is_some() {
+                                cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                            }
+                        }
+                        player.service(library, &mut *lines);
+                        Ok(())
+                    };
+                    let stop = stop_ns.map(|s| started.saturating_add(s));
+                    let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
+                    let said = dialog.report().into_iter().chain(run.told.clone());
+                    lines.extend(said.map(|l| format!("{t} ms: {l}")));
+                    hosted(&mut start).enlisted.extend(run.enlisted.clone());
+                    let (left, memory, acted) = dialog.left();
+                    drop(dialog);
+                    s.keep_overview(memory);
+                    lines.push(format!(
+                        "{t} ms: the Kingdom Overview hosted, {} frames shown, {}",
+                        run.frames,
+                        if run.closed.is_some() {
+                            "closed"
+                        } else {
+                            "not closed"
+                        }
+                    ));
+                    mouse = run.pointer.or(mouse);
+                    if run.quit {
+                        end = End::Quit;
+                        break 'run;
+                    }
+                    // What was changed from it, as a town screen's (the engine's views at the
+                    // opening and now); none on another player's turn, nor of a mere look.
+                    let after = (before.as_ref().filter(|_| acted))
+                        .zip(s.closing_view())
+                        .map(|(before, view)| {
+                            let rules = s.rules();
+                            let creatures = Creatures::new(rules);
+                            Arc::new(h3_map_view::engine::town_after(
+                                (before, &view, &[]),
+                                (painter.art(), &tables.map.towns),
+                                picks,
+                                (rules, &creatures),
+                            ))
+                        });
+                    let closing = Closing {
+                        at: clock.ms(win.ticks_ns()),
+                        point: mouse.unwrap_or(OFF),
+                        told: None,
+                        select: None,
+                        after,
+                        music: None,
+                    };
+                    let town = match left {
+                        Some(overview_play::Left::Town(place)) => Some(place),
+                        _ => None,
+                    };
+                    let host = hosted(&mut start);
+                    host.closed.push(t);
+                    host.closes.push((t, closing.clone()));
+                    host.kingdom_opens
+                        .extend(town.map(|place| (closing.at, place)));
+                    replay.close_kingdom(t, Some(closing.clone()), town);
+                    let back = replay.at(closing.at).map_err(unplayable)?;
+                    town_from_black = town.is_some();
+                    if town.is_none() {
+                        let waited =
+                            fade_in(win, &mut painter, &back, look, (&mut maker, &mut texture))?;
+                        if waited.contains(&Event::Quit) {
+                            end = End::Quit;
+                            break 'run;
+                        }
+                    }
+                    mouse_again = true;
+                    maker.recycle(next.take());
+                    texture.held = None;
+                    hw = None;
+                    after_battle = true;
+                }
+                Err(why) => {
+                    lines.push(format!("{t} ms: the Kingdom Overview did not open: {why}"));
+                    hosted(&mut start).closed.push(t);
+                    replay.close_kingdom(t, None, None);
                 }
             }
             continue;

@@ -443,6 +443,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
                 steps: held_steps(),
             },
         },
+        // E24 L10 (v171).
+        ClientMessage::GameQuery {
+            seq: 48,
+            query: game::GameQuery::Income,
+        },
     ]);
     out.extend(
         commands()
@@ -1717,6 +1722,26 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                     luck: -1,
                                 }],
                                 book: true,
+                                screen: game::AllyScreen {
+                                    level: 3,
+                                    experience: 2_100,
+                                    skills: vec![],
+                                    worn: vec![],
+                                    backpack: vec![],
+                                    mana: 7,
+                                    facts: game::HeroFacts {
+                                        primary: [1, 1, 2, 3],
+                                        morale: 0,
+                                        luck: 1,
+                                        mana_max: 30,
+                                        morale_luck: vec![],
+                                        stacks: vec![],
+                                        alliance: false,
+                                    },
+                                    formation: game::Formation::Loose,
+                                    tactics: false,
+                                    quests: vec![],
+                                },
                             },
                         },
                     ],
@@ -1809,6 +1834,22 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 refused: Some(game::CastReject::Adventure {
                     error: game::SpellReject::NoCastsLeft {},
                 }),
+            },
+        },
+        // E24 L10 (v171): the day's income, and none.
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 55,
+            answer: game::GameAnswer::Income { income: None },
+        },
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 56,
+            answer: game::GameAnswer::Income {
+                income: Some(vec![game::Amount {
+                    resource: 6,
+                    amount: u32::MAX,
+                }]),
             },
         },
         // E24 M6 T6c1a (v149): the tavern's rumour, each kind, and none.

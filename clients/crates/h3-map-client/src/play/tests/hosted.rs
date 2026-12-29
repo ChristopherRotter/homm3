@@ -19,8 +19,8 @@ use crate::window::before::close_open;
 use crate::window::{Session, settled};
 use crate::{
     altar, altar_play, army_play, book_play, files, hero_play, hill_fort_play, market_play,
-    meeting_play, popup_play, quest_play, recruit_play, tavern_play, thieves_play, town_play,
-    university_play, world_play,
+    meeting_play, overview_play, popup_play, quest_play, recruit_play, tavern_play, thieves_play,
+    town_play, university_play, world_play,
 };
 use h3_map_view::popup::{PopupAsked, PopupOf};
 use h3_render::Bugs;
@@ -37,6 +37,7 @@ const FORT: &str = include_str!("../../../../../map/hill-fort/fort-mixed.toml");
 const ALTAR: &str = include_str!("../../../../../map/altar/altar-both.toml");
 const CASTER: &str = include_str!("../../../../../map/book/book-caster.toml");
 const CARRIED: &str = include_str!("../../../../../map/hero/hero-carried-part.toml");
+const KINGDOM: &str = include_str!("../../../../../map/overview/overview-few.toml");
 const POPUPS: &str = include_str!("../../../../../map/situations/game-popup.toml");
 
 /// The timer's index of one-minute turns, and the host's milliseconds of its first reading and of
@@ -62,7 +63,7 @@ pub(super) struct Hosts {
 pub(super) const UP: Option<[i32; 2]> = Some([0, -1]);
 pub(super) const EAST: Option<[i32; 2]> = Some([1, 0]);
 
-pub(super) const WINDOWS: [Hosts; 14] = [
+pub(super) const WINDOWS: [Hosts; 15] = [
     Hosts {
         name: "army",
         text: GARRISON,
@@ -140,6 +141,12 @@ pub(super) const WINDOWS: [Hosts; 14] = [
         text: CASTER,
         step: None,
         opens: world,
+    },
+    Hosts {
+        name: "overview",
+        text: KINGDOM,
+        step: None,
+        opens: overview,
     },
     Hosts {
         name: "quests",
@@ -342,6 +349,38 @@ fn sacrifices<'s>(
     };
     altar_play::Hosted::open(s, laying, (true, drawn.keys))
         .map(|d| Box::new(d) as Box<dyn Attended + 's>)
+}
+
+/// What the Kingdom Overview is laid out with (E24 L10).
+pub(super) fn kingdom<'a>(drawn: &'a Drawn<'a>) -> overview_play::Fixed<'a> {
+    overview_play::Fixed {
+        layout: drawn.layout,
+        town: drawn.town,
+        archives: drawn.archives,
+        tables: drawn.battle,
+        art: drawn.tables,
+        map: drawn.map,
+        catalogue: drawn.texts,
+        manifest: drawn.manifest,
+        picks: None,
+        sod: true,
+        player: 0,
+        bugs: Bugs::Fixed,
+        waiting: false,
+        keys: drawn.keys,
+    }
+}
+
+fn overview<'s>(
+    drawn: &'s Drawn<'s>,
+    s: &'s mut dyn Session,
+    _hero: u16,
+) -> Result<Box<dyn Attended + 's>, String> {
+    // Its fade in over as the tests begin: until then it takes no input and hides the cursor.
+    let memory = h3_map_view::overview::Memory::default();
+    let mut window = overview_play::Hosted::open(s, kingdom(drawn), memory, 0)?;
+    window.tick(BEGAN);
+    Ok(Box::new(window))
 }
 
 fn quests<'s>(
@@ -578,6 +617,14 @@ fn popup(window: &mut dyn Attended) -> Option<(i32, i32)> {
     })
 }
 
+/// How `window` closed: past its fade out where it has one (the Kingdom Overview's).
+fn gone(window: &mut dyn Attended) -> Option<Closed> {
+    if window.closed().is_none() && window.hides_cursor() {
+        window.tick(BEGAN + 500);
+    }
+    window.closed()
+}
+
 /// The windows whose situations give a right press nothing to hold (a Trading Post's screens, the
 /// view of the world and the quest log have no popup).
 const NO_POPUP: [&str; 3] = ["market", "world", "quests"];
@@ -643,10 +690,10 @@ fn a_key_let_go_under_a_held_popup_clicks_nothing_and_blocks_nothing() {
             assert_eq!(sent(plan), 0, "{name}: {:?}", plan.sent);
             // Its own close: Escape's, or Enter's where Escape has none.
             key(window, BEGAN + 100, Key::Escape);
-            if window.closed().is_none() {
+            if gone(window).is_none() {
                 key(window, BEGAN + 110, Key::Return);
             }
-            assert_eq!(window.closed(), Some(Closed::Return), "{name}");
+            assert_eq!(gone(window), Some(Closed::Return), "{name}");
         });
     }
 }
@@ -1220,7 +1267,7 @@ fn a_button_the_left_button_holds_clicks_at_the_right_one_s_release_in_every_win
                 if window.closed().is_none() && over {
                     key(window, BEGAN + 60, Key::Return);
                 }
-                window.closed().is_some()
+                gone(window).is_some()
             });
             assert!(closes.is_some(), "{name}: {:?}", window.report());
         });
