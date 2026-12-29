@@ -200,10 +200,11 @@ impl Painter<'_> {
         (told.pictures.chunks(PICTURES).enumerate())
             .map(|(k, pictures)| {
                 let part = Told {
-                    text: Some(&told.text)
-                        .filter(|_| k == 0)
-                        .cloned()
-                        .unwrap_or_default(),
+                    text: if k == 0 {
+                        told.text.clone()
+                    } else {
+                        String::new()
+                    },
                     pictures: pictures.to_vec(),
                 };
                 Ok((self.pictured(&part)?, Gain::default()))
