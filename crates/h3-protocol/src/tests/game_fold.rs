@@ -129,6 +129,24 @@ fn known(view: &GameObservation) -> BTreeMap<(u16, u8, u16, u16), &Known> {
         .collect()
 }
 
+/// `view` with its known objects and its heroes' marks in one order, by object: a fold keeps them as
+/// they were told, `observe` in the map's order (E24 L5).
+fn ordered(view: &GameObservation) -> GameObservation {
+    let mut view = view.clone();
+    let place = |object_type, at: Pos| (object_type, at.level, at.y, at.x);
+    let known = &mut view.adventure.known;
+    known.sort_by_key(|k| place(k.object_type, k.anchor));
+    for own in view
+        .adventure
+        .heroes
+        .iter_mut()
+        .filter_map(|h| h.own.as_mut())
+    {
+        own.marks.sort_by_key(|at| place(at.object_type, at.anchor));
+    }
+    view
+}
+
 /// The parts, every field of the view in one of them, each with the stubs (`docs/stubs.toml`) of
 /// the gaps that let the fold differ there (SRV-Q26, SRV-Q27 (2)): the gate (E16 M5 T3c2).
 const PARTS: &[Part] = &[
@@ -693,7 +711,7 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
                 // The views' battles agree between its snapshots only by its own events.
                 view.battle.clone_from(&observed.battle);
                 assert!(
-                    any || *view == observed,
+                    any || *view == observed || ordered(view) == ordered(&observed),
                     "{name} command {step}: a part misses a field"
                 );
                 *view = observed;

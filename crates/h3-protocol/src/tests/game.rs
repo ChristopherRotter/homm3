@@ -2433,7 +2433,7 @@ pub(super) fn every_game_part(
         // E08 T114b: in object order, not the wire's: an own one by slot with its removable
         // flag, another's at a tavern level, a neutral one at level 0.
         // E24 L5 (v169): the viewer's own, in its list's order.
-        town_list: vec![TownId::new(2), TownId::new(0)],
+        town_list: vec![TownId::new(3), TownId::new(1)],
         garrisons: vec![
             garrison(p(9, 4, 0), Some(1), 3),
             garrison(p(3, 4, 0), Some(0), 2),
