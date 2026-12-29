@@ -4823,9 +4823,13 @@ pub(crate) fn reported(
                         Err(why) => format!("not shown: {why}"),
                     }
                 ));
+                // Past the millisecond already shown, as an input is: a box laid out within the
+                // press's own (a covered tile's asks the engine nothing) was a change the window
+                // had passed, and stayed undrawn (E24 L3).
+                let past = shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1);
                 let popup = Popup {
                     asked: asked.at,
-                    at: clock.ms(win.ticks_ns()).max(asked.at),
+                    at: clock.ms(win.ticks_ns()).max(asked.at).max(past),
                     laid: laid.ok().map(Arc::new),
                 };
                 start.popups.push(popup.clone());
