@@ -1,0 +1,29 @@
+# A scripted game's walk off a road (E24 M8, MCL-Q189 (a); clients/map/sequences.toml `game-road`,
+# `game-road-first`, `game-road-key`): `game-turns` with a dirt road along row 12 from two tiles east
+# of Red's Rion on, so that two steps on grass (100 each) and seventeen along the road (75) leave
+# 85 of its 1560 points where the road ends: more than a road's step, fewer than the one onto the
+# grass past it.
+size = 36
+terrain = "grass"
+explored = "start"
+patches = [
+    { terrain = "water", from = [24, 24], to = [35, 35] },
+    { terrain = "grass", from = [27, 27], to = [34, 34] },
+]
+heroes = [
+    { at = [12, 12], class = 1, map_army = [[0, 15], [2, 5]] },
+    { at = [4, 28], class = 5, map_army = [[28, 20]] },
+    { at = [29, 33], owner = 1, class = 6 },
+]
+towns = [
+    { at = [8, 8], faction = 0, owner = 0, buildings = "fort" },
+    { at = [32, 31], faction = 1, owner = 1, buildings = "fort" },
+]
+roads = [{ kind = "dirt", row = 12, from = 14, to = 31 }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+# The engine's resources shown by a selection's redraw (as `engine-start-panels`): the second hero
+# selected, then the turn start's again.
+select = { hero = [4, 28] }
+reselect = [12, 12]
+view = [3, 4, 0]
