@@ -50,12 +50,12 @@ fn answered_by_default(viewed: &mut Viewed<'_, crate::remote::Remote>, now: u64,
     for _ in 0..500 {
         // Its turn runs on whatever pieces the server's frames came in.
         assert!(viewed.tick(now).unwrap());
-        if !viewed.level_open(level) {
+        if !viewed.level_open(None, level) {
             break;
         }
         std::thread::sleep(Duration::from_millis(10));
     }
-    assert!(!viewed.level_open(level));
+    assert!(!viewed.level_open(None, level));
 }
 
 /// The warnings of a minute's clock read as [`level_warnings`] reads them at 30.5 s, 50.5 s and
@@ -104,7 +104,10 @@ fn the_own_level_up_s_time_warns_and_runs_out_the_turn_s_timer_held() {
     let Some(Decision::LevelUp { level_up }) = viewed.decision() else {
         panic!("no level-up");
     };
-    assert!(viewed.level_open(level_up.level) && !viewed.level_open(level_up.level + 1));
+    let (hero, level) = (level_up.hero, level_up.level);
+    assert!(viewed.level_open(Some(hero), level) && !viewed.level_open(None, level + 1));
+    // Another hero's of the same level is none of it (E24 M7's review, item 3).
+    assert!(!viewed.level_open(Some(hero + 1), level));
     // The turn's timer held through the level-up, its 11 s kept.
     assert!(viewed.turn_held() && !viewed.level_wait());
     assert_eq!(viewed.turn_left(80_000), Some(11_000));
