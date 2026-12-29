@@ -1,0 +1,13 @@
+# A hero put elsewhere (E24 L1; clients/map/sequences.toml `leap-gate`; E24-design-last.md §9.17): a
+# Subterranean Gate above Red's hero (its entrance (5, 4)), its pair below at (12, 14).
+size = 36
+terrain = "grass"
+underground = { terrain = "subterranean" }
+heroes = [{ at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [
+    { def = "AvTCave.def", at = [6, 4] },
+    { def = "AvTCave.def", at = [13, 14], level = 1 },
+]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

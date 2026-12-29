@@ -539,6 +539,13 @@ turn", after a spell cast on the map, a building built, a hero hired in a town, 
 start sound follows it too: off, the battle and its music begin at once under it. A record's battles on the map
 always wait.
 
+Its `[game]` table holds one choice, written by hand (E24 L2): `computer`, who plays the colours no human
+holds in a game on this machine. `"fair"`, when it is not there, plays on what its player may know;
+`"faithful"` is the original's computer player, which reads part of the map through the fog. It is read when a
+game begins and stays the game's: a restart keeps it, a save holds it, a loaded game plays its save's.
+`h3-map-view play --computers fair|faithful|idle` says it for one game (`idle`: each of their turns ended at
+once, the scripted games').
+
 - **A file in the working directory wins**, for each name by itself: if `./settings.toml` exists it
   is read *and written*, and the folder's is neither; if it does not, the folder's is read and
   written, and nothing is ever made in the working directory. `./games` wins only when a save of

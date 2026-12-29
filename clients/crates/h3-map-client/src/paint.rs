@@ -31,13 +31,14 @@ use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::{self, ComposeError, Composer, FORMAT};
 use h3_map_view::damage::{Held, History, drop_held};
 use h3_map_view::director::{self, Pace};
+use h3_map_view::finds::plain::{self, Plain};
 use h3_map_view::finds::{self, Find, Gain, Lists, Told};
-use h3_map_view::hover::{self, Facts, Hint, Hover, Marks, Tile};
+use h3_map_view::hover::{self, Facts, Hint, Hover, Learnt, Marks, Tile};
 use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
     Buttons, Calendar, ChosenTown, DateStatus, Drawn, Explored, Facing, Lifted, Live, LiveHero,
-    LiveObject, Moment, Selected, Stack, Status, TOWN_CLASS, TownListed, Turn, Walking,
+    LiveObject, Moment, Selected, Stack, Status, TOWN_CLASS, Turn, Walking,
 };
 use h3_map_view::minimap::Shown;
 use h3_map_view::notice::Notice;
@@ -53,14 +54,14 @@ use h3_map_view::timeline::{
     ARTIFACT_CURSOR, Action, AfterBattle, Answer, Attacked, BATTLE_CURSOR, Before, Boats, Boxes,
     CastSeen, ChatStart, Computer, Cover, Cursor, DEFAULT_CURSOR, Defend, Defender, Direction,
     Dissolve, Draw, Events, FADE_BLACK, Fight, Found, Grown, HandOver, Hero, Hidden, LevelBox,
-    Move, NextTurn, Owners, Pictures, Question, Rules, Start, Steps, Switch, TownBoxes, TurnClock,
-    Walked,
+    Move, NextTurn, Owners, Pictures, Question, Rules, Start, Steps, Switch, Took, TownBoxes,
+    TurnClock, Walked,
 };
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
 use h3_map_view::town::visit;
 use h3_map_view::{clock, engine, gained, panels, scholar, shipyard, status, timeline, turn};
-use h3_protocol::wire::game::{Decision, GameEvent, OfferKind};
+use h3_protocol::wire::game::{Decision, GameEvent, GameObservation, OfferKind};
 use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
 use h3_ui::cursor::{Cursor as Sprite, Image};
@@ -176,8 +177,9 @@ pub struct Played {
     pub told: Option<ToldArt>,
     /// Since E24 M8 T9: what its own turns told of the map apart (`engine::Played::loose`).
     pub loose: Vec<timeline::Sighted>,
-    /// Since E24 M8 T10: the towns its visits took (`engine::Played::took`).
-    pub took: Vec<(usize, TownListed)>,
+    /// Since E24 M8 T10: what its visits took (`engine::Played::took`; since E24 L1 the heroes
+    /// they freed too, `engine::Played::freed`).
+    pub took: Took,
     /// Since E24 M7 T6c4: what each of the viewer's turns' starts fired, by its place among the
     /// turn tables (`engine::Played::fired`); play's boxes ([`Painter::played_starts`]).
     pub fired: Vec<(usize, Vec<Fired>)>,
@@ -257,7 +259,11 @@ pub fn played_of(
         names: game.names,
         told: game.told,
         loose: game.loose,
-        took: game.took,
+        took: Took {
+            towns: game.took,
+            freed: game.freed,
+            leaps: game.leaps,
+        },
         fired: game.fired,
         left: game.left,
         opening: game.opening_fired,
@@ -341,6 +347,11 @@ pub fn for_sequence<'a>(
         .filter(|_| !seated)
         .map(|p| (p.label.as_str(), &p.table));
     let mut painter = Painter::new(assets, &raw, Some(&live_path), after, view, &[])?;
+    // What the recording's visits change of its player's heroes (E24 L1), or its record's.
+    painter.took = Arc::new(match &played {
+        Some(played) => played.took.clone(),
+        None => recorded_took(&live_path, &painter.live)?,
+    });
     // The town events' boxes at their owner's start (E24 M7 T6c3, design-m7 §7.47): the map's
     // towns with events as the engine's rules build them.
     if situation.towns.iter().any(|t| !t.events.is_empty()) {
@@ -559,7 +570,7 @@ pub fn for_sequence<'a>(
         // The boats and the water (E24 M4 T2d2): the live part's, the map's.
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
-        took: Arc::new(played.as_ref().map_or_else(Vec::new, |p| p.took.clone())),
+        took: Arc::clone(&painter.took),
         // The engine's walks (E24 M4 T4a2): a record's.
         moves: played.map(|p| p.moves),
         host: None,
@@ -624,6 +635,19 @@ fn hands_over(path: &Path) -> Result<bool, String> {
     Ok(table.contains_key("seat"))
 }
 
+/// What the visits of the recording at `path` changed of its player's heroes (`Took::read`), over
+/// its `live` part at 0; nothing without the file.
+fn recorded_took(path: &Path, live: &Live) -> Result<Took, String> {
+    let Ok(text) = fs::read_to_string(path) else {
+        return Ok(Took::default());
+    };
+    let table = text
+        .parse()
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    Took::read(&table, live)
+        .ok_or_else(|| format!("{}: `[[freed]]` or `[[leap]]` is none", path.display()))
+}
+
 /// A whole game's record set up to play without a recording (E24 M4 T4c, design §5.17): the map
 /// file it names, its start as the live part at 0 (the view on the selected hero, centred, never
 /// clamped), the original's default speeds and options, its turns, walks and visits as
@@ -668,7 +692,9 @@ pub fn for_live<'a>(
         start: &told,
         end: played.told.as_ref().unwrap_or(&told),
     };
+    let types = played.told.as_ref().unwrap_or(&told).types.clone();
     let (mut painter, mut start) = played_start(assets, drawing, &played)?;
+    painter.types = types;
     // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49), and the game's first day's (T8b).
     (painter.played_starts(&mut start.turns, &played.fired))
         .map_err(|e| format!("{}: {e}", played.label))?;
@@ -1127,6 +1153,9 @@ pub(crate) fn answer_fight(
 
 /// A wandering monster's class.
 const MONSTER_CLASS: u32 = 54;
+/// The teleporters' classes a hero's visit puts elsewhere (E24 L1): a one-way monolith's entrance, a
+/// two-way monolith, a Subterranean Gate, a Whirlpool.
+const TELEPORTERS: [u32; 4] = [43, 45, plain::GATE, plain::WHIRLPOOL];
 /// An event's (E24 M5 T6e2: its guards' battle told as a find).
 const EVENT_CLASS: u32 = 26;
 /// Pandora's Box's (E24 M6 T6h: its rewards' artifact given before its box).
@@ -1246,10 +1275,23 @@ fn placed(
     // end tells).
     let tile = tile_of(visit.at);
     let gate = tile.is_some_and(|t| t.entrance && t.class == TOWN_CLASS);
+    // Since E24 L1 one on a teleporter's exit too, fought from its entrance.
+    let leaps = tile.is_some_and(|t| t.entrance && TELEPORTERS.contains(&t.class));
     let hero = visit
         .battle
         .as_ref()
-        .is_some_and(|b| b.tile == Some(visit.at) && b.defender.is_some());
+        .is_some_and(|b| (b.tile == Some(visit.at) || leaps) && b.defender.is_some());
+    // A monster's zone entered on a teleporter's entrance (E24 L1): its battle on the monster, as
+    // where the walk stopped on the lawn; the jump at the visit's end.
+    let guard = visit
+        .battle
+        .as_ref()
+        .filter(|b| leaps && b.defender.is_none());
+    if let Some(tile) = guard.and_then(|b| b.tile).and_then(tile_of)
+        && let Some(o) = tile.object.filter(|_| tile.class == MONSTER_CLASS)
+    {
+        return Some(on(visit.at, o, tile, false));
+    }
     if let Some(tile) = tile.filter(|_| !hero || gate)
         && let Some(o) = tile.object.filter(|_| tile.entrance)
     {
@@ -1597,6 +1639,23 @@ pub struct Seated {
 /// `tick_60ms_time` 0x6989AC is not written by the harness).
 const STAGED_TICK: u32 = 59;
 
+/// The turns `turns` a hot seat's view waiting through the computers' takes (E24 L2), those from the
+/// `from`th on told since its last look: none from another human's on, whose view comes after this
+/// one, the computer's before it then left open on its screen (as the original leaves it until that
+/// human's cover); the viewer's own covered ([`cover_turns`]).
+pub fn seat_turns(turns: &mut Vec<NextTurn>, from: usize, seated: &Seated) {
+    let from = from.min(turns.len());
+    let human = |n: &NextTurn| seated.names.iter().any(|(c, _)| *c == n.turn.player);
+    let others = |n: &NextTurn| matches!(n.turn.status, Status::Turn(_));
+    if let Some(at) = turns[from..].iter().position(|n| others(n) && human(n)) {
+        turns.truncate(from + at);
+        if let Some(last) = turns.last_mut().filter(|n| others(n)) {
+            last.open = true;
+        }
+    }
+    cover_turns(&mut turns[from..]);
+}
+
 /// A hot seat's turns added in place covered (E24 M5 T5, MCL-Q73: a hot seat down to one human
 /// still covers each of its turns): each human's turn among `turns` covered, a computer's turn
 /// before it told ([`Cover::computers`]).
@@ -1805,7 +1864,7 @@ pub struct Painter<'a> {
     /// (`engine::Played::loose`; E24 M8 T9): the window gives the map those it did not give yet.
     loose: Vec<timeline::Sighted>,
     /// The towns the record last read's visits took (`engine::Played::took`; E24 M8 T10).
-    took: Arc<Vec<(usize, TownListed)>>,
+    took: Arc<Took>,
     added_in_play: Vec<timeline::Added>,
     /// The objects' pictures at 0 and the random objects' pictures a reveal named that the
     /// indexes were built for (E24 M5 T9a, `MCL-STUB-18` lifted: `Draw::pictures`, the live
@@ -1848,6 +1907,9 @@ pub struct Painter<'a> {
     at_0: Live,
     middle: Option<Pos>,
     grew: bool,
+    /// Each object's type by its index, none for scenery (play's, `ToldArt::types`; E24 L1: the
+    /// objects of a later view found by their types and anchors, [`Self::learnt`]).
+    types: Vec<Option<u16>>,
     /// The map's towns with events and the engine's rules they are built by (E24 M7 T6c3: a
     /// sequence's whose situation gives town events); none: no town event shows.
     town_events: Option<Box<TownEvents>>,
@@ -1933,9 +1995,9 @@ impl<'a> Painter<'a> {
 
     /// The towns the visits took by now (E24 M8 T10, design-m8 §8.57), told with what the view
     /// was told since ([`Painter::grown`]) where one is new.
-    fn take_in(&mut self, took: &[(usize, TownListed)]) {
-        self.grew |= *self.took != took;
-        self.took = Arc::new(took.to_vec());
+    fn take_in(&mut self, took: &Took) {
+        self.grew |= *self.took != *took;
+        self.took = Arc::new(took.clone());
     }
 
     /// The drawing of `art` (its map's file `raw`'s, none for play's told art), as [`Self::new`]
@@ -2052,6 +2114,7 @@ impl<'a> Painter<'a> {
             at_0,
             middle: None,
             grew: false,
+            types: Vec::new(),
             town_events: None,
         };
         painter.add([
@@ -2169,6 +2232,7 @@ impl<'a> Painter<'a> {
         let Some(told) = told else {
             return Ok(());
         };
+        self.types.clone_from(&told.types);
         let art = &told.art;
         let objects = art
             .objects
@@ -2229,6 +2293,38 @@ impl<'a> Painter<'a> {
         self.minimap_owners = None;
         self.grew = true;
         Ok(())
+    }
+
+    /// What the mouse-over's hints read of the viewer's game `view` with its hero `hero` selected
+    /// (E24 L1, E24-design-last.md §9.15, `engine::learnt`): the view's objects by the art's
+    /// indexes; none where they do not read.
+    pub(crate) fn learnt(
+        &self,
+        view: &GameObservation,
+        hero: u16,
+        rules: &GameRuleset,
+    ) -> Option<Learnt> {
+        let place = |t: u16, x: u16, y: u16, z: u8| (t, z, y, x);
+        let shown: BTreeMap<_, _> = (view.adventure.objects.iter())
+            .map(|o| {
+                (
+                    place(o.object_type, o.anchor.x, o.anchor.y, o.anchor.level),
+                    o,
+                )
+            })
+            .collect();
+        let records = &self.assets.tables.records;
+        let objects = self.art.objects.iter().zip(&self.types).enumerate();
+        let objects = objects.filter_map(|(i, (object, kind))| {
+            let a = object.anchor;
+            let shown = shown.get(&place((*kind)?, a.x.into(), a.y.into(), a.z))?;
+            let template = self.art.templates.get(object.template)?;
+            let class = records.game_class(template.class);
+            Some((i, class, template.subclass, *shown))
+        });
+        let creatures = engine::Creatures::new(rules);
+        let numbered = (rules, &creatures);
+        engine::learnt(view, Some(hero), numbered, objects, self.art.objects.len())
     }
 
     /// What play's view was told since its start was set up (E24 M8 T2b3b2, [`Self::tell`]): the
@@ -2593,12 +2689,11 @@ impl<'a> Painter<'a> {
         let at = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)];
         let base = |p: Pos| hover.as_ref().and_then(|h| h.laid(at(p)));
         let viewer = self.live.viewer;
-        let texts = &self.assets.tables.texts;
         let name = humans
             .iter()
             .position(|&c| c == viewer)
-            .and_then(|k| names.get(k));
-        let name = turn::seat_name(texts, viewer, name.map(String::as_str));
+            .and_then(|k| names.get(k))
+            .map(String::as_str);
         let framed = humans.iter().copied().max().unwrap_or(viewer);
         let mut next = 0;
         for battle in &played.defended {
@@ -2625,20 +2720,7 @@ impl<'a> Painter<'a> {
                 (_, Some(_)) => turn::Attacked::Hero,
                 _ => turn::Attacked::Garrison,
             };
-            let told = Told {
-                text: turn::under_attack(texts, &name, kind),
-                pictures: vec![(finds::CREST, i32::from(viewer))],
-            };
-            let pictures = self.pictures(&told)?;
-            let assets = self.assets;
-            let message = Arc::new(message::told(
-                &assets.layout.message,
-                self.fonts()?,
-                &told.text,
-                Style::Ok,
-                &pictures,
-                (framed, assets.bugs),
-            ));
+            let message = self.attack_box((viewer, name), kind, framed)?;
             let levels = battle
                 .levels
                 .iter()
@@ -2667,6 +2749,35 @@ impl<'a> Painter<'a> {
             }
         }
         Ok(())
+    }
+
+    /// The cover's box of a computer's attack on `colour`'s human `name` (E24 M5 T6c, design §5.34;
+    /// play's too since E24 L2): GENRLTXT 48 with the name and the word of what it attacks, `kind`,
+    /// the human's crest, framed in `framed`'s colours.
+    ///
+    /// # Errors
+    /// The box's pictures or its fonts not decoded.
+    pub fn attack_box(
+        &mut self,
+        (colour, name): (u8, Option<&str>),
+        kind: turn::Attacked,
+        framed: u8,
+    ) -> Result<Arc<MessageBox>, String> {
+        let texts = &self.assets.tables.texts;
+        let told = Told {
+            text: turn::under_attack(texts, &turn::seat_name(texts, colour, name), kind),
+            pictures: vec![(finds::CREST, i32::from(colour))],
+        };
+        let pictures = self.pictures(&told)?;
+        let assets = self.assets;
+        Ok(Arc::new(message::told(
+            &assets.layout.message,
+            self.fonts()?,
+            &told.text,
+            Style::Ok,
+            &pictures,
+            (framed, assets.bugs),
+        )))
     }
 
     /// The battles a server's view defends (E24 M8 T6b1, design-m8 §8.36, *provisional*: the
@@ -2799,11 +2910,16 @@ impl<'a> Painter<'a> {
     /// *provisional*) is covered before it ([`Cover::replay`]: the cover made of the live part as
     /// the game's start is, the viewer's box), that turn and the rest played after the wait, the
     /// viewer's start uncovered after them; a human's turn shown so has kind 5's value 0 (its sand
-    /// and glass hidden, `status_other_turn_step` 0x4536F0's human branch).
+    /// and glass hidden, `status_other_turn_step` 0x4536F0's human branch). Not `covered` (E24 L2): a
+    /// view that opens on a computer's turn, its first turn that one, uncovered.
     ///
     /// # Errors
     /// A box that does not lay out.
-    pub fn play_seat(&mut self, start: &mut Start, seated: &Seated) -> Result<(), String> {
+    pub fn play_seat(
+        &mut self,
+        start: &mut Start,
+        (seated, covered): (&Seated, bool),
+    ) -> Result<(), String> {
         let boxes = seated
             .names
             .iter()
@@ -2833,10 +2949,19 @@ impl<'a> Painter<'a> {
                 status.value = 0;
             }
         }
+        if !covered {
+            return Ok(());
+        }
         match start.turns.first_mut().filter(|n| n.first) {
             Some(first) if matches!(first.turn.status, Status::Turn(_)) => {
                 first.first = false;
+                // Its date the viewer's own turn's (E24 L2: the cover's bar and its date's window
+                // show the day that began, `covered_view_new_week` 0x4CA8B6, design §5.31).
+                let own = (start.turns.iter())
+                    .rfind(|n| !matches!(n.turn.status, Status::Turn(_)))
+                    .map(|n| n.turn.kingdom.date);
                 let mut replay = self.opening(cover);
+                replay.turn.kingdom.date = own.unwrap_or(replay.turn.kingdom.date);
                 replay.cover = replay.cover.map(|c| Cover {
                     opening: false,
                     replay: true,
@@ -3797,13 +3922,8 @@ impl<'a> Painter<'a> {
         }
     }
 
-    /// Whether the selected hero's spell points are at their maximum (a Magic Well's facts;
-    /// *provisional*: `finds::full_mana` by the status window's Knowledge, no Intelligence).
-    fn full_mana(&self) -> bool {
-        self.held_mana().is_some_and(|(mana, most)| mana >= most)
-    }
-
-    /// The selected hero's spell points and their maximum (E24 M5 T9c3: a Magic Spring's facts;
+    /// The selected hero's spell points and their maximum (E24 M5 T9c3: a Magic Spring's facts, since
+    /// E24 L1 a Magic Well's;
     /// *provisional*: `finds::max_mana` by the status window's Knowledge, no Intelligence); none
     /// without a hero selected.
     fn held_mana(&self) -> Option<(i32, i32)> {
@@ -3836,7 +3956,7 @@ impl<'a> Painter<'a> {
         let facts = hover.facts();
         let size = u8::try_from(self.art.size).map_err(|_| "the map's size".to_owned())?;
         let levels = u8::try_from(self.art.levels).map_err(|_| "the map's levels".to_owned())?;
-        let (hero, full) = (self.hero_name(), self.full_mana());
+        let hero = self.hero_name();
         // E24 M5 T9c3: a Magic Spring's hero's spell points, the Sirens' and the Stables' army
         // (the status window's), the Sirens' creatures' hit points read when one is met.
         let held = self.held_mana();
@@ -3865,6 +3985,10 @@ impl<'a> Painter<'a> {
                                 message: Some(_),
                                 ..
                             } | Body::Artifact(Some(_))
+                                | Body::Scroll {
+                                    message: Some(_),
+                                    ..
+                                }
                         )
                     );
                     // A flag raised (E24 M4 T2d1, design §5.6): a mine's or a Lighthouse's of
@@ -3905,7 +4029,26 @@ impl<'a> Painter<'a> {
                             continue;
                         }
                     }
-                    if asks || !finds::CLASSES.contains(&tile.class) {
+                    // A recording's jump (E24 L1): a Whirlpool's box before it, no other's.
+                    if TELEPORTERS.contains(&tile.class)
+                        && let Some((_, leap)) = self.took.leaps.first().cloned()
+                    {
+                        let mut found = Found::bare(pos);
+                        if tile.class == plain::WHIRLPOOL
+                            && let Some(told) = Find::Plain(Plain::Whirlpool).told(art, texts)
+                        {
+                            found.first = vec![(self.told(&told)?, Gain::default())];
+                            found.gain = leap.left();
+                        }
+                        out.push(found);
+                        continue;
+                    }
+                    // A treasure chest's gold is its choice's (E24 L1: its artifact a find).
+                    let chooses = tile.class == finds::gifts::CHEST
+                        && (tile.word)
+                            .and_then(|word| finds::gifts::Gift::of(tile.class, word))
+                            .is_none();
+                    if asks || chooses || !finds::CLASSES.contains(&tile.class) {
                         // A question's find (E24 M4 T2b2 part A1).
                         if let Some(found) = self.asked((pos, o), tile, body, facts)? {
                             out.push(found);
@@ -3927,10 +4070,12 @@ impl<'a> Painter<'a> {
                     };
                     // Since E24 M5 T9c1 an Idol's day and the Library's hero's standing.
                     let find = find
-                        .full(full)
                         .spell_points(held)
                         .on_day(self.live.kingdom.date.day)
-                        .standing(facts.standing);
+                        .standing(facts.standing)
+                        .refused(facts.refused.get(&o).copied())
+                        .backpack(facts.full_backpack)
+                        .crowded(self.live.kingdom.heroes.len());
                     let find = if matches!(find, Find::Sirens { visited: false, .. }) {
                         let health = match &mut health {
                             Some(health) => health,
@@ -4367,6 +4512,8 @@ impl<'a> Painter<'a> {
                     found.town = (notice == Notice::Town).then_some(o);
                 }
                 // What Scholar taught before a record's meeting (E24 M6 T9, design-m6 §6.59).
+                // The jump alone, the loop's (`timeline::Took::leaps`; E24 L1).
+                Visited::Leap => {}
                 Visited::Scholar(taught) => {
                     let said = scholar::told(&taught, texts);
                     found.first = vec![(self.pictured(&said)?, Gain::default())];
@@ -6040,6 +6187,7 @@ mod tests {
                 (7, 4) => (3, 107, 0, true),
                 (8, 4) => (4, 79, 6, false),
                 (9, 4) => (5, 98, 0, true),
+                (10, 4) => (6, 45, 0, true),
                 _ => return Some(Tile::default()),
             };
             Some(Tile {
@@ -6273,6 +6421,18 @@ mod tests {
                 on(&fought(1, Some(1))),
                 Some((pos(1), NO_OBJECT, hero, true))
             );
+            // E24 L1: a monster's zone on a monolith's entrance, on the monster; a hero on its exit
+            // on no object; with the battle on no monster's tile the monolith.
+            let zone = |x: u8, defender: Option<u16>| engine::Visit {
+                battle: fought(x, defender).battle,
+                ..visit(pos(10), Vec::new())
+            };
+            assert_eq!(on(&zone(6, None)), Some((pos(10), 2, [54, 139], false)));
+            assert_eq!(
+                on(&zone(1, Some(1))),
+                Some((pos(10), NO_OBJECT, hero, true))
+            );
+            assert_eq!(on(&zone(5, None)), Some((pos(10), 6, [45, 0], true)));
         }
 
         #[test]

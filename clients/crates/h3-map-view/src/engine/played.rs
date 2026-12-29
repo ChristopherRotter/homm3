@@ -52,6 +52,7 @@
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::string::{String, ToString};
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -63,21 +64,23 @@ use h3_map::model::Pos;
 use h3_map::writer::ObjectTemplate;
 use h3_protocol::wire::game::{
     AdventureCommand, AdventureEvent, Answer, Boat as WireBoat, Decision, GameCommand, GameEvent,
-    GameObservation, MapHero, Month, Object, Pos as WirePos, PrimarySkill, SystemCommand, Week,
+    GameObservation, Known, MapHero, Month, Object, Pos as WirePos, PrimarySkill, SystemCommand,
+    Week,
 };
 use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
 use toml::{Table, Value};
 
 use super::gains::{Gained, Gains};
 use super::visits::winner;
-use super::{Art, Creatures, Loaded, Refused, changes, int, panels, row};
+use super::{Art, Creatures, Loaded, Refused, after, changes, int, panels, row};
 use crate::art::MapArt;
 use crate::art::told::ToldArt;
 use crate::levels::{LevelUp, Offer};
 use crate::live::{Boat, Chosen, ChosenTown, Facing, LiveBoat, LiveHero, Stack, TownListed};
+use crate::reach::TownAfter;
 use crate::scholar::{self, Scholar};
 use crate::tables::TownArt;
-use crate::timeline::{CastSeen, Move, Sea, SeenHero, Sighted};
+use crate::timeline::{CastSeen, Leap, Move, Sea, SeenHero, Sighted};
 use crate::town::{self, fired::Fired};
 use crate::turn::{MONTH_NAMES, WEEK_NAMES};
 
@@ -121,6 +124,13 @@ pub struct Played {
     /// walk ([`Visit::walk`]): its row and its choice as the view had it once the events that took
     /// it were told, for the town's list at once ([`crate::timeline::Start::took`]).
     pub took: Vec<(usize, TownListed)>,
+    /// What each Prison's visit that freed its prisoner changed (E24 L1, design §9.16), with its
+    /// visit's walk ([`crate::timeline::Took::freed`]): the hero come out and the kingdom's heroes
+    /// as the view had them once the batch was told.
+    pub freed: Vec<(usize, Arc<TownAfter>)>,
+    /// Where each teleporter's visit put the viewer's hero (E24 L1, design §9.17), with its visit's
+    /// walk ([`crate::timeline::Took::leaps`]).
+    pub leaps: Vec<(usize, Leap)>,
     /// The viewer's heroes' level-ups (E24 M4 T4b1), in order: each visit's its own
     /// ([`Visit::levels`]; since E24 M4 T6, the reviewer's R2-3, the record's start's experience
     /// is no longer followed through the tables' thresholds).
@@ -507,7 +517,52 @@ pub struct Held {
     pub luck: i8,
     /// The army's slots.
     pub army: [Option<Stack>; 7],
+    /// The spells learned, a bit each by the original's numbers (E24 L1: a Shrine's refusal).
+    pub spells: u128,
+    /// The secondary skills, a bit each (E24 L1: a Witch Hut's refusal).
+    pub skills: u128,
+    /// The Spell Book worn (E24 L1).
+    pub book: bool,
+    /// What the viewer knows of the visited object once the visit was told (E24 L1,
+    /// E24-design-last.md §9.12: the view's `known`, ADV-VIS-006): none where the walk did not reach
+    /// it.
+    pub taught: Option<Taught>,
 }
+
+/// What a visit's object is known to hold after it ([`Held::taught`]), by the original's numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Taught {
+    /// Nothing the view tells (a pickup taken, an object of another kind).
+    Nothing,
+    /// A find emptied, by this visit or before it.
+    Emptied,
+    /// A Shrine's spell; none for one without a spell to give.
+    Spell(Option<u16>),
+    /// A Witch Hut's skill; none for one with none to teach.
+    Skill(Option<u16>),
+}
+
+impl Held {
+    /// Whether the hero had learned `spell` (E24 L1).
+    #[must_use]
+    pub fn knows_spell(&self, spell: u16) -> bool {
+        self.spells & bit(spell) != 0
+    }
+
+    /// Whether the hero knew the secondary skill `skill` (E24 L1).
+    #[must_use]
+    pub fn knows_skill(&self, skill: u16) -> bool {
+        self.skills & bit(skill) != 0
+    }
+}
+
+/// The bit of `n` in a set of handles; none past it.
+fn bit(n: u16) -> u128 {
+    1_u128.checked_shl(n.into()).unwrap_or(0)
+}
+
+/// The Spell Book's artifact.
+const SPELL_BOOK: u16 = 0;
 
 /// The battle a visit began (E24 M4 T5b2, design §5.21, *provisional*): the record's number of
 /// the `GameEvents` whose `BattleStarted` began it, and the events from its `BattleEnded` on in
@@ -704,6 +759,8 @@ pub fn played_drawn(
     let mut month = (day / 28 + 1, observation.month);
     let mut visits: Vec<Visit> = Vec::new();
     let mut took = Vec::new();
+    let mut freed = Vec::new();
+    let mut leaps = Vec::new();
     // The visit the next events belong to (the last one, from its walk to another command), and
     // whether its army dialog is open (E24 M4 T6, R2-4).
     let mut visiting = false;
@@ -936,6 +993,8 @@ pub fn played_drawn(
                         None => visit.events.extend(numbered),
                     }
                 }
+                // The view before a Prison's visit that frees its prisoner (E24 L1).
+                let jailed = (visiting && frees(events, viewer)).then(|| observation.clone());
                 // The viewer's turn's start (E24 M4 T4b2): its table once the batch is folded (the
                 // engine tells the heroes' new points after `TurnStarted`: `game-boats` at 1460).
                 let mut starts = false;
@@ -1247,6 +1306,12 @@ pub fn played_drawn(
                         _ => {}
                     }
                 }
+                // What its object is known to hold now, where the walk came to it (E24 L1).
+                if let Some(visit) = visits.last_mut().filter(|_| visiting) {
+                    let came = (open.as_ref()).is_none_or(|w| w.steps + 1 >= w.tiles.len());
+                    let taught = came.then(|| taught(&observation, visit.at, &loaded.creatures));
+                    visit.held.taught = taught.or(visit.held.taught);
+                }
                 // A meeting's lessons, by both heroes' details after them (E24 M6 T8, R3-4).
                 if let Some(visit) = visits.last_mut().filter(|_| visiting) {
                     let taught = scholar::of(&observation, events, rules);
@@ -1266,6 +1331,28 @@ pub fn played_drawn(
                     let town =
                         town.and_then(|t| panels::town_listed(t, art, picks, &loaded.creatures));
                     took.extend(town.map(|town| (visit.walk, town)));
+                }
+                // The visit's own batch's, or its battle's end's (a hero beaten on the exit).
+                if let Some(visit) = owner.and_then(|k| visits.get(k))
+                    && let Some(to) = leap(visit.hero, events)
+                {
+                    let revealed = Vec::new();
+                    let army = [None; 7];
+                    leaps.push((visit.walk, Leap { to, revealed, army }));
+                    // Where its walk leaves it (a record's next one starts there): the one under
+                    // way, else (Space's visit, a battle's end) its last.
+                    let last = walkers.iter().rposition(|&hero| hero == visit.hero);
+                    match (open.as_mut(), last.and_then(|k| ends.get_mut(k))) {
+                        (Some(walk), _) => walk.end = Some(to),
+                        (None, Some(end)) => *end = Some(to),
+                        (None, None) => {}
+                    }
+                }
+                if let (Some(jailed), Some(visit)) = (jailed, visits.last()) {
+                    let art = told.as_ref().map_or(file_art, |t| &t.art);
+                    let views = (&jailed, &observation);
+                    let after = after::freed(views, art, (rules, &loaded.creatures));
+                    freed.push((visit.walk, Arc::new(after)));
                 }
                 if starts {
                     let art = told.as_ref().map_or(file_art, |t| &t.art);
@@ -1508,6 +1595,8 @@ pub fn played_drawn(
         waits,
         visits,
         took,
+        freed,
+        leaps,
         levels,
         walkers,
         commands,
@@ -1627,6 +1716,7 @@ fn command_of(command: &GameCommand) -> Command {
             .map_or(Command::Other, |to| Command::Walk { hero: *hero, to }),
         GameCommand::EndTurn {} => Command::EndTurn,
         GameCommand::Answer { answer } => Command::Answer(*answer),
+        // stub: MCL-STUB-156 (Space's visit not shown by the record player)
         _ => Command::Other,
     }
 }
@@ -1915,6 +2005,61 @@ fn slots(observation: &GameObservation, viewer: u8) -> Vec<(u16, usize)> {
         .collect()
 }
 
+/// Where `events` put the viewer's hero `hero` on another tile at once (E24 L1: a teleporter's
+/// visit's `HeroTeleported`).
+// stub: MCL-STUB-155 (a Whirlpool's box before a battle on its exit)
+fn leap(hero: u16, events: &[GameEvent]) -> Option<Pos> {
+    events.iter().find_map(|e| match e {
+        GameEvent::Adventure {
+            event:
+                AdventureEvent::HeroTeleported {
+                    hero: h,
+                    to: Some(to),
+                    ..
+                },
+        } if *h == hero => tile(to.x, to.y, to.level),
+        _ => None,
+    })
+}
+
+/// Whether `events` free a Prison's prisoner for `viewer` (E24 L1).
+fn frees(events: &[GameEvent], viewer: u8) -> bool {
+    let freed =
+        |e: &GameEvent| matches!(e, GameEvent::PrisonerFreed { player, .. } if *player == viewer);
+    events.iter().any(freed)
+}
+
+/// What the viewer of `observation` knows of the object a visit to `at` visits (E24 L1,
+/// [`Taught`]): the last of the view's in the map's order with the tile among those it is visited
+/// from (ADV-OBJ-003), spells by `creatures`' numbers.
+fn taught(observation: &GameObservation, at: Pos, creatures: &Creatures) -> Taught {
+    let adventure = &observation.adventure;
+    let mut objects = adventure.objects.iter().rev();
+    let object = objects.find(|o| {
+        let (anchor, mask) = (tile(o.anchor.x, o.anchor.y, o.anchor.level), o.visitable.0);
+        let away = anchor.filter(|a| a.z == at.z).and_then(|a| {
+            let (column, row) = (a.x.checked_sub(at.x)?, a.y.checked_sub(at.y)?);
+            (column < MASK_COLUMNS)
+                .then(|| u32::from(row) * u32::from(MASK_COLUMNS) + u32::from(column))
+        });
+        away.is_some_and(|bit| mask.checked_shr(bit).unwrap_or(0) & 1 == 1)
+    });
+    let known = object.and_then(|o| {
+        let mut known = adventure.known.iter();
+        known.find(|k| (k.object_type, k.anchor) == (o.object_type, o.anchor))
+    });
+    match known.map(|k| &k.known) {
+        Some(Known::Emptied { emptied: true }) => Taught::Emptied,
+        Some(Known::Spell { spell }) => Taught::Spell(spell.map(|s| creatures.spell(s))),
+        Some(Known::Skill { skill }) => Taught::Skill(*skill),
+        _ => Taught::Nothing,
+    }
+}
+
+/// The columns of an object's mask of tiles (`Object::visitable`'s layout: bit `row × 8 + column` the
+/// tile `column` left of and `row` above its anchor).
+const MASK_COLUMNS: u8 = 8;
+
 /// Hero `hero`'s type and what it holds in `observation` (E24 M4 T6, R2-4: [`Held`]; since E24 M5
 /// T9c3 its army, numbered by `creatures`); none and nothing for a hero without details or not
 /// on the map.
@@ -1944,6 +2089,16 @@ fn held(observation: &GameObservation, hero: u16, creatures: &Creatures) -> (Opt
         morale: bonuses.map_or(0, |b| b.morale),
         luck: bonuses.map_or(0, |b| b.luck),
         army,
+        spells: details.map_or(0, |d| {
+            let spells = d.spells.iter().map(|&s| creatures.spell(s));
+            spells.fold(0, |set, s| set | bit(s))
+        }),
+        skills: details.map_or(0, |d| d.skills.iter().fold(0, |set, s| set | bit(s.skill))),
+        book: details.is_some_and(|d| {
+            let mut worn = d.worn.iter().flatten();
+            worn.any(|a| a.artifact == SPELL_BOOK)
+        }),
+        taught: None,
     };
     let hero_type = details.and_then(|d| u8::try_from(d.hero_type).ok());
     (hero_type, held)

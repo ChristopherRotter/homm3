@@ -36,11 +36,90 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
 
 ## L1 — The visits that tell nothing
 
-*Nothing yet.*
+2026-12-29, builder `l1`, branch `map-client/e24-last-l1`. Design: `E24-design-last.md` §9.10 to §9.18.
+
+- **Read** (`docs/exe/map.toml`, the ADVEVENT ids added to the summaries): the handlers of classes 12, 22, 29, 39, 49, 55, 62,
+  81, 82, 86, 88 to 90, 93, 101, 103, 105, 109, 111, 113, the monoliths, `visit_and_update`, `hero_relocate`'s callers.
+- **Found:** the viewer's own hero's jump through a monolith, a gate or a Whirlpool was shown nowhere in play: the hero stayed on
+  the entrance and its next walk was refused (`NotNeighbour { step: 0 }`), checked with the base's client on a two-monolith map.
+- **Built:** the bar follows the engine's treasury at every visit's end (`purse.rs`, `Loop::visit_redraws`); the finds of the
+  classes 12, 22, 29, 39, 55, 81, 82, 86, 93, 101 (its artifact), 105, 109 (`finds/gifts.rs`), of 49, 88 to 90 and 113 (the
+  refusals and the full ones too), of the Prison (62: the freed hero on the map, in the list and in the walks after it),
+  ADVEVENT 2's full backpack, and of the monoliths, the gate and the Whirlpool with **the hero's jump** (`timeline/leaps.rs`,
+  shared with Town Portal and Dimension Door); an object visited from beside ends its walk in play (a Corpse left the next
+  walk refused); a monster's zone on a teleporter's entrance is fought on the monster.
+- **Stubs:** `MCL-STUB-23` and `-25` lifted; `MCL-STUB-154` (a Seer's Hut's and a Quest Guard's boxes), `-155` (a Whirlpool's box
+  before a battle on its exit) and `-156` (Space's visit in the record player) new. No question.
+- **Harness:** `h3map.py` tells `[[freed]]` and `[[leap]]` of a recording's live part; `h3mem.py`'s `write_fields` skips a hero's
+  own object and a boat's (anchored one column right of their tile); the parking's hint before a sequence's 0 is awaited in
+  either order (`look_over_view`: a busy machine showed it before or after the first read, and the run timed out).
+- **Recorded under Wine, 23 sequences, each exact twice** (the viewer's timeline and every frame, 0 pixels differing; kept files
+  and `drawn.txt`): `find-wheel`, `-mystical`, `-lean-to`, `-wagon`, `-wagon-artifact`, `-well`, `-well-full`, `-shrine-again`,
+  `-shrine-no-book`, `-shrine-wisdom`, `-hut-again`, `-hut-full`, `-hut-empty`, `-pickups`, `-sea`, `-full`, `-full-sea`,
+  `-prison`, `-prison-crowded`, `-nowhere`, `leap-monolith`, `-gate`, `-whirlpool`. They corrected the build four times (§9.11,
+  "From the recordings"). Of the older recordings only `find-witch-hut` and `find-shrine` showed a box of these classes.
+- **Played:** `gifts.window.txt` and `leaps.window.txt` (`clients/map/games/`) in a local game and, by `visits.online.window.sh`,
+  over a local `h3-server`: every box, the resource bar the engine's treasury at rest after each of the seven new treasuries, the
+  Prison's Knight walking, four jumps each with a walk from where the hero came out, no walk refused; every change the headless
+  loop's. On day 2 the empty Wheel and Garden told; the empty Lean-to told nothing (L5's event).
+- **Sounds:** the rows of these visits, `pickup%02d.82M` and `telptout.wav` in `docs/exe/sounds.toml` (§9.18).
+- **Checks:** `ci-run clients` green, run 52456370242 (fa4564b83, with L9 merged in); before the merge 52450832621. `exe.py check`,
+  `cited` (0 uncovered), `sounds --check` (156), `check-docs`, `check-stubs`, `check-arch` ok. The harness's Python tests pass
+  but `test_h3altar`'s count (38 entries, 35 expected: stale before L1). Ours drawn against `drawn.txt`: the 23 new sequences and 125
+  older ones of visits, walks, battles and landings the same. The teleporters' golden replays as records: 20 of 22 views to their
+  end (`MCL-STUB-156`). Both games, local and over a server, played again on the merged build: exit 0.
+- **Left:** `MCL-STUB-154` to `-156`; L5's "already visited" boxes and the events the empty Corpse, Lean-to and Wagon and the
+  Shrine's and Hut's refusals stand on in play; a monster's zone on any other entrance (a mine's) still cuts to the battle with
+  nothing after it on the map (L4). Not recorded: a monolith's exit another hero stands on, a guarded monolith, a treasure
+  chest's artifact with a full backpack.
 
 ## L2 — The computers play in a local game
 
-*Nothing yet.*
+**2026-12-29, L2** (one builder, `map-client/e24-last-l2`; design §9.20 to §9.25). `MCL-STUB-5` and `MCL-STUB-13`
+lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol` (`GameSession::unwatched`), `h3-client`
+(`save.rs`, `begin.rs`, `shell.rs`). No version changed: no protocol, state hash, replay or map-import version.
+
+- **Read:** nothing new of the original; §5.34 (a computer's attack), §5.48 and design-m8 §8.53 (the music), §5.31 (a cover's
+  date), design-m8 §8.20, §8.36 and §8.64 (the waiting view) hold. A siege's GENRLTXT 48 is the hot seat's cover's box, as a
+  hero's: none in a game of one human (0x4CA843).
+- **Built:** the computers hosted (`host/table.rs`), off the loop (`host/away.rs`), nobody at their colours for the kept
+  scripted games (`--computers idle`, `h3play.py`'s default); the variant from `settings.toml`'s `[game] computer`, fixed in the
+  game and its save (`computers.rs`); the memories in the save, the streams begun anew by the commands accepted; a local
+  game's view waiting through the computers' turns as a server's, left at another human's (`Ended::Passed`); a computer's
+  attack on the viewer, and on a hot seat's other human in the view shown (`hot_seat::Attack`), with the original's box
+  (`Painter::attack_box`). *Found with it:* the cover of a hot seat's view that missed walks dated the day it was left, not
+  the day that began (the resource bar and the date's window): mended (`Painter::play_seat`). *Found by
+  measuring* (§9.21): the window's look ahead stood its loop still on a map with nothing moving (`window/ahead.rs`); Save ran the whole game again twice (`Dialogs::save_standing`).
+- **Recorded:** nothing. What a computer's turn and a hot seat's defended battle show is recorded already (`game-ai`, `seat-new-day-ai`,
+  `seat-defend-hero`, `-town`, `-garrison`, `-level`) and played by the same timeline; what the computers decide is the ai
+  lane's, compared in E31.
+- **Played** (`clients/map/games/`; the first three by `h3play.py run`, every frame read back exact and every change the
+  headless loop's):
+  - `computers.window.txt` (Red alone, attacked on day 1: its side by hand, then Auto Combat; no box; day 3) and
+    `computers-days.window.txt` (six days, Blue's hero walking in sight, 97 commands: the same replay in each of three runs).
+  - `computers-seat.window.txt` (Red and Blue; Tan attacks Red in Blue's view: "Red's Hero is under attack!" framed in Blue's
+    colours, Red's side by Auto Combat, Blue's map back, Red's cover on day 2).
+  - `computers-saved.window.sh` (the shell on `Free for All.h3m`, seven computers): saved on day 3, played on to day 5, the
+    save loaded and played on as far: 804 commands each, all but Red's four the computers' and the neutrals', the same
+    hash and the same seven memories.
+  - *Measured* (this machine, two processors shared by ten builders): `War of the Mighty.h3m`, 144 × 144, seven computers: a day
+    of theirs 0.6 s without a window, 1.5 s in it; the loop's longest stretch meanwhile 106 ms, 1 102 ms before the look ahead
+    was shortened. `Elbow Room.h3m`: 0.2 s a day, 147 ms with every frame read back. A month on the largest map is 5 547
+    commands.
+- **Sounds:** none new; `next_player_turn` 0x4C7542 and `computer_turn_music` 0x4C6FB6 are now heard in play. The ledger's rows were
+  built and stand.
+- **Checks:** on the branch with L1's safety net and L9 joined (cf4f522ff): `ci-run clients` green on df07cec1d (run 52466138764),
+  `ci-run engine` on 2c3b58c22 (run 52464644625; `crates/` unchanged since); two cases no window game showed have tests there:
+  another human's level-up after a computer's attack in a hot seat, an attack under Quick Combat. The three window games
+  again on the joined build: exact, the same hashes; `War of the Mighty.h3m` the same 912 commands, twice the same hash, another
+  than before the join (L9's quest words in the state), the loop's longest stretch 58 ms. `computers-saved.window.sh` not run again.
+  *Red at the end, not this branch's by reading (not replayed on `master`):* the last `ci-run engine`, docs alone changed since the
+  green one (run 52472594382), met a random case of `h3-map`'s `views_move_as_the_events_say` (`tests/view.rs:3126`, a monster
+  "added untold"; `cc b96f25759360a66353b64d9f3796ef46d40f6126d5efc8d407d4d450a131906f`): the adventure lane's. `h3map.py drawn --only` of
+  `seat-defend-hero`, `-town`, `-garrison`, `-level` and `seat-new-day-ai` before the join: every frame the same; `h3play.py`'s
+  tests; `exe.py check`, `cited`, `sounds --check`; `check-docs`, `check-stubs`.
+- **Left:** L6's (the view on a computer's hero that stands still, the glass's level, a hero out of the fog); `CLT-S2` (a colour
+  that changes hands at a load).
 
 ## L3 — The right mouse button on the adventure screen
 

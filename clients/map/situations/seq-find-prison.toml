@@ -1,0 +1,11 @@
+# A find told (E24 L1; clients/map/sequences.toml `find-prison`; E24-design-last.md §9.16): a Prison left
+# of Red's hero, its prisoner a Knight (ADVEVENT 102): the Prison dissolved, the Knight on its entrance.
+# Red's town out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off
+# in the fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [6, 5], class = 2 }, { at = [32, 32], owner = 1 }]
+prisons = [{ at = [5, 5], class = 0 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
