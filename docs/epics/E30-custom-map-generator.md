@@ -142,6 +142,11 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
     after day 112:** at most 5 % on S, 25 % on M. **Over by day 14:** at most 25 % on S, 5 % on M. **L and XL** are only
     reported. (On M a fixed 0.20 was dropped: it had been drawn after seeing the pilot's games.)
 
+**At the verdict (the user, 2026-12-29, in chat, on the results below and the write-up `E30-log-verdict.md`, "T7d"):**
+
+29. **The verdict is accepted and E30 is closed with it,** its caveat on M included. Decision 18's estimate of how fast armies
+    grow stays as it is: another would move every custom map and need the games again.
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in

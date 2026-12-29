@@ -4,7 +4,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Current state
 
-- **E30** (the custom map generator; `docs/epics/E30-custom-map-generator.md`, decisions 1 to 28, ADR-0032): **done**
+- **E30** (the custom map generator; `docs/epics/E30-custom-map-generator.md`, decisions 1 to 29, ADR-0032): **done**
   (2026-12-29), increments 1 to 7. `h3 rmg generate --preset sod:default` makes maps at a layout cost of 3.3 % for the original's 14
   to 16 %, at about twice its time, by our own balance measure 13 % unfair for its 23 (two players); `sod:fair` 6 % at about six
   times.
@@ -25,7 +25,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Open pull requests:** none (increment 5's, ChristopherRotter/homm3#1854, merged 2026-12-29). Owed: increment 7's closing one and a `shared/` one for the README's row, the global HANDOFF, ADR-0032's sentence on the passages and `BACKLOG.md`'s old E30 line.
 - **Owns** (`lanes.toml`): `crates/h3-rmg/`, `crates/h3-pack-rmg/`, `h3-map`'s `src/generated*`, `h3-cli`'s `src/rmg/`, `benches/rmg/`, the packs' `rmg.toml`, `rmg-presets.toml` and `rmg-look.toml`, the RMG rules and quirks, E14's and E30's epics, surveys and experiments, this folder.
 - **Versions:** `RMG_RULESET_HASH_VERSION` 8, `RMG_GENERATOR_VERSION` 2 (T7e: `strict-fixed`'s maps moved); the core's `RULESET_HASH_VERSION` 56 (shared). `CrtRand` has none. `RMG_OBJECTIVE_VERSION` 5 (ADR-0032 point 8: raised once in a pull request that gives another objective map for the same inputs).
-- **Ids:** questions `RMG-Q<n>` (next 8; none open), quirks `RMG-QUIRK-<n>` (next 35; **none open**), stubs `RMG-STUB-<n>` (next 6; none open), E14's decisions closed at 39, E30's at 28; objectives `RMG-AIM-<nnn>` (next 014; 020 to 029 the balance's and the attempts', 040 to 049 the look's; 030, 031 the redraws and recounts; 060, 061 the passages and the moves). Registry: 80 of 128 positions taken (52, 53, 56 to 72, 74 to 79 the rmg lane's flags, 73 the town lane's); `faithful`'s core hash `0x6b2b44bcc8ee8b09` (E14 T7e), `strict-fixed`'s `0x0bd901a144728cc7`.
+- **Ids:** questions `RMG-Q<n>` (next 8; none open), quirks `RMG-QUIRK-<n>` (next 35; **none open**), stubs `RMG-STUB-<n>` (next 6; none open), E14's decisions closed at 39, E30's at 29; objectives `RMG-AIM-<nnn>` (next 014; 020 to 029 the balance's and the attempts', 040 to 049 the look's; 030, 031 the redraws and recounts; 060, 061 the passages and the moves). Registry: 80 of 128 positions taken (52, 53, 56 to 72, 74 to 79 the rmg lane's flags, 73 the town lane's); `faithful`'s core hash `0x6b2b44bcc8ee8b09` (E14 T7e), `strict-fixed`'s `0x0bd901a144728cc7`.
 - **Waiting on other lanes:** the ai lane's Dimension Door the walk does not cast (its inbox, 2026-12-29; harmless here); the ai lane's slow `original_data` example (its inbox, 2026-12-01); the town lane's review of the RoE Conflux import (its inbox, T7e).
 - **Working agreement:** a checkpoint with the user per increment (E30 decision 8); tokens first; a big task cut at a seam with the user, worker sub-agents allowed for its parts (2026-11-23); a couple of small tasks or one bigger per session (2026-11-24); quirk candidates asked one by one with their context and consequences (the user, 2026-11-30).
 
