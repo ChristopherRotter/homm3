@@ -493,12 +493,17 @@ E18):
 - **Coverage:** a `matches!` over a nested or-pattern counts as never run where a test takes one side of it alone (`last_round`): the
   gap was a missing case, a turn the system ended.
 - **Checks:** `ci-run clients` 52603113944 green on 081cd3b22; `ci-run engine` 52603186262 green on it too (coverage, replays, gates, bench). `exe.py check`, `cited`
-  (13,111 addresses, 0 uncovered), `sounds --check` (156); the harness's 264 tests. Not run since GitHub skips them without the
-  installation: `h3-map-client` `others_play`, `h3-client` `in_play::tests::the_scenario_information…`.
-- **Left**, on the joined build: `drawn --group information` compared again after the two repairs and `drawn.txt` recorded, the other
-  shell groups' `drawn` unchanged (`scenario`, `advanced`, `options`); the two installation tests above; played: `information.window.sh` (a hot seat, saved and loaded, Replay after it) and
-  `information.online.window.sh` (two windows, the server started again), both written and never run; the time between the
-  click on Replay Opponent Turn and its first frame measured.
+  (13,111 addresses, 0 uncovered), `sounds --check` (156); the harness's 264 tests.
+- **Played, a first time** (2026-12-29, with binaries of 9c18d5553, before the two repairs above): `information.window.sh`'s first part
+  whole (the information on both players' turns, from the options too, the save); its second found **Replay Opponent Turn dark in a
+  loaded hot seat**: the window asked the host for the earlier turns only where a view began with no turn, and a hot seat's begins
+  with its own cover. Mended (`others_play::untold`); no test saw it, since the installation test went past the window.
+  `information.online.window.sh` as far as Blue's turn: Red's part whole; its line then closed a window that had closed by itself as the
+  turn came, and so left the game (the line is gone). Replay's first frame measured: §9.84.
+- **The installation tests:** `others_play` (2, a hot seat's cover in it) and `h3-client`'s `in_play::tests::the_scenario_information_shows_over_the_map_until_back` pass on 1f5954f42;
+  `ci-run clients` 52616931120 green on it.
+- **Left**, on the joined build: `drawn --group information` compared again after the repairs and `drawn.txt` recorded; the other shell
+  groups' `drawn` unchanged (`scenario`, `advanced`, `options`); both games played whole.
 
 ## L9 — The quest log
 

@@ -939,6 +939,11 @@ record up beside it (`Seats::others`, `others_play::Kept`) and, asked by the but
 alone over the map (`reach::Hosted::again`), a key or a button its end. The other humans of a loaded hot seat begin their next
 turn with all they missed since their own last one, before the save too.
 
+A view that begins with its own turn's cover alone, a loaded hot seat's, was told no other's turn either (`others_play::untold`): the
+host is asked there as well. **No wait lies between the click and the replay:** measured in play twice (2026-12-29, each input's time
+beside the loop's), the walks begin with the button's release and their first frame shows within 10 ms, then one each 50 ms. The
+stretch without a frame before it is the options' window standing open, unchanged, until the click.
+
 ### §9.85 The order of an unseen object (MCL-Q558)
 
 `place_object_tiles` 0x505B20 puts an entry on every tile of a picture's rectangle, also where the picture is empty, and
