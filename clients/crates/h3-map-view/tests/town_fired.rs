@@ -218,13 +218,13 @@ fn a_first_day_s_event_s_creatures_alone() {
 }
 
 /// Red's town of `faction` with Blue's hero, Red's ally's, on its entrance; the town's event of
-/// Red's on day 2 builds `bits`.
+/// Red's on day 2 builds `bits`; Tan, of another team, that the game goes on.
 fn ally_s(faction: u8, bits: &str) -> String {
     format!(
         r#"
 size = 36
 terrain = "grass"
-heroes = [{{ at = [32, 32] }}, {{ at = [6, 3], owner = 1, class = 2 }}]
+heroes = [{{ at = [32, 32] }}, {{ at = [6, 3], owner = 1, class = 2 }}, {{ at = [32, 3], owner = 2 }}]
 towns = [{{ at = [8, 3], faction = {faction}, owner = 0, buildings = "fort", name = "Brightmoor", bits = [3], events = [
     {{ message = "A town event.", resources = [0, 0, 0, 0, 0, 0, 0], players = [0], day = 2, bits = {bits} }},
 ] }}]
@@ -246,8 +246,9 @@ fn an_ally_s_visitor_s_gifts_are_the_ones_its_own_seat_was_told() {
     ] {
         let (art, mut state) = game(&ally_s(faction, bits));
         let _ = end_turn(&mut state, 0);
+        let _ = end_turn(&mut state, 1);
         let before = observe(&state, rules(), Viewer::Player(RED));
-        let [told, lent] = both_told(&mut state, 1);
+        let [told, lent] = both_told(&mut state, 2);
         let creatures = Creatures::new(rules());
         let gifts = |lent: &[GameEvent]| -> Vec<(u8, Vec<Visited>)> {
             let from = (None, lent);
