@@ -25,6 +25,7 @@ fn texts() -> Catalogue {
     let json = concat!(
         r#"{ "map.status.number": "{{number}}", "map.status.thousands": "{{thousands}}k", "#,
         r#""map.status.date": "{{word}} {{number}}", "map.status.side": "{{word}}:", "#,
+        r#""map.status.turn": "Now plays", "player-colour": { "2": "tan", "3": "green" }, "#,
         r#""map.popup.word.0": "Few", "map.popup.word.3": "Lots", "#,
         r#""map.popup.word.8": "Legion", "#,
         r#""word": { "day": "Day", "week": "Week", "allies": "Allies", "enemies": "Enemies" }, "#,
@@ -38,6 +39,11 @@ fn texts() -> Catalogue {
 /// A map's own hero names: type 48's.
 fn names() -> BTreeMap<u8, String> {
     BTreeMap::from([(48, "Own".into())])
+}
+
+/// The players' own names: Blue's as a player wrote it, Green's the default one.
+fn players() -> BTreeMap<u8, String> {
+    BTreeMap::from([(1, "bob".into()), (3, "Player".into())])
 }
 
 fn live(kingdom: Kingdom) -> Live {
@@ -164,6 +170,7 @@ fn a_hero_s_window() {
         &lists(),
         &live(hero_kingdom(fiona())),
         &names(),
+        &players(),
         &texts(),
     )
     .unwrap()
@@ -357,6 +364,7 @@ fn a_hero_s_own_name_the_map_s() {
             &lists(),
             &live(hero_kingdom(status)),
             &names(),
+            &players(),
             &texts(),
         )
         .unwrap()
@@ -380,6 +388,7 @@ fn a_bonus_past_the_frames_shows_the_first() {
         &lists(),
         &live(hero_kingdom(status)),
         &names(),
+        &players(),
         &texts(),
     )
     .unwrap()
@@ -398,6 +407,7 @@ fn a_town_s_window() {
         &lists(),
         &live(town_kingdom(town())),
         &names(),
+        &players(),
         &texts(),
     )
     .unwrap()
@@ -443,6 +453,7 @@ fn a_town_named_by_its_map() {
         &lists(),
         &live(town_kingdom(named)),
         &names(),
+        &players(),
         &texts(),
     )
     .unwrap()
@@ -459,6 +470,7 @@ fn a_town_s_hall_fort_garrison_and_silo_by_what_stands() {
             &lists(),
             &live(town_kingdom(status)),
             &names(),
+            &players(),
             &texts(),
         )
         .unwrap()
@@ -516,6 +528,7 @@ fn nothing_drawn_but_a_hero_s_or_a_town_s_window_of_the_selection() {
             &lists(),
             &live(kingdom),
             &names(),
+            &players(),
             &texts(),
         )
         .unwrap()
@@ -564,6 +577,7 @@ fn nothing_drawn_but_a_hero_s_or_a_town_s_window_of_the_selection() {
             &lists(),
             &live(kingdom),
             &names(),
+            &players(),
             &texts()
         )
         .unwrap_err(),
@@ -579,6 +593,7 @@ fn a_key_no_pack_has_shows_as_itself() {
         &lists(),
         &live(hero_kingdom(fiona())),
         &names(),
+        &players(),
         &Catalogue::default(),
     )
     .unwrap()
@@ -635,6 +650,7 @@ fn another_player_s_turn_s_window() {
         &lists(),
         &live(kingdom),
         &names(),
+        &players(),
         &texts(),
     )
     .unwrap()
@@ -645,22 +661,35 @@ fn another_player_s_turn_s_window() {
     for id in shown.frames.keys() {
         assert!(panel.item(*id).is_some(), "{id}");
     }
-    assert!(shown.states.is_empty());
-    // A human's turn (its value 0, MCL-Q97 (b)'s replay): the sand and the glass hidden.
-    let human = Kingdom {
-        status: Some(Status::Turn(TurnStatus {
-            crest: 1,
-            sand: 0,
-            glass: 0,
-            value: 0,
-        })),
+    assert!(shown.states.is_empty() && shown.texts.is_empty());
+    // A human's turn (its value 0, MCL-Q97 (b)'s replay): the sand and the glass hidden; the line
+    // over the crest and his name under it (E24 L11), his colour's without one of his own.
+    let human = |crest: u8| Kingdom {
+        status: Some(Status::Turn(turn::window(crest, true))),
         ..Kingdom::default()
     };
-    let (_, shown) = window(&layout, &art(), &lists(), &live(human), &names(), &texts())
+    for (crest, name) in [(1, "Bob"), (3, "Green"), (2, "Tan")] {
+        let (panel, shown) = window(
+            &layout,
+            &art(),
+            &lists(),
+            &live(human(crest)),
+            &names(),
+            &players(),
+            &texts(),
+        )
         .unwrap()
         .unwrap();
-    let hidden: Vec<(u16, bool)> = shown.states.iter().map(|(&i, s)| (i, s.hidden)).collect();
-    assert_eq!(hidden, [(id::SAND, true), (id::GLASS, true)]);
+        let hidden: Vec<(u16, bool)> = shown.states.iter().map(|(&i, s)| (i, s.hidden)).collect();
+        assert_eq!(hidden, [(id::SAND, true), (id::GLASS, true)]);
+        assert_eq!(
+            texts_of(&shown),
+            [(id::TURN_LINE, "Now plays"), (id::TURN_NAME, name)]
+        );
+        for id in shown.texts.keys() {
+            assert!(panel.item(*id).is_some(), "{id}");
+        }
+    }
 }
 
 #[test]
@@ -682,6 +711,7 @@ fn a_resource_found_s_window() {
         &lists(),
         &live(found(6)),
         &names(),
+        &players(),
         &texts(),
     )
     .unwrap()
@@ -704,6 +734,7 @@ fn a_resource_found_s_window() {
         &lists(),
         &live(found(-1)),
         &names(),
+        &players(),
         &texts(),
     )
     .unwrap()
@@ -730,6 +761,7 @@ fn the_date_s_window_by_the_day_or_the_week() {
             &lists(),
             &live(kingdom),
             &names(),
+            &players(),
             &texts(),
         )
         .unwrap()
@@ -817,6 +849,7 @@ fn the_kingdom_s_window() {
         &lists(),
         &live(kingdom),
         &names(),
+        &players(),
         &texts(),
     )
     .unwrap()
