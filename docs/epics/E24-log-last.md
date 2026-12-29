@@ -86,15 +86,22 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
   screen's and the meeting's child (`hero::Child::Quests`), an ally's garrison hero's its owner's quests
   (L5's `AllySeen::Held::quests`); the button lit or put out by every visit's end as the engine's log
   stands (`Hosted::log_lit`, over L1's feed `crate::purse`). `MCL-STUB-103` and `MCL-STUB-220` lifted.
-- **Recorded:** RECORDED
-- **Played:** PLAYED
+- **Recorded:** 32 recordings of six situations (`clients/map/quest-log/`, `h3quests.py`), every one exact in
+  two runs under Wine: twelve quests of the types 1 to 8, seventeen, forty, long rows, none, two in the
+  meeting; the bar, the OK, the keys, the right button, an expired deadline; opened by the button, by Q,
+  from the hero screen and from the meeting. The visits lie where the engine lets a hero step: a Seer's
+  Hut is not entered from above, so none of the situations' visited huts lies below its hero.
+- **Played:** `quest-log.window.txt` (hot seat, `quests-pair`): dark before the first visit, lit at its
+  end, the log by the button and by Q, from the hero screen, from both heroes of the meeting; PLAYED
 - **Sounds:** the OK's `button.wav` as it goes down (`button_press` 0x4568B8, its ledger row set); the
   opening, the rows and the bar have none in the original. The button that opens it presses through the
   panel's and the screens' own.
 - **Checks:** CHECKS
 - **Questions:** MCL-Q564 (who draws a seer's name and a quest's text: the engine, as built), MCL-Q565
   (the meeting's Quest Log in a network trade: his own quests, as built).
-- **Left:** LEFT
+- **Left:** nothing of the window. Beside it, seen in play and not of this package: a Seer's Hut's and a
+  Quest Guard's visit still tells none of its texts (its question a notice the engine's default
+  declines).
 
 ## L10 — The Kingdom Overview
 
