@@ -1687,8 +1687,21 @@ fn a_maps_player_kinds_and_object_classes_carry_over() {
         (217, Scenery::Ownable),
         (218, Scenery::Ownable),
         (78, Scenery::Other),
-        // E08 T113b: the vertical garrison is 33 from the load on.
+        // The classes loaded as another count as that one: the vertical garrison as 33 (E08 T113b),
+        // the AB mine as 53, the expansions' decorations as the base game's.
         (219, Scenery::Ownable),
+        (220, Scenery::Ownable),
+        (165, Scenery::Tree),
+        (186, Scenery::Tree),
+        (199, Scenery::Tree),
+        (204, Scenery::Tree),
+        (174, Scenery::Mountain),
+        (184, Scenery::Mountain),
+        (202, Scenery::Mountain),
+        (170, Scenery::DeadVegetation),
+        (167, Scenery::Other),
+        (205, Scenery::Other),
+        (221, Scenery::Other),
     ];
     for (class, scenery) in kinds {
         let mut m = map();
@@ -1696,6 +1709,50 @@ fn a_maps_player_kinds_and_object_classes_carry_over() {
         let objects = import_map(&m, &SOD).unwrap().objects;
         assert_eq!(objects[0].scenery, scenery, "class {class}");
     }
+}
+
+// covers: CPU-STA-009
+#[test]
+fn an_objects_class_is_the_originals_once_loaded_and_drawn() {
+    // The classes the original loads as another, against their harvest (`object_class_groups`).
+    let harvest = include_str!("../../../../packs/sod/rmg.toml");
+    let groups = harvest
+        .lines()
+        .find_map(|line| line.strip_prefix("object_class_groups = "))
+        .unwrap();
+    let numbers: Vec<u32> = groups
+        .split(|c: char| !c.is_ascii_digit())
+        .filter_map(|n| n.parse().ok())
+        .collect();
+    assert_eq!(numbers.len(), 92);
+    let mut game: Vec<u32> = (0..232).collect();
+    for pair in numbers.chunks(2) {
+        game[usize::try_from(pair[0]).unwrap()] = pair[1];
+    }
+    // The random objects' at a new game (0x4C9DD0, 0x4CAA70).
+    for (random, class) in [
+        (65..70, 5),
+        (71..76, 54),
+        (162..165, 54),
+        (76..77, 79),
+        (77..78, 98),
+    ] {
+        game[random].fill(class);
+    }
+    for (class, expected) in (0..).zip(game) {
+        assert_eq!(
+            u32::from(codes::game_class(class)),
+            expected,
+            "class {class}"
+        );
+    }
+    // One past every class the original knows: itself; past the state's u16: none.
+    assert_eq!(codes::game_class(1_000), 1_000);
+    assert_eq!(codes::game_class(70_000), 0);
+    // The import gives an object its template's: a random monster's, a decoration's.
+    let mut m = map();
+    m.templates[0].class = 199;
+    assert_eq!(import_map(&m, &SOD).unwrap().objects[0].class, 155);
 }
 
 // covers: GAM-BAT-012

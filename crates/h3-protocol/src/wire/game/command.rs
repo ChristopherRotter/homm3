@@ -486,7 +486,7 @@ pub enum MarketAnswer {
         /// The recipient.
         to: u8,
     },
-    /// Asks a human ally for a resource: a computer's alone (ADV-MKT-009; E24 L5b, v173).
+    /// Asks a human ally for a resource: a computer's alone (ADV-MKT-009; E24 L5b, v170).
     Ask {
         /// The resource.
         resource: u16,
@@ -1200,7 +1200,7 @@ pub enum ManageReject {
     /// More steps of a held artifact than are taken in one command (v167).
     TooManySteps {},
     /// The hero to dismiss is the actor's garrison hero, not on the map: given by no command since
-    /// v171 (GAM-MAN-003).
+    /// v170 (GAM-MAN-003).
     NotOnMap {},
     /// The hero to dismiss visits a town (GAM-MAN-003).
     InTown {},

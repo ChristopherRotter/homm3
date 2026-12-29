@@ -33,6 +33,8 @@ adventure).
 | `h3drive.py` | The driver: starts the game, the recipes (fixed coordinates, screens by probes), the clock, dumps; the commands `battle`, `set`, `learn`, `shot`, `sequence`, `sequences`, `frames`. |
 | `test_h3drive.py` | Checks of the driver's parts that need no game, Wine or display, its commands recorded (E17 M7 T4: a key or button an action holds let go at the game's stop and start; E24 M4 T6: the game's disk check before the start): `python3 -m unittest test_h3drive` from here. |
 | `test_h3map.py` | The same for `h3map.py` and `h3lod.py` (E24 M4 T6): the staging's checks and writes, `frames`' kept live parts, the engine's binaries checked, the kept texts' alphabet against `h3-map-view`'s `tests/texts.rs`; since E24 M5 T5 the hot seat's set-up, checks and timeline lines: `python3 -m unittest test_h3map` from here. |
+| `test_h3screens.py` | Checks of `h3screens.py` (E24 L8): the set, an input's point or key, what the last one chooses, the Obelisks in the game's order, ours' arguments: `python3 -m unittest test_h3screens` from here. |
+| `test_h3cells.py` | Checks of `h3cells.py` (E24 L8) on made masks and lines: `python3 -m unittest test_h3cells` from here. |
 | `test_h3altar.py` | Checks of `h3altar.py`, the Altar of Sacrifice's recordings (E24 M6 T6f): the set's list, a shot's inputs, the facts' lines, a spot's point, a shot's comparison, `drawn.txt` written as read: `python3 -m unittest test_h3altar` from here. |
 | `h3altar.py` | The Altar of Sacrifice's window recorded shot by shot (E24 M6 T6f, `map-client-sub1`): `h3map.py altar`'s. Below, "The Altar of Sacrifice". |
 | `screens.toml` | The screens the driver recognises: 12 probes `[x, y, 5-6-5 value]` each (numbers only). |
@@ -45,6 +47,8 @@ adventure).
 | `h3overview.py` | `h3map.py overview`'s: the Kingdom Overview recorded and compared (E24 L10; below, "The Kingdom Overview"). |
 | `h3start.py` | `h3map.py start`'s: the question of the combination a new game's artifact bonus completes, over the loading screen (E24 M6 T9; below, "The start's combination"). |
 | `h3map.py` | The adventure map's stills (E24 M1 T3b2, the map client lane): `still` shows a situation of `../map/situations/` in the original (a single scenario, a writer's map or a shipped one whole, the human's explored tiles written, the view by the minimap, the clock frozen), draws ours and diffs them; `set` runs the map's capture set, keeping each live part; `drawn` (T6a) draws ours from the kept ones without the original; `frames` (E24 M2 T1a1) records the map's sequences, 1 ms at a time (T1a2: with their options and inputs); `town` (E24 M7 T1b1) the town screen's stills, `town-frames` (T1b2a) its sequences, `hall` (T4b1) the hall's and a building's dialog's stills; `creature` (E24 M6 T1b1) the map's creature dialog over the hero screen, `split` (T1b2) its split dialog, `army` (T1c1) the army dialog, `recruit` (T2a) the recruit dialog, `hero` (T3b1) the hero screen as it opens, `meeting` (T4b1) the meeting's exchange screen. Below, "The map's stills", "The map's sequences", "The town screen's stills", "The hall's stills", "The town screen's sequences", "The creature dialog", "The split dialog", "The army dialog", "The recruit dialog", "The hero screen" and "The meeting". |
+| `h3screens.py` | `h3map.py screens` (E24 L8): the recordings of the Adventure Options window and the puzzle map (`../map/screens/set.toml`): below, "The adventure options and the puzzle map". |
+| `h3cells.py` | The scenery's cells (E24 L8): `crates/h3-map/src/pictures/cells.rs`, the cells each of `Objects.txt`'s scenery pictures draws a body or a shadow in, compared with the archives' `.msk` (`h3cells.py`) or written from them (`--write`). |
 | `h3world.py` | `h3map.py world` (E24 M6 T6g): the recordings of the view of the world (`../map/world/set.toml`): below, "The view of the world". |
 | `h3play.py` | A game played by hand in play's window (E24 M5 T7b, *provisional*): `run` plays a command file of a player's mouse and keys (`click`, `rclick`, `rdown`, `rup`, `move`, `key`, `type`, `wait`, `await`, `shot`, `quit`; since E24 M6 T8 `expect`: a line of play's report, a file with one checked whole) in `h3-map-view play --by-hand` (since E24 M8 T5c3 with `--connect` a server's seat's window, `h3-map-view connect --window`) under its own Xvfb (since E24 M5's follow-up `--measure`: the frames timed, none read back); `do` plays one more line in the running play (`--append` keeps it), `shot` looks, `stop` ends play and the display. Below, "A game by hand in play". |
 | `test_h3play.py` | Checks of `h3play.py` that need no game and no display: the command files' lines and the kept games, play's command line, a hung run's exit (E24 M5 T8): `python3 -m unittest test_h3play` from here. |
@@ -1923,6 +1927,14 @@ vtable gives the `spell` (`BOOK_TARGETS`: 9) and `Mem.message_box` leaves it out
 (`h3mem.TOWN_GATE_VTABLE`: its rows' texts are no box's). A cancelled list writes the table at
 the end (`spent` −1). A situation's hero at Advanced takes `secondary = [[17, 2]]` (Earth Magic).
 
+**The right button's popups** (E24 L3, design-last §9.30 to §9.34): every `rpress` of a sequence that shows something
+writes a `[[popup]]` table (`h3map.popup_toml`): its millisecond `at`, the mouse's `point`, the view's `cell` and one of
+`monster`, `hero`, `town`, `garrison` (`Mem.popup`: a quick view's facts from its items), `text = { diggable }` (a box of
+style 4 over the map or the panels: only whether GENRLTXT 331 stands in it, the rest the viewer lays out from the `[hover]`
+facts), `skill` (over a level-up) or `picture = [type, subtype]` (over a message box, by its pictures' hidden frames,
+`Mem.message_box`'s `frames`). A press that shows nothing writes none, and the viewer must show none there. After a visit
+park the mouse on the panels before the box closes: the facts' reach is the start's, so the map's cursor under it differs.
+
 **The scripted games** (E24 M4 T4a1, design §5.12): a sequence may carry `script`, the engine's
 commands of the same game (a list of strings, each a command as `h3 adventure run --script` reads
 it: `0 move 0 13,12,0 14,12,0`, `0 end-turn`; `frames` checks the list and plays the original from
@@ -2134,7 +2146,10 @@ back awaited by the view's frame again). E24 M8 T6c's `clients/map/games/quick.o
 [--keep]`: Auto Combat by the battle's A (the enabled button's pixel awaited), Quick Combat turned
 on by `connect --quick-combat <day>` (the seat's window lends no system options), two hidden
 battles' result windows over the map and a retreat question's box (its Cancel's symbol awaited)
-answered by Enter.
+answered by Enter; `AGAIN=1` stops and starts the server with that question open, which the view opened
+again asks (E24 M7's join). `clients/map/games/choice.online.window.sh` (the same join): a level-up left to
+the server's time, the guards' battle's reward after it by Red's hand. Every command file ends with
+`expect (<n> commands, day <d>,`, the report's replay line: a game's frames are exact out of step too.
 
 **The town screen's stills** (E24 M7 T1b1, the map client's sub-lane `map-client-sub2`;
 `docs/epics/E24-design-m7.md` §7.12): from `clients/`, after `cargo build --release -p
@@ -3017,6 +3032,24 @@ shadow, outside its box, is not). A recording takes about 50 seconds. The hero s
 the book's box after the screen's, its places compared after the hero's lines; its keys are the
 hero set's verbs too (avoid `key:enter` and `key:escape` there: the set reads them as the screen's
 close).
+
+**The adventure options and the puzzle map** (E24 L8, `map-client-sub1`; `docs/epics/E24-design-last.md` §9.80, §9.82;
+`h3screens.py`): from `clients/`, after `cargo build --release -p h3-map-client`,
+
+```
+python3 capture/h3map.py screens [--only <id>] [--out <dir>] [--record] [--drawn]   # map/screens/set.toml
+```
+
+A recording (its id, a situation of `map/screens/`, `window` `options` or `puzzle`, its `inputs`) is staged as a still,
+the mouse parked, the clock frozen, then the window opened by its key (A or P). Before a puzzle's P the marks of Red's on
+the map's first `visited` Obelisks are written (game +0x4E3E9), and the faction whose puzzle it is (+0x1F6B0). With an
+uncovered piece the pieces dissolve in the original's own loop, which waits on the clock: 220 ms a step, `step` of them
+for a still of it, eight for the whole. Ours (`h3-map-view options` or `puzzle`) is drawn from the original's live part
+read then; its puzzle is the engine's, of the game the same map begins, after Red's hero walked onto as many Obelisks
+(`script.txt`), so a recording compares the engine's pieces, view and pictures too. What the
+engine never tells (decision 284) ours is given for the comparison alone: the cross on the Grail's tile and the view's
+place on the map (for its objects' phases), reckoned from the situation's Grail (`origin`). The palettes' cycles and the
+objects' frame step are read as the window opens, before the dissolve moves the clock. `--capture`, `--reuse`, `--record` and `--drawn` as the view of the world's.
 
 **The view of the world** (E24 M6 T6g, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.46;
 `h3world.py`): from `clients/`, after `cargo build --release -p h3-map-client`,

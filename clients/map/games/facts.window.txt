@@ -1,4 +1,4 @@
-# E24 L5 (docs/epics/E24-design-last.md §9.50 to §9.58): what the engine tells the client since protocol v171, in play,
+# E24 L5 (docs/epics/E24-design-last.md §9.50 to §9.58): what the engine tells the client since protocol v170, in play,
 # on `clients/map/games/facts.toml`'s map: write it with `h3-map-view situation map/games/facts.toml --out <m>.h3m`,
 # gzip it (`gzip -c`), then `h3play.py run clients/map/games/facts.window.txt --map <m>.gz --humans 0 --quick-combat
 # --drawn-cursor --seed 7` (a single game of Red's). The random artifact in its own picture. The Knight's screen: a click on

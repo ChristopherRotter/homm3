@@ -146,6 +146,10 @@ pub fn pickup(art: &FindArt, n: usize) -> Option<&str> {
 /// §7.44): before the Thieves' Guild's window.
 pub const DEN: &str = "map.find.den";
 
+/// An Obelisk's boxes (`visit_object` 0x4A9872; E24 L8, design-last §9.82): the player's first
+/// visit's (ADVEVENT 96), before its puzzle map, and a later one's (97).
+pub const OBELISK: [&str; 2] = ["map.find.obelisk", "map.find.obelisk-visited"];
+
 /// The string catalogue's keys the finds and the turn's boxes show (`clients/text/keys.toml`);
 /// the names are the families `resource`, `artifact`, `artifact-event`, `spell`, `player-colour`,
 /// `skill-level`, `secondary-skill`, `primary-skill`, `creature`, `hero`, `sign`'s and (E24 M4
@@ -154,8 +158,9 @@ pub const DEN: &str = "map.find.den";
 /// a creature bank's win (ADVEVENT 34, 45, the word for creatures; the hints' list words and a
 /// quest's count are `crate::hover::contents`' keys); since E24 M5 T9c2 the luck, morale and
 /// movement objects' ([`BONUSES`], the Fountain of Fortune's); since E24 M5 T9c3 the Magic
-/// Spring's, the Sirens' and the Stables'; since E24 M7 T6b4 a Den of Thieves' ([`DEN`]).
-pub const KEYS: [&str; 96] = [
+/// Spring's, the Sirens' and the Stables'; since E24 M7 T6b4 a Den of Thieves' ([`DEN`]);
+/// since E24 L8 an Obelisk's ([`OBELISK`]).
+pub const KEYS: [&str; 97] = [
     "map.find.per-day",
     "map.find.level",
     "map.find.count",
@@ -248,6 +253,8 @@ pub const KEYS: [&str; 96] = [
     "map.find.bank-won",
     "map.find.bank-artifact",
     DEN,
+    OBELISK[0],
+    OBELISK[1],
     "word.creature",
     "map.turn.town-lost",
     "map.turn.days-left",
@@ -257,16 +264,16 @@ pub const KEYS: [&str; 96] = [
 /// The picture types (`message_box_picture`'s switch): the resources' first and last, the
 /// artifact, the spell, the crest, the luck's and the morale's, the experience, the secondary
 /// skill, the creature, the town's buildings', the primary skills', the spell points, type 36.
-const RESOURCES: core::ops::RangeInclusive<u32> = 0..=6;
+pub(crate) const RESOURCES: core::ops::RangeInclusive<u32> = 0..=6;
 /// An artifact's picture (its subtype the artifact: E24 M7 T5c2, the spell book's offer).
 pub const ARTIFACT: u32 = 8;
 /// A spell's picture (its subtype the spell: E24 M7 T5c2, the guild's boxes).
 pub const SPELL: u32 = 9;
 /// A player's crest (type 10).
 pub const CREST: u32 = 10;
-const LUCK: core::ops::RangeInclusive<u32> = 11..=13;
-const MORALE: core::ops::RangeInclusive<u32> = 14..=16;
-const EXPERIENCE: u32 = 17;
+pub(crate) const LUCK: core::ops::RangeInclusive<u32> = 11..=13;
+pub(crate) const MORALE: core::ops::RangeInclusive<u32> = 14..=16;
+pub(crate) const EXPERIENCE: u32 = 17;
 /// A secondary skill's picture (type 20, its subtype three times the skill's number plus its level and
 /// 2; the Scholar's box's: E24 M6 T8).
 pub const SECONDARY: u32 = 20;
@@ -274,9 +281,9 @@ pub const SECONDARY: u32 = 20;
 pub const CREATURE: u32 = 21;
 /// A town's buildings' types, 22 + the faction (E24 M7 T6c3).
 const HALLS: core::ops::RangeInclusive<u32> = 22..=30;
-const PRIMARY: core::ops::RangeInclusive<u32> = 31..=34;
-const SPELL_POINTS: u32 = 35;
-const GOLD: u32 = 36;
+pub(crate) const PRIMARY: core::ops::RangeInclusive<u32> = 31..=34;
+pub(crate) const SPELL_POINTS: u32 = 35;
+pub(crate) const GOLD: u32 = 36;
 /// Good luck, the Idol of Fortune's (type 11).
 const GOOD_LUCK: u32 = 11;
 /// Bad luck, a Fountain of Fortune's at a value below 1 (type 13, E24 M5 T9c2).

@@ -2902,6 +2902,506 @@ inputs = [
     { at = 2800, rrelease = [208, 176] },
 ]
 
+# Every other right press of the adventure screen (E24 L3; design-last §9.30 to §9.32): a tile's text
+# (`object_popup_text` 0x4137C0) over the mouse-over's situations, land, the panels' items, towns and
+# garrisons by the viewer's level, the lists' rows; a level-up's offers' descriptions.
+
+[[sequence]]
+id = "popup-visits-a"
+situation = "hover-visits-a"
+ms = 1240
+points = 1000
+why = "a right press on the first 18 visit-mark classes, nothing visited: the name, the mark after a blank line (a Lean To's on the same line)"
+inputs = [
+    { at = 60, pointer = [80, 152] }, { at = 70, rpress = [80, 152] }, { at = 100, rrelease = [80, 152] },
+    { at = 120, pointer = [176, 152] }, { at = 130, rpress = [176, 152] }, { at = 160, rrelease = [176, 152] },
+    { at = 180, pointer = [272, 152] }, { at = 190, rpress = [272, 152] }, { at = 220, rrelease = [272, 152] },
+    { at = 240, pointer = [368, 152] }, { at = 250, rpress = [368, 152] }, { at = 280, rrelease = [368, 152] },
+    { at = 300, pointer = [432, 152] }, { at = 310, rpress = [432, 152] }, { at = 340, rrelease = [432, 152] },
+    { at = 360, pointer = [528, 152] }, { at = 370, rpress = [528, 152] }, { at = 400, rrelease = [528, 152] },
+    { at = 420, pointer = [80, 280] }, { at = 430, rpress = [80, 280] }, { at = 460, rrelease = [80, 280] },
+    { at = 480, pointer = [144, 280] }, { at = 490, rpress = [144, 280] }, { at = 520, rrelease = [144, 280] },
+    { at = 540, pointer = [240, 280] }, { at = 550, rpress = [240, 280] }, { at = 580, rrelease = [240, 280] },
+    { at = 600, pointer = [304, 280] }, { at = 610, rpress = [304, 280] }, { at = 640, rrelease = [304, 280] },
+    { at = 660, pointer = [400, 280] }, { at = 670, rpress = [400, 280] }, { at = 700, rrelease = [400, 280] },
+    { at = 720, pointer = [528, 280] }, { at = 730, rpress = [528, 280] }, { at = 760, rrelease = [528, 280] },
+    { at = 780, pointer = [48, 408] }, { at = 790, rpress = [48, 408] }, { at = 820, rrelease = [48, 408] },
+    { at = 840, pointer = [144, 408] }, { at = 850, rpress = [144, 408] }, { at = 880, rrelease = [144, 408] },
+    { at = 900, pointer = [208, 408] }, { at = 910, rpress = [208, 408] }, { at = 940, rrelease = [208, 408] },
+    { at = 960, pointer = [304, 408] }, { at = 970, rpress = [304, 408] }, { at = 1000, rrelease = [304, 408] },
+    { at = 1020, pointer = [432, 408] }, { at = 1030, rpress = [432, 408] }, { at = 1060, rrelease = [432, 408] },
+    { at = 1080, pointer = [560, 408] }, { at = 1090, rpress = [560, 408] }, { at = 1120, rrelease = [560, 408] },
+    { at = 1140, pointer = [496, 248] }, { at = 1150, rpress = [496, 248] }, { at = 1180, rrelease = [496, 248] },
+]
+
+[[sequence]]
+id = "popup-visited-a"
+situation = "hover-visited-a"
+ms = 1240
+points = 1000
+why = "the same with every bonus known and object visited: the bonus on the next line"
+inputs = [
+    { at = 60, pointer = [80, 152] }, { at = 70, rpress = [80, 152] }, { at = 100, rrelease = [80, 152] },
+    { at = 120, pointer = [176, 152] }, { at = 130, rpress = [176, 152] }, { at = 160, rrelease = [176, 152] },
+    { at = 180, pointer = [272, 152] }, { at = 190, rpress = [272, 152] }, { at = 220, rrelease = [272, 152] },
+    { at = 240, pointer = [368, 152] }, { at = 250, rpress = [368, 152] }, { at = 280, rrelease = [368, 152] },
+    { at = 300, pointer = [432, 152] }, { at = 310, rpress = [432, 152] }, { at = 340, rrelease = [432, 152] },
+    { at = 360, pointer = [528, 152] }, { at = 370, rpress = [528, 152] }, { at = 400, rrelease = [528, 152] },
+    { at = 420, pointer = [80, 280] }, { at = 430, rpress = [80, 280] }, { at = 460, rrelease = [80, 280] },
+    { at = 480, pointer = [144, 280] }, { at = 490, rpress = [144, 280] }, { at = 520, rrelease = [144, 280] },
+    { at = 540, pointer = [240, 280] }, { at = 550, rpress = [240, 280] }, { at = 580, rrelease = [240, 280] },
+    { at = 600, pointer = [304, 280] }, { at = 610, rpress = [304, 280] }, { at = 640, rrelease = [304, 280] },
+    { at = 660, pointer = [400, 280] }, { at = 670, rpress = [400, 280] }, { at = 700, rrelease = [400, 280] },
+    { at = 720, pointer = [528, 280] }, { at = 730, rpress = [528, 280] }, { at = 760, rrelease = [528, 280] },
+    { at = 780, pointer = [48, 408] }, { at = 790, rpress = [48, 408] }, { at = 820, rrelease = [48, 408] },
+    { at = 840, pointer = [144, 408] }, { at = 850, rpress = [144, 408] }, { at = 880, rrelease = [144, 408] },
+    { at = 900, pointer = [208, 408] }, { at = 910, rpress = [208, 408] }, { at = 940, rrelease = [208, 408] },
+    { at = 960, pointer = [304, 408] }, { at = 970, rpress = [304, 408] }, { at = 1000, rrelease = [304, 408] },
+    { at = 1020, pointer = [432, 408] }, { at = 1030, rpress = [432, 408] }, { at = 1060, rrelease = [432, 408] },
+    { at = 1080, pointer = [560, 408] }, { at = 1090, rpress = [560, 408] }, { at = 1120, rrelease = [560, 408] },
+    { at = 1140, pointer = [496, 248] }, { at = 1150, rpress = [496, 248] }, { at = 1180, rrelease = [496, 248] },
+]
+
+[[sequence]]
+id = "popup-visited-b"
+situation = "hover-visited-b"
+ms = 1300
+points = 1000
+why = "the other 17 visit-mark classes, every bonus known and object visited"
+inputs = [
+    { at = 60, pointer = [80, 120] }, { at = 70, rpress = [80, 120] }, { at = 100, rrelease = [80, 120] },
+    { at = 120, pointer = [144, 120] }, { at = 130, rpress = [144, 120] }, { at = 160, rrelease = [144, 120] },
+    { at = 180, pointer = [240, 120] }, { at = 190, rpress = [240, 120] }, { at = 220, rrelease = [240, 120] },
+    { at = 240, pointer = [336, 120] }, { at = 250, rpress = [336, 120] }, { at = 280, rrelease = [336, 120] },
+    { at = 300, pointer = [432, 120] }, { at = 310, rpress = [432, 120] }, { at = 340, rrelease = [432, 120] },
+    { at = 360, pointer = [496, 120] }, { at = 370, rpress = [496, 120] }, { at = 400, rrelease = [496, 120] },
+    { at = 420, pointer = [80, 216] }, { at = 430, rpress = [80, 216] }, { at = 460, rrelease = [80, 216] },
+    { at = 480, pointer = [208, 216] }, { at = 490, rpress = [208, 216] }, { at = 520, rrelease = [208, 216] },
+    { at = 540, pointer = [304, 216] }, { at = 550, rpress = [304, 216] }, { at = 580, rrelease = [304, 216] },
+    { at = 600, pointer = [432, 216] }, { at = 610, rpress = [432, 216] }, { at = 640, rrelease = [432, 216] },
+    { at = 660, pointer = [560, 216] }, { at = 670, rpress = [560, 216] }, { at = 700, rrelease = [560, 216] },
+    { at = 720, pointer = [144, 312] }, { at = 730, rpress = [144, 312] }, { at = 760, rrelease = [144, 312] },
+    { at = 780, pointer = [304, 312] }, { at = 790, rpress = [304, 312] }, { at = 820, rrelease = [304, 312] },
+    { at = 840, pointer = [368, 312] }, { at = 850, rpress = [368, 312] }, { at = 880, rrelease = [368, 312] },
+    { at = 900, pointer = [528, 312] }, { at = 910, rpress = [528, 312] }, { at = 940, rrelease = [528, 312] },
+    { at = 960, pointer = [80, 408] }, { at = 970, rpress = [80, 408] }, { at = 1000, rrelease = [80, 408] },
+    { at = 1020, pointer = [112, 536] }, { at = 1030, rpress = [112, 536] }, { at = 1060, rrelease = [112, 536] },
+    { at = 1080, pointer = [208, 536] }, { at = 1090, rpress = [208, 536] }, { at = 1120, rrelease = [208, 536] },
+    { at = 1140, pointer = [336, 536] }, { at = 1150, rpress = [336, 536] }, { at = 1180, rrelease = [336, 536] },
+    { at = 1200, pointer = [176, 184] }, { at = 1210, rpress = [176, 184] }, { at = 1240, rrelease = [176, 184] },
+]
+
+[[sequence]]
+id = "popup-owners"
+situation = "hover-owners"
+ms = 1240
+points = 1000
+why = "a right press on the owners' classes: a guard's, a gate's and a tent's colour, lighthouses, resources, dwellings, mines with the kinds of their guards"
+inputs = [
+    { at = 60, pointer = [80, 120] }, { at = 70, rpress = [80, 120] }, { at = 100, rrelease = [80, 120] },
+    { at = 120, pointer = [144, 120] }, { at = 130, rpress = [144, 120] }, { at = 160, rrelease = [144, 120] },
+    { at = 180, pointer = [240, 120] }, { at = 190, rpress = [240, 120] }, { at = 220, rrelease = [240, 120] },
+    { at = 240, pointer = [336, 120] }, { at = 250, rpress = [336, 120] }, { at = 280, rrelease = [336, 120] },
+    { at = 300, pointer = [400, 120] }, { at = 310, rpress = [400, 120] }, { at = 340, rrelease = [400, 120] },
+    { at = 360, pointer = [464, 120] }, { at = 370, rpress = [464, 120] }, { at = 400, rrelease = [464, 120] },
+    { at = 420, pointer = [528, 120] }, { at = 430, rpress = [528, 120] }, { at = 460, rrelease = [528, 120] },
+    { at = 480, pointer = [112, 248] }, { at = 490, rpress = [112, 248] }, { at = 520, rrelease = [112, 248] },
+    { at = 540, pointer = [208, 248] }, { at = 550, rpress = [208, 248] }, { at = 580, rrelease = [208, 248] },
+    { at = 600, pointer = [336, 248] }, { at = 610, rpress = [336, 248] }, { at = 640, rrelease = [336, 248] },
+    { at = 660, pointer = [496, 248] }, { at = 670, rpress = [496, 248] }, { at = 700, rrelease = [496, 248] },
+    { at = 720, pointer = [80, 376] }, { at = 730, rpress = [80, 376] }, { at = 760, rrelease = [80, 376] },
+    { at = 780, pointer = [208, 376] }, { at = 790, rpress = [208, 376] }, { at = 820, rrelease = [208, 376] },
+    { at = 840, pointer = [336, 376] }, { at = 850, rpress = [336, 376] }, { at = 880, rrelease = [336, 376] },
+    { at = 900, pointer = [464, 376] }, { at = 910, rpress = [464, 376] }, { at = 940, rrelease = [464, 376] },
+    { at = 960, pointer = [112, 504] }, { at = 970, rpress = [112, 504] }, { at = 1000, rrelease = [112, 504] },
+    { at = 1020, pointer = [272, 504] }, { at = 1030, rpress = [272, 504] }, { at = 1060, rrelease = [272, 504] },
+    { at = 1080, pointer = [400, 504] }, { at = 1090, rpress = [400, 504] }, { at = 1120, rrelease = [400, 504] },
+    { at = 1140, pointer = [528, 504] }, { at = 1150, rpress = [528, 504] }, { at = 1180, rrelease = [528, 504] },
+]
+
+[[sequence]]
+id = "popup-banks"
+situation = "hover-banks"
+ms = 760
+points = 1000
+why = "a right press on the eleven creature banks, not visited, empty and guarded: each kind of the guards by its size word"
+inputs = [
+    { at = 60, pointer = [80, 120] }, { at = 70, rpress = [80, 120] }, { at = 100, rrelease = [80, 120] },
+    { at = 120, pointer = [208, 120] }, { at = 130, rpress = [208, 120] }, { at = 160, rrelease = [208, 120] },
+    { at = 180, pointer = [336, 120] }, { at = 190, rpress = [336, 120] }, { at = 220, rrelease = [336, 120] },
+    { at = 240, pointer = [432, 120] }, { at = 250, rpress = [432, 120] }, { at = 280, rrelease = [432, 120] },
+    { at = 300, pointer = [528, 120] }, { at = 310, rpress = [528, 120] }, { at = 340, rrelease = [528, 120] },
+    { at = 360, pointer = [80, 248] }, { at = 370, rpress = [80, 248] }, { at = 400, rrelease = [80, 248] },
+    { at = 420, pointer = [208, 248] }, { at = 430, rpress = [208, 248] }, { at = 460, rrelease = [208, 248] },
+    { at = 480, pointer = [336, 248] }, { at = 490, rpress = [336, 248] }, { at = 520, rrelease = [336, 248] },
+    { at = 540, pointer = [496, 280] }, { at = 550, rpress = [496, 280] }, { at = 580, rrelease = [496, 280] },
+    { at = 600, pointer = [144, 472] }, { at = 610, rpress = [144, 472] }, { at = 640, rrelease = [144, 472] },
+    { at = 660, pointer = [336, 472] }, { at = 670, rpress = [336, 472] }, { at = 700, rrelease = [336, 472] },
+]
+
+[[sequence]]
+id = "popup-teach"
+situation = "hover-teach"
+ms = 1180
+points = 1000
+why = "a right press on Shrines, Trees of Knowledge and Witch Huts known, visited and learned, a visited tent"
+inputs = [
+    { at = 60, pointer = [80, 120] }, { at = 70, rpress = [80, 120] }, { at = 100, rrelease = [80, 120] },
+    { at = 120, pointer = [144, 120] }, { at = 130, rpress = [144, 120] }, { at = 160, rrelease = [144, 120] },
+    { at = 180, pointer = [208, 120] }, { at = 190, rpress = [208, 120] }, { at = 220, rrelease = [208, 120] },
+    { at = 240, pointer = [272, 120] }, { at = 250, rpress = [272, 120] }, { at = 280, rrelease = [272, 120] },
+    { at = 300, pointer = [336, 120] }, { at = 310, rpress = [336, 120] }, { at = 340, rrelease = [336, 120] },
+    { at = 360, pointer = [400, 120] }, { at = 370, rpress = [400, 120] }, { at = 400, rrelease = [400, 120] },
+    { at = 420, pointer = [464, 120] }, { at = 430, rpress = [464, 120] }, { at = 460, rrelease = [464, 120] },
+    { at = 480, pointer = [528, 120] }, { at = 490, rpress = [528, 120] }, { at = 520, rrelease = [528, 120] },
+    { at = 540, pointer = [80, 248] }, { at = 550, rpress = [80, 248] }, { at = 580, rrelease = [80, 248] },
+    { at = 600, pointer = [176, 248] }, { at = 610, rpress = [176, 248] }, { at = 640, rrelease = [176, 248] },
+    { at = 660, pointer = [272, 248] }, { at = 670, rpress = [272, 248] }, { at = 700, rrelease = [272, 248] },
+    { at = 720, pointer = [368, 248] }, { at = 730, rpress = [368, 248] }, { at = 760, rrelease = [368, 248] },
+    { at = 780, pointer = [464, 248] }, { at = 790, rpress = [464, 248] }, { at = 820, rrelease = [464, 248] },
+    { at = 840, pointer = [80, 376] }, { at = 850, rpress = [80, 376] }, { at = 880, rrelease = [80, 376] },
+    { at = 900, pointer = [176, 376] }, { at = 910, rpress = [176, 376] }, { at = 940, rrelease = [176, 376] },
+    { at = 960, pointer = [272, 376] }, { at = 970, rpress = [272, 376] }, { at = 1000, rrelease = [272, 376] },
+    { at = 1020, pointer = [368, 376] }, { at = 1030, rpress = [368, 376] }, { at = 1060, rrelease = [368, 376] },
+    { at = 1080, pointer = [464, 376] }, { at = 1090, rpress = [464, 376] }, { at = 1120, rrelease = [464, 376] },
+]
+
+[[sequence]]
+id = "popup-quests"
+situation = "hover-quests"
+ms = 1060
+points = 1000
+why = "a right press on Seer's Huts and Quest Guards, each mission's text after a blank line"
+inputs = [
+    { at = 60, pointer = [80, 120] }, { at = 70, rpress = [80, 120] }, { at = 100, rrelease = [80, 120] },
+    { at = 120, pointer = [176, 120] }, { at = 130, rpress = [176, 120] }, { at = 160, rrelease = [176, 120] },
+    { at = 180, pointer = [272, 120] }, { at = 190, rpress = [272, 120] }, { at = 220, rrelease = [272, 120] },
+    { at = 240, pointer = [368, 120] }, { at = 250, rpress = [368, 120] }, { at = 280, rrelease = [368, 120] },
+    { at = 300, pointer = [464, 120] }, { at = 310, rpress = [464, 120] }, { at = 340, rrelease = [464, 120] },
+    { at = 360, pointer = [80, 248] }, { at = 370, rpress = [80, 248] }, { at = 400, rrelease = [80, 248] },
+    { at = 420, pointer = [176, 248] }, { at = 430, rpress = [176, 248] }, { at = 460, rrelease = [176, 248] },
+    { at = 480, pointer = [272, 248] }, { at = 490, rpress = [272, 248] }, { at = 520, rrelease = [272, 248] },
+    { at = 540, pointer = [368, 248] }, { at = 550, rpress = [368, 248] }, { at = 580, rrelease = [368, 248] },
+    { at = 600, pointer = [464, 248] }, { at = 610, rpress = [464, 248] }, { at = 640, rrelease = [464, 248] },
+    { at = 660, pointer = [80, 376] }, { at = 670, rpress = [80, 376] }, { at = 700, rrelease = [80, 376] },
+    { at = 720, pointer = [176, 376] }, { at = 730, rpress = [176, 376] }, { at = 760, rrelease = [176, 376] },
+    { at = 780, pointer = [272, 376] }, { at = 790, rpress = [272, 376] }, { at = 820, rrelease = [272, 376] },
+    { at = 840, pointer = [368, 376] }, { at = 850, rpress = [368, 376] }, { at = 880, rrelease = [368, 376] },
+    { at = 900, pointer = [464, 376] }, { at = 910, rpress = [464, 376] }, { at = 940, rrelease = [464, 376] },
+    { at = 960, pointer = [528, 376] }, { at = 970, rpress = [528, 376] }, { at = 1000, rrelease = [528, 376] },
+]
+
+[[sequence]]
+id = "popup-panels"
+situation = "seq-hover"
+ms = 2560
+why = "a right press on each panel's item: the minimap, the status window and its rim, the buttons (a disabled one too), the lists' arrows, bars and rows, an empty slot's, the resource bar's amounts and pictures, the date, the status bar"
+inputs = [
+    { at = 60, pointer = [700, 98] }, { at = 70, rpress = [700, 98] }, { at = 100, rrelease = [700, 98] },
+    { at = 120, pointer = [607, 395] }, { at = 130, rpress = [607, 395] }, { at = 160, rrelease = [607, 395] },
+    { at = 180, pointer = [700, 480] }, { at = 190, rpress = [700, 480] }, { at = 220, rrelease = [700, 480] },
+    { at = 240, pointer = [695, 212] }, { at = 250, rpress = [695, 212] }, { at = 280, rrelease = [695, 212] },
+    { at = 300, pointer = [727, 212] }, { at = 310, rpress = [727, 212] }, { at = 340, rrelease = [727, 212] },
+    { at = 360, pointer = [695, 244] }, { at = 370, rpress = [695, 244] }, { at = 400, rrelease = [695, 244] },
+    { at = 420, pointer = [727, 244] }, { at = 430, rpress = [727, 244] }, { at = 460, rrelease = [727, 244] },
+    { at = 480, pointer = [695, 276] }, { at = 490, rpress = [695, 276] }, { at = 520, rrelease = [695, 276] },
+    { at = 540, pointer = [727, 276] }, { at = 550, rpress = [727, 276] }, { at = 580, rrelease = [727, 276] },
+    { at = 600, pointer = [695, 308] }, { at = 610, rpress = [695, 308] }, { at = 640, rrelease = [695, 308] },
+    { at = 660, pointer = [727, 308] }, { at = 670, rpress = [727, 308] }, { at = 700, rrelease = [727, 308] },
+    { at = 720, pointer = [711, 340] }, { at = 730, rpress = [711, 340] }, { at = 760, rrelease = [711, 340] },
+    { at = 780, pointer = [711, 372] }, { at = 790, rpress = [711, 372] }, { at = 820, rrelease = [711, 372] },
+    { at = 840, pointer = [641, 204] }, { at = 850, rpress = [641, 204] }, { at = 880, rrelease = [641, 204] },
+    { at = 900, pointer = [641, 228] }, { at = 910, rpress = [641, 228] }, { at = 940, rrelease = [641, 228] },
+    { at = 960, pointer = [641, 260] }, { at = 970, rpress = [641, 260] }, { at = 1000, rrelease = [641, 260] },
+    { at = 1020, pointer = [641, 292] }, { at = 1030, rpress = [641, 292] }, { at = 1060, rrelease = [641, 292] },
+    { at = 1080, pointer = [613, 228] }, { at = 1090, rpress = [613, 228] }, { at = 1120, rrelease = [613, 228] },
+    { at = 1140, pointer = [669, 260] }, { at = 1150, rpress = [669, 260] }, { at = 1180, rrelease = [669, 260] },
+    { at = 1200, pointer = [771, 204] }, { at = 1210, rpress = [771, 204] }, { at = 1240, rrelease = [771, 204] },
+    { at = 1260, pointer = [771, 228] }, { at = 1270, rpress = [771, 228] }, { at = 1300, rrelease = [771, 228] },
+    { at = 1320, pointer = [771, 260] }, { at = 1330, rpress = [771, 260] }, { at = 1360, rrelease = [771, 260] },
+    { at = 1380, pointer = [300, 565] }, { at = 1390, rpress = [300, 565] }, { at = 1420, rrelease = [300, 565] },
+    { at = 1440, pointer = [60, 580] }, { at = 1450, rpress = [60, 580] }, { at = 1480, rrelease = [60, 580] },
+    { at = 1500, pointer = [700, 580] }, { at = 1510, rpress = [700, 580] }, { at = 1540, rrelease = [700, 580] },
+    { at = 1560, pointer = [604, 180] }, { at = 1570, rpress = [604, 180] }, { at = 1600, rrelease = [604, 180] },
+    { at = 1620, pointer = [700, 300] }, { at = 1630, rpress = [700, 300] }, { at = 1660, rrelease = [700, 300] },
+    { at = 1680, pointer = [24, 581] }, { at = 1690, rpress = [24, 581] }, { at = 1720, rrelease = [24, 581] },
+    { at = 1740, pointer = [108, 581] }, { at = 1750, rpress = [108, 581] }, { at = 1780, rrelease = [108, 581] },
+    { at = 1800, pointer = [192, 581] }, { at = 1810, rpress = [192, 581] }, { at = 1840, rrelease = [192, 581] },
+    { at = 1860, pointer = [276, 581] }, { at = 1870, rpress = [276, 581] }, { at = 1900, rrelease = [276, 581] },
+    { at = 1920, pointer = [360, 581] }, { at = 1930, rpress = [360, 581] }, { at = 1960, rrelease = [360, 581] },
+    { at = 1980, pointer = [444, 581] }, { at = 1990, rpress = [444, 581] }, { at = 2020, rrelease = [444, 581] },
+    { at = 2040, pointer = [528, 581] }, { at = 2050, rpress = [528, 581] }, { at = 2080, rrelease = [528, 581] },
+    { at = 2100, pointer = [60, 581] }, { at = 2110, rpress = [60, 581] }, { at = 2140, rrelease = [60, 581] },
+    { at = 2160, pointer = [440, 581] }, { at = 2170, rpress = [440, 581] }, { at = 2200, rrelease = [440, 581] },
+    { at = 2220, pointer = [641, 324] }, { at = 2230, rpress = [641, 324] }, { at = 2260, rrelease = [641, 324] },
+    { at = 2280, pointer = [613, 324] }, { at = 2290, rpress = [613, 324] }, { at = 2320, rrelease = [613, 324] },
+    { at = 2340, pointer = [771, 324] }, { at = 2350, rpress = [771, 324] }, { at = 2380, rrelease = [771, 324] },
+    { at = 2400, pointer = [700, 570] }, { at = 2410, rpress = [700, 570] }, { at = 2440, rrelease = [700, 570] },
+    { at = 2460, pointer = [602, 300] }, { at = 2470, rpress = [602, 300] }, { at = 2500, rrelease = [602, 300] },
+]
+
+[[sequence]]
+id = "popup-ground"
+situation = "seq-popup-ground"
+ms = 1120
+why = "a right press on land: each terrain's name, a special ground's, an event's tile and a Hole that cannot be dug, a tile not explored, tiles past the map's edge"
+inputs = [
+    { at = 60, pointer = [16, 16] }, { at = 70, rpress = [16, 16] }, { at = 100, rrelease = [16, 16] },
+    { at = 120, pointer = [112, 144] }, { at = 130, rpress = [112, 144] }, { at = 160, rrelease = [112, 144] },
+    { at = 180, pointer = [208, 144] }, { at = 190, rpress = [208, 144] }, { at = 220, rrelease = [208, 144] },
+    { at = 240, pointer = [304, 144] }, { at = 250, rpress = [304, 144] }, { at = 280, rrelease = [304, 144] },
+    { at = 300, pointer = [400, 144] }, { at = 310, rpress = [400, 144] }, { at = 340, rrelease = [400, 144] },
+    { at = 360, pointer = [496, 144] }, { at = 370, rpress = [496, 144] }, { at = 400, rrelease = [496, 144] },
+    { at = 420, pointer = [112, 304] }, { at = 430, rpress = [112, 304] }, { at = 460, rrelease = [112, 304] },
+    { at = 480, pointer = [208, 304] }, { at = 490, rpress = [208, 304] }, { at = 520, rrelease = [208, 304] },
+    { at = 540, pointer = [304, 304] }, { at = 550, rpress = [304, 304] }, { at = 580, rrelease = [304, 304] },
+    { at = 600, pointer = [400, 304] }, { at = 610, rpress = [400, 304] }, { at = 640, rrelease = [400, 304] },
+    { at = 660, pointer = [464, 240] }, { at = 670, rpress = [464, 240] }, { at = 700, rrelease = [464, 240] },
+    { at = 720, pointer = [240, 464] }, { at = 730, rpress = [240, 464] }, { at = 760, rrelease = [240, 464] },
+    { at = 780, pointer = [496, 464] }, { at = 790, rpress = [496, 464] }, { at = 820, rrelease = [496, 464] },
+    { at = 840, pointer = [464, 400] }, { at = 850, rpress = [464, 400] }, { at = 880, rrelease = [464, 400] },
+    { at = 900, pointer = [528, 400] }, { at = 910, rpress = [528, 400] }, { at = 940, rrelease = [528, 400] },
+    { at = 960, pointer = [560, 240] }, { at = 970, rpress = [560, 240] }, { at = 1000, rrelease = [560, 240] },
+    { at = 1020, pointer = [16, 528] }, { at = 1030, rpress = [16, 528] }, { at = 1060, rrelease = [16, 528] },
+]
+
+[[sequence]]
+id = "popup-towns-0"
+situation = "seq-popup-towns-0"
+ms = 460
+why = "a right press on Red's, an ally's, an enemy's and a neutral town and on three garrisons, without a Tavern: others' towns and garrisons show no army"
+inputs = [
+    { at = 60, pointer = [112, 144] }, { at = 70, rpress = [112, 144] }, { at = 100, rrelease = [112, 144] },
+    { at = 120, pointer = [304, 144] }, { at = 130, rpress = [304, 144] }, { at = 160, rrelease = [304, 144] },
+    { at = 180, pointer = [496, 144] }, { at = 190, rpress = [496, 144] }, { at = 220, rrelease = [496, 144] },
+    { at = 240, pointer = [112, 336] }, { at = 250, rpress = [112, 336] }, { at = 280, rrelease = [112, 336] },
+    { at = 300, pointer = [432, 336] }, { at = 310, rpress = [432, 336] }, { at = 340, rrelease = [432, 336] },
+    { at = 360, pointer = [304, 464] }, { at = 370, rpress = [304, 464] }, { at = 400, rrelease = [304, 464] },
+]
+
+[[sequence]]
+id = "popup-towns-1"
+situation = "seq-popup-towns-1"
+ms = 460
+why = "a right press on Red's, an ally's, an enemy's and a neutral town and on three garrisons, with one Tavern: others' stacks without a count"
+inputs = [
+    { at = 60, pointer = [112, 144] }, { at = 70, rpress = [112, 144] }, { at = 100, rrelease = [112, 144] },
+    { at = 120, pointer = [304, 144] }, { at = 130, rpress = [304, 144] }, { at = 160, rrelease = [304, 144] },
+    { at = 180, pointer = [496, 144] }, { at = 190, rpress = [496, 144] }, { at = 220, rrelease = [496, 144] },
+    { at = 240, pointer = [112, 336] }, { at = 250, rpress = [112, 336] }, { at = 280, rrelease = [112, 336] },
+    { at = 300, pointer = [432, 336] }, { at = 310, rpress = [432, 336] }, { at = 340, rrelease = [432, 336] },
+    { at = 360, pointer = [304, 464] }, { at = 370, rpress = [304, 464] }, { at = 400, rrelease = [304, 464] },
+]
+
+[[sequence]]
+id = "popup-towns-2"
+situation = "seq-popup-towns-2"
+ms = 880
+why = "a right press on Red's, an ally's, an enemy's and a neutral town and on three garrisons, with two Taverns: others' stacks by their size words; the hero list's and the town list's rows"
+inputs = [
+    { at = 60, pointer = [112, 144] }, { at = 70, rpress = [112, 144] }, { at = 100, rrelease = [112, 144] },
+    { at = 120, pointer = [176, 112] }, { at = 130, rpress = [176, 112] }, { at = 160, rrelease = [176, 112] },
+    { at = 180, pointer = [304, 144] }, { at = 190, rpress = [304, 144] }, { at = 220, rrelease = [304, 144] },
+    { at = 240, pointer = [496, 144] }, { at = 250, rpress = [496, 144] }, { at = 280, rrelease = [496, 144] },
+    { at = 300, pointer = [112, 336] }, { at = 310, rpress = [112, 336] }, { at = 340, rrelease = [112, 336] },
+    { at = 360, pointer = [304, 336] }, { at = 370, rpress = [304, 336] }, { at = 400, rrelease = [304, 336] },
+    { at = 420, pointer = [432, 336] }, { at = 430, rpress = [432, 336] }, { at = 460, rrelease = [432, 336] },
+    { at = 480, pointer = [304, 464] }, { at = 490, rpress = [304, 464] }, { at = 520, rrelease = [304, 464] },
+    { at = 540, pointer = [641, 228] }, { at = 550, rpress = [641, 228] }, { at = 580, rrelease = [641, 228] },
+    { at = 600, pointer = [641, 260] }, { at = 610, rpress = [641, 260] }, { at = 640, rrelease = [641, 260] },
+    { at = 660, pointer = [771, 228] }, { at = 670, rpress = [771, 228] }, { at = 700, rrelease = [771, 228] },
+    { at = 720, pointer = [771, 260] }, { at = 730, rpress = [771, 260] }, { at = 760, rrelease = [771, 260] },
+    { at = 780, pointer = [771, 292] }, { at = 790, rpress = [771, 292] }, { at = 820, rrelease = [771, 292] },
+]
+
+[[sequence]]
+id = "popup-towns-3"
+situation = "seq-popup-towns-3"
+ms = 460
+why = "a right press on Red's, an ally's, an enemy's and a neutral town and on three garrisons, under Expert Visions: every town and garrison whole"
+inputs = [
+    { at = 60, pointer = [112, 144] }, { at = 70, rpress = [112, 144] }, { at = 100, rrelease = [112, 144] },
+    { at = 120, pointer = [304, 144] }, { at = 130, rpress = [304, 144] }, { at = 160, rrelease = [304, 144] },
+    { at = 180, pointer = [496, 144] }, { at = 190, rpress = [496, 144] }, { at = 220, rrelease = [496, 144] },
+    { at = 240, pointer = [112, 336] }, { at = 250, rpress = [112, 336] }, { at = 280, rrelease = [112, 336] },
+    { at = 300, pointer = [432, 336] }, { at = 310, rpress = [432, 336] }, { at = 340, rrelease = [432, 336] },
+    { at = 360, pointer = [304, 464] }, { at = 370, rpress = [304, 464] }, { at = 400, rrelease = [304, 464] },
+]
+
+[[sequence]]
+id = "popup-garrison-colours"
+situation = "seq-popup-towns-2"
+ms = 520
+why = "a garrison's popup's colours: before any town's, after Tan's town's, after the ally Blue's, after a row of Red's"
+inputs = [
+    { at = 60, pointer = [304, 336] }, { at = 70, rpress = [304, 336] }, { at = 100, rrelease = [304, 336] },
+    { at = 120, pointer = [496, 144] }, { at = 130, rpress = [496, 144] }, { at = 160, rrelease = [496, 144] },
+    { at = 180, pointer = [304, 336] }, { at = 190, rpress = [304, 336] }, { at = 220, rrelease = [304, 336] },
+    { at = 240, pointer = [304, 144] }, { at = 250, rpress = [304, 144] }, { at = 280, rrelease = [304, 144] },
+    { at = 300, pointer = [432, 336] }, { at = 310, rpress = [432, 336] }, { at = 340, rrelease = [432, 336] },
+    { at = 360, pointer = [771, 228] }, { at = 370, rpress = [771, 228] }, { at = 400, rrelease = [771, 228] },
+    { at = 420, pointer = [304, 464] }, { at = 430, rpress = [304, 464] }, { at = 460, rrelease = [304, 464] },
+]
+
+[[sequence]]
+id = "level-up-help"
+situation = "seq-level-up"
+ms = 1100
+hero_speed = 4
+seed = 7
+why = "a right press on a level-up's offers: the left picture's description held, the mouse moving away meanwhile; the right one's ended by a left press, which chooses nothing; the left one's frame's edge; a press beside the offers nothing; then the right offer clicked and its description over the chosen frame"
+inputs = [
+    { at = 20, keydown = "Right" }, { at = 40, keyup = "Right" },
+    { at = 220, keydown = "Return" }, { at = 240, keyup = "Return" },
+    { at = 300, pointer = [351, 413] }, { at = 320, rpress = [351, 413] },
+    { at = 350, pointer = [448, 413] }, { at = 380, rrelease = [448, 413] },
+    { at = 420, rpress = [448, 413] }, { at = 460, press = [448, 413] },
+    { at = 480, release = [448, 413] }, { at = 500, rrelease = [448, 413] },
+    { at = 540, pointer = [327, 413] }, { at = 550, rpress = [327, 413] },
+    { at = 590, rrelease = [327, 413] },
+    { at = 640, pointer = [390, 300] }, { at = 650, rpress = [390, 300] },
+    { at = 690, rrelease = [390, 300] },
+    { at = 740, click = [448, 413] },
+    { at = 800, rpress = [448, 413] }, { at = 860, rrelease = [448, 413] },
+]
+
+# A right press on a message box's pictures (E24 L3; design-last §9.34, `choice_frame_popup` 0x4F0B20):
+# each picture's text held over its box; the last popup of each kind of picture.
+[[sequence]]
+id = "popup-box-chest"
+situation = "seq-choose-chest"
+ms = 1800
+hero_speed = 4
+seed = 7
+why = "a chest's choice: the experience's text, the gold's ended by the left button (nothing chosen), a press beside the pictures (nothing), the experience's again once the gold is chosen"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 380, pointer = [338, 380] },
+    { at = 400, rpress = [338, 380] }, { at = 460, rrelease = [338, 380] },
+    { at = 500, pointer = [462, 380] },
+    { at = 520, rpress = [462, 380] }, { at = 580, press = [462, 380] },
+    { at = 620, release = [462, 380] }, { at = 640, rrelease = [462, 380] },
+    { at = 700, click = [462, 380] },
+    { at = 780, pointer = [338, 380] },
+    { at = 800, rpress = [338, 380] }, { at = 860, rrelease = [338, 380] },
+    { at = 880, pointer = [400, 200] },
+    { at = 900, rpress = [400, 200] }, { at = 960, rrelease = [400, 200] },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-event"
+situation = "seq-find-event"
+ms = 2600
+hero_speed = 4
+seed = 7
+why = "an event's boxes: the luck's text, the spell points', the gold's, the creature's (nothing)"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 380, pointer = [338, 330] },
+    { at = 400, rpress = [338, 330] }, { at = 460, rrelease = [338, 330] },
+    { at = 500, pointer = [462, 330] },
+    { at = 520, rpress = [462, 330] }, { at = 580, rrelease = [462, 330] },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 1180, pointer = [400, 330] },
+    { at = 1200, rpress = [400, 330] }, { at = 1260, rrelease = [400, 330] },
+    { at = 1600, keydown = "Return" }, { at = 1660, keyup = "Return" },
+    { at = 1780, pointer = [400, 300] },
+    { at = 1800, rpress = [400, 300] }, { at = 1860, rrelease = [400, 300] },
+    { at = 2100, pointer = [700, 300] },
+    { at = 2200, keydown = "Return" }, { at = 2260, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-hut"
+situation = "seq-find-witch-hut"
+ms = 1300
+hero_speed = 4
+seed = 7
+why = "a Witch Hut's box: the skill's description at its level"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 380, pointer = [400, 362] },
+    { at = 400, rpress = [400, 362] }, { at = 460, rrelease = [400, 362] },
+    { at = 620, pointer = [700, 300] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-shrine"
+situation = "seq-find-shrine"
+ms = 1300
+hero_speed = 4
+seed = 7
+why = "a Shrine's box: the spell's description"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 380, pointer = [400, 362] },
+    { at = 400, rpress = [400, 362] }, { at = 460, rrelease = [400, 362] },
+    { at = 620, pointer = [700, 300] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-artifact"
+situation = "seq-find-artifact"
+ms = 1300
+hero_speed = 4
+seed = 7
+why = "an artifact's box: its description"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 380, pointer = [400, 362] },
+    { at = 400, rpress = [400, 362] }, { at = 460, rrelease = [400, 362] },
+    { at = 620, pointer = [700, 300] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-school"
+situation = "seq-choose-school"
+ms = 1300
+hero_speed = 4
+seed = 7
+why = "a School of Magic's choice: a primary skill's description"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 380, pointer = [338, 364] },
+    { at = 400, rpress = [338, 364] }, { at = 460, rrelease = [338, 364] },
+    { at = 600, click = [462, 364] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-temple"
+situation = "seq-find-temple"
+ms = 1300
+hero_speed = 4
+seed = 7
+why = "a Temple's box: good morale's description"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 380, pointer = [400, 330] },
+    { at = 400, rpress = [400, 330] }, { at = 460, rrelease = [400, 330] },
+    { at = 620, pointer = [700, 300] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "popup-box-fortune"
+situation = "seq-find-fortune-bad"
+ms = 1300
+hero_speed = 4
+seed = 7
+why = "a Fountain of Fortune's box: bad luck's description"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 380, pointer = [400, 364] },
+    { at = 400, rpress = [400, 364] }, { at = 460, rrelease = [400, 364] },
+    { at = 620, pointer = [700, 300] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
 # The scripted games (E24 M4 T4a1, design §5.12; played from their engine records since T4a2, §5.13):
 # sequences on situations the engine imports, with their explored tiles the new game's (`explored =
 # "start"`) and their heroes' armies in the map, so that the original's new game and the engine's
@@ -2976,6 +3476,83 @@ script = [
     "0 end-turn",
     "1 end-turn",
     "0 move 0 16,12,0 15,12,0 14,12,0 13,12,0",
+]
+
+# A step the points left do not pay (E24 M8, design-m8 §8.62; MCL-Q189 (a)): along a road with 85
+# points left at its end, a road's step 75, the grass's past it 100. The walk that goes on past the
+# road, the same step by itself, and by a key.
+[[sequence]]
+id = "game-road"
+situation = "game-road"
+ms = 5000
+seed = 1
+why = "a walk along a road whose last step, onto the grass, costs more than the points left: they go (0x480864), the hero stops on the road, the last arrow red"
+inputs = [
+    { at = 100, click = [472, 280] }, { at = 100, pointer = [700, 300] },
+    { at = 300, click = [472, 280] }, { at = 300, pointer = [700, 300] },
+    { at = 1300, click = [472, 280] }, { at = 1300, pointer = [700, 300] },
+    { at = 1500, click = [472, 280] }, { at = 1500, pointer = [700, 300] },
+    { at = 2500, click = [472, 280] }, { at = 2500, pointer = [700, 300] },
+    { at = 2700, click = [472, 280] }, { at = 2700, pointer = [700, 300] },
+    { at = 3700, click = [472, 280] }, { at = 3700, pointer = [700, 300] },
+    { at = 3900, click = [472, 280] }, { at = 3900, pointer = [700, 300] },
+]
+script = [
+    "0 move 0 13,12,0 14,12,0 15,12,0 16,12,0 17,12,0",
+    "0 move 0 18,12,0 19,12,0 20,12,0 21,12,0 22,12,0",
+    "0 move 0 23,12,0 24,12,0 25,12,0 26,12,0 27,12,0",
+    "0 move 0 28,12,0 29,12,0 30,12,0 31,12,0 32,12,0",
+]
+
+[[sequence]]
+id = "game-road-first"
+situation = "game-road"
+ms = 5400
+seed = 1
+why = "as game-road, the walk to the road's end first, then the step past it by itself: its path red, clicked again the points gone and the hero where it stood"
+inputs = [
+    { at = 100, click = [472, 280] }, { at = 100, pointer = [700, 300] },
+    { at = 300, click = [472, 280] }, { at = 300, pointer = [700, 300] },
+    { at = 1300, click = [472, 280] }, { at = 1300, pointer = [700, 300] },
+    { at = 1500, click = [472, 280] }, { at = 1500, pointer = [700, 300] },
+    { at = 2500, click = [472, 280] }, { at = 2500, pointer = [700, 300] },
+    { at = 2700, click = [472, 280] }, { at = 2700, pointer = [700, 300] },
+    { at = 3700, click = [440, 280] }, { at = 3700, pointer = [700, 300] },
+    { at = 3900, click = [440, 280] }, { at = 3900, pointer = [700, 300] },
+    { at = 4700, click = [344, 280] }, { at = 4700, pointer = [700, 300] },
+    { at = 4900, click = [344, 280] }, { at = 4900, pointer = [700, 300] },
+]
+script = [
+    "0 move 0 13,12,0 14,12,0 15,12,0 16,12,0 17,12,0",
+    "0 move 0 18,12,0 19,12,0 20,12,0 21,12,0 22,12,0",
+    "0 move 0 23,12,0 24,12,0 25,12,0 26,12,0 27,12,0",
+    "0 move 0 28,12,0 29,12,0 30,12,0 31,12,0",
+    "0 move 0 32,12,0",
+]
+
+[[sequence]]
+id = "game-road-key"
+situation = "game-road"
+ms = 5400
+seed = 1
+why = "as game-road-first, the step by a direction key: its neighbour the hero's destination, red"
+inputs = [
+    { at = 100, click = [472, 280] }, { at = 100, pointer = [700, 300] },
+    { at = 300, click = [472, 280] }, { at = 300, pointer = [700, 300] },
+    { at = 1300, click = [472, 280] }, { at = 1300, pointer = [700, 300] },
+    { at = 1500, click = [472, 280] }, { at = 1500, pointer = [700, 300] },
+    { at = 2500, click = [472, 280] }, { at = 2500, pointer = [700, 300] },
+    { at = 2700, click = [472, 280] }, { at = 2700, pointer = [700, 300] },
+    { at = 3700, click = [440, 280] }, { at = 3700, pointer = [700, 300] },
+    { at = 3900, click = [440, 280] }, { at = 3900, pointer = [700, 300] },
+    { at = 4700, keydown = "Right" }, { at = 4760, keyup = "Right" },
+]
+script = [
+    "0 move 0 13,12,0 14,12,0 15,12,0 16,12,0 17,12,0",
+    "0 move 0 18,12,0 19,12,0 20,12,0 21,12,0 22,12,0",
+    "0 move 0 23,12,0 24,12,0 25,12,0 26,12,0 27,12,0",
+    "0 move 0 28,12,0 29,12,0 30,12,0 31,12,0",
+    "0 move 0 32,12,0",
 ]
 
 [[sequence]]
@@ -3297,6 +3874,51 @@ inputs = [
     { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
 ]
 script = ["0 move 0 5,4,0", "0 battle retreat"]
+
+# Another player's garrison won, its winner a level up (E24 M7's review, item 3; design-m7 §7.106):
+# drawn to the level-up's OK pressed; the second to the end, whose exchange play hosts
+# (`map/games/choice-garrison.window.txt` against it, `h3play.py against`). The engine's seed draws
+# the original's two offers.
+
+[[sequence]]
+id = "battle-garrison"
+situation = "seq-battle-garrison"
+ms = 1650
+hero_speed = 4
+seed = 7
+battle = "auto"
+why = "another player's garrison fought at once from its entrance and beaten: the result's Enter, the winner's level-up over the map at the return (the right offer by its key 2), its OK pressed"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+    { at = 1300, keydown = "2" }, { at = 1360, keyup = "2" },
+    { at = 1600, keydown = "Return" },
+]
+engine_seed = 136
+script = [
+    "0 move 0 5,4,0",
+    "0 battle shoot 1 100",
+    "1 battle defend",
+    "0 battle shoot 1 100",
+    "0 answer level-up second",
+]
+
+[[sequence]]
+id = "battle-garrison-exchange"
+situation = "seq-battle-garrison"
+ms = 3600
+hero_speed = 4
+seed = 7
+battle = "auto"
+drawn = false
+why = "`battle-garrison` on: the level-up's OK released, the garrison's exchange in that millisecond (its flag not drawn yet), its OK by Enter, the garrison Red's on the map and the minimap"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+    { at = 1300, keydown = "2" }, { at = 1360, keyup = "2" },
+    { at = 1600, keydown = "Return" }, { at = 1660, keyup = "Return" },
+    { at = 2600, keydown = "Return" }, { at = 2660, keyup = "Return" },
+]
 
 # A mine's guards' battle not won (E24 M5 T1b, MCL-Q51 (b), design §5.23): `battle-mine`'s
 # situation, the hero retreating at its first turn. `visit_mine` 0x4A39A0 then shows nothing more:

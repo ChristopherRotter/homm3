@@ -1333,8 +1333,8 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   WorldView }` (**protocol v147**; `wire::game::world`): the sights; at Expert Earth the ground
   packed over the map's tiles (`grounds`, `ground`) and the flat objects; and
   **`WorldPictures`** from the host's map (`Painter::world`, kept by nobody as the puzzle's): each
-  shown tile's record whole, then the decoration with a tile shown (its masks' and its anchor's,
-  `TWN-STUB-26`) and each flat object of the file, in the map's order with their templates. A
+  shown tile's record whole, then the decoration drawing on a tile shown (its picture's cells
+  since E24 L8) and each flat object of the file, in the map's order with their templates. A
   fold changes nothing.
 - **The clients:** the map-client lane's inbox: the world view screen from the event over the
   observation (lifting `MCL-STUB-109`), the minimap once after with the mines, heroes and towns.

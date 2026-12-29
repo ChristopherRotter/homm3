@@ -92,7 +92,9 @@ use crate::command::Offer;
 use crate::fog;
 use crate::persistent::{BitGrid, Table};
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, RiverId, RoadId};
-use crate::setup::{EventSetup, HUMAN_KIND, Holds, Pos, RewardRecord, Scenery, TileMask};
+use crate::setup::{
+    EventSetup, HUMAN_KIND, Holds, Pos, RewardRecord, Scenery, TOWN_CLASS, TileMask,
+};
 
 /// What the game shows a viewer of the adventure map beside the map's observation, which its
 /// world keeps (E31 T6e2, AI-Q84: the caller's; `GameState::world` passes the game's at T6e4).
@@ -247,9 +249,12 @@ impl AdventureState {
             }),
             day_spells: kept_by_hero(self.day_spells.as_deref(), kept),
             merchants: Arc::new(self.merchants.world(
-                shown.merchants,
-                viewer,
+                (shown.merchants, viewer),
                 shown.grail.is_some_and(|(_, buried)| buried),
+                self.world_town_places(
+                    viewer,
+                    (map.towns.iter()).map(|&index| old_of[index].and_then(|old| self.owner(old))),
+                ),
             )),
             map: Arc::new(map),
             heroes,
@@ -816,6 +821,7 @@ fn placeholder(town_type: Option<ObjectTypeId>) -> MapObject {
         monster: None,
         guards: None,
         scenery: Scenery::Ownable,
+        class: TOWN_CLASS,
         holds: Holds::Town {
             formation: Formation::Loose,
         },

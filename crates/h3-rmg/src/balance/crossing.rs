@@ -7,7 +7,7 @@ use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use super::travel::{Heroes, Land, Pace};
-use super::{Prize, TravelFrame, Travels};
+use super::{NEVER, Prize, TravelFrame, Travels};
 use crate::cells::Cells;
 use crate::objects::Objects;
 
@@ -58,12 +58,12 @@ impl<'a> Crossing<'a> {
     /// The map of `cells` and `objects` as it is, crossed at `pace`; what changes later is told
     /// ([`Crossing::close`], [`Crossing::guard`]).
     pub fn new(frame: &TravelFrame, cells: &'a Cells, objects: &Objects, pace: &'a Pace) -> Self {
-        let land = Land::new(cells, objects, &frame.guards, pace);
+        let land = Land::new(cells, objects, frame.beaten(pace), pace);
         let travels = frame.travels(&land, objects);
         let owners = travels.sites.iter().map(|s| frame.owner(s.object));
-        let guards = frame.guards.iter().filter_map(|&(object, strength)| {
+        let guards = frame.beaten(pace).filter_map(|(object, opens)| {
             let cell = land.entrance(objects, object);
-            cell.map(|cell| (object, cell, pace.beaten(strength)))
+            cell.map(|cell| (object, cell, opens))
         });
         let mut first = alloc::vec![NONE; cells.cells().len()];
         let mut beside = Vec::new();
@@ -90,6 +90,13 @@ impl<'a> Crossing<'a> {
     /// The travels as of the last [`Crossing::refresh`].
     pub fn travels(&self) -> &Travels {
         &self.travels
+    }
+
+    /// Whether the start `s` of the travels gets to an object with the entrance `cell`, a site or
+    /// not, as of the last [`Crossing::refresh`].
+    pub fn gets_to(&self, s: usize, cell: usize) -> bool {
+        let home = self.travels.starts[s].home;
+        self.land.visited(&self.travels.times[s], cell, home) != NEVER
     }
 
     /// The cell of index `cell` closed by an obstacle, or opened: one no other object stands on.

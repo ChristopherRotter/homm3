@@ -502,7 +502,7 @@ fn every_part() -> AdventureObservation {
         }),
         visited: town,
         boat_tile: town.then_some(p(4, 2, 0)),
-        // E24 L5 (v171): an artifact lying on the map.
+        // E24 L5 (v170): an artifact lying on the map.
         artifact: (!town).then_some(Handle::from_raw(55)),
         town: town.then_some(TownId::new(3)),
     };
@@ -1492,9 +1492,9 @@ fn inverse_game(
         heroes: g.heroes.iter().map(info_back).collect(),
         hero_looks: Arc::new(looks_back(&g.hero_looks)),
         hero_list: g.hero_list.iter().copied().map(HeroId::new).collect(),
+        town_list: g.town_list.iter().copied().map(TownId::new).collect(),
         adventure: inverse(&g.adventure),
         towns: g.towns.iter().map(town_back).collect(),
-        town_list: g.town_list.iter().copied().map(TownId::new).collect(),
         garrisons: g.garrisons.iter().map(map_garrison_back).collect(),
         tavern: g.tavern.each_ref().map(|t| t.as_ref().map(tavern_back)),
         battle,
@@ -1803,7 +1803,7 @@ fn every_decision() -> Vec<DecisionView> {
             asking: None,
         })
         .collect();
-    // E24 L5 (v171): the monsters that ask gold, named exactly.
+    // E24 L5 (v170): the monsters that ask gold, named exactly.
     out.push(DecisionView::Offer {
         offer: h3_adventure::Offer {
             hero,
@@ -2349,7 +2349,7 @@ pub(super) fn every_game_part(
         month,
         // A building's week of a level without an upgrade (E09 T26a2).
         week: WeekKind::of([Handle::from_raw(42)], 15),
-        // E24 L5 (v171): the month's name kept beside it.
+        // E24 L5 (v170): the month's name kept beside it.
         month_name: Some(9),
         week_name: None,
         players: vec![
@@ -2431,6 +2431,7 @@ pub(super) fn every_game_part(
         hero_looks: Arc::new(looks()),
         // The viewer's two heroes on the map in its list's order, not by id (E08 T141a, GAM-HER-003).
         hero_list: vec![HeroId::new(5), HeroId::new(4)],
+        town_list: vec![TownId::new(2), TownId::new(0)],
         adventure: every_part(),
         towns: vec![
             town(FortLevel::None, false),
@@ -2440,8 +2441,6 @@ pub(super) fn every_game_part(
         ],
         // E08 T114b: in object order, not the wire's: an own one by slot with its removable
         // flag, another's at a tavern level, a neutral one at level 0.
-        // E24 L5 (v171): the viewer's own, in its list's order.
-        town_list: vec![TownId::new(3), TownId::new(1)],
         garrisons: vec![
             garrison(p(9, 4, 0), Some(1), 3),
             garrison(p(3, 4, 0), Some(0), 2),

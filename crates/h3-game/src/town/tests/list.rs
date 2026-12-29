@@ -1,4 +1,4 @@
-//! Tests of a player's list of towns and of the defended places (E24 L5; TWN-CAP-004,
+//! Tests of a player's list of towns and of the defended places (E24 L5; TWN-LST-001,
 //! TWN-VEW-010): the start's by their entrances' tiles, a town taken last, one lost closing the
 //! list, the same in a player's world; the towns the map's cursor shows its swords over.
 
@@ -8,7 +8,7 @@ use h3_towns::TownSetup;
 use super::learn::{RED_HERO, step};
 use super::*;
 use crate::town::capture::capture;
-use crate::{NoopSink, Viewer, defended, observe, town_list};
+use crate::{NoopSink, Viewer, defended, observe};
 
 const T: [TownId; 4] = [
     TownId::new(0),
@@ -40,7 +40,7 @@ fn four(rules: &GameRuleset) -> GameSetup {
 /// it.
 fn lists(game: &GameState, rules: &GameRuleset) -> [Vec<TownId>; 2] {
     [RED, BLUE].map(|player| {
-        let list = town_list(game, player);
+        let list = game.adventure().town_list(player);
         let seen = |game: &GameState| observe(game, rules, Viewer::Player(player)).town_list;
         assert_eq!(seen(game), list);
         assert_eq!(seen(&game.world(rules, player, 5)), list);
@@ -48,7 +48,7 @@ fn lists(game: &GameState, rules: &GameRuleset) -> [Vec<TownId>; 2] {
     })
 }
 
-// covers: TWN-CAP-004
+// covers: TWN-LST-001
 #[test]
 fn a_town_taken_goes_last_in_its_owner_s_list_and_leaves_the_other_s() {
     let rules = towns_rules();
@@ -63,31 +63,12 @@ fn a_town_taken_goes_last_in_its_owner_s_list_and_leaves_the_other_s() {
     // Red takes one back: last in its list, though its tile is before the other's.
     capture(&mut game, &rules, (T[3], RED), &mut NoopSink);
     assert_eq!(lists(&game, &rules), [vec![T[2], T[3]], vec![T[1], T[0]]]);
-    // The order is the state's (the towns' hash v7), and a world of a world is that world.
+    // The order is the state's (the adventure's hash v37), and a world of a world is that world.
     assert_ne!(game.state_hash(), start);
     let world = game.world(&rules, RED, 5);
     assert_eq!(world.world(&rules, RED, 5), world);
     // A player outside the game has none.
-    assert_eq!(town_list(&game, PlayerId::new(7)), []);
-}
-
-// covers: TWN-CAP-004
-#[test]
-fn two_games_that_show_a_player_one_list_give_it_one_world() {
-    // Red's list the start's again after its town was lost and taken back alone behind none: the
-    // places differ, the order and red's world do not.
-    let rules = towns_rules();
-    let mut setup = four(&rules);
-    setup.map.objects[2].owner = Some(BLUE);
-    setup.map.objects[3].owner = Some(BLUE);
-    let game = GameState::new(&rules, &setup, 7).unwrap();
-    let mut other = game.clone();
-    capture(&mut other, &rules, (T[0], BLUE), &mut NoopSink);
-    capture(&mut other, &rules, (T[0], RED), &mut NoopSink);
-    assert_eq!(town_list(&other, RED), town_list(&game, RED));
-    assert_ne!(other.state_hash(), game.state_hash());
-    let towns = |game: &GameState| game.world(&rules, RED, 5).towns().clone();
-    assert_eq!(towns(&other), towns(&game));
+    assert_eq!(game.adventure().town_list(PlayerId::new(7)), []);
 }
 
 // covers: TWN-VEW-010

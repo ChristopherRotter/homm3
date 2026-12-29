@@ -50,10 +50,10 @@ pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlay
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
     AllyHero, AllyScreen, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer,
-    Held, HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance,
-    MovedArtifact, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject,
-    PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets, TownOffer, TownScreen, TradeHeld,
-    UpgradeOffer,
+    GuardKind, Held, HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance,
+    MovedArtifact, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleEdge,
+    PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets, TileGlance, TownOffer,
+    TownScreen, TradeHeld, UpgradeOffer,
 };
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldMark, WorldObject, WorldPictures, WorldSight,
@@ -342,7 +342,7 @@ pub struct Object {
     pub visited: bool,
     /// A Shipyard's boat tile, for a player of its owner's team only (ADV-SHY-001, ADV-OWN-003).
     pub boat_tile: Option<Pos>,
-    /// The artifact it is, by handle (v171, E24 L5; ADV-PIK-007): one lying on the map, a random
+    /// The artifact it is, by handle (v170, E24 L5; ADV-PIK-007): one lying on the map, a random
     /// one as what it became, for every player that sees it; none for every other object.
     pub artifact: Option<u16>,
     /// The town it is (ADR-0028 point 3), whose view is the game's under that id.
@@ -661,7 +661,7 @@ pub struct GameObservation {
     pub month: Month,
     /// The week's kind (TWN-GRO-002): public, as the original's week's message.
     pub week: Week,
-    /// A normal month's name, its place among the original's ten from 0 (v171, E24 L5;
+    /// A normal month's name, its place among the original's ten from 0 (v170, E24 L5;
     /// GAM-CAL-005, MCL-Q40 (a)): drawn by the engine, the same for every player; none for another
     /// kind and in the first month.
     pub month_name: Option<u8>,
@@ -695,14 +695,14 @@ pub struct GameObservation {
     /// The viewer's list of heroes (GAM-HER-003; protocol v81, E08 T141a): its heroes on the map in
     /// the order they joined it, its garrison heroes not among them.
     pub hero_list: Vec<u16>,
+    /// The viewer's list of towns (TWN-LST-001; protocol v169): the towns it owns in the order they
+    /// joined it, the new game's by their entrances' tiles; never another player's.
+    pub town_list: Vec<u16>,
     /// The adventure map as the viewer sees it.
     pub adventure: Adventure,
     /// The towns the viewer sees, by town id (TWN-VEW-001 to -003): each town a tile of which
     /// it has explored, its object among [`Self::adventure`]'s ([`Object::town`]).
     pub towns: Vec<Town>,
-    /// The viewer's list of towns in the original's order (v171, E24 L5; TWN-CAP-004,
-    /// `h3_game::town_list`): its own among [`Self::towns`], a town taken since the start last.
-    pub town_list: Vec<u16>,
     /// The map garrisons the viewer sees, in their places' order ([`MapGarrison::place`];
     /// ADV-GAR-006, protocol v54): each garrison a tile of which it has explored, its object among
     /// [`Self::adventure`]'s by type and anchor.
@@ -1451,7 +1451,7 @@ pub enum OfferKind {
         /// The price, by resource.
         price: Vec<Amount>,
         /// The monsters that ask it, their creature and exact count, which the question names
-        /// (v171, E24 L5; MCL-Q63 (a), `h3_game::DecisionView::Offer`'s `asking`); none once they
+        /// (v170, E24 L5; MCL-Q63 (a), `h3_game::DecisionView::Offer`'s `asking`); none once they
         /// left the map.
         asking: Option<CreatureCount>,
     },

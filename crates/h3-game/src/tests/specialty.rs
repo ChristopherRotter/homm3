@@ -277,6 +277,7 @@ fn beside(
     setup.heroes[0].army = HeroArmy::Custom(army);
     setup.map.objects = vec![object(ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: Pos::new(1, 1, 0),
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

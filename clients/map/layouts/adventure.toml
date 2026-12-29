@@ -2118,3 +2118,140 @@ id = 30722
 def = "iOkay32.def"
 at = [726, 538]
 size = [66, 32]
+
+# The Adventure Options window (E24 L8, design-last §9.80: adventure_options_run 0x41AB00, its
+# dialog 0x4051D0): its items in the constructor's order: the background (200, the viewing player's
+# colours), View World 1, the puzzle map 2, Dig 4, the scenario's information 3, Replay Opponent Turn
+# 5, OK, the hint 201. The hotkeys: V, P, D, I, R; Enter and Escape OK.
+[adventure_options.dialog]
+place = [255, 106]
+shadow = [289, 387]
+
+[[adventure_options.dialog.items]]
+kind = "picture"
+id = 200
+picture = "AdvOpts.pcx"
+at = [0, 0]
+size = [289, 387]
+
+[[adventure_options.dialog.items]]
+kind = "button"
+id = 1
+def = "AdvView.def"
+at = [25, 24]
+size = [49, 51]
+
+[[adventure_options.dialog.items]]
+kind = "button"
+id = 2
+def = "AdvPuz.def"
+at = [25, 82]
+size = [49, 51]
+
+[[adventure_options.dialog.items]]
+kind = "button"
+id = 4
+def = "AdvDig.def"
+at = [25, 140]
+size = [49, 51]
+
+[[adventure_options.dialog.items]]
+kind = "button"
+id = 3
+def = "AdvInfo.def"
+at = [25, 198]
+size = [49, 51]
+
+[[adventure_options.dialog.items]]
+kind = "button"
+id = 5
+def = "AdvTurn.def"
+at = [25, 256]
+size = [49, 51]
+
+[[adventure_options.dialog.items]]
+kind = "button"
+id = 30722
+def = "iOk6432.def"
+at = [203, 313]
+size = [64, 32]
+
+[[adventure_options.dialog.items]]
+kind = "label"
+id = 201
+at = [6, 360]
+size = [275, 20]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 5
+
+# The dig (E24 L8, design-last §9.81: hero_dig 0x40EC90): its sound (0x40EF1E, DIGSOUND.82M) and the
+# Grail's (0x40F000).
+[dig]
+sound = "DIGSOUND.wav"
+found = "UltimateArtifact.wav"
+
+# The puzzle map (E24 L8, design-last §9.82: puzzle_map_show 0x41A7F0): the map's rectangle, the
+# grey it takes (0x41A9BB: the hue 0.625, the saturation 0), the dissolve's step (0x41AA00), the
+# resource bar's rectangle (0x52C530: as the adventure screen's), the pieces' pictures by the faction
+# (0x681880), Obelisk.wav; the dialog's items in the constructor's order (0x52C1E0): the background
+# (200, the viewing player's colours), the logo, the title, OK's box, OK (Enter, Escape).
+[puzzle]
+area = [8, 8, 600, 552]
+tint = [0x3F200000, 0]
+step_ms = 220
+bar = [3, 575, 797, 597]
+sound = "Obelisk.wav"
+
+[puzzle.pieces]
+"base:castle" = "puzcas"
+"base:rampart" = "puzram"
+"base:tower" = "puztow"
+"base:inferno" = "puzinf"
+"base:necropolis" = "puznec"
+"base:dungeon" = "puzdun"
+"base:stronghold" = "puzstr"
+"base:fortress" = "puzfor"
+"ab:conflux" = "puzele"
+
+[puzzle.dialog]
+place = [0, 0]
+
+[[puzzle.dialog.items]]
+kind = "picture"
+id = 200
+picture = "puzzle.pcx"
+at = [0, 0]
+size = [800, 600]
+
+[[puzzle.dialog.items]]
+kind = "picture"
+id = 201
+picture = "puzzlogo.pcx"
+at = [607, 3]
+size = [190, 71]
+
+[[puzzle.dialog.items]]
+kind = "label"
+id = 202
+at = [607, 73]
+size = [190, 40]
+font = "BigFont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 5
+
+[[puzzle.dialog.items]]
+kind = "picture"
+id = 203
+picture = "box66x32.pcx"
+at = [669, 537]
+size = [68, 34]
+
+[[puzzle.dialog.items]]
+kind = "button"
+id = 30722
+def = "iOkay32.def"
+at = [670, 538]
+size = [66, 32]

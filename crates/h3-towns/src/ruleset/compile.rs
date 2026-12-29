@@ -506,9 +506,10 @@ fn check_puzzle_params(p: &PuzzleParams) -> Result<()> {
 
 /// A record's puzzle against the parameters (TWN-HBL-002; E09 design §142): the order a
 /// permutation of the pieces, a rectangle a piece, each at least 1 wide and high and inside the
-/// view's tiles; the covered tiles (E31 T5h) none, or a piece's masks each at most the view's
-/// rows with no tile past its columns. Compiled with each piece's masks the view's rows: given,
-/// the rows left out empty; none, each rectangle's own ([`PuzzleParams::covered`]).
+/// view's tiles; the covered tiles (E31 T5h) and the touched ones (E24 L8) each none, or a piece's
+/// masks each at most the view's rows with no tile past its columns. Compiled with each piece's
+/// masks the view's rows: given, the rows left out empty; none, each rectangle's own
+/// ([`PuzzleParams::covered`], [`PuzzleParams::touched`]).
 // rule: TWN-HBL-002
 fn compile_puzzle(params: &PuzzleParams, faction: &str, mut puzzle: Puzzle) -> Result<Puzzle> {
     let pieces = usize::from(params.pieces);
@@ -554,6 +555,16 @@ fn compile_puzzle(params: &PuzzleParams, faction: &str, mut puzzle: Puzzle) -> R
         ));
     }
     puzzle.covers.iter_mut().for_each(|m| m.resize(rows, 0));
+    if puzzle.touches.is_empty() {
+        puzzle.touches = puzzle.pieces.iter().map(|p| params.touched(p)).collect();
+    }
+    if puzzle.touches.len() != pieces || !puzzle.touches.iter().all(fits) {
+        return Err(invalid_town(
+            faction,
+            "its puzzle's touched tiles need a piece's masks inside the view",
+        ));
+    }
+    puzzle.touches.iter_mut().for_each(|m| m.resize(rows, 0));
     Ok(puzzle)
 }
 

@@ -85,6 +85,7 @@ mod gains;
 mod hover;
 mod panels;
 mod played;
+pub mod popups;
 pub mod visits;
 
 pub(crate) use changes::word as first_count_of;
@@ -98,7 +99,7 @@ pub use panels::{portal_towns, town_at, viewer_towns};
 
 pub use played::{
     Battled, Command, Defended, Held, Leveled, OPENED, OtherEnd, OtherStep, OtherTurn, OtherWalk,
-    Played, REVISIT, Taught, Visit, leveled, pickup, played, played_drawn, told_level,
+    Played, REVISIT, Taught, Visit, cut, leveled, pickup, played, played_drawn, told_level,
 };
 
 /// A random hero (class 70): the import places it as a hero, not a static object.
@@ -413,7 +414,8 @@ pub(crate) fn teams(observation: &GameObservation) -> [u8; 8] {
 /// The heroes' own names by type as `observation`'s looks give them (E24 M6 T3a, MCL-Q61,
 /// GAM-HER-006; *provisional*: by type, as the map art's names the status window, the mouse-over
 /// and the boxes read, one hero of a type in a game): each disposed hero's own name by its type
-/// (the first of a type), then each hero the view holds whose look names it (its own over its
+/// (the first of a type), then each hero a quest of the viewer's log names by its own (E24 L3:
+/// one it never saw), then each hero the view holds whose look names it (its own over its
 /// type's, `HeroLooks::of`); a type past a byte left out. Play's names in place of the map file's
 /// (`crate::art::MapArt::hero_names`, the test tooling's).
 #[must_use]
@@ -425,6 +427,8 @@ pub fn hero_names(observation: &GameObservation) -> BTreeMap<u8, String> {
             names.entry(hero).or_insert_with(|| name.clone());
         }
     }
+    let quests = observation.quests.iter();
+    names.extend(quests.filter_map(|entry| crate::quest_log::own_name(entry, looks)));
     for info in &observation.heroes {
         if let (Ok(hero), Some(name)) = (
             u8::try_from(info.hero_type),
@@ -560,6 +564,7 @@ pub fn start(
             .iter()
             .map(|&(c, s)| (records.game_class(c), s))
             .collect(),
+        selected: None,
     };
     let facts = hover::table(observation, picks, art, rules, &sight);
     table.insert("hover".to_string(), Value::Table(facts));

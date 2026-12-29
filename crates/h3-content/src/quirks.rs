@@ -285,8 +285,9 @@ pub const NATIVE_SKIPS_LEADING_NEUTRALS: QuirkFlag = QuirkFlag(21);
 pub const FRINGE_SHOWS_OBJECTS: QuirkFlag = QuirkFlag(22);
 
 /// ADV-QUIRK-5: a battle on the adventure map draws its obstacles from a generator seeded by its
-/// tile, the original's 110 291 x + 167 801 y + 81 569 (GAM-BAT-001; code 0x463A08), so every
-/// battle on a tile gets the same obstacles. Off: from the attacking player's stream.
+/// tile, the original's 110 291 x + 167 801 y + 81 569 (GAM-BAT-001; code 0x463A08), so every shown
+/// battle on a tile gets the same obstacles, and every hidden one. Off: from the attacking player's
+/// stream.
 pub const OBSTACLES_FROM_TILE: QuirkFlag = QuirkFlag(23);
 
 /// ADV-QUIRK-6: a wandering monster's split into stacks takes its two draws from the C runtime's

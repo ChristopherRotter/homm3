@@ -4,9 +4,9 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x2b16d33f62bb4e02",
-    "0x9f7e74d770e7a593",
-    "0xedb8e20f8ca97d9a",
+    "0x380d8786f3412435",
+    "0x7a199c775d4d6d89",
+    "0x54b153e7935aadf0",
 ]
 
 [replay]
@@ -37,17 +37,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 1
 
 [map]
 path = "fixtures/maps/e09-taverns-36.h3m"
 hash = "0x5857a6118d8c8733"
-import_version = 44
+import_version = 45
 
 [result]
 day = 2
-final_hash = "0xedb8e20f8ca97d9a"
+final_hash = "0x54b153e7935aadf0"
 
 [[players]]
 colour = 0

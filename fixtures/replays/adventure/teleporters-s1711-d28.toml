@@ -154,20 +154,20 @@ commands = [
     "0 battle move 35",
     "system battle move 131",
     "0 battle move 97",
-    "system battle move 162",
+    "system battle move 145",
     "0 battle move 173",
-    "system battle move 160",
+    "system battle move 125",
     "0 battle move 58",
-    "system battle move 162",
+    "system battle move 145",
     "0 battle move 126",
     "system battle wait",
     "system battle move 147",
-    "0 battle move 163",
+    "0 battle move 145",
     "system battle move 97",
-    "0 battle move 78",
-    "system battle move 81",
+    "0 battle move 61",
+    "system battle move 65",
     "0 battle move 75",
-    "system battle move 95",
+    "system battle move 78",
     "0 battle move 8",
     "0 battle move 132",
     "system battle attack 0 115",
@@ -283,12 +283,12 @@ commands = [
     "1 battle move 167",
     "0 battle move 28",
     "1 battle move 107",
-    "0 battle move 115",
+    "0 battle move 98",
     "1 battle move 96",
     "0 battle move 26",
     "1 battle move 78",
     "0 battle move 108",
-    "0 battle move 159",
+    "0 battle move 141",
     "1 battle move 40",
     "0 battle move 18",
     "1 battle move 74",
@@ -308,11 +308,11 @@ commands = [
     "0 battle move 38",
     "1 battle move 167",
     "0 battle move 11",
-    "1 battle move 159",
+    "1 battle move 141",
     "0 battle move 79",
     "0 battle move 99",
     "1 battle move 125",
-    "0 battle move 114",
+    "0 battle move 97",
     "1 battle move 89",
     "0 battle move 147",
     "1 battle defend",
@@ -320,10 +320,10 @@ commands = [
     "1 battle move 105",
     "0 battle move 122",
     "1 battle move 100",
-    "0 battle move 158",
+    "0 battle move 140",
     "1 battle move 70",
     "0 battle defend",
-    "1 battle move 141",
+    "1 battle move 124",
     "0 battle move 25",
     "1 battle move 120",
     "0 battle move 145",
@@ -331,7 +331,7 @@ commands = [
     "1 battle move 89",
     "0 battle move 98",
     "1 battle move 148",
-    "0 battle move 114",
+    "0 battle move 97",
     "1 battle move 6",
     "0 battle move 81",
     "0 battle move 98",
@@ -498,25 +498,25 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x0250b359945eeb69",
-    "0xced621c4e0bf300d",
-    "0x9af727213f51c03b",
-    "0xb8ca1c2de069caed",
-    "0x83ce9a47fd23583d",
-    "0xef4a2f98a0e4922a",
-    "0x8bec29be49c4752e",
-    "0x7f40a5e0a49af677",
-    "0x1e00803ff2e6684b",
-    "0xc19ce377e6f542d6",
-    "0x781b8e3b7c13ad4e",
-    "0x43dc6ed3ccc975ed",
-    "0xcedfa03021518e5d",
-    "0x4f8dc531baccf359",
-    "0xf477cda50c17d85b",
-    "0x0917f2b6cc56c31e",
-    "0xe5d0dcef62bcc732",
-    "0x00ea9563f1def8f1",
-    "0xc54a54cc74caa7d6",
+    "0x327565647b3771f7",
+    "0x5dc5a428c066237e",
+    "0x32854bac37e4c9a7",
+    "0xf3d16fb777854aec",
+    "0x5da3c821c77a7f5f",
+    "0xaeb6c49e0281c860",
+    "0x707f168972dfd94d",
+    "0x67df1f2b865f0bda",
+    "0xe36ffdb8cfdbdee5",
+    "0x38b78804043c8cc4",
+    "0xcf5b1a469e5cb319",
+    "0x595b22f985dbcbfe",
+    "0xc600b07ae397e925",
+    "0xf2cbe0d6968eee98",
+    "0xd70679b72d8d1444",
+    "0xa39405aa2b486a4d",
+    "0x2e5de4d3d4d99b89",
+    "0x9e0b121c02954a4c",
+    "0x90c7503b39f81ee7",
 ]
 
 [replay]
@@ -548,17 +548,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e08-teleporters-36.h3m"
 hash = "0x27ac37d3c2d89975"
-import_version = 44
+import_version = 45
 
 [result]
 day = 29
-final_hash = "0xeb176a109ddd90a1"
+final_hash = "0x2c5b7ad71b2dcddf"
 
 [[players]]
 colour = 0

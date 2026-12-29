@@ -3859,6 +3859,101 @@ original = [{ at = "ADVEVENT:45", printf = ["artifact"] }]
 id = "map.find.den"
 original = [{ at = "ADVEVENT:142" }]
 
+# An Obelisk's visit (`visit_object` 0x4A9872; E24 L8, docs/epics/E24-design-last.md §9.82): the
+# player's first there, before its puzzle map, and a later one.
+
+[[key]]
+id = "map.find.obelisk"
+original = [{ at = "ADVEVENT:96" }]
+
+[[key]]
+id = "map.find.obelisk-visited"
+original = [{ at = "ADVEVENT:97" }]
+
+# A dig (`hero_dig` 0x40EC90; E24 L8, design-last §9.81): its refusals, the empty hole's box and the
+# Grail's, whose text the artifact's name follows (0x40F01C: `%s%s`).
+
+[[key]]
+id = "map.dig.not-full-day"
+original = [{ at = "GENRLTXT:57" }]
+
+[[key]]
+id = "map.dig.backpack-full"
+original = [{ at = "GENRLTXT:248" }]
+
+[[key]]
+id = "map.dig.water"
+original = [{ at = "GENRLTXT:61" }]
+
+[[key]]
+id = "map.dig.not-diggable"
+original = [{ at = "GENRLTXT:98" }]
+
+[[key]]
+id = "map.dig.found"
+original = [{ at = "GENRLTXT:59" }]
+
+[[key]]
+id = "map.dig.nothing"
+original = [{ at = "GENRLTXT:60" }]
+
+# The puzzle map's title (0x52C1E0; E24 L8, design-last §9.82).
+
+[[key]]
+id = "map.puzzle.title"
+original = [{ at = "GENRLTXT:464" }]
+
+# The Adventure Options window (0x4051D0, its procedure 0x405730; E24 L8, design-last §9.80): each
+# button's hint and its help (Help.txt's records 370 to 374 and 376, their two columns).
+
+[[key]]
+id = "map.adventure.world.hint"
+original = [{ at = "HELP:370" }]
+
+[[key]]
+id = "map.adventure.world.help"
+original = [{ at = "HELP:370:1" }]
+
+[[key]]
+id = "map.adventure.puzzle.hint"
+original = [{ at = "HELP:371" }]
+
+[[key]]
+id = "map.adventure.puzzle.help"
+original = [{ at = "HELP:371:1" }]
+
+[[key]]
+id = "map.adventure.scenario.hint"
+original = [{ at = "HELP:372" }]
+
+[[key]]
+id = "map.adventure.scenario.help"
+original = [{ at = "HELP:372:1" }]
+
+[[key]]
+id = "map.adventure.dig.hint"
+original = [{ at = "HELP:373" }]
+
+[[key]]
+id = "map.adventure.dig.help"
+original = [{ at = "HELP:373:1" }]
+
+[[key]]
+id = "map.adventure.replay.hint"
+original = [{ at = "HELP:374" }]
+
+[[key]]
+id = "map.adventure.replay.help"
+original = [{ at = "HELP:374:1" }]
+
+[[key]]
+id = "map.adventure.ok.hint"
+original = [{ at = "HELP:376" }]
+
+[[key]]
+id = "map.adventure.ok.help"
+original = [{ at = "HELP:376:1" }]
+
 [[key]]
 id = "map.ask.bank"
 args = { bank = "text" }
@@ -5960,6 +6055,73 @@ original = [{ at = "ARRAYTXT:195" }]
 [[key]]
 id = "map.popup.word.8"
 original = [{ at = "ARRAYTXT:198" }]
+
+# A right press's popups of the adventure screen but the monsters' and the heroes' (E24 L3;
+# docs/epics/E24-design-last.md §9.30; `object_popup_text` 0x4137C0): a tile not explored
+# (GENRLTXT 62; past the map's edge nothing, its 111 never reached: 0x40A610); land's name (TerrName.txt, `terrain-name.<n>`, or its
+# special ground's, `object.<class>`) with, where it can be dug, 331 on the next line; an object's
+# bonus on its next line, its mark, its owner's name, its guards or its quest after a blank one
+# ("\n%s" 0x6603C0, "\n\n%s" 0x6603C4); each kind of its guards, after the first behind ", " and
+# 238 (`army_description_text` 0x40ABE0). The status window's help (110). Only the map viewer lists
+# them.
+[[key]]
+id = "map.popup.unexplored"
+original = [{ at = "GENRLTXT:62" }]
+
+[[key]]
+id = "map.popup.diggable"
+original = [{ at = "GENRLTXT:331" }]
+
+[[key]]
+id = "map.popup.line"
+args = { text = "text" }
+original = [{ at = "EXE:0x6603C0", printf = ["text"] }]
+
+[[key]]
+id = "map.popup.paragraph"
+args = { text = "text" }
+original = [{ at = "EXE:0x6603C4", printf = ["text"] }]
+
+[[key]]
+id = "map.popup.and"
+original = [{ at = "GENRLTXT:238" }]
+
+[[key]]
+id = "map.popup.status-window"
+original = [{ at = "GENRLTXT:110" }]
+
+# A right press on a message box's picture (E24 L3; docs/epics/E24-design-last.md §9.34;
+# `choice_frame_popup` 0x4F0B20): the resources' and gold's text, the experience's, the spell points'
+# (the other pictures' are the artifacts', the spells', the skills', luck's and morale's own).
+[[key]]
+id = "map.popup.picture.resource"
+original = [{ at = "GENRLTXT:243" }]
+
+[[key]]
+id = "map.popup.picture.experience"
+original = [{ at = "GENRLTXT:242" }]
+
+[[key]]
+id = "map.popup.picture.spell-points"
+original = [{ at = "GENRLTXT:150" }]
+
+[[family]]
+id = "terrain-name"
+table = "TERRNAME"
+first = 0
+count = 10
+column = 0
+optional = true
+
+# The adventure screen's items' right-click texts (E24 L3; `panel_right_click` 0x402E70), the pairs'
+# second texts, `map-help.<n>` for `map-hint.<n>`'s item. Only the map viewer lists it.
+[[family]]
+id = "map-help"
+table = "HELP"
+first = 291
+count = 27
+column = 1
+optional = true
 
 # What a map object's hint adds on its entrance (E24 M3 T6a2a; docs/epics/E24-design.md §4.11):
 # its bonus, once the viewing player knows its kind, then its mark, each by the executable's " %s"

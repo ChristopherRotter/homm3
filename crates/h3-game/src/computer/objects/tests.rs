@@ -534,6 +534,7 @@ pub(in crate::computer) fn rules_edited(
 pub(in crate::computer) fn object(rules: &GameRuleset, k: &str, pos: Pos) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: pos,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

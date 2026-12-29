@@ -164,6 +164,9 @@ const CRYPT: u32 = 84;
 const SHIPWRECK: u32 = 85;
 /// An event's (none drawn: its removal shows nothing).
 const EVENT: u32 = 26;
+/// The map garrisons' two classes (E24 M7's review, item 3: another's or a neutral one's battle a
+/// find's fight, design-m7 §7.106).
+pub const GARRISONS: [u32; 2] = [33, 219];
 /// A Sign's class and an Ocean Bottle's (E24 M8 T9: their messages, `MessageRead`).
 const SIGN: u32 = 91;
 const BOTTLE: u32 = 59;
@@ -322,6 +325,13 @@ pub enum Told {
     /// Thieves' Guild its events tell ([`thieves`]): ADVEVENT 142's box, then the guild's window
     /// over the map where the host takes it.
     Thieves(ThievesGuild),
+    /// An Obelisk's visit (E24 L8, design-last §9.82; `visit_object` 0x4A9872): the `first` of the
+    /// player's shows ADVEVENT 96's box, then its puzzle map where the host takes it, a later one
+    /// ADVEVENT 97's alone.
+    Obelisk {
+        /// Whether it is the player's first there.
+        first: bool,
+    },
     /// An event's firing without guards (E24 M8 T9, `MCL-STUB-14` narrowed; `event_fire`
     /// 0x4A0ED0, `grant_rewards` 0x49FA90): the map's text as the record told it (`EventFired`)
     /// in the first of the boxes of what it gave ([`crate::finds::rewards`]).
@@ -365,6 +375,7 @@ pub enum Answered {
 pub fn told(visit: &Visit, class: [u32; 2], hero: &str) -> Option<Told> {
     guards_asked(visit, class)
         .or_else(|| thieves(&visit.events).map(Told::Thieves))
+        .or_else(|| obelisk(&visit.events))
         .or_else(|| shown(visit, class, hero))
         .or_else(|| visit.flag.map(|flag| Told::Flagged { flag }))
         .or_else(|| {
@@ -383,6 +394,16 @@ pub fn told(visit: &Visit, class: [u32; 2], hero: &str) -> Option<Told> {
             });
             leaps.then_some(Told::Leap)
         })
+}
+
+/// An Obelisk's visit by its `events` (E24 L8); none without one.
+fn obelisk(events: &[GameEvent]) -> Option<Told> {
+    events.iter().find_map(|e| match e {
+        GameEvent::Adventure {
+            event: AdventureEvent::ObeliskVisited { first, .. },
+        } => Some(Told::Obelisk { first: *first }),
+        _ => None,
+    })
 }
 
 /// The Thieves' Guild a Den of Thieves' visit's `events` tell (E24 M7 T6b4, design-m7 §7.44):
@@ -475,9 +496,9 @@ fn guards_asked(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
 /// artifact's or dwelling's; a random monster's until E24 M5 T9a): a choice of a
 /// primary skill the Arena's without leaving, else a School's (of War where its first skill is
 /// Attack: ADVEVENT 158), a monster's offers a monster's (its creature the tile's subclass); and
-/// every offer or choice left (its object's class not the one the view places it on) a visit's
-/// notice ([`Notice::Visit`]), closed by the engine's default for it ([`crate::notice::closing`]),
-/// so that no decision stays open unseen.
+/// every offer left (its object's class not the one the view places it on) a visit's
+/// notice ([`Notice::Visit`]), declined at its OK ([`crate::notice::closing`]), so that no decision
+/// stays open unseen; a chest's choice is asked whatever the class (E24 M7's review, item 3).
 ///
 /// Since E24 M5 T6e1 (design §5.37, *provisional*; no longer `MCL-STUB-7`'s notices) the guards'
 /// questions, their OK the battle: a mine's (ADVEVENT 84, [`Ask::Mine`]: a neutral one's; another
@@ -511,7 +532,10 @@ pub fn opened(
     };
     let asked = match decision {
         Decision::Choice { choice } => match (&choice.kind, class) {
-            (ChoiceKind::Chest { gold, experience }, CHEST) => Some(Ask::Chest {
+            // Whatever the class (E24 M7's review, item 3): the engine takes the chest off the map
+            // before its choice, so asked again nothing of it stands there, and a notice's answer
+            // would choose the gold for the player.
+            (ChoiceKind::Chest { gold, experience }, _) => Some(Ask::Chest {
                 gold: clamp(gold.amount),
                 experience: clamp(*experience),
             }),
@@ -542,7 +566,6 @@ pub fn opened(
                     war: skills[0] == PrimarySkill::Attack,
                 })
             }
-            (ChoiceKind::Chest { .. }, _) => None,
         },
         Decision::Offer { offer } => match (&offer.kind, class) {
             (OfferKind::OpenBox { text }, PANDORA) => Some(Ask::OpenBox {
@@ -695,8 +718,8 @@ pub fn opened(
         },
         _ => None,
     };
-    // Any offer or choice left: a visit's notice (E24 M5 T8, F3, R3-1).
-    let visit = matches!(decision, Decision::Offer { .. } | Decision::Choice { .. });
+    // Any offer left: a visit's notice (E24 M5 T8, F3, R3-1); every choice is asked.
+    let visit = matches!(decision, Decision::Offer { .. });
     asked
         .or_else(|| Notice::of(decision).map(Ask::Notice))
         .or_else(|| visit.then_some(Ask::Notice(Notice::Visit)))
@@ -949,8 +972,9 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         })
     };
     // A wandering monster's battle begun by the step (E24 M4 T5b2), once it ended; since E24 M5
-    // T6c another player's hero's or town's; since E24 M5 T6e3 an event's guards' (design §5.37).
-    if matches!(class, MONSTER | HERO | TOWN | EVENT)
+    // T6c another player's hero's or town's; since E24 M5 T6e3 an event's guards' (design §5.37);
+    // since E24 M7's review a map garrison's (design-m7 §7.106).
+    if (matches!(class, MONSTER | HERO | TOWN | EVENT) || GARRISONS.contains(&class))
         && let Some(battle) = &visit.battle
         && let Some(GameEvent::BattleEnded { .. }) = battle.ended.first()
     {
@@ -1918,6 +1942,7 @@ impl Kept {
             | Told::Scholar(_)
             | Told::Leap
             | Told::Notice(_)
+            | Told::Obelisk { .. }
             | Told::Thieves(_) => none,
         }
     }
@@ -2033,8 +2058,15 @@ fn laid(
     let blocks = match &told {
         // Live, a fight from beside where the engine's walk stops one short of the tile; told
         // where the walk stopped, not (E24 M5 T6a: a monster's zone entered). Since E24 M5 T6e3
-        // (design §5.37) a record's monster's and event's as play's (an event's on its tile).
-        Told::Fight { .. } if open.is_some() || matches!(class[0], MONSTER | EVENT) => beside,
+        // (design §5.37) a record's monster's and event's as play's (an event's on its tile), and a
+        // map garrison's (design-m7 §7.106).
+        Told::Fight { .. }
+            if open.is_some()
+                || matches!(class[0], MONSTER | EVENT)
+                || GARRISONS.contains(&class[0]) =>
+        {
+            beside
+        }
         Told::Fight { .. } | Told::Taken { .. } => true,
         // What it gives alone (E24 L1), from beside where the engine's walk stops one short.
         Told::Flagged { .. } | Told::Levels { .. } => beside,
@@ -2043,6 +2075,7 @@ fn laid(
         | Told::Leap
         | Told::Scholar(_)
         | Told::Event { .. }
+        | Told::Obelisk { .. }
         | Told::Thieves(_) => false,
         // A find's object left on the map visited from beside too (E24 L1: a class the game never
         // enters).
@@ -2146,13 +2179,16 @@ fn laid_live(
 /// (design §5.37, *provisional*; `MCL-STUB-9` lifted) an event's guards fought on its tile (no
 /// question asked) the same, ended or not (the record player's once ended since T6e3: [`told`]);
 /// its text before it and its rewards after it not told (an unguarded event's are:
-/// [`Told::Event`], E24 M8 T9).
+/// [`Told::Event`], E24 M8 T9). Since E24 M7's review (item 3, design-m7 §7.106) a map garrison's
+/// (`visit_object`'s case 33, 0x4A9061: no question) the same, ended or not: its flag and its
+/// exchange follow the winner's levels.
 // stub: MCL-STUB-14 (a guarded map event's text and rewards not told)
 // stub: MCL-STUB-22 (a guarded pile, scroll or artifact fought at once from the walk: no rest)
 fn fighting(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
     let battle = visit.battle.as_ref()?;
-    let fought =
-        class == EVENT || (battle.ended.is_empty() && matches!(class, MONSTER | HERO | TOWN));
+    let fought = class == EVENT
+        || GARRISONS.contains(&class)
+        || (battle.ended.is_empty() && matches!(class, MONSTER | HERO | TOWN));
     (fought && visit.answers.is_empty()).then(|| fight_of(battle, visit.hero, subclass))
 }
 

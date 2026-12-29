@@ -53,7 +53,7 @@ use h3_map_view::asks::Ask;
 use h3_map_view::clock::{self, ChatLine, Said};
 use h3_map_view::damage::{Held, tidy};
 use h3_map_view::ending;
-use h3_map_view::engine::{Creatures, GameRecord, Leveled, Live, REVISIT};
+use h3_map_view::engine::{Creatures, GameRecord, Leveled, Live, OPENED, REVISIT};
 use h3_map_view::finds::HeroShown;
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::{Stack, Status};
@@ -66,6 +66,7 @@ use h3_map_view::reach::{
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
+use h3_map_view::timeline::screens::{Screen, ScreensHost, Shut};
 use h3_map_view::timeline::{
     self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, Hero, LevelBox, NextTurn, Rules,
     SeenHero, Start, Typed, Unplayable,
@@ -74,10 +75,10 @@ use h3_map_view::town::played;
 use h3_map_view::town::sequence::BUILD_SAMPLE;
 use h3_protocol::wire::game::{
     Amount, Answer as WireAnswer, ArenaChoice, ArmyStack, ArtifactPlace, BookSpell, CastReject,
-    ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameObservation, HeldStep,
-    HeroFacts, HeroInfo, HireTarget, MapHero, MonsterGlance, MovedArtifact, Moves, Pos as WirePos,
-    Route, Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen,
-    Trade, TradeHeld,
+    ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameManifest,
+    GameObservation, HeldStep, HeroFacts, HeroInfo, HireTarget, MapHero, MonsterGlance,
+    MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour, SchoolChoice, SkillOffer,
+    ThievesGuild, TileGlance, TownCommand, TownOffer, TownScreen, Trade, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -105,8 +106,10 @@ use crate::page_turn::{self, PageTurns};
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
 use crate::popup_play;
+use crate::puzzle_play;
 use crate::quest_play;
 use crate::recruit_play;
+use crate::screens_play::{self, Opened, Undug};
 use crate::shipyard_play;
 use crate::start_gain::Completed;
 use crate::tavern_play;
@@ -124,10 +127,12 @@ pub(crate) mod opened;
 mod options;
 pub(crate) mod talk;
 mod thinking;
+pub(crate) mod unseen;
 mod ways;
 use talk::Talk;
 
-/// How far past a change the window looks for the next one before it waits for input only.
+/// How far past a change the window looks for the next one before it waits for input only: a
+/// record's view, whose next change may be far off.
 const LOOK_AHEAD_MS: u32 = 600_000;
 
 /// The longest wait for input, so that the clock is read now and then.
@@ -373,6 +378,15 @@ pub(crate) trait Session {
     /// # Errors
     /// No record; it does not read.
     fn record(&self) -> Result<(GameRecord, Live), String>;
+    /// The record of whoever fights the battle [`Session::record`] numbers `battle`, with its number
+    /// there: the viewer's own, or another human's of a hot seat, whom a computer attacks while this
+    /// view waits (E24 L2, R-l2-2: the viewer's record has its start and its end alone).
+    ///
+    /// # Errors
+    /// As [`Session::record`].
+    fn fought(&self, battle: u32) -> Result<(GameRecord, u32), String> {
+        Ok((self.record()?.0, battle))
+    }
     /// The viewer's End Turn played at the host's clock `now` (ms; read first: a turn whose time
     /// ran out is not ended again): whether its turn runs again in this view (its next day: the
     /// view kept, its turns' starts given from its record); not after the turn's time ran out
@@ -529,16 +543,6 @@ pub(crate) trait Session {
     /// # Errors
     /// The session's (a frame that does not read).
     fn revisit(&mut self, now: u64, hero: u16) -> Result<Option<String>, String>;
-    /// The viewer's first open decision answered with the engine's default (E24 M5 T8, F6: a
-    /// level-up no box of the view asks, [`close_levels`]; since E24 M5 T9b another human's
-    /// level-up held in the viewer's turn, [`Session::held_level`], through its seat); whether it
-    /// had one. None answered without a host.
-    ///
-    /// # Errors
-    /// The session's (the game rejects it, a frame that does not read).
-    fn answer_default(&mut self) -> Result<bool, String> {
-        Ok(false)
-    }
     /// Another human's level-up that holds the game in the viewer's turn (E24 M5 T9b, design
     /// §5.42, `MCL-STUB-19` lifted: a two humans' battle's defender that won, GAM-BAT-008, a
     /// decision of its owner's outside its turn, `hero_level_up` 0x4AE42C): its dialog's facts as
@@ -695,7 +699,8 @@ pub(crate) trait Session {
         None
     }
     /// The assemblies the viewer's yes asked for over its battle's screen since the last call (E24
-    /// design-m6 §6.48: hero and combination), the host's to play; none by default.
+    /// design-m6 §6.48: hero and combination), the host's to play; none while its turn does not run
+    /// (E24 L2, R-l2-6: kept for its next one's view). None by default.
     fn spoils(&mut self) -> Vec<(u16, u32)> {
         Vec::new()
     }
@@ -764,7 +769,7 @@ pub(crate) trait Session {
     ) -> Result<Option<Option<Vec<BookSpell>>>, String> {
         Ok(Some(None))
     }
-    /// The biography the map gives the hero `hero` (`GameQuery::Biography`, protocol v171,
+    /// The biography the map gives the hero `hero` (`GameQuery::Biography`, protocol v170,
     /// GAM-HER-008; E24 L5: asked as its hero screen opens): none where the map gives it none, for
     /// a hero whose screen the viewer may not open, and without a host (each source but play's).
     /// Asked without waiting, as [`Session::book`]: none outside while its answer has not come; a
@@ -819,6 +824,24 @@ pub(crate) trait Session {
     ) -> Result<Option<Option<MonsterGlance>>, String> {
         Ok(Some(None))
     }
+    /// What the tile `at` tells the viewer beside its view now (`GameQuery::Tile`, protocol v170,
+    /// ADV-INF-009; E24 L3: its popup's): none where the engine tells nothing, and without a host.
+    /// Asked without waiting, as [`Session::book`]: none outside while its answer has not come; a
+    /// look, so on any player's turn.
+    ///
+    /// # Errors
+    /// The session's.
+    fn tile_glance(&mut self, _at: WirePos) -> Result<Option<Option<TileGlance>>, String> {
+        Ok(Some(None))
+    }
+    /// The colours the last town's quick view gave its picture, which a map garrison's popup shows
+    /// (E24 L3, design-last §9.31, MCL-Q518): one per play session, every view's and player's, as the
+    /// original's loaded picture; none before the first.
+    fn quick_colours(&self) -> Option<u8> {
+        None
+    }
+    /// A town's quick view shown in `colours` ([`Session::quick_colours`]).
+    fn keep_quick_colours(&mut self, _colours: u8) {}
     /// The tavern's rumour as the viewer is told it now (`GameQuery::Rumour`, protocol v149,
     /// GAM-RUM-005; E24 M6 T6c2a, design-m6 §6.35: asked as a map Tavern's dialog opens): none
     /// unless the viewer is human, its turn runs and its tavern may open, and none without a host
@@ -830,7 +853,7 @@ pub(crate) trait Session {
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
         Ok(Some(None))
     }
-    /// The viewer's day's income (`GameQuery::Income`, protocol v171, GAM-RES-003; E24 L10: asked as
+    /// The viewer's day's income (`GameQuery::Income`, protocol v170, GAM-RES-003; E24 L10: asked as
     /// the Kingdom Overview opens and after what changes it): none for a player not in the game, and
     /// none without a host (each source but play's). Asked without waiting, as [`Session::rumour`].
     ///
@@ -850,6 +873,34 @@ pub(crate) trait Session {
     /// The session's.
     fn thieves_guild(&mut self) -> Result<Option<Option<ThievesGuild>>, String> {
         Ok(Some(None))
+    }
+    /// The viewer's puzzle map (E24 L8: `GameQuery::Puzzle`, `h3_game::puzzle`; decision 284: never
+    /// its place on the map), on another player's turn too: none without a host (each source but
+    /// play's) or a puzzle. Asked without waiting, as [`Session::rumour`].
+    ///
+    /// # Errors
+    /// The session's.
+    fn puzzle(&mut self) -> Result<Option<Option<Puzzle>>, String> {
+        Ok(Some(None))
+    }
+    /// The viewer's hero `hero` digs where it stands at the host's `now` (E24 L8:
+    /// `AdventureCommand::Dig`): its events as the viewer sees them, or why it was not taken.
+    ///
+    /// # Errors
+    /// The session's.
+    fn dig(&mut self, _now: u64, _hero: u16) -> Result<Result<Vec<GameEvent>, Undug>, String> {
+        Ok(Err(Undug::Other("no host".to_owned())))
+    }
+    /// Whether the host has the scenario information (E24 L8, `crate::dialogs::Dialogs::scenario`).
+    fn informs(&self) -> bool {
+        false
+    }
+    /// The scenario information over the map at the host's `now`.
+    ///
+    /// # Errors
+    /// The host's: its files do not load; it has none.
+    fn scenario(&mut self, _now: u64) -> Result<Box<dyn Attended + '_>, String> {
+        Err("the host has no scenario information".to_owned())
     }
     /// The spell book's memory as the last book on the map left it (E24 M6 T5c2, design-m6
     /// §6.22: the original's one 0x684B40, shared by the cast button's book and the hero
@@ -966,6 +1017,12 @@ pub(crate) trait Session {
     fn side_clock(&mut self, _now: u64, _attacker: bool) -> Option<SideClock> {
         None
     }
+    /// Each side's time in a battle against another player's side where the server limits it (E24
+    /// M8, MCL-Q193, [`Hosted::battle_ms`]): of it the walks shown before such a battle take a part
+    /// at most. None without a limit and without a server.
+    fn battle_limit(&self) -> Option<u32> {
+        None
+    }
     /// The viewer's own level-up's time at the host's `now` (ms) while it holds the game (E24 M8
     /// T6b3, design-m8 §8.38: the server's `GameClock::level_up`): its base (the listed level-up
     /// time), the time left (as told, less what ran since it was read), whether it runs; the
@@ -988,10 +1045,11 @@ pub(crate) trait Session {
     fn level_wait(&self) -> bool {
         false
     }
-    /// Whether the viewer's level-up to `level` is still its open decision (E24 M8 T6b3): a hosted
+    /// Whether the viewer's level-up of `hero` (by its id, where the view knows it: two heroes of a
+    /// town may reach the same level) to `level` is still its open decision (E24 M8 T6b3): a hosted
     /// level-up's dialog open once it is not was answered by the server's default at its time's
     /// run-out. Always by default.
-    fn level_open(&self, _level: u8) -> bool {
+    fn level_open(&self, _hero: Option<u16>, _level: u8) -> bool {
         true
     }
     /// Whether the host's dialogs are lent (E27 M5 T1b, decision 79: play's with the shell's):
@@ -1020,6 +1078,14 @@ pub(crate) trait Session {
     /// None lent, the session keeps no commands, or the host's screen does not open.
     fn save(&mut self, _now: u64) -> Result<Box<dyn Attended + '_>, String> {
         Err("no dialogs are lent".into())
+    }
+    /// The viewer's whole record, what its view was set up after among it (a battle's start:
+    /// [`unseen`]); [`Session::record`]'s by default.
+    ///
+    /// # Errors
+    /// The session's.
+    fn whole_record(&self) -> Result<GameRecord, String> {
+        self.record().map(|(record, _)| record)
     }
     /// The question or offer the viewer's hidden battle waits on (E24 M8 T6c, design-m8 §8.39:
     /// `Seats::hidden_question`); none without one.
@@ -1108,15 +1174,14 @@ pub(crate) struct Traded {
     pub held: Option<TradeHeld>,
 }
 
-/// A computer's attack on a human of a hot seat ([`Session::attacked`]; E24 L2): whose it is, the
-/// original's word for it, and whether the viewer's own.
+/// A computer's attack on a human of a hot seat ([`Session::attacked`]; E24 L2): whose it is and the
+/// original's word for it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Attack {
     pub colour: u8,
     /// The human's name as the hot seat was set up; none, its colour's.
     pub name: Option<String>,
     pub kind: h3_map_view::turn::Attacked,
-    pub own: bool,
 }
 
 /// What a view's End Turn did ([`Session::end_turn`]; E24 M5 T3b).
@@ -1198,74 +1263,11 @@ fn levels_hold(hosted: impl IntoIterator<Item = bool>) -> bool {
     hosted.into_iter().any(|h| h)
 }
 
-/// The answer that closes the viewer's decision `open` the engine holds after a battle's return or
-/// its winner's last hosted level-up where the view asks it nowhere (`asked`: the battle's rest's
-/// next question asks it; E24 M5 T8, F5, R3-1 (b), a stopgap: an event's reward's army dialog
-/// after its guards' battle, a find's fight with no rest of its own): its notice's closing answer,
-/// the engine's default (`notice::closing`); none for a level-up (its dialog's) or one asked.
-// stub: MCL-STUB-20 (that decision's dialog after the battle)
-fn unasked(open: Option<&Decision>, asked: bool) -> Option<WireAnswer> {
-    open.filter(|_| !asked).and_then(notice::closing)
-}
-
-/// The viewer's decision a battle left open that the view asks nowhere ([`unasked`]) answered
-/// through the session `s` at the host's `now`, at the view's `t`, a line in play's report (E24
-/// M5 T8, F5, R3-1 (b)).
-///
-/// # Errors
-/// The session's.
-fn close_unasked(
-    s: &mut dyn Session,
-    asked: bool,
-    (t, now): (u32, u64),
-    lines: &mut Vec<String>,
-) -> Result<(), String> {
-    let open = s.decision();
-    let Some(answer) = unasked(open.as_ref(), asked) else {
-        return Ok(());
-    };
-    let line = match s.answer(now, answer)? {
-        None => "closed with the engine's default (no box of the view asks it)".to_owned(),
-        Some(why) => format!("its default refused: {why}"),
-    };
-    lines.push(format!("{t} ms: the decision the battle left open {line}"));
-    Ok(())
-}
-
 /// Whether the decision `was` a hosted window opened on is closed, `open` the viewer's now (E24 M6
 /// T8, design-m6 §6.50): none, or one of another kind (the next of its visit's).
 pub(crate) fn settled(was: Option<&Decision>, open: Option<&Decision>) -> bool {
     use core::mem::discriminant;
     was.map(discriminant) != open.map(discriminant)
-}
-
-/// The viewer's level-ups a battle that no find tells left holding the game (a plain cut's:
-/// another player's garrison attacked; the view lays out no level box for it) answered through
-/// the session `s` with the engine's default, at the view's `t`, a line in play's report each
-/// (E24 M5 T8, F6, F5's leftover: else every walk and End Turn stay refused); since E24 M5 T9b
-/// another human's held after it the same (a defending human's, [`Session::held_level`], whose
-/// box rides on a find's fight). A stopgap.
-// stub: MCL-STUB-21 (a plain cut's level-up dialogs)
-pub(crate) fn close_levels(
-    s: &mut dyn Session,
-    t: u32,
-    lines: &mut Vec<String>,
-) -> Result<(), String> {
-    while matches!(s.decision(), Some(Decision::LevelUp { .. })) && s.answer_default()? {
-        lines.push(format!(
-            "{t} ms: the viewer's level-up after a battle no find tells: the engine's default \
-             answer given (no box of the view asks it)"
-        ));
-    }
-    while let Some((_, colour)) = s.held_level()
-        && s.answer_default()?
-    {
-        lines.push(format!(
-            "{t} ms: colour {colour}'s level-up after a battle no find tells: the engine's \
-             default answer given (no box of the view asks it)"
-        ));
-    }
-    Ok(())
 }
 
 /// The battle DEF of the creature a network game's wait for another player's level-up shows
@@ -1349,7 +1351,10 @@ fn level_pass(
 /// The levels laid out after the viewer's level-up to `level` once the engine took its answer
 /// (E24 M5 T4b; since E24 M8 T6b1 a defended battle's, `defending`; since E24 M8 T6b3 the server's
 /// default at its time's run-out too): the record laid out again, the levels after it in the
-/// defended battle's end or the visit's find, and the offer the record's answer took.
+/// defended battle's end or the visit's find, and the offer the record's answer took. Since E24
+/// M7's review (item 3) one asked over the map ([`opened::levels`]: another hero's level of the
+/// same number may lie in another find) by the find of the decision open as the view opened, else
+/// by what its answer told ([`opened::levels_after`]).
 ///
 /// # Errors
 /// The record does not lay out.
@@ -1357,7 +1362,7 @@ fn laid_after(
     painter: &mut Painter<'_>,
     s: &mut dyn Session,
     (start, opened, defending): (&Start, &[(usize, Decision)], Option<u32>),
-    level: u8,
+    (hero, id, level): (usize, Option<u16>, u8),
 ) -> Result<(Vec<LevelBox>, Option<usize>), String> {
     let label = format!("play: colour {}'s view", s.colour());
     let (record, live) = s.record()?;
@@ -1369,10 +1374,18 @@ fn laid_after(
             let hover = start.hover.as_deref();
             let (_, finds) =
                 paint::live_walks(painter, (record, s.rules(), live), (hover, opened), label)?;
-            (finds.into_iter().rev())
-                .find(|f| f.levels.iter().any(|l| l.level == level))
-                .map(|f| f.levels)
-                .unwrap_or_default()
+            let over = opened::levels(start, (hero, level));
+            let found = (finds.into_iter().rev())
+                .filter(|f| (f.walk == Some(OPENED)) == over)
+                .find(|f| f.levels.iter().any(|l| l.level == level));
+            match found {
+                Some(found) => found.levels,
+                None if over => {
+                    let next = opened::levels_after(&*s, painter, (id, level))?;
+                    return Ok((next, None));
+                }
+                None => Vec::new(),
+            }
         }
     };
     let k = levels.iter().position(|l| l.level == level);
@@ -1394,6 +1407,63 @@ fn held_boxes(painter: &mut Painter<'_>, s: &dyn Session) -> Result<Vec<LevelBox
         .collect()
 }
 
+/// The assemblies the player of `s` answered yes over its battle's screen (E24 design-m6 §6.48,
+/// [`Session::spoils`]) played at the view's `t` and the host's `now`, or once the game holds nothing
+/// open ([`Gains::assemble`]), each hero's status with them; whether there was one.
+///
+/// # Errors
+/// The session's.
+fn spoiled(
+    s: &mut dyn Session,
+    gains: &mut Gains,
+    (start, replay): (&mut Start, &mut Replay),
+    (t, now): (u32, u64),
+    lines: &mut Vec<String>,
+) -> Result<bool, String> {
+    let asked = s.spoils();
+    for &(hero, whole) in &asked {
+        gains.start(hero, whole);
+        gains.assemble(s, (now, &mut *lines))?;
+        if let Some(equipped) = equipped(s, hero) {
+            hosted(start).equipped.push((t, equipped));
+            replay.equipped(t, equipped);
+        }
+    }
+    Ok(!asked.is_empty())
+}
+
+/// The rest of the guards' battle `battle` laid out again from the record of `s` once the last of its
+/// winner's level-ups is answered, by its player or by the server at its time's run-out (E24 M5 T6e2,
+/// design §5.37: the engine gives the reward then, GAM-DEC-007), given to the replay and kept with
+/// `start`'s facts, the status its hero `visitor`'s: whether it asks a next question; none where the
+/// record tells no rest of it.
+///
+/// # Errors
+/// The record or a box of it does not lay out.
+fn rested(
+    s: &mut dyn Session,
+    (painter, start, replay): (&mut Painter<'_>, &mut Start, &mut Replay),
+    opened: &mut Vec<(usize, Decision)>,
+    gains: &mut Gains,
+    (battle, visitor): (u32, Option<u16>),
+) -> Result<Option<bool>, String> {
+    let fought = fought_after(painter, s, (start, opened), battle)?;
+    let Some(mut answer) = fought.and_then(|f| f.answer) else {
+        return Ok(None);
+    };
+    answer.gain.shown = status_of(s, visitor);
+    let granted = gain_play::of_battle(start, battle, painter);
+    gains.pose(painter, s, Shown::Answer(&mut answer, granted))?;
+    start.add_rest(battle, &answer);
+    // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
+    if let Some(grown) = painter.grown()? {
+        start.tell(&grown);
+        replay.tell(&grown);
+    }
+    replay.add_rest(battle, &answer);
+    Ok(Some(answer.then.is_some()))
+}
+
 /// How long the map and the town wait for the sound `name` in play, ms (E24 M6 T9, design-m6 §6.58
 /// and §6.62: `wait_for_sample` 0x59A4C0): its length where it is heard ([`Player::effects_heard`]:
 /// `play_sample` 0x59A210 starts none without a device or at the effects' volume 0) and the player's
@@ -1407,6 +1477,11 @@ fn waited(audio: Option<&(Library, Player)>, name: Option<&str>, sounds: Sounds)
 /// The host's facts a live start keeps (E24 M5 T4a): the headless check plays them as the loop did.
 fn hosted(start: &mut Start) -> &mut Hosted {
     start.host.get_or_insert_default()
+}
+
+/// The factions' keys by their numbers, of the manifest beside the battle's tables; none without.
+fn factions(sources: Option<&(h3_view::tables::Tables, GameManifest)>) -> &[String] {
+    sources.map_or(&[], |(_, manifest)| &manifest.keys.factions)
 }
 
 /// Whether `decision` is one the view asks at a visit (E24 M5 T4b): an offer or a choice; since
@@ -1538,11 +1613,13 @@ enum Asked {
     Revisit,
     /// A click on a Shipyard of the player's team (E24 M6 T9).
     Shipyard,
+    /// A dig (E24 L8).
+    Dig,
 }
 
 /// The kind of `asked` (each kind with the millisecond it was asked at, if it was) answered
 /// first (E24 M5 T8, R2-5): the earliest, in one millisecond by [`Asked`]'s order.
-fn first_asked(asked: [(Asked, Option<u32>); 6]) -> Option<Asked> {
+fn first_asked(asked: [(Asked, Option<u32>); 7]) -> Option<Asked> {
     asked
         .into_iter()
         .filter_map(|(kind, at)| Some((at?, kind)))
@@ -1618,12 +1695,12 @@ fn window_s(command: Option<Command>) -> bool {
 
 /// The report's line at `ms` as the others' walks begin to show again (`now`) or are over, `told`
 /// what it said last (E24 M8 T11).
-fn again_told(now: bool, told: bool, ms: u32) -> Option<String> {
+fn again_told((now, own): (bool, bool), told: bool, ms: u32) -> Option<String> {
     (now != told).then(|| {
-        let how = if now {
-            "show again before the viewer's turn"
-        } else {
-            "are shown"
+        let how = match (now, own) {
+            (true, true) => "show again before the viewer's turn",
+            (true, false) => "show again before the battle against the viewer",
+            (false, _) => "are shown",
         };
         format!("{ms} ms: the others' walks {how}")
     })
@@ -1646,32 +1723,42 @@ fn told_since(added: &[NextTurn], g: u32) -> Option<String> {
     (!turns.is_empty()).then(|| format!("{g} ms: turns told since: {}", turns.join("; ")))
 }
 
+/// The highest human's colour of a hot seat (`viewing_player` 0x4CEA20 in a computer's turn, MCL-Q79
+/// (a)): what the screen's boxes are framed in then; none in a game of one human.
+fn highest(s: &dyn Session) -> Option<u8> {
+    let names = &s.seated()?.names;
+    names.iter().map(|&(colour, _)| colour).max()
+}
+
+/// The colour whose view the battle `battle` of `s`'s record shows where a computer began it against
+/// a hot seat's human (E24 L2, R-l2-4: recorded, `seat-defend-hero`'s result window in Blue's
+/// frame, Red the defender), as `Start::viewing` gives a record's; none: the battle's own.
+pub(crate) fn viewing(s: &dyn Session, battle: u32) -> Option<u8> {
+    s.attacked(battle).and_then(|_| highest(s))
+}
+
 /// The computers' attacks laid on `turns`, a game's of this machine (E24 L2, design §5.34): each
 /// shown one of a hot seat's with its cover's box ([`Session::attacked`]), framed in the highest
-/// human's colours; none sends the view elsewhere than its attacker's walk left it, but one on the
-/// viewer whose attacker walked no step in sight ([`Defend::at`], as a server's).
+/// human's colours; none sends the view to what it attacks ([`Defend::at`] none: a network game's
+/// alone, `network_battle` 0x4ACF06 and 0x4ACF1E; `adventure_battle` 0x4AD470 selects nothing, the
+/// view on the attacker as `ai_hero_turn` 0x52634C left it; R-l2-7).
 ///
 /// # Errors
 /// A box that does not lay out.
-fn attacks_told(
+pub(crate) fn attacks_told(
     painter: &mut Painter<'_>,
     turns: &mut [NextTurn],
     s: &dyn Session,
 ) -> Result<(), String> {
-    let framed = s
-        .seated()
-        .and_then(|s| s.names.iter().map(|(c, _)| *c).max());
+    let framed = highest(s);
     for walk in turns.iter_mut().flat_map(|n| &mut n.walks) {
-        let bare = walk.bare();
         for defend in &mut walk.defends {
+            defend.at = None;
             let attack = s.attacked(defend.battle);
             if let (Some(attack), Some(framed), None) = (&attack, framed, &defend.hidden) {
                 let name = attack.name.as_deref();
                 let told = painter.attack_box((attack.colour, name), attack.kind, framed)?;
                 defend.told = Some(told);
-            }
-            if !bare || attack.is_some_and(|a| !a.own) {
-                defend.at = None;
             }
         }
     }
@@ -2633,6 +2720,15 @@ pub(crate) fn reported(
             books: army_sources.is_some(),
             // V's plain view of the world hosted (E24 M6 T9, `crate::world_play`).
             worlds: true,
+            // The adventure options, the puzzle map, the scenario information and the dig (E24 L8,
+            // `crate::screens_play`).
+            screens: ScreensHost {
+                options: army_sources.is_some(),
+                puzzles: army_sources.is_some(),
+                scenarios: session.as_deref().is_some_and(Session::informs),
+                digs: true,
+                ..ScreensHost::default()
+            },
             // The Quest Log's button's dialog hosted (E24 L9, `crate::quest_play`).
             quests: true,
             // The Kingdom Overview hosted (E24 L10, `crate::overview_play`; `MCL-STUB-7` narrowed).
@@ -2646,22 +2742,22 @@ pub(crate) fn reported(
             thieves: town_tables.is_some() && army_sources.is_some(),
             // A server's view takes the input on the others' turns (E24 M8 T5b2c1).
             others: session.as_deref().is_some_and(|s| s.online()),
+            battle_ms: session.as_deref().and_then(Session::battle_limit),
             ..Hosted::default()
         });
         // The host's system options (E24 M8 T10, design-m8 §8.60).
         options::begin(&mut start, session.as_deref().and_then(Session::settings));
     }
     // A decision the game holds open for the viewer: its box at the view's start (E24 M8 T10,
-    // design-m8 §8.57), or closed as before the view where none can be laid out.
-    if let (Some(s), Some(win)) = (session.as_deref_mut(), lent_window.as_deref()) {
-        visitor = opened::lay(&*s, &mut painter, (&mut start, &ids), &mut opened)?;
+    // design-m8 §8.57); one that does not lay out there once the map stands idle (`opened::over`).
+    if let Some(s) = session.as_deref().filter(|_| lent_window.is_some()) {
+        visitor = opened::lay(s, &mut painter, (&mut start, &ids), &mut opened)?;
         fighter = visitor;
         if visitor.is_some() {
             lines.push("0 ms: a decision open as the view opens: its box asks it".to_owned());
-        } else if s.online() {
-            before::close_open(s, (host_ms(win), true), lines)?;
         }
     }
+    let mut unseen = session.as_deref().and_then(unseen::Unseen::of);
     let mut routing = ways::Routing::default();
     // The battles' first frames the switches fade in (E24 M4 T5b2, design §5.21).
     if let Some(list) = &battles {
@@ -2684,6 +2780,11 @@ pub(crate) fn reported(
     let mut said = 0_usize;
     // The start's questions answered that the session was told of ([`Replay::start_answers`]).
     let mut start_answers = 0_usize;
+    // Those answered yes over the battle hosted before the view (`before`).
+    if let (Some(s), Some(win)) = (session.as_deref_mut(), lent_window.as_deref()) {
+        let view = (&mut start, &mut replay);
+        spoiled(s, &mut gains, view, (1, host_ms(win)), &mut *lines)?;
+    }
     // The sound (E24 M2 T5): the WAVs decoded now, the device opened; none muted, without the
     // tables' sounds, or without a device (noted).
     let mut audio = Sound {
@@ -2838,6 +2939,9 @@ pub(crate) fn reported(
     let mut polls = false;
     // A seat joined in another player's turn (E24 M8 T5b2a) waits through it from 0.
     let mut waits = session.as_deref().is_some_and(|s| s.waits());
+    // In play the next change is looked for a little ahead at a time (`ahead`), on the viewer's own
+    // turn too (E24 L3): under a held popup nothing on the map moves.
+    let near = session.is_some();
     if waits {
         lines.push("0 ms: another player's turn runs: the view waits".into());
     }
@@ -2863,6 +2967,8 @@ pub(crate) fn reported(
     // What the record told of the map in the viewer's own turns apart that the map was given or a
     // turn's start carries (E24 M8 T9, R3-1), and whether the town screen's builds revealed any.
     let mut learnt = painter.loose().len();
+    // The item the adventure options' window last had entered (E24 L8: 0x65F46C).
+    let mut hovered = None;
     let mut town_revealed = false;
     'run: loop {
         let now = win.ticks_ns();
@@ -2898,6 +3004,7 @@ pub(crate) fn reported(
         // where its timer starts, below.
         let walks_play = (shown.as_ref()).is_some_and(|f| f.change.drawn.waiting);
         if let Some(s) = session.as_deref_mut()
+            && unseen.is_none()
             && !expired
             && !runs
             && !walks_play
@@ -2957,10 +3064,11 @@ pub(crate) fn reported(
                 ));
             }
         }
-        // The others' walks shown again before the viewer's turn (E24 M8 T11, design-m8 §8.64), told
-        // in the report as they begin and end.
+        // The others' walks shown again before the viewer's turn (E24 M8 T11, design-m8 §8.64) or a
+        // battle against it (MCL-Q193), told in the report as they begin and end.
         let again = (shown.as_ref()).is_some_and(|f| f.change.drawn.replaying);
-        if let Some(line) = again_told(again, again_shown, clock.ms(now)) {
+        let own = !matches!(replay.turned(), Some((_, false)));
+        if let Some(line) = again_told((again, own), again_shown, clock.ms(now)) {
             lines.push(line);
             again_shown = again;
         }
@@ -2981,10 +3089,11 @@ pub(crate) fn reported(
             // as an answer (its offer the server's) and closed with it, no box.
             if replay.level_asked().is_none()
                 && let Some((hero, level)) = replay.level_open()
-                && !s.level_open(level)
+                && let id = opened::leveler(&start, &ids, &opened, hero)
+                && !s.level_open(id, level)
             {
-                let (next, chosen) =
-                    laid_after(&mut painter, s, (&start, &opened, defending), level)?;
+                let of = (hero, id, level);
+                let (next, chosen) = laid_after(&mut painter, s, (&start, &opened, defending), of)?;
                 let offer = chosen.unwrap_or(0);
                 lines.push(format!(
                     "{t} ms: the level-up to level {level} run out: the server's choice, offer {offer}, \
@@ -3000,8 +3109,22 @@ pub(crate) fn reported(
                     level,
                     offer,
                 };
-                let id = ids.iter().find(|&&(_, i)| i == hero).map(|&(id, _)| id);
+                // An assembly that waited for it (E24 M6 T6h), as after an answer.
+                gains.assemble(s, (host_ms(win), &mut *lines))?;
                 let status = status_of(s, id);
+                // The guards' battle's rest after the last of them, as after an answer (E24 M7's
+                // review, item 3: the reward's boxes; a question it opened then asked over the map).
+                if !levels_hold(next.iter().map(|l| l.hosted))
+                    && let Some((battle, true)) = resting.take()
+                {
+                    let view = (&mut painter, &mut start, &mut replay);
+                    let rest = (battle, visitor);
+                    if rested(s, view, &mut opened, &mut gains, rest)?.is_some() {
+                        lines.push(format!(
+                            "{t} ms: the battle's rest laid out after its level-ups"
+                        ));
+                    }
+                }
                 let host = hosted(&mut start);
                 host.outs.push(((hero, level), t, offer));
                 host.levels.push(((hero, level), next.clone()));
@@ -3015,6 +3138,38 @@ pub(crate) fn reported(
                 replay.add_level(&asked, &next, status);
                 renew = true;
             }
+        }
+        // A hidden battle open as the view opened (E24 M7's review, item 3): its question and its
+        // result over the map, then the view opens again (the end's own way where the game is over).
+        if let Some(open) = &mut unseen
+            && let Some(s) = session.as_deref_mut()
+            && s.leaving().is_none()
+        {
+            let ms = clock.ms(now);
+            let t = ms.max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let words = hidden_texts.as_ref().zip(result_videos.as_ref());
+            let (Some((tables, _)), Some(layout), Some((texts, videos))) =
+                (&army_sources, &result_layout, words)
+            else {
+                return Err("a hidden battle's boxes: their tables are not read".to_owned());
+            };
+            let sources = (tables, layout, texts, videos);
+            let view = (&mut painter, &mut replay, &mut start);
+            match open.pass(s, sources, view, (t, host_ms(win)), &mut *lines)? {
+                unseen::Step::On => {}
+                unseen::Step::Said => renew = true,
+                unseen::Step::Left => {
+                    // (A record told anew at its end is where the next view begins.)
+                    s.anew();
+                    s.keep_chat(replay.chat(), ms, host_ms(win));
+                    s.leave();
+                    lines.push(format!(
+                        "{t} ms: the view opens again: its hidden battle is over"
+                    ));
+                    break 'run;
+                }
+            }
+            polls = true;
         }
         // What the player is told of the eliminations and of the end (E24 M8 T8b, design-m8
         // §8.50): each a box over the map; the view left once the game is over, or the viewer out
@@ -3090,12 +3245,10 @@ pub(crate) fn reported(
             Some((due, _)) => Some(due.saturating_sub(now)),
             None => next.as_ref().and_then(|f| clock.until(now, f.change.t)),
         };
-        // A question to a server's host open (E24 M8 T5a): the window wakes soon to ask again.
-        let timeout = wait_ms(due, after_battle).min(if std::mem::take(&mut polls) {
-            POLL_MS
-        } else {
-            WAIT_MS
-        });
+        // A question to a server's host open (E24 M8 T5a): the window wakes soon to ask again; a
+        // popup asked as its press was shown is laid out at once (E24 L3).
+        let soon = std::mem::take(&mut polls) || replay.popup_asked().is_some();
+        let timeout = wait_ms(due, after_battle).min(if soon { POLL_MS } else { WAIT_MS });
 
         let mut redraw = std::mem::take(&mut after_battle);
         // The pointer's last move not yet given (a batch's moves are one).
@@ -3307,6 +3460,7 @@ pub(crate) fn reported(
                     | Command::Visit
                     | Command::World
                     | Command::Save
+                    | Command::Shortcut(_)
                     | Command::Message(_)
                     | Command::Offer(_)
                     | Command::Book(_)
@@ -3395,6 +3549,7 @@ pub(crate) fn reported(
                     | Action::Visit
                     | Action::World
                     | Action::Save
+                    | Action::Shortcut(_)
                     | Action::Up
                     | Action::Choose(_)
                     | Action::Walk(_)
@@ -3550,7 +3705,7 @@ pub(crate) fn reported(
                 Some(_) if !pending.is_empty() => Ok(next.as_ref().map(|f| f.change.clone())),
                 Some(f) => {
                     let now = clock.ms(win.ticks_ns());
-                    replay.after(f.change.t, looked.past(f.change.t, now, waits))
+                    replay.after(f.change.t, looked.past(f.change.t, now, near))
                 }
                 None => replay.at(0).map(Some),
             }
@@ -3616,7 +3771,7 @@ pub(crate) fn reported(
         // Since E24 M8 T9 (R4-5) also while the others' walks before the viewer's own turn, which
         // came already, still play. The expiry's box stands its 15 s whatever comes (MCL-Q167).
         let last_kept = start.host.as_ref().and_then(|h| h.kept.last().copied());
-        // Never a box the host told (E24 M8 T8b: an elimination's, the end's).
+        // Never a box the host told (E24 M8 T8b: an elimination's, the end's; a hidden battle's).
         let boxed = !replay.box_told()
             && shown.as_ref().is_some_and(|f| {
                 f.change.drawn.message.is_some() && last_kept.is_none_or(|k| k <= f.change.t)
@@ -3638,8 +3793,10 @@ pub(crate) fn reported(
         }
         // Waiting through the others' turns (E24 M8 T5b1): the host asked at each pass, what it
         // told since grafted on; the viewer's next turn the last of it.
+        // (Nothing of the battle its view opened on is grafted on: `unseen`.)
         if waits
             && ended_turn.is_none()
+            && unseen.is_none()
             && let Some(s) = session.as_deref_mut()
         {
             match s.waited(host_ms(win))? {
@@ -3665,6 +3822,15 @@ pub(crate) fn reported(
             }
         }
         polls |= waits;
+        // Those answered yes in a computer's turn, as the viewer's own begins (E24 L2, R-l2-6): in
+        // this view, or in the next one of a hot seat's human attacked in another's.
+        if !waits && let Some(s) = session.as_deref_mut() {
+            let t = clock
+                .ms(win.ticks_ns())
+                .max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let view = (&mut start, &mut replay);
+            renew |= spoiled(s, &mut gains, view, (t, host_ms(win)), &mut *lines)?;
+        }
         if let Some(s) = session.as_deref_mut()
             && let Some(ended) = ended_turn.take()
         {
@@ -3822,6 +3988,30 @@ pub(crate) fn reported(
             hosted(&mut start).learnt.push((t, told.clone()));
             replay.learn(t, &told);
             renew = true;
+        }
+        // What the game holds open that no box of the view asked, once the map stands idle (E24 M7's
+        // review, item 3, the user 2026-12-23: a player's choice is always his; design-m7 §7.106):
+        // its box over the map, never the engine's default. A town screen asked first (a hero's
+        // entry's level-up is shown over it).
+        if let Some(s) = session.as_deref_mut()
+            && defending.is_none()
+            && unseen.is_none()
+            && replay.town_asked().is_none()
+            && opened::holds(&*s, waits)
+        {
+            let t = clock
+                .ms(win.ticks_ns())
+                .max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            if replay.settled(t).map_err(unplayable)? {
+                let view = (&mut start, &mut replay, &ids[..]);
+                let over = opened::over(&*s, &mut painter, view, &mut opened, (t, waits))?;
+                if let Some((line, hero)) = over {
+                    lines.push(line);
+                    (visitor, fighter) = (hero.or(visitor), hero.or(fighter));
+                    renew = true;
+                    continue;
+                }
+            }
         }
         // The host's dialog asked (E27 M5 T1b, decision 79): the System Options button's or its
         // hotkey's command at the clock's millisecond. Hosted over the running map until it
@@ -4383,14 +4573,10 @@ pub(crate) fn reported(
                             // The tiles its builds opened (E24 M8 T9, R3-1: a Lookout Tower's).
                             town_revealed = (before.as_ref().zip(s.view()))
                                 .is_some_and(|(b, v)| b.adventure.explored != v.adventure.explored);
-                            // The visit's level-ups shown over the screen (E24 M7 T6d4 part b,
+                            // (The visit's level-ups shown over the screen, E24 M7 T6d4 part b,
                             // design-m7 §7.55: an `Open`'s and a hero's entry's, since T7c2,
-                            // §7.60, a build's, answered there); a level-up no dialog of the
-                            // screen asked (one it could not lay out) the engine's default at the
-                            // close.
-                            if !asked.waiting {
-                                close_levels(s, t, &mut *lines)?;
-                            }
+                            // §7.60, a build's, answered there; one no dialog of the screen asked
+                            // is asked on the map, `opened::over`.)
                             // The map faded in (`manager_run` 0x4B0C70's `window_manager_state`
                             // 0, 4, 0: the screen left faded).
                             let back = replay.at(closing.at).map_err(unplayable)?;
@@ -4416,10 +4602,6 @@ pub(crate) fn reported(
                             lines.push(format!("{t} ms: the town screen did not open: {why}"));
                             hosted(&mut start).closed.push(t);
                             replay.close_town(t, None);
-                            // Its visit's level-ups no dialog asks (E24 M7 T6d4 part b).
-                            if !asked.waiting {
-                                close_levels(s, t, &mut *lines)?;
-                            }
                         }
                     }
                 }
@@ -4427,9 +4609,6 @@ pub(crate) fn reported(
                     lines.push(format!("{t} ms: the town screen did not open: {why}"));
                     hosted(&mut start).closed.push(t);
                     replay.close_town(t, None);
-                    if !asked.waiting {
-                        close_levels(s, t, &mut *lines)?;
-                    }
                 }
             }
             continue;
@@ -4861,14 +5040,11 @@ pub(crate) fn reported(
                         };
                         let under = painter.screen(&change.drawn, change.buttons, hidden)?;
                         let kept = painter.kept();
-                        let puzzle = (start.host.as_ref())
-                            .and_then(|h| h.notice(Notice::Puzzle))
-                            .cloned();
                         let fixed = world_play::Fixed {
                             layout: &layout,
                             archives: &archives,
                             tables: &tables,
-                            puzzle: puzzle.as_deref(),
+                            factions: factions(army_sources.as_ref()),
                             bugs: options.bugs,
                         };
                         let view = (change.drawn.view, &under);
@@ -4930,6 +5106,8 @@ pub(crate) fn reported(
                                 let said = dialog.report().into_iter().chain(run.told.clone());
                                 lines.extend(said.map(|l| format!("{at} ms: {l}")));
                                 hosted(&mut start).enlisted.extend(run.enlisted.clone());
+                                let over = &mut hosted(&mut start).screens.over_world;
+                                over.extend(&run.puzzled);
                                 drop(dialog);
                                 lines.push(format!(
                                     "{at} ms: the view of the world hosted, {} frames shown, {}",
@@ -5035,14 +5213,11 @@ pub(crate) fn reported(
                 ..change.cursor
             };
             let under = painter.screen(&change.drawn, change.buttons, hidden)?;
-            let puzzle = (start.host.as_ref())
-                .and_then(|h| h.notice(Notice::Puzzle))
-                .cloned();
             let fixed = world_play::Fixed {
                 layout: &layout,
                 archives: &archives,
                 tables: &tables,
-                puzzle: puzzle.as_deref(),
+                factions: factions(army_sources.as_ref()),
                 bugs: options.bugs,
             };
             let view = (change.drawn.view, &under);
@@ -5086,6 +5261,8 @@ pub(crate) fn reported(
                     let stop = stop_ns.map(|s| started.saturating_add(s));
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
                     lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    let over = &mut hosted(&mut start).screens.over_world;
+                    over.extend(&run.puzzled);
                     drop(dialog);
                     lines.push(format!(
                         "{t} ms: the plain view of the world hosted, {} frames shown, {}",
@@ -5237,25 +5414,35 @@ pub(crate) fn reported(
                 art: &tables.map,
                 catalogue: &tables.texts,
                 manifest,
+                picks,
             };
-            if let Some(laid) = popup_play::lay(&mut *s, fixed, &asked)? {
+            let texts = (&mut painter, replay.hover());
+            if let Some(laid) = popup_play::lay(&mut *s, fixed, texts, &asked)? {
                 lines.push(format!(
-                    "{} ms: the popup of {:?} at the cell {:?} {}",
+                    "{} ms: the popup of {:?}{} {}",
                     asked.at,
                     asked.of,
-                    asked.cell,
+                    popup_play::place(&asked),
                     match &laid {
                         Ok(_) => "shown".to_owned(),
                         Err(why) => format!("not shown: {why}"),
                     }
                 ));
+                // Past the millisecond already shown, as an input is: a box laid out within the
+                // press's own (a covered tile's asks the engine nothing) was a change the window
+                // had passed, and stayed undrawn (E24 L3).
+                let past = shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1);
                 let popup = Popup {
                     asked: asked.at,
-                    at: clock.ms(win.ticks_ns()).max(asked.at),
+                    at: clock.ms(win.ticks_ns()).max(asked.at).max(past),
                     laid: laid.ok().map(Arc::new),
                 };
                 start.popups.push(popup.clone());
                 replay.give_popup(&popup);
+                // The next frame made again: the one made ahead knew no popup, and with nothing
+                // moving on the map the box was not shown before the button's release (E24 L3).
+                renew = true;
+                polls = true;
                 continue;
             }
         }
@@ -5306,6 +5493,143 @@ pub(crate) fn reported(
             replay.add_target(&asked, &cast, laid.as_ref());
             renew = true;
             continue;
+        }
+        // The adventure options, the puzzle map or the scenario information asked (E24 L8,
+        // `crate::screens_play`): hosted over the map, still under it; a server's puzzle not
+        // answered yet asked again at the next pass. Then told closed, what it said the loop's.
+        'screens: {
+            if let Some(s) = session.as_deref_mut()
+                && let Some(asked) = replay.screen_asked()
+                && asked.at <= clock.ms(win.ticks_ns())
+            {
+                let t = asked.at;
+                let fixed = screens_play::Fixed {
+                    layout: &layout,
+                    archives: &archives,
+                    tables: &tables,
+                    factions: factions(army_sources.as_ref()),
+                    bugs: options.bugs,
+                };
+                let opened = match asked.screen {
+                    Screen::Options(enabled) => Some(fixed.options(&mut *s, enabled, hovered)),
+                    Screen::Scenario => Some(s.scenario(host_ms(win)).map(Opened::Scenario)),
+                    Screen::Puzzle => match s.puzzle()? {
+                        None => None,
+                        Some(None) => Some(Err("the session tells none".to_owned())),
+                        Some(Some(puzzle)) => {
+                            let ms = clock.ms(win.ticks_ns());
+                            let change = replay.at(ms).map_err(unplayable)?;
+                            let hidden = Cursor {
+                                shown: false,
+                                ..change.cursor
+                            };
+                            let under = painter.screen(&change.drawn, change.buttons, hidden)?;
+                            let kept = painter.kept();
+                            let fixed = fixed.puzzle(s.colour());
+                            let at = (kept.live.moment, host_ms(win));
+                            let over = (kept.batch, &under);
+                            let window =
+                                puzzle_play::Hosted::open(&mut *s, fixed, &puzzle, over, at);
+                            Some(window.map(Opened::Puzzle))
+                        }
+                    },
+                };
+                let Some(opened) = opened else {
+                    polls = true;
+                    break 'screens;
+                };
+                // Not opened: told, and closed as its OK does.
+                let shut = match opened {
+                    Ok(mut opened) => {
+                        let map = dialogs::Map {
+                            painter: &mut painter,
+                            replay: &mut replay,
+                            clock: &clock,
+                            frame: look.frame,
+                            hardware: look.hardware().then_some(&mut hw),
+                            bugs: options.bugs,
+                        };
+                        // The map's cues and the focus as under the host's dialogs.
+                        let mut serve = |replay: &mut Replay,
+                                         ms: u32,
+                                         first: Vec<sound::Cue>,
+                                         focus: &[bool]|
+                         -> Result<(), String> {
+                            dialogs::follow_focus(focus, &mut focused, |on| {
+                                if let Some((library, player)) = &mut *audio {
+                                    player.focus(library, on, &mut *lines);
+                                }
+                            });
+                            let Some((library, player)) = &mut *audio else {
+                                return Ok(());
+                            };
+                            for cue in first {
+                                player.cue(library, ms, &cue, &mut *lines);
+                            }
+                            for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                                player.cue(library, t, &cue, &mut *lines);
+                                if options.cues.is_some() {
+                                    cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                                }
+                            }
+                            player.service(library, &mut *lines);
+                            Ok(())
+                        };
+                        let stop = stop_ns.map(|s| started.saturating_add(s));
+                        let dialog = opened.dialog();
+                        let run = dialogs::host(&mut *win, dialog, map, mouse, stop, &mut serve)?;
+                        let said = dialog.report().into_iter().chain(run.told.clone());
+                        lines.extend(said.map(|l| format!("{t} ms: {l}")));
+                        hosted(&mut start).enlisted.extend(run.enlisted.clone());
+                        if let Opened::Options(dialog) = &opened {
+                            hovered = dialog.hovered();
+                        }
+                        lines.push(format!(
+                            "{t} ms: the {} hosted, {} frames shown, {}",
+                            opened.name(),
+                            run.frames,
+                            if run.closed.is_some() {
+                                "closed"
+                            } else {
+                                "not closed"
+                            }
+                        ));
+                        mouse = run.pointer.or(mouse);
+                        if run.quit {
+                            end = End::Quit;
+                            break 'run;
+                        }
+                        opened.shut()
+                    }
+                    Err(why) => {
+                        lines.push(format!("{t} ms: {:?} did not open: {why}", asked.screen));
+                        match asked.screen {
+                            Screen::Options(_) => Shut::Options(None),
+                            Screen::Puzzle => Shut::Puzzle,
+                            Screen::Scenario => Shut::Scenario,
+                        }
+                    }
+                };
+                let closing = Closing {
+                    at: clock.ms(win.ticks_ns()).max(t.saturating_add(1)),
+                    point: mouse.unwrap_or(OFF),
+                    told: None,
+                    select: None,
+                    after: None,
+                    music: None,
+                };
+                let host = hosted(&mut start);
+                host.closed.push(t);
+                host.closes.push((t, closing.clone()));
+                host.screens.shut.push((t, shut));
+                replay.close_screen(t, shut, Some(closing));
+                mouse_again = true;
+                maker.recycle(next.take());
+                texture.held = None;
+                hw = None;
+                after_battle = true;
+                continue 'run;
+            }
         }
         // A Den of Thieves' window asked (E24 M7 T6b4, design-m7 §7.44; `MCL-STUB-7` narrowed): at
         // its box's close, the guild the visit told hosted over the map, still under it
@@ -5452,6 +5776,7 @@ pub(crate) fn reported(
             (Asked::Level, replay.level_asked().map(|a| a.at)),
             (Asked::Revisit, replay.revisit_asked().map(|a| a.at)),
             (Asked::Shipyard, replay.shipyard_asked().map(|a| a.at)),
+            (Asked::Dig, replay.dig_asked().map(|a| a.at)),
         ]);
         // A walk asked of the host (E24 M5 T4a, design §5.26): the session plays its `MoveHero`;
         // taken, its facts and its end's finds from the record (the walk's change made again from
@@ -5503,18 +5828,20 @@ pub(crate) fn reported(
                 (start.hover.as_deref(), &opened),
                 label,
             )?;
-            let added = moves.get(known..).unwrap_or_default();
+            let mut added = moves.get(known..).unwrap_or_default().to_vec();
             if added.is_empty() {
                 return Err(format!(
                     "{t} ms: the session told no walk after the one taken"
                 ));
             }
+            // A last step not paid that the record could not tell from a visit (MCL-Q189 (a)).
+            let unpaid = added.last_mut().is_some_and(|m| asked.settle(m));
             // The walker's status after it as the engine's facts give it (E24 M6 T3a, MCL-Q65:
             // an artifact's skills, no client table), shown where the find's gain is.
             let status = status_of(s, visitor);
             let mut found: Vec<Found> = finds
                 .into_iter()
-                .filter(|f| f.walk.is_some_and(|w| w >= known))
+                .filter(|f| !unpaid && f.walk.is_some_and(|w| w >= known))
                 .map(|mut f| {
                     f.gain.shown = status;
                     f
@@ -5549,14 +5876,17 @@ pub(crate) fn reported(
                 load_began = Some(report.late_us.len());
                 loading = first_live(s, (list, audio.as_mut()), n);
             }
-            start.moves.get_or_insert_default().extend_from_slice(added);
+            start
+                .moves
+                .get_or_insert_default()
+                .extend_from_slice(&added);
             start.finds.extend_from_slice(&found);
             // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
             if let Some(grown) = painter.grown()? {
                 start.tell(&grown);
                 replay.tell(&grown);
             }
-            replay.add_walks(t, added, &found);
+            replay.add_walks(t, &added, &found);
             renew = true;
             continue;
         }
@@ -5902,10 +6232,14 @@ pub(crate) fn reported(
                             Some(run)
                         }
                         Err(why) => {
-                            lines.push(format!(
-                                "{t} ms: the {} dialog did not open: {why}",
-                                window.name()
-                            ));
+                            let line =
+                                format!("{t} ms: the {} dialog did not open: {why}", window.name());
+                            // Its notice's OK would lose the creatures unseen (E24 M7's review,
+                            // item 3): play ends with it told, the game's decision as it stands.
+                            if let Some((_, Decision::ArmyDialog { mine: None, .. })) = decision {
+                                return Err(line);
+                            }
+                            lines.push(line);
                             None
                         }
                     }
@@ -6107,6 +6441,20 @@ pub(crate) fn reported(
                     *slot = i32::try_from(i64::from(*a) - i64::from(*b)).unwrap_or(0);
                 }
             }
+            // A question asked over the map (`opened::over`): no visit of the record's lays its
+            // answer out, so the treasury's change by the view.
+            if walk == Some(OPENED)
+                && window.is_none()
+                && shown.gain.resources == [0; 7]
+                && let (Some(before), Some(after)) =
+                    (&treasury_before, s.view().map(|v| v.treasury))
+            {
+                for (slot, (b, a)) in
+                    (shown.gain.resources.iter_mut()).zip(before.iter().zip(&after))
+                {
+                    *slot = i32::try_from(i64::from(*a) - i64::from(*b)).unwrap_or(0);
+                }
+            }
             // An assembly that waited for the answer (E24 M6 T6h).
             gains.assemble(s, (host_ms(win), &mut *lines))?;
             // The visitor's status after the answer as the engine's facts give it (E24 M6 T3a,
@@ -6163,7 +6511,8 @@ pub(crate) fn reported(
             // humans' battle), answered through its seat: its next the engine's next decision.
             let held = s.held_level().map(|(_, colour)| colour);
             // The server's default took it first at its time's run-out (E24 M8 T6b3): not sent.
-            let late = s.online() && held.is_none() && !s.level_open(asked.level);
+            let id = opened::leveler(&start, &ids, &opened, asked.hero);
+            let late = s.online() && held.is_none() && !s.level_open(id, asked.level);
             let refused = if late {
                 Some("its time ran out: the server's default took it".to_owned())
             } else {
@@ -6190,8 +6539,8 @@ pub(crate) fn reported(
                 // A defended battle's (E24 M8 T6b1): its end's level-ups laid out again, those
                 // after the one answered; else the visit's find's.
                 (_, None) => {
-                    let (next, _) =
-                        laid_after(&mut painter, s, (&start, &opened, defending), asked.level)?;
+                    let of = (asked.hero, id, asked.level);
+                    let (next, _) = laid_after(&mut painter, s, (&start, &opened, defending), of)?;
                     let whose = if defending.is_some() {
                         "the defender's "
                     } else {
@@ -6216,32 +6565,18 @@ pub(crate) fn reported(
             // The last hosted level-up of a guards' battle's winner answered (E24 M5 T6e2, design
             // §5.37; since E24 M5 T8, F5, R5-3, a level after it with no decision taken at once,
             // GAM-BAT-008): the battle's rest laid out again from the record, the engine's reward
-            // given; a decision it opened that the view asks nowhere closed (R3-1 (b)).
-            if !levels_hold(next.iter().map(|l| l.hosted))
-                && let Some((battle, answered)) = resting.take()
-            {
-                let mut asks_next = false;
-                if answered
-                    && let Some(mut answer) =
-                        fought_after(&mut painter, s, (&start, &mut opened), battle)?
-                            .and_then(|f| f.answer)
-                {
-                    answer.gain.shown = status_of(s, visitor);
+            // given.
+            let last = !levels_hold(next.iter().map(|l| l.hosted));
+            let mut asks_next = false;
+            if last && let Some((battle, true)) = resting.take() {
+                let view = (&mut painter, &mut start, &mut replay);
+                let rest = (battle, visitor);
+                if let Some(then) = rested(s, view, &mut opened, &mut gains, rest)? {
+                    asks_next = then;
                     lines.push(format!(
                         "{t} ms: the battle's rest laid out after its level-ups"
                     ));
-                    let granted = gain_play::of_battle(&start, battle, &painter);
-                    gains.pose(&mut painter, s, Shown::Answer(&mut answer, granted))?;
-                    asks_next = answer.then.is_some();
-                    start.add_rest(battle, &answer);
-                    // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
-                    if let Some(grown) = painter.grown()? {
-                        start.tell(&grown);
-                        replay.tell(&grown);
-                    }
-                    replay.add_rest(battle, &answer);
                 }
-                close_unasked(s, asks_next, (t, host_ms(win)), &mut *lines)?;
             }
             // The hero's status after the answer as the engine's facts give it (E24 M6 T3a,
             // MCL-Q65: a Leadership's morale, a Luck's luck), shown at the last level-up's close.
@@ -6260,16 +6595,15 @@ pub(crate) fn reported(
                 replay.tell(&grown);
             }
             replay.add_level(&asked, &next, status);
-            // What the engine opened after the level-up of a decision open as the view opened (E24
-            // M8 T10): its box after it.
-            if !late && defending.is_none() {
-                let at = clock.ms(win.ticks_ns()).max(t);
-                let level = (at, asked.hero, asked.level);
-                let view = (&mut start, &mut replay);
-                if opened::after_level(&*s, &mut painter, view, &mut opened, level)? {
-                    lines.push(format!(
-                        "{at} ms: a decision open after the level-up: its box"
-                    ));
+            // What the game opened after the last level that the battle's rest does not ask (a won
+            // garrison's exchange, a reward's army dialog, another hero's level), or the level
+            // still open where its answer was refused: due at its close (`opened::over`).
+            if last && !asks_next {
+                let view = (&mut start, &mut replay, &ids[..]);
+                let over = opened::over(&*s, &mut painter, view, &mut opened, (t, waits))?;
+                if let Some((line, hero)) = over {
+                    lines.push(line);
+                    (visitor, fighter) = (hero.or(visitor), hero.or(fighter));
                 }
             }
             renew = true;
@@ -6391,6 +6725,58 @@ pub(crate) fn reported(
             renew = true;
             continue;
         }
+        // A dig asked of the host (E24 L8, `crate::screens_play::dig`): the session plays the
+        // engine's `Dig`; what it tells, taken or refused, the loop's.
+        if first == Some(Asked::Dig)
+            && let Some(s) = session.as_deref_mut()
+            && let Some(asked) = replay.dig_asked()
+        {
+            let t = asked.at;
+            let id = (ids.iter().find(|&&(_, i)| i == asked.stand.hero)).map(|&(id, _)| id);
+            let told = match id {
+                Some(id) => s.dig(host_ms(win), id)?,
+                None => Err(Undug::Other("no hero of the view's there".to_owned())),
+            };
+            lines.push(match &told {
+                Ok(_) => format!("{t} ms: the hero dug"),
+                Err(why) => format!("{t} ms: the dig refused: {why:?}"),
+            });
+            let mut seen = timeline::Sighted::default();
+            let mut left = (0, false);
+            if told.is_ok() {
+                let label = format!("play: colour {}'s view", s.colour());
+                let (record, live) = s.record()?;
+                paint::live_told(&mut painter, (record, s.rules(), live), label)?;
+                if let Some(grown) = painter.grown()? {
+                    start.tell(&grown);
+                    replay.tell(&grown);
+                }
+                for facts in &painter.loose()[learnt..] {
+                    seen.add(facts.clone());
+                }
+                learnt = painter.loose().len();
+                let view = s.view();
+                let heroes = view.iter().flat_map(|v| &v.adventure.heroes);
+                let own = heroes
+                    .filter(|h| Some(h.id) == id)
+                    .find_map(|h| h.own.as_ref());
+                left = own.map_or(left, |own| {
+                    (
+                        i32::try_from(own.movement).unwrap_or(i32::MAX),
+                        own.can_move,
+                    )
+                });
+            }
+            let name = Some(layout.dig.sound.as_str());
+            let sample = waited(audio.as_ref(), name, options.sounds);
+            let mut lay = |text: &str| painter.plain(text);
+            let dig = screens_play::dig(&told, &tables.texts, &mut lay, (seen, sample, left))?;
+            let dig = Arc::new(dig);
+            hosted(&mut start).screens.dug.push((t, Arc::clone(&dig)));
+            replay.add_dig(&asked, &dig);
+            renew = true;
+            continue;
+        }
         // The selected hero's reach asked of the host where it stands (E24 M5 T4a): the session's
         // `Moves` answer, a click's paths and the cursor's costs (none: no tile reached).
         if first == Some(Asked::Reach)
@@ -6408,7 +6794,9 @@ pub(crate) fn reported(
             // Not answered yet (E24 M8 T5a: a server's): the window draws on and asks again at
             // its next pass, soon.
             if let Some(moves) = moves {
-                let (reach, line) = reach_of(t, moves.as_ref(), &tables.map.walk.arrows)?;
+                let (mut reach, line) = reach_of(t, moves.as_ref(), &tables.map.walk.arrows)?;
+                reach.cut = (id.zip(s.view()))
+                    .is_some_and(|(id, view)| h3_map_view::engine::cut(&view, id, s.rules()));
                 lines.push(line);
                 let reach = Arc::new(reach);
                 // What its hints read with the hero there (E24 L1, `MCL-STUB-23` lifted).
@@ -6547,6 +6935,7 @@ pub(crate) fn reported(
                     .map_or_else(battles::Samples::new, |(library, _)| {
                         talk::samples(art, |name| library.sample(name).cloned())
                     });
+                let viewing = viewing(s, asked.battle);
                 let chat = talk.insert(Talk::new(
                     s,
                     (&tables.texts, art, &samples),
@@ -6579,7 +6968,7 @@ pub(crate) fn reported(
                 let hosted = battles::host_game(
                     &mut *win,
                     list,
-                    (seat, loaded),
+                    (seat, loaded, viewing),
                     &mut serve,
                     (sound, run),
                     &samples,
@@ -6745,9 +7134,7 @@ pub(crate) fn reported(
                     end.levels = held_boxes(&mut painter, s)?;
                 }
                 // A hidden one's result window over the waiting view (E24 M8 T6c).
-                if let (Some(mine), Some(given)) = (&mut end.hidden, &hidden) {
-                    mine.result.clone_from(&given.result);
-                }
+                crate::hidden::end(&mut end.hidden, hidden.as_ref(), ms);
                 if levels_hold(end.levels.iter().map(|l| l.hosted)) {
                     lines.push(format!(
                         "{t} ms: the defender's level-up to level {} asked in the view",
@@ -6764,14 +7151,12 @@ pub(crate) fn reported(
                 fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?
             };
             // A hidden one's result window over the map (E24 M8 T6c).
-            if let Some(fought) = &mut fought
-                && let (Some(mine), Some(given)) = (&mut fought.fight.hidden, &hidden)
-            {
-                mine.result.clone_from(&given.result);
+            if let Some(fought) = &mut fought {
+                crate::hidden::end(&mut fought.fight.hidden, hidden.as_ref(), ms);
             }
             // A defending human's level-up it left holding the game (E24 M5 T9b, design §5.42,
             // `MCL-STUB-19` lifted): asked at the map's return before the loser's leave, its box
-            // the find's fight's; with no find of the battle, `close_levels` below answers it.
+            // the find's fight's; with no find of the battle, asked over the map (`opened::over`).
             if let Some(fought) = &mut fought {
                 fought.fight.defender_levels = held_boxes(&mut painter, s)?;
                 if let Some((leveled, colour)) = s.held_level() {
@@ -6797,24 +7182,11 @@ pub(crate) fn reported(
             }
             // A battle's rest waits for the winner's hosted level-ups (E24 M5 T6e2; since E24 M5
             // T8, F5, R5-3, only where one is hosted): a guards' laid out again once the last is
-            // answered. With none, a decision the battle left open that the view asks nowhere
-            // closed now (F5, R3-1 (b)).
+            // answered.
             resting = fought
                 .as_ref()
                 .filter(|f| levels_hold(f.levels.iter().map(|l| l.hosted)))
                 .map(|f| (asked.battle, f.answer.is_some()));
-            if resting.is_none() {
-                // A plain cut's (no find of the battle): its level-ups no box asks (F6); a
-                // defended battle's the view asks (E24 M8 T6b1).
-                if fought.is_none() && !defended {
-                    close_levels(s, t, &mut *lines)?;
-                }
-                let asks_next = fought
-                    .as_ref()
-                    .and_then(|f| f.answer.as_ref())
-                    .is_some_and(|a| a.then.is_some());
-                close_unasked(s, asks_next, (t, host_ms(win)), &mut *lines)?;
-            }
             // Its army as the seat's frames told it (since E24 M8 T3d its `GameArmies`), a find's
             // fight's and since E24 M5 T8 (F5, R5-2) a plain cut's.
             let creatures = Creatures::new(s.rules());
@@ -6856,6 +7228,21 @@ pub(crate) fn reported(
             }
             options::closed((&mut start, &mut replay), t, s.settings());
             replay.add_battle(asked, fought.as_ref(), army);
+            // What the battle left open that no box of the view asks (a plain cut's levels, a won
+            // garrison's exchange, a reward's army dialog): due once the map is back
+            // (`opened::over`; E24 M7's review, item 3).
+            let asks = fought.as_ref().is_some_and(|f| {
+                !f.fight.defender_levels.is_empty()
+                    || f.answer.as_ref().is_some_and(|a| a.then.is_some())
+            });
+            if resting.is_none() && !asks && !defended {
+                let view = (&mut start, &mut replay, &ids[..]);
+                let over = opened::over(&*s, &mut painter, view, &mut opened, (t, waits))?;
+                if let Some((line, hero)) = over {
+                    lines.push(line);
+                    (visitor, fighter) = (hero.or(visitor), hero.or(fighter));
+                }
+            }
             if asked.switch && !asked.hidden {
                 // Its last frame, which the switch's fade out fades.
                 if let Some(last) = &shown.last {
@@ -6863,17 +7250,9 @@ pub(crate) fn reported(
                 }
                 replay.give(t, Action::BattleClosed);
             }
-            // The assemblies answered yes over the battle's screen (E24 design-m6 §6.48): played now,
-            // or once the game holds nothing open (the winner's level-up), and the hero's status
-            // with them.
-            for (hero, whole) in s.spoils() {
-                gains.start(hero, whole);
-                gains.assemble(s, (host_ms(win), &mut *lines))?;
-                if let Some(equipped) = equipped(s, hero) {
-                    hosted(&mut start).equipped.push((t, equipped));
-                    replay.equipped(t, equipped);
-                }
-            }
+            // The assemblies answered yes over the battle's screen (E24 design-m6 §6.48).
+            let view = (&mut start, &mut replay);
+            spoiled(s, &mut gains, view, (t, host_ms(win)), &mut *lines)?;
             maker.recycle(next.take());
             let has_focus = win.focused();
             if has_focus != focused
@@ -7048,6 +7427,7 @@ pub(crate) fn reported(
                 || replay.level_asked().is_some()
                 || replay.revisit_asked().is_some()
                 || replay.shipyard_asked().is_some()
+                || replay.dig_asked().is_some()
                 || replay.target_asked().is_some()
             {
                 renew = true;
@@ -7175,7 +7555,7 @@ pub(crate) fn reported(
                     hold = None;
                     let now = clock.ms(win.ticks_ns());
                     replay
-                        .after(t, looked.past(t, now, waits))
+                        .after(t, looked.past(t, now, near))
                         .map_err(unplayable)?
                         .map(|c| Frame::of(&mut painter, c, look, (&*win, &mut maker)))
                         .transpose()?
@@ -7657,6 +8037,7 @@ mod tests {
                 (Asked::Level, None),
                 (Asked::Revisit, revisit),
                 (Asked::Shipyard, None),
+                (Asked::Dig, None),
             ])
         };
         assert_eq!(asked(Some(9), Some(4), None), Some(Asked::Walk));
@@ -7878,31 +8259,6 @@ mod tests {
     }
 
     #[test]
-    fn a_decision_a_battle_left_open_unasked_is_closed_by_its_default() {
-        // E24 M5 T8 (F5, R3-1 (b)): an event's reward's army dialog after its guards' battle,
-        // which no box of the view asks, closed (the engine's default); one the battle's rest's
-        // next question asks, a level-up (its dialog's) or none left as they are.
-        let army = Decision::ArmyDialog {
-            hero: 0,
-            group: Vec::new(),
-            mine: None,
-        };
-        assert_eq!(unasked(Some(&army), false), Some(WireAnswer::Close {}));
-        assert_eq!(unasked(Some(&army), true), None);
-        let level = Decision::LevelUp {
-            level_up: LevelUp {
-                hero: 0,
-                level: 2,
-                primary: PrimarySkill::Attack,
-                offers: [0, 1],
-                levels: [1, 1],
-            },
-        };
-        assert_eq!(unasked(Some(&level), false), None);
-        assert_eq!(unasked(None, false), None);
-    }
-
-    #[test]
     fn in_play_the_window_s_clock_keys_do_nothing() {
         // E24 M5 T8 (F4, R4-5, *provisional*): Pause, Frame, Restart and the playback's run the
         // view's clock apart from the session's; the sound's, the cursor's, the window's and Quit
@@ -8071,17 +8427,17 @@ mod tests {
         assert!(!window_s(Some(Command::Window(Own::Quit))));
         assert!(window_s(Some(Command::Window(Own::Fullscreen))));
         // The report's lines, one as they begin, one as they are over.
-        assert_eq!(again_told(false, false, 5), None);
-        assert_eq!(again_told(true, true, 5), None);
-        let begun = again_told(true, false, 5).unwrap();
-        assert_eq!(
-            begun,
-            "5 ms: the others' walks show again before the viewer's turn"
-        );
-        assert_eq!(
-            again_told(false, true, 9).unwrap(),
-            "9 ms: the others' walks are shown"
-        );
+        assert_eq!(again_told((false, true), false, 5), None);
+        assert_eq!(again_told((true, true), true, 5), None);
+        for (own, what) in [(true, "turn"), (false, "battle against the viewer")] {
+            let begun = again_told((true, own), false, 5).unwrap();
+            assert!(begun.starts_with("5 ms: the others' walks show again before the "));
+            assert!(begun.ends_with(what), "{begun}");
+            assert_eq!(
+                again_told((false, own), true, 9).unwrap(),
+                "9 ms: the others' walks are shown"
+            );
+        }
     }
 
     #[test]

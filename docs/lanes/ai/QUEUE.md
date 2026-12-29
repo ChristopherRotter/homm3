@@ -31,7 +31,7 @@ the goals' environment, T1 and T2 done (`E13-log.md`); each task's scope is in t
 - **T4 to T8** in the epic file, in order. Then increment 2, the first training run.
 - **E25's increment 11** (expert iteration) stays paused.
 
-- **Left over from E31** (small, no order; each its own small pull request; the eight stubs handed on
+- **Left over from E31** (small, no order; each its own small pull request; the stubs handed on
   to E13 are in `docs/stubs.toml`):
   - The computer's map rules of E12's increment 4 (AI-STUB-5, -24, -25, -39 lifted at its T38 to T41):
     a review of each against the original. The engine's side of the three traces was byte-equal before
@@ -67,7 +67,7 @@ the goals' environment, T1 and T2 done (`E13-log.md`); each task's scope is in t
   holds **which artifact lies on a tile its player sees**, a placed one and a random one's draw (the
   observation names both, `ObjectView::artifact`: the original draws their pictures; ADV-PIK-007,
   MCL-Q3, `MCL-STUB-1` lifted). So each is worth its value to the player, no
-  more the least, 10: **`POLICY_VERSION` 44**; the faithful variant is unchanged. In the same version a
+  more the least, 10: **`POLICY_VERSION` 45**; the faithful variant is unchanged. In the same version a
   find it knows that another team empties stays not emptied in its world until its next visit (row 36). A guarded one still
   shows no guards until its question (row 9), so a strongly guarded relic looks free. Your T7c
   measurements (0.541, 0.412) and the agents E13 trained on the fair player stand for v43; you tried a
@@ -78,7 +78,31 @@ the goals' environment, T1 and T2 done (`E13-log.md`); each task's scope is in t
   computer that gives a human ally something also **asks** it for what it is short of itself, in both variants
   (`computer::shares::asked`, CPU-TWN-015 amended, ADV-MKT-009; design-last §9.117): `MarketAnswer::Ask` after the
   gifts' transfers, `GameEvent::ResourceAsked` to the asked player alone. Nothing moves and no choice changes, but the
-  policy's commands do, so it goes into the same `POLICY_VERSION` 44; `MEMORY_ENCODING_VERSION` 27 (`Step::Ask`).
+  policy's commands do, so it goes into the same `POLICY_VERSION` 45; `MEMORY_ENCODING_VERSION` 27 (`Step::Ask`).
+
+- 2026-12-28 (the rmg lane, E30 T7a and T7b, `e30/verdict`; **a finding of about 10 000 fair games, no hurry**;
+  `docs/epics/E30-log-verdict.md`): **the fair player (policy version 43) gives a refused command** in three games:
+  `MoveHero` with a path of one step, refused `NotNeighbour { step: 0 }` (`base:faithful`, Normal). The smallest, S,
+  15 times from day 55, the first `HeroId(1)` to (10, 14, 0):
+  `h3 rmg generate --out s1009.h3m --preset sod:default --seed 1009 --size s --levels 2 --water none --humans none
+  --players 2 --computers 0`, then `h3 ai sweep s1009.h3m --days 112 --profiles base:faithful --difficulties 1
+  --seed 11 --out <folder>`. The game goes on by the system's step. (The first mover's loss that stood here was this
+  lane's own error: T7b.)
+
+- 2026-12-28 (the map client lane, E24 M8, MCL-Q189 (a); **for you to know, nothing to do**): `MoveHero` now takes a path
+  whose last step alone is not paid and sets the hero's points to 0 (ADV-MOV-006). The computer's play is unchanged:
+  `move_points` still names that step (`TooFewPoints`), and CPU-WLK-003 keeps the lost points in its turn's own
+  record (`ctx.zero`). The command could now lose them in the state itself, should you want the owner's view of a
+  computer's hero (a seat handed over in the middle of its turn) to show 0.
+- 2026-12-28 (the adventure lane's inbox sweep, `cross-lane`; **changed in your paths, for you to know**): **AI-STUB-30 and
+  AI-STUB-41 are lifted**, `POLICY_VERSION` 44. A computer's reward: from the first stack without room on, every stack
+  is the army dialog's group (ADV-RWD-001), so your `Join` answers them one at a time in slot order as it did
+  (CPU-ARM-008); a computer's seat whose dialog is answered by the default (AI-STUB-6) loses the later stacks too, those
+  with room among them. The Grail target's cells compare `MapObject::class`, the original's class (CPU-STA-009).
+- 2026-12-28 (the battle lane, the inbox sweep, `battle/inbox-2026-12-28`; **in your paths, nothing to do**): under the
+  Hourglass of the Evil Hour a negative luck is now 0, as the original stores it (BAT-LCK-001), which the computer's
+  Fortune value reads: `h3_battle_ai::POLICY_VERSION` 22, your two bot reports regenerated. And a search agent's
+  world of a hidden battle fights the guessed hero in its simulation (`world.rs`, BAT-END-004).
 
 - 2026-12-22 (this lane, E31 T7d12; **a small decision, for whoever next touches the towns' values**): under
   `strict-fixed`, and any rules without `TWN-QUIRK-40`'s flag, the **faithful** variant's value of an own

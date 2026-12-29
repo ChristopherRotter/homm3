@@ -60,6 +60,7 @@ mod specialty;
 mod start;
 mod state;
 mod system;
+mod tile_glance;
 mod trades;
 mod visions;
 mod visitables;
@@ -1089,6 +1090,7 @@ pub(crate) fn imprison(
         monster: None,
         guards: None,
         scenery: h3_adventure::Scenery::default(),
+        class: 0,
         holds: h3_adventure::Holds::Nothing,
         owner: None,
     });
@@ -1629,6 +1631,7 @@ fn a_town_needs_its_siege() {
                     height: 32,
                 }],
                 covers: vec![],
+                touches: vec![],
             },
             names: vec![],
         }],

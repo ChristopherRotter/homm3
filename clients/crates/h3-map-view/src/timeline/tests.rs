@@ -522,9 +522,28 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-boat-sound",
             "popup-map",
             "popup-visions",
+            "popup-visits-a",
+            "popup-visited-a",
+            "popup-visited-b",
+            "popup-owners",
+            "popup-banks",
+            "popup-teach",
+            "popup-quests",
+            "level-up-help",
+            "popup-box-chest",
+            "popup-box-event",
+            "popup-box-hut",
+            "popup-box-shrine",
+            "popup-box-artifact",
+            "popup-box-school",
+            "popup-box-temple",
+            "popup-box-fortune",
             "game-walk",
             "game-day",
             "game-path",
+            "game-road",
+            "game-road-first",
+            "game-road-key",
             "game-finds",
             "game-asks",
             "game-gain-yes",
@@ -537,6 +556,8 @@ fn the_walks_frames_are_m2_t3bs() {
             "battle-won",
             "battle-mine",
             "battle-retreat",
+            "battle-garrison",
+            "battle-garrison-exchange",
             "battle-mine-retreat",
             "seat-clock-walk",
             "chat-typing",
@@ -3344,6 +3365,7 @@ fn a_hotkeys_up_during_a_hold_releases_its_button_in_the_client() {
 mod after_casts;
 mod asks;
 mod battles;
+mod before;
 mod boats;
 mod casts;
 mod chat;
@@ -3376,6 +3398,7 @@ mod popups;
 mod quest_log;
 mod replies;
 mod run_outs;
+mod screens;
 mod seats;
 mod shipyards;
 mod sounding;
@@ -3385,6 +3408,7 @@ mod told;
 mod towns;
 mod turned;
 mod turns;
+mod unpaid;
 mod visits;
 mod waiting;
 mod walk_music;

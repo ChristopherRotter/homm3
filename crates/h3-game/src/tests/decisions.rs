@@ -41,6 +41,7 @@ pub(super) fn game(rules: &GameRuleset, difficulty: u8) -> GameState {
     for anchor in [Pos::new(2, 0, 0), Pos::new(3, 2, 0)] {
         setup.map.objects.push(ObjectSetup {
             scenery: Default::default(),
+            class: 0,
             anchor,
             blocked: TileMask::from_bits(1),
             visitable: TileMask::from_bits(1),
@@ -369,6 +370,7 @@ fn keys_game(rules: &GameRuleset) -> GameState {
     for (x, ty) in [(1, "t:tent"), (3, "t:guard")] {
         setup.map.objects.push(ObjectSetup {
             scenery: Default::default(),
+            class: 0,
             anchor: Pos::new(x, 0, 0),
             blocked: TileMask::from_bits(1),
             visitable: TileMask::from_bits(1),

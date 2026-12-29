@@ -525,7 +525,7 @@ impl SystemOptions<'_> {
         let text = fs::read_to_string(path).ok();
         let written = self.open.settings.write(text.as_deref());
         if let Err(e) = h3_battle_client::writes::write_whole(path, &written) {
-            eprintln!("h3-client shell: settings: {}: {e}", path.display());
+            say!("shell: settings: {}: {e}", path.display());
         }
     }
 }

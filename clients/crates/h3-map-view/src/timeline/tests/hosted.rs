@@ -80,6 +80,7 @@ fn east_walk() -> Move {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     }
@@ -199,6 +200,7 @@ fn a_path_s_walk_asks_the_host_then_plays_its_facts() {
         at: 2,
         stand: stand(0),
         tiles: vec![at(18, 17), at(19, 17), at(20, 17), at(21, 17)],
+        tried: false,
     };
     assert_eq!(l.walk_asked(), Some(&asked));
     let s = l.state(2);
@@ -602,6 +604,7 @@ fn a_loop_without_a_host_keeps_no_answer() {
         at: 1,
         stand: stand(0),
         tiles: vec![at(18, 17)],
+        tried: false,
     };
     l.add_walks(&[east_walk()], &[]);
     l.refuse_walk(&asked);
@@ -723,6 +726,7 @@ fn a_replay_asks_the_host_its_answers_and_plays_them_again_from_before() {
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     }];
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     let click = Action::Click(tile(21, 17));
@@ -857,6 +861,7 @@ fn play_s_status_takes_the_engine_s_facts_after_its_replies() {
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     }];
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     let status = |r: &mut Replay, t| match &r.at(t).unwrap().drawn.kingdom.status {
@@ -967,6 +972,7 @@ fn windowed() -> Start {
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     }];
     start
 }
@@ -1154,6 +1160,7 @@ fn a_visit_s_level_ups_and_no_box_open_at_its_walk_s_end() {
         }],
         town: None,
         thieves: None,
+        puzzle: false,
     }];
     let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
     let click = Action::Click(tile(21, 17));
@@ -1189,6 +1196,7 @@ pub(super) fn entry(walk: usize) -> Found {
         levels: Vec::new(),
         town: Some(0),
         thieves: None,
+        puzzle: false,
     }
 }
 
@@ -1233,6 +1241,7 @@ fn a_heros_entry_into_a_town_asks_the_hosted_town_screen_its_close_ends_the_visi
         levels: Vec::new(),
         town: Some(7),
         thieves: None,
+        puzzle: false,
     }];
     let walk = |l: &mut Loop| {
         let click = Action::Click(tile(21, 17));
@@ -1328,6 +1337,7 @@ fn a_den_of_thieves_box_asks_the_hosted_guild_its_close_ends_the_visit() {
         levels: Vec::new(),
         town: None,
         thieves: Some(Arc::clone(&guild)),
+        puzzle: false,
     }];
     let walk = |l: &mut Loop| {
         let click = Action::Click(tile(21, 17));
@@ -1448,6 +1458,7 @@ fn an_entrys_close_tells_what_its_visits_rest_cannot_play() {
         levels: Vec::new(),
         town: Some(7),
         thieves: None,
+        puzzle: false,
     }]);
     l.entered = Some((3, 0));
     (l.experience, l.experienced) = (Some(0), l.index);
@@ -1508,6 +1519,7 @@ fn space_on_an_entrance_asks_the_host_its_revisit() {
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     };
     let mut told = before.clone();
     told.add_revisit(&asked, Some(&found));
@@ -2552,6 +2564,7 @@ pub(super) fn sounded_entry(town: bool) -> Start {
         levels: Vec::new(),
         town: town.then_some(7),
         thieves: None,
+        puzzle: false,
     }];
     start
 }

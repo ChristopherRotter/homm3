@@ -164,10 +164,8 @@ pub use world::TownShown;
 /// ([`Town::guild`], [`Town::vortex`], [`TownStatic::aurora`]; E09 design §86). v5 (E09 T68b):
 /// each town's Mystic Pond's week after its Mana Vortex flag ([`Town::pond`]; E09 design §126).
 /// v6 (E09 T88): each static part's name as a [`TownName`]: 0 none, 1 and the map's text, 2 and
-/// the list's faction and index (TWN-NAM-001; E09 design §162). v7 (E24 L5, the map-client
-/// sub-lane's, `cross-lane`; TWN-CAP-004): each town's place among the towns taken after its
-/// Mystic Pond's week ([`Town::taken`]).
-pub const TOWN_STATE_HASH_VERSION: u32 = 7;
+/// the list's faction and index (TWN-NAM-001; E09 design §162).
+pub const TOWN_STATE_HASH_VERSION: u32 = 6;
 
 /// Version of the town ruleset part's canonical hash encoding (ADR-0028 points 5 and 9; owned by
 /// the town lane). v1 (E09 T5a1; the constant since T4b): the first encoding, the parameters and

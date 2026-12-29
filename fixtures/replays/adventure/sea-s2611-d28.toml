@@ -235,13 +235,13 @@ commands = [
     "0 end-turn",
     "1 move 4 8,20,0 8,21,0 8,22,0 8,23,0 8,24,0 8,25,0 8,26,0 8,27,0 8,28,0 8,29,0 8,30,0 8,31,0 8,32,0 7,33,0",
     "1 move 5 33,15,0 32,15,0 31,15,0 30,15,0 29,15,0 28,16,0 27,17,0 26,18,0 25,17,0",
-    "1 battle move 3",
-    "1 battle move 121",
+    "1 battle move 4",
+    "1 battle move 103",
     "system battle move 182",
     "1 battle move 90",
     "system battle move 115",
-    "1 battle move 38",
-    "1 battle move 20",
+    "1 battle move 21",
+    "1 battle move 2",
     "system battle move 114",
     "1 battle move 109",
     "system battle move 47",
@@ -263,7 +263,7 @@ commands = [
     "1 battle move 167",
     "1 battle move 8",
     "system battle move 132",
-    "1 battle move 126",
+    "1 battle move 108",
     "system battle move 97",
     "1 battle attack 3 113",
     "1 battle move 25",
@@ -312,18 +312,18 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x76ff961627210ead",
-    "0x7eaec3fe087a3470",
-    "0x24daa9ea9bfa26b7",
-    "0xc6bd9085c0922411",
-    "0xa6690e332e278428",
-    "0xd65e1c9c2876b947",
-    "0xcb4d561629ff6c01",
-    "0x1febac912fe065be",
-    "0xdf887d4220d66723",
-    "0x1ceb113d47f9051a",
-    "0xda01e10e95efec14",
-    "0x6ac8b66836466a2d",
+    "0x535b7527d3648b59",
+    "0x67d02bbe9f1c17e7",
+    "0x5312a008752014f4",
+    "0x0e829e25d9f6feba",
+    "0xb0a76dd28470e407",
+    "0xdd3c70b523bbfd88",
+    "0x630f4b7e5e61f9ca",
+    "0xc6edfcb512b34d28",
+    "0xc606a06de5b8e979",
+    "0xc17ffa7b7f20d871",
+    "0xb2626d0f06b1933b",
+    "0xd31ef7c507504fb8",
 ]
 
 [replay]
@@ -355,17 +355,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e08-sea-36.h3m"
 hash = "0x22096c6bf8ae59ca"
-import_version = 44
+import_version = 45
 
 [result]
 day = 29
-final_hash = "0xee853bd6b50b2f92"
+final_hash = "0x3490edc6485aa39c"
 
 [[players]]
 colour = 0

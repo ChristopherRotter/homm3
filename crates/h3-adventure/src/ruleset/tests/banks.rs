@@ -178,17 +178,18 @@ fn a_creature_banks_parameters_are_checked() {
     none.guards.clear();
     assert_eq!(
         refused(one(none)),
-        "a bank's level has no guard or more than four"
+        "a bank's level has no guard or more than seven"
     );
-    let mut five = level(100, 10);
-    five.guards = vec![(key("t:imp"), 1); 5];
+    let mut eight = level(100, 10);
+    eight.guards = vec![(key("t:imp"), 1); 8];
     assert_eq!(
-        refused(one(five)),
-        "a bank's level has no guard or more than four"
+        refused(one(eight)),
+        "a bank's level has no guard or more than seven"
     );
-    let mut twice = level(100, 10);
-    twice.guards.push((key("t:imp"), 3));
-    assert_eq!(refused(one(twice)), "a bank's level names a guard twice");
+    // One creature in several stacks (E34 M2 T2c3a: HotA's banks).
+    let mut seven = level(100, 10);
+    seven.guards = vec![(key("t:imp"), 1); 7];
+    compiled(Visit::Enter, one(seven));
     let mut machine = level(100, 10);
     machine.guards.push((key("t:cart"), 3));
     assert_eq!(refused(one(machine)), "a bank's guard is a war machine");
@@ -295,7 +296,7 @@ fn a_creature_banks_guards_fit_a_stack_and_the_army_once_split() {
     );
     assert_eq!(
         (1..=BANK_GUARDS).map(bank_stacks).collect::<Vec<_>>(),
-        [5, 5, 5, 4]
+        [5, 5, 5, 4, 5, 6, 7]
     );
 }
 

@@ -45,6 +45,7 @@ fn with_monster(rules: &GameRuleset) -> GameSetup {
         }),
         guards: None,
         scenery: Scenery::default(),
+        class: 0,
         holds: Holds::Nothing,
         owner: None,
     });

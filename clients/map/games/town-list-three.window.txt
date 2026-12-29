@@ -4,10 +4,10 @@
 # game keeps it), then `h3play.py run clients/map/games/town-list-three.window.txt --map <m>.gz`.
 # The selected town's slot opens Ashford (`town open 0`), Down switches to Briarwood, Exit closes
 # (Ashford still selected: no visitor); then Briarwood chosen and clicked on the map opens it
-# (`town open 1`), a building's click its window's notice (Enter closes it), Up switches to
-# Ashford, Escape closes. Points at scale 1: the town list's slot i at (771, 228 + 32 i), the
-# selected town's entrance at the view's middle (304, 280), Exit (760, 555). Two commands; every
-# frame read back exact, every change the headless loop's (2026-12-06).
+# (`town open 1`), a building's click its window (the Tavern's dialog since T6e2, which Escape cancels:
+# the Enter that closed its notice before hired its hero), Up switches to Ashford, Escape closes. Points
+# at scale 1: the town list's slot i at (771, 228 + 32 i), the selected town's entrance at the view's
+# middle (304, 280), the Tavern (258, 261), Exit (760, 555).
 
 # the cover's box ("Red's turn.")
 wait 3
@@ -35,8 +35,8 @@ move 258 261
 wait 0.5
 click 258 261
 wait 1
-shot notice
-key Return
+shot tavern
+key Escape
 wait 1
 key Up
 wait 1
@@ -45,3 +45,9 @@ key Escape
 wait 1.5
 shot map-again
 quit
+# What play's report says of it: how far the game came (its frames are exact out of step too)
+expect the town screen opened: Ashford
+expect the town screen's close:
+expect the town screen opened: Briarwood
+expect the town screen's close:
+expect (4 commands, day 1,

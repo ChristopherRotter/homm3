@@ -22,6 +22,8 @@ use std::fmt;
 use crate::import::in_static_layer;
 use crate::model::{Pos, RawMap, Tile};
 
+pub(crate) mod cells;
+
 /// The picture layer of one map.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pictures {
@@ -56,6 +58,9 @@ pub struct TemplatePicture {
     pub subclass: u32,
     /// The drawing priority byte (not 0: drawn flat, E24's design §2.1).
     pub priority: u8,
+    /// The cells its picture draws a body or a shadow in, by the picture's name (E24 L8;
+    /// [`scenery_cells`]); 0 for a picture the table lacks: no scenery's of the original's.
+    pub cells: u64,
 }
 
 impl TemplatePicture {
@@ -66,6 +71,20 @@ impl TemplatePicture {
     pub const fn shown(&self) -> bool {
         !matches!(self.class, EVENT | GRAIL)
     }
+}
+
+/// The cells the scenery's picture `def` draws a body or a shadow in (E24 L8): bit 8 × row +
+/// column for the cell so many columns left of and rows above the anchor, as
+/// `h3_adventure::TileMask` has them. A map's file holds no picture's `.msk`, which says where the
+/// original draws an object (`msk_load` 0x514610, the placement 0x505B20): the original's, from
+/// its archives ([`cells::CELLS`]); 0 for any other name.
+#[must_use]
+pub fn scenery_cells(def: &str) -> u64 {
+    let name = def.to_ascii_lowercase();
+    let name = name.strip_suffix(".def").unwrap_or(&name);
+    cells::CELLS
+        .binary_search_by(|&(picture, _)| picture.cmp(name))
+        .map_or(0, |i| cells::CELLS[i].1)
 }
 
 /// The event's class.
@@ -139,8 +158,10 @@ pub fn pictures(map: &RawMap) -> Result<Pictures, PicturesError> {
             if name.is_empty() || !name.iter().all(u8::is_ascii_graphic) {
                 return Err(PicturesError::Name(i));
             }
+            let def: String = name.iter().map(|&b| char::from(b)).collect();
             Ok(TemplatePicture {
-                def: name.iter().map(|&b| char::from(b)).collect(),
+                cells: scenery_cells(&def),
+                def,
                 passable: t.passable,
                 visitable: t.visitable,
                 class: t.class,

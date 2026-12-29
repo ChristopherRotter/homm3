@@ -283,10 +283,10 @@ commands = [
     "0 battle move 164",
     "1 battle move 37",
     "1 battle move 94",
-    "0 battle move 115",
+    "0 battle move 114",
     "1 battle defend",
     "1 battle move 32",
-    "0 battle move 149",
+    "0 battle move 132",
     "1 battle move 18",
     "1 battle defend",
     "0 battle move 163",
@@ -399,21 +399,21 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xaeec7130882ef65d",
-    "0xcda71bedebd96fd9",
-    "0xb5df3e9d6455809c",
-    "0x4c8205c43525b329",
-    "0xe86319ad8d316dfc",
-    "0x60509ffcee6c496b",
-    "0x59a096329fc80522",
-    "0x13f0caab2374ab32",
-    "0x1def5a98ca706d63",
-    "0x8b754fc9dce01b5a",
-    "0x36786f08fe16bc35",
-    "0xa9f6bee6550b950a",
-    "0xe8dc6c464b40dac8",
-    "0x60b55d8c0290d112",
-    "0x87e6ba0c84eccbf4",
+    "0xb67e4bc56ee8ac46",
+    "0xeba6ebdc0f99f37b",
+    "0xe23da51490321e5d",
+    "0xc046136f6009e3e3",
+    "0x101827e958596882",
+    "0x939fcf67d66841e6",
+    "0xb8be61cada16d0ac",
+    "0xebd3752f0bf9fd38",
+    "0x33b0b393d72c2b78",
+    "0x9734c0883a43725d",
+    "0x9cac904dc7e1e78b",
+    "0xc68ac359f1cb0924",
+    "0x88af09747ac5b215",
+    "0xa18f772b62bfc926",
+    "0x8df4954c4497888d",
 ]
 
 [replay]
@@ -445,17 +445,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e08-teleporters-36.h3m"
 hash = "0x27ac37d3c2d89975"
-import_version = 44
+import_version = 45
 
 [result]
 day = 29
-final_hash = "0x989781e97699afad"
+final_hash = "0xbfd4a6e60ab9890b"
 
 [[players]]
 colour = 0

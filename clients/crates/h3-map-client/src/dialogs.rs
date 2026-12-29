@@ -74,8 +74,10 @@ const WAIT_MS: u32 = 250;
 /// *provisional*, [`Dialog::waits`]).
 const POLL_MS: u32 = 10;
 
-/// How far past the map's change shown the run looks for the next before it waits for input only.
-const LOOK_AHEAD_MS: u32 = 600_000;
+/// How far past the clock the run looks for the map's next change, further on at each pass while
+/// none comes: more than [`WAIT_MS`] (E24 L3: under a dialog the map may stand still, and looking
+/// far ahead held the window up, as `crate::window`'s `ahead`).
+const LOOK_AHEAD_MS: u32 = 1_000;
 
 /// The system options' settings (E27 design §4.5: the registry's values the dialog shows and
 /// sets, `settings_names` 0x63FF74), as the host holds them (*provisional*: M5 T2b keeps them in
@@ -366,6 +368,11 @@ pub trait Dialog {
         None
     }
 
+    /// The puzzle map over it opened (true) or closed since it was last asked (E24 L8: the view of
+    /// the world's), taken: the map's loop plays its sounds. None by default.
+    fn puzzled(&mut self) -> Option<bool> {
+        None
+    }
     /// The music track it asks for since it was last asked (E24 M7 T3a: the town screen's
     /// faction's at each load), played as the map's `play_music` (`Cue::Music`). None by default.
     fn music(&mut self) -> Option<String> {
@@ -534,6 +541,8 @@ pub(crate) struct Run {
     pub frames: usize,
     pub told: Vec<String>,
     pub enlisted: Vec<(u32, Gain)>,
+    /// The puzzle maps the dialog showed over itself ([`Dialog::puzzled`]), likewise.
+    pub puzzled: Vec<(u32, bool)>,
 }
 
 /// What a pass's inputs did besides the dialog's own: the window closed, the arrow to draw
@@ -813,6 +822,7 @@ pub(crate) fn host(
         frames: 0,
         told: Vec::new(),
         enlisted: Vec::new(),
+        puzzled: Vec::new(),
     };
     let dialog = &mut Over::new(dialog);
     // The mouse's point the dialog's first input (E27 M5 T7, A3, B4).
@@ -856,12 +866,14 @@ pub(crate) fn host(
             win.present_part(&xrgb, None)?;
             run.frames += 1;
             if shown != Some(change.t) {
-                next = replay
-                    .after(change.t, LOOK_AHEAD_MS)
-                    .map_err(unplayable)?
-                    .map(|c| c.t);
+                next = None;
             }
             (shown, again) = (Some(change.t), false);
+        }
+        if next.is_none() {
+            let ahead = ms.saturating_sub(change.t).saturating_add(LOOK_AHEAD_MS);
+            let found = replay.after(change.t, ahead).map_err(unplayable)?;
+            next = found.map(|c| c.t);
         }
         win.set_text_input(dialog.types());
         let due = (dialog.due()).map(|ms| ms.saturating_mul(1_000_000).saturating_sub(now));
@@ -893,6 +905,11 @@ pub(crate) fn host(
             let at = clock.ms(win.ticks_ns());
             replay.enlist(at, gain);
             run.enlisted.push((at, gain));
+        }
+        if let Some(open) = dialog.puzzled() {
+            let at = clock.ms(win.ticks_ns());
+            replay.puzzle_over_world(at, open);
+            run.puzzled.push((at, open));
         }
         dialog.tell(painter, host_ms, change.drawn.waiting)?;
         attend(dialog, host_ms);

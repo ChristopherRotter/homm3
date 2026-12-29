@@ -129,6 +129,7 @@ pub use state::{
     hire_price,
 };
 pub use state::{FlatObject, SightKind, WorldGround, WorldMark, WorldSight, WorldView};
+pub use state::{GuardKind, TileGlance};
 pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
 pub use visions::VisionsReach;
 
@@ -182,11 +183,13 @@ pub use visions::VisionsReach;
 /// E12's increment 3 design note §42; ADV-INF-004): each hero's day spells' Visions and Disguise
 /// levels after the door's casts ([`DaySpells`]). Since E12 T40 the static map's content hash
 /// covers its heroes' patrols, last and only when it has one (`patrols.rs`, GAM-HER-007): every
-/// other map's encoding is v36's, so no version. Since E24 L9 the quests' block is followed by what
-/// each quest object speaks with (`quest_words.rs`, ADV-QST-014), only on a map with one: so again
-/// no version. Nor since R-l5-3 (E24 L5b): the visits' block ends with the emptied objects a player
-/// knows not emptied, only when there are any (ADV-VIS-006, `Visits::unseen`).
-pub const ADVENTURE_STATE_HASH_VERSION: u32 = 36;
+/// other map's encoding is v36's, so no version. v37 (the town lane, `cross-lane`; MCL-Q38,
+/// TWN-LST-001): last, each town's place in its owner's list ([`AdventureState::town_list`]). Since
+/// E24 L9 the quests' block is followed by what each quest object speaks with (`quest_words.rs`,
+/// ADV-QST-014), only on a map with one: so again no version. Nor since R-l5-3 (E24 L5b): the visits'
+/// block ends with the emptied objects a player knows not emptied, only when there are any
+/// (ADV-VIS-006, `Visits::unseen`).
+pub const ADVENTURE_STATE_HASH_VERSION: u32 = 37;
 
 /// Version of the adventure ruleset part's canonical hash encoding (ADR-0015 point 2; owned by the
 /// adventure lane). v2 (E08 T5a): the setup bounds and the army slots. v3 (E08 T6b): the starting

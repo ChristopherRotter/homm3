@@ -33,17 +33,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e12-magi-36.h3m"
 hash = "0xaecf696f07ff4567"
-import_version = 44
+import_version = 45
 
 [result]
 day = 1
-final_hash = "0x2c507a2ee365cd73"
+final_hash = "0x352925fb7f46477d"
 
 [[players]]
 colour = 0

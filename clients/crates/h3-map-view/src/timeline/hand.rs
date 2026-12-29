@@ -24,6 +24,7 @@ use alloc::sync::Arc;
 use crate::hover::Hint;
 use crate::live::{Covered, Selected, Status};
 
+use super::parts::Place;
 use super::{
     Action, CURSOR_TYPE, Choice, DEFAULT_CURSOR, Handing, Loop, NextTurn, Told, Unplayable,
     VecDeque,
@@ -127,7 +128,7 @@ impl Loop {
         let until = self.sample_until(t, sample.as_ref());
         // The others' walks its view missed at once (E24 M8 T11, the user 2026-12-23), while the
         // cover's sound plays; what is left of the wait after them.
-        if self.replaying() && self.walked_from(self.next_turn) {
+        if self.replaying() && self.seen_from(Place::turn(self.next_turn), None) > 0 {
             self.handing = None;
             self.covered = None;
             self.set_cursor(CURSOR_TYPE, self.rules.arrow);

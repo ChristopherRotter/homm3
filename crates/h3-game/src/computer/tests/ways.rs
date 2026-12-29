@@ -89,6 +89,7 @@ fn state(rules: &GameRuleset, guild: bool, stones: &[Pos]) -> GameState {
         s.heroes[1].pos = Pos::new(6, 6, 0);
         let kind = |k: &str, at| ObjectSetup {
             scenery: Default::default(),
+            class: 0,
             anchor: at,
             blocked: TileMask::from_bits(1),
             visitable: TileMask::from_bits(1),

@@ -13,7 +13,7 @@
 //!   cursor's, `Hover::cursor`). Only today's: a tile beyond it has its way. Since E24 M5
 //!   T11d (protocol v109, MCL-Q37 (a) for them) the tiles it reaches that a monster guards
 //!   (`Moves::guarded`): the cursor's attack there, as the original's guard bit gives it. Since
-//!   E24 L5 (v171) the towns and garrisons an army defends (`Moves::defended`): the attack too.
+//!   E24 L5 (v170) the towns and garrisons an army defends (`Moves::defended`): the attack too.
 //! - **The way** ([`Way`], E24 M8, design-m8 §8.62): the selected hero's path to one tile past
 //!   today's reach, its later days' arrows red, with the days the cursor shows
 //!   (`GameQuery::Route`).
@@ -71,7 +71,7 @@ use crate::finds::HeroShown;
 use crate::hover::Learnt;
 use crate::live::{Arrow, Drawn, HeroStatus, KingdomHero, LiveBoat, Stack, TownListed};
 use crate::notice::Notice;
-use crate::timeline::{self, Answer, LevelBox, SeenHero};
+use crate::timeline::{self, Answer, Halt, LevelBox, Move, SeenHero};
 
 /// The selected hero standing between two of the engine's commands (E24 M5 T4a): its place among
 /// the map's heroes (`Start::heroes`), the engine's walks and the turns' starts the loop took.
@@ -105,9 +105,13 @@ pub struct Reach {
     /// there (`Hover::cursor_in`).
     pub guarded: BTreeSet<(i32, i32)>,
     /// The entrances on the hero's level of the towns and garrisons an army defends against it
-    /// (E24 L5, `Moves::defended` since protocol v171; MCL-Q37 (a), the rest), reached today or
+    /// (E24 L5, `Moves::defended` since protocol v170; MCL-Q37 (a), the rest), reached today or
     /// not: the cursor's attack there too.
     pub defended: BTreeSet<(i32, i32)>,
+    /// Whether the original cuts its hero's walks to the steps the points pay (E24 M8, MCL-Q189
+    /// (a); 0x407D9E: a flyer's, a water walker's; [`crate::engine::cut`]), so that none past them
+    /// is tried.
+    pub cut: bool,
 }
 
 impl Reach {
@@ -265,6 +269,10 @@ pub struct Hosted {
     /// input). Not taken, the input waits through another's turn for the next human's start, as
     /// a single machine's computer turn (before).
     pub others: bool,
+    /// Each side's time in a battle against another player's side, ms, where the server limits it
+    /// (E24 M8, MCL-Q193): the walks shown before a battle against the waiting viewer take a part of
+    /// it at most (`crate::timeline`'s `before`). None: no limit.
+    pub battle_ms: Option<u32>,
     /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
     /// none is asked again. Since E24 M7 T3a the town screens too.
     pub closed: Vec<u32>,
@@ -339,6 +347,9 @@ pub struct Hosted {
     /// T9, design-m6 §6.57: a hire's purchase), each at its millisecond
     /// ([`crate::timeline::Loop::enlist`]).
     pub enlisted: Vec<(u32, crate::finds::Gain)>,
+    /// The adventure options, the puzzle map, the scenario information and the digs (E24 L8,
+    /// design-last §9.80): what of them the host takes, what it closed and answered.
+    pub screens: timeline::screens::ScreensHost,
     /// The heroes (by their types) whose status the answer to a turn's start's question changed
     /// (E24 M6, design-m6 §6.70), each at its millisecond ([`crate::timeline::Loop::equipped`]).
     pub equipped: Vec<(u32, (u8, HeroShown))>,
@@ -762,9 +773,26 @@ pub struct WalkAsked {
     pub stand: Stand,
     /// The tiles, in order, as `MoveHero` takes them.
     pub tiles: Vec<Pos>,
+    /// Whether the last of them is a step the points left do not pay, as far as the loop knows
+    /// (E24 M8, MCL-Q189 (a)): one past today's reach.
+    pub tried: bool,
 }
 
 impl WalkAsked {
+    /// The walk's facts `moved`, the host's, by what the loop knew as it asked ([`WalkAsked::tried`]):
+    /// a last tile the record's reader could only take for one visited from beside was a step not
+    /// paid, whose walk tells no find. Whether it was.
+    pub fn settle(&self, moved: &mut Move) -> bool {
+        let unpaid = self.tried && moved.beside() && {
+            let last = moved.tiles.len().saturating_sub(1);
+            moved.battle.is_none() && moved.points.get(last) == Some(&Some(0))
+        };
+        if unpaid {
+            moved.halt = Some(Halt::Unpaid);
+        }
+        unpaid
+    }
+
     /// The tiles as the wire's (`MoveHero`'s path).
     #[must_use]
     pub fn path(&self) -> Vec<WirePos> {

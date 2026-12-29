@@ -153,6 +153,7 @@ pub(super) fn object(
 ) -> ObjectSetup {
     ObjectSetup {
         scenery: Scenery::Other,
+        class: 0,
         anchor: p(x, y),
         blocked: TileMask::from_bits(masks.0),
         visitable: TileMask::from_bits(masks.1),

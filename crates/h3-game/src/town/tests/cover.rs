@@ -66,6 +66,7 @@ const GARRISON: Pos = Pos::new(8, 6, 0);
 fn map_garrison(rules: &GameRuleset) -> ObjectSetup {
     ObjectSetup {
         scenery: Scenery::default(),
+        class: 0,
         anchor: GARRISON,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

@@ -105,7 +105,11 @@ impl AdventureState {
     /// the hero's army as the original's `army_add_stack` (ADV-ARM-007: onto its first stack of
     /// the creature that takes them within a stack's most, else into its first free slot), each
     /// told to the hero's owner (`CreaturesJoined`), the stacks that find no room kept at their
-    /// slots as **one** group for the army dialog ([`AdventureOutcome::no_room`], GAM-DEC-004).
+    /// slots as **one** group for the army dialog ([`AdventureOutcome::no_room`], GAM-DEC-004). A
+    /// computer's (its seat no human's now) stacks join up to the first without room alone, that one
+    /// and every later one the group: the original's computer settles each stack before it tries the
+    /// next one's room (0x4A09A8 to 0x4A09D4), which its policy does in the dialog, slot by slot
+    /// (CPU-ARM-008).
     /// The creatures join here, before the game applies the hero's changes; nothing of either
     /// reads the other. Since E08 T115a the record's morale and luck are added to the hero on the
     /// map's battle bonuses here, unmarked (HER-ADV-008; increment 12's design note §12.3: the
@@ -151,8 +155,10 @@ impl AdventureState {
         self.give_bonus(hero, record.hero.morale, record.hero.luck);
         if let Some(visitor) = self.heroes.iter_mut().find(|h| h.id == hero) {
             let owner = visitor.owner;
+            let human = self.seats[owner.index()].human;
             for stack in &record.creatures {
-                if add_stack(&mut visitor.army, room, stack.creature, stack.count) {
+                let tried = human || group.is_empty();
+                if tried && add_stack(&mut visitor.army, room, stack.creature, stack.count) {
                     sink.emit(AdventureEvent {
                         kind: AdventureEventKind::CreaturesJoined {
                             hero,
