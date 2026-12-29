@@ -34,7 +34,7 @@ pub(crate) enum Pass {
     /// could show.
     Said,
     /// The exchange screen opens; the viewer's game as the meeting opened.
-    Opens(GameObservation),
+    Opens(Box<GameObservation>),
 }
 
 /// The next step for the last meeting an ally's hero opened with the viewer's of `s` that is not
@@ -58,7 +58,7 @@ pub(crate) fn pass(
     let before = asked.map_or_else(|| opened.clone(), |m| m.before);
     if open && walked {
         s.trade_shown(true);
-        return Pass::Opens(before);
+        return Pass::Opens(Box::new(before));
     }
     if open {
         lines.push(format!("{t} ms: an ally's hero met the viewer's"));

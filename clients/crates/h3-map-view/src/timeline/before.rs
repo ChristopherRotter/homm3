@@ -41,7 +41,7 @@ pub struct HostWalks {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Opening {
     /// The battle of an attack on the viewer.
-    Battle(Defending),
+    Battle(Box<Defending>),
     /// The host's, over the map with this selected.
     Host(Option<Attacked>),
 }
@@ -65,7 +65,7 @@ impl Loop {
     /// The attack `attack` on the viewer whose battle is due at `t`: the walks it missed first, the
     /// map's sounds with them as before its own turn; the battle at once without any.
     pub(super) fn attack_on(&mut self, t: u32, attack: Defending) -> Result<(), Unplayable> {
-        self.open_after(t, Opening::Battle(attack))
+        self.open_after(t, Opening::Battle(Box::new(attack)))
     }
 
     /// The host about to open a screen or a box over the map because of another's move, once
@@ -120,7 +120,7 @@ impl Loop {
     /// opens over it its own, the turns missed anew from here (nothing before it is shown after it).
     fn open_now(&mut self, t: u32, opening: Opening) {
         match opening {
-            Opening::Battle(attack) => self.defend_now(t, attack),
+            Opening::Battle(attack) => self.defend_now(t, *attack),
             Opening::Host(on) => {
                 self.keep_hero();
                 if on.is_some() {

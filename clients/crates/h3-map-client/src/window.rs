@@ -3951,7 +3951,7 @@ pub(crate) fn reported(
                 _ => None,
             };
             // What the meeting changed of the viewer's heroes, as after its own (`others_changed`).
-            let after = (view_before.as_ref().zip(s.closing_view()))
+            let after = (view_before.as_deref().zip(s.closing_view()))
                 .and_then(|(before, view)| met::changed((before, &view), &*s, &painter, picks));
             let closing = run.as_ref().map(|_| Closing {
                 at: clock.ms(win.ticks_ns()),

@@ -168,7 +168,7 @@ fn the_walks_missed_show_before_an_ally_s_exchange() {
         // What the meeting changed is told the map from its opening on, not the screen's.
         assert_eq!(counts(&opened, own), [5, 5]);
         let closed = waiting.closing_view().unwrap();
-        assert!(met::changed((&opened, &closed), &waiting, &view.painter, None).is_some());
+        assert!(met::changed((&*opened, &closed), &waiting, &view.painter, None).is_some());
         assert!(met::changed((&closed, &closed), &waiting, &view.painter, None).is_none());
         afresh(assets, &mut view);
         // The second.

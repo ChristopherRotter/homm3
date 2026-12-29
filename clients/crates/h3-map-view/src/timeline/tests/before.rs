@@ -423,12 +423,15 @@ fn half(start: &Start) -> Start {
     open
 }
 
+/// What a host tells a live view at its milliseconds: turns grafted on, its words to show the walks.
+type Told<'a> = (&'a [(u32, Vec<NextTurn>)], &'a [(u32, Option<Attacked>)]);
+
 /// `start`'s view live from 0 to `until`: `turns` grafted on and the host's words to show the walks at
 /// their milliseconds; each millisecond's change and the start with the host's facts.
 fn live(
     start: &Start,
     actions: &BTreeMap<u32, Vec<Action>>,
-    (grafts, words): (&[(u32, Vec<NextTurn>)], &[(u32, Option<Attacked>)]),
+    (grafts, words): Told<'_>,
     until: u32,
 ) -> (Vec<Change>, Start, crate::replay::Replay) {
     let mut given = start.clone();
