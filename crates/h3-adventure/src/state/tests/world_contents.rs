@@ -1233,8 +1233,8 @@ fn a_guarded_artifacts_question_names_the_guards_a_world_keeps() {
     let middle = words.count_middle(words.count_word(7));
     assert_eq!(world.guards_left(5), [stack(0, PIKEMAN, middle)]);
     assert!(world.object(5).unwrap().guards.as_ref().unwrap().question);
-    // The world's artifact carries none (rows 32, 45); its question names the same stack.
-    assert_eq!(at(&world, 5).holds, Holds::Nothing);
+    // The world's artifact is the map's (rows 32, 45), its guards the question's stack alone.
+    assert_eq!(at(&world, 5).holds, Holds::Artifact(rewards::RING.into()));
     assert_eq!(
         world.question_guards(&rules.1, &fight),
         Some(stack(0, PIKEMAN, middle))

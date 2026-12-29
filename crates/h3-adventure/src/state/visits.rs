@@ -70,8 +70,9 @@ pub struct Visits {
     known: Vec<ObjectBits>,
     /// The objects a visit emptied: a find searched, a Pyramid looted.
     emptied: ObjectBits,
-    /// The finds and Pyramids each player knows emptied, by player id: as its team's own last
-    /// visit left them (ADV-VIS-006; R-l5-3): one another team emptied since is none of them.
+    /// The emptied objects each player saw so, by player id: a find or a Pyramid as its team's own
+    /// last visit left it (ADV-VIS-006; R-l5-3), so one that another team emptied since is none of
+    /// them; a looted bank as soon as it is known (its hint reads it as it stands).
     seen_emptied: Vec<ObjectBits>,
     /// The Black Markets' sold entries (E08 T133a1; increment 14's design note §8): by object
     /// index a bit per entry of its stock ([`crate::MAX_STOCK`] at most); none for a market
@@ -228,14 +229,13 @@ impl Visits {
     /// The block in a player's world (E31 T6e1, `world.rs`): for a world of `objects` objects,
     /// each of which `old_of` gives the old index of (none for a town's placeholder), the marks of
     /// the heroes `kept` holds, `viewer`'s knowledge alone, moved with their objects; since E31
-    /// T6e2 (rows 35, 36) the emptied objects `viewer` knows emptied (`ADV-VIS-006`: what its
-    /// team's visits showed, `emptied` by old index) and the sold entries of the Black Market whose
-    /// window is open to it (`window`, by old index) alone; none when nothing is left.
+    /// T6e2 (rows 35, 36) the emptied objects `viewer` saw emptied (`ADV-VIS-006`: what its
+    /// team's visits showed) and the sold entries of the Black Market whose window is open to it
+    /// (`window`, by old index) alone; none when nothing is left.
     pub(super) fn world(
         &self,
         (objects, old_of): (usize, &[Option<usize>]),
         (viewer, window): (PlayerId, Option<usize>),
-        emptied: impl Fn(usize) -> bool,
         kept: impl Fn(HeroId) -> bool,
     ) -> Option<Self> {
         let moved_by = |set: &dyn Fn(usize) -> bool| {
@@ -269,7 +269,7 @@ impl Visits {
                 .filter(|(_, marks)| *marks != none)
                 .collect(),
             known: own(&self.known),
-            emptied: moved_by(&emptied),
+            emptied: moved_by(&|old| self.saw_emptied(viewer, old)),
             seen_emptied: own(&self.seen_emptied),
             sold: (self.sold.iter())
                 .filter(|&(&old, _)| window.is_some_and(|open| open == old as usize))

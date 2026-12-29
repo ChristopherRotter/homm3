@@ -357,10 +357,10 @@ impl AdventureState {
                 level.map(|level| bank_record(level, artifacts))
             });
         self.visits_mut().empty(index);
-        // Its owner's team, marked before the battle, knows it looted (ADV-VIS-006).
-        let owner = self.hero(hero).map(|hero| hero.owner);
+        // Every player that holds its mark sees it looted: its hint reads the bank as it stands
+        // (ADV-BNK-006), unlike a find's (ADV-VIS-006).
         for player in (0..self.players).map(PlayerId::new) {
-            if self.knows(player, index) && owner.is_some_and(|owner| self.allied(owner, player)) {
+            if self.knows(player, index) {
                 self.learn(player, index);
             }
         }

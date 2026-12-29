@@ -213,21 +213,7 @@ impl AdventureState {
                 .visits
                 .as_deref()
                 .and_then(|visits| {
-                    // A looted bank is known by its mark (its hint reads its guards as they
-                    // stand), a find or the Pyramid as the viewer's team left it (ADV-VIS-006).
-                    let emptied = |old: usize| {
-                        let bank = (self.object_at(old).object_type)
-                            .and_then(|id| part.object_type(id))
-                            .is_some_and(|ty| matches!(ty.kind, ObjectKind::Bank(_)));
-                        self.saw_emptied(viewer, old)
-                            || (bank && self.knows(viewer, old) && self.is_emptied(old))
-                    };
-                    visits.world(
-                        (map.objects.len(), &old_of),
-                        (viewer, shown.window),
-                        emptied,
-                        kept,
-                    )
+                    visits.world((map.objects.len(), &old_of), (viewer, shown.window), kept)
                 })
                 .map(Arc::new),
             owners: (!map.ownables.is_empty()).then(|| {
