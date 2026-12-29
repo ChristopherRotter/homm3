@@ -1521,12 +1521,12 @@ pub fn played_drawn(
             ServerMessage::GameQuests { quests, .. } => {
                 observation.quests_told(quests);
                 // The last visit's (E24 L9b): its quest, its log's button after it.
-                if let Some(visit) = visits.last_mut() {
+                logs.extend(visits.last_mut().map(|visit| {
                     if let Some(errand) = &mut visit.errand {
                         errand.log(&observation, &loaded.creatures);
                     }
-                    logs.push((visit.walk, crate::quest_log::lists(&observation.quests)));
-                }
+                    (visit.walk, crate::quest_log::lists(&observation.quests))
+                }));
             }
             // The game's start's events (E24 M7 T8b, `MCL-STUB-8` lifted): told, not folded (the
             // snapshot shows what they made).
