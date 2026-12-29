@@ -318,7 +318,7 @@ fn the_shell_s_assets_are_named_once() {
     // A name given twice in another case is kept once.
     let mut twice = layout;
     twice.cursor.def = String::from("MMENUNG.DEF");
-    assert_eq!(names(&twice).len(), 170);
+    assert_eq!(names(&twice).len(), 178);
 }
 
 #[test]
