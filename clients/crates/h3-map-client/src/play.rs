@@ -1076,6 +1076,13 @@ where
         self.hot.since(self.player, self.from.as_ref())
     }
 
+    fn fought(&self, battle: u32) -> Result<(GameRecord, u32), String> {
+        match self.hot.fought_as(self.player, battle) {
+            (player, _) if player == self.player => Ok((self.record()?.0, battle)),
+            (player, n) => Ok((self.hot.since(player, None)?.0, n)),
+        }
+    }
+
     fn end_turn(&mut self, now: u64) -> Result<Ended, String> {
         // The clock read first (the session's rule): a turn whose time ran out is not ended twice
         // (E24 M5 T8, F1, R1-1). With the viewer's next turn running then (one human against
@@ -1905,15 +1912,19 @@ where
         dropped?;
         let refused = self.hot.serve(seat)?;
         // What a beaten hero's artifacts complete, asked over the battle (E24 design-m6 §6.48).
-        let told = (self.player, self.rules.core());
+        let told = (self.fighter(), self.rules.core());
         (self.kept.spoils).pass(&mut *self.hot, seat, told, &mut self.kept.notes);
         self.follows();
         self.kept.duel.1 |= waiting && actions(seat) > before;
         Ok(refused.iter().map(|why| format!("{why:?}")).collect())
     }
 
+    // stub: MCL-STUB-157 (in a computer's turn: the engine takes it in its player's own)
     fn spoils(&mut self) -> Vec<(u16, u32)> {
-        self.kept.spoils.take()
+        if self.waits || !self.shows() {
+            return Vec::new();
+        }
+        self.kept.spoils.take(self.player)
     }
 
     fn notes(&mut self) -> Vec<String> {
@@ -1990,7 +2001,6 @@ where
             colour,
             name: name.and_then(|(_, name)| name.clone()),
             kind,
-            own: player == self.player,
         })
     }
 

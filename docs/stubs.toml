@@ -336,6 +336,13 @@ epic   = "E16"
 # reason = "The scenario information (the adventure options' button 3, the key I) shows play's notice (`h3_map_view::notice::Notice::Scenario`, the client's own words; E24 L8, design-last section 9.83), where the original runs `scenario_info_run` 0x513740: the dialog 0x567290, read whole: the shell's scenario panel moved by (-3, -6) at (18, 7) with a row for each playing colour (its kind, handicap, town, hero and drawn bonus) in place of the list, the difficulty disabled, Back; a campaign's game the campaign's own screen 0x4590C0. The loop asks for it, takes its close and hosts it as the puzzle map (`ScreensHost::scenarios`, `Session::scenario`); missing is the window: a mode of `h3_view::shell::scenario` lent through `h3_map_client::play::Dialogs`, as Save's. The campaign's screen comes with the campaigns (E11)"
 # epic   = "E24"
 
+# MCL-STUB-157, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-157` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-157"
+# where  = "clients/crates/h3-map-client/src/play.rs::Viewed::spoils"
+# reason = "A combination a beaten hero's artifacts complete in another player's turn (a computer attacks and loses; E24 L2, the review's R-l2-6): the original assembles it at the yes (`battle_capture_artifacts` 0x46A070 through `hero_give_artifact` 0x4E3070, whoever's turn it is); the engine takes no management command in another player's turn (GAM-MAN-001), so play keeps the yes and assembles as its player's own turn begins. Until then the parts stay parts (a second attack in the same turns finds them so), and a game saved in between by another human of a hot seat keeps no yes. Lifted when the engine takes the winner's assembly at the battle's end (the game's rule, as AI-STUB-37's kind)"
+# epic   = "E24"
+
 # MCL-STUB-125, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-125` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-125"

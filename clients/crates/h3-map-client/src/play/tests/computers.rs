@@ -7,7 +7,8 @@ use h3_map_view::turn::Attacked;
 
 use super::*;
 use crate::computers::Variant;
-use crate::hot_seat::tests::{fight, strike};
+use crate::gain_play::Gains;
+use crate::hot_seat::tests::{fight, hero, strike};
 use crate::window::Session as _;
 
 const RED: PlayerId = PlayerId::new(0);
@@ -61,6 +62,21 @@ fn seats(red: &str, tan: &str) -> String {
          {{ at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }}, \
          {{ at = [12, 20], faction = 0, owner = 2, buildings = \"fort\" }}]\nview = [0, 0, 0]\n"
     )
+}
+
+/// [`seats`]' or, `alone`, Red's hero and the computer Blue's three tiles east of it: Red's with fifteen
+/// Angels and two parts of the Elixir of Life (131), the computer's with ten and its third part.
+fn parts(alone: bool) -> String {
+    let own = "map_army = [[12, 15]], worn = [[6, 94], [9, 96]]";
+    let theirs = "map_army = [[12, 10]], worn = [[6, 95]]";
+    if alone {
+        return attack("OWN", "THEIRS")
+            .replace("map_army = OWN", own)
+            .replace("map_army = THEIRS", theirs);
+    }
+    seats("OWN", "THEIRS")
+        .replace("map_army = OWN", own)
+        .replace("map_army = THEIRS", theirs)
 }
 
 /// The number `viewed`'s record gives the first battle in it.
@@ -126,6 +142,7 @@ fn a_computer_s_attack_on_the_viewer_is_fought_in_its_view_which_waits_on() {
         assert_eq!((ended, grew), (Ended::Waits, true));
         let began = viewed.hot.began(RED).unwrap();
         assert_eq!(viewed.attacked(began), None);
+        assert_eq!(window::viewing(&viewed, began), None);
         let mut seat = viewed.battle(200, began).unwrap();
         assert_eq!(seat.humans(), [false, true]);
         fight(&mut seat, |s| served(&mut viewed, s), strike);
@@ -166,14 +183,12 @@ fn a_hot_seat_s_view_shows_the_computers_after_it_and_is_left_at_the_next_human_
         let began = began(&blues);
         let attack = blues.attacked(began).unwrap();
         assert_eq!(
-            (
-                attack.colour,
-                attack.name.as_deref(),
-                attack.kind,
-                attack.own
-            ),
-            (0, Some("Ann"), Attacked::Hero, false)
+            (attack.colour, attack.name.as_deref(), attack.kind),
+            (0, Some("Ann"), Attacked::Hero)
         );
+        // It shows in the highest human's colours, whoever fights it (R-l2-4); no other battle does.
+        assert_eq!(window::viewing(&blues, began), Some(1));
+        assert_eq!(window::viewing(&blues, began + 1), None);
         assert!(blues.opening(began).is_some());
         let mut seat = blues.battle(300, began).unwrap();
         fight(&mut seat, |s| served(&mut blues, s), strike);
@@ -219,6 +234,13 @@ fn another_human_s_level_up_after_a_computer_s_attack_is_asked_in_the_view_shown
                 std::thread::sleep(std::time::Duration::from_millis(1));
             }
             assert!(blues.held_level().is_some());
+            // Nothing of the computers' to do until Red answers: the table stays here (R-l2-8: each pass
+            // sent it to a thread again).
+            while blues.hot.host().away() {
+                blues.waited(500).unwrap();
+            }
+            blues.waited(500).unwrap();
+            assert!(!blues.hot.host().away());
             let offer = Answer::LevelUp {
                 offer: h3_protocol::wire::game::SkillOffer::First,
             };
@@ -263,4 +285,152 @@ fn a_computer_s_attack_under_quick_combat_is_fought_by_the_host() {
         assert!(!viewed.waits() && viewed.turns() >= turns);
         assert_eq!(viewed.view().unwrap().day, 2);
     });
+}
+
+#[test]
+fn a_hidden_attack_on_another_human_is_laid_out_from_that_human_s_record() {
+    // E24 L2 (the review's R-l2-2): Quick Combat on, Red and Blue the humans; Tan's Angels attack Red's
+    // hero while Blue's view waits. Blue's record has the battle's start and its end alone; the
+    // result window's snapshots are in Red's, which the session gives by its own number.
+    let map = seats("[[0, 60], [0, 60]]", "[[12, 5]]");
+    let file = MapFile::with("view-hidden-other", &map, &[CASTLE]);
+    hosted(&file, &[0, 1], |hot, game, rules| {
+        assert_eq!(hot.quick_combat(true).unwrap(), (2, None));
+        let mut kept = Kept::default();
+        let mut reds = viewed(hot, (game, rules), RED, None, &mut kept);
+        reds.end_turn(100).unwrap();
+        let mut blues = viewed(hot, (game, rules), BLUE, None, &mut kept);
+        assert_eq!(blues.end_turn(200).unwrap(), Ended::Waits);
+        assert_eq!(waited(&mut blues, 200).0, Ended::Waits);
+        assert!(blues.hot.fighting() == Some(RED) && blues.hot.unseen(RED));
+        for _ in 0..10_000 {
+            if blues.fight_over() {
+                break;
+            }
+            if blues.hidden_question().is_some() {
+                blues.answer_hidden(false).unwrap();
+            }
+            blues.waited(300).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        assert!(blues.fight_over());
+        let battle = began(&blues);
+        let (own, _) = blues.record().unwrap();
+        assert!(crate::hidden::battle_of(&own.header, &own.messages, battle).is_none());
+        let fought = crate::hidden::fought_in(&blues, battle).unwrap().unwrap();
+        assert!(fought.record.first_snapshot().is_some());
+        assert!(fought.at.ended.is_some());
+        blues.returned(400).unwrap();
+    });
+}
+
+#[test]
+fn an_attack_from_beside_sends_no_view_to_what_it_attacks_on_this_machine() {
+    // E24 L2 (the review's R-l2-7): Blue's Angels stand beside Red's hero and attack with no step in
+    // sight. The record's walk of no hero has the view go to the attacked hero, which a network game's
+    // machine selects (`network_battle` 0x4ACF06); a game of this machine selects nothing.
+    let map = "size = 36\nterrain = \"grass\"\n\
+         heroes = [{ at = [5, 5], class = 2, map_army = [[0, 60], [0, 60]] }, \
+         { at = [6, 5], owner = 1, map_army = [[12, 5]] }]\n\
+         towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
+         { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }]\nview = [0, 0, 0]\n";
+    let file = MapFile::with("view-beside", map, &[CASTLE]);
+    hosted(&file, &[0], |hot, game, rules| {
+        let mut kept = Kept::default();
+        let mut viewed = viewed(hot, (game, rules), RED, None, &mut kept);
+        assert_eq!(viewed.end_turn(100).unwrap(), Ended::Waits);
+        assert_eq!(waited(&mut viewed, 100).0, Ended::Waits);
+        let began = viewed.hot.began(RED).unwrap();
+        // Laid out as the window lays it (on the installation; skipped without it).
+        crate::script::tests::with_assets(|assets| {
+            let (record, live) = viewed.record().unwrap();
+            let (mut setup, heroes) =
+                crate::paint::for_live(assets, (record, rules, live), "Red".into()).unwrap();
+            let (record, live) = viewed.record().unwrap();
+            let mut turns = crate::paint::live_turns(
+                &mut setup.painter,
+                (record, rules, live),
+                (&heroes, true),
+                "Red".into(),
+            )
+            .unwrap();
+            let laid = |turns: &[h3_map_view::timeline::NextTurn]| {
+                let walks = turns.iter().flat_map(|n| &n.walks);
+                let mut attacks = walks.filter(|w| w.bare()).flat_map(|w| w.defends.clone());
+                attacks.next().unwrap()
+            };
+            let told = laid(&turns);
+            assert_eq!((told.battle, told.at.is_some()), (began, true));
+            window::attacks_told(&mut setup.painter, &mut turns, &viewed).unwrap();
+            let told = laid(&turns);
+            assert_eq!((told.battle, told.at, told.told), (began, None, None));
+        });
+        let mut seat = viewed.battle(200, began).unwrap();
+        fight(&mut seat, |s| served(&mut viewed, s), strike);
+        viewed.returned(300).unwrap();
+    });
+}
+
+#[test]
+fn a_combination_agreed_to_in_a_computer_s_turn_is_assembled_as_its_player_s_begins() {
+    // E24 L2 (the review's R-l2-6): a computer's hero attacks Red's and loses; its Ring of Life
+    // completes the Elixir of Life, asked of Red whoever's view shows the battle. The engine takes the
+    // assembly in Red's own turn alone: played as it begins, in this view or in Red's next one.
+    let rejoins = |viewed: &mut Viewed<'_, Local<'_>>, own: u16| {
+        let (mut gains, mut lines) = (Gains::default(), Vec::new());
+        assert_eq!(viewed.spoils(), [(own, 131)]);
+        assert_eq!(viewed.spoils(), []);
+        gains.start(own, 131);
+        gains.assemble(viewed, (1_000, &mut lines)).unwrap();
+        let view = viewed.view().unwrap();
+        let details = h3_map_view::gained::details(&view, own).unwrap();
+        let worn: Vec<u16> = (details.worn.iter().flatten().map(|a| a.artifact)).collect();
+        assert!(worn.contains(&131) && !worn.contains(&95), "{lines:?}");
+    };
+    for alone in [true, false] {
+        let file = MapFile::with("view-spoils", &parts(alone), &[CASTLE]);
+        let humans: &[u8] = if alone { &[0] } else { &[0, 1] };
+        hosted(&file, humans, |hot, game, rules| {
+            let (own, _) = hero(hot, RED);
+            let mut kept = Kept::default();
+            let mut viewed = viewed(hot, (game, rules), RED, None, &mut kept);
+            let first = viewed.end_turn(100).unwrap();
+            assert_eq!(first == Ended::Waits, alone);
+            if !alone {
+                viewed = super::viewed(viewed.hot, (game, rules), BLUE, None, viewed.kept);
+                assert_eq!(viewed.end_turn(200).unwrap(), Ended::Waits);
+            }
+            assert_eq!(waited(&mut viewed, 200).0, Ended::Waits);
+            let began = began(&viewed);
+            let mut seat = viewed.battle(300, began).unwrap();
+            fight(&mut seat, |s| served(&mut viewed, s), strike);
+            served(&mut viewed, &mut seat);
+            assert_eq!(seat.assembly(), Some(131), "alone: {alone}");
+            seat.assembly_answered(true);
+            served(&mut viewed, &mut seat);
+            assert!(viewed.hot.seat(RED).unwrap().combinations.contains(&131));
+            viewed.returned(400).unwrap();
+            // Red's hero levels up: asked first, in the view shown. No assembly meanwhile.
+            for _ in 0..40 {
+                let held = viewed.held_level().is_some();
+                if !held && viewed.view().unwrap().decision.is_none() {
+                    break;
+                }
+                let offer = h3_protocol::wire::game::SkillOffer::First;
+                let answer = Answer::LevelUp { offer };
+                assert_eq!(viewed.answer(500, answer).unwrap(), None);
+            }
+            assert_eq!(viewed.spoils(), []);
+            let ended = waited(&mut viewed, 600).0;
+            if alone {
+                assert_eq!(ended, Ended::Again);
+                rejoins(&mut viewed, own);
+                return;
+            }
+            assert_eq!((ended, viewed.spoils()), (Ended::Passed, Vec::new()));
+            viewed.leave();
+            let mut reds = super::viewed(viewed.hot, (game, rules), RED, None, viewed.kept);
+            rejoins(&mut reds, own);
+        });
+    }
 }

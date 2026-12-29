@@ -71,28 +71,30 @@ impl Before {
 
 /// What the hero a human wins a battle with takes of the hero it beats completes
 /// (`battle_capture_artifacts` 0x46A070 through `hero_give_artifact` 0x4E3070, design-m6 §6.48): the
-/// humans' heroes in the viewer's battle with their details before it, whether its end was looked
-/// at, and the assemblies the viewer's yes asked for.
+/// humans' heroes in the battle shown with their details before it, whether its end was looked
+/// at, and the assemblies each human's yes asked for, until its own turn's view takes them (E24 L2,
+/// R-l2-6: a hero attacked in a computer's turn wins in it, another human's of a hot seat too).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Spoils {
     /// The battle, by its opening's number in the game's record.
     battle: Option<u32>,
     before: Vec<(PlayerId, u16, HeroDetails)>,
-    /// The viewer's hero that won.
+    /// The asked human's hero that won.
     winner: Option<u16>,
-    yes: Vec<(u16, u32)>,
+    yes: Vec<(PlayerId, u16, u32)>,
 }
 
 impl Spoils {
-    /// A host pass of the viewer's (`viewer`) battle of `seat`, once the pass handed its messages
-    /// over: a new battle's heroes' details kept; at its end what the winner's hero took completed
-    /// (`completed`, each human by its own memory): the viewer's asked by the battle before its
+    /// A host pass of the battle of `seat` the human `fighter` fights in the view (the viewer, or
+    /// another of a hot seat a computer attacked), once the pass handed its messages over: a new
+    /// battle's heroes' details kept; at its end what the winner's hero took completed
+    /// (`completed`, each human by its own memory): the fighter's asked by the battle before its
     /// result window, another human's left to it, remembered alone. The answers since into `lines`.
     pub(crate) fn pass<H: Host>(
         &mut self,
         seats: &mut Seats<H>,
         seat: &mut GameSeat,
-        (viewer, core): (PlayerId, &Ruleset),
+        (fighter, core): (PlayerId, &Ruleset),
         lines: &mut Vec<String>,
     ) {
         let Some(at) = seat.in_game() else { return };
@@ -124,7 +126,7 @@ impl Spoils {
                     (seats.seat(player)).map_or_else(BTreeSet::new, |s| s.combinations.clone());
                 let done = gained::completed(core, (&before, &after), &mut remembered);
                 seats.remember(player, remembered);
-                if player == viewer && !done.is_empty() {
+                if player == fighter && !done.is_empty() {
                     self.winner = Some(hero);
                     seat.assemble(done.iter().filter_map(|c| u16::try_from(c.whole).ok()));
                 }
@@ -136,13 +138,15 @@ impl Spoils {
                 "the beaten hero's combination {whole} answered {answer}"
             ));
             let hero = self.winner.filter(|_| yes);
-            self.yes.extend(hero.map(|hero| (hero, u32::from(whole))));
+            self.yes
+                .extend(hero.map(|hero| (fighter, hero, u32::from(whole))));
         }
     }
 
-    /// The assemblies the viewer's yes asked for since the last call: hero and combination.
-    pub(crate) fn take(&mut self) -> Vec<(u16, u32)> {
-        core::mem::take(&mut self.yes)
+    /// The assemblies `player`'s yes asked for since the last call: hero and combination.
+    pub(crate) fn take(&mut self, player: PlayerId) -> Vec<(u16, u32)> {
+        let theirs = self.yes.extract_if(.., |(of, ..)| *of == player);
+        theirs.map(|(_, hero, whole)| (hero, whole)).collect()
     }
 }
 

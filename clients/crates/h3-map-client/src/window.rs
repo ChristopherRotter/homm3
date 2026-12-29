@@ -376,6 +376,15 @@ pub(crate) trait Session {
     /// # Errors
     /// No record; it does not read.
     fn record(&self) -> Result<(GameRecord, Live), String>;
+    /// The record of whoever fights the battle [`Session::record`] numbers `battle`, with its number
+    /// there: the viewer's own, or another human's of a hot seat, whom a computer attacks while this
+    /// view waits (E24 L2, R-l2-2: the viewer's record has its start and its end alone).
+    ///
+    /// # Errors
+    /// As [`Session::record`].
+    fn fought(&self, battle: u32) -> Result<(GameRecord, u32), String> {
+        Ok((self.record()?.0, battle))
+    }
     /// The viewer's End Turn played at the host's clock `now` (ms; read first: a turn whose time
     /// ran out is not ended again): whether its turn runs again in this view (its next day: the
     /// view kept, its turns' starts given from its record); not after the turn's time ran out
@@ -698,7 +707,8 @@ pub(crate) trait Session {
         None
     }
     /// The assemblies the viewer's yes asked for over its battle's screen since the last call (E24
-    /// design-m6 §6.48: hero and combination), the host's to play; none by default.
+    /// design-m6 §6.48: hero and combination), the host's to play; none while its turn does not run
+    /// (E24 L2, R-l2-6: kept for its next one's view). None by default.
     fn spoils(&mut self) -> Vec<(u16, u32)> {
         Vec::new()
     }
@@ -1139,15 +1149,14 @@ pub(crate) struct Traded {
     pub held: Option<TradeHeld>,
 }
 
-/// A computer's attack on a human of a hot seat ([`Session::attacked`]; E24 L2): whose it is, the
-/// original's word for it, and whether the viewer's own.
+/// A computer's attack on a human of a hot seat ([`Session::attacked`]; E24 L2): whose it is and the
+/// original's word for it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Attack {
     pub colour: u8,
     /// The human's name as the hot seat was set up; none, its colour's.
     pub name: Option<String>,
     pub kind: h3_map_view::turn::Attacked,
-    pub own: bool,
 }
 
 /// What a view's End Turn did ([`Session::end_turn`]; E24 M5 T3b).
@@ -1684,32 +1693,66 @@ fn told_since(added: &[NextTurn], g: u32) -> Option<String> {
     (!turns.is_empty()).then(|| format!("{g} ms: turns told since: {}", turns.join("; ")))
 }
 
+/// The assemblies the viewer's yes asked for over a battle's screen (E24 design-m6 §6.48,
+/// [`Session::spoils`]) played at the map's `t` and the host's `now`, or once the game holds nothing
+/// open (the winner's level-up), and the heroes' status with them; whether there was one.
+///
+/// # Errors
+/// The session's.
+fn assemble_spoils(
+    gains: &mut Gains,
+    s: &mut dyn Session,
+    (start, replay): (&mut Start, &mut Replay),
+    (t, now, lines): (u32, u64, &mut Vec<String>),
+) -> Result<bool, String> {
+    let asked = s.spoils();
+    for &(hero, whole) in &asked {
+        gains.start(hero, whole);
+        gains.assemble(s, (now, &mut *lines))?;
+        if let Some(equipped) = equipped(s, hero) {
+            hosted(start).equipped.push((t, equipped));
+            replay.equipped(t, equipped);
+        }
+    }
+    Ok(!asked.is_empty())
+}
+
+/// The highest human's colour of a hot seat (`viewing_player` 0x4CEA20 in a computer's turn, MCL-Q79
+/// (a)): what the screen's boxes are framed in then; none in a game of one human.
+fn highest(s: &dyn Session) -> Option<u8> {
+    let names = &s.seated()?.names;
+    names.iter().map(|&(colour, _)| colour).max()
+}
+
+/// The colour whose view the battle `battle` of `s`'s record shows where a computer began it against
+/// a hot seat's human (E24 L2, R-l2-4: recorded, `seat-defend-hero`'s result window in Blue's
+/// frame, Red the defender), as `Start::viewing` gives a record's; none: the battle's own.
+pub(crate) fn viewing(s: &dyn Session, battle: u32) -> Option<u8> {
+    s.attacked(battle).and_then(|_| highest(s))
+}
+
 /// The computers' attacks laid on `turns`, a game's of this machine (E24 L2, design §5.34): each
 /// shown one of a hot seat's with its cover's box ([`Session::attacked`]), framed in the highest
-/// human's colours; none sends the view elsewhere than its attacker's walk left it, but one on the
-/// viewer whose attacker walked no step in sight ([`Defend::at`], as a server's).
+/// human's colours; none sends the view to what it attacks ([`Defend::at`] none: a network game's
+/// alone, `network_battle` 0x4ACF06 and 0x4ACF1E; `adventure_battle` 0x4AD470 selects nothing, the
+/// view on the attacker as `ai_hero_turn` 0x52634C left it; R-l2-7).
 ///
 /// # Errors
 /// A box that does not lay out.
-fn attacks_told(
+pub(crate) fn attacks_told(
     painter: &mut Painter<'_>,
     turns: &mut [NextTurn],
     s: &dyn Session,
 ) -> Result<(), String> {
-    let framed = s
-        .seated()
-        .and_then(|s| s.names.iter().map(|(c, _)| *c).max());
+    let framed = highest(s);
     for walk in turns.iter_mut().flat_map(|n| &mut n.walks) {
-        let bare = walk.bare();
         for defend in &mut walk.defends {
+            defend.at = None;
             let attack = s.attacked(defend.battle);
             if let (Some(attack), Some(framed), None) = (&attack, framed, &defend.hidden) {
                 let name = attack.name.as_deref();
                 let told = painter.attack_box((attack.colour, name), attack.kind, framed)?;
                 defend.told = Some(told);
-            }
-            if !bare || attack.is_some_and(|a| !a.own) {
-                defend.at = None;
             }
         }
     }
@@ -3716,6 +3759,15 @@ pub(crate) fn reported(
             }
         }
         polls |= waits;
+        // Those answered yes in a computer's turn, as the viewer's own begins (E24 L2, R-l2-6): in
+        // this view, or in the next one of a hot seat's human attacked in another's.
+        if !waits && let Some(s) = session.as_deref_mut() {
+            let t = clock
+                .ms(win.ticks_ns())
+                .max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let view = (&mut start, &mut replay);
+            renew |= assemble_spoils(&mut gains, s, view, (t, host_ms(win), &mut *lines))?;
+        }
         if let Some(s) = session.as_deref_mut()
             && let Some(ended) = ended_turn.take()
         {
@@ -6786,6 +6838,7 @@ pub(crate) fn reported(
                     .map_or_else(battles::Samples::new, |(library, _)| {
                         talk::samples(art, |name| library.sample(name).cloned())
                     });
+                let viewing = viewing(s, asked.battle);
                 let chat = talk.insert(Talk::new(
                     s,
                     (&tables.texts, art, &samples),
@@ -6818,7 +6871,7 @@ pub(crate) fn reported(
                 let hosted = battles::host_game(
                     &mut *win,
                     list,
-                    (seat, loaded),
+                    (seat, loaded, viewing),
                     &mut serve,
                     (sound, run),
                     &samples,
@@ -6984,9 +7037,7 @@ pub(crate) fn reported(
                     end.levels = held_boxes(&mut painter, s)?;
                 }
                 // A hidden one's result window over the waiting view (E24 M8 T6c).
-                if let (Some(mine), Some(given)) = (&mut end.hidden, &hidden) {
-                    mine.result.clone_from(&given.result);
-                }
+                crate::hidden::end(&mut end.hidden, hidden.as_ref(), ms);
                 if levels_hold(end.levels.iter().map(|l| l.hosted)) {
                     lines.push(format!(
                         "{t} ms: the defender's level-up to level {} asked in the view",
@@ -7003,10 +7054,8 @@ pub(crate) fn reported(
                 fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?
             };
             // A hidden one's result window over the map (E24 M8 T6c).
-            if let Some(fought) = &mut fought
-                && let (Some(mine), Some(given)) = (&mut fought.fight.hidden, &hidden)
-            {
-                mine.result.clone_from(&given.result);
+            if let Some(fought) = &mut fought {
+                crate::hidden::end(&mut fought.fight.hidden, hidden.as_ref(), ms);
             }
             // A defending human's level-up it left holding the game (E24 M5 T9b, design §5.42,
             // `MCL-STUB-19` lifted): asked at the map's return before the loser's leave, its box
@@ -7102,17 +7151,9 @@ pub(crate) fn reported(
                 }
                 replay.give(t, Action::BattleClosed);
             }
-            // The assemblies answered yes over the battle's screen (E24 design-m6 §6.48): played now,
-            // or once the game holds nothing open (the winner's level-up), and the hero's status
-            // with them.
-            for (hero, whole) in s.spoils() {
-                gains.start(hero, whole);
-                gains.assemble(s, (host_ms(win), &mut *lines))?;
-                if let Some(equipped) = equipped(s, hero) {
-                    hosted(&mut start).equipped.push((t, equipped));
-                    replay.equipped(t, equipped);
-                }
-            }
+            // The assemblies answered yes over the battle's screen (E24 design-m6 §6.48).
+            let view = (&mut start, &mut replay);
+            assemble_spoils(&mut gains, s, view, (t, host_ms(win), &mut *lines))?;
             maker.recycle(next.take());
             let has_focus = win.focused();
             if has_focus != focused

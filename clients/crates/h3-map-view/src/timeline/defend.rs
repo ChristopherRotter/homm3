@@ -52,6 +52,11 @@ pub(super) struct Defending {
 }
 
 impl Defending {
+    /// The battle's number.
+    pub(super) const fn battle(&self) -> u32 {
+        self.defend.battle
+    }
+
     /// The battle's end as the host gave it (E24 M8 T6b1: live, [`Loop::add_defended`]), if it
     /// is this one's: its winner, level-ups, losses and flags; its box kept.
     pub(super) fn ended(&mut self, end: &Defend) {
@@ -63,6 +68,13 @@ impl Defending {
             };
         }
     }
+}
+
+/// The hero the host's answers to the level-ups of the defended battle `battle` are kept under
+/// ([`Hosted::leveled`](crate::reach::Hosted::leveled); E24 L2, R-l2-3): none of the map's, one for
+/// each battle.
+pub(super) fn defended_key(battle: u32) -> usize {
+    usize::MAX - usize::try_from(battle).unwrap_or(usize::MAX)
 }
 
 /// The switch's find for a defended battle: none of [`super::Start::finds`].

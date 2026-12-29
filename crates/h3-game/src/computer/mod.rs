@@ -64,6 +64,7 @@ mod fight;
 mod goals;
 mod grail;
 mod hire;
+mod hourglass;
 mod left;
 mod meeting;
 mod memory;
@@ -96,6 +97,7 @@ pub(crate) use answer::unvalued_level_up;
 pub(crate) use battle::{defending_split, retreat_facts};
 pub(crate) use fight::{ground as battle_ground, walls as town_walls};
 pub use goals::{AnswerError, Goal, GoalQuestion, OWN, PLACES, Reply, STAY};
+pub use hourglass::{HOURGLASS_LEVELS, Hourglass};
 pub use memory::{MEMORY_ENCODING_VERSION, Memory, MemoryError};
 pub use trace::{Census, TraceEvent, TraceHero, TracePlan, TraceSearch, TraceStart};
 
