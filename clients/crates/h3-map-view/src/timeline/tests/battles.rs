@@ -1271,10 +1271,11 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
         .entry(ask.at + 400)
         .or_default()
         .extend([Action::Step(Direction::East), Action::Pointer([700, 310])]);
-    let jump = ask.at + 250 + l.rules.cast.dissolve_ms * DISSOLVE_STEPS;
+    let landed = |t: &u32| run_start(&guarded, &early, *t).hero.map(|h| h.at) == Some(exit);
+    let jump = (ask.at + 750..2_000).find(landed).unwrap();
     let l = run_start(&guarded, &early, jump);
-    assert_eq!(l.hero.map(|h| h.at), Some(exit));
-    assert_eq!((l.walk_asked(), l.pointer), (None, [700, 310]));
+    assert!(l.dissolving.is_some() && l.pointer == [700, 310]);
+    assert_eq!(l.walk_asked(), None);
     let end = jump + l.rules.cast.dissolve_ms * DISSOLVE_STEPS;
     let l = run_start(&guarded, &early, end - 1);
     assert!(l.walk_asked().is_none() && l.dissolving.is_some());

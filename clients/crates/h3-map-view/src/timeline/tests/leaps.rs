@@ -180,12 +180,12 @@ fn a_monolith_puts_the_hero_on_its_exit_with_its_sound() {
     assert_eq!(l.kingdom.heroes[0].points, 60);
     // With no walk under way (a battle's end's, Space's) its tiles and what they show come with it
     // (R-l1-4), before the dissolve's picture.
-    let mut shown = start.clone();
+    let mut shown = visiting(45, bare.clone(), None, &[]);
     shown.took = Arc::new(Took {
         leaps: vec![(
             0,
             Leap {
-                revealed: vec![at(2, 6)],
+                revealed: vec![at(0, 6)],
                 sighted: Sighted {
                     gone: vec![2],
                     ..Sighted::default()
@@ -196,7 +196,7 @@ fn a_monolith_puts_the_hero_on_its_exit_with_its_sound() {
         ..Took::default()
     });
     let l = run(&shown, &[], 1);
-    assert!(l.walked_tiles.contains(&at(2, 6)) && l.drawn().gone.contains(&2));
+    assert!(l.walked_tiles.contains(&at(0, 6)) && l.drawn().gone.contains(&2));
     assert!(l.dissolving.is_some());
     // A map without sound jumps too.
     let mut silent = start.clone();
