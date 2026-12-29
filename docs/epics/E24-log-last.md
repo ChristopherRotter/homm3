@@ -190,9 +190,9 @@ earlier recordings the same. `h3map.py drawn` in full and the scoped verify are 
 **After the review** (R-l3-1 to -6, all mended, each with a test): the town row's popup by the slot's entrance; a
 look let go before its answer forgotten; the turn's expiry after the held text; a long still box played again from half a
 second before the input; a popup told as the screen shows the map, not as the seat's view already knows it
-(`Loop::behind`, `Seats::view_before`; new: `MCL-STUB-187`, the engine's own answers); `map.toml`'s 0x4F0B20.
+(`Loop::behind`, `Seats::view_before`; new: `MCL-STUB-188`, the engine's own answers); `map.toml`'s 0x4F0B20.
 
-**Left.** `MCL-STUB-160`, `MCL-STUB-161`, `MCL-STUB-187`.
+**Left.** `MCL-STUB-160`, `MCL-STUB-161`, `MCL-STUB-188`.
 
 ## L4 — After a battle
 
@@ -465,4 +465,4 @@ PLAYED_HERE
 
 CHECKS_HERE
 
-**Left.** Nothing of L12's list. `MCL-STUB-187` is L3's.
+**Left.** Nothing of L12's list. `MCL-STUB-188` is L3's.

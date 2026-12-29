@@ -110,8 +110,12 @@ pub struct Moment {
 impl Moment {
     /// The battle before its first turn (E17 M5 T4c2a: behind the tactics phase's message,
     /// `battle_start` 0x4631E5, before the battle loop's first idle step): no stack outlined or
-    /// marked, nothing shaded, the flags at their start frames (0x463F29).
+    /// marked, nothing shaded, the flags at their start frames (0x463F29). A computer's first
+    /// command, which plays from the battle's start on, has not begun either: every stack stands
+    /// on its hex, no projectile flies (E24 L12, recorded: `seat-defend-town`'s fade in).
     pub fn before_first_turn(&mut self) {
+        self.poses.clear();
+        self.projectile = None;
         self.active = None;
         self.marked = None;
         self.shade.clear();

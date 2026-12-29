@@ -297,9 +297,9 @@ epic   = "E16"
 # reason = "The mouse-over's hint of a Seer's Hut the viewer visited shows its name alone once the quest is done, or where the hut never held one (E24 L3, design-last section 9.32), where the original goes on naming the seer (`seer_hut_hint` 0x5741B0: the record's bit of the player and the name +0x11, with or without a quest): the view tells a seer with a quest log's entry alone (ADV-QST-011), and a finished quest is in no log. The right press's popup asks the engine and has it (`TileGlance::seer`, ADV-INF-009). Lifted when the view tells the seers of the huts its player visited"
 # epic   = "E24"
 
-# MCL-STUB-187, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-187` is in the code.
+# MCL-STUB-188, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-188` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-187"
+# id     = "MCL-STUB-188"
 # where  = "clients/crates/h3-map-client/src/popup_play.rs::lay"
 # reason = "A right press's popup over a map behind what its server told tells the map as the screen shows it (E24 L3, design-last section 9.32: the seat's view before the first message not shown), but what it asks the engine is the game's now: whether the ground can be dug, a mine's or a bank's guards' kinds (`GameQuery::Tile`) and what Visions tell of a monster (`GameQuery::Monster`). For the moment between the message that takes a mine and the map that shows it, its popup names its old owner and no guards. Lifted when the two queries answer for an earlier message of the seat's, or the client drops the walk behind (the host keeps one state)"
 # epic   = "E24"

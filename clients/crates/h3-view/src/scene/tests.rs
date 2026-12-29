@@ -1123,10 +1123,30 @@ fn each_hero_and_its_flag_are_drawn_after_the_layer_1_obstacles() {
         active: Some(0),
         marked: Some(2),
         shade: [hex(1, 1)].into_iter().collect(),
+        // A computer's first shot begun (E24 L12): undone, its stack standing.
+        poses: BTreeMap::from([(
+            0,
+            Pose {
+                group: 14,
+                frame: 2,
+                hex: hex(1, 1),
+                offset: [0, 0],
+                mirrored: false,
+                layer: STANDING,
+                boxless: true,
+            },
+        )]),
+        projectile: Some(Projectile {
+            def: "PLCBOWX.DEF".to_string(),
+            frame: 0,
+            at: [100, 50],
+            mirrored: false,
+        }),
         ..moment.clone()
     };
     before.before_first_turn();
     assert_eq!((before.active, before.marked), (None, None));
+    assert!(before.poses.is_empty() && before.projectile.is_none());
     assert!(before.shade.is_empty());
     assert_eq!(
         before.heroes,

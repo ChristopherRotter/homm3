@@ -70,7 +70,7 @@ pub(crate) fn lay(
     asked: &PopupAsked,
     behind: Option<u32>,
 ) -> Result<Option<Result<MessageBox, String>>, String> {
-    // stub: MCL-STUB-187 (the engine's own answers below are the game's now)
+    // stub: MCL-STUB-188 (the engine's own answers below are the game's now)
     let shown = behind.and_then(|n| s.view_before(n));
     let Some(view) = shown.or_else(|| s.view()) else {
         return Ok(Some(Err("the session gives no view".into())));

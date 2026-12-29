@@ -358,7 +358,7 @@ none, one and two Taverns and under Expert Visions, the lists' rows among them.
   since MCL-Q336, but not while a popup or a box of the viewer's holds the others' turn, nor before a battle whose turn
   has not come. `Loop::behind` names the first message whose changes the map does not show yet (each move's end carries
   its message's number, `End::message`), and the popup reads the seat's view before it (`Seats::view_before`, its record
-  folded again). The engine's own answers (Visions, the dig, the guards' kinds) are the game's now: `MCL-STUB-187`.
+  folded again). The engine's own answers (Visions, the dig, the guards' kinds) are the game's now: `MCL-STUB-188`.
 - **A row of the town list** is its slot's town by its entrance (`TownOf::Listed`, as the town screen's `TownAsked::door`): the
   view's list may stand in another order (a town taken) or lack one (a town lost).
 - **A look let go before its answer** is forgotten (`Session::forget_looks`): the next press on the tile asks again.
