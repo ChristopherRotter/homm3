@@ -22,6 +22,7 @@ info-grail dialog t1600 5edde8c17b59e895 differs t1610 5edde8c17b59e895
 info-hero dialog t1600 05b89effc1517c26 differs t1610 05b89effc1517c26
 info-capture dialog t1600 70a8670258aaea80 differs t1610 70a8670258aaea80
 info-town-lost dialog t1600 8b3928b6e3e3cc43
+info-grail-town dialog t1810 1caefd12feb99b46
 info-monster dialog t1610 a95d18e477cd7b4f differs t1600 a95d18e477cd7b4f
 info-below dialog t1600 c9e22811961974fb
 info-dwellings dialog t1600 0d5b7effbe68c8bd differs t1610 0d5b7effbe68c8bd

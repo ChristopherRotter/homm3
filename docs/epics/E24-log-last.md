@@ -336,10 +336,8 @@ the terrain's track after it); `sounds --check` covers all 156.
 `h3cells.py` as the archives have them, the harness's tests but one that failed before L8 too (`test_h3altar`: it expects
 35 recordings of a set of 38).
 
-**Left:** the scenario information in play (`MCL-STUB-175`: a notice; the shell's panel wants an in-play mode with the
-players' rows, lent through `play::Dialogs`, in a campaign's game the campaign's screen); an object that reaches into the
-view with cells that draw nothing is not told, so that it cannot shape the order of the others there as in the original
-(as MCL-Q99 for the regular view; none in the recordings). Questions MCL-Q556 (when Replay is enabled) and MCL-Q557, both answered (a) by the user, 2026-12-29.
+**Left:** the scenario information in play (L8b below), and an object that reaches into the view with cells that draw nothing,
+which is not told and so cannot shape the order of the others there as in the original (MCL-Q558). Questions MCL-Q556 (when Replay is enabled) and MCL-Q557, both answered (a) by the user, 2026-12-29.
 
 ### L8b — The review's findings, and the scenario information in play
 
@@ -363,10 +361,28 @@ E18):
 - **Read whole:** 0x567290, its rows 0x5693A0, its flags 0x5698C0, its procedure 0x5699C0, the victory's and the loss's
   words 0x5139E0, 0x513800.
 - **The engine** (GAM-SCN-001, `h3_game::scenario`): each player's faction and first hero as begun (kept from the build, not
-  hashed), the towns and the monster the conditions name. **The wire:** protocol v171, `GameQuery::Scenario` with the map's header.
+  hashed), the towns, the heroes and the monster the conditions name. **The wire:** protocol v171, `GameQuery::Scenario` with the map's header.
 - **The client:** `h3_view::shell::scenario`'s in-play mode (`informing`), its facts and words
   (`h3_map_view::scenario_information`), lent by the shell as Save's screen (`Dialogs::information`).
-- @@RECORDED@@
+- **Recorded** (`clients/capture/shell/information.toml`, group `information`): the hot seat's window with its popups, its presses
+  and its second opening (`info-pair`, 15 pictures) and one shipped map for each special victory and loss, the pixels the same in
+  both runs. The first round of the single maps was worthless and looked good: eleven of thirteen showed the map's message of the
+  first day, which took the key I, twice the same. Since then a recipe closes the messages (`adventure_frame`) and checks the open
+  window before its picture (`scenario_information`); two entries of `screens.toml`.
+- **What the comparison corrected:** the popups' frame in the viewing player's colours, not the file's blue (Red's recorded; Blue's
+  helps were red in ours); a hero a condition names by the map's own name, met or not (Gulcheria, where ours said Rosic). Exact
+  before those two repairs: `info-pair` 11 of 15 (the other four the popups' frames), and of the single maps artifact, resources, grail,
+  monster, below, dwellings, mines, transport, hero-lost and standard.
+- **R-l8-4's count:** 587 places on the 159 shipped maps, 570 where both objects draw a pixel (`h3-map-view gate`): MCL-Q558.
+- **Coverage:** a `matches!` over a nested or-pattern counts as never run where a test takes one side of it alone (`last_round`): the
+  gap was a missing case, a turn the system ended.
+- **Checks:** `ci-run clients` 52603113944 green on 081cd3b22; `ci-run engine` 52603186262 green on it too (coverage, replays, gates, bench). `exe.py check`, `cited`
+  (13,111 addresses, 0 uncovered), `sounds --check` (156); the harness's 264 tests. Not run since GitHub skips them without the
+  installation: `h3-map-client` `others_play`, `h3-client` `in_play::tests::the_scenario_information…`.
+- **Left**, on the joined build: `drawn --group information` compared again after the two repairs and `drawn.txt` recorded, the other
+  shell groups' `drawn` unchanged (`scenario`, `advanced`, `options`); the two installation tests above; played: `information.window.sh` (a hot seat, saved and loaded, Replay after it) and
+  `information.online.window.sh` (two windows, the server started again), both written and never run; the time between the
+  click on Replay Opponent Turn and its first frame measured.
 
 ## L9 — The quest log
 
