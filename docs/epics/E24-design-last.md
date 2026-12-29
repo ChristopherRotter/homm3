@@ -114,7 +114,12 @@ the view drawn again and dissolved between the two with a pickup's sound; then t
 - **An exit another hero stands on** (`visit_hero` 0x4A2800 from the entrance, then `hero_relocate` where the mover still
   stands): the meeting's window or the battle first (`paint::placed` on the exit's hero), the beaten hero dissolved off the
   exit, then the jump (`Loop::visited`, `defender_hero`). A Whirlpool's box before such a battle is missing (`MCL-STUB-155`).
-- **Checked** on the eleven golden replays of the teleporters as records (`h3-server record`, `h3-map-view record`).
+- **A monster's zone on a teleporter's entrance** (a guarded monolith): the battle told on the monster, as where a walk stops on
+  the lawn (`paint::placed`), its dissolve, then the jump. Every other entrance in a monster's zone (a mine's, a dwelling's)
+  still takes the plain cut to the battle with nothing after it on the map: the fight and the rest are L4's.
+- **Checked** on the eleven golden replays of the teleporters as records (`h3-server record`, `h3-map-view record`): 20 of the
+  22 views play to their end. Two stop at a hero's walk after a jump by **Space**, which the record player passes over
+  (`MCL-STUB-156`; play shows it).
 
 ### §9.18 Sounds, and what is left
 
@@ -124,6 +129,7 @@ the view drawn again and dissolved between the two with a pickup's sound; then t
 - **Left to L5:** the "already visited" boxes of the Arena, both Schools, the Tree of Knowledge and the Library's refusal, and
   the events §9.12 and the empty Corpse, Lean-to and Wagon stand on.
 - **Left:** a Seer's Hut's and a Quest Guard's boxes in play (`MCL-STUB-154`): their texts are the session's.
+- **Left:** the box before a battle on a Whirlpool's exit (`MCL-STUB-155`), Space's visit in the record player (`MCL-STUB-156`).
 
 ## L2 — The computers play in a local game (§9.20 to §9.29)
 
