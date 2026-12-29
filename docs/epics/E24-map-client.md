@@ -269,13 +269,11 @@ its tasks: `sub1/QUEUE.md`. The lane goes on with M8 beside it; what M8 leaves w
 too. E24 closes after both. The rule for all of it: built like the original ("Faithful to the original",
 `docs/08-work-process.md`): recorded and compared where it shows anything, its sounds in the ledger.
 
-**The list below is a proposal** (M6's closing session, 2026-12-28): its cut and its order are refined with the user at the new session's
-start. *Size:* small, a part of a session; medium, about one; large, several. *Needs:* "client" is this lane's crates
-alone; "engine", "wire", "server" a `cross-lane` pull request with the user's consent; another lane first where it says so.
+**The list** (M6's closing session, 2026-12-28; cut with the user the same day) is built whole: the first pull request, #1881, holds L1, L2, L3, L5 and L7 to L10; the second the rest.
 Each stub's text is in `docs/stubs.toml`, each answered question's in `docs/lanes/map-client/QUESTIONS-ANSWERED.md`.
 
 **L1 — The visits that tell nothing:** done 2026-12-29 (`E24-log-last.md`, "L1"; design-last §9.10 to §9.18): the boxes, gains and sounds of the 17 classes, the teleporters' jump,
-the marks (`MCL-STUB-23`, `-25` lifted). Left: Space's visit in the record player (`MCL-STUB-156`).
+the marks (`MCL-STUB-23`, `-25` lifted). Left: nothing known.
 
 **L2 — The computers play in a local game:** done 2026-12-29 (`E24-log-last.md`, "L2"; §9.20 to §9.25): every computer and the neutrals played, fair by default, saved with
 their memories; a computer's attack fought by hand, Auto or Quick (`MCL-STUB-5`, `-13` lifted). A day's turns go in the order of the colours,
@@ -285,7 +283,8 @@ where the original plays every human before the computers (its review's R-l2-1):
 and the resource bar, a level-up's offers (`MCL-STUB-146` lifted), its review's findings mended. Left: a popup over a map behind its server's word (`MCL-STUB-188`).
 
 **L4 — After a battle:** done 2026-12-29 (`E24-log-last.md`, "L4"; §9.40 to §9.44): the raised creatures' box and sound, a guarded pile's, artifact's and event's rest, a hidden
-battle's boxes, another human's level, a draw on the map (`MCL-STUB-12`, `-14`, `-22`, `-26`, `-125`, `-155`, `CLT-STUB-22` lifted). Left: a map's own text on a wandering monster (`MCL-STUB-163`).
+battle's boxes, another human's level, a draw on the map (`MCL-STUB-12`, `-14`, `-22`, `-26`, `-155`, `CLT-STUB-22` lifted). Left: a map's own text on
+a wandering monster (`MCL-STUB-163`), a combination asked in a record's battle (`MCL-STUB-125`).
 
 **L5 — What the engine must tell:** done 2026-12-29 (`E24-log-last.md`, "L5"; §9.50 to §9.58): the week's and the month's names, the refusals, the marks, the exact monsters, the
 cursor's defended towns, a map's biographies, a random artifact's picture (`MCL-STUB-1`, `-102`, `-216`, `SRV-STUB-4`, `-10` lifted; the town list is the town
@@ -293,7 +292,7 @@ lane's, TWN-LST-001); L5b (§9.116, §9.117): an artifact the map places named, 
 lifted). Left: a computer ally's gift and request told at the next turn's start on one machine (`MCL-STUB-167`).
 
 **L6 — A computer's turn as the original shows it:** done 2026-12-29 (`E24-log-last.md`, "L6"; §9.60 to §9.62): a step out of the fog and into it, the hourglass's level, the view on
-every hero in sight, what it takes from beside, a beaten hero's dissolve (MCL-Q43 to Q46, `MCL-STUB-88` lifted).
+every hero in sight, what it takes from beside, a beaten hero's dissolve (MCL-Q43 to Q46, `MCL-STUB-88` lifted). Left: each computer's crest in turn on the panel (`MCL-STUB-224`).
 
 **L7 — A click or a key stops a walk:** done 2026-12-29 (`E24-log-last.md`, "L7"; §9.70 to §9.76): a walk taken step by step, over a server on its clock (`MCL-STUB-24` lifted).
 Left: a walk's pace is not in the server's journal (a restored game's goes on at 150 ms a step).
@@ -306,34 +305,13 @@ Left: a walk's pace is not in the server's journal (a restored game's goes on at
   Seer's Huts', Quest Guards' and border objects' boxes (`MCL-STUB-154`, `-160` lifted), its review's findings mended.
 - **L10:** the Kingdom Overview, its review's findings mended. Left: nothing known.
 
-**L11 — Sounds and small ones**
+**L11 — Sounds and small ones:** done 2026-12-29 (`E24-log-last.md`, "L11"; §9.110 to §9.119): each battle's own start sound and track, the music at once and again at a visit's end,
+Enter's and T's keys, a road's step sound as an option, a Castle Gate's arrows, an ally's visitor at a town event's building, another human's turn named, the minimap's drag, a
+refused Host said (`MCL-STUB-212`, `-219`, `-223` lifted; MCL-Q82 read, nothing to build). Left: the map's keys L and N (`MCL-STUB-184`).
 
-| Item | Id | Size | Needs | Source |
-|---|---|---|---|---|
-| Each battle draws one of 8 opening sounds and one of 4 tracks | MCL-Q96 (a) | small | client, the client lane's crate | M5 |
-| Enter on the map moves the view | MCL-Q108 (a) | small | a reading first (`adventure_key_down` 0x408C40) | M8 |
-| A hero's walking pose at a hot seat's turn start and after unseen moves | MCL-Q82 | small | a reading first (0x4CCAB4) | M5 |
-| A music track begins at once (ours after its decoding, about 180 ms) | none | small to medium | client (`audio.rs`) | M2's list |
-| The last track asked for again at a visit's end | none | small | client | the sound ledger, 0x4AAB70 (`missing`, this lane's only one) |
-| A step on a road sounds as the terrain's `HORSE2x`: an option, asked of the user first | MCL-Q11 (c) | small | client | `sub1/QUEUE.md`'s inbox, 2026-11-27 |
-| The minimap's drag feels slow to the user: measured against the original's | none | small | client | `sub1/QUEUE.md`'s inbox, 2026-12-16, (1); the kit `m7a` |
-| A Host the server refuses ends without a word: a box in the client's words | none | small | client, the client lane's crate | `sub1/QUEUE.md`'s inbox, 2026-12-22 (E22's try, (1)) |
-| The arrows of a hero a Castle Gate sent | `MCL-STUB-212` | small | client | M7; design-m7 §7.98 |
-| An ally's human's hero visited by a town event's building | `MCL-STUB-219` | small | client's host | M7; design-m7 §7.95 |
-| Another human's turn in a server's game: the line over the crest and his name under it | `MCL-STUB-223` | small | client | M7; design-m7 §7.107 |
-| A computer ally's requests for resources | `MCL-STUB-152` | small | the ai lane's event first (its inbox); then a `Fact` of `h3_map_view::ending` | `E24-design-m6.md` §6.60 |
-| A map battle's obstacles are the tile's own, never the dice: *the engine's half done 2026-12-28* (BAT-GEO-004, GAM-BAT-001); left, the battle sequences' drawn frames (`clients/map/timelines/drawn.txt`) with the archives | MCL-Q49 (a) | small | `docs/formats/installation.md` §7.66; the lane's inbox, 2026-12-28 | M4 |
-
-**L12 — Records, and what was never recorded**
-
-| Item | Id | Size | Needs | Source |
-|---|---|---|---|---|
-| A chest's box with both amounts in a replayed record | MCL-Q41 (a) | small | client | M4 |
-| Auto Combat enabled when a computer attacks, in the recorded games | MCL-Q83 (a) | small | server (`h3-server record` keeps a scripted player a computer) | M5 |
-| A record's days left and last warning; a declined guards' question; a hot seat's defended battle | `MCL-STUB-4`, `-15`, `-16` | medium | client; `-15` the wire | M4, M5 |
-| An object added in play, in a record drawn on its map's file (the test tooling's alone) | `MCL-STUB-70` | small | client | M8 |
-| Town Portal to an ally's town, Dimension Door from a boat | none | small | recordings (Wine) | M6's list, 28 |
-| Whether `map_timed_events` 0x4CD910 holds a negative amount at 0 | MCL-Q86 | small | a reading | M5 |
+**L12 — Records, and what was never recorded:** done 2026-12-29 (`E24-log-last.md`, "L12"; §9.120 to §9.124): a record's questions, days left, last warning and defended battles, the scripted
+games' humans, the texts of a box's pictures over every screen (`MCL-STUB-4`, `-15`, `-16`, `-70`, `-161` lifted); recorded: Town Portal to an ally's town, Dimension Door
+from a boat, a timed event's loss. Left: nothing known.
 
 **Not on the list:** *slips of the original, not built (the user, 2026-12-22):* the empty box of a map's timed event with neither text nor
 resources. *Nothing to build:* `MCL-STUB-71` (no such object is known), the map's track after a battle (MCL-Q78). *M8's, while it is

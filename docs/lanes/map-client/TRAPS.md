@@ -808,8 +808,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   ("goes to an unexplored tile" otherwise); a computer turn's start places its heroes where the
   recorded walk ends (a fixture without it gets the facing wrong); the original's computer splits
   its army before a battle (`army split` commands for its player, `seat-defend-*`); a seed search
-  over a battle needs adaptive commands (the damage follows the seed). Every scripted player is
-  recorded as human (MCL-Q83: Auto Combat greyed).
+  over a battle needs adaptive commands (the damage follows the seed). `h3 adventure run --humans`
+  names the humans of a scripted game (E24 L12, MCL-Q83 (a)): without it every player is recorded as human and Auto Combat greyed.
 - **A hidden cursor is not a lost one** (M5 T10b, design §5.46): after `set_cursor(None)` the
   window holds no hardware cursor, so `hardware_cursor()` is false while the cursor is only
   hidden; a hardware cursor SDL could not make again is `cursor_lost()`. Taking the first for the
