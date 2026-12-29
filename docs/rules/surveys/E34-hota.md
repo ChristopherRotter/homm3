@@ -198,6 +198,12 @@ From `dat` (names and kinds; effects from `log`, to read at M4):
   puzzle pieces (`puzobjs0`), the Border Guard's objects (`borderguard0`). **D**.
 - **Prison and Tavern on water** (water heroes start in a boat, `log`): **P**.
 
+**Harvested at M2 T2c3a:** the 27 dwellings (class 17, subclasses 91 to 117), the 12 banks (class 16,
+21 to 32) and the 7 warehouses (class 142). **Classes of the others** (`HotA.lod` `objects.txt`):
+144 by subclass is `actobj000` to `-012` (Temple of Loyalty to Trapper Lodge), 145 `picobj000` to
+`-003`, 146 `impobj001` to `-004`; boats 8 with the Airship 100; one-way monoliths 43 and 44 up to 11,
+two-way 45 up to 20; border gates 212 with the Quest Gate 1000 and the Grave 1001.
+
 ### 1.7 Terrains and battlefields
 
 - **Highlands** (terrain 10) and **Wasteland** (11), with their step costs (`dat` `terrain10`,

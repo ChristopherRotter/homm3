@@ -266,6 +266,7 @@ impl GapFill {
     // stub: HTA-STUB-4 the artifacts' own effects
     // stub: HTA-STUB-5 Frederick's specialty
     // stub: HTA-STUB-6 the towns' own buildings
+    // stub: HTA-STUB-7 the banks' places and the Churchyard
     pub fn unbuilt_of(&self, table: &'static str, name: &str, used: &mut Used) -> Vec<String> {
         let mut out = Vec::new();
         for u in &self.unbuilt {

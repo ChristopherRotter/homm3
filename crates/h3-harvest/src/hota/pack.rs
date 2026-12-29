@@ -4,8 +4,8 @@
 //! the creatures, skills, classes, heroes and artifacts ([`super::content`]); T2c2 the towns
 //! ([`super::towns`]).
 //!
-//! `core.toml`, `battle.toml`, `towns.toml` and `numbers.toml` are generated and never edited by
-//! hand; `adventure.toml` is hand-written source, as every pack's is, and its numbers are checked here against HotA's
+//! Every file of the pack is generated and never edited by hand; `adventure.toml` starts with a
+//! hand-written part ([`adventure::HAND`]), whose numbers are checked here against HotA's
 //! ([`check_adventure`]). Nothing of HotA's goes into the pack but numbers and names (decision 1).
 //! The committed files are compared with a fresh harvest by [`check`] (`cargo xtask verify
 //! --with-original-data`, through this crate's `original_data` example) and written by
@@ -14,6 +14,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
+use super::adventure;
 use super::content::Build;
 use super::edition;
 use super::gapfill::GapFill;
@@ -95,6 +96,17 @@ pub fn harvest(inputs: Inputs<'_>, gap: &GapFill) -> Result<Files, String> {
         classes: &written.classes,
     };
     let town_texts = towns::write(&sources, &mut used)?;
+    let sources = adventure::Sources {
+        dat: &dat,
+        lng: &lng,
+        lod: &lod,
+        gap,
+        numbers: &written.numbers,
+        classes: &written.classes,
+        lines: &town_texts.lines,
+    };
+    let map = adventure::write(&sources, &mut used)?;
+    check_adventure(inputs.dat, adventure::HAND)?;
     gap.check_used(&used)?;
     let text = header("HotA's new content on top of SoD.") + &frame + &written.text;
     let text = text + &town_texts.content;
@@ -113,9 +125,17 @@ pub fn harvest(inputs: Inputs<'_>, gap: &GapFill) -> Result<Files, String> {
         "The new towns' records, their\n# classes in the game's Taverns and Conflux's Vault of Ashes; \
          format: crates/h3-pack-towns.",
     ) + &town_texts.towns;
+    let map = header(
+        "The adventure map's data: first the\n# hand-written part \
+         (crates/h3-harvest/src/hota/adventure.toml), then the harvested; format:\n\
+         # crates/h3-pack-adventure.",
+    ) + "\n"
+        + adventure::HAND
+        + &map;
     Ok(vec![
         ("core.toml", core),
         ("battle.toml", battle),
+        ("adventure.toml", map),
         ("towns.toml", towns),
         ("numbers.toml", numbers),
     ])
@@ -193,7 +213,7 @@ fn factions(
     Ok(())
 }
 
-/// Checks the numbers of the hand-written `adventure.toml` against HotA's: each new terrain's step
+/// Checks the numbers of `adventure.toml`'s hand-written part against HotA's: each new terrain's step
 /// costs, plain and with the three levels of Pathfinding (`terrain10`'s and `terrain11`'s "Step
 /// costs"; HT-27).
 ///
@@ -246,11 +266,11 @@ pub fn check_adventure(dat_bytes: &[u8], adventure: &str) -> Result<(), String> 
 pub type Files = Vec<(&'static str, String)>;
 
 /// The harvest from HotA's folder `dir` on the committed packs in `packs`, every file of the
-/// edition checked first ([`edition::FILES`]): the files and `HotA.dat`'s bytes.
+/// edition checked first ([`edition::FILES`]).
 ///
 /// # Errors
 /// A file that cannot be read or is not 1.8.1's, or the harvest's error.
-pub fn harvest_from(dir: &Path, packs: &Path) -> Result<(Files, Vec<u8>), String> {
+pub fn harvest_from(dir: &Path, packs: &Path) -> Result<Files, String> {
     let dat = edition::DAT.read(dir)?;
     let lng = edition::LNG.read(dir)?;
     let lod = edition::LOD.read(dir)?;
@@ -267,17 +287,15 @@ pub fn harvest_from(dir: &Path, packs: &Path) -> Result<(Files, Vec<u8>), String
         base_towns: &base_towns,
         below: &below,
     };
-    let files = harvest(inputs, &GapFill::parse(super::gapfill::GAPFILL)?)?;
-    Ok((files, dat))
+    harvest(inputs, &GapFill::parse(super::gapfill::GAPFILL)?)
 }
 
-/// Compares the committed pack in `packs/hota/` with a fresh harvest from HotA's folder `dir`,
-/// and checks its hand-written part ([`check_adventure`]).
+/// Compares the committed pack in `packs/hota/` with a fresh harvest from HotA's folder `dir`.
 ///
 /// # Errors
 /// The harvest's error, or every difference found, one per line.
 pub fn check(dir: &Path, packs: &Path) -> Result<String, String> {
-    let (files, dat) = harvest_from(dir, packs)?;
+    let files = harvest_from(dir, packs)?;
     let own = packs.join(ID);
     let mut wrong = Vec::new();
     for (file, text) in &files {
@@ -285,14 +303,10 @@ pub fn check(dir: &Path, packs: &Path) -> Result<String, String> {
             wrong.push(format!("differs from a fresh harvest: {ID}/{file}"));
         }
     }
-    if let Err(e) = check_adventure(&dat, &read_text(&own.join("adventure.toml"))?) {
-        wrong.push(e);
-    }
     if wrong.is_empty() {
         let version = edition::VERSION;
         Ok(format!(
-            "the committed pack matches HotA {version}'s files ({} harvested, adventure.toml's \
-             numbers checked)",
+            "the committed pack matches HotA {version}'s files ({} harvested)",
             files.len()
         ))
     } else {

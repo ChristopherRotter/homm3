@@ -90,6 +90,8 @@ pub struct Texts {
     pub towns: String,
     /// The sieges and the changed creatures, for `core.toml` and `battle.toml`.
     pub content: String,
+    /// The first creature of each new town's lines with its level from 1, by faction.
+    pub lines: Vec<(String, Vec<(usize, usize)>)>,
 }
 
 /// A building being written.
@@ -149,6 +151,7 @@ pub fn write(s: &Sources<'_>, used: &mut Used) -> Result<Texts, String> {
         }
     }
     vault_creatures(&gap.vault, &mut content);
+    let mut first_creatures = Vec::new();
     for (number, faction) in (old..).zip(&s.gap.faction) {
         let town = (gap.town.iter().find(|t| t.name == faction.name))
             .ok_or_else(|| format!("hota gapfill: no town `{}`", faction.name))?;
@@ -164,8 +167,20 @@ pub fn write(s: &Sources<'_>, used: &mut Used) -> Result<Texts, String> {
         towns.push_str(&text.map_err(|e| format!("town `{}`: {e}", town.name))?);
         writer.first_creature(&creatures, &mut content)?;
         content.push_str(&writer.siege()?);
+        let mut lines = Vec::new();
+        for line in writer.lines(&creatures)? {
+            // The level is HotA's own creature's: the game's first of a line is not in its data.
+            let level = (line.iter().rev().find_map(|c| creatures.get(c))).map(|c| c.level + 1);
+            let level = level.and_then(|l| usize::try_from(l).ok());
+            lines.extend(level.zip(line.first().copied()));
+        }
+        first_creatures.push((town.name.clone(), lines));
     }
-    Ok(Texts { towns, content })
+    Ok(Texts {
+        towns,
+        content,
+        lines: first_creatures,
+    })
 }
 
 /// An index as the tables' number.

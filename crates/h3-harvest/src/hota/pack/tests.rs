@@ -252,7 +252,7 @@ fn what_is_not_built_is_a_stub_and_named_in_the_pack() {
     let gap = GapFill::parse(GAPFILL).unwrap();
     let stubs = read_text(&packs().join("../docs/stubs.toml")).unwrap();
     let file = |name: &str| read_text(&packs().join(ID).join(name)).unwrap();
-    let pack = file("core.toml") + &file("towns.toml");
+    let pack = file("core.toml") + &file("towns.toml") + &file("adventure.toml");
     for u in &gap.unbuilt {
         assert!(stubs.contains(&format!("\"{}\"", u.stub)), "{}", u.stub);
         assert!(
