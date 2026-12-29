@@ -296,7 +296,10 @@ impl GoalEnv {
     }
 
     /// An independent copy (for search and evaluation).
+    // Inlined into its callers' crates: a second copy of the state's clone compiled in this one
+    // takes the first out of `AdventureEnv::fork`'s body (+100 instructions a fork, `fork-*`).
     #[must_use]
+    #[inline]
     pub fn fork(&self) -> Self {
         self.clone()
     }

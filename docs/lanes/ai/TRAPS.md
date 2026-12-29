@@ -463,6 +463,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   player's game. A difficulty is a number from 0: **Hard is 2**, 3 is Expert, where the computer has
   more gold, movement and starting goods, so the same policy scores 0.19 there and 0.57 at Hard; name
   the difficulty beside every score.
+- **A second clone of `GameState` compiled in `h3-sim`** takes the first out of
+  `AdventureEnv::fork`'s body: +3 to +5 % on the adventure lane's `fork-*` workloads with nothing of
+  theirs changed (E13 T4; seen only once another module had moved the code units). `GoalEnv::fork` is
+  `#[inline]` for it, so its callers' crates hold that copy; keep any other clone of a game in this
+  crate the same way, and run `fork-rewards-36` after adding one.
 - **The goal observation** (E13 T4, `goals/observation.rs`) reads the player's observation, never the
   state: a new column from anywhere else fails `two_games_alike_to_a_player_are_seen_alike` at best
   and leaks at worst. The fair player's numbers hold sentinels (a lost fight is about −1 000 000 000):
