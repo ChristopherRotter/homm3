@@ -6,7 +6,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 - **E35** (WoG's content), **increment 2 (the pack) in progress**; the oracle is ERA 2.304 + WoG 3.9.20 (decision 8). Done: T2a the readers, **T2b the pack's frame, T2c1 to T2c4 its creatures, artifacts, Commanders and stack experience** (2026-12-29): `packs/wog/` on `sod`, harvested by `h3-harvest --wog`, the edition pinned by hashes; 25 creatures without the abilities of WoG's code (`WOG-STUB-1`); 18 artifacts without their effects (`WOG-STUB-2`), in the regular random draws (decision 24, a difference from ERA); `wog.toml` with the Commanders (`WOG-STUB-3`) and the stack experience (`WOG-STUB-4`), read by nothing yet (decision 25). A game with `wog` loads, plays and replays; no rule of WoG's is built.
 - **Next: T2c5, the map's tables** (or T2d to T2f, all ready, in any order), then increment 2's checkpoint (decisions 23 to 25, WOG-Q10, the switch for ERA's regeneration; the ADR draft `adr-drafts/wog-extension.md` is Proposed until then, decision 21).
-- **Open pull requests:** `wog/e35-t2c3`'s (T2c3 and T2c4, `cross-lane`: PR-NUMBER). Watch it until it merges.
+- **Open pull requests:** `wog/e35-t2c3`'s (T2c3 and T2c4, `cross-lane`: #1878). Watch it until it merges.
 - **Owns** (`lanes.toml`): E35's epic, surveys and experiments, this folder (ADR drafts in `adr-drafts/`), `packs/wog/`, `crates/h3-harvest/src/wog*`, `crates/h3-wog/` (made at increment 4, `arch.toml` then), `docs/rules/quirks-wog.md`, `docs/rules/catalog/wog.toml` (context `wog`, `WOG-<AREA>-<NNN>`).
 - **Versions:** the pack's is the edition, `era-2.304`; no format of its own.
 - **Ids:** questions `WOG-Q<n>` (next 11), quirks `WOG-QUIRK-<n>` (next 1), stubs `WOG-STUB-<n>` (next 5), decisions next 26.
