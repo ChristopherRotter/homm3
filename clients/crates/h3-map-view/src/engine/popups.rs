@@ -14,6 +14,7 @@ use toml::Value;
 
 use super::{Creatures, hover as facts, panels};
 use crate::art::MapArt;
+use crate::hover::contents::SEER;
 use crate::hover::{Facts, Hint, Hover, Tile};
 use crate::lists::TownFrames;
 use crate::live::{KingdomTown, Stack, Status};
@@ -159,4 +160,18 @@ pub fn hint(
             .map(|told| hover.with_facts(told, own))
     };
     fresh().map_or_else(|| hover.hint_of(tile), |fresh| fresh.hint_of(tile))
+}
+
+/// `hint` with the seer the engine told of its hut (`TileGlance::seer`): one the viewer visited
+/// whose quest is done, or that never held one, is in no quest log, and keeps its seer's name.
+#[must_use]
+pub fn met(hint: Hint, seer: Option<u8>) -> Hint {
+    match (hint, seer) {
+        (Hint::Object(SEER), Some(_)) => Hint::Quest {
+            class: SEER,
+            seer,
+            quest: None,
+        },
+        (hint, _) => hint,
+    }
 }

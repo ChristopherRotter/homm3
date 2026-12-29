@@ -14,7 +14,7 @@ use h3_map_view::timeline::{Loop, Rules, Start};
 use h3_ui::message::{self, MessageBox};
 
 use super::end::{kept as kept_of, seen};
-use super::hosted::BEGAN;
+use super::hosted::{BEGAN, UP, walked};
 use super::town::{Drawn, with_game};
 use super::{Kept, online_view};
 use crate::hot_seat::UNLIMITED;
@@ -26,6 +26,8 @@ use crate::window::Session;
 /// About Red's hero an Abandoned Mine and a Crypt with their guards, a garrison and a town of Red's
 /// and of Blue's.
 const PRESSES: &str = include_str!("../../../../../map/situations/game-right-press.toml");
+/// Red's hero amid five Seer's Huts, the one north of him not visited yet (E24 L9's).
+const HUTS: &str = include_str!("../../../../../map/quest-log/quests-few.toml");
 const RED: PlayerId = PlayerId::new(0);
 
 /// A view's adventure screen, pressed.
@@ -217,5 +219,38 @@ fn every_right_press_tells_the_same_in_the_hot_seat_and_over_a_server() {
             ..own
         };
         assert!(pressed.laid(&mut other, fixed, &red_s).0.is_err());
+    });
+}
+
+/// A Seer's Hut's popup before and after its visit (E24 L3 with L9's facts): its name, then its
+/// seer's and what it asks, as the quest log has them.
+#[test]
+fn a_hut_s_popup_tells_its_seer_and_its_quest_once_visited() {
+    with_pressed(HUTS, "right-press-huts", |assets, drawn, s| {
+        let told = |s: &mut dyn Session| {
+            let mut pressed = Pressed::new(assets, s);
+            let cells = (0..17).flat_map(|y| (0..18).map(move |x| [32 * x + 16, 32 * y + 16]));
+            let hut = |(_, of): &(Stand, PopupOf)| matches!(of, PopupOf::Tile(TileOf::Tile(tile, [10, 9, 0])) if tile.class == 83);
+            let (stand, of) = cells.filter_map(|at| pressed.of(at)).find(hut).unwrap();
+            let asked = PopupAsked {
+                at: 0,
+                stand,
+                selected: None,
+                of,
+            };
+            line(&pressed.laid(s, fixed(drawn), &asked).0.unwrap())
+        };
+        let plain = |key: &str| drawn.texts.text(key, &h3_ui::text::Args::new());
+        assert_eq!(told(s), plain("object.83"));
+        walked(s, UP);
+        let view = s.view().unwrap();
+        let [quest] = &view.quests[..] else {
+            panic!("{:?}", view.quests);
+        };
+        let seer = plain(&format!("seer-name.{}", quest.seer.unwrap()));
+        let text = told(s);
+        let (name, asks) = text.split_once("\n\n").unwrap();
+        assert!(name.contains(&seer), "{text}");
+        assert!(!asks.is_empty(), "{text}");
     });
 }

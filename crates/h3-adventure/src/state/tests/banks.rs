@@ -762,6 +762,7 @@ fn a_bank_s_popup_names_each_kind_of_its_guards_to_the_team_that_visited_it() {
         Some(TileGlance {
             diggable: false,
             guards: guards.iter().map(kind).collect(),
+            seer: None,
         })
     };
     // Not visited: no guards; blue, who has not explored a tile of it, nothing at all.
@@ -787,6 +788,7 @@ fn a_bank_s_popup_names_each_kind_of_its_guards_to_the_team_that_visited_it() {
     let dug = TileGlance {
         diggable: true,
         guards: Vec::new(),
+        seer: None,
     };
     assert_eq!(s.tile_glance(&rules.1, RED, free), Some(dug));
     let off = Pos::new(u16::MAX, 0, 0);

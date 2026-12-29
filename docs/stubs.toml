@@ -351,13 +351,6 @@ epic   = "E16"
 # reason = "A map's own biography of a hero (the hero's +0x3D9 and +0x3DE; `h3_map`'s `biography`, read by the map parser) is not in the engine's view (E24 M6 T3b2b2, design section 6.9): the hero screen's portrait box shows the type's biography (HeroBios) when the hero's name is its type's, else the hero's name, as the original does without a biography of the map's. Lifted when the view's looks carry a map's biography (`HeroLook`, the adventure and server lanes), or when a recording needs one"
 # epic   = "E24"
 
-# MCL-STUB-103, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-103` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-103"
-# where  = "clients/crates/h3-map-view/src/hero/open.rs::Open::clicked"
-# reason = "The hero screen's Quest Log (button 128, its hotkey Q: `quest_log_open` 0x52E430 from 0x4DD5BF) opens nothing (E24 M6 T3c1a, design section 6.10): the quest log is unplaced (M6 T0, with the kingdom overview and the adventure options); since E24 M6 T4b2b the meeting's two (85, 86: `swap_button_click` 0x5B1170, `h3_map_view::meeting::Open::clicked`) too. Lifted when a milestone places the quest log"
-# epic   = "E24"
-
 # MCL-STUB-125, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-125` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-125"
@@ -376,7 +369,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-160"
 # where  = "clients/crates/h3-map-view/src/engine/hover.rs::table"
-# reason = "In play a Seer's Hut's and a Quest Guard's hint and right press's popup show their name alone (E24 L3, design-last section 9.32), where the original adds the seer's name and, once the viewer visited it, the quest's text (`seer_hut_hint` 0x5741B0, `quest_guard_hint` 0x573040, `seer_hut_popup_text` 0x5743E0, `quest_guard_popup_text` 0x572E40; both built and compared from a recording's facts, `hover::contents::Quest`): the view told neither the seer nor the text's variant. E24 L9 tells both with the quest log (`QuestLogEntry::seer`, `variant`, protocol v170). Lifted when the `[hover]` table's `quests` rows are written from the view's quest log once L3 and L9 are joined"
+# reason = "The mouse-over's hint of a Seer's Hut the viewer visited shows its name alone once the quest is done, or where the hut never held one (E24 L3, design-last section 9.32), where the original goes on naming the seer (`seer_hut_hint` 0x5741B0: the record's bit of the player and the name +0x11, with or without a quest): the view tells a seer with a quest log's entry alone (ADV-QST-011), and a finished quest is in no log. The right press's popup asks the engine and has it (`TileGlance::seer`, ADV-INF-009). A quest visited or finished during the turn reaches the hint at the view's next start, the popup at once. Lifted when the view tells the seers of the huts its player visited and a visit brings them to the hint"
 # epic   = "E24"
 
 # MCL-STUB-161, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-161` is in the code.
@@ -415,13 +408,6 @@ epic   = "E16"
 # id     = "MCL-STUB-219"
 # where  = "clients/crates/h3-map-view/src/town/fired.rs::town_heroes"
 # reason = "A town event's building at a turn's start visited by an ally's human's hero on the town (a hot seat; E24 M7 T9, design-m7 section 7.95): the original shows its box, and the Academy's level-up, to the hero's owner human here (town_visit_buildings 0x5BD8E0 from the event's build) in the town's owner's turn; ours none: the turn start's boxes are read from the viewer's record, which holds its own events alone, and the host lends the ally's events for a command, not for a turn's start. The hero has its gains either way. Lifted when the host lends the day's start's events of the hero's owner to the view's boxes"
-# epic   = "E24"
-
-# MCL-STUB-220, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-220` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-220"
-# where  = "clients/crates/h3-map-view/src/hero/open.rs::Open::clicked"
-# reason = "The Quest Log of an ally's garrison hero's screen at a visit of its town opens the ally's quests in the original (0x4DD5BB: the hero's owner; E24 M7 T9, MCL-Q331): ours nothing, as every Quest Log (MCL-STUB-103), and no fact tells an ally's quests. The user's answer (MCL-Q331 (b), 2026-12-23): the original's, the ally's quests told by a query while a hero of the player's visits that town, as TWN-VEW-009 tells the hero (cross-lane). Lifted with MCL-STUB-103, by the task that builds the quest log"
 # epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---

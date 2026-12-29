@@ -6062,6 +6062,127 @@ original = [
     { form = "guard-3", at = "SEERHUT:45:6", printf = ["what"] },
 ]
 
+# A quest's row in the quest log (0x574070 a Seer's Hut's, 0x572D60 a Quest Guard's; E24 L9): SeerHut.txt's
+# "log" record 5 x type + 1, a form by the seer's or the guard's variant (its column), with the
+# quest's list (its vtable +0x18) and a hut's seer. Type 9's (belong to a player) is empty: such a quest is in no
+# log (0x52E513).
+
+[[key]]
+id = "map.quest-log.1"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:6:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:6:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:6:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:6:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:6:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:6:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.2"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:11:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:11:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:11:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:11:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:11:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:11:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.3"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:16:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:16:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:16:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:16:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:16:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:16:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.4"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:21:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:21:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:21:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:21:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:21:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:21:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.5"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:26:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:26:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:26:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:26:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:26:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:26:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.6"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:31:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:31:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:31:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:31:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:31:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:31:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.7"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:36:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:36:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:36:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:36:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:36:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:36:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.8"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:41:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:41:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:41:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:41:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:41:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:41:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.9"
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:46:1" },
+    { form = "seer-2", at = "SEERHUT:46:2" },
+    { form = "seer-3", at = "SEERHUT:46:3" },
+    { form = "guard-1", at = "SEERHUT:46:4" },
+    { form = "guard-2", at = "SEERHUT:46:5" },
+    { form = "guard-3", at = "SEERHUT:46:6" },
+]
+
 # The owners' and contents' names (E24 M3 T6a2b). Only the map viewer lists them.
 # A Keymaster's colour (TentColr.txt, `keymaster_colour_names` 0x6A7520 as 0x5B9880 loads it).
 [[family]]

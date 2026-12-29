@@ -3,7 +3,9 @@
 //! dug (`tile_diggable` 0x4FCCF0, GENRLTXT 331) and, where the hint shows an object's guards (a
 //! mine's to every viewer, ADV-OWN-003; a creature bank's to a team that visited it, ADV-BNK-006),
 //! each of their kinds with the size word of its count (`army_description_text` 0x40ABE0 with its
-//! argument set), where the hint names one kind alone. Never a count.
+//! argument set), where the hint names one kind alone. Never a count. And the seer of a Seer's Hut
+//! the player visited, also once its quest is done (`seer_hut_popup_text` 0x5743E0: the record's bit
+//! of the player and its name; the quest log tells it with a quest still held alone, ADV-QST-014).
 
 use alloc::vec::Vec;
 
@@ -23,6 +25,9 @@ pub struct TileGlance {
     /// The kinds of the guards the viewer's hint shows, in the order of their first stacks; empty
     /// without such guards.
     pub guards: Vec<GuardKind>,
+    /// The seer of the Seer's Hut visited from the tile, by its place among the 48 names
+    /// ([`super::QuestWords::seer`]), once a hero of the viewer visited it.
+    pub seer: Option<u8>,
 }
 
 /// A kind among an object's guards as the popup names it (ADV-INF-009).
@@ -55,7 +60,16 @@ impl AdventureState {
         seen.then(|| TileGlance {
             diggable: self.diggable(part, at),
             guards: object.map_or_else(Vec::new, |index| self.guard_kinds(part, viewer, index)),
+            seer: object.and_then(|index| self.seer_met(viewer, index)),
         })
+    }
+
+    /// The seer of the Seer's Hut at `index` that a hero of `viewer` visited, its quest held or
+    /// not; none for any other object.
+    fn seer_met(&self, viewer: PlayerId, index: usize) -> Option<u8> {
+        let place = self.map.quest_index(index)?;
+        let met = self.quest(index)?.visited_by(viewer);
+        self.quest_words(place).seer.filter(|_| met)
     }
 
     /// The kinds of the guards of the object at `index` that `viewer`'s hint shows

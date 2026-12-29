@@ -21,6 +21,7 @@ fn a_tile_tells_a_player_whether_it_can_be_dug_and_the_system_nothing() {
     let free = TileGlance {
         diggable: true,
         guards: vec![],
+        seer: None,
     };
     assert_eq!(asked(red, Pos::new(0, 0, 0)), Some(free));
     assert_eq!(asked(red, Pos::new(u16::MAX, 0, 0)), None);

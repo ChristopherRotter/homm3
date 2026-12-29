@@ -38,7 +38,7 @@ use crate::wire::{Query, WireU64};
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
 /// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145), the tavern's rumour
 /// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v161), what a
-/// tile tells beside the view (`h3_game::tile_glance`, v169).
+/// tile tells beside the view (`h3_game::tile_glance`, v171).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -261,7 +261,7 @@ pub fn glance(glance: h3_game::MonsterGlance) -> MonsterGlance {
     }
 }
 
-/// What a tile tells beside the view on the wire ([`TileGlance`], v169; E24 L3): the engine's.
+/// What a tile tells beside the view on the wire ([`TileGlance`], v171; E24 L3): the engine's.
 #[must_use]
 pub fn tile_glance(glance: &h3_game::TileGlance) -> TileGlance {
     TileGlance {
@@ -272,6 +272,7 @@ pub fn tile_glance(glance: &h3_game::TileGlance) -> TileGlance {
                 count_word: kind.count_word,
             })
             .collect(),
+        seer: glance.seer,
     }
 }
 

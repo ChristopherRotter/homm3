@@ -411,7 +411,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 43,
             query: game::GameQuery::TownScreen { town: 2 },
         },
-        // E24 L3 (v169).
+        // E24 L3 (v171).
         ClientMessage::GameQuery {
             seq: 44,
             query: game::GameQuery::Tile {
@@ -1694,6 +1694,22 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                 },
                                 formation: game::Formation::Tight,
                                 tactics: true,
+                                // v169 (E24 L5): its owner's quest log.
+                                quests: vec![game::QuestLogEntry {
+                                    object_type: 83,
+                                    anchor: game::Pos {
+                                        x: 3,
+                                        y: 4,
+                                        level: 0,
+                                    },
+                                    mission: game::QuestMission::Level { level: 12 },
+                                    deadline: Some(28),
+                                    reward: None,
+                                    // v170 (E24 L9): its variant and its seer.
+                                    variant: 2,
+                                    seer: Some(47),
+                                    hero: None,
+                                }],
                             },
                         },
                         game::AllyHero {
@@ -1726,7 +1742,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 screen: None,
             },
         },
-        // E24 L3 (v169): a tile beside the view, one with guards and none.
+        // E24 L3 (v171): a tile beside the view, one with guards and none.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 45,
@@ -1742,6 +1758,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         creature: 13,
                         count_word: 4,
                     }],
+                    seer: Some(47),
                 }),
             },
         },

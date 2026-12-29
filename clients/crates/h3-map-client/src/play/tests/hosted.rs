@@ -20,7 +20,8 @@ use crate::window::before::close_open;
 use crate::window::{Session, settled};
 use crate::{
     altar, altar_play, army_play, book_play, files, hero_play, hill_fort_play, market_play,
-    meeting_play, recruit_play, tavern_play, thieves_play, town_play, university_play, world_play,
+    meeting_play, quest_play, recruit_play, tavern_play, thieves_play, town_play, university_play,
+    world_play,
 };
 use h3_map_view::popup::{PopupAsked, PopupOf, Stand};
 use h3_render::Bugs;
@@ -62,7 +63,7 @@ pub(super) struct Hosts {
 pub(super) const UP: Option<[i32; 2]> = Some([0, -1]);
 pub(super) const EAST: Option<[i32; 2]> = Some([1, 0]);
 
-pub(super) const WINDOWS: [Hosts; 13] = [
+pub(super) const WINDOWS: [Hosts; 14] = [
     Hosts {
         name: "army",
         text: GARRISON,
@@ -140,6 +141,12 @@ pub(super) const WINDOWS: [Hosts; 13] = [
         text: CASTER,
         step: None,
         opens: world,
+    },
+    Hosts {
+        name: "quests",
+        text: CASTER,
+        step: None,
+        opens: quests,
     },
 ];
 
@@ -336,6 +343,20 @@ fn sacrifices<'s>(
     };
     altar_play::Hosted::open(s, laying, (true, drawn.keys))
         .map(|d| Box::new(d) as Box<dyn Attended + 's>)
+}
+
+fn quests<'s>(
+    drawn: &'s Drawn<'s>,
+    s: &'s mut dyn Session,
+    _hero: u16,
+) -> Result<Box<dyn Attended + 's>, String> {
+    let fixed = quest_play::Fixed {
+        layout: drawn.layout,
+        archives: drawn.archives,
+        catalogue: drawn.texts,
+        bugs: Bugs::Fixed,
+    };
+    quest_play::Hosted::open(s, fixed).map(|d| Box::new(d) as Box<dyn Attended + 's>)
 }
 
 /// The view of the world over a map of its own (`crate::world_play::tests`), its tables the test's
@@ -558,9 +579,9 @@ fn popup(window: &mut dyn Attended) -> Option<(i32, i32)> {
     })
 }
 
-/// The windows whose situations give a right press nothing to hold (a Trading Post's screens and
-/// the view of the world have no popup).
-const NO_POPUP: [&str; 2] = ["market", "world"];
+/// The windows whose situations give a right press nothing to hold (a Trading Post's screens, the
+/// view of the world and the quest log have no popup).
+const NO_POPUP: [&str; 3] = ["market", "world", "quests"];
 
 #[test]
 fn a_held_popup_hides_the_cursor_until_the_right_button_s_release_or_the_left_button() {

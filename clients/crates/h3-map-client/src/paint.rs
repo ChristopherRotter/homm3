@@ -3606,13 +3606,16 @@ impl<'a> Painter<'a> {
         }
     }
 
-    /// A tile's popup `told` laid out at `stand` (E24 L3).
+    /// A tile's popup `told` laid out at `stand` (E24 L3), the heroes' own names `names` or, without
+    /// them, the map's as the painter holds them.
     pub(crate) fn popup_tile(
         &mut self,
+        names: Option<&BTreeMap<u8, String>>,
         told: &TileText,
         stand: Stand,
     ) -> Result<MessageBox, String> {
-        let text = popup::text::tile(&self.art.hero_names, &self.assets.tables.texts, told);
+        let names = names.unwrap_or(&self.art.hero_names);
+        let text = popup::text::tile(names, &self.assets.tables.texts, told);
         let laid = self.held(&text)?;
         Ok(popup::text::tile_at((*laid).clone(), stand))
     }
@@ -3727,7 +3730,7 @@ impl<'a> Painter<'a> {
                     };
                     let hint = |tile: &Tile, _| hover.map_or(Hint::Empty, |h| h.hint_of(tile));
                     let told = self.tile_text(&of, *diggable, guards, hint);
-                    Some(self.popup_tile(&told, stand)?)
+                    Some(self.popup_tile(None, &told, stand)?)
                 }
                 _ => None,
             },
@@ -4345,7 +4348,11 @@ impl<'a> Painter<'a> {
                 // the flag at the walk's end.
                 Visited::Flagged { flag } => found.flag = Some((o, flag)),
                 // An object taken and nothing else built (E24 M4 T6): taken from beside, no box.
-                Visited::Taken => found.taken = Some(o),
+                // Since E24 L1 with what its events give.
+                Visited::Taken { gain } => {
+                    found.taken = Some(o);
+                    found.gain = gain;
+                }
                 // Live, level-ups and nothing else built (E24 M5 T4b, design §5.27: the Tree of
                 // Knowledge's free level): no box, the levels after what the panels show.
                 Visited::Levels { gain } => found.gain = gain,

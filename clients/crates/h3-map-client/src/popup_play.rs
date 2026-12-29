@@ -10,7 +10,7 @@
 //! level-up's offer's description.
 
 use h3_map_view::creature::Sources;
-use h3_map_view::engine::{Creatures, popups as view_popups};
+use h3_map_view::engine::{self, Creatures, popups as view_popups};
 use h3_map_view::hero;
 use h3_map_view::hover::Hover;
 use h3_map_view::layout::AdventureLayout;
@@ -114,7 +114,9 @@ pub(crate) fn lay(
                 &glance,
                 asked,
             );
-            Ok(Some(painter.popup_tile(&told, asked.stand)))
+            // The names as the view gives them now: a quest just visited names a hero never seen.
+            let names = engine::hero_names(&view);
+            Ok(Some(painter.popup_tile(Some(&names), &told, asked.stand)))
         }
         PopupOf::Town(_) | PopupOf::Garrison(_) => {
             Ok(Some(town_or_garrison(s, &view, fixed, painter, asked)))
@@ -142,13 +144,14 @@ fn tile_text(
     let guards = view_popups::kinds(&glance.guards, &creatures);
     painter.tile_text(of, glance.diggable, guards, |tile, at| {
         hover.map_or_else(Default::default, |hover| {
-            view_popups::hint(
+            let hint = view_popups::hint(
                 view,
                 (s.rules(), &creatures, picks),
                 (painter.art(), hover),
                 (tile, at),
                 asked.selected,
-            )
+            );
+            view_popups::met(hint, glance.seer)
         })
     })
 }
@@ -172,9 +175,7 @@ fn town_or_garrison(
             return Ok(towns::garrison((quick, art), texts, &facts, asked.stand));
         }
         PopupOf::Town(TownOf::Map(object)) => view_popups::town_of(view, painter.art(), object),
-        PopupOf::Town(TownOf::Listed(place)) => {
-            (h3_map_view::engine::viewer_towns(view).get(place)).copied()
-        }
+        PopupOf::Town(TownOf::Listed(place)) => engine::viewer_towns(view).get(place).copied(),
         _ => None,
     };
     let town = town.ok_or("no such town in the view")?;

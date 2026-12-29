@@ -594,6 +594,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         question: &question,
         upgrade: &asks,
         split: &layout.split,
+        quests: &layout.quest_log,
         quick: (&layout.hero_quick_view, &map_tables.map.status),
         told: &told,
         player: 0,

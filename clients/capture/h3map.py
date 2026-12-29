@@ -191,6 +191,15 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       square masked when kept); closed: the hero's skills and the treasury after. `ok`,
       `CHANGED`, `new`; `--record` and `--drawn` as recruit's. <dir> defaults to
       clients/out/university.
+  h3map.py quest-log [--only <id>] [--out <dir>] [--record] [--drawn]
+      the quest log (E24 L9; clients/map/quest-log/set.toml; h3quests.py; the runbook's "The quest
+      log"): each recording's situation staged, the engine's draws (ours' first lines: each
+      quest's text variant and seer) written into the original's quests, the log opened from the
+      adventure screen's button or key (after a real visit, which lights it), the hero screen or
+      the meeting, the clock frozen, then the entry's inputs (`h3-map-view quest-log`'s; a spot
+      `ok`, `row:<i>` or a point from the box's corner). The screen compared inside the box but
+      where the background is clear; closed: back on what it lay over. `--record` and `--drawn` as
+      recruit's. <dir> defaults to clients/out/quest-log.
   h3map.py hill-fort [--only <id>] [--out <dir>] [--record] [--drawn]
       a Hill Fort's window (E24 M6 T6e; clients/map/hill-fort/set.toml; h3hillfort.py; the
       runbook's "The Hill Fort"): each recording's situation staged, Red's one hero stepped by
@@ -2860,6 +2869,10 @@ def run_drawn(rest):
         hf_failed, hf_broken = h3hillfort.drawn(sys.modules[__name__], base / "hill-fort", record)
         failed += hf_failed
         broken += hf_broken
+        import h3quests  # E24 L9: the quest log (h3quests.py)
+        ql_failed, ql_broken = h3quests.drawn(sys.modules[__name__], base / "quest-log", record)
+        failed += ql_failed
+        broken += ql_broken
         import h3start  # E24 M6 T9: a new game's artifact bonus (h3start.py)
         st_failed, st_broken = h3start.drawn(sys.modules[__name__], base / "start", record)
         failed += st_failed
@@ -8912,6 +8925,9 @@ def main(args):
         return run_university(args[1:])
     if args[:1] == ["hill-fort"]:
         return h3hillfort.run(sys.modules[__name__], args[1:])
+    if args[:1] == ["quest-log"]:  # E24 L9 (h3quests.py)
+        import h3quests
+        return h3quests.run(sys.modules[__name__], args[1:])
     if args[:1] == ["start"]:  # E24 M6 T9 (h3start.py)
         import h3start
         return h3start.run(sys.modules[__name__], args[1:])

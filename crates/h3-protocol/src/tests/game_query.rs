@@ -220,7 +220,7 @@ fn a_monster_query_answers_each_heros_owner_by_the_engine_at_the_start_of_the_go
 // covers: ADV-INF-009
 #[test]
 fn a_tile_query_answers_the_engines_glance_at_the_start_of_the_golden_replays() {
-    // E24 L3 (v169): a player asks about every object's anchor and the tile left of it; the wire's
+    // E24 L3 (v171): a player asks about every object's anchor and the tile left of it; the wire's
     // answer is the engine's own.
     let (mut asked, mut dug, mut guarded) = (0, 0, 0);
     golden(|name, rules, setup, replay| {
@@ -238,6 +238,7 @@ fn a_tile_query_answers_the_engines_glance_at_the_start_of_the_golden_replays() 
                     TileGlance {
                         diggable: glance.diggable,
                         guards: glance.guards.iter().map(kind).collect(),
+                        seer: glance.seer,
                     }
                 });
                 asked += usize::from(wire.is_some());
@@ -260,6 +261,7 @@ fn a_tile_query_answers_the_engines_glance_at_the_start_of_the_golden_replays() 
             creature: CreatureTypeId::from_raw(5),
             count_word: 3,
         }],
+        seer: Some(7),
     };
     let wire = TileGlance {
         diggable: false,
@@ -267,6 +269,7 @@ fn a_tile_query_answers_the_engines_glance_at_the_start_of_the_golden_replays() 
             creature: 5,
             count_word: 3,
         }],
+        seer: Some(7),
     };
     assert_eq!(tile_glance_wire(&engine), wire);
 }
@@ -1087,6 +1090,7 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         },
         formation: h3_content::Formation::Tight,
         tactics: true,
+        quests: super::game::every_quest(),
     });
     let visitor = hero(h3_game::AllySeen::Visitor { stacks, book: true });
     let screen = h3_game::TownScreenView {
@@ -1102,6 +1106,11 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         merchants: None,
         allies: vec![view, visitor],
     };
+    let quests = map::game::observation(&super::game::every_game_part(
+        None,
+        h3_game::MonthKind::Normal,
+    ))
+    .quests;
     let artifact = |artifact, spell| Artifact { artifact, spell };
     let stacks = vec![StackFacts {
         slot: 2,
@@ -1141,8 +1150,11 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         },
         formation: Formation::Tight,
         tactics: true,
+        quests: quests.clone(),
     });
     let visitor = hero(AllySeen::Visitor { stacks, book: true });
+    // The owner's quest log (v169, E24 L5): each entry as the viewer's own log has it.
+    assert_eq!(quests.len(), 11);
     assert_eq!(town_screen(&screen).allies, [held, visitor]);
 }
 
