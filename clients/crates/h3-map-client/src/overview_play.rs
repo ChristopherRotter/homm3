@@ -39,8 +39,8 @@ use h3_map_view::tables::ViewArt;
 use h3_map_view::town::panel::TownLayout;
 use h3_map_view::town::{Table, played};
 use h3_protocol::wire::game::{
-    Amount, Answer as WireAnswer, GameCommand, GameManifest, GameObservation, HireAnswer,
-    TownCommand, TownScreen,
+    AllyHero, AllySeen, Amount, Answer as WireAnswer, GameCommand, GameManifest, GameObservation,
+    HireAnswer, TownCommand, TownScreen,
 };
 use h3_render::Bugs;
 use h3_render::screen::Screen;
@@ -142,6 +142,27 @@ enum Fade {
     Map(u8),
     Window(u8),
     Black,
+}
+
+/// The ally's hero `ally`, a visitor, as its hero screen shows it: as a garrison hero's
+/// ([`AllySeen::Held`]).
+fn whole(ally: &AllyHero) -> AllyHero {
+    let mut whole = ally.clone();
+    if let AllySeen::Visitor { screen, .. } = &ally.seen {
+        let screen = screen.clone();
+        whole.seen = AllySeen::Held {
+            level: screen.level,
+            experience: screen.experience,
+            skills: screen.skills,
+            worn: screen.worn,
+            backpack: screen.backpack,
+            mana: screen.mana,
+            facts: screen.facts,
+            formation: screen.formation,
+            tactics: screen.tactics,
+        };
+    }
+    whole
 }
 
 fn view(s: &dyn Session) -> Result<GameObservation, String> {
@@ -475,7 +496,7 @@ impl<'a> Overview<'a> {
             Answer::Hero(hero) => {
                 let ally = self.screens.iter().find_map(|(town, screen)| {
                     let ally = screen.allies.iter().find(|a| a.hero == hero)?;
-                    Some((*town, ally.clone()))
+                    Some((*town, whole(ally)))
                 });
                 match HeroScreen::open_told(&*s, self.fixed.hero(), hero, ally) {
                     Ok(screen) => {

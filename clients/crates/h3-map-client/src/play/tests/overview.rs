@@ -19,6 +19,8 @@ use crate::window::Session;
 
 const FEW: &str = include_str!("../../../../../map/overview/overview-few.toml");
 const FULL: &str = include_str!("../../../../../map/overview/overview-full.toml");
+/// Blue's Knight on the entrance of its ally Red's Castle.
+const ALLY: &str = include_str!("../../../../../map/town/situations/castle-ally.toml");
 const RED: PlayerId = PlayerId::new(0);
 /// Past the window's fades.
 const SHOWN: u64 = BEGAN + 1_000;
@@ -204,5 +206,43 @@ fn what_it_opens_shows_over_it_and_its_page_is_kept() {
         assert_eq!(window.memory().page, Page::Towns);
         let again = Overview::open(s, kingdom(drawn), window.memory(), SHOWN).unwrap();
         assert_eq!(again.memory(), window.memory());
+    });
+}
+
+#[test]
+fn an_ally_s_visitor_s_portrait_opens_its_hero_screen_which_changes_nothing() {
+    // 0x51F523 tests no owner, where the town's own screen opens none (TWN-VEW-009).
+    with_game(ALLY, "overview-ally", UNLIMITED, |drawn, s| {
+        assert_eq!(s.tick(BEGAN), Ok(true));
+        let memory = Memory {
+            page: Page::Towns,
+            tops: [0; 2],
+        };
+        let mut window = opened(s, kingdom(drawn), memory);
+        let town = &window.model().kingdom().towns[0];
+        let visitor = town.heroes[1].clone().unwrap();
+        assert!(!visitor.own);
+        assert_eq!(town.armies[1].iter().flatten().count(), 2);
+        let bare = picture(&mut window);
+        click(&mut window, s, Open::row_item(0, id::VISITOR));
+        assert!(
+            !told(&window.lines, "the hero screen:"),
+            "{:?}",
+            window.lines
+        );
+        let over = picture(&mut window);
+        assert_ne!(over, bare);
+        // Its stack pressed twice: its dialog, whose Dismiss takes nothing.
+        let before = s.view();
+        for _ in 0..2 {
+            for down in [true, false] {
+                let at = (108, 524);
+                window.input(s, &point(at), SHOWN);
+                window.input(s, &Input::Event(Event::Click { down, at }, None), SHOWN);
+            }
+        }
+        assert_ne!(picture(&mut window), over);
+        assert!(!told(&window.lines, "taken"), "{:?}", window.lines);
+        assert_eq!(s.view(), before);
     });
 }

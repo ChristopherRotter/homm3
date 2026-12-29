@@ -56,7 +56,16 @@ fn seen(
             assert_eq!((*formation, *tactics), (on.formation, on.tactics));
             None
         }
-        AllySeen::Visitor { stacks, book } => {
+        AllySeen::Visitor {
+            stacks,
+            book,
+            screen,
+        } => {
+            // What its hero screen shows, the Kingdom Overview's portrait's.
+            assert_eq!(own.details.as_ref(), Some(&screen.details));
+            assert_eq!(own.facts.as_ref(), Some(&screen.facts));
+            let own_flags = (on.formation, on.tactics);
+            assert_eq!((screen.formation, screen.tactics), own_flags);
             // The tests' towns give no morale and no luck: the owner's own numbers.
             assert_eq!(Some(stacks), own.facts.as_ref().map(|facts| &facts.stacks));
             Some(*book)
@@ -78,14 +87,14 @@ fn an_ally_s_visitor_is_told_to_the_town_s_owner_alone_while_it_stands_there() {
     let mut game = visited(&rules, true);
     let allies = told((&rules, &game), RED, T0);
     assert_eq!(allies.iter().map(|a| a.id).collect::<Vec<_>>(), [BLUE_HERO]);
-    // Its army and its stacks' numbers alone: its portrait opens no hero screen for red, so neither
-    // its details nor its book; it wears a book, so the guild offers none.
+    // Its army, its stacks' numbers and what its hero screen shows, which the Kingdom Overview's
+    // portrait opens, its book with it; it wears a book, so the guild offers none.
     assert_eq!(seen((&rules, &game), &allies[0], BLUE), Some(false));
     let open = town_command(TownCommand::Open { town: T0 });
     run(&rules, &mut game, RED, open).unwrap();
     let book = game.book_spells(&rules, BLUE, BLUE_HERO);
-    assert!(book.is_some_and(|book| !book.is_empty()));
-    assert_eq!(game.book_spells(&rules, RED, BLUE_HERO), None);
+    assert!(book.as_ref().is_some_and(|book| !book.is_empty()));
+    assert_eq!(game.book_spells(&rules, RED, BLUE_HERO), book);
     // On blue's turn too; red's hero to nobody at red's own town.
     assert_eq!(told((&rules, &game), BLUE, T0), []);
     end_turn(&rules, &mut game, RED);
@@ -97,6 +106,7 @@ fn an_ally_s_visitor_is_told_to_the_town_s_owner_alone_while_it_stands_there() {
     };
     run(&rules, &mut game, BLUE, GameCommand::Adventure(away)).unwrap();
     assert_eq!(told((&rules, &game), RED, T0), []);
+    assert_eq!(game.book_spells(&rules, RED, BLUE_HERO), None);
 }
 
 // covers: TWN-VEW-009, TWN-GLD-007
@@ -151,7 +161,8 @@ fn an_ally_s_town_tells_its_garrison_hero_whole_at_the_visit_and_its_owner_the_v
     let owner = told((&rules, &game), BLUE, T1);
     assert_eq!(owner.iter().map(|a| a.id).collect::<Vec<_>>(), [RED_HERO]);
     assert_eq!(seen((&rules, &game), &owner[0], RED), Some(false));
-    assert_eq!(game.book_spells(&rules, BLUE, RED_HERO), None);
+    let visitor_s = game.book_spells(&rules, BLUE, RED_HERO);
+    assert_eq!(visitor_s, game.book_spells(&rules, RED, RED_HERO));
     // The visit over, no hero of the town's is told to red.
     step(&rules, &mut game, BESIDE_T1);
     assert_eq!(told((&rules, &game), RED, T1), []);

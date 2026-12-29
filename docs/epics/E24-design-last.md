@@ -120,7 +120,9 @@ for the right:
   spell points, the specialty: the hero screen's texts, the last four **without their pictures**; an artifact its description
   (y 28), the Spell Book `spell_book_dialog`'s kind 2 (to look at).
 - A town's: its picture answers 2, the window closes and `adventure_command` opens that town's screen; both portraits their
-  hero screens; a garrison's stack the creature dialog with the town (its Upgrade the town's alone, never the garrison
+  hero screens, **an ally's visitor's too** (0x51F523 tests no owner; the town's own screen opens none): so the engine tells
+  the town's owner what it shows (`AllySeen::Visitor`'s `AllyScreen`, protocol v169; TWN-VEW-009), read-only as an ally's
+  garrison hero's (MCL-QUIRK-200); a garrison's stack the creature dialog with the town (its Upgrade the town's alone, never the garrison
   hero's specialty: `overview::upgrade`), dismissed when no garrison hero leads it or it is not his last; **the visitor's with
   its Dismiss always, his last stack's too** (0x51F683: ADV-QUIRK-73; the engine refuses it, the fixed profile offers none);
   what a dwelling or the Portal has: the left the hire (`recruit_dialog_init_town`), the right its popup; a growth nothing.

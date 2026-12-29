@@ -102,7 +102,7 @@ fn an_ally_s_visitor_s_portrait_opens_nothing_its_quick_view_and_dialogs_are_hel
         assert_eq!(told_hero.army.len(), 2);
         assert!(matches!(
             told_hero.seen,
-            AllySeen::Visitor { book: true, ref stacks } if stacks.len() == 2
+            AllySeen::Visitor { book: true, ref stacks, .. } if stacks.len() == 2
         ));
         let (chain, kit, halls) = drawn.opened(viewed, &screens);
         assert_eq!(chain.item.heroes, [None, Some(hero)]);

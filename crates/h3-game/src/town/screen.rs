@@ -76,14 +76,17 @@ pub struct AllyHeroView {
 /// What the town screen shows of an ally's hero beside its army, by its bar (TWN-VEW-009).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AllySeen {
-    /// The visitor of the asking player's own town: its portrait opens no hero screen (the original
-    /// only selects one not the viewing player's), its quick view is the map's.
+    /// The visitor of the asking player's own town: its portrait opens no hero screen on the town's
+    /// (the original only selects one not the viewing player's), its quick view is the map's; on the
+    /// Kingdom Overview's row of the town it opens it (0x51F523, no owner's test).
     Visitor {
         /// Each stack's numbers with the hero and the town: its dialog's under the right button.
         stacks: Vec<StackFacts>,
         /// Whether the town's Mage Guild offers it a spell book for the asking player's gold
         /// (TWN-GLD-007: it wears none, the guild stands).
         book: bool,
+        /// What its hero screen shows.
+        screen: AllyScreen,
     },
     /// The garrison hero of an ally's town a hero of the asking player's visits: its portrait opens
     /// its hero screen.
@@ -99,6 +102,20 @@ pub enum AllySeen {
         /// Its tactics flag.
         tactics: bool,
     },
+}
+
+/// An ally's hero as its hero screen shows it (TWN-VEW-009): what [`AllySeen::Held`] tells of a
+/// garrison hero, of a visitor (E24 L10: the Kingdom Overview's portrait).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AllyScreen {
+    /// Its details, as [`AllySeen::Held`]'s.
+    pub details: Arc<HeroDetails>,
+    /// Its facts as its owner has them (GAM-HER-004).
+    pub facts: HeroFacts,
+    /// Its battle formation.
+    pub formation: Formation,
+    /// Its tactics flag.
+    pub tactics: bool,
 }
 
 /// The garrison hero of `player`'s ally in `town`, its owner's own, visited by a hero of
@@ -117,13 +134,20 @@ fn visiting_ally(state: &GameState, player: PlayerId, town: TownId) -> Option<&H
         .filter(|on| own && on.owner != player && adventure.allied(on.owner, player))
 }
 
-/// The ally's hero `hero` where a town's screen opens its hero screen for `player` (TWN-VEW-009,
-/// [`AllySeen::Held`]): its spell book is opened from it (GAM-SPL-002).
+/// The ally's hero `hero` where a town's screen or the Kingdom Overview's row of it opens its hero
+/// screen for `player` (TWN-VEW-009, [`AllySeen`]): its spell book is opened from it (GAM-SPL-002).
 // rule: TWN-VEW-009
 pub(crate) fn shown_ally(state: &GameState, player: PlayerId, hero: HeroId) -> Option<&HeroOnMap> {
     (0..state.towns().len())
         .filter_map(|town| u16::try_from(town).ok())
-        .filter_map(|town| held_ally(state, player, TownId::new(town)))
+        .map(TownId::new)
+        .flat_map(|town| {
+            [
+                held_ally(state, player, town),
+                visiting_ally(state, player, town),
+            ]
+        })
+        .flatten()
         .find(|on| on.id == hero)
 }
 
@@ -160,12 +184,28 @@ fn allies(
         let siege = h3_towns::siege(record, part);
         let given = (siege.morale(), siege.luck());
         let told = of(on).zip(stacks_in_town(state, rules, on, given));
-        told.map(|(details, stacks)| {
+        let told = told.zip(hero_facts_of(state, rules, on.id));
+        told.map(|((details, stacks), facts)| {
             // rule: TWN-GLD-007
             let book = h3_towns::check_spell_book(record, part).is_ok()
                 && h3_heroes::spell_book(core).is_some()
                 && !h3_heroes::wears_spell_book(&details, core);
-            view(on, details.hero_type, AllySeen::Visitor { stacks, book })
+            let hero_type = details.hero_type;
+            let screen = AllyScreen {
+                details,
+                facts,
+                formation: on.formation,
+                tactics: on.tactics,
+            };
+            view(
+                on,
+                hero_type,
+                AllySeen::Visitor {
+                    stacks,
+                    book,
+                    screen,
+                },
+            )
         })
     });
     held.into_iter().chain(visitor).collect()

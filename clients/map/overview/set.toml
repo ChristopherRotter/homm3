@@ -11,8 +11,8 @@
 id = "heroes"
 situation = "overview-full"
 steps = [
-    "shot:open", "hover:0:portrait", "shot:portrait", "hover:0:army:3", "shot:stack",
-    "hover:0:worn:1", "shot:worn", "hover:0:skill:2", "shot:skill", "hover:0:primary:1",
+    "shot:open", "hover:0:portrait", "shot:portrait", "hover:3:army:3", "shot:stack",
+    "hover:3:worn:1", "shot:worn", "hover:3:skill:2", "shot:skill", "hover:0:primary:1",
     "shot:primary", "hover:0:luck", "shot:luck", "hover:0:morale", "shot:morale",
     "hover:0:experience", "shot:experience", "hover:0:mana", "shot:mana", "hover:0:specialty",
     "shot:specialty", "hover:0:equipped", "shot:equipped", "hover:0:misc", "shot:misc",
@@ -50,8 +50,8 @@ exit = "The exit has no text."
 id = "artifacts"
 situation = "overview-full"
 steps = [
-    "click:0:misc", "shot:misc", "hover:0:worn:5", "shot:misc-hover", "click:0:backpack",
-    "shot:backpack", "hover:0:carried:2", "shot:carried-hover", "click:0:on", "shot:seven-on",
+    "click:3:misc", "shot:misc", "hover:3:worn:5", "shot:misc-hover", "click:3:backpack",
+    "shot:backpack", "hover:3:carried:2", "shot:carried-hover", "click:3:on", "shot:seven-on",
     "click:2:backpack", "shot:twelve", "click:2:on", "shot:twelve-on", "click:2:back",
     "click:2:back", "shot:twelve-back", "press:2:on", "shot:pressed", "park", "shot:dragged",
     "release", "shot:released", "click:2:equipped", "shot:equipped", "click:2:backpack",
@@ -77,7 +77,7 @@ id = "scroll"
 situation = "overview-full"
 open = "key"
 steps = [
-    "shot:open", "key:End", "shot:end", "key:Home", "shot:home", "click:12,470", "shot:down",
+    "shot:open", "key:End", "shot:end", "key:Home", "shot:home", "click:12,478", "shot:down",
     "key:PageDown", "shot:page-down", "key:PageUp", "shot:page-up", "press:12,30", "shot:drag",
     "hover:12,300", "shot:dragged", "release", "shot:dropped", "key:T", "shot:towns", "key:H",
     "shot:heroes",
@@ -103,8 +103,8 @@ steps = [
     "click:0:primary:0", "shot:primary", "click:ok", "click:0:luck", "shot:luck", "click:ok",
     "rpress:0:morale", "shot:morale-held", "rrelease", "click:0:experience", "shot:experience",
     "click:ok", "rpress:0:mana", "shot:mana-held", "rrelease", "click:0:specialty",
-    "shot:specialty", "key:Return", "shot:closed", "click:0:worn:1", "shot:worn", "click:ok",
-    "rpress:0:worn:2", "shot:worn-held", "rrelease", "rpress:0:equipped", "shot:equipped-held",
+    "shot:specialty", "key:Return", "shot:closed", "click:3:worn:1", "shot:worn", "click:ok",
+    "rpress:3:worn:2", "shot:worn-held", "rrelease", "rpress:0:equipped", "shot:equipped-held",
     "rrelease", "rpress:heroes", "shot:heroes-held", "rrelease", "rpress:towns",
     "shot:towns-held", "rrelease", "rpress:exit", "shot:exit-held", "rrelease",
     "click:resource:6", "shot:gold", "click:ok", "rpress:mine:3", "shot:mine-held", "rrelease",
@@ -135,9 +135,10 @@ id = "creatures"
 situation = "overview-full"
 steps = [
     "click:0:army:2", "shot:stack", "click:dismiss", "shot:question", "click:no", "shot:kept",
-    "click:dismiss", "click:yes", "shot:dismissed", "rpress:0:army:3", "shot:held", "rrelease",
-    "click:1:army:0", "shot:archers", "click:upgrade", "shot:upgrade", "click:yes",
-    "shot:upgraded", "click:2:army:0", "shot:alone", "click:ok", "shot:closed",
+    "click:dismiss", "click:yes", "shot:dismissed", "rpress:3:army:3", "shot:held", "rrelease",
+    "key:End",
+    "click:3:army:0", "shot:archers", "click:upgrade", "shot:upgrade", "click:yes",
+    "shot:upgraded", "click:0:army:0", "shot:alone", "click:ok", "shot:closed",
 ]
 [run.why]
 stack = "A stack's dialog at (119, 20) with its Dismiss."
@@ -155,8 +156,8 @@ closed = "Its OK."
 id = "over"
 situation = "overview-full"
 steps = [
-    "click:0:portrait", "shot:hero", "key:Return", "shot:back", "key:End", "click:3:misc",
-    "click:3:worn:8", "shot:book", "key:Escape", "shot:book-closed",
+    "click:0:portrait", "shot:hero", "key:Return", "shot:back", "key:End", "click:2:misc",
+    "click:2:worn:8", "shot:book", "key:Escape", "shot:book-closed",
 ]
 [run.why]
 hero = "The hero's screen over the window, its Dismiss disabled."
@@ -170,7 +171,7 @@ situation = "overview-full"
 steps = [
     "click:towns", "shot:open", "hover:0:town", "shot:town", "hover:0:visitor", "shot:visitor",
     "hover:0:garrison-hero", "shot:garrison-hero", "hover:0:garrison:0", "shot:garrison",
-    "hover:0:visiting:1", "shot:visiting", "hover:0:grown:0", "shot:grown", "hover:0:sold:1",
+    "hover:0:visiting:1", "shot:visiting", "hover:0:grown:0", "shot:grown", "hover:0:sold:8",
     "shot:sold", "hover:0:hall", "shot:hall", "hover:0:fort", "shot:fort", "hover:1:garrison:5",
     "shot:seven", "hover:1:slot", "shot:row", "key:End", "shot:end", "park", "shot:end-parked",
     "click:heroes", "shot:heroes",
@@ -219,8 +220,8 @@ grown-held = "A growth: nothing."
 id = "hire"
 situation = "overview-full"
 steps = [
-    "click:towns", "click:0:sold:0", "shot:hire", "click:322,430", "shot:most", "click:400,430",
-    "shot:hired", "click:2:sold:0", "shot:other", "click:478,430", "shot:cancelled",
+    "click:towns", "click:0:sold:0", "shot:hire", "click:308,345", "shot:most", "click:386,345",
+    "shot:hired", "click:2:sold:7", "shot:other", "click:464,345", "shot:cancelled",
 ]
 [run.why]
 hire = "The hire of a town's Pikemen over the window."
@@ -292,7 +293,7 @@ steps = [
     "hover:2:slot", "shot:next-row", "hover:0:portrait", "hover:3:slot", "shot:past-row",
     "click:flag-last", "shot:flag-last", "click:flag-on", "shot:flag-on", "click:flag-first",
     "shot:flag-first", "click:flag-on", "shot:flag-out", "click:flag-back", "shot:flag-back",
-    "click:12,470", "shot:bar",
+    "click:12,478", "shot:bar",
 ]
 [run.why]
 open = "Two rows; one kind of flag, its counts; no mine."
@@ -313,7 +314,7 @@ situation = "overview-few"
 steps = [
     "click:towns", "shot:open", "hover:0:portal-grown", "shot:grown", "hover:0:portal",
     "shot:portal", "rpress:0:portal", "shot:held", "rrelease", "click:0:portal", "shot:hire",
-    "click:478,430", "shot:cancelled",
+    "click:464,345", "shot:cancelled",
 ]
 [run.why]
 open = "A Dungeon with its Portal of Summoning: its creature after the dwellings', no growth's number."

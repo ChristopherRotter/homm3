@@ -4,10 +4,10 @@
 # seven stacks alone; a Rampart with a visitor from the start and every dwelling and its upgrade; a
 # Dungeon village; a Tower with its Capitol. Its heroes on the map, six (the garrison's in none):
 # the Overlord of every worn position, seven of the backpack, eight skills and seven stacks; Gelu
-# with his Archers; a Demoniac with a backpack of twelve, a stack alone and an experience of five
-# digits; a Warlock with a book. Nine kinds of flagged objects, eight mines. The rest the hero
-# screen's recordings' notes: experience below 1 000 but the Demoniac's (whose levels' draws each
-# game makes its own: its row is not compared).
+# with his Archers; a Demoniac with a backpack of twelve and a stack alone; a Warlock with a book.
+# Seven kinds of flagged objects and more, eight mines. The heroes' list goes by their types: the
+# Cleric (the visitor), the Druid, the Demoniac, the Overlord, the Warlock, Gelu. Experience below
+# 1 000 (TRAPS).
 size = 36
 terrain = "grass"
 explored = "start"

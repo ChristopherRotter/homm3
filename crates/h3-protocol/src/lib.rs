@@ -791,7 +791,9 @@ pub mod wire;
 ///
 /// v169 (E24 L10, the map client lane's sub-lane 1, `cross-lane` server; design-last §9.101): the
 /// player's day's income (GAM-RES-003), the Kingdom Overview's: `wire::game::GameQuery::Income`
-/// answered by `GameAnswer::Income` (amounts by resource).
+/// answered by `GameAnswer::Income` (amounts by resource). TWN-VEW-009: `AllySeen::Visitor`'s
+/// `screen` (`wire::game::AllyScreen`), what an ally's hero visiting the player's own town shows on
+/// its hero screen, which that window opens from its portrait; `GameQuery::Book` answers for it.
 pub const PROTOCOL_VERSION: u32 = 169;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when

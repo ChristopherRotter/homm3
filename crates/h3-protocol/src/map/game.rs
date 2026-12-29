@@ -45,21 +45,22 @@ use h3_kernel::handle::Handle;
 
 use crate::wire::WireU64;
 use crate::wire::game::{
-    Adventure, AdventureReveal, AllyHero, AllySeen, AltarItem, AltarStack, AltarWindow, Amount,
-    ArmyStack, ArmyTold, Artifact, ArtifactSale, Boat, BonusArtifact, Bonuses, Choice, ChoiceKind,
-    Conditions, CreatureCount, Decision, Defeat, DefeatReason, DetailsTold, EndReason, EndTown,
-    Formation, GameObservation, GameResult, GameReveal, Garrison, GarrisonHero, GarrisonStack,
-    Goal, GoalKind, Guards, GuardsSeen, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
-    Handicap, HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow,
-    HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget, HiredPart, Known,
-    KnownObject as WireKnownObject, LevelUp, ListedName, Loss, LossKind, LostView, Lot,
-    MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month,
-    ObeliskCount, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnLook, OwnMapHero, Patrol,
-    Pictures, Player, PlayerKind, Pos, PrimarySkill, QuestLogEntry, QuestMission, QuestMonster,
-    QuickFacts, ResourceChange, ResourceLot, RevealedArea, RevealedView, Reward, SaleLots, Score,
-    SkillLevel, SlotState, StackFacts, StartBonus, StockEntry, Summoned, TavernHero,
-    TavernHeroHead, TavernPart, ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, Trade,
-    TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory, VisitBonus, Week,
+    Adventure, AdventureReveal, AllyHero, AllyScreen, AllySeen, AltarItem, AltarStack, AltarWindow,
+    Amount, ArmyStack, ArmyTold, Artifact, ArtifactSale, Boat, BonusArtifact, Bonuses, Choice,
+    ChoiceKind, Conditions, CreatureCount, Decision, Defeat, DefeatReason, DetailsTold, EndReason,
+    EndTown, Formation, GameObservation, GameResult, GameReveal, Garrison, GarrisonHero,
+    GarrisonStack, Goal, GoalKind, Guards, GuardsSeen, GuildHero, GuildPart, GuildPlayer,
+    GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks,
+    HeroQuickView, HillFortRow, HillFortState, HillFortWindow, Hire, HireCreature, HireSeen,
+    HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp, ListedName, Loss,
+    LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow,
+    MeetingPart, Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind, OfferLevels,
+    OwnLook, OwnMapHero, Patrol, Pictures, Player, PlayerKind, Pos, PrimarySkill, QuestLogEntry,
+    QuestMission, QuestMonster, QuickFacts, ResourceChange, ResourceLot, RevealedArea,
+    RevealedView, Reward, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
+    StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
+    TownBuildings, TownOwnerFacts, Trade, TradeLot, TypeLook, UniversitySeen, UniversityVisit,
+    Victory, VisitBonus, Week,
 };
 
 mod command;
@@ -1336,18 +1337,56 @@ fn hero_details(d: &EngineDetails) -> HeroDetails {
     }
 }
 
+/// What an ally's hero's hero screen shows on the wire (TWN-VEW-009): its details but what the
+/// screen does not show (the levels last offered, the base primary skills, the spells), its facts,
+/// its formation and its tactics flag.
+fn ally_screen(
+    details: &EngineDetails,
+    facts: &h3_game::HeroFacts,
+    (formation, tactics): (EngineFormation, bool),
+) -> AllyScreen {
+    let HeroDetails {
+        level,
+        experience,
+        skills,
+        worn,
+        backpack,
+        mana,
+        ..
+    } = hero_details(details);
+    AllyScreen {
+        level,
+        experience,
+        skills,
+        worn,
+        backpack,
+        mana,
+        facts: hero_facts(facts),
+        formation: formation_of(formation),
+        tactics,
+    }
+}
+
 /// An ally's hero at a town on the wire ([`AllyHero`], v165; E24 M7 T9, TWN-VEW-009): the engine's
-/// [`h3_game::AllyHeroView`], a garrison hero's details but what its hero screen does not show (the
-/// levels last offered, the base primary skills, the spells).
+/// [`h3_game::AllyHeroView`], what its hero screen shows as [`ally_screen`] tells it.
 pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
     AllyHero {
         hero: view.id.raw(),
         hero_type: view.hero_type.raw(),
         army: view.army.iter().copied().map(army_stack).collect(),
         seen: match &view.seen {
-            h3_game::AllySeen::Visitor { stacks, book } => AllySeen::Visitor {
+            h3_game::AllySeen::Visitor {
+                stacks,
+                book,
+                screen,
+            } => AllySeen::Visitor {
                 stacks: stacks.iter().map(stack_facts).collect(),
                 book: *book,
+                screen: ally_screen(
+                    &screen.details,
+                    &screen.facts,
+                    (screen.formation, screen.tactics),
+                ),
             },
             h3_game::AllySeen::Held {
                 details,
@@ -1355,15 +1394,17 @@ pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
                 formation,
                 tactics,
             } => {
-                let HeroDetails {
+                let AllyScreen {
                     level,
                     experience,
                     skills,
                     worn,
                     backpack,
                     mana,
-                    ..
-                } = hero_details(details);
+                    facts,
+                    formation,
+                    tactics,
+                } = ally_screen(details, facts, (*formation, *tactics));
                 AllySeen::Held {
                     level,
                     experience,
@@ -1371,9 +1412,9 @@ pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
                     worn,
                     backpack,
                     mana,
-                    facts: hero_facts(facts),
-                    formation: formation_of(*formation),
-                    tactics: *tactics,
+                    facts,
+                    formation,
+                    tactics,
                 }
             }
         },

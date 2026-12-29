@@ -342,6 +342,29 @@ fn bit(faction: u16, original: u8) -> u64 {
     1 << at.unwrap()
 }
 
+/// What an ally's visitor's hero screen shows (E24 L10): of the first level, nothing worn.
+fn visitor_screen() -> h3_protocol::wire::game::AllyScreen {
+    h3_protocol::wire::game::AllyScreen {
+        level: 1,
+        experience: 60,
+        skills: Vec::new(),
+        worn: Vec::new(),
+        backpack: Vec::new(),
+        mana: 10,
+        facts: h3_protocol::wire::game::HeroFacts {
+            primary: [1; 4],
+            morale: 0,
+            luck: 0,
+            mana_max: 10,
+            morale_luck: Vec::new(),
+            stacks: Vec::new(),
+            alliance: false,
+        },
+        formation: h3_protocol::wire::game::Formation::Loose,
+        tactics: false,
+    }
+}
+
 /// A town screen's answer that tells nothing.
 fn answer() -> TownScreen {
     TownScreen {
@@ -603,6 +626,7 @@ fn an_ally_s_hero_on_an_own_town_s_entrance_shows_as_its_visitor() {
             seen: AllySeen::Visitor {
                 stacks: Vec::new(),
                 book: false,
+                screen: visitor_screen(),
             },
         }],
         ..answer()

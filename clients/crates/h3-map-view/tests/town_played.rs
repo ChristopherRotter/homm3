@@ -147,6 +147,29 @@ fn sources<'a>(map: &'a MapArt, creatures: &'a Creatures, texts: &'a Catalogue) 
     }
 }
 
+/// What an ally's visitor's hero screen shows (E24 L10): of the first level, nothing worn.
+fn visitor_screen() -> h3_protocol::wire::game::AllyScreen {
+    h3_protocol::wire::game::AllyScreen {
+        level: 1,
+        experience: 60,
+        skills: Vec::new(),
+        worn: Vec::new(),
+        backpack: Vec::new(),
+        mana: 10,
+        facts: h3_protocol::wire::game::HeroFacts {
+            primary: [1; 4],
+            morale: 0,
+            luck: 0,
+            mana_max: 10,
+            morale_luck: Vec::new(),
+            stacks: Vec::new(),
+            alliance: false,
+        },
+        formation: h3_protocol::wire::game::Formation::Loose,
+        tactics: false,
+    }
+}
+
 /// The town screen's tables of the repository (its factions' display pieces and companions).
 fn town_table() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
@@ -1235,6 +1258,7 @@ fn an_allys_hero_on_an_own_towns_entrance_is_its_visitor() {
         hero(AllySeen::Visitor {
             stacks: vec![facts.stacks[0]],
             book,
+            screen: visitor_screen(),
         })
     };
     let told = visitor(true);
@@ -1615,6 +1639,7 @@ fn an_ally_s_hero_s_stacks_show_the_answer_s_numbers() {
     let visitor = AllySeen::Visitor {
         stacks: vec![told],
         book: false,
+        screen: visitor_screen(),
     };
     played::lay_in(&mut visited, castle, &hero(900, visitor));
     let shown = stats(&visited, 900);
