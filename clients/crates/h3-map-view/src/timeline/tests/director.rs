@@ -326,7 +326,7 @@ fn a_records_answers_in_its_boxes() {
             Some(Answer::LevelUp {
                 offer: SkillOffer::Second,
             }),
-            [Action::Offer(1), Action::Up],
+            [Action::Offer(1), Action::BoxKey(Key::Ok)],
         ),
         (None, [Action::BoxKey(Key::Ok), Action::BoxKeyUp(Key::Ok)]),
     ] {

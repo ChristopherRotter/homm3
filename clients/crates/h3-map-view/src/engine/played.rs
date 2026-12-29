@@ -1362,8 +1362,8 @@ pub fn played_drawn(
                         sent.push((moves.len(), visit.hero, to));
                     } else if let Some(walk) = &mut open {
                         walk.end = Some(to);
-                    } else if let Some(end) = ends.get_mut(visit.walk) {
-                        *end = Some(to);
+                    } else {
+                        (ends.get_mut(visit.walk).into_iter()).for_each(|end| *end = Some(to));
                     }
                 }
                 if let (Some(jailed), Some(visit)) = (jailed, visits.last()) {

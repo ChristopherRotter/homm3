@@ -13,7 +13,7 @@
 //! - **End Turn**: its hotkey pressed and released.
 //! - **A box** (a find, a question, End Turn's question, the week's message, a level-up): its
 //!   answer when the record's next command is one (an offer's yes Enter, its no Escape, a level-up
-//!   its offer's key, *provisional*), else Enter (OK). Since E24 M4 T6 (the reviewer's R2-2) only
+//!   its offer's key, then Enter, *provisional*), else Enter (OK). Since E24 M4 T6 (the reviewer's R2-2) only
 //!   a box that takes an answer takes the record's (a question, a choice, a level-up, End Turn's
 //!   question: `Loop::asks`; a find's box before its question, Pandora's Box's map text, takes
 //!   Enter and leaves it), and a choice's answer is its picture clicked, then Enter (a chest's gold
@@ -172,8 +172,12 @@ pub fn direct(
             };
             match answer {
                 Some(Answer::LevelUp { offer }) => {
+                    // Its offer chosen, then its OK (before E24 L1's fix the OK came with the next look
+                    // at the box, which took the next level's answer first).
                     give(at, Action::Offer(usize::from(offer == SkillOffer::Second)));
-                    give(at.saturating_add(pace.hold), Action::Up);
+                    let ok = at.saturating_add(pace.hold);
+                    give(ok, Action::BoxKey(Key::Ok));
+                    give(ok.saturating_add(pace.hold), Action::BoxKeyUp(Key::Ok));
                 }
                 answer => {
                     let key = match answer {
