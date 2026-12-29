@@ -123,6 +123,14 @@ paths = [
     "docs/exe/structs.toml",
     # The sound ledger: a client task sets its sites' status (docs/exe/README.md).
     "docs/exe/sounds.toml",
+    # HotA's content is built by seven lanes side by side (E34 decision 13, the user, 2026-12-29):
+    # the pack, its gap-fill file, the generator's harvest (the rmg lane's R2), the survey they
+    # read by and add to, a log per batch.
+    "packs/hota/",
+    "crates/h3-harvest/src/hota/gapfill.toml",
+    "crates/h3-harvest/src/hota/rmg*",
+    "docs/rules/surveys/E34-hota.md",
+    "docs/epics/E34-log-*",
     # Each lane's queue, for its inbox only: a lane adds what another lane should learn about to
     # that lane's inbox itself, never its tasks (user, 2026-10-19; docs/08-work-process.md,
     # "Lanes"). The longest match makes these files common inside each lane's folder.
@@ -314,12 +322,12 @@ paths = [
 # reading of `HotA.dll`; `docs/exe/`'s files for the DLL are shared. From M2's T2a (released early
 # by the user, 2026-12-04, HTA-Q3) the `hota` pack and the harvest's `hota` module and examples,
 # which read `HotA.dat` and `HotA.lod` (E34 decision 9; the user's consent to that path in the
-# battle lane's `h3-harvest`). HotA's rules and clients are built by the domain lanes (decision 4).
+# battle lane's `h3-harvest`). HotA's rules and clients are built by the domain lanes (decision 4);
+# since decision 13 the pack and what the lanes write with it are common (above).
 [[lane]]
 name = "hota"
 code = "HTA"
 paths = [
-    "packs/hota/",
     "crates/h3-harvest/src/hota*",
     "crates/h3-harvest/examples/hota*",
     "docs/rules/surveys/E34*",

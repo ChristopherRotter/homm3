@@ -11,8 +11,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Portal, TWN-TPT-004; T92d Gelu's and Dracon's upgrade specialty, `creature_upgrade`), added
   `h3_pack_towns::compile_setup` and handed E09's open stubs on (decision 335): `TWN-STUB-8` E11;
   `-13`, `-25`, `-32` E12; `-18` E31; `-26` E24; `-28`, `-29` E34. The **inbox** was
-  worked off on 2026-12-28 (below) and is empty. **Next:** none queued; the user names the lane's next
-  work. Open for the lane: `TWN-Q53` (a seen hero's id tells its tavern
+  worked off on 2026-12-28 (below). **Next: E34's batch T**, HotA in towns (`docs/epics/E34-hota.md`),
+  released 2026-12-29 (E34 decision 13; the inbox's entry). Open for the lane: `TWN-Q53` (a seen hero's id tells its tavern
   history; recommended leave it; blocks nothing).
 - **Open pull requests:** none of the lane's own (T92's #1704 and #1705 merged 2026-12-15); the inbox
   sweep's combined one, branch `adventure/inbox-sweep-2026-12-28` (`cross-lane`), holds

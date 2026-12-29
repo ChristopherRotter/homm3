@@ -63,6 +63,10 @@ epic   = "E11"
 
 # --- adventure (ADV-STUB-<n>) ---
 
+# --- adventure-sub1, E34's maps (ADV-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
+
+# --- adventure-sub2, E34's rules on the map (ADV-STUB-200 to -299) ---
+
 # --- server (SRV-STUB-<n>) ---
 
 [[stub]]

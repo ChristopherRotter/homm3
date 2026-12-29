@@ -12,7 +12,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   decision 28. "More even than the original's" may be said of `sod:fair` on M alone, **and only with its caveat:** custom M maps leave
   more games undecided (22 and 23 % for 12 %), which lowers the spread; over the decided games alone the lead is 1.7 standard
   errors, not 2.6. On S it may not be said.
-- **Next:** nothing is refined; the user's word. Left for later, both change the custom maps and need new games: increment 5's trade
+- **Next: E34's batch R**, HotA's generator (`docs/epics/E34-hota.md`), released 2026-12-29 (E34 decision 13; the inbox's entry). Left for later, both change the custom maps and need new games: increment 5's trade
   for `faithful`'s large sizes, and half the measured armies in place of decision 18's estimate (T7d, 3). The verdict is run
   again by `h3 rmg games` and `--judge` (`E30-log-verdict.md`, "The commands"), about 15 hours of one thread.
 - **The E30 branches on GitHub** (backups without pull requests; the user allowed all of `e30/*`, 2026-12-22), each with its
