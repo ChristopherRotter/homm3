@@ -2882,6 +2882,8 @@ pub struct Loop {
     level_asked: Option<LevelAsked>,
     /// Space's revisit asked of the host (E24 M5 T4b, [`Loop::revisit_asked`]).
     revisit_asked: Option<RevisitAsked>,
+    /// The visits by Space of a record shown without a host taken so far ([`Loop::visit`]).
+    revisits: usize,
     /// A Shipyard's click asked of the host (E24 M6 T9, [`Loop::shipyard_asked`]), and the find of
     /// the one under way ([`Loop::shipyard_used`]).
     shipyard_asked: Option<ShipyardAsked>,
@@ -3875,6 +3877,7 @@ impl Loop {
             window_open: false,
             level_asked: None,
             revisit_asked: None,
+            revisits: 0,
             shipyard_asked: None,
             shipyard: None,
             battle_asked: None,
@@ -11070,7 +11073,14 @@ impl Loop {
     /// [`Loop::reselect`]). A hero lifted (after a step, a walk, a choice) is not. Then the
     /// object on the hero's tile is visited when the tile is an entrance (map_item +0xD bit 0x10,
     /// its class not 3: `visit_and_update` 0x4AAAA0 at 0x408E65): the engine's (M4, M5).
+    /// On a record shown without a host (E24 L1, the record player's) the visit is the record's
+    /// next by Space, its find by its key ([`crate::engine::REVISIT`]).
     fn visit(&mut self, t: u32) -> Result<(), Unplayable> {
+        let recorded = self.host.is_none() && self.moves.is_some();
+        let revisit = recorded.then(|| {
+            self.revisits += 1;
+            crate::engine::REVISIT + self.revisits - 1
+        });
         if self.hero.is_none() {
             return Ok(());
         }
@@ -11097,8 +11107,13 @@ impl Loop {
         ];
         match hover.current(at, Some(selection)) {
             Some(tile) if tile.entrance && tile.class != 3 => {
-                // Live, the engine's revisit (E24 M5 T4b, design §5.27).
+                // Live, the engine's revisit (E24 M5 T4b, design §5.27); a record's its own.
                 if self.hosted_revisit(t) {
+                    return Ok(());
+                }
+                if let Some(key) = revisit {
+                    let told = self.finds.iter().position(|f| f.walk == Some(key));
+                    self.revisited(t, told);
                     return Ok(());
                 }
                 self.unbuilt(Unplayable::Visit(at))
@@ -11119,13 +11134,7 @@ impl Loop {
         match host.revisit(stand) {
             Some(told) => {
                 self.answers_taken += 1;
-                self.by = By::Space;
-                // The visit's sound first (`visit_and_update` 0x408E65; E24 M5 T9b), whatever
-                // the engine's revisit tells.
-                self.visit_sound(t, self.hero.map(|h| h.at));
-                if let Some(i) = told {
-                    self.tell_found(t, i);
-                }
+                self.revisited(t, told);
             }
             None => {
                 self.revisit_asked
@@ -11133,6 +11142,23 @@ impl Loop {
             }
         }
         true
+    }
+
+    /// Space's visit at `t`: its sound first (`visit_and_update` 0x408E65; E24 M5 T9b), whatever it
+    /// tells, then its find `told`; with none its end's quest log and resource bar all the same
+    /// (E24 L1, L9).
+    fn revisited(&mut self, t: u32, told: Option<usize>) {
+        self.by = By::Space;
+        self.visit_sound(t, self.hero.map(|h| h.at));
+        match told {
+            Some(i) => {
+                self.tell_found(t, i);
+            }
+            None => {
+                self.log_button(t);
+                self.purse(t);
+            }
+        }
     }
 
     /// The selected hero chosen again (`hero_select` 0x417B20 with 0, 0, 1, as
@@ -12425,8 +12451,15 @@ impl Loop {
     /// The loop's turn after a walk at its last millisecond: the actions given during it and
     /// left in the queue (a key's step leaves all; the path's walk those behind the one that
     /// ended it) as their messages ([`Loop::give_queued`]), then the idle message unless one
-    /// walks again.
-    fn resume(&mut self, t: u32, queued: Vec<Action>) -> Result<(), Unplayable> {
+    /// walks again. Where the visit's end put the hero elsewhere (E24 L1: a guard beaten on a
+    /// teleporter's entrance, a hero on its exit) they wait for that dissolve's end too: the original
+    /// reads no input before `hero_relocate` 0x41D930 returns.
+    fn resume(&mut self, t: u32, mut queued: Vec<Action>) -> Result<(), Unplayable> {
+        if let Some(dissolving) = &mut self.dissolving {
+            queued.append(&mut dissolving.queued);
+            dissolving.queued = queued;
+            return Ok(());
+        }
         if !self.give_queued(t, queued)? {
             self.idle_message(t);
         }

@@ -191,13 +191,6 @@ epic   = "E16"
 # reason = "A Whirlpool that takes creatures and whose exit another player's hero stands on (E24 L1, design-last section 9.17): the visit is told as its battle (`visits::Told::Fight`), without ADVEVENT 168's box before it; the losses show with the hero's army after the battle, the jump after it. Lifted with a fight that has boxes before it (S)"
 # epic   = "E24"
 
-# MCL-STUB-156, a comment for the same reason; its marker `// stub: MCL-STUB-156` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-156"
-# where  = "clients/crates/h3-map-view/src/engine/played.rs::command_of"
-# reason = "Space's visit in a record shown without its host (the record player `h3-map-view record`, `director`; E24 L1, design-last section 9.17): a `Revisit` is passed over (`Command::Other`), its box, question and gains not shown; one that puts the hero elsewhere (a monolith, a Subterranean Gate, a Whirlpool) leaves the shown hero on its entrance, and the hero's next walk stops the player with `no path given from the selected hero`. Play, hot seat and over a server, shows it (`Loop::hosted_revisit`). Lifted with the director giving Space and the loop telling the record's find keyed `REVISIT` plus the revisits before it (M)"
-# epic   = "E24"
-
 # MCL-STUB-166, a comment for the same reason; its marker `// stub: MCL-STUB-166` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-166"
