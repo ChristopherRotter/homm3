@@ -7872,6 +7872,10 @@ impl Loop {
             shown: self.shown_due.take(),
             ..Gain::default()
         };
+        // A defended battle's hero is no hero the viewer selected (E24 L2, R-l2-3): its answers' key
+        // is its battle's, not the walking hero's nor the viewer's at its End Turn.
+        let defended = (self.defending.as_ref()).filter(|_| after == After::Defended);
+        let hero = defended.map(|d| defend::defended_key(d.battle()));
         self.open_level(
             t,
             Leveling {
@@ -7879,7 +7883,7 @@ impl Loop {
                 rest: due,
                 raised,
                 after,
-                hero: None,
+                hero,
             },
         );
         Ok(None)
