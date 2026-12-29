@@ -1,12 +1,14 @@
-# The quest log (E24 L9; set.toml): Red's selected hero at (10, 10) amid eight Seer's Huts of the
-# quest types 1 to 8, his other at (18, 10) amid four Quest Guards and three huts, all visited but one
-# (level 30), two of a quest to belong to a player, which no log lists: twelve quests, the huts first.
-# Blue's hero, whose defeat two ask, and a monster one asks far off.
+# The quest log (E24 L9; set.toml): Red's selected hero at (10, 10) amid five Seer's Huts, his second at
+# (18, 10) amid four Quest Guards, his third at (10, 18) amid six huts, all visited but one (level 30; a
+# hut is not entered from above, so none visited lies below a hero), two of a quest to belong to a
+# player, which no log lists: twelve quests of the types 1 to 8, the huts first. Blue's hero, whose
+# defeat two ask, and a monster one asks far off.
 size = 36
 terrain = "grass"
 heroes = [
     { at = [10, 10], class = 2 },
     { at = [18, 10], class = 2 },
+    { at = [10, 18], class = 2 },
     { at = [34, 34], owner = 1 },
 ]
 objects = [
@@ -14,16 +16,16 @@ objects = [
     { def = "avxbor80.def", at = [18, 9], quest = { level = 12 } },
     { def = "AVXseer0.def", at = [12, 9], quest = { skills = [5, 6, 0, 7] } },
     { def = "AVXseer0.def", at = [12, 10], quest = { hero = [34, 34] } },
-    { def = "AVXseer0.def", at = [12, 11], quest = { monster = [30, 30] } },
-    { def = "AVXseer0.def", at = [11, 11], quest = { artifacts = [7, 8] } },
-    { def = "AVXseer0.def", at = [10, 11], quest = { creatures = [[0, 10], [13, 1]] } },
+    { def = "AVXseer0.def", at = [11, 17], quest = { monster = [30, 30] } },
+    { def = "AVXseer0.def", at = [12, 17], quest = { artifacts = [7, 8] } },
+    { def = "AVXseer0.def", at = [12, 18], quest = { creatures = [[0, 10], [13, 1]] } },
     { def = "AVXseer0.def", at = [10, 10], quest = { resources = [0, 0, 0, 0, 0, 5, 30000] } },
     { def = "AVXseer0.def", at = [10, 9], quest = { be_hero = 0 } },
     { def = "avxbor80.def", at = [19, 9], quest = { artifacts = [9] } },
-    { def = "avxbor80.def", at = [19, 10], quest = { player = 1 } },
-    { def = "AVXseer0.def", at = [20, 11], quest = { player = 1 } },
-    { def = "AVXseer0.def", at = [19, 11], quest = { level = 20 } },
-    { def = "AVXseer0.def", at = [18, 11], quest = { level = 30 } },
+    { def = "avxbor80.def", at = [17, 9], quest = { player = 1 } },
+    { def = "AVXseer0.def", at = [10, 18], quest = { player = 1 } },
+    { def = "AVXseer0.def", at = [10, 17], quest = { level = 20 } },
+    { def = "AVXseer0.def", at = [11, 19], quest = { level = 30 } },
     { def = "avxbor80.def", at = [17, 10], quest = { hero = [34, 34] } },
     { def = "AVWpikx0.def", at = [30, 30] },
 ]
@@ -32,15 +34,15 @@ visits = [
     { at = [18, 9], visited = true },
     { at = [12, 9], visited = true },
     { at = [12, 10], visited = true },
-    { at = [12, 11], visited = true },
-    { at = [11, 11], visited = true },
-    { at = [10, 11], visited = true },
+    { at = [11, 17], visited = true },
+    { at = [12, 17], visited = true },
+    { at = [12, 18], visited = true },
     { at = [10, 10], visited = true },
     { at = [10, 9], visited = true },
     { at = [19, 9], visited = true },
-    { at = [19, 10], visited = true },
-    { at = [20, 11], visited = true },
-    { at = [19, 11], visited = true },
+    { at = [17, 9], visited = true },
+    { at = [10, 18], visited = true },
+    { at = [10, 17], visited = true },
     { at = [17, 10], visited = true },
 ]
 view = [0, 0, 0]

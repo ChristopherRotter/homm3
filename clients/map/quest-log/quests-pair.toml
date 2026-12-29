@@ -1,5 +1,5 @@
-# The meeting's Quest Logs (E24 L9; set.toml): two heroes of Red's beside each other, one amid two
-# visited Seer's Huts.
+# The meeting's Quest Logs (E24 L9; set.toml): two heroes of Red's beside each other, two visited Seer's
+# Huts above the first.
 size = 36
 terrain = "grass"
 heroes = [
@@ -9,10 +9,10 @@ heroes = [
 ]
 objects = [
     { def = "AVXseer0.def", at = [11, 9], quest = { level = 10 } },
-    { def = "AVXseer0.def", at = [11, 11], quest = { level = 11 } },
+    { def = "AVXseer0.def", at = [10, 9], quest = { level = 11 } },
 ]
 visits = [
     { at = [11, 9], visited = true },
-    { at = [11, 11], visited = true },
+    { at = [10, 9], visited = true },
 ]
 view = [0, 0, 0]

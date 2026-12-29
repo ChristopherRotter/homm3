@@ -2008,7 +2008,8 @@ fn the_buttons_click_the_engine_s_commands() {
         managed(Manage::Tactics { hero: 4, on: false })
     );
     assert_eq!(key(&mut open, 0x20).1, question);
-    assert_eq!(key(&mut open, 0x10).1, Answer::Nothing);
+    // Q: the Quest Log (E24 L9).
+    assert_eq!(key(&mut open, 0x10).1, Answer::Open(Opening::Quests));
     assert_eq!(key(&mut open, RETURN).1, Answer::Exit);
     assert_eq!(key(&mut open, ESCAPE).1, Answer::Exit);
     assert_eq!(key(&mut open, 0x2C), (Answer::Nothing, Answer::Nothing));

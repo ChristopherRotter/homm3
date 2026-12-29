@@ -1,0 +1,5 @@
+# Ours of each quest log recorded (h3map.py quest-log --record): the digest of the
+# pixels inside its box (the cursor's square at a kept pointer masked) or, once closed,
+# of its `answer` line; the pointer kept (`-`: parked).
+# `<id> <sha256, 16 digits> <x>,<y>|-`.
+none e8c6563249b24198 -
