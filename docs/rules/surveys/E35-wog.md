@@ -1265,9 +1265,13 @@ it reference only, and for SoD's the records win as well (`installation.md` §5)
 the **Ghost's** record has no undead bit (it has the mind immunity and no morale) though the column and
 its Ability Text call it undead; the Sorceress' record flies.
 
-**The random draws stay SoD's.** `random_creature_by_level` (SoD's 0x4C92C0, `S:4C8F80`) keeps its
-bound of 145 records: no hook, data patch, plugin or binary patch touches it, so no random monster and
-no Refugee Camp becomes a creature of WoG's (`packs/wog/adventure.toml`). Three other places go from
+**ERA's random draws stay SoD's.** `random_creature_by_level` (SoD's 0x4C92C0, `S:4C8F80`) keeps its
+bound of 145 records: no hook, data patch, plugin or binary patch touches it, so ERA makes no random monster and
+no Refugee Camp's creature one of WoG's; nor does its generator a guard (SoD's 0x540B20, untouched too). WoGify swaps
+some monsters of the map afterwards (options 139 and 242): 3 to 8 in a hundred of a level from 3 to 6 for
+each creature (twice that on maps below 80 tiles), and half of the nine towns' upgraded creatures of level 7 for their 8th level, half as many of them. **The
+engine draws them from the regular pool** (E35 decision 27, the user, as the artifacts: §5.5), by the counts for
+the map that WoG's own table gives each. Three other places go from
 0x91 to 197: `S:4288A6`, `S:4288E4`, `S:4863FE` (not read).
 
 **Not in the pack yet** (`WOG-STUB-1`; increment 5 for the Commanders): the Commanders 174 to 182 and
