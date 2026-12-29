@@ -2220,10 +2220,10 @@ class Mem:
         tops = [self.i32(dialog + HERO_TOP), self.i32(dialog + TOWN_TOP)]
         # The Quest Log's state as shown (E24 M3 T6a2b): `quest_log_state` 0x4039B0 sets it at the
         # map's start and after a visit, not when the harness writes a quest's visitors.
-        quests = self.item_states([QUEST_LOG])[QUEST_LOG] & 0x20 == 0
+        quests = self.quest_log_lit()
         resources = list(struct.unpack_from("<7i", raw, 0x9C))
         return {"heroes": rows, "towns": town_rows, "selected": chosen, "tops": tops,
-                "quests": int(quests), "resources": resources, "date": list(self.date())}
+                "quests": quests, "resources": resources, "date": list(self.date())}
 
     def buttons(self):
         """Move hero's and next hero's states on the adventure screen (E24 M3 T2a; design §4.1),
@@ -2231,6 +2231,10 @@ class Mem:
         +0x44), a state with bit 8 or 0x20 disabled."""
         states = self.item_states([MOVE_HERO, NEXT_HERO])
         return [int(not states[i] & 0x28) for i in (MOVE_HERO, NEXT_HERO)]
+
+    def quest_log_lit(self):
+        """Whether the Quest Log's button is enabled as shown, 0 or 1 (its item's bit 0x20 clear)."""
+        return int(self.item_states([QUEST_LOG])[QUEST_LOG] & 0x20 == 0)
 
     def item_states(self, ids):
         """The states (u16 +0x16) of the adventure dialog's items `ids` (the manager's +0x44),

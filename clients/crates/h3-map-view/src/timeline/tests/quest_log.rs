@@ -171,3 +171,35 @@ fn a_visit_s_end_lights_the_button_by_the_engine_s_log() {
     r.log_lit(1, true);
     assert!(r.at(1_000).unwrap().drawn.kingdom.quests);
 }
+
+#[test]
+fn without_a_host_the_button_is_as_the_visits_left_it() {
+    // R-l9-2: a record's by the log its session told with each visit's walk, the last told up to the
+    // visit's; a recording's by the button's own millisecond.
+    let walk = [(1, Action::Walk(EAST))];
+    let shown = |took: Took, visits: bool| {
+        let mut start = record_start();
+        start.took = Arc::new(took);
+        if visits {
+            let mut found = Found::bare(EAST);
+            found.walk = Some(0);
+            start.finds = vec![found];
+        }
+        run(&start, &walk, 1_000).unwrap().drawn().kingdom.quests
+    };
+    let logs = |logs: &[(usize, bool)]| Took {
+        logs: logs.to_vec(),
+        ..Took::default()
+    };
+    assert!(shown(logs(&[(0, true), (1, false)]), true));
+    assert!(!shown(logs(&[(0, true), (0, false)]), true));
+    assert!(!shown(logs(&[(1, true)]), true));
+    // A walk that visits nothing changes nothing.
+    assert!(!shown(logs(&[(0, true)]), false));
+    let lit = |at| Took {
+        lit: vec![(at, true)],
+        ..Took::default()
+    };
+    assert!(shown(lit(1), false));
+    assert!(!shown(lit(5_000), false));
+}

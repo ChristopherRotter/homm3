@@ -816,6 +816,7 @@ fn a_sign_a_bottle_and_an_event_tell_their_texts() {
         battle: None,
         flag: None,
         scholar: None,
+        errand: None,
     };
     let read = |text: Option<&str>| {
         event(AdventureEvent::MessageRead {

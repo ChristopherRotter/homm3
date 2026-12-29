@@ -263,6 +263,8 @@ pub fn played_of(
             towns: game.took,
             freed: game.freed,
             leaps: game.leaps,
+            logs: game.logs,
+            lit: Vec::new(),
         },
         fired: game.fired,
         left: game.left,
@@ -3897,6 +3899,11 @@ impl<'a> Painter<'a> {
                             continue;
                         }
                     }
+                    // A border's told by its text alone (E24 L9b, design-last §9.97).
+                    if let Some(found) = self.border((pos, o), tile, facts)? {
+                        out.push(found);
+                        continue;
+                    }
                     // A quest object's (E24 L9b, design-last §9.97).
                     if errands::CLASSES.contains(&tile.class) {
                         let monster = |id| quest_monster(raw, id);
@@ -4268,6 +4275,15 @@ impl<'a> Painter<'a> {
                         // Another player's mine's guards (E24 M5 T6e2): its flag the view's.
                         ask => engine::visits::owned(ask, owner),
                     };
+                    // A quest's by its errand (E24 L9b), after what the visit told first.
+                    let visit = visits.iter().find(|v| v.walk == walk);
+                    let ask = match ask {
+                        Ask::Quest(quest) => {
+                            found.first = self.errand_boxes(visit)?;
+                            Ask::Quest(self.errand_asks(visit, quest))
+                        }
+                        ask => ask,
+                    };
                     let mut spoiled = false;
                     let mut question = self.question(&ask, o)?;
                     // Live, the engine's decision open (E24 M5 T4b, design §5.27): every answer
@@ -4289,7 +4305,6 @@ impl<'a> Painter<'a> {
                     // record's answer gives the panels (E24 M5 T4b). Since E24 M5 T6e3 (design
                     // §5.37) a record's guards' OK too, which Part A builds no reply for (its
                     // battle's).
-                    let visit = visits.iter().find(|v| v.walk == walk);
                     let fight = visit.and_then(|v| answer_fight(v, 0, (o, class)));
                     if open.is_some() || fight.is_some() {
                         let reply = match answered {
@@ -4388,6 +4403,10 @@ impl<'a> Painter<'a> {
                 // What Scholar taught before a record's meeting (E24 M6 T9, design-m6 §6.59).
                 // The jump alone, the loop's (`timeline::Took::leaps`; E24 L1).
                 Visited::Leap => {}
+                // A quest object's boxes (E24 L9b).
+                Visited::Errand => {
+                    found.first = self.errand_boxes(visits.iter().find(|v| v.walk == walk))?;
+                }
                 Visited::Scholar(taught) => {
                     let said = scholar::told(&taught, texts);
                     found.first = vec![(self.pictured(&said)?, Gain::default())];
@@ -4643,6 +4662,18 @@ impl<'a> Painter<'a> {
         }))
     }
 
+    /// Whether the viewer holds the key of the colour `subclass`: a Keymaster's Tent of it with its
+    /// mark.
+    fn holds_key(&self, subclass: u32, facts: &Facts) -> bool {
+        self.live.objects.iter().enumerate().any(|(i, object)| {
+            let drawn = object.drawn.as_ref().map(|d| (d.class, d.subclass));
+            let kind =
+                drawn.or_else(|| objects::template(&self.art, i).map(|t| (t.class, t.subclass)));
+            kind == Some((KEYMASTER, subclass))
+                && facts.visits.get(i).and_then(|v| v.visited) == Some(true)
+        })
+    }
+
     /// A question's find (E24 M4 T2b2 part A1, design §5.4; *provisional*: `asks::Ask::of`, the
     /// facts at 0): object `o` at `pos` on its entrance `tile`, its map `body` (a pile's, a
     /// scroll's, an artifact's or since part A2 Pandora's Box's message, the Box's rewards), the
@@ -4722,14 +4753,7 @@ impl<'a> Painter<'a> {
         } else {
             (None, 0)
         };
-        // A Border Guard's key: a Keymaster's Tent of its colour with the viewer's mark.
-        let key = self.live.objects.iter().enumerate().any(|(i, object)| {
-            let drawn = object.drawn.as_ref().map(|d| (d.class, d.subclass));
-            let kind =
-                drawn.or_else(|| objects::template(&self.art, i).map(|t| (t.class, t.subclass)));
-            kind == Some((KEYMASTER, tile.subclass))
-                && facts.visits.get(i).and_then(|v| v.visited) == Some(true)
-        });
+        let key = self.holds_key(tile.subclass, facts);
         let visitor = Visitor {
             colour: self.live.viewer,
             teams: facts.teams,
@@ -6109,6 +6133,7 @@ mod tests {
                 revealed: Vec::new(),
                 battle: None,
                 scholar: None,
+                errand: None,
             }
         }
 

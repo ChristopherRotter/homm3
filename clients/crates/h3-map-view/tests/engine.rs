@@ -37,6 +37,8 @@ use toml::Value;
 
 #[path = "engine/changes.rs"]
 mod changes;
+#[path = "engine/errands.rs"]
+mod errands;
 #[path = "engine/given.rs"]
 mod given;
 
@@ -3907,6 +3909,7 @@ fn what_a_record_s_visits_tell() {
         battle: None,
         flag: None,
         scholar: None,
+        errand: None,
     };
     let found = |class, events| visits::told(&visit(events), [class, 0], "Rion");
     let find = |told: Option<Told>| match told {
@@ -4535,6 +4538,7 @@ fn what_the_record_tells_play() {
         battle: None,
         flag: None,
         scholar: None,
+        errand: None,
     };
     let revealed = GameEvent::Adventure {
         event: AdventureEvent::TilesRevealed {
@@ -4663,6 +4667,7 @@ fn what_a_record_s_box_tells() {
         battle: None,
         flag: None,
         scholar: None,
+        errand: None,
     };
     let Some(Told::Ask {
         ask: Ask::OpenBox { rewards, hero, .. },
@@ -4782,6 +4787,7 @@ fn a_record_s_visits_laid_out_each_on_its_own() {
             battle: None,
             flag: None,
             scholar: None,
+            errand: None,
         }
     };
     let mut visits = vec![
@@ -5007,6 +5013,7 @@ fn a_record_s_object_taken_alone() {
         revealed: Vec::new(),
         battle: None,
         scholar: None,
+        errand: None,
     };
     assert_eq!(visits::told(&visit, [81, 0], "Rion"), Some(taken_alone()));
     assert_eq!(visits::told(&visit, [26, 0], "Rion"), None);
@@ -5077,6 +5084,7 @@ fn what_a_record_s_flags_tell() {
         revealed: Vec::new(),
         battle: None,
         scholar: None,
+        errand: None,
     };
     let told = |v: &engine::Visit, class, subclass| visits::told(v, [class, subclass], "Rion");
     let flag = |told: Option<Told>| match told {
@@ -6368,6 +6376,7 @@ fn what_a_record_s_battles_tell() {
             hidden: false,
         }),
         scholar: None,
+        errand: None,
     };
     let fight =
         |ended: Vec<GameEvent>| match visits::told(&visit(ended, Vec::new()), [54, 139], "Rion") {
@@ -6863,6 +6872,7 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
         revealed: Vec::new(),
         battle: None,
         scholar: None,
+        errand: None,
     };
     let text = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
@@ -7343,6 +7353,7 @@ fn a_live_shipyard_s_dialog_and_its_boxes() {
         revealed: Vec::new(),
         battle: None,
         scholar: None,
+        errand: None,
     };
     let told = |v: &engine::Visit| match visits::live(v, &boat, ([87, 0], None), "Rion") {
         Some(Told::Ask { ask, answered, .. }) => Some((ask, answered)),
@@ -7572,6 +7583,7 @@ fn a_live_visit_s_notice_of_a_decision_the_view_does_not_ask() {
         revealed: Vec::new(),
         battle: None,
         scholar: None,
+        errand: None,
     };
     let decline = Answer::Offer {
         consent: Consent::Decline,
@@ -7828,6 +7840,7 @@ fn a_den_of_thieves_tells_its_guild() {
         battle: None,
         flag: None,
         scholar: None,
+        errand: None,
     };
     assert_eq!(
         visits::told(&visit(events.clone()), [97, 0], "Rion"),
@@ -8015,6 +8028,7 @@ fn a_live_visit_s_guards_question() {
         revealed: Vec::new(),
         battle,
         scholar: None,
+        errand: None,
     };
     let text = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
@@ -8151,6 +8165,7 @@ fn a_record_s_guards_question_as_play_s() {
             hidden: false,
         }),
         scholar: None,
+        errand: None,
     };
     let fought = visit(
         vec![(answer(Consent::Accept), vec![started.clone()])],
@@ -8398,6 +8413,7 @@ fn a_live_hire_s_yes_shows_what_became_of_its_free_creatures() {
             revealed: Vec::new(),
             battle: None,
             scholar: None,
+            errand: None,
         };
         match visits::live(&visit, &hire, ([17, 56], None), "Rion") {
             Some(Told::Ask { ask, answered, .. }) => (ask, answered),
@@ -8477,6 +8493,7 @@ fn a_deserted_refugee_camp_is_a_find() {
         revealed: Vec::new(),
         battle: None,
         scholar: None,
+        errand: None,
     };
     let empty = GameEvent::Adventure {
         event: AdventureEvent::ObjectEmpty {
@@ -8547,6 +8564,7 @@ fn a_live_visit_s_answer_is_the_record_s() {
         revealed: Vec::new(),
         battle: None,
         scholar: None,
+        errand: None,
     };
     let told = |v: &engine::Visit, d: &Decision, class| match visits::live(
         v,
@@ -9038,6 +9056,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
             hidden: false,
         }),
         scholar: None,
+        errand: None,
     };
     let text = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
@@ -9225,6 +9244,7 @@ fn a_battle_against_another_player_s_hero_or_town_is_its_fight() {
             hidden: false,
         }),
         scholar: None,
+        errand: None,
     };
     let text = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
@@ -9400,6 +9420,7 @@ fn what_a_won_guards_battle_leaves() {
             hidden: false,
         }),
         scholar: None,
+        errand: None,
     };
     let fought = |ended: Vec<GameEvent>| visit(vec![(accept, Vec::new())], ended);
     // The battle's own part, then the rest.

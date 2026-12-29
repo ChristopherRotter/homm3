@@ -70,6 +70,7 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
 use toml::{Table, Value};
 
+use super::errands::Errand;
 use super::gains::{Gained, Gains};
 use super::visits::winner;
 use super::{Art, Creatures, Loaded, Refused, after, changes, int, panels, row};
@@ -131,6 +132,9 @@ pub struct Played {
     /// Where each teleporter's visit put the viewer's hero (E24 L1, design §9.17), with its visit's
     /// walk ([`crate::timeline::Took::leaps`]).
     pub leaps: Vec<(usize, Leap)>,
+    /// Whether the viewer's quest log lists a quest, each time its session told the log, with the last
+    /// visit's walk (E24 L9b, R-l9-2; [`crate::timeline::Took::logs`]).
+    pub logs: Vec<(usize, bool)>,
     /// The viewer's heroes' level-ups (E24 M4 T4b1), in order: each visit's its own
     /// ([`Visit::levels`]; since E24 M4 T6, the reviewer's R2-3, the record's start's experience
     /// is no longer followed through the tables' thresholds).
@@ -501,6 +505,9 @@ pub struct Visit {
     /// What Scholar taught its hero and the hero it met, of the viewer's (E24 M6 T8, R3-4, design
     /// §6.54): the box before the meeting's window.
     pub scholar: Option<Scholar>,
+    /// What the viewer knows of the Seer's Hut or the Quest Guard it told of (E24 L9b,
+    /// E24-design-last.md §9.98); none for another object.
+    pub errand: Option<Errand>,
 }
 
 /// What a visit's hero held as its walk began (E24 M4 T6, the reviewer's R2-4): its spell points
@@ -761,6 +768,7 @@ pub fn played_drawn(
     let mut took = Vec::new();
     let mut freed = Vec::new();
     let mut leaps = Vec::new();
+    let mut logs = Vec::new();
     // The visit the next events belong to (the last one, from its walk to another command), and
     // whether its army dialog is open (E24 M4 T6, R2-4).
     let mut visiting = false;
@@ -910,6 +918,7 @@ pub fn played_drawn(
                                     battle: None,
                                     flag: None,
                                     scholar: None,
+                                    errand: None,
                                 });
                                 true
                             }
@@ -967,6 +976,7 @@ pub fn played_drawn(
                                 battle: None,
                                 flag: None,
                                 scholar: None,
+                                errand: None,
                             });
                             true
                         });
@@ -1312,6 +1322,11 @@ pub fn played_drawn(
                     let taught = came.then(|| taught(&observation, visit.at, &loaded.creatures));
                     visit.held.taught = taught.or(visit.held.taught);
                 }
+                // The quest object it told of, as the view knows it now (E24 L9b).
+                if let Some(visit) = visits.last_mut().filter(|_| visiting) {
+                    let told = || Errand::told(events, &observation, &loaded.creatures);
+                    visit.errand = visit.errand.take().or_else(told);
+                }
                 // A meeting's lessons, by both heroes' details after them (E24 M6 T8, R3-4).
                 if let Some(visit) = visits.last_mut().filter(|_| visiting) {
                     let taught = scholar::of(&observation, events, rules);
@@ -1475,6 +1490,11 @@ pub fn played_drawn(
             // E24 M8 T3a (v123): the viewer's decision as the session told it, its view whole.
             ServerMessage::GameDecision { decision, .. } => {
                 observation.decision_told(decision.as_ref());
+                // A quest's question's own text and experience (E24 L9b).
+                let mut asked = visits.last_mut().and_then(|v| v.errand.as_mut());
+                if let (Some(errand), Some(decision)) = (&mut asked, decision) {
+                    errand.offered(decision);
+                }
             }
             // E24 M8 T3c (v127): its own heroes' facts as the session told them.
             ServerMessage::GameFacts { facts, .. } => observation.facts_told(facts),
@@ -1498,7 +1518,16 @@ pub fn played_drawn(
                 }
             }
             // E12 T17 (v136): its quest log as the session told it, whole.
-            ServerMessage::GameQuests { quests, .. } => observation.quests_told(quests),
+            ServerMessage::GameQuests { quests, .. } => {
+                observation.quests_told(quests);
+                // The last visit's (E24 L9b): its quest, its log's button after it.
+                if let Some(visit) = visits.last_mut() {
+                    if let Some(errand) = &mut visit.errand {
+                        errand.log(&observation, &loaded.creatures);
+                    }
+                    logs.push((visit.walk, crate::quest_log::lists(&observation.quests)));
+                }
+            }
             // The game's start's events (E24 M7 T8b, `MCL-STUB-8` lifted): told, not folded (the
             // snapshot shows what they made).
             ServerMessage::GameStartEvents { events, .. } => {
@@ -1596,6 +1625,7 @@ pub fn played_drawn(
         visits,
         took,
         freed,
+        logs,
         leaps,
         levels,
         walkers,
@@ -2134,6 +2164,7 @@ fn open_visit(
         battle: None,
         flag: None,
         scholar: None,
+        errand: Errand::asking(decision, observation, creatures),
     };
     Some((visit, up))
 }

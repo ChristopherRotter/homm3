@@ -4344,10 +4344,12 @@ impl Loop {
     }
 
     /// The Quest Log button at a visit's end (`visit_and_update` 0x4AAAA0's `quest_log_state` with
-    /// 1): in play by the engine's log after it (E24 L9, design-last §9.93), else as the view
+    /// 1): in play by the engine's log after it (E24 L9, design-last §9.93), without a host as a
+    /// record's or a recording's visit left it (E24 L9b: [`Loop::logged`]), else as the view
     /// started.
     fn log_button(&mut self, t: u32) {
-        if let Some(lit) = self.host.as_ref().and_then(|h| h.log_lit_at(t)) {
+        let hosted = self.host.as_ref().and_then(|h| h.log_lit_at(t));
+        if let Some(lit) = hosted.or_else(|| self.logged(t)) {
             self.kingdom.quests = lit;
         }
         if self.drawn.kingdom.quests != self.kingdom.quests {

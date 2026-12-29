@@ -3578,6 +3578,20 @@ original = [{ at = "ADVEVENT:70" }]
 id = "map.find.gate-alone"
 original = [{ at = "ADVEVENT:153" }]
 
+# A Keymaster's Tent's key given or held already, a Border Guard or a Border Gate without its key
+# (`visit_object` 0x4A84F0's cases 10, 9 and 212; E24 L9b, docs/epics/E24-design-last.md §9.96).
+[[key]]
+id = "map.find.key"
+original = [{ at = "ADVEVENT:19" }]
+
+[[key]]
+id = "map.find.key-held"
+original = [{ at = "ADVEVENT:20" }]
+
+[[key]]
+id = "map.find.border-closed"
+original = [{ at = "ADVEVENT:18" }]
+
 # A flag raised (E24 M4 T2d1; docs/epics/E24-design.md §5.6): a Lighthouse taken (`visit_object`'s
 # case 42, 0x4A9479: ADVEVENT 69, no picture). A mine's box: the `mine-event` family.
 [[key]]

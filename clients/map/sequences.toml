@@ -4498,3 +4498,42 @@ inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
     { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
 ]
+
+[[sequence]]
+id = "border-tent"
+situation = "seq-border-tent"
+ms = 3900
+hero_speed = 4
+seed = 7
+why = "a Keymaster's Tent entered twice: its key given, then held already"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 1500, keydown = "Down" }, { at = 1560, keyup = "Down" },
+    { at = 2200, keydown = "Up" }, { at = 2260, keyup = "Up" },
+    { at = 3200, keydown = "Return" }, { at = 3260, keyup = "Return" },
+]
+
+[[sequence]]
+id = "border-guard"
+situation = "seq-border-guard"
+ms = 1700
+hero_speed = 4
+seed = 7
+why = "a Border Guard whose key is not held, visited from beside"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
+id = "border-gate"
+situation = "seq-border-gate"
+ms = 1700
+hero_speed = 4
+seed = 7
+why = "a Border Gate whose key is not held, visited from beside"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]

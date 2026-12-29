@@ -584,7 +584,10 @@ fn the_walks_frames_are_m2_t3bs() {
             "quest-expired",
             "quest-guard",
             "quest-guard-done",
-            "quest-guard-expired"
+            "quest-guard-expired",
+            "border-tent",
+            "border-guard",
+            "border-gate"
         ]
     );
 }

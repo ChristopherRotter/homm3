@@ -3,6 +3,7 @@
 //! what the viewer's own view knows of the object, its log's quest and its seer ([`Errand`]), told by
 //! [`crate::quest_visit`].
 
+use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_protocol::wire::game::{
@@ -30,31 +31,72 @@ pub struct Errand {
     pub size: [u16; 2],
     /// The day, counted from 1.
     pub day: u32,
-}
-
-/// The quest object a visit's `events` tell of, or the `decision` they left open asks about.
-#[must_use]
-pub fn object(events: &[GameEvent], decision: Option<&Decision>) -> Option<(u16, Pos)> {
-    let told = events.iter().rev().find_map(|event| match event {
-        GameEvent::Adventure {
-            event:
-                AdventureEvent::QuestShown {
-                    object_type,
-                    anchor,
-                    ..
-                },
-        } => Some((*object_type, *anchor)),
-        _ => None,
-    });
-    told.or_else(|| match decision {
-        Some(Decision::Offer { offer }) if matches!(offer.kind, OfferKind::Quest { .. }) => {
-            Some((offer.object_type, offer.anchor))
-        }
-        _ => None,
-    })
+    /// The map's own completion's text, as the question told it.
+    pub own: Option<String>,
+    /// What the hero gains of the reward's experience, as the question told it.
+    pub experience: u32,
 }
 
 impl Errand {
+    /// The quest object a visit's `events` tell of (`QuestShown`) or ask about (`OfferOpened`, of a
+    /// quest in the log), as `view` knows it after them; none for another object.
+    #[must_use]
+    pub fn told(
+        events: &[GameEvent],
+        view: &GameObservation,
+        creatures: &Creatures,
+    ) -> Option<Self> {
+        let (object, shown) = events.iter().rev().find_map(|event| match event {
+            GameEvent::Adventure {
+                event:
+                    AdventureEvent::QuestShown {
+                        object_type,
+                        anchor,
+                        ..
+                    },
+            } => Some(((*object_type, *anchor), true)),
+            GameEvent::OfferOpened {
+                object_type,
+                anchor,
+                ..
+            } => Some(((*object_type, *anchor), false)),
+            _ => None,
+        })?;
+        let errand = Self::of(object, view, creatures);
+        (shown || errand.asked.is_some()).then_some(errand)
+    }
+
+    /// The quest object the quest's offer `decision` asks about, open as the view begins; none for
+    /// another decision.
+    #[must_use]
+    pub fn asking(
+        decision: &Decision,
+        view: &GameObservation,
+        creatures: &Creatures,
+    ) -> Option<Self> {
+        let Decision::Offer { offer } = decision else {
+            return None;
+        };
+        let quest = matches!(offer.kind, OfferKind::Quest { .. });
+        quest.then(|| {
+            let mut errand = Self::of((offer.object_type, offer.anchor), view, creatures);
+            errand.offered(decision);
+            errand
+        })
+    }
+
+    /// The quest's question's own facts, as `decision` tells them; another decision none.
+    pub fn offered(&mut self, decision: &Decision) {
+        if let Decision::Offer { offer } = decision
+            && let OfferKind::Quest {
+                text, experience, ..
+            } = &offer.kind
+        {
+            self.own.clone_from(text);
+            self.experience = *experience;
+        }
+    }
+
     /// What `view` knows of the quest object `object`, its creatures by `creatures`' numbers.
     #[must_use]
     pub fn of(object: (u16, Pos), view: &GameObservation, creatures: &Creatures) -> Self {
@@ -71,6 +113,8 @@ impl Errand {
             seer,
             size: [adventure.width, adventure.height],
             day: view.day,
+            own: None,
+            experience: 0,
         };
         errand.log(view, creatures);
         errand
@@ -129,16 +173,22 @@ impl Errand {
         boxes.collect()
     }
 
-    /// The question of the quest's completion: the map's `own` text or the default one, a hut's
-    /// reward's picture with the `experience` the hero gains of it; nothing for a quest the view does
-    /// not hold.
+    /// The question of the quest's completion: the map's own text or the default one, a hut's
+    /// reward's picture; nothing for a quest the view does not hold.
     #[must_use]
-    pub fn question(&self, own: Option<&str>, experience: u32, texts: &Catalogue) -> Option<Told> {
+    pub fn question(&self, texts: &Catalogue) -> Option<Told> {
         let asked = self.asked.as_ref()?;
-        let mut told = quest_visit::told(texts, asked, Says::Question, own, self.place(false));
+        let mut told = quest_visit::told(
+            texts,
+            asked,
+            Says::Question,
+            self.own.as_deref(),
+            self.place(false),
+        );
         let reward = self.reward.as_ref();
         // Its creatures are the original's numbers already.
-        let picture = reward.and_then(|r| quest_visit::reward(r, experience, |creature| creature));
+        let picture =
+            reward.and_then(|r| quest_visit::reward(r, self.experience, |creature| creature));
         told.pictures.extend(picture);
         Some(told)
     }

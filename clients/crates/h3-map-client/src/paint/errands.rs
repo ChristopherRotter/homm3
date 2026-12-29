@@ -8,9 +8,11 @@ use std::sync::Arc;
 
 use h3_map::model::{Body, Mission as Asks, Pos, Quest as Given, Reward, Rewards, Text};
 use h3_map_view::asks::{Ask, QuestAsk};
-use h3_map_view::finds::{self, FindArt, Gain, Told};
-use h3_map_view::hover::Facts;
+use h3_map_view::engine::Visit;
+use h3_map_view::finds::plain::Plain;
+use h3_map_view::finds::{self, Find, FindArt, Gain, Told};
 use h3_map_view::hover::contents::Content;
+use h3_map_view::hover::{Facts, Tile};
 use h3_map_view::quest_visit::{self, Asked, Place, Says};
 use h3_map_view::timeline::Found;
 use h3_protocol::wire::game::{self, ArmyStack, ResourceChange, SkillLevel};
@@ -18,10 +20,14 @@ use h3_render::Bugs;
 use h3_ui::message::MessageBox;
 use h3_ui::text::Catalogue;
 
-use super::{Painter, decode_windows_1252};
+use super::{KEYMASTER, Painter, decode_windows_1252};
 
 /// The classes: a Seer's Hut's, a Quest Guard's.
 pub(super) const CLASSES: [u32; 2] = [83, 215];
+
+/// A Border Guard's and a Border Gate's.
+const BORDER_GUARD: u32 = 9;
+const BORDER_GATE: u32 = 212;
 
 /// How many pictures a box of a list holds (`message_box_pictures` 0x4F7690).
 const PICTURES: usize = 8;
@@ -124,6 +130,63 @@ impl Painter<'_> {
         } else {
             found.again = self.listed(&progress, list)?.pop().map(|(shown, _)| shown);
         }
+        Ok(Some(found))
+    }
+
+    /// The boxes play's (or a record's) `visit` of a quest object tells before any question
+    /// (`h3_map_view::engine::errands`).
+    pub(super) fn errand_boxes(
+        &mut self,
+        visit: Option<&Visit>,
+    ) -> Result<Vec<(Arc<MessageBox>, Gain)>, String> {
+        let texts = &self.assets.tables.texts;
+        let original = self.assets.bugs == Bugs::Original;
+        let told = visit.and_then(|v| {
+            let errand = v.errand.as_ref()?;
+            Some(errand.boxes(&v.events, texts, (v.walk, original)))
+        });
+        let mut boxes = Vec::new();
+        for (told, list) in told.unwrap_or_default() {
+            boxes.extend(self.listed(&told, list)?);
+        }
+        Ok(boxes)
+    }
+
+    /// The question `quest` of a visit's completion as its errand tells it.
+    pub(super) fn errand_asks(&self, visit: Option<&Visit>, quest: Box<QuestAsk>) -> Box<QuestAsk> {
+        let texts = &self.assets.tables.texts;
+        let told = visit.and_then(|v| v.errand.as_ref()?.question(texts));
+        Box::new(QuestAsk {
+            told: told.unwrap_or_else(|| quest.told.clone()),
+            ..*quest
+        })
+    }
+
+    /// A recording's visit of a Keymaster's Tent, or of a border whose key the viewer lacks, on the
+    /// `tile` at `pos` of the object `o` (E24 L9b): its box's text alone; none for another object or
+    /// a border it holds the key of.
+    pub(super) fn border(
+        &mut self,
+        (pos, o): (Pos, usize),
+        tile: Tile,
+        facts: &Facts,
+    ) -> Result<Option<Found>, String> {
+        let key = self.holds_key(tile.subclass, facts);
+        let (first, again) = match tile.class {
+            KEYMASTER if key => (Plain::KeyHeld, Plain::KeyHeld),
+            KEYMASTER => (Plain::Key, Plain::KeyHeld),
+            BORDER_GUARD | BORDER_GATE if !key => (Plain::Locked, Plain::Locked),
+            _ => return Ok(None),
+        };
+        let (art, texts) = (&self.assets.tables.map.finds, &self.assets.tables.texts);
+        let said = |plain| Find::Plain(plain).told(art, texts);
+        let (Some(first), Some(again)) = (said(first), said(again)) else {
+            return Ok(None);
+        };
+        let mut found = Found::bare(pos);
+        found.first = vec![(self.told(&first)?, Gain::default())];
+        found.again = Some(self.told(&again)?);
+        found.blocks = (tile.class != KEYMASTER).then_some(o);
         Ok(Some(found))
     }
 

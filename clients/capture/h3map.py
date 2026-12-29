@@ -2255,6 +2255,8 @@ def sequence(entry, out, sparse=False):
         stood, explored_first, cast = mem.selected(), explored_now(mem), False
         jailed = ({h["index"] for h in mem.heroes() if h["owner"] == mem.current_player()}
                   if sit.get("prisons") else None)
+        # E24 L9b: the Quest Log's button, set at a visit's end (a situation's with `quest_checks`).
+        lit = mem.quest_log_lit() if sit.get("quest_checks") else None
         for i in range(entry["ms"]):
             t = game.clock("step 1", settle_reads=500)
             # Each step one millisecond (M2 T6a, the reviewer's R3-6): an input at a skipped one
@@ -2318,6 +2320,9 @@ def sequence(entry, out, sparse=False):
             if jailed is not None and len(mem.player(mem.current_player())["heroes"]) > len(jailed):
                 finds.append(freed_toml(mem, jailed, t - t0))
                 jailed = None
+            if lit is not None and (now_lit := mem.quest_log_lit()) != lit:
+                lit = now_lit
+                finds.append(f"\n[[quest_log]]\nat = {t - t0}\nlit = {lit}\n")
             # A hot seat's hand-over (E24 M5 T5): the new colour shown, its kingdom and explored
             # tiles as memory holds them in that millisecond (what its start will show).
             if hot and states[-1]["shown"] != states[-2]["shown"]:
