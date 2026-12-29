@@ -1508,11 +1508,15 @@ fn space_on_an_entrance_asks_the_host_its_revisit() {
     assert_eq!(told.revisit_asked(), None);
     told.run(1, &[Action::Visit]).unwrap();
     assert!(told.boxed.is_some());
-    // Given none: nothing; Space again, a new stand, asked again.
+    // Given none: no box, its end's quest log and resource bar the engine's all the same (R-l1-7,
+    // R-l9-6); Space again, a new stand, asked again.
     let mut l = before;
     l.add_revisit(&asked, None);
+    l.log_lit(1, true);
+    l.treasury(1, [7, 0, 0, 0, 0, 0, 0]);
     l.run(1, &[Action::Visit]).unwrap();
     assert!((l.boxed.is_none(), l.revisit_asked()) == (true, None));
+    assert!(l.drawn().kingdom.quests && l.drawn().kingdom.resources[0] == 7);
     l.run(2, &[Action::Visit]).unwrap();
     let again = Stand {
         answers: 1,

@@ -629,6 +629,15 @@ fn a_hero_beaten_on_a_teleporter_s_exit_leaves_and_the_hero_comes_out_there() {
     let end = 1830 + l.rules.cast.dissolve_ms * DISSOLVE_STEPS;
     let l = run_start(&start, &actions, end + 1);
     assert!(l.dissolving.is_none() && l.cursor().shown && l.idle());
+    // What is given while the beaten hero dissolves waits for the jump's end too (R-l1-1).
+    let mut early = actions.clone();
+    let key = Action::Key(Hotkey::EndTurn);
+    early.entry(1500).or_default().push(key);
+    let l = run_start(&start, &early, 1830);
+    assert_eq!(
+        l.dissolving.as_ref().map(|d| d.queued.clone()),
+        Some(vec![key])
+    );
 }
 
 #[test]
@@ -1253,6 +1262,22 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
     assert!(l.drawn().gone.contains(&OBJECT));
     assert_eq!(l.hero.map(|h| h.at), Some(exit));
     assert!(l.idle() && l.cursor().shown);
+    // A step given while the guard dissolves waits for the jump's end too (R-l1-1), the mouse read
+    // at once; before the fix it was taken as the jump began.
+    let mut early = actions.clone();
+    early
+        .entry(ask.at + 400)
+        .or_default()
+        .extend([Action::Step(Direction::East), Action::Pointer([700, 310])]);
+    let jump = ask.at + 250 + l.rules.cast.dissolve_ms * DISSOLVE_STEPS;
+    let l = run_start(&guarded, &early, jump);
+    assert_eq!(l.hero.map(|h| h.at), Some(exit));
+    assert_eq!((l.walk_asked(), l.pointer), (None, [700, 310]));
+    let end = jump + l.rules.cast.dissolve_ms * DISSOLVE_STEPS;
+    let l = run_start(&guarded, &early, end - 1);
+    assert!(l.walk_asked().is_none() && l.dissolving.is_some());
+    let l = run_start(&guarded, &early, end);
+    assert_eq!(l.walk_asked().map(|asked| asked.at), Some(end));
 }
 
 #[test]
