@@ -424,9 +424,31 @@ impl Memory {
                         decisions: 0,
                         dropped: 0,
                     },
+                    shown: false,
+                    selected: Vec::new(),
                 },
             ),
         }
+    }
+
+    /// Keeps the heroes it selects from now on for [`Self::take_selected`], or none (E24 L6; off by
+    /// default, and in a decoded memory): for a host that shows the computers' turns. It never
+    /// changes a choice, the encoding, the hash or the memory's equality.
+    pub fn show(&mut self, on: bool) {
+        self.plans.1.shown = on;
+    }
+
+    /// The heroes selected since the last call, in order (CPU-WLK-010: each one whose turn comes
+    /// with points left while another is the selected one, whether it then does anything or not).
+    pub fn take_selected(&mut self) -> Vec<HeroId> {
+        core::mem::take(&mut self.plans.1.selected)
+    }
+
+    /// `hero`'s points on `day` as the policy reads them (CPU-WLK-011): the state's, less what the
+    /// day's turn set aside.
+    pub(super) fn points_on(&self, day: u32, hero: &HeroOnMap) -> u32 {
+        let turn = self.turn.as_ref().filter(|turn| turn.day == day);
+        turn.map_or(hero.movement, |turn| turn.points(hero))
     }
 
     /// Turns the record of the turn's events on or off (E31 T2k, `super::trace`): off by default;

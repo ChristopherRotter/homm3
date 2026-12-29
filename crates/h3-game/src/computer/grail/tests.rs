@@ -242,6 +242,7 @@ pub(in crate::computer) fn rules_covering(covers: Vec<Vec<u64>>) -> GameRuleset 
             order: vec![1, 0],
             pieces: vec![piece(0, 64), piece(64, 96)],
             covers: covers.clone(),
+            touches: Vec::new(),
         };
     }
     rules_with_adventure(core, &towns, |adventure| {
@@ -255,7 +256,11 @@ pub(in crate::computer) fn rules_covering(covers: Vec<Vec<u64>>) -> GameRuleset 
     })
 }
 
-/// An object of the type `k` on `anchor` with these masks and scenery.
+/// The class [`placed`] gives a tree.
+const TREE: u16 = 155;
+
+/// An object of the type `k` on `anchor` with these masks and scenery, of the original's class: the
+/// Obelisk's 57, the tent's 10, the Hole's 124, [`TREE`] without a type.
 pub(in crate::computer) fn placed(
     rules: &GameRuleset,
     k: Option<&str>,
@@ -273,6 +278,13 @@ pub(in crate::computer) fn placed(
         monster: None,
         guards: None,
         scenery,
+        class: match k {
+            Some("t:obelisk") => 57,
+            Some("t:tent") => 10,
+            Some("t:hole") => 124,
+            Some(_) => 0,
+            None => TREE,
+        },
         holds: Holds::Nothing,
         owner: None,
     }
@@ -404,16 +416,25 @@ fn a_tile_s_cell_is_its_top_object_with_its_offset_its_ground_and_whether_it_can
     let objects = [tree((5, 1)), tent, tree((4, 1)), tree((7, 0)), hole];
     let state = game(&rules, 1, |setup| setup.map.objects.extend(objects));
     let cells = Cells::new(state.adventure(), rules.adventure());
-    let typed = |k| Drawn::Typed(rules.adventure().object_type_by_key(k).unwrap());
     let tile = |x, y| Pos::new(x, y, 0);
-    assert_eq!(cells.object(tile(5, 1)), Some((typed("t:tent"), 0x00)));
-    assert_eq!(cells.object(tile(4, 1)), Some((typed("t:tent"), 0x01)));
-    assert_eq!(cells.object(tile(5, 0)), Some((typed("t:tent"), 0x10)));
-    let tree = Some((Drawn::Blocker(Scenery::Tree), 0));
+    assert_eq!(cells.object(tile(5, 1)), Some((10, 0x00)));
+    assert_eq!(cells.object(tile(4, 1)), Some((10, 0x01)));
+    assert_eq!(cells.object(tile(5, 0)), Some((10, 0x10)));
+    let tree = Some((TREE, 0));
     assert_eq!(cells.object(tile(7, 0)), tree);
-    assert_eq!(cells.object(tile(6, 0)), Some((typed("t:hole"), 0)));
-    assert_eq!(cells.object(tile(1, 1)), Some((typed("t:town"), 0)));
+    assert_eq!(cells.object(tile(6, 0)), Some((124, 0)));
+    assert_eq!(cells.object(tile(1, 1)), Some((98, 0)));
     assert_eq!(cells.object(tile(6, 2)), None);
+    // The class alone keys it (AI-Q69): a tent of another type and class 10 matches it, a
+    // decoration of the tree's scenery and another class does not.
+    let mut other = placed(&rules, None, (7, 0), (1, 0), Scenery::Tree);
+    other.class = TREE + 1;
+    let mut twin = placed(&rules, Some("t:obelisk"), (6, 2), (1, 1), Scenery::Other);
+    twin.class = 10;
+    let changed = game(&rules, 1, |setup| setup.map.objects.extend([other, twin]));
+    let changed = Cells::new(changed.adventure(), rules.adventure());
+    assert_eq!(changed.object(tile(7, 0)), Some((TREE + 1, 0)));
+    assert_eq!(changed.object(tile(6, 2)), cells.object(tile(5, 1)));
     // The ground and the dig's test: the tree's tile cannot be dug, a bare grass tile can; off
     // the map none.
     let blocked = cells.cell(tile(7, 0)).unwrap();

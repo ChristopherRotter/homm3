@@ -61,6 +61,7 @@ fn object(
 ) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor,
         blocked: TileMask::from_bits(blocked),
         visitable: TileMask::from_bits(visitable),

@@ -34,6 +34,7 @@ pub(super) fn east_walk() -> Move {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
         stream: None,
@@ -119,6 +120,7 @@ fn a_record_s_walk_short_of_its_path() {
         points: vec![Some(1400)],
         revealed: vec![Vec::new()],
         stops: Some(0),
+        halt: None,
         ..east_walk()
     }]);
     let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();

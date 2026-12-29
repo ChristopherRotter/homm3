@@ -64,3 +64,7 @@ click 312 344
 wait 3
 shot map-walked
 quit
+# What play's report says of it: how far the game came (its frames are exact out of step too)
+expect the town screen opened: Ashford
+expect the town screen's close:
+expect (6 commands, day 1,

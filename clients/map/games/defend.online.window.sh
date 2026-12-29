@@ -7,7 +7,7 @@
 # `defend.online.toml` (written by `h3-map-view situation`, gzipped as the server takes a map). The
 # game's turns are untimed and its seeds pinned (`seeds`). Day 1: Red's End Turn; the view waits
 # through Blue's turn: the computer's hero walks to Red's and attacks it, the battle handed over
-# in the waiting window at the walk's end (no box, no cover: a network game's), Red's side pressed
+# in the waiting window after its walk shown there (no box, no cover: a network game's), Red's side pressed
 # to its defeat, the map back with Red's hero's dissolve and the computer's turn going on; day 2,
 # Red's turn in place: quit.
 #
@@ -110,6 +110,7 @@ expect "$report" "afresh: ([0-9]+) of \\1 frames made as the same frame"
 expect "$report" "headless: ([0-9]+) of \\1 changes shown as the headless loop's\$"
 expect "$report" " ms: End Turn, another player's turn runs: the view waits\$"
 count "$report" " ms: a battle against the viewer told \\(the record's events [0-9]+\\)\$" 1
+count "$report" " ms: the others' walks show again before the battle against the viewer\$" 1
 count "$report" " ms: the battle hosted, [0-9]+ frames shown, closed: " 1
 expect "$report" " ms: the defended battle's end laid out: won by 0, 0 level-ups, 1 heroes off the map, 0 flags\$"
 expect "$report" " ms: the defended battle returned: the view waits on\$"

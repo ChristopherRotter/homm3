@@ -20,6 +20,7 @@ from unittest import mock
 import h3adv
 import h3drive
 import h3hillfort
+import h3overview
 import h3lod
 import h3map
 import h3mem
@@ -314,6 +315,61 @@ class HillFortSet(unittest.TestCase):
         self.assertIsNone(h3hillfort.states(mem))
 
 
+class OverviewSet(unittest.TestCase):
+    """E24 L10 (docs/epics/E24-design-last.md §9.106): the Kingdom Overview's runs' list, their
+    steps' items, what ours is given, the digests kept."""
+
+    GOOD = {"id": "x", "situation": "s", "steps": ["hover:0:portrait", "shot:a"],
+            "why": {"a": "?"}}
+
+    def test_the_set_is_read_and_a_bad_run_refused(self):
+        entries = h3overview.entries()
+        self.assertEqual(len(entries), len({e["id"] for e in entries}))
+        self.assertTrue(all(h3overview.shots_of(e) for e in entries))
+        for wrong in ({"steps": ["fly:1", "shot:a"]}, {"steps": ["hover:0:portrait"]},
+                      {"steps": ["hover:4:portrait", "shot:a"]}, {"steps": ["key:F1", "shot:a"]},
+                      {"steps": ["shot:a", "shot:a"]}, {"why": {}}, {"open": "door"},
+                      {"what": 1}):
+            with mock.patch.object(h3overview.tomllib, "loads",
+                                   return_value={"run": [{**self.GOOD, **wrong}]}):
+                with self.assertRaises(ValueError):
+                    h3overview.entries()
+        with mock.patch.object(h3overview.tomllib, "loads",
+                               return_value={"run": [self.GOOD, self.GOOD]}):
+            with self.assertRaises(ValueError):
+                h3overview.entries()
+        with self.assertRaises(SystemExit):
+            h3overview.entries("nowhere")
+
+    def test_a_spot_names_the_executable_s_item(self):
+        for spot, item in (("heroes", 195), ("flag:6", 46), ("0:portrait", 303),
+                           ("3:sold:13", 832), ("ok", 0x7802), ("#1009", 1009), ("9:portrait", None),
+                           ("0:nothing", None), ("5,7", None)):
+            self.assertEqual(h3overview.item(spot), item, spot)
+        self.assertEqual(h3overview.point(None, "5,7"), (5, 7))
+        with mock.patch.object(h3overview.h3adv, "item_centre", side_effect=lambda _, i: i):
+            self.assertEqual(h3overview.point(None, "1:town"), 404)
+
+    def test_ours_takes_the_items_by_their_ids_and_the_parked_pointer(self):
+        steps = ["click:0:misc", "press:5,7", "park", "release", "key:End", "reopen", "shot:a"]
+        x, y = h3map.CREATURE_PARK
+        park = f"hover:{x},{y}"
+        self.assertEqual(h3overview.ours_steps(h3map, steps),
+                         [park, "click:#329", "press:5,7", park, "release", "key:End", "reopen",
+                          park, "shot:a"])
+
+    def test_the_digests_are_kept_by_run_and_shot(self):
+        kept = {"a/b": ("0123", [1, 2], None), "a/c": ("to-map", None, None),
+                "a/d": ("4567", [1, 2], [[2, 0], [0, 3]])}
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(h3overview, "OVERVIEW", Path(folder)):
+                self.assertEqual(h3overview.kept_digests(), {})
+                h3overview.write_digests(kept)
+                self.assertEqual(h3overview.kept_digests(), kept)
+        self.assertEqual(h3overview.digest(h3map, None, ["told x", "answer town 1"], None),
+                         "to-town-1")
+
+
 class StartSet(unittest.TestCase):
     """E24 M6 T9 (docs/epics/E24-design-m6.md §6.48): the recordings of the combination a new
     game's artifact bonus completes: their list, the digests kept, what the hero wears."""
@@ -478,6 +534,26 @@ class ShipyardDialog(unittest.TestCase):
         self.assertIsNone(self.Memory(h3mem.SHIPYARD_VTABLE).message_box())
         box = self.Memory(0x123456).message_box()
         self.assertEqual(box["box"], [235, 106, 329, 388])
+
+
+class HeldTexts(unittest.TestCase):
+    """E24 L3 (docs/epics/E24-design-last.md §9.30, §9.34): a right press's text as its popup's
+    table tells it, and a message box's pictures' hidden frames."""
+
+    def test_a_picture_s_text_tells_its_type(self):
+        self.assertEqual(h3map.held_text_toml("any", False, [8, 7]), "picture = [8, 7]\n")
+
+    def test_a_box_s_frames(self):
+        class Memory(ShipyardDialog.Memory):
+            def dialog_items(self):
+                return [{"at": 0x200, "id": 0x7809, "vtable": h3mem.CHOICE_VTABLE, "text": None,
+                         "box": [295, 332, 86, 97], "state": 2}]
+
+            def i32(self, address):
+                return {0x238: 17, 0x23C: 500}.get(address, 0)
+
+        box = Memory(0x123456).message_box()
+        self.assertEqual(box["frames"], [[[295, 332, 86, 97], 17, 500]])
 
 
 class TownStills(unittest.TestCase):

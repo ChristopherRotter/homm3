@@ -55,26 +55,20 @@ where  = "crates/h3-battle/src/world.rs::determinized"
 reason = "A world guesses the other side's hero's spell defences and negation of immunities (BAT-MAG-063 to BAT-MAG-066, private: ADR-0013 point 9), but its viewer's observation of the battle shows them through one count: a helpful caster the viewer commands counts the spells its cast could draw for a stack the other side controls (BAT-MAG-050: a hypnotized stack of the viewer's takes its controller's hero's defences, BAT-Q26 accepts that the count shows them). So the world's count for such a stack can differ from the battle's (the town lane's case of 2026-11-04, now in the property's regression file: the hero-less defender's helpful random caster and its own stack hypnotized by the attacker, whose hero has a spell immunity). The property a_world_shows_its_viewer_the_battle_and_reads_nothing_hidden compares those counts only when that hero has neither (its marker). The fair actor does not stall on such a difference: a cast the battle refuses is chosen again (E26's checkpoint, ADR-0027 point 3 as amended). Lifted by the guess (E26's increment 2, a sketch left at E26's closure: a memory of what the side has seen), or a world that keeps the defences the viewer's own casts meet"
 epic   = "E26"
 
+[[stub]]
+id     = "BAT-STUB-25"
+where  = "crates/h3-battle/src/terrain.rs::generate_original_obstacles"
+reason = "The original's obstacles for a tile (BAT-GEO-004, ADV-QUIRK-5) are exact only on a ruleset that holds the original's whole tables in their order, 91 usual and 34 absolute types: the packs with sod (the usual game). A ruleset of the base pack alone, or of base and ab, has 61 and 29: its samplers draw rand() % n over fewer types, so its layouts are drawn by the original's generator but are not the original's for the tile (one executable plays every map version, so the original's RoE and AB maps draw over all 125 too; read 2026-12-28, docs/formats/installation.md section 7.66). The missing types stand on special battlefields only the sod pack knows, so nothing misplaced appears. Lifted by the base pack listing the later types without a ground, or the ruleset knowing the tables' lengths and the types' numbers"
+epic   = "E11"
+
 # --- adventure (ADV-STUB-<n>) ---
 
 # --- server (SRV-STUB-<n>) ---
 
 [[stub]]
-id     = "SRV-STUB-4"
-where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold_adventure"
-reason = "What a visit tells the viewer: the objects it knows by its own visits (Adventure::known, ADV-VIS-006; what an ally's visit teaches it comes since v91 as ObjectKnown, E10 T3b2, but the entries' order is the map's and a known find's later emptying is told to nobody) and a once-per-hero visit's mark (OwnMapHero::marks) come with no event, nor does a visit that changes only those and the hero's points (SRV-Q26 (d): rewards-s162-d28 command 35, viewer 1). The adventure lane's inbox (2026-11-09)"
-epic   = "E16"
-
-[[stub]]
 id     = "SRV-STUB-6"
 where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold"
 reason = "The spell points a new day restores to a tavern's heroes (SRV-Q27 (2)): no SetSpellPoints is told at the day's start, so the fold keeps a tavern view's hero's mana as it was; an own hero's come with the session's GameDetails since E24 M8 T3e1 (protocol v130). Only a pool's hero below its maximum regains (one back from the map, E09 T38b: a fill sets the maximum), which no golden replay holds, so the fold test's tavern part meets no difference. No view reads a tavern hero's spell points yet (the user at T3e1's start, 2026-12-09). The adventure lane's inbox (2026-11-09)"
-epic   = "E16"
-
-[[stub]]
-id     = "SRV-STUB-10"
-where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold_adventure"
-reason = "What an object's new owner's team sees (ADV-OWN-003): ObjectFlagged gives the owner, not a mine's production or a Shipyard's boat tile, so the fold keeps those as they were. The adventure lane's inbox (2026-11-09)"
 epic   = "E16"
 
 [[stub]]
@@ -131,13 +125,8 @@ epic   = "E16"
 
 # --- map-client (MCL-STUB-<n>) ---
 
-# MCL-STUB-1 is kept as a comment, as the client lane's CLT-STUB-1, until `cargo xtask
-# check-stubs` also scans `clients/crates/`; its marker `// stub: MCL-STUB-1` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-1"
-# where  = "clients/crates/h3-map-view/src/engine.rs::became"
-# reason = "A record's random artifact keeps its random template (E24 M4 T3a, design section 5.9): the original draws it as what it became (its ava%04d.def of its id; design section 2.7), but the view names no drawn artifact (asked of the adventure lane, its inbox 2026-11-19). A random dwelling is drawn, named and visited as the dwelling it became since E24 M6 T8 (R1-1, design-m6 section 6.53), in play its cells still its random template's (2 by 1, both its entrance) until its art's template can be the game's. A random town is drawn as a town of its faction since E24 M4 T3b2 (design section 5.11). Lifted by the adventure lane's answer"
-# epic   = "E24"
+# The map-client lanes' stubs are comments ("a comment as MCL-STUB-1", the first, lifted at E24 L5), as the client
+# lane's CLT-STUB-1, until `cargo xtask check-stubs` also scans `clients/crates/`; their markers are in the code.
 
 # MCL-STUB-4, a comment for the same reason; its marker `// stub: MCL-STUB-4` is in the code.
 # [[stub]]
@@ -174,25 +163,11 @@ epic   = "E16"
 # reason = "A whole game's record of a hot seat's defender (E24 M5 T7a, design section 5.38: Judgement Day's game, Blue's record) is played by the record player without the battle another human began against the viewer's hero, town or garrison in its own turn: the record player hands over the battles of the viewer's walks and answers only (M4 T5b1), the other human's turn passes as a computer's, and the beaten hero is gone at the viewer's next start. Play shows such a battle (E24 M5 T6c, design section 5.34: one seat over both sides in the attacker's turn). Its markers: the headless record player's report (`records.rs::play`) and the window's record player's hand-over (`window.rs`, the record's battles handed over: since E24 M5 T8, F6, R6-7). Not S (F6): `engine::played` reads the battle (`Defended`) and `Painter::defended` lays it on its attacker's walk, but only as a computer's attack (its cover and its box GENRLTXT 48), which a hot seat's human attacking a human never shows (design section 5.34: no box, no cover, the battle at once); `paint::for_record` sets up no hot seat (no seat, no humans' names) either. Lifted with the timeline's defended battle without its box, laid from the record's `Defended` in `paint::for_record` (the window's record player then hands it over as a switch's), or another answer then"
 # epic   = "E24"
 
-# MCL-STUB-20, a comment for the same reason; its marker `// stub: MCL-STUB-20` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-20"
-# where  = "clients/crates/h3-map-client/src/window.rs::unasked"
-# reason = "A viewer's decision a battle leaves open that no question or level-up of the view asks (an event's reward's army dialog after its guards' battle: creatures with no room, GAM-DEC-004) is not shown in play (E24 M5 T8, F3 and F5, R3-1, design section 5.40): at the battle's return, and after the winner's last hosted level-up, the window answers it with its notice's closing answer (`notice::closing`, the engine's default) and a line in play's report; before T8 every later walk and End Turn was refused. Lifted with a find's fight carrying its next question (the army dialog's, M6's screen meanwhile its notice)"
-# epic   = "E24"
-
-# MCL-STUB-21, a comment for the same reason; its marker `// stub: MCL-STUB-21` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-21"
-# where  = "clients/crates/h3-map-client/src/window.rs::close_levels"
-# reason = "A battle no find tells (a plain cut: another player's garrison attacked) leaves the viewer's level-ups with no dialog in play (E24 M5 T8, F6, design section 5.40): the window answers each with the engine's default (`Session::answer_default`) and a line in play's report, else every walk and End Turn stay refused. Since E24 M5 T9b (design section 5.42, MCL-STUB-19 lifted) also another human's level-up such a battle leaves holding the game in the viewer's turn (a defending human's, `Session::held_level`; its box rides on a find's fight, `Fight::defender_levels`), answered through its seat. Lifted with the timeline carrying a plain cut's level boxes (`Loop::add_battle` with `LevelBox`es) and showing them at its return (M), or a garrison's battle told as a find of its own (MCL-STUB-12)"
-# epic   = "E24"
-
 # MCL-STUB-22, a comment for the same reason; its marker `// stub: MCL-STUB-22` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-22"
 # where  = "clients/crates/h3-map-view/src/engine/visits.rs::fighting"
-# reason = "A guarded pile, scroll or artifact whose guards fight at once from the walk (ADV-PIK-004: no message text) shows no rest in play or in the record player (E24 M5 T8, F3, R3-4, design section 5.40): its battle is hosted, but `fighting` and `shown` tell no find for those classes, so the resources, the object taken and its removal show only at the view's next start. Lifted with such a walk's battle told as an answer's fight with its rest (`Spoils` by class through `switch_out`, `fought_after` and `add_rest`: M to L)"
+# reason = "A guarded pile, scroll or artifact whose guards fight at once from the walk (ADV-PIK-004: no message text) shows no rest in play or in the record player (E24 M5 T8, F3, R3-4, design section 5.40): its battle is hosted, but `fighting` and `shown` tell no find for those classes, so the resources, the object taken and its removal show only at the view's next start. Its winner's level-ups and an army dialog after it are asked over the map since E24 M7's review, item 3 (`window::opened::over`, design-m7 section 7.106). Lifted with such a walk's battle told as an answer's fight with its rest (`Spoils` by class through `switch_out`, `fought_after` and `add_rest`: M to L)"
 # epic   = "E24"
 
 # MCL-STUB-154, a comment for the same reason; its marker `// stub: MCL-STUB-154` is in the code.
@@ -216,6 +191,13 @@ epic   = "E16"
 # reason = "Space's visit in a record shown without its host (the record player `h3-map-view record`, `director`; E24 L1, design-last section 9.17): a `Revisit` is passed over (`Command::Other`), its box, question and gains not shown; one that puts the hero elsewhere (a monolith, a Subterranean Gate, a Whirlpool) leaves the shown hero on its entrance, and the hero's next walk stops the player with `no path given from the selected hero`. Play, hot seat and over a server, shows it (`Loop::hosted_revisit`). Lifted with the director giving Space and the loop telling the record's find keyed `REVISIT` plus the revisits before it (M)"
 # epic   = "E24"
 
+# MCL-STUB-166, a comment for the same reason; its marker `// stub: MCL-STUB-166` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-166"
+# where  = "clients/crates/h3-map-view/src/engine/visits.rs::shown"
+# reason = "A School of Magic (ADVEVENT 73) or of War (160) too dear for its visitor, and a Cartographer too dear or bought already, show no box in play (E24 L5, design-last section 9.51): the original says so with a box of style 1 (visit_school_of_magic 0x4A33E0, visit_school_of_war 0x4A7A40, visit_object's case 13 at 0x4A8A14). The engine tells the first ones (`GameEvent::OfferRefused`). Lifted with their finds beside `Find::asked`'s and a recording of each"
+# epic   = "E24"
+
 # MCL-STUB-26, a comment for the same reason; its marker `// stub: MCL-STUB-26` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-26"
@@ -227,7 +209,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-12"
 # where  = "clients/crates/h3-map-view/src/timeline.rs::Defender::after"
-# reason = "A battle against another player's hero (two humans of a hot seat, or a human's attack on a computer's hero) that ends in a draw (E24 M5 T6c, design section 5.34: both heroes removed) returns to the map with the attacker leaving and the defender still drawn as before the battle: the map's side of a beaten hero (the KILLFADE dissolve, then the lists and minimap; since E24 M5 T8, F5, on whatever object it stands, and a town's visitor before its town's capture) and of a captured town (flags, list, minimap) is built, a draw against a player's side was not recorded. Another player's garrison attacked is no find of its own either: its battle is a plain cut, after which only the walked hero's army changes (the engine's projection), the rest of the map as before the battle until the view's next start. Lifted with a recording of such a draw and of a garrison's battle and their map's side, or another answer then"
+# reason = "A battle against another player's hero (two humans of a hot seat, or a human's attack on a computer's hero) that ends in a draw (E24 M5 T6c, design section 5.34: both heroes removed) returns to the map with the attacker leaving and the defender still drawn as before the battle: the map's side of a beaten hero (the KILLFADE dissolve, then the lists and minimap; since E24 M5 T8, F5, on whatever object it stands, and a town's visitor before its town's capture) and of a captured town (flags, list, minimap) is built, a draw against a player's side was not recorded. (A map garrison's battle is a find's fight since E24 M7's review, item 3, design-m7 section 7.106, recorded: battle-garrison.) Lifted with a recording of such a draw and its map's side, or another answer then"
 # epic   = "E24"
 
 # MCL-STUB-36, a comment for the same reason; its marker `// stub: MCL-STUB-36` is in the code.
@@ -256,13 +238,6 @@ epic   = "E16"
 # id     = "MCL-STUB-97"
 # where  = "clients/crates/h3-client/src/save/kept.rs::of_server"
 # reason = "Load Game over TCP/IP hosts the saves of the open server's games alone (E24 M8, design-m8 section 8.63): the original lists every save with two colours for humans (`scenario_list_build` 0x582B40), single and hot-seat games' too, sends the whole file to all, and opens a network game's save alone as well. Ours leaves the local saves out of the host's list (the original's notice where none is left) and the network saves out of Load Game's Single Scenario and Hot Seat. Lifted for local saves by their upload, judged by the server's re-run (design-m8's P7); a network save opened alone would need the server's secrets on the player's machine and stays out"
-# epic   = "E24"
-
-# MCL-STUB-85, a comment for the same reason; its marker `// stub: MCL-STUB-85` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-85"
-# where  = "clients/crates/h3-map-client/src/town_play.rs::tavern_open"
-# reason = "An ally's town opened from afar is read alone (E24 M8, MCL-Q195, design-m8 section 8.57): the tavern's Recruit, the Shipyard's Build, the Portal of Summoning's hire and the Skeleton Transformer over the ally's garrison are disabled, and the guild offers the ally's hero no spell book, where the original tests no owner and serves whoever opened the screen for his own gold (`town_tavern_click` 0x5D82B0, `town_screen_proc` 0x5D36B4, `town_portal_hire` 0x5D2950, `town_skeleton_transformer_open` 0x5D2F90, `mage_guild_open` 0x5CE560). The engine admits these commands from the town's owner and, the visit's services, a visiting ally alone (`town::command::access`, TWN-TAV-003, TWN-REC-001, TWN-SHY-001, TWN-TRF-001, TWN-GLD-007). Lifted or kept by MCL-Q180's answer (the town lane's commands with it)"
 # epic   = "E24"
 
 # MCL-STUB-86, a comment for the same reason; its marker `// stub: MCL-STUB-86` is in the code.
@@ -330,11 +305,20 @@ epic   = "E16"
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
 # M6 closed 2026-12-28; the sub-lane goes on with the epic's "The last task", which holds what is left below. Next: MCL-STUB-154.
 
-# MCL-STUB-102, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-102` is in the code.
+# epic   = "E24"
+
+# MCL-STUB-175, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-175` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-102"
-# where  = "clients/crates/h3-map-view/src/hero.rs::of"
-# reason = "A map's own biography of a hero (the hero's +0x3D9 and +0x3DE; `h3_map`'s `biography`, read by the map parser) is not in the engine's view (E24 M6 T3b2b2, design section 6.9): the hero screen's portrait box shows the type's biography (HeroBios) when the hero's name is its type's, else the hero's name, as the original does without a biography of the map's. Lifted when the view's looks carry a map's biography (`HeroLook`, the adventure and server lanes), or when a recording needs one"
+# id     = "MCL-STUB-175"
+# where  = "clients/crates/h3-map-view/src/timeline/screens.rs::Loop::scenario_open"
+# reason = "The scenario information (the adventure options' button 3, the key I) shows play's notice (`h3_map_view::notice::Notice::Scenario`, the client's own words; E24 L8, design-last section 9.83), where the original runs `scenario_info_run` 0x513740: the dialog 0x567290, read whole: the shell's scenario panel moved by (-3, -6) at (18, 7) with a row for each playing colour (its kind, handicap, town, hero and drawn bonus) in place of the list, the difficulty disabled, Back; a campaign's game the campaign's own screen 0x4590C0. The loop asks for it, takes its close and hosts it as the puzzle map (`ScreensHost::scenarios`, `Session::scenario`); missing is the window: a mode of `h3_view::shell::scenario` lent through `h3_map_client::play::Dialogs`, as Save's. The campaign's screen comes with the campaigns (E11)"
+# epic   = "E24"
+
+# MCL-STUB-157, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-157` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-157"
+# where  = "clients/crates/h3-map-client/src/play.rs::Viewed::spoils"
+# reason = "A combination a beaten hero's artifacts complete in another player's turn (a computer attacks and loses; E24 L2, the review's R-l2-6): the original assembles it at the yes (`battle_capture_artifacts` 0x46A070 through `hero_give_artifact` 0x4E3070, whoever's turn it is); the engine takes no management command in another player's turn (GAM-MAN-001), so play keeps the yes and assembles as its player's own turn begins. Until then the parts stay parts (a second attack in the same turns finds them so), and a game saved in between by another human of a hot seat keeps no yes. Lifted when the engine takes the winner's assembly at the battle's end (the game's rule, as AI-STUB-37's kind)"
 # epic   = "E24"
 
 # MCL-STUB-125, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-125` is in the code.
@@ -344,18 +328,18 @@ epic   = "E16"
 # reason = "A beaten hero's artifacts that complete a combination of the winner's ask nothing where the battle is hidden (Quick Combat, E24 M8 T6c) or played from a record (E24 M6 T6h, design-m6 section 6.48): the original gives each of them (`battle_capture_artifacts` 0x46A070, from `battle_end` 0x477782) through `hero_give_artifact` 0x4E3070 with its question's flag, so in SoD the viewing winner is asked the assembly before the result window (GENRLTXT 733, once per player and combination). A battle shown in play asks since 2026-12-28 (`crate::gain_play::Spoils`). The hero keeps the parts and the player's memory is not set, so a later gain asks and the hero screen's right press assembles them. Lifted when the hidden battle's boxes over the map (`crate::hidden`, the timeline's `Hidden`) take the question before the result window, and a record's battle the answer of the `Assemble` after it"
 # epic   = "E24"
 
-# MCL-STUB-121, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-121` is in the code.
+# MCL-STUB-160, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-160` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-121"
-# where  = "clients/crates/h3-map-client/src/world_play.rs::Hosted::play"
-# reason = "The puzzle map's button of the view of the world (item 19, its key P) shows play's notice over the window (`h3_map_view::notice::Notice::Puzzle`, the client's own words; E24 M6 T6g, design-m6 section 6.46), where the original fades out, shows the puzzle map and comes back to the window, the part drawn again (`view_world_proc` 0x5FCB10, item 0x13). Lifted with the puzzle map (the adventure options' screens without one, MCL-STUB-7)"
+# id     = "MCL-STUB-160"
+# where  = "clients/crates/h3-map-view/src/engine/hover.rs::table"
+# reason = "The mouse-over's hint of a Seer's Hut the viewer visited shows its name alone once the quest is done, or where the hut never held one (E24 L3, design-last section 9.32), where the original goes on naming the seer (`seer_hut_hint` 0x5741B0: the record's bit of the player and the name +0x11, with or without a quest): the view tells a seer with a quest log's entry alone (ADV-QST-011), and a finished quest is in no log. The right press's popup asks the engine and has it (`TileGlance::seer`, ADV-INF-009). Lifted when the view tells the seers of the huts its player visited"
 # epic   = "E24"
 
-# MCL-STUB-146, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-146` is in the code.
+# MCL-STUB-161, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-161` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-146"
-# where  = "clients/crates/h3-map-view/src/timeline/popups.rs::Loop::popup_of"
-# reason = "A right press on the adventure screen shows the popups of monsters and heroes alone (E24 M6 T9, design-m6 section 6.58). Missing of the original's: every other tile's text (`object_popup_text` 0x4137C0, an unexplored tile's too), a town's popup (`town_popup` 0x4167A0 at the level the wire's town view tells) and a garrison's (`garrison_popup` 0x416F80); the hero list's and the town list's rows' quick views and the panels' items' help texts (the user's hand test of kit m7b, the lane's inbox, 2026-12-21). The press, the held box, its place and the wire's facts are there. Built by the adventure screen's next task (the lane HANDOFF's `Next`: right presses)"
+# id     = "MCL-STUB-161"
+# where  = "clients/crates/h3-map-view/src/popup/pictures.rs"
+# reason = "A right press on a picture of a message box holds its text (`choice_frame_popup` 0x4F0B20; E24 L3, design-last section 9.34) in the boxes over the map alone. The same boxes over the town screen (a visit's Academy box with its experience, the events' resources), over the hero screen (a combination's picture) and over the meeting (the Scholar's skill and spells) take no right press: each window's host lays its boxes out itself. `h3_ui`'s `MessageBox::picture_at` and `popup::pictures` serve them as they are; lifted when those hosts ask them. The Altar's and the town's level-up dialogs hold their offers' texts already"
 # epic   = "E24"
 
 # MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.
@@ -375,13 +359,6 @@ epic   = "E16"
 # reason = "The map after a town's Castle Gate sent the selected hero while its path was shown (the town opened again by Space on its entrance) and no visitor stands in the town shown last (E24 M7 T9, design-m7 section 7.98): the original's `hero_select` with its last flag clear leaves the manager's path flag (+0x4C) and arrows, so the arrows laid from the old entrance stay on the map until the next choice; ours clears them (the loop knows a path by its steps from the hero's tile: one kept from another tile would walk it from there). Every other case is built: the path laid again to its destination from the new entrance, Sleep and Cast a Spell as they were drawn. Lifted when the loop can draw arrows that are no path of the hero's"
 # epic   = "E24"
 
-# MCL-STUB-216, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-216` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-216"
-# where  = "clients/crates/h3-map-view/src/engine/panels.rs::viewer_towns"
-# reason = "The viewer's town list after the new game (E24 M7 T9, design-m7 section 7.92; MCL-Q38): the original's list (the player record's +0x40) takes a town taken later last (`town_change_owner` 0x4C61E0) and closes over one lost (`town_remove_from_owner` 0x5BE2D0); ours is ordered by the towns' tiles, the new game's order, so a town taken stands last until the next view, then by its tile. The view tells no order of the towns (it does of the heroes: `hero_list`, GAM-HER-003). Lifted when the engine keeps each player's town list and the view tells it (the town lane)"
-# epic   = "E24"
-
 # MCL-STUB-219, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-219` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-219"
@@ -389,19 +366,27 @@ epic   = "E16"
 # reason = "A town event's building at a turn's start visited by an ally's human's hero on the town (a hot seat; E24 M7 T9, design-m7 section 7.95): the original shows its box, and the Academy's level-up, to the hero's owner human here (town_visit_buildings 0x5BD8E0 from the event's build) in the town's owner's turn; ours none: the turn start's boxes are read from the viewer's record, which holds its own events alone, and the host lends the ally's events for a command, not for a turn's start. The hero has its gains either way. Lifted when the host lends the day's start's events of the hero's owner to the view's boxes"
 # epic   = "E24"
 
+# MCL-STUB-223, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-223` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-223"
+# where  = "clients/crates/h3-map-view/src/status.rs::turn_window"
+# reason = "The bottom right panel in another human's turn of a server's game (E24 M7's review, item 5; design-m7 section 7.107, a reading): the original writes a line over the crest (GENRLTXT 631, medfont.fnt, at (0, 20)) and the player's name under it (at (0, 123); status_other_turn_create 0x453250, 0x453537 to 0x4535F9). Ours shows the crest, the sand and the glass alone, as in a computer's turn. Needs the players' names at the panel (the seats have them since protocol v168); nobody loses anything by it: the chat names whose turn it is."
+# epic   = "E24"
+
+# MCL-STUB-224, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-224` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-224"
+# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::computer_start"
+# reason = "The bottom right panel through several computers' turns (E24 M7's review, item 5; design-m7 section 7.107): in the original one panel serves them all (status_window_other_turn 0x415F20 builds none while one shows) and its step (status_other_turn_step 0x4536F0, every 50 ms at each hero's turn and from its planning) gives it the next computer's crest and an empty glass, the sand going on, so a player sees each crest in turn while the computers think. Ours in a single game and a hot seat shows none of the turns out of sight, as they take no time (MCL-STUB-5), only the last one's under a turn's first boxes; and a computer's turn in sight after another's begins the panel anew (its crest at once, the sand from its first frame). A server's game builds it anew at each turn in the original too (message 1016). Lifted with MCL-STUB-5, when the computers' turns take their time on the map: the panel kept from one to the next, its step changing the crest. Small"
+# epic   = "E24"
+
 # --- town (TWN-STUB-<n>) ---
 
 [[stub]]
 id     = "TWN-STUB-8"
 where  = "crates/h3-game/src/town/siege.rs::siege_setup"
-reason = "A walled town whose faction's record draws natural obstacles in a siege (TWN-SIE-005, h3_towns::siege_obstacles: the base pack's Stronghold with a Citadel or a Castle, as RoE and AB play it; the SoD pack's override clears it, so the full pack set never meets it) gets none (E09 T8b1): the battle's generator (generate_setup_obstacles) places none at a town with a fort, and generate_battlefield_obstacles knows no walls, while the original's placement (0x466010) keeps every obstacle hex off a blocked hex (the walls) and, under RoE or AB rules in a Stronghold with a Citadel or a Castle, keeps the anchor plus the type's width below its row's wall hex less 2 (0x466147 to 0x466194, read 2026-11-15; docs/formats/installation.md section 7.27). Lifted by a siege-aware draw in h3-battle (the battle lane's queue, for E11). Handed on to E11 at E09's close (E09 T92, decision 335)"
+reason = "A walled town whose faction's record draws natural obstacles in a siege (TWN-SIE-005, h3_towns::siege_obstacles: the base pack's Stronghold with a Citadel or a Castle, as RoE and AB play it; the SoD pack's override clears it, so the full pack set never meets it) gets none (E09 T8b1): the battle's generator (generate_setup_obstacles) places none at a town with a fort, and generate_battlefield_obstacles knows no walls, while the original's placement (0x466010) keeps every obstacle hex off a blocked hex (the walls) and, under RoE or AB rules in a Stronghold with a Citadel or a Castle, keeps the anchor plus the type's width below its row's wall hex less 2 (0x466147 to 0x466194, read 2026-11-15; docs/formats/installation.md section 7.27), blocks random(10, 16) hexes and rolls no absolute obstacle (0x4667A7 to 0x4667B9, read 2026-12-28; section 7.66). Lifted by a siege-aware draw in h3-battle (the battle lane's queue, for E11). Handed on to E11 at E09's close (E09 T92, decision 335)"
 epic   = "E11"
-
-[[stub]]
-id     = "TWN-STUB-26"
-where  = "crates/h3-protocol/src/session/game/pictures.rs::Painter::puzzle"
-reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles and its anchor (E09 T81b2, decision 306: the user, for now), as the session's regular view tells its scenery once a tile is seen (Painter::scenery, E24 M8 T2b2). The original places an object on every tile of its picture's width x height (the .msk's: placement 0x505B20, E24-design.md section 2.1) and draws a body piece only in the colour mask's cells and a shadow only in the shadow mask's (section 2.2), so a tree's crown over a passable tile counts there and an empty cell does not. The user: to be made exact as the original, here and in the regular view (the map-client lane's inbox, 2026-12-08). The map's file holds no .msk: the host must give the session each template's size and two masks; a tile in sight then tells the decoration with a body or shadow cell on it. Handed on to E24 at E09's close (E09 T92, decision 335)"
-epic   = "E24"
 
 [[stub]]
 id     = "TWN-STUB-28"
@@ -412,7 +397,7 @@ epic   = "E34"
 [[stub]]
 id     = "TWN-STUB-29"
 where  = "crates/h3-towns/src/growth.rs::growing"
-reason = "A creature line's steps past the first upgrade are a chain (E09 T91d2a, design note E09-design.md section 169, E18's L3): each step an upgrade of the one before and above it, so a line grows and sells at its highest ever-built step, its higher step's dwelling takes the lower steps' counts and the upgrade goes into it; the garrison week (TWN-GRO-006) draws and lowers the line's base and step 1 alone and its 5 % turns a base into step 1, and a map's random garrison stack 'upgraded' is step 1 (TWN-SET-004). HotA's Sea Dog may be a branch beside the Corsair rather than its chain's next step, which needs a supersede relation of its own: E34 decides (its survey's L3)"
+reason = "A creature line's steps past the first upgrade are a chain (E09 T91d2a, design note E09-design.md section 169, E18's L3): each step an upgrade of the one before and above it, so a line grows and sells at its highest ever-built step, its higher step's dwelling takes the lower steps' counts and the upgrade goes into it; the garrison week (TWN-GRO-006) draws and lowers the line's base and step 1 alone and its 5 % turns a base into step 1, and a map's random garrison stack 'upgraded' is step 1 (TWN-SET-004). HotA's Sea Dog is such a chain's step (E34 T2c2: HotA.dat gives it as the Corsair's upgrade, and the Gunpowder Warehouse sells and upgrades to all three); open is what HotA's garrison week and its maps' 'upgraded' stacks take of that line: E34 M3 and M4 (its survey's L3)"
 epic   = "E34"
 
 # --- ai (AI-STUB-<n>) ---
@@ -447,12 +432,6 @@ reason = "The original's computer player (E31 T3a): its run's purchase (ai_army_
 epic   = "E13"
 
 [[stub]]
-id     = "AI-STUB-30"
-where  = "crates/h3-game/src/computer/armies/join.rs::Join::next"
-reason = "The original's computer player (E31 T3b): a reward's creatures (grant_rewards 0x49FA90, 0x4A09D4) are joined one stack at a time in slot order, each with no room going straight to ai_join_without_room 0x52BC60 before the next stack's room is tried; the engine joins every stack with room first and opens one army dialog with the rest (ADV-RWD-001, the human's path), which the policy then answers in slot order (CPU-ARM-008): where an earlier stack's join replaces the stack a later one would have merged into, the two differ. The adventure lane's (the reward's giving is shared by the human and the computer). Handed on to E13 at E31's closure (2026-12-23); the adventure lane's rule first (its inbox)"
-epic   = "E13"
-
-[[stub]]
 id     = "AI-STUB-37"
 where  = "crates/h3-game/src/computer/equip.rs::Held::builds"
 reason = "The original's computer player (E31 T3f; narrowed when CPU-ART-015 ported the builds and the arrangements after every gain as the policy's commands): hero_give_artifact 0x4E3070 builds a combination inside the gain itself (0x4E30A6 to 0x4E323C), before the next artifact of the same reward, purchase or battle is given, and ai_artifact_received 0x433B40 arranges per artifact of a Pandora's Box's or an event's reward (0x4A04DD); the engine builds nothing by itself at a computer's gain and takes no management command while a decision is open or in another player's turn (GAM-MAN-001), so the policy builds and arranges after the whole step: several artifacts given at once find the parts still in their positions (more of them in the backpack), a Black Market's later purchases are valued with the parts still worn, a defending hero's captures are built only at its player's next turn's start, a level-up of the same step is answered first. Lifted by a game rule: the engine building at the gain for a player not human (the adventure lane's, as the original does; an asymmetry of the rules), if wanted. Handed on to E13 at E31's closure (2026-12-23)"
@@ -465,15 +444,67 @@ reason = "The original's computer player (E31 T4b): at a map dwelling and a Refu
 epic   = "E13"
 
 [[stub]]
-id     = "AI-STUB-41"
-where  = "crates/h3-game/src/computer/grail.rs::Cells::object"
-reason = "The original's computer player (E31 T5g, AI-Q69): the Grail target's cells (puzzle_cell_build 0x52C770, compared by puzzle_target_pick 0x52CF10) key the object a tile records by its class (the template's +0x38); the engine keeps no class for a decoration (a blocker has its Scenery only) and none of the original's for a typed object, so a typed object's type and a decoration's scenery stand in: two decorations of one scenery and different classes match where the original's differ, two typed objects of one class and different types differ where the original's match. Lifted when the static map keeps each object's original class (the adventure lane's import, cross-lane). Handed on to E13 at E31's closure (2026-12-23); the adventure lane's import first (its inbox)"
-epic   = "E13"
-
-[[stub]]
 id     = "AI-STUB-42"
 where  = "crates/h3-game/src/computer/turn.rs::step"
 reason = "The original's computer player (E31 T5h; the selection and its lift ported since, CPU-WLK-015): when the player's selected hero is lost in its own attack, battle_aftermath 0x4AC930's hero_leave_game clears the selection (0x4DA149, 0x4DA17C) and the battle's end (0x4AD62E: mobilize_hero 0x4175E0) selects and lifts the player's next hero that can move and is awake (next_hero_find 0x4BAA40) without clearing the turn's tile buffer, so that hero, picked next, plans with the lost hero's danger map and loses its alone flag (0x526320). The port selects it anew, its own map built. A slip for AI-QUIRK-1's flag (survey section 5.5 number 90), built after the blind re-read that rule asks for. Handed on to E13 at E31's closure (2026-12-23)"
 epic   = "E13"
 
 # --- rmg (RMG-STUB-<n>) ---
+
+# --- wog (WOG-STUB-<n>) ---
+
+[[stub]]
+id     = "WOG-STUB-1"
+where  = "crates/h3-harvest/src/wog/creatures.rs::harvest"
+reason = "The `wog` pack's 25 creatures have WoG's numbers, town, level and flags, but none of the abilities that are WoG's code (the Ghost's gains from its kills, the Werewolf's full moon, the Santa Gremlin's gift behind its 1000 casts, the immunities and spells of the 8th-level creatures, ...), only the two SoD's code gives by a flag alone (every neighbour struck, the fire school's immunity). The flag of an area shot is left out of the Arctic and Lava Sharpshooters and the Dracolich, whose shot's kind is not read. The four Emissaries (160 to 163) are in no pack: they do no damage, which the battle part refuses for a creature that is no war machine. No creature of WoG's is another's upgrade yet. Lifted by E35 increment 6 (the new creatures)"
+epic   = "E35"
+
+# --- hota (HTA-STUB-<n>) ---
+
+[[stub]]
+id     = "HTA-STUB-1"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
+reason = "33 of HotA's 50 new creatures have an ability the battle (the Kobolds: the adventure) has no term for, about 24 kinds (survey E34-hota.md HT-7): accurate shot, ferocity, a spell after a shot, Attack or Defense ignored, revenge, mechanical stacks and their repair, detonation, heat stroke, underground movement, corpses devoured, pre-emptive shots, invulnerability, harmful effects cut short, freezing shot, allies teleported and others. packs/hota/core.toml names each beside its creature; under the hota pack these creatures fight with their numbers, flags and the abilities the game has."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-2"
+where  = "crates/h3-harvest/src/hota/content.rs::CATAPULT_BIT"
+reason = "HotA's Cannon shoots at walls as well as at stacks (HT-8): its record has the Catapult's flag bit, which the engine reads as the machine every besieger has, so the pack leaves the bit out. The Cannon takes the Ballista's place and fights as a shooting machine."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-3"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
+reason = "The secondary skills Interference and Runes (HT-16, HT-17) and the creature spell Freezing (HT-15) are in the hota pack without an effect: they can be learned and offered by their weights, and do nothing yet."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-4"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
+reason = "Eight of HotA's new artifacts have effects the engine has no term for (HT-14): the Diplomat's Cloak, the Wayfarer's Boots, the Ring of Oblivion, the Cape of Silence, the Charm of Eclipse, the Seal of Sunset, the Plate of Dying Light and the Horn of the Abyss. packs/hota/core.toml names each; worn, they do nothing beyond what they have in common with the game's."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-5"
+where  = "crates/h3-harvest/src/hota/content.rs::specialty"
+reason = "Frederick's specialty is of a kind the game has not (kind 8 of the hero record, HT-11): he has none in the hota pack."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-6"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
+reason = "Eight of the new towns' own buildings do what the town part has no role for (HT-2): Cove's Thieves' Guild, Grotto and Lodestar, Factory's Bank and Lightning Rod, Bulwark's Fair, Sieidi of the Runes and Altar of the Runes. packs/hota/towns.toml names each; built, they cost and count as buildings (the two Grails' with their gold and growth) and do nothing else."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-7"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
+reason = "What HotA's dwellings and banks do beyond the game's terms (HT-20, HT-25): half of Factory's level-7 random dwellings are Gantries (0x1010D050; the pack's table has one dwelling a level, the Serpentarium), a looted Churchyard takes a morale from a visitor once, and the Black Tower's and the Ruins' guards stand in named places (the fifth, the seventh), here in the next ones. The banks' own words are the client's."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-8"
+where  = "crates/h3-harvest/src/hota/battlefields.rs (packs/hota/battle.toml's obstacles)"
+reason = "With the hota pack a tile's battle obstacles are not the layout HotA gives it (HT-29, BAT-GEO-004, ADV-QUIRK-5). HotA's code draws a type among the game's 91 usual and 34 absolute ones on the game's grounds (every new type taken out first) and among the ground's own types alone on its new terrains and battlefields (0x10186420, 0x101880E0); generate_original_obstacles draws among the ruleset's whole list, 129 and 43, and passes over the types of another ground. The same types stand with the same chances. Without the hota pack nothing differs. Lifted by a sampler that knows each ground's list, with the battle lane (beside BAT-STUB-25)."
+epic   = "E34"

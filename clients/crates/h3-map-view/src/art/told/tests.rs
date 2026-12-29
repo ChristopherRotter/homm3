@@ -293,6 +293,7 @@ fn a_view_s_object_is_the_told_one_of_its_type_on_its_anchor() {
         guards: None,
         visited: false,
         boat_tile: None,
+        artifact: None,
         town: None,
     };
     let none = [false; 4];

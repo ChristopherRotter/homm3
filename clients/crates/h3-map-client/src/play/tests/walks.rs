@@ -241,3 +241,84 @@ fn another_player_s_walk_shows_step_by_step_as_a_server_takes_it() {
         assert_eq!(shown(&mut viewed, 5), [5, 7]);
     });
 }
+
+/// The tiles to and fro between `at` and the next one east, one step more than the day's points pay on
+/// grass (a hundred a step).
+fn past_the_day<H: Host>(viewed: &Viewed<'_, H>, hero: u16, at: WirePos) -> Vec<WirePos>
+where
+    crate::hot_seat::Seats<H>: Hosting,
+{
+    let steps = points(viewed, hero) / 100;
+    let ends = [WirePos { x: at.x + 1, ..at }, at];
+    (0..=steps).map(|n| ends[(n % 2) as usize]).collect()
+}
+
+fn points<H: Host>(viewed: &Viewed<'_, H>, hero: u16) -> u32
+where
+    crate::hot_seat::Seats<H>: Hosting,
+{
+    let seat = viewed.hot.seat(viewed.player).unwrap();
+    let heroes = &seat.view.as_ref().unwrap().adventure.heroes;
+    let own = heroes.iter().find(|h| h.id == hero).unwrap().own.as_ref();
+    own.unwrap().movement
+}
+
+#[test]
+fn a_walk_past_the_day_s_points_tries_its_last_step_by_a_step_of_its_own() {
+    // MCL-Q189 (a), and L7's: the input read before it, so a stop there keeps the points left.
+    let file = MapFile::new("walks-unpaid", TWO);
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let red = PlayerId::new(0);
+    let game = begin(&file.0, None, (0, UNLIMITED), &rules).unwrap();
+    for stop in [false, true] {
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (ours, at) = hero(&hot, red);
+        let mut kept = Kept::default();
+        let mut viewed = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
+        let way = past_the_day(&viewed, ours, at);
+        let (steps, first) = (way.len() - 1, points(&viewed, ours));
+        assert_eq!(viewed.walk_off(0, (ours, way), 150).unwrap(), None);
+        for _ in 1..steps {
+            let read = viewed.last_told();
+            assert!(matches!(
+                viewed.stride(read, Some(false)).unwrap(),
+                Strode::On(_)
+            ));
+        }
+        let left = points(&viewed, ours);
+        let stands = hero(viewed.hot, red).1;
+        assert!(left < 100 && first >= 100);
+        let read = viewed.last_told();
+        assert_eq!(viewed.stride(read, Some(stop)).unwrap(), Strode::Over);
+        assert_eq!(points(&viewed, ours), if stop { left } else { 0 });
+        assert_eq!(hero(viewed.hot, red).1, stands);
+        assert_eq!(viewed.decision(), None);
+    }
+}
+
+#[test]
+fn a_server_tries_the_step_the_points_do_not_pay_on_its_clock() {
+    let file = MapFile::new("walks-unpaid-there", TWO);
+    let (mut online, _blue, host) = uploaded_pair("walks-unpaid-there", &file.0, None);
+    let red = PlayerId::new(0);
+    let (ours, at) = hero(&online, red);
+    let rules = host_rules();
+    let map = PathBuf::from("game 1");
+    let mut kept = Kept::default();
+    let mut viewed = online_view(&mut online, (&map, &rules), (red, 0), &mut kept);
+    host.elapse(1, 0);
+    let way = past_the_day(&viewed, ours, at);
+    let steps = u64::try_from(way.len() - 1).unwrap();
+    assert_eq!(viewed.walk_off(0, (ours, way), 150).unwrap(), None);
+    // Its last paid step told, the walk still open.
+    let mut read = viewed.last_told();
+    for n in 1..steps {
+        host.elapse(1, 150 * n);
+        assert!(matches!(looked(&mut viewed, read), Strode::On(_)), "{n}");
+        read = viewed.last_told();
+    }
+    assert!(viewed.decision().is_some());
+    host.elapse(1, 150 * steps);
+    assert_eq!(looked(&mut viewed, read), Strode::Over);
+    assert_eq!((points(&viewed, ours), viewed.decision()), (0, None));
+}

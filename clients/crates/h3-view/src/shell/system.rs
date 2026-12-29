@@ -400,7 +400,7 @@ impl Settings {
         ];
         let mut out = battle.write();
         out.push_str(
-            "\n# The system options' (h3-client shell; E27 M5 T2b1): the original's registry values,\n\
+            "\n# The system options' (the game's own dialog; E27 M5 T2b1): the original's registry values,\n\
              # written as the dialog closes after a change; the volumes and the spell book's\n\
              # animation are [battle]'s.\n[system]\n",
         );

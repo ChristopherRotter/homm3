@@ -352,6 +352,7 @@ fn stopped(points: i32) -> Move {
     Move {
         points: vec![None, Some(points), None, None],
         stops: Some(2),
+        halt: None,
         ..east_walk()
     }
 }

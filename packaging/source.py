@@ -6,7 +6,7 @@ GPL version 3, section 6).
     packaging/source.py --target x86_64-unknown-linux-musl --out -
 
 With `--release TAG` the binary belongs to that release of the repository, whose assets hold the
-complete source beside it as `homm3-<version>-source.tar.gz`: the release workflow attaches it, or
+complete source beside it as `hommage-<version>-source.tar.gz`: the release workflow attaches it, or
 the text is not true. Without, the text says that the build is a trial and has no such archive.
 
 The commit is git's HEAD and the version the manifest's, unless `--commit` and `--version` name
@@ -34,7 +34,8 @@ def text(data, program, target, version, commit, release=None, changed=False):
         raise notices.Problem(f"not a whole commit id: {commit}")
     if release and changed:
         raise notices.Problem("a release is not built from a checkout with local changes")
-    out = [f"homm3 {program} {version} for {target}", ""]
+    out = [f"HoMMage {program} {version} for {target}"]
+    out += ["An unofficial rules engine for Heroes III.", ""]
     out += [*notices.statement(data), ""]
     out += notices.paragraphs(
         "You may have its complete source, change it, and pass both on under version 3 of that "
@@ -51,7 +52,7 @@ def text(data, program, target, version, commit, release=None, changed=False):
             "",
             *notices.paragraphs(
                 f"It lies beside this package, in the release {release}, with the sources of the "
-                f"libraries built in, as homm3-{version}-source.tar.gz:"
+                f"libraries built in, as hommage-{version}-source.tar.gz:"
             ),
         ]
         out += ["", f"    {REPOSITORY}/releases/tag/{release}", ""]

@@ -41,10 +41,11 @@ use crate::reach::{
     WayAsked, WayGiven,
 };
 use crate::sound::Cue;
+use crate::timeline::screens::{Dig, DigAsked, ScreenAsked, Shut};
 use crate::timeline::{
     Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
-    HostClose, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, StepAsked, Typed,
-    Unplayable,
+    HostClose, KingdomAsked, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start,
+    StepAsked, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -653,6 +654,23 @@ impl Replay {
         }
     }
 
+    /// The adventure options, the puzzle map or the scenario information asked of the host as far
+    /// as the loop ran (E24 L8, [`Loop::screen_asked`]).
+    #[must_use]
+    pub const fn screen_asked(&self) -> Option<ScreenAsked> {
+        self.l.screen_asked()
+    }
+
+    /// The window asked at `t` closed by the host as `shut` says ([`Loop::close_screen`]), the loop
+    /// run again from the latest change kept before the close as after a dialog's.
+    pub fn close_screen(&mut self, t: u32, shut: Shut, closing: Option<Closing>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_screen(t, shut, closing.clone()));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
     /// The quest log asked of the host as far as the loop ran (E24 L9, [`Loop::quests_asked`]).
     #[must_use]
     pub const fn quests_asked(&self) -> Option<u32> {
@@ -669,6 +687,42 @@ impl Replay {
         }
     }
 
+    /// The Kingdom Overview asked of the host as far as the loop ran (E24 L10,
+    /// [`Loop::kingdom_asked`]).
+    #[must_use]
+    pub const fn kingdom_asked(&self) -> Option<KingdomAsked> {
+        self.l.kingdom_asked()
+    }
+
+    /// The Kingdom Overview asked at `t` closed by the host (E24 L10, [`Loop::close_kingdom`]), the
+    /// loop run again from the latest change kept before the close as after a dialog's.
+    pub fn close_kingdom(&mut self, t: u32, closing: Option<Closing>, town: Option<usize>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_kingdom(t, closing.clone(), town));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
+    /// The dig asked of the host as far as the loop ran (E24 L8, [`Loop::dig_asked`]).
+    #[must_use]
+    pub const fn dig_asked(&self) -> Option<DigAsked> {
+        self.l.dig_asked()
+    }
+
+    /// What the dig `asked` tells ([`Loop::add_dig`]), the loop run again from it.
+    pub fn add_dig(&mut self, asked: &DigAsked, dig: &Arc<Dig>) {
+        self.each(|l| l.add_dig(asked, Arc::clone(dig)));
+        self.again_from(asked.at.max(1));
+    }
+
+    /// The puzzle map over the view of the world opened or closed at `t`
+    /// ([`Loop::puzzle_over_world`]), the loop run again from it.
+    pub fn puzzle_over_world(&mut self, t: u32, open: bool) {
+        self.each(|l| l.puzzle_over_world(t, open));
+        self.again_from(t.max(1));
+    }
+
     /// The window's focus lost or regained at `t` (E24 M6 T9, [`Loop::focus`]), the loop run again
     /// from it.
     pub fn focus(&mut self, t: u32, on: bool) {
@@ -681,6 +735,12 @@ impl Replay {
     pub fn cover_heard(&mut self, t: u32, length: Option<u32>) {
         self.each(|l| l.cover_heard(t, length));
         self.again_from(t.max(1));
+    }
+
+    /// The mouse-over's facts as far as the loop ran (E24 L3: play's popup of a tile).
+    #[must_use]
+    pub fn hover(&self) -> Option<&crate::hover::Hover> {
+        self.l.hover()
     }
 
     /// How long a monolith's sound is heard from `t` on (E24 L1, [`Loop::leap_heard`]), the loop run

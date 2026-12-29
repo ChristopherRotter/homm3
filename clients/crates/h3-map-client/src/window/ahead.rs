@@ -2,22 +2,23 @@
 //! millisecond at a time until something changes, so a map that stands still costs the whole reach of a
 //! look: on another player's turn, whose map may stand still until the host tells more, the window looks
 //! a little ahead at a time (E24 L2: a look of ten minutes stood play's loop still for a second, and with it
-//! the computers' turns shown); so too in the viewer's own walk its host takes step by step (L7).
+//! the computers' turns shown). Since E24 L3 all of play does: under a held popup the map stands still on
+//! the viewer's own turn too, and the popup came that second late, or not before the button's release.
 
 use super::LOOK_AHEAD_MS;
 
-/// How far it looks past the clock while the view waits.
+/// How far it looks past the clock in play.
 const WAITS_AHEAD_MS: u32 = 500;
 
-/// How far the window looked last, while the view waits; none: as far as it ever looks.
+/// How far the window looked last, in play; none: as far as it ever looks.
 #[derive(Debug, Default)]
 pub(super) struct Looked(Option<u32>);
 
 impl Looked {
-    /// How far to look past the change at `t` with the map's clock at `now`, the view waiting
-    /// (`waits`) or not.
-    pub fn past(&mut self, t: u32, now: u32, waits: bool) -> u32 {
-        let to = waits.then(|| now.max(t).saturating_add(WAITS_AHEAD_MS));
+    /// How far to look past the change at `t` with the map's clock at `now`, in play (`near`) or in
+    /// a record's view.
+    pub fn past(&mut self, t: u32, now: u32, near: bool) -> u32 {
+        let to = near.then(|| now.max(t).saturating_add(WAITS_AHEAD_MS));
         self.0 = to;
         to.map_or(LOOK_AHEAD_MS, |to| to - t)
     }

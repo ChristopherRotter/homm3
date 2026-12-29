@@ -6,7 +6,7 @@ commands = [
     "0 end-turn",
     "1 end-turn",
 ]
-checkpoints = ["0x76c6164f9cfecd45"]
+checkpoints = ["0x9f3b05be70128871"]
 
 [replay]
 format = 46
@@ -35,18 +35,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
-adventure_state_hash_version = 36
+game_state_hash_version = 52
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e08-rewards-36.h3m"
 hash = "0x776d6b23b0ba2d87"
-import_version = 43
+import_version = 45
 
 [result]
 day = 2
-final_hash = "0x9ae9d85451ef758d"
+final_hash = "0x981242ef53499829"
 
 [[players]]
 colour = 0

@@ -178,6 +178,18 @@ fn the_contents_read_from_the_live_parts_table() {
 }
 
 #[test]
+fn a_popups_guards_merge_kind_by_kind() {
+    // E24 L3 (`army_add_stack` 0x44ACE0): each kind at its first stack, a mine's and a bank's alone.
+    let several = LINES.replace("[[46, 120]]", "[[46, 120], [2, 5], [46, 3]]");
+    let f = facts(&several, 20).unwrap();
+    assert_eq!(f.guards(0), [(46, 123), (2, 5)]);
+    assert_eq!(f.guards(2), [(0, 15)]);
+    for object in [1, 4, 19, 20] {
+        assert_eq!(f.guards(object), []);
+    }
+}
+
+#[test]
 fn guards_merge_by_creature() {
     assert_eq!(Guards::of(&[]), None);
     assert_eq!(

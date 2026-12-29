@@ -6,7 +6,7 @@
 use h3_contracts::PlayerId;
 use h3_map_view::art::told::ToldArt;
 use h3_map_view::engine::{self, Art, Played};
-use h3_map_view::timeline::{Move, Streamed};
+use h3_map_view::timeline::{Halt, Move, Streamed};
 use h3_protocol::session::game::{Clock, CommandBounds, GameOptions, GameSession, Spectators};
 use h3_protocol::wire::ServerMessage;
 use h3_protocol::wire::game::{
@@ -361,4 +361,48 @@ fn a_walk_in_progress_is_read_on_as_its_record_read_whole_tells_it() {
         },
     ];
     assert!(matches!(read(&told), Err(engine::Refused::Told(_))));
+}
+
+#[test]
+fn a_streamed_walk_s_last_step_not_paid_ends_it_and_a_stop_before_it_does_not_read_as_one() {
+    // MCL-Q189 (a): the third step by the host's own, the points left gone with it; none left before
+    // it, nothing is told of it; its owner's stop there leaves them.
+    let g = game();
+    let red = red_hero(&g);
+    let to_the_try = |last: u32| {
+        let mut messages = begun(red);
+        messages.extend([events(vec![step(red, 8, last), left(red, last)]), turn()]);
+        messages
+    };
+    let ended = |last: u32, told: Vec<ServerMessage>| {
+        let mut messages = to_the_try(last);
+        messages.extend(told);
+        messages.push(turn());
+        read(&g, messages).moves[0].clone()
+    };
+    let over = |points: &[u32]| {
+        let told = points.iter().map(|&n| left(red, n));
+        events(core::iter::once(CLOSED).chain(told).collect())
+    };
+    for (last, end) in [(80, over(&[0])), (0, over(&[]))] {
+        let walk = ended(last, vec![end]);
+        let told = stream(&walk);
+        assert_eq!((told.told, told.open, told.halted), (2, false, false));
+        assert_eq!((walk.stops, walk.halt), (Some(2), Some(Halt::Unpaid)));
+        assert!(!walk.beside());
+        let last = i32::try_from(last).unwrap();
+        assert_eq!(walk.points, [Some(1900), Some(last), Some(0)]);
+    }
+    for last in [80, 0] {
+        let walk = ended(last, vec![stop(), over(&[])]);
+        assert_eq!((walk.halted(), walk.halt), (Some(2), None), "{last}");
+        assert!(!walk.beside());
+        assert_eq!(walk.points[2], None);
+    }
+    // Still to come.
+    let open = read(&g, to_the_try(80)).moves[0].clone();
+    assert_eq!(
+        (stream(&open).open, open.stops, open.halt),
+        (true, None, None)
+    );
 }

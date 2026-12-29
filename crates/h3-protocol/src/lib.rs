@@ -789,22 +789,51 @@ pub mod wire;
 /// `GameReject::AlreadyAsked` an older record's; one nobody is in stops, its spectators told
 /// `GoodbyeReason::Abandoned`.
 ///
-/// v169 (E24 L5, the map client lane's sub-lane 1, `cross-lane`): what the engine tells of an
-/// ally's garrison hero at a visit of its town has its owner's quest log
-/// (`wire::game::AllySeen::Held`'s `quests`; TWN-VEW-009, ADV-QST-011, MCL-Q331 (b)).
+/// v169 (the town lane, `cross-lane` server; MCL-Q38 (a), TWN-LST-001):
+/// `wire::game::GameObservation::town_list`, the viewer's own list of towns in the original's
+/// order, which the fold keeps as it keeps `hero_list`.
 ///
-/// v170 (E24 L9, the map client lane's sub-lane 1, `cross-lane`): a quest log's entry tells which of
-/// its texts' variants the quest speaks with, a Seer's Hut's seer and the hero its mission names
-/// where the map gives that hero a look of its own (`wire::game::QuestLogEntry`'s `variant`,
-/// `seer` and `hero`; ADV-QST-011, ADV-QST-014, MCL-Q564).
-///
-/// v171 (E24's last task, L7, the map client lane's sub-lane 1, `cross-lane` adventure and server;
-/// MCL-Q87 (b), MCL-Q39 (a), GAM-DEC-014, GAM-SYS-004): a server steps a seat's walk in progress on
-/// its clock (`session::game::walking`): `wire::game::AdventureCommand::Walk`'s `step_ms`, how long
-/// the seat's client shows a step, none in an echo; a host's `SystemCommand::Step` is told to who
-/// sees something of it alone (no empty `GameEvents` to the others). A visit from beside is a step
-/// of its own.
-pub const PROTOCOL_VERSION: u32 = 171;
+/// v170 (E24's last task, the map client lane's sub-lane 1, `cross-lane` adventure, town and server;
+/// design-last), its packages' additions together:
+/// - L5 (§9.50): what the engine tells of an ally's garrison hero at a visit of its town has its
+///   owner's quest log (`wire::game::AllySeen::Held`'s `quests`; TWN-VEW-009, ADV-QST-011, MCL-Q331
+///   (b)). A normal week's and month's name, drawn by the engine (GAM-CAL-005): `WeekStarted`'s and
+///   `MonthStarted`'s `name`, `wire::game::GameObservation::week_name` and `month_name`. A
+///   once-per-hero gift's refusals (ADV-TCH-001): `NothingGained` told there too,
+///   `wire::game::NothingWhy::Refused`. What a visit teaches its visitor's owner, told after the
+///   command (`SRV-STUB-4` lifted): `AdventureEvent::ObjectKnown` to it too, `KnownPart::Offered`,
+///   `AdventureEvent::HeroMarked`.
+///   What a flagged object's new owner's team sees (`SRV-STUB-10` lifted):
+///   `AdventureEvent::ObjectOwned`. The monsters that ask gold to join, exactly
+///   (`OfferKind::JoinForGold`'s `asking`); an artifact on the map (`wire::game::Object::artifact`);
+///   the defended towns and garrisons of the cursor (`wire::game::Moves::defended`, TWN-VEW-010);
+///   `GameQuery::Biography`, the map's biography of a hero (GAM-HER-008).
+/// - L9 (§9.92): a quest log's entry tells which of its texts' variants the quest speaks with, a
+///   Seer's Hut's seer and the hero its mission names where the map gives that hero a look of its own
+///   (`wire::game::QuestLogEntry`'s `variant`, `seer` and `hero`; ADV-QST-011, ADV-QST-014,
+///   MCL-Q564).
+/// - L10 (§9.101): the player's day's income (GAM-RES-003), the Kingdom Overview's:
+///   `wire::game::GameQuery::Income` answered by `GameAnswer::Income` (amounts by resource).
+///   TWN-VEW-009: `AllySeen::Visitor`'s `screen` (`wire::game::AllyScreen`), what an ally's hero
+///   visiting the player's own town shows on its hero screen, which that window opens from its
+///   portrait; `GameQuery::Book` answers for it. GAM-MAN-003: `Manage::Dismiss` takes a garrison hero
+///   (`HeroRemoved` to its owner alone), so `ManageReject::NotOnMap` is given no more.
+/// - L8 (§9.82): a puzzle's pictures (`wire::game::PuzzlePictures`) of every tile an uncovered piece
+///   lays open in part or whole, no longer those alone whose centre shows, and `edges`, the map's
+///   edge's picture on each such tile off the map (`PuzzleEdge`); never the view's place on the map
+///   nor the Grail's tile, as before.
+/// - L3 (§9.32; ADV-INF-009): what a right press on a tile tells beside the view, the original's
+///   popup of a tile: `wire::game::GameQuery::Tile` answered by `GameAnswer::Tile`
+///   (`wire::game::TileGlance`, `GuardKind`): whether the ground can be dug, the kinds of the guards
+///   the viewer's hint shows, each with the word of its count, and the seer of a Seer's Hut its own
+///   hero visited.
+/// - L7 (§9.71; `cross-lane` adventure and server; MCL-Q87 (b), MCL-Q39 (a), GAM-DEC-014,
+///   GAM-SYS-004): a server steps a seat's walk in progress on its clock (`session::game::walking`):
+///   `wire::game::AdventureCommand::Walk`'s `step_ms`, how long the seat's client shows a step, none in
+///   an echo; a host's `SystemCommand::Step` is told to who sees something of it alone (no empty
+///   `GameEvents` to the others). A visit from beside and a last step not paid are steps of their own;
+///   a turn whose time runs out in a walk walks it out.
+pub const PROTOCOL_VERSION: u32 = 170;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

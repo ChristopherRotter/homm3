@@ -172,7 +172,7 @@
 //!   player's seat says it holds is told to the trade's other player (`TradeHeld`), whenever the
 //!   host asks for it ([`GameSession::tell_held`]): unnumbered and unrecorded, nothing of the
 //!   game's.
-//! - **A walk in progress** (E24's last task, L7, v171; [`walking`]'s own text): a seat's `Walk` is
+//! - **A walk in progress** (E24's last task, L7, v170; [`walking`]'s own text): a seat's `Walk` is
 //!   stepped on the session's clock at the pace it names, each step told to who sees it as it is
 //!   taken, until its last or its owner's `Stop`; a viewer that sees nothing of a step is sent
 //!   nothing.
@@ -1934,7 +1934,12 @@ impl<'r> GameSession<'r> {
         ) = (&mut answer, &self.painter)
             && let Some(origin) = h3_game::puzzle_origin(&self.state, self.rules)
         {
-            puzzle.pictures = painter.puzzle(puzzle, origin);
+            let opened = h3_game::puzzle_opened(
+                self.rules,
+                h3_content::FactionId::from_raw(puzzle.faction),
+                puzzle.pieces.0,
+            );
+            puzzle.pictures = painter.puzzle(puzzle, origin, &opened);
         }
         // rule: GAM-RUM-002
         if let (
@@ -2264,13 +2269,15 @@ impl<'r> GameSession<'r> {
             let player = self.walks.due()?;
             return Some(vec![system(SystemCommand::Step { player })]);
         };
-        let step = system(if state.walk(player).is_some() && !self.computer_plays(player) {
-            SystemCommand::Step { player }
-        } else if state.has_decision(player) {
-            SystemCommand::Answer { player }
-        } else {
-            SystemCommand::EndTurn { player }
-        });
+        let step = system(
+            if state.walk(player).is_some() && !self.computer_plays(player) {
+                SystemCommand::Step { player }
+            } else if state.has_decision(player) {
+                SystemCommand::Answer { player }
+            } else {
+                SystemCommand::EndTurn { player }
+            },
+        );
         // A handed-over colour's turn is its computer's first (E31 T5d1).
         let chosen = self.computer_plays(player).then(|| self.choose(player));
         let chosen = chosen.flatten();

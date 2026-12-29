@@ -21,9 +21,11 @@
 //!   several days (the cursor's days; no record holds a query's answer: in play the host's ways,
 //!   `crate::reach::Ways`, E24 M8), the tiles a monster guards (the attack cursor; in play the
 //!   host's reach, past it `Hover::guarded`), whether another team's town or
-//!   garrison holds an army at the viewer's level 0, a visited bank's guards: none written (no
-//!   guarded tile, no reach, no army, no guards). A Seer's Hut's and a Quest Guard's quest neither
-//!   (the engine's views show neither object yet: their hint is their name, as before a visit).
+//!   garrison holds an army at the viewer's level 0 (in play the host's reach's
+//!   `crate::reach::Reach::defended`, E24 L5): none written (no guarded tile, no reach, no army).
+//! - **A visited Seer's Hut's and Quest Guard's quest** (E24 L3) from the viewer's quest log
+//!   (ADV-QST-011, ADV-QST-014): the seer, the text's variant and the mission; none once the quest is
+//!   done (MCL-STUB-160).
 //!   No rule is copied into the client for them (the user, 2026-11-19).
 
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -34,15 +36,17 @@ use h3_game::GameRuleset;
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{
     GameObservation, Garrison, HeroDetails, Known, MapHero, Object, ObjectRef, OwnMapHero, Pos,
+    QuestLogEntry,
 };
 use toml::{Table, Value};
 
 use super::{Creatures, int, row};
 use crate::art::MapArt;
+use crate::hover::contents::{Mission, Quest, SEER};
 use crate::hover::{self, BY_HERO, Learnt, SEVERAL, SIZES, VISITS, Visit};
 use crate::live::TOWN_CLASS;
-use crate::objects;
 use crate::status::town_name_value;
+use crate::{objects, quest_log};
 
 /// A monster (class 54).
 const MONSTER: u32 = 54;
@@ -60,6 +64,8 @@ const SHRINES: [u32; 3] = [88, 89, 90];
 const TREE: u32 = 102;
 /// A Witch Hut.
 const WITCH_HUT: u32 = 113;
+/// A Quest Guard.
+const QUEST_GUARD: u32 = 215;
 /// A Keymaster's Tent (its mark a `visits` rule, design §4.12).
 const TENT: u32 = 10;
 /// The Fountain of Fortune: its bonus known by the player's own visit (design §4.11).
@@ -83,6 +89,9 @@ pub(super) struct Sight<'a> {
     pub views: Vec<Option<&'a Object>>,
     /// Each map object's class as the game loads it, and its subclass.
     pub classes: Vec<(u32, u32)>,
+    /// The viewer's selected hero, by its type (E24 L3: a popup's), whose marks and lore the hints
+    /// tell, none without one; outside none: the first of its list, a start's.
+    pub selected: Option<Option<u16>>,
 }
 
 /// The `[hover]` table of `observation` (its art `art`; since E24 M8 T2b3b2 no map file's: the
@@ -141,9 +150,13 @@ pub(super) fn table(
         .iter()
         .map(|&(t, _, h)| row(&[i64::from(t), class_of(t), i64::from(own_name(h.id, t))]))
         .collect();
+    let selected = match sight.selected {
+        None => mine.first(),
+        Some(chosen) => mine.iter().find(|&&(t, ..)| Some(t) == chosen),
+    };
     let seer = Seer::of(
         observation,
-        mine.first().map(|&(_, _, h)| h.id),
+        selected.map(|&(_, _, h)| h.id),
         (rules, sight.creatures),
     );
     let own = seer.own;
@@ -339,6 +352,14 @@ impl<'a> Seer<'a> {
             self.details,
             self.creatures,
         );
+        if [SEER, QUEST_GUARD].contains(&class) {
+            let held = |q: &&QuestLogEntry| place(q.object_type, q.anchor) == key;
+            // stub: MCL-STUB-160 — none for a visited hut whose quest is done: its name alone.
+            if let Some(entry) = self.observation.quests.iter().find(held) {
+                let quest = quest_log::quest(entry, &self.observation.hero_looks, self.creatures);
+                contents.quests.push(quest_row(index, entry.seer, &quest));
+            }
+        }
         Visit {
             known: bonus,
             visited,
@@ -371,9 +392,9 @@ pub(super) fn counted(count: u32) -> i64 {
 }
 
 /// Whether a garrison as the viewer's level shows it holds an army: a stack at level 1 and up,
-/// or by slot for its owner's team; at level 0 the view tells nothing (MCL-Q37: none written).
+/// or by slot for its owner's team; at level 0 the view tells nothing (none written: in play the
+/// cursor asks the host's reach, `crate::reach::Reach::defended`, E24 L5, MCL-Q37 (a)).
 fn holds(garrison: &Garrison) -> bool {
-    // stub: MCL-Q37 (another team's town or garrison at level 0: whether it holds an army)
     !garrison.stacks.is_empty() || garrison.army.as_ref().is_some_and(|a| !a.is_empty())
 }
 
@@ -420,6 +441,39 @@ struct Contents {
     shrines: Vec<Value>,
     trees: Vec<Value>,
     witch_huts: Vec<Value>,
+    quests: Vec<Value>,
+}
+
+/// The row of the visited object `index`'s `quest`, its hut's `seer` (a Quest Guard's 0, which no
+/// text reads).
+fn quest_row(index: usize, seer: Option<u8>, quest: &Quest) -> Value {
+    let numbers = |values: &[u32]| values.iter().map(|&v| i64::from(v)).collect();
+    let hero = |named: Option<(u8, bool)>| {
+        let (id, own) = named.map_or((-1, false), |(id, own)| (i64::from(id), own));
+        alloc::vec![id, i64::from(own)]
+    };
+    let mut pairs = Vec::new();
+    let values: Vec<i64> = match &quest.mission {
+        Mission::Level(n) | Mission::DefeatMonster(n) => numbers(&[*n]),
+        Mission::Skills(skills) => skills.iter().map(|&v| i64::from(v)).collect(),
+        Mission::DefeatHero(named) | Mission::BeHero(named) => hero(*named),
+        Mission::Artifacts(ids) => numbers(ids),
+        Mission::Creatures(stacks) => {
+            pairs.extend(stacks.iter().map(|&(id, n)| row(&[id.into(), n.into()])));
+            Vec::new()
+        }
+        Mission::Resources(amounts) => amounts.iter().map(|&v| i64::from(v)).collect(),
+        Mission::BePlayer(colour) => numbers(&[u32::from(*colour)]),
+    };
+    Value::Array(alloc::vec![
+        Value::Integer(int(index)),
+        Value::Integer(1),
+        Value::Integer(i64::from(seer.unwrap_or_default())),
+        Value::Integer(i64::from(quest.mission.kind())),
+        Value::Integer(i64::from(quest.variant)),
+        row(&values),
+        Value::Array(pairs),
+    ])
 }
 
 impl Contents {
@@ -441,6 +495,14 @@ impl Contents {
     ) {
         let index = int(index);
         let kind_known = i64::from(bonus);
+        let guards = || {
+            object.guards.as_ref().map_or_else(Vec::new, |g| {
+                let creature = g
+                    .creature
+                    .map_or(i64::from(SEVERAL), |c| i64::from(creatures.number(c)));
+                alloc::vec![row(&[creature, first_count(g.count_word)])]
+            })
+        };
         if class == MINE {
             let resource = object.production.map_or_else(
                 || {
@@ -452,23 +514,19 @@ impl Contents {
                 },
                 |p| i64::from(p.resource),
             );
-            let guards = object.guards.as_ref().map_or_else(Vec::new, |g| {
-                let creature = g
-                    .creature
-                    .map_or(i64::from(SEVERAL), |c| i64::from(creatures.number(c)));
-                alloc::vec![row(&[creature, first_count(g.count_word)])]
-            });
             self.mines.push(Value::Array(alloc::vec![
                 Value::Integer(index),
                 Value::Integer(resource),
-                Value::Array(guards),
+                Value::Array(guards()),
             ]));
         } else if BANKS.contains(&class) {
-            // stub: MCL-Q37 (a visited bank's guards: none in the record)
+            // A visited one's guards as the view hints them to its team (ADV-BNK-006; E24 L5,
+            // MCL-Q37 (a)): their creature, several's mark, and the first count of their word.
+            let visited = object.visited || known.is_some();
             self.banks.push(Value::Array(alloc::vec![
                 Value::Integer(index),
-                Value::Integer(i64::from(known.is_some())),
-                Value::Array(Vec::new()),
+                Value::Integer(i64::from(visited)),
+                Value::Array(guards()),
             ]));
         } else if SHRINES.contains(&class) {
             let spell = match known {
@@ -522,6 +580,7 @@ impl Contents {
             ("shrines", self.shrines),
             ("trees", self.trees),
             ("witch_huts", self.witch_huts),
+            ("quests", self.quests),
         ] {
             t.insert(key.into(), Value::Array(list));
         }

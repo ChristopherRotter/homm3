@@ -147,8 +147,9 @@ impl Stream {
 
     /// A command's `events` begin, `taken` of the `path` steps of `hero`'s walk told before them,
     /// the last leaving `points`: the place of the event that closes it, if one does. A walk that
-    /// ends short of its path with nothing told after its close and no more paid was stopped, by its
-    /// owner or as the turn's time ran out; else its end told why it stopped there.
+    /// ends short of its path with nothing told after its close and no more paid was stopped by its
+    /// owner; else its end told why it stopped there, or its points went with a last step not paid
+    /// (MCL-Q189 (a); told of points left, so where none were nothing is).
     pub(super) fn command(
         &mut self,
         events: &[GameEvent],
@@ -171,7 +172,8 @@ impl Stream {
         let leaves = steps.last().copied().unwrap_or(points);
         let paid = (events.iter().rev().find_map(|e| left(e, hero)))
             .is_some_and(|now| leaves.is_some_and(|before| before != now));
-        self.halted = short && !told && (self.stopping || !paid);
+        let nothing_left = leaves == Some(0);
+        self.halted = short && !told && (self.stopping || !paid && !nothing_left);
         Some(at)
     }
 

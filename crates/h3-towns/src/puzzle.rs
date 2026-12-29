@@ -235,6 +235,75 @@ impl PuzzleParams {
             })
             .collect()
     }
+
+    /// Where the view's first tile is drawn, x and y from the view's corner (E24 L8): the view's
+    /// middle is the middle of the Grail's tile before its shift ([`Self::grail`]). The original's
+    /// adventure view: its columns from 8 pixels left of the puzzle's rectangle, its rows from its
+    /// top (0x40F3F0; the tile (9, 8) in the middle of 592 x 544), so the first and the last column
+    /// show 24 pixels each. The covered tiles' centres ([`Self::covered`]) are the original's
+    /// computer's, 8 pixels right of the drawn ones (`puzzle_mask_piece` 0x52C8B0).
+    // rule: TWN-PUZ-002
+    fn drawn_from(&self) -> [i32; 2] {
+        let tile = i32::from(self.tile);
+        [0, 1].map(|axis| {
+            i32::from(self.view[axis]) / 2 - (i32::from(self.grail[axis]) * tile + tile / 2)
+        })
+    }
+
+    /// The view's tiles whose shown part meets `piece`'s rectangle, a mask a row of the view's rows
+    /// (E24 L8): what an opaque picture of the rectangle touches, a record's touched tiles without
+    /// the harvested ones ([`Puzzle::touches`]).
+    // rule: TWN-PUZ-002
+    pub fn touched(&self, piece: &crate::PuzzlePiece) -> Vec<u64> {
+        let tile = i32::from(self.tile);
+        let [columns, rows] = self.tiles().map(i32::from);
+        let first = self.drawn_from();
+        // Whether tile `i`'s shown part, cut at the view's sides, meets `from..from + length`.
+        let meets = |axis: usize, i: i32, from: u16, length: u16| {
+            let from = i32::from(from);
+            let start = first[axis] + i * tile;
+            let end = (start + tile).min(i32::from(self.view[axis]));
+            start < from + i32::from(length) && from < end
+        };
+        let mask = (0..columns.min(64))
+            .filter(|&c| meets(0, c, piece.x, piece.width))
+            .fold(0_u64, |mask, c| mask | 1 << c);
+        (0..rows)
+            .map(|r| {
+                if meets(1, r, piece.y, piece.height) {
+                    mask
+                } else {
+                    0
+                }
+            })
+            .collect()
+    }
+
+    /// Which of the view's tiles the uncovered pieces of `puzzle` lay open in part or whole (E24
+    /// L8; TWN-PUZ-002): by place in the view, row by row, each `true` where a piece of `uncovered`
+    /// (bit p for piece p) has a drawn pixel on the tile's shown part. The original draws the map
+    /// under every pixel no covered piece's picture draws, the pieces' pictures fitting one
+    /// another, so a tile at an opening's edge shows as far as the opening goes: more tiles than
+    /// [`Self::shown`]'s, whose centres alone it tests.
+    // rule: TWN-PUZ-002
+    pub fn opened(&self, puzzle: &Puzzle, uncovered: u64) -> Vec<bool> {
+        let [columns, rows] = self.tiles().map(usize::from);
+        let open = puzzle
+            .touches
+            .iter()
+            .enumerate()
+            .filter(|&(p, _)| uncovered >> p & 1 == 1);
+        let mut masks = alloc::vec![0_u64; rows];
+        for (_, piece) in open {
+            for (mask, row) in masks.iter_mut().zip(piece) {
+                *mask |= row;
+            }
+        }
+        masks
+            .into_iter()
+            .flat_map(|mask| (0..columns).map(move |c| c < 64 && mask >> c & 1 == 1))
+            .collect()
+    }
 }
 
 impl Puzzle {

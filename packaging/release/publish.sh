@@ -71,7 +71,7 @@ case "${1:-}" in
         ! grep -qxF "refs/tags/v$version" <<< "$tags" ||
             fail "there is a tag v$version already, which this release did not make: find out whose it is"
         gh release create "v$version" --repo "$repository" --draft --target "$commit" \
-            --title "homm3 $version (unofficial)" --notes-file "$notes" "$files"/* ||
+            --title "HoMMage $version, an unofficial rules engine for Heroes III" --notes-file "$notes" "$files"/* ||
             fail "the draft v$version is not complete: if one is there (https://github.com/$repository/releases), delete it and run this job again"
         ;;
     version)

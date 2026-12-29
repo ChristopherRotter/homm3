@@ -110,6 +110,7 @@ fn map(rules: &Rules, objects: &[(&str, Pos, u64)]) -> AdventureSetup {
     for &(k, anchor, visitable) in objects {
         setup.map.objects.push(ObjectSetup {
             scenery: Scenery::default(),
+            class: 0,
             anchor,
             blocked: TileMask::from_bits(visitable),
             visitable: TileMask::from_bits(visitable),

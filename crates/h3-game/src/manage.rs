@@ -210,8 +210,8 @@ pub enum ManageError {
     InHand,
     /// More steps of a held artifact than [`MOST_HELD_STEPS`].
     TooManySteps,
-    /// The hero to dismiss is the player's garrison hero, not on the map (GAM-MAN-003: the town
-    /// screen offers no dismissal).
+    /// The hero to dismiss is the player's garrison hero, not on the map: no command's since E24
+    /// L10 (GAM-MAN-003), kept for the wire's numbering.
     NotOnMap,
     /// The hero to dismiss visits a town, standing on its entrance (GAM-MAN-003, TD-22).
     InTown,

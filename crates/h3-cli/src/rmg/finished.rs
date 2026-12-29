@@ -1,6 +1,7 @@
 //! What `h3 rmg generate` prints of a finished map (E30 T4c): the attempts it took and why others
 //! were thrown away (RMG-AIM-029), what the redraws and the recounts won (RMG-AIM-030, -031), its
-//! balance and what each start gets of it (RMG-AIM-020 to -028).
+//! balance and what each start gets of it (RMG-AIM-020 to -028), what its obstacles were asked
+//! (RMG-AIM-060, -061).
 //!
 //! A score is how much less the poorest start (or team) has than the richest: 0 % is fair. `close` and
 //! `shut` say how much too near each other enemies are, and how many players nobody can reach or fight.
@@ -12,6 +13,7 @@ use std::fmt::Write as _;
 
 use h3_rmg::{
     BalanceObjective, BalanceReport, Fairness, FinishedReport, Objectives, Refusal, StartMeasure,
+    Thicket,
 };
 
 const COLOURS: [&str; 8] = [
@@ -25,7 +27,11 @@ fn percent(score: u64) -> String {
 
 /// The finished map's lines of an objective map: the attempts, the redraws and the recounts asked for,
 /// then the balance.
-pub(super) fn report_text(o: &Objectives, report: &FinishedReport) -> String {
+pub(super) fn report_text(
+    o: &Objectives,
+    report: &FinishedReport,
+    thicket: Option<&Thicket>,
+) -> String {
     let made = report.thrown.len() + 1;
     let mut out = format!("attempts:   {made} of {}", o.attempts);
     if !report.refusals.is_empty() {
@@ -51,9 +57,45 @@ pub(super) fn report_text(o: &Objectives, report: &FinishedReport) -> String {
     for (number, refusals) in all {
         let _ = writeln!(out, "  attempt {}: {}", number + 1, listed(refusals));
     }
-    out.push_str(&tries_text(o, report));
+    // The recounts' balance is the one before the obstacles moved.
+    let sought = thicket.and_then(|t| t.sought).map(|did| did.before);
+    let after = sought.or(report.balance.as_ref().map(|b| b.total));
+    out.push_str(&tries_text(o, report, after));
     if let Some(balance) = &report.balance {
         out.push_str(&balance_text(&o.fairness, balance));
+    }
+    out
+}
+
+/// What was asked of the obstacles besides the original's rules; nothing where nothing was.
+pub(super) fn thicket_text(o: &Objectives, thicket: Option<&Thicket>) -> String {
+    let mut out = String::new();
+    let Some(thicket) = thicket else {
+        return out;
+    };
+    if o.passages_hold {
+        let _ = writeln!(
+            out,
+            "passages:   they hold: {} cells left to chance closed, {} kept free",
+            thicket.walled, thicket.kept
+        );
+    }
+    match thicket.sought {
+        Some(did) => {
+            let _ = writeln!(
+                out,
+                "obstacles:  {} of {} moves kept: {} cells opened, {} closed; the balance was {}",
+                did.taken,
+                did.moves,
+                did.opened,
+                did.closed,
+                percent(did.before.into())
+            );
+        }
+        None if o.moves > 0 => {
+            out.push_str("obstacles:  not moved: the map would have been past the look's limit\n");
+        }
+        None => {}
     }
     out
 }
@@ -64,8 +106,8 @@ fn listed(refusals: &[Refusal]) -> String {
 }
 
 /// What was tried on the kept map's layout and the balance before and after: each redraw's, then the
-/// recounts'. Nothing where none was asked for.
-fn tries_text(o: &Objectives, report: &FinishedReport) -> String {
+/// recounts', which left it at `after`. Nothing where none was asked for.
+fn tries_text(o: &Objectives, report: &FinishedReport, after: Option<u32>) -> String {
     let mut out = String::new();
     if o.redraws > 0 {
         let made = report.redraws.len().saturating_sub(1);
@@ -92,7 +134,7 @@ fn tries_text(o: &Objectives, report: &FinishedReport) -> String {
     }
     let before = report.redraws.get(usize::from(report.redraw));
     let before = before.and_then(|map| map.balance);
-    if let Some((before, after)) = before.zip(report.balance.as_ref())
+    if let Some((before, after)) = before.zip(after)
         && o.recounts > 0
     {
         let _ = writeln!(
@@ -101,7 +143,7 @@ fn tries_text(o: &Objectives, report: &FinishedReport) -> String {
             report.recounts,
             o.recounts,
             percent(before.into()),
-            percent(after.total.into())
+            percent(after.into())
         );
     }
     out

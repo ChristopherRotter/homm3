@@ -37,7 +37,8 @@ pub(crate) struct Plan<'p> {
     /// The tile it starts on.
     pub(crate) start: Pos,
     /// The steps it takes: the path's first `walked` (a step toward a neighbour's visit is
-    /// paid, not taken; an event's stop and the compromise's cut leave the rest).
+    /// paid, not taken; a last step not paid, an event's stop and the compromise's cut leave the
+    /// rest).
     pub(crate) walked: usize,
     /// The tile it ends on.
     pub(crate) at: Pos,
@@ -59,6 +60,9 @@ pub(crate) enum PlanEnd<'p> {
     Cut(usize),
     /// The first step that fires an event, the taken steps' last: the event's object index.
     Event(usize),
+    /// The path's last step costs more than the points left before it (ADV-MOV-006): not made,
+    /// the points gone.
+    Unpaid,
     /// The path's end: what its last step meets, the guard of the tile the move ends on, a
     /// landing's water tile and direction.
     Arrive {
@@ -202,6 +206,8 @@ enum WalkEnd {
     Cut(usize),
     /// [`PlanEnd::Event`].
     Event(usize),
+    /// [`PlanEnd::Unpaid`].
+    Unpaid,
     /// [`PlanEnd::Arrive`].
     Arrive {
         /// What the last step meets.
@@ -219,6 +225,7 @@ impl WalkEnd {
         match end {
             PlanEnd::Cut(cut) => Self::Cut(cut),
             PlanEnd::Event(event) => Self::Event(event),
+            PlanEnd::Unpaid => Self::Unpaid,
             PlanEnd::Arrive {
                 visit,
                 guard,
@@ -236,6 +243,7 @@ impl WalkEnd {
         match self {
             Self::Cut(cut) => PlanEnd::Cut(cut),
             Self::Event(event) => PlanEnd::Event(event),
+            Self::Unpaid => PlanEnd::Unpaid,
             Self::Arrive {
                 visit,
                 guard,
@@ -292,8 +300,8 @@ impl WalkPlan {
         &self.path
     }
 
-    /// The number of steps the walk takes (the path's first ones: an event's stop or a visit from
-    /// the tile before takes fewer).
+    /// The number of steps the walk takes (the path's first ones: an event's stop, a visit from
+    /// the tile before or a last step not paid takes fewer).
     pub fn len(&self) -> usize {
         self.steps.len()
     }
@@ -323,6 +331,15 @@ impl WalkPlan {
             self.path.len(),
             self.steps.len(),
         )
+    }
+
+    /// Whether the walk's end is a step of its own, behind its last: a visit from beside
+    /// ([`Self::visits_from_beside`]), or the path's last step where the points left do not pay it,
+    /// tried and not made, which takes them (ADV-MOV-006, MCL-Q189 (a)). The original's walk tries it
+    /// in a pass of its own too, the input read before it (0x407F80), so a stop before it leaves the
+    /// hero its points (GAM-DEC-014).
+    pub const fn ends_by_a_step(&self) -> bool {
+        self.visits_from_beside() || matches!(self.end, WalkEnd::Unpaid)
     }
 
     /// The tile the walk's first `taken` steps leave the hero on.
@@ -365,6 +382,7 @@ impl CanonicalHash for WalkPlan {
                 h.write_u8(1);
                 h.write_len(event);
             }
+            WalkEnd::Unpaid => h.write_u8(3),
             WalkEnd::Arrive {
                 visit,
                 guard,
@@ -438,8 +456,8 @@ impl MovePoints {
 
 impl AdventureState {
     /// `Walk` (F5, ADV-MOV-013, GAM-DEC-014): `MoveHero`'s plan ([`Self::plan_move`], the same
-    /// errors), then a plan of at most one step, a visit from beside one more
-    /// ([`WalkPlan::visits_from_beside`]), runs whole ([`Self::run_plan`]: nothing held);
+    /// errors), then a plan of at most one step, an end by a step of its own one more
+    /// ([`WalkPlan::ends_by_a_step`]), runs whole ([`Self::run_plan`]: nothing held);
     /// otherwise its first step is taken ([`Self::walk_step`]) and the rest returned as the
     /// outcome's walk in progress, the outcome holding nothing else.
     ///
@@ -455,9 +473,9 @@ impl AdventureState {
         sink: &mut S,
     ) -> Result<AdventureOutcome, AdventureCommandError> {
         let plan = self.plan_move(rules, (player, id), path, (true, None))?;
-        let arrives = matches!(plan.end, PlanEnd::Arrive { .. });
-        let beside = ends_beside(arrives, path.len(), plan.walked);
-        if plan.walked + usize::from(beside) <= 1 {
+        let goes_on = matches!(plan.end, PlanEnd::Arrive { .. } | PlanEnd::Unpaid);
+        let one_more = ends_beside(goes_on, path.len(), plan.walked);
+        if plan.walked + usize::from(one_more) <= 1 {
             return Ok(self.run_plan(rules, (player, id), path, plan, turn, sink));
         }
         let walk = WalkPlan {
@@ -484,15 +502,16 @@ impl AdventureState {
     /// where a walk along it may be stopped and what ends it ([`MovePoints`]): the move's plan
     /// ([`Self::plan_move`]: the same checks, nothing written), each step priced at the points it
     /// leaves and the drop after it as `MoveHero` prices them (ADV-MOV-003 to ADV-MOV-006,
-    /// ADV-SEA-004); `MoveHero`'s errors, so [`AdventureCommandError::TooFewPoints`] names the
-    /// first step those points do not pay. A step toward a neighbour's visit (paid, not taken)
-    /// and the steps after an event that fires or the compromise's cut are not listed. The
-    /// original's computer prices each step of its walk so as it takes it (`hero_move_step`
-    /// 0x4805E0 at 0x480864), where its search priced the path ahead.
+    /// ADV-SEA-004); `MoveHero`'s errors, and [`AdventureCommandError::TooFewPoints`] names the
+    /// first step those points do not pay, the path's last too, which `MoveHero` tries. A step
+    /// toward a neighbour's visit (paid, not taken) and the steps after an event that fires or the
+    /// compromise's cut are not listed. The original's computer prices each step of its walk so as
+    /// it takes it (`hero_move_step` 0x4805E0 at 0x480864), where its search priced the path ahead.
     ///
     /// # Errors
     ///
-    /// `MoveHero`'s for that path with those points.
+    /// `MoveHero`'s for that path with those points, and
+    /// [`AdventureCommandError::TooFewPoints`] for a last step they do not pay.
     // rule: ADV-MOV-006
     pub fn move_points(
         &self,
@@ -574,7 +593,8 @@ impl AdventureState {
     }
 
     /// The end of `player`'s walk after its last step (F5, GAM-SYS-004): the hero's points the
-    /// plan's end (a step toward a neighbour's visit paid as if taken), then the plan's end as
+    /// plan's end (a step toward a neighbour's visit paid as if taken, none after a last step not
+    /// paid), then the plan's end as
     /// `MoveHero`'s ([`Self::end_move`]).
     // rule: GAM-SYS-004
     pub fn walk_end<S: Sink>(

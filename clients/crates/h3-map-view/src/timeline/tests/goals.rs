@@ -20,14 +20,14 @@ use crate::timeline::{Date, Options};
 const A: u8 = 16;
 const B: u8 = 20;
 
-fn at(x: u8, y: u8) -> Pos {
+pub(super) fn at(x: u8, y: u8) -> Pos {
     Pos { x, y, z: 0 }
 }
 
 /// The far tile: four steps west of A's (4, 3), a day's points paying the first alone.
-const FAR: Pos = Pos { x: 0, y: 3, z: 0 };
+pub(super) const FAR: Pos = Pos { x: 0, y: 3, z: 0 };
 
-fn stand(walks: usize) -> Stand {
+pub(super) fn stand(walks: usize) -> Stand {
     Stand {
         hero: 0,
         walks,
@@ -39,7 +39,7 @@ fn stand(walks: usize) -> Stand {
 
 /// The straight arrows west along row 3 to [`FAR`] from the column `from`, the first `green` of them
 /// today's.
-fn west(from: u8, green: usize) -> Vec<Arrow> {
+pub(super) fn west(from: u8, green: usize) -> Vec<Arrow> {
     (0..from)
         .rev()
         .enumerate()
@@ -50,13 +50,13 @@ fn west(from: u8, green: usize) -> Vec<Arrow> {
         .collect()
 }
 
-fn way(from: u8, green: usize, days: u32) -> Option<Arc<Way>> {
+pub(super) fn way(from: u8, green: usize, days: u32) -> Option<Arc<Way>> {
     let arrows = west(from, green);
     Some(Arc::new(Way { arrows, days }))
 }
 
 /// A reach of `tiles`, each a step from (`from`, 3) or a path along the row.
-fn reach(from: u8, tiles: &[u8]) -> Arc<Reach> {
+pub(super) fn reach(from: u8, tiles: &[u8]) -> Arc<Reach> {
     let path = |to: u8| {
         (to..from)
             .rev()
@@ -74,7 +74,7 @@ fn reach(from: u8, tiles: &[u8]) -> Arc<Reach> {
 
 /// Play's start with the ways asked of its host: A at (4, 3) able to move, its reach the tile
 /// west of it, then nothing where it stands after a walk.
-fn routed() -> Start {
+pub(super) fn routed() -> Start {
     let mut start = town_start();
     for chosen in start.chosen.heroes.iter_mut().flatten() {
         chosen.path.clear();
@@ -96,12 +96,12 @@ fn routed() -> Start {
     start
 }
 
-fn looped(start: &Start) -> Loop {
+pub(super) fn looped(start: &Start) -> Loop {
     Loop::start(rules(Bugs::Fixed), start).unwrap()
 }
 
 /// The way `told` from the stand after `walks` walks to `to`, known from `t` on.
-fn given(t: u32, walks: usize, to: Pos, told: Option<Arc<Way>>) -> WayGiven {
+pub(super) fn given(t: u32, walks: usize, to: Pos, told: Option<Arc<Way>>) -> WayGiven {
     WayGiven {
         asked: WayAsked {
             at: t,
@@ -112,23 +112,23 @@ fn given(t: u32, walks: usize, to: Pos, told: Option<Arc<Way>>) -> WayGiven {
     }
 }
 
-fn tell(l: &mut Loop, way: WayGiven) {
+pub(super) fn tell(l: &mut Loop, way: WayGiven) {
     let mut ways = Arc::clone(l.ways());
     Arc::make_mut(&mut ways).give(way);
     l.set_ways(&ways);
 }
 
-fn run(l: &mut Loop, from: u32, until: u32) {
+pub(super) fn run(l: &mut Loop, from: u32, until: u32) {
     for t in from..=until {
         l.run(t, &[]).unwrap();
     }
 }
 
-fn shown(l: &Loop) -> Vec<Arrow> {
+pub(super) fn shown(l: &Loop) -> Vec<Arrow> {
     l.path.iter().map(|&(_, a)| a).collect()
 }
 
-const CLICK: Action = Action::Click([16, 112]);
+pub(super) const CLICK: Action = Action::Click([16, 112]);
 
 /// The engine's walk onto (3, 3), nothing left.
 fn first_step() -> Move {
@@ -136,6 +136,19 @@ fn first_step() -> Move {
         tiles: vec![at(3, 3)],
         points: vec![Some(0)],
         revealed: vec![Vec::new()],
+        ..Move::default()
+    }
+}
+
+/// The engine's walk toward [`FAR`]: onto (3, 3) with `left` points, the step after it tried and
+/// not paid (MCL-Q189 (a), `super::unpaid`).
+pub(super) fn day_s_walk(left: i32) -> Move {
+    Move {
+        tiles: vec![at(3, 3), at(2, 3)],
+        points: vec![Some(left), Some(0)],
+        revealed: vec![Vec::new(); 2],
+        stops: Some(1),
+        halt: Some(Halt::Unpaid),
         ..Move::default()
     }
 }
@@ -240,7 +253,7 @@ fn the_cursor_shows_the_days_to_a_far_tile() {
 /// A at (4, 3) walked onto (3, 3) toward [`FAR`], its points spent, the way from there told as of
 /// the walk's end; the millisecond after.
 fn walked(mut start: Start, told: Option<Arc<Way>>) -> Loop {
-    start.moves = Some(vec![first_step()]);
+    start.moves = Some(vec![day_s_walk(0)]);
     let mut l = looped(&start);
     tell(&mut l, given(1, 0, FAR, way(4, 1, 2)));
     tell(&mut l, given(2, 1, FAR, told));
@@ -258,13 +271,13 @@ fn the_second_click_walks_today_s_part_and_the_rest_stays_in_red() {
     tell(&mut l, given(1, 0, FAR, way(4, 1, 2)));
     l.run(1, &[CLICK]).unwrap();
     l.run(2, &[CLICK]).unwrap();
-    assert_eq!(l.walk_asked().unwrap().tiles, [at(3, 3)]);
+    assert_eq!(l.walk_asked().unwrap().tiles, [at(3, 3), at(2, 3)]);
     let l = walked(routed(), way(3, 0, 2));
     assert_eq!((shown(&l), l.goals()), (west(3, 0), &[(A, FAR)][..]));
     assert!(!l.buttons.move_hero && !l.can_move_on());
     // Not told yet: the rest of the arrows it had.
     let mut start = routed();
-    start.moves = Some(vec![first_step()]);
+    start.moves = Some(vec![day_s_walk(0)]);
     let mut l = looped(&start);
     tell(&mut l, given(1, 0, FAR, way(4, 1, 2)));
     l.run(1, &[CLICK]).unwrap();
@@ -290,7 +303,7 @@ fn move_hero_walks_the_path_on() {
             .unwrap();
         assert_eq!(
             l.walk_asked().map(|w| w.tiles.clone()),
-            Some(vec![at(3, 3)])
+            Some(vec![at(3, 3), at(2, 3)])
         );
     }
     // With no step paid today it is disabled.
@@ -477,10 +490,7 @@ fn show_route_off_walks_at_once_and_keeps_the_rest_for_the_next_choice() {
     };
     start.host.as_mut().unwrap().options = vec![(0, options)];
     // A step that leaves points: the way goes on tomorrow for its dearer next one.
-    start.moves = Some(vec![Move {
-        points: vec![Some(60)],
-        ..first_step()
-    }]);
+    start.moves = Some(vec![day_s_walk(60)]);
     let mut l = looped(&start);
     tell(&mut l, given(1, 0, FAR, way(4, 1, 2)));
     tell(&mut l, given(2, 1, FAR, way(3, 0, 2)));
@@ -554,11 +564,12 @@ fn a_visit_that_shows_nothing_changes_the_points_as_the_map_waits() {
     run(&mut l, 3, 300);
     assert_eq!(l.drawn.kingdom.heroes[0].points, 470);
     assert!(!l.settle(301));
-    // One that takes them all: Move Hero off, the hero unable.
+    // One that takes them all, an event's on the way (0x407F15): Move Hero off, the hero unable.
     let mut start = routed();
     start.moves = Some(vec![Move {
-        points: vec![Some(70), Some(0)],
-        ..first_step()
+        points: vec![Some(70), None, Some(0)],
+        halt: Some(Halt::Event),
+        ..day_s_walk(70)
     }]);
     let mut l = looped(&start);
     tell(&mut l, given(1, 0, FAR, way(4, 1, 1)));

@@ -4,6 +4,18 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-22 (the ai lane, E31 T7d6's fix; **nothing changed in your paths; one question, yours to
+  decide with the server and client lanes**): a *fought* battle at a jump's exit its player had not
+  in sight: `BattleStarted` names the defending hero before any view or event has shown it, until
+  the command ends and the view shows it (on `master` too; found by reading, not met in a test). The
+  quick battle tells `HeroSighted` first in the same case (E31 T7d6's fix: `BattleStart::newly`,
+  `AdventureState::tell_seen`; ADV-FOG-004). The same line before a fought battle's start would
+  change the events of human games, so nothing was changed. A client that names or draws the enemy
+  hero at the battle's start from its own view would not find it until then. If you want it, the
+  adventure lane builds it (the event's owner).
+  *Closed 2026-12-28: CLT-Q199 (a), the user: the events stay. `BattleStarted` may name a hero the view does not hold
+  yet; names and portraits come from the battle's own snapshot, as `h3-battle-client` takes them.*
+
 - 2026-12-24 (E24 M8's T11 as the queue held it, done the same night; verbatim).
 
   ### E24 M8 T11 — the others' turns shown at the start of one's own (MCL-Q336, the user, 2026-12-23; not started)

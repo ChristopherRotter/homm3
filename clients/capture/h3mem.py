@@ -369,6 +369,8 @@ TILE_TERRAIN, WATER = 0x4, 8
 # the right 0x780A), the window's result when chosen. The box's frame pieces are pictures of
 # dialgbox.def.
 CHOICE_VTABLE, CHOICE_FIRST, TEXT_VTABLE = 0x63FE1C, 0x7809, 0x642DB0
+# Such a frame's picture's type and subtype (choice_frame_popup 0x4F0B20; E24 L3).
+CHOICE_KIND, CHOICE_SUBTYPE = 0x38, 0x3C
 FRAME_DEFS = ("dialgbox.def",)
 # Player: the selected hero (i32 +0x4, -1 none), the hero count (i8 +0x1) and the heroes (i32[8]
 # +0x8, the hero list's order), the resources (i32[7] +0x9C).
@@ -595,7 +597,14 @@ DOORS_CAST, FLY_LEVEL, WATER_WALK_LEVEL = 0x10D, 0x112, 0x116
 # item 2003, its stacks' pictures cprsmall.def at the creature + 2).
 DISGUISE_LEVEL, VISIONS_LEVEL = 0x10E, 0x129
 MONSTER_POPUP_VTABLE, HERO_POPUP_VTABLE = 0x6406CC, 0x6406A8
-POPUP_VTABLES = {MONSTER_POPUP_VTABLE: "monster", HERO_POPUP_VTABLE: "hero"}
+# E24 L3 (design-last §9.31): a town's and a map garrison's (town_quick_view_create 0x530120,
+# garrison_quick_view_create 0x5307D0: one vtable, the town's picture the item 2001, its hall the
+# item 2003 at the level 3 alone).
+QUICK_VIEW_VTABLE, QUICK_PICTURE, QUICK_HALL = 0x6406F4, 2001, 2003
+POPUP_VTABLES = {MONSTER_POPUP_VTABLE: "monster", HERO_POPUP_VTABLE: "hero",
+                 QUICK_VIEW_VTABLE: "quick"}
+# The style of a right press's text (message_box 0x4F6570).
+POPUP_STYLE = 4
 POPUP_SKILL, POPUP_STACK, POPUP_FIRST_FRAME = 2003, "cprsmall.def", 2
 MOVE_HERO, NEXT_HERO, QUEST_LOG = 7, 11, 5
 # A path arrow's frame: 0 none, 1 to 25 a move today (green), 26 to 50 a later one (red).
@@ -2029,12 +2038,19 @@ class Mem:
                 "style": self.i32(MESSAGE_BOX_STYLE),
                 "chosen": self.i32(MESSAGE_BOX_CHOSEN),
                 "marks": [[i["id"], *i["box"], i["state"]] for i in items
-                          if i["id"] in BOX_BUTTONS]}
+                          if i["id"] in BOX_BUTTONS],
+                # Each picture's hidden frame (E24 L3): its place, the picture's type and subtype.
+                "frames": [[i["box"], self.i32(i["at"] + CHOICE_KIND),
+                            self.i32(i["at"] + CHOICE_SUBTYPE)]
+                           for i in items if i["vtable"] == CHOICE_VTABLE]}
 
     def popup(self):
         """The popup a right press on the map holds (E24 M6 T9, design-m6 §6.58), None for none: whose
         (`of`: `monster` or `hero`), the view's `cell` under the mouse, its box, its texts from the
-        top down, its items' ids and the stacks' creatures it shows (a hero's, in order)."""
+        top down, its items' ids and the stacks' creatures it shows (a hero's, in order). Since E24
+        L3 a town's too, and a garrison's (`town` with its `picture`'s frame, or `garrison`; its
+        silo's resources `silo` and its `level`: 3 with its hall or its counts, 2 with its words, 1
+        with its creatures, else 0)."""
         shown = self.dialog()
         if shown is None or shown["vtable"] not in POPUP_VTABLES:
             return None
@@ -2043,8 +2059,19 @@ class Mem:
         stacks = [i["frame"] - POPUP_FIRST_FRAME for i in items
                   if i["vtable"] == PICTURE_VTABLE and i["def"]
                   and self.c_string(i["def"] + DEF_NAME, 13).lower() == POPUP_STACK]
-        return {"of": POPUP_VTABLES[shown["vtable"]], "cell": list(self.view_cell()),
+        of, quick = POPUP_VTABLES[shown["vtable"]], {}
+        if of == "quick":
+            frames = {i["id"]: i["frame"] for i in items if i["vtable"] == PICTURE_VTABLE}
+            of = "town" if QUICK_PICTURE in frames else "garrison"
+            counts = [i["text"] for i in items if i["vtable"] == TEXT_VTABLE
+                      and i["text"] is not None and i["box"][1] > shown["box"][1] + 100]
+            whole = QUICK_HALL in frames or any(c[0].isdigit() for c in counts)
+            quick = {"picture": frames.get(QUICK_PICTURE),
+                     "silo": [i["frame"] for i in items if i["id"] == STATUS_SILO],
+                     "level": 3 if whole else 2 if counts else 1 if stacks else 0}
+        return {**quick, "of": of, "cell": list(self.view_cell()),
                 "box": shown["box"], "ids": [i["id"] for i in items], "stacks": stacks,
+                "labels": [i["text"] for i in items],
                 # A hero's morale and luck as drawn (its DEFs' frames less 3).
                 "bonuses": [i["frame"] - 3 for i in items
                             if i["id"] in (STATUS_MORALE, STATUS_LUCK)],
@@ -2138,6 +2165,13 @@ class Mem:
         return {"at": record, "faction": struct.unpack_from("<b", raw, TOWN_FACTION)[0],
                 "fort": int(built & FORT_BIT != 0), "built": int(raw[TOWN_BUILT_TODAY] != 0),
                 "place": list(raw[TOWN_PLACE:TOWN_PLACE + 3])}
+
+    def hero_list(self, colour):
+        """A player's heroes by their indices in the game's heroes, in the hero list's order (E24
+        L3: a list row's popup)."""
+        raw = self.read(self.game() + PLAYERS + PLAYER_SIZE * colour, PLAYER_SIZE)
+        count = struct.unpack_from("<b", raw, 0x1)[0]
+        return list(struct.unpack_from(f"<{count}i", raw, 0x8))
 
     def town_list(self, colour):
         """A player's towns by their indices in the game's towns, in the town list's order."""
@@ -2726,7 +2760,8 @@ class Mem:
             values = list(struct.unpack_from("<7i", raw, 0x40))
         return [kind, variant, values, pairs]
 
-    def write_content(self, cls, tile, word, subclass, colour, known, visited, hero, guards):
+    def write_content(self, cls, tile, word, subclass, colour, known, visited, hero, guards,
+                      resource=None):
         """Writes a situation's visit of an object of the owners' and contents' hints (E24 M3
         T6a2b; design §4.12) whose entrance word `word` lies at `tile` (the tile's, or the record's
         of a hero or boat standing there: `write_visit`) with `subclass`, for the
@@ -2734,7 +2769,8 @@ class Mem:
         Tree's, a Witch Hut's), visited or not (a Tent's colour bit, a bank's or a Shrine's, Tree's
         or Witch Hut's word bit, a Seer's Hut's or Quest Guard's visitor bit), the selected
         hero's own (`hero`: a Shrine's spell known, a Tree visited, a Witch Hut's skill at basic),
-        the guards of a mine or a bank (`guards`, [creature, count] stacks; a bank's not looted)."""
+        the guards of a mine or a bank (`guards`, [creature, count] stacks; a bank's not looted);
+        since E24 L5 the resource an abandoned mine drew (`resource`: the mine record's +0x1)."""
         game = self.game()
         state = self.visit_state(colour)
         player = game + PLAYERS + PLAYER_SIZE * colour
@@ -2756,6 +2792,8 @@ class Mem:
             raise RuntimeError(f"class {cls}: no hero's own, or no hero selected")
         if guards is not None and cls != 53 and cls not in BANK_CLASSES:
             raise RuntimeError(f"class {cls} has no guards")
+        if resource is not None and cls != 53:
+            raise RuntimeError(f"class {cls} gives no resource")
         if known:
             set_bit(game + KINDS_VISITED + kinds[cls], state["current"])
         if cls == 10 and visited is not None:
@@ -2766,8 +2804,12 @@ class Mem:
             if guards is not None:
                 self.write_army(self.u32(game + BANKS) + BANK_SIZE * (word >> 13 & 0xFFF), guards)
                 word &= ~BANK_LOOTED
-        elif cls == 53 and guards is not None:
-            self.write_army(self.u32(game + MINES) + MINE_SIZE * word + 4, guards)
+        elif cls == 53:
+            record = self.u32(game + MINES) + MINE_SIZE * word
+            if guards is not None:
+                self.write_army(record + 4, guards)
+            if resource is not None:
+                self.write_bytes(record + 1, bytes([resource]))
         elif cls in kinds:
             if visited is not None:
                 word = word_bit(word, state["current"], visited)
@@ -2820,7 +2862,7 @@ class Mem:
             word = word & ~(mask << low) | (value & mask) << low
         self.write_u32(tile, word)
 
-    def write_visit(self, colour, x, y, known, visited, hero=None, guards=None):
+    def write_visit(self, colour, x, y, known, visited, hero=None, guards=None, resource=None):
         """Writes into the game that the viewing player `colour` knows the bonus of the object
         anchored on (x, y) of the surface (`known`) and that it was visited or not (`visited`,
         None leaves it), by `VISIT_RULES` inverted (E24 M3 T6a2a; design §4.11): its kind's bit
@@ -2849,11 +2891,11 @@ class Mem:
         word = self.u32(tile)
         if cls in CONTENT_CLASSES:
             return self.write_content(cls, tile, word, classes[template][2], colour, known,
-                                      visited, hero, guards)
+                                      visited, hero, guards, resource)
         if cls not in VISIT_RULES:
             raise RuntimeError(f"the object on {(x, y)} (class {cls}) has no visit marks")
-        if hero is not None or guards is not None:
-            raise RuntimeError(f"class {cls}: no hero's own or guards")
+        if hero is not None or guards is not None or resource is not None:
+            raise RuntimeError(f"class {cls}: no hero's own, guards or resource")
         kind, rule = VISIT_RULES[cls]
         state = self.visit_state(colour)
 

@@ -59,8 +59,8 @@ impl GameState {
     }
 
     /// `SystemCommand::Step` (GAM-SYS-004): the next step of `player`'s walk in progress
-    /// (`h3_adventure::AdventureState::walk_step`), a visit from beside the one after its last
-    /// (`WalkPlan::visits_from_beside`); after it the decision closes, told to the owner
+    /// (`h3_adventure::AdventureState::walk_step`), a visit from beside or a last step not paid the
+    /// one after its last (`WalkPlan::ends_by_a_step`); after it the decision closes, told to the owner
     /// (`DecisionClosed`), and the walk's end follows (`walk_end`: the visit, the guard, the
     /// boarding, the landing, the meeting, the battle, an event's stop), its outcome settled as a
     /// move's.
@@ -88,7 +88,7 @@ impl GameState {
             let context = (rules.core(), rules.adventure(), heroes);
             adventure.walk_step(context, player, &walk, taken, &mut AdventureSink(sink));
             let taken = taken + 1;
-            if taken < walk.len() || walk.visits_from_beside() {
+            if taken < walk.len() || walk.ends_by_a_step() {
                 self.replace(
                     at,
                     Decision::Walk {
@@ -107,7 +107,7 @@ impl GameState {
     /// `Answer::Stop` to `player`'s walk in progress at `at` after `taken` steps (GAM-DEC-014,
     /// ADV-MOV-013): the steps up to where the hero may stand taken now
     /// (`h3_adventure::AdventureState::walk_on`), then the decision closed and the walk's end
-    /// ([`Self::end_walk`]): short of the walk's last step, or before its visit from beside, a
+    /// ([`Self::end_walk`]): short of the walk's last step, or before an end by a step of its own, a
     /// stop's.
     // rule: GAM-DEC-014, ADV-MOV-013
     pub(super) fn stop_walk<S: Sink>(
@@ -120,7 +120,7 @@ impl GameState {
         let (adventure, heroes) = self.adventure_with_heroes();
         let context = (rules.core(), rules.adventure(), heroes);
         let taken = adventure.walk_on(context, player, walk, taken, &mut AdventureSink(sink));
-        let stopped = taken < walk.len() || walk.visits_from_beside();
+        let stopped = taken < walk.len() || walk.ends_by_a_step();
         self.end_walk(rules, (player, at), walk, stopped.then_some(taken), sink);
     }
 

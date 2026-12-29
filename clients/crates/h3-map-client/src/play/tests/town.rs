@@ -25,9 +25,9 @@ use h3_map_view::timeline::Typed;
 use h3_map_view::town::Table;
 use h3_map_view::town::panel::TownLayout;
 use h3_protocol::wire::game::{
-    Answer, ArmyStack, BookSpell, Decision, GameCommand, GameEvent, GameManifest, GameObservation,
-    HeldStep, HeroFacts, MovedArtifact, Moves, Pos as WirePos, Rumour, ThievesGuild, TownCommand,
-    TownHeroChange, TownOffer, TownScreen,
+    Amount, Answer, ArmyStack, BookSpell, Decision, GameCommand, GameEvent, GameManifest,
+    GameObservation, HeldStep, HeroFacts, MovedArtifact, Moves, Pos as WirePos, Rumour,
+    ThievesGuild, TownCommand, TownHeroChange, TownOffer, TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Event, Key};
@@ -193,10 +193,6 @@ impl Session for Late<'_, '_> {
         self.inner.revisit(now, hero)
     }
 
-    fn answer_default(&mut self) -> Result<bool, String> {
-        self.inner.answer_default()
-    }
-
     fn held_level(&self) -> Option<(Leveled, u8)> {
         self.inner.held_level()
     }
@@ -326,6 +322,20 @@ impl Session for Late<'_, '_> {
             return Ok(None);
         }
         self.inner.book(hero, moved)
+    }
+
+    fn income(&mut self) -> Result<Option<Option<Vec<Amount>>>, String> {
+        if late(&self.plan.queries) {
+            return Ok(None);
+        }
+        self.inner.income()
+    }
+
+    fn biography(&mut self, hero: u16) -> Result<Option<Option<String>>, String> {
+        if late(&self.plan.queries) {
+            return Ok(None);
+        }
+        self.inner.biography(hero)
     }
 
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
@@ -592,7 +602,7 @@ pub(super) fn open_first(drawn: &Drawn<'_>, s: &mut dyn Session) -> u16 {
 }
 
 /// Red's `Open` of its town at `place` of its list in `s`: the town.
-fn open_at(drawn: &Drawn<'_>, s: &mut dyn Session, place: usize) -> u16 {
+pub(super) fn open_at(drawn: &Drawn<'_>, s: &mut dyn Session, place: usize) -> u16 {
     let opened = TownOpened::Listed(place);
     let town = opened_town(&s.view().unwrap(), opened, &drawn.sources(&[])).unwrap();
     assert_eq!(s.town(0, TownCommand::Open { town }).unwrap(), None);

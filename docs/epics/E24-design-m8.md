@@ -4256,7 +4256,8 @@ files of their own.
 
 **Before a view** (`window/before.rs`, called by that loop): the battle the game holds open is hosted
 first with the map's own host pass (`window::serving`), a hidden one waited for with its question
-answered Cancel, then the decisions open are closed (`MCL-STUB-58`); after either the view is set up from
+answered Cancel, then the decisions open are closed (`MCL-STUB-58`) *(both asked of the player since: §8.57,
+design-m7 §7.106)*; after either the view is set up from
 the seat as it stands. It loads the texts and the battle's files itself, so `window()` is unchanged but
 for the two places that leave it.
 
@@ -4841,7 +4842,7 @@ stream (every user of `music_stream` 0x69FE78 looked at): the map's exit asks fo
 | Whom a player or a computer attacks in a network game (the reported one) | that turn's `AITheme` | the same |
 | Whom a computer attacks in a hot seat | nothing: the cover faded it | the same since; before it the fight had **no music at all**: the cover's fade was made as a lost focus, and a music without the focus only holds the track asked for (`Player::lend`) |
 
-A fade at the tune's start would be the client's own: MCL-Q181.
+A fade at the tune's start would be the client's own: not built (MCL-Q181 (a), the user, 2026-12-28).
 
 **Known differences,** each registered: the shell's clips without the focus (`MCL-STUB-83`), the other players'
 tune without the focus (MCL-Q187: silent as on every other turn since M3, and as the user's note asks; his answer
@@ -4860,7 +4861,7 @@ alone; each own turn `Grass` again, a step's hooves and a pickup in the cues' lo
 (`--online`), Red's box closed without the focus, Blue's settings both 0 at its start and 9 set there:
 both main menus ask for `MainMenu` at the volume set.
 
-**Left:** `MCL-STUB-83`, MCL-Q181 and MCL-Q187; the other settings of the system options on the map (the
+**Left:** `MCL-STUB-83`, MCL-Q187; the other settings of the system options on the map (the
 speeds, Show Route, the reminder) are still read by nothing there.
 
 ### 8.55 A battle's time and its chat (M8, 2026-12-22)
@@ -5325,15 +5326,15 @@ and Max disabled (at a visit too: a click there did nothing before), the guild w
 tavern with Recruit disabled, the Shipyard with Build disabled, the Transformer (the ally's garrison) with
 its changes disabled, the Marketplace nothing, the Blacksmith, the merchants and the Castle Gate their box
 of a town without a visitor (with the ally's own hero on the entrance the Blacksmith's dialog, Buy disabled).
-The original serves the opener in all of these but the hall, the dwellings and the Marketplace: **MCL-Q180**,
-`MCL-STUB-85`. *Left:* which hero stands in the ally's garrison (`MCL-STUB-86`: the crest over his army, told by M7's TWN-VEW-009 at a visit).
+The original serves the opener in all of these but the hall, the dwellings and the Marketplace; here nothing is
+served from afar (**MCL-Q180 (a)**, the user, 2026-12-28; `MCL-STUB-85` lifted as decided). *Left:* which hero stands in the ally's garrison (`MCL-STUB-86`: the crest over his army, told by M7's TWN-VEW-009 at a visit).
 The screen ends when the ally loses the town (`Session::tells`), as it does when the viewer's list changes.
 No message and no encoding changed, only who is told: no protocol version. No state, hash or replay moved.
 Played by hand in the window: `map/games/town-afar.window.txt` (`ally-afar-play`: Blue's Necropolis selected
 and opened from Red's hero's side of the map, each window above opened and closed; every frame exact).
 
-**Attacked while waiting** (item 5; `network_battle` 0x4ACD70, §8.49). The viewer's attacked hero is
-selected as the viewer itself selects one on another's turn (`hero_select` with its not-here flag), else its
+**Attacked while waiting** (item 5; `network_battle` 0x4ACD70, §8.49; the walks he missed first since MCL-Q193,
+§8.64). The viewer's attacked hero is selected as the viewer itself selects one on another's turn (`hero_select` with its not-here flag), else its
 town, the view centred on it: at every attack now, before only the view and only where no walk was in sight.
 A hero in its town's garrison is selected in the original though no list holds it: the view on the town, no
 slot marked; here nothing is selected then, which looks the same. The window comes to the front as the
@@ -5503,8 +5504,45 @@ has the red arrows with too few points in one day, exact as before.
 
 **Sounds:** none new.
 
-**Left:** MCL-Q189 (the points a hero keeps when the path's next step is dearer); `MCL-STUB-89` (a network game's
-destinations live as long as the client runs).
+**Left:** `MCL-STUB-89` (a network game's destinations live as long as the client runs).
+
+**The step the points left do not pay** (MCL-Q189 (a), the user, 2026-12-28; ADV-MOV-006, `cross-lane` adventure). The
+original's walk goes on until a step ends it, so where a path goes on past today's reach it tries the next step:
+`hero_move_step` prices it first (0x4807DA), and one dearer than the points left sets them to 0 and ends the move
+(0x480864 to 0x480909), before the hero is lifted or turned, before the turn's record (0x48103A) and the network's
+message (0x48101A).
+
+| The case | The original | Built |
+|---|---|---|
+| a walk past today's reach | 0 in the last paid step's millisecond, the slot drawn (0x407EEF), the rest red (0x4080C9), Move Hero off, the lists and Next Hero (0x408193) | so |
+| not even the first step paid, the destination clicked again (the hero can move: 0x40A89D) | the same where he stands, facing as he did | so |
+| Move Hero, M | its button is off without a green arrow (0x4191A2) | so |
+| a direction key | tried too, by a flyer and a water walker as well (0x409056); its neighbour the destination, red (0x409029, 0x409153) | so; with no points left at all the engine refuses it, nothing moves |
+| Space | no step: the hero chosen again, his tile visited | as before |
+| an event, a guard, a visit before that step | the walk ends there (0x407F15, 0x407EF9), the points stay | so |
+| a message (a key, a button down) between two steps, Show Route on or off | the walk ends there (0x407FFA), the points stay | not yet: `MCL-STUB-24`, a walk is one command |
+| one that flies or walks on water, on land | his path is cut to the steps the points pay (0x407D9E, 0x56A288): none is tried, the points stay | so (`Reach::cut`) |
+| the computer | its walk loses them too (`ai_hero_step` 0x42FE53) | CPU-WLK-003 has it, in its turn's own points |
+| another machine's hero (message 0x41A) | told only of steps made, none of them priced again (0x480856) | other players see the steps, no points |
+
+- *The engine* (`h3-adventure`, `AdventureState::plan_by`, `PlanEnd::Unpaid`): `MoveHero` and `Walk` take a path whose last step
+  alone is not paid. It is checked as any step first (explored, free, a neighbour), so accepting it tells nothing the
+  path's planner did not. `legal_commands`, `Reach`, `move_points` and `h3-sim`'s actions know no such move. No message
+  changed, so the protocol stays v168; a server of before the rule refuses the path, and the client then walks it
+  without the step.
+- *The client* (`timeline/unpaid.rs`): today's part is sent with the red step after it, unless a guarded tile, a cut path or
+  the engine's refusal ends it. Once it is played `Move::halt` tells the walk's end from a visit from beside: by the
+  record (no points left before the step, or the hero not turned to it), else by what the loop knew as it asked
+  (`WalkAsked::settle`).
+- *An event on the last tile before such a step* ended a record's walk one step short of its path, which read as a visit from
+  beside: `Halt::Event`.
+- *Proof.* Three recordings of the original (`game-road`, `game-road-first`, `game-road-key`): a road of 75 a step, 85 points
+  left at its end, the grass past it 100. The walk past the road leaves 0 in its last step's millisecond (160, then 0; the
+  85 never shows), its cross red; the step clicked by itself and the arrow key's leave 0 and the hero where he stood, the
+  key's neighbour with a red cross. The engine's record of each, its last step tried, plays in the viewer without a gap: 263,
+  276 and 273 lines of the timelines and 220 frames, all exact. In our window (`map/games/road.window.txt`, `h3play.py
+  against`) the same walk's screens are the original's to the pixel but for the hero's waving flag, whose phase is the clock's.
+- *Sounds:* none new.
 
 ### 8.63 A network game saved and loaded: the original's way, and the design (M8, the second look, 2026-12-23)
 
@@ -5854,7 +5892,7 @@ lets `hero_select` animate (0x417D18). No battle is a record.
 
 | Case | What happens |
 |---|---|
-| Attacked while waiting | the battle live, as it is told (§8.57). Later the walks whole, the attacker's among them; at the battle's place what it changed (a beaten hero, a flag) comes at once: no battle, no dissolve a second time (`Loop::defended_again`). MCL-Q193 |
+| Attacked while waiting | the walks so far **before** the battle, the later ones at his own turn (MCL-Q193, below) |
 | An object taken, a mine flagged | gone or flagged at once while waiting; back, and gone again, as the walks reach it |
 | The fog | an ally's reveal, a Cover of Darkness go back and come again; a step he did not see is not shown |
 | A teleport | the hero on his new tile at once; in the walks he jumps there. *Found with it:* his old tile came back with the next hero's choice, since T9; mended (`Loop::see`) |
@@ -5868,6 +5906,37 @@ lets `hero_select` animate (0x417D18). No battle is a record.
 | A window that comes back into a running game; a game loaded | the walks told since the view opened; those before it are not told as walks. The original's button could still show them after a load: `MCL-STUB-7` |
 | A single game | as it was: its computers live, the view following |
 
+**Attacked while waiting** (MCL-Q193, the user, 2026-12-28; until then the battle came at once and the walk that led
+to it at his own turn: "It seems wrong to move the enemy hero after the battle, that would be very confusing").
+`timeline/before.rs`, `timeline/parts.rs`:
+
+- *As the attack comes* the window is called to the front and his open screen or box closes, at once as before (§8.57,
+  §8.28). Then the map of before, and every walk he saw up to the attacker's last step before the battle, in order, as at
+  a turn's start (speed, look, crest, the terrain's track) but for the tone: it is not his turn. Then the map as it
+  stands, what is attacked selected and in the middle, the battle. A key or a button down ends the walks at the battle
+  and does nothing more. With no walk he saw, or "don't show", the battle comes at once.
+- *After it* he misses turns anew, on the map as the battle left it (its level-ups, its loser's leave, a town's flag
+  behind it): what he missed begins at a **place** in a turn (`parts::Place`: the walk, its step, its move's end), so
+  the same turn's rest and the later turns show at his own turn's start or before the next battle, and nothing from
+  before a battle ever shows after it. Each battle splits so: twice in a turn, in several players' turns.
+- *Quick Combat:* the walks before its questions and its result window too.
+- *What comes meanwhile:* the attacker's turn grows on behind the walks (`Loop::turn_told`: a run-out has the server
+  fight and walk on); the battle's messages wait for its seat as while its screen loads, its first blows among them;
+  a line being typed keeps its keys; a box the host tells opens after the battle; a drop and re-join change nothing.
+- *The attacker's window* opens its battle at once and waits for the other as for any slow player.
+- *Whose time* (the clocks as they are): without `battle_ms`, the default, nobody's: the attacker's turn's timer stands
+  through every battle between two players. With it (ranked) the clock of **the side to act** runs from the battle's
+  start at the server, with no wait for that player's screen such as a turn's 15 s (§8.56): the walks cost the
+  defender where his side acts first, or once the attacker has acted. So there they take a tenth of a side's time at
+  most (`before::SHARE`, *provisional*: 18 s of 3 minutes, 180 steps at the default speed), their earliest steps left
+  out (`Hosted::battle_ms`, the listed clock's). No server change.
+- *A hot seat:* from the OK of the box that calls the attacked player (a computer's attack, §5.34), while the cover's
+  sound plays, what is left of the sound then holding the battle; only where his view missed the turns. In the
+  recorded hand-overs the computer's turn is watched as it goes, nothing is missed, and all is as it was. Play has no
+  such attack yet (`MCL-STUB-13`).
+  *A human who attacks another in a hot seat* hands nothing over (one screen, no box): the other's walks show whole at his
+  own turn, as before.
+
 **The hot seat** (MCL-Q97 (b)'s replay, §5.50 of `E24-design.md`): the same, from the box's OK (`Loop::covered_ok`),
 while the cover's sound plays. What is left of that sound's wait (MCL-Q89) stands on the map as it is now, input
 dropped, then the turn and its clock. It looks now as the original's replay (no shield, no hidden mouse, no dissolve,
@@ -5878,11 +5947,16 @@ no computer's tune), before as a computer's turn. With nothing to show the cover
 view, and a hot seat's view that missed another human's walk (its walks from the OK, not from the wait's end:
 `judgement-day.window.txt`'s day 8).
 
-**Tests:** `timeline/tests/missed.rs` (16: the walk again frame for frame as its own machine drew it, each way to end
-it, the changes undone and again, boats, a battle, a teleport, two turns, the hot seat's wait, a refused start);
-`play/tests/missed.rs` (three seats over the loopback), `graft.rs` (two), and the running map against its told view
+**Tests:** `timeline/tests/missed.rs` (15: the walk again frame for frame as its own machine drew it, each way to end
+it, the changes undone and again, boats, a teleport, two turns, the hot seat's wait, a refused start);
+`timeline/tests/before.rs` (9: before a battle and after it, each way to end them, none to show, a limited battle, three
+battles in two turns grafted on, a town lost, a line and a box, the hot seat's box, the parts of a walk);
+`play/tests/missed.rs` (three seats over the loopback), `play/tests/before.rs` (two attackers of three seats, a won
+defence, a siege in a limited battle with its first blow struck meanwhile, the computer's attack over a lost
+connection), `graft.rs` (two), and the running map against its told view
 (`paint/running`) as a server's window waits too, for each seat of that comparison's games.
 
-**Left:** MCL-Q179, MCL-Q193; the button (`MCL-STUB-7`).
+**Left:** the button (`MCL-STUB-7`); a computer's attack in a hot seat's play (`MCL-STUB-13`). *Answered 2026-12-28:*
+MCL-Q179 (a), a click or a key ends the walks at once, however early; MCL-Q193, a third way, above.
 
 **Sounds:** none new: `sysmsg.wav` and the terrain's track earlier than the turn's first draw.

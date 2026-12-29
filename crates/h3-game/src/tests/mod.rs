@@ -60,6 +60,7 @@ mod specialty;
 mod start;
 mod state;
 mod system;
+mod tile_glance;
 mod trades;
 mod visions;
 mod visitables;
@@ -1089,6 +1090,7 @@ pub(crate) fn imprison(
         monster: None,
         guards: None,
         scenery: h3_adventure::Scenery::default(),
+        class: 0,
         holds: h3_adventure::Holds::Nothing,
         owner: None,
     });
@@ -1183,6 +1185,7 @@ pub(crate) fn setup() -> GameSetup {
         prisoners: Vec::new(),
         custom_types: Vec::new(),
         hero_looks: Vec::new(),
+        biographies: Vec::new(),
         roe: false,
         victory: Victory::Standard,
         loss: Loss::Standard,
@@ -1628,6 +1631,7 @@ fn a_town_needs_its_siege() {
                     height: 32,
                 }],
                 covers: vec![],
+                touches: vec![],
             },
             names: vec![],
         }],

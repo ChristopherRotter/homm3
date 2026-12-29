@@ -152,7 +152,9 @@ def window(timeout=60.0):
 def display_up():
     if subprocess.run(["xdpyinfo"], env=env(), capture_output=True).returncode == 0:
         return
-    subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", "1024x768x24", "-nolisten", "tcp"],
+    # (`-noreset`: the look below, its one client gone, resets the display, and a window made meanwhile
+    # found none.)
+    subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", "1024x768x24", "-nolisten", "tcp", "-noreset"],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     for _ in range(50):
         if subprocess.run(["xdpyinfo"], env=env(), capture_output=True).returncode == 0:
@@ -219,6 +221,16 @@ def unmet(texts, report):
     why += [f"not expected: {line.strip()}" for line in report
             if any(a in line for a in AMISS) and not any(text in line for text in texts)]
     return why
+
+
+def verdict(texts, report):
+    """The lines that say whether play's `report` holds what the file expects (`texts`, [`unmet`]),
+    and whether something is amiss. A file that expects nothing is told so: its frames can be exact
+    and its keys out of step from the first day on (E24 M7's review: `town-events-seat`)."""
+    if not texts:
+        return ["expect: nothing: how far the game came its last shot and its replay's line tell"], False
+    why = unmet(texts, report)
+    return [f"expect: {len(texts)} of the report, {len(why)} amiss", *why], bool(why)
 
 
 def pixel(x, y):
@@ -488,12 +500,9 @@ def run(opts):
     stop(opts)
     text = (out / "play.txt").read_text(encoding="utf-8").splitlines()
     print("\n".join(text[-25:]))
-    texts = expects(lines)
-    if texts:
-        why = unmet(texts, text)
-        print("\n".join([f"expect: {len(texts)} of the report, {len(why)} amiss", *why]))
-        status = status or int(bool(why))
-    sys.exit(status)
+    said, amiss = verdict(expects(lines), text)
+    print("\n".join(said))
+    sys.exit(status or int(amiss))
 
 
 def do(opts):
@@ -512,12 +521,18 @@ def stop(_opts):
             os.killpg(pid, 15)
         except ProcessLookupError:
             pass
-    # The display's own Xvfb, its arguments matched whole (no `pkill -f`: it matches callers).
-    ps = subprocess.run(["ps", "-eo", "pid=,args="], capture_output=True, text=True).stdout
-    for line in ps.splitlines():
-        pid, _, args = line.strip().partition(" ")
-        if args.split()[:2] == ["Xvfb", DISPLAY]:
-            os.kill(int(pid), 15)
+    # The display's own Xvfb, its arguments matched whole (no `pkill -f`: it matches callers), waited
+    # for: a game begun right after one took the dying display for its own (E24 M7's review).
+    for tries in range(50):
+        ps = subprocess.run(["ps", "-eo", "pid=,args="], capture_output=True, text=True).stdout
+        found = [int(pid) for pid, _, args in (line.strip().partition(" ") for line in ps.splitlines())
+                 if args.split()[:2] == ["Xvfb", DISPLAY]]
+        if not found:
+            break
+        if tries == 0:
+            for pid in found:
+                os.kill(pid, 15)
+        time.sleep(0.1)
 
 
 def main():

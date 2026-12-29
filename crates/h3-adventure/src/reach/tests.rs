@@ -442,7 +442,8 @@ proptest! {
     /// monster's tile never, a tile it guards as the path's last (E08 T20a2b); one event per step
     /// and at most one for the
     /// visit; the tile of an accepted one-step move is reported with at least the points it
-    /// leaves; a rejected move changes nothing; the query is deterministic. The hero's owner
+    /// leaves, unless the points do not pay it (MCL-Q189 (a): nothing told, no points left); a
+    /// rejected move changes nothing; the query is deterministic. The hero's owner
     /// holds the gates' key from the start in half the cases, and takes it at a tent in others.
     /// E08 T41: the hero walks, flies or water-walks (its details' levels 1 to 3; a flyer
     /// sometimes water-walks too), over the two kinds of node. E08 T73b: the map's coast flagged,
@@ -566,6 +567,7 @@ proptest! {
             placed.push(at);
             setup.map.objects.push(ObjectSetup {
                 scenery: Scenery::default(),
+                class: 0,
                 anchor: at,
                 blocked: TileMask::from_bits(1),
                 visitable: TileMask::from_bits(1),
@@ -590,6 +592,7 @@ proptest! {
             placed.push(anchor);
             setup.map.objects.push(ObjectSetup {
                 scenery: Scenery::Ownable,
+                class: 0,
                 anchor,
                 blocked: TileMask::from_bits(1),
                 visitable: TileMask::from_bits(1),
@@ -690,7 +693,19 @@ proptest! {
             }
             for next in around(&state, origin) {
                 let mut moved = state.clone();
-                match walk_of(&mut moved, &rules, &store, 1, vec![next]) {
+                let walked = walk_of(&mut moved, &rules, &store, 1, vec![next]);
+                // The one step tried and not paid (ADV-MOV-006, MCL-Q189 (a)): no tile of the
+                // query's by itself, the hero left there without points, nothing told.
+                let (red, own) = ((RED, HeroId::new(1)), state.hero(HeroId::new(1)).unwrap().movement);
+                let context = (&rules.0, &rules.1, &store[..]);
+                let asked = state.move_points(context, red, &[next], own);
+                if let Err(AdventureCommandError::TooFewPoints { cost, .. }) = asked {
+                    prop_assert!(cost > own && walked.map_or(own == 0, |told| told.is_empty()));
+                    let hero = moved.hero(HeroId::new(1)).unwrap();
+                    prop_assert_eq!((hero.pos, hero.movement), (origin, 0));
+                    continue;
+                }
+                match walked {
                     Ok(_) => {
                         let left = moved.hero(HeroId::new(1)).unwrap().movement;
                         prop_assert!(reach.points_left(next).is_some_and(|best| best >= left));

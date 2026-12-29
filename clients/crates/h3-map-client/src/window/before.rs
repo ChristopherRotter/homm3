@@ -5,12 +5,13 @@
 //!
 //! - **A battle open** ([`Session::open_battle`]): the map has no walk of its to hand it over at, so
 //!   it is hosted first, as the map's hand-over hosts one ([`super::talk`]), and the view opens
-//!   after it. A hidden one (Quick Combat) shows nothing: its question is answered with its Cancel,
-//!   and its end waited for, the window pumped meanwhile.
+//!   after it. A hidden one (Quick Combat) shows nothing: its end is waited for, the window pumped
+//!   meanwhile; where it asks its player something, the view opens and asks it ([`super::unseen`]).
 //! - **A decision open** is the view's to ask at its start (E24 M8 T10, [`super::opened`]), but for one
 //!   no box of the map can ask (stub: `MCL-STUB-93`, a town's own window, whose town screen is not
-//!   open): every walk and End Turn would be refused, so it is answered at once with its
-//!   closing answer, a line in play's report.
+//!   open): every walk and End Turn would be refused, so it is closed at once with its
+//!   closing answer, a line in play's report. Never a level-up nor a visit's decision (E24 M7's
+//!   review, item 3).
 
 use std::path::Path;
 
@@ -19,7 +20,6 @@ use h3_battle_client::folder;
 use h3_battle_client::game_seat::GameSeat;
 use h3_map_view::clock::ClockArt;
 use h3_map_view::notice;
-use h3_protocol::wire::game::Decision;
 use h3_sdl::{Event, Window};
 
 use super::talk::{self, Talk};
@@ -28,7 +28,7 @@ use crate::battles::{self, Battles, Samples};
 use crate::play::End;
 use crate::sounds;
 
-/// The most decisions answered as a view opens (a level-up opens the next).
+/// The most town windows closed as a view opens.
 const DECISIONS: usize = 64;
 
 /// What came of it.
@@ -38,6 +38,9 @@ pub(crate) enum Before {
     Nothing,
     /// The game went on: the view is to be set up from where it stands now.
     Went,
+    /// A hidden battle waits for its player's answer: the view opens where the game stands and asks
+    /// it ([`super::unseen`]).
+    Asks,
     /// Play ended in it.
     Ended(End),
 }
@@ -61,7 +64,11 @@ pub(crate) fn before(
             if hidden { ", hidden" } else { "" }
         ));
         let ended = if hidden {
-            unseen(s, win, stop_ns, lines)?
+            match unseen(s, win, stop_ns, lines)? {
+                Some(Before::Ended(end)) => Some(end),
+                Some(asks) => return Ok(asks),
+                None => None,
+            }
         } else {
             fought(options, s, (&mut *win, sound), (battle, stop_ns), lines)?
         };
@@ -74,7 +81,7 @@ pub(crate) fn before(
         }
         return Ok(Before::Went);
     }
-    let closed = close_open(s, (host_ms(win), false), lines)?;
+    let closed = close_open(s, host_ms(win), lines)?;
     Ok(if closed {
         Before::Went
     } else {
@@ -124,7 +131,7 @@ fn fought(
     let (lent, shown) = battles::host_game(
         win,
         &mut list,
-        (seat, None),
+        (seat, None, None),
         &mut serve,
         (sound.take(), run),
         &samples,
@@ -158,66 +165,53 @@ fn samples(install: &Path, art: &ClockArt, lines: &mut Vec<String>) -> Result<Sa
     }))
 }
 
-/// The hidden battle waited for until its end, its question answered with its Cancel; how play
-/// ended meanwhile, if it did.
+/// The hidden battle waited for until its end; how play ended meanwhile, or that it waits for its
+/// player's answer ([`Before::Asks`]).
 fn unseen(
     s: &mut dyn Session,
     win: &mut Window,
     stop_ns: Option<u64>,
     lines: &mut Vec<String>,
-) -> Result<Option<End>, String> {
+) -> Result<Option<Before>, String> {
     loop {
         s.tick(host_ms(win))?;
         lines.extend(s.notes());
         if s.reopens() || s.fight_over() {
             return Ok(None);
         }
-        if let Some(question) = s.hidden_question() {
-            s.answer_hidden(false)?;
-            lines.push(format!(
-                "the hidden battle's {question:?} open as the view opens: answered Cancel"
-            ));
+        if s.hidden_question().is_some() {
+            return Ok(Some(Before::Asks));
         }
         if stop_ns.is_some_and(|stop| win.ticks_ns() >= stop) {
-            return Ok(Some(End::MainMenu));
+            return Ok(Some(Before::Ended(End::MainMenu)));
         }
         if win.wait(POLL_MS).contains(&Event::Quit) {
-            return Ok(Some(End::Quit));
+            return Ok(Some(Before::Ended(End::Quit)));
         }
     }
 }
 
-/// The viewer's decisions open answered at the host's `now` (the module's text): those the view
-/// cannot ask at its start, or `every` one (its box did not lay out); a line in `lines` each;
-/// whether the game took one.
+/// The viewer's town windows open closed at the host's `now` (the module's text: what no hero's visit
+/// asks, [`notice::visitor`]; nothing is lost, the player opens the town again), a line in `lines`
+/// each; whether the game took one. Never a level-up nor a visit's decision, whoever's turn runs as
+/// the view opens: those are the player's to answer (E24 M7's review, item 3).
 ///
 /// # Errors
 /// The session's.
 // stub: MCL-STUB-93 (a town's window open as the view opens)
 pub(crate) fn close_open(
     s: &mut dyn Session,
-    (now, every): (u64, bool),
+    now: u64,
     lines: &mut Vec<String>,
 ) -> Result<bool, String> {
     let mut closed = false;
     for _ in 0..DECISIONS {
-        let waits = s.waits();
-        let open = s
-            .decision()
-            .filter(|d| every || !super::opened::asked(d, waits));
-        let Some(decision) = open else { break };
-        let level = matches!(decision, Decision::LevelUp { .. });
-        let refused = if level {
-            (!s.answer_default()?).then(|| "not the seat's to answer now".to_owned())
-        } else {
-            match notice::closing(&decision) {
-                Some(answer) => s.answer(now, answer)?,
-                None => Some("no answer closes it".to_owned()),
-            }
+        let open = s.decision().filter(|d| notice::visitor(d).is_none());
+        let Some(answer) = open.as_ref().and_then(notice::closing) else {
+            break;
         };
-        let what = if level { "level-up" } else { "decision" };
-        let what = format!("a {what} open as the view opens, which no box of it asks");
-        match refused {
+        let what = "a decision open as the view opens, which no box of it asks";
+        match s.answer(now, answer)? {
             None => lines.push(format!("{what}: answered with its default")),
             Some(why) => {
                 lines.push(format!("{what}: {why}"));

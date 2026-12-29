@@ -1,0 +1,12 @@
+# The map's hero screen of heroes the map gives a biography of their own (E24 L5; design section 9.55): Red's
+# Knight with a text, his Ranger with an empty one (the map's flag set, no text), both by their types (SoD's
+# customised hero types, nothing else of theirs customised).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 250, map_army = [[0, 10]], biography = "Born in a tower by the sea, he came home late and told nobody why." },
+    { at = [14, 10], class = 2, experience = 250, map_army = [[0, 10]], biography = "" },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+bonus = "gold"
+view = [0, 0, 0]
