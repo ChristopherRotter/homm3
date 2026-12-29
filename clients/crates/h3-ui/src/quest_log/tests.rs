@@ -128,7 +128,7 @@ fn the_ok_closes_it_by_the_mouse_and_by_enter_alone() {
     assert_eq!(open.press(at(BUTTON)), Answer::Changed);
     assert!(open.holds_mouse());
     assert_eq!(open.moved(at([10, 10])), Answer::Changed);
-    assert_eq!(open.release(), Answer::Nothing);
+    assert_eq!(open.release(), Answer::Changed);
     open.press(at(BUTTON));
     assert_eq!(open.release(), Answer::Closed);
     assert_eq!(open.key(Key::Ok, "Return"), Answer::Changed);
