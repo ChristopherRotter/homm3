@@ -129,7 +129,7 @@ at red shot waiting
 at blue click 568 280
 sleep 1
 at blue click 568 280
-played "1 move"
+played "1 walk"
 for k in 1 2 3; do at red shot "walk$k"; done
 sleep 2
 at blue shot exchange
