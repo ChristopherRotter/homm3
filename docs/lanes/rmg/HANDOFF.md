@@ -21,7 +21,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   run since 2026-12-29 01:07 UTC in the coordinator's sandbox (`h3 rmg games`, build 8739810a2, seeds from 10 000, about 12
   hours on two threads). Lost with the sandbox, they are played again from the merged generator: S and M `--maps 200 --games 5 --days
   112`, L and XL `--maps 20 --games 1 --days 224`, `--same-town true --seed 10000 --generators original,sod:default,sod:fair`, then
-  `--judge`. Before the judgement: the merged generator must make the same maps on the seeds played. The pilots
+  `--judge`. The merged generator makes the same maps on the seeds played (checked, 1 350 of them). The pilots
   (`E30-log-verdict.md`): our measure foretells the winner weakly, and custom maps are not shown to play more evenly
   than the original's.
 - **The E30 branches on GitHub** (backups without pull requests; the user allowed all of `e30/*`, 2026-12-22), each with its

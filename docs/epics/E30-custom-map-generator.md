@@ -211,8 +211,8 @@ Open for later: the same trade for `faithful`'s large sizes, which would change 
 
 - **7 — Simulated games:** generated maps played by E31's fair computer player on every side (decision 7) with
   `h3 rmg games`, judged by decision 28's goals. The tool and its pilots are there (`E30-log-verdict.md`). The games
-  have been running since 2026-12-29 with the build of 8739810a2, increment 5 before its last mends; that the merged one makes the
-  same maps on every seed played is checked before the judgement.
+  have been running since 2026-12-29 with the build of 8739810a2, increment 5 before its last mends. The merged one makes the
+  same maps to the byte: all 1 350 of the seeds played, by the original, `sod:default` and `sod:fair`, S to XL (checked 2026-12-29).
 
 How the goals are read (agent's, fixed on 2026-12-28 **before** any of the verdict's games; `sod:default` and `sod:fair`
 are judged each on its own):
