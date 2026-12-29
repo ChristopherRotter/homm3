@@ -231,10 +231,18 @@ none, whatever the row GAM-1-8 of the survey says of a siege: the box is a hot s
   one's. The engine tells a battle to its sides alone, so the shown human's record lacks it: the seats keep each attack
   (`hot_seat::Attack`) by its command's number and put its `BattleStarted` and `BattleEnded` into the copy of the record the
   view reads (`Seats::others_attacked`; the kept record stays the session's). Its battle seat, hidden battle's question and
-  level-up are the attacked human's (`Seats::fought_as`, `Viewed::fighter`, `Viewed::held_other`).
+  level-up are the attacked human's (`Seats::fought_as`, `Viewed::fighter`, `Viewed::held_other`), and so is the record a
+  hidden battle's boxes are laid out from (`Session::fought`; the shown human's has no snapshot of it).
 - **The box** in a hot seat (`Painter::attack_box`): the attacked human's name and crest, framed in the highest human's
   colours, the word by the engine's facts (`hot_seat::attacked`: a town of its at the battle's tile, but a visitor before a
   garrison's hero, fought alone, "Hero").
+- **The battle's colours** in a hot seat, its result window's and a hidden one's boxes' too: the highest human's
+  (`window::viewing`; `viewing_player` 0x4CEA20, recorded: `seat-defend-hero`), whoever fights.
+- **The level-ups** after it are asked of the host under a key of the battle's own (`defend::defended_key`), not of a hero of
+  the view's, whose answers to the same level would else be taken for theirs.
+- **The view** goes to nothing that is attacked on this machine (`Defend::at` none; `network_battle` alone selects it).
+- **A combination** the beaten attacker's artifacts complete is asked of whoever fought, assembled as its own turn begins
+  (`MCL-STUB-157`).
 - **ADV-QUIRK-62** (a human defeated in its own turn keeps its map with End Turn alone) stands since E24 M8 T8b
   (`play/leave.rs`, `Leaving::Out`).
 
