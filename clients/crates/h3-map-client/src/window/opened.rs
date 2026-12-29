@@ -115,6 +115,7 @@ fn held(
         levels,
         town: None,
         thieves: None,
+        puzzle: false,
     };
     start.finds.push(found);
     let opens = (AT, start.finds.len() - 1, index);
