@@ -7,9 +7,9 @@ use super::*;
 use h3_ui::message::Style;
 
 use super::battles::as_headless;
-use super::played::closing;
 use super::computers::computing;
 use super::defends::{attacked_to, network, played_live};
+use super::played::closing;
 use super::turns::laid;
 use super::waiting::item;
 use crate::adventure_options::{Choice, Enabled};

@@ -189,6 +189,12 @@ fn a_faction_or_a_terrain_it_does_not_know_is_told() {
         Picture::new(&f, &window(), known, moment, Bugs::Fixed).map(|_| ())
     });
     assert!(!matches!(drawn, Ok(Ok(()))));
+    // One the tables lack once more as the view is drawn.
+    let mut late = self::facts(&puzzle(1)).unwrap();
+    let ground = late.ground.as_mut().unwrap();
+    ground.art.tiles[0].terrain.code = 77;
+    let moment = (2, Moment::default());
+    assert!(Picture::new(&late, &window(), known, moment, Bugs::Fixed).is_err());
 }
 
 #[test]

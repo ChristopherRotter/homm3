@@ -158,9 +158,8 @@ pub fn art(puzzle: &Puzzle) -> Result<Option<ToldArt>, ArtError> {
         .max()
         .unwrap_or(1);
     let mut tiles = alloc::vec![0; size * size];
-    for (at, &picture) in pictures.tiles.iter().enumerate() {
-        let place = (at / columns) * size + at % columns;
-        if let Some(tile) = tiles.get_mut(place) {
+    for (row, told) in tiles.chunks_mut(size).zip(pictures.tiles.chunks(columns)) {
+        for (tile, &picture) in row.iter_mut().zip(told) {
             *tile = picture;
         }
     }

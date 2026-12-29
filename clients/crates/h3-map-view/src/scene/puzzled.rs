@@ -34,7 +34,6 @@ pub(crate) fn scene(
         moment,
         ..ground.live.clone()
     };
-    check_view(&ground.art, &live, at)?;
     let view = View {
         art: &ground.art,
         live: &live,
@@ -48,7 +47,7 @@ pub(crate) fn scene(
         at,
         bugs,
     };
-    view.check_codes()?;
+    check_view(&ground.art, &live, at).and_then(|()| view.check_codes())?;
     let mut draws = Vec::new();
     view.tiles(|x, y, place| {
         let edge = ground.edge(x, y).zip(view.clip(place, 0));

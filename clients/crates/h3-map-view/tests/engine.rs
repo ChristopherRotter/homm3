@@ -7854,6 +7854,76 @@ fn a_den_of_thieves_tells_its_guild() {
 }
 
 #[test]
+fn an_obelisk_tells_whether_it_is_the_player_s_first_visit() {
+    // E24 L8 (design-last §9.82; `visit_object` 0x4A9872): its puzzle map after the first alone; a
+    // step's other events before it change nothing.
+    use h3_map_view::engine::visits::{self, Laid, Told};
+    use h3_protocol::wire::game::{AdventureEvent, GameEvent, Pos as WirePos};
+    let anchor = WirePos {
+        x: 5,
+        y: 4,
+        level: 0,
+    };
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
+    )
+    .unwrap();
+    let tables = tables::load(&[tables::parse(&text).unwrap()], "base").unwrap();
+    for first in [true, false] {
+        let dug = AdventureEvent::Dug {
+            hero: 0,
+            hole: None,
+            at: anchor,
+            found: None,
+        };
+        let visited = AdventureEvent::ObeliskVisited {
+            hero: 0,
+            object_type: 3,
+            anchor,
+            first,
+        };
+        let visit = engine::Visit {
+            at: h3_map::model::Pos { x: 5, y: 4, z: 0 },
+            walk: 0,
+            hero: 0,
+            hero_type: None,
+            held: engine::Held::default(),
+            levels: Vec::new(),
+            events: [dug, visited]
+                .map(|event| GameEvent::Adventure { event })
+                .to_vec(),
+            answers: Vec::new(),
+            revealed: Vec::new(),
+            battle: None,
+            flag: None,
+            scholar: None,
+        };
+        let told = visits::told(&visit, [57, 0], "Rion");
+        assert_eq!(told, Some(Told::Obelisk { first }));
+        for open in [None, Some(&[][..])] {
+            let laid = visits::lay(
+                std::slice::from_ref(&visit),
+                open,
+                |v| Some(placed(v, 2, [57, 0], false)),
+                &tables.map.finds,
+                |_| String::new(),
+            );
+            let [
+                Laid {
+                    told,
+                    blocks: false,
+                    ..
+                },
+            ] = &laid[..]
+            else {
+                panic!("the Obelisk's visit");
+            };
+            assert_eq!(told, &Told::Obelisk { first });
+        }
+    }
+}
+
+#[test]
 fn a_live_visit_s_guards_question() {
     // E24 M5 T6e1 (design §5.37): the guards' questions asked in play, no notice: a mine's, a
     // creature bank's (its kind the subclass), Dragon Utopia's, a search kind's, a dwelling's

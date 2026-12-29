@@ -318,20 +318,23 @@ impl Loop {
         self.pointer = point;
         self.set_cursor(CURSOR_TYPE, 0);
         self.cursor.shown = true;
-        match shut {
-            Shut::Options(Some(Choice::World)) => self.world(t)?,
-            Shut::Options(Some(Choice::Puzzle)) => self.puzzle_open(t)?,
-            Shut::Options(Some(Choice::Scenario)) => self.scenario_open(t)?,
-            Shut::Options(Some(Choice::Dig)) => self.dig(t)?,
-            Shut::Options(Some(Choice::Replay)) => self.replay_open(t)?,
-            Shut::Options(None) | Shut::Scenario => self.options_over(t),
+        let then = match shut {
+            Shut::Options(Some(Choice::World)) => self.world(t),
+            Shut::Options(Some(Choice::Puzzle)) => self.puzzle_open(t),
+            Shut::Options(Some(Choice::Scenario)) => self.scenario_open(t),
+            Shut::Options(Some(Choice::Dig)) => self.dig(t),
+            Shut::Options(Some(Choice::Replay)) => self.replay_open(t),
+            Shut::Options(None) | Shut::Scenario => {
+                self.options_over(t);
+                Ok(())
+            }
             Shut::Puzzle => {
                 self.puzzle_gone(t);
-                self.entry_over(t, asked)?;
                 self.options_over(t);
+                self.entry_over(t, asked)
             }
-        }
-        Ok(true)
+        };
+        then.map(|()| true)
     }
 
     /// The puzzle map closed (0x41AA69 to 0x41AAC8): the whole screen updated and shown

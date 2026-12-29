@@ -131,6 +131,14 @@ fn a_run_again_keeps_what_the_host_closed() {
     replay.puzzle_over_world(90, true);
     replay.puzzle_over_world(95, false);
     assert!(replay.at(100).is_ok());
+    // One the host closed at that millisecond already is not asked again (a loop started afresh).
+    let mut again = start;
+    if let Some(host) = &mut again.host {
+        host.closed.push(5);
+    }
+    let mut l = Loop::start(rules(Bugs::Fixed), &again).unwrap();
+    l.run(5, &[Action::Shortcut(Shortcut::Puzzle)]).unwrap();
+    assert_eq!(l.screen_asked(), None);
 }
 
 #[test]
@@ -410,6 +418,24 @@ fn a_host_without_them_shows_a_notice_or_nothing() {
     }
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
     options_refused(&mut l, &refused);
+    // Nor what its options ask of a host without it.
+    let mut start = start;
+    start.host = Some(Hosted {
+        screens: ScreensHost {
+            options: true,
+            ..ScreensHost::default()
+        },
+        ..Hosted::default()
+    });
+    for choice in [Choice::Puzzle, Choice::Scenario, Choice::Dig] {
+        let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+        options(&mut l, 5);
+        l.close_screen(5, Shut::Options(Some(choice)), Some(closing(9)));
+        for t in 6..9 {
+            l.run(t, &[]).unwrap();
+        }
+        assert_eq!(l.run(9, &[]), refused, "{choice:?}");
+    }
 }
 
 fn options_refused(l: &mut Loop, refused: &Result<(), Unplayable>) {
