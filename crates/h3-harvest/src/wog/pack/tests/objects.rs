@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use h3_formats::exe::build_test_image;
 
 use super::super::super::objects::{
-    self, BANK_CODE_VA, BANK_COUNT, BANK_GUARDS_VA, BANK_REWARDS_VA, Bank, DWELLING_COUNT,
+    self, BANK_CODE_VA, BANK_COUNT, BANK_GUARDS_VA, BANK_REWARDS_VA, Bank, CHEST, DWELLING_COUNT,
     DWELLING_TARGET, DWELLINGS_VA, EIGHTH_VA, FIRST_DWELLING, GUARD_STACKS, Numbers, OWN,
     SOD_BANK_COUNT, SOD_BANK_GUARDS_VA, SOD_BANK_REWARDS_VA, SPECIALTIES_VA, SPECIALTY_KIND,
     SPECIALTY_WORDS, Tables,
@@ -14,6 +14,8 @@ use super::*;
 
 /// The committed file of the context `wog`.
 const WOG: &str = include_str!("../../../../../../packs/wog/wog.toml");
+/// SoD's own map, as the `base` pack has it.
+const BASE: &str = include_str!("../../../../../../packs/base/adventure.toml");
 /// The creatures of the 21 dwellings: the 8th level's, then the others.
 const DWELLERS: [u16; DWELLING_COUNT] = [
     150, 151, 152, 153, 154, 155, 156, 157, 158, 171, 170, 168, 172, 164, 169, 173, 192, 193, 194,
@@ -205,7 +207,7 @@ fn the_pack_holds_wogs_map() {
         "dwelling `lair_93`: its creature goes round the four Messengers",
         "dwelling `lair_95`: it grows every day",
         "creature bank `bank_13`: the Emissary it gives, not harvested (WOG-STUB-5)",
-        "object `sphinx`: what a visit does, not harvested (WOG-STUB-6)",
+        "object `sphinx`: what its option makes of it, not harvested (WOG-STUB-6)",
         "hero `base:jeddite`: the specialty `any_town`, not played (WOG-STUB-7)",
     ] {
         assert!(report.contains(line), "{line}\n{report}");
@@ -405,6 +407,18 @@ fn the_maps_numbers_are_read_from_the_executable() {
 /// dwelling `wog.toml` has for it.
 #[test]
 fn the_committed_map_has_wogs_objects() {
+    // A chest of WoG's is SoD's until its option is built.
+    let sod: toml::Table = toml::from_str(BASE).unwrap();
+    let types = sod["object_type"].as_array().unwrap().iter();
+    let mut chest = types
+        .filter(|t| t["id"].as_str() == Some("treasure_chest"))
+        .map(|t| t.as_table().unwrap().clone())
+        .next()
+        .unwrap();
+    chest.retain(|key, _| !["id", "name"].contains(&key));
+    chest["chest"]["resource"] = "base:gold".into();
+    assert_eq!(toml::from_str::<toml::Table>(CHEST).unwrap(), chest);
+
     let numbers = |class: u32| -> Vec<String> {
         let head = format!("# original class {class} ");
         let lines = ADVENTURE.lines().filter_map(|l| l.strip_prefix(&head));

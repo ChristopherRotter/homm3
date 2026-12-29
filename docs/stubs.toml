@@ -509,6 +509,24 @@ where  = "crates/h3-harvest/src/wog/experience.rs::harvest"
 reason = "WoG's stack experience is data alone: the `wog` pack's `wog.toml` has the ranks, the experience they take and what each gives every creature of the pack, and nothing reads the file: no stack gathers experience. The rows of the four Emissaries (160 to 163, WOG-STUB-1) and of a Commander standing on the map as a monster (174 to 191) are left out: no pack has those creatures. Lifted by E35 increment 4 (the stack experience)"
 epic   = "E35"
 
+[[stub]]
+id     = "WOG-STUB-5"
+where  = "crates/h3-harvest/src/wog/objects.rs::dwellings, ::banks"
+reason = "WoG's 21 creature dwellings and 10 creature banks are in the `wog` pack's `adventure.toml` as SoD's are, without what WoG's code does with some of them (survey E35-wog.md section 5.8): the 8th level's nine dwellings have neither their guards nor the creature a week they give a town (`wog.toml` has both, nothing reads it); the Natural Calamity always has the Fire Messenger, not the day's of four, nor its ten guards; the Snowman grows every week, not every day; the four banks of the Emissaries give nothing (no pack has an Emissary, WOG-STUB-1) and turn no hero away. No map of the game's holds one: they come with WoG's maps and WoGification. Lifted by E35 increment 6 (the new creatures), before increment 8 places them"
+epic   = "E35"
+
+[[stub]]
+id     = "WOG-STUB-6"
+where  = "crates/h3-harvest/src/wog/objects.rs::own_objects"
+reason = "WoG's own 30 map objects (the Sphinx, the Arcane Tower, the Death Chamber, the mushrooms, the new treasure chests, the Power Stones, ...) are in the `wog` pack as each is without its WoGify option: nothing happens on one of class 63, a chest is SoD's. The Sphinx, which needs no option, does nothing either. `wog.toml` has their footprints and options, nothing reads it. Lifted object by object with their options by E35 increments 8 (the Sphinx, the Power Stones), 9 and 10"
+epic   = "E35"
+
+[[stub]]
+id     = "WOG-STUB-7"
+where  = "crates/h3-harvest/src/wog/objects.rs::specialties"
+reason = "Nagash and Jeddite keep SoD's specialties in a game with `wog` (350 gold a day, Resurrection); WoG's own, the darkness around the hero and a rebuilt town of any faction, are only named in `wog.toml`. Lifted by E35 increment 7"
+epic   = "E35"
+
 # --- hota (HTA-STUB-<n>) ---
 
 [[stub]]

@@ -11,7 +11,8 @@
 //! - **`wog.toml`** has what the adventure part has no term for: the 8th level's dwellings, the two
 //!   specialties, the footprints of the objects WoG's own code and scripts play.
 //! - **Not built yet:** what the dwellings and the Emissaries' banks do beyond SoD's (`WOG-STUB-5`),
-//!   WoG's own objects, on which nothing happens (`WOG-STUB-6`), the specialties (`WOG-STUB-7`).
+//!   WoG's own objects, each as it is without its option (`WOG-STUB-6`): nothing happens on one of
+//!   class 63, a chest is SoD's; the specialties (`WOG-STUB-7`).
 //! - **Not written:** another look of an object of SoD's (its class with a further subclass: 33, 38,
 //!   41, 49, 90, 95, 100, 103, 113), the decorations and what no script plays: the import's (E35
 //!   increment 8), which the survey lists.
@@ -108,8 +109,8 @@ pub struct Own {
     pub subclasses: &'static [usize],
     /// The name.
     pub name: &'static str,
-    /// The WoGify option it comes with: a script's object does nothing without it, the Sphinx is
-    /// only placed by it (WoG's code asks its riddle always, 0x7058A7).
+    /// The WoGify option it comes with. The Sphinx is only placed by it: WoG's code asks its riddle
+    /// always (0x7058A7).
     pub option: u16,
 }
 
@@ -157,8 +158,15 @@ pub const OWN: [Own; 30] = [
     own(CHESTS, &[9], "Sapphire of Defense", 196),
     own(CHESTS, &[10], "Emerald of Speed", 196),
 ];
-/// The class of the treasure chests, visited as SoD's: from the neighbouring tile, from above too.
+/// The class of the treasure chests, whatever the subclass.
 const CHESTS: u32 = 101;
+/// SoD's treasure chest as the `base` pack has it: how it is visited and what it holds. WoG's code
+/// leaves a chest to SoD's until its option switches its number on (0x705BB6).
+pub const CHEST: &str = "visit = \"neighbour\"\nfrom_above = true\n\
+    chest = { resource = \"base:gold\", gold = [[32, 1000], [32, 1500], [31, 2000]], \
+    artifact = [\"treasure\"], full_backpack = 1000, experience_offset = 500 }";
+/// An object of class 63 without its option: a visit without effect.
+const NOTHING: &str = "visit = \"enter\"\nfrom_above = false\nempty = {}";
 
 /// A creature bank's creatures.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -640,11 +648,12 @@ fn monoliths(templates: &Templates, out: &mut Objects) -> Result<(), String> {
     Ok(())
 }
 
-/// WoG's own objects: a visit without effect until their options are built.
+/// WoG's own objects, as each is without its option.
 fn own_objects(templates: &Templates, out: &mut Objects) -> Result<(), String> {
     out.adventure.push_str(
         "\n# WoG's own objects: what a visit does is WoG's code and scripts, each behind its WoGify\n\
-         # option. Not built yet (WOG-STUB-6): nothing happens on them. Footprints: wog.toml.\n",
+         # option, none built yet (WOG-STUB-6). Without its option nothing happens on one of class 63,\n\
+         # and a chest is SoD's. Footprints: wog.toml.\n",
     );
     for own in &OWN {
         let (key, class) = (key_of(own.name), own.class);
@@ -665,20 +674,17 @@ fn own_objects(templates: &Templates, out: &mut Objects) -> Result<(), String> {
             [first, .., last] => format!("subclasses {first} to {last}"),
             [] => String::new(),
         };
-        let visit = match class {
-            CHESTS => "visit = \"neighbour\"\nfrom_above = true",
-            _ => "visit = \"enter\"\nfrom_above = false",
-        };
+        let kind = if class == CHESTS { CHEST } else { NOTHING };
         // stub: WOG-STUB-6
         let _ = write!(
             out.adventure,
             "\n# original class {class} {numbers}; WoGify option {}\n[[object_type]]\n\
-             id = \"{key}\"\nname = {}\n{visit}\nempty = {{}}\n",
+             id = \"{key}\"\nname = {}\n{kind}\n",
             own.option,
             quote(own.name)
         );
         out.report.push(format!(
-            "object `{key}`: what a visit does, not harvested (WOG-STUB-6)"
+            "object `{key}`: what its option makes of it, not harvested (WOG-STUB-6)"
         ));
         let [blocked, visitable] = footprint;
         let _ = write!(

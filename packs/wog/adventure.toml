@@ -464,7 +464,8 @@ from_above = false
 monolith = { channel = 15, way = "two_way" }
 
 # WoG's own objects: what a visit does is WoG's code and scripts, each behind its WoGify
-# option. Not built yet (WOG-STUB-6): nothing happens on them. Footprints: wog.toml.
+# option, none built yet (WOG-STUB-6). Without its option nothing happens on one of class 63,
+# and a chest is SoD's. Footprints: wog.toml.
 
 # original class 63 subclass 2; WoGify option 17
 [[object_type]]
@@ -664,7 +665,7 @@ id = "new_treasure_chest"
 name = "New Treasure Chest"
 visit = "neighbour"
 from_above = true
-empty = {}
+chest = { resource = "base:gold", gold = [[32, 1000], [32, 1500], [31, 2000]], artifact = ["treasure"], full_backpack = 1000, experience_offset = 500 }
 
 # original class 101 subclass 5; WoGify option 31
 [[object_type]]
@@ -672,7 +673,7 @@ id = "new_treasure_chest_2"
 name = "New Treasure Chest 2"
 visit = "neighbour"
 from_above = true
-empty = {}
+chest = { resource = "base:gold", gold = [[32, 1000], [32, 1500], [31, 2000]], artifact = ["treasure"], full_backpack = 1000, experience_offset = 500 }
 
 # original class 101 subclass 7; WoGify option 196
 [[object_type]]
@@ -680,7 +681,7 @@ id = "opal_of_magic"
 name = "Opal of Magic"
 visit = "neighbour"
 from_above = true
-empty = {}
+chest = { resource = "base:gold", gold = [[32, 1000], [32, 1500], [31, 2000]], artifact = ["treasure"], full_backpack = 1000, experience_offset = 500 }
 
 # original class 101 subclass 8; WoGify option 196
 [[object_type]]
@@ -688,7 +689,7 @@ id = "ruby_of_offense"
 name = "Ruby of Offense"
 visit = "neighbour"
 from_above = true
-empty = {}
+chest = { resource = "base:gold", gold = [[32, 1000], [32, 1500], [31, 2000]], artifact = ["treasure"], full_backpack = 1000, experience_offset = 500 }
 
 # original class 101 subclass 9; WoGify option 196
 [[object_type]]
@@ -696,7 +697,7 @@ id = "sapphire_of_defense"
 name = "Sapphire of Defense"
 visit = "neighbour"
 from_above = true
-empty = {}
+chest = { resource = "base:gold", gold = [[32, 1000], [32, 1500], [31, 2000]], artifact = ["treasure"], full_backpack = 1000, experience_offset = 500 }
 
 # original class 101 subclass 10; WoGify option 196
 [[object_type]]
@@ -704,4 +705,4 @@ id = "emerald_of_speed"
 name = "Emerald of Speed"
 visit = "neighbour"
 from_above = true
-empty = {}
+chest = { resource = "base:gold", gold = [[32, 1000], [32, 1500], [31, 2000]], artifact = ["treasure"], full_backpack = 1000, experience_offset = 500 }

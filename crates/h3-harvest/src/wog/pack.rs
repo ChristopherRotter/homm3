@@ -232,8 +232,8 @@ const WOG_HEAD: &str = "\
 # of its side, 5 on those that do not resist it, 6 as 5 and on itself in any case.
 #
 # The map. `map_object`: the footprint of an object of WoG's own (adventure.toml), cells as
-# [columns left, rows up] of its anchor, and the WoGify option it comes with: without it nothing
-# happens on it, but for the Sphinx, which the option only places.
+# [columns left, rows up] of its anchor, and the WoGify option it comes with (the Sphinx is only
+# placed by it and asks its riddle without it too).
 # `eighth_level`: whoever comes to such a dwelling and does not own it meets its `guards` (the places
 # of an army, 1 to 7), the full number each time, and may recruit one creature that day. From the next
 # first day of a week on it gives its owner one a week, to be recruited in any town of theirs with the
