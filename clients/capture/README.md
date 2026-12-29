@@ -33,6 +33,7 @@ adventure).
 | `h3drive.py` | The driver: starts the game, the recipes (fixed coordinates, screens by probes), the clock, dumps; the commands `battle`, `set`, `learn`, `shot`, `sequence`, `sequences`, `frames`. |
 | `test_h3drive.py` | Checks of the driver's parts that need no game, Wine or display, its commands recorded (E17 M7 T4: a key or button an action holds let go at the game's stop and start; E24 M4 T6: the game's disk check before the start): `python3 -m unittest test_h3drive` from here. |
 | `test_h3map.py` | The same for `h3map.py` and `h3lod.py` (E24 M4 T6): the staging's checks and writes, `frames`' kept live parts, the engine's binaries checked, the kept texts' alphabet against `h3-map-view`'s `tests/texts.rs`; since E24 M5 T5 the hot seat's set-up, checks and timeline lines: `python3 -m unittest test_h3map` from here. |
+| `test_h3screens.py` | Checks of `h3screens.py` (E24 L8): the set, an input's point or key, what the last one chooses, the Obelisks in the game's order, ours' arguments: `python3 -m unittest test_h3screens` from here. |
 | `test_h3altar.py` | Checks of `h3altar.py`, the Altar of Sacrifice's recordings (E24 M6 T6f): the set's list, a shot's inputs, the facts' lines, a spot's point, a shot's comparison, `drawn.txt` written as read: `python3 -m unittest test_h3altar` from here. |
 | `h3altar.py` | The Altar of Sacrifice's window recorded shot by shot (E24 M6 T6f, `map-client-sub1`): `h3map.py altar`'s. Below, "The Altar of Sacrifice". |
 | `screens.toml` | The screens the driver recognises: 12 probes `[x, y, 5-6-5 value]` each (numbers only). |
@@ -43,6 +44,7 @@ adventure).
 | `h3hillfort.py` | `h3map.py hill-fort`'s: a Hill Fort's window recorded and compared (E24 M6 T6e; below, "The Hill Fort"). |
 | `h3start.py` | `h3map.py start`'s: the question of the combination a new game's artifact bonus completes, over the loading screen (E24 M6 T9; below, "The start's combination"). |
 | `h3map.py` | The adventure map's stills (E24 M1 T3b2, the map client lane): `still` shows a situation of `../map/situations/` in the original (a single scenario, a writer's map or a shipped one whole, the human's explored tiles written, the view by the minimap, the clock frozen), draws ours and diffs them; `set` runs the map's capture set, keeping each live part; `drawn` (T6a) draws ours from the kept ones without the original; `frames` (E24 M2 T1a1) records the map's sequences, 1 ms at a time (T1a2: with their options and inputs); `town` (E24 M7 T1b1) the town screen's stills, `town-frames` (T1b2a) its sequences, `hall` (T4b1) the hall's and a building's dialog's stills; `creature` (E24 M6 T1b1) the map's creature dialog over the hero screen, `split` (T1b2) its split dialog, `army` (T1c1) the army dialog, `recruit` (T2a) the recruit dialog, `hero` (T3b1) the hero screen as it opens, `meeting` (T4b1) the meeting's exchange screen. Below, "The map's stills", "The map's sequences", "The town screen's stills", "The hall's stills", "The town screen's sequences", "The creature dialog", "The split dialog", "The army dialog", "The recruit dialog", "The hero screen" and "The meeting". |
+| `h3screens.py` | `h3map.py screens` (E24 L8): the recordings of the Adventure Options window and the puzzle map (`../map/screens/set.toml`): below, "The adventure options and the puzzle map". |
 | `h3world.py` | `h3map.py world` (E24 M6 T6g): the recordings of the view of the world (`../map/world/set.toml`): below, "The view of the world". |
 | `h3play.py` | A game played by hand in play's window (E24 M5 T7b, *provisional*): `run` plays a command file of a player's mouse and keys (`click`, `rclick`, `rdown`, `rup`, `move`, `key`, `type`, `wait`, `await`, `shot`, `quit`; since E24 M6 T8 `expect`: a line of play's report, a file with one checked whole) in `h3-map-view play --by-hand` (since E24 M8 T5c3 with `--connect` a server's seat's window, `h3-map-view connect --window`) under its own Xvfb (since E24 M5's follow-up `--measure`: the frames timed, none read back); `do` plays one more line in the running play (`--append` keeps it), `shot` looks, `stop` ends play and the display. Below, "A game by hand in play". |
 | `test_h3play.py` | Checks of `h3play.py` that need no game and no display: the command files' lines and the kept games, play's command line, a hung run's exit (E24 M5 T8): `python3 -m unittest test_h3play` from here. |
@@ -2959,6 +2961,23 @@ shadow, outside its box, is not). A recording takes about 50 seconds. The hero s
 the book's box after the screen's, its places compared after the hero's lines; its keys are the
 hero set's verbs too (avoid `key:enter` and `key:escape` there: the set reads them as the screen's
 close).
+
+**The adventure options and the puzzle map** (E24 L8, `map-client-sub1`; `docs/epics/E24-design-last.md` §9.80, §9.82;
+`h3screens.py`): from `clients/`, after `cargo build --release -p h3-map-client`,
+
+```
+python3 capture/h3map.py screens [--only <id>] [--out <dir>] [--record] [--drawn]   # map/screens/set.toml
+```
+
+A recording (its id, a situation of `map/screens/`, `window` `options` or `puzzle`, its `inputs`) is staged as a still,
+the mouse parked, the clock frozen, then the window opened by its key (A or P). Before a puzzle's P the marks of Red's on
+the map's first `visited` Obelisks are written (game +0x4E3E9), and the faction whose puzzle it is (+0x1F6B0). With an
+uncovered piece the pieces dissolve in the original's own loop, which waits on the clock: 220 ms a step, `step` of them
+for a still of it, eight for the whole. Ours (`h3-map-view options` or `puzzle`) is drawn from the original's live part
+read then; its puzzle is the engine's, of the game the same map begins, after Red's hero walked onto as many Obelisks
+(`script.txt`), so a recording compares the engine's pieces, view and pictures too. `mark` gives the place in the view of
+the original's cross on the Grail's tile, which the engine never tells (decision 284); it is no more than a drawing of
+the comparison's. `--capture`, `--reuse`, `--record` and `--drawn` as the view of the world's.
 
 **The view of the world** (E24 M6 T6g, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.46;
 `h3world.py`): from `clients/`, after `cargo build --release -p h3-map-client`,
