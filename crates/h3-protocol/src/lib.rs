@@ -827,7 +827,7 @@ pub mod wire;
 ///   (`wire::game::TileGlance`, `GuardKind`): whether the ground can be dug, the kinds of the guards
 ///   the viewer's hint shows, each with the word of its count, and the seer of a Seer's Hut its own
 ///   hero visited.
-/// - L8b (§9.88): what the original's scenario information shows every player in play:
+/// - L8b (§9.87): what the original's scenario information shows every player in play:
 ///   `wire::game::GameQuery::Scenario` answered by `GameAnswer::Scenario` (`Scenario`: the map's
 ///   header, each player's faction and first hero as the game was begun, what the conditions' texts
 ///   name; GAM-SCN-001); no view tells it otherwise, as before.

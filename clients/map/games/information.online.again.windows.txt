@@ -1,0 +1,34 @@
+# E24 L8b (docs/epics/E24-design-last.md §9.84): the second part of `information.online.window.sh`: the server
+# ended and started again on its journal, both seats taken again in new windows. Red's view begins inside its own
+# turn of day 2: Replay Opponent Turn (304, 387) shows Blue's two steps of before the restart all the same
+# (`GameSession::reopened_told`), then the map as it stood; the scenario information as before.
+
+red await 5 5 ad9252 300
+blue await 5 5 ad9252 300
+red await 712 377 c6beb5 60
+red wait 3
+red shot red-05-again
+red key a
+red wait 1.5
+red shot red-06-options
+red click 304 387
+red wait 0.8
+red shot red-07-replaying
+red wait 5
+red shot red-08-replayed
+red key i
+red wait 2
+red shot red-09-information
+red key Escape
+red wait 1
+red key Escape
+blue key Escape
+red report ^main-menu
+blue report ^main-menu
+red await 548 190 ffffb5 60
+blue await 548 190 ffffb5 60
+red click 643 520
+blue click 643 520
+red wait 1
+red key Return
+blue key Return
