@@ -845,6 +845,10 @@ screen (E27, `h3_view::shell::scenario`) in a mode, `Scenario::informing`, its c
 - **The flags** (0x5698C0) by the viewing player's team.
 - **The procedure** (0x5699C0): a right press on a town, a hero or a bonus shows its popup, on the flags the teams' dialog, on
   another item its help; Back (Escape) ends it; nothing else is taken.
+- **The boxes' frame:** the popups and the teams' dialog give theirs no colour. Play keeps `dialgbox.def` loaded to its end
+  (`play_preload_names` 0x65F4C4) and every message box gives that one copy the viewing player's colours (0x4F6B49), so they come
+  in them, as the helps do; before a game they come in the file's blue. Ours: `informing::framed`, always the viewing player's
+  (before the first box of a game the original's are blue still: MCL-Q560).
 
 Lent to play as Save's screen is (`Dialogs::information`, `in_play::informing`), on another player's turn too; a host without
 the shell's dialogs (the map client's own window) keeps the notice.
@@ -859,8 +863,10 @@ the shell's dialogs (the map client's own window) keeps the notice.
   (not north nor south; the rumour's own test is another, GAM-RUM-004).
 - **The facts** are the view's (names, handicaps, bonuses, conditions, the heroes' looks) and one answer of the game's,
   `GameQuery::Scenario` (protocol v171, GAM-SCN-001): the map's header, the difficulty, each player's faction and first hero as
-  begun, the towns and the monster the conditions name. The original shows all of it to every player, a Random choice of
+  begun, the towns, the heroes and the monster the conditions name. The original shows all of it to every player, a Random choice of
   another as it was drawn; an observation still keeps another's faction to itself (MCL-Q559).
+- **A hero a condition names** goes by its own record's name (0x5139E0, 0x513800), met or not: the answer has its id
+  (`victory_hero`, `loss_hero`), its look is every player's (GAM-HER-006). The view's goal has the type alone.
 - **The duration's** record from the turn's limit; a server's limit that is none of the eleven shows as unlimited.
 
 ## L9 — The quest log (§9.90 to §9.99)

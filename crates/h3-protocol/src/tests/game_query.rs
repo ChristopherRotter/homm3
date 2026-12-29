@@ -954,17 +954,19 @@ fn the_scenario_information_is_the_engines_for_every_player_of_the_game() {
         };
         let hero = (!setup.heroes.is_empty()).then(|| Goal::Hero(Some(HeroId::new(0))));
         let monster = monster.map(|m| Goal::Monster(Some(m)));
-        let goals = [monster, town.map(upgrade), hero];
-        let special = goals.into_iter().flatten().filter_map(|goal| {
-            let setup = GameSetup {
+        // A hero to beat is a computer's, else the build drops the goal (GAM-VIC-002).
+        let goals = [(monster, true), (town.map(upgrade), true), (hero, false)];
+        let special = goals.into_iter().filter_map(|(goal, humans)| {
+            let mut setup = GameSetup {
                 victory: Victory::Special {
-                    goal,
+                    goal: goal?,
                     standard_also: true,
                     computers_too: false,
                 },
                 loss: town.map_or(Loss::Standard, Loss::Town),
                 ..setup.clone()
             };
+            (setup.players.iter_mut()).for_each(|player| player.human &= humans);
             GameState::new(rules, &setup, replay.seed).ok()
         });
         for state in core::iter::once(state).chain(special) {

@@ -128,12 +128,12 @@ steps = [
 
 [[recipe]]
 id = "info-grail-town"
-what = "§9.87: build the Grail in a town the map names, the standard victory too"
+what = "§9.87: build the Grail in a town the map names, the standard victory too (two messages on its first day)"
 maps = ["Rebellion.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
   "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
-  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "until-button:ok", "press:ok", "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
   "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
