@@ -506,7 +506,7 @@ fn a_lost_hero_s_next_choice_is_made_once_or_twice_by_what_it_lost_to() {
         assert!(!chooses_twice(class, None), "{class}");
     }
     let (mut start, actions, ..) = humans("seat-human-hero");
-    let town = start.kingdom.towns[0].clone();
+    let town = start.kingdom.towns[0];
     start.kingdom.towns.push(town);
     start.chosen.towns = vec![Some(first_town()), Some(first_town())];
     let chosen = |fight: Fight, away: bool| {
