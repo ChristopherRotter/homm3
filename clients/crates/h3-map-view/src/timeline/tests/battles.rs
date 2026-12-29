@@ -688,6 +688,21 @@ fn a_town_s_beaten_visitor_leaves_before_the_town_is_taken() {
     assert_eq!(l.kingdom.towns.len(), 1);
 }
 
+/// A town of the viewer's as its choice shows it.
+pub(super) fn first_town() -> ChosenTown {
+    ChosenTown {
+        at: Pos { x: 16, y: 12, z: 0 },
+        status: TownStatus {
+            name: TownName::Record(0),
+            buildings: 0,
+            garrison: false,
+            army: [None; 7],
+            silo: Vec::new(),
+            income: 0,
+        },
+    }
+}
+
 #[test]
 fn a_retreat_s_hero_leaves_and_the_next_is_chosen() {
     // `battle-retreat`: at 810 the hero deselected, drawn nowhere from its dissolve's first step,
@@ -705,23 +720,23 @@ fn a_retreat_s_hero_leaves_and_the_next_is_chosen() {
     let (mut start, actions, _, _) = battling("battle-retreat");
     start.kingdom.heroes.truncate(1);
     start.chosen.heroes.truncate(1);
-    start.chosen.towns = vec![Some(ChosenTown {
-        at: Pos { x: 16, y: 12, z: 0 },
-        status: TownStatus {
-            name: TownName::Record(0),
-            buildings: 0,
-            garrison: false,
-            army: [None; 7],
-            silo: Vec::new(),
-            income: 0,
-        },
-    })];
+    start.chosen.towns = vec![Some(first_town())];
     let l = run_start(&start, &actions, 1330);
     assert_eq!(l.kingdom.selected, Selected::Town(0));
-    // A town chosen disables sleep and cast a spell again (E24 M5 T1a).
+    // A town chosen disables sleep and cast a spell again (E24 M5 T1a); the visit's end lights
+    // sleep's button by the hero gone (E24 L4; 0x4AAB3F).
     let off = panels::disabled(&l.kingdom, l.buttons(), 1);
-    assert!(off.contains(&(panels::id::SLEEP, true)) && off.contains(&(panels::id::CAST, true)));
+    assert!(off.contains(&(panels::id::SLEEP, false)) && off.contains(&(panels::id::CAST, true)));
+    // A monster's battle chooses twice (0x4AC917): of two towns the second.
+    let mut two = start.clone();
+    two.kingdom.towns.push(KingdomTown::default());
+    two.chosen.towns.push(Some(first_town()));
+    let l = run_start(&two, &actions, 1330);
+    assert_eq!(l.kingdom.selected, Selected::Town(1));
     start.chosen.towns.clear();
+    let l = run_start(&start, &actions, 1330);
+    assert_eq!(l.kingdom.selected, Selected::None);
+    start.kingdom.towns.clear();
     let l = run_start(&start, &actions, 1330);
     assert_eq!(l.kingdom.selected, Selected::None);
 }

@@ -540,6 +540,8 @@ fn the_walks_frames_are_m2_t3bs() {
             "after-monolith",
             "after-join",
             "after-lost",
+            "after-hidden",
+            "after-hidden-whole",
             "after-draw",
             "seat-clock-walk",
             "chat-typing",

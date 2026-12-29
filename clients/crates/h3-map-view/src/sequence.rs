@@ -63,6 +63,9 @@ pub struct Sequence {
     /// Move Reminder's setting (E24 M4 T1a, design §5.1: 1, End Turn asks while a hero can still
     /// move; 0 or none, the harness's settings, it does not).
     pub move_reminder: Option<u32>,
+    /// Quick Combat's setting (E24 M8 T6c's harness, 1 on; E24 L4): the record tells a battle hidden,
+    /// so the viewer only accepts it.
+    pub quick_combat: Option<u32>,
     /// Whether the viewer draws it yet (E24 M7 T6c2: none or true; false for one recorded before
     /// the viewer draws what it shows, which the harness's `drawn` passes by).
     pub drawn: Option<bool>,

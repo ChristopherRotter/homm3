@@ -7,7 +7,8 @@ use super::*;
 use h3_ui::message::Style;
 
 use super::battles::{
-    AT, BATTLE, OBJECT, as_record, battled, defended, fight, hidden, humans, record_walk, run_start,
+    AT, BATTLE, OBJECT, as_record, battled, defended, fight, first_town, hidden, humans,
+    record_walk, run_start,
 };
 use super::turns::laid;
 use super::visits::told;
@@ -178,6 +179,7 @@ fn a_draw_takes_the_selected_hero_then_the_defending_one() {
         ..defended("seat-human-hero")
     };
     start.finds = vec![drawn];
+    start.chosen.towns = vec![Some(first_town())];
     let mut l = run_start(&start, &actions, 1_310);
     assert!(l.hero.is_none() && l.left.len() == 1 && l.dissolving.is_some());
     let first = l.left.clone();

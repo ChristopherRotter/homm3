@@ -310,7 +310,7 @@ A defended battle's return (`timeline/defend.rs`) uses its outcome alone: each l
 | creatures raised | GENRLTXT 147, 146 | creatures (21) | `pickup%02d`, ended at the close |
 | a guarded artifact's or scroll's prize | ADVEVENT 8 | artifact (8), a scroll's spell (9) | none of its own; the removal's |
 | an event with guards, before them | the map's text, else ADVEVENT 16 | none | none |
-| its rewards after them | none | as an unguarded event's | none |
+| its rewards after them | the game's own of each kind (ADVEVENT 181, 183 ...), as an event without a text | as an unguarded event's | none |
 | a monster's treasure: its artifact | none; ADVEVENT 2 with a full backpack | artifact (8) | none |
 | its resources, each | none | the resource | none |
 
