@@ -1500,9 +1500,10 @@ pub fn played_drawn(
                         let objects = (&file.raw, entries, &kept[..]);
                         let held = |o: &Object| super::in_file(entries, rules, o);
                         let shown = &reveal.adventure.objects;
-                        let added = changes::grow_missing((file_art, &mut grown), shown, &held, by);
-                        let sighted = super::sighted(objects, file_art, numbers, seen, &before);
-                        Sighted { added, ..sighted }
+                        let new = changes::grow_missing((file_art, &mut grown), shown, &held, by);
+                        let mut sighted = super::sighted(objects, file_art, numbers, seen, &before);
+                        sighted.add(new);
+                        sighted
                     }
                     (None, None) => return Err(Refused::Setup),
                 };

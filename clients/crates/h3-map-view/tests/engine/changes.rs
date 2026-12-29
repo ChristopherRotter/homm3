@@ -783,7 +783,8 @@ fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
     // A reveal shows the mill anew and a monster added under the shroud meanwhile, twice.
     let mut beast = group.clone();
     beast.anchor = pos(21, 20);
-    beast.monster.as_mut().unwrap().creature = handle("ab:peasant");
+    let kind = beast.monster.as_mut().unwrap();
+    (kind.creature, kind.count_word) = (handle("ab:peasant"), 4);
     let mut shown = reveal((20, 20), (3, 1), true);
     // One the game has no template for, one off the map's bytes: left out.
     let (mut unknown, mut far) = (mill.clone(), beast.clone());
@@ -811,8 +812,9 @@ fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
         Sighted {
             gone: vec![index(&group)],
             owners: vec![(index(&mill), Some(purple)), (index(&mill), None)],
-            words: vec![(index(&group), 5), (held, 5), (held, 20)],
-            added: vec![played.grown[0].added],
+            words: vec![(index(&group), 5), (held, 5), (held, 20), (held + 1, 50)],
+            explored: vec![tile(20, 20), tile(21, 20), tile(22, 20)],
+            added: played.grown.iter().map(|g| g.added).collect(),
             ..Sighted::default()
         }
     );
@@ -827,8 +829,8 @@ fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
         (later.added.object, later.added.at),
         (held + 1, tile(21, 20))
     );
-    let loose: Vec<_> = played.loose.iter().flat_map(|l| &l.added).collect();
-    assert_eq!(loose, [&later.added]);
+    // Told again it is known; then taken.
+    assert!(played.loose.iter().all(|told| told.added.is_empty()));
     assert_eq!(played.loose.last().unwrap().gone, [held + 1]);
 }
 
