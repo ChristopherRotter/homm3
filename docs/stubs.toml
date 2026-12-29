@@ -335,11 +335,18 @@ epic   = "E16"
 # reason = "A beaten hero's artifacts that complete a combination of the winner's ask nothing where the battle is hidden (Quick Combat, E24 M8 T6c) or played from a record (E24 M6 T6h, design-m6 section 6.48): the original gives each of them (`battle_capture_artifacts` 0x46A070, from `battle_end` 0x477782) through `hero_give_artifact` 0x4E3070 with its question's flag, so in SoD the viewing winner is asked the assembly before the result window (GENRLTXT 733, once per player and combination). A battle shown in play asks since 2026-12-28 (`crate::gain_play::Spoils`). The hero keeps the parts and the player's memory is not set, so a later gain asks and the hero screen's right press assembles them. Lifted when the hidden battle's boxes over the map (`crate::hidden`, the timeline's `Hidden`) take the question before the result window, and a record's battle the answer of the `Assemble` after it"
 # epic   = "E24"
 
-# MCL-STUB-146, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-146` is in the code.
+# MCL-STUB-160, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-160` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-146"
-# where  = "clients/crates/h3-map-view/src/timeline/popups.rs::Loop::popup_of"
-# reason = "A right press on the adventure screen shows the popups of monsters and heroes alone (E24 M6 T9, design-m6 section 6.58). Missing of the original's: every other tile's text (`object_popup_text` 0x4137C0, an unexplored tile's too), a town's popup (`town_popup` 0x4167A0 at the level the wire's town view tells) and a garrison's (`garrison_popup` 0x416F80); the hero list's and the town list's rows' quick views and the panels' items' help texts (the user's hand test of kit m7b, the lane's inbox, 2026-12-21). The press, the held box, its place and the wire's facts are there. Built by the adventure screen's next task (the lane HANDOFF's `Next`: right presses)"
+# id     = "MCL-STUB-160"
+# where  = "clients/crates/h3-map-view/src/engine/hover.rs::table"
+# reason = "The mouse-over's hint of a Seer's Hut the viewer visited shows its name alone once the quest is done, or where the hut never held one (E24 L3, design-last section 9.32), where the original goes on naming the seer (`seer_hut_hint` 0x5741B0: the record's bit of the player and the name +0x11, with or without a quest): the view tells a seer with a quest log's entry alone (ADV-QST-011), and a finished quest is in no log. The right press's popup asks the engine and has it (`TileGlance::seer`, ADV-INF-009). Lifted when the view tells the seers of the huts its player visited"
+# epic   = "E24"
+
+# MCL-STUB-161, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-161` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-161"
+# where  = "clients/crates/h3-map-view/src/popup/pictures.rs"
+# reason = "A right press on a picture of a message box holds its text (`choice_frame_popup` 0x4F0B20; E24 L3, design-last section 9.34) in the boxes over the map alone. The same boxes over the town screen (a visit's Academy box with its experience, the events' resources), over the hero screen (a combination's picture) and over the meeting (the Scholar's skill and spells) take no right press: each window's host lays its boxes out itself. `h3_ui`'s `MessageBox::picture_at` and `popup::pictures` serve them as they are; lifted when those hosts ask them. The Altar's and the town's level-up dialogs hold their offers' texts already"
 # epic   = "E24"
 
 # MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.

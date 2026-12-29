@@ -822,6 +822,11 @@ pub mod wire;
 ///   lays open in part or whole, no longer those alone whose centre shows, and `edges`, the map's
 ///   edge's picture on each such tile off the map (`PuzzleEdge`); never the view's place on the map
 ///   nor the Grail's tile, as before.
+/// - L3 (§9.32; ADV-INF-009): what a right press on a tile tells beside the view, the original's
+///   popup of a tile: `wire::game::GameQuery::Tile` answered by `GameAnswer::Tile`
+///   (`wire::game::TileGlance`, `GuardKind`): whether the ground can be dug, the kinds of the guards
+///   the viewer's hint shows, each with the word of its count, and the seer of a Seer's Hut its own
+///   hero visited.
 pub const PROTOCOL_VERSION: u32 = 170;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when

@@ -5665,6 +5665,26 @@ quirks   = ["ADV-QUIRK-83", "ADV-QUIRK-84", "ADV-QUIRK-85"]
   note       = "Regression tests: crates/h3-game/src/tests/disguise.rs (each level at both view levels, the tie, Expert's faction and none, the war machine left out, level 0 and an empty army; an enemy's view told after the cast and the new day's clear, the owner's true; Expert's counts 0 and a lower recast; an ally under ADV-QUIRK-83 and without it, the facts untouched; an open meeting's true view and its close, each told after the command's events); crates/h3-map/src/tests/disguise.rs (the shipped packs' least AI value above 12, Expert's creature in the RoE and SoD rulesets); the player's world's guess for a view showing a count of 0 (crates/h3-game/src/state/world.rs)."
 
 [[rule]]
+id       = "ADV-INF-009"
+title    = "What a right press on a tile tells beside the view: the dig, the guards' kinds and a hut's seer"
+context  = "adventure"
+status   = "implemented"
+summary  = "A player asks what a right press on a tile tells beside its view (the original's popup of a tile, `object_popup_text` 0x4137C0, whose other facts the view holds): whether the ground can be dug (TWN-DIG-001's test of the tile as it stands: `AdventureState::diggable`), and the kinds of the guards of the object visited from the tile where its hint shows guards at all: a mine's to every viewer (ADV-OWN-003), a creature bank's to a viewer whose team visited it, with guards standing (ADV-BNK-006). Each kind is named once, its stacks together, in the order of the first stacks, with the size word of its count (`MonsterParams::count_word`), never a count; the hint names a kind only where all the stacks are of one. A guarded pile's guards stay hidden (ADV-PIK-004). And the seer of a Seer's Hut a hero of the player's own visited (ADV-QST-014), its quest held, done or none: the quest log tells the seer of a quest still held alone. Answered for a tile the player explored or one an object is visited from that shows it a tile; otherwise nothing, every failure alike. A look: at any time, outside the player's turn and with a decision open too, and it changes nothing. As in the original, land that cannot be dug for no visible cause is told so: an event's tile (MCL-Q516). `h3_game::tile_glance` (`AdventureState::tile_glance`, `TileGlance`, `GuardKind`); on the wire `GameQuery::Tile` answered by `GameAnswer::Tile` (`h3-protocol` v170)."
+numeric  = "integer"
+quirks   = []
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 L3, docs/epics/E24-design-last.md section 9.30): object_popup_text 0x4137C0 read whole: the classes 0, 3, 26 and 36 name the special ground or the terrain and add GENRLTXT 331 where tile_diggable 0x4FCCF0 is true; a mine's (mine_hint_text 0x40D670) and a creature bank's (creature_bank_hint 0x40D3F0) guards by army_description_text 0x40ABE0 with its argument set: the army copied by army_add_stack 0x44ACE0 (a kind's stacks together, in the order of the first), each kind with its count's size word (creature_quantity_word 0x44ADE0, form 2) and its plural name; seer_hut_popup_text 0x5743E0: the seer's name by the record's bit of the viewing player (+4), whether or not a quest is held (+0)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The original's popups recorded under Wine (clients/map/sequences.toml, popup-owners, popup-banks and popup-ground; E24 L3)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/banks.rs and mines.rs (a bank before and after its visit, after a battle and with none standing; a mine to both players; the land beside, off the map, unexplored) and quest_words.rs (the_log_tells_a_quest_s_words_and_a_map_without_one_draws_nothing: a hut's seer to its visitor alone, its quest done too); crates/h3-game/src/tests/tile_glance.rs (the actor, the state's hash unchanged); crates/h3-protocol/src/tests/game_query.rs (the wire's answer the engine's on the golden replays' maps)."
+
+[[rule]]
 id       = "ADV-INF-010"
 title    = "View Earth's world view"
 context  = "adventure"

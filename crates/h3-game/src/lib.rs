@@ -118,6 +118,9 @@ pub use h3_adventure::{Choice, ChoiceKind, UniversityPlace, UniversityVisit};
 /// What Visions shows of a wandering monster (E12 T31, ADV-INF-006; `h3_adventure`'s types): what
 /// [`monster_glance`] answers.
 pub use h3_adventure::{GlanceAnswer, MonsterGlance};
+/// What a right press on a tile tells beside the view (E24 L3, ADV-INF-009; `h3_adventure`'s types):
+/// what [`tile_glance`] answers.
+pub use h3_adventure::{GuardKind, TileGlance};
 /// A Hill Fort's visit, its rows and its refusals (E08 T134b1; `h3_adventure`'s types): what
 /// [`GameState::hill_fort`], [`GameCommandError::HillFort`] and [`DecisionView::HillFort`] carry.
 pub use h3_adventure::{HillFortError, HillFortRow, HillFortVisit};
@@ -164,6 +167,7 @@ pub use held::{
 pub use legal::{
     cast_target_refusal, default_answer, hire_range, legal_cast_targets, legal_commands,
     legal_management, legal_moves, legal_route, legal_town_management, monster_glance, split_range,
+    tile_glance,
 };
 pub use looks::{Biographies, HeroLook, HeroLooks, biography};
 pub use manage::{MOST_HELD_STEPS, Manage, ManageError, MeetingPart};

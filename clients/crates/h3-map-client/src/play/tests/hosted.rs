@@ -12,6 +12,7 @@ use h3_protocol::wire::game::{
 use h3_sdl::{Event, Key};
 
 use super::end::{kept as kept_of, seen};
+use super::popups::{self, Pressed};
 use super::town::{Drawn, Late, Plan, click, key, open_first, point, told, with_game};
 use super::{Ended, Kept, online_view};
 use crate::dialogs::{Attended, Closed, Dialog as _, Input, attend};
@@ -21,12 +22,12 @@ use crate::window::before::close_open;
 use crate::window::{Session, settled};
 use crate::{
     altar, altar_play, army_play, book_play, files, hero_play, hill_fort_play, market_play,
-    meeting_play, options_play, overview_play, popup_play, puzzle_play, quest_play, recruit_play,
-    tavern_play, thieves_play, town_play, university_play, world_play,
+    meeting_play, options_play, overview_play, puzzle_play, quest_play, recruit_play, tavern_play,
+    thieves_play, town_play, university_play, world_play,
 };
 use h3_map_view::adventure_options::Enabled;
 use h3_map_view::batch::Batch;
-use h3_map_view::popup::{PopupAsked, PopupOf};
+use h3_map_view::popup::{PopupAsked, PopupOf, Stand};
 use h3_render::Bugs;
 
 const GARRISON: &str = include_str!("../../../../../map/army/garrison-own.toml");
@@ -2179,7 +2180,7 @@ fn a_right_press_and_the_plain_view_of_the_world_over_a_server_show_the_seat_s_o
     // popup of a monster in its reach (asked of the server, none laid out before its answer), of
     // both players' heroes and the view V opens are the same in both; Blue's seat, whose turn it
     // is not, is shown its own hero whole and Red's as an enemy's.
-    with_game(POPUPS, "served-popups", UNLIMITED, |drawn, s| {
+    popups::with_pressed(POPUPS, "served-popups", |assets, drawn, s| {
         let map = s.map().to_path_buf();
         let (mut online, blue, _host) = uploaded_pair("served-popups", &map, None);
         let rules = host_rules();
@@ -2190,13 +2191,7 @@ fn a_right_press_and_the_plain_view_of_the_world_over_a_server_show_the_seat_s_o
             manifest: &manifest,
             ..*drawn
         };
-        let fixed = popup_play::Fixed {
-            layout: drawn.layout,
-            tables: drawn.battle,
-            art: drawn.tables,
-            catalogue: drawn.texts,
-            manifest: &manifest,
-        };
+        let fixed = popups::fixed(drawn);
         let monster = |x, y, creature, count| PopupOf::Monster {
             tile: [x, y, 0],
             creature,
@@ -2224,21 +2219,12 @@ fn a_right_press_and_the_plain_view_of_the_world_over_a_server_show_the_seat_s_o
         ];
         let asks = |of| PopupAsked {
             at: 0,
-            cell: [5, 5],
+            stand: Stand::Cell([5, 5]),
             selected: Some(red),
             of,
         };
         // A popup as laid out, and whether it waited for the server.
-        let laid = |s: &mut dyn Session, of| {
-            for pass in 0..500 {
-                if let Some(laid) = popup_play::lay(s, fixed, &asks(of)).unwrap() {
-                    return (laid, pass > 0);
-                }
-                s.tick(BEGAN).unwrap();
-                std::thread::sleep(std::time::Duration::from_millis(10));
-            }
-            panic!("no answer to {of:?}");
-        };
+        let laid = |s: &mut dyn Session, of| Pressed::new(assets, s).laid(s, fixed, &asks(of));
         let shown_by = |s: &mut dyn Session| {
             let hero = h3_map_view::hero::of_type(&s.view().unwrap(), red).unwrap();
             let before = laid(s, presses[0]).0.unwrap();

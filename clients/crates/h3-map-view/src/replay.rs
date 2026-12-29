@@ -737,6 +737,12 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The mouse-over's facts as far as the loop ran (E24 L3: play's popup of a tile).
+    #[must_use]
+    pub fn hover(&self) -> Option<&crate::hover::Hover> {
+        self.l.hover()
+    }
+
     /// How long a monolith's sound is heard from `t` on (E24 L1, [`Loop::leap_heard`]), the loop run
     /// again from it.
     pub fn leap_heard(&mut self, t: u32, length: Option<u32>) {

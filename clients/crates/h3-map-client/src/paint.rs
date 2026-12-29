@@ -33,17 +33,18 @@ use h3_map_view::damage::{Held, History, drop_held};
 use h3_map_view::director::{self, Pace};
 use h3_map_view::finds::plain::{self, Plain};
 use h3_map_view::finds::{self, Find, Gain, Lists, Told};
-use h3_map_view::hover::{self, Content, Facts, Hover, Learnt, Marks, Tile};
+use h3_map_view::hover::{self, Content, Facts, Hint, Hover, Learnt, Marks, Tile};
 use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
     Buttons, Calendar, ChosenTown, DateStatus, Drawn, Explored, Facing, Lifted, Live, LiveHero,
-    LiveObject, Moment, Selected, Stack, Status, Turn, TurnStatus, Walking,
+    LiveObject, Moment, Selected, Stack, Status, TOWN_CLASS, Turn, TurnStatus, Walking,
 };
 use h3_map_view::minimap::Shown;
 use h3_map_view::notice::Notice;
 use h3_map_view::objects::{self, DrawLists, Shapes};
-use h3_map_view::popup::{self, Popup};
+use h3_map_view::popup::text::{Help, TileText};
+use h3_map_view::popup::{self, Popup, PopupOf, Stand, TileOf};
 use h3_map_view::scene::{self, Scene, TileIndex, ViewAt};
 use h3_map_view::sequence::{self, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED, Sequence};
 use h3_map_view::situation::Situation;
@@ -575,7 +576,7 @@ pub fn for_sequence<'a>(
             painter.live.casts.clone()
         },
         cast_boxes: painter.cast_boxes()?,
-        popups: painter.popups(),
+        popups: Vec::new(),
         cast_gates: painter.cast_gates()?,
         opening: Vec::new(),
         // The boats and the water (E24 M4 T2d2): the live part's, the map's.
@@ -588,6 +589,10 @@ pub fn for_sequence<'a>(
         seat,
         clock,
         chat,
+    };
+    let start = Start {
+        popups: painter.popups(&start)?,
+        ..start
     };
     Ok(Setup {
         painter,
@@ -1287,7 +1292,7 @@ fn placed(
     // mine's entrance, a shrine's), a town's visitor alone on its town (whose capture the battle's
     // end tells).
     let tile = tile_of(visit.at);
-    let gate = tile.is_some_and(|t| t.entrance && t.class == h3_map_view::live::TOWN_CLASS);
+    let gate = tile.is_some_and(|t| t.entrance && t.class == TOWN_CLASS);
     // Since E24 L1 one on a teleporter's exit too, fought from its entrance.
     let leaps = tile.is_some_and(|t| t.entrance && TELEPORTERS.contains(&t.class));
     let hero = visit
@@ -2744,7 +2749,7 @@ impl<'a> Painter<'a> {
                 .ok_or("a battle the viewer defends: the record does not end it")?;
             let class = battle.tile.and_then(base).map(|b| b.class);
             let kind = match (class, battle.hero) {
-                (Some(h3_map_view::live::TOWN_CLASS), _) => turn::Attacked::Town,
+                (Some(TOWN_CLASS), _) => turn::Attacked::Town,
                 (_, Some(_)) => turn::Attacked::Hero,
                 _ => turn::Attacked::Garrison,
             };
@@ -3466,6 +3471,18 @@ impl<'a> Painter<'a> {
         })
     }
 
+    /// A right press's `text` in a box of style 4 framed in the viewer's colours, centred (E24 L3).
+    ///
+    /// # Errors
+    /// The box's fonts are not decoded.
+    pub(crate) fn held(&mut self, text: &str) -> Result<Arc<MessageBox>, String> {
+        let told = Told {
+            text: text.to_owned(),
+            pictures: Vec::new(),
+        };
+        self.told_in(&told, Style::Popup)
+    }
+
     /// A hidden battle's question `text` over the map (E24 M8 T6c, design-m8 §8.39: Auto Combat's
     /// GENRLTXT 414, or the offer's 130 with the gold's picture of its `price`), style 2 (OK and
     /// Cancel) framed in `framed`'s colours (none: the viewer's; E24 L2, R-l2-4: the highest human's
@@ -3725,47 +3742,172 @@ impl<'a> Painter<'a> {
             .collect()
     }
 
-    /// The live part's popups laid out (E24 M6 T9, design-m6 §6.58): each `[[popup]]` table's
-    /// monster's box or hero's quick view, where its press's tile puts it.
-    fn popups(&self) -> Vec<Popup> {
+    /// What the tile `of` tells (E24 L3): its land's special ground and terrain and whether it can be
+    /// `diggable`, or its object's hint by `hint`, a town's, a garrison's and a monster's name alone,
+    /// with the kinds of its `guards`.
+    pub(crate) fn tile_text(
+        &self,
+        of: &TileOf,
+        diggable: bool,
+        guards: Vec<(u32, u32)>,
+        hint: impl FnOnce(&Tile, [i32; 3]) -> Hint,
+    ) -> TileText {
+        let (tile, at) = match of {
+            TileOf::Unexplored => return TileText::Unexplored,
+            TileOf::Tile(tile, at) => (tile, *at),
+        };
+        match tile.class {
+            0 | 3 | 26 | 36 => {
+                let side = self.art.size;
+                let [x, y, z] = at.map(|v| usize::try_from(v).unwrap_or(usize::MAX));
+                let place = z.saturating_mul(side).saturating_add(y);
+                let place = place.saturating_mul(side).saturating_add(x);
+                TileText::Land {
+                    ground: tile.ground,
+                    terrain: self.art.tiles.get(place).map_or(0, |t| t.terrain.code),
+                    diggable,
+                }
+            }
+            class @ (hover::MONSTER | hover::GARRISON | TOWN_CLASS) => TileText::Object {
+                hint: Hint::Object(class),
+                guards: Vec::new(),
+            },
+            _ => TileText::Object {
+                hint: hint(tile, at),
+                guards,
+            },
+        }
+    }
+
+    /// A tile's popup `told` laid out at `stand` (E24 L3), the heroes' own names `names` or, without
+    /// them, the map's as the painter holds them.
+    pub(crate) fn popup_tile(
+        &mut self,
+        names: Option<&BTreeMap<u8, String>>,
+        told: &TileText,
+        stand: Stand,
+    ) -> Result<MessageBox, String> {
+        let names = names.unwrap_or(&self.art.hero_names);
+        let text = popup::text::tile(names, &self.assets.tables.texts, told);
+        let laid = self.held(&text)?;
+        Ok(popup::text::tile_at((*laid).clone(), stand))
+    }
+
+    /// A panel's item's help `help` laid out (E24 L3).
+    pub(crate) fn popup_help(&mut self, help: Help) -> Result<MessageBox, String> {
+        let text = popup::text::help(&self.assets.tables.texts, help);
+        let laid = self.held(&text)?;
+        Ok(popup::text::help_at((*laid).clone(), help))
+    }
+
+    /// A box's picture's text laid out, its type `kind` and `subtype` (E24 L3).
+    pub(crate) fn popup_picture(&mut self, kind: u32, subtype: i32) -> Result<MessageBox, String> {
+        let told = popup::pictures::told(&self.assets.tables.texts, kind, subtype)
+            .ok_or_else(|| format!("a picture of type {kind} tells nothing"))?;
+        let laid = self.told_in(&told, Style::Popup)?;
+        Ok((*laid).clone())
+    }
+
+    /// The live part's popups laid out (E24 M6 T9, design-m6 §6.58; E24 L3): each `[[popup]]`
+    /// table's monster's box, hero's, town's or garrison's quick view or text, where the loop of
+    /// `start` puts what its press asks (`Loop::popup_of`, the view as at 0).
+    ///
+    /// # Errors
+    /// A box's fonts are not decoded, or the loop's start is refused.
+    fn popups(&mut self, start: &Start) -> Result<Vec<Popup>, String> {
+        let told = self.live.popups.clone();
+        if told.is_empty() {
+            return Ok(Vec::new());
+        }
+        let rules = Rules::new(self.assets.tables, self.assets.layout, self.assets.bugs);
+        let at_start = timeline::Loop::start(rules, start).map_err(|e| e.to_string())?;
+        // A garrison's box in the colours of the last town's before it (MCL-Q518).
+        let mut colours = None;
+        told.into_iter()
+            .map(|mut told| {
+                match &mut told.facts {
+                    popup::Facts::Town(town) => colours = Some(town.quick.owner),
+                    popup::Facts::Garrison(garrison) => garrison.colours = colours,
+                    _ => {}
+                }
+                let asked = told.point.and_then(|point| at_start.popup_of(point));
+                Ok(Popup {
+                    asked: told.at,
+                    at: told.at,
+                    laid: self
+                        .popup(&told, asked, start.hover.as_deref())?
+                        .map(Arc::new),
+                })
+            })
+            .collect()
+    }
+
+    /// A comparison's popup `told`, its press asking `asked`.
+    fn popup(
+        &mut self,
+        told: &popup::Told,
+        asked: Option<(Stand, PopupOf)>,
+        hover: Option<&Hover>,
+    ) -> Result<Option<MessageBox>, String> {
         let assets = self.assets;
         let (layout, texts) = (&assets.layout, &assets.tables.texts);
         let art = &assets.tables.map.status;
-        let lay = |told: &popup::Told| {
-            let laid = match &told.facts {
-                popup::Facts::Monster(creature, count, glance) => popup::monster(
-                    (&layout.monster_quick_view, &layout.message),
-                    texts,
-                    (*creature, *count),
-                    glance.as_ref(),
-                    told.cell,
-                ),
-                popup::Facts::Hero(hero) => {
-                    let portrait = art.portraits.get(usize::from(hero.portrait))?;
-                    let name = match self.art.hero_names.get(&hero.status.hero) {
-                        Some(own) if hero.status.own_name => own.clone(),
-                        _ => texts.text(&status::hero_key(hero.status.hero), &Args::new()),
+        let stand = asked.map_or(Stand::Cell(told.cell), |(stand, _)| stand);
+        let towns = || (layout.town_quick_view.as_ref()).map(|dialog| (dialog, art));
+        Ok(match &told.facts {
+            popup::Facts::Monster(creature, count, glance) => Some(popup::monster(
+                (&layout.monster_quick_view, &layout.message),
+                texts,
+                (*creature, *count),
+                glance.as_ref(),
+                stand,
+            )),
+            popup::Facts::Hero(hero) => {
+                let name = match self.art.hero_names.get(&hero.status.hero) {
+                    Some(own) if hero.status.own_name => own.clone(),
+                    _ => texts.text(&status::hero_key(hero.status.hero), &Args::new()),
+                };
+                art.portraits
+                    .get(usize::from(hero.portrait))
+                    .map(|portrait| {
+                        let shown = status::hero_quick_view(
+                            art,
+                            &hero.status,
+                            (portrait.as_str(), hero.mana, name),
+                            (hero.owner, hero.level),
+                            texts,
+                        );
+                        popup::hero(&layout.hero_quick_view, shown, stand)
+                    })
+            }
+            popup::Facts::Town(town) => {
+                towns().map(|dialog| popup::towns::town(dialog, texts, town, stand))
+            }
+            popup::Facts::Garrison(garrison) => {
+                towns().map(|dialog| popup::towns::garrison(dialog, texts, garrison, stand))
+            }
+            popup::Facts::Skill(offer) => {
+                let laid = self.held(&offer.description(texts))?;
+                Some((*laid).clone())
+            }
+            popup::Facts::Picture(kind, subtype) => Some(self.popup_picture(*kind, *subtype)?),
+            popup::Facts::Text { diggable } => match asked {
+                Some((_, PopupOf::Help(help))) => Some(self.popup_help(help)?),
+                Some((_, PopupOf::Tile(of))) => {
+                    // The recording's facts tell each stack of the guards.
+                    let guards = match of {
+                        TileOf::Tile(Tile { object, .. }, _) => object
+                            .zip(hover)
+                            .map_or_else(Vec::new, |(o, hover)| hover.facts().guards(o)),
+                        _ => Vec::new(),
                     };
-                    let shown = status::hero_quick_view(
-                        art,
-                        &hero.status,
-                        (portrait.as_str(), hero.mana, name),
-                        (hero.owner, hero.level),
-                        texts,
-                    );
-                    popup::hero(&layout.hero_quick_view, shown, told.cell)
+                    let hint = |tile: &Tile, _| hover.map_or(Hint::Empty, |h| h.hint_of(tile));
+                    let told = self.tile_text(&of, *diggable, guards, hint);
+                    Some(self.popup_tile(None, &told, stand)?)
                 }
-            };
-            Some(Arc::new(laid))
-        };
-        let popups = self.live.popups.iter();
-        popups
-            .map(|told| Popup {
-                asked: told.at,
-                at: told.at,
-                laid: lay(told),
-            })
-            .collect()
+                _ => None,
+            },
+        })
     }
 
     /// The live part's casts' Town Portal's town lists from Advanced (E24 M6 T5e part B,
@@ -4165,7 +4307,7 @@ impl<'a> Painter<'a> {
                         Some(Defender::Garrison(o, viewer))
                     } else {
                         Defender::of(
-                            class == h3_map_view::live::TOWN_CLASS,
+                            class == TOWN_CLASS,
                             o == engine::visits::NO_OBJECT,
                             captured,
                             viewer,
@@ -5302,6 +5444,13 @@ impl<'a> Painter<'a> {
             scene
                 .draws
                 .extend(frames.into_iter().chain(offers).map(scene::Draw::Dialog));
+        }
+        // An offer's description held over it (E24 L3).
+        if let Some(held) = &draw.described {
+            let draws = (held.dialog).draws(&held.shown, &assets.layout.player_palette);
+            scene
+                .draws
+                .extend(draws.into_iter().map(scene::Draw::Dialog));
         }
         // The clip in a hidden battle's result window's slot (E24 M8, design-m8 §8.54).
         if let Some(clip) = &draw.clip

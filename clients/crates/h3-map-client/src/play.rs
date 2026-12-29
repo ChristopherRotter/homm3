@@ -75,7 +75,7 @@ use h3_protocol::wire::game::{
     AdventureCommand, Amount, Answer, ArmyStack, ArtifactPlace, BookSpell, Decision, GameAnswer,
     GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeldStep, HeroFacts,
     MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour, ThievesGuild,
-    TownCommand, TownOffer, TownScreen, TradeHeld,
+    TileGlance, TownCommand, TownOffer, TownScreen, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -898,6 +898,8 @@ struct Kept {
     /// The Kingdom Overview's page and rows as the last one left them (E24 L10): one per play
     /// session as [`Self::book`].
     overview: h3_map_view::overview::Memory,
+    /// The colours of the last town's quick view (E24 L3, [`window::Session::quick_colours`]).
+    quick_colours: Option<u8>,
     /// The spell book's page turns' clips once read (E24 M6 T9, `crate::page_turn`).
     turns: Option<Arc<PageTurns>>,
     /// The number of the message that last told the viewer's seat its clock and the session's
@@ -1755,6 +1757,23 @@ where
         let asked = self.hot.ask(self.player, GameQuery::Biography { hero })?;
         Ok(asked.map(|answer| match answer {
             Some(GameAnswer::Biography { text, .. }) => text,
+            _ => None,
+        }))
+    }
+
+    fn quick_colours(&self) -> Option<u8> {
+        self.kept.quick_colours
+    }
+
+    fn keep_quick_colours(&mut self, colours: u8) {
+        self.kept.quick_colours = Some(colours);
+    }
+
+    fn tile_glance(&mut self, at: WirePos) -> Result<Option<Option<TileGlance>>, String> {
+        // E24 L3: a look, whatever holds the turn; asked without waiting as the book.
+        let asked = self.hot.ask(self.player, GameQuery::Tile { at })?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Tile { glance, .. }) => glance,
             _ => None,
         }))
     }
@@ -3461,6 +3480,7 @@ pub(crate) mod tests {
     mod opened;
     mod over;
     mod overview;
+    mod popups;
     mod quest_log;
     mod rejoin;
     mod saves;

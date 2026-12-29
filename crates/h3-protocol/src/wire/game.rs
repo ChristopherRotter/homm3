@@ -50,10 +50,10 @@ pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlay
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
     AllyHero, AllyScreen, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer,
-    Held, HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance,
+    GuardKind, Held, HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance,
     MovedArtifact, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleEdge,
-    PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets, TownOffer, TownScreen,
-    TradeHeld, UpgradeOffer,
+    PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets, TileGlance, TownOffer,
+    TownScreen, TradeHeld, UpgradeOffer,
 };
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldMark, WorldObject, WorldPictures, WorldSight,

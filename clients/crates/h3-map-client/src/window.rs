@@ -78,7 +78,7 @@ use h3_protocol::wire::game::{
     ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameManifest,
     GameObservation, HeldStep, HeroFacts, HeroInfo, HireTarget, MapHero, MonsterGlance,
     MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour, SchoolChoice, SkillOffer,
-    ThievesGuild, TownCommand, TownOffer, TownScreen, Trade, TradeHeld,
+    ThievesGuild, TileGlance, TownCommand, TownOffer, TownScreen, Trade, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -131,7 +131,8 @@ pub(crate) mod unseen;
 mod ways;
 use talk::Talk;
 
-/// How far past a change the window looks for the next one before it waits for input only.
+/// How far past a change the window looks for the next one before it waits for input only: a
+/// record's view, whose next change may be far off.
 const LOOK_AHEAD_MS: u32 = 600_000;
 
 /// The longest wait for input, so that the clock is read now and then.
@@ -823,6 +824,24 @@ pub(crate) trait Session {
     ) -> Result<Option<Option<MonsterGlance>>, String> {
         Ok(Some(None))
     }
+    /// What the tile `at` tells the viewer beside its view now (`GameQuery::Tile`, protocol v170,
+    /// ADV-INF-009; E24 L3: its popup's): none where the engine tells nothing, and without a host.
+    /// Asked without waiting, as [`Session::book`]: none outside while its answer has not come; a
+    /// look, so on any player's turn.
+    ///
+    /// # Errors
+    /// The session's.
+    fn tile_glance(&mut self, _at: WirePos) -> Result<Option<Option<TileGlance>>, String> {
+        Ok(Some(None))
+    }
+    /// The colours the last town's quick view gave its picture, which a map garrison's popup shows
+    /// (E24 L3, design-last §9.31, MCL-Q518): one per play session, every view's and player's, as the
+    /// original's loaded picture; none before the first.
+    fn quick_colours(&self) -> Option<u8> {
+        None
+    }
+    /// A town's quick view shown in `colours` ([`Session::quick_colours`]).
+    fn keep_quick_colours(&mut self, _colours: u8) {}
     /// The tavern's rumour as the viewer is told it now (`GameQuery::Rumour`, protocol v149,
     /// GAM-RUM-005; E24 M6 T6c2a, design-m6 §6.35: asked as a map Tavern's dialog opens): none
     /// unless the viewer is human, its turn runs and its tavern may open, and none without a host
@@ -2920,6 +2939,9 @@ pub(crate) fn reported(
     let mut polls = false;
     // A seat joined in another player's turn (E24 M8 T5b2a) waits through it from 0.
     let mut waits = session.as_deref().is_some_and(|s| s.waits());
+    // In play the next change is looked for a little ahead at a time (`ahead`), on the viewer's own
+    // turn too (E24 L3): under a held popup nothing on the map moves.
+    let near = session.is_some();
     if waits {
         lines.push("0 ms: another player's turn runs: the view waits".into());
     }
@@ -3223,12 +3245,10 @@ pub(crate) fn reported(
             Some((due, _)) => Some(due.saturating_sub(now)),
             None => next.as_ref().and_then(|f| clock.until(now, f.change.t)),
         };
-        // A question to a server's host open (E24 M8 T5a): the window wakes soon to ask again.
-        let timeout = wait_ms(due, after_battle).min(if std::mem::take(&mut polls) {
-            POLL_MS
-        } else {
-            WAIT_MS
-        });
+        // A question to a server's host open (E24 M8 T5a): the window wakes soon to ask again; a
+        // popup asked as its press was shown is laid out at once (E24 L3).
+        let soon = std::mem::take(&mut polls) || replay.popup_asked().is_some();
+        let timeout = wait_ms(due, after_battle).min(if soon { POLL_MS } else { WAIT_MS });
 
         let mut redraw = std::mem::take(&mut after_battle);
         // The pointer's last move not yet given (a batch's moves are one).
@@ -3685,7 +3705,7 @@ pub(crate) fn reported(
                 Some(_) if !pending.is_empty() => Ok(next.as_ref().map(|f| f.change.clone())),
                 Some(f) => {
                     let now = clock.ms(win.ticks_ns());
-                    replay.after(f.change.t, looked.past(f.change.t, now, waits))
+                    replay.after(f.change.t, looked.past(f.change.t, now, near))
                 }
                 None => replay.at(0).map(Some),
             }
@@ -5394,25 +5414,35 @@ pub(crate) fn reported(
                 art: &tables.map,
                 catalogue: &tables.texts,
                 manifest,
+                picks,
             };
-            if let Some(laid) = popup_play::lay(&mut *s, fixed, &asked)? {
+            let texts = (&mut painter, replay.hover());
+            if let Some(laid) = popup_play::lay(&mut *s, fixed, texts, &asked)? {
                 lines.push(format!(
-                    "{} ms: the popup of {:?} at the cell {:?} {}",
+                    "{} ms: the popup of {:?}{} {}",
                     asked.at,
                     asked.of,
-                    asked.cell,
+                    popup_play::place(&asked),
                     match &laid {
                         Ok(_) => "shown".to_owned(),
                         Err(why) => format!("not shown: {why}"),
                     }
                 ));
+                // Past the millisecond already shown, as an input is: a box laid out within the
+                // press's own (a covered tile's asks the engine nothing) was a change the window
+                // had passed, and stayed undrawn (E24 L3).
+                let past = shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1);
                 let popup = Popup {
                     asked: asked.at,
-                    at: clock.ms(win.ticks_ns()).max(asked.at),
+                    at: clock.ms(win.ticks_ns()).max(asked.at).max(past),
                     laid: laid.ok().map(Arc::new),
                 };
                 start.popups.push(popup.clone());
                 replay.give_popup(&popup);
+                // The next frame made again: the one made ahead knew no popup, and with nothing
+                // moving on the map the box was not shown before the button's release (E24 L3).
+                renew = true;
+                polls = true;
                 continue;
             }
         }
@@ -7525,7 +7555,7 @@ pub(crate) fn reported(
                     hold = None;
                     let now = clock.ms(win.ticks_ns());
                     replay
-                        .after(t, looked.past(t, now, waits))
+                        .after(t, looked.past(t, now, near))
                         .map_err(unplayable)?
                         .map(|c| Frame::of(&mut painter, c, look, (&*win, &mut maker)))
                         .transpose()?
