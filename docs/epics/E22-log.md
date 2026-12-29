@@ -1045,6 +1045,23 @@ texts, all fixed, each with a test that fails without the fix (taken out once ea
 9. *"Go on" at every start* of an install that cannot be written: kept, in the user's own folder.
 10. *A file of the player's with the name of a new one* was replaced: the update stops and names it.
 
+**The second look** at those fixes found five smaller gaps, fixed on 2026-12-29, each with a test that fails without it:
+
+- *An archive unpacked by hand over an update broken off* was refused for ever. The old version's: what is the same is
+  kept, what is not gives way, and the start there goes on. The new version's or a third one's: that version stays, and
+  what is left of the others goes. For this the work's own file has both lists: the old one's may be written over by then.
+- *A map whose name is no text* blocked a copy broken off, as one side of the comparison was lossy. Both are now, and two
+  maps of one lossy name are told apart by their number and lengths. A line's end in a name did the same.
+- *Saves of a time in which the install could not be written* stayed out of view after it: copied in once, told, and the
+  yes taken back. A save of a name that the install has already is left where it is, and named.
+- *The update's lists were found behind an exact sentence.* By their own first line now. For every file that a later
+  version must read (`FILES.txt`, `install.txt`, the two lists of installs, the work's and the copy's own files) a test
+  holds the text of 0.1.0 word for word, so that no later edit of a constant goes unseen.
+- *A program the player renamed* stayed as the old version unsaid: told after the update with the program to start, the
+  links follow, and the update is refused while it runs.
+
+And a settings file or a save written over waits for a program that has it open, as the other renames do.
+
 **Seen under Wine**, with an invented installation (four archives that hold nothing): the three questions; a wrong folder
 told and asked again; the copy; a second start without a question; the update of 0.1.0 (`h3-client.exe`) by 0.2.0
 (`hommage.exe`, the same program under another name), the player's files and the copy the same bytes after it, the
