@@ -488,8 +488,17 @@ fn put(path: &Path, bytes: &[u8], how: How) -> io::Result<()> {
         .write_all(bytes)
         .and_then(|()| if how.synced { file.sync_all() } else { Ok(()) });
     drop(file);
+    // A file marked as only read is denied for good, as a removal is.
+    let marked = path
+        .symlink_metadata()
+        .is_ok_and(|there| there.permissions().readonly());
+    let held = if marked {
+        Held::ToRemove
+    } else {
+        Held::ToRename
+    };
     written
-        .and_then(|()| fs::rename(&temporary, path))
+        .and_then(|()| patiently(held, || fs::rename(&temporary, path)))
         .inspect_err(|_| {
             let _ = fs::remove_file(&temporary);
         })
@@ -752,6 +761,9 @@ mod tests {
         for done in [
             &(|| rename_new(&one, &two)) as &dyn Fn() -> io::Result<()>,
             &|| rename_new(&two, &one),
+            // The second review's: the player's settings, or a save written over.
+            &|| write_whole(&one, "y"),
+            &|| write(&one, "z"),
             &|| remove_file(&one),
         ] {
             let there = if one.exists() { &one } else { &two };

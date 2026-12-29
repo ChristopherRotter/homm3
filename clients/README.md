@@ -532,7 +532,8 @@ missing to the rules without a word); it needs no installation.
   sees and edits in its own folder: `settings.toml`, `keys.toml`, `scores.toml`, `install.txt`,
   `saves/`, and `game/`, the copy of the original's files. No package's list may name one of these
   (`folder::PLAYERS`), so an update leaves them alone. An install that cannot be written any more is
-  told, once, and the user's own folder stands in (`installs-not-written.txt` there keeps the answer).
+  told, once, and the user's own folder stands in (`installs-not-written.txt` there keeps the answer,
+  until the install can be written again: what was saved meanwhile is copied into it then).
   What lay in the user's own folder before the install was set up is copied into it then, nothing
   secret and nothing over a file that is there (`h3_client::brought`). A program's folder that has the
   player's files but no list that reads, or an update broken off in it, stops the start with the
@@ -608,8 +609,9 @@ the same without a question.
   (that would need a way around the guard); the player is told to move maps of their own and delete it.
 - **The update** (`h3_battle_client::update`) replaces the files the older install's `FILES.txt` names
   by this package's, through a folder beside them (`update.part`), and puts the old ones back when one
-  fails or at the next "Update" after a stop, whatever moment that was. The program may have another
-  name in the new package. A list is another folder's text and not trusted: a name that is not plainly a
+  fails or at the next "Update" after a stop, whatever moment that was. An archive unpacked by hand over
+  a stopped one mends it: the version whose list is there then, whole, stays. The program may have another
+  name in the new package; one that the player renamed stays as the old version, and is told. A list is another folder's text and not trusted: a name that is not plainly a
   package's own is refused. A file of the player's in the place of one that only the new package has
   stops it, and so does one that a virus scanner takes meanwhile. No text calls a folder one to delete
   unless nothing but a package is in it.

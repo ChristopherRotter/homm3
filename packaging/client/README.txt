@@ -194,6 +194,9 @@ whether to delete them all the same. Your installation of Heroes III stays as it
 copy alone, delete the folder "game", after you moved maps of your own out of it; the next start
 asks where Heroes III is.
 
+If you gave the program another name, the update leaves that one as it is: it is still the old
+version. The update says so, and which program to start.
+
 If the program says that its folder is not whole, a file is missing in it, often because a virus
 scanner took it away: your settings and saves are untouched, and it says what to put back.
 

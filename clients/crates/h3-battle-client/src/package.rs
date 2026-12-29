@@ -33,7 +33,8 @@ use crate::{connect, folder, install, update, writes};
 /// The package's list of its own files, one of them.
 pub const FILES: &str = "FILES.txt";
 
-/// Its first line, the same whatever the project is called.
+/// Its first line, the same whatever the project is called. A later version reads the lists of the
+/// earlier ones, by this line alone: never change it, but give another form another line beside it.
 const FORM: &str = "The files of a package of an unofficial rules engine for Heroes III, form 1";
 
 /// The words before the version, the system, the program and each file, in this order.
@@ -109,6 +110,25 @@ impl Package {
             .ok_or_else(|| "it does not read".to_owned())
             .and_then(|text| Self::listed(&text))
             .map_err(|why| format!("{}: {why}", path.display()))
+    }
+
+    /// The packages whose lists stand in `text` one after the other, each from its first line to an
+    /// empty one: whatever other words are before and between them.
+    pub(crate) fn listed_among(text: &str) -> Result<Vec<Self>, String> {
+        let mut lists: Vec<String> = Vec::new();
+        let mut within = false;
+        for line in text.lines() {
+            if line == FORM {
+                within = true;
+                lists.push(String::new());
+            }
+            within = within && !line.is_empty();
+            if let Some(list) = lists.last_mut().filter(|_| within) {
+                list.push_str(line);
+                list.push('\n');
+            }
+        }
+        lists.iter().map(|list| Self::listed(list)).collect()
     }
 
     /// The package that `text`, a list of its files, tells.
@@ -415,20 +435,42 @@ pub fn go_on(own: &Path, dir: &Path) -> Result<(), String> {
     keep(own, (CLOSED, CLOSED_HEADER), dir)
 }
 
+/// Takes the install in `dir`, which can be written again, off that list.
+///
+/// # Errors
+/// The file does not write.
+pub fn written_again(own: &Path, dir: &Path) -> Result<(), String> {
+    set(own, (CLOSED, CLOSED_HEADER), None, dir)
+}
+
 /// Puts `dir` first in the `file` (its first line `header`) of the user's folder `own`.
 fn keep(own: &Path, (file, header): (&str, &str), dir: &Path) -> Result<(), String> {
-    let line = |dir: &Path| {
-        let path = dir.to_str().filter(|p| !p.contains(['\n', '\r']));
-        path.map(str::to_owned)
-    };
     let first = line(dir)
         .ok_or_else(|| format!("{}: a path that cannot be kept as text", dir.display()))?;
+    set(own, (file, header), Some(first), dir)
+}
+
+/// The folder `dir` as a line of a list.
+fn line(dir: &Path) -> Option<String> {
+    let path = dir.to_str().filter(|p| !p.contains(['\n', '\r']));
+    path.map(str::to_owned)
+}
+
+/// Writes the `file` (its first line `header`) of the user's folder `own` anew: the line `first`, then
+/// those that are there but for the folder `dir`'s; what is gone leaves it.
+fn set(
+    own: &Path,
+    (file, header): (&str, &str),
+    first: Option<String>,
+    dir: &Path,
+) -> Result<(), String> {
     let others = listed_in(own, file)
         .into_iter()
         .filter(|other| !same(other, dir) && is_dir(other))
         .filter_map(|other| line(&other));
-    let lines: Vec<String> = [header.to_owned(), first]
+    let lines: Vec<String> = [Some(header.to_owned()), first]
         .into_iter()
+        .flatten()
         .chain(others)
         .take(KEPT + 1)
         .collect();
@@ -505,6 +547,47 @@ pub(crate) mod tests {
         assert!(none.contains("no install of this program"), "{none}");
         // A test's own program is in no package.
         assert_eq!(here(), Ok(None));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// The second review's D: the files that a later version of the program must read, as 0.1.0 writes
+    /// them, word for word. A change of a constant that breaks this test breaks every install there is:
+    /// the later version then has to read both. (The update's is in `update`'s tests, the copy's in
+    /// `copy`'s.)
+    #[test]
+    fn what_0_1_0_writes_is_read_for_good() {
+        let root = scratch("for-good");
+        let own = root.join("own");
+        fs::create_dir_all(&own).unwrap();
+        fs::write(
+            root.join("FILES.txt"),
+            "The files of a package of an unofficial rules engine for Heroes III, form 1\n\
+             version 0.1.0\ntarget x86_64-pc-windows-gnu\nprogram hommage.exe\n\
+             file FILES.txt\nfile data/clients/assets/base.toml\nfile hommage.exe\n",
+        )
+        .unwrap();
+        let there = Package::at(&root).unwrap();
+        assert_eq!((there.named().as_str(), there.files.len()), ("0.1.0", 3));
+        // Each list by its lines alone, whatever is said in the comments.
+        let [one, two] = ["one", "two"].map(|name| root.join(name));
+        for comment in [
+            "# The folders this program is set up in, the last one first.\n",
+            "",
+        ] {
+            let lines = format!(
+                "{comment}{}\n# Other words.\n\n{}\n",
+                one.display(),
+                two.display()
+            );
+            fs::write(own.join("installs.txt"), &lines).unwrap();
+            fs::write(own.join("installs-not-written.txt"), &lines).unwrap();
+            assert_eq!(installs(&own), [one.clone(), two.clone()]);
+            assert!(goes_on(&own, &one) && goes_on(&own, &two) && !goes_on(&own, &own));
+            let line = lines.replace(&*two.to_string_lossy(), "");
+            fs::write(root.join("install.txt"), line).unwrap();
+            assert!(is_set_up(&root));
+            assert_eq!(install::remembered(&root), Some(one.clone()));
+        }
         fs::remove_dir_all(&root).unwrap();
     }
 

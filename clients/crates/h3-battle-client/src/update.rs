@@ -13,23 +13,29 @@
 //!   its place; the list of the files moves last. Until that last step everything can go back by
 //!   moving, and does when a step fails. After it the old files are removed.
 //! - **One broken off** (the machine stopped) is known by that folder, whose own file ([`ABOUT`]) holds
-//!   the new package's list: the next try ([`Update::of`]) puts the old files back before it looks at
-//!   the install, whose program or list may be on the way; or it removes what a finished one left
-//!   ([`left`] is the start's look at it). A start that is still at work holds it locked.
+//!   the new package's list and the old one's ([`told`]): the next try ([`Update::of`]) puts the old
+//!   files back before it looks at the install, whose program or list may be on the way; or it removes
+//!   what a finished one left ([`left`] is the start's look at it). A start that is still at work holds
+//!   it locked.
+//! - **An archive unpacked over one broken off**, a player's own way to mend it: the version whose list
+//!   is there then, whole, is the one that stays ([`done`]). With the old one's it goes back as any does,
+//!   and what lies in an old file's place already is kept, or gives way when it is another ([`back`]).
 //! - **A file may go meanwhile** (a virus scanner takes a fresh program away). What was to move and is
 //!   not there is an error; an old file at its place is never taken for a new one; and an old file
 //!   that cannot come back is told.
+//! - **A program the player gave another name** is no file of the old list's: it stays, as the old
+//!   version. Told with the program to start from now on ([`Update::renamed`]).
 //! - **A program that runs** is locked by the system: told before anything is moved.
 
 use std::cmp::Ordering;
 use std::fs::{self, File};
-use std::io;
+use std::io::{self, Read as _};
 use std::path::{Path, PathBuf};
 
 #[cfg(test)]
 use self::tests::moment;
 use crate::package::{self, FILES, Package, same};
-use crate::work::{There, begin, copied, end, idle, is_dir, is_file, look};
+use crate::work::{There, alike, begin, copied, end, idle, is_dir, is_file, look};
 use crate::{install, writes};
 
 /// The folder of the work, in the install's.
@@ -38,13 +44,13 @@ pub const WORK: &str = "update.part";
 /// The file in it that says what it is.
 const ABOUT: &str = "about-this-update.txt";
 
-/// Its text, before the new package's list.
+/// Its text, before the lists: for a player who looks into it, and no version reads it ([`told`]).
 const TEXT: &str = "The program makes this folder while it is updated, and removes it again. If \
                     it is still here, start the new version once more and choose Update.\r\n\r\n";
 
-/// The most bytes read of a package's list, and of the file with it behind [`TEXT`].
+/// The most bytes read of a package's list, and of the file with two of them and some words.
 const LIST: u64 = 256 << 10;
-const MOST: u64 = LIST + 1024;
+const MOST: u64 = 2 * LIST + (16 << 10);
 
 /// The new files until each is at its place, and the old ones after that; what of the old ones is to
 /// be removed.
@@ -156,6 +162,49 @@ impl Update {
         self.old.as_ref().map(|old| self.to.join(&old.program))
     }
 
+    /// The files in the install's folder that may be the old program under another name, when the one
+    /// its list names is not there: programs that no list names.
+    fn strays(&self) -> Vec<PathBuf> {
+        let Some(old) = (self.old.as_ref()).filter(|old| !is_file(&self.to.join(&old.program)))
+        else {
+            return Vec::new();
+        };
+        let unnamed = |path: &PathBuf| {
+            let name = path.file_name().and_then(|name| name.to_str());
+            name.is_none_or(|name| !old.names(name) && !self.new.names(name))
+        };
+        let mut strays = entries(&self.to).unwrap_or_default();
+        strays.retain(|path| is_program(path) && unnamed(path));
+        strays.sort();
+        strays
+    }
+
+    /// Asked before [`Update::make`]: what to tell after it when the old version's program is not there
+    /// under its own name, and the files that may be it.
+    #[must_use]
+    pub fn renamed(&self) -> Option<(String, Vec<PathBuf>)> {
+        const NAMED: usize = 3;
+        let before = self.program_before().filter(|exe| !is_file(exe))?;
+        let strays = self.strays();
+        let name = |path: &PathBuf| {
+            let name = path.file_name().unwrap_or_default();
+            crate::connect::printable(&name.to_string_lossy())
+        };
+        let names: Vec<String> = strays.iter().take(NAMED).map(name).collect();
+        let which = if names.is_empty() {
+            String::new()
+        } else {
+            format!(" ({}?)", names.join(", "))
+        };
+        let line = format!(
+            "The older version's program, {}, was not there. If you gave it another name{which}, that one \
+             is still the old version: from now on start {}",
+            name(&before),
+            self.new.program
+        );
+        Some((line, strays))
+    }
+
     /// How the version there compares with the new one: [`Ordering::Less`] is an older one, all a
     /// new folder has.
     #[must_use]
@@ -201,12 +250,27 @@ impl Update {
                 exe.display()
             ));
         }
+        // One that cannot be asked is not known to run, and may be no program of this project's.
+        let running = |path: &PathBuf| writes::runs(path).unwrap_or(false);
+        if let Some(stray) = self.strays().into_iter().find(running) {
+            return Err(format!(
+                "{}: this program runs just now, and may be the old version under another name: close it \
+                 first",
+                stray.display()
+            ));
+        }
         for name in self.files.iter().chain(self.gone()) {
             free(&self.to, name)?;
         }
+        // The very same one is nobody's loss: the new version was unpacked there by hand, in part.
+        let theirs = |name: &&String| {
+            let (new, there) = (self.from.join(name), self.to.join(name));
+            there.symlink_metadata().is_ok() && !alike(&new, &there).unwrap_or(false)
+        };
         if let Some(old) = &self.old
             && let Some(theirs) = (self.files.iter())
-                .find(|name| !old.names(name) && self.to.join(name).symlink_metadata().is_ok())
+                .filter(|name| !old.names(name))
+                .find(theirs)
         {
             return Err(format!(
                 "{}: this file is not the program's, and the new version has one of that name. Move \
@@ -252,13 +316,20 @@ impl Update {
         ))
     }
 
-    /// Begins the work in the folder `work`: the new package's list is in its own file, so that what
-    /// is found there later is known by it whatever becomes of the other files.
+    /// Begins the work in the folder `work`: the new package's list and the old one's are in its own
+    /// file, so that what is found there later is known by them whatever becomes of the other files.
     fn begin(&self, work: &Path) -> Result<File, String> {
-        let list = self.from.join(FILES);
-        let text = package::text(&list, LIST)
-            .ok_or_else(|| format!("{}: it does not read", list.display()))?;
-        begin(work, ABOUT, &format!("{TEXT}{text}")).map_err(|e| format!("{}: {e}", work.display()))
+        let mut text = TEXT.to_owned();
+        for dir in [Some(&self.from), self.old.as_ref().map(|_| &self.to)] {
+            let Some(list) = dir.map(|dir| dir.join(FILES)) else {
+                continue;
+            };
+            let list = package::text(&list, LIST)
+                .ok_or_else(|| format!("{}: it does not read", list.display()))?;
+            // Each ends with an empty line.
+            text.push_str(&format!("{}\n\n", list.trim_end()));
+        }
+        begin(work, ABOUT, &text).map_err(|e| format!("{}: {e}", work.display()))
     }
 
     /// Copies the new files into `work`.
@@ -385,6 +456,8 @@ fn clean(to: &Path) -> Result<bool, String> {
     }
     if half(to, &work) {
         back(to, &work)?;
+    } else if is_dir(&work.join(OLD)) {
+        rest(to, &work)?;
     }
     let failed = |path: &Path, e: io::Error| format!("{}: {e}", path.display());
     let (old, gone) = (work.join(OLD), work.join(GONE));
@@ -432,48 +505,103 @@ fn remove(dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// The new package's list that the file of the work in `work` holds.
-fn told(work: &Path) -> Option<String> {
-    let text = package::text(&work.join(ABOUT), MOST)?;
-    text.strip_prefix(TEXT).map(str::to_owned)
+/// The new package, and the one that was there before it, if any: by the lists in the file of the work
+/// in `work`, the new one's first. Each is found by its own first line: the words around them may be
+/// another version's.
+fn told(work: &Path) -> Result<(Package, Option<Package>), String> {
+    let about = work.join(ABOUT);
+    package::text(&about, MOST)
+        .ok_or_else(|| "it does not read".to_owned())
+        .and_then(|text| Package::listed_among(&text))
+        .and_then(|lists| {
+            let mut lists = lists.into_iter();
+            let new = lists.next().ok_or("it has no list of a package")?;
+            Ok((new, lists.next()))
+        })
+        .map_err(|why| {
+            format!(
+                "{}: {why}; a newer version of the program may read it",
+                about.display()
+            )
+        })
 }
 
 /// Whether the update of the folder `to` in `work` was at moving files and came neither to its end nor
 /// back. The folder of the old files is there from the first move on, and goes first after either.
 fn half(to: &Path, work: &Path) -> bool {
-    let old = work.join(OLD);
-    is_dir(&old) && !done(to, work)
+    is_dir(&work.join(OLD)) && !done(to, work)
 }
 
-/// Whether every file is at its place: the last to move was the list, so the new one is there and no
-/// longer here. No sign of it is one file that is missing, which another program may have taken: the
-/// new list is compared, and the old one is among the old files, if there are any.
+/// Whether the folder `to` has a whole version other than the one before the update: the last to move
+/// was the list, so the new one is there and no longer here. No sign of it is one file that is missing,
+/// which another program may have taken. Or an archive was unpacked over it, the new version's or a
+/// third one's: then every file of the list that is there must be at its place.
 fn done(to: &Path, work: &Path) -> bool {
-    let (new, old) = (work.join(NEW), work.join(OLD));
-    let list = package::text(&to.join(FILES), LIST);
-    list.is_some()
-        && list == told(work)
-        && !is_file(&new.join(FILES))
-        && (is_file(&old.join(FILES)) || entries(&old).is_ok_and(|entries| entries.is_empty()))
+    let (Ok(there), Ok((new, old))) = (Package::read(&to.join(FILES)), told(work)) else {
+        return false;
+    };
+    let staged = is_file(&work.join(NEW).join(FILES));
+    if old.as_ref() == Some(&there) {
+        // The same version once more: its list is the new one only when the old one is out of the way.
+        return there == new && !staged && is_file(&work.join(OLD).join(FILES));
+    }
+    (there == new && !staged) || there.files.iter().all(|name| is_file(&to.join(name)))
+}
+
+/// Whether the old version is at its place in the folder `to` again though the update in `work` came to
+/// no end: its archive was unpacked over it, so every file moved out of the way has its like there.
+fn mended(to: &Path, work: &Path) -> bool {
+    let Ok((_, Some(old))) = told(work) else {
+        return false;
+    };
+    let old_files = work.join(OLD);
+    Package::read(&to.join(FILES)).as_ref() == Ok(&old)
+        && old.files.iter().all(|name| {
+            let (there, away) = (to.join(name), old_files.join(name));
+            is_file(&there) && (!is_file(&away) || alike(&there, &away).unwrap_or(false))
+        })
+}
+
+/// Moves to the old files in `work` what is left in the folder `to` of a version that an archive unpacked
+/// over it by hand has replaced: files that only the old version has and the update did not move yet, and
+/// those that only the new one has and it did.
+fn rest(to: &Path, work: &Path) -> Result<(), String> {
+    let (staged, old_files) = (work.join(NEW), work.join(OLD));
+    // The update's own end leaves nothing: what has such a name now is the player's.
+    if !is_file(&staged.join(FILES)) {
+        return Ok(());
+    }
+    let (new, old) = told(work)?;
+    let there = Package::read(&to.join(FILES))?;
+    let olds = old.iter().flat_map(|old| &old.files);
+    let news = (new.files.iter())
+        .filter(|name| old.as_ref().is_none_or(|old| !old.names(name)))
+        .filter(|name| !staged.join(name).exists());
+    for name in olds.chain(news).filter(|name| !there.names(name)) {
+        if is_file(&to.join(name)) && !old_files.join(name).exists() && free(to, name).is_ok() {
+            step(to, &old_files, name)?;
+        }
+    }
+    Ok(())
 }
 
 /// Moves every new file of the update in `work` back out of the folder `to`, and every old one back
 /// to its place; then the old files' folder goes, and it is no [`half`] update any more.
 fn back(to: &Path, work: &Path) -> Result<(), String> {
-    let (new, old) = (work.join(NEW), work.join(OLD));
-    let about = work.join(ABOUT);
-    let list = told(work).ok_or_else(|| format!("{}: it does not read", about.display()))?;
-    let theirs = Package::listed(&list).map_err(|why| format!("{}: {why}", about.display()))?;
-    // The old install's own list, wherever it is just now; a new folder has none.
-    let before = [&old, to].map(|dir| dir.join(FILES));
-    let before = (before.iter().find(|list| is_file(list)))
-        .map(|list| Package::read(list))
-        .transpose()?;
+    let (new, old, gone) = (work.join(NEW), work.join(OLD), work.join(GONE));
+    let (theirs, before) = told(work)?;
+    // What an earlier try to do this moved out of an old file's place.
+    remove(&gone)?;
+    let is_old = |name: &str| {
+        let (there, old) = (to.join(name), old.join(name));
+        is_file(&old) && is_file(&there) && alike(&there, &old).unwrap_or(false)
+    };
     for name in theirs.files {
         // At its place, and no longer here. It is the new one only if the old one is out of the way, or
         // there was none: else the new one is gone, and the old one was not moved yet.
         let news = old.join(&name).exists() || before.as_ref().is_none_or(|old| !old.names(&name));
-        if !news {
+        // Nor is it when the old version was unpacked over it.
+        if !news || is_old(&name) {
             continue;
         }
         let moved = !new.join(&name).exists() && is_file(&to.join(&name));
@@ -494,17 +622,40 @@ fn back(to: &Path, work: &Path) -> Result<(), String> {
     while let Some(folder) = folders.pop() {
         for path in entries(&old.join(&folder))? {
             let name = folder.join(path.file_name().unwrap_or_default());
+            let (there, shown) = (to.join(&name), name.to_string_lossy());
             if is_dir(&path) {
                 folders.push(name);
-            } else if to.join(&name).symlink_metadata().is_err() {
-                step(&old, to, &name.to_string_lossy())?;
-            } else {
-                return Err(format!("{}: there is another", to.join(&name).display()));
+                continue;
             }
+            if is_old(&shown) {
+                continue;
+            }
+            // Another build's, or a damaged one.
+            if is_file(&there) {
+                step(to, &gone, &shown)?;
+            }
+            if there.symlink_metadata().is_ok() {
+                return Err(format!("{}: there is another", there.display()));
+            }
+            step(&old, to, &shown)?;
         }
     }
-    // Only folders are left in it.
+    // Only folders are left in it, and files that are at their places already.
     remove(&old)
+}
+
+/// Whether the file `path`, no link, is a program of this system: by how it begins, and on Windows by
+/// its ending too.
+fn is_program(path: &Path) -> bool {
+    let (begins, named): (&[u8], bool) = if cfg!(windows) {
+        let ending = path.extension();
+        (b"MZ", ending.is_some_and(|e| e.eq_ignore_ascii_case("exe")))
+    } else {
+        (b"\x7fELF", true)
+    };
+    let mut first = vec![0; begins.len()];
+    let read = |mut file: File| file.read_exact(&mut first);
+    named && is_file(path) && File::open(path).and_then(read).is_ok() && first == begins
 }
 
 /// Whether a work of an update's lies in the folder `dir`.
@@ -514,8 +665,8 @@ pub(crate) fn is_there(dir: &Path) -> bool {
 
 /// The package that was in the folder `dir` before the update that was broken off there.
 pub(crate) fn before(dir: &Path) -> Option<Package> {
-    let list = is_there(dir).then(|| dir.join(WORK).join(OLD).join(FILES))?;
-    Package::read(&list).ok()
+    let told = is_there(dir).then(|| told(&dir.join(WORK)))?;
+    told.ok()?.1
 }
 
 /// What a start says of an update broken off in its own folder `here`.
@@ -546,7 +697,8 @@ pub fn left(here: &Path) -> Result<(), String> {
         Ok(There::Empty) => {}
         _ => return Ok(()),
     }
-    if half(here, &work) {
+    // Its archive unpacked over it by hand: nothing of the version that runs here now has to move.
+    if half(here, &work) && !mended(here, &work) {
         return Err(broken_off(here));
     }
     let _ = clean(here);
@@ -591,6 +743,10 @@ mod tests {
         "accounts.txt",
     ];
 
+    /// The files of the old package and of the new one, their programs and what every one has apart.
+    const OLDS: [&str; 3] = ["LICENSE.txt", "data/gone/a.toml", "data/clients/b.toml"];
+    const NEWS: [&str; 3] = ["NOTICES.txt", "data/clients/b.toml", "data/fresh/c.toml"];
+
     /// The program's file in the old package and in the new one: it has another name since.
     const OLD_PROGRAM: &str = "h3-client.exe";
     const PROGRAM: &str = "hommage.exe";
@@ -632,24 +788,14 @@ mod tests {
         let root = std::env::temp_dir().join(format!("h3-update-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let (old, new) = (root.join("old"), root.join("new"));
-        package(
-            &old,
-            "0.1.0",
-            OLD_PROGRAM,
-            &["LICENSE.txt", "data/gone/a.toml", "data/clients/b.toml"],
-        );
+        package(&old, "0.1.0", OLD_PROGRAM, &OLDS);
         installation(&old.join(copy::FOLDER));
         for own in OWN {
             let file = old.join(own);
             fs::create_dir_all(file.parent().unwrap()).unwrap();
             fs::write(file, "mine").unwrap();
         }
-        package(
-            &new,
-            "0.2.0",
-            program,
-            &["NOTICES.txt", "data/clients/b.toml", "data/fresh/c.toml"],
-        );
+        package(&new, "0.2.0", program, &NEWS);
         (root, old, new)
     }
 
@@ -760,6 +906,282 @@ mod tests {
                 stops += 1;
             }
             assert!(stops > 40, "{stops}");
+            fs::remove_dir_all(&root).unwrap();
+        }
+    }
+
+    /// The archive unpacked in `from` once more unpacked over the folder `to`.
+    fn unpack(from: &Path, to: &Path) {
+        for (name, bytes) in tree(from) {
+            match bytes {
+                Some(bytes) => {
+                    fs::create_dir_all(to.join(&name).parent().unwrap()).unwrap();
+                    fs::write(to.join(&name), bytes).unwrap();
+                }
+                None => fs::create_dir_all(to.join(&name)).unwrap(),
+            }
+        }
+    }
+
+    /// The second review's A: an archive unpacked over an update broken off, the old version's or the
+    /// new one's, is a player's own way to mend it. The start refused it all the same, and every later
+    /// update found "another" file in an old one's place.
+    #[test]
+    fn an_archive_unpacked_over_a_broken_off_update_mends_it() {
+        let archives =
+            std::env::temp_dir().join(format!("h3-update-archives-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&archives);
+        for program in [PROGRAM, OLD_PROGRAM] {
+            let [older, newer, third] = ["older", "newer", "third"].map(|name| archives.join(name));
+            package(&older, "0.1.0", OLD_PROGRAM, &OLDS);
+            package(&newer, "0.2.0", program, &NEWS);
+            package(
+                &third,
+                "0.1.5",
+                OLD_PROGRAM,
+                &["LICENSE.txt", "data/third.toml"],
+            );
+            let (root, old, new) = scratch_of("by-hand", program);
+            let before = tree(&old);
+            Update::of(&new, &old).unwrap().make().unwrap();
+            let after = tree(&old);
+            let (mut stops, mut halves) = (0, 0);
+            'moments: loop {
+                for (n, (archive, whole)) in (0..).zip([
+                    (&older, Some(&before)),
+                    (&newer, Some(&after)),
+                    (&third, None),
+                ]) {
+                    let shown = format!("{program}, {stops}, {}", archive.display());
+                    let (_, old, new) = scratch_of("by-hand", program);
+                    let update = Update::of(&new, &old).unwrap();
+                    if stopping(stops, || update.make()).is_some() {
+                        break 'moments;
+                    }
+                    let half = half(&old, &old.join(WORK));
+                    halves += u32::from(half);
+                    if whole.is_none() && !half {
+                        // A third version unpacked over a whole install: what is left of the one
+                        // before is in no list then, as without any update.
+                        continue;
+                    }
+                    unpack(archive, &old);
+                    // By the start of the program there, or by the next update alone.
+                    if (stops + n) % 2 == 0 {
+                        assert_eq!(left(&old), Ok(()), "{shown}");
+                        assert!(!is_there(&old), "{shown}");
+                        let there = tree(&old);
+                        for (name, bytes) in tree(archive) {
+                            assert_eq!(there.get(&name), Some(&bytes), "{shown}");
+                        }
+                        // With nothing of the other version beside it.
+                        if let Some(whole) = whole.filter(|_| half) {
+                            assert_eq!(&there, whole, "{shown}");
+                        }
+                    }
+                    let update =
+                        Update::of(&new, &old).unwrap_or_else(|why| panic!("{shown}: {why}"));
+                    assert_eq!(update.make(), Ok(None), "{shown}");
+                    let there = tree(&old);
+                    for (name, bytes) in &after {
+                        assert_eq!(there.get(name), Some(bytes), "{shown}");
+                    }
+                }
+                // The second time around each kind of moment is enough.
+                stops += if program == PROGRAM { 1 } else { 5 };
+            }
+            assert!(halves > 15, "{halves}");
+            fs::remove_dir_all(&root).unwrap();
+            fs::remove_dir_all(&archives).unwrap();
+        }
+    }
+
+    /// Another file than the old one in its place: the old one comes back.
+    #[test]
+    fn a_file_put_in_an_old_one_s_place_gives_way() {
+        for at in ["README.txt", "data/packs/base/core.toml", FILES] {
+            let (root, old, new) = scratch("place");
+            let before = tree(&old);
+            stopped(&Update::of(&new, &old).unwrap(), at);
+            assert!(old.join(WORK).join(OLD).join(at).is_file());
+            fs::write(old.join(at), "another build's").unwrap();
+            assert!(left(&old).unwrap_err().contains("broken off"));
+            // Stopped while it is put back, and another put there once more.
+            for stops in 0.. {
+                if stopping(stops, || back(&old, &old.join(WORK))).is_some() {
+                    break;
+                }
+                if old.join(WORK).join(OLD).join(at).is_file() && stops % 5 == 0 {
+                    fs::write(old.join(at), "a third one").unwrap();
+                }
+            }
+            Update::of(&new, &old).unwrap();
+            assert_eq!(tree(&old), before, "{at}");
+            fs::remove_dir_all(&root).unwrap();
+        }
+    }
+
+    /// The program that runs just now may be one of those the archive put there: Windows removes no file
+    /// that is open.
+    #[cfg(unix)]
+    #[test]
+    fn a_file_that_is_the_old_one_again_is_not_touched() {
+        use std::os::unix::fs::MetadataExt as _;
+        for program in [PROGRAM, OLD_PROGRAM] {
+            let (root, old, new) = scratch_of("untouched", program);
+            let before = tree(&old);
+            stopped(&Update::of(&new, &old).unwrap(), FILES);
+            let place = |name: &str| old.join(name);
+            let names = [OLD_PROGRAM, "README.txt"];
+            for name in names {
+                fs::copy(old.join(WORK).join(OLD).join(name), place(name)).unwrap();
+            }
+            let files = || names.map(|name| place(name).metadata().unwrap().ino());
+            let there = files();
+            assert_eq!(clean(&old), Ok(true));
+            assert_eq!(files(), there, "{program}");
+            assert_eq!(tree(&old), before);
+            fs::remove_dir_all(&root).unwrap();
+        }
+    }
+
+    /// The second review's D: the lists were found behind a sentence that no version could ever have
+    /// changed. What stands here is what 0.1.0 and any later version write: not to be changed with the
+    /// program's constants.
+    #[test]
+    fn a_work_left_by_another_version_is_read_by_its_lists_alone() {
+        let list = |version: &str, more: &str| {
+            format!(
+                "The files of a package of an unofficial rules engine for Heroes III, form 1\n\
+                 version {version}\ntarget x86_64-test\nprogram hommage\nfile FILES.txt\n\
+                 file hommage\nfile {more}\n"
+            )
+        };
+        let (new, old) = (list("0.3.0", "new.txt"), list("0.2.0", "old.txt"));
+        for text in [
+            format!("Other words, in lines of their own.\r\nMore.\r\n\r\n{new}\n{old}"),
+            format!("{new}\nWords between them.\nversion 9\n\n{old}\nAnd after them.\n"),
+            format!("{new}\n\n{old}\n\n").replace('\n', "\r\n"),
+        ] {
+            let (root, _, _) = scratch("words");
+            let dir = root.join("install");
+            let work = dir.join("update.part");
+            for (file, holds) in [
+                ("update.part/about-this-update.txt", text.as_str()),
+                ("update.part/new/hommage", "0.3.0"),
+                ("update.part/new/FILES.txt", &new),
+                ("update.part/old/old.txt", "0.2.0"),
+                ("FILES.txt", &old),
+                ("hommage", "0.2.0"),
+                ("new.txt", "0.3.0"),
+            ] {
+                let file = dir.join(file);
+                fs::create_dir_all(file.parent().unwrap()).unwrap();
+                fs::write(file, holds).unwrap();
+            }
+            assert_eq!(
+                before(&dir).map(|old| old.named()),
+                Some("0.2.0".to_owned())
+            );
+            assert!(left(&dir).unwrap_err().contains("broken off"));
+            assert_eq!(clean(&dir), Ok(true), "{text}");
+            assert!(!work.exists());
+            let names: Vec<PathBuf> = tree(&dir).into_keys().collect();
+            assert_eq!(
+                names,
+                ["FILES.txt", "hommage", "old.txt"].map(PathBuf::from)
+            );
+            assert_eq!(fs::read_to_string(dir.join("hommage")).unwrap(), "0.2.0");
+            fs::remove_dir_all(&root).unwrap();
+        }
+        // None in it, or one of a later form: told, and nothing touched.
+        let (root, old, new) = scratch("words");
+        stopped(&Update::of(&new, &old).unwrap(), "README.txt");
+        let about = old.join(WORK).join(ABOUT);
+        for text in [
+            "Nothing.",
+            &list("0.3.0", "new.txt").replace("form 1", "form 2"),
+        ] {
+            fs::write(&about, text).unwrap();
+            let before = tree(&old);
+            let why = Update::of(&new, &old).unwrap_err();
+            assert!(why.contains("a newer version"), "{why}");
+            assert_eq!(tree(&old), before);
+        }
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Set for this test's own program when the test of a running one starts it.
+    const RUNS: &str = "H3_UPDATE_TEST";
+
+    #[test]
+    fn a_program_that_waits() {
+        // An adapter's ambient input.
+        if std::env::var_os(RUNS).is_some() {
+            println!("runs");
+            let _ = io::stdin().read_to_string(&mut String::new());
+        }
+    }
+
+    /// The second review's E: a program of another name stayed as the old version, with the new one's
+    /// data beside it, and nobody said so.
+    #[test]
+    fn a_program_of_another_name_is_told_and_stops_the_update_while_it_runs() {
+        use std::process::{Command, Stdio};
+        for program in [PROGRAM, OLD_PROGRAM] {
+            let (root, old, new) = scratch_of("renamed", program);
+            let update = Update::of(&new, &old).unwrap();
+            assert_eq!(update.renamed(), None);
+            let play = old.join("My Heroes.exe");
+            // This test's own program, which is one to the system.
+            fs::remove_file(old.join(OLD_PROGRAM)).unwrap();
+            let (told, strays) = update.renamed().unwrap();
+            assert!(
+                told.contains("was not there") && !told.contains('?'),
+                "{told}"
+            );
+            assert!(strays.is_empty());
+            fs::copy(std::env::current_exe().unwrap(), &play).unwrap();
+            let (told, strays) = update.renamed().unwrap();
+            for word in [
+                OLD_PROGRAM,
+                "(My Heroes.exe?)",
+                "still the old version",
+                &format!("from now on start {program}"),
+            ] {
+                assert!(told.contains(word), "{word}: {told}");
+            }
+            assert_eq!(strays, std::slice::from_ref(&play));
+
+            let mut runs = Command::new(&play)
+                .args([
+                    "--exact",
+                    "--nocapture",
+                    "update::tests::a_program_that_waits",
+                ])
+                .env(RUNS, "1")
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .spawn()
+                .unwrap();
+            let mut said = io::BufReader::new(runs.stdout.take().unwrap());
+            let mut line = String::new();
+            while !line.contains("runs\n") {
+                line.clear();
+                assert!(io::BufRead::read_line(&mut said, &mut line).unwrap() > 0);
+            }
+            let before = tree(&old);
+            let why = update.make().unwrap_err();
+            assert!(
+                why.contains("My Heroes.exe") && why.contains("runs just now"),
+                "{why}"
+            );
+            assert_eq!(tree(&old), before);
+            drop(runs.stdin.take());
+            assert!(runs.wait().unwrap().success());
+
+            assert_eq!(update.make(), Ok(None));
+            assert!(play.is_file() && old.join(program).is_file());
             fs::remove_dir_all(&root).unwrap();
         }
     }
