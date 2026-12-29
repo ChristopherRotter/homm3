@@ -147,6 +147,6 @@ count "$report" " ms: a walk of [0-9]+ tiles, [0-9]+ steps taken, stopped, " 2
 # the pile taken from beside, the first step of each walk its own command's.
 journal=$work/data/whole/1.journal
 count "$journal" '"command":"0 walk 0 ' 4
-count "$journal" '"command":"0 answer walk stop"' 2
+count "$journal" '"command":"0 answer stop"' 2
 count "$journal" '"command":"system for 0 step"' 12
 exit "$failed"

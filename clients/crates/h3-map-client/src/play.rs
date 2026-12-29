@@ -3274,9 +3274,13 @@ pub(crate) fn view_ready(online: &mut crate::remote::Online) -> Result<bool, Str
 /// design-m8 §8.23): once the game runs (a player acting in it), in another player's turn at once
 /// (the view waits through it), in its own once its turn came (`in_turn`: its `GameTurn` told,
 /// as T5a waited for), never before the game started (a creator's seat before the others joined).
+/// A walk of the seat's under way as it is taken again is walked out first (E24 L7: the server's
+/// to finish, a moment's; the view begins with the hero standing).
 fn view_opens(view: Option<&GameObservation>, in_turn: bool, player: PlayerId) -> bool {
     let acting = view.and_then(|v| v.players.iter().position(|p| p.acting));
+    let walks = view.is_some_and(|v| matches!(v.decision, Some(Decision::Walk { .. })));
     match acting {
+        _ if walks => false,
         Some(p) if p == player.index() => in_turn,
         Some(_) => true,
         None => false,
@@ -5123,6 +5127,12 @@ pub(crate) mod tests {
         assert!(view_opens(Some(&view), false, blue));
         assert!(view_opens(Some(&view), true, red));
         assert!(!view_opens(Some(&view), false, red));
+        // Taken again in mid-walk: once its hero stands (E24 L7).
+        let walks = GameObservation {
+            decision: Some(Decision::Walk { hero: 0 }),
+            ..view.clone()
+        };
+        assert!(!view_opens(Some(&walks), true, red));
         let mut before = view.clone();
         before.players.iter_mut().for_each(|p| p.acting = false);
         assert!(!view_opens(Some(&before), false, blue) && !view_opens(None, true, red));

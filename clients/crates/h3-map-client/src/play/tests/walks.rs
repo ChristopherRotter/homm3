@@ -20,7 +20,6 @@ use crate::window::Session as _;
 /// Red's hero with a clear way east, Blue's out of its sight.
 const TWO: &str = "size = 36\nterrain = \"grass\"\n\
     heroes = [{ at = [5, 5], class = 2 }, { at = [30, 30], owner = 1 }]\n\
-    towns = [{ at = [25, 8], faction = 0, owner = 0 }, { at = [31, 20], faction = 0, owner = 1 }]\n\
     view = [0, 0, 0]\n";
 
 /// The tiles east of `at` up to the column `x`.
@@ -142,4 +141,29 @@ fn a_server_steps_a_walk_on_its_clock_and_its_stop_is_not_waited_for() {
     assert_eq!(column(&viewed), 9);
     let refused = viewed.hot.play(red, GameCommand::EndTurn {}).unwrap();
     assert_eq!(refused, None);
+}
+
+#[test]
+fn a_server_s_turn_that_runs_out_in_a_walk_ends_it_where_the_hero_stands() {
+    let file = MapFile::new("walks-late", TWO);
+    let (mut online, _blue, host) = uploaded_pair("walks-late", &file.0, Some(60_000));
+    let red = PlayerId::new(0);
+    let (ours, at) = hero(&online, red);
+    let rules = host_rules();
+    let map = PathBuf::from("game 1");
+    let mut kept = Kept::default();
+    let mut viewed = online_view(&mut online, (&map, &rules), (red, 0), &mut kept);
+    host.elapse(1, 0);
+    host.elapse(1, 59_800);
+    let refused = viewed.walk_off(59_800, (ours, east(at, 11)), 150).unwrap();
+    assert_eq!(refused, None);
+    let read = viewed.last_told();
+    host.elapse(1, 59_950);
+    assert!(matches!(looked(&mut viewed, read), Strode::On(_)));
+    let read = viewed.last_told();
+    host.elapse(1, 60_100);
+    assert_eq!(looked(&mut viewed, read), Strode::Over);
+    assert_eq!((column(&viewed), viewed.decision()), (7, None));
+    // Its turn is over: the view's.
+    assert!(!viewed.tick(60_110).unwrap());
 }
