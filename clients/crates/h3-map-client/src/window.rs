@@ -2905,7 +2905,8 @@ pub(crate) fn reported(
             // as an answer (its offer the server's) and closed with it, no box.
             if replay.level_asked().is_none()
                 && let Some((hero, level)) = replay.level_open()
-                && let id = opened::leveler(&start, &ids, &opened, hero)
+                && let id =
+                    opened::leveler(&start, &ids, &opened, hero).filter(|_| defending.is_none())
                 && !s.level_open(id, level)
             {
                 let of = (hero, id, level);
@@ -5873,7 +5874,9 @@ pub(crate) fn reported(
             // humans' battle), answered through its seat: its next the engine's next decision.
             let held = s.held_level().map(|(_, colour)| colour);
             // The server's default took it first at its time's run-out (E24 M8 T6b3): not sent.
-            let id = opened::leveler(&start, &ids, &opened, asked.hero);
+            // (A defended battle's is the viewer's hero's; its key names the other's walker.)
+            let id =
+                opened::leveler(&start, &ids, &opened, asked.hero).filter(|_| defending.is_none());
             let late = s.online() && held.is_none() && !s.level_open(id, asked.level);
             let refused = if late {
                 Some("its time ran out: the server's default took it".to_owned())

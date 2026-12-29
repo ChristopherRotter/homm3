@@ -854,7 +854,7 @@ struct Kept {
     /// clock when play first read it (E24 M8 T5c1, design-m8 §8.31: a server's time left counts
     /// down from its receipt).
     clocked: (u32, u64),
-    /// The day of the viewer's last battle, and the number of the message that told the clock a
+    /// The day of the last battle in the viewer's own turn, and the number of the message that told the clock a
     /// screen's word was said for (E24 M8, design-m8 §8.68: [`window::Session::begun`]).
     fought: Option<u32>,
     worded: u32,
@@ -1448,7 +1448,7 @@ where
             return None;
         }
         let seat = self.hot.battle_at(self.player, battle)?;
-        self.kept.fought = self.day();
+        self.kept.fought = self.day().filter(|_| !self.waits);
         if self.hot.online() {
             // A server's turn's timer runs on through the viewer's battle (E24 M8 T6a, design-m8
             // §8.35; SRV-Q31: against monsters, its end the computer's): the session's clock not
@@ -1465,7 +1465,7 @@ where
     }
 
     fn hidden_battle(&mut self, now: u64) -> bool {
-        self.kept.fought = self.day();
+        self.kept.fought = self.day().filter(|_| !self.waits);
         // MCL-Q75 (b), as a shown one's ([`window::Session::battle`]).
         let holds = !self.hot.online();
         if holds {
