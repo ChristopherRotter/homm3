@@ -458,6 +458,21 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - `BattleSetup.human` and `.difficulty` change the computer's automatic choices (the turrets, the automatic Ballista, the moat avoidance; ADR-0023 point 7): the batch sets `human = [true, true]` for every episode (ADR-0025 point 6) and masks Retreat and Surrender out (point 7); `BattleEnv` and the single-env C functions stay as they are (replays and the battle benchmarks use escapes).
 - `verify --scope ai` skips the golden replays (their crate `h3-cli` is the battle lane's) and the battle benchmarks: after a change to `h3-sim` run `cargo xtask determinism` and `cargo xtask bench-check --workload random-rollouts-full` too.
 - `verify --scope ai`'s clippy lints only the crates the lane owns whole (`h3-sim`, `h3-ffi`), not `h3-cli` (its `src/ai/` is ours) nor `h3-game`: after a change there run `cargo clippy -p h3-cli -p h3-game --all-targets -- -D warnings` before the PR (E31 T4e2: a collapsible `if` in `ai/trace.rs` failed CI's gates).
+- **The goals' env** (E13 T3, `h3_sim::goals::GoalEnv`) plays on `Host::next_or_ask`, whose order of
+  seats `Host::next` shares: change the one and both change, or the first row is no longer the fair
+  player's game. A difficulty is a number from 0: **Hard is 2**, 3 is Expert, where the computer has
+  more gold, movement and starting goods, so the same policy scores 0.19 there and 0.57 at Hard; name
+  the difficulty beside every score.
+- **A second clone of `GameState` compiled in `h3-sim`** takes the first out of
+  `AdventureEnv::fork`'s body: +3 to +5 % on the adventure lane's `fork-*` workloads with nothing of
+  theirs changed (E13 T4; seen only once another module had moved the code units). `GoalEnv::fork` is
+  `#[inline]` for it, so its callers' crates hold that copy; keep any other clone of a game in this
+  crate the same way, and run `fork-rewards-36` after adding one.
+- **The goal observation** (E13 T4, `goals/observation.rs`) reads the player's observation, never the
+  state: a new column from anywhere else fails `two_games_alike_to_a_player_are_seen_alike` at best
+  and leaks at worst. The fair player's numbers hold sentinels (a lost fight is about −1 000 000 000):
+  a new one of them gets a flag, not the raw number. A changed column raises
+  `GOAL_OBSERVATION_VERSION`.
 - **The env's computer seats** (E31 T5c, `AdventureEnv::with_computers`): the env plays them
   inside `step`, `reset` and its build (`settle`), so a step can span a computer's whole turn and
   a reset its start: their commands are the step's events and journal (a recorder of a game's start

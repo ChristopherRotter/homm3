@@ -20,15 +20,14 @@ resumes (the epic file); its tasks are cut then. It can: E31 is done.
 its tasks' history in `QUEUE-ARCHIVE.md` and `E31-archive.md`, their records in `E31-log.md`.
 
 **E13** (the adventure agent, `docs/epics/E13-adventure-ai.md`, AI-Q105) is **in progress**: increment 1,
-the goals' environment, T1 and T2 done (`E13-log.md`); each task's scope is in the epic file.
+the goals' environment, T1 to T4 done (`E13-log.md`); each task's scope is in the epic file.
 
-- **T3** — the game as an environment in `h3-sim` (ADR-0034 point 5): one game played from question to
-  question by `choose_or_ask`, the learner's seats and the computer's (`Variant::Fair` alone), the
-  learner's marked human, every battle the fair system actor's, the day limit, the result. Read:
-  ADR-0034, `E13-log.md` T2, `h3_sim::computer`'s `Host`, `TRAPS.md` "The computer player (E31)", its
-  goal question. Done when: a game of the first row is the host's game command for command, a game forked
-  at a question goes on alike, and the questions a game are counted.
-- **T4 to T8** in the epic file, in order. Then increment 2, the first training run.
+- **T5** — the reward, the potential and its weights (ADR-0034 point 7), and the batch of many
+  `h3_sim::goals::GoalEnv` (point 5): automatic reset, threads that never change play, a bench workload
+  in `benches/ai/`. Read: ADR-0034, ADR-0025 points 1 to 4, `E13-log.md` T3 and T4, `h3_sim::batch` and
+  its `pool`, `TRAPS.md` "Environment". Done when: a batch plays each game as its `GoalEnv` alone does,
+  whatever the threads, and the workload has its baseline.
+- **T6 to T8** in the epic file, in order. Then increment 2, the first training run.
 - **E25's increment 11** (expert iteration) stays paused.
 
 - **Left over from E31** (small, no order; each its own small pull request; the stubs handed on
@@ -63,14 +62,21 @@ the goals' environment, T1 and T2 done (`E13-log.md`); each task's scope is in t
 
 ## Inbox
 
-- 2026-12-28 (the rmg lane, E30 T7a and T7b, `e30/verdict`; **a finding of about 10 000 fair games, no hurry**;
-  `docs/epics/E30-log-verdict.md`): **the fair player (policy version 43) gives a refused command** in three games:
-  `MoveHero` with a path of one step, refused `NotNeighbour { step: 0 }` (`base:faithful`, Normal). The smallest, S,
-  15 times from day 55, the first `HeroId(1)` to (10, 14, 0):
-  `h3 rmg generate --out s1009.h3m --preset sod:default --seed 1009 --size s --levels 2 --water none --humans none
-  --players 2 --computers 0`, then `h3 ai sweep s1009.h3m --days 112 --profiles base:faithful --difficulties 1
-  --seed 11 --out <folder>`. The game goes on by the system's step. (The first mover's loss that stood here was this
-  lane's own error: T7b.)
+- 2026-12-29 (the rmg lane, E30 T7a, T7b and T7d, `e30/verdict`; **a fault, no hurry: 13 of about 22 000 fair games**;
+  `docs/epics/E30-log-verdict.md`, "T7d", 4): **the fair player's walk goes on from a Dimension Door it did not cast.**
+  Its path has a Door's leg (`DOOR`) to **the other level** or **from a boat onto land**; `target` in
+  `computer/walk/door.rs` takes only nodes on the hero's level and in its boat state, gives none, `door` answers `On`,
+  and the walk gives `MoveHero` to the leg's end: refused, `NotNeighbour { step: 0 }`. Policy 43, `base:faithful`,
+  Normal; all 70 refusals of the verdict's ten games are this, traced. `leap` in `search/jumps.rs` tests a leg's columns
+  and rows alone. Not looked at: how a leg reaches the other level, what the original does there, the faithful player.
+  - The smallest, 3 seconds, S, day 107, `HeroId(1)` at (6, 12, 1) to (14, 9, 0): `h3 rmg games --out <folder>
+    --generators sod:default --same-town true --size s --seed 10099 --maps 1 --first-game 4 --games 1`; the result
+    file's `note` has the refusal, the pair's second game (colours swapped) is the one.
+  - From a boat, M, day 63, `HeroId(2)` at (23, 33, 0) to (27, 37, 0): the same with `--size m --seed 10000 --first-game
+    3`. The most, 47 from day 178, XL: `--generators sod:fair --size xl --seed 10001 --first-game 0 --days 224`.
+  - The others (generator, size, seed, pair, day): original M 10037, 2, 71; original M 10171, 1, 93; `sod:default` M
+    10069, 0, 101; `sod:fair` M 10069, 1, 100; `sod:fair` M 10141, 2, 101; original XL 10006, 0, 175; `sod:default` XL
+    10018, 0, 141. T7a and T7b had three more, not traced (S seed 1009 from day 55, 15 times).
 
 - 2026-12-28 (the map client lane, E24 M8, MCL-Q189 (a); **for you to know, nothing to do**): `MoveHero` now takes a path
   whose last step alone is not paid and sets the hero's points to 0 (ADV-MOV-006). The computer's play is unchanged:

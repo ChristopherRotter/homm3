@@ -10,6 +10,11 @@
 #   0004afa10a7337099056e6fd776fc2fb40f9f732b6d52133fcc20b962b882972 Data/HotA_lng.lod
 #   3797f706f5a9aa7a3e8f0309f3d19823f28992ae656f5e6a89eeb7a35dc52847 Data/HotA.lod
 
+# HT-31: HotA's largest map, G (252 by 252; H is 180, XH 216). Original data: HotA.dat, mapsize0
+# names three sizes past the game's XL. Code reading: HotA.dll's map list steps its size filter by
+# 36 and ends it at 252 (0x1017FE20). Its map format is not read yet (E34 M3).
+largest_map = 252
+
 # ADV-MOV-001 (HT-27): the step costs of HotA's two terrains, plain and with Basic, Advanced and
 # Expert Pathfinding. Original data: HotA.dat, terrain10 and terrain11, "Step costs". HotA's changes
 # to the game's own terrains and to Pathfinding are a rule of its edition (HT-56, E34 M4).
@@ -543,6 +548,470 @@ name = "Warehouse of Gold"
 visit = "enter"
 from_above = false
 water_wheel = { resource = "base:gold", first = 2000, later = 2000 }
+
+# HT-22: HotA's other objects; what each visit does is gapfill.toml's [[object]].
+
+# original class 144 subclass 0
+[[object_type]]
+# not built yet (HTA-STUB-9): an army of mixed factions loses no morale for it until the next day
+id = "temple_of_loyalty"
+name = "Temple of Loyalty"
+visit = "enter"
+from_above = false
+empty = {}
+
+# original class 144 subclass 1
+[[object_type]]
+# not built yet (HTA-STUB-9): turns a hero's creatures into Skeletons, as Necropolis's building
+id = "skeleton_transformer"
+name = "Skeleton Transformer"
+visit = "enter"
+from_above = false
+empty = {}
+
+# original class 144 subclass 2
+[[object_type]]
+id = "colosseum_of_the_magi"
+name = "Colosseum of the Magi"
+visit = "enter"
+from_above = false
+kind_mark = true
+gift = { gives = { choice = { skills = ["power", "knowledge"], amount = 2 } } }
+
+# original class 144 subclass 3
+[[object_type]]
+# not built yet (HTA-STUB-9): once a week the hero's points left go for 1000 more the next day
+id = "watering_place"
+name = "Watering Place"
+visit = "enter"
+from_above = false
+empty = {}
+
+# original class 144 subclass 4
+[[object_type]]
+id = "mineral_spring"
+name = "Mineral Spring"
+visit = "enter"
+from_above = false
+kind_mark = true
+bonus = { mark = 17, luck = 1, points = 600 }
+
+# original class 144 subclass 5
+[[object_type]]
+# not built yet (HTA-STUB-9): one of the hero's secondary skills, drawn, a level up, once for each hero
+id = "hermits_shack"
+name = "Hermit's Shack"
+visit = "enter"
+from_above = false
+empty = {}
+
+# original class 144 subclass 6
+[[object_type]]
+id = "gazebo"
+name = "Gazebo"
+visit = "enter"
+from_above = false
+kind_mark = true
+gift = { gives = { experience = 2000 }, prices = [{ "base:gold" = 1000 }] }
+
+# original class 144 subclass 7
+[[object_type]]
+# not built yet (HTA-STUB-9): buys a hero's artifacts but Spell Scrolls, at seven Marketplaces
+id = "junkman"
+name = "Junkman"
+visit = "enter"
+from_above = false
+empty = {}
+
+# original class 144 subclass 8
+[[object_type]]
+id = "derrick"
+name = "Derrick"
+visit = "enter"
+from_above = false
+water_wheel = { resource = "base:gold", first = 500, later = 1000 }
+
+# original class 144 subclass 9
+[[object_type]]
+# not built yet (HTA-STUB-9): turns mercury, sulfur, crystal and gems into one another, one for one
+id = "warlocks_lab"
+name = "Warlock's Lab"
+visit = "enter"
+from_above = false
+empty = {}
+
+# original class 144 subclass 10
+[[object_type]]
+# not built yet (HTA-STUB-9): each week 500 gold or 5 sulfur, one as likely as the other, to its first visitor
+id = "prospector"
+name = "Prospector"
+visit = "enter"
+from_above = false
+empty = {}
+
+# original class 144 subclass 11
+[[object_type]]
+# not built yet (HTA-STUB-9): a step from Wasteland costs the hero 75 until the week's end
+id = "trailblazer"
+name = "Trailblazer"
+visit = "enter"
+from_above = false
+empty = {}
+
+# original class 144 subclass 12
+[[object_type]]
+# not built yet (HTA-STUB-9): once 300 to 500 gold in hundreds (50 %), or 3 to 5 Gremlins or Kobolds (25 % each)
+id = "trapper_lodge"
+name = "Trapper Lodge"
+visit = "enter"
+from_above = false
+empty = {}
+
+# original class 145 subclass 0
+[[object_type]]
+# not built yet (HTA-STUB-9): 4 to 6 Master Genies for hire; gone when all are hired
+id = "ancient_lamp"
+name = "Ancient Lamp"
+visit = "neighbour"
+from_above = true
+empty = {}
+
+# original class 145 subclass 1
+[[object_type]]
+id = "sea_barrel"
+name = "Sea Barrel"
+visit = "neighbour"
+from_above = true
+find = { draws = [{ chance = 20, holds = "nothing" }, { chance = 80, holds = { resources = { amount = [3, 6], resources = ["base:mercury", "base:sulfur", "base:crystal", "base:gems"] } } }], leaves = true }
+
+# original class 145 subclass 2
+[[object_type]]
+id = "jetsam"
+name = "Jetsam"
+visit = "neighbour"
+from_above = true
+find = { draws = [{ chance = 25, holds = "nothing" }, { chance = 25, holds = { fixed = { resources = { "base:ore" = 5 } } } }, { chance = 25, holds = { fixed = { resources = { "base:ore" = 5, "base:gold" = 200 } } } }, { chance = 25, holds = { fixed = { resources = { "base:ore" = 10, "base:gold" = 500 } } } }], leaves = true }
+
+# original class 145 subclass 3
+[[object_type]]
+# not built yet (HTA-STUB-9): 30 to 60 spell points in tens, half of those past the hero's maximum; gone then
+id = "vial_of_mana"
+name = "Vial of Mana"
+visit = "neighbour"
+from_above = true
+empty = {}
+
+# original class 146 subclass 0
+[[object_type]]
+# not built yet (HTA-STUB-9): Navigation and two drawn skills taught or a level up, 2000 gold each
+id = "seafaring_academy"
+name = "Seafaring Academy"
+visit = "neighbour"
+from_above = false
+empty = {}
+
+# original class 146 subclass 1
+[[object_type]]
+# not built yet (HTA-STUB-9): the hero sees 2 tiles further until the week's end
+id = "observatory"
+name = "Observatory"
+visit = "neighbour"
+from_above = false
+empty = {}
+
+# original class 146 subclass 2
+[[object_type]]
+# not built yet (HTA-STUB-9): creatures given up for spell points, up to four times the hero's maximum
+id = "altar_of_mana"
+name = "Altar of Mana"
+visit = "neighbour"
+from_above = false
+empty = {}
+
+# original class 146 subclass 3
+[[object_type]]
+# not built yet (HTA-STUB-9): takes the hero to a town of his side
+id = "town_gate"
+name = "Town Gate"
+visit = "neighbour"
+from_above = false
+empty = {}
+
+# original class 146 subclass 4
+[[object_type]]
+# not built yet (HTA-STUB-9): 25 Haspids guard the Horn of the Abyss, once
+id = "ancient_altar"
+name = "Ancient Altar"
+visit = "neighbour"
+from_above = false
+empty = {}
+
+# original class 87 subclass 1
+[[object_type]]
+# not built yet (HTA-STUB-9): sells an Airship, which crosses land and water
+id = "airship_yard"
+name = "Airship Yard"
+visit = "enter"
+from_above = false
+empty = {}
+
+# original class 35 subclass 1
+[[object_type]]
+# not built yet (HTA-STUB-9): upgrades creatures of levels 1 to 5 for twice their gold
+id = "small_hill_fort"
+name = "Hill Fort"
+visit = "enter"
+from_above = false
+empty = {}
+
+# original class 58 subclass 1
+[[object_type]]
+id = "observation_tower"
+name = "Observation Tower"
+visit = "enter"
+from_above = false
+reveal_area = { radius = 20 }
+
+# original class 62 subclass 1
+[[object_type]]
+id = "hero_camp"
+name = "Hero Camp"
+visit = "neighbour"
+from_above = false
+prison = {}
+
+# original class 88 subclass 3
+[[object_type]]
+id = "shrine_of_magic_mystery"
+name = "Shrine of Magic Mystery"
+visit = "enter"
+from_above = false
+kind_mark = true
+shrine = { level = 4 }
+
+# original class 106 subclass 1
+[[object_type]]
+id = "cannon_yard"
+name = "Cannon Yard"
+visit = "enter"
+from_above = false
+war_machine_factory = { machines = ["cannon"] }
+
+# original class 212 subclass 1001
+[[object_type]]
+# not built yet (HTA-STUB-9): once 1500 to 4000 gold in steps of 500 and a treasure or minor artifact, for 3 morale until the next battle
+id = "grave"
+name = "Grave"
+visit = "enter"
+from_above = true
+empty = {}
+
+# ADV-TEL-001 (HT-25): the monoliths' new channels; an original subclass is one.
+
+# original class 43 subclass 8
+[[object_type]]
+id = "monolith_entrance_8"
+name = "Monolith One Way Entrance 8"
+visit = "enter"
+from_above = false
+monolith = { channel = 8, way = "entrance" }
+
+# original class 43 subclass 9
+[[object_type]]
+id = "monolith_entrance_9"
+name = "Monolith One Way Entrance 9"
+visit = "enter"
+from_above = false
+monolith = { channel = 9, way = "entrance" }
+
+# original class 43 subclass 10
+[[object_type]]
+id = "monolith_entrance_10"
+name = "Monolith One Way Entrance 10"
+visit = "enter"
+from_above = false
+monolith = { channel = 10, way = "entrance" }
+
+# original class 43 subclass 11
+[[object_type]]
+id = "monolith_entrance_11"
+name = "Monolith One Way Entrance 11"
+visit = "enter"
+from_above = false
+monolith = { channel = 11, way = "entrance" }
+
+# original class 44 subclass 8
+[[object_type]]
+id = "monolith_exit_8"
+name = "Monolith One Way Exit 8"
+visit = "enter"
+from_above = false
+monolith = { channel = 8, way = "exit" }
+
+# original class 44 subclass 9
+[[object_type]]
+id = "monolith_exit_9"
+name = "Monolith One Way Exit 9"
+visit = "enter"
+from_above = false
+monolith = { channel = 9, way = "exit" }
+
+# original class 44 subclass 10
+[[object_type]]
+id = "monolith_exit_10"
+name = "Monolith One Way Exit 10"
+visit = "enter"
+from_above = false
+monolith = { channel = 10, way = "exit" }
+
+# original class 44 subclass 11
+[[object_type]]
+id = "monolith_exit_11"
+name = "Monolith One Way Exit 11"
+visit = "enter"
+from_above = false
+monolith = { channel = 11, way = "exit" }
+
+# original class 45 subclass 8
+[[object_type]]
+# not built yet (HTA-STUB-9): it stands on water, where a game's build refuses a teleporter (ADV-QUIRK-44)
+id = "monolith_two_way_8"
+name = "Two Way Sea Portal 8"
+visit = "enter"
+from_above = false
+monolith = { channel = 8, way = "two_way" }
+
+# original class 45 subclass 9
+[[object_type]]
+id = "monolith_two_way_9"
+name = "Two Way Monolith 9"
+visit = "enter"
+from_above = false
+monolith = { channel = 9, way = "two_way" }
+
+# original class 45 subclass 10
+[[object_type]]
+id = "monolith_two_way_10"
+name = "Two Way Monolith 10"
+visit = "enter"
+from_above = false
+monolith = { channel = 10, way = "two_way" }
+
+# original class 45 subclass 11
+[[object_type]]
+id = "monolith_two_way_11"
+name = "Two Way Monolith 11"
+visit = "enter"
+from_above = false
+monolith = { channel = 11, way = "two_way" }
+
+# original class 45 subclass 12
+[[object_type]]
+id = "monolith_two_way_12"
+name = "Two Way Monolith 12"
+visit = "enter"
+from_above = false
+monolith = { channel = 12, way = "two_way" }
+
+# original class 45 subclass 13
+[[object_type]]
+id = "monolith_two_way_13"
+name = "Two Way Portal 13"
+visit = "enter"
+from_above = false
+monolith = { channel = 13, way = "two_way" }
+
+# original class 45 subclass 14
+[[object_type]]
+id = "monolith_two_way_14"
+name = "Two Way Portal 14"
+visit = "enter"
+from_above = false
+monolith = { channel = 14, way = "two_way" }
+
+# original class 45 subclass 15
+[[object_type]]
+id = "monolith_two_way_15"
+name = "Two Way Portal 15"
+visit = "enter"
+from_above = false
+monolith = { channel = 15, way = "two_way" }
+
+# original class 45 subclass 16
+[[object_type]]
+id = "monolith_two_way_16"
+name = "Two Way Portal 16"
+visit = "enter"
+from_above = false
+monolith = { channel = 16, way = "two_way" }
+
+# original class 45 subclass 17
+[[object_type]]
+id = "monolith_two_way_17"
+name = "Two Way Monolith 17"
+visit = "enter"
+from_above = false
+monolith = { channel = 17, way = "two_way" }
+
+# original class 45 subclass 18
+[[object_type]]
+id = "monolith_two_way_18"
+name = "Two Way Monolith 18"
+visit = "enter"
+from_above = false
+monolith = { channel = 18, way = "two_way" }
+
+# original class 45 subclass 19
+[[object_type]]
+id = "monolith_two_way_19"
+name = "Two Way Portal 19"
+visit = "enter"
+from_above = false
+monolith = { channel = 19, way = "two_way" }
+
+# original class 45 subclass 20
+[[object_type]]
+id = "monolith_two_way_20"
+name = "Two Way Portal 20"
+visit = "enter"
+from_above = false
+monolith = { channel = 20, way = "two_way" }
+
+# original class 45 subclass 21
+[[object_type]]
+# not built yet (HTA-STUB-9): it stands on water, where a game's build refuses a teleporter (ADV-QUIRK-44)
+id = "monolith_two_way_21"
+name = "Two Way Sea Portal 21"
+visit = "enter"
+from_above = false
+monolith = { channel = 21, way = "two_way" }
+
+# original class 45 subclass 22
+[[object_type]]
+# not built yet (HTA-STUB-9): it stands on water, where a game's build refuses a teleporter (ADV-QUIRK-44)
+id = "monolith_two_way_22"
+name = "Two Way Sea Portal 22"
+visit = "enter"
+from_above = false
+monolith = { channel = 22, way = "two_way" }
+
+# original class 45 subclass 23
+[[object_type]]
+# not built yet (HTA-STUB-9): it stands on water, where a game's build refuses a teleporter (ADV-QUIRK-44)
+id = "monolith_two_way_23"
+name = "Two Way Sea Portal 23"
+visit = "enter"
+from_above = false
+monolith = { channel = 23, way = "two_way" }
+
+# original class 45 subclass 24
+[[object_type]]
+# not built yet (HTA-STUB-9): it stands on water, where a game's build refuses a teleporter (ADV-QUIRK-44)
+id = "monolith_two_way_24"
+name = "Two Way Sea Portal 24"
+visit = "enter"
+from_above = false
+monolith = { channel = 24, way = "two_way" }
 
 # CPU-SIM-014: the hero classes' aggression (HCTRAITS.TXT).
 [class_aggression]

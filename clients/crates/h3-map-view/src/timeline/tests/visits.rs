@@ -551,6 +551,22 @@ fn the_record_player_passes_an_army_dialog_s_commands_to_a_level_up() {
     // The reward's box closed by Enter first, the offer in the level-up's dialog after it.
     assert!(entered < offered);
     assert_eq!(given.iter().filter(|a| **a == Action::Offer(0)).count(), 1);
+    // Two levels, one after the other: each its own answer (the first dialog took both, the second
+    // was never closed).
+    start.finds[0].levels = vec![level(2), level(3)];
+    let level_up = |offer| Command::Answer(Given::LevelUp { offer });
+    let commands = [
+        walk,
+        level_up(SkillOffer::First),
+        level_up(SkillOffer::Second),
+    ];
+    let r = rules(Bugs::Fixed);
+    let d = director::direct(r, &start, &commands, &[(4, 0)], Pace::default(), 9000).unwrap();
+    let given: Vec<Action> = d.actions.values().flatten().copied().collect();
+    let offered = given.iter().position(|a| *a == Action::Offer(0)).unwrap();
+    let ok = [Action::BoxKey(Key::Ok), Action::BoxKeyUp(Key::Ok)];
+    let taken = |n| [Action::Offer(n), ok[0], ok[1]];
+    assert_eq!(given[offered..], [taken(0), taken(1)].concat());
 }
 
 /// The loop's start of one walk east to `found`'s tile in play, the engine's treasury told as

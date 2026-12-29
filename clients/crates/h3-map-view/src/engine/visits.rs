@@ -2013,9 +2013,10 @@ impl Kept {
 /// a monster's first count of its word). Since E24 M5 T4c (design §5.28) `object_at` places the
 /// visit ([`Placed`]): the tile it is told on and whether the engine's walk stops one short of it
 /// too; live, a question's visit is from beside where it does (the engine's walk), a meeting's
-/// always, its tile the visited hero's (no object's entrance there: its object [`NO_OBJECT`]); a
-/// decision the view does not ask is its notice ([`Ask::Notice`]); a live visit to a town that
-/// tells nothing else shows the town screen's notice ([`Told::Notice`]).
+/// too and where its tile is the visited hero's with no object's entrance there (its object
+/// [`NO_OBJECT`]), not one on a teleporter's exit (E24 L1); a decision the view does not ask is its
+/// notice ([`Ask::Notice`]); a live visit to a town that tells nothing else shows the town screen's
+/// notice ([`Told::Notice`]).
 #[must_use]
 pub fn lay(
     visits: &[Visit],
@@ -2106,6 +2107,9 @@ fn laid(
             *skill = skill.saturating_add(more);
         }
     }
+    // A hero fought on a teleporter's exit from its entrance (E24 L1): the walk's end is there.
+    let exit = visit.battle.as_ref().and_then(|b| b.tile);
+    let exit = class[0] == HERO && exit.is_some_and(|t| t != visit.at);
     let blocks = match &told {
         // Live, a fight from beside where the engine's walk stops one short of the tile; told
         // where the walk stopped, not (E24 M5 T6a: a monster's zone entered). Since E24 M5 T6e3
@@ -2113,6 +2117,7 @@ fn laid(
         // map garrison's (design-m7 §7.106).
         Told::Fight { .. }
             if open.is_some()
+                || exit
                 || matches!(class[0], MONSTER | EVENT)
                 || GARRISONS.contains(&class[0]) =>
         {
@@ -2133,10 +2138,12 @@ fn laid(
         // A find's object left on the map visited from beside too (E24 L1: a class the game never
         // enters).
         Told::Find { taken, .. } => *taken || beside,
+        // A meeting from beside, but one on a teleporter's exit from its entrance (E24 L1), where the
+        // walk has ended (`visit_subterranean_gate` 0x4AA493 calls `visit_hero` from there).
         Told::Ask {
             ask: Ask::Notice(Notice::Meeting),
             ..
-        } => true,
+        } => beside || object == NO_OBJECT,
         // Live, from beside where the engine's walk stops one short of the tile (E24 M5 T4c).
         Told::Ask { .. } if open.is_some() => beside,
         Told::Ask { ask, .. } => ask.beside(),

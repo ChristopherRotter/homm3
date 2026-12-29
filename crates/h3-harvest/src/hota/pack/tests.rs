@@ -46,9 +46,11 @@ fn dat() -> Vec<u8> {
         "Waste\r\n",
         "# Step costs\r\n125 100 90 85",
     ];
+    let sizes: &[&str] = &[none, none, none, none, none, none, none, "A\r\nB\r\n"];
     build(&[
         ("terrain10", "", moor, None, &[]),
         ("terrain11", "", waste, None, &[]),
+        ("mapsize0", "", sizes, None, &[]),
         ("casrndname10", "", &[none, "Bay"], None, &[]),
         ("casrndname11", "", &[none, "Mill"], None, &[]),
     ])
@@ -113,8 +115,8 @@ fn refuses_a_file_that_is_not_as_expected() {
 }
 
 #[test]
-fn the_step_costs_are_checked() {
-    let ours = "[[terrain]]\nterrain = \"moor\"\ncost = 100\npathfinding = [95, 90, 85]\n\
+fn the_step_costs_and_the_largest_map_are_checked() {
+    let ours = "largest_map = 216\n[[terrain]]\nterrain = \"moor\"\ncost = 100\npathfinding = [95, 90, 85]\n\
                 [[terrain]]\nterrain = \"waste\"\ncost = 125\npathfinding = [100, 90, 85]\n";
     assert_eq!(check_adventure(&dat(), ours), Ok(()));
     let err = check_adventure(&dat(), &ours.replace("125", "150")).unwrap_err();
@@ -123,8 +125,12 @@ fn the_step_costs_are_checked() {
         "adventure.toml: `waste` costs [Some(150), Some(100), Some(90), Some(85)], HotA's \
          [Some(125), Some(100), Some(90), Some(85)]"
     );
+    assert_eq!(
+        check_adventure(&dat(), &ours.replace("216", "252")).unwrap_err(),
+        "adventure.toml: the largest map is Some(252), HotA's 216"
+    );
     let missing = check_adventure(&dat(), "").unwrap_err();
-    assert_eq!(missing.lines().count(), 2);
+    assert_eq!(missing.lines().count(), 3);
     assert!(
         check_adventure(&dat(), "x")
             .unwrap_err()

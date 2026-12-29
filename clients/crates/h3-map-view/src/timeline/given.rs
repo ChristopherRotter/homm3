@@ -10,7 +10,8 @@ use alloc::vec::Vec;
 
 use h3_map::model::Pos;
 
-use super::{Found, Loop, SeenHero, TownAfter, TownListed};
+use super::{Found, Loop, SeenHero, Sighted, TownAfter, TownListed};
+use crate::engine::{OPENED, REVISIT};
 use crate::finds::{Gain, Lists};
 use crate::live::{HeroStatus, Kingdom, KingdomHero, Live, LiveHero, Selected, Stack, Status};
 
@@ -38,9 +39,12 @@ pub struct Took {
 pub struct Leap {
     /// The exit's tile.
     pub to: Pos,
-    /// The tiles shown there, in a recording; the engine's come with the walk, the visit's own
-    /// ([`super::Move::revealed`]'s last).
+    /// The tiles shown there: a recording's; the engine's where no walk is under way any more (after
+    /// a battle, at Space's visit: the reveal after its `HeroTeleported`), else they come with the
+    /// walk, the visit's own ([`super::Move::revealed`]'s last).
     pub revealed: Vec<Pos>,
+    /// What else that reveal shows (the objects, heroes and boats there); none in a recording.
+    pub sighted: Sighted,
     /// A recording's hero's army there (a Whirlpool's losses, which the engine tells itself).
     pub army: [Option<Stack>; 7],
 }
@@ -64,7 +68,16 @@ impl Took {
                 let shown = shown.and_then(|tiles| tiles.iter().map(tile).collect());
                 let army = row.get("army").and_then(army);
                 let leap = to.zip(shown).zip(army);
-                leap.map(|((to, revealed), army)| (RECORDED, Leap { to, revealed, army }))
+                leap.map(|((to, revealed), army)| {
+                    let sighted = Sighted::default();
+                    let leap = Leap {
+                        to,
+                        revealed,
+                        sighted,
+                        army,
+                    };
+                    (RECORDED, leap)
+                })
             })
             .collect::<Option<_>>();
         let lit = (rows("quest_log").into_iter().flatten())
@@ -215,17 +228,20 @@ impl Loop {
     }
 
     /// Whether the Quest Log's button is lit after the visit told last, at `t`, where the visits
-    /// themselves say so (no host's: [`super::Loop::log_button`]).
+    /// themselves say so (no host's: [`super::Loop::log_button`]): a recording's by its millisecond;
+    /// a record's by the last log its session told up to that visit, the ones Space told so far
+    /// among them (their keys lie past every walk's: [`REVISIT`]).
     pub(super) fn logged(&self, t: u32) -> Option<bool> {
         let timed = self.took.lit.iter().rev().find(|(at, _)| *at <= t);
-        let walk = self.told.last().and_then(|&find| self.told_at(find));
-        let walked = || {
-            let mut logs = self.took.logs.iter().rev();
-            logs.find(|(w, _)| walk.is_some_and(|walk| *w <= walk))
+        let walks = self.told.iter().filter_map(|&find| self.told_at(find));
+        let walk = walks.filter(|&walk| walk < OPENED).max();
+        let past = |key: usize| match key.checked_sub(REVISIT) {
+            Some(revisit) => revisit < self.revisits,
+            None => key == OPENED || walk.is_some_and(|walk| key <= walk),
         };
-        timed
-            .map(|(_, lit)| *lit)
-            .or_else(|| walked().map(|(_, lit)| *lit))
+        let last = || self.took.logs.iter().rev().find(|(key, _)| past(*key));
+        let told = timed.map(|(_, lit)| *lit);
+        told.or_else(|| last().map(|(_, lit)| *lit))
     }
 
     /// The hero a Prison's visit freed, `after` it, on the map at `t` as the Prison leaves it

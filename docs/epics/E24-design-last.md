@@ -121,12 +121,19 @@ the view drawn again and dissolved between the two with a pickup's sound; then t
 - **An exit another hero stands on** (`visit_hero` 0x4A2800 from the entrance, then `hero_relocate` where the mover still
   stands): the meeting's window or the battle first (`paint::placed` on the exit's hero), the beaten hero dissolved off the
   exit, then the jump (`Loop::visited`, `defender_hero`). A Whirlpool's box before such a battle is missing (`MCL-STUB-155`).
+  The walk ends on the entrance first (`visits::lay`: such a meeting or fight blocks nothing), where the hero stays after a meeting
+  with an own hero on a gate's other end (0x4AA4A6: no gate, no relocation).
+- **The exit's land** is shown before the dissolve (0x41DBE7 before 0x41DC37): the walk's own reveal, or, with no walk under way any
+  more (a battle's end, Space), the reveal after the `HeroTeleported` (`Leap::revealed`, `Leap::sighted`).
+- **Input given in the dissolve before a jump** (a guard's, a beaten hero's) waits for the jump's end too (`Loop::resume`): the
+  original reads none before `hero_relocate` returns.
 - **A monster's zone on a teleporter's entrance** (a guarded monolith): the battle told on the monster, as where a walk stops on
   the lawn (`paint::placed`), its dissolve, then the jump. Every other entrance in a monster's zone (a mine's, a dwelling's)
   still takes the plain cut to the battle with nothing after it on the map: the fight and the rest are L4's.
-- **Checked** on the eleven golden replays of the teleporters as records (`h3-server record`, `h3-map-view record`): 20 of the
-  22 views play to their end. Two stop at a hero's walk after a jump by **Space**, which the record player passes over
-  (`MCL-STUB-156`; play shows it).
+- **Space in the record player:** `Command::Visit` (a record's `Revisit`), its hero chosen, then Space; the loop tells the record's
+  finds of its revisits one after another (`Loop::visit`), a walk after a jump by Space starts from the exit (`Played::sent`).
+- **Checked** on the eleven golden replays of the teleporters as records (`h3-server record`, `h3-map-view record`): all 22
+  views play to their end, and so do the 46 of the 21 other golden replays that hold a Space visit.
 
 ### §9.18 Sounds, and what is left
 
@@ -136,7 +143,7 @@ the view drawn again and dissolved between the two with a pickup's sound; then t
 - **Left to L5:** the "already visited" boxes of the Arena, both Schools, the Tree of Knowledge and the Library's refusal, and
   the events §9.12 and the empty Corpse, Lean-to and Wagon stand on.
 - A Seer's Hut's and a Quest Guard's boxes in play (`MCL-STUB-154`) came with L9b (§9.96 to §9.98).
-- **Left:** the box before a battle on a Whirlpool's exit (`MCL-STUB-155`), Space's visit in the record player (`MCL-STUB-156`).
+- **Left:** the box before a battle on a Whirlpool's exit (`MCL-STUB-155`).
 
 ## L2 — The computers play in a local game (§9.20 to §9.29)
 

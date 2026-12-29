@@ -91,3 +91,67 @@ Grep the task id (`## T1`); never read whole.
   list itself a sixth of the policy's instructions. The computer's own turn is unchanged:
   `computer-turns-towns-36` 19 972 246 069 Ir for `master`'s 20 105 607 487 (−0.66 %; +0.09 % before
   the last edits of the list; the baseline 19 973 219 355).
+
+## T3 — the game as an environment (2026-12-28, increment 1)
+
+- **Built** (`h3_sim::goals::GoalEnv`, ADR-0034 point 5): one game played from goal question to goal
+  question. `step` answers the open question with a row's number, then every seat's commands and every
+  battle are the env's own until the next question or the episode's end. The learner's seats are any of
+  the game's players (both: self-play), marked human whatever the setup says, every other marked a
+  computer; all play as the fair variant. The day limit is a parameter (0: none). `outcome` gives each
+  player won, lost or drawn; `questions` and `commands` count.
+- **On the one host.** `Host::next_or_ask` is `Host::next` with some seats asked; `next` is it with
+  none, so there is one order of seats, streams and battles, not two. A seat in the faithful variant is
+  asked nothing, whoever wants it: it reads what its player may not know.
+- **An ended game without a winner** is a loss for the player it beat (defeated while another stands, or
+  its team's special loss), else a draw, as is the day limit's cut. T5's reward reads this.
+- **Tested** (`goals/tests.rs`): the first row's game is the host's, command for command and in its last
+  state, on the five committed maps and on random towns at every difficulty, with the learner on either
+  seat, both and none; a fork at a question plays on alike and leaves its env alone; random rows never
+  fault; refusals change nothing; the outcomes.
+- **Measured** (policy version 43) on generated 1v1 S maps, release build, a throwaway program, four threads at once; one
+  seat the learner's, by the seed's parity, but in the last column both:
+
+  | | first row, Hard | first row, Expert | the same maps, `strict-fixed` | random rows, all five | first row on both seats, all five, `strict-fixed` |
+  |---|---|---|---|---|---|
+  | games (map seeds) | 140 (from 11100 and 11400) | 70 (from 11100) | 70 (from 11100) | 60 (from 11200) | 24 (from 11300) |
+  | questions a seat and game, mean (median, 95 %, most) | 140 (102 and 105, 308 and 340, 712) | 154 (127, 408, 781) | 142 (114, 356, 712) | 164 (94, 541, 678) | 159 (120, 518, 715) |
+  | a seat and day, mean | 5.0 | 4.2 | 4.2 | 3.6 | 4.6 |
+  | won, lost, drawn | 79, 59, 2 | 13, 56, 1 | 16, 50, 4 | 0, 50, 10 | (both the learner's) |
+  | differs from the host's game | none | none | none | (not compared) | none |
+
+  Every draw is the day limit's. 67 games forked at their fiftieth question ended alike.
+- **The baseline to beat.** The fair player's own goals in the learner's seat score **0.57 ± 0.08 at
+  Hard** (a draw a half), near level with its 5 000 more gold, and **0.19 ± 0.09 at Expert**, where the
+  computer has more gold a day, movement and starting goods (GAM-DIF-001, -002, ADV-MOV-014). That the
+  computer's battles are simulated there is not the main reason: with every battle fought
+  (`strict-fixed`) it is 0.26 on the same maps. So decision 12 holds, and T7 reports the first row beside every score, difficulty by
+  difficulty.
+- **What it costs:** 0.83 s a game at Hard (median 0.55) for the host's 0.73 on the same maps; a fork
+  13 µs. `POLICY_VERSION`, the encodings and the replays are untouched.
+
+## T4 — what the agent sees (2026-12-28, increment 1)
+
+- **Built** (`h3_sim::goals::observation`, `GoalEnv::observe_into`; ADR-0034 point 6), version 1: 4 250
+  numbers in five blocks, the globals (34), 16 own heroes (22 each, the asked one first), 8 other heroes
+  (15), 16 towns (18), the question's 128 rows (27, an answer the row's number). Each column is a named
+  constant with its meaning beside it (`global`, `hero`, `other`, `town`, `goal`): that is the
+  description, not repeated here. Raw numbers, as the battle observation's; places relative to the asked
+  hero.
+- **Nothing the player may not know**: all of it is read from `h3_game::observe`, the player's own day's
+  income and the question. A count known by its word is the word's middle, as in the player's world.
+  Another player's garrison hero is not told: the world cannot show it (its property 1's gap).
+- **The fair player's lost fights are flags.** It writes a lost fight as −1 000 000 000, and that reaches
+  a goal's value, danger and fight: in games of random rows about half of the dangers that are not 0. A network
+  fed that number learns nothing else from the column. Each has a flag beside it (`VALUE_LOST`,
+  `DANGER_LOST`, `FIGHT_LOST`) and is 0 there; what is left is at most about 5 000 000 (a goal that
+  wins or loses the game).
+- **Tested** (`goals/observation/tests.rs`): at every question of games on the five town maps and seven
+  object maps, and on random towns at every difficulty, each block against the game it was read from,
+  and the player's world of the game (`GameState::world`, another seed) giving the same numbers.
+- **Measured** on 40 generated 1v1 S maps at Hard (seeds from 11600, the first row, 7 312 questions):
+  0.11 ms an observation (95 %: 0.16), beside about 6 ms of game a question. At most 5 own heroes, 5
+  others and 7 towns at once, so no row is left out on S. The median value is 576, the 95 % 100 000 (a tile
+  that uncovers fog, when the fair player is set on exploring), the danger and the fight some thousands: the trainer needs a logarithmic scale.
+- **Left out of version 1**, for a measurement to ask for: a hero's skills, artifacts and spells, a
+  town's buildings, the objects no hero reaches, where an enemy hero was last seen, a picture of the map.
