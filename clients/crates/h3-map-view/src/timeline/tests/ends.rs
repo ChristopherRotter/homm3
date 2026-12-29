@@ -74,12 +74,13 @@ fn a_box_of_the_host_s_outlasts_its_time_under_a_held_text() {
     l.say_box(said("Gold", (5, 0), Some(100)));
     run(&mut l, 0, 60);
     l.describing = Some((60, [0, 0]));
+    l.cursor.shown = false;
     run(&mut l, 60, 300);
     assert_eq!(shown(&l).as_deref(), Some("Gold"));
     l.run(301, &[Action::RightRelease]).unwrap();
     run(&mut l, 301, 302);
     assert_eq!(shown(&l), None);
-    assert!(l.describing.is_none());
+    assert!(l.describing.is_none() && l.cursor.shown);
     assert_eq!(l.boxes_closed().len(), 1);
 }
 
