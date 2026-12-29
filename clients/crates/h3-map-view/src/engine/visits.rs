@@ -253,8 +253,8 @@ pub enum Told {
     },
     /// A neutral mine's guards' question accepted and their battle (E24 M4 T5b2, design §5.21):
     /// the battle, its winner, the colour of the flag raised after it (the record's
-    /// `ObjectFlagged`), the mine's resource (its subclass: an abandoned mine's 7, MCL-Q48: the
-    /// record tells none) and the experience gained; since E24 M4 T6 (the reviewers' R5-4,
+    /// `ObjectFlagged`), the mine's resource (an abandoned mine's the one the game drew, by its
+    /// `ObjectOwned`: E24 L5, MCL-Q48 (a)) and the experience gained; since E24 M4 T6 (the reviewers' R5-4,
     /// R3-2) whether the hero is gone after it.
     Guarded {
         /// The record's number of the `GameEvents` whose `BattleStarted` began it.

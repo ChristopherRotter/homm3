@@ -4023,7 +4023,7 @@ impl<'a> Painter<'a> {
                 }
                 // A neutral mine's guards fought after their question (E24 M4 T5b2, design §5.21):
                 // ADVEVENT 84's question (Part A's), its OK the battle's switch, then ADVEVENT 85's
-                // box and MINEEVNT's by the mine's resource (MCL-Q48: its subclass), the flag past
+                // box and MINEEVNT's by the mine's resource (MCL-Q48 (a): as told), the flag past
                 // them. Since E24 M4 T6 (the reviewers' R5-4, R3-2) the battle's outcome decides:
                 // the boxes only after the hero's win; lost, retreated or drawn none, the hero
                 // gone where the record takes it off the map, the flag the record's alone (E24 M5
@@ -4270,8 +4270,8 @@ impl<'a> Painter<'a> {
     }
 
     /// A neutral mine's guards beaten (E24 M4 T5b2, design §5.21; `visit_mine` 0x4A39A0): ADVEVENT
-    /// 85's box, then MINEEVNT's by its `resource` (MCL-Q48: its subclass), the record player's and
-    /// play's (E24 M5 T6e2).
+    /// 85's box, then MINEEVNT's by its `resource` (MCL-Q48 (a): the one the game drew, as the
+    /// engine tells it), the record player's and play's (E24 M5 T6e2).
     fn mine_beaten(&mut self, resource: u8) -> Result<Vec<(Arc<MessageBox>, Gain)>, String> {
         let texts = &self.assets.tables.texts;
         let beaten = Told {

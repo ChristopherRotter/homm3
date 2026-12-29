@@ -224,6 +224,11 @@ pub struct VisitSpec {
     /// army's slots; none as the new game left them, empty none.
     #[serde(default)]
     pub guards: Option<Vec<[u32; 2]>>,
+    /// The resource an abandoned mine drew at the new game (class 53: its record's +0x1, 0 to 6;
+    /// E24 L5: the engine's under its seed, so that the box of its freeing is the same); none as
+    /// drawn.
+    #[serde(default)]
+    pub resource: Option<u8>,
     /// A wandering monster's aggression (class 54: its tile word's bits 12 to 16, signed; E24 M4
     /// T2b1, design §5.4), which the map's load draws from its disposition; none as drawn.
     #[serde(default)]
