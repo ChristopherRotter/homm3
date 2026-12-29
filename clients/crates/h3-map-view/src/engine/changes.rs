@@ -131,21 +131,25 @@ fn grow(
 pub(super) type Held<'a> = &'a dyn Fn(&Object) -> bool;
 
 /// The objects of `objects` (a reveal's) neither the file's (`held`) nor `grown` on it yet, grown
-/// ([`grow`]): one added in play that the view shows only now; what the mouse-over records of each.
+/// ([`grow`]): one added in play that the view shows only now; what the mouse-over records of each, a
+/// monster's word too.
 pub(super) fn grow_missing(
     (art, grown): (&MapArt, &mut Vec<Grown>),
     objects: &[Object],
     held: Held<'_>,
     by: Drawing<'_>,
-) -> Vec<Added> {
-    let mut added = Vec::new();
+) -> Sighted {
+    let mut told = Sighted::default();
     for object in objects {
         let named = (object.object_type, object.anchor);
         if !held(object) && !grown.iter().any(|g| (g.object_type, g.anchor) == named) {
-            added.extend(grow((art, grown), object, by));
+            let added = grow((art, grown), object, by);
+            let words = added.zip(object.monster.as_ref());
+            (told.words).extend(words.map(|(added, m)| (added.object, word(m.count_word))));
+            told.added.extend(added);
         }
     }
-    added
+    told
 }
 
 /// The terrain of the tile `at` of `art`.
