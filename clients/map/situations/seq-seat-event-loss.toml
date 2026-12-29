@@ -8,5 +8,6 @@ towns = [
     { at = [8, 3], faction = 0, owner = 0, buildings = "fort" },
     { at = [26, 31], faction = 1, owner = 1, buildings = "fort" },
 ]
+bonus = "gold"
 view = [14, 0, 0]
 events = [{ message = "A hot seat's thieves.", resources = [-1000, 0, -2, 0, 0, 0, -1000000], players = [1], day = 1 }]

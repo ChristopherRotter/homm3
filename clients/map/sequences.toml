@@ -4061,6 +4061,7 @@ id = "seat-event-loss"
 situation = "seq-seat-event-loss"
 ms = 6600
 hot_seat = ["Red", "Blue"]
+sound = true
 seed = 1
 why = "a timed event for Blue on day 1 that takes more wood and gold than it has and a little ore: its box tells what it took (MCL-Q86), closed by Enter, then Blue's start with none left"
 inputs = [
