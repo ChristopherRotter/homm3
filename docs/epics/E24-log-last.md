@@ -79,7 +79,8 @@ TWN-VEW-009.
   draw forced to ours:** `game-week` (`rolls.week_name = 12`, the engine's drawn name under seed 1): its nine frames of the week's
   box, 361 pixels each until now, 0 differing; `battle-mine` (`resource = 6`, a new key of a situation's `visits`: the resource the
   engine drew, written on the original's mine): its two frames of the freed mine's box, 16 007 pixels each until now, 0
-  differing (the battle's three stay, `battle-mine-frames.txt`), with `battle-mine-retreat` of the same map. Not recorded: the gold
+  differing (the battle's three stay, `battle-mine-frames.txt`), with `battle-mine-retreat` of the same map (exact once; three
+  more runs under a loaded machine began the battle 1 ms late, the pictures the same). Not recorded: the gold
   offer (`ask-join-gold` has it), the swords and a visited bank's hint (`hover-owners`, `hover-banks` have them).
 - **Played:** `clients/map/games/facts.window.txt` on `facts.toml`'s map in play's window (a single game, seed 7,
   day 8): the biography's box over the hero screen; the Library's refusal; the Arena's choice, then its visited box by Space;
