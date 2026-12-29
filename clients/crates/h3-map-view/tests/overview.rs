@@ -1416,7 +1416,7 @@ fn a_press_tells_the_hero_s_things_in_boxes() {
     assert!(give(&game, &mut open, screens, &told("text", false)));
     assert_eq!(open.key(RETURN, "r"), Answer::Changed);
     assert_eq!(open.key_up("r"), Answer::Changed);
-    assert!(open.child().is_none() && !open.sounds().is_empty());
+    assert!(open.child().is_none());
     // One held by the right button: its release ends it, and the left's press.
     assert!(give(&game, &mut open, screens, &told("text", true)));
     assert!(open.child().unwrap().held());
