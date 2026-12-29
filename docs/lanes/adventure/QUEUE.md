@@ -14,6 +14,12 @@ E12 and every epic before it are done (`docs/epics/E12-archive.md`, `E12-log.md`
 
 ## Inbox
 
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in
+  your paths, for your review; nothing to do**): a held `Walk`'s visit from beside and its unpaid last step are steps of their own (GAM-DEC-014,
+  `WalkPlan::ends_by_a_step`); an artifact on the map is told (ADV-PIK-007; **one the map places is still told as none**, the review's R-l5-1, mended in
+  the task's second pull request); map import **v45**: a map's hero biographies (GAM-HER-008); what a quest object speaks with (ADV-QST-014,
+  `ADV-QUIRK-79`); a tile's popup (ADV-INF-009). `AdventureState::event_at` keeps its `#[inline]`: without it a month's start costs 5 % more.
+
 - 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batches A1 and A2, start now**): HotA's maps and its rules on the map, on two
   temporary sub-lanes beside E33: `docs/lanes/adventure/sub1/` (A1) and `sub2/` (A2), each with its HANDOFF and QUEUE;
   the lists in `docs/epics/E34-hota.md`. Nothing for this lane's own agent; entries here about HotA's maps or rules

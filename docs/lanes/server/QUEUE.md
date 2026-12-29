@@ -16,6 +16,13 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; protocol **v171**; **changed
+  in your paths, for your review; nothing to do**): the server steps a seat's walk on its clock (`session::game::walking`; `Walk`'s `step_ms`;
+  ADR-0017 point 13 as amended); a walk's pace is not in the journal, so a restored game's walk goes on at 150 ms a step. `SRV-STUB-4` and `-10` are
+  lifted: what a visit teaches its visitor's owner is told after the command, what a flagged object's new owner's team sees with it.
+  `GameSession::unwatched` ends a fight nobody watches. A puzzle's pictures come from `MapPictures::cells`, which every host fills. New queries:
+  `Biography`, `Income`, `Tile`; the version's history names them all.
+
 - 2026-12-29 (the map client lane, E24 M8, `map-client/e24-m8-grace`, `cross-lane` with the user's consent, protocol
   **v170**; **for your review, nothing to do**): every timer waits for its player's screen, 15 s at most
   (`Clock::screen_ms`, set by every offer): a side's in a battle between players, a level-up's, the turn's after such a

@@ -2372,3 +2372,57 @@ epic's "Review lists"):
   built from a reading alone (no recording of a network game): its layout, its creature's walk
   every 200 ms drawn at its canvas and not cut (h3-ui's `Draw::Placed`, a common crate's
   addition), the creature drawn from the window's clock (MCL-Q109).
+
+### The last task's lists of L1, L2, L3, L5, L7 and L8 to L10 (moved from the epic, 2026-12-29, verbatim)
+
+**L1 — The visits that tell nothing** (the user met it in his hand test of the packaged client, 2026-12-28)
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| The boxes and the gains of 17 classes of objects (a Water Wheel, a Campfire, a Sea Chest, a Scholar, a Shrine, a Witch Hut, …): no box in play, the resource bar too low until the next turn or a town screen's close | none | large | client | `sub1/QUEUE.md`, L1: the table, the reasons, the proposal (a63b8c557) |
+| The mouse-over's visited marks: an asked object's, a Keymaster's Tent's, one a battle drops | `MCL-STUB-23` | medium | client | M5 |
+| A mine's sound at a revisit after its guards are beaten | `MCL-STUB-25` | small | client | M5 |
+
+**L2 — The computers play in a local game** (today every computer's turn is ended at once: a single game has idle opponents)
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| The computers' turns hosted: `h3_sim::computer::Host` in `h3_map_client::host`, fair by default, the faithful one an option; its memory in the save; the unowned battle sides by the same host | `MCL-STUB-5` | large | client; the save is the client lane's (`h3-client`'s `save.rs`; its `CLT-S2` waits for this) | `sub1/QUEUE.md`'s inbox, 2026-12-08 and 2026-12-22 (E31 T5c, T7e) |
+| A computer's attack on a human in play's window | `MCL-STUB-13` | medium | client, with the above | M5; `E24-design.md` §5.34 |
+| The computers' music, its fall and return at a new day | `MCL-STUB-5` | small | client, with the above | `E24-design.md` §5.48 |
+
+**L3 — The right mouse button on the adventure screen** (the audit's largest gap)
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| Every other tile's text (`object_popup_text` 0x4137C0, not read whole), a town's popup, a garrison's, the hero and town lists' rows, the minimap's, the panel's and the resource bar's help; a monster's and a hero's are built (`E24-design-m6.md` §6.58) | `MCL-STUB-146` | large, in steps | client; much is on the wire (v54, v144, v146) | M3's list; `E24-design.md` §4.14, §4.15; the hand test of `m7b` |
+| A level-up's offer: the right press holds the skill's description | none | small | client | M4's list; `levels.rs`; `E24-design.md` §5.5 |
+
+**L5 — What the engine must tell: texts and lists** (one `cross-lane` pull request, one protocol version)
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| "Already visited" at a once-per-hero object; the Library's refusal of a low level | MCL-Q42 (a) | small | engine, wire | M4 |
+| An ordinary week's and month's name drawn at random, the same for all players | MCL-Q40 (a) | small | engine, wire | M4 |
+| The exact number of monsters that ask gold to join | MCL-Q63 (a) | small | engine, wire | M5 |
+| A freed abandoned mine's real resource | MCL-Q48 (a) | small | engine, wire | M4 |
+| The cursor's swords over a defended town or garrison; a visited bank's guards in its hint | MCL-Q37 (a), the rest | medium | engine, wire | M4 |
+| A map author's biography of a hero | `MCL-STUB-102` | small | engine, wire | M6 |
+| A record's random artifact drawn as what it became | `MCL-STUB-1` | small | engine, wire | M4 |
+| *Done 2026-12-28 by the town lane, the client's half too (TWN-LST-001, protocol v169):* a town taken later stands last in the town list | `MCL-STUB-216`, lifted | – | – | M7; design-m7 §7.92 |
+
+**L7 — A click or a key stops a walk**
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| The walk one command, its steps streamed, the rest cancelled after the current step | MCL-Q87 (b), `MCL-STUB-24` | large | server and client; the engine's half is built (`AdventureCommand::Walk`, F5, ADR-0017 point 13) | M5's hand test |
+
+**L8 to L10 — The adventure options, the quest log, the Kingdom Overview** (the notices of `MCL-STUB-7`; each a screen to read, record and build;
+their facts are on the wire)
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| **L8** The adventure options with the dig, and the puzzle map; the view of the world's puzzle button | `MCL-STUB-7`, `-121` | large | client (`GameQuery::Puzzle`) | `sub1/QUEUE.md`'s inbox, 2026-12-05 (E09 T74); `map.toml` 0x4051D0, 0x41AB00, 0x41A7F0 |
+| **L9** The quest log, from the panel, the hero screen and the meeting | `MCL-STUB-7`, `-103` | large | client (the view's `quests`) | `map.toml`, `quest_log_open` 0x52E430 |
+| **L9** An ally's quests from its garrison hero's screen | `MCL-STUB-220` (MCL-Q331 (b)) | small | engine, wire, the security doc | M7; `sub1/QUEUE.md`'s inbox, 2026-12-23 |
+| **L10** The Kingdom Overview; its heroes page offers the specialists' Upgrade (`creature::specialty`) | `MCL-STUB-7` | large | client | `map.toml` 0x51E8D0, 0x51BD50, 0x51EE50; `E24-design-m6.md` §6.71 |

@@ -86,7 +86,7 @@ Increment 9 (mines, the week and owned objects; ADR-0016 points 5 and 6; `docs/e
 - **A Lighthouse's and a weekly object's visit** (E08 T84b1, ADV-OWN-005, ADV-WEK-001 to -003): a Lighthouse's flag is told as a mine's (`ObjectFlagged`, `TilesRevealed`); the sea points it adds are its owner's heroes' own (each one's movement is its owner's knowledge). A weekly object's visit tells a mark it sets anew to the players whose mark it is (`ObjectMarked`: the visitor's team, a Garden's too since E08 T84b2; not told when the mark was held), then its gain to the visitor's owner alone (`ResourceGained`: the amount, so the owner learns what this week's contents were) or that it was empty (`ObjectEmpty`, the visitor's owner alone). Another player learns neither what it held nor that it was emptied: only the hero's step onto the entrance where it sees the hero.
 - **A Shipyard's visit and `BuildBoat`** (E08 T84b2, ADV-SHY-002, ADV-SHY-003): a Shipyard's flag is told as a mine's (`ObjectFlagged`, `TilesRevealed`). Its boat offer is its visitor's owner's alone, as every offer, and so is the reason it makes none (`ShipyardBlocked`: no boat tile, or a boat or a hero on it; the tile's content is what the owner sees there or the static map's). A built boat (`BoatBuilt`: the tile and the boat's type, never its index or owner) is told to its builder and to the players that see heroes on the tile, as they see the empty boat there (ADV-FOG-008); the price paid is the builder's alone (`ResourcePaid`). `BuildBoat` names its Shipyard by type and anchor and is validated against the trusted actor: a Shipyard the player has not explored and a name that is no Shipyard give the same `UnknownObject`, so a command reveals no hidden Shipyard; then its owner must be the player or an ally (`NotOwner`), its tile exist and be free (`NoBoatTile`, `BoatTileTaken`: as the original's message, it tells whether a boat or a hero is on the tile, which the owner has explored with the flag's reveal, its radius 3 in the base pack covering the twelve offsets within 2 of the entrance), and the treasury pay the price, checked before anything changes (`CannotPay`).
 - **The week's and a creature month's steps** (E08 T85a, ADV-WEK-001 to -003, ADV-MON-013, ADV-MON-014; the game runs them from T85b): the week refills the weekly objects with no event, as their contents are never shown. A monster's growth tells its new count word to the players that see it (`MonsterChanged`) only when the word changes: a change within the word would tell the count's or the fraction's change, both hidden. A creature month's monster is told to the players that see it as a placed one (`MonsterAdded`: its type, tile, creature and count word; never its index among the objects, its count or its aggression); the walk's draws come from the game's stream, server-only (E08 decision 9).
-- **The day's start** (E08 T85b; GAM-CAL-002 to -004, GAM-RES-003 to -005, HER-MAN-002): a week's and a month's start (`WeekStarted`, `MonthStarted` with the month's kind) and the month's kind in the observation (`GameObservation::month`) are public, as the original's messages; the kind and its creature are drawn from the game's stream, server-only. Each player's income is told to it alone (`ResourceGained`, one per resource), so no other player learns its mines' production or its heroes' income; its heroes' regained spell points show only in its own observation, with no event. A map's timed event is its players' own: at each one's turn start its gains and losses (`ResourceGained`; `ResourceLost`, the amount actually taken) and its firing (`TimedEventFired`, by its index in the map's list, which names the message) are told to that player alone, and `GameObservation::events_today` lists the events that fired at the viewer's turn start today (day 1's fire inside the build), never another player's.
+- **The day's start** (E08 T85b; GAM-CAL-002 to -004, GAM-RES-003 to -005, HER-MAN-002): a week's and a month's start (`WeekStarted`, `MonthStarted` with the month's kind) and the month's kind in the observation (`GameObservation::month`) are public, as the original's messages; the kind and its creature are drawn from the game's stream, server-only. Each player's income is told to it alone (`ResourceGained`, one per resource; asked at any time by `GameQuery::Income`, the asking seat's own day's income and no other's), so no other player learns its mines' production or its heroes' income; its heroes' regained spell points show only in its own observation, with no event. A map's timed event is its players' own: at each one's turn start its gains and losses (`ResourceGained`; `ResourceLost`, the amount actually taken) and its firing (`TimedEventFired`, by its index in the map's list, which names the message) are told to that player alone, and `GameObservation::events_today` lists the events that fired at the viewer's turn start today (day 1's fire inside the build), never another player's.
 
 Increment 10 (dwellings and hiring; ADR-0016 points 4 and 6, ADR-0017 points 6, 10 and 11; `docs/epics/E08-design.md` §10, §13, survey `rules/surveys/E08-dwellings.md` §9, batch E10's §16) adds (E08 T92; the events' names come with the build, T94 and T95; teams come with E10: until then a player's team is the player alone):
 
@@ -279,8 +279,8 @@ heroes, hires, leaves and the guild.
   price; the command names neither price nor hero nor tile. The map Tavern's hire is an answer of
   the actor's own open tavern decision, checked the same way without the visitor test (a hero on the
   Tavern's visited tile refuses it). A refused hire changes nothing.
-- **The dismissal is the owner's** (`Manage::Dismiss { hero }`): the actor's own hero on the map, in
-  its turn with no open decision, not a town's visitor, not its last hero on the map while it owns
+- **The dismissal is the owner's** (`Manage::Dismiss { hero }`): the actor's own hero on the map or in
+  the garrison of a town of its own (GAM-MAN-003; `HeroRemoved` then to the owner alone), in its turn with no open decision, not a town's visitor, not its last hero on the map while it owns
   no town; a refusal changes nothing.
 - **A hired hero** is seen as any hero on the map: `HeroHired` (the hero, its type, owner and tile)
   to the owner and every player that sees the tile, its slot to the owner alone; the owner's view of
@@ -505,9 +505,10 @@ T87 to T91 implement it, each with its view tests.
   prices and that hero's own artifacts' sale prices; never to the owner for an ally's visitor, nor
   to anyone else. Its allies' heroes (E24 M7 T9, TWN-VEW-009), as the original's town screen shows
   them: of an ally's visitor of the asking player's own town its army by slot, its stacks' numbers
-  with the hero and the town and whether the guild offers it a spell book, never its artifacts,
-  skills, experience or spells; of an ally's garrison hero, while a hero of the asking player's
-  visits its town, what its hero screen shows: its level, experience, secondary skills, artifacts
+  with the hero and the town and whether the guild offers it a spell book, and what its hero screen
+  shows, as next (E24 L10, protocol v171: the window opens it from the portrait, whoever's the hero;
+  0x51F523 tests no owner), to the town's owner alone and while it stands there; of an ally's
+  garrison hero, while a hero of the asking player's visits its town, what its hero screen shows: its level, experience, secondary skills, artifacts
   worn and carried, spell points, facts, army, formation and tactics flag, its owner's quest log
   (ADV-QST-011; E24 L5, protocol v171, MCL-Q331: that screen's Quest Log opens it), and its spells
   as the answer to `GameQuery::Book`; never the levels last offered nor the base primary skills. Nothing of
@@ -574,9 +575,9 @@ checks that every change is told.
   sees the visitor so too, each change of either hero as it is made, and which of the two acts,
   until the trade closes; no third player learns of it. Not shared, each player's own: its treasury, the border gates' keys, its
   turn, its decisions, its days without a town, the Corpse's, the Lean To's, the Spring's and the
-  University's visits, its quest log (ADV-QST-011) but for one case: while a hero of the player's
-  visits an ally's town with a garrison hero, that ally's is told with the hero's screen
-  (TWN-VEW-009; MCL-Q331).
+  University's visits, its quest log (ADV-QST-011) but for two cases, both with an ally's hero's
+  screen in a town (TWN-VEW-009): while a hero of the player's visits an ally's town with a garrison
+  hero, that ally's (MCL-Q331), and while an ally's hero visits the player's own town, its owner's.
 - **An ally's things are validated against the trusted actor:** at an ally's hero the meeting
   allows gifts only (the visitor's stack into an empty slot, its artifact into an empty place;
   nothing taken, but by the original computer's meeting, below; none of the ally's settings

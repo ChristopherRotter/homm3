@@ -7,20 +7,18 @@ agent at a time. Tasks: `QUEUE.md` here. Traps: `../TRAPS.md`, by area. Budget: 
 
 ## Current state
 
-- **Position:** the sub-lane built M6 (the hero's screens), **closed 2026-12-28**. The user, that evening: "a fresh session for this lane will
-  take on all of the open items." That is **"The last task"** of `docs/epics/E24-map-client.md`: everything open of E24 that no
-  milestone holds, one list, L1 to L12. Nothing of it is begun. E24 closes after it and M8.
-- **Next step: T0** (`QUEUE.md`), the list refined with the user. Its cut, sizes and order are the closing session's proposal, made from the
-  stubs, the answered questions and the code, not measured. Then **L1**, the visits that tell nothing: the user met it himself.
+- **Position:** "The last task" of `docs/epics/E24-map-client.md` (everything open of E24 that no milestone holds, L1 to L12) is built by several
+  agents in parallel, by the user's instruction of 2026-12-28. **L1, L2, L3, L5, L7, L8, L9 and L10 are joined** on `map-client/e24-last`, the
+  task's first pull request. What each did and left: the epic, one line each; the record: `docs/epics/E24-log-last.md`; the design:
+  `E24-design-last.md` (§9.<increment>0 on).
+- **Next step: the second pull request:** the reviews' open findings (R-l1-2 with L4, R-l2-1, R-l3-1, R-l5-1, R-l9-1, R-l10-1 and the "should fix" ones;
+  branches `map-client/e24-last-l<n>fix`, `-l5b`, `-l8b`), L4, L6, L9b, L11, then L12. E24 closes after it and M8.
 - **To start:** `scripts/sandbox-setup.sh --lane map-client`, the original data staged (every recording and `drawn` need them; CI has
-  none), then `cargo xtask verify --scope map-client --summary`. A viewer change first runs `h3map.py drawn` (about 45 minutes, both
-  binaries built before: `../TRAPS.md`, "builds nothing"). The harness's runbook: `clients/capture/README.md`.
-- **Branches:** `map-client/e24-last-<task>` (`map-client/e24-last-l1`), from `master`. An engine, wire or server change is `cross-lane`, with
-  the user's consent asked at T0 for the whole list; a protocol number is taken last.
-- **Next free ids:** questions **MCL-Q266** to Q269, Q292 to Q299, then Q500 to Q599; stubs **MCL-STUB-154** to -199; quirks
-  **MCL-QUIRK-101** to -199. Its blocks: `docs/OPEN-QUESTIONS.md`, `docs/stubs.toml`, "map-client-sub1". The design notes go to a new
-  `docs/epics/E24-design-last.md`, from **§9.1** (§1 to §5 are M1 to M5's, §6 to §8 M6's to M8's), the log to `E24-log-last.md`.
-  Protocol **v168**.
+  none), then `cargo xtask verify --scope map-client --summary`. The harness's runbook: `clients/capture/README.md`.
+- **Branches:** `map-client/e24-last-l<n>`, joined on `map-client/e24-last`. An engine, wire or server change is `cross-lane`, consented for the
+  whole list; one protocol version a pull request, taken at the join.
+- **Next free ids:** by increment, the table "The run's ids" of `E24-log-last.md`. Protocol **v171**, game state hash v52, map import v45, the computer's
+  policy v45.
 - **What M6 leaves that binds here** (`E24-archive.md`, "M6"; the design `E24-design-m6.md`, by section):
   - *Faithful to the original* (`docs/08-work-process.md`): a known difference is built, a stub or the user's answer, never a remark in a
     list. No milestone closes with one open.
@@ -31,10 +29,9 @@ agent at a time. Tasks: `QUEUE.md` here. Traps: `../TRAPS.md`, by area. Budget: 
   - An artifact on the pointer goes back where it was picked up at every close; a loaded game asks nothing of its start (§6.70).
   - The hand kits' sources and the audit of the review lists are on the branch `map-client/e24-m6-t9-review`
     (`docs/lanes/map-client/review-m6/`, not for merging): `m6b/dryrun.py` plays two windows side by side.
-- **Other lanes:** `CLT-S2` (the client lane's queue) waits for L2 and changes the same `save.rs`; L5's town list (done 2026-12-28, TWN-LST-001), L11's resources asked and
-  obstacles wait for the town, ai and battle lanes (told in their inboxes). M8's agent changes `timeline.rs`, `play.rs` and `window.rs` too:
-  merge `master` before each push.
-- **Open pull requests:** none of the last task.
+- **Other lanes:** `CLT-S2` (the client lane's queue) can begin: L2 is in, the save holds the computers. What each lane must know is in its inbox
+  (2026-12-29). M8's agent changes `timeline.rs`, `play.rs` and `window.rs` too: merge `master` before each push.
+- **Open pull requests:** the last task's first (`map-client/e24-last`).
 
 ## Standing traps
 
@@ -43,6 +40,8 @@ merges within a minute, protocol numbers taken last, the server's stops.
 
 ## Recent sessions
 
+- **2026-12-28 and -29, eight increments built and joined** (a lead, builders and reviewers in parallel, an integrator): the first pull request. **Worth
+  keeping:** two lanes built the same thing twice in one night (the town list, the obstacles): look at `master` before a build another lane could want.
 - **2026-12-28, M6 closed and the list made** (one worker): the specialists' Upgrade built (§6.71), M6 archived, "The last task" compiled from
   every stub, answered question and review list left. **Worth keeping:** a stub's text can be older than the code, and the ledger's rows
   too: look at the code before planning by them (`MCL-STUB-7`'s begins with screens built long ago).
