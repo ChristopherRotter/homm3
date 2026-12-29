@@ -366,7 +366,8 @@ pub enum Action {
     /// Its release is [`Action::Up`].
     Offer(usize),
     /// Another key pressed (E24 M8 T11): a message in the input queue (kind 1) that does nothing on
-    /// the map but end the others' walks shown again at the turn's start.
+    /// the map but end the others' walks shown again at the turn's start and, since L7's review
+    /// (R-l7-1), the viewer's own path's walk.
     Down,
     /// The kingdom's hero `i` chosen as its hero list's slot's click chooses it (E24 M4 T4c, the
     /// record player's, `crate::director`: its slot need not show in the list); the selected one
@@ -421,8 +422,8 @@ impl Action {
     }
 
     /// Whether its message ends a path's walk after the step under way (`hero_move_loop`
-    /// 0x407FA7: a key down, kind 1; the left button's or the right one's down, 8 and 0x20; a
-    /// control's, 0x200).
+    /// 0x407FA7: a key down, kind 1, whichever the key, the chat edit's too, which it is taken
+    /// from; the left button's or the right one's down, 8 and 0x20; a control's, 0x200).
     #[must_use]
     pub const fn ends_walk(self) -> bool {
         matches!(
@@ -440,6 +441,11 @@ impl Action {
                 | Self::Visit
                 | Self::World
                 | Self::Save
+                | Self::Down
+                | Self::Tab
+                | Self::Text(_)
+                | Self::Caret(_)
+                | Self::Whisper(_)
         )
     }
 }
@@ -8640,6 +8646,14 @@ impl Loop {
         self.draw_slot();
     }
 
+    /// The tile `at` where the map's facts have an entrance on it, the selected hero apart.
+    fn entrance(&self, at: Option<Pos>) -> Option<hover::Tile> {
+        let lifted = self.selection().map(|s| Selection { lifted: true, ..s });
+        let (facts, at) = self.hover.as_ref().zip(at)?;
+        let place = [i32::from(at.x), i32::from(at.y), i32::from(at.z)];
+        facts.current(place, lifted).filter(|t| t.entrance)
+    }
+
     /// A human's visit of the object on `at` begun (`visit_and_update` 0x4AAAA0, before
     /// `visit_object`; E24 M5 T9b, design §5.42): its sound by the tile's class (`visit_sound`
     /// 0x4AB410: a chest's `Chest.wav` with its box, an artifact's `Treasure.wav`, a mine's by
@@ -8648,12 +8662,7 @@ impl Loop {
     /// that is no entrance, without a tile (no hero), or without the facts (*provisional*: a
     /// recording's without them).
     fn visit_sound(&mut self, t: u32, at: Option<Pos>) {
-        let lifted = self.selection().map(|s| Selection { lifted: true, ..s });
-        let (Some(facts), Some(at)) = (&self.hover, at) else {
-            return;
-        };
-        let place = [i32::from(at.x), i32::from(at.y), i32::from(at.z)];
-        let Some(tile) = facts.current(place, lifted).filter(|t| t.entrance) else {
+        let (Some(facts), Some(tile)) = (&self.hover, self.entrance(at)) else {
             return;
         };
         let guarded = tile
@@ -11831,8 +11840,7 @@ impl Loop {
                 // Ctrl's too (M2 T6a, the reviewer's R1-1), a hotkey's and Space's (E24 M3 T6b3),
                 // and a button's down; the loop reads up to the first of them, taken and not
                 // handled, the rest stays in the queue for the main loop (R1-2): a click's up
-                // among them. A key without a binding (Ctrl alone) is no action: the adapter's
-                // keys only.
+                // among them. A key without a binding (Ctrl alone) is the window's `Down`.
                 let ends = moving.queued.iter().position(|a| a.ends_walk());
                 let goes = self.goes(t, ends.is_some(), !moving.rest.is_empty());
                 if goes == Goes::Waits {

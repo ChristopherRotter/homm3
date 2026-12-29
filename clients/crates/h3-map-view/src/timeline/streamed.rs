@@ -226,6 +226,13 @@ impl Loop {
         !left || short.is_some()
     }
 
+    /// Whether its owner stopped the engine's walk under way or just over.
+    pub(super) fn stopped(&self) -> bool {
+        let walk = self.moves.as_ref().zip(self.walking);
+        let walk = walk.and_then(|(moves, (m, _))| moves.get(m));
+        walk.is_some_and(|w| w.halted().is_some())
+    }
+
     /// Whether the last step of the engine's walk under way returned what its end visits, so that the
     /// original leaves the messages unread (0x407EF9 to 0x407F1C).
     pub(super) fn returned(&self) -> bool {
@@ -235,6 +242,16 @@ impl Loop {
             || self.inside()
             || self.event_due()
             || walk.is_some_and(|w| w.battle.is_some())
+            // An entrance reached, whether its visit tells anything or nothing (0x481528).
+            || !self.stopped() && self.entrance(self.hero.map(|h| h.at)).is_some()
+    }
+
+    /// Whether the viewer's own hero walks, or is about to: a walk asked of the host, one under
+    /// way, a key's step too. Every key down is a message to the map then (`input_key_message`
+    /// 0x4EC0E0 queues each), the window's own shortcuts but quit apart.
+    #[must_use]
+    pub fn walks(&self) -> bool {
+        self.walk_asked.is_some() || self.moving.is_some() && self.ai.is_none()
     }
 
     /// What the step `taken` (from 1) of the walk under way shows of the map's objects as it begins.

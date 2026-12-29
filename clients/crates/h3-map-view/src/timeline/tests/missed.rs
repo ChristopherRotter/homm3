@@ -177,7 +177,6 @@ fn a_key_or_a_button_down_ends_the_walks_at_the_map_as_it_stands() {
             Action::Release(point),
             Action::KeyUp(Hotkey::EndTurn),
             Action::Up,
-            Action::Text('a'),
         ] {
             l.run(701, &[none]).unwrap();
             assert!(l.drawn().replaying, "{none:?}");

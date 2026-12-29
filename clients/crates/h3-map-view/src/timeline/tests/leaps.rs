@@ -190,6 +190,49 @@ fn a_monolith_puts_the_hero_on_its_exit_with_its_sound() {
 }
 
 #[test]
+fn a_message_in_the_last_step_onto_an_entrance_waits_for_the_visit_s_end() {
+    // L7's review, R-l7-2 (`hero_move_step` returns the entrance's object, 0x481528, so the loop
+    // leaves the input unread, 0x407EF9): the view scrolled by a key given in the walk's last step,
+    // onto an entrance that tells nothing and onto a jump's; onto bare ground it is taken by the
+    // walk's end.
+    let scrolled = |mut start: Start, end: Pos| {
+        start.hero_speed = 3;
+        let view = |given: &[(u32, Action)]| {
+            let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+            for t in 1..=3_000 {
+                let walk = (t == 1).then_some(Action::Walk(end));
+                let given = given.iter().filter(|(g, _)| *g == t).map(|&(_, a)| a);
+                let actions: Vec<Action> = walk.into_iter().chain(given).collect();
+                l.run(t, &actions).unwrap();
+            }
+            assert!(l.idle());
+            (l.drawn().view, l.hero.unwrap().at)
+        };
+        let last = 100 * u32::try_from(start.moves.as_ref().unwrap()[0].tiles.len()).unwrap();
+        let given = [(last - 30, Action::Scroll(Direction::West))];
+        let (still, moved) = (view(&[]), view(&given));
+        assert_eq!(still.1, moved.1);
+        still.0 != moved.0
+    };
+    let mut quiet = visiting(43, told(0, "", Gain::default()), None, &[]);
+    quiet.finds.clear();
+    assert!(scrolled(quiet.clone(), DOOR));
+    let jump = Found {
+        leap: Some(leap(at(2, 2))),
+        boxes: Vec::new(),
+        ..told(0, "", Gain::default())
+    };
+    assert!(scrolled(visiting(43, jump, None, &[]), DOOR));
+    let mut ground = quiet;
+    ground.paths = vec![ground.paths[0][..1].to_vec()];
+    let walk = &mut ground.moves.as_mut().unwrap()[0];
+    walk.tiles.truncate(1);
+    walk.points.truncate(1);
+    walk.revealed.truncate(1);
+    assert!(!scrolled(ground, at(5, 3)));
+}
+
+#[test]
 fn a_jump_waits_for_its_sound_as_the_host_tells_it() {
     // `wait_for_sample` at 0x41DC66: the length told last by the jump's millisecond; none told, or
     // none heard, no wait.

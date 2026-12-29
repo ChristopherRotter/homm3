@@ -341,6 +341,30 @@ fn a_step_past_a_walk_s_tiles_or_of_a_whole_one_changes_nothing() {
 }
 
 #[test]
+fn a_hero_walks_from_the_click_to_his_walk_s_end() {
+    // Every key is a message to him then (the window's, R-l7-1).
+    let mut start = hosted_start(3);
+    let host = start.host.as_mut().unwrap();
+    host.reaches.push((stand(0), east_reach()));
+    let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    r.give(1, Action::Click(tile(21, 17)));
+    r.at(1).unwrap();
+    assert!(!r.map().walks());
+    r.give(2, Action::Click(tile(21, 17)));
+    r.at(2).unwrap();
+    assert!(r.walk_asked().is_some() && r.map().walks());
+    r.add_walks(2, &[told(1, true)], &[]);
+    r.give(40, Action::Down);
+    r.at(50).unwrap();
+    assert!(r.map().walks());
+    r.at(110).unwrap();
+    assert_eq!(r.step_asked(), asked(102, 1, true));
+    tell(&mut r, 102, halted(1));
+    r.at(300).unwrap();
+    assert!(!r.map().walks());
+}
+
+#[test]
 fn a_streamed_walk_s_end_tells_what_it_found() {
     // The sign on its last tile, told as the walk ends: its box as a walk taken whole shows it.
     let (find, ..) = finds::finding("find-sign");

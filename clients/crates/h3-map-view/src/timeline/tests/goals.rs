@@ -400,6 +400,17 @@ fn the_destination_goes_with_the_visit_the_guard_the_key_and_the_jump() {
     assert!(l.goals().is_empty());
     l.run(1, &[]).unwrap();
     assert!(l.path.is_empty() && !l.buttons.move_hero);
+    // A flyer his player stopped there is not attacked (0x4801D1; L7's review, R-l7-3): kept.
+    let mut l = aimed();
+    let mut walk = first_step();
+    walk.stream = Some(Streamed {
+        told: 1,
+        halted: true,
+        ..Streamed::default()
+    });
+    (l.moves, l.walking) = (Some(Arc::new(vec![walk])), Some((0, 1)));
+    l.walked_to(false);
+    assert_eq!(l.goals(), [(A, FAR)]);
     // On it, or a visit from beside (`visit_from_neighbour` 0x48031D).
     let mut l = aimed();
     l.walked_to(true);

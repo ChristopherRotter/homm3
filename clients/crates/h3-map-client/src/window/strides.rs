@@ -28,6 +28,21 @@ const GRACE_MS: u32 = 50;
 /// How soon a step on its way is looked for again, ms.
 pub(super) const SOON_MS: u32 = 2;
 
+/// How long after the stop it is given a server again while the hero still walks, ms (L7's review,
+/// R-l7-5): one given as the connection was lost, or on its way then, went nowhere. A second one that
+/// comes after the walk's end is refused and changes nothing; what the player does next comes behind it.
+const AGAIN_MS: u32 = 500;
+
+/// Whether the stop is to be given a server at `now`, a message waiting that stops the walk
+/// (`stopping`), `given` when it was last: then that is now.
+fn stops(stopping: bool, given: &mut Option<u32>, now: u32) -> bool {
+    let due = stopping && given.is_none_or(|t| now >= t.saturating_add(AGAIN_MS));
+    if due {
+        *given = Some(now);
+    }
+    due
+}
+
 /// The viewer's walk its host is taking.
 #[derive(Debug)]
 struct On {
@@ -35,8 +50,8 @@ struct On {
     walk: usize,
     /// The viewer's last message read.
     read: u32,
-    /// Its stop was given to a server.
-    stopped: bool,
+    /// When its stop was given to a server last.
+    stopped: Option<u32>,
     /// The step that did not come in time, by its place: the hero stands and waits for it.
     late: Option<usize>,
     /// The longest a step was waited for, and to be laid out, ms.
@@ -73,7 +88,7 @@ impl Strides {
         self.0 = open.then_some(On {
             walk,
             read,
-            stopped: false,
+            stopped: None,
             late: None,
             waited: 0,
             laying: 0,
@@ -124,9 +139,7 @@ impl Strides {
         replay.at(now).map_err(unplayable)?;
         let asked = replay.step_asked().filter(|a| a.at <= now);
         let ask = if s.online() {
-            let stop = replay.stopping() && !on.stopped;
-            on.stopped |= stop;
-            stop.then_some(true)
+            stops(replay.stopping(), &mut on.stopped, now).then_some(true)
         } else if let Some(asked) = asked {
             Some(asked.stop)
         } else {
@@ -223,4 +236,20 @@ pub(super) fn taken(walks: &[Move]) -> (usize, usize, bool) {
         walks.iter().map(steps).sum(),
         walks.last().is_some_and(Move::open),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stop_that_went_nowhere_is_given_again() {
+        // L7's review, R-l7-5: the connection lost as the player clicked.
+        let mut given = None;
+        assert!(!stops(false, &mut given, 5) && given.is_none());
+        assert!(stops(true, &mut given, 10));
+        assert!(!stops(true, &mut given, 509));
+        assert!(stops(true, &mut given, 510) && given == Some(510));
+        assert!(!stops(false, &mut given, 2_000));
+    }
 }

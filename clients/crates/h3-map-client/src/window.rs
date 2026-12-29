@@ -149,8 +149,8 @@ pub(crate) const TURN_OVER: &str = "the turn is over";
 /// shows as fast as it draws them), in milliseconds of the window's own clock.
 pub const HOLD_MS: u64 = 20;
 
-/// How long after the others' walks shown again the quit key is still meant for them, ms (E24 M8
-/// T11, *provisional*: it quits play a moment later).
+/// How long after the others' walks shown again, or the viewer's own, the quit key is still meant for
+/// them, ms (E24 M8 T11, *provisional*: it quits play a moment later).
 const LATE_MS: u32 = 1_000;
 
 /// The command's options.
@@ -1613,6 +1613,17 @@ fn window_s(command: Option<Command>) -> bool {
     matches!(command, Some(Command::Window(own)) if own != Own::Quit)
 }
 
+/// What a key's down is to the map while the viewer's own hero walks (E24's last task, L7's review,
+/// R-l7-1; [`h3_map_view::timeline::Loop::walks`]), where it is not `command`'s own action: a
+/// message all the same, which ends a path's walk and does nothing more (`hero_move_loop`
+/// 0x407FA7 takes a key down whichever the key), quit's too, whose key the player means the walk
+/// by. None for the window's own keys, and for Alt, a system key the original's window queues no
+/// message for.
+fn in_a_walk(key: Key, command: Option<Command>) -> Option<Action> {
+    let own = command.and_then(Command::action).is_some() || window_s(command);
+    (!own && key != Key::Alt).then_some(Action::Down)
+}
+
 /// The report's line at `ms` as the others' walks begin to show again (`now`) or are over, `told`
 /// what it said last (E24 M8 T11).
 fn again_told(now: bool, told: bool, ms: u32) -> Option<String> {
@@ -2962,7 +2973,7 @@ pub(crate) fn reported(
             lines.push(line);
             again_shown = again;
         }
-        if again {
+        if again || replay.map().walks() {
             again_at = Some(clock.ms(now));
         }
         // A level-up holding a server's game (E24 M8 T6b3, design-m8 §8.38).
@@ -3192,14 +3203,27 @@ pub(crate) fn reported(
                     f.change.drawn.message.is_some() || f.change.drawn.shipyard.is_some()
                 });
             let ctrl = held.ctrl.contains(&true);
+            let walks = replay.map().walks();
             let Some((repeat, command)) = held.down(&keys, key, Context::typing(boxed, chatting))
             else {
-                // (A Control key ends the others' walks shown again as any key does, below.)
-                if again && !chatting && !ctrl {
+                // (A Control key ends the others' walks shown again as any key does, below, and the
+                // viewer's own.)
+                if again && !chatting && !ctrl || walks {
                     input.push(Action::Down);
                 }
                 continue;
             };
+            // The viewer's own hero walks (L7's review, R-l7-1): any key stops him. One that types a
+            // character into the chat's line is that character's message.
+            let types = chatting && typed.peek().is_some_and(|&(at, _)| at == i + 1);
+            if walks
+                && !types
+                && let Some(down) = in_a_walk(key, command)
+            {
+                input.extend(pointer.take().map(Action::Pointer));
+                input.push(down);
+                continue;
+            }
             // The others' walks shown again before the viewer's turn (E24 M8 T11): a key ends them
             // and does nothing more, one held down since before nothing.
             if again && !chatting && !window_s(command) {
@@ -3221,7 +3245,8 @@ pub(crate) fn reported(
             }
             match command {
                 _ if repeat => {}
-                // Meant for the walks that ended by themselves right before it (E24 M8 T11).
+                // Meant for the walks that ended by themselves right before it (E24 M8 T11), the
+                // viewer's own too (L7's review).
                 Some(Command::Window(Own::Quit))
                     if again_at.is_some_and(|t| clock.ms(now) < t.saturating_add(LATE_MS)) => {}
                 Some(Command::Window(Own::Quit)) => break 'run,
@@ -7982,6 +8007,31 @@ mod tests {
             again_told(false, true, 9).unwrap(),
             "9 ms: the others' walks are shown"
         );
+    }
+
+    #[test]
+    fn any_key_stops_a_walk_and_escape_does_not_leave_play_in_one() {
+        // L7's review, R-l7-1: through the window's table, as the loop reads a key down.
+        let table = Keys::original();
+        let read = |key: Key| {
+            let mut held = HeldKeys::default();
+            let given = held.down(&table, key, Context::Map).unwrap();
+            in_a_walk(key, given.1).or(given.1.and_then(Command::action))
+        };
+        assert_eq!(read(Key::Escape), Some(Action::Down));
+        for unbound in [Key::B, Key::Return, Key::LeftShift, Key::Digit7, Key::Other] {
+            assert_eq!(read(unbound), Some(Action::Down), "{unbound:?}");
+        }
+        // One of the map's gives its own, which stops the walk as well.
+        for bound in [Key::H, Key::Space, Key::Up, Key::Tab, Key::Digit1] {
+            assert!(read(bound).unwrap().ends_walk(), "{bound:?}");
+        }
+        assert!(Action::Down.ends_walk());
+        // The window's own keys stay its own; Alt is no key message.
+        for own in Own::ALL.iter().filter(|w| **w != Own::Quit) {
+            assert_eq!(in_a_walk(Key::F4, Some(Command::Window(*own))), None);
+        }
+        assert_eq!(in_a_walk(Key::Alt, None), None);
     }
 
     #[test]

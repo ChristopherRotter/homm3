@@ -354,11 +354,13 @@ impl Loop {
 
     /// A walk ended (`hero_move_loop` 0x40800D to 0x4080C9): on the hero's destination
     /// (`arrived`: a visit from beside too), or on a tile whose guard attacked, none any more; short
-    /// of it otherwise the path is to be made again from where the hero stands.
+    /// of it otherwise the path is to be made again from where the hero stands. A flyer his player
+    /// stopped beside a monster is short of it: over such a tile he is not attacked (0x4801D1).
     pub(super) fn walked_to(&mut self, arrived: bool) {
         let at = self.hero.map(|h| [h.at.x, h.at.y, h.at.z].map(i32::from));
-        let guarded = (self.hover.as_ref().zip(at))
-            .is_some_and(|(hover, at)| hover.guarded(at, self.selection()));
+        let guarded = !self.stopped()
+            && (self.hover.as_ref().zip(at))
+                .is_some_and(|(hover, at)| hover.guarded(at, self.selection()));
         if arrived || guarded {
             self.aim(None);
         }
