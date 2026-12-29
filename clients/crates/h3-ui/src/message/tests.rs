@@ -529,6 +529,25 @@ fn one_to_four_pictures_make_one_row_placed_by_its_count() {
 }
 
 #[test]
+fn a_right_press_finds_the_picture_by_its_hidden_frame() {
+    // E24 L3: one pixel out around each picture (`choice_frame_popup` 0x4F0B20).
+    let mut two = with_pictures(&spells(2));
+    two.dialog.place = [100, 50];
+    let def = picture_def(&two, 1).clone();
+    let [left, top] = [100 + def.at[0] - 1, 50 + def.at[1] - 1];
+    let [right, bottom] = [left + def.size[0] + 1, top + def.size[1] + 1];
+    let shown = def.def.as_deref().map(|name| (name, def.frame));
+    assert!(shown.is_some());
+    assert_eq!(two.picture_at([left, top]), shown);
+    assert_eq!(two.picture_at([right, bottom]), shown);
+    for beside in [[left - 1, top], [right + 1, top], [left, top - 1]] {
+        assert_eq!(two.picture_at(beside), None);
+    }
+    // The frame's own pieces are no pictures of the box.
+    assert_eq!(two.picture_at([102, 52]), None);
+}
+
+#[test]
 fn five_to_eight_pictures_make_two_rows_the_first_the_larger() {
     // Five: 3 + 2, the box 384 × 320 (16 + 60 + 20 + 73 + 20 + 73 + 50 = 312); the first row's
     // captions raised by the second row's 20 + 73 above the buttons' room's 30.

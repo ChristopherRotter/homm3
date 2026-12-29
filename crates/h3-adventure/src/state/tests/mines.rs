@@ -291,6 +291,29 @@ fn the_leave_guards_dialog_s_group_is_written_back_and_its_hint_change_told() {
     assert_eq!(windmill, before);
 }
 
+// covers: ADV-INF-009, ADV-OWN-003
+#[test]
+fn a_mine_s_popup_names_each_kind_of_its_guards_to_every_viewer_of_a_tile_of_it() {
+    let rules = rules();
+    let mut s = game(&rules, mine(&rules, "t:sawmill", Some(0)));
+    s.explore_all();
+    let parts = (&rules.0, &rules.1);
+    let army = vec![
+        stack(0, PEASANT, 1),
+        stack(2, PIKEMAN, 8),
+        stack(3, PEASANT, 9),
+    ];
+    s.set_guards(parts, 0, army, &mut Vec::new());
+    let kinds = |s: &AdventureState, player, at| {
+        let told = s.tile_glance(&rules.1, player, at)?;
+        let kinds = told.guards.iter().map(|k| (k.creature, k.count_word));
+        Some((told.diggable, kinds.collect::<Vec<_>>()))
+    };
+    let guards = vec![(PEASANT, 2), (PIKEMAN, 1)];
+    assert_eq!(kinds(&s, RED, ENTRANCE), Some((false, guards.clone())));
+    assert_eq!(kinds(&s, BLUE, ENTRANCE), Some((false, guards)));
+}
+
 /// The battle `outcome` opens.
 fn battle(outcome: &AdventureOutcome) -> &BattleStart {
     outcome.battle.as_ref().unwrap()

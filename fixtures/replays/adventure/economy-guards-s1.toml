@@ -38,13 +38,13 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xfa83c00fede2c5c6",
-    "0x79cf32055d6d117c",
-    "0x3578ccbb92894e87",
-    "0x00cdab8be3d5c403",
-    "0xf383ee2e04b8a072",
-    "0x76a15f6943d399de",
-    "0xda5f4e3adc6b6bf6",
+    "0xf0aaa5fd07c81538",
+    "0x4a1329324f6cb1cc",
+    "0xb7c9a3cd6a8d085e",
+    "0x2294b48d80a70e6d",
+    "0xa616332cb454da65",
+    "0x97aaf9d2914e2fe4",
+    "0x3d6acebe14d9b85b",
 ]
 
 [replay]
@@ -75,17 +75,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e08-economy-36.h3m"
 hash = "0x0d7ea287c88b7469"
-import_version = 44
+import_version = 45
 
 [result]
 day = 4
-final_hash = "0x61f81374433887a6"
+final_hash = "0x04d5fc94099c6480"
 
 [[players]]
 colour = 0

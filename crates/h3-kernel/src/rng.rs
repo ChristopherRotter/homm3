@@ -242,9 +242,10 @@ impl CanonicalHash for Rng {
 /// The C runtime's generator as `Heroes3.exe` links it (Microsoft's `srand` and `rand`, the
 /// executable's `crt_srand` 0x617E4F and `crt_rand` 0x617E5C; KER-RNG-004): a 32-bit state that
 /// `srand` sets and each `rand()` steps. The original's draws where a rule reproduces them: the map
-/// generator's whole stream (ADR-0029 point 3); `h3_adventure::TileRand` and
-/// `h3_heroes::OriginalDraws` are its twins. A caller that derives its seed from a game draws it
-/// from its own [`Rng`] stream; nothing else draws from a `CrtRand` (ADR-0003 point 7).
+/// generator's whole stream (ADR-0029 point 3) and a map battle's obstacles, seeded by their tile
+/// as the original's (GAM-BAT-001, ADR-0017 point 4); `h3_adventure::TileRand` and
+/// `h3_heroes::OriginalDraws` are its twins. A caller that derives its seed from a game's chance
+/// draws it from its own [`Rng`] stream; nothing else draws from a `CrtRand` (ADR-0003 point 7).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CrtRand(u32);
 

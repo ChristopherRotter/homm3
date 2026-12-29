@@ -7,7 +7,7 @@ commands = [
     "0 move 1 13,19,0 13,20,0 13,21,0",
     "0 cast 1 0",
 ]
-checkpoints = ["0x4a8303e44bcb3e08"]
+checkpoints = ["0xabd027b4fd12bb38"]
 
 [replay]
 format = 46
@@ -37,17 +37,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e08-spells-36.h3m"
 hash = "0x438f8dcfa05d7cc7"
-import_version = 44
+import_version = 45
 
 [result]
 day = 1
-final_hash = "0x83d3f308e160760c"
+final_hash = "0x3ef80c2dc64291f4"
 
 [[players]]
 colour = 0

@@ -132,13 +132,24 @@ fn the_last_steps_of_a_day() {
     path.push(p(13, 1));
     move_hero(&mut state, &rules, RED, 1, &path).unwrap();
     assert_eq!(hero(&state, 1), (p(13, 1), 0));
-    // Thirteen leave none, and a fourteenth step is refused.
+    // Thirteen leave none: a fourteenth step is tried, not made (MCL-Q189 (a)); one before the
+    // path's last is refused, as is a move with no points for its first step.
     let mut state = start();
-    let path: Vec<Pos> = (1..=14).map(|x| p(x, 0)).collect();
+    let path: Vec<Pos> = (1..=15).map(|x| p(x, 0)).collect();
     assert_eq!(
         move_hero(&mut state, &rules, RED, 1, &path),
         Err(AdventureCommandError::TooFewPoints {
             step: 13,
+            cost: 100,
+            points: 0
+        })
+    );
+    let events = move_hero(&mut state, &rules, RED, 1, &path[..14]).unwrap();
+    assert_eq!((events.len(), hero(&state, 1)), (13, (p(13, 0), 0)));
+    assert_eq!(
+        move_hero(&mut state, &rules, RED, 1, &path[13..14]),
+        Err(AdventureCommandError::TooFewPoints {
+            step: 0,
             cost: 100,
             points: 0
         })
@@ -176,8 +187,9 @@ fn the_points_left_after_a_step_reproduce_batch_2() {
     // D3b: the same onto a dirt road: 50 is below its 75, so none are left and no step follows
     // (the wiki: 50 left).
     assert_eq!(walk("ggsssssssddd", 9).1, (p(9, 0), 0));
+    assert_eq!(walk("ggsssssssddd", 10).1, (p(9, 0), 0));
     assert_eq!(
-        walk("ggsssssssddd", 10).0,
+        walk("ggsssssssddd", 11).0,
         Err(AdventureCommandError::TooFewPoints {
             step: 9,
             cost: 75,
@@ -278,9 +290,9 @@ fn a_move_is_rejected_whole_and_changes_nothing() {
         rejected(&mut state, &rules, RED, 3, &[p(4, 1), p(3, 1)]),
         E::Visit { step: 1 }
     );
-    // A path longer than the day, refused at its first unpaid step though the steps before
-    // it were fine.
-    let long: Vec<Pos> = (0..14)
+    // A path longer than the day by more than its last step, refused at its first unpaid step
+    // though the steps before it were fine.
+    let long: Vec<Pos> = (0..15)
         .map(|i| if i % 2 == 0 { p(0, 1) } else { p(0, 0) })
         .collect();
     assert_eq!(

@@ -34,17 +34,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e12-sanctuaries-36.h3m"
 hash = "0xe757505a045219ca"
-import_version = 44
+import_version = 45
 
 [result]
 day = 1
-final_hash = "0x2e96f7f3104aa36a"
+final_hash = "0x377ae03656c26230"
 
 [[players]]
 colour = 0

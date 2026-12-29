@@ -101,8 +101,8 @@ esac
 folder=$work/unpacked/${name%.zip}
 folder=${folder%.tar.gz}
 [ -d "$folder" ] || fail "$name: does not unpack into one folder of its name"
-exe=h3-server
-case "$name" in *windows*) exe=h3-server.exe ;; esac
+exe=hommage-server
+case "$name" in *windows*) exe=hommage-server.exe ;; esac
 [ -x "$folder/$exe" ] || fail "$name: $exe is not a program"
 
 # Becomes the server with the arguments given, in the empty working directory, its environment empty
@@ -164,10 +164,10 @@ end() {
 
 # The program is the version of the archive's name and of the commit SOURCE.txt names.
 said=$(server --version) || fail "no version"
-version=${name#homm3-server-}
+version=${name#hommage-server-}
 commit=$(grep -E -m 1 -o '[0-9a-f]{40}' "$folder/SOURCE.txt")
 case "$said" in
-    "h3-server ${version%%-*} "*"$commit"*) note "$said" ;;
+    "hommage-server ${version%%-*} "*"$commit"*) note "$said" ;;
     *) fail "the program is '$said', SOURCE.txt says $commit" ;;
 esac
 

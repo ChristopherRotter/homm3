@@ -1367,6 +1367,7 @@ fn footprint(object: &Object, template: &Template) -> ObjectSetup {
     };
     ObjectSetup {
         scenery: codes::scenery(template.class),
+        class: codes::game_class(template.class),
         anchor: Pos::new(
             u16::from(object.pos.x),
             u16::from(object.pos.y),

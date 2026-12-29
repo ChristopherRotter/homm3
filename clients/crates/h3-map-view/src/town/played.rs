@@ -5,7 +5,7 @@
 //! client table, into the [`TownShown`] a recording's kept part gives too.
 //!
 //! - **The list** ([`list`]): the viewer's towns in its town list's order
-//!   ([`crate::engine::viewer_towns`]: by their tiles, E24 M7 T9), each named by the map or the client's draw (`crate::picks`).
+//!   ([`crate::engine::viewer_towns`]: the engine's list), each named by the map or the client's draw (`crate::picks`).
 //! - **The buildings:** the view's `built` (bit `i` the faction's town record's building `i`) and
 //!   the standing ones the engine derives (`h3_towns::Town::standing`, a dwelling beside its base
 //!   horde kept standing as the original's: [`standing`]), each by its original id.

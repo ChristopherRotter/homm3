@@ -690,3 +690,53 @@ fn the_hash_sees_every_spell_value() {
         assert!(!digests[..i].contains(d));
     }
 }
+
+// covers: BAT-LCK-001, BAT-HER-003
+#[test]
+fn a_luck_cap_of_0_sets_a_negative_luck_to_0() {
+    // The Hourglass of the Evil Hour on the defender's hero; the attacker's luck is −2, which
+    // no roll reads and the value before the clamp shows.
+    let r = ruleset();
+    let start = |cap: Option<i8>| {
+        let source = h3_contracts::EffectSource::Temporary;
+        let mut h = adept(&r, &["fortune"], 0);
+        h.effects = std::vec![BattleEffect::Luck {
+            amount: -2,
+            affects: Affects::Own,
+            source,
+        }];
+        let mut wearer = adept(&r, &["misfortune"], 0);
+        wearer.effects = cap
+            .map(|value| BattleEffect::LuckAtMost {
+                value,
+                affects: Affects::Both,
+                source,
+            })
+            .into_iter()
+            .collect();
+        arena(
+            &r,
+            [Some(h), Some(wearer)],
+            &[("fixed", 1, 3, 5), ("halfling", 1, 3, 7)],
+            &[("fixed", 1, 13, 5)],
+            1,
+        )
+    };
+    let read = |s: &BattleState| {
+        let of = |i| i32::from(s.unclamped_luck[i]);
+        for (i, id) in [(0, StackId(0)), (1, StackId(1)), (2, StackId(2))] {
+            assert_eq!(crate::computer::luck(s, &r, id), of(i));
+        }
+        [of(0), of(1), of(2)]
+    };
+    // Without a cap, under a cap of 0 (the halfling's minimum too), and under another cap,
+    // which leaves a luck below it.
+    assert_eq!(read(&start(None)), [-2, 1, 0]);
+    let mut s = start(Some(0));
+    assert_eq!(read(&s), [0, 0, 0]);
+    assert_eq!(read(&start(Some(-1))), [-2, -1, -1]);
+    // A spell changes nothing under it.
+    activate(&mut s, 2);
+    act(&mut s, &r, cast(&r, "misfortune", stack(0))).unwrap();
+    assert_eq!(read(&s), [0, 0, 0]);
+}

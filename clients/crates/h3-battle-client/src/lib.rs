@@ -16,6 +16,9 @@
 //! - **The other commands' adapters:** [`gate`] (the real-asset gate), [`render`] (the headless
 //!   renderer), [`sequences`] (the harness's sequences), [`scenario`] (a scenario file and its
 //!   packs), [`sprite`], [`text`], [`video`], [`assets`] (the asset tables and layouts read).
+//! - **The player's files and folders** (E22 M4): [`folder`] (the player's own), [`install`] (the
+//!   installation), [`copy`] (the copy of it in the program's folder), [`package`] (that folder),
+//!   [`update`] (an older install's files replaced), and [`writes`], through which all of it is written.
 //! - **What the game shell takes from here** (E27): [`maps`] (the scenario screen's maps and the
 //!   game's rules, which the map client's play reads too). The shell itself (its screens, a
 //!   game's begin, the saves) moved to the crate `h3-client` on top of this one and of
@@ -45,6 +48,7 @@ pub mod boxes;
 #[cfg(test)]
 mod clicks;
 pub mod connect;
+pub mod copy;
 pub mod folder;
 pub mod game_seat;
 pub mod gate;
@@ -56,6 +60,7 @@ pub mod maps;
 pub mod motion;
 pub mod net;
 pub mod online;
+pub mod package;
 pub mod pointer;
 pub mod render;
 pub mod results;
@@ -67,8 +72,10 @@ pub mod sprite;
 pub mod stats;
 pub mod switches;
 pub mod text;
+pub mod update;
 pub mod version;
 pub mod video;
 pub mod videos;
 pub mod window;
+mod work;
 pub mod writes;

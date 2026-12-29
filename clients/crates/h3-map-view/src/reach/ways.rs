@@ -86,15 +86,17 @@ impl Ways {
         self.0.insert(place, given);
     }
 
-    /// The way to `to` from `stand` known at `now`: none not given yet, else what was.
+    /// The way to `to` from `stand` known at `now`: none not given yet, else what was. One of another
+    /// stand told in the same millisecond is passed over: a window's close asks before its answer and
+    /// after it, and the two unsaid one another for ever (E24 M7's join: the view hung).
     #[must_use]
     pub fn known(&self, now: u32, stand: Stand, to: Pos) -> Option<Option<&Arc<Way>>> {
         let until = self.0.partition_point(|w| w.asked.at <= now);
         self.0[..until]
             .iter()
             .rev()
-            .take_while(|w| w.asked.stand == stand)
-            .find(|w| w.asked.to == to)
+            .take_while(|w| w.asked.stand == stand || w.asked.at == now)
+            .find(|w| (w.asked.stand, w.asked.to) == (stand, to))
             .map(|w| w.way.as_ref())
     }
 

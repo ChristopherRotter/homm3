@@ -494,3 +494,29 @@ fn the_computer_expects_the_original_s_surrender_price() {
     let s = BattleState::new(&r, &setup(&r, &[(0, "fixed", 1)], &[(0, "slow", 1)]), 1).unwrap();
     assert_eq!(crate::computer::funds(&s, Defender), 0);
 }
+
+// covers: GAM-END-010
+#[test]
+fn a_forfeit_is_a_retreat_nothing_forbids() {
+    let r = ruleset();
+    let mut shackled = hero(&r);
+    shackled.effects = vec![BattleEffect::NoRetreat];
+    let s = BattleSetup {
+        heroes: [Some(shackled), None],
+        ..setup(&r, &[(0, "fixed", 5)], &[(0, "fast", 5)])
+    };
+    // The defender (speed 9) acts; the Shackles bar the attacker, the defender has no hero.
+    for side in BattleSide::BOTH {
+        let mut state = BattleState::new(&r, &s, 1).unwrap();
+        assert_eq!(state.side_to_act(), Some(Defender));
+        assert!(!state.may_retreat(side));
+        let mut events = vec::Vec::new();
+        crate::forfeit(&mut state, side, &mut events);
+        let result = BattleResult::Retreat(side);
+        assert_eq!((state.result(), state.side_to_act()), (Some(result), None));
+        assert_eq!(
+            events.iter().map(|e| e.kind).collect::<vec::Vec<_>>(),
+            [EventKind::BattleEnded { result }]
+        );
+    }
+}

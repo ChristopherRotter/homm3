@@ -456,18 +456,27 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   built in the lane's files): `Towns::world(part, shown)` (`TownShown`, its module documentation
   the list) guesses every town a player sees from what the views show (a town shown: its
   buildings as the view shows them; every other: its faction's standard set with the chains of
-  the facts shown, from `setup.rs`' `first` and `tavern`); `Merchants::world(open, viewer)` keeps
-  the stock only while the window is open and the viewer's own sea points; `HeroPool::world(viewer,
+  the facts shown, from `setup.rs`' `first` and `tavern`); `Merchants::world((open, viewer), …)`
+  keeps the stock only while the window is open, the viewer's own sea points and its own list of
+  towns (TWN-LST-001; another's by id); `HeroPool::world(viewer,
   known)` keeps the viewer's tavern and frees every other record. A change of the views
   (TWN-VEW-001 to -004), a new field of `Town`, `TownStatic`, the merchants' block or the pool, or
   of what a tavern view shows, changes the matching `world` in the same change; a new role read by
   `fort_level`, `hall_level` or `daily_income` changes the guess's chains.
-- **The world's Grail reads the puzzle** (E31 T6e4b2): `Merchants::world(open, viewer, grail)`
+- **The world's Grail reads the puzzle** (E31 T6e4b2): `Merchants::world`
   takes the world's Grail presence from `h3-game`'s `state/world/grail.rs`, a guess from the
   viewer's puzzle (`town/puzzle.rs`) and what it is shown; a change of what `puzzle` shows moves
   the world's Grail with it.
 
 ## The part's compile (`h3-towns` `src/ruleset/compile.rs`)
+
+- **The battle client compiles the part too** (E17 M6 T3c3, 2026-11-04): its binary calls
+  `h3_pack_towns::compile` and reads `TownRuleset::town`, `TownRecord::building` and `buildings`,
+  `Building::key` and `slot` and `BuildingId::from_index` (a siege's buildings and a Grail building
+  by key in the stats dialog, the original's map by slot; design E17 §12.11). CI's clients job
+  watches `h3-towns` and `h3-pack-towns` (#704): a change of their public API runs
+  `clients/scripts/check.sh`, locally `scripts/verify-once.sh clients --base origin/master`; a
+  dependency change updates `clients/Cargo.lock`.
 
 - **An override's appends compile the record again** (E09 T91f, CT-75): `append` checks the
   appended references (lines' creatures, buildings' costs and war machines) in the appending

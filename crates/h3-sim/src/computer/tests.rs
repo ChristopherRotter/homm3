@@ -699,12 +699,18 @@ fn a_host_remade_from_its_memories_plays_on_as_the_one_it_was_saved_from() {
         let (seed, mut accepted) = (3, 0);
         let mut state = game(&setup(1, 1), seed);
         let mut host = Host::every(seed, state.players(), variant);
+        // Its turns shown (E24 L6): the heroes selected are kept, by a memory remembered too.
+        host.show(true);
         for _ in 0..3 {
             days_reseeded(&mut state, &mut host, (seed, &mut accepted));
         }
         let (mut loaded, mut again) = (state.clone(), accepted);
         let mut remade = Host::every(seed, state.players(), variant);
-        for player in (0..2).map(PlayerId::new) {
+        remade.show(true);
+        let players = || (0..2).map(PlayerId::new);
+        let before: Vec<_> = players().map(|player| host.take_selected(player)).collect();
+        assert!(before.iter().all(|heroes| !heroes.is_empty()), "{before:?}");
+        for player in players() {
             let kept = host.memory(player).unwrap().encode();
             assert!(remade.remember(player, Memory::decode(&kept).unwrap()));
         }
@@ -716,6 +722,14 @@ fn a_host_remade_from_its_memories_plays_on_as_the_one_it_was_saved_from() {
         }
         assert_eq!((state.state_hash(), accepted), (loaded.state_hash(), again));
         assert_eq!(remade, host);
+        for player in players() {
+            let selected = host.take_selected(player);
+            assert_eq!(remade.take_selected(player), selected);
+            assert!(!selected.is_empty());
+            assert_eq!(host.take_selected(player), []);
+        }
+        // An outside seat selects nobody.
+        assert_eq!(host.take_selected(PlayerId::new(7)), []);
     }
     // An outside seat has no stream to begin anew, the neutral seat's begins with the others'.
     let seats = [Seat::Player(PlayerId::new(1)), Seat::Neutral];

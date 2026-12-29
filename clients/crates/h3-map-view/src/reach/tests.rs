@@ -127,6 +127,7 @@ fn the_host_s_facts_by_stand_and_walk() {
         at: 40,
         stand,
         tiles: vec![at(6, 5), at(7, 255)],
+        tried: false,
     };
     assert_eq!(asked.path(), [wire(6, 5), wire(7, 255)]);
 }

@@ -659,6 +659,7 @@ fn ground(rules: &GameRuleset, tile: Pos) -> ObjectSetup {
         monster: None,
         guards: None,
         scenery: h3_adventure::Scenery::Other,
+        class: 0,
         holds: Holds::Nothing,
         owner: None,
     }

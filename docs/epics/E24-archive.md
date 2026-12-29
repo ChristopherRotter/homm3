@@ -2168,13 +2168,18 @@ until he says so**; none is a known difference from the original:
 2. Play's wake by a dialog's deadline (T8b, §7.63): the window wakes when the open dialog's next frame is due,
    and the close's fade out runs on the window's own time.
 3. M6's dialogs over the town screen (T6d3 and T6d4, §7.52 to §7.55): a level-up that cannot be laid out takes
-   the default skill, so that the game goes on.
+   the default skill, so that the game goes on. *Answered by the user (2026-12-23, 22:38): "Players should
+   always get their rightful choice"; mended everywhere the same night, design-m7 §7.106.*
 4. A building's visit at a town event's build (T6c3b, §7.48): the recordings' replay alone weighs neither the
-   hero's marks and spell points nor its Learning; play reads the engine's events.
+   hero's marks and spell points nor its Learning; play reads the engine's events. *(Explained to him, 2026-12-23:
+   nothing to do.)*
 5. The town events' boxes in play (T6c4, §7.49): a single game's come before its start's redraw, no window and no
-   facing read from the turns before; the computers' turns out of sight show none.
+   facing read from the turns before; the computers' turns out of sight show none. *(Built since as the original's,
+   2026-12-23: the last computer's window under them, design-m7 §7.107.)*
 6. An ally's hero on the bars (T8 and T9, §7.93 to §7.96): the close selects no hero for an ally's visitor. Not
    recorded.
+
+Items 1, 2 and 6: put to him on 2026-12-23, not objected to.
 
 ### M8's done tasks (moved from the epic's M8 section, 2026-12-10, M8 T5b1)
 

@@ -66,7 +66,7 @@ Increment 3 (battles on the map; ADR-0013 point 9, ADR-0016 point 6, ADR-0017 po
 Increment 7 (rewards on the map; `docs/epics/E08-design.md` §13, survey `rules/surveys/E08-rewards.md`) adds:
 
 - **Its own:** what its heroes' visits learned of an object (ADV-VIS-006, E08 T62a): what the game's build drew for it (a Shrine's spell, a Witch Hut's skill, a gift's drawn price, a University's skills) and whether a find is emptied, kept while the object is on the map; and its heroes' once-per-hero marks; both told to it alone after the command that taught them (`ObjectKnown`, `HeroMarked`; E24 L5, protocol v170). No other player learns it but its team's (below). Which artifact an artifact lying on the map is, a random one's drawn one too, every player that sees it sees (E24 L5: `ObjectView::artifact`, as the original draws it by its own picture). What a chest, a box or the Pyramid holds, a guarded artifact's guards and what the build drew for them are hidden from every player; a visit tells the visitor's owner what it gives.
-- **Events** (ADV-FOG-007, E08 T62b2): an event is never observed, whatever the player explored, and nothing tells of one before it fires (paths are blind to it, ADV-MOV-011) but two refusals the original makes on its tile: a landing onto its coastal tile (ADV-SEA-003) and, since E09 T82, a dig on it (`TWN-QUIRK-35`, below); its firing is told to the mover's owner alone, then what its guards' battle or its record gives as any visit's.
+- **Events** (ADV-FOG-007, E08 T62b2): an event is never observed, whatever the player explored, and nothing tells of one before it fires (paths are blind to it, ADV-MOV-011) but two refusals the original makes on its tile: a landing onto its coastal tile (ADV-SEA-003) and, since E09 T82, a dig on it (`TWN-QUIRK-35`, below), which the tile query tells before the dig (E24 L3, below); its firing is told to the mover's owner alone, then what its guards' battle or its record gives as any visit's.
 
 Increment 8 (boats and the sea; ADR-0016 points 1 and 6, ADR-0017 point 8; `docs/epics/E08-design.md` §12, survey `rules/surveys/E08-sea.md` §9) adds:
 
@@ -78,7 +78,7 @@ Increment 9 (mines, the week and owned objects; ADR-0016 points 5 and 6; `docs/e
 
 - **Owners:** every viewer sees an ownable object's owner where it sees the object (ADV-OWN-003: the original draws its flag in the owner's colour).
 - **A mine's production** (its resource and daily amount) is its owner's team's knowledge only, so an abandoned mine's drawn resource is hidden from every other player, before its flagging and after; a neutral abandoned mine's is no player's. Its new owner's team is told it with the flag (`ObjectOwned`, E24 L5, protocol v170), as a Shipyard's boat tile.
-- **A mine's guards** are seen by every viewer as the original's hint shows them (`mine_hint_text` 0x40D670, `army_description_text` 0x40ABE0): the size word of their total count, every stack counted (an upgraded one too), and their creature only when all stacks are of one; never their stacks, counts or how many stacks. The owner's team sees their stacks and counts. A guarded pile's guards stay hidden from every player (increment 3).
+- **A mine's guards** are seen by every viewer as the original's hint shows them (`mine_hint_text` 0x40D670, `army_description_text` 0x40ABE0): the size word of their total count, every stack counted (an upgraded one too), and their creature only when all stacks are of one; its popup (the tile query, ADV-INF-009) each kind once with the word of its count; never their stacks or counts. The owner's team sees their stacks and counts. A guarded pile's guards stay hidden from every player (increment 3).
 - **A Shipyard's boat tile** is static, and shown only to a viewer of the Shipyard's owner's team (E08 decision 229, ADV-Q40), which has explored every offset the build tried (a flag's reveal, an owned object's at the start); shown to anyone else, the tile would tell which earlier offsets were land or held an object on tiles that viewer may not have explored. A neutral Shipyard's boat tile is no viewer's.
 - **A weekly object** (Windmill, Water Wheel, Mystical Garden) shows the viewer its own visited mark (set for the visitor's team, a Garden's too: E08 decision 222, `ADV-QUIRK-35`), kept through the weeks: it says "visited once", never "emptied". Its resource and amount are never shown, before a visit or after.
 - **Monsters added in play** (a creature month) are seen as placed ones where their tiles are; a monster's fraction (the sixteenths its weekly growth left) is never shown, its word follows its count.
@@ -111,7 +111,7 @@ Increment 12 (garrisons and the bonus visitables; ADR-0016 points 3, 4 and 6, AD
 
 Increment 13 (creature banks; ADR-0016 points 1, 4 and 6, ADR-0017 points 2, 4, 6 and 11, ADR-0022 point 8; `docs/epics/E08-design.md` §10, §13, §16, survey `rules/surveys/E08-banks.md` §7, batch E13's §14) adds (E08 T122; the events are existing variants; teams come with E10: until then a player's team is the player alone):
 
-- **A creature bank** shows every viewer that sees it its type, and by **its team's visit mark** what the original's hint shows (`army_description_text` 0x40ABE0, as a mine's guards): not visited; visited and looted or with no guards standing; or the word of the guards' total count with their creature when every stack is of one, never their stacks or counts. The mark and that view are live for every team that visited: a battle's survivors and the loot change it (`GuardsChanged` to the players whose team visited it). A hint over an unexplored tile shows nothing (ADV-VIS-006).
+- **A creature bank** shows every viewer that sees it its type, and by **its team's visit mark** what the original's hint shows (`army_description_text` 0x40ABE0, as a mine's guards): not visited; visited and looted or with no guards standing; or the word of the guards' total count with their creature when every stack is of one (its popup, ADV-INF-009, each kind once with the word of its count), never their stacks or counts. The mark and that view are live for every team that visited: a battle's survivors and the loot change it (`GuardsChanged` to the players whose team visited it). A hint over an unexplored tile shows nothing (ADV-VIS-006).
 - **Hidden from every viewer** until the battle (its stacks and counts, the battle's own view) and the win (the reward's events): the level, the guards' counts and split, the upgrade, the artifacts and the reward. The draws come from the setup stream when the game is built, server-only (E08 decision 9), and are told to no one.
 - **A team's marks** are its own: an attack kind marks the visitor's team at the visit (so a declined attack teaches its team the guards' word without a fight), a search kind only after a yes (D-66, batch E13's E13-2); each player whose mark is set anew is told (`ObjectMarked`), then the hint.
 - **To the visitor's owner alone:** the offer (`Fight` or `Search`), a looted visit (`ObjectEmpty`), the reward (the creature joined or the army dialog, the artifacts, the gains) and a looted search's once-bonus (−1 morale and its once-mark, the hero's own view on the map). The answer is validated against the trusted actor and the open offer, as every offer's; a refusal leaves the state and the streams untouched (ADR-0004). The battle is its sides' owners': the guards' side is unowned, the neutral seat's. **The bank flag** (`BattleSetup::creature_bank`) is public but not in the battle's observation: its effects show in the battle itself (ADR-0022 point 6).
@@ -193,7 +193,8 @@ it with builds.
   forbidden, so the standing ones), at any time and on any turn, each change told as to the owner:
   the original opens the town screen of any town of the viewing player's team from the map, with no
   test of the owner. Not Visions' top level (the popup shows no buildings).
-- **The owner's alone:** the legal builds.
+- **The owner's alone:** the legal builds; the order of its list of towns (TWN-LST-001,
+  `GameObservation::town_list`, protocol v169), which tells when each was taken: not an ally's.
 - **An ally's visit** (E10 T3c2, TWN-VEW-004): while its hero stays the visiting player also sees
   the Mana Vortex's week flag (increment 5), told at the entering step, at every change and at the
   leaving.
@@ -492,8 +493,6 @@ ADR-0028 points 2, 5, 6 and 9, ADR-0017 points 1, 4, 6, 8 and 9, ADR-0015 point 
 TWN-BLD-004, TWN-MKT-006, TWN-CGT-002, TWN-ROW-006, TWN-VEW-008, GAM-DEC-008). The build tasks E09
 T87 to T91 implement it, each with its view tests.
 
-- **A player's list of towns** (TWN-CAP-004; E24 L5, protocol v170) is its own: its towns in the
-  order it took them; no other player's order shows, nor when a town was last taken.
 - **The defended towns and map garrisons** (TWN-VEW-010; E24 L5, protocol v170; the user, MCL-Q37 (a):
   known play, no leak) are told with a hero's moves (`Moves::defended`), to the hero's owner: each
   one's entrance the player has explored, not of its team, that any army defends; never of what or
@@ -743,6 +742,13 @@ T21, accepted at ADV-Q75; built by T24a to T34c and audited by T35 (as built bel
   bounds the monster's aggression and tells its flee flag) and the price to that player alone;
   every failure the same `None`; no turn check (a look), nothing changes, nothing is recorded
   (A-70 as `ADV-QUIRK-82` says).
+- **The tile query** (`GameQuery::Tile`, `h3_game::tile_glance`, ADV-INF-009; E24 L3, v170: the
+  original's popup of a tile) answers a player for a tile it explored, or one an object it sees is
+  visited from: whether the ground can be dug, the kinds of the guards its hint shows (a mine's,
+  a bank's its team visited), each with the size word of its count, never a count, and the seer of a
+  Seer's Hut its own hero visited (ADV-QST-014), also once the quest is done; every failure the
+  same `None`; no turn check, nothing changes, nothing is recorded. Land it says cannot be dug for no
+  visible cause holds an event, as the original's popup tells it (MCL-Q516).
 - **The quick view** of another player's hero (`HeroQuickView`): level 0 (nothing) on a tile the
   viewer has not explored, the fringe's too; level 1 (the creatures packed, each count's size
   word) to every other viewer that sees the hero; level 2 (each count, the primary skills, the
@@ -895,7 +901,7 @@ Maps, archives, and saves are attacker-controlled input. `h3-formats` parsers: n
 
 ## The player's client on their machine (E22 M4)
 
-- **A link** (`h3://…`, `h3-client open "<link>"`) comes from any web page. The system hands it to
+- **A link** (`hommage://…`, `hommage open "<link>"`) comes from any web page. The system hands it to
   the program as one argument: on Linux by the desktop entry's `%u`, without a shell; on Windows the
   registered command quotes it, but a quote in a link would end the quoting and split it, so `open`
   refuses any number of arguments but one and takes no option. A link is at most 2048 bytes of

@@ -1927,6 +1927,14 @@ vtable gives the `spell` (`BOOK_TARGETS`: 9) and `Mem.message_box` leaves it out
 (`h3mem.TOWN_GATE_VTABLE`: its rows' texts are no box's). A cancelled list writes the table at
 the end (`spent` −1). A situation's hero at Advanced takes `secondary = [[17, 2]]` (Earth Magic).
 
+**The right button's popups** (E24 L3, design-last §9.30 to §9.34): every `rpress` of a sequence that shows something
+writes a `[[popup]]` table (`h3map.popup_toml`): its millisecond `at`, the mouse's `point`, the view's `cell` and one of
+`monster`, `hero`, `town`, `garrison` (`Mem.popup`: a quick view's facts from its items), `text = { diggable }` (a box of
+style 4 over the map or the panels: only whether GENRLTXT 331 stands in it, the rest the viewer lays out from the `[hover]`
+facts), `skill` (over a level-up) or `picture = [type, subtype]` (over a message box, by its pictures' hidden frames,
+`Mem.message_box`'s `frames`). A press that shows nothing writes none, and the viewer must show none there. After a visit
+park the mouse on the panels before the box closes: the facts' reach is the start's, so the map's cursor under it differs.
+
 **The scripted games** (E24 M4 T4a1, design §5.12): a sequence may carry `script`, the engine's
 commands of the same game (a list of strings, each a command as `h3 adventure run --script` reads
 it: `0 move 0 13,12,0 14,12,0`, `0 end-turn`; `frames` checks the list and plays the original from
@@ -2138,7 +2146,10 @@ back awaited by the view's frame again). E24 M8 T6c's `clients/map/games/quick.o
 [--keep]`: Auto Combat by the battle's A (the enabled button's pixel awaited), Quick Combat turned
 on by `connect --quick-combat <day>` (the seat's window lends no system options), two hidden
 battles' result windows over the map and a retreat question's box (its Cancel's symbol awaited)
-answered by Enter.
+answered by Enter; `AGAIN=1` stops and starts the server with that question open, which the view opened
+again asks (E24 M7's join). `clients/map/games/choice.online.window.sh` (the same join): a level-up left to
+the server's time, the guards' battle's reward after it by Red's hand. Every command file ends with
+`expect (<n> commands, day <d>,`, the report's replay line: a game's frames are exact out of step too.
 
 **The town screen's stills** (E24 M7 T1b1, the map client's sub-lane `map-client-sub2`;
 `docs/epics/E24-design-m7.md` §7.12): from `clients/`, after `cargo build --release -p

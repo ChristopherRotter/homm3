@@ -1,8 +1,9 @@
 # The client workspace's job (E17 M0 T2; clients/README.md, docs/05-testing.md "CI"): the gates of
 # `clients/scripts/check.sh` (fmt, clippy, tests, cargo-deny, 100 % coverage of the pure crates,
-# this file's path filter) on Linux. `ci.yml` leaves `clients/**` out, and this job runs only when
+# this file's path filter) on Linux, and beside them the connection's tests on Windows, where the
+# players are (`net-windows`). `ci.yml` leaves `clients/**` out, and this job runs only when
 # the client workspace, an engine crate it builds or a setting it inherits changes; documentation
-# alone starts no run. One run per push, no matrix, no skip by code fingerprint (a light job; a
+# alone starts no run. One run per push, no skip by code fingerprint (a light job; a
 # merged pull request runs once more on `master`). A passing run records the code it checked as the
 # commit status `clients verified (ubuntu-24.04)`, description `code <fingerprint>`
 # (`scripts/verify-once.sh clients --fingerprint`), so that a sandbox's baseline (`verify-once.sh
@@ -162,6 +163,37 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success \
             -f context="clients verified (ubuntu-24.04)" -f description="code $fp" > /dev/null
           echo "Recorded \`clients verified (ubuntu-24.04)\` code \`$fp\` on $SHA." >> "$GITHUB_STEP_SUMMARY"
+
+  # The connection to a server on Windows: its sockets keep a timeout to the handle it was set on,
+  # which Linux' (and Wine's) do not, and every message waited for the server's next frame there
+  # (E24 M8, the kit m8a: docs/epics/E24-log-m8.md, "the first hand test"). `h3-battle-client`'s
+  # `net` tests alone: they need no window, no sound device and no file of the game. About four
+  # minutes, nearly all of it the build (SDL's too, by the runner's CMake and Visual C++), so no
+  # cache. The recorded status above stays Linux' alone.
+  net-windows:
+    name: clients' net tests (windows-2025)
+    if: github.event_name != 'schedule'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Toolchain
+        run: |
+          cargo --version
+          rustc --version
+
+      # A filter that names no test passes: the last line says that some ran.
+      - name: h3-battle-client's net tests
+        working-directory: clients
+        run: |
+          cargo test --locked -p h3-battle-client --lib net::tests:: | tee "$RUNNER_TEMP/net.log"
+          grep -E '^test result: ok\. [1-9][0-9]* passed' "$RUNNER_TEMP/net.log"
 
   # Weekly: new RustSec advisories for the client's dependencies without a code change.
   advisories:
