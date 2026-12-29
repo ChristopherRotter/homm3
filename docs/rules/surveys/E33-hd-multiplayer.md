@@ -159,3 +159,79 @@ day (0x01177EF0, `SimTurnLoad`), since the others' copies of a day in progress d
 </invoke>
 <invoke name="Bash">
 <parameter name="command">cd /home/claude/gh/t && python3 fn.py ../out/hota_plus.ann.c 0117f6c0 0117f7a0 0117f840 0117f8f0 0117f990 0117fa90 0117fc40 0117fd90 0117ff60 01180200 | cut -c1-180 | head -640
+## 2. The timers (T2)
+
+### 2.1 The three kinds
+
+The setup's timer is **Classic** (the original's one turn duration, `docs/epics/E16-timer-survey.md`),
+**Casual** (HD's name in the code: chess timer) or **Competitive** (chess timer, second version;
+`HD_HOTA.dll` alone, so not in plain HD). The kind is 0x021BA951 (0, 1, 2), its times beside it in
+milliseconds. None runs in a campaign or against computers alone (read at each hook).
+
+| Part | What it is | Range (0x010A0140) |
+|---|---|---|
+| **start** | the time a player has in the bank, given once | 0:30 to 59:59 |
+| **turn** | added at each turn | 0:30 to 59:59, never above start |
+| **battle** | added at each battle that is not against a human | 0:00 to 59:59 |
+| **creature** (Competitive) | for each creature's turn in a battle between humans | 0:10 to 5:00; 2:00 if none is given |
+
+The defaults offered, start + turn + battle / creature (0x01001000's initialisers): 12:00 + 6:00 +
+2:00 / 2:00; 2:00 + 1:30 + 1:00 / 0:10; 2:00 + 1:00 + 0:15 / 0:30; 8:00 + 4:00 + 1:00 / 1:00; 16:00 +
+8:00 + 1:15 / 2:00; 16:00 + 8:00 + 2:00 / 2:00; or the player's own. The last ones used are offered
+first.
+
+### 2.2 When each part runs and what refills it
+
+- **The bank** (read, 0x0117FC40, 0x0117FD90, 0x0117F7A0). A turn's limit is the bank plus *turn*;
+  what is left at the turn's end is the bank for the next. The bank opens at *start* less *turn*, so
+  **the first turn lasts *start*, not *start* plus *turn***. Unused time is never lost.
+- **Casual waits for the player:** the clock starts when the "your turn" window is closed
+  (`HD+.TimerWaitOk`, set by the kind, 0x01186A70). Classic and Competitive start it with the window.
+- **A battle against anyone but a human** (0x0117FF60, 0x01180200): the limit grows by *battle* at
+  its start and the clock runs on; at its end what was not used of *battle* is taken off again. So
+  the battle's time goes first, then the bank's; none of it is saved up.
+- **A battle between humans, Casual:** the original's, the clock stands still and the battle has no
+  limit.
+- **A battle between humans, Competitive:** the attacker's clock stands still and goes on after it
+  with what it had. Each creature's turn has *creature* to itself, afresh (0x0117FA90,
+  `next_stack_to_act`); nothing is carried over.
+- **A save** keeps the kind, the times and every bank; the running player's is stored as it stands
+  plus 5 s (0x01184D80).
+- **Simultaneous turns:** each machine runs its own player's clock; several run at once. Taking a
+  day back stops it (0x01179140).
+
+### 2.3 What happens at its end
+
+| Where | Classic | Casual | Competitive |
+|---|---|---|---|
+| on the map | the original's end of turn | the same | the same |
+| in a battle against a monster, a garrison, a computer | the clock stands still | **nothing**: never over while the battle runs (0x011804E0), the turn ends after it | **the battle is finished by the quick combat** (0x0117F990) |
+| in a battle between humans | no limit | no limit | the creature **defends**; in the tactics phase **the phase ends**; an aimed spell is dropped (0x0117F8F0) |
+| a level-up's dialog | the original's (at least 15 s) | **stands still** (0x011805A0) | at least **7 s**, then the original's choice |
+| a question or a message | at least 15 s | at least 15 s | at least **7 s** (0x01180F90, 0x01180FE0) |
+| the battle's result | the original's | the original's | 7 s (0x0117F840) |
+| a popup held open | stays | stays | closed (0x01180D40) |
+
+### 2.4 Beside the server's clock
+
+`h3-protocol`'s `session/game/clock.rs` as built (SRV-Q31 to SRV-Q33, MCL-Q168) has a turn's timer,
+started afresh each turn and waiting for the client's word; the level-up's time; and Fischer's clocks
+for a battle between players, off by default.
+
+| Point | The server today | For HD's kinds |
+|---|---|---|
+| Time saved from turn to turn | none | a bank per player, in the state the journal restores |
+| The turn's limit | the offer's duration | bank + *turn*; the first turn *start* |
+| A battle against no human | the turn's timer runs on | the same with *battle* first; at the end of it all Casual lets it run, Competitive plays it out (which the server does today) |
+| A battle between players | Fischer's base and increment, or none | Casual none; Competitive a fresh time per creature's turn, its end a Defend, not the computer for the rest |
+| The attacker's timer in it | stopped | the same |
+| A level-up | every other timer stops, 60 s | Casual: the owner's stops, without an end; Competitive: 7 s at least. **Several players at once:** it can no longer stop everybody (E33 M2, GAM-DEC-002) |
+| The start of the turn | waits for the client's word, at most 15 s | Casual the same, but without an end |
+| Several clocks at once | a timer per player exists | needed as it is |
+
+**What M3 has to build:** the bank and its place in the journal; *battle* taken first and given back;
+the time per creature's turn with Defend and the end of the tactics phase; a setup choice of three
+kinds with the times and their ranges. **To decide at T6:** whether a level-up under Casual may stand
+without an end in a hosted game (HD's does; the server's 60 s would bound it), and whether a player
+who never closes the "your turn" window may hold up the game (HD's Casual lets him; the server's 15 s
+does not).
