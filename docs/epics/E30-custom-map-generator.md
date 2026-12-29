@@ -1,8 +1,8 @@
 # E30 — The custom map generator
 
-Status: **refined** (2026-12-03, with the user, RMG-Q4). Three phases: phase 1 the layout (increments 1
-to 3, **closed 2026-12-22**), phase 2 obstacles and objects (increments 4, 6 and 5, **closed
-2026-12-29**), then the verdict by simulated games (increment 7, refined; its games are being played). ·
+Status: **done** (2026-12-29; refined 2026-12-03 with the user, RMG-Q4). Three phases, all closed: phase 1 the layout
+(increments 1 to 3, 2026-12-22), phase 2 obstacles and objects (increments 4, 6 and 5, 2026-12-29), the verdict by
+simulated games (increment 7, 2026-12-29: both presets meet all six goals of decision 28). ·
 Lane: **rmg** · Builds on E14 (`h3-rmg`, ADR-0029) · Input: the user's generator project, read into
 `E30-design.md` · Consumers: E13 (generated maps for adventure training), the server and the shell (a
 random map, through E14's paths)
@@ -142,6 +142,11 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
     after day 112:** at most 5 % on S, 25 % on M. **Over by day 14:** at most 25 % on S, 5 % on M. **L and XL** are only
     reported. (On M a fixed 0.20 was dropped: it had been drawn after seeing the pilot's games.)
 
+**At the verdict (the user, 2026-12-29, in chat, on the results below and the write-up `E30-log-verdict.md`, "T7d"):**
+
+29. **The verdict is accepted and E30 is closed with it,** its caveat on M included. Decision 18's estimate of how fast armies
+    grow stays as it is: another would move every custom map and need the games again.
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in
@@ -207,31 +212,28 @@ levels and XL with one search the layout less and are 2 and 7 points fairer, lay
 3.99 % of decision 17's 4. The price by callgrind: 1.92 to 2.04 times by both rules, S by `strict-fixed` 2.15 (decision 27).
 Open for later: the same trade for `faithful`'s large sizes, which would change the maps the verdict plays.
 
-## The verdict (refined 2026-12-28)
+## The verdict (increment 7, closed 2026-12-29)
 
-- **7 — Simulated games:** generated maps played by E31's fair computer player on every side (decision 7) with
-  `h3 rmg games`, judged by decision 28's goals. The tool and its pilots are there (`E30-log-verdict.md`). The games
-  have been running since 2026-12-29 with the build of 8739810a2, increment 5 before its last mends. The merged one makes the
-  same maps to the byte: all 1 350 of the seeds played, by the original, `sod:default` and `sod:fair`, S to XL (checked 2026-12-29).
+T7a to T7d; its scope and how the goals were read in `E30-archive.md`, its record `E30-log-verdict.md`. 12 000 games on
+200 new maps a size and generator, S and M, two players, one town type, E31's fair computer player on every side.
 
-How the goals are read (agent's, fixed on 2026-12-28 **before** any of the verdict's games; `sod:default` and `sod:fair`
-are judged each on its own):
+**Both presets meet all six goals of decision 28.** The spread of a start's win share (0 is even), S and M: the
+original's 0.157 and 0.184, `sod:default` 0.137 and 0.170, `sod:fair` 0.127 and 0.138.
 
-- **The maps** are new: seeds from 10 000 on, the same for every generator; no pilot used them. One build plays all.
-  `base:faithful`, difficulty Normal, normal monsters, levels and water by the seed, five pairs a map with own game seeds.
-- **S, evenness:** the estimated spread (the root of the mean product of different pairs) is at most 0.15.
-- **M, evenness:** the spread's square is not above the original's by more than two standard errors of their difference.
-  The report says how large a difference this could have missed; "not less even" is not "more even".
-- **More even than the original's** is said of a size only where the square is below the original's by more than two
-  standard errors.
-- **Draws and early ends:** the shares over all games of a size and generator, against the goal's number as it stands.
-- **No second try:** more games or other seeds after seeing a result are reported beside it, never in its place. A goal
-  missed is reported to the user, its cause sought in the maps, and only then a preset changed.
-- **A seed of which a generator gives no map for two** (the original's, about 1 in 200 on S) is left out for all three and
-  the next one taken; the report names it. (Added the same day, still before the games, as is the next line.)
-- **A game that does not play out** (stuck, hung, crashed) has no score: the judgement stops, and its cause is found
-  first. Games with a refused command count and are named.
-- **L and XL:** 20 maps × 2 games to day 224. It is run by hand; CI keeps the tool's small tests.
+- **"More even than the original's"** may be said of `sod:fair` on M alone (2.6 standard errors), of nothing on S and not
+  of `sod:default`. **With it always stands:** on M the custom maps leave more games undecided on day 112 (22 and 23 %
+  for 12 %), which count as a half and lower the spread; over the decided games alone `sod:fair` is 1.7 errors below
+  the original's and `sod:default` level with it (0.172 and 0.209 for 0.208).
+- **The undecided games** are slower, not stuck. They go with maps with an underground, longer ways between the starts and
+  more land; no change was made for them.
+- **Our balance measure** (RMG-AIM-020 to -028) foretells the winner weakly: over 10 % unfair, the better start wins 58 %.
+- **Decision 18's estimate** of the armies' growth is too high from week 2 on and stays: the measured armies rank the
+  maps nearly the same and foretell the winner no better.
+- **L and XL**, 40 games each a generator, are reported only. Not measured: more than two players, two town types, each
+  template by itself.
+
+**Left for later, none of it needed:** increment 5's trade for `faithful`'s large sizes; half the measured armies in place
+of decision 18's estimate; both change the custom maps and need new games.
 
 ## Risks
 

@@ -151,6 +151,8 @@ pub struct Played {
     pub label: String,
     pub moves: Vec<Move>,
     pub ends: Vec<Option<Pos>>,
+    /// Where Space's visits put heroes, before which walk (E24 L1).
+    pub sent: Vec<(usize, u16, Pos)>,
     pub visits: Vec<engine::Visit>,
     pub levels: Vec<engine::Leveled>,
     /// Since E24 M4 T4c: each walk's hero, the viewer's commands, the other players' turns in
@@ -248,6 +250,7 @@ pub fn played_of(
         label,
         moves: game.moves,
         ends: game.ends,
+        sent: game.sent,
         visits: game.visits,
         levels: game.levels,
         walkers: game.walkers,
@@ -279,7 +282,8 @@ pub fn played_of(
 /// The arrows of each of the engine's walks, from where its hero's walk before left it (its tile
 /// at the record's start, `shown`, else `from`, the selected hero's tile at 0; E24 M4 T4a2:
 /// `timeline::arrows`; since E24 M4 T4b1 a visit from beside leaves it where it stood, `ends`;
-/// since E24 M4 T4c each hero's walks chain on their own).
+/// since E24 M4 T4c each hero's walks chain on their own; since E24 L1 from where Space's visit
+/// put it, `sent`).
 pub fn record_paths(
     assets: &Assets<'_>,
     from: Pos,
@@ -287,7 +291,15 @@ pub fn record_paths(
 ) -> Result<Vec<Vec<h3_map_view::live::Arrow>>, String> {
     let mut at: Vec<(u16, Pos)> = played.shown.clone();
     let mut paths = Vec::with_capacity(played.moves.len());
-    for ((walk, end), &hero) in played.moves.iter().zip(&played.ends).zip(&played.walkers) {
+    let left = |at: &mut Vec<(u16, Pos)>, hero: u16, to: Pos| {
+        at.retain(|(id, _)| *id != hero);
+        at.push((hero, to));
+    };
+    let walks = played.moves.iter().zip(&played.ends).zip(&played.walkers);
+    for (k, ((walk, end), &hero)) in walks.enumerate() {
+        for &(_, sent, to) in played.sent.iter().filter(|(before, ..)| *before == k) {
+            left(&mut at, sent, to);
+        }
         let here = at
             .iter()
             .find(|(id, _)| *id == hero)
@@ -302,11 +314,7 @@ pub fn record_paths(
                 .into_iter()
                 .for_each(|a| a.arrow += timeline::GREEN);
         }
-        let left = end.unwrap_or(here);
-        match at.iter_mut().find(|(id, _)| *id == hero) {
-            Some(entry) => entry.1 = left,
-            None => at.push((hero, left)),
-        }
+        left(&mut at, hero, end.unwrap_or(here));
         paths.push(arrows);
     }
     Ok(paths)
@@ -6552,6 +6560,18 @@ mod tests {
                 Some((pos(10), NO_OBJECT, hero, true))
             );
             assert_eq!(on(&zone(5, None)), Some((pos(10), 6, [45, 0], true)));
+            // The viewer's own hero on its exit (R-l1-3): met from the entrance, where the walk ended.
+            let whole = Move {
+                stops: None,
+                ..walk.clone()
+            };
+            let meeting = [(0, Decision::Meeting { heroes: [0, 1] })];
+            let met = visit(pos(10), Vec::new());
+            let met = placed(&tile_of, &met, std::slice::from_ref(&whole), Some(&meeting));
+            assert_eq!(
+                met.map(|p| (p.at, p.object, p.beside)),
+                Some((pos(10), 6, false))
+            );
         }
 
         #[test]

@@ -109,7 +109,8 @@ WoG's own.
 10. **No ERM, no Lua**: ADR-0006's Tier 4 stays out; each script is native rules behind its option.
 11. **Randomness:** WoG's draws use the engine's stream of the drawing context (ADR-0003) at the
     oracle's draw points and counts; WoG's own random stream is not reproduced (`01-vision.md`'s
-    non-goal; E14's generator stays the only exception).
+    non-goal; E14's generator stays the only exception). Where WoG only worked around SoD's executable, its
+    content comes in the natural way instead (E35 decision 24): its artifacts are in the regular draws.
 12. **Sources** (decision 7): done, ADR-0009 amendment 4 (2026-11-30). WoG's rules cite the build
     (ERA 2.304 + WoG 3.9.20) in their sources.
 13. **The vision:** done, `01-vision.md` (WoG and HotA after the base game, on E18's shape).

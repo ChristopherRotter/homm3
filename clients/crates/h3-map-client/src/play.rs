@@ -2076,8 +2076,8 @@ where
         }
         let end = ended(closed, || self.hot.restart_of(self.game));
         // A server's game is left first (E24 M8 T8b).
-        if end.is_some() && self.hot.online() && !self.gives_up()? {
-            return Ok(None);
+        if end.is_some() && self.hot.online() {
+            self.gives_up()?;
         }
         Ok(end)
     }

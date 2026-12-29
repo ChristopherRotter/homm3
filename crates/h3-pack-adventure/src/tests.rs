@@ -3499,6 +3499,20 @@ fn the_base_and_sod_packs_name_the_flat_types() {
     ));
 }
 
+#[test]
+fn a_packs_largest_map_is_read() {
+    // E34 M2 T2c3c (HT-31): only a pack with larger maps than the parameters' names one.
+    assert_eq!(parse("").unwrap().largest_map, None);
+    let largest = parse("largest_map = 252\n").unwrap().largest_map;
+    assert_eq!(largest.map(NonZeroU16::get), Some(252));
+    for text in ["largest_map = 0", "largest_map = 65536"] {
+        assert!(
+            matches!(parse(text), Err(AdventurePackError::Syntax(_))),
+            "{text}"
+        );
+    }
+}
+
 // covers: ADV-OBJ-012
 #[test]
 fn the_base_pack_names_the_scenery() {

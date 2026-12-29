@@ -2578,3 +2578,22 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   of `road.window.txt`, its 192 frames read back exact and its changes the headless loop's.
 - **Sounds:** none new.
 - **Left:** a message between two steps does not stop our walk (`MCL-STUB-24`), so it does not save the points either.
+
+### M8: a level-up is its player's to answer, whoever's colour changes hands (2026-12-29)
+
+- **The start:** the user's answer of 2026-12-29, 09:09, on his rule of 2026-12-23 ("Players should always get their rightful
+  choice"); `map-client/e24-loaded-level`, `cross-lane` server and adventure.
+- **What took a choice:** only the load (`GameSession::loaded`: the default given before a colour changed hands, as the engine
+  refused every other command). In a running game none was taken: a third player's leaving for good was *refused* until the
+  level-up was answered, his grace's end *waited* for it, and nobody's turn runs out under one.
+- **Built:** the engine takes the host's hand-over and take-over of any colour under another player's level-up
+  (`command::passes_hold`; GAM-END-008, -009, GAM-DEC-002, GAM-SYS-002), which stays open with its offers; everything else still
+  waits. So the load gives no answer; a player who leaves, or whose grace ends, goes at once; the level-up's time runs on
+  (it began anew with each command the hold admits). A colour's change of hands kept back by the session was the other way:
+  a second kind of player to journal, seat and tell of; not built. A game nobody is in still ends its level-up with the
+  default. The client's line "Leave when the game goes on" (`map.gone.held`, `Linked::Held`) went with the refusal.
+- **Old journals:** one that holds the default's answer re-runs to it. No wire change: protocol v169, state hash v51.
+- **Tests:** `h3-game`'s `tests/level_ups.rs`; `h3-map`'s `tests/end.rs` (a hand-over leaves a level-up as it was); `h3-protocol`'s
+  `game_loaded.rs`, `game_leave.rs`, `game_clock.rs` (the second skill chosen in each); `h3-server`'s `tests/loads.rs` over the wire: one
+  player leaves under a level-up, the save loads without him, the server restarts, its owner chooses.
+- **Sounds:** none new.

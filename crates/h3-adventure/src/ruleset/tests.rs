@@ -340,6 +340,26 @@ fn compiles_terrains_roads_rivers_and_parameters() {
 }
 
 #[test]
+fn a_pack_with_larger_maps_raises_the_bound() {
+    // E34 M2 T2c3c: the largest of the enabled packs' and the parameters' is the bound; one below
+    // it changes nothing, the hash included.
+    let of = |t: Option<u16>, u: Option<u16>| {
+        let packs = edit(|p| {
+            pack(p, "t").largest_map = t.map(cost);
+            pack(p, "u").largest_map = u.map(cost);
+        });
+        let part = compile(&packs).unwrap();
+        (part.params().max_map_size(), part.content_hash())
+    };
+    let plain = of(None, None);
+    assert_eq!(plain.0, 144);
+    assert_eq!(of(Some(144), Some(36)), plain);
+    assert_eq!(of(None, Some(252)).0, 252);
+    assert_ne!(of(None, Some(252)).1, plain.1);
+    assert_eq!(of(Some(252), Some(216)), of(None, Some(252)));
+}
+
+#[test]
 fn the_hash_is_stable_and_sees_every_part() {
     let base = compile(&packs()).unwrap();
     assert_eq!(
