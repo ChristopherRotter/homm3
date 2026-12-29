@@ -2840,10 +2840,13 @@ pub(crate) fn reported(
     }
     // The others' last turns from before a view that begins inside its own turn (E24 L8).
     let mut others = None;
-    if let Some(s) = session.as_deref().filter(|_| start.turns.is_empty())
-        && let Some(record) = s.others()
+    if let Some(s) = session
+        .as_deref()
+        .filter(|_| others_play::untold(&start.turns))
     {
-        others = others_play::Kept::of(&assets, record, s.rules())?;
+        let record = s.others();
+        let kept = record.map(|record| others_play::Kept::of(&assets, record, s.rules()));
+        others = kept.transpose()?.flatten();
         hosted(&mut start).screens.replays = others.is_some();
     }
     // A decision the game holds open for the viewer: its box at the view's start (E24 M8 T10,

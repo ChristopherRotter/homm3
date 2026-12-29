@@ -18,16 +18,25 @@ use std::collections::BTreeMap;
 
 use h3_game::GameRuleset;
 use h3_map_view::engine::{GameRecord, Live};
+use h3_map_view::live::Status;
 use h3_map_view::reach;
 use h3_map_view::replay::Replay;
 use h3_map_view::sound::Cue;
-use h3_map_view::timeline::{Cursor, Loop, Rules, Start};
+use h3_map_view::timeline::{Cursor, Loop, NextTurn, Rules, Start};
 use h3_render::screen::Screen;
 use h3_sdl::Event;
 
 use crate::dialogs::{Attended, Closed, Dialog, Input, LOOK_AHEAD_MS, Telling};
 use crate::paint::{self, Assets, Painter, Setup};
 use crate::window::{Session, options};
+
+/// Whether a view that begins with `turns` was told no other player's turn, so that the host is
+/// asked for those before it: none at all, or its own alone, which a hot seat's cover puts there
+/// (`Painter::play_seat`).
+pub(crate) fn untold(turns: &[NextTurn]) -> bool {
+    let another = |n: &NextTurn| matches!(n.turn.status, Status::Turn(_));
+    !turns.iter().any(another)
+}
 
 /// The others' last turns from before the view's beginning.
 pub(crate) struct Kept<'a> {
@@ -232,6 +241,7 @@ mod tests {
 
     use super::*;
     use crate::hot_seat::{HotSeat, UNLIMITED};
+    use crate::paint::Seated;
     use crate::play::begin;
     use crate::play::tests::MapFile;
     use crate::script::tests::with_assets;
@@ -286,8 +296,30 @@ mod tests {
                 now += 10;
                 assert!(now < 60_000, "never over: {frames} frames");
             }
-            assert!(frames > 10, "{frames} frames");
+            // Each of the three steps drawn (the machine's walk speed: a step in one draw).
+            assert!(frames > 3, "{frames} frames");
             assert!(!shown.replay.take_cues(shown.ms).unwrap().is_empty());
+            // Blue's own view of the loaded game begins with his cover alone: the host is asked.
+            let left = loaded.loaded().remove(&blue.index());
+            let (record, live) = loaded.since(blue, left.as_ref()).unwrap();
+            let (setup, _) =
+                paint::for_live(assets, (record, &rules, live), "blue".into()).unwrap();
+            let Setup {
+                mut painter,
+                mut start,
+                ..
+            } = setup;
+            assert!(start.turns.is_empty() && untold(&start.turns));
+            let seated = Seated {
+                names: vec![(0, None), (1, None)],
+                timed: false,
+                computers: false,
+                framed: None,
+            };
+            painter.play_seat(&mut start, (&seated, true)).unwrap();
+            assert!(!start.turns.is_empty() && untold(&start.turns));
+            // A view told another's turn has its own of it.
+            assert!(!untold(&kept.start.turns));
             // Each time from its start.
             assert!(kept.show(&drawing, 0).unwrap().draw().unwrap() == first);
             // Red saw nothing of Blue's turn before his own.

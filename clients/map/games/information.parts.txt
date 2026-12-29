@@ -102,7 +102,7 @@ click 645 192
 wait 1
 click 649 180
 wait 1
-type Ann
+# (The first name kept from before.)
 click 578 157
 wait 1
 key Tab
