@@ -20,6 +20,7 @@ use alloc::vec::Vec;
 
 use h3_map::model::Pos;
 
+use super::given::Leap;
 use super::sounding::Sample;
 use super::{Action, CURSOR_TYPE, Dissolving, Draw, Gain, Hero, Loop, Then, Unplayable};
 use crate::casts::{TOWN_PORTAL, sound};
@@ -39,18 +40,11 @@ impl Loop {
         Arc::make_mut(host).leaps.push((t, length));
     }
 
-    /// The jump at the end of find `find`'s visit, by the find's walk; none.
-    pub(super) fn leaps(&self, find: usize) -> Option<Pos> {
-        let walk = self.finds.get(find).and_then(|f| f.walk)?;
-        let mut leaps = self.took.leaps.iter();
-        leaps.find(|(w, _)| *w == walk).map(|&(_, to)| to)
-    }
-
-    /// The jump to `to` at the end of find `find`'s visit at `t`: the hero put back and lifted with
+    /// The jump `leap` at the end of find `find`'s visit at `t`: the hero put back and lifted with
     /// the view on it (`hero_select` with 0, 0, 1), its sound, then its landing
     /// ([`Loop::depart`], [`Loop::alight`]) with the tiles the visit shows; its end at the
     /// dissolve's ([`Loop::leapt`]).
-    pub(super) fn leap(&mut self, t: u32, find: usize, to: Pos) {
+    pub(super) fn leap(&mut self, t: u32, find: usize, leap: &Leap) {
         self.lift(t, true);
         self.draw(t);
         let at = self
@@ -61,9 +55,10 @@ impl Loop {
         if from.is_some_and(|tile| MONOLITHS.contains(&tile.class)) {
             self.leap_sound(t);
         }
-        let departed = self.depart(t, to);
+        let departed = self.depart(t, leap.to);
         let tiles = self.owed_tiles();
         self.explore(&tiles);
+        self.explore(&leap.revealed);
         self.alight(t, departed, Then::Leapt(find));
     }
 

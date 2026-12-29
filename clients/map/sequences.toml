@@ -1543,6 +1543,82 @@ inputs = [
     { at = 800, keydown = "Return" }, { at = 820, keyup = "Return" },
 ]
 
+# E24 L1 (E24-design-last.md §9.16, §9.17): the boxes of their text alone, and the hero put elsewhere.
+[[sequence]]
+id = "find-prison"
+situation = "seq-find-prison"
+ms = 900
+hero_speed = 4
+seed = 7
+why = "a Prison's prisoner freed (E24 L1): its box, the Prison dissolved with the hero on its entrance, the hero list with it"
+inputs = [
+    { at = 100, keydown = "Left" }, { at = 120, keyup = "Left" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-prison-crowded"
+situation = "seq-find-prison-crowded"
+ms = 400
+hero_speed = 4
+seed = 7
+why = "a Prison visited with eight heroes on the map (E24 L1): its box, nothing changed"
+inputs = [
+    { at = 100, keydown = "Left" }, { at = 120, keyup = "Left" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-nowhere"
+situation = "seq-find-nowhere"
+ms = 600
+hero_speed = 4
+seed = 7
+why = "a one-way monolith's exit and a Subterranean Gate without a pair (E24 L1): their boxes"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 120, keyup = "Up" },
+    { at = 160, keydown = "Return" }, { at = 180, keyup = "Return" },
+    { at = 240, keydown = "Next" }, { at = 260, keyup = "Next" },
+    { at = 300, keydown = "Prior" }, { at = 320, keyup = "Prior" },
+    { at = 400, keydown = "Return" }, { at = 420, keyup = "Return" },
+]
+
+[[sequence]]
+id = "leap-monolith"
+situation = "seq-leap-monolith"
+ms = 900
+hero_speed = 4
+seed = 7
+why = "a two-way monolith's jump (E24 L1): the hero and the view on its other, dissolved in, then a step there"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 120, keyup = "Up" },
+    { at = 600, keydown = "Down" }, { at = 620, keyup = "Down" },
+]
+
+[[sequence]]
+id = "leap-gate"
+situation = "seq-leap-gate"
+ms = 900
+hero_speed = 4
+seed = 7
+why = "a Subterranean Gate's jump to the other level (E24 L1), then a step there"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 120, keyup = "Up" },
+    { at = 600, keydown = "Down" }, { at = 620, keyup = "Down" },
+]
+
+[[sequence]]
+id = "leap-whirlpool"
+situation = "seq-leap-whirlpool"
+ms = 900
+hero_speed = 4
+seed = 7
+why = "a Whirlpool's losses and its jump (E24 L1): the box, the army without them at its close"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 120, keyup = "Up" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+]
+
 [[sequence]]
 id = "find-sign"
 situation = "seq-find-sign"

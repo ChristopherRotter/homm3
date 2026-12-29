@@ -1731,6 +1731,42 @@ def gate_towns(mem, towns):
     return listed
 
 
+def leapt(was, now):
+    """Whether the selected hero stands elsewhere at once: `was` and `now` its index and tile a
+    millisecond apart (`Mem.selected`), more than a step away or on the other level (E24 L1)."""
+    (index, here), (after, there) = was, now
+    return bool(index == after and here and there
+                and (here[2] != there[2] or max(abs(a - b) for a, b in zip(here[:2], there)) > 1))
+
+
+def leap_toml(mem, to, explored, t):
+    """A teleporter's jump of the selected hero in a sequence (E24 L1, design-last §9.17), the
+    `[[leap]]` table of the live part: `at` the millisecond it stands on its exit `to`, `revealed`
+    the tiles explored since the sequence's 0 (`explored`), as a cast's, its `army` there ([type,
+    count] a slot, -1 none: a Whirlpool's losses)."""
+    army = struct.unpack("<14i", mem.read(
+        mem.game() + h3mem.HEROES + h3mem.HERO_SIZE * mem.selected()[0] + h3mem.ARMY, 56))
+    army = [list(slot) for slot in zip(army[:7], army[7:])]
+    return (f"\n[[leap]]\nat = {t}\nto = {json.dumps(to[:3])}\narmy = {json.dumps(army)}\n"
+            f"revealed = {json.dumps(newly_explored(explored, explored_now(mem)))}\n")
+
+
+def freed_toml(mem, known, t):
+    """The hero a Prison's visit put on the map in a sequence (E24 L1, design-last §9.16), the
+    `[[freed]]` table of the live part, written in the millisecond the player's list holds one more
+    than the `known` (their indexes): `at`, its row among the live part's `heroes` (`hero`), its
+    `id`, whether its name is its own (`own_name`) and the `kingdom` with it."""
+    colour = mem.current_player()
+    came = [h for h in mem.heroes() if h["owner"] == colour and h["index"] not in known]
+    if len(came) != 1:
+        raise RuntimeError(f"{len(came)} heroes come at {t}, not the prisoner alone")
+    hero = came[0]
+    rows = [r for r in mem.map_heroes(hero["tile"][2])[0] if r[:3] == hero["tile"]]
+    own = int(ids_from("HOTRAITS.TXT", 2)[hero["index"]] != hero["name"])
+    return (f"\n[[freed]]\nat = {t}\nhero = {json.dumps(rows[0])}\nid = {hero['index']}\n"
+            f"own_name = {own}\nkingdom = {kingdom_toml(mem.kingdom(colour))}\n")
+
+
 def explored_now(mem):
     """The current player's explored bits of every tile (`Mem.explored_rows`: a row's string per
     row of each level in turn) for a cast's `revealed` (E24 M6 T5d2b1)."""
@@ -2202,6 +2238,11 @@ def sequence(entry, out, sparse=False):
         shown_book, casting, boats_before, book_spells, mana_before = False, None, [], None, 0
         explored_before = None
         battle_shown = battle_span = False
+        # E24 L1: the selected hero where it stands and the tiles explored at 0 (a teleporter's
+        # jump), the player's heroes before a prisoner freed (a situation's with `prisons`).
+        stood, explored_first, cast = mem.selected(), explored_now(mem), False
+        jailed = ({h["index"] for h in mem.heroes() if h["owner"] == mem.current_player()}
+                  if sit.get("prisons") else None)
         for i in range(entry["ms"]):
             t = game.clock("step 1", settle_reads=500)
             # Each step one millisecond (M2 T6a, the reviewer's R3-6): an input at a skipped one
@@ -2256,6 +2297,15 @@ def sequence(entry, out, sparse=False):
             if [states[-1][k] for k in ("date", "player")] != [states[-2][k]
                                                                  for k in ("date", "player")]:
                 turns.append(turn_toml(mem, t - t0))
+            # E24 L1 (design-last §9.16, §9.17): a teleporter's jump, a prisoner freed.
+            cast = cast or casting is not None or shown_book
+            stands = mem.selected()
+            if not cast and leapt(stood, stands):
+                finds.append(leap_toml(mem, stands[1], explored_first, t - t0))
+            stood = stands
+            if jailed is not None and len(mem.player(mem.current_player())["heroes"]) > len(jailed):
+                finds.append(freed_toml(mem, jailed, t - t0))
+                jailed = None
             # A hot seat's hand-over (E24 M5 T5): the new colour shown, its kingdom and explored
             # tiles as memory holds them in that millisecond (what its start will show).
             if hot and states[-1]["shown"] != states[-2]["shown"]:

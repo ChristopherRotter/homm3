@@ -31,6 +31,7 @@ use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::{self, ComposeError, Composer, FORMAT};
 use h3_map_view::damage::{Held, History, drop_held};
 use h3_map_view::director::{self, Pace};
+use h3_map_view::finds::plain::{self, Plain};
 use h3_map_view::finds::{self, Find, Gain, Lists, Told};
 use h3_map_view::hover::{self, Facts, Hover, Learnt, Marks, Tile};
 use h3_map_view::layout::{AdventureLayout, CursorArt};
@@ -345,6 +346,11 @@ pub fn for_sequence<'a>(
         .filter(|_| !seated)
         .map(|p| (p.label.as_str(), &p.table));
     let mut painter = Painter::new(assets, &raw, Some(&live_path), after, view, &[])?;
+    // What the recording's visits change of its player's heroes (E24 L1), or its record's.
+    painter.took = Arc::new(match &played {
+        Some(played) => played.took.clone(),
+        None => recorded_took(&live_path, &painter.live)?,
+    });
     // The town events' boxes at their owner's start (E24 M7 T6c3, design-m7 §7.47): the map's
     // towns with events as the engine's rules build them.
     if situation.towns.iter().any(|t| !t.events.is_empty()) {
@@ -563,11 +569,7 @@ pub fn for_sequence<'a>(
         // The boats and the water (E24 M4 T2d2): the live part's, the map's.
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
-        took: Arc::new(
-            played
-                .as_ref()
-                .map_or_else(Took::default, |p| p.took.clone()),
-        ),
+        took: Arc::clone(&painter.took),
         // The engine's walks (E24 M4 T4a2): a record's.
         moves: played.map(|p| p.moves),
         host: None,
@@ -626,6 +628,19 @@ fn hands_over(path: &Path) -> Result<bool, String> {
         .parse()
         .map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(table.contains_key("seat"))
+}
+
+/// What the visits of the recording at `path` changed of its player's heroes (`Took::read`), over
+/// its `live` part at 0; nothing without the file.
+fn recorded_took(path: &Path, live: &Live) -> Result<Took, String> {
+    let Ok(text) = fs::read_to_string(path) else {
+        return Ok(Took::default());
+    };
+    let table = text
+        .parse()
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    Took::read(&table, live)
+        .ok_or_else(|| format!("{}: `[[freed]]` or `[[leap]]` is none", path.display()))
 }
 
 /// A whole game's record set up to play without a recording (E24 M4 T4c, design §5.17): the map
@@ -1133,6 +1148,9 @@ pub(crate) fn answer_fight(
 
 /// A wandering monster's class.
 const MONSTER_CLASS: u32 = 54;
+/// The teleporters' classes a hero's visit puts elsewhere (E24 L1): a one-way monolith's entrance, a
+/// two-way monolith, a Subterranean Gate, a Whirlpool.
+const TELEPORTERS: [u32; 4] = [43, 45, plain::GATE, plain::WHIRLPOOL];
 /// An event's (E24 M5 T6e2: its guards' battle told as a find).
 const EVENT_CLASS: u32 = 26;
 /// Pandora's Box's (E24 M6 T6h: its rewards' artifact given before its box).
@@ -3809,6 +3827,20 @@ impl<'a> Painter<'a> {
                             });
                             continue;
                         }
+                    }
+                    // A recording's jump (E24 L1): a Whirlpool's box before it, no other's.
+                    if TELEPORTERS.contains(&tile.class)
+                        && let Some((_, leap)) = self.took.leaps.first().cloned()
+                    {
+                        let mut found = Found::bare(pos);
+                        if tile.class == plain::WHIRLPOOL
+                            && let Some(told) = Find::Plain(Plain::Whirlpool).told(art, texts)
+                        {
+                            found.first = vec![(self.told(&told)?, Gain::default())];
+                            found.gain = leap.left();
+                        }
+                        out.push(found);
+                        continue;
                     }
                     // A treasure chest's gold is its choice's (E24 L1: its artifact a find).
                     let chooses = tile.class == finds::gifts::CHEST

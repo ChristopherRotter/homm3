@@ -1,0 +1,67 @@
+# E24 L1 (docs/epics/E24-design-last.md §9.17): the viewer's own heroes put elsewhere by what they visit,
+# in play, on `leaps.toml` (this folder): write its map with `h3-map-view situation map/games/leaps.toml
+# --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run clients/map/games/leaps.window.txt --map <m>.gz
+# --humans 0 --drawn-cursor --seconds 300` (a single game of Red's, play's seed 0). The Knight into the
+# monolith at (12, 10): on its other at (22, 20), the view with it; two steps east the Subterranean Gate:
+# below, the level's button turned; three steps east the second colour's monolith: back on the surface at
+# (8, 20); two steps east a one-way exit: ADVEVENT 70. The Ranger (H) aboard the boat; day 2 into the
+# Whirlpool: ADVEVENT 168, the Archers halved, out of the other. Every next walk starts where the hero
+# came out.
+wait 4
+shot start
+# the monolith
+key Right
+wait 1.2
+key Right
+wait 2
+shot monolith
+# the gate
+key Right
+wait 1.2
+key Right
+wait 2
+shot gate
+# below: the second colour's monolith
+key Right
+wait 1.2
+key Right
+wait 1.2
+key Right
+wait 2
+shot surface
+# the one-way exit
+key Right
+wait 1.2
+key Right
+wait 1.6
+shot exit
+key Return
+wait 1
+# the Ranger aboard
+key h
+wait 1.5
+key Down
+wait 2
+shot aboard
+# day 2
+key e
+wait 1.5
+key Return
+wait 6
+key Return
+wait 1
+shot day-2
+key h
+wait 1.5
+key Down
+wait 1.4
+key Down
+wait 1.8
+shot whirlpool
+key Return
+wait 2
+shot out
+key Down
+wait 1.5
+shot next
+quit

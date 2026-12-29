@@ -12,6 +12,8 @@ pub(crate) struct Purse {
     told: Option<[i32; 7]>,
     /// The millisecond of the question last seen asked, whose reply is not looked at yet.
     asked: Option<u32>,
+    /// The amounts told last are not looked at on the map at rest yet ([`Purse::rest`]).
+    due: bool,
 }
 
 impl Purse {
@@ -26,7 +28,23 @@ impl Purse {
     pub(crate) fn follow(&mut self, now: Option<[i32; 7]>, ms: u32) -> Option<(u32, [i32; 7])> {
         let at = self.asked.take().unwrap_or(ms);
         let now = now?;
-        (self.told.replace(now) != Some(now)).then_some((at, now))
+        let new = self.told.replace(now) != Some(now);
+        self.due |= new;
+        new.then_some((at, now))
+    }
+
+    /// What play's report says of the resource bar `drawn` once the map is at `rest` (nothing under
+    /// way, no question open) after a treasury told: that it is the engine's, or what it shows in its
+    /// place; none before, and once said.
+    pub(crate) fn rest(&mut self, rest: bool, drawn: [i32; 7]) -> Option<String> {
+        let told = self
+            .told
+            .filter(|_| rest && std::mem::take(&mut self.due))?;
+        Some(if drawn == told {
+            format!("the resource bar at rest: the engine's treasury {told:?}")
+        } else {
+            format!("the resource bar at rest: {drawn:?}, not the engine's treasury {told:?}")
+        })
     }
 }
 
@@ -59,8 +77,21 @@ mod tests {
         assert_eq!(purse.follow(Some(gold(7)), 95), Some((95, gold(7))));
         // A question whose reply changed nothing is over.
         purse.asks(Some(100));
+        // The map at rest, said once for each treasury told.
+        let bar = |n: i32| gold(n);
+        assert_eq!(purse.rest(false, bar(7)), None);
+        let said = purse.rest(true, bar(7)).unwrap();
+        assert!(said.ends_with("the engine's treasury [0, 0, 0, 0, 0, 0, 7]"));
+        assert_eq!(purse.rest(true, bar(7)), None);
         assert_eq!(purse.follow(Some(gold(7)), 110), None);
+        assert_eq!(purse.rest(true, bar(7)), None);
         assert_eq!(purse.follow(Some(gold(8)), 120), Some((120, gold(8))));
+        assert!(
+            purse
+                .rest(true, bar(7))
+                .unwrap()
+                .contains(", not the engine's")
+        );
         assert_eq!(
             amounts(&[1, 2, 3, 4, 5, 6, u32::MAX]),
             [1, 2, 3, 4, 5, 6, i32::MAX]

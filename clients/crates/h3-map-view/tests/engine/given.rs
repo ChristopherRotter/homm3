@@ -85,12 +85,19 @@ fn a_teleporter_s_visit_tells_where_its_hero_stands() {
             to,
         },
     };
-    let leaps = |told| read(&g, &view, walk(red.id, pos(11, 10), told)).0.leaps;
+    let leaps = |told| {
+        let (played, _) = read(&g, &view, walk(red.id, pos(11, 10), told));
+        let ended = played.ends[0];
+        let leaps = played.leaps.into_iter().map(|(walk, leap)| (walk, leap.to));
+        (leaps.collect::<Vec<_>>(), ended)
+    };
     let exit = Pos { x: 20, y: 4, z: 0 };
-    assert_eq!(leaps(vec![jump(red.id, Some(pos(20, 4)))]), [(0, exit)]);
-    assert_eq!(leaps(vec![jump(red.id, None)]), []);
-    assert_eq!(leaps(vec![jump(red.id + 1, Some(pos(20, 4)))]), []);
-    assert_eq!(leaps(Vec::new()), []);
+    // The record's next walk starts there.
+    let told = leaps(vec![jump(red.id, Some(pos(20, 4)))]);
+    assert_eq!(told, (vec![(0, exit)], Some(exit)));
+    assert_eq!(leaps(vec![jump(red.id, None)]).0, []);
+    assert_eq!(leaps(vec![jump(red.id + 1, Some(pos(20, 4)))]).0, []);
+    assert_eq!(leaps(Vec::new()).0, []);
 }
 
 /// An object of the type handle `object_type` anchored at (11, 10), visited from its own tile and the

@@ -265,6 +265,7 @@ fn a_box_of_its_text_alone() {
     assert_eq!(prison.clone().crowded(7), prison);
     assert_eq!(prison.crowded(8), Find::Plain(Plain::Crowded));
     assert_eq!(of(plain::EXIT).crowded(8), Find::Plain(Plain::Exit));
+    assert_eq!(of(plain::GATE), Find::Plain(Plain::Gate));
     let every = [
         (Plain::Freed, true),
         (Plain::Crowded, false),

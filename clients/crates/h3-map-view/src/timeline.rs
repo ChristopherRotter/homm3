@@ -219,9 +219,9 @@ const BACK_CYCLE_MS: u32 = 20;
 /// The last green arrow (1 to 25 green, a step the hero pays today; 26 to 50 red: design §2.10).
 pub use crate::live::GREEN;
 pub use clip::{ClipFrame, ResultClip, picture as clip_picture};
+pub use given::{Leap, Took};
 pub use notices::{HostBox, HostClose};
 pub use opened::Opens;
-pub use towns::Took;
 
 /// The scroll's and the hero's eight directions, clockwise from north (the original's 0 to 7,
 /// `view_scroll` 0x4195C0; a hero's facing, its record's +0x47).
@@ -7705,8 +7705,8 @@ impl Loop {
         }
         self.gain(found.gain);
         // A Whirlpool's jump after its losses' box (E24 L1).
-        if let Some(to) = self.leaps(i) {
-            self.leap(t, i, to);
+        if let Some(leap) = self.leaps(i) {
+            self.leap(t, i, &leap);
             return Ok(());
         }
         // The levels its experience reaches (E24 M4 T2c: the Learning Stone's after its box,
@@ -8032,8 +8032,8 @@ impl Loop {
                     return true;
                 }
                 // A teleporter's jump (E24 L1).
-                if let Some(to) = self.leaps(i) {
-                    self.leap(t, i, to);
+                if let Some(leap) = self.leaps(i) {
+                    self.leap(t, i, &leap);
                     return false;
                 }
                 // Live, level-ups and no box (E24 M5 T4b, design §5.27: the Tree of Knowledge's
@@ -13244,6 +13244,7 @@ pub use chat::sent;
 mod clip;
 mod clock;
 mod defend;
+mod given;
 mod goals;
 use goals::{Goals, Led};
 mod hand;

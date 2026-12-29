@@ -25,7 +25,7 @@ use h3_map::model::{Mission, Rewards, Stack};
 use h3_map::writer::{
     ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS, AnyObject, AnyTown, EVENT_OBJECT, Event, Extras,
     Format, GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message,
-    Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player,
+    Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player, Prison,
     RewardBody, RewardObject, RiverKind, Road, RoadKind, SCROLL_OBJECT, SHRINE_OBJECTS,
     SIGN_OBJECTS, Teams, Terrain, TimedEvent, Town, TownBuildings, TownEvent, Underground,
     VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
@@ -79,6 +79,10 @@ pub struct Situation {
     /// and another colour's at least, at most eight of a colour; every colour with a hero a
     /// player.
     pub heroes: Vec<HeroSpec>,
+    /// The Prisons (E24 L1), after the heroes in the map's order: each its prisoner's class, the next
+    /// of its heroes, all else its type's.
+    #[serde(default)]
+    pub prisons: Vec<PrisonSpec>,
     /// The boats without a hero (E24 M1 T5a), the map's last objects in this order.
     #[serde(default)]
     pub boats: Vec<BoatSpec>,
@@ -366,6 +370,16 @@ pub enum MapKind {
     Roe,
     /// Armageddon's Blade's.
     Ab,
+}
+
+/// A Prison (E24 L1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrisonSpec {
+    /// Its entrance.
+    pub at: [u8; 2],
+    /// The prisoner's class (0 to 17).
+    pub class: u8,
 }
 
 /// The underground level of a situation (E24 M3 T6b2): a base terrain and rectangles of others,
@@ -1619,6 +1633,35 @@ impl Situation {
                 spells: h.spell_bits()?,
                 primary: h.map_primary,
             }));
+        }
+        for p in &self.prisons {
+            let nth = of_class.get_mut(usize::from(p.class));
+            let hero_type = nth.and_then(|nth| {
+                *nth += 1;
+                hero_type(p.class, *nth - 1)
+            });
+            let Some(hero_type) = hero_type else {
+                return Err(format!(
+                    "prison at {:?}: no hero of class {}",
+                    p.at, p.class
+                ));
+            };
+            let tile = (p.at[0], p.at[1]);
+            let prisoner = Hero {
+                tile,
+                owner: 0,
+                hero_type,
+                class: p.class,
+                name: None,
+                experience: None,
+                skills: None,
+                army: None,
+                tight_formation: false,
+                artifacts: None,
+                spells: None,
+                primary: None,
+            };
+            heroes.push(MapObject::Prison(Prison { tile, prisoner }));
         }
         if of_owner[0] == 0 || of_owner[1..].iter().all(|&n| n == 0) {
             return Err("a situation needs a hero of Red's and of another colour".into());

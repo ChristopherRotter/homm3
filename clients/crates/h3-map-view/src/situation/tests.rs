@@ -2066,3 +2066,36 @@ fn garrisons_army() {
         "dec.def at [5, 4]: a body its class 116 does not take, or more than one"
     );
 }
+
+#[test]
+fn a_prison_holds_the_next_hero_of_its_class() {
+    // E24 L1: after the heroes in the map's order; a class past the game's refused.
+    let of = |class: u8| {
+        let text = format!(
+            r#"size = 36
+terrain = "grass"
+heroes = [{{ at = [34, 34], class = 2 }}, {{ at = [34, 1], owner = 1 }}]
+prisons = [{{ at = [9, 9], class = {class} }}]
+view = [0, 0, 0]
+"#
+        );
+        let situation = Situation::parse(&text).unwrap();
+        situation.build(&BTreeMap::new(), &[])
+    };
+    let (map, _) = of(2).unwrap();
+    let Some(MapObject::Hero(first)) = map.objects.first() else {
+        panic!("{:?}", map.objects);
+    };
+    let Some(MapObject::Prison(prison)) = map.objects.last() else {
+        panic!("{:?}", map.objects);
+    };
+    assert_eq!((map.objects.len(), prison.tile), (3, (9, 9)));
+    assert_eq!(prison.prisoner.class, 2);
+    assert_ne!(prison.prisoner.hero_type, first.hero_type);
+    for class in [18, 200] {
+        assert_eq!(
+            of(class).unwrap_err(),
+            format!("prison at [9, 9]: no hero of class {class}")
+        );
+    }
+}

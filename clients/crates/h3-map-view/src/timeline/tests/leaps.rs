@@ -48,6 +48,15 @@ fn visiting(class: u32, found: Found, stops: Option<usize>, shown: &[Pos]) -> St
     start
 }
 
+/// A jump to `to` as the engine tells it.
+fn leap(to: Pos) -> Leap {
+    Leap {
+        to,
+        revealed: Vec::new(),
+        army: [None; 7],
+    }
+}
+
 /// The loop of `start` with the walk at 1 and `given`, run to `until`.
 fn run(start: &Start, given: &[(u32, Action)], until: u32) -> Loop {
     let mut l = Loop::start(rules(Bugs::Fixed), start).unwrap();
@@ -149,7 +158,7 @@ fn a_monolith_puts_the_hero_on_its_exit_with_its_sound() {
     let leaping = |class| {
         let mut start = visiting(class, bare.clone(), None, &[at(0, 6)]);
         start.took = Arc::new(Took {
-            leaps: vec![(0, exit)],
+            leaps: vec![(0, leap(exit))],
             ..Took::default()
         });
         start
@@ -186,7 +195,7 @@ fn a_jump_waits_for_its_sound_as_the_host_tells_it() {
     };
     let mut start = visiting(43, bare, None, &[]);
     start.took = Arc::new(Took {
-        leaps: vec![(0, at(1, 6))],
+        leaps: vec![(0, leap(at(1, 6)))],
         ..Took::default()
     });
     let steps = rules(Bugs::Fixed).cast.dissolve_ms * DISSOLVE_STEPS;
@@ -220,7 +229,7 @@ fn a_whirlpool_takes_its_creatures_after_its_box_then_leaps() {
     });
     let mut start = visiting(111, told(0, "The whirlpool.", gain), None, &[]);
     start.took = Arc::new(Took {
-        leaps: vec![(0, at(1, 6))],
+        leaps: vec![(0, leap(at(1, 6)))],
         ..Took::default()
     });
     let ok = [
@@ -235,4 +244,61 @@ fn a_whirlpool_takes_its_creatures_after_its_box_then_leaps() {
         panic!("no hero's window");
     };
     assert_eq!(status.army[0].map(|s| s.count), Some(5));
+}
+
+#[test]
+fn a_recording_s_prisoner_and_jump_from_its_live_part() {
+    // `Took::read`: `[[freed]]` over the live part's hero list, the selected hero's window the one
+    // shown; `[[leap]]` with its tiles and its army, its find (of no walk) told by it; a table that
+    // is neither, none.
+    let (_, mut live, _) = hover::tests::fixture(false);
+    live.kingdom = hover::tests::kingdom();
+    live.kingdom.selected = Selected::Hero(1);
+    live.kingdom.status = Some(Status::Hero(hero_status(20, true, 20)));
+    let kingdom = "kingdom = { heroes = [[0, 1, 16, 100, 10], [0, 1, 20, 90, 11], [0, 1, 42, 1500, 12]], \
+                   towns = [], selected = [1, 1], tops = [0, 0], quests = 0, \
+                   resources = [0, 0, 0, 0, 0, 0, 0], date = [1, 1, 1] }";
+    let freed = |hero: &str, id: i32| {
+        alloc::format!("[[freed]]\nat = 9\nhero = {hero}\nid = {id}\nown_name = 1\n{kingdom}\n")
+    };
+    let read = |text: &str| Took::read(&text.parse().unwrap(), &live);
+    assert_eq!(read(""), Some(Took::default()));
+    let took = read(&freed("[6, 4, 0, 7, 2, 0, -1, -1]", 42)).unwrap();
+    let [(_, after)] = &took.freed[..] else {
+        panic!("{:?}", took.freed);
+    };
+    assert_eq!((after.came[0].hero.at, after.came[0].id), (DOOR, 42));
+    assert!(after.came[0].own_name);
+    let listed: Vec<(u8, i32)> = after.heroes.iter().map(|h| (h.0, h.1.points)).collect();
+    assert_eq!(listed, [(16, 100), (20, 90), (42, 1500)]);
+    assert_eq!(after.heroes[1].2, hero_status(20, true, 20));
+    assert_eq!(
+        (after.heroes[2].2.hero, after.heroes[2].2.army),
+        (42, [None; 7])
+    );
+    let none = [
+        freed("[6, 4]", 42),
+        freed("[6, 4, 0, 7, 2, 0, -1, -1]", -1),
+        "[[freed]]\nat = 9\n".into(),
+        "[[leap]]\nto = [1, 6, 0]\nrevealed = []\n".into(),
+        "[[leap]]\nto = [1, 6, 0]\nrevealed = []\narmy = 3\n".into(),
+        "[[leap]]\nto = [1, 6, 0]\nrevealed = []\narmy = [[0, 1]]\n".into(),
+        "[[leap]]\nto = [1, 6]\nrevealed = []\narmy = []\n".into(),
+    ];
+    for text in none {
+        assert_eq!(read(&text), None, "{text}");
+    }
+    let row = "[[leap]]\nto = [1, 6, 0]\nrevealed = [[0, 6, 0]]\n\
+               army = [[0, 5], [-1, 0], [-1, 0], [-1, 0], [-1, 0], [-1, 0], [-1, 0]]\n";
+    let took = read(row).unwrap();
+    let gain = took.leaps[0].1.left();
+    assert!(gain.slotted && gain.emptied == 0b111_1110);
+    assert_eq!(gain.army[0].map(|s| s.count), Some(5));
+    let mut start = visiting(103, Found::bare(DOOR), None, &[]);
+    start.finds = vec![Found::bare(DOOR)];
+    start.moves = None;
+    start.took = Arc::new(took);
+    let l = run(&start, &[], 1);
+    assert_eq!(l.hero.map(|h| h.at), Some(at(1, 6)));
+    assert!(l.walked_tiles.contains(&at(0, 6)));
 }

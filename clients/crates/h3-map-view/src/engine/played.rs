@@ -80,7 +80,7 @@ use crate::live::{Boat, Chosen, ChosenTown, Facing, LiveBoat, LiveHero, Stack, T
 use crate::reach::TownAfter;
 use crate::scholar::{self, Scholar};
 use crate::tables::TownArt;
-use crate::timeline::{CastSeen, Move, Sea, SeenHero, Sighted};
+use crate::timeline::{CastSeen, Leap, Move, Sea, SeenHero, Sighted};
 use crate::town::{self, fired::Fired};
 use crate::turn::{MONTH_NAMES, WEEK_NAMES};
 
@@ -130,7 +130,7 @@ pub struct Played {
     pub freed: Vec<(usize, Arc<TownAfter>)>,
     /// Where each teleporter's visit put the viewer's hero (E24 L1, design §9.17), with its visit's
     /// walk ([`crate::timeline::Took::leaps`]).
-    pub leaps: Vec<(usize, Pos)>,
+    pub leaps: Vec<(usize, Leap)>,
     /// The viewer's heroes' level-ups (E24 M4 T4b1), in order: each visit's its own
     /// ([`Visit::levels`]; since E24 M4 T6, the reviewer's R2-3, the record's start's experience
     /// is no longer followed through the tables' thresholds).
@@ -1333,7 +1333,13 @@ pub fn played_drawn(
                     took.extend(town.map(|town| (visit.walk, town)));
                 }
                 if let Some(visit) = visits.last().filter(|_| visiting) {
-                    leaps.extend(leap(visit.hero, events).map(|to| (visit.walk, to)));
+                    if let Some(to) = leap(visit.hero, events) {
+                        let revealed = Vec::new();
+                        let army = [None; 7];
+                        leaps.push((visit.walk, Leap { to, revealed, army }));
+                        // Where its walk leaves it (a record's next one starts there).
+                        (open.iter_mut()).for_each(|walk| walk.end = Some(to));
+                    }
                 }
                 if let (Some(jailed), Some(visit)) = (jailed, visits.last()) {
                     let art = told.as_ref().map_or(file_art, |t| &t.art);

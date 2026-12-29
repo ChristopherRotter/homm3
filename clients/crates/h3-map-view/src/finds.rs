@@ -741,10 +741,11 @@ pub struct Told {
 /// T9c1 the Marletto Tower, the Garden of Revelation, the Idol of Fortune, the Library of
 /// Enlightenment and the Mercenary Camp; since T9c2 the luck, morale and movement objects,
 /// [`BONUSES`] and the Fountain of Fortune; since T9c3 the Magic Spring, the Sirens and the
-/// Stables; since E24 L1 [`gifts::CLASSES`], the Scholar, a Prison and a one-way monolith's exit).
-pub const CLASSES: [u32; 43] = [
+/// Stables; since E24 L1 [`gifts::CLASSES`], the Scholar, a Prison, a one-way monolith's exit
+/// and a Subterranean Gate without a pair).
+pub const CLASSES: [u32; 44] = [
     5, 11, 12, 14, 22, 23, 28, 29, 30, 31, 32, 38, 39, 41, 44, 48, 49, 51, 52, 55, 56, 61, 62, 64,
-    79, 81, 82, 86, 88, 89, 90, 91, 92, 93, 94, 96, 100, 101, 105, 109, 110, 112, 113,
+    79, 81, 82, 86, 88, 89, 90, 91, 92, 93, 94, 96, 100, 101, 103, 105, 109, 110, 112, 113,
 ];
 
 /// The heroes a player has on the map at most (`visit_prison` 0x4A3F70).
@@ -995,6 +996,8 @@ impl Find {
             // A hero with room for its prisoner ([`Find::crowded`] says otherwise).
             plain::PRISON => Self::Plain(Plain::Freed),
             plain::EXIT => Self::Plain(Plain::Exit),
+            // One with a pair leaps: a recording's `[[leap]]` ([`crate::timeline::Took`]).
+            plain::GATE => Self::Plain(Plain::Gate),
             _ => Self::Gift(Gift::of(class, word?)?),
         })
     }

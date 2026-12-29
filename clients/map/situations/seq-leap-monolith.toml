@@ -1,0 +1,9 @@
+# A hero put elsewhere (E24 L1; clients/map/sequences.toml `leap-monolith`; E24-design-last.md §9.17): a
+# two-way monolith above Red's hero, its other at (24, 22) in the fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXmn2g0.def", at = [5, 4] }, { def = "AVXmn2g0.def", at = [24, 22] }]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

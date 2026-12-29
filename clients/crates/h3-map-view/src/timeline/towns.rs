@@ -21,45 +21,13 @@ use alloc::vec::Vec;
 
 use h3_map::model::Pos;
 
-use super::{Loop, TownAfter, TownListed, Unplayable};
+use super::{Loop, TownListed, Unplayable};
 use crate::live::{ChosenTown, KingdomTown, Selected};
 
 /// The Village Hall's, Town Hall's, City Hall's and Capitol's bits of a town's buildings.
 const HALLS: [u32; 4] = [10, 11, 12, 13];
 
-/// What the viewer's visits took, each by its find's walk ([`super::Found::walk`]): the towns
-/// (E24 M8 T10) and since E24 L1 (design §9.16, §9.17) the heroes freed from a Prison and the heroes'
-/// own jumps.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Took {
-    /// The towns.
-    pub towns: Vec<(usize, TownListed)>,
-    /// What each Prison's visit changed: the hero come and the kingdom's heroes after it.
-    pub freed: Vec<(usize, Arc<TownAfter>)>,
-    /// Where each teleporter's visit put its hero (design §9.17).
-    pub leaps: Vec<(usize, Pos)>,
-}
-
 impl Loop {
-    /// What the Prison's visit of find `find` changed (E24 L1), by the find's walk.
-    pub(super) fn freed(&self, find: usize) -> Option<Arc<TownAfter>> {
-        let walk = self.finds.get(find).and_then(|f| f.walk)?;
-        let freed = self.took.freed.iter().find(|(w, _)| *w == walk);
-        freed.map(|(_, after)| Arc::clone(after))
-    }
-
-    /// The hero a Prison's visit freed, `after` it, on the map at `t` as the Prison leaves it (E24
-    /// L1, design §9.16; `visit_prison` 0x4A3EB0: after `remove_map_object` its place the entrance,
-    /// facing 2, last in the player's list, `hero_show` 0x4D75D0, then the view drawn again into the
-    /// dissolve): drawn in it, the kingdom's list memory's until the dissolve's end draws it.
-    pub(super) fn let_out(&mut self, t: u32, after: &TownAfter) {
-        for seen in &after.came {
-            self.see(seen);
-        }
-        self.relist(after, &[]);
-        self.draw(t);
-    }
-
     /// The town find `find`'s visit took ([`super::Start::took`]), by the find's walk.
     fn town_took(&self, find: usize) -> Option<TownListed> {
         let walk = self.finds.get(find).and_then(|f| f.walk)?;
