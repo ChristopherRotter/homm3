@@ -2,7 +2,7 @@
 //! user's installation into `packs/hota/`, a pack on `sod`. T2b is its frame: the edition's
 //! identity ([`edition`]), the factions and terrains, the numbers' table ([`super::numbers`]); T2c1
 //! the creatures, skills, classes, heroes and artifacts ([`super::content`]); T2c2 the towns
-//! ([`super::towns`]).
+//! ([`super::towns`]); T2d1 what HotA changes of the game's creatures ([`super::creatures`]).
 //!
 //! Every file of the pack is generated and never edited by hand; `adventure.toml` starts with a
 //! hand-written part ([`adventure::HAND`]), whose numbers are checked here against HotA's
@@ -17,6 +17,7 @@ use std::path::Path;
 use super::adventure;
 use super::battlefields;
 use super::content::Build;
+use super::creatures;
 use super::edition;
 use super::gapfill::GapFill;
 use super::lod::HashedLod;
@@ -53,6 +54,8 @@ pub struct Inputs<'a> {
     pub base_towns: &'a str,
     /// The `core.toml` texts of [`BELOW`], as (id, text) in load order.
     pub below: &'a [(&'a str, &'a str)],
+    /// Their `battle.toml` texts, in the same order.
+    pub battle: &'a [&'a str],
 }
 
 /// The generated files' header: what they are, the edition's files and how to make them again.
@@ -109,9 +112,22 @@ pub fn harvest(inputs: Inputs<'_>, gap: &GapFill) -> Result<Files, String> {
         lines: &town_texts.lines,
     };
     let map = adventure::write(&sources, &mut used)?;
+    let below: Vec<[&str; 3]> = (inputs.below.iter().zip(inputs.battle))
+        .map(|(&(id, core), &battle)| [id, core, battle])
+        .collect();
+    let sources = creatures::Sources {
+        lng: &lng,
+        gap,
+        numbers: &written.numbers,
+        below: &below,
+    };
+    let changed = creatures::write(&sources, &mut used)?;
     check_adventure(inputs.dat, adventure::HAND)?;
     gap.check_used(&used)?;
-    let text = header("HotA's new content on top of SoD.") + &frame + &written.text;
+    let text = header("HotA's new content\n# on top of SoD, and what it changes of SoD's.")
+        + &frame
+        + &written.text
+        + &changed;
     let fields = battlefields::write(&dat, &written.numbers)?;
     let text = text + &town_texts.content + &fields.battle;
     let (core, battle) = split(&text);
@@ -290,17 +306,22 @@ pub fn harvest_from(dir: &Path, packs: &Path) -> Result<Files, String> {
     let lng = edition::LNG.read(dir)?;
     let lod = edition::LOD.read(dir)?;
     let base_towns = read_text(&packs.join(BELOW[0]).join("towns.toml"))?;
-    let below = BELOW
-        .iter()
-        .map(|id| Ok((*id, read_text(&packs.join(id).join("core.toml"))?)))
-        .collect::<Result<Vec<_>, String>>()?;
-    let below: Vec<(&str, &str)> = below.iter().map(|(id, t)| (*id, t.as_str())).collect();
+    let texts = |file: &str| -> Result<Vec<String>, String> {
+        let text = |id: &&str| read_text(&packs.join(id).join(file));
+        BELOW.iter().map(text).collect()
+    };
+    let (cores, battles) = (texts("core.toml")?, texts("battle.toml")?);
+    let below: Vec<(&str, &str)> = (BELOW.into_iter())
+        .zip(cores.iter().map(String::as_str))
+        .collect();
+    let battle: Vec<&str> = battles.iter().map(String::as_str).collect();
     let inputs = Inputs {
         dat: &dat,
         lng: &lng,
         lod: &lod,
         base_towns: &base_towns,
         below: &below,
+        battle: &battle,
     };
     harvest(inputs, &GapFill::parse(super::gapfill::GAPFILL)?)
 }

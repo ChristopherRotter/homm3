@@ -549,3 +549,9 @@ id     = "HTA-STUB-9"
 where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
 reason = "Nineteen of HotA's map objects do what the adventure has no term for (HT-22 to HT-24): the Temple of Loyalty, Skeleton Transformer, Watering Place, Hermit's Shack, Junkman, Warlock's Lab, Prospector, Trailblazer, Trapper Lodge, Ancient Lamp, Vial of Mana, Seafaring Academy, Observatory, Altar of Mana, Town Gate, Ancient Altar, Airship Yard, the second Hill Fort and the Grave. packs/hota/adventure.toml names each; visited, they do nothing (the Lamp and the Vial also stay). Its five Sea Portals (two-way monoliths 8 and 21 to 24) are monoliths a game's build refuses on water (ADV-QUIRK-44). The Quest Gate (class 212 subclass 1000) has no type: a map with one is refused, for an open gate would change its game."
 epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-10"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
+reason = "What HotA changes of two of the game's creatures and the battle has no term for (HT-36). The Firebird has lost its immunity to fire and takes half of the damage of a spell of the Fire school (0x10147C90); under the hota pack it takes the whole, for spell_damage_reduction names no school. An Arch Devil takes 2 from the enemy's luck, but in an army with a Devil only the one in the lower slot counts (0x1014B0A0: -1 or -2); the engine adds the two auras, whose amounts differ, to -3. packs/hota names both beside the creatures. Without the hota pack nothing differs. With the battle lane at M4."
+epic   = "E34"

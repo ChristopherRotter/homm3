@@ -14,6 +14,7 @@
 pub mod adventure;
 pub mod battlefields;
 pub mod content;
+pub mod creatures;
 pub mod dat;
 pub mod edition;
 pub mod gapfill;

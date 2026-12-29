@@ -106,6 +106,7 @@ fn refuses_a_file_that_is_not_as_expected() {
         lod: b"",
         base_towns: "",
         below: &below,
+        battle: &[],
     };
     let gap = GapFill::parse(GAP).unwrap();
     let err = |lng| harvest(inputs(lng), &gap).unwrap_err();
@@ -207,6 +208,72 @@ fn the_committed_pack_compiles_and_its_numbers_resolve() {
     }
 }
 
+/// SoD's creatures under the committed pack (T2d1): those HotA changes, each only in the fields its
+/// table and code change; the abilities of the two whose abilities do.
+#[test]
+fn the_committed_pack_changes_the_game_s_creatures() {
+    let read = |id: &str, name: &str| read_text(&packs().join(id).join(name)).unwrap();
+    let texts: Vec<(String, String)> = BELOW
+        .into_iter()
+        .chain([ID])
+        .map(|id| (read(id, "core.toml"), read(id, "battle.toml")))
+        .collect();
+    let pairs: Vec<(&str, &str)> = texts
+        .iter()
+        .map(|(c, b)| (c.as_str(), b.as_str()))
+        .collect();
+    let compile = |packs: &[(&str, &str)]| -> BattleRuleset {
+        h3_pack_battle::compile(packs, "base:faithful").unwrap()
+    };
+    let (sod, hota) = (compile(&pairs[..3]), compile(&pairs));
+    let mut changed = Vec::new();
+    for index in 0..sod.core().creature_count() {
+        let id = h3_content::CreatureTypeId::from_index(index).unwrap();
+        let key = sod.core().creature_key(id).unwrap().as_str();
+        let other = hota.core().creature_by_key(key).unwrap();
+        let (old, new) = (sod.core().creature(id), hota.core().creature(other));
+        let (old, new) = (old.unwrap(), new.unwrap());
+        // HotA changes no number of the battle's.
+        let numbers = |b: &BattleRuleset, id| {
+            let c = b.creature(id).unwrap();
+            let damage = (c.damage_min, c.damage_max);
+            (c.attack, c.defense, damage, c.hit_points, c.shots, c.casts)
+        };
+        assert_eq!(numbers(&sod, id), numbers(&hota, other), "{key}");
+        assert_eq!(old.speed, new.speed, "{key}");
+        let abilities = (sod.abilities(id).len(), hota.abilities(other).len());
+        if key == "base:arch_devil" {
+            assert_eq!(abilities, (4, 4));
+            let luck = |b: &BattleRuleset, id| {
+                let mut list = b.abilities(id).iter();
+                list.find_map(|a| match a {
+                    h3_content_battle::CompiledAbility::LuckAura { amount, .. } => Some(*amount),
+                    _ => None,
+                })
+            };
+            assert_eq!((luck(&sod, id), luck(&hota, other)), (Some(-1), Some(-2)));
+        } else if key == "ab:firebird" {
+            assert_eq!(abilities, (1, 0));
+            assert_eq!((old.growth, new.growth), (2, 1));
+            assert_eq!(
+                new.flags.bits().count_ones() + 1,
+                old.flags.bits().count_ones()
+            );
+        } else {
+            assert_eq!(abilities.0, abilities.1, "{key}");
+            assert_eq!(old.flags, new.flags, "{key}");
+        }
+        let core = |c: &h3_content::CreatureInfo| {
+            let values = (c.fight_value, c.ai_value, c.adventure_count);
+            (c.level, c.cost.clone(), c.growth, values)
+        };
+        if core(old) != core(new) {
+            changed.push(key.to_owned());
+        }
+    }
+    assert_eq!(changed.len(), 26, "{changed:?}");
+}
+
 /// The committed towns compile on the packs below, each new faction's record whole, and Conflux has
 /// the Vault of Ashes after the game's buildings.
 #[test]
@@ -258,7 +325,9 @@ fn what_is_not_built_is_a_stub_and_named_in_the_pack() {
     let gap = GapFill::parse(GAPFILL).unwrap();
     let stubs = read_text(&packs().join("../docs/stubs.toml")).unwrap();
     let file = |name: &str| read_text(&packs().join(ID).join(name)).unwrap();
-    let pack = file("core.toml") + &file("towns.toml") + &file("adventure.toml");
+    let pack: String = ["core.toml", "battle.toml", "towns.toml", "adventure.toml"]
+        .map(file)
+        .concat();
     for u in &gap.unbuilt {
         assert!(stubs.contains(&format!("\"{}\"", u.stub)), "{}", u.stub);
         assert!(

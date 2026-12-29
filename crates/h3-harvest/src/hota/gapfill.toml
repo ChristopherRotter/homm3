@@ -508,6 +508,84 @@ what = "ignores the target's Defense"
 sources = ["dat-monabil"]
 
 # ---------------------------------------------------------------------------------------------
+# The game's creatures: what HotA's code changes of them (T2d1); their numbers are its CRTRAITS.TXT's.
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dll-creature-records"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, the start-up routine 0x10161160: after the tables' load it writes the creature records through its own pointer (0x10646740): the levels of the Ice, Magma and Energy Elementals (0x1016B7E4, 0x1016B7F3, 0x1016B802) and the Firebird's flag of immunity to fire, cleared (0x1016B7D5); the other writes are the Vault of Ashes' (0x1016291E, 0x1016292D), the Halfling's town (0x1016B829) and a sound's name (0x1016B6DE)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-arch-devil"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, 0x1014B0A0 (hook of the game's stack_base_luck 0x44B2D0, in its walk over the enemy army's slots): an Arch Devil takes 2 from the luck where the game takes 1; the walk ends at the first Devil or Arch Devil"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-firebird"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, 0x10147C90 (in place of the game's creature_spell_damage_factor 0x44B4B0): a Firebird takes half of the damage of a spell of the Fire school"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "lng-creatures"
+kind = "original-data"
+ref = "HotA_lng.lod, CRTRAITS.TXT: the ability lines of the Arch Devil and the Firebird, the only two of the game's creatures whose line says something else than the game does (T2d1)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+# The levels of their base creatures, as BAT-QUIRK-19's fix has them.
+[[creature_change]]
+names = ["Ice Elemental"]
+level = 3
+sources = ["dll-creature-records"]
+
+[[creature_change]]
+names = ["Magma Elemental"]
+level = 5
+sources = ["dll-creature-records"]
+
+[[creature_change]]
+names = ["Energy Elemental"]
+level = 4
+sources = ["dll-creature-records"]
+
+[[creature_change]]
+names = ["Firebird"]
+clear_flags = ["fire_immune"]
+abilities = []
+sources = ["dll-creature-records", "lng-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-10"
+table = "creature"
+names = ["Firebird"]
+what = "takes half of a fire spell's damage"
+sources = ["dll-firebird", "lng-creatures"]
+
+[[creature_change]]
+names = ["Arch Devil"]
+abilities = [
+    { kind = "teleports" },
+    { kind = "luck_aura", affects = "enemies", amount = -2 },
+    { kind = "hate", creature = "base:angel", percent = 50 },
+    { kind = "hate", creature = "base:archangel", percent = 50 },
+]
+sources = ["dll-arch-devil", "lng-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-10"
+table = "creature"
+names = ["Arch Devil"]
+what = "with a Devil in its army, the one in the lower slot alone takes the luck"
+sources = ["dll-arch-devil"]
+
+# ---------------------------------------------------------------------------------------------
 # Skills, spells, classes and heroes
 # ---------------------------------------------------------------------------------------------
 
