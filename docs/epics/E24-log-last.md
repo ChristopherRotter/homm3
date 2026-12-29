@@ -77,7 +77,10 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
   `ci-run engine` on 2c3b58c22 (run 52464644625; `crates/` unchanged since); two cases no window game showed have tests there:
   another human's level-up after a computer's attack in a hot seat, an attack under Quick Combat. The three window games
   again on the joined build: exact, the same hashes; `War of the Mighty.h3m` the same 912 commands, twice the same hash, another
-  than before the join (L9's quest words in the state), the loop's longest stretch 58 ms. `computers-saved.window.sh` not run again. `h3map.py drawn --only` of
+  than before the join (L9's quest words in the state), the loop's longest stretch 58 ms. `computers-saved.window.sh` not run again.
+  *Red at the end, not this branch's by reading (not replayed on `master`):* the last `ci-run engine`, docs alone changed since the
+  green one (run 52472594382), met a random case of `h3-map`'s `views_move_as_the_events_say` (`tests/view.rs:3126`, a monster
+  "added untold"; `cc b96f25759360a66353b64d9f3796ef46d40f6126d5efc8d407d4d450a131906f`): the adventure lane's. `h3map.py drawn --only` of
   `seat-defend-hero`, `-town`, `-garrison`, `-level` and `seat-new-day-ai` before the join: every frame the same; `h3play.py`'s
   tests; `exe.py check`, `cited`, `sounds --check`; `check-docs`, `check-stubs`.
 - **Left:** L6's (the view on a computer's hero that stands still, the glass's level, a hero out of the fog); `CLT-S2` (a colour
