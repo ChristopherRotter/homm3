@@ -17,7 +17,8 @@
 //! - **What the last step returned** to visit (an entrance, a boat, an event, a guard) leaves the
 //!   ring unread (0x407EF9 to 0x407F1C): the messages wait for the visit's end.
 //! - **A step told late** begins when it came ([`Streamed::came`]), the hero standing in mid-walk
-//!   until then; the wait draws nothing and stops nothing else of the window's.
+//!   until then; the wait draws nothing and stops nothing else of the window's. So does the first,
+//!   where the walk's answer was long on its way.
 //! - **Walk Speed 4** draws a step once with no wait: here each such draw is given [`DRAW_MS`] of the
 //!   map's clock (the window's hold of a held draw), so that a message can come between two.
 
@@ -46,7 +47,8 @@ pub struct Streamed {
     /// first's are the walk's own, [`Move::boats`] and [`Move::sighted`]).
     pub later: Vec<(usize, Later)>,
     /// The steps (or the end after as many) the live host told late, each by its place with its
-    /// millisecond: it begins then. Any other begins as its turn comes.
+    /// millisecond: it begins then. Any other begins as its turn comes. The first (0) where the walk's
+    /// answer was longer on its way.
     pub came: Vec<(usize, u32)>,
 }
 
@@ -169,6 +171,14 @@ impl Loop {
         let walk = self.moves.as_ref().zip(self.walking);
         let walk = walk.and_then(|(moves, (m, _))| moves.get(m));
         walk.is_some_and(|w| w.stream.is_some())
+    }
+
+    /// When the host's answer to the walk about to begin came, if that was late.
+    pub(super) fn answered(&self) -> Option<u32> {
+        let walk = self.moves.as_ref().zip(self.walking);
+        let walk = walk.and_then(|(moves, (m, _))| moves.get(m));
+        let mut came = walk?.stream.as_ref()?.came.iter();
+        came.find_map(|&(step, came)| (step == 0).then_some(came))
     }
 
     /// How the walk under way goes on at `t` after the step it took: `stop` whether a message waits

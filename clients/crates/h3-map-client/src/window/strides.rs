@@ -178,6 +178,15 @@ impl Strides {
     }
 }
 
+/// The walk's answer came at `now` to what was asked at `t`: later than [`GRACE_MS`] (a far server's way
+/// there and back) the hero sets out then. The later steps are as long on their way, so they come in time;
+/// begun at `t` he would stand and wait after his first.
+pub(super) fn answered(walk: &mut Move, t: u32, now: u32) {
+    if let Some(stream) = walk.stream.as_mut().filter(|_| now >= t + GRACE_MS) {
+        stream.came.push((0, now));
+    }
+}
+
 /// The streamed walk `walk` of `start`.
 fn stream(start: &mut Start, walk: usize) -> Option<&mut Streamed> {
     start.moves.as_mut()?.get_mut(walk)?.stream.as_mut()

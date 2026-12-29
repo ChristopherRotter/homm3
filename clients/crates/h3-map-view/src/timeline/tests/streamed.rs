@@ -359,3 +359,32 @@ fn a_streamed_walk_s_end_tells_what_it_found() {
     let shown = boxed(&mut r);
     assert!(!shown[0] && shown[198]);
 }
+
+#[test]
+fn a_walk_whose_answer_was_long_on_its_way_sets_out_as_it_comes() {
+    // Asked at 2, answered at 60: the same walk 58 ms later, the hero standing meanwhile.
+    let mut late = told(4, false);
+    late.stream.as_mut().unwrap().came.push((0, 60));
+    let (mut r, mut whole) = (walked(3, late.clone()), walked(3, told(4, false)));
+    let ways = |r: &mut Replay, t: u32| {
+        let change = r.at(t).unwrap();
+        (change.drawn.hero, change.drawn.offset, change.cursor.shown)
+    };
+    for t in 2..60 {
+        assert_eq!(ways(&mut r, t).0.unwrap().at, at(17, 17), "{t}");
+        assert!(!ways(&mut r, t).2);
+    }
+    for t in 2..500 {
+        assert_eq!(ways(&mut r, t + 58), ways(&mut whole, t), "{t}");
+    }
+    // A button's press meanwhile stops it after its first step, as one in that step does.
+    let mut open = late;
+    let stream = open.stream.as_mut().unwrap();
+    (stream.told, stream.open) = (1, true);
+    let mut r = walked(3, open);
+    r.give(30, Action::RightPress);
+    r.at(159).unwrap();
+    assert_eq!(r.step_asked(), None);
+    r.at(160).unwrap();
+    assert_eq!(r.step_asked(), asked(160, 1, true));
+}

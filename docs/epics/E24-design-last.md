@@ -203,12 +203,14 @@ walk: an end that changed nothing (`End::quiet`) halts nothing there.
   before has shown, in the same pass, and gets it. Nothing of the walk is ahead of the screen, so a click ends it after the very
   step it came in, as the original; the host's clock stands meanwhile (§9.70: the turn ends after the walk) and counts the walk's
   time with its next reading. An own command of one tile stays `MoveHero` (nothing to stop).
-- **A server** steps on its clock. The window **never waits**: at each pass it looks for what came (`Session::stride`), sends `Stop` in
-  the pass that reads the click, not at the step's end, and goes on drawing. The walk begins as the server's first answer comes, as before;
-  each later step is as long on its way, so it comes as the one before ends but for what the way or the server took longer once. A step
-  due and not there is looked for every 2 ms; for 50 ms (`GRACE_MS`, a frame of the walk's) no frame past the step's end is shown, then the
-  step is shown as if it had come in time: its first frame shorter, the walk no longer. After that the hero stands between two tiles'
-  steps, everything else of the map moving, and walks on when it comes; the later ones are then in time again.
+- **A server** steps on its clock. The window **never waits** for a step: at each pass it looks for what came (`Session::stride`),
+  sends `Stop` in the pass that reads the click, not at the step's end, and goes on drawing. The walk's own answer is waited for as
+  any command's (design-m8 §8.33); where that took longer than a frame of the walk's (50 ms, `GRACE_MS`) the hero sets out as it comes
+  (`strides::answered`, `Streamed::came` of the first step), for each later step is as long on its way and so comes as the one before
+  ends. What the way or the server took longer once: a step due and not there is looked for every 2 ms; for 50 ms no frame past the
+  step's end is shown, then the step is shown as if it had come in time, its first frame shorter, the walk no longer. After that the
+  hero stands between two tiles' steps, everything else of the map moving, and walks on when it comes; the later ones are then in time
+  again.
 - **A stop that comes late** at the server (the step taken before it came): the step is walked, then the hero stands. No rubber band:
   the view never takes a step back.
 - **The cues** (sounds) are taken up to the end of the step whose next is asked, so the next step's come in order.
@@ -226,6 +228,31 @@ walk: an end that changed nothing (`End::quiet`) halts nothing there.
   took, so of a long game's record several steps come at once and at most a fifth of the time is spent reading.
 - **Where the timeline waits** for a step nothing may change on the map: the window looks half a second ahead, not ten minutes
   (`window::ahead`, L2's for another player's turn).
+
+### 9.75 Measured
+
+A walk of 19 tiles at Walk Speed 2 (150 ms a tile) over a local `h3-server`, and on a wire of 60 ms each way (`slow_wire.py`'s new
+`<way>`); a sandbox of two CPUs under other builds' load:
+
+| | From the click to the last step's start (18 steps, 2 700 ms) | A step looked for after it was due, at most |
+|---|---|---|
+| Before (`MoveHero`, L2's branch), local | 2 700 ms (the whole reply laid out in 5 ms) | — |
+| `Walk`, local, `GRACE_MS` 15 | 2 748 ms | 48 ms |
+| `Walk`, local, `GRACE_MS` 50 | 2 700 ms | 127 ms (the loop's own pass; the step was there) |
+| `Walk`, 60 ms each way | FAR | FAR2 |
+
+On an XL map of two levels (`War of the Mighty`, 144 × 144) a walk of five tiles through the fog takes its 750 ms; its replies are laid out
+in 15 ms (the first) and 48 ms (the end), the steps between in 83 ms at most.
+
+### 9.76 Played
+
+- **`walk-stop.window.txt`** (hot seat, on `walk-stop.toml`'s map): Red walks to a pile eight tiles off, stopped by the right button's
+  press, on by M, the pile taken from beside; eight tiles on, stopped by Space, on by M; Blue sees both walks again at his turn's start.
+- **`walk-stop.online.window.sh`** (two windows over a server; `WAY=` the wire's milliseconds): the same of Red's, Blue's window
+  waiting and seeing each step as it is told.
+- The games played by hand before (`judgement-day.window.txt` and the others) name their replay the script's byte for byte: since L7
+  a window's walk of two tiles and more is `walk` with its `step`s, so the commands are more and **the final hash the script's**.
+- **Sounds:** none new (§9.70).
 
 ## L8 — The adventure options, the dig, the puzzle map (§9.80 to §9.89)
 

@@ -11501,7 +11501,7 @@ impl Loop {
         self.walked = true;
         self.route_begins();
         self.take_move(next);
-        let moving = Moving {
+        let mut moving = Moving {
             key,
             direction,
             last: rest.is_empty(),
@@ -11512,6 +11512,14 @@ impl Loop {
             drawn: false,
             queued: Vec::new(),
         };
+        // Its host's answer on its way (L7, [`Loop::answered`]): the hero sets out as it comes.
+        if let Some(came) = self.answered().filter(|&came| came > t) {
+            moving.rest.push_front((direction, next));
+            moving.frame = self.pixels.len();
+            (moving.ended, moving.drawn, moving.until) = (true, true, came);
+            self.carry_on(t, moving);
+            return;
+        }
         if let Some(moving) = self.stride(t, moving, next) {
             self.carry_on(t, moving);
         }
