@@ -275,51 +275,35 @@ alone; "engine", "wire", "server" a `cross-lane` pull request with the user's co
 Each stub's text is in `docs/stubs.toml`, each answered question's in `docs/lanes/map-client/QUESTIONS-ANSWERED.md`.
 
 **L1 — The visits that tell nothing:** done 2026-12-29 (`E24-log-last.md`, "L1"; design-last §9.10 to §9.18): the boxes, gains and sounds of the 17 classes, the teleporters' jump,
-the marks (`MCL-STUB-23`, `-25` lifted). Left: a Seer's Hut's and a Quest Guard's boxes (`MCL-STUB-154`, L9), a guard that joins or is let go
-on a teleporter's exit (`MCL-STUB-155`, L4), Space's visit in the record player (`MCL-STUB-156`, L12).
+the marks (`MCL-STUB-23`, `-25` lifted). Left: Space's visit in the record player (`MCL-STUB-156`).
 
 **L2 — The computers play in a local game:** done 2026-12-29 (`E24-log-last.md`, "L2"; §9.20 to §9.25): every computer and the neutrals played, fair by default, saved with
 their memories; a computer's attack fought by hand, Auto or Quick (`MCL-STUB-5`, `-13` lifted). A day's turns go in the order of the colours,
 where the original plays every human before the computers (its review's R-l2-1): the user keeps ours (2026-12-29).
 
 **L3 — The right mouse button on the adventure screen:** done 2026-12-29 (`E24-log-last.md`, "L3"; §9.30 to §9.34): every tile, town, garrison, list row, the minimap, the panel
-and the resource bar, a level-up's offers (`MCL-STUB-146` lifted). Left: a town list row's popup of another town (its review's R-l3-1), `MCL-STUB-160`, `-161`.
+and the resource bar, a level-up's offers (`MCL-STUB-146` lifted), its review's findings mended. Left: a popup over a map behind its server's word (`MCL-STUB-188`).
 
-**L4 — After a battle**
-
-| Item | Id | Size | Needs | Source |
-|---|---|---|---|---|
-| Necromancy's raised creatures: the pickup's sound and the box (GENRLTXT 146, 147) after a won battle | none | medium | client (`CreaturesRaised` is told) | the sound ledger, 0x4AE56B ("later"); `E24-design.md` §5.19 |
-| A guarded pile, scroll or artifact: what it gives and its removal after the fight | `MCL-STUB-22` | medium to large | client | M5 |
-| A guarded map event's text and rewards | `MCL-STUB-14` | medium | client | M5 |
-| Another human's level with one offer or none | `MCL-STUB-26` | small | client | M5 |
-| A hidden battle's boxes: a beaten hero's combination, Eagle Eye's, the captured artifacts' | `MCL-STUB-125`, `CLT-STUB-22` | medium | client | M6; `sub1/QUEUE.md`'s inbox, 2026-12-28 (#1834) |
-| A draw against another player's hero, on the map | `MCL-STUB-12` | small | a recording first (Wine) | M5 |
+**L4 — After a battle:** done 2026-12-29 (`E24-log-last.md`, "L4"; §9.40 to §9.44): the raised creatures' box and sound, a guarded pile's, artifact's and event's rest, a hidden
+battle's boxes, another human's level, a draw on the map (`MCL-STUB-12`, `-14`, `-22`, `-26`, `-125`, `-155`, `CLT-STUB-22` lifted). Left: a map's own text on a wandering monster (`MCL-STUB-163`).
 
 **L5 — What the engine must tell:** done 2026-12-29 (`E24-log-last.md`, "L5"; §9.50 to §9.58): the week's and the month's names, the refusals, the marks, the exact monsters, the
 cursor's defended towns, a map's biographies, a random artifact's picture (`MCL-STUB-1`, `-102`, `-216`, `SRV-STUB-4`, `-10` lifted; the town list is the town
-lane's, TWN-LST-001). Left: an artifact the map places told as none (its review's R-l5-1), a School or a Cartographer too dear (`MCL-STUB-166`).
+lane's, TWN-LST-001); L5b (§9.116, §9.117): an artifact the map places named, a School or a Cartographer too dear, a computer ally's requests (`MCL-STUB-166`, `-152`
+lifted). Left: a computer ally's gift and request told at the next turn's start on one machine (`MCL-STUB-167`).
 
-**L6 — A computer's turn as the original shows it** (after L2; one protocol version)
-
-| Item | Id | Size | Needs | Source |
-|---|---|---|---|---|
-| `ai_hero_turn` 0x5261F0 and its callers read for what they show | none | medium | a reading | M4's review item 6 |
-| An enemy hero steps out of the fog and back into it | MCL-Q44 (a) | medium | engine, wire; ADR-0016 point 6 amended (`shared/`) | M4 |
-| The hourglass fills by the heroes' movement: the glass's level told alone, no numbers | MCL-Q43 (a) | small | engine, server | M4 |
-| The view goes to each of a computer's heroes in sight, one that stands still too | MCL-Q45 (a) | medium | engine, wire | M4 |
-| A computer's hero taking something beside him: view, turn, fading, sound | MCL-Q46 (a) | medium | engine, wire | M4 |
-| A computer's hero beaten by another computer's in sight dissolves | `MCL-STUB-88` | small | client, with the above | M8; design-m8 §8.54 |
-| Each computer's crest in turn on the panel while the computers think | `MCL-STUB-224` | small | client, with the above | M7; design-m7 §7.107 |
+**L6 — A computer's turn as the original shows it:** done 2026-12-29 (`E24-log-last.md`, "L6"; §9.60 to §9.62): a step out of the fog and into it, the hourglass's level, the view on
+every hero in sight, what it takes from beside, a beaten hero's dissolve (MCL-Q43 to Q46, `MCL-STUB-88` lifted).
 
 **L7 — A click or a key stops a walk:** done 2026-12-29 (`E24-log-last.md`, "L7"; §9.70 to §9.76): a walk taken step by step, over a server on its clock (`MCL-STUB-24` lifted).
 Left: a walk's pace is not in the server's journal (a restored game's goes on at 150 ms a step).
 
 **L8 to L10 — The adventure options, the quest log, the Kingdom Overview** (the notices of `MCL-STUB-7`): done 2026-12-29 (`E24-log-last.md`; §9.80 to §9.105):
 
-- **L8:** the adventure options, the dig, Replay Opponent Turn, the puzzle map (`MCL-STUB-121`, `TWN-STUB-26` lifted). Left: the scenario information (`MCL-STUB-175`).
-- **L9:** the quest log from the panel, the hero screen and the meeting, an ally's too (`MCL-STUB-103`, `-220` lifted). Left: the huts' boxes (`MCL-STUB-154`); over an
-  ally's screen one's own hero's Quest Log shows the ally's quests (its review's R-l9-1).
+- **L8:** the adventure options, the dig, Replay Opponent Turn, the puzzle map (`MCL-STUB-121`, `TWN-STUB-26` lifted); L8b (§9.87): the scenario information
+  (`MCL-STUB-175` lifted).
+- **L9:** the quest log from the panel, the hero screen and the meeting, an ally's too (`MCL-STUB-103`, `-220` lifted); L9b (§9.96 to §9.98): the
+  Seer's Huts', Quest Guards' and border objects' boxes (`MCL-STUB-154`, `-160` lifted), its review's findings mended.
 - **L10:** the Kingdom Overview, its review's findings mended. Left: nothing known.
 
 **L11 — Sounds and small ones**

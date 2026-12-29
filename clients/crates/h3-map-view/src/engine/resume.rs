@@ -95,5 +95,7 @@ pub(super) fn next(
         battle: None,
         flag: None,
         scholar: None,
+        decision: None,
+        errand: None,
     })
 }
