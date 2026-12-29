@@ -48,6 +48,7 @@ use h3_battle_client::live::Question;
 use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameSetup};
 use h3_map::RawMap;
+use h3_map_view::engine::HostTurn;
 use h3_protocol::map::game::manifest;
 use h3_protocol::session::game::{
     Clock, CommandBounds, GameEntry, GameOptions, GameSession, Spectators,
@@ -131,6 +132,10 @@ pub enum Told {
         /// The question.
         question: Question,
     },
+    /// What the in-process host shows of the computer's command whose frames follow (E24 L6,
+    /// design-last §9.61): the hourglass's level and the heroes whose turn came before it, by the
+    /// engine's ids; which of them a player sees is its seat's to say. No server tells it.
+    Turn(HostTurn),
 }
 
 /// Auto Combat's request for a human's battle side (E24 M5 T6d, design §5.36; over the wire

@@ -433,3 +433,44 @@ fn a_combination_agreed_to_in_a_computer_s_turn_is_assembled_as_its_player_s_beg
         });
     }
 }
+
+#[test]
+fn the_host_shows_each_human_the_computers_turns_it_sees() {
+    // E24 L6 (design-last §9.61): Tan's hero beside Red's, Blue's far off. The hourglass's levels and
+    // the heroes whose turn comes go with the messages of the computer's commands: Tan's hero by its
+    // id to Red, whose view holds it, to Blue as one it does not see.
+    let map = seats("[[12, 15]]", "[[0, 1]]");
+    let file = MapFile::with("view-shown", &map, &[CASTLE]);
+    hosted(&file, &[0, 1], |hot, game, rules| {
+        let (tans, _) = hero(hot, PlayerId::new(2));
+        let mut kept = Kept::default();
+        let mut reds = viewed(hot, (game, rules), RED, None, &mut kept);
+        reds.end_turn(100).unwrap();
+        let mut blues = viewed(hot, (game, rules), BLUE, None, &mut kept);
+        assert_eq!(blues.end_turn(200).unwrap(), Ended::Waits);
+        assert_eq!(waited(&mut blues, 200).0, Ended::Passed);
+        for (player, seen) in [(RED, true), (BLUE, false)] {
+            let (record, live) = hot.since(player, None).unwrap();
+            assert!(!live.turns.is_empty());
+            let told: Vec<u32> = (record.messages.iter())
+                .filter_map(|m| match m {
+                    ServerMessage::GameEvents { n, .. } => Some(*n),
+                    _ => None,
+                })
+                .collect();
+            assert!(live.turns.iter().all(|turn| told.contains(&turn.n)));
+            assert!(live.turns.is_sorted_by_key(|turn| turn.n));
+            let chosen: Vec<Option<u16>> = (live.turns.iter())
+                .flat_map(|turn| turn.chosen.clone())
+                .collect();
+            assert_eq!(chosen.first(), Some(&seen.then_some(tans)), "{chosen:?}");
+            // One hero: 1 000 of the value used up from the start, 9 once its points are.
+            let steps = live.turns.iter().flat_map(|turn| &turn.steps);
+            let levels: Vec<u8> = (live.turns.iter().filter_map(|turn| turn.glass))
+                .chain(steps.map(|&(_, level)| level))
+                .collect();
+            assert!(live.turns[0].glass.is_some_and(|level| level > 0));
+            assert!(levels.iter().all(|level| *level <= 9), "{levels:?}");
+        }
+    });
+}

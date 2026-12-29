@@ -59,7 +59,7 @@ use h3_adventure::{Holds, ObjectKind, ObjectSetup, ObjectTypeId, Pickup, TileMas
 use h3_game::{GameRuleset, GameSetup};
 use h3_kernel::Handle;
 use h3_kernel::hash::StateHasher;
-use h3_map::model::Body;
+use h3_map::model::{Body, Pos};
 use h3_map::writer::ObjectTemplate;
 use h3_map::{Limits, MAP_IMPORT_VERSION, RawMap};
 use h3_protocol::map::game::manifest;
@@ -98,7 +98,7 @@ pub use panels::{portal_towns, town_at, viewer_towns};
 
 pub use played::{
     Battled, Command, Defended, Held, Leveled, OPENED, OtherEnd, OtherStep, OtherTurn, OtherWalk,
-    Played, REVISIT, Taught, Visit, leveled, pickup, played, played_drawn, told_level,
+    Played, REVISIT, Taught, Visit, fade, leveled, played, played_drawn, told_level,
 };
 
 /// A random hero (class 70): the import places it as a hero, not a static object.
@@ -294,6 +294,28 @@ pub struct Live {
     /// The seed of the client's own picks in play (E24 M5 T4b, `crate::picks`: an unnamed
     /// town's name); none: the picks in turn.
     pub picks: Option<u64>,
+    /// What the host of a game on this machine shows of its computers' turns ([`HostTurn`]), by the
+    /// record's numbers in order; none in a server's game.
+    pub turns: Vec<HostTurn>,
+}
+
+/// What the host of a game on this machine shows of a computer's turn beside the record's
+/// `GameEvents` numbered `n`, a command's of that computer (E24 L6, `docs/epics/E24-design-last.md`
+/// §9.61): the original draws it where it plays the computers (`ai_hero_turn` 0x5261F0,
+/// `status_other_turn_step` 0x4536F0), on no other machine of a network game, so no server tells it
+/// and no record holds it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HostTurn {
+    /// The message's number.
+    pub n: u32,
+    /// The hourglass's level before the command (0 to 9, `h3_game::computer::Hourglass`); none: as
+    /// it was told last.
+    pub glass: Option<u8>,
+    /// The heroes chosen before it, in order (`hero_select` 0x52634C): the record's id of one the
+    /// viewer's view holds then, none for one it does not see.
+    pub chosen: Vec<Option<u16>>,
+    /// The level after each of its steps that changes it, by the tile stepped onto.
+    pub steps: Vec<(Pos, u8)>,
 }
 
 /// Reads the record `text` of a game on the map file `map` under the viewer's `rules`.
