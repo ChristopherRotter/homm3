@@ -875,20 +875,20 @@ fn a_map_garrison_is_defended_by_its_army_where_the_player_has_explored_it() {
     let at = |x, y| Pos::new(x, y, 0);
     let held = || vec![imp(0, 3)];
     let mut setup = setup();
-    setup.map.width = 36;
-    setup.map.height = 36;
-    setup.map.tiles = vec![setup.map.tiles[0]; 36 * 36];
+    setup.map.width = 16;
+    setup.map.height = 16;
+    setup.map.tiles = vec![setup.map.tiles[0]; 16 * 16];
     setup.map.objects = vec![
         garrison(&rules, "t:garrison", at(1, 0), None, held()),
         garrison(&rules, "t:anti_garrison", at(3, 0), Some(BLUE), held()),
         garrison(&rules, "t:garrison", at(0, 3), None, vec![]),
         garrison(&rules, "t:garrison", at(3, 3), Some(RED), held()),
-        garrison(&rules, "t:garrison", at(30, 30), None, held()),
+        garrison(&rules, "t:garrison", at(14, 14), None, held()),
     ];
-    setup.heroes[1].pos = at(34, 30);
+    setup.heroes[1].pos = at(11, 14);
     let game = GameState::new(&rules, &setup, 7).unwrap();
     let sees = |player, pos| game.adventure().is_explored(player, pos);
-    assert!(!sees(RED, at(30, 30)) && !sees(BLUE, at(1, 0)));
+    assert!(!sees(RED, at(14, 14)) && !sees(BLUE, at(1, 0)));
     assert_eq!(defended(&game, RED), [at(1, 0), at(3, 0)]);
-    assert_eq!(defended(&game, BLUE), [at(30, 30)]);
+    assert_eq!(defended(&game, BLUE), [at(14, 14)]);
 }
