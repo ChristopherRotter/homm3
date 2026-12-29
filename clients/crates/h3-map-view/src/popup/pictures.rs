@@ -6,7 +6,6 @@
 //! a secondary skill's at its level, a primary skill's, the spell points' (150). A crest, a
 //! creature, a building and the resources' types past gold tell nothing.
 
-
 use alloc::format;
 use alloc::string::String;
 use core::ops::RangeInclusive;
