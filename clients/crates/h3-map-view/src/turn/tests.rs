@@ -1,5 +1,4 @@
 use super::*;
-use crate::asks::Fade;
 
 use alloc::string::ToString;
 use alloc::vec;
@@ -190,11 +189,10 @@ fn a_record_s_other_turn_as_walks() {
         came: None,
         ends: vec![OtherEnd {
             after: steps.len(),
-            taken: vec![(at(9, 4), Fade::Pickup)],
+            taken: vec![at(9, 4)],
             ..OtherEnd::default()
         }],
         steps,
-        ..OtherWalk::default()
     };
     let mut other = OtherTurn {
         turn: 1,
@@ -228,7 +226,7 @@ fn a_record_s_other_turn_as_walks() {
     };
     let taken = |after| End {
         after,
-        taken: vec![(at(9, 4), 4, Fade::Pickup)],
+        taken: vec![(at(9, 4), 4)],
         seen: true,
         ..End::default()
     };
@@ -249,7 +247,6 @@ fn a_record_s_other_turn_as_walks() {
                 ends: vec![taken(3)],
                 seen: Some(true),
                 defends: Vec::new(),
-                glass: Vec::new(),
             },
             Steps {
                 hero: 1,
@@ -261,7 +258,6 @@ fn a_record_s_other_turn_as_walks() {
                 ends: vec![taken(1)],
                 seen: Some(true),
                 defends: Vec::new(),
-                glass: Vec::new(),
             },
         ]
     );
@@ -327,7 +323,6 @@ fn a_record_s_hero_come_into_sight_walks_by_its_look() {
             gone: vec![came.id],
             ..OtherEnd::default()
         }],
-        ..OtherWalk::default()
     };
     let other = OtherTurn {
         turn: 0,
@@ -383,6 +378,7 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
         open: false,
         walks: vec![OtherWalk {
             hero: 7,
+            came: None,
             steps: vec![
                 step(Some(at(5, 5)), Some(at(6, 5))),
                 step(Some(at(6, 5)), None),
@@ -392,7 +388,7 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
             ends: vec![
                 OtherEnd {
                     after: 2,
-                    taken: vec![(at(7, 4), Fade::Killfade)],
+                    taken: vec![at(7, 4)],
                     ..OtherEnd::default()
                 },
                 OtherEnd {
@@ -403,9 +399,6 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
                     ..OtherEnd::default()
                 },
             ],
-            // The hourglass's levels by the record's steps (E24 L6), here by those kept.
-            glass: vec![(0, 1), (2, 4), (4, 6)],
-            ..OtherWalk::default()
         }],
     };
     let index = |at: Pos| Some(usize::from(at.x));
@@ -414,13 +407,12 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
     };
     assert_eq!(walk.steps.len(), 3);
     assert_eq!((walk.unseen.clone(), walk.seen), (vec![1], Some(true)));
-    assert_eq!(walk.glass, [(0, 1), (1, 4), (3, 6)]);
     assert_eq!(
         walk.ends,
         [
             End {
                 after: 1,
-                taken: vec![(at(7, 4), 7, Fade::Killfade)],
+                taken: vec![(at(7, 4), 7)],
                 seen: false,
                 ..End::default()
             },
@@ -440,6 +432,8 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
     let mut bare = other.clone();
     bare.walks[0] = OtherWalk {
         hero: u16::MAX,
+        came: None,
+        steps: Vec::new(),
         ends: vec![OtherEnd {
             flagged: vec![(at(11, 5), 3)],
             told: crate::timeline::Sighted {
@@ -448,31 +442,17 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
             },
             ..OtherEnd::default()
         }],
-        glass: vec![(0, 2)],
-        ..OtherWalk::default()
     };
     let [walk] = &record_walks(&bare, &ids, &map, &index).unwrap()[..] else {
         panic!("one walk");
     };
     assert!(walk.bare() && walk.seen == Some(false));
-    assert_eq!(walk.glass, [(0, 2)]);
     assert_eq!(walk.ends[0].flags, [(11, 3)]);
     assert_eq!(walk.ends[0].told.explored, [at(1, 1)]);
     // An end before any step (none from a record's events, the type allows it): seen as the
     // walk's choice is.
     let mut first = other;
     first.walks[0].ends = vec![OtherEnd::default()];
-    // A hero chosen in sight with no step (E24 L6) is seen as chosen.
-    let mut still = first.clone();
-    still.walks[0].steps.clear();
-    for chosen in [false, true] {
-        still.walks[0].chosen = chosen;
-        let [walk] = &record_walks(&still, &ids, &map, &index).unwrap()[..] else {
-            panic!("one walk");
-        };
-        assert!(walk.steps.is_empty() && !walk.bare());
-        assert_eq!((walk.seen, walk.ends[0].seen), (Some(chosen), chosen));
-    }
     let [walk] = &record_walks(&first, &ids, &map, &index).unwrap()[..] else {
         panic!("one walk");
     };

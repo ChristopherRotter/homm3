@@ -551,7 +551,6 @@ fn a_turns_heroes_and_walks_from_its_facts() {
             ends: Vec::new(),
             seen: None,
             defends: Vec::new(),
-            glass: Vec::new(),
         }])
     );
     assert_eq!(
@@ -750,7 +749,7 @@ fn a_computers_turn_s_sounds_and_unseen_steps() {
 }
 
 /// `walk`'s one move's end taking `taken` (E24 M4 T6: [`End`]).
-pub(super) fn takes(walk: &mut Steps, taken: Vec<(Pos, usize, Fade)>) {
+pub(super) fn takes(walk: &mut Steps, taken: Vec<(Pos, usize)>) {
     walk.ends = vec![End {
         after: walk.steps.len(),
         taken,
@@ -767,8 +766,8 @@ fn a_computers_pickup_in_sight_and_out() {
     takes(
         &mut start.turns[0].walks[0],
         vec![
-            (Pos { x: 21, y: 24, z: 0 }, 0, Fade::Pickup),
-            (Pos { x: 1, y: 1, z: 0 }, 1, Fade::Killfade),
+            (Pos { x: 21, y: 24, z: 0 }, 0),
+            (Pos { x: 1, y: 1, z: 0 }, 1),
         ],
     );
     let run = |start: &Start, until: u32| {
@@ -779,17 +778,13 @@ fn a_computers_pickup_in_sight_and_out() {
         }
         l
     };
-    // The walk's end at 1660: the first object's dissolve under way, the second's after it (E24 L6:
-    // each as its visit draws it), then the turn's end.
+    // The walk's end at 1660: the first object's dissolve under way, both off the map.
     let l = run(&start, 1661);
     assert!(l.dissolving.is_some() && l.ai.is_some());
-    assert_eq!(*l.drawn.gone, [0]);
-    let l = run(&start, 2181);
-    assert!(l.dissolving.is_some() && l.ai.is_some());
-    assert_eq!(*l.drawn.gone, [0, 1]);
-    let l = run(&start, 2700);
+    assert_eq!(l.drawn.gone.len(), 2);
+    let l = run(&start, 2400);
     assert!(l.dissolving.is_none() && l.ai.is_none());
-    assert_eq!(*l.drawn.gone, [0, 1]);
+    assert_eq!(l.drawn.gone.len(), 2);
     // Under Blackout Computer both at once, no dissolve (the first not beside the hero: it is
     // not turned to).
     start.computer.blackout = true;
@@ -946,7 +941,7 @@ fn a_computers_next_hero_steps_the_objects() {
     let (mut start, actions, _, _) = computing("ai-walk");
     takes(
         &mut start.turns[0].walks[0],
-        vec![(Pos { x: 21, y: 24, z: 0 }, 0, Fade::Pickup)],
+        vec![(Pos { x: 21, y: 24, z: 0 }, 0)],
     );
     let steps_at = |start: &Start, until: u32| {
         let mut l = Loop::start(rules(Bugs::Original), start).unwrap();
@@ -1015,7 +1010,7 @@ fn a_computers_moves_each_end_and_take_after_their_own() {
     walk.ends = vec![
         End {
             after: 2,
-            taken: vec![(Pos { x: 1, y: 1, z: 0 }, 0, Fade::Pickup)],
+            taken: vec![(Pos { x: 1, y: 1, z: 0 }, 0)],
             ..End::default()
         },
         End {

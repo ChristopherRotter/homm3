@@ -427,7 +427,6 @@ pub fn walks(
         ends: Vec::new(),
         seen: None,
         defends: Vec::new(),
-        glass: Vec::new(),
     }])
 }
 
@@ -473,7 +472,7 @@ pub fn record_walks(
     let end_of = |end: &OtherEnd, (after, seen): (usize, bool)| End {
         after,
         taken: (end.taken.iter())
-            .filter_map(|&(at, fade)| object_at(at).map(|o| (at, o, fade)))
+            .filter_map(|&at| object_at(at).map(|o| (at, o)))
             .collect(),
         removed: objects(&end.removed),
         flags: (end.flagged.iter())
@@ -503,7 +502,6 @@ pub fn record_walks(
                     ends: walk.ends.iter().map(|e| end_of(e, (0, false))).collect(),
                     seen: Some(false),
                     defends: Vec::new(),
-                    glass: walk.glass.clone(),
                 });
             }
             // A hero come into sight since the start (E24 M8 T5b3): its map hero the timeline's
@@ -538,7 +536,6 @@ pub fn record_walks(
             let mut unseen = Vec::new();
             let mut sea = Vec::new();
             // The steps kept before each of the record's.
-            // (The hourglass's levels by them too: E24 L6.)
             let mut kept = Vec::with_capacity(walk.steps.len() + 1);
             for step in &walk.steps {
                 kept.push(steps.len());
@@ -564,11 +561,7 @@ pub fn record_walks(
             }
             kept.push(steps.len());
             facings.push((walk.hero, facing));
-            // One the host showed chosen the viewer sees (E24 L6).
-            let chosen = walk.chosen || walk.steps.first().is_some_and(|s| s.from.is_some());
-            let glass = (walk.glass.iter())
-                .map(|&(after, level)| (kept.get(after).copied().unwrap_or(steps.len()), level))
-                .collect();
+            let chosen = walk.steps.first().is_some_and(|s| s.from.is_some());
             let ends = (walk.ends.iter())
                 .map(|end| {
                     let after = kept.get(end.after).copied().unwrap_or(steps.len());
@@ -589,7 +582,6 @@ pub fn record_walks(
                 ends,
                 seen: Some(chosen),
                 defends: Vec::new(),
-                glass,
             })
         })
         .collect()

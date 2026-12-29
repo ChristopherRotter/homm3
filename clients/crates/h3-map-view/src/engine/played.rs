@@ -75,7 +75,6 @@ use super::visits::winner;
 use super::{Art, Creatures, Loaded, Refused, after, changes, int, panels, row};
 use crate::art::MapArt;
 use crate::art::told::ToldArt;
-use crate::asks::Fade;
 use crate::levels::{LevelUp, Offer};
 use crate::live::{Boat, Chosen, ChosenTown, Facing, LiveBoat, LiveHero, Stack, TownListed};
 use crate::reach::TownAfter;
@@ -231,7 +230,7 @@ pub struct OtherTurn {
 }
 
 /// A run of one of another player's heroes' steps the record shows (E24 M4 T4c).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OtherWalk {
     /// The record's hero id.
     pub hero: u16,
@@ -245,28 +244,21 @@ pub struct OtherWalk {
     /// Each of its moves' ends (E24 M4 T6, the reviewer's R1-3: one command's steps a move, the
     /// last at its last step), in order, with what the command changes after its steps.
     pub ends: Vec<OtherEnd>,
-    /// The hero was chosen in the viewer's sight as its turn came, whether it steps or not (E24 L6,
-    /// MCL-Q45 (a)): the host's word ([`HostTurn::chosen`]), or a record's of a hero that turned to
-    /// what it visits from beside (`HeroTurned`).
-    pub chosen: bool,
-    /// The hourglass's levels told in it (E24 L6, MCL-Q43 (a), [`HostTurn`]), each with the steps
-    /// before it.
-    pub glass: Vec<(usize, u8)>,
 }
 
 /// A move's end of another player's hero (E24 M4 T6, the reviewer's R1-3, R1-5, *provisional*):
 /// its command's last step, and what the command changes on the map after its steps, each by the
-/// record's facts alone.
+/// record's facts alone (the original's way of showing a computer's flag raised, a monster it beat
+/// or a hero lost in sight not read).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct OtherEnd {
     /// The walk's steps up to it.
     pub after: usize,
-    /// What the walk's hero takes off the map after it (`ObjectRemoved`: a pickup, since E24 L6 also a
-    /// monster beaten or gone, a guard or a Prison), by their anchors, each with its dissolve's sound
-    /// ([`fade`]): the hero turned to it.
-    pub taken: Vec<(Pos, Fade)>,
-    /// The other objects off the map after it, whose taker the record does not tell, by their
-    /// anchors: off at once, nothing dissolved.
+    /// The pickups taken after it (`ObjectRemoved` of a pile, a campfire, an artifact, a scroll, a
+    /// chest or a find: [`pickup`]), by their anchors: the hero turned to the first, its dissolve.
+    pub taken: Vec<Pos>,
+    /// The other objects off the map after it (`ObjectRemoved` of any other kind: a monster
+    /// beaten), by their anchors: off at once, nothing dissolved.
     pub removed: Vec<Pos>,
     /// The objects flagged after it (`ObjectFlagged`), by their anchors, each with its owner's
     /// colour.
@@ -304,8 +296,6 @@ impl OtherWalk {
             came: None,
             steps: Vec::new(),
             ends: Vec::new(),
-            chosen: false,
-            glass: Vec::new(),
         }
     }
 
@@ -347,15 +337,11 @@ struct OtherOpen {
     sighted: Option<(u16, Option<u8>, Option<Facing>)>,
     /// The viewer was attacked in it (E24 M8 T8a): a turn to show, its walks in sight or not.
     attacked: bool,
-    /// The last walk's hero is the one acting, with a step or without (E24 L6: chosen in sight), in a
-    /// record played on its own (`recorded`) in the command under way alone.
-    acting: bool,
-    recorded: bool,
 }
 
 impl OtherOpen {
-    /// Player `player`'s turn started, its colour by `observation`; `recorded`: no host's facts.
-    fn new(observation: &GameObservation, player: u8, recorded: bool) -> Self {
+    /// Player `player`'s turn started, its colour by `observation`.
+    fn new(observation: &GameObservation, player: u8) -> Self {
         Self {
             player,
             colour: colour(observation, player),
@@ -364,40 +350,12 @@ impl OtherOpen {
             apart: false,
             sighted: None,
             attacked: false,
-            acting: false,
-            recorded,
         }
     }
 
     /// The next message's events: a command's.
     fn command(&mut self) {
         (self.stepped, self.apart) = (false, false);
-        self.acting &= !self.recorded;
-    }
-
-    /// The hourglass's level `level` told here (E24 L6): after the last walk's steps so far, before
-    /// the first one in a walk of none.
-    fn glass(&mut self, level: u8) {
-        if self.walks.is_empty() {
-            self.walks.push(OtherWalk::none());
-        }
-        if let Some(walk) = self.walks.last_mut() {
-            walk.glass.push((walk.steps.len(), level));
-        }
-    }
-
-    /// The turn of the hero `hero` came (E24 L6, [`OtherWalk::chosen`]), its look `came` where the
-    /// start does not show it: a walk of its own; none: of one the viewer does not see, so that
-    /// nothing after it is the last walk's hero's doing.
-    fn choose(&mut self, hero: Option<(u16, Option<SeenHero>)>) {
-        self.acting = hero.is_some();
-        let walk = hero.map(|(hero, came)| OtherWalk {
-            hero,
-            came,
-            chosen: true,
-            ..OtherWalk::none()
-        });
-        self.walks.extend(walk);
     }
 
     /// What the turn tells now without a step of the command's (E24 M8 T9, *provisional*): an end
@@ -471,20 +429,26 @@ fn colour(observation: &GameObservation, player: u8) -> u8 {
         .map_or(player, |p| p.colour)
 }
 
-/// How an object of the record's type `object_type` leaves the map under `rules` where a hero takes
-/// it (E24 L6, design-last §9.60: every one dissolves, whoever's hero it is): a wandering monster
-/// with `killfade.82M` (`monster_fight` 0x4A6D38), any other with a pickup's sound (a pile
-/// `visit_resource_pile` 0x4A4BE0, a guard 0x4A87D8 and 0x4A9BD6, a Prison 0x4A3F4A).
+/// Whether an object of the record's type `object_type` is a pickup under `rules` (E24 M4 T6, the
+/// reviewer's R1-5, *provisional*: a pile, a campfire, an artifact, a scroll, a chest or a find,
+/// what a hero takes from beside with the pickup's dissolve, `visit_resource_pile` 0x4A4BE0 as the
+/// viewer's own); any other removal (a monster beaten) is not.
 #[must_use]
-pub fn fade(rules: &GameRuleset, object_type: u16) -> Fade {
+pub fn pickup(rules: &GameRuleset, object_type: u16) -> bool {
     let kind = rules
         .adventure()
         .object_type(ObjectTypeId::from_raw(object_type))
         .map(|t| &t.kind);
-    match kind {
-        Some(ObjectKind::Monster { .. }) => Fade::Killfade,
-        _ => Fade::Pickup,
-    }
+    matches!(
+        kind,
+        Some(
+            ObjectKind::Pickup(_)
+                | ObjectKind::Artifact { .. }
+                | ObjectKind::Scroll
+                | ObjectKind::Chest(_)
+                | ObjectKind::Find(_)
+        )
+    )
 }
 
 /// The walk key of a revisit (E24 M5 T4b, Space's `Revisit`): [`Visit::walk`] is this plus the
@@ -814,7 +778,7 @@ pub fn played_drawn(
         .and_then(|p| u8::try_from(p).ok());
     let mut other: Option<OtherOpen> = acting
         .filter(|_| waits)
-        .map(|p| OtherOpen::new(&observation, p, loaded.live.is_none()));
+        .map(|p| OtherOpen::new(&observation, p));
     // What is due at the next turn table (E24 M4 T6, R1-6: what a turn without a step in sight
     // told; since E24 M8 T9 what a new day tells), and what each table was given.
     let mut due = OtherEnd::default();
@@ -1036,20 +1000,8 @@ pub fn played_drawn(
                 let mut starts = false;
                 // Where its start's events begin, and the view before them (E24 M7 T6c4).
                 let mut started = None;
-                // What this machine's host shows of a computer's command before it (E24 L6).
-                let host =
-                    (loaded.live.as_ref()).and_then(|live| live.turns.iter().find(|h| h.n == *n));
                 if let Some(o) = &mut other {
                     o.command();
-                    if let Some(host) = host {
-                        host.glass.iter().for_each(|&level| o.glass(level));
-                        for hero in &host.chosen {
-                            let look = |hero: u16| looks.iter().find(|(id, _)| *id == hero);
-                            let came = |hero: u16| look(hero).map(|&(_, look)| look);
-                            let shown = hero.filter(|h| known.contains(h) || came(*h).is_some());
-                            o.choose(shown.map(|hero| (hero, came(hero))));
-                        }
-                    }
                 }
                 starting = None;
                 let mut own_told = Sighted::default();
@@ -1151,7 +1103,6 @@ pub fn played_drawn(
                             looks: &looks,
                             observation: &observation,
                             rules,
-                            levels: host.map_or(&[], |host| &host.steps),
                         };
                         other_event(o, event, &seen);
                     } else if let GameEvent::Adventure {
@@ -1323,8 +1274,7 @@ pub fn played_drawn(
                             started = Some((k, observation.clone()));
                         }
                         GameEvent::TurnStarted { player } => {
-                            other =
-                                Some(OtherOpen::new(&observation, *player, loaded.live.is_none()));
+                            other = Some(OtherOpen::new(&observation, *player));
                         }
                         GameEvent::TurnEnded { player } => {
                             if let Some(o) = other.take_if(|o| o.player == *player) {
@@ -1779,8 +1729,6 @@ struct Seen<'a> {
     looks: &'a [(u16, SeenHero)],
     observation: &'a GameObservation,
     rules: &'a GameRuleset,
-    /// The hourglass's levels after the command's steps ([`HostTurn::steps`]).
-    levels: &'a [(Pos, u8)],
 }
 
 /// Another player's hero's event folded into its turn `other` (E24 M4 T4c): a step a new step
@@ -1836,23 +1784,7 @@ fn other_event(other: &mut OtherOpen, event: &AdventureEvent, seen: &Seen<'_>) {
                         after: 1,
                         ..OtherEnd::default()
                     }],
-                    chosen: false,
-                    glass: Vec::new(),
                 }),
-            }
-            let level = |at: Pos| seen.levels.iter().find(|(p, _)| *p == at);
-            if let Some(&(_, level)) = step.to.or(step.from).and_then(level) {
-                other.glass(level);
-            }
-        }
-        // A record's own word for who visits from beside (E24 L6, MCL-Q46 (a)): told where it faced
-        // another way before.
-        AdventureEvent::HeroTurned { hero, .. } if other.recorded && !other.stepped => {
-            let came = came(hero);
-            if other.walks.last().is_some_and(|w| w.hero == *hero) {
-                other.acting = true;
-            } else if came.is_some() || seen.known.contains(hero) {
-                other.choose(Some((*hero, came)));
             }
         }
         AdventureEvent::Boarded { hero, boat, .. } => {
@@ -1884,10 +1816,11 @@ fn other_event(other: &mut OtherOpen, event: &AdventureEvent, seen: &Seen<'_>) {
             anchor,
         } => {
             if let Some(at) = tile(anchor.x, anchor.y, anchor.level) {
-                let taken = other.acting || (other.stepped && !other.apart);
+                // stub: MCL-Q46 (the hero that takes an object without a step not told)
+                let walked = other.stepped && !other.apart;
                 let end = other.end();
-                if taken {
-                    end.taken.push((at, fade(seen.rules, *object_type)));
+                if walked && pickup(seen.rules, *object_type) {
+                    end.taken.push(at);
                 } else {
                     end.removed.push(at);
                 }

@@ -2138,10 +2138,6 @@ pub struct Steps {
     /// attacks on the waiting viewer too, their boxes none; since E24 M8 T9 (R6-2) each of them,
     /// by its moves: a hero that won walks on and attacks again in the same walk.
     pub defends: Vec<Defend>,
-    /// The hourglass's levels told in it (E24 L6, MCL-Q43 (a), design-last §9.61), each with the
-    /// steps before it: what kind 5's glass rises to from there on. None told (a recording's, a
-    /// server's, a record's): by the kingdom's points ([`OtherArt::stepped`]).
-    pub glass: Vec<(usize, u8)>,
 }
 
 impl Steps {
@@ -2210,16 +2206,16 @@ pub struct Attacked {
 pub struct End {
     /// The walk's steps up to it.
     pub after: usize,
-    /// The objects its hero takes off the map (a pickup, a monster beaten: E24 L6), each by its
-    /// anchor and its index among the map's objects: the hero turned to it, its dissolve with its
-    /// sound where the viewer sees it ([`Loop::ai_take`]), one after another.
-    pub taken: Vec<(Pos, usize, Fade)>,
-    /// The objects off the map at once, nothing dissolved (their taker not told), by their indexes.
+    /// The objects taken from beside, each by its anchor and its index among the map's objects:
+    /// the hero turned to the first, its dissolve with the pickup's sound where the viewer sees
+    /// it ([`Loop::ai_take`]).
+    pub taken: Vec<(Pos, usize)>,
+    /// The objects off the map at once, nothing dissolved (a monster beaten), by their indexes.
     pub removed: Vec<usize>,
     /// The objects flagged, each by its index and its owner's colour ([`Loop::raise`]).
     pub flags: Vec<(usize, u8)>,
-    /// The map's heroes off the map, drawn nowhere from then on (a hero lost in sight: since E24 L6
-    /// dissolved where the viewer sees it, [`Loop::ai_lost`]), by their indexes.
+    /// The map's heroes off the map, drawn nowhere from then on (a hero lost in sight), by their
+    /// indexes.
     pub lost: Vec<usize>,
     /// The heroes come into sight since the start off the map (E24 M8 T5b3, as
     /// [`End::lost`]), by their record indexes (their types): each the one standing as the end
@@ -3004,11 +3000,6 @@ struct AiTurn {
     ended: Ended,
     /// The battles left of the walk under way (E24 M5 T6c, [`Steps::defends`]).
     defends: VecDeque<Defend>,
-    /// What the move's end under way still takes off the map or changes (E24 L6, [`Leaving`]).
-    leaving: VecDeque<Leaving>,
-    /// The hourglass's levels left of the walk under way ([`Steps::glass`]) and the last one told.
-    glass: VecDeque<(usize, u8)>,
-    level: Option<u8>,
     /// The walks begun and the moves' ends of the one under way taken (E24 M8 T5b1, with
     /// [`AiTurn::done`]: how far the turn went, [`Mark`]); since E24 M8 T6b1 its battles begun.
     begun: usize,
@@ -3020,28 +3011,7 @@ struct AiTurn {
     grafts: VecDeque<(u32, Mark)>,
 }
 
-/// What a computer's move's end does on the map, one after another (E24 L6, design-last §9.60:
-/// a battle's beaten hero leaves first, `battle_aftermath` 0x4AC930; then what the command changed;
-/// then what its hero took).
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Leaving {
-    /// A hero off the map, by its index, dissolved where it shows ([`Loop::ai_lost`]).
-    Hero(usize, Option<bool>),
-    /// The rest of the end's changes, at once.
-    Rest(Box<End>),
-    /// An object its hero took ([`Loop::ai_take`]), with the record's judgement of its sight.
-    Object((Pos, usize, Fade), Option<bool>),
-}
-
 impl AiTurn {
-    /// The level the hourglass rises to from here on ([`Steps::glass`]), the walk's steps so far
-    /// done.
-    fn fill(&mut self) {
-        while let Some((_, level)) = self.glass.pop_front_if(|(after, _)| *after <= self.done) {
-            self.level = Some(level);
-        }
-    }
-
     /// How far the turn went.
     fn at(&self) -> Mark {
         Mark {
@@ -3071,8 +3041,6 @@ impl AiTurn {
                 // without a step of its own).
                 self.defends
                     .extend(new.defends.iter().skip(old.defends.len()).cloned());
-                self.glass
-                    .extend(new.glass.iter().skip(old.glass.len()).copied());
             }
             self.walks.extend(grown.walks.iter().skip(k).cloned());
         }
@@ -3154,7 +3122,6 @@ pub fn grows(known: &NextTurn, grown: &NextTurn) -> bool {
         unseen: new.unseen.iter().filter(|&&i| i < n).copied().collect(),
         sea: new.sea.iter().filter(|(i, _)| *i < n).copied().collect(),
         ends: new.ends.iter().take(old.ends.len()).cloned().collect(),
-        glass: new.glass.iter().take(old.glass.len()).copied().collect(),
         // A battle told since (E24 M8 T6b1).
         defends: new
             .defends
@@ -6503,6 +6470,7 @@ impl Loop {
             .iter()
             .filter_map(|&id| self.standing_hero(id))
             .collect();
+        // stub: MCL-STUB-88
         for &index in lost.iter().chain(&gone) {
             self.gone_hero(index);
         }
@@ -6633,9 +6601,6 @@ impl Loop {
             open,
             ended,
             defends: VecDeque::new(),
-            leaving: VecDeque::new(),
-            glass: VecDeque::new(),
-            level: None,
             begun: 0,
             taken: 0,
             defended: 0,
@@ -6752,25 +6717,17 @@ impl Loop {
                 }
                 continue;
             }
-            // What a move's end takes off the map, one after another (E24 L6).
-            if let Some(leaving) = ai.leaving.pop_front() {
-                if self.ai_leaves(t, leaving) {
-                    return Ok(Some(false));
-                }
-                continue;
-            }
             // A server's turn grafted on (E24 M8 T5b1): what came at `g` not taken before `g`.
             if let Some(&(g, mark)) = ai.grafts.front()
                 && ai.at() >= mark
             {
                 if t < g {
-                    self.ai_waits(t);
+                    self.draw_told(t);
                     return Ok(Some(false));
                 }
                 ai.grafts.pop_front();
                 continue;
             }
-            ai.fill();
             // A battle after the moves taken comes before what was told after it without a step (E24
             // M8 T9: what the battle changed, an end of its own).
             let after = |d: &Defend| d.moves.is_some_and(|n| ai.taken >= n);
@@ -6780,19 +6737,18 @@ impl Loop {
                 let end = ai.ends.pop_front().unwrap_or_default();
                 ai.taken += 1;
                 let seen = ai.judged.map(|_| end.seen);
-                let taken = (end.taken.iter()).map(|&taken| Leaving::Object(taken, seen));
-                let mut leaving: VecDeque<_> = taken.collect();
-                let (lost, gone) = (end.lost.clone(), end.gone.clone());
-                leaving.push_front(Leaving::Rest(Box::new(end)));
-                // A beaten hero first: those come into sight since the start by their types.
-                let gone: Vec<usize> = (gone.iter())
-                    .filter_map(|&id| self.standing_hero(id))
-                    .collect();
-                for index in lost.into_iter().chain(gone).rev() {
-                    leaving.push_front(Leaving::Hero(index, seen));
+                let once = self.at_once();
+                self.changed(&end.removed, &end.flags, (&end.lost, &end.gone), &end.boats);
+                // What else it told (E24 M8 T9): the view drawn where it shows any of it.
+                // A reveal the minimap too (`network_message` 0x4060B2, 0x4061C6; E24 M8 T10).
+                if self.sight(&end.told) && !once {
+                    self.draw(t);
+                    if !end.told.explored.is_empty() || !end.told.hidden.is_empty() {
+                        self.draw_minimap();
+                    }
                 }
-                if let Some(ai) = &mut self.ai {
-                    ai.leaving = leaving;
+                if !end.taken.is_empty() && self.ai_take(t, &end.taken, seen) {
+                    return Ok(Some(false));
                 }
                 continue;
             }
@@ -6823,11 +6779,7 @@ impl Loop {
                 // What the turn told before its first hero's step in sight (E24 M8 T9): no hero
                 // chosen, its ends' changes alone.
                 // An attack on the waiting viewer with no walk of its hero's in sight (E24 M8 T8a) too.
-                // A hero chosen without a step (E24 L6) is in no walk shown again: the original's
-                // records choose one at its steps alone (`turn_record_step_again` 0x49A7C0).
-                let still = walk.steps.is_empty() && walk.defends.is_empty();
-                ai.glass = walk.glass.iter().copied().collect();
-                if walk.bare() || (still && (self.missed.is_some() || self.drawn.replaying)) {
+                if walk.bare() {
                     ai.steps.clear();
                     ai.ends = walk.ends.into();
                     (ai.begun, ai.done, ai.taken) = (ai.begun + 1, 0, 0);
@@ -6840,27 +6792,20 @@ impl Loop {
                 ai.slot = walk.slot;
                 ai.defends = walk.defends.iter().cloned().collect();
                 ai.steps = steps_from(&walk, 0).collect();
-                ai.ends = walk.ends.iter().cloned().collect();
+                ai.ends = walk.ends.into();
                 (ai.begun, ai.done, ai.taken) = (ai.begun + 1, 0, 0);
                 ai.defended = 0;
                 ai.judged = walk.seen;
-                ai.fill();
                 let hero = match &walk.came {
                     Some(came) => self.came(came),
                     None => walk.hero,
                 };
                 self.ai_hero(t, hero, again, walk.seen);
-                // One that stands still, shown as long as the original's machine thinks: its draw kept
-                // for the window as a single step's (E24 L6, MCL-Q45 (a), *provisional*).
-                if still && walk.ends.is_empty() && !self.blackout && walk.seen == Some(true) {
-                    let state = self.state(t);
-                    self.within.push(state);
-                }
                 continue;
             }
             // A turn the record ends in (E24 M4 T6, R1-1): the map left in its screen.
             if ai.open {
-                self.ai_waits(t);
+                self.draw_told(t);
                 return Ok(Some(false));
             }
             let ended = core::mem::take(&mut ai.ended);
@@ -7082,103 +7027,39 @@ impl Loop {
         }
     }
 
-    /// The next of what a computer's move's end does on the map (E24 L6, [`Leaving`]) at `t`; whether
-    /// a dissolve holds the turn.
-    fn ai_leaves(&mut self, t: u32, leaving: Leaving) -> bool {
-        match leaving {
-            Leaving::Hero(index, seen) => self.ai_lost(t, index, seen),
-            Leaving::Object(taken, seen) => self.ai_take(t, taken, seen),
-            Leaving::Rest(end) => {
-                let once = self.at_once();
-                self.changed(&end.removed, &end.flags, (&[], &[]), &end.boats);
-                // What else it told (E24 M8 T9): the view drawn where it shows any of it.
-                // A reveal the minimap too (`network_message` 0x4060B2, 0x4061C6; E24 M8 T10).
-                if self.sight(&end.told) && !once {
-                    self.draw(t);
-                    if !end.told.explored.is_empty() || !end.told.hidden.is_empty() {
-                        self.draw_minimap();
-                    }
-                }
-                false
-            }
-        }
-    }
-
-    /// Whether what a computer's hero takes or loses in the viewer's sight dissolves: not under
-    /// Blackout Computer, nor what the viewer waits through or is shown again (E24 M8 T11: the
-    /// removal's record's method 0x49B280).
-    fn ai_dissolves(&self) -> bool {
-        self.missed.is_none() && !self.blackout
-    }
-
-    /// The hero `index` off the map in a computer's turn, the walking one or the one it beat (E24 L6,
-    /// `MCL-STUB-88` lifted: `battle_aftermath` 0x4AC930 with 0, from `sim_apply_losses` 0x4248C5):
-    /// where the viewer sees the battle (`seen`, as [`Loop::ai_take`]'s) the view drawn with it,
-    /// `killfade.82M` and the view's middle dissolved into the view without it, else gone at once.
-    /// Whether a dissolve holds the turn.
-    fn ai_lost(&mut self, t: u32, index: usize, seen: Option<bool>) -> bool {
-        let at = self.heroes.get(index).map(|h| h.at);
-        let seen = seen.unwrap_or_else(|| at.is_some_and(|at| self.sees(at)));
-        let shows = seen && self.ai_dissolves() && !self.left.contains(&index);
-        if Some(index) == self.index {
-            self.lifted = false;
-            self.keep_hero();
-            self.hero = None;
-            self.index = None;
-            self.selected_id = None;
-        }
-        if shows {
-            self.step_objects(t);
-            self.draw(t);
-        }
-        self.gone_hero(index);
-        if shows {
-            self.lose(t, Then::Ai);
-        }
-        shows
-    }
-
-    /// The object `taken` (its anchor, its index, its dissolve's sound) a computer's hero takes at its
-    /// move's end (E24 M4 T4c, design §5.16: `visit_resource_pile` 0x4A4BE0 as the viewer's own,
-    /// §5.3; since E24 L6 a monster beaten too, `monster_fight` 0x4A6D2B): the hero turned to it,
-    /// standing; where the viewer sees the hero's tile (`seen`: the record's judgement, E24 M4 T6,
-    /// R1-2; else the explored tiles') its removal dissolved with its sound ([`Loop::take`]: the
-    /// computer's turn going on at its end), else taken off at once. Whether a dissolve holds the
-    /// turn.
-    fn ai_take(
-        &mut self,
-        t: u32,
-        (anchor, object, fade): (Pos, usize, Fade),
-        seen: Option<bool>,
-    ) -> bool {
+    /// The objects `taken` (anchors, indexes) a computer's hero takes from beside at its move's
+    /// end (E24 M4 T4c, design §5.16: `visit_resource_pile` 0x4A4BE0 as the viewer's own, §5.3):
+    /// the hero turned to the first, standing; where the viewer sees the hero's tile (`seen`: the
+    /// record's judgement, E24 M4 T6, R1-2; else the explored tiles') its removal dissolved with
+    /// the pickup's sound ([`Loop::take`]: the computer's turn going on at its end), else taken
+    /// off at once. Whether a dissolve holds the turn.
+    fn ai_take(&mut self, t: u32, taken: &[(Pos, usize)], seen: Option<bool>) -> bool {
+        let objects: Vec<usize> = taken.iter().map(|&(_, o)| o).collect();
         // Kind 5's step at the visit (*provisional*: recorded, `game-ai` at 660; its caller not
         // read).
         self.ai_status_step(t);
         let at = self.hero.map(|h| h.at);
-        if let Some(direction) = at.and_then(|h| Direction::between(h, anchor)) {
+        let towards = at
+            .zip(taken.first())
+            .and_then(|(h, &(a, _))| Direction::between(h, a));
+        if let Some(direction) = towards {
             self.turn_to(direction);
         }
         self.stand();
-        let seen = seen.unwrap_or_else(|| at.is_some_and(|a| self.sees(a)));
-        if !(seen && self.ai_dissolves()) {
-            self.take_off(&[object]);
+        // One the viewer waits through, or shown again, dissolves nothing (E24 M8 T11: the removal's
+        // record's method 0x49B280).
+        let shown = self.missed.is_none() && !self.blackout;
+        let seen = shown && seen.unwrap_or_else(|| at.is_some_and(|a| self.sees(a)));
+        let Some((&object, rest)) = objects.split_first().filter(|_| seen) else {
+            self.take_off(&objects);
             if self.drawn.replaying {
                 self.draw(t);
             }
             return false;
-        }
-        self.take_then(t, object, Gain::default(), fade, Then::Ai);
+        };
+        self.take_off(rest);
+        self.take_then(t, object, Gain::default(), Fade::Pickup, Then::Ai);
         true
-    }
-
-    /// The turn waits at `t` for what its host tells next (E24 L6, design-last §9.60): on this
-    /// machine the computer thinks meanwhile, its planning stepping kind 5 (0x42E301, 0x42EAB6,
-    /// 0x42EF6F, 0x42F649, 0x42F86D); what it told so far drawn.
-    fn ai_waits(&mut self, t: u32) {
-        if self.host.is_some() {
-            self.ai_status_step(t);
-        }
-        self.draw_told(t);
     }
 
     /// A computer player's turn's end (`ai_player_turn`'s, design §5.2): the last hero put back on
@@ -7286,13 +7167,8 @@ impl Loop {
 
     /// Kind 5's step (`status_other_turn_step` 0x4536F0, design §5.2): once its step's time has
     /// passed since the last, the glass and the sand stepped by the computer's heroes' points
-    /// left ([`OtherArt::stepped`]; since E24 L6 by the level its host told, [`Steps::glass`]), drawn
-    /// and shown at once. Not where the computer is played elsewhere (a server's game: its planning
-    /// alone steps it, design-last §9.60), nor in walks shown again (`turn_records_replay`).
+    /// left ([`OtherArt::stepped`]), drawn and shown at once.
     fn ai_status_step(&mut self, t: u32) {
-        if self.missed.is_some() || self.drawn.replaying {
-            return;
-        }
         let other = self.rules.other;
         let stepped = match &mut self.ai {
             Some(ai) if t.saturating_sub(ai.stepped) >= other.step => {
@@ -7302,14 +7178,7 @@ impl Loop {
                     .heroes
                     .iter()
                     .fold(0_i32, |sum, h| sum.saturating_add(h.points));
-                let (value, left) = match ai.level {
-                    Some(level) => {
-                        let full = i32::try_from(other.glass.saturating_sub(1)).unwrap_or(0);
-                        (full, full.saturating_sub(i32::from(level)))
-                    }
-                    None => (ai.status.value, left),
-                };
-                ai.status = other.stepped(TurnStatus { value, ..ai.status }, left);
+                ai.status = other.stepped(ai.status, left);
                 Some(ai.status)
             }
             _ => None,
