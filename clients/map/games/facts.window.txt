@@ -1,0 +1,33 @@
+# E24 L5 (docs/epics/E24-design-last.md §9.50 to §9.58): what the engine tells the client since protocol v169, in play,
+# on `clients/map/games/facts.toml`'s map: write it with `h3-map-view situation map/games/facts.toml --out <m>.h3m`,
+# gzip it (`gzip -c`), then `h3play.py run clients/map/games/facts.window.txt --map <m>.gz --humans 0 --quick-combat
+# --drawn-cursor --seed 5` (a single game of Red's). The random artifact in its own picture. The Knight's screen: a click on
+# his portrait shows the map's biography. Up: the Library refuses him. West to the Arena: the choice, then Space: its
+# visited box. East under the neutral town nobody defends: captured, its screen, the town list with it last. The
+# pointer on the defended town's entrance: the swords. The Ranger: the abandoned mine's Troglodytes beaten by Quick
+# Combat, its box with the resource the game drew; the Stockpile declined, the pointer on it: its guards in the hint.
+# Then seven End Turns: the second week's box with the name the game drew. Points at scale 1: the view centred on the
+# hero, its tile at (304, 280); the hero list's rows (641, 228) and (641, 260); the hero screen's portrait (112, 58).
+
+# day 1, Red's single game: the view opens at Red's turn (no cover)
+wait 3
+shot start
+# the Knight's screen, the map's biography
+click 641 228
+wait 1
+click 641 228
+wait 1.5
+click 112 58
+wait 1
+shot biography
+key Return
+wait 1
+key Escape
+wait 1.5
+# the Library's refusal
+key Up
+wait 2
+shot library
+key Return
+wait 1
+quit

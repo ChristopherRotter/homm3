@@ -70,6 +70,7 @@ pub use battle::OpenBattle;
 pub(crate) use battle::{raised_count, seen_by};
 pub use cast::BookSpell;
 pub use day::MonthKind;
+use day::Names;
 pub use trade::Trade;
 
 /// A player of a running game.
@@ -407,14 +408,10 @@ pub struct GameState {
     /// week's first day after the first from the towns' stream; a normal one until then. Public,
     /// as the month's.
     week: WeekKind,
-    /// The name of a normal month and of a normal week (GAM-CAL-005; E24 L5), each its place among
-    /// the original's; none for another kind and until the first is drawn. Public, as the kinds.
-    month_name: Option<u8>,
-    /// See [`Self::month_name`].
-    week_name: Option<u8>,
-    /// Whether the map is a Restoration of Erathia one ([`GameSetup::roe`], E09 T26a2): read only
-    /// by the week's draw.
-    roe: bool,
+    /// The names of a normal month and a normal week (GAM-CAL-005; E24 L5): public, as the kinds.
+    /// One byte, where the RoE flag stood before it went to [`Progression`]: a byte more grows the
+    /// state (the `fork-*` benches).
+    names: Names,
     /// The map's timed events, since E09 T18c the towns' events' facts and since E10 T10a2 the
     /// scenario's settled conditions with their latches ([`Calendar`]): shared by forks, copied
     /// on a latch's write (the rest static); none for a map with none of them (the standard
@@ -579,7 +576,7 @@ impl GameState {
                 .collect(),
         };
         let mut progression = Progression::new(
-            setup.level_limit,
+            (setup.level_limit, setup.roe),
             &setup.banned_skills,
             (customs.iter().map(|custom| custom.sex).collect(), looks),
             biographies,
@@ -670,9 +667,7 @@ impl GameState {
             day: 1,
             month: MonthKind::Normal,
             week: WeekKind::Normal,
-            month_name: None,
-            week_name: None,
-            roe: setup.roe,
+            names: Names::default(),
             calendar: Calendar::new(setup, &towns, conditions),
             rng: Rng::for_stream(seed, StreamId::GAME),
             towns_rng,
@@ -1995,13 +1990,13 @@ impl GameState {
 
     /// A normal month's name (GAM-CAL-005; E24 L5): its place among the original's ten, from 0;
     /// none for a creature's month and the Plague, and in the first month, which no message names.
-    pub const fn month_name(&self) -> Option<u8> {
-        self.month_name
+    pub fn month_name(&self) -> Option<u8> {
+        self.names.month()
     }
 
     /// A normal week's name, its place among the original's fifteen, as [`Self::month_name`].
-    pub const fn week_name(&self) -> Option<u8> {
-        self.week_name
+    pub fn week_name(&self) -> Option<u8> {
+        self.names.week()
     }
 
     /// The map's timed events in the map's order (GAM-CAL-004, E08 T85b): the setup's, static.
@@ -2470,9 +2465,9 @@ impl CanonicalHash for GameState {
         h.write_u32(self.day);
         self.month.hash_into(h);
         self.week.hash_into(h);
-        h.write_bool(self.roe);
+        h.write_bool(self.progression.is_roe());
         // v52 (E24 L5): the month's and the week's names.
-        for name in [self.month_name, self.week_name] {
+        for name in [self.month_name(), self.week_name()] {
             h.write_u8(u8::from(name.is_some()));
             name.into_iter().for_each(|name| h.write_u8(name));
         }

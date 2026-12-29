@@ -2,12 +2,13 @@
 //! TWN-VEW-010): the start's by their entrances' tiles, a town taken last, one lost closing the
 //! list, the same in a player's world; the towns the map's cursor shows its swords over.
 
+use h3_content::CreatureTypeId;
 use h3_towns::TownSetup;
 
 use super::learn::{RED_HERO, step};
 use super::*;
 use crate::town::capture::capture;
-use crate::{NoopSink, defended, town_list};
+use crate::{NoopSink, Viewer, defended, observe, town_list};
 
 const T: [TownId; 4] = [
     TownId::new(0),
@@ -97,7 +98,7 @@ fn a_town_is_defended_by_its_army_or_its_visitor_and_told_to_every_other_team_th
     // Blue's T1 holds a stack; its hero stands off every town.
     setup.towns[1].garrison = Some(vec![h3_towns::GarrisonStack {
         slot: 0,
-        creature: h3_towns::GarrisonCreature::Fixed(CreatureTypeId::from_raw(0)),
+        creature: h3_towns::GarrisonCreature::Creature(CreatureTypeId::from_raw(0)),
         count: 1,
     }]);
     let mut game = GameState::new(&rules, &setup, 7).unwrap();

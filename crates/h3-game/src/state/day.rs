@@ -54,6 +54,43 @@ const WEEK_NAMES: u32 = 15;
 /// `random_between(0, 9)`).
 const MONTH_NAMES: u32 = 10;
 
+/// The names of a normal month and a normal week in one byte (GAM-CAL-005): the month's in its high
+/// four bits, the week's in its low ones, [`UNNAMED`] none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Names(u8);
+
+/// No name, past both lists.
+const UNNAMED: u8 = 0xF;
+
+impl Default for Names {
+    /// None: another kind, or none drawn yet.
+    fn default() -> Self {
+        Self(UNNAMED << 4 | UNNAMED)
+    }
+}
+
+impl Names {
+    /// The month's.
+    pub(super) fn month(self) -> Option<u8> {
+        Some(self.0 >> 4).filter(|&name| name != UNNAMED)
+    }
+
+    /// The week's.
+    pub(super) fn week(self) -> Option<u8> {
+        Some(self.0 & UNNAMED).filter(|&name| name != UNNAMED)
+    }
+
+    /// These with the month's `name`.
+    fn with_month(self, name: Option<u8>) -> Self {
+        Self(name.unwrap_or(UNNAMED) << 4 | self.0 & UNNAMED)
+    }
+
+    /// These with the week's `name`.
+    fn with_week(self, name: Option<u8>) -> Self {
+        Self(self.0 & !UNNAMED | name.unwrap_or(UNNAMED))
+    }
+}
+
 /// A normal week's or month's name of `names` for the first day `day` of a game of `seed`
 /// (GAM-CAL-005): its place among them from 0, each with equal chances, from a generator of its
 /// own made of the game's stream's first word, the day and the list, so that no stream of the
@@ -134,18 +171,19 @@ impl GameState {
                 &self.towns,
                 rules.towns(),
                 core,
-                self.roe,
+                self.progression.is_roe(),
                 month_start,
                 &mut self.towns_rng,
             );
             // rule: GAM-CAL-005
-            self.week_name = (self.week == WeekKind::Normal)
+            let name = (self.week == WeekKind::Normal)
                 .then(|| name_of(self.seed, self.day, WEEK_NAMES))
                 .flatten();
+            self.names = self.names.with_week(name);
             sink.emit(GameEvent::WeekStarted {
                 week: since / week_days + 1,
                 kind: self.week,
-                name: self.week_name,
+                name,
             });
             // E09 T26b: every viewer's views of every town before the week's growth, told with
             // the towns' day (TWN-VEW-004); none for a sink that keeps nothing.
@@ -175,13 +213,14 @@ impl GameState {
             if month_start {
                 self.month = self.draw_month(rules);
                 // rule: GAM-CAL-005
-                self.month_name = (self.month == MonthKind::Normal)
+                let name = (self.month == MonthKind::Normal)
                     .then(|| name_of(self.seed, self.day, MONTH_NAMES))
                     .flatten();
+                self.names = self.names.with_month(name);
                 sink.emit(GameEvent::MonthStarted {
                     month: since / month_days + 1,
                     kind: self.month,
-                    name: self.month_name,
+                    name,
                 });
                 town::growth::grow_month(self, rules, self.month, &inputs);
                 if let MonthKind::Creature(creature) = self.month {

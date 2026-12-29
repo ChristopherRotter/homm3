@@ -35,7 +35,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use h3_contracts::PlayerId;
+use h3_contracts::{HeroId, PlayerId};
 use h3_formats::lod::LodArchive;
 use h3_game::{Actor, NoopSink};
 use h3_map_view::batch::{self, Batch};
@@ -480,6 +480,10 @@ impl<'a> Run<'a> {
             (self.layout, self.portraits, self.no_dismiss),
         )
         .ok_or_else(|| format!("no hero screen of hero {hero}"))?;
+        // The map's own (E24 L5, GAM-HER-008), as play asks its session for it.
+        let red = PlayerId::new(0);
+        screen.map_biography =
+            h3_game::biography(&self.begun.state, red, HeroId::new(hero)).map(String::from);
         if let Some(held) = held {
             let read = self.read((hero, hero), (held, &[]))?;
             screen.lit = held::lit(&read.takes, held, &screen.positions);

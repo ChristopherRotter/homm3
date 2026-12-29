@@ -35,6 +35,9 @@ const SEEDS: (u32, u32) = (1, 255);
 pub(crate) struct Progression {
     /// The scenario's level limit, 0 none (HER-EXP-003).
     level_limit: u8,
+    /// Whether the map is a Restoration of Erathia one ([`crate::GameSetup::roe`], E09 T26a2):
+    /// read only by the week's draw. Here since E24 L5 (hashed where it stood in the game's).
+    roe: bool,
     /// The skills the scenario bans, in id order, each once (HER-LVL-003).
     banned: Box<[SkillId]>,
     /// Each hero's level seed, by id (GAM-HER-002): server-only state (ADR-0017 point 5), never
@@ -45,8 +48,9 @@ pub(crate) struct Progression {
     /// The heroes' looks the map gives (GAM-HER-006), shared with every observation.
     looks: Arc<HeroLooks>,
     /// The biographies the map gives its heroes (GAM-HER-008; E24 L5). Not hashed: the setup gives
-    /// them, nothing changes them and no rule reads them.
-    biographies: Biographies,
+    /// them, nothing changes them and no rule reads them. Shared: a new hero record's level seed
+    /// copies the block, not the map's texts.
+    biographies: Arc<Biographies>,
     /// The artifact each player's starting bonus gave (GAM-BON-004; E24 M6 T9), its owner's alone. Not
     /// hashed: the setup and the seed draw it, the hero's details hold it, and no rule reads it.
     gifts: Vec<(PlayerId, BonusArtifact)>,
@@ -57,7 +61,7 @@ impl Progression {
     /// repeats allowed), with each hero's sex of `sexes` (by hero id), the heroes' `looks`, their
     /// `biographies` and each hero's level seed drawn from `draws` in hero id order (GAM-HER-002).
     pub(crate) fn new(
-        level_limit: u8,
+        (level_limit, roe): (u8, bool),
         banned: &[SkillId],
         (sexes, looks): (Box<[Option<HeroSex>]>, HeroLooks),
         biographies: Biographies,
@@ -74,11 +78,12 @@ impl Progression {
         let banned: BTreeSet<SkillId> = banned.iter().copied().collect();
         Self {
             level_limit,
+            roe,
             banned: banned.into_iter().collect(),
             seeds,
             sexes: sexes.into_vec(),
             looks: Arc::new(looks),
-            biographies,
+            biographies: Arc::new(biographies),
             gifts: Vec::new(),
         }
     }
@@ -112,6 +117,7 @@ impl Progression {
         let (low, high) = SEEDS;
         Self {
             level_limit: self.level_limit,
+            roe: self.roe,
             banned: self.banned.clone(),
             seeds: (0..count)
                 .map(|_| u8::try_from(draws.range_inclusive(low, high)).unwrap_or(u8::MAX))
@@ -121,7 +127,7 @@ impl Progression {
                 .collect(),
             looks: Arc::clone(&self.looks),
             // Told one by one, when asked: a world keeps none.
-            biographies: Biographies::default(),
+            biographies: Arc::default(),
             gifts: (self.gifts.iter().copied())
                 .filter(|(owner, _)| *owner == viewer)
                 .collect(),
@@ -134,13 +140,18 @@ impl Progression {
     }
 
     /// The biographies the map gives its heroes (GAM-HER-008).
-    pub(crate) const fn biographies(&self) -> &Biographies {
+    pub(crate) fn biographies(&self) -> &Biographies {
         &self.biographies
     }
 
     /// The heroes' looks the map gives (GAM-HER-006).
     pub(crate) const fn looks(&self) -> &Arc<HeroLooks> {
         &self.looks
+    }
+
+    /// Whether the map is a Restoration of Erathia one.
+    pub(crate) const fn is_roe(&self) -> bool {
+        self.roe
     }
 
     /// The scenario's level limit, 0 none.

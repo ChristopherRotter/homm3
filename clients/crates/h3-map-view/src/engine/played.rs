@@ -80,6 +80,11 @@ use crate::tables::TownArt;
 use crate::timeline::{CastSeen, Move, Sea, SeenHero, Sighted};
 use crate::town::{self, fired::Fired};
 
+/// A week as the record's events told it: its name, where it is a normal one's, and its kind.
+type NamedWeek = (Option<u8>, Week);
+/// A month likewise.
+type NamedMonth = (Option<u8>, Month);
+
 /// The date's window (`Status`'s kind 1) at its first frame.
 const DATE_WINDOW: i64 = 1;
 
@@ -2273,7 +2278,7 @@ fn computer_turn(
     loaded: &Loaded,
     art: &MapArt,
     rules: &GameRuleset,
-    (week, month): (&(Option<u8>, Week), (Option<u8>, Month)),
+    (week, month): (&NamedWeek, NamedMonth),
     (colour, heroes): (u8, usize),
 ) -> Value {
     let mut table = Table::new();
@@ -2320,8 +2325,8 @@ fn turn(
     loaded: &Loaded,
     art: &MapArt,
     rules: &GameRuleset,
-    week: &(Option<u8>, Week),
-    month: (Option<u8>, Month),
+    week: &NamedWeek,
+    month: NamedMonth,
 ) -> (Value, Vec<Option<ChosenTown>>) {
     // The panels' kingdom; their status window, kingdom's window and heroes' choices are the
     // start's.
@@ -2366,7 +2371,7 @@ fn turn(
 /// creatures and growth, `[2, creature, upgrade, bonus]`, −1 none: the line's first two steps, the
 /// original's box's two, of the wire's list since E09 T91e); a creature by the original's number
 /// (`creatures`, E24 M5 T4c).
-fn week_calendar(&(name, ref kind): &(Option<u8>, Week), creatures: &Creatures) -> Value {
+fn week_calendar(&(name, ref kind): &NamedWeek, creatures: &Creatures) -> Value {
     let number = |c: u16| i64::from(creatures.number(c));
     match *kind {
         Week::Normal {} => row(&[0, name.map_or(0, i64::from)]),
@@ -2382,7 +2387,7 @@ fn week_calendar(&(name, ref kind): &(Option<u8>, Week), creatures: &Creatures) 
 }
 
 /// A month's `[kind, name or creature]` (as [`week_calendar`]; the Plague kind 2).
-fn month_calendar((name, kind): (Option<u8>, Month), creatures: &Creatures) -> Value {
+fn month_calendar((name, kind): NamedMonth, creatures: &Creatures) -> Value {
     match kind {
         Month::Normal {} => row(&[0, name.map_or(0, i64::from)]),
         Month::Creature { creature } => row(&[1, i64::from(creatures.number(creature))]),

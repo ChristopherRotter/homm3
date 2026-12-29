@@ -895,10 +895,10 @@ impl GameObservation {
                     object_type,
                     anchor,
                 };
-                if let Some(own) = self.own_mut(hero) {
-                    if !own.marks.contains(&at) {
-                        own.marks.push(at);
-                    }
+                if let Some(own) = self.own_mut(hero)
+                    && !own.marks.contains(&at)
+                {
+                    own.marks.push(at);
                 }
             }
             // E10 T4 (v92, GAM-END-003): an ownable made neutral by its owner's defeat, its map

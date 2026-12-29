@@ -2,6 +2,7 @@
 //! customisations, the war machines a starting army gives, full spell points, validation by the
 //! hero model, the hash and the observation.
 
+use std::string::String;
 use std::sync::Arc;
 
 use h3_content::SkillId;
@@ -183,6 +184,7 @@ fn the_setups_customisations_replace_the_defaults() {
             spells: Some(vec![]),
             sex: None,
             look: HeroLook::default(),
+            biography: None,
         };
     });
     assert_eq!(custom.experience, 999);
@@ -277,7 +279,7 @@ fn every_viewer_sees_the_maps_looks_each_hero_its_own_over_its_types() {
     let rules = rules();
     let mut setup = setup();
     let look = |name: Option<&str>, portrait| HeroLook {
-        name: name.map(std::string::String::from),
+        name: name.map(String::from),
         portrait,
     };
     // Blue's Sage named on its body, its portrait its disposed type's; the Gunner's type a name

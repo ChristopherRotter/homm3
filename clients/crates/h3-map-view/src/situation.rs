@@ -1073,6 +1073,10 @@ pub struct HeroSpec {
     /// takes none of its class's.
     #[serde(default, rename = "type")]
     pub hero_type: Option<u8>,
+    /// The biography the map gives its hero type (GAM-HER-008; E24 L5: SoD's customised hero
+    /// types), an empty one too.
+    #[serde(default)]
+    pub biography: Option<String>,
     /// The tiles the harness walks it to in turn before the still, by play (Red's heroes only:
     /// the human player's; a hero boards a boat by walking onto it, design §2.8).
     #[serde(default)]
@@ -1457,6 +1461,12 @@ impl Situation {
         }
         objects.extend(self.boats(templates)?);
         let (players, mut heroes) = self.heroes()?;
+        let biographies = (self.heroes.iter().zip(&heroes))
+            .filter_map(|(spec, placed)| match (placed, &spec.biography) {
+                (MapObject::Hero(hero), Some(text)) => Some((hero.hero_type, text.clone())),
+                _ => None,
+            })
+            .collect();
         self.selection()?;
         for t in &self.towns {
             heroes.push(t.placed(templates)?);
@@ -1509,6 +1519,7 @@ impl Situation {
             tiles: given.into_values().collect(),
             objects,
             quests,
+            biographies,
         };
         Ok((map, extras))
     }
