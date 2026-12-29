@@ -323,6 +323,7 @@ pub(super) fn seated_by(
                 }),
                 before: None,
                 days: None,
+                warning: None,
             }
         })
         .collect();
@@ -358,6 +359,7 @@ pub(super) fn seated_by(
             }),
             before: None,
             days: None,
+            warning: None,
         };
         start.turns.insert(0, opening);
     }
@@ -701,6 +703,7 @@ fn opening(mut start: Start, events: Events) -> Start {
         }),
         before: None,
         days: None,
+        warning: None,
     };
     start.turns.insert(0, opening);
     if let Some(seat) = &mut start.seat {

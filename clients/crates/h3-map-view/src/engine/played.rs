@@ -70,6 +70,7 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
 use toml::{Table, Value};
 
+use super::changes::Grown;
 use super::gains::{Gained, Gains};
 use super::visits::winner;
 use super::{Art, Creatures, Loaded, Refused, after, changes, int, panels, row};
@@ -175,6 +176,14 @@ pub struct Played {
     /// The days left to take a town the viewer was told at its turns' starts (E24 M8 T8b: its
     /// `DaysLeft`), each with its place among [`Played::turns`].
     pub left: Vec<(usize, u8)>,
+    /// The last town's losses the viewer was told on its own turns (E24 L12: its `LastTownLost`), each
+    /// with the place among [`Played::turns`] of the next turn table and how many of [`Played::moves`]
+    /// came before it, the one it ended among them.
+    pub lost: Vec<(usize, usize)>,
+    /// The objects added in play to a record drawn on its map's file (E24 L12: a creature month's
+    /// monsters, dug holes), in order; none in play and for a record drawn on its told objects, whose
+    /// art holds them ([`Played::told`]).
+    pub grown: Vec<Grown>,
     /// What the game's start fired for the viewer (E24 M7 T8b, `MCL-STUB-8` lifted: the record's
     /// `GameStartEvents`, protocol v143, told, not folded: `town::fired::of`); none where the
     /// record tells none (a later view's record, a viewer the start fired nothing for).
@@ -846,6 +855,9 @@ pub fn played_drawn(
     // What each of the viewer's turns' starts fired (E24 M7 T6c4), and the game's start (T8b).
     let mut fired = Vec::new();
     let mut left = Vec::new();
+    let mut lost = Vec::new();
+    // The objects added in play to a map's file's (E24 L12).
+    let mut grown = Vec::new();
     let mut opening_fired = Vec::new();
     // The gains' combination questions (E24 M6 T6h): SoD's (`hero_give_artifact` 0x4E30AB), a
     // record's file's.
@@ -1147,8 +1159,14 @@ pub fn played_drawn(
                         };
                         let coloured = |player: u8| Some(colour(&observation, player));
                         let at: (changes::Find<'_>, changes::Colour<'_>) = (&find, &coloured);
-                        let told = told.as_mut();
-                        changes::object_told(event, &observation, told, at, by, &mut facts);
+                        let growing = match told.as_mut() {
+                            Some(told) => changes::Growing::Told(told),
+                            None => changes::Growing::File {
+                                art: file_art,
+                                grown: &mut grown,
+                            },
+                        };
+                        changes::object_told(event, &observation, growing, at, by, &mut facts);
                     }
                     if let Some(id) = changes::arrival(event) {
                         let heroes = observation.adventure.heroes.iter();
@@ -1272,6 +1290,12 @@ pub fn played_drawn(
                             if let Some(walk) = open.as_mut().filter(|w| w.hero == *hero) {
                                 walk.sea = landed(*at, *boat, *facing).or(walk.sea);
                             }
+                        }
+                        // Told where the player acts alone (A-55, the rule's GAM-END-002).
+                        GameEvent::LastTownLost { player }
+                            if *player == viewer && other.is_none() =>
+                        {
+                            lost.push((turns.len(), moves.len() + usize::from(open.is_some())));
                         }
                         GameEvent::WeekStarted { week: n, kind } => week = (*n, kind.clone()),
                         GameEvent::MonthStarted { month: n, kind } => month = (*n, *kind),
@@ -1421,8 +1445,13 @@ pub fn played_drawn(
                         sighted
                     }
                     (None, Some(file)) => {
-                        let objects = (&file.raw, &file.setup.map.objects[..], &kept[..]);
-                        super::sighted(objects, file_art, numbers, seen, &before)
+                        let entries = &file.setup.map.objects[..];
+                        let objects = (&file.raw, entries, &kept[..]);
+                        let held = |o: &Object| super::in_file(entries, rules, o);
+                        let missing = (&reveal.adventure.objects[..], &held as &dyn Fn(&_) -> _);
+                        let added = changes::grow_missing((file_art, &mut grown), missing, by);
+                        let sighted = super::sighted(objects, file_art, numbers, seen, &before);
+                        Sighted { added, ..sighted }
                     }
                     (None, None) => return Err(Refused::Setup),
                 };
@@ -1621,6 +1650,8 @@ pub fn played_drawn(
         told,
         fired,
         left,
+        lost,
+        grown,
         opening_fired,
         gains: gains.map(|g| g.found).unwrap_or_default(),
         casts,

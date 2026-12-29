@@ -91,6 +91,7 @@ pub mod visits;
 pub(crate) use changes::word as first_count_of;
 
 pub use after::{others_changed, town_after};
+pub use changes::Grown;
 pub use creatures::{Creatures, NONE};
 pub use dwellings::class_of as dwelling_class;
 pub use gains::Gained;
@@ -817,6 +818,12 @@ fn find(
         (0..entries.len()).find(|&k| !taken[k] && test(&entries[k]))
     };
     pick(&|e| is(e, object, None)).or_else(|| pick(&|e| is(e, object, Some(shift))))
+}
+
+/// Whether `object` is one of the import's `entries` ([`find`]).
+fn in_file(entries: &[ObjectSetup], rules: &GameRuleset, object: &Object) -> bool {
+    let shift = |id: Option<ObjectTypeId>| drawn_shift(rules, id);
+    find(entries, &vec![false; entries.len()], object, &shift).is_some()
 }
 
 /// Whether the import's `entry` is the object of the type `object_type` on `anchor`, as an event

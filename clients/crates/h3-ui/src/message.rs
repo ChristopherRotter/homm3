@@ -985,7 +985,7 @@ pub struct Open {
     chosen: Option<u16>,
     samples: Samples,
     helps: Vec<Option<String>>,
-    popup: Option<MessageBox>,
+    popup: Option<Box<MessageBox>>,
 }
 
 impl Open {
@@ -1025,7 +1025,7 @@ impl Open {
     /// The text `popup` held over the box until the right button's release or a left button's press
     /// or release (`popup_run_held` 0x602A40); every other input is dropped meanwhile.
     pub fn hold(&mut self, popup: MessageBox) {
-        self.popup = Some(popup);
+        self.popup = Some(Box::new(popup));
     }
 
     /// Whether a text is held over the box: the cursor hidden.
@@ -1036,7 +1036,7 @@ impl Open {
 
     /// The boxes it shows: its own, then the text held.
     pub fn boxes(&self) -> impl Iterator<Item = &MessageBox> {
-        core::iter::once(&self.message).chain(&self.popup)
+        core::iter::once(&self.message).chain(self.popup.as_deref())
     }
 
     /// The right button released: the text held goes; a button the mouse holds clicks as at the

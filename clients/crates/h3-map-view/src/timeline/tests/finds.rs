@@ -232,9 +232,37 @@ fn a_turn_without_a_town_warns_then_tells_the_days_left() {
 }
 
 #[test]
+fn a_record_s_warning_is_the_one_its_frames_told() {
+    // E24 L12 (`MCL-STUB-4` lifted): the engine's `LastTownLost` before the turn's change, once its
+    // walks are done; then the day starts with the days it told; no days counted here.
+    let (mut start, actions, _, _) = started(&TOWNLESS);
+    start.moves = Some(Vec::new());
+    start.turns[0].warning = Some((0, laid("Red: no town left.", Style::Ok)));
+    start.turns[0].days = Some((6, laid("6 days left", Style::Ok)));
+    let to = |start: &Start, end: u32| {
+        let mut l = Loop::start(rules(Bugs::Original), start).unwrap();
+        for t in 1..=end {
+            l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+                .unwrap();
+        }
+        l
+    };
+    let l = to(&start, 160);
+    assert_eq!(text(&l).as_deref(), Some("Red: no town left."));
+    assert_eq!((l.days, l.state(160).date.day), (-1, 1));
+    let l = to(&start, 1060);
+    assert_eq!(text(&l).as_deref(), Some("6 days left"));
+    assert_eq!((l.days, l.state(1060).date.day), (-1, 2));
+    // Told after a walk not taken yet: not before it.
+    start.turns[0].warning = Some((1, laid("Red: no town left.", Style::Ok)));
+    let l = to(&start, 160);
+    assert_eq!(text(&l).as_deref(), Some("6 days left"));
+}
+
+#[test]
 fn a_record_s_turn_without_a_town_tells_nothing() {
-    // E24 M4 T6 (MCL-STUB-4): a record's rules are the engine's, which have no days without a
-    // town yet (E10): End Turn's release changes the turn at once, no warning, no days counted.
+    // E24 M4 T6: a record's rules are the engine's; one that tells no days without a town (before
+    // E10): End Turn's release changes the turn at once, no warning, no days counted.
     let (mut start, actions, _, _) = started(&TOWNLESS);
     start.moves = Some(Vec::new());
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
@@ -274,6 +302,7 @@ fn the_days_left_then_the_weeks_message_one_after_the_other() {
         cover: None,
         before: None,
         days: None,
+        warning: None,
     };
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
     l.days = 3;

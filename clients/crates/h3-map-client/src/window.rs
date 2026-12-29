@@ -6955,8 +6955,8 @@ pub(crate) fn reported(
         // frame made again (R5-7: a switch's change at that millisecond, closed there by the
         // record player, is its fade out's first, the battle's last frame), the focus and the
         // mouse as the battle left them (R5-5).
-        // The next of a walk's and an answer's, the walk's first in the same millisecond.
-        // stub: MCL-STUB-16 (a battle another human began against the viewer in its turn: not handed over)
+        // The next of a walk's (one the viewer defends on its attacker's too, E24 L12) and an
+        // answer's, the walk's first in the same millisecond.
         let walk = replay.battles().get(handed.0).copied();
         let answer = answered.get(handed.1).copied();
         let due_battle = match (walk, answer) {

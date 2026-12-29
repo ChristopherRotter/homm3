@@ -733,8 +733,9 @@ fn a_town_a_reveal_shows_first_is_drawn_by_its_view() {
 #[test]
 fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
     // The test tooling's records (`Art::File`): an owner freed and a monster's word by the file's
-    // object; an object added in play has no picture there (`MCL-STUB-70`), a town's picture no
-    // towns' art given.
+    // object; an object added in play grown on the file's (E24 L12), one the view shows only later
+    // with the reveal that shows it, changed and removed as any other; a town's picture no towns'
+    // art given.
     let g = game_on(map_file(MAP));
     let view = g.observation.clone();
     let (mill, group) = (sawmill(&view), monster(&view));
@@ -772,8 +773,24 @@ fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
             creature: handle("ab:peasant"),
             count_word: 1,
         }),
+        event(AdventureEvent::MonsterChanged {
+            object_type: group_type,
+            anchor: pos(12, 12),
+            count_word: 3,
+        }),
         GameEvent::TurnStarted { player: 0 },
     ]));
+    // A reveal shows the mill anew and a monster added under the shroud meanwhile, twice.
+    let mut beast = group.clone();
+    beast.anchor = pos(21, 20);
+    beast.monster.as_mut().unwrap().creature = handle("ab:peasant");
+    let mut shown = reveal((20, 20), (3, 1), true);
+    shown.adventure.objects = vec![mill.clone(), beast];
+    messages.extend([revealed(shown.clone()), revealed(shown)]);
+    messages.push(events(vec![event(AdventureEvent::ObjectRemoved {
+        object_type: group_type,
+        anchor: pos(21, 20),
+    })]));
     let record = text(&g.header, &messages);
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
     let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
@@ -781,6 +798,7 @@ fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
         let at = |a: Pos| (u16::from(a.x), u16::from(a.y)) == (o.anchor.x, o.anchor.y);
         g.art.objects.iter().position(|p| at(p.anchor)).unwrap()
     };
+    let held = g.art.objects.len();
     let [(0, end)] = &played.between[..] else {
         panic!("one table's changes: {:?}", played.between);
     };
@@ -790,10 +808,25 @@ fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
         Sighted {
             gone: vec![index(&group)],
             owners: vec![(index(&mill), Some(purple)), (index(&mill), None)],
-            words: vec![(index(&group), 5)],
+            words: vec![(index(&group), 5), (held, 5), (held, 20)],
+            added: vec![played.grown[0].added],
             ..Sighted::default()
         }
     );
+    let [came, later] = &played.grown[..] else {
+        panic!("two objects grown: {:?}", played.grown);
+    };
+    assert_eq!((came.object_type, came.anchor), (group_type, pos(12, 12)));
+    assert_eq!((came.added.object, came.added.at), (held, tile(12, 12)));
+    assert_eq!((came.added.class, came.added.subclass), (54, 139));
+    assert_eq!(came.template.def, "M139.def");
+    assert_eq!(
+        (later.added.object, later.added.at),
+        (held + 1, tile(21, 20))
+    );
+    let loose: Vec<_> = played.loose.iter().flat_map(|l| &l.added).collect();
+    assert_eq!(loose, [&later.added]);
+    assert_eq!(played.loose.last().unwrap().gone, [held + 1]);
 }
 
 #[test]
