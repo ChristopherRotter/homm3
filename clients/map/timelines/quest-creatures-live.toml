@@ -52,7 +52,7 @@ chosen = -1
 marks = [[30730, 419, 313, 62, 68, 2], [30729, 319, 313, 62, 68, 2], [30722, 368, 431, 64, 30, 6]]
 
 [[message]]
-at = 1000
+at = 400
 box = [240, 108, 320, 384]
 texts = ["1 [CRTRAITS:15]", "10 [CRTRAITS:2.1]", "[SEERHUT:27.1]"]
 pictures = [["twcrport.def", 15, "1 [CRTRAITS:15]"], ["twcrport.def", 2, "10 [CRTRAITS:2.1]"]]
@@ -61,8 +61,12 @@ style = 1
 chosen = -1
 marks = [[30730, 419, 313, 62, 68, 2], [30729, 319, 313, 62, 68, 2], [30722, 368, 431, 64, 30, 7]]
 
+[[quest_log]]
+at = 460
+lit = 1
+
 [[message]]
-at = 2200
+at = 1000
 box = [240, 140, 320, 320]
 texts = ["1 [CRTRAITS:15]", "[SEERHUT:28.1]"]
 pictures = [["twcrport.def", 15, "1 [CRTRAITS:15]"]]
@@ -72,7 +76,7 @@ chosen = -1
 marks = [[30729, 369, 281, 62, 68, 2], [30722, 368, 399, 64, 30, 6]]
 
 [[message]]
-at = 3200
+at = 1300
 box = [240, 140, 320, 320]
 texts = ["1 [CRTRAITS:15]", "[SEERHUT:28.1]"]
 pictures = [["twcrport.def", 15, "1 [CRTRAITS:15]"]]

@@ -52,7 +52,7 @@ chosen = -1
 marks = [[30729, 376, 333, 48, 48, 2], [30722, 368, 431, 64, 30, 6]]
 
 [[message]]
-at = 1000
+at = 400
 box = [176, 108, 448, 384]
 texts = ["[ARTRAITS:9]", "[SEERHUT:22.1] [SEERHUT:47.1]"]
 pictures = [["artifact.def", 7, "[ARTRAITS:9]"]]
@@ -61,8 +61,12 @@ style = 1
 chosen = -1
 marks = [[30729, 376, 333, 48, 48, 2], [30722, 368, 431, 64, 30, 7]]
 
+[[quest_log]]
+at = 460
+lit = 1
+
 [[message]]
-at = 2200
+at = 1000
 box = [240, 140, 320, 320]
 texts = ["[ARTRAITS:9]", "[SEERHUT:23.1]"]
 pictures = [["artifact.def", 7, "[ARTRAITS:9]"]]
@@ -72,7 +76,7 @@ chosen = -1
 marks = [[30729, 376, 301, 48, 48, 2], [30722, 368, 399, 64, 30, 6]]
 
 [[message]]
-at = 3200
+at = 1300
 box = [240, 140, 320, 320]
 texts = ["[ARTRAITS:9]", "[SEERHUT:23.1]"]
 pictures = [["artifact.def", 7, "[ARTRAITS:9]"]]

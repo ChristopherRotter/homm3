@@ -1,6 +1,6 @@
 # The original's live part at the sequence's 0 (h3map.py frames).
 view = [0, 0, 0]
-cycles = 10
+cycles = 11
 river_cycles = 10
 frames = 0
 viewer = 0
@@ -52,7 +52,7 @@ chosen = -1
 marks = [[30730, 307, 283, 48, 48, 2], [30729, 221, 283, 48, 48, 2], [30722, 368, 495, 64, 30, 6]]
 
 [[message]]
-at = 1000
+at = 400
 box = [48, 44, 704, 512]
 texts = ["[ARTRAITS:16]", "[ARTRAITS:15]", "[ARTRAITS:14]", "[ARTRAITS:13]", "[ARTRAITS:12]", "[ARTRAITS:11]", "[ARTRAITS:10]", "[ARTRAITS:9]", "[SEERHUT:22.1]"]
 pictures = [["artifact.def", 14, "[ARTRAITS:16]"], ["artifact.def", 13, "[ARTRAITS:15]"], ["artifact.def", 12, "[ARTRAITS:14]"], ["artifact.def", 11, "[ARTRAITS:13]"], ["artifact.def", 10, "[ARTRAITS:12]"], ["artifact.def", 9, "[ARTRAITS:11]"], ["artifact.def", 8, "[ARTRAITS:10]"], ["artifact.def", 7, "[ARTRAITS:9]"]]
@@ -62,7 +62,7 @@ chosen = -1
 marks = [[30730, 307, 283, 48, 48, 2], [30729, 221, 283, 48, 48, 2], [30722, 368, 495, 64, 30, 7]]
 
 [[message]]
-at = 1060
+at = 460
 box = [272, 172, 256, 256]
 texts = ["[ARTRAITS:17]"]
 pictures = [["artifact.def", 15, "[ARTRAITS:17]"]]
@@ -72,7 +72,7 @@ chosen = -1
 marks = [[30729, 376, 253, 48, 48, 2], [30722, 368, 367, 64, 30, 6]]
 
 [[message]]
-at = 1700
+at = 700
 box = [272, 172, 256, 256]
 texts = ["[ARTRAITS:17]"]
 pictures = [["artifact.def", 15, "[ARTRAITS:17]"]]
@@ -80,3 +80,7 @@ buttons = [30729, 30722]
 style = 1
 chosen = -1
 marks = [[30729, 376, 253, 48, 48, 2], [30722, 368, 367, 64, 30, 7]]
+
+[[quest_log]]
+at = 760
+lit = 1

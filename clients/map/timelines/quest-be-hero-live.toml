@@ -52,7 +52,7 @@ chosen = -1
 marks = [[30722, 368, 335, 64, 30, 6]]
 
 [[message]]
-at = 1000
+at = 400
 box = [240, 204, 320, 192]
 texts = ["[SEERHUT:37.3]"]
 pictures = []
@@ -61,8 +61,12 @@ style = 1
 chosen = -1
 marks = [[30722, 368, 335, 64, 30, 7]]
 
+[[quest_log]]
+at = 460
+lit = 1
+
 [[message]]
-at = 2200
+at = 1000
 box = [240, 204, 320, 192]
 texts = ["[SEERHUT:38.3]"]
 pictures = []
@@ -72,7 +76,7 @@ chosen = -1
 marks = [[30722, 368, 335, 64, 30, 6]]
 
 [[message]]
-at = 3200
+at = 1300
 box = [240, 204, 320, 192]
 texts = ["[SEERHUT:38.3]"]
 pictures = []

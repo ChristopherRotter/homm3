@@ -1,7 +1,7 @@
 # The original's live part at the sequence's 0 (h3map.py frames).
 view = [0, 0, 0]
-cycles = 9
-river_cycles = 9
+cycles = 10
+river_cycles = 10
 frames = 0
 viewer = 0
 anchors = [[6, 5, 0], [33, 32, 0], [16, 12, 0], [6, 4, 0]]
@@ -52,7 +52,7 @@ chosen = -1
 marks = [[30729, 357, 268, 86, 97, 2], [30722, 368, 399, 64, 30, 6]]
 
 [[message]]
-at = 1000
+at = 400
 box = [240, 140, 320, 320]
 texts = ["9 [PRISKILL:0]", "[the map's text] [SEERHUT:47.1]"]
 pictures = [["pskill.def", 0, "9 [PRISKILL:0]"]]
@@ -61,8 +61,12 @@ style = 1
 chosen = -1
 marks = [[30729, 357, 268, 86, 97, 2], [30722, 368, 399, 64, 30, 7]]
 
+[[quest_log]]
+at = 460
+lit = 1
+
 [[message]]
-at = 2200
+at = 1000
 box = [240, 140, 320, 320]
 texts = ["9 [PRISKILL:0]", "[the map's text] [SEERHUT:47.1]"]
 pictures = [["pskill.def", 0, "9 [PRISKILL:0]"]]
@@ -72,7 +76,7 @@ chosen = -1
 marks = [[30729, 357, 268, 86, 97, 2], [30722, 368, 399, 64, 30, 6]]
 
 [[message]]
-at = 3200
+at = 1300
 box = [240, 140, 320, 320]
 texts = ["9 [PRISKILL:0]", "[the map's text] [SEERHUT:47.1]"]
 pictures = [["pskill.def", 0, "9 [PRISKILL:0]"]]
