@@ -640,7 +640,41 @@ E18):
 
 ## L11 — Sounds and small ones
 
-*Nothing yet.*
+(2026-12-29, builder `l10` as L11; design-last §9.110 to §9.119; client alone, no version. Without `MCL-STUB-152` and
+MCL-Q49, another builder's.)
+
+- **Read:** `battle_start`'s two draws, `adventure_key_down` whole (Enter, T and the keys ours lacks), the end of
+  `visit_and_update` with the sound manager's +0x8C, `music_thread`'s opening, every setter of the walker's pose
+  (+0x1EC, +0x1FC), `hero_relocate`'s choice.
+- **Built:** each battle's own start sound and track (MCL-Q96 (a)); Enter's screens and the hero chosen again, T's next
+  town, play's view opened with its hero lifted (MCL-Q108 (a)); the music begun at the pass that asks it, decoded as it
+  plays (`h3_battle_client::tracks`; the map's, the battle's and the shell's); the music asked again at a visit's end
+  (0x4AAB70); a road's step sound as an option, `road_step_sounds` in `settings.toml`, off by default (MCL-Q11 (c)); a
+  game the server does not host said in a box (MCL-Q127 (b)); a Castle Gate's arrows (`MCL-STUB-212` lifted); an ally's
+  visitor's boxes at a town event's building in a hot seat (`MCL-STUB-219` lifted), and its level-up, which stood the
+  game still; the minimap's drag, which looked ten minutes ahead at every move. The walker's pose (MCL-Q82): read, no
+  frame shows it, nothing to build.
+- **Recorded** (each twice under Wine, `clients/map/timelines/`): `key-enter` (9 screens, the passes alike but for the
+  start's random resource in the panels), `key-enter-hero` (9, alike), `gate-arrows` (50, alike but for the cursor's one
+  draw at 500 ms); the minimap's drag in real time (§9.117). They confirm Enter's two parts.
+- **Played** (before the last joins): `gate-arrows.window.txt` (the arrows stay, their end walks at once: 93 frames read
+  back exact), `refused.online.window.sh` (both refusals said in the window, the dialog as it was), `computers.window.txt`
+  with sound (a computer's turn's `AITheme0` heard at the end of the fade before it, the map's first track in the pass that
+  asks it; 98 frames exact), the computers' and battle's tracks with it.
+- **Sounds:** the ledger's 0x4AAB70 `built`; all 156 call sites covered. No sound of its own in the rest.
+- **Checks:** `ci-run clients` 52585864254 green on 8a64efc1e, the last commit of code (coverage of the pure crates 100 %);
+  `exe.py check`, `cited` (0 uncovered), `sounds --check`, `check-docs`, `check-stubs` and the harness's 263 Python tests.
+  With the installation, which GitHub lacks (`h3-map-client`'s `play`, `audio`, `sounds`, `battles` and `window` tests): 272
+  passed, 4 failed, none in code of this package: three held-popup tests on L8's windows (`play::tests::hosted`; they fail
+  on the joined branch too) and `world_play::tests::the_window_over_a_map` (two sounds at the puzzle map's opening where
+  the test counts one; its files are the joined branch's, not run there).
+- **Left, for the joined binary:** (1) `key-enter`'s frames against the viewer's, its `-frames.txt` and `drawn.txt` row;
+  `gate-arrows` and `key-enter-hero` against play's frames (`h3play.py against`); (2) `enter.window.txt` and
+  `ally-events.window.txt` played: the second showed that the owner of the level-up kept the view, mended since
+  (`Seats::viewer`), not played again; (3) the drag measured anew; (4) a walk on a road with `road_step_sounds` heard in
+  play's cues.
+- **Open:** `MCL-STUB-184` (the map's keys L and N). For the epic: a kept window game that presses Enter where no box is
+  open now opens the hero's or the town's screen, as the original.
 
 ## L12 — Records, and what was never recorded
 

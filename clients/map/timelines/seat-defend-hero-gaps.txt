@@ -5,9 +5,9 @@
 # MCL-Q81: the palettes' first step after the battle's return, 20 ms after the map is back in the
 # viewer (`battle-*`'s), came 40 ms after it here (the harness's battle runs on real time, its
 # pending step written back), and every step after it 20 ms later than ours.
-# MCL-Q82: the walk group the computer's hero leaves at its turn's end (its moves after the
-# battle out of the viewer's sight and the recording's `hero` lines: not known here), at Red's
-# hand-over.
+# MCL-Q82 (read, E24 L11, design-last §9.116): the walker's group in memory (+0x1FC) the computer's hero
+# leaves at its turn's end (its moves after the battle, out of the viewer's sight: not told here), at Red's
+# hand-over: nothing draws it, every lift sets it by its hero's facing before the view is drawn.
 - 12550 cycles 61 61
 + 12530 cycles 61 61
 - 12750 cycles 62 62

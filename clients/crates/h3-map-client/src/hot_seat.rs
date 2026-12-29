@@ -397,6 +397,22 @@ fn unready(colour: u8) -> String {
     format!("colour {colour}: told the game before its snapshot")
 }
 
+/// The messages of a player's record `told` that tell a command's events, each with the command's
+/// number ([`Seats::batches`]; the game's start's 0), its own and the events.
+fn batches_of(
+    told: Option<&Vec<ServerMessage>>,
+) -> impl Iterator<Item = (usize, u32, &[GameEvent])> {
+    let mut batch = 0;
+    told.into_iter().flatten().filter_map(move |m| match m {
+        ServerMessage::GameStartEvents { n, events } => Some((0, *n, &events[..])),
+        ServerMessage::GameEvents { n, events } => {
+            batch += 1;
+            Some((batch, *n, &events[..]))
+        }
+        _ => None,
+    })
+}
+
 /// Each hero `messages` bring into sight (`AdventureEvent::HeroSighted`, protocol v104) that
 /// `view` does not show, folded into it on the tile it first came into sight on (E24 M5 T11b,
 /// design §5.50, *provisional*): a view set up again from where it was left shows it from its
@@ -949,6 +965,20 @@ impl<H: Host> Seats<H> {
                 .find(|s| may(s) && s.acting())
                 .map(|s| s.player)
         })
+    }
+
+    /// The human here whose view shows the game: whose turn runs, though another human's level-up
+    /// holds the game in it (asked in that view, [`Seats::held_over`]; E24 L11: one a town
+    /// event's building gave an ally's hero at the turn's start, whose view had stayed), else who
+    /// may act ([`HotSeat::turn`]).
+    #[must_use]
+    pub fn viewer(&self) -> Option<PlayerId> {
+        let held = self.held().filter(|_| self.host.whole());
+        let other = |held| {
+            let mut humans = self.seats.iter().filter(|s| s.human && s.player != held);
+            humans.find(|s| s.acting()).map(|s| s.player)
+        };
+        held.and_then(other).or_else(|| self.turn())
     }
 
     /// The player whose level-up holds the game (GAM-DEC-002), if one does (E24 M5 T8, F1,
@@ -1929,7 +1959,6 @@ impl<H: Host> Seats<H> {
             .told
             .get(player.index())
             .ok_or_else(|| format!("no record of player {}", player.index()))?;
-        let picks = Some(self.picks);
         let Some(left) = left else {
             let mut messages = told.clone();
             self.others_attacked(player, &mut messages);
@@ -1938,7 +1967,7 @@ impl<H: Host> Seats<H> {
                 messages,
             };
             let turns = self.turns[player.index()].1.clone();
-            return Ok((record, Live { picks, turns }));
+            return Ok((record, self.live(player, turns)));
         };
         let later = (told.iter()).position(|m| number(m).is_some_and(|n| n > left.n));
         self.span(player, left, &told[later.unwrap_or(told.len())..])
@@ -1955,7 +1984,6 @@ impl<H: Host> Seats<H> {
         later: &[ServerMessage],
     ) -> Result<(GameRecord, Live), String> {
         let mut header = self.header(player);
-        let picks = Some(self.picks);
         let later = later.iter().filter(|m| number(m).is_some());
         // A hero another's turn brought into sight since (E24 M5 T11b, design §5.50,
         // *provisional*): its look as the record's `HeroSighted` tells it (protocol v104), folded
@@ -1971,7 +1999,16 @@ impl<H: Host> Seats<H> {
         header.first = left.n;
         let turns = self.turns[player.index()].1.iter();
         let turns = turns.filter(|turn| turn.n > left.n).cloned().collect();
-        Ok((GameRecord { header, messages }, Live { picks, turns }))
+        Ok((GameRecord { header, messages }, self.live(player, turns)))
+    }
+
+    /// What a view of `player`'s start reads beside its record, the shown computers' turns `turns`.
+    fn live(&self, player: PlayerId, turns: Vec<HostTurn>) -> Live {
+        Live {
+            picks: Some(self.picks),
+            turns,
+            lent: self.lent(player),
+        }
     }
 
     /// `player`'s last turn's end in its record, as its view stood once that turn's end was told
@@ -2426,6 +2463,35 @@ impl<H: Host> Seats<H> {
     #[must_use]
     pub fn attacked(&self, viewer: PlayerId, battle: u32) -> Option<(PlayerId, Attacked)> {
         self.attack_of(viewer, battle).map(|a| (a.player, a.kind))
+    }
+
+    /// What the other humans here were told of their heroes by the commands that built a town
+    /// event's buildings in `player`'s towns ([`Live::lent`]; E24 L11, `MCL-STUB-219` lifted), by
+    /// the number of `player`'s message of the command; none over a server, whose client holds its
+    /// own seat's frames alone (`docs/06-security.md`).
+    fn lent(&self, player: PlayerId) -> Vec<(u32, Vec<GameEvent>)> {
+        let builds = |e: &GameEvent| matches!(e, GameEvent::TownBuilt { event: Some(_), .. });
+        let gives = |e: &&GameEvent| {
+            matches!(
+                e,
+                GameEvent::HeroChanged { .. }
+                    | GameEvent::Adventure {
+                        event: AdventureEvent::TimedMarkChanged { .. },
+                    }
+            )
+        };
+        let own = batches_of(self.told.get(player.index()).filter(|_| self.host.whole()));
+        let others = || {
+            let others = self.seats.iter().filter(|s| s.human && s.player != player);
+            others.map(|s| self.told.get(s.player.index()))
+        };
+        own.filter(|(_, _, events)| events.iter().any(builds))
+            .map(|(batch, n, _)| {
+                let same = |told| batches_of(told).find(|(b, _, _)| *b == batch);
+                let told = others().filter_map(same).flat_map(|(_, _, events)| events);
+                (n, told.filter(gives).cloned().collect())
+            })
+            .collect()
     }
 
     /// The computers' attacks on the other humans here put into `player`'s record `messages`

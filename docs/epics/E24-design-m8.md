@@ -3372,8 +3372,8 @@ edits shown and unused, the selection by the game's id. The rest is *provisional
   - *Search* dials beside the open link: found, it is the shell's server for the run and its games
     are the list (MCL-Q126); not, GENRLTXT 463 and the old server's list again.
   - *Down or lost:* GENRLTXT 459, then stage 2 without a network (MCL-Q128). *A join refused:* 456.
-    *A game not opened:* the dialog ends with no box, as the original's (MCL-Q127). The reason goes
-    to standard error each time.
+    *A game not opened:* the dialog ends with no box, as the original's (MCL-Q127; since E24 L11 a box
+    says why, design-last §9.115). The reason goes to standard error each time.
   - *Host* opens under the server's first rules for hosts' maps (a choice of rules has no place in
     the original's dialog).
 - **The hand-over** (`h3_client::network::Entered`: the link, host or guest, the game, the player's

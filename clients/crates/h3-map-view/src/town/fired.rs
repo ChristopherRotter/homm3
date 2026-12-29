@@ -26,8 +26,8 @@ use alloc::vec::Vec;
 
 use h3_content::FactionId;
 use h3_game::GameRuleset;
-use h3_protocol::wire::game::{AdventureEvent, GameEvent, GameObservation};
-use h3_towns::TownRecord;
+use h3_protocol::wire::game::{AdventureEvent, GameEvent, GameObservation, HeroChange};
+use h3_towns::{BuildingRoles, TownRecord};
 
 use super::played::{Listed, code, entrance, heroes, town_name_of};
 use super::visit::{self, Visited, VisitedTown};
@@ -73,14 +73,17 @@ pub struct TownFired {
 /// game's start's) fired, the towns and their heroes as the viewer's view `seen` shows them, the one
 /// before them or after (the module's documentation), the towns' entrances on `map`, the
 /// towns' records and the Stables' object type of `rules`, the creatures by the original's numbers
-/// of `creatures`, an unnamed town's name drawn by the picks' seed `picks`.
+/// of `creatures`, an unnamed town's name drawn by the picks' seed `picks`; an ally's human's
+/// visitor's gifts in what its own seat was told of the same command, `lent` ([`gift`]; its box is
+/// its owner's human here, `town_visit_buildings` 0x5BDC25, in the town's owner's turn too: E24
+/// L11).
 #[must_use]
 pub fn of(
     events: &[GameEvent],
     seen: &GameObservation,
     map: &MapArt,
     (rules, creatures): (&GameRuleset, &Creatures),
-    picks: Option<u64>,
+    (picks, lent): (Option<u64>, &[GameEvent]),
 ) -> Vec<Fired> {
     let viewer = seen.adventure.viewer;
     let stables = visit::stables(rules);
@@ -134,15 +137,16 @@ pub fn of(
                 let fired = open.filter(|f| f.town == *town);
                 let record = record_of(rules, seen, *town);
                 let built = record.and_then(|r| r.buildings.get(usize::from(*building)));
-                let original = built.and_then(|b| b.original_id.map(|o| (o, b.roles.stables)));
-                (fired.zip(original).into_iter()).for_each(|(fired, (original, stabled))| {
+                let original = built.and_then(|b| b.original_id.map(|o| (o, &b.roles)));
+                (fired.zip(original).into_iter()).for_each(|(fired, (original, roles))| {
                     // Its visits' events: those to the next event's or building's but the marks,
                     // and the Stables' marks for the Stables.
                     let rest = &events[k + 1..];
                     let end = rest.iter().position(marker).unwrap_or(rest.len());
                     let own = rest[..end].iter().filter(|e| !mark(e));
-                    let marked = marks.iter().filter(|_| stabled);
-                    let told: Vec<GameEvent> = own.chain(marked).cloned().collect();
+                    let marked = marks.iter().filter(|_| roles.stables);
+                    let given = lent.iter().filter(|e| gift(roles, e));
+                    let told: Vec<GameEvent> = own.chain(marked).chain(given).cloned().collect();
                     let heroes = town_heroes(seen, map, fired.town);
                     let place = VisitedTown::of(seen, fired.town, here.as_slice());
                     let boxes = visit::boxes(&told, heroes, place, stables).concat();
@@ -181,6 +185,19 @@ fn mark(event: &GameEvent) -> bool {
     )
 }
 
+/// Whether `event` is what a building of `roles` gives a hero that visits it: which building gave an
+/// event of another seat's, which is told no build (a town has at most one of each kind).
+fn gift(roles: &BuildingRoles, event: &GameEvent) -> bool {
+    match event {
+        GameEvent::HeroChanged { change, .. } => match change {
+            HeroChange::GainPrimary { .. } => roles.visit_primary.is_some(),
+            HeroChange::GainExperience { .. } => roles.visit_experience.is_some(),
+            _ => false,
+        },
+        _ => roles.stables && mark(event),
+    }
+}
+
 /// An event that ends a building's visits: the next building's, a town event's or a timed one's.
 fn marker(event: &GameEvent) -> bool {
     matches!(
@@ -202,10 +219,8 @@ fn record_of<'r>(
         .and_then(|shown| rules.towns().town(FactionId::from_raw(shown.faction)))
 }
 
-/// The garrison hero and the visitor (the viewer's hero on its entrance on `map`) of the town
-/// `town` in `seen`, by id ([`super::played::heroes`]); an ally's human's hero's boxes in a hot seat
-/// are in no event of the viewer's.
-// stub: MCL-STUB-219 (a turn start's town event's visit by a hot seat's ally's hero: no box)
+/// The garrison hero and the visitor (the hero on its entrance on `map`, the viewer's or an ally's)
+/// of the town `town` in `seen`, by id ([`super::played::heroes`]).
 fn town_heroes(seen: &GameObservation, map: &MapArt, town: u16) -> [Option<u16>; 2] {
     let listed = Listed {
         town,

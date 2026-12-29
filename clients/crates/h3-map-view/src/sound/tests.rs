@@ -46,6 +46,7 @@ pub(crate) fn tiles(
         size,
         levels: 1,
         terrains,
+        roads: Vec::new(),
         sounds,
         heroes: Vec::new(),
     }
@@ -98,6 +99,15 @@ fn the_tables_sounds_are_the_originals() {
         ("horse00.wav", "horse09.wav")
     );
     assert_eq!(r.flying, "horse10.wav");
+    // The roads' (E24 L11, MCL-Q11 (c)): each terrain's but the water's, in no list the map loads.
+    let roads: Vec<(u8, &str)> = r.roads.iter().map(|(c, n)| (*c, n.as_str())).collect();
+    assert_eq!(
+        (roads[0], roads[7]),
+        ((0, "horse20.wav"), (7, "horse27.wav"))
+    );
+    assert_eq!((roads.len(), roads[8]), (9, (9, "horse29.wav")));
+    assert_eq!(r.road_wavs().len(), 9);
+    assert!(r.road_wavs().iter().all(|name| !r.wavs().contains(name)));
     // The loops, the step sounds, the flying one, (E24 M3 T6b1) the buttons' press, (E24 M3 T5b2)
     // the day's status window's, (E24 M4 T1a) the week's and the month's message's, (E24 M4
     // T2c) a level-up's dialog's, (E24 M4 T2d3) Summon Boat's and (E24 M4 T4a) an object taken's:
@@ -285,7 +295,11 @@ fn the_tables_sounds_break_no_rule() {
     let mut steps = BTreeMap::new();
     steps.insert(0, "horse00".to_string());
     assert_eq!(
-        SoundRules::new(&art(), records(), BTreeMap::new(), steps).unwrap_err(),
+        SoundRules::new(&art(), records(), BTreeMap::new(), steps.clone()).unwrap_err(),
+        "`horse00` is not a .WAV name"
+    );
+    assert_eq!(
+        rules().with_roads(steps).unwrap_err(),
         "`horse00` is not a .WAV name"
     );
 }
@@ -301,7 +315,8 @@ fn the_tables_with_and_without_sound() {
     // E24 M5 T5 part five a turn's warning's, since E24 M6 T5d1 Fly's and Water Walk's, since
     // T5d2b1 Town Portal's, since E24 M8 T5b2c4b the chat's two, since E24 M6 T5e Scuttle Boat's
     // (Dimension Door's is Town Portal's), since E24 M6 T5f1 Visions' and Disguise's.
-    assert_eq!(sounds.len(), 127);
+    // Since E24 L11 the roads' nine step sounds.
+    assert_eq!(sounds.len(), 136);
     assert!(
         sounds.contains("SCUTBOAT") && sounds.contains("VISIONS") && sounds.contains("DISGUISE")
     );
@@ -313,20 +328,20 @@ fn the_tables_with_and_without_sound() {
     // Without a level-up's sound (E24 M4 T2c) none of its own.
     let silent = text.replace("sound = \"nwherolv.wav\"", "sound = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 126);
+    assert_eq!(quiet.sounds().len(), 135);
     // Nor without Summon Boat's (E24 M4 T2d3).
     let silent = text.replace("summon_boat = \"summboat.wav\"", "summon_boat = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 126);
+    assert_eq!(quiet.sounds().len(), 135);
     // Nor without a monster's removal's (E24 M4 T4a).
     let silent = text.replace("killfade = \"killfade.wav\"", "killfade = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 126);
+    assert_eq!(quiet.sounds().len(), 135);
     assert!(!quiet.sounds().contains("KILLFADE"));
     // Nor without a turn's warning's (E24 M5 T5 part five).
     let silent = text.replace("sound = \"timeover.wav\"", "sound = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 126);
+    assert_eq!(quiet.sounds().len(), 135);
     assert!(!quiet.sounds().contains("TIMEOVER"));
     // Nor without Fly's and Water Walk's (E24 M6 T5d1), and Town Portal's (T5d2b1) and Dimension
     // Door's (T5e: the same).
@@ -336,7 +351,7 @@ fn the_tables_with_and_without_sound() {
         .replace("town_portal = \"telptout.wav\"", "town_portal = \"\"")
         .replace("dimension_door = \"telptout.wav\"", "dimension_door = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 124);
+    assert_eq!(quiet.sounds().len(), 133);
     assert!(sounds.contains("FLYSPELL") && sounds.contains("WATRWALK"));
     assert!(sounds.contains("TELPTOUT") && !quiet.sounds().contains("TELPTOUT"));
     assert!(!quiet.sounds().contains("FLYSPELL") && !quiet.sounds().contains("WATRWALK"));
@@ -346,7 +361,7 @@ fn the_tables_with_and_without_sound() {
         .replace("system = \"sysmsg.wav\"", "system = \"\"")
         .replace("exit = \"playexit.wav\"", "exit = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 124);
+    assert_eq!(quiet.sounds().len(), 133);
     assert!(
         ["CHAT", "SYSMSG", "PLAYEXIT"]
             .iter()
@@ -1031,6 +1046,108 @@ fn a_hot_seat_s_cover_fades_the_music_and_plays_its_sound() {
     assert_eq!(line(9, &volumes), "9 volumes 0 9");
     s.select(9, [1, 1, 0], Pos { x: 1, y: 1, z: 0 }, true);
     assert!(s.take().iter().any(|(_, c)| matches!(c, Cue::Music(_))));
+}
+
+#[test]
+fn a_walk_on_a_road_sounds_as_the_player_s_option_says() {
+    // E24 L11 (MCL-Q11 (c), the user, 2026-12-28): grass, dirt at x 5, water at x 6; a road along
+    // y 2 from x 1 to x 6. Off (the original's), a road changes nothing; on, its step sound where it
+    // begins and ends, at the hero's frame 0 or its wrap as a terrain's, the terrain's own where
+    // the tables name none for it (water).
+    let ground = || {
+        let mut tiles = tiles(
+            10,
+            |x, _| match x {
+                5 => 0,
+                6 => 8,
+                _ => 2,
+            },
+            |_, _| None,
+        );
+        tiles.roads = (0..100)
+            .map(|i| i / 10 == 2 && (1..=6).contains(&(i % 10)))
+            .collect();
+        tiles
+    };
+    let walked = |on: bool| {
+        let mut s = sound(ground());
+        s.on_roads(on);
+        s.start(0, [1, 1, 0], None);
+        s.walk_start(1, pos(1, 1));
+        s.step_end(2, [1, 2, 0], pos(1, 2), false, 0);
+        s.step_end(3, [2, 2, 0], pos(2, 2), false, 0);
+        s.step_end(4, [3, 3, 0], pos(3, 3), false, 5);
+        s.step_end(5, [4, 3, 0], pos(4, 3), false, 6);
+        s.wrap(6);
+        s.step_end(7, [5, 2, 0], pos(5, 2), false, 0);
+        s.step_end(8, [6, 2, 0], pos(6, 2), false, 0);
+        // The walk's last step off the water onto a road: stopped, then the terrain's change.
+        s.step_end(9, [4, 2, 0], pos(4, 2), true, 0);
+        s.walk_end(9);
+        // No walk's sound playing: a step off a road starts none.
+        s.step_end(10, [4, 3, 0], pos(4, 3), false, 0);
+        // A flying hero's its own.
+        s.fly(true);
+        s.walk_start(11, pos(4, 2));
+        s.step_end(12, [4, 3, 0], pos(4, 3), false, 0);
+        names(&s.take())
+    };
+    let steps = |cues: Vec<String>| -> Vec<String> {
+        cues.into_iter().filter(|c| c.contains(" step ")).collect()
+    };
+    assert_eq!(
+        steps(walked(false)),
+        [
+            "1 step horse02.wav",
+            "7 step horse00.wav",
+            "8 step horse08.wav",
+            "9 step horse02.wav",
+            "11 step horse10.wav",
+        ]
+    );
+    let on = walked(true);
+    assert_eq!(on.iter().filter(|c| c.contains("step-stop")).count(), 6);
+    assert_eq!(
+        steps(on),
+        [
+            "1 step horse02.wav",
+            "2 step horse22.wav",
+            "6 step horse02.wav",
+            "7 step horse20.wav",
+            "8 step horse08.wav",
+            "9 step horse22.wav",
+            "11 step horse10.wav",
+        ]
+    );
+    // Off the map no road.
+    assert!(!ground().road([-1, 2, 0]) && ground().road([1, 2, 0]));
+}
+
+#[test]
+fn a_visit_s_end_asks_the_music_a_cover_closed_again() {
+    // E24 L11 (`visit_and_update` 0x4AAB70): nothing while a track plays; after a cover's fade with
+    // nothing asked since, the track the fade closed, once; a request between takes its place.
+    let mut s = sound(tiles(10, |x, _| if x == 6 { 9 } else { 2 }, |_, _| None));
+    s.visit_end(0);
+    s.start(1, [1, 1, 0], None);
+    s.visit_end(2);
+    assert_eq!(names(&s.take()), ["1 music Grass"]);
+    // On rock, which asks for none: the cover's fades keep the last track.
+    s.fade(3);
+    s.fade(4);
+    s.own_turn(5, [6, 1, 0], None);
+    s.visit_end(6);
+    s.visit_end(7);
+    assert_eq!(names(&s.take()), ["3 fade", "4 fade", "6 music Grass"]);
+    s.fade(8);
+    s.own_turn(9, [1, 1, 0], None);
+    s.visit_end(10);
+    assert_eq!(names(&s.take()), ["8 fade", "9 music Grass"]);
+    // Nothing heard on another's turn.
+    s.fade(11);
+    s.others_turn(11, None);
+    s.visit_end(12);
+    assert_eq!(names(&s.take()), ["11 fade"]);
 }
 
 #[test]

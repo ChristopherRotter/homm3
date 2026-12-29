@@ -372,6 +372,7 @@ fn the_walks_frames_are_m2_t3bs() {
             "minimap-drag",
             "status-click",
             "walk-queue",
+            "key-enter",
             "walk-stop-key",
             "walk-stop-press",
             "walk-stop-space",
@@ -598,6 +599,7 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-portal-below",
             "cast-portal-list-none",
             "dismiss",
+            "gate-arrows",
             "tavern-hire",
             "quest-level",
             "quest-skills",
@@ -3436,6 +3438,7 @@ mod defends;
 mod dialogs;
 mod director;
 mod ends;
+mod enter;
 mod finds;
 mod flags;
 mod gates;

@@ -1,0 +1,35 @@
+# E24 L11 (design-last §9.118, `MCL-STUB-212` lifted): the arrows a Castle Gate leaves on the map, in play
+# against the original's recording `gate-arrows` (`clients/map/sequences.toml`), on its situation
+# `map/situations/game-gate-arrows.toml` (as `dismiss.window.txt`'s, `--at 3260:close`): Red's hero's path
+# shown, its town opened by Space, the gate to the third town, the second shown by Up, Exit; the arrows
+# from the first town stay; their end clicked: walked at once.
+
+wait 2.82
+move 408 408
+wait 1
+click 408 408
+wait 0.5
+move 700 300
+wait 0.5
+key space
+wait 3
+click 258 215
+wait 1
+click 392 255
+wait 1
+click 294 482
+wait 3
+# (the recording's Down: the original steps from the town left, MCL-Q320 (b))
+key Up
+wait 3
+click 768 559
+move 700 300
+wait 2
+shot arrows
+click 88 88
+move 700 300
+wait 3
+shot walked
+quit
+
+expect CastleGate

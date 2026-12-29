@@ -2080,7 +2080,8 @@ file of a player's mouse and keys in play's window under its own Xvfb (`:77`): t
 loop (the window's `--check`), the battles taking the mouse (`--by-hand`: no unattended presses).
 A line: `click x y`, `rclick x y` (the right button's, E24 M7 T5d2: a fort's row's hire), `rdown x
 y` and `rup` (the right button held there, then released, E24 M7 T6b4: what a right press holds
-open, shot in between; a `move` meanwhile moves with the button held), `move x y`, `key <name>` (held 0.3 s), `wait <s>`, `shot <name>`, `quit`
+open, shot in between; a `move` meanwhile moves with the button held), `move x y`, `drag x0 y0 x1 y1
+n` (E24 L11: the left button held through n moves 10 ms apart: the minimap's drag), `key <name>` (held 0.3 s), `wait <s>`, `shot <name>`, `quit`
 (Escape: play's end, the records and the replay written); `#` a comment. The kept game
 `clients/map/games/judgement-day.window.txt` is `judgement-day.txt`'s, its replay the script's
 (`h3 adventure verify` on it; `h3play.py same <out>/game.toml <the script's>`: since E24 L7 a

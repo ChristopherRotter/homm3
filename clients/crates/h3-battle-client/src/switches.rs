@@ -13,19 +13,26 @@ pub struct Sounds {
     /// battle's strikes and spells) play waits too; off, as under the HD mod, nothing waits and the
     /// sound plays on.
     pub wait_for_sounds: bool,
+    /// `road_step_sounds`: a hero's walk on a road of the map sounds as the terrain's faster step
+    /// sound (`HORSE20` to `HORSE27`, `HORSE29`: shipped, never loaded by the original), off by
+    /// default (E24 L11, MCL-Q11 (c), the user, 2026-12-28): the original plays the terrain's one
+    /// step sound whatever the tile, as every comparison does.
+    pub road_step_sounds: bool,
 }
 
 impl Default for Sounds {
     fn default() -> Self {
         Self {
             wait_for_sounds: true,
+            road_step_sounds: false,
         }
     }
 }
 
-/// The settings file's table of the sound options, and the option's name in it.
+/// The settings file's table of the sound options, and the options' names in it.
 const SOUND: &str = "sound";
 const WAIT: &str = "wait_for_sounds";
+const ROAD: &str = "road_step_sounds";
 
 impl Sounds {
     /// The sound options a settings file's text `text` holds (none: no file), as
@@ -35,7 +42,11 @@ impl Sounds {
     /// Not TOML, or `sound` not a table.
     pub fn read(text: Option<&str>) -> Result<(Self, Vec<String>), String> {
         let mut sounds = Self::default();
-        let notes = switch(text, (SOUND, WAIT), &mut sounds.wait_for_sounds)?;
+        let mut options = [
+            (WAIT, &mut sounds.wait_for_sounds),
+            (ROAD, &mut sounds.road_step_sounds),
+        ];
+        let notes = switches(text, SOUND, &mut options)?;
         Ok((sounds, notes))
     }
 
@@ -55,20 +66,36 @@ impl Sounds {
             "off" => false,
             _ => return Err(format!("--wait-for-sounds takes on or off, not `{word}`")),
         };
-        Ok(Self { wait_for_sounds })
+        Ok(Self {
+            wait_for_sounds,
+            ..Self::default()
+        })
     }
 }
 
-/// The switch `name` of the table `table` in a settings file's text (none: no file) read into
-/// `on`: a missing table or key leaves it; a name the table does not know or a value that is not a
-/// boolean left out, each told in a line.
+/// The switch `name` of the table `table` in a settings file's text read into `on`, as
+/// [`switches`] reads several.
 ///
 /// # Errors
-/// Not TOML, or `table` not a table.
+/// As [`switches`]'.
 pub fn switch(
     text: Option<&str>,
     (table, name): (&str, &str),
     on: &mut bool,
+) -> Result<Vec<String>, String> {
+    switches(text, table, &mut [(name, on)])
+}
+
+/// The switches of the table `table` in a settings file's text (none: no file) read, each into its
+/// place of `options` by its name: a missing table or key leaves it; a name the table does not know
+/// or a value that is not a boolean left out, each told in a line.
+///
+/// # Errors
+/// Not TOML, or `table` not a table.
+pub fn switches(
+    text: Option<&str>,
+    table: &str,
+    options: &mut [(&str, &mut bool)],
 ) -> Result<Vec<String>, String> {
     let mut notes = Vec::new();
     let Some(text) = text else {
@@ -80,12 +107,13 @@ pub fn switch(
     };
     let kept = (kept.as_table()).ok_or_else(|| format!("`{table}` is not a table"))?;
     for (key, value) in kept {
-        match value.as_bool() {
-            Some(value) if key == name => *on = value,
-            None if key == name => {
+        let option = options.iter_mut().find(|(name, _)| key == name);
+        match (option, value.as_bool()) {
+            (Some((_, on)), Some(value)) => **on = value,
+            (Some(_), None) => {
                 notes.push(format!("{table}.{key}: not a boolean, the default kept"));
             }
-            _ => notes.push(format!("{table}: no option `{key}`, left out")),
+            (None, _) => notes.push(format!("{table}: no option `{key}`, left out")),
         }
     }
     Ok(notes)
@@ -137,6 +165,12 @@ mod tests {
             ]
         );
         assert!(Sounds::read(Some("sound = 1\n")).is_err());
+        // E24 L11 (MCL-Q11 (c); the user, 2026-12-28): the roads' step sounds beside it, off by
+        // default.
+        assert!(!on.road_step_sounds);
+        let roads = "[sound]\nroad_step_sounds = true\nwait_for_sounds = false\n";
+        let (sounds, notes) = Sounds::read(Some(roads)).unwrap();
+        assert!(sounds.road_step_sounds && !sounds.wait_for_sounds && notes.is_empty());
         let nowhere = std::env::temp_dir().join("h3-battle-client-no-such-settings.toml");
         assert_eq!(Sounds::read_file(&nowhere), (on, Vec::new()));
         assert_eq!(Sounds::word("on"), Ok(on));

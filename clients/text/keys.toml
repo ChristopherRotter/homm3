@@ -7557,6 +7557,14 @@ id = "shell.multiplayer.reason.stopped"
 [[key]]
 id = "shell.multiplayer.reason.saves"
 
+# A game the server does not open for its host (E24 L11, MCL-Q127 (b)): it has as many as it takes, or it
+# takes none of its players' own.
+[[key]]
+id = "shell.multiplayer.reason.games"
+
+[[key]]
+id = "shell.multiplayer.reason.hosts"
+
 [[key]]
 id = "shell.multiplayer.reason.other"
 

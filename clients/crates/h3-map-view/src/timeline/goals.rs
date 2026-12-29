@@ -262,16 +262,22 @@ impl Loop {
 
     /// The path `path` of a click on `to` shown (`make_hero_path` 0x418DD0 from 0x40AA17, which
     /// draws the view), `to` the hero's destination; Move Hero by its green arrows (0x4191A2;
-    /// design §4.1). With Show Route off (E24 M8 T10) the walk at once.
+    /// design §4.1). With Show Route off (E24 M8 T10) the walk at once; so too where arrows laid
+    /// from another tile end there ([`Loop::strayed`], E24 L11: 0x40A9CE takes the click as the
+    /// destination's second, and the walk makes its path from the hero's tile).
     pub(super) fn show_path(&mut self, t: u32, to: Pos, path: Vec<(Direction, Arrow)>) {
         if self.walks_at_once() {
             self.walk_at_once(t, to, path);
             return;
         }
+        let walks = self.strayed() && self.path.last().is_some_and(|(_, a)| a.at == to);
         self.aim(Some(to));
         self.path = path;
         self.draw(t);
         self.buttons.move_hero = self.green();
+        if walks && self.walks_again() {
+            self.walk_path(t);
+        }
     }
 
     /// A click on `to` whose path the host was asked for: shown once it is told.

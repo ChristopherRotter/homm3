@@ -475,14 +475,6 @@ cannot be scrolled to. Options: (a) as the original's; (b) one tick more (fixed)
 a server can hold more than twelve games, and the hidden one can be the one looked for. Built (a)
 meanwhile (one constant: `sessions::UNREACHED`).
 
-#### MCL-Q127 — A game that cannot be opened closes the dialog with no word (E24 M8 T7c, a reading and a recording)
-
-After the Host dialog's OK a failure to open the session ends the whole Multiplayer dialog with no
-box (`multiplayer_dialog_click`'s Host; `net-host`, `open-refused`). On our server that is a refusal
-(too many games, a drain, no rules for hosts' maps). Options: (a) as the original's, the reason on
-standard error; (b) Join's failure box (GENRLTXT 456, an error connecting) with stage 2 staying.
-**Recommended (b)**. Built (a) meanwhile.
-
 #### MCL-Q130 — A newcomer re-seats everyone while the host's options are closed (E24 M8 T7d, a reading)
 
 In the original an arrival gives the newcomer the first free colour only while the host has the

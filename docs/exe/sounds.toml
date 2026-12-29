@@ -1066,8 +1066,8 @@ sample = "the last track asked (music_resume)"
 what = "a human's visit's end: the music asked for again when its stream stands closed (usually nothing)"
 area = "adventure"
 owner = "map-client (E24 M5)"
-status = "missing"
-where = "not found in the client"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::visit_end; E24 L11: after a hot seat's cover's fade with nothing asked since, the one place of the map that leaves the stream closed)"
 
 [[site]]
 va = 0x4AC9DB
