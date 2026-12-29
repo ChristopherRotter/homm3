@@ -60,6 +60,7 @@ use h3_ui::clock::Clock;
 use crate::paint::Painter;
 use crate::play::Game;
 use crate::saved::Kept;
+use crate::window::ahead::{self, Looked};
 
 mod over;
 pub(crate) use over::Over;
@@ -73,9 +74,6 @@ const WAIT_MS: u32 = 250;
 /// The longest wait for input while the dialog waits for a server's answer (E24 M8 T5a,
 /// *provisional*, [`Dialog::waits`]).
 const POLL_MS: u32 = 10;
-
-/// How far past the map's change shown the run looks for the next before it waits for input only.
-const LOOK_AHEAD_MS: u32 = 600_000;
 
 /// The system options' settings (E27 design §4.5: the registry's values the dialog shows and
 /// sets, `settings_names` 0x63FF74), as the host holds them (*provisional*: M5 T2b keeps them in
@@ -822,6 +820,7 @@ pub(crate) fn host(
     // The map's change shown and the next one's millisecond; a whole redraw asked.
     let (mut shown, mut next): (Option<u32>, Option<u32>) = (None, None);
     let mut again = true;
+    let mut looked = Looked::default();
     // The focus's changes of the last wait, given to the sound at the next pass.
     let mut focus = Vec::new();
     // The volumes as the sound has them.
@@ -855,13 +854,14 @@ pub(crate) fn host(
             }
             win.present_part(&xrgb, None)?;
             run.frames += 1;
-            if shown != Some(change.t) {
-                next = replay
-                    .after(change.t, LOOK_AHEAD_MS)
-                    .map_err(unplayable)?
-                    .map(|c| c.t);
-            }
-            (shown, again) = (Some(change.t), false);
+            again = false;
+        }
+        // The map's next change, looked for a little ahead at a time ([`ahead`]).
+        if shown.replace(change.t) != Some(change.t) || looked.again(ms, next.is_none()) {
+            next = replay
+                .after(change.t, looked.past(change.t, ms, ahead::running(clock)))
+                .map_err(unplayable)?
+                .map(|c| c.t);
         }
         win.set_text_input(dialog.types());
         let due = (dialog.due()).map(|ms| ms.saturating_mul(1_000_000).saturating_sub(now));

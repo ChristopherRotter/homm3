@@ -193,7 +193,7 @@ the loop worked in one stretch without asking for input, `window/thinking.rs`):
 - *The look ahead.* After each change the window looks for the map's next one up to ten minutes on, a millisecond of the
   timeline at a time. On a computer's turn with nothing in sight the map stands still, so the look ran to its end: 0.7 s on
   a middle map, 1.1 s on the largest, longer than the computers took. A view that waits looks half a second ahead at a
-  time (`window/ahead.rs`; a server's too).
+  time (`window/ahead.rs`; a server's too); since L11 every view whose clock runs (§9.117).
 - *Save.* Its screen had the engine run the whole game again, twice, for a replay the host already holds. With idle computers
   that was nothing; against seven computers a game has some 200 commands a day. Play now hands Save the host's journal and
   state (`Dialogs::save_standing`, `play::Standing`). The load still runs them again, under its loading screen.

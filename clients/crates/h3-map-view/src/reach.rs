@@ -142,6 +142,10 @@ impl Reach {
 /// next levels.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Hosted {
+    /// The view opens in the viewer's own turn: its selected hero lifted off its tile, as the
+    /// turn's start chose it (`hero_select` from 0x40778C and 0x4CCAB4; E24 L11: Enter its screen
+    /// at once). A recording's view, set through the minimap, has it put back.
+    pub lifted: bool,
     /// The reaches given, by their stands.
     pub reaches: Vec<(Stand, Arc<Reach>)>,
     /// What the hints read of the viewer's game with the hero of each stand as it stands (E24 L1,

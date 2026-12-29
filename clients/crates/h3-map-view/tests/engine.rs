@@ -8958,6 +8958,7 @@ fn a_record_s_first_day_s_boxes() {
     // them: day 1's timed event of Red's with the gold it gave; a live start's record as a
     // record's file.
     use h3_map_view::town::fired::Fired;
+    use h3_protocol::wire::game::GameEvent;
     let events = "view = [0, 0, 0]\nevents = [{ message = \"Day one.\", \
                   resources = [0, 0, 0, 0, 0, 0, 500], players = [0], day = 1 }]";
     let g = game_on(map_file(&MAP.replacen("view = [0, 0, 0]", events, 1)));
@@ -8974,7 +8975,14 @@ fn a_record_s_first_day_s_boxes() {
         text: String::new(),
         change: [0, 0, 0, 0, 0, 0, 500],
     }];
-    let live = engine::Live::default();
+    let ServerMessage::GameStartEvents { n, .. } = parsed.messages[1] else {
+        panic!("{:?}", parsed.messages[1]);
+    };
+    // What another human's seat was told by it is lent (E24 L11): nothing a timed event shows.
+    let live = engine::Live {
+        lent: vec![(n, vec![GameEvent::TurnStarted { player: 1 }])],
+        ..engine::Live::default()
+    };
     let loaded = engine::live_on_file(parsed, &g.bytes, rules(), live).unwrap();
     assert_eq!(first(&loaded), opening);
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();

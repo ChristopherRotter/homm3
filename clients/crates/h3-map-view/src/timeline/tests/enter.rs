@@ -155,3 +155,22 @@ fn a_recording_refuses_the_screens_and_a_choice_it_does_not_know() {
     let mut l = Loop::start(r, &start).unwrap();
     assert_eq!(l.run(1, &[Action::NextTown]), refused);
 }
+
+#[test]
+fn a_view_of_play_opens_with_its_hero_lifted() {
+    let mut start = clicking(Selected::Hero(0));
+    start.host.as_mut().unwrap().lifted = true;
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    assert!(l.state(0).drawn.lifted.is_some());
+    // Enter its screen at once; the view moved, it is put back.
+    let mut moved = l.clone();
+    l.run(1, &ENTER).unwrap();
+    assert_eq!(l.hero_asked().unwrap().place, 0);
+    moved.run(1, &[Action::Scroll(Direction::East)]).unwrap();
+    assert!(moved.state(1).drawn.lifted.is_none());
+    // None without a hero.
+    let mut start = clicking(Selected::None);
+    start.host.as_mut().unwrap().lifted = true;
+    let l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    assert!(l.state(0).drawn.lifted.is_none());
+}

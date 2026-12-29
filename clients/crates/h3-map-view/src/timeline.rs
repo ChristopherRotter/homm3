@@ -3914,8 +3914,13 @@ impl Loop {
             l.paths.push(start.path.clone());
             l.drawn.path = l.arrows();
         }
-        // The turn's start left the standing group by the facing and frame 0 (`hero_select`).
+        // The turn's start left the standing group by the facing and frame 0 (`hero_select`), in
+        // play the hero lifted ([`Hosted::lifted`]).
         l.stand();
+        if l.hero.is_some() && start.host.as_ref().is_some_and(|h| h.lifted) {
+            l.lifted = true;
+            l.drawn.lifted = Some([l.walk.group, l.walk.frame]);
+        }
         // The map's screen started before 0: its music and ambient sounds (0x419B3F), the hero
         // on its tile.
         let (middle, standing) = (l.middle(), l.standing());

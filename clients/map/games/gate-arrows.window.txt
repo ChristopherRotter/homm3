@@ -5,9 +5,9 @@
 # from the first town stay; their end clicked: walked at once.
 
 wait 2.82
-move 440 440
+move 408 408
 wait 1
-click 440 440
+click 408 408
 wait 0.5
 move 700 300
 wait 0.5
@@ -25,7 +25,7 @@ click 768 559
 move 700 300
 wait 2
 shot arrows
-click 120 120
+click 88 88
 move 700 300
 wait 3
 shot walked

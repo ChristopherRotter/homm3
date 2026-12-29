@@ -117,7 +117,7 @@ use crate::university_play;
 use crate::world_play;
 use h3_battle_client::writes;
 
-mod ahead;
+pub(crate) mod ahead;
 pub(crate) mod before;
 mod front;
 pub(crate) mod opened;
@@ -126,9 +126,6 @@ pub(crate) mod talk;
 mod thinking;
 mod ways;
 use talk::Talk;
-
-/// How far past a change the window looks for the next one before it waits for input only.
-const LOOK_AHEAD_MS: u32 = 600_000;
 
 /// The longest wait for input, so that the clock is read now and then.
 const WAIT_MS: u32 = 250;
@@ -2609,6 +2606,7 @@ pub(crate) fn reported(
             sound.on_roads(options.sounds.road_step_sounds);
         }
         start.host = Some(Hosted {
+            lifted: session.as_deref().is_some_and(|s| !s.waits()),
             picks,
             notices: painter.notices()?,
             // The host's dialogs (E27 M5 T1b): the System Options button asks for them; the map
@@ -3230,6 +3228,8 @@ pub(crate) fn reported(
                 Some(command) if session.is_some() && clock_key(command) => {}
                 Some(Command::Window(Own::Pause)) => {
                     clock.toggle(now);
+                    // Held, the next change looked for the whole way ([`ahead`]).
+                    renew = true;
                     if let Some((_, player)) = &mut *audio {
                         player.pause(clock.paused());
                     }
@@ -3554,7 +3554,10 @@ pub(crate) fn reported(
                 Some(_) if !pending.is_empty() => Ok(next.as_ref().map(|f| f.change.clone())),
                 Some(f) => {
                     let now = clock.ms(win.ticks_ns());
-                    replay.after(f.change.t, looked.past(f.change.t, now, waits))
+                    replay.after(
+                        f.change.t,
+                        looked.past(f.change.t, now, ahead::running(&clock)),
+                    )
                 }
                 None => replay.at(0).map(Some),
             }
@@ -7179,7 +7182,7 @@ pub(crate) fn reported(
                     hold = None;
                     let now = clock.ms(win.ticks_ns());
                     replay
-                        .after(t, looked.past(t, now, waits))
+                        .after(t, looked.past(t, now, ahead::running(&clock)))
                         .map_err(unplayable)?
                         .map(|c| Frame::of(&mut painter, c, look, (&*win, &mut maker)))
                         .transpose()?
