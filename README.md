@@ -1,22 +1,23 @@
-# h3 — a Heroes of Might and Magic III rules engine
+# HoMMage — an unofficial rules engine for Heroes III
 
-A headless, deterministic, high-performance rules engine for **Heroes of Might and Magic III**
-(Restoration of Erathia, Armageddon's Blade, Shadow of Death), written in Rust. It is built as the
-simulation backend for **reinforcement-learning self-play**: millions of battles and adventure-map
-games, reproducible bit for bit, with a state-of-the-art AI trained on top. Playable clients,
-a game server and a training pipeline are being built around the engine, outside the core.
+HoMMage is an unofficial rules engine for **Heroes of Might and Magic III** (Restoration of Erathia,
+Armageddon's Blade, Shadow of Death): headless, deterministic, high-performance, written in Rust. It
+is built as the simulation backend for **reinforcement-learning self-play**: millions of battles and
+adventure-map games, reproducible bit for bit, with a state-of-the-art AI trained on top. Playable
+clients, a game server and a training pipeline are being built around the engine, outside the core.
 
 Licensed **GPL-2.0-or-later** ([LICENSE](LICENSE), [ADR-0009](docs/adr/0009-license-and-reference-material.md)).
 The programs, once released, are passed on under GPL version 3, which a library in them needs.
-`h3` is a working name; the first release gets another ([OPEN-QUESTIONS Q2](docs/OPEN-QUESTIONS.md)).
+The name is HoMM and *homage*; the repository, the crates (`h3-…`) and the `h3` tool keep their
+shorter ones for now.
 
 > **Not affiliated with or endorsed by** Ubisoft or any other owner of the *Heroes of Might and
-> Magic* trademarks and copyrights. The repository contains no game assets, graphics,
-> sound, maps or flavour text. Parts of the toolchain (the harvester, the code-reading tools, the
-> clients) work on **your own legitimate copy of the game**, which stays outside the repository
-> (`original-data/` is git-ignored and guarded by a gate). The committed `packs/` hold gameplay data
-> (numbers and names) harvested from the game's tables and labelled public sources; the tests use
-> invented, synthetic content.
+> Magic* trademarks and copyrights. The repository contains no game assets, graphics, sound, maps or
+> flavour text. **To play you need your own legitimate copy of the game**, Heroes of Might and Magic
+> III Complete, which the client only reads. The harvester and the code-reading tools work on it
+> too; it stays outside the repository (`original-data/` is git-ignored and guarded by a gate). The
+> committed `packs/` hold gameplay data (numbers and names) harvested from the game's tables and
+> labelled public sources; the tests use invented, synthetic content.
 
 ## Why this engine is different
 
@@ -78,7 +79,7 @@ epics whose later increments are still sketches grow as those get refined, so th
 | [E28](docs/epics/E28-ranked-play.md) | Ranked play in the native client: login, ladders, matches, server browser | client | `░░░░░░░░░░` 0/4 M | refined 2026-12-21 (M1: the account and the ladders in the window, its T1 done with E22; M2–M4 sketched) |
 | [E32](docs/epics/E32-graphics-options.md) | Graphics options: per effect the original's look or a modern one (shadows, colour depth, text) | client, map-client | `░░░░░░░░░░` 0/6 M | refined 2026-12-21 (M1: the modern shadow in battle; M2–M6 sketched) |
 | [E21](docs/epics/E21-web-portal.md) | Web portal: a server's ladders, games and replays on the web, then ranked matches and the operator's page | web | `░░░░░░░░░░` 0/3 M | refined 2026-12-21 (M1: the open portal; M2, M3 sketched) |
-| [E22](docs/epics/E22-packaging-hosting.md) | Packaging and hosting: server archives, backup and upgrade, image, releases, later the clients | server, client | `███░░░░░░░` 1/4 M | M2 closed (backup, restore, upgrade); M1 (the server's archives, its checkpoint passed) and M4 (the player's package) built and waiting for the user's Windows machine, M3 (the image, the release workflow) for the first release, which waits for the user's hand test of the client on a server (built: TCP/IP) and for the project's own name; all tried on GitHub's machines, nothing is published |
+| [E22](docs/epics/E22-packaging-hosting.md) | Packaging and hosting: server archives, backup and upgrade, image, releases, later the clients | server, client | `███░░░░░░░` 1/4 M | M2 closed (backup, restore, upgrade); M1 (the server's archives, its checkpoint passed) and M4 (the player's package) built and waiting for the user's Windows machine, M3 (the image, the release workflow) for the first release, which waits for the user's hand test of the client on a server (built: TCP/IP); all tried on GitHub's machines, nothing is published |
 | [E18](docs/epics/E18-extensions.md) | HotA and WoG playable together: the extension shape (ranking, game options, switches, counts) | shared, then the owning lanes | `██████████` done | 2026-12-01 (ADR-0031; the counts' fixes in the lanes' inboxes) |
 | [E35](docs/epics/E35-wog.md) | WoG's content: In the Wake of Gods as a `wog` pack set, its scripts ported natively | wog, then the domain lanes | `█████░░░░░` 1/2 I | I1 closed (the catalogue, the diff, the survey, the oracle ERA 2.304, the ADR draft; the cut, WOG-Q5); I2 (the `wog` pack and the options) refined, 3–14 cut (ERA's layer, the core, the options, the computer player, the clients, the generator, WoG with HotA); E18's shape folded in; I2 started with T2a, the lane's paths and the readers (WOG-Q6), the rest after the base game |
 | [E34](docs/epics/E34-hota.md) | HotA's content: Horn of the Abyss 1.8.1 as its own edition | hota, then the domain lanes | `█████░░░░░` 1/2 M | M1 closed (the reading, the survey, the harness under HotA); M2 (the `hota` pack) refined, M3–M7 sketched; the building after the base game and E18 (HotA and WoG together) |

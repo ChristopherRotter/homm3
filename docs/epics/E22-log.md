@@ -916,3 +916,162 @@ yet", was no longer true. Looked at in the code, tried from the two packages, th
   xtask's checks, `test-archive.py` for both archives, `try-archive.sh`, `try-client.py`. Not here: `try-service.sh` (it
   needs systemd), the Windows archives (GitHub's `package.yml` does both), the engine's own suites (no Rust line changed).
 - **SRV-Q47's condition is not called met here**: that is the user's, after the hand test (M4 T6, step 6).
+
+## The name (2026-12-28, `e22-hommage`)
+
+The user: "Take HoMMage" (Q2, with the criterion and the refused names). Renamed at once, since it is free before the
+first release and costs players and hosts something after it. `HoMMage` in texts and titles, `hommage` in identifiers,
+"an unofficial rules engine for Heroes III" with it: the window's title, the desktop entry, Windows' description, the
+copyright line, the release's title, the head of each README.
+
+| What | Before | Now |
+|---|---|---|
+| the links | `h3://` | `hommage://` (letters only) |
+| the desktop entry; its mark | `homm3-h3-link.desktop`; `X-Homm3-Link=1` | `hommage-link.desktop`; `X-HoMMage-Link=1` |
+| the user's folder of the system | `homm3` | `hommage` |
+| the client's program, archive | `h3-client`, `homm3-client-<v>-<target>` | `hommage`, `hommage-client-<v>-<target>` |
+| the server's program, archive | `h3-server`, `homm3-server-<v>-<target>` | `hommage-server`, `hommage-server-<v>-<target>` |
+| the source; the image, its archive and compose folder | `homm3-…` | `hommage-<v>-source`; `hommage-server`, `hommage-server-<v>-image`, `…-compose` |
+| the service, its user, its folders | `h3-server.service`, `/opt/h3-server`, `/var/lib/h3-server` | `hommage-server.service`, `/opt/hommage-server`, `/var/lib/hommage-server` |
+| the copyright line | the authors of homm3 | the authors of HoMMage |
+
+- **The programs' names** (decision 16, *provisional*): cargo's stay, the archive's scripts name the file, and a program
+  calls itself by its own file's name (`program()` in both `version.rs`; without `.exe`, whatever its case). A test starts
+  the server's program as `hommage-server` and reads its usage, version and an error; the client's trial
+  (`packaging/try-client.py`) reads the packed one's. A text for a checkout's reader
+  (code comments, the lanes' docs) says `h3-client` and `h3-server` as before.
+- **The registered link's command on Windows** is told from another program's by this program's own file name too, so a
+  client renamed by its player still finds and removes its own.
+- **Nothing moves the old folder, link or desktop entry**: nothing was released. Who tried a build before this day has
+  `homm3` in their system's folder, and takes the old link back with that build's `unregister-link`.
+- **The window's title** is the project's name and line; the map client's kits find the window by `HoMMage`
+  (`H3PLAY_TITLE`).
+
+**Left as it was, on purpose:**
+
+- *The repository* `ChristopherRotter/homm3` and every address with it (the downloads' check, the image's labels, the
+  packages' texts, `SOURCE.txt`): the user's own step.
+- *The crates' prefix, cargo's packages and programs*, thread and test folder names, the tools for building
+  (`h3-view`, `h3-map-view`, `h3-server-bench`, `h3-server-journals`).
+- *The environment variables* `H3_INSTALL`, `H3_PLAYER_DIR` (both in the player's `README.txt` and the client's help),
+  `H3_CLIENTS_DIR`, `H3_BUILD_COMMIT`: the harness, the kits and the gates set them.
+- *What is on the wire*: the server's name in its greeting and card (`h3_server::server_name`, `h3-server <version>`),
+  the clients' in their hello (`h3-client`, `h3-view <version>`, `h3-map-view <version>`, `h3-server card`). For people
+  to read; nothing compares them, so they could change with any release.
+- *What is in a file*: `by` in the first line of `players.log` and of a ladder's log, `program` in a backup's manifest
+  (`h3-server <version>`; told when a file is newer than the build, never compared; golden texts of the tests and the
+  upgrade test's fixture hold them); **the first line of the client's saves** (`# A saved game of the h3-view shell`, `# A saved
+  network game of the h3-client shell`), by which a save is known: changed, every save before it is none.
+- *What is signed or derived*: the strings `h3-login-v1`, `h3-rekey-v1`, `h3-welcome-v1`, `h3-card-v1`, `h3-list-v1`
+  (`h3-protocol`'s `account.rs`), part of every signature, and `h3-account-v1:`, the salt of an account's key: a rename
+  breaks every client, list and pinned card, the last one every account.
+
+*Checked* at c1cbbe4b8: `h3-server`'s tests and clippy, `clients/scripts/check.sh` but for its coverage (in the crates
+under the gate only a comment of the settings file changed), clippy for the clients' Windows code, the packaging's tests,
+xtask's five checks, `names.sh`. The server's archive for x86_64 Linux built and tried (`try-archive.sh`), the client's
+for Windows built and tried under Wine (`try-client.py`; `register-link`, `open`, `unregister-link` with what they leave
+in its registry), the source archive packed. Not here: the image, compose and the service (no docker daemon, no systemd:
+`package.yml` does them), the Linux client's archive, `release.yml`, a real Windows, a desktop, the window with the game.
+
+## M4 T8 — The first start asks; the copy, the update, the install's own files (2026-12-28, `e22-first-start`)
+
+**The user started the Windows client package on 2026-12-28**: it started at once, and a single game was played (a bug
+found there is in the map-client lane's inbox). What was missing, in the user's words: "it did not ask me for my
+installation path, nor did it offer to copy the assets into the local directory (preventing accidental manipulation or
+deletion in the future)." It did not ask because it had found the game by itself, which it told on the console alone.
+
+Asked for in three steps on the same day, each changing the one before; the words are in the epic, M4 T8:
+
+1. The questions before the window, and a copy: first planned for a folder of the user's (`%LOCALAPPDATA%`).
+2. The copy in the program's own folder, in plain sight, and before it "update an older install, or a new one?".
+   *Read so (provisional)*: an older install of this program. The original is never patched.
+3. Settings and saves in the install too. This replaces the rule of T1 (E28 M1 T1): all of the player's files in the
+   user's own folder, because an update was then "unpack anew and delete the old folder". With an update of its own
+   the program leaves them where they are, so the reason is gone.
+
+How it is built: `clients/README.md`, "The player's program, its folders and its package". Why so:
+
+- **The guard has no exception for the copy.** `writes` knows an installation by `Data/H3bitmap.lod`. The copy's archive
+  of that name is written under another and renamed as the very last step, so the folder is open while it is made and
+  closed from then on, by the same rule as every other. A target in an installation, by a link or by name, is refused
+  before the first byte; so is a source inside the target. Tested, each with the installation's files compared before
+  and after. The install's folder itself stays writable: `game` lies below it, not above.
+- **What the client reads was taken from its code**, and a test reads the code again: a file of the original's opened
+  somewhere new, and not in the copy, fails.
+- **The manifest** (`FILES.txt`, written by `archive-client.sh`, compared with the archive by `test-archive.py`) names the
+  program's file too: the project gets another name, and an update must replace `h3-client.exe` by one called otherwise.
+  The first line, not the program's name, says what the folder is. A name that is not at the top or under `data/`, or that
+  is one of the player's files, makes the whole list refused.
+- **An update** stages the new files beside the old, moves the old aside, puts the new in place and the list last: until
+  the list is there the next start, or the next update, puts the old ones back.
+- **What stays in the user's own folder** is what is secret. **Found on the way:** the file of a server's game
+  (`<name>.GM<n>`) holds the key to that save, so whoever has it can load it. Those files therefore stay in `games` there,
+  apart from this machine's saves in `saves`; the lists show both. Whether they should lie with the others is a question
+  to the user.
+- **A person is there** when standard input is a terminal and the driver is not `dummy`. So from a Linux desktop's icon
+  nothing is asked, and it goes on as before.
+
+**Found by trying it** (the packages under Wine 9, the Linux program under Xvfb):
+
+- On a full disk the broken-off copy could not be removed: its finished files are read-only already, and Windows does not
+  remove those on a drive of an older format. The mark is taken off first now, for the copy's own files alone. The first
+  form of that fix would have taken the guard's refusal for the system's and then unmarked a file *of the installation*;
+  seen on reading it again, before it ran; a test holds it.
+- An update rolled back and stopped once more, while its staged files were being removed, would have taken an old file,
+  back at its place, for a new one and removed it. The staged list goes first now, right after the old files are back.
+- Two starts of Wine in two mount namespaces have two servers and see no lock of each other: "the program runs just now"
+  can only be tried in one.
+
+**An independent review** of c5b63133f found no way into the original's folder, and ten faults around the update and the
+texts, all fixed, each with a test that fails without the fix (taken out once each to see it):
+
+1. *A folder called one to delete* that was the player's: the package unpacked straight into Heroes III, or among the
+   downloads. Said now only when nothing but the package's files is in it, outside an installation.
+2. *An update broken off could not be taken up*: the check for a whole install came before the putting right. Turned
+   round, and tried by new starts at every moment (each move, each removal), with the program's name the same and another.
+   An empty folder of the new version's was left at one of them.
+3. *A file a virus scanner takes away* gave a success without a program, or the old program lost. A move from the staged
+   files fails when there is none; an old file is never taken for a new one; what is lost is named. What is done is told
+   by the new list kept in the work's own file, no longer by a staged file being gone.
+4. *Windows' sharing violation* (32, 33) was not waited for, only "denied": both are, for renames and removals.
+5. *Settings and saves of before the install* were gone from view: copied into it when it is set up, and told.
+6. *A renamed program, a list that is missing* went on with the user's folder without a word: the name does not matter
+   any more, the rest stops the start with the reason.
+7. *`$H3_PLAYER_DIR` and a start in the install's own folder* mixed the two: the variable moves all of the files.
+8. *A copy that lost one file* was cleared by the question alone, the player's own maps with it: only "Copy" clears, only
+   what the copy's own list names, and nothing when anything else is there. Not mended in place: the archive that tells
+   an installation is in it, so mending needs a way around the guard, and that way would lead into an installation the
+   copy's file was moved to.
+9. *"Go on" at every start* of an install that cannot be written: kept, in the user's own folder.
+10. *A file of the player's with the name of a new one* was replaced: the update stops and names it.
+
+**The second look** at those fixes found five smaller gaps, fixed on 2026-12-29, each with a test that fails without it:
+
+- *An archive unpacked by hand over an update broken off* was refused for ever. The old version's: what is the same is
+  kept, what is not gives way, and the start there goes on. The new version's or a third one's: that version stays, and
+  what is left of the others goes. For this the work's own file has both lists: the old one's may be written over by then.
+- *A map whose name is no text* blocked a copy broken off, as one side of the comparison was lossy. Both are now, and two
+  maps of one lossy name are told apart by their number and lengths. A line's end in a name did the same.
+- *Saves of a time in which the install could not be written* stayed out of view after it: copied in once, told, and the
+  yes taken back. A save of a name that the install has already is left where it is, and named.
+- *The update's lists were found behind an exact sentence.* By their own first line now. For every file that a later
+  version must read (`FILES.txt`, `install.txt`, the two lists of installs, the work's and the copy's own files) a test
+  holds the text of 0.1.0 word for word, so that no later edit of a constant goes unseen.
+- *A program the player renamed* stayed as the old version unsaid: told after the update with the program to start, the
+  links follow, and the update is refused while it runs.
+
+And a settings file or a save written over waits for a program that has it open, as the other renames do.
+
+**Seen under Wine**, with an invented installation (four archives that hold nothing): the three questions; a wrong folder
+told and asked again; the copy; a second start without a question; the update of 0.1.0 (`h3-client.exe`) by 0.2.0
+(`hommage.exe`, the same program under another name), the player's files and the copy the same bytes after it, the
+updated one started; an update refused while the old one runs; the links following it; the package unpacked into the
+game's folder, nothing written there; the copy deleted by Windows' `rd`. **Once more after the review and the rename**,
+with two whole packages, 0.1.0 and the same source as 0.2.0: twelve updates killed while they staged and ten between
+their moves or removals, each finished by the next start with the player's files and the copy the same bytes (one of them
+through the dialogs: the new start proposes the half-updated install and puts it right before it asks); a file held for
+1.5 s without sharing waited for, one held for good an error with the old version whole; a full disk told, and the copy
+made once there was room; settings and a save of before brought in, `accounts.txt` not. **On Linux**: the questions in SDL's own box, in
+the console without a display, none with nobody there. **Not seen:** a real Windows, its own look of the dialogs and its
+Explorer; zenity and the portal's folder dialog (the container that builds the Linux package has no D-Bus headers, so it
+knows zenity alone; without it the console asks); the game itself from a copy, since no original files were here.

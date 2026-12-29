@@ -1,6 +1,7 @@
-//! `h3-server`: hosts the engine's games for untrusted clients over WebSocket (E16, ADR-0018). The
-//! I/O shell around `h3-protocol`'s sans-I/O core: sockets, clock, OS randomness, files,
-//! configuration and the bot seats. M2: the games clients create from the server's offers.
+//! `h3-server` (`hommage-server` in a release): hosts the engine's games for untrusted clients over
+//! WebSocket (E16, ADR-0018). The I/O shell around `h3-protocol`'s sans-I/O core: sockets, clock, OS
+//! randomness, files, configuration and the bot seats. M2: the games clients create from the
+//! server's offers.
 //!
 //! - [`config`]: the TOML configuration (server, content, limits, the offers, the maps);
 //! - [`game`]: the offers, compiled at start; a game prepared from an offer with secrets from the
@@ -52,6 +53,13 @@ use tokio::net::TcpListener;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
+/// A line of the log, standard error's, after the program's name: `say!("game {game} restored")`.
+macro_rules! say {
+    ($($words:tt)*) => {
+        eprintln!("{}: {}", $crate::program(), format_args!($($words)*))
+    };
+}
+
 mod accounts;
 mod address;
 mod archive;
@@ -97,7 +105,7 @@ pub use ladders::LADDER_LOG_FORMAT_VERSION;
 pub use lists::{list_key, sign_list};
 pub use players::PLAYER_LOG_FORMAT_VERSION;
 use registry::Registry;
-pub use version::{LEGAL_NOTICE, commit, version};
+pub use version::{LEGAL_NOTICE, commit, program, version};
 
 /// Why the server does not start.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -229,27 +237,27 @@ impl Running {
                 let waited = registry.to_end();
                 (waited, registry.in_play().saturating_sub(waited))
             };
-            eprintln!(
-                "h3-server: draining: no new game; it stops once {waited} waiting and running \
+            say!(
+                "draining: no new game; it stops once {waited} waiting and running \
                  games ended; a second signal stops it now"
             );
             if whole > 0 {
-                eprintln!(
-                    "h3-server: the drain does not wait for {whole} running whole games: the next \
+                say!(
+                    "the drain does not wait for {whole} running whole games: the next \
                      start restores them"
                 );
             }
             tokio::select! {
-                () = self.drained() => eprintln!("h3-server: drained"),
+                () = self.drained() => say!("drained"),
                 _ = asked() => {}
             }
         }
-        eprintln!(
-            "h3-server: stopping: {} games in play; the running ones go on at the next start",
+        say!(
+            "stopping: {} games in play; the running ones go on at the next start",
             self.in_play()
         );
         self.shutdown().await;
-        eprintln!("h3-server: stopped");
+        say!("stopped");
     }
 
     /// The ladder `ladder`'s current season (E16 M4 T1), if the server has it.
@@ -291,7 +299,8 @@ impl Running {
     }
 }
 
-/// The server program's name in the welcome: its version alone, no commit ([`version()`] names it).
+/// The server program's name in the welcome and in what it stores: the crate's, whatever its file is
+/// called ([`program()`]), and its version alone, no commit ([`version()`] names it).
 pub fn server_name() -> String {
     format!("h3-server {}", env!("CARGO_PKG_VERSION"))
 }
@@ -329,7 +338,7 @@ pub(crate) async fn launch(
         .local_addr()
         .map_err(|e| Error(format!("bind {}: {e}", config.server.bind)))?;
     for note in notes(config, address) {
-        eprintln!("h3-server: {note}");
+        say!("{note}");
     }
     let opened = open::open(config, roots, &open::Opener::start())
         .map_err(|faults| Unstarted::lasting(open::first(faults)))?;
@@ -593,7 +602,7 @@ fn lock(data: &Path) -> Result<File, Unstarted> {
         let meant = match e.kind() {
             io::ErrorKind::ReadOnlyFilesystem => {
                 "`data` in the configuration names a directory the server cannot write to; the \
-                 systemd service writes to \"/var/lib/h3-server\" alone"
+                 systemd service writes to \"/var/lib/hommage-server\" alone"
             }
             io::ErrorKind::PermissionDenied => {
                 "`data` in the configuration names a directory that this user cannot write to: \

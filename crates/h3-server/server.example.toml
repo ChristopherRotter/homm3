@@ -1,8 +1,8 @@
-# An example configuration for `h3-server` on invented creatures: battles against players and the
-# bot, and every setting with its meaning, at its default unless the example needs another. Relative
-# paths are taken from this file's directory. In a download this is `example.toml`:
+# An example configuration for `hommage-server` on invented creatures: battles against players and
+# the bot, and every setting with its meaning, at its default unless the example needs another.
+# Relative paths are taken from this file's directory. In a download this is `example.toml`:
 #
-#   ./h3-server example.toml
+#   ./hommage-server example.toml
 #
 # In a checkout, from the repository's root:
 #
@@ -34,7 +34,7 @@ depth = 2                       # cards relayed: 1 the peers', 2 also those they
 cards = 200                     # the most cards relayed, the nearer first (1 to 1000)
 
 # [[peer]]                      # a server this one vouches for: its card names it, relays its card
-# key = "…"                     # its public key, 64 hex digits (the `key` of its `h3-server card`)
+# key = "…"                     # its public key, 64 hex digits (the `key` of its `hommage-server card`)
 # address = "wss://h3.example.net"   # where its card is fetched: wss:// (TLS) or ws:// (a LAN)
 
 [content]
