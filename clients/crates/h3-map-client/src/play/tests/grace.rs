@@ -186,6 +186,8 @@ fn each_side_s_time_and_the_turn_s_after_the_battle_wait_for_the_screens() {
     red.begun(Begun::Map);
     std::thread::sleep(Duration::from_millis(50));
     assert_eq!(words(&host).len(), 3);
+    // The defender's battle was on Red's turn: its own turn's start later that day is no battle's end.
+    assert_eq!((red.kept.fought, defender.kept.fought), (Some(1), None));
 }
 
 #[test]
