@@ -10,7 +10,7 @@
 #
 # The points are the original's with the anchor of what they stand on (h3shell.py, STEPS). A `shot`
 # is the whole screen; a `box` one window of it, whose digest is the same at every size when HD only
-# moves it. The masks are what E29 M3 builds and the survey names: hd-shell's 4 x 4 mark (HD-83), a
+# moves it (so it is taken before the side panel's mask, which can reach under a window). The masks are what E29 M3 builds and the survey names: hd-shell's 4 x 4 mark (HD-83), a
 # letter's pixel (HD-66), the hero screen's third button (HD-29), specialty (HD-82) and banner
 # (HD-65), the system options' sixth box (HD-22) and chosen speed (HD-65), and from 664 lines on the
 # side panel's four new buttons (HD-14); and the heroes' flags, whose phase each load draws.
@@ -75,16 +75,17 @@ steps = [
   "move:c400,560", "step:3000:100", "click:c643,75", "step:500", "click:c643,75", "step:1000",
   "click:c553,479", "click:c528,518", "step:500", "click:c382,145", "step:200", "click-wait:c497,553:3000",
   "step:50", "step:50", "step:50", "step:50", "move:r700,560", "step:500:50", "move:r701,560", "step:500:50",
-  "click:r641,220", "move:c700,560", "step:1000:50", "tall:mask:r679,228,743,292",
-  "mask:c435,437,654,473", "mask:c132,192,186,227", "mask:c669,14,744,79", "shot:hero", "box:hero-box:c64,7,736,593", "unmask", "key:Escape", "step:500",
-  "key:c", "step:1500:50", "tall:mask:r679,228,743,292", "shot:book", "key:Escape", "step:1500:50",
-  "mask:c405,271,608,295", "mask:c235,133,281,165", "key:o", "step:500", "shot:system", "box:system-box:c159,56,640,543", "unmask", "key:Escape", "step:500",
-  "tall:mask:r679,228,743,292", "key:k", "step:1000:50", "shot:kingdom", "box:kingdom-box:c0,0,800,600",
+  "click:r641,220", "move:c700,560", "step:1000:50",
+  "mask:c435,437,654,473", "mask:c132,192,186,227", "mask:c669,14,744,79", "box:hero-box:c64,7,736,593", "tall:mask:r679,228,743,292", "shot:hero", "unmask", "key:Escape", "step:500",
+  "key:c", "step:1500:50", "tall:mask:r679,228,743,292", "shot:book", "unmask", "key:Escape", "step:1500:50",
+  "key:o", "step:500",
+  "mask:c405,271,608,295", "mask:c235,133,281,165", "box:system-box:c159,56,640,543", "tall:mask:r679,228,743,292", "shot:system", "unmask", "key:Escape", "step:500",
+  "key:k", "step:1000:50", "box:kingdom-box:c0,0,800,600", "tall:mask:r679,228,743,292", "shot:kingdom",
 ]
 
 [[recipe]]
 id = "hd-town"
-what = "HD-8, HD-9: the town screen over the darkened map, the Thieves' Guild (G, HD-27), the Tavern, Recruit All (HD-36)"
+what = "HD-8, HD-9, HD-81: the town screen over the darkened map, the Thieves' Guild from its Tavern"
 exe = "_HD3_Data\\Heroes3.exe"
 sizes = ["800x600", "1024x768", "1180x664", "1920x1080"]
 map_situation = "hd.toml"
@@ -92,8 +93,10 @@ steps = [
   "move:c400,560", "step:3000:100", "click:c643,75", "step:500", "click:c643,75", "step:1000",
   "click:c553,479", "click:c528,518", "step:500", "click:c382,145", "step:200", "click-wait:c497,553:3000",
   "step:50", "step:50", "step:50", "step:50", "move:r700,560", "step:500:50", "move:r701,560", "step:500:50",
-  "click:r771,222", "step:300", "click:r771,222", "move:c448,216", "step:2000:50", "tall:mask:r679,228,743,292", "shot:town", "box:town-box:c0,0,800,600",
-  "click:c28,293", "move:c448,560", "step:1000:50", "key:t", "step:500", "shot:guild", "box:guild-box:g0,0,800,600",
+  "click:r771,222", "step:300", "click:r771,222", "move:c448,216", "step:2000:50",
+  "box:town-box:c0,0,800,600", "tall:mask:r679,228,743,292", "shot:town", "unmask",
+  "click:c28,293", "move:c448,560", "step:1000:50", "key:t", "step:500", "move:g448,560",
+  "box:guild-box:g0,0,800,600", "tall:mask:r679,228,743,292", "shot:guild",
 ]
 
 [[recipe]]

@@ -78,9 +78,10 @@ same stuck screen, found and replaced by M2 T2; `clients/capture/README.md`, "HD
 
 ## M2 — The layouts (refined 2026-12-29)
 
-Scope: HD-1 to HD-13. The client at any size from 800 × 600 to 4000 × 4000, each screen where HD puts it; 800 × 600 stays
+Scope: HD-1 to HD-13 and HD-81. The client at any size from 800 × 600 to 4000 × 4000, each screen where HD puts it; 800 × 600 stays
 the default and **bit-identical** (every kept digest of `drawn` the same after each task). None of HD's extras yet: a button,
-list or panel row that only an extra fills (HD-14's buttons, the queue) stays empty or away, masked in the comparison. A
+list or panel row that only an extra fills (HD-14's buttons, the queue) stays empty or away: the recordings have HD's extras off where
+HD has a switch, the others masked. A
 layout option is the client's own setting, never a game's. *Sounds:* none new; a screen moved keeps its presses.
 
 - **T1 — The size a value** (client; foundation). The frame's width and height a value from the settings (`[screen]`, a
@@ -93,13 +94,16 @@ layout option is the client's own setting, never a game's. *Sounds:* none new; a
   size: the survey's §3.1. *Left to T1:* `drawn` gives the viewer a recipe's `size` (`drawn_command` leaves the others out until then).
 - **T3 — The full-screen class** (client): HD-2, the frame and the leather behind the menus, the scenario screen, campaign,
   loading, scores, credits, clips; the windows' frame line and shadow (HD-7's look, a piece both lanes use) and the darkened map
-  behind a screen (HD-8, HD-10's look). *Depends on:* T1, T2.
-- **T4 — The battle** (client): HD-10, HD-11: the window at its place, from 664 lines the two-row panel with the hint line,
-  the log above it. *Depends on:* T3.
+  behind a screen (HD-8, HD-10's look). *Mind:* the scenario screen has a place of its own, at 800 × 600 too (survey §3): there ours stays
+  the original's. *Depends on:* T1, T2.
+- **T4 — The battle** (client): HD-10, HD-11: the window at its place, from 664 lines the original's row of buttons and the log with the
+  hint line under it (800 × 622); no fade at its opening on a larger screen (400 ms, survey §3). The two-row panel comes with
+  the queue alone (HD-45: M3), so it is M3's. *Depends on:* T3.
 - **T5 — The adventure screen** (map-client): HD-3 to HD-6, HD-13: the grown view and frame, the resource bar, from 664 lines
-  the long lists and the two-column buttons, the view of the world, the puzzle's view. *Depends on:* T3.
+  the long lists and the two-column buttons, the view of the world, the puzzle's window and view, the minimap's box. *Depends on:* T3.
 - **T6 — The windows over the map** (map-client): HD-7 to HD-9: town, hero, exchange (its small form; the large one is
-  HD-31, M3), kingdom, Thieves' Guild, dialogs. *Depends on:* T3; beside T4 and T5.
+  HD-31, M3), kingdom, Thieves' Guild, dialogs; on a larger screen their resource bar above the hint line, no date (HD-81).
+  *Depends on:* T3; beside T4 and T5.
 - **T7 — HD's art when it is there** (client): the HD installation's folder in the settings, its `.bmp` pictures read, never
   written; without it the pieces cut from the original's (decision 3). *Depends on:* T3 to T6.
 - **T8 — The closure:** a fresh reviewer agent, a hand-test kit at the user's 1180 × 664, the checkpoint, M3 refined.
@@ -109,10 +113,10 @@ unchanged.
 
 ## M3 and M4 — Sketched
 
-- **M3 — The interface extras** (survey §2.2 to §2.6, class X: 55 entries), each an option of the client, off reproducing the
-  original; by lane and screen: the battle (HD-45 to HD-54, HD-77), the shell and files (HD-55 to HD-64), the adventure screen (HD-14 to
+- **M3 — The interface extras** (survey §2.2 to §2.6, class X: 56 entries), each an option of the client, off reproducing the
+  original; by lane and screen: the battle (HD-45 to HD-54, HD-77; the two-row panel with the queue), the shell and files (HD-55 to HD-64, HD-84), the adventure screen (HD-14 to
   HD-25, HD-78 to HD-80), army and artifacts (HD-26 to HD-31, HD-44), town and dialogs (HD-32 to HD-42), the corrected assets
-  (HD-43, HD-65, HD-66). The place in the options for `wait_for_sounds` (HD-70).
+  (HD-43, HD-65, HD-66, HD-82). The place in the options for `wait_for_sounds` (HD-70).
 - **M4 — The rules as options** (decision 11), built by the engine's lanes from their inboxes (adventure HR-13, town HR-15 and
   HR-16, rmg HR-17), then offered by the client: a game's setup, the Tavern's button, the templates and
   roads of the random map's setup (HD-57, whose screen is M3's).

@@ -3376,7 +3376,7 @@ digests in `shell/kept/hd.txt`), each at four sizes, one size a call and a displ
 clients/capture/hd-setup.sh
 (cd clients && cargo build --release -p h3-client -p h3-battle-client -p h3-map-client)   # the recipes' own maps, the viewer
 export H3_RUN=$PWD/original-data/hd/wine WINEPREFIX=~/.wine-hd H3_EXE='_HD3_Data\Heroes3.exe'
-for s in 800x600:95 1024x768:96 1180x664:94 1920x1080:93; do      # about 8 minutes a size, each recipe twice
+for s in 800x600:95 1024x768:96 1180x664:94 1920x1080:93; do      # about 6 minutes a size, each recipe twice
     H3_SIZE=${s%:*} H3_DISPLAY=:${s#*:} python3 clients/capture/h3shell.py run --group hd [--record]
 done
 env -u H3_EXE python3 clients/capture/h3shell.py drawn --group hd [--record]   # ours, no Wine: 800 x 600 until E29 M2 T1
@@ -3392,7 +3392,7 @@ env -u H3_EXE python3 clients/capture/h3shell.py drawn --group hd [--record]   #
 - **800 x 600 too:** there HD shows what it changes besides the size (its bars' art, the scenario screen's place), and the
   viewer compares today. **To tell HD's change from a fault of ours,** play the same recipe on the original: a copy of it
   without `exe`, `sizes = ["800x600"]`, in a scratch group (never committed), in the GOG instance. T2 did: ours is the original
-  to the pixel in every window of the group (E24's Kingdom Overview and puzzle on its branch), and four faults of ours came out.
+  to the pixel in every window ours has but for four faults, which came out this way.
 - **`shot` and `box`:** a `shot` is the whole screen, for the layouts; a `box` one window of it, whose digest is the same at every
   size where HD only moves the window (`test_h3shell.py` holds that), so a layout task can check a window before the map behind it.
 - **The recipes' own map** (`map_situation = "hd.toml"`, `shell/maps/`; a map situation as the map client's, written by

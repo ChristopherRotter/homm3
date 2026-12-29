@@ -1,10 +1,11 @@
 # E29 M2 T2: the HD recipes' map (h3shell.py, `map_situation`), written by `h3-map-view situation`:
-# every hero, town and army given, so that the same screens show in HD's copy of SoD 3.2 and in our
-# play, whatever each draws at the start; no water, river or animated object, whose phases differ.
-# Red's Castle Ashford (a fort, a Tavern, a Marketplace, a Mage Guild) with its Knight two tiles
-# south of the gate and its Ranger beside him (the exchange screen), a Redwood Observatory west of
-# them (the grown view explored: 20 tiles around). The heroes stand 20 tiles from the west edge, so
-# that 1920 x 1080 shows the map's border and 1024 x 768 does not. Blue far off.
+# every hero, town and army given and every treasure artifact banned but one, so that the Artifact
+# bonus the recipes choose is that one: the same screens show in HD's copy of SoD 3.2, in the
+# original and in our play, whatever each draws at the start. No water, river or animated object,
+# whose phases differ. Red's Castle Ashford (its fort and Tavern) with its Knight three tiles south
+# of the gate and its Ranger beside him (the exchange screen), a Redwood Observatory west of them
+# (the grown view explored, 20 tiles around). The heroes stand 20 tiles from the west edge, so that
+# 1920 x 1080 shows the map's border and 1024 x 768 does not. Blue far off.
 size = 72
 terrain = "grass"
 patches = [
