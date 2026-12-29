@@ -107,7 +107,9 @@ use link::Refused;
 pub use h3_protocol::wire::game::{EndReason, GameResult, Score};
 
 /// The host's dialogs over the map (E27 M5 T1b, decision 79): `crate::dialogs`' API.
-pub use crate::dialogs::{Closed, Dialog, Dialogs, Graphics, Input, Settings, Sounds, Written};
+pub use crate::dialogs::{
+    Closed, Dialog, Dialogs, Graphics, Input, Settings, Sounds, Standing, Written,
+};
 
 /// A game the shell began (its `begin::Game`, by the client lane's own type): what play needs of
 /// it.
@@ -602,6 +604,14 @@ pub(crate) trait Hosting {
     /// The setup Restart begins again from; none: no Restart here.
     fn restart_of(&self, game: Option<&Game>) -> Option<GameSetup>;
 
+    /// The game `game` (this one so far) as its host holds it, for Save (E24 L2); none for a server's.
+    ///
+    /// # Errors
+    /// [`HotSeat::standing`]'s.
+    fn standing_of(&self, _game: &Game) -> Result<Option<Standing>, String> {
+        Ok(None)
+    }
+
     /// The game here for a read of it no frame tells (E24 L2, [`HotSeat::here`]: the computers'
     /// thread gives it back); a server's always is.
     ///
@@ -750,6 +760,10 @@ impl Hosting for HotSeat<'_> {
 
     fn restart_of(&self, game: Option<&Game>) -> Option<GameSetup> {
         game.map(|game| self.restarted(game))
+    }
+
+    fn standing_of(&self, game: &Game) -> Result<Option<Standing>, String> {
+        self.standing(game).map(Some)
     }
 
     fn at_rest(&mut self) -> Result<(), String> {
@@ -1934,11 +1948,18 @@ where
                 })
             }
         };
+        let standing = match &game {
+            Some(game) => self.hot.standing_of(game)?,
+            None => None,
+        };
         let colour = self.colour;
         let (dialogs, read) = self.split();
         let dialogs = dialogs.ok_or("no dialogs are lent")?;
         let dialog = match (game, online.flatten()) {
-            (Some(game), _) => dialogs.save(&game, colour, now)?,
+            (Some(game), _) => match standing {
+                Some(standing) => dialogs.save_standing(&game, standing, colour, now)?,
+                None => dialogs.save(&game, colour, now)?,
+            },
             (None, Some(humans)) => dialogs.save_online(humans, colour, now)?,
             (None, None) => return Err("the game's rules keep no saves".to_owned()),
         };

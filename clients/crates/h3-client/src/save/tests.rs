@@ -542,6 +542,27 @@ fn a_loaded_game_s_computers_go_on_as_the_saved_one_s() {
         assert!(at_save.played.len() > 12, "the computer plays its turns");
         assert_eq!(at_save.computers.memories.len(), 1);
         let recorded = recorded(&at_save, &install, &rules).unwrap();
+        // As play's Save has it (the host's own journal and state, no command run again): the same.
+        let held = hot.standing(&at_save).unwrap();
+        let held = standing(&at_save, held, &install).unwrap();
+        assert_eq!(
+            (
+                &held.replay.commands,
+                held.replay.final_hash,
+                &held.replay.map
+            ),
+            (
+                &recorded.replay.commands,
+                recorded.replay.final_hash,
+                &recorded.replay.map
+            )
+        );
+        assert_eq!((held.file, held.state), (recorded.file, recorded.state));
+        let recorded = Recorded {
+            replay: held.replay,
+            state: hot.standing(&at_save).unwrap().state,
+            file: DUEL.to_owned(),
+        };
         let save = recorded.save("Day five", &at_save, (game.bonuses, game.handicaps));
         let save = Save::read(&save.write().unwrap()).unwrap();
         assert_eq!(save.computers, at_save.computers);

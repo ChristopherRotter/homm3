@@ -765,6 +765,14 @@ impl HotSeat<'_> {
         self.host.saved(game)
     }
 
+    /// The game as it stands, for Save (the host's, [`Local::standing`]; E24 L2).
+    ///
+    /// # Errors
+    /// [`HotSeat::replay`]'s.
+    pub fn standing(&self, game: &Game) -> Result<crate::dialogs::Standing, String> {
+        self.host.standing(game)
+    }
+
     /// The battles the computers began against the humans here fought out by Auto Combat, the
     /// level-ups after them by their defaults, the computers' turns going on (E24 L2: a game with
     /// no window, `h3-map-view play --turns`); how many.

@@ -527,6 +527,18 @@ impl<'r> Local<'r> {
             final_hash: state.state_hash(),
         })
     }
+    /// The game as it stands, for Save ([`crate::dialogs::Standing`]).
+    ///
+    /// # Errors
+    /// [`Local::replay`]'s.
+    pub fn standing(&self, game: &Game) -> Result<crate::dialogs::Standing, String> {
+        let state = self.table.as_ref().ok_or(AWAY)?.session.state().clone();
+        Ok(crate::dialogs::Standing {
+            replay: self.replay(game)?,
+            state,
+        })
+    }
+
     /// `player`'s first open decision answered with the engine's default ([`Table::answer_default`]).
     ///
     /// # Errors
