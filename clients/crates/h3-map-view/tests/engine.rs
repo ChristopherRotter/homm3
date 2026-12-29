@@ -1431,6 +1431,7 @@ fn view_of<'a>(g: &Game, o: &'a mut GameObservation, index: usize) -> &'a mut Ob
 /// amounts and a School left what it offered; a guards' question declined shows as play's, its answer
 /// nothing, and a record without the decision nothing.
 fn a_record_s_decision_tells_what_was_not_taken(bare: &engine::Visit) {
+    use h3_map_view::asks::Ask;
     use h3_map_view::engine::visits::{self, Answered, Told};
     use h3_protocol::wire::game::{
         Answer, ChestChoice, Choice, ChoiceKind, Consent, Decision, Offer, OfferKind, Pos,
