@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use h3_contracts::PlayerId;
 use h3_protocol::session::ConnId;
-use h3_protocol::session::game::GameEntry;
+use h3_protocol::session::game::{GameEntry, GameSession};
 use h3_protocol::wire::game::GameReject;
 use h3_protocol::wire::save::{AUTOSAVE, SavedGame};
 use h3_protocol::wire::setup::MapSummary;
@@ -97,29 +97,43 @@ pub(super) fn lobby(
     None
 }
 
+/// The game each `new` begins, gone on from a save's `lines` (the journal's its state is made of) by
+/// its `humans`, as `h3-server` makes the loaded game: the lines re-run, every seat free, the new
+/// game's journal re-run with its last round told into the records (E24 L8b); its journal too.
+pub(super) fn continued(
+    new: impl Fn() -> GameSession<'static>,
+    mut lines: Vec<GameEntry>,
+    humans: &[PlayerId],
+) -> (GameSession<'static>, Vec<GameEntry>) {
+    let carries = |entry: &GameEntry| {
+        matches!(
+            entry,
+            GameEntry::Command(..)
+                | GameEntry::Numbered(..)
+                | GameEntry::Checkpoint(_)
+                | GameEntry::Memory(..)
+        )
+    };
+    lines.retain(carries);
+    let mut session = new().reopened(&lines).unwrap();
+    session.drain_entries().for_each(drop);
+    let mut session = session.loaded(humans).unwrap();
+    lines.extend(session.drain_entries());
+    let mut session = new().reopened_told(&lines).unwrap();
+    session.drain_entries().for_each(drop);
+    (session, lines)
+}
+
 impl Loopback {
     /// Game 1 saved as it stands and loaded by its two humans, as `h3-server` makes the new game (the
-    /// lines its state is made of re-run, every seat free), in its place here; each joined anew, a
-    /// client of its own that kept nothing: Red's seat, the turn told it, and Blue's.
+    /// lines its state is made of re-run, every seat free: [`continued`]), in its place here; each
+    /// joined anew, a client of its own that kept nothing: Red's seat, the turn told it, and Blue's.
     pub(crate) fn loaded(&self, name: &str) -> (Online, Remote) {
-        let carries = |entry: &GameEntry| {
-            matches!(
-                entry,
-                GameEntry::Command(..)
-                    | GameEntry::Numbered(..)
-                    | GameEntry::Checkpoint(_)
-                    | GameEntry::Memory(..)
-            )
-        };
         let address = {
             let mut shared = lock(&self.0);
-            let (bytes, setup, mut lines) = shared.played[&1].clone();
-            lines.retain(carries);
-            let session = hosted(&shared, 1, (&bytes, &setup));
-            let mut session = session.reopened(&lines).unwrap();
-            session.drain_entries().for_each(drop);
-            let mut session = session.loaded(&[0, 1].map(PlayerId::new)).unwrap();
-            lines.extend(session.drain_entries());
+            let (bytes, setup, lines) = shared.played[&1].clone();
+            let new = || hosted(&shared, 1, (&bytes, &setup));
+            let (mut session, lines) = continued(new, lines, &[0, 1].map(PlayerId::new));
             computer_of(&shared, &mut session);
             shared.games.insert(1, session);
             shared.played.insert(1, (bytes, setup, lines));
