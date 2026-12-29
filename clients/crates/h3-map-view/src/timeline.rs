@@ -2683,6 +2683,8 @@ pub struct Loop {
     book_asked: Option<BookAsked>,
     /// The plain view of the world asked of the host, by its millisecond (E24 M6 T9).
     world_asked: Option<u32>,
+    /// The quest log asked of the host, by its millisecond (E24 L9).
+    quests_asked: Option<u32>,
     /// The Thieves' Guild's window asked of the host (E24 M7 T6b4: [`Hosted::thieves`]); none
     /// since [`Loop::close_thieves`].
     thieves_asked: Option<ThievesAsked>,
@@ -3739,6 +3741,7 @@ impl Loop {
             hero_asked: None,
             book_asked: None,
             world_asked: None,
+            quests_asked: None,
             thieves_asked: None,
             ally_asked: None,
             entered: None,
@@ -4157,6 +4160,23 @@ impl Loop {
         }
     }
 
+    /// The quest log asked of the host (E24 L9, `docs/epics/E24-design-last.md` §9.93), by the
+    /// millisecond of its button's command: in play with [`Hosted::quests`]; the map under it runs
+    /// the tick alone until [`Loop::close_quests`].
+    #[must_use]
+    pub const fn quests_asked(&self) -> Option<u32> {
+        self.quests_asked
+    }
+
+    /// The quest log asked at `t` closed by the host (E24 L9): as the system options' dialog's
+    /// ([`Loop::close_dialog`]).
+    pub fn close_quests(&mut self, t: u32, closing: Option<Closing>) {
+        self.hosted_closed(t, closing);
+        if self.quests_asked == Some(t) {
+            self.quests_asked = None;
+        }
+    }
+
     /// The host's cast at the hosted book's close (E24 M6 T5f1, design-m6 §6.29): the engine's
     /// answer turned into a cast as a recording's table gives it (`crate::casts::played`; its
     /// `at` the close's millisecond, [`crate::casts::CLOSED`] for a close with no spell) and its
@@ -4238,6 +4258,7 @@ impl Loop {
             || self.book_asked.is_some_and(|a| a.at < t)
             || self.thieves_asked.as_ref().is_some_and(|a| a.at < t)
             || self.world_asked.is_some_and(|at| at < t)
+            || self.quests_asked.is_some_and(|at| at < t)
             || self.window_open
             || self.host.as_ref().is_some_and(|h| {
                 h.closes
@@ -4288,6 +4309,14 @@ impl Loop {
         Arc::make_mut(host).treasury.push((t, have));
     }
 
+    /// Whether the viewer's quest log lists a quest, `lit`, as the engine tells it from `t` on (E24
+    /// L9, design-last §9.93), kept with the host's facts: every visit's end sets the Quest Log
+    /// button by it (`quest_log_state` 0x4039B0, [`Loop::log_button`]).
+    pub fn log_lit(&mut self, t: u32, lit: bool) {
+        let host = self.host.get_or_insert_with(Arc::default);
+        Arc::make_mut(host).log_lit.push((t, lit));
+    }
+
     /// The millisecond of the earliest question the host is asked that may change the treasury (E24
     /// L1: every one but the reach's and the popups'), none without one.
     #[must_use]
@@ -4312,6 +4341,18 @@ impl Loop {
         .into_iter()
         .flatten()
         .min()
+    }
+
+    /// The Quest Log button at a visit's end (`visit_and_update` 0x4AAAA0's `quest_log_state` with
+    /// 1): in play by the engine's log after it (E24 L9, design-last §9.93), else as the view
+    /// started.
+    fn log_button(&mut self, t: u32) {
+        if let Some(lit) = self.host.as_ref().and_then(|h| h.log_lit_at(t)) {
+            self.kingdom.quests = lit;
+        }
+        if self.drawn.kingdom.quests != self.kingdom.quests {
+            Arc::make_mut(&mut self.drawn.kingdom).quests = self.kingdom.quests;
+        }
     }
 
     /// The kingdom's resources as the engine told them last ([`Loop::treasury`]), what the visits
@@ -5892,7 +5933,7 @@ impl Loop {
             }
             // stub: MCL-STUB-7 (the screens of M6 and M7 a notice in play)
             panels::id::KINGDOM => self.screen(Unplayable::Command(id), Notice::Kingdom),
-            panels::id::QUESTS => self.screen(Unplayable::Command(id), Notice::Quests),
+            panels::id::QUESTS => self.quest_log(t),
             panels::id::ADVENTURE => self.screen(Unplayable::Command(id), Notice::Adventure),
             panels::id::SYSTEM => self.system_options(t),
             id if panels::id::HEROES.contains(&id) || panels::id::TOWNS.contains(&id) => {
@@ -5903,6 +5944,20 @@ impl Loop {
             }
             id => self.unbuilt(Unplayable::Command(id)),
         }
+    }
+
+    /// The Quest Log's command (`adventure_command`'s id 5, 0x409AC8: `quest_log_open` 0x52E430 for
+    /// the viewing player, whoever's turn it is; E24 L9): in play with a host that takes it
+    /// ([`Hosted::quests`]) asked of it unless the host closed the one asked at `t` already; else its
+    /// notice, as before.
+    fn quest_log(&mut self, t: u32) -> Result<(), Unplayable> {
+        let Some(host) = self.host.as_ref().filter(|h| h.quests) else {
+            return self.screen(Unplayable::Command(panels::id::QUESTS), Notice::Quests);
+        };
+        if !host.closed.contains(&t) {
+            self.quests_asked.get_or_insert(t);
+        }
+        Ok(())
     }
 
     /// The key V (`adventure_key_down` 0x409340: `view_world_run` 0x5FBF90 with no spell; E24 M6
@@ -7954,6 +8009,7 @@ impl Loop {
     fn tell_find(&mut self, t: u32) -> bool {
         let Some(i) = self.find_here() else {
             // A visit that tells nothing here: the bar its end's all the same (E24 L1).
+            self.log_button(t);
             self.purse(t);
             return false;
         };
@@ -11928,6 +11984,7 @@ impl Loop {
     /// E24 L1 (design §9.10) the bar with the engine's treasury in play, as at every visit's end.
     fn finish_beside(&mut self, t: u32) {
         self.finish(t, true);
+        self.log_button(t);
         self.purse(t);
         self.walk_end_music(t);
     }
@@ -12688,9 +12745,7 @@ impl Loop {
     /// §9.10) the engine's treasury in play, whatever the visit told.
     fn visit_redraws(&mut self, t: u32) {
         self.draw_minimap();
-        if self.drawn.kingdom.quests != self.kingdom.quests {
-            Arc::make_mut(&mut self.drawn.kingdom).quests = self.kingdom.quests;
-        }
+        self.log_button(t);
         self.choose(t, true);
         if !self.purse(t) {
             self.draw_bar();

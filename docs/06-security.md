@@ -501,8 +501,9 @@ T87 to T91 implement it, each with its view tests.
   with the hero and the town and whether the guild offers it a spell book, never its artifacts,
   skills, experience or spells; of an ally's garrison hero, while a hero of the asking player's
   visits its town, what its hero screen shows: its level, experience, secondary skills, artifacts
-  worn and carried, spell points, facts, army, formation and tactics flag, and its spells as the
-  answer to `GameQuery::Book`; never the levels last offered nor the base primary skills. Nothing of
+  worn and carried, spell points, facts, army, formation and tactics flag, its owner's quest log
+  (ADV-QST-011; E24 L5, protocol v169, MCL-Q331: that screen's Quest Log opens it), and its spells
+  as the answer to `GameQuery::Book`; never the levels last offered nor the base primary skills. Nothing of
   a hero of another team, and nothing once the hero or the asking player's right to the screen is
   gone. No event follows it, and no command changes it (`AllyHero`, `NotYourHero`). A query changes
   nothing and draws nothing.
@@ -562,7 +563,9 @@ checks that every change is told.
   sees the visitor so too, each change of either hero as it is made, and which of the two acts,
   until the trade closes; no third player learns of it. Not shared, each player's own: its treasury, the border gates' keys, its
   turn, its decisions, its days without a town, the Corpse's, the Lean To's, the Spring's and the
-  University's visits.
+  University's visits, its quest log (ADV-QST-011) but for one case: while a hero of the player's
+  visits an ally's town with a garrison hero, that ally's is told with the hero's screen
+  (TWN-VEW-009; MCL-Q331).
 - **An ally's things are validated against the trusted actor:** at an ally's hero the meeting
   allows gifts only (the visitor's stack into an empty slot, its artifact into an empty place;
   nothing taken, but by the original computer's meeting, below; none of the ally's settings
@@ -677,8 +680,9 @@ E12 T12, accepted at ADV-Q73; built by T13b to T19 and audited by T20 (as built 
   with its own hero's visit and in its own quest log after that: the visit's `QuestShown` names the
   text shown and no fact, the question (`OfferKind::Quest`) its reward and price, the log
   (`GameObservation::quests`, sent as `GameQuests` after a command that changed it) the facts of
-  the held quests its player visited, a hero target by its type and a monster by its creature
-  and anchor; a quest object's view shows its type alone. Another player's visits, the visited
+  the held quests its player visited, a hero target by its type (and by its id where the
+  map gives it a look of its own, which every player knows) and a monster by its creature and
+  anchor, with its text's variant and its seer's name (ADV-QST-014; E24 L9, protocol v170); a quest object's view shows its type alone. Another player's visits, the visited
   bits and the defeat records are in no view (a property over the views, E12 T17).
 - **The question, the take and the reward** are the visitor's owner's: a resources mission's
   amounts are the question's price, checked by the game before the question opens and paid from

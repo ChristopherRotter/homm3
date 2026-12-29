@@ -1605,6 +1605,12 @@ where
         Some(crate::purse::amounts(&view.treasury))
     }
 
+    fn log_lit(&self) -> Option<bool> {
+        let left = self.ran_out.as_ref().map(|left| &left.view);
+        let view = left.or_else(|| self.hot.seat(self.player)?.view.as_ref())?;
+        Some(h3_map_view::quest_log::lists(&view.quests))
+    }
+
     fn manage(&mut self, now: u64, command: GameCommand) -> Result<Option<String>, String> {
         self.command(now, command)
     }
@@ -3255,6 +3261,7 @@ pub(crate) mod tests {
     mod missed;
     mod opened;
     mod over;
+    mod quest_log;
     mod rejoin;
     mod saves;
     mod screens;

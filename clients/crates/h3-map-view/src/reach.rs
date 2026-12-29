@@ -173,6 +173,10 @@ pub struct Hosted {
     /// told from: the reply's to the question asked then. What a visit's end shows on the resource
     /// bar ([`Hosted::treasury_at`]), whatever its telling gave.
     pub treasury: Vec<(u32, [i32; 7])>,
+    /// Whether the viewer's quest log lists a quest as the engine tells it (E24 L9, design-last
+    /// §9.93), by the millisecond it was told from, as [`Hosted::treasury`]: the Quest Log button's
+    /// state from a visit's end on ([`Hosted::log_lit_at`]).
+    pub log_lit: Vec<(u32, bool)>,
     /// Space's revisits given (E24 M5 T4b), by their stands: the find each tells (its place among
     /// the loop's finds), none where the engine refused it or it tells nothing.
     pub revisits: Vec<(Stand, Option<usize>)>,
@@ -233,6 +237,10 @@ pub struct Hosted {
     /// it): the key V asks it ([`crate::timeline::Loop::world_asked`]); not taken, the key does
     /// nothing, as before.
     pub worlds: bool,
+    /// The host takes the quest log (E24 L9, `docs/epics/E24-design-last.md` §9.93: play's window hosts
+    /// it): the Quest Log button and its key ask it ([`crate::timeline::Loop::quests_asked`]); not
+    /// taken, its notice, as before.
+    pub quests: bool,
     /// Whether it lays out the popups a right press on the map shows (E24 M6 T9, design-m6 §6.58):
     /// asked by the press ([`crate::timeline::Loop::popup_asked`]); not taken, it shows nothing.
     pub popups: bool,
@@ -488,6 +496,15 @@ impl Hosted {
             .iter()
             .find(|(at, _)| *at == stand)
             .map(|(_, learnt)| learnt)
+    }
+
+    /// Whether the viewer's quest log lists a quest at `t` as the engine told it last (E24 L9,
+    /// design-last §9.93); none told: the start's state stands.
+    #[must_use]
+    pub fn log_lit_at(&self, t: u32) -> Option<bool> {
+        (self.log_lit.iter().rev())
+            .find(|&&(at, _)| at <= t)
+            .map(|&(_, lit)| lit)
     }
 
     /// The box of `notice` (E24 M5 T4c), given.

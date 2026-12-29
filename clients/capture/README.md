@@ -41,6 +41,7 @@ adventure).
 | `h3adv.py` | The adventure map (M2 T6, H1, H2): hot seat at a chosen difficulty, heroes (the list scrolled), tiles of either level clicked twice, questions answered, battles played, level-ups chosen, turns, artifacts put on from the backpack in the hero screen (E08 T37a), the hero screen's, the exchange's, the army, creature and split dialogs' items clicked by their ids and a tactics phase ended (E08 T47a), a choice between two pictures made, steps run over a grid of tiles and a new game started again until its draws hold what the recipe requires (E08 T57), boats boarded and left, a key pressed for a hero, a second click made on a condition (E08 T68a), the sea pickups' words read and visits picked by them, legs sailed over open water, a table's rows filled step by step (E08 T68b), mine records and Shipyards read, the boat dialog and Leave Guards played, auto combat turned on again at each stop (E08 T79a), since E09 T3b the map started anew within a batch (`new_game`), a battle won by a list of targets, the towns' records read and the town screen noted and closed, since E08 T100a Replay Opponent Turn played on the frozen clock and a step played only on a tile, since E10 T16 each colour's starting bonus and handicap pressed, maps selected in the scenario list and shipped maps played, since E09 T75 Town Portal's town list chosen from (a cast's `town`) and the town screen's Castle Gate played (`gate`), the puzzle window read and closed (after a first obelisk visit, or opened by a step's `puzzle = true`) and the dig (`dig = true`: the Adventure Options' Dig; `dig = "key"`: D), a tavern offer clicked by its hero's name, the find's boxes and a building's line of a morale or luck window named by their records; `batch` plays an experiment batch and fills its results template, `compare` sets two filled templates side by side, `learn-button`. |
 | `h3trace.py` | The computer player's trace (E31 T2k, the ai lane): `run` plays a trace map in hot seat with `H3AI` on (Tan the computer, Red and Blue ending their turns), makes the setup's draws the engine's (with `--noise` its noise's draws too) and parses the log into `trace.json`; `parse` the log alone; `diff` against `h3 ai trace`'s lines into `diff.md` (per search its draw count; forced, a noise-bound choice in full; since E31 T5h trace T-B's Grail rows and experiment X1). Below, "The computer's trace (E31 T2k)". |
 | `h3hillfort.py` | `h3map.py hill-fort`'s: a Hill Fort's window recorded and compared (E24 M6 T6e; below, "The Hill Fort"). |
+| `h3quests.py`, `test_h3quests.py` | `h3map.py quest-log`'s: the quest log recorded and compared, and its checks without Wine (E24 L9; below, "The quest log"). |
 | `h3start.py` | `h3map.py start`'s: the question of the combination a new game's artifact bonus completes, over the loading screen (E24 M6 T9; below, "The start's combination"). |
 | `h3map.py` | The adventure map's stills (E24 M1 T3b2, the map client lane): `still` shows a situation of `../map/situations/` in the original (a single scenario, a writer's map or a shipped one whole, the human's explored tiles written, the view by the minimap, the clock frozen), draws ours and diffs them; `set` runs the map's capture set, keeping each live part; `drawn` (T6a) draws ours from the kept ones without the original; `frames` (E24 M2 T1a1) records the map's sequences, 1 ms at a time (T1a2: with their options and inputs); `town` (E24 M7 T1b1) the town screen's stills, `town-frames` (T1b2a) its sequences, `hall` (T4b1) the hall's and a building's dialog's stills; `creature` (E24 M6 T1b1) the map's creature dialog over the hero screen, `split` (T1b2) its split dialog, `army` (T1c1) the army dialog, `recruit` (T2a) the recruit dialog, `hero` (T3b1) the hero screen as it opens, `meeting` (T4b1) the meeting's exchange screen. Below, "The map's stills", "The map's sequences", "The town screen's stills", "The hall's stills", "The town screen's sequences", "The creature dialog", "The split dialog", "The army dialog", "The recruit dialog", "The hero screen" and "The meeting". |
 | `h3world.py` | `h3map.py world` (E24 M6 T6g): the recordings of the view of the world (`../map/world/set.toml`): below, "The view of the world". |
@@ -2707,6 +2708,29 @@ army (`<slot>:<number>:<count>`) and Red's treasury after compared with ours'. O
 hill-fort` (as the market's, the engine's `HillFortAnswer`s in-process). A situation's army takes
 its slots from the first on (`map_army` leaves no gap). `--record` and `--drawn` as the army
 dialog's.
+
+**The quest log** (E24 L9, `map-client-sub1`; `docs/epics/E24-design-last.md` §9.94; `h3quests.py`): from
+`clients/`, after `cargo build --release -p h3-map-client`,
+
+```
+python3 capture/h3map.py quest-log [--only <id>] [--out <dir>] [--record] [--drawn]   # map/quest-log/set.toml
+```
+
+A recording (`map/quest-log/set.toml`: its id, a situation of that folder whose `visits` are the quest
+objects Red's heroes visited; `from`; `step`; `inputs`; `pointer`; `expired`; `differing`; `closed`) is
+drawn by ours first: `h3-map-view quest-log` walks Red's heroes onto each visited object in the
+engine (a hero beside its entrance: a Seer's Hut's is the tile west of its `at`, a Quest Guard's its
+own) and prints each quest's text variant and seer, the engine's draws, which the harness writes into
+the original's quests (its own differ). Then the original, staged as a still: `from = "panel"` steps
+Red's first hero onto a quest object (**the harness's written bits do not light the button**, a real
+visit's end does), closes its box and clicks the button, `"key"` presses Q, `"hero"` clicks the hero
+screen's, `"meeting"` (`step` onto the other hero) the meeting's first hero's; the clock frozen, each
+input given (`hover`, `click`, `press`, `rpress` a spot: `ok`, `row:<i>` or `x,y` from the box's corner;
+`release`, `rrelease`; `key` `enter`, `escape`, `q`), the frozen clock stepped after each. Open: the box
+(205, 32), 389 × 535, and the pixels inside, but for the background's clear ones (index 0, its torn
+edge, where what lies under shows). `closed = true`: the original back on the screen it lay over.
+`--record` and `--drawn` as the army dialog's; the checks without Wine: `python3 -m unittest
+test_h3quests`.
 
 **The market** (E24 M6 T6d1, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.37; since T6d2
 a Freelancer's Guild's screen 4, §6.38; since T6d3a a Black Market's screen 2, §6.39; since T6d3b

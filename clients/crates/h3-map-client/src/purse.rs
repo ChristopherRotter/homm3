@@ -5,11 +5,12 @@
 //! `resource_bar_update`), whatever the visit's telling gave. The viewer's own alone: the session's
 //! view tells no other.
 
-/// The treasury as the view's loop was told it last and the question answered since.
+/// The treasury (since E24 L9 another fact of the session's view told the same way: whether the quest
+/// log lists a quest) as the view's loop was told it last and the question answered since.
 #[derive(Debug, Default)]
-pub(crate) struct Purse {
-    /// The amounts told, in the resource bar's order; none yet.
-    told: Option<[i32; 7]>,
+pub(crate) struct Purse<T = [i32; 7]> {
+    /// What was told: the amounts in the resource bar's order; none yet.
+    told: Option<T>,
     /// The millisecond of the question last seen asked, whose reply is not looked at yet.
     asked: Option<u32>,
     /// The amounts told last are not looked at on the map at rest yet ([`Purse::rest`]): the
@@ -18,7 +19,7 @@ pub(crate) struct Purse {
     due: Option<u32>,
 }
 
-impl Purse {
+impl<T: Copy + PartialEq> Purse<T> {
     /// The host is asked a question at `at` (`Replay::asked_at`); none: none open.
     pub(crate) fn asks(&mut self, at: Option<u32>) {
         self.asked = at.or(self.asked);
@@ -27,7 +28,7 @@ impl Purse {
     /// The treasury `now` of the session's view, at the view's `ms`: what to tell the loop, from
     /// the question's millisecond on (without one, a change of another's making, from `ms`); none
     /// where it stands as told, or without a session's view.
-    pub(crate) fn follow(&mut self, now: Option<[i32; 7]>, ms: u32) -> Option<(u32, [i32; 7])> {
+    pub(crate) fn follow(&mut self, now: Option<T>, ms: u32) -> Option<(u32, T)> {
         let at = self.asked.take().unwrap_or(ms);
         let now = now?;
         let new = self.told.replace(now) != Some(now);
@@ -36,7 +37,9 @@ impl Purse {
         }
         new.then_some((at, now))
     }
+}
 
+impl Purse {
     /// What play's report says of the resource bar `drawn` once the map, run to `ran`, is at `rest`
     /// (nothing under way, no question open) after a treasury told: that it is the engine's, or what
     /// it shows in its place; none before, and once said.

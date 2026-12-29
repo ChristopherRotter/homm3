@@ -409,6 +409,13 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// Whether the viewer's quest log lists a quest, `lit`, as the engine tells it from `t` on (E24
+    /// L9, [`Loop::log_lit`]), as [`Replay::treasury`].
+    pub fn log_lit(&mut self, t: u32, lit: bool) {
+        self.each(|l| l.log_lit(t, lit));
+        self.again_from(t.max(1));
+    }
+
     /// The earliest question the host is asked as far as the loop ran (E24 L1,
     /// [`Loop::asked_at`]).
     #[must_use]
@@ -640,6 +647,22 @@ impl Replay {
     pub fn close_world(&mut self, t: u32, closing: Option<Closing>) {
         let at = closing.as_ref().map(|c| c.at);
         self.each(|l| l.close_world(t, closing.clone()));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
+    /// The quest log asked of the host as far as the loop ran (E24 L9, [`Loop::quests_asked`]).
+    #[must_use]
+    pub const fn quests_asked(&self) -> Option<u32> {
+        self.l.quests_asked()
+    }
+
+    /// The quest log asked at `t` closed by the host (E24 L9, [`Loop::close_quests`]), the loop run
+    /// again from the latest change kept before the close as after a dialog's.
+    pub fn close_quests(&mut self, t: u32, closing: Option<Closing>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_quests(t, closing.clone()));
         if let Some(at) = at {
             self.again_from(at.max(1));
         }

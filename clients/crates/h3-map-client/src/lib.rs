@@ -70,6 +70,8 @@ mod paint;
 pub mod play;
 pub mod popup_play;
 mod purse;
+pub mod quest_log;
+mod quest_play;
 pub mod records;
 pub mod recruit;
 mod recruit_play;

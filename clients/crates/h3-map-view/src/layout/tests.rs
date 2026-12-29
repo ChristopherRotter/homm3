@@ -471,6 +471,13 @@ ok = "iOk6432.def"
 status = "StatBar.pcx"
 bar = { id = 6, at = [231, 490], size = [137, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
 
+[quest_log]
+picture = "QuestLog.pcx"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+bar = { id = 17, at = [335, 112], size = [16, 343], def = "OvButn2.def", track = "sliderV.pcx", button = 16, step = 16 }
+ok = "QLexit.def"
+
 [book]
 schools = ["air", "fire", "water", "earth"]
 ribbons = ["SPLEVA.def", "SPLEVF.def", "SPLEVW.def", "SPLEVE.def"]
@@ -800,6 +807,12 @@ fn refuses_a_layout_that_breaks_its_rules() {
             "opens = 0",
             "opens = 1",
             "the world view opens at no zoom 1",
+        ),
+        // E24 L9: the quest log's.
+        (
+            "\"QLexit.def\"",
+            "\"QLexit\"",
+            "`QLexit` is not a .DEF name",
         ),
         // Every table's by its keys (E24 M6 T8, R7-7: the hero screen's and the meeting's).
         (
