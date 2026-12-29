@@ -28,11 +28,11 @@ pub const AIMS: usize = LayoutObjective::ALL.len();
 /// apart, and the search's fixed-point sums keep their room.
 pub const MAX_WEIGHT: u16 = 1_000;
 
-/// The most work a whole run may ask for, in site pairs ([`Objectives::run_work`]): about 40 seconds
+/// The most work a whole run may ask for, in site pairs ([`Objectives::run_work`]): about 50 seconds
 /// (2026), so that settings from outside cannot ask for an endless run (ADR-0008). It is one cap for all
 /// that makes a run long, whatever multiplies what. The default preset asks for less than a third of it at
 /// the largest map, `sod:fair` for nine tenths.
-pub const MAX_WORK: u64 = 4_000_000_000;
+pub const MAX_WORK: u64 = 4_800_000_000;
 
 /// The most tries an attempt may make.
 pub const MAX_TRIES: u8 = 16;
@@ -41,13 +41,16 @@ pub const MAX_TRIES: u8 = 16;
 /// ns, a try 200 to 1 000 of them a cell on most maps (24 of callgrind's, S to XL), one map's 2 000.
 const TRY: u64 = 1_000;
 
-/// What the rest of an attempt costs, steps 7 to 15 and the gates, in site pairs a cell: 500 to 1 000.
+/// What the rest of an attempt costs, steps 7 to 15 and the gates, in site pairs a cell: 500 to 1 000. Holding
+/// the passages takes 6 000 more on the dearest layouts of settings that leave the search no work. They
+/// are not counted: with the most attempts, the largest map's run takes half the cap longer at worst.
 const FINISH: u64 = 1_000;
 
 /// What a redraw costs, steps 4 to 15 again and the gates (RMG-AIM-030), in site pairs a cell. The dearest
-/// found takes 1 330: every template that a size keeps was tried, the two dozen dearest with 12 seeds more
-/// (`docs/epics/E30-log-fairest.md`, "The cap").
-const REDRAW: u64 = 1_500;
+/// found took 1 330: every template that a size keeps was tried, the two dozen dearest with 12 seeds more
+/// (`docs/epics/E30-log-fairest.md`, "The cap"). With the passages held it is 1 930
+/// (`docs/epics/E30-log-thicket.md`, "The cap").
+const REDRAW: u64 = 2_000;
 
 /// What a recount costs, the balance measured once more (RMG-AIM-031), in site pairs a cell: 4 to 6 with
 /// two players, 12 to 17 with eight, as it floods from every start.
