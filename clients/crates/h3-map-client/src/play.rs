@@ -72,10 +72,10 @@ use h3_map::model::Pos;
 use h3_map_view::engine::{self, GameRecord, Leveled, Live, viewer_towns};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
-    AdventureCommand, Answer, ArmyStack, ArtifactPlace, BookSpell, Decision, GameAnswer,
+    AdventureCommand, Amount, Answer, ArmyStack, ArtifactPlace, BookSpell, Decision, GameAnswer,
     GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeldStep, HeroFacts,
-    MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Route, Rumour, ThievesGuild, TownCommand,
-    TownOffer, TownScreen, TradeHeld,
+    MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour, ThievesGuild,
+    TownCommand, TownOffer, TownScreen, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -91,6 +91,7 @@ use crate::leaving;
 use crate::page_turn::PageTurns;
 use crate::paint::{Painter, Seated};
 use crate::saved::{NotSaved, SaveTold};
+use crate::screens_play::Undug;
 use crate::start_gain::{self, Completed};
 use crate::window::before::Before;
 use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source, Traded};
@@ -923,6 +924,9 @@ struct Kept {
     /// §6.22: one per play session, every view's and player's, as the original's one global);
     /// none before the first book.
     book: Option<BookMemory>,
+    /// The Kingdom Overview's page and rows as the last one left them (E24 L10): one per play
+    /// session as [`Self::book`].
+    overview: h3_map_view::overview::Memory,
     /// The spell book's page turns' clips once read (E24 M6 T9, `crate::page_turn`).
     turns: Option<Arc<PageTurns>>,
     /// The number of the message that last told the viewer's seat its clock and the session's
@@ -1763,12 +1767,30 @@ where
         }))
     }
 
+    fn biography(&mut self, hero: u16) -> Result<Option<Option<String>>, String> {
+        // E24 L5: a look, whatever holds the turn; asked without waiting as the book.
+        let asked = self.hot.ask(self.player, GameQuery::Biography { hero })?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Biography { text, .. }) => text,
+            _ => None,
+        }))
+    }
+
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
         // E24 M6 T6c2a: the tavern's rumour, the engine's (`h3_game::rumour`); asked without
         // waiting as the book.
         let asked = self.hot.ask(self.player, GameQuery::Rumour)?;
         Ok(asked.map(|answer| match answer {
             Some(GameAnswer::Rumour { rumour }) => rumour,
+            _ => None,
+        }))
+    }
+
+    fn income(&mut self) -> Result<Option<Option<Vec<Amount>>>, String> {
+        // E24 L10: the day's income, the engine's; asked without waiting as the rumour.
+        let asked = self.hot.ask(self.player, GameQuery::Income)?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Income { income }) => income,
             _ => None,
         }))
     }
@@ -1784,12 +1806,47 @@ where
         }))
     }
 
+    fn puzzle(&mut self) -> Result<Option<Option<Puzzle>>, String> {
+        // E24 L8: the viewer's puzzle map, the engine's (`h3_game::puzzle`), on any turn; asked
+        // without waiting as the rumour.
+        let asked = self.hot.ask(self.player, GameQuery::Puzzle)?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Puzzle { puzzle }) => puzzle,
+            _ => None,
+        }))
+    }
+
+    fn dig(&mut self, now: u64, hero: u16) -> Result<Result<Vec<GameEvent>, Undug>, String> {
+        // E24 L8: a dig, the engine's; its refusal kept as the engine's, as a cast's.
+        self.elapse(self.kept.clock(now))?;
+        if let Some(why) = self.held_refusal() {
+            return Ok(Err(Undug::Other(why)));
+        }
+        if !self.shows() {
+            return Ok(Err(Undug::Other("the turn's time ran out".into())));
+        }
+        let command = AdventureCommand::Dig { hero };
+        Ok(match self.given(GameCommand::Adventure { command })? {
+            None => Ok(self.hot.last_events(self.player)),
+            Some(Refused::Game(GameReject::Adventure { error })) => Err(Undug::Game(error)),
+            Some(other) => Err(Undug::Other(other.text())),
+        })
+    }
+
     fn book_memory(&self) -> Option<BookMemory> {
         self.kept.book
     }
 
     fn keep_book(&mut self, memory: BookMemory) {
         self.kept.book = Some(memory);
+    }
+
+    fn overview_memory(&self) -> h3_map_view::overview::Memory {
+        self.kept.overview
+    }
+
+    fn keep_overview(&mut self, memory: h3_map_view::overview::Memory) {
+        self.kept.overview = memory;
     }
 
     fn page_turns(&self) -> Option<Arc<PageTurns>> {
@@ -3411,6 +3468,7 @@ pub(crate) mod tests {
     mod missed;
     mod opened;
     mod over;
+    mod overview;
     mod quest_log;
     mod rejoin;
     mod saves;

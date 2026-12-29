@@ -182,6 +182,7 @@ impl Found {
             levels: Vec::new(),
             town: None,
             thieves: None,
+            puzzle: false,
         }
     }
 }

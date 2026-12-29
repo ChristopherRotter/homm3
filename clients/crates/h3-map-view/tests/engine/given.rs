@@ -186,6 +186,7 @@ fn object(object_type: u16) -> Object {
         visitable: WireU64(0b11),
         drawn: WireU64(0),
         monster: None,
+        artifact: None,
         owner: None,
         production: None,
         guards: None,

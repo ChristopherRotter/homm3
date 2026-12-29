@@ -860,6 +860,7 @@ fn puzzle() -> Puzzle {
             height: 32,
         }],
         covers: vec![vec![1]],
+        touches: vec![],
     }
 }
 

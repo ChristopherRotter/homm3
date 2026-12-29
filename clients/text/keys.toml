@@ -2534,6 +2534,84 @@ id = "map.hill-fort.hint.upgrade"
 args = { creature = "text" }
 original = [{ at = "GENRLTXT:319", printf = ["creature"] }]
 
+# The Kingdom Overview (E24 L10, docs/epics/E24-design-last.md §9.101 to §9.103; Overview.txt's
+# records at 0x6A7EC0): the title's labels (0x51E330; the third of the heroes' page, record 2, is
+# never shown), the right presses' boxes of the pages' and the artifacts' buttons
+# (`kingdom_overview_click` 0x51EE50), their hints (0x520E30); a flag's count by the executable's
+# `%i`; a hero's row's label and its buttons' captions, a town's row's labels
+# (`kingdom_overview_draw` 0x51BD50); the executable's own words of the dwellings of four creatures,
+# and a Shipyard's name (the Castle's building 20).
+[[key]]
+id = "map.overview.label"
+contexts = ["heroes", "skills", "town", "garrison", "visitor"]
+original = [
+    { form = "heroes", at = "OVERVIEW:0" },
+    { form = "skills", at = "OVERVIEW:1" },
+    { form = "town", at = "OVERVIEW:3" },
+    { form = "garrison", at = "OVERVIEW:4" },
+    { form = "visitor", at = "OVERVIEW:5" },
+]
+
+[[key]]
+id = "map.overview.help"
+contexts = ["heroes", "towns", "equipped", "misc", "backpack"]
+original = [
+    { form = "heroes", at = "OVERVIEW:6" },
+    { form = "towns", at = "OVERVIEW:7" },
+    { form = "equipped", at = "OVERVIEW:8" },
+    { form = "misc", at = "OVERVIEW:9" },
+    { form = "backpack", at = "OVERVIEW:10" },
+]
+
+[[key]]
+id = "map.overview.hint"
+contexts = ["heroes", "towns", "equipped", "misc", "backpack"]
+original = [
+    { form = "heroes", at = "OVERVIEW:11" },
+    { form = "towns", at = "OVERVIEW:12" },
+    { form = "equipped", at = "OVERVIEW:13" },
+    { form = "misc", at = "OVERVIEW:14" },
+    { form = "backpack", at = "OVERVIEW:15" },
+]
+
+[[key]]
+id = "map.overview.count"
+args = { count = "number" }
+original = [{ at = "EXE:0x6755B4", printf = ["count"] }]
+
+[[key]]
+id = "map.overview.artifacts"
+original = [{ at = "GENRLTXT:259" }]
+
+[[key]]
+id = "map.overview.tab"
+contexts = ["equipped", "misc", "backpack"]
+original = [
+    { form = "equipped", at = "GENRLTXT:260" },
+    { form = "misc", at = "GENRLTXT:262" },
+    { form = "backpack", at = "GENRLTXT:263" },
+]
+
+[[key]]
+id = "map.overview.growth"
+original = [{ at = "GENRLTXT:266" }]
+
+[[key]]
+id = "map.overview.available"
+original = [{ at = "GENRLTXT:267" }]
+
+[[key]]
+id = "map.overview.elementals"
+original = [{ at = "EXE:0x681850" }]
+
+[[key]]
+id = "map.overview.golems"
+original = [{ at = "EXE:0x681848" }]
+
+[[key]]
+id = "map.overview.shipyard"
+original = [{ at = "BLDGSPEC:3" }]
+
 # The market window (E24 M6 T6d1, docs/epics/E24-design-m6.md §6.37; `market_resources_redraw`
 # 0x5EA6E0, `market_transfer_redraw` 0x5EAF50 and their hints 0x5ED3A0, 0x5ED850): the title by
 # the kind (a town's Marketplace, a Trading Post); screen 0's trader (an offer of a pair with the
@@ -3213,6 +3291,18 @@ id = "map.find.library-refused"
 original = [{ at = "ADVEVENT:68" }]
 
 [[key]]
+id = "map.find.arena-visited"
+original = [{ at = "ADVEVENT:1" }]
+
+[[key]]
+id = "map.find.school-visited"
+original = [{ at = "ADVEVENT:72" }]
+
+[[key]]
+id = "map.find.war-visited"
+original = [{ at = "ADVEVENT:159" }]
+
+[[key]]
 id = "map.find.idol"
 original = [{ at = "ADVEVENT:62" }]
 
@@ -3764,6 +3854,101 @@ original = [{ at = "ADVEVENT:45", printf = ["artifact"] }]
 [[key]]
 id = "map.find.den"
 original = [{ at = "ADVEVENT:142" }]
+
+# An Obelisk's visit (`visit_object` 0x4A9872; E24 L8, docs/epics/E24-design-last.md §9.82): the
+# player's first there, before its puzzle map, and a later one.
+
+[[key]]
+id = "map.find.obelisk"
+original = [{ at = "ADVEVENT:96" }]
+
+[[key]]
+id = "map.find.obelisk-visited"
+original = [{ at = "ADVEVENT:97" }]
+
+# A dig (`hero_dig` 0x40EC90; E24 L8, design-last §9.81): its refusals, the empty hole's box and the
+# Grail's, whose text the artifact's name follows (0x40F01C: `%s%s`).
+
+[[key]]
+id = "map.dig.not-full-day"
+original = [{ at = "GENRLTXT:57" }]
+
+[[key]]
+id = "map.dig.backpack-full"
+original = [{ at = "GENRLTXT:248" }]
+
+[[key]]
+id = "map.dig.water"
+original = [{ at = "GENRLTXT:61" }]
+
+[[key]]
+id = "map.dig.not-diggable"
+original = [{ at = "GENRLTXT:98" }]
+
+[[key]]
+id = "map.dig.found"
+original = [{ at = "GENRLTXT:59" }]
+
+[[key]]
+id = "map.dig.nothing"
+original = [{ at = "GENRLTXT:60" }]
+
+# The puzzle map's title (0x52C1E0; E24 L8, design-last §9.82).
+
+[[key]]
+id = "map.puzzle.title"
+original = [{ at = "GENRLTXT:464" }]
+
+# The Adventure Options window (0x4051D0, its procedure 0x405730; E24 L8, design-last §9.80): each
+# button's hint and its help (Help.txt's records 370 to 374 and 376, their two columns).
+
+[[key]]
+id = "map.adventure.world.hint"
+original = [{ at = "HELP:370" }]
+
+[[key]]
+id = "map.adventure.world.help"
+original = [{ at = "HELP:370:1" }]
+
+[[key]]
+id = "map.adventure.puzzle.hint"
+original = [{ at = "HELP:371" }]
+
+[[key]]
+id = "map.adventure.puzzle.help"
+original = [{ at = "HELP:371:1" }]
+
+[[key]]
+id = "map.adventure.scenario.hint"
+original = [{ at = "HELP:372" }]
+
+[[key]]
+id = "map.adventure.scenario.help"
+original = [{ at = "HELP:372:1" }]
+
+[[key]]
+id = "map.adventure.dig.hint"
+original = [{ at = "HELP:373" }]
+
+[[key]]
+id = "map.adventure.dig.help"
+original = [{ at = "HELP:373:1" }]
+
+[[key]]
+id = "map.adventure.replay.hint"
+original = [{ at = "HELP:374" }]
+
+[[key]]
+id = "map.adventure.replay.help"
+original = [{ at = "HELP:374:1" }]
+
+[[key]]
+id = "map.adventure.ok.hint"
+original = [{ at = "HELP:376" }]
+
+[[key]]
+id = "map.adventure.ok.help"
+original = [{ at = "HELP:376:1" }]
 
 [[key]]
 id = "map.ask.bank"

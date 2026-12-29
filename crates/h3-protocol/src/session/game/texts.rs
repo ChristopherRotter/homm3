@@ -291,6 +291,7 @@ mod tests {
         let mut teller = Teller::new(Arc::new(MapPictures {
             tiles: Vec::new(),
             templates: Vec::new(),
+            cells: Vec::new(),
             objects: Vec::new(),
             texts,
         }));
