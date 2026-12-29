@@ -72,7 +72,7 @@ fn told_view(blue: &mut Online) {
 /// Red's hero `ours` walks two steps east at the host's 9 s and attacks Blue's: the battle's seats
 /// in both views, Red's turn's timer stopped with its 51 s, Blue's battle on Red's walk after its
 /// two steps.
-fn met(
+pub(super) fn met(
     red: &mut Viewed<'_, Remote>,
     defender: &mut Viewed<'_, Remote>,
     (ours, at): (u16, WirePos),
@@ -302,6 +302,7 @@ fn two_humans_battle_in_both_views_the_idle_side_warned_then_played_out() {
     let clock = Clock {
         turn_ms: Some(60_000),
         begin_ms: None,
+        screen_ms: None,
         battle: Some(Allowance {
             base_ms: 180_000,
             increment_ms: 10_000,

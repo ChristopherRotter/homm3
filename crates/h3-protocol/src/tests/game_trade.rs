@@ -24,9 +24,9 @@ use crate::wire::game::{
 };
 use crate::wire::{ClientMessage, ServerMessage};
 
-const RED: ConnId = ConnId(1);
-const BLUE: ConnId = ConnId(2);
-const PASS: GameCommand = GameCommand::Manage {
+pub(super) const RED: ConnId = ConnId(1);
+pub(super) const BLUE: ConnId = ConnId(2);
+pub(super) const PASS: GameCommand = GameCommand::Manage {
     manage: Manage::Pass {},
 };
 
@@ -79,7 +79,7 @@ fn allies(setup: &GameSetup, by: (i32, i32)) -> GameSetup {
 }
 
 /// A game of `options` on [`allies`]' setup, both seats held, and the tile of blue's hero.
-fn seated(options: GameOptions) -> (GameSession<'static>, GameSetup) {
+pub(super) fn seated(options: GameOptions) -> (GameSession<'static>, GameSetup) {
     let (rules, setup) = duel();
     let around = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1)];
     let (mut session, setup) = around
@@ -97,12 +97,12 @@ fn seated(options: GameOptions) -> (GameSession<'static>, GameSetup) {
     (session, setup)
 }
 
-const fn command(seq: u32, command: GameCommand) -> ClientMessage {
+pub(super) const fn command(seq: u32, command: GameCommand) -> ClientMessage {
     ClientMessage::GameCommand { seq, command }
 }
 
 /// Red's hero steps onto blue's.
-fn step(setup: &GameSetup) -> GameCommand {
+pub(super) fn step(setup: &GameSetup) -> GameCommand {
     let at = setup.heroes[1].pos;
     GameCommand::Adventure {
         command: AdventureCommand::MoveHero {
@@ -136,7 +136,7 @@ fn stacks(out: &[Outbound], conn: ConnId) -> usize {
 }
 
 /// Blue's hero's first carried artifact to its backpack's end.
-const fn moved() -> GameCommand {
+pub(super) const fn moved() -> GameCommand {
     const fn at(index: u16) -> ArtifactAt {
         ArtifactAt {
             hero: 1,

@@ -238,10 +238,6 @@ pub struct Hosted {
     /// input). Not taken, the input waits through another's turn for the next human's start, as
     /// a single machine's computer turn (before).
     pub others: bool,
-    /// Each side's time in a battle against another player's side, ms, where the server limits it
-    /// (E24 M8, MCL-Q193): the walks shown before a battle against the waiting viewer take a part of
-    /// it at most (`crate::timeline`'s `before`). None: no limit.
-    pub battle_ms: Option<u32>,
     /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
     /// none is asked again. Since E24 M7 T3a the town screens too.
     pub closed: Vec<u32>,
@@ -292,6 +288,10 @@ pub struct Hosted {
     /// The boxes the host told over the map, in order (E24 M8 T8b, design-m8 §8.50:
     /// [`crate::timeline::Loop::say_box`]).
     pub boxes: Vec<timeline::HostBox>,
+    /// The host's words to show the walks the waiting viewer missed before what it is about to open
+    /// over the map, in order (E24 M8, MCL-Q193: an ally's exchange, the viewer's own end:
+    /// [`crate::timeline::Loop::show_walks`]).
+    pub walks: Vec<timeline::HostWalks>,
     /// The last town's warnings of the viewer's End Turns, each by the millisecond the turn's
     /// change asked the host at (E24 M8 T8b: [`crate::timeline::Loop::warn_turns`]).
     pub warnings: Vec<(u32, Arc<MessageBox>)>,
