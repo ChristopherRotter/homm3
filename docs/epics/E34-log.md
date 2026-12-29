@@ -2,6 +2,33 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M2 T2d2 — SoD's heroes, classes, spells and artifacts (2026-12-29, `hota/e34-t2d2`; the format in `shared/e34-t2d2`, #1871)
+
+- **The format (pack format v57, a pull request of its own):** `[[hero_override]]` takes `name` and
+  `army`, `[[hero_class_override]]` `skill_weights`; `[[spell_override]]` (`cost`, `power`, `effect`)
+  and `[[artifact_override]]` (`name`, `cost`, `effects`) are new; `Ruleset::overlaps` names their
+  fields. No compiled field is new, so SoD's hashes stay.
+- **`hota::game`** reads what the packs below give, field by field with the pack a field comes from;
+  **`hota::changes`** compares HotA's tables with it: 8 spells' numbers, the starting armies of 147 of
+  the 156 heroes and one name (the second Lord Haart is the Haart Lich), Interference's weight in ten
+  classes, the Ballista's cost and an artifact's name. A difference no override can express (a spell's
+  level, a class's primary skills) is an error, so another table cannot slip through.
+- **From code** (the gap-fill file; survey §2, "Read at M2 T2d1"): Interference for Resistance in every
+  hero but Thorgrim, Uland's and Deemer's skill levels, Roland's Swordsman (Q-0006's fix), the
+  Elementalist on the magic classes' offer intervals (ADV-QUIRK-10's fix). The Gloves' 200 and the
+  Boots' 400 are `movement.txt`'s, whose other lines are T2d3's.
+- **Both executables' hero and specialty tables are equal** (`h3hota.exe`, `Heroes3.exe`), so the packs'
+  armies are what HotA's counts belong to.
+- **Not in the pack (HTA-STUB-11):** Forgetfulness as a mass spell at Expert only, and 2.5 elementals a
+  point of power at Advanced. The three abilities without an effect in the table (Disease, Paralyze,
+  Acid Breath) keep the packs' value, which is the game's code.
+- **For T2e:** the heroes a random map or a new game offers (Lord Haart the Knight joins, Thorgrim,
+  Galthran and Sir Mullich leave: the generator's bans, `rmg.toml`), and what HotA bans by default
+  (Resistance, the Orb of Inhibition, the Recanter's Cloak, the Cloak of the Undead King's assembly).
+- **Checks:** the ruleset with `hota` counted against SoD's
+  (`the_committed_pack_changes_the_game_s_heroes_spells_and_artifacts`), both profiles compile, the
+  pack against the installation, `h3-files`' `tests/hota.rs`.
+
 ## M2 T2d1 — SoD's creatures as HotA changes them (2026-12-29, `hota/e34-t2d1`)
 
 - **`h3_harvest::hota::creatures`** compares `HotA_lng.lod`'s `CRTRAITS.TXT` with what the packs below

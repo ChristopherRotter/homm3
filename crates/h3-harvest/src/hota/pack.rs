@@ -2,7 +2,8 @@
 //! user's installation into `packs/hota/`, a pack on `sod`. T2b is its frame: the edition's
 //! identity ([`edition`]), the factions and terrains, the numbers' table ([`super::numbers`]); T2c1
 //! the creatures, skills, classes, heroes and artifacts ([`super::content`]); T2c2 the towns
-//! ([`super::towns`]); T2d1 what HotA changes of the game's creatures ([`super::creatures`]).
+//! ([`super::towns`]); T2d what HotA changes of the game's
+//! content ([`super::changes`]).
 //!
 //! Every file of the pack is generated and never edited by hand; `adventure.toml` starts with a
 //! hand-written part ([`adventure::HAND`]), whose numbers are checked here against HotA's
@@ -16,9 +17,10 @@ use std::path::Path;
 
 use super::adventure;
 use super::battlefields;
+use super::changes;
 use super::content::Build;
-use super::creatures;
 use super::edition;
+use super::game::Game;
 use super::gapfill::GapFill;
 use super::lod::HashedLod;
 use super::numbers::Numbers;
@@ -115,13 +117,15 @@ pub fn harvest(inputs: Inputs<'_>, gap: &GapFill) -> Result<Files, String> {
     let below: Vec<[&str; 3]> = (inputs.below.iter().zip(inputs.battle))
         .map(|(&(id, core), &battle)| [id, core, battle])
         .collect();
-    let sources = creatures::Sources {
+    let sources = changes::Sources {
         lng: &lng,
+        lod: &lod,
         gap,
         numbers: &written.numbers,
-        below: &below,
+        game: &Game::read(&below)?,
+        short_intervals: game.heroes.offer_intervals.short,
     };
-    let changed = creatures::write(&sources, &mut used)?;
+    let changed = changes::write(&sources, &mut used)?;
     check_adventure(inputs.dat, adventure::HAND)?;
     gap.check_used(&used)?;
     let text = header("HotA's new content\n# on top of SoD, and what it changes of SoD's.")

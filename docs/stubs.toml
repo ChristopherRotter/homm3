@@ -554,3 +554,9 @@ id     = "HTA-STUB-10"
 where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
 reason = "What HotA changes of two of the game's creatures and the battle has no term for (HT-36). The Firebird has lost its immunity to fire and takes half of the damage of a spell of the Fire school (0x10147C90); under the hota pack it takes the whole, for spell_damage_reduction names no school. An Arch Devil takes 2 from the enemy's luck, but in an army with a Devil only the one in the lower slot counts (0x1014B0A0: -1 or -2); the engine adds the two auras, whose amounts differ, to -3. packs/hota names both beside the creatures. Without the hota pack nothing differs. With the battle lane at M4."
 epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-11"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
+reason = "What HotA changes of three of the game's spells beyond their numbers (HT-38). Forgetfulness takes every enemy at Expert only and one stack at Advanced (its flags, 0x1016BC77): the battle row's `mass`, which no override changes yet; in the faithful profile it is the game's from Advanced on, in strict-fixed HotA's (S-10). Fire and Earth Elemental summon 2.5 creatures a point of spell power at Advanced: their table says 2, which the pack has, and the half is code. packs/hota/core.toml names each. Without the hota pack nothing differs. With the battle lane at M4."
+epic   = "E34"

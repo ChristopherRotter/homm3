@@ -2,6 +2,12 @@
 
 use h3_formats::lod;
 
+use super::super::game::Game;
+use super::super::gapfill::GapFill;
+use super::super::lod::HashedLod;
+use super::super::lod::tests::hashed;
+use super::super::numbers::Numbers;
+use super::super::sources::Lng;
 use super::*;
 
 const CORE: &str = r#"
@@ -108,11 +114,14 @@ fn run_on(below: &[[&str; 3]], gap: &str, table: &str) -> Result<(String, Used),
     let archive = lod::build(200, &[("CRTRAITS.TXT", table.as_bytes(), true)]);
     let cores: Vec<(&str, &str)> = below.iter().map(|[id, core, _]| (*id, *core)).collect();
     let mut used = Used::new();
+    let none = hashed(7, &[]);
     let sources = Sources {
         lng: &Lng::read(&archive)?,
+        lod: &HashedLod::parse(&none).unwrap(),
         gap: &GapFill::parse(gap)?,
         numbers: &Numbers::of(&cores)?,
-        below,
+        game: &Game::read(below)?,
+        short_intervals: [3, 3],
     };
     write(&sources, &mut used).map(|text| (text, used))
 }
@@ -189,15 +198,15 @@ fn refuses_tables_and_packs_that_are_not_as_expected() {
     );
     assert_eq!(
         core("[20, 50]", "[20]"),
-        "creature 0 `Newt`: `adventure_count` is no pair"
+        "creature 0 `Newt`: `adventure_count` is [20]"
     );
     assert_eq!(
-        core("cost = { coin = 60 }\n", ""),
-        "creature 0 `Newt`: no `cost`"
+        core("cost = { coin = 60 }", "cost = 60"),
+        "creature 0 `Newt`: `cost` is 60"
     );
     assert_eq!(
         core("coin = 60", "gem = 60"),
-        "creature 0 `Newt`: an unknown resource `gem`"
+        "creature 0 `Newt`: an unknown resource `a:gem`"
     );
     assert!(err(CORE, "x", ROWS).starts_with("a: "));
     assert_eq!(
@@ -206,14 +215,17 @@ fn refuses_tables_and_packs_that_are_not_as_expected() {
     );
     // A number the first list has and the texts have not.
     let archive = lod::build(200, &[("CRTRAITS.TXT", table(ROWS).as_bytes(), true)]);
+    let none = hashed(7, &[]);
     let sources = Sources {
         lng: &Lng::read(&archive).unwrap(),
         gap: &GapFill::parse(GAP).unwrap(),
+        lod: &HashedLod::parse(&none).unwrap(),
         numbers: &Numbers::of(&[("a", CORE)]).unwrap(),
-        below: &[],
+        game: &Game::read(&[]).unwrap(),
+        short_intervals: [3, 3],
     };
     assert_eq!(
         write(&sources, &mut Used::new()).unwrap_err(),
-        "creature 0 `Newt`: no `a:newt`"
+        "creature 0 `Newt`: no creature `a:newt`"
     );
 }
