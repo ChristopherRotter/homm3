@@ -19,6 +19,7 @@ puzzle-inferno 9a86d40219d6ddcb
 puzzle-necropolis cf390f1b8e5e15af
 puzzle-one 0061007fc435faf9
 puzzle-rampart 7692bd54e6345ee4
+puzzle-six e4246aa645bd50b6
 puzzle-south a4d9a569107323e1
 puzzle-step-0 f48f5ae4b1ed6c58
 puzzle-step-3 f9d686b2cbfd7311
