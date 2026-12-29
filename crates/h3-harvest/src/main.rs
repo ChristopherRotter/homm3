@@ -1,12 +1,14 @@
-//! `h3-harvest --install <dir> --out <packs dir> [--check]`
+//! `h3-harvest --install <dir> --out <packs dir> [--wog <dir>] [--check]`
 //!
 //! Reads the installation (or a copy, e.g. `original-data/install`), writes
 //! `<out>/{base,ab,sod}/core.toml` and `battle.toml` (pack format v35), `towns.toml` (the town
 //! part's files, `h3-pack-towns`' format; E09 T5b2b2) and `<out>/{ab,sod}/rmg.toml` (the map
-//! generator's tables, `h3-pack-rmg`'s format; E14 T2b). With `--check` nothing
+//! generator's tables, `h3-pack-rmg`'s format; E14 T2b). With `--wog` (an installation of WoG as
+//! ERA 2.304 ships it, or its copy `original-data/wog/era-2.304`) also `<out>/wog/core.toml` and
+//! `battle.toml` ([`h3_harvest::wog::pack`], E35). With `--check` nothing
 //! is written; the command fails if the files under `<out>` differ from a fresh harvest (used by
 //! `cargo xtask verify --with-original-data`). The installation is only ever read: an `--out`
-//! inside `--install` is refused.
+//! inside `--install` or `--wog` is refused.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -14,26 +16,33 @@ use std::process::ExitCode;
 use h3_harvest::gapfill::{GAPFILL, GapFill};
 use h3_harvest::rmg::harvest_rmg;
 use h3_harvest::towns::harvest_towns;
+use h3_harvest::wog;
 use h3_harvest::{Inputs, harvest};
 
 struct Args {
     install: PathBuf,
     out: PathBuf,
+    wog: Option<PathBuf>,
     check: bool,
 }
 
 fn parse_args() -> Result<Args, String> {
     let mut install = None;
     let mut out = None;
+    let mut wog = None;
     let mut check = false;
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
             "--install" => install = args.next().map(PathBuf::from),
             "--out" => out = args.next().map(PathBuf::from),
+            "--wog" => wog = args.next().map(PathBuf::from),
             "--check" => check = true,
             "-h" | "--help" => {
-                return Err("usage: h3-harvest --install <dir> --out <packs dir> [--check]".into());
+                return Err(
+                    "usage: h3-harvest --install <dir> --out <packs dir> [--wog <dir>] [--check]"
+                        .into(),
+                );
             }
             other => return Err(format!("unknown argument `{other}`")),
         }
@@ -41,6 +50,7 @@ fn parse_args() -> Result<Args, String> {
     Ok(Args {
         install: install.ok_or("--install <dir> is required")?,
         out: out.ok_or("--out <dir> is required")?,
+        wog,
         check,
     })
 }
@@ -60,11 +70,20 @@ fn run() -> Result<bool, String> {
     if inside(&args.out, &args.install) {
         return Err("refusing to write into the installation (--out is inside --install)".into());
     }
+    if args.wog.as_deref().is_some_and(|w| inside(&args.out, w)) {
+        return Err("refusing to write into the installation (--out is inside --wog)".into());
+    }
     let inputs = Inputs::read(&args.install)?;
     let gap = GapFill::parse(GAPFILL)?;
     let mut result = harvest(&inputs, &gap)?;
     let towns = harvest_towns(&inputs, &gap, &result.packs, &mut result.report)?;
     let rmg = harvest_rmg(&inputs.rmg, &gap, &mut result.report)?;
+    if let Some(era) = &args.wog {
+        let pack = wog::pack::harvest(&wog::pack::Inputs::read(era, &args.install)?)?;
+        let notes = pack.report.iter().map(|line| format!("wog: {line}"));
+        result.report.extend(notes);
+        result.packs.push((wog::pack::ID, (pack.core, pack.battle)));
+    }
     for line in &result.report {
         eprintln!("note: {line}");
     }

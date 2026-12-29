@@ -49,6 +49,7 @@ TAKEN = {
 LEFT_OUT = {
     "server": {
         "packs/hota/*": "Horn of the Abyss's pack is being made (E34 M2): no HotA map loads yet",
+        "packs/wog/*": "In the Wake of Gods, being built (E35): no rule of it is played yet",
     },
     "client": {
         "packs/*/rmg-presets.toml": "the objective map generator's (E30), which it does not have",

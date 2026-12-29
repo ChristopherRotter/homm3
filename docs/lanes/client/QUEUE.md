@@ -88,6 +88,12 @@ Other lanes add entries here, the newest first. The client lane turns each into 
 [`NOTES.md`](NOTES.md) and keeps one line here while the work waits. The sweep of 2026-12-28 closed the rest
 (`QUEUE-ARCHIVE.md`, its first block).
 
+- 2026-12-29 (E33's refinement, ADV-Q82; **for E29's M1 T1**): E33 surveys its features itself, now
+  (`docs/epics/E33-simultaneous-turns.md`, M1): simultaneous turns, the timers, the Tournament Rules, the PvP start
+  options. E29's survey leaves them out, and its epic's words for them change when M1 starts: decision 1 (they come
+  from E29's survey) and "What differs by mode" (HD+ under plain HD only). By the names in the 5.8 files the
+  competitive timer and the contact checks of simultaneous turns are in `HD_HOTA.dll` alone, most tournament options
+  in `HW_SOD.dll`, a few of them in `HW_HOTA.dll` too; the casual timer is in both.
 - 2026-12-28 (the sweep): **a Windows run of the `net` tests in CI** is one commit on `shared/clients-windows-net`
   (a job of `clients.yml`, and `docs/05-testing.md`): it waits for the user's approval (SRV-Q44).
 - 2026-12-28 (the sweep): **to see with the original's files**, since all was built on synthetic data: the lists in
