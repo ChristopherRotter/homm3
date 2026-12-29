@@ -27,16 +27,16 @@ use crate::remote::tests::{
 use crate::remote::{Online, Remote};
 use crate::window::Session;
 
-const RED: PlayerId = PlayerId::new(0);
-const BLUE: PlayerId = PlayerId::new(1);
-const PURPLE: PlayerId = PlayerId::new(2);
+pub(super) const RED: PlayerId = PlayerId::new(0);
+pub(super) const BLUE: PlayerId = PlayerId::new(1);
+pub(super) const PURPLE: PlayerId = PlayerId::new(2);
 
 /// Twenty Archangels, who beat anybody here at once, and two stacks who lose to them.
-const STRONG: &str = "map_army = [[13, 20]]";
-const WEAK: &str = "map_army = [[0, 5], [0, 5]]";
+pub(super) const STRONG: &str = "map_army = [[13, 20]]";
+pub(super) const WEAK: &str = "map_army = [[0, 5], [0, 5]]";
 
 /// Each player's town far off, a third's for `three`.
-fn towns(three: bool) -> &'static str {
+pub(super) fn towns(three: bool) -> &'static str {
     if three {
         "towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
          { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }, \
@@ -56,14 +56,14 @@ fn map(name: &str, heroes: &str, towns: &str) -> MapFile {
 
 /// The tiles `view` shows walked again, with their player's crest, from now on to the viewer's own
 /// turn or a battle against it.
-fn walks(view: &mut View<'_>) -> Vec<(u32, (u8, u8))> {
+pub(super) fn walks(view: &mut View<'_>) -> Vec<(u32, (u8, u8))> {
     let shown = shown_again(view);
     assert!(shown.iter().all(|w| w.centred));
     shown.iter().map(|w| (w.crest, w.tile)).collect()
 }
 
 /// `waiting` read on until a battle against it is open and its view knows, the walks told grafted on.
-fn attacked(waiting: &mut Viewed<'_, Remote>, view: &mut View<'_>) {
+pub(super) fn attacked(waiting: &mut Viewed<'_, Remote>, view: &mut View<'_>) {
     for _ in 0..2_000 {
         waiting.waited(1_000).unwrap();
         if waiting.hot.fighting() == Some(waiting.player) {
@@ -99,7 +99,7 @@ fn struck(attacker: &mut Viewed<'_, Remote>) -> GameSeat {
 /// The battle `view` hands over from where it stands: fought by both views' seats (`theirs` the
 /// attacker's where it opened already) until the defender or the attacker loses, its end laid out as
 /// the window lays it, the map back. What is selected on the map as it is handed over.
-fn battle(
+pub(super) fn battle(
     (waiting, view): (&mut Viewed<'_, Remote>, &mut View<'_>),
     (attacker, theirs): (&mut Viewed<'_, Remote>, Option<GameSeat>),
     defender_loses: bool,
@@ -150,7 +150,7 @@ fn closed(
 }
 
 /// The view run afresh from its start with the host's facts shows the same (the window's check).
-fn afresh(assets: &Assets<'_>, view: &mut View<'_>) {
+pub(super) fn afresh(assets: &Assets<'_>, view: &mut View<'_>) {
     let rules = Rules::new(assets.tables, assets.layout, assets.bugs);
     let mut fresh = Loop::start(rules, &view.start).unwrap();
     let actions = view.replay.actions().clone();
@@ -162,7 +162,7 @@ fn afresh(assets: &Assets<'_>, view: &mut View<'_>) {
 }
 
 /// `player`'s seat read on until its first view is told.
-fn seen(seat: &mut Online, player: PlayerId) {
+pub(super) fn seen(seat: &mut Online, player: PlayerId) {
     for _ in 0..500 {
         seat.listen().unwrap();
         if seat.seat(player).is_some_and(|s| s.view.is_some()) {
@@ -174,7 +174,7 @@ fn seen(seat: &mut Online, player: PlayerId) {
 }
 
 /// The tiles of the row `y` as [`walks`] tells them, walked by the player of `crest`.
-fn tiles(crest: u32, from: u8, to: u8, y: u8) -> Vec<(u32, (u8, u8))> {
+pub(super) fn tiles(crest: u32, from: u8, to: u8, y: u8) -> Vec<(u32, (u8, u8))> {
     let row = row(from.into(), to.into(), y.into());
     row.iter()
         .map(|p| (crest, (u8::try_from(p.x).unwrap(), y)))

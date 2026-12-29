@@ -3668,48 +3668,20 @@ pub(crate) fn reported(
             met = None;
         }
         let idle = due && asked.is_none() && replay.settled(host_t).map_err(unplayable)?;
-        let step = (session.as_deref_mut().filter(|_| idle)).and_then(|s| met::step(s, &mut met));
-        let (trade, view_before) = match step {
-            None => (false, None),
-            Some(met::Step::Opens(before)) => (true, Some(before)),
-            Some(met::Step::Walks(on)) => {
-                lines.push(format!("{traded_at} ms: an ally's hero met the viewer's"));
-                let walks = replay.show_walks(traded_at, on);
-                hosted(&mut start).walks.push(walks);
-                renew = true;
-                continue;
-            }
-            Some(met::Step::Passed(views)) => {
-                let [before, after] = &*views;
-                let after = session
-                    .as_deref()
-                    .and_then(|s| met::changed((before, after), s, &painter, picks));
-                lines.push(format!(
-                    "{traded_at} ms: the meeting was over before it could show, {}",
-                    if after.is_some() {
-                        "the viewer's heroes changed"
-                    } else {
-                        "nothing changed"
-                    }
-                ));
-                if after.is_some() {
-                    let closing = Closing {
-                        at: traded_at,
-                        point: mouse.unwrap_or(OFF),
-                        told: None,
-                        select: None,
-                        after,
-                        music: None,
-                    };
-                    let host = hosted(&mut start);
-                    host.closed.push(traded_at);
-                    host.closes.push((traded_at, closing.clone()));
-                    replay.close_dialog(traded_at, Some(closing));
+        let mut view_before = None;
+        if let Some(s) = session.as_deref_mut().filter(|_| idle) {
+            let view = (&mut painter, &mut replay, &mut start);
+            let at = (traded_at, mouse.unwrap_or(OFF), picks);
+            match met::pass(s, view, at, &mut met, &mut *lines) {
+                met::Pass::None => {}
+                met::Pass::Said => {
                     renew = true;
+                    continue;
                 }
-                continue;
+                met::Pass::Opens(before) => view_before = Some(before),
             }
-        };
+        }
+        let trade = view_before.is_some();
         if let Some(s) = session.as_deref_mut()
             && let Some(t) = asked.or_else(|| trade.then_some(traded_at))
         {

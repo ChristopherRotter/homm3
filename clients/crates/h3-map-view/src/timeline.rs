@@ -4036,6 +4036,9 @@ impl Loop {
     /// no earlier than `g`, the turn under way grown too. The turns after it follow the known
     /// ones (each reached only after the open one closed).
     pub fn grow_turns(&mut self, g: u32, turns: &[NextTurn]) {
+        // Nothing of it before the walks the host asked for until now (E24 M8, `before`).
+        let asked = (self.host.as_ref()).and_then(|h| h.walks.last());
+        let g = asked.map_or(g, |w| g.max(w.at.saturating_add(1)));
         let all = Arc::make_mut(&mut self.turns);
         let open = all.len().checked_sub(1).filter(|&i| all[i].open);
         // The turn under way (its place the last begun).
