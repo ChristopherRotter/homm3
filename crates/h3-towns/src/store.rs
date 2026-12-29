@@ -652,12 +652,14 @@ mod tests {
         assert_ne!(listed(0, 0), listed(1, 0));
         assert_ne!(listed(0, 0), base);
         // Pinned: a change of the encoding bumps `TOWN_STATE_HASH_VERSION` and this value.
-        assert_eq!(base, 0xE957_7CBE_C7F8_6234);
+        assert_eq!(base, 0x3BC8_8451_FDF3_D6E9);
         assert_eq!(
             hash_of(&Towns::default()),
             hash_of(&Towns::new(Vec::new(), SOD).unwrap())
         );
-        let changed: [fn(&mut Parts); 29] = [
+        let changed: [fn(&mut Parts); 30] = [
+            // The place among the towns taken (v7).
+            |t| t[1].0 = t[1].0.with_taken(1),
             // The Mystic Pond's week (v5).
             |t| t[0].0 = t[0].0.with_pond(Some(pond(0, 1))),
             // The guild's slots, the Vortex's flag and the Aurora set (v4).
