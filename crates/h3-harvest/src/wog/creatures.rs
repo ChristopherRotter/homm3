@@ -10,7 +10,7 @@
 //!   tables end there and its scripts can set no higher one (§5.4). "8th level" names its dwelling above the 7th's.
 //! - **The Commanders** (174 to 182 and their copies 183 to 191, the defender's) are not written:
 //!   their rows are placeholders that WoG's code fills at a battle's start from the Commander's
-//!   own tables (E35 increment 5 with `znpc00.txt`).
+//!   own tables ([`super::commanders`], in `wog.toml`).
 //! - **The Emissaries** (160 to 163) are not written either: they do no damage, which the battle part
 //!   refuses for a creature (increment 6, `WOG-STUB-1`).
 //! - **Abilities** are not in these tables. Two follow from a flag for any creature, by SoD's own
@@ -168,7 +168,7 @@ pub fn harvest(
         if COMMANDERS.contains(&id) {
             commander(id, &records, &rows)?;
             out.report.push(format!(
-                "creatures {id} and {} ({}): a Commander, not harvested (E35 increment 5)",
+                "creatures {id} and {} ({}): a Commander, in wog.toml",
                 id + COMMANDERS.count(),
                 row.name
             ));

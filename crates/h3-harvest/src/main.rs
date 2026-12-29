@@ -4,8 +4,8 @@
 //! `<out>/{base,ab,sod}/core.toml` and `battle.toml` (pack format v35), `towns.toml` (the town
 //! part's files, `h3-pack-towns`' format; E09 T5b2b2) and `<out>/{ab,sod}/rmg.toml` (the map
 //! generator's tables, `h3-pack-rmg`'s format; E14 T2b). With `--wog` (an installation of WoG as
-//! ERA 2.304 ships it, or its copy `original-data/wog/era-2.304`) also `<out>/wog/core.toml` and
-//! `battle.toml` ([`h3_harvest::wog::pack`], E35). With `--check` nothing
+//! ERA 2.304 ships it, or its copy `original-data/wog/era-2.304`) also `<out>/wog/`'s harvested
+//! files ([`h3_harvest::wog::pack::Pack::files`], E35). With `--check` nothing
 //! is written; the command fails if the files under `<out>` differ from a fresh harvest (used by
 //! `cargo xtask verify --with-original-data`). The installation is only ever read: an `--out`
 //! inside `--install` or `--wog` is refused.
@@ -78,11 +78,16 @@ fn run() -> Result<bool, String> {
     let mut result = harvest(&inputs, &gap)?;
     let towns = harvest_towns(&inputs, &gap, &result.packs, &mut result.report)?;
     let rmg = harvest_rmg(&inputs.rmg, &gap, &mut result.report)?;
-    if let Some(era) = &args.wog {
-        let pack = wog::pack::harvest(&wog::pack::Inputs::read(era, &args.install)?)?;
+    let wog = match &args.wog {
+        Some(era) => {
+            let inputs = wog::pack::Inputs::read(era, &args.install)?;
+            Some(wog::pack::harvest(&inputs)?)
+        }
+        None => None,
+    };
+    if let Some(pack) = &wog {
         let notes = pack.report.iter().map(|line| format!("wog: {line}"));
         result.report.extend(notes);
-        result.packs.push((wog::pack::ID, (pack.core, pack.battle)));
     }
     for line in &result.report {
         eprintln!("note: {line}");
@@ -93,12 +98,17 @@ fn run() -> Result<bool, String> {
         .iter()
         .flat_map(|(id, (core, battle))| [(id, "core.toml", core), (id, "battle.toml", battle)])
         .chain(towns.iter().map(|(id, text)| (id, "towns.toml", text)))
-        .chain(rmg.iter().map(|(id, text)| (id, "rmg.toml", text)));
+        .chain(rmg.iter().map(|(id, text)| (id, "rmg.toml", text)))
+        .map(|(id, file, text)| (*id, file, text.as_str()))
+        .chain(
+            (wog.iter().flat_map(wog::pack::Pack::files))
+                .map(|(file, text)| (wog::pack::ID, file, text)),
+        );
     for (id, file, text) in files {
         let path = args.out.join(id).join(file);
         if args.check {
             let existing = std::fs::read_to_string(&path).unwrap_or_default();
-            if existing.replace("\r\n", "\n") != *text {
+            if existing.replace("\r\n", "\n") != text {
                 eprintln!("differs: {}", path.display());
                 same = false;
             }
