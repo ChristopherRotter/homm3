@@ -2219,7 +2219,7 @@ pub fn fought_at_once(visit: &Visit) -> bool {
 /// What the artifacts the hero of `visit` took of the one it beat raise in the status window, by the
 /// tables (a record's, as its pickups'; play's status takes the engine's facts: E24 L4).
 #[must_use]
-pub fn captured(visit: &Visit, art: &FindArt) -> Gain {
+pub fn captures(visit: &Visit, art: &FindArt) -> Gain {
     let mut gain = Gain::default();
     for event in visit.battle.iter().flat_map(|b| &b.ended) {
         if let GameEvent::HeroChanged {

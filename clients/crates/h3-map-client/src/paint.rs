@@ -4740,7 +4740,7 @@ impl<'a> Painter<'a> {
             raised: told.map(|told| self.told(&told)).transpose()?,
             rest: None,
             gain: (visit.filter(|_| captures))
-                .map(|v| engine::visits::captured(v, &self.assets.tables.map.finds))
+                .map(|v| engine::visits::captures(v, &self.assets.tables.map.finds))
                 .unwrap_or_default(),
         })
     }

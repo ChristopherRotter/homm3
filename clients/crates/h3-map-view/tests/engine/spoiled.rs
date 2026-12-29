@@ -273,7 +273,7 @@ fn an_event_s_and_a_pile_s_guards_leave_their_own() {
 fn a_beaten_hero_s_artifacts_raise_the_winner_s_skills() {
     // By the tables, each one taken; what another hero gets and a visit without a battle none.
     let art = finds();
-    let of = |end: Vec<GameEvent>| visits::captured(&visit(Vec::new(), end), &art).skills;
+    let of = |end: Vec<GameEvent>| visits::captures(&visit(Vec::new(), end), &art).skills;
     let axe = art.skills_of(7);
     assert_ne!(axe, [0; 4]);
     let won = || ended(Side::Attacker);
@@ -295,7 +295,7 @@ fn a_beaten_hero_s_artifacts_raise_the_winner_s_skills() {
         battle: None,
         ..visit(Vec::new(), Vec::new())
     };
-    assert_eq!(visits::captured(&peaceful, &art), Gain::default());
+    assert_eq!(visits::captures(&peaceful, &art), Gain::default());
 }
 
 #[test]
