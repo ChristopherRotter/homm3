@@ -7,9 +7,10 @@ use std::time::Duration;
 
 use h3_contracts::PlayerId;
 use h3_protocol::wire::ServerMessage;
-use h3_protocol::wire::game::{GameCommand, Pos as WirePos};
+use h3_protocol::wire::game::{AdventureCommand, Answer, GameCommand, Pos as WirePos};
 
-use super::{MapFile, online_view, viewed};
+use super::graft::{View, row, waited_for};
+use super::{CASTLE, MapFile, online_view, viewed};
 use crate::host::Host;
 use crate::hot_seat::tests::hero;
 use crate::hot_seat::{HotSeat, UNLIMITED};
@@ -108,7 +109,7 @@ fn a_server_steps_a_walk_on_its_clock_and_its_stop_is_not_waited_for() {
     let mut kept = Kept::default();
     let mut viewed = online_view(&mut online, (&map, &rules), (red, 0), &mut kept);
     host.elapse(1, 0);
-    let refused = viewed.walk_off(0, (ours, east(at, 11)), 150).unwrap();
+    let refused = viewed.walk_off(0, (ours, east(at, 10)), 150).unwrap();
     assert_eq!((refused, column(&viewed)), (None, 6));
     // Not before its pace.
     let read = viewed.last_told();
@@ -155,7 +156,7 @@ fn a_server_s_turn_that_runs_out_in_a_walk_ends_it_where_the_hero_stands() {
     let mut viewed = online_view(&mut online, (&map, &rules), (red, 0), &mut kept);
     host.elapse(1, 0);
     host.elapse(1, 59_800);
-    let refused = viewed.walk_off(59_800, (ours, east(at, 11)), 150).unwrap();
+    let refused = viewed.walk_off(59_800, (ours, east(at, 10)), 150).unwrap();
     assert_eq!(refused, None);
     let read = viewed.last_told();
     host.elapse(1, 59_950);
@@ -166,4 +167,74 @@ fn a_server_s_turn_that_runs_out_in_a_walk_ends_it_where_the_hero_stands() {
     assert_eq!((column(&viewed), viewed.decision()), (7, None));
     // Its turn is over: the view's.
     assert!(!viewed.tick(60_110).unwrap());
+}
+
+#[test]
+fn another_player_s_walk_shows_step_by_step_as_a_server_takes_it() {
+    // Red waits; Blue's hero comes into its sight in the middle of a walk the server steps, is stopped
+    // and walks on: each step grafted on as it is told, the hero standing where it was told last. On
+    // the installation; skipped without it.
+    let text = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [5, 5], class = 2 }, { at = [12, 5], owner = 1 }]\n\
+        towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
+        { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }]\n\
+        view = [0, 0, 0]\n";
+    crate::script::tests::with_assets(|assets| {
+        let file = MapFile::with("walks-seen", text, &[CASTLE]);
+        let (mut online, blue, host) = uploaded_pair("walks-seen", &file.0, None);
+        let (red_p, blue_p) = (PlayerId::new(0), PlayerId::new(1));
+        let mut blue = blue.seated();
+        let rules = host_rules();
+        let map = PathBuf::from("game 1");
+        let mut kept = Kept::default();
+        let mut viewed = online_view(&mut online, (&map, &rules), (red_p, 0), &mut kept);
+        host.elapse(1, 0);
+        assert!(viewed.tick(0).unwrap());
+        let mut view = View::new(assets, &viewed);
+        view.show(200);
+        view.end_turn(&mut viewed);
+        for _ in 0..1_000 {
+            blue.listen().unwrap();
+            if blue.turn() == Some(blue_p) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let theirs = hero(&blue, blue_p).0;
+        let walks = |path| GameCommand::Adventure {
+            command: AdventureCommand::Walk {
+                hero: theirs,
+                path,
+                step_ms: Some(150),
+            },
+        };
+        // The steps told so far, and where the hero stands once they showed.
+        let mut shown = |viewed: &mut Viewed<'_, _>, steps: usize| {
+            waited_for(viewed, |p| {
+                p.others.last().is_some_and(|o| {
+                    let told = o.walks.iter().flat_map(|w| &w.steps);
+                    told.filter(|s| s.to.is_some()).count() >= steps
+                })
+            });
+            view.graft(viewed).unwrap();
+            view.show(view.t + 2_000);
+            let drawn = view.replay.at(view.t).unwrap().drawn;
+            assert_eq!(drawn.offset, [0, 0]);
+            drawn.heroes.iter().map(|h| h.at.x).collect::<Vec<_>>()
+        };
+        assert_eq!(blue.play(blue_p, walks(row(12, 7, 5))).unwrap(), None);
+        host.elapse(1, 150);
+        assert_eq!(shown(&mut viewed, 1), [5, 10]);
+        host.elapse(1, 300);
+        assert_eq!(shown(&mut viewed, 2), [5, 9]);
+        let stop = GameCommand::Answer {
+            answer: Answer::Stop {},
+        };
+        assert_eq!(blue.play(blue_p, stop).unwrap(), None);
+        host.elapse(1, 5_000);
+        assert_eq!(blue.play(blue_p, walks(row(9, 7, 5))).unwrap(), None);
+        assert_eq!(shown(&mut viewed, 3), [5, 8]);
+        host.elapse(1, 5_150);
+        assert_eq!(shown(&mut viewed, 4), [5, 7]);
+    });
 }
