@@ -559,27 +559,20 @@ impl Loop {
         }
     }
 
-    /// The raised creatures' box or a hidden battle's gone at `t` with the turn's time, nothing it holds
-    /// done but what is the view's own: what the battle and its levels raised shown, the sound ended; a
-    /// battle that is over told no more.
+    /// The raised creatures' box gone at `t` with the turn's time, nothing it holds done but what is the
+    /// view's own: what the battle and its levels raised shown, the sound ended. (A hidden battle's boxes
+    /// never go so: the original's turn timer stands from the battle's start to its end, `turn_timer_pause`
+    /// 0x4AD4AC to `turn_timer_resume` 0x4AE942; here no clock is read while its switch stands, and the
+    /// expiry's box comes after them.)
     pub(super) fn aftermath_dismissed(&mut self, t: u32, told: &Told) {
-        match told {
-            Told::Raised(_) => {
-                self.raised_closed(t);
-                for gain in self.chosen_again.take().unwrap_or_default() {
-                    self.gain(gain);
-                }
-                self.rest = None;
-            }
-            Told::Hidden(_) | Told::HiddenResult | Told::HiddenBox(_) => {
-                let over = |s: &mut Switching| s.hidden.result.is_some();
-                if self.switching.take_if(over).is_some() {
-                    self.clip_close();
-                    (self.drawn.under, self.drawn.clip) = (None, None);
-                }
-            }
-            _ => {}
+        if !matches!(told, Told::Raised(_)) {
+            return;
         }
+        self.raised_closed(t);
+        for gain in self.chosen_again.take().unwrap_or_default() {
+            self.gain(gain);
+        }
+        self.rest = None;
     }
 
     /// The viewer's choice at `t` as `mobilize_hero(0, 0, 1)` 0x4175E0 makes it: nothing with a hero

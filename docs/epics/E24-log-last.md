@@ -240,7 +240,8 @@ map-import version changed.
   R-l4-1 a monster pursued after its join was declined leaves its raised creatures and its treasure; -2 the next choice made twice only after
   the battles that do so; -3 a yes in another's turn kept for the winner's own, another human of a hot seat asked too; -4 the army dialog
   before a joined treasure's boxes; -5 the bar and the quest log's button after a loss; -6 the visit that goes on after a level-up open as
-  the view opened (what its guards left: `MCL-STUB-165`); -7 the turn's time running out under the new boxes; -8 a prize in the backpack
+  the view opened (what its guards left: `MCL-STUB-165`); -7 the turn's time running out under the raised creatures' box (a
+  hidden battle's boxes never end so: the original's turn timer stands through the battle, 0x4AD4AC to 0x4AE942, ours waits for them); -8 a prize in the backpack
   taken off no status; -9, -10, -13 as the original's; -11 the version's label; -12 `MCL-STUB-164`. MCL-Q524 answered (b), MCL-Q525 (a).
 - **Left:** `MCL-STUB-125` (a record's battle asks no combination), `MCL-STUB-163` (a map's own text on a monster, an unguarded
   artifact, scroll or pile: the engine tells none). Not recorded, with the reason (a garrison's battle and its

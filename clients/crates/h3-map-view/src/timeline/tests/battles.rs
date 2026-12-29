@@ -797,6 +797,9 @@ fn a_retreat_s_hero_leaves_and_the_next_is_chosen() {
     let mut two = start.clone();
     two.kingdom.towns.push(KingdomTown::default());
     two.chosen.towns.push(Some(first_town()));
+    if let Some(fight) = &mut two.finds[0].fight {
+        fight.wake.again = true;
+    }
     let l = run_start(&two, &actions, 1330);
     assert_eq!(l.kingdom.selected, Selected::Town(1));
     start.chosen.towns.clear();
