@@ -169,7 +169,7 @@ impl Soak {
         let mut z = self.rng;
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        u32::try_from(((z ^ (z >> 31)) >> 32) * u64::from(n) >> 32).unwrap_or(0)
+        u32::try_from((((z ^ (z >> 31)) >> 32) * u64::from(n)) >> 32).unwrap_or(0)
     }
 
     pub(super) const fn day(&self) -> u32 {
@@ -216,7 +216,7 @@ impl Soak {
     }
 
     /// The window's caller goes on.
-    #[expect(clippy::disallowed_methods, reason = "as `woke`'s")]
+    #[expect(clippy::disallowed_types, reason = "as `woke`'s")]
     pub(super) fn woke(&mut self) {
         self.own = std::time::Duration::ZERO;
         self.woke = Some((std::time::Instant::now(), ran()));
@@ -599,11 +599,7 @@ fn visited(object: &Object) -> Vec<Tile> {
 }
 
 impl Watch for Soak {
-    #[expect(
-        clippy::disallowed_types,
-        clippy::disallowed_methods,
-        reason = "as `woke`'s"
-    )]
+    #[expect(clippy::disallowed_types, reason = "as `woke`'s")]
     fn pass(&mut self, at: &mut At<'_, '_, '_>) {
         let began = std::time::Instant::now();
         self.passed = true;

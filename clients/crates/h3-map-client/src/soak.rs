@@ -251,7 +251,6 @@ pub fn run(options: &Options) -> ExitCode {
 /// The maps played in turn: how many kinds of findings.
 #[expect(
     clippy::disallowed_types,
-    clippy::disallowed_methods,
     reason = "a command's own time, told in its report (no game's)"
 )]
 fn soak(o: &Options) -> Result<usize, String> {

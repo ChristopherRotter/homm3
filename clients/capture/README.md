@@ -3013,12 +3013,12 @@ plays the installation's maps (or those given) for some weeks each by play's own
 loop, hosted windows and battles, in a window with no display whose clock moves only in its waits, so a day takes about
 a second. A player drawn from the seed gives the mouse and the keys: two clicks onto what a hero reaches (at times
 stopped, at times past the day), arrow keys, the panels, the lists, every window opened, pressed at where a press changed
-it before and closed again, Auto Combat or Quick Combat, End Turn. At rest it holds what the map shows against the seat's
+it before and closed again, Escape and its question, Auto Combat or Quick Combat, End Turn. At rest it holds what the map shows against the seat's
 view drawn afresh (tiles, objects, heroes, boats, lists, resources, Next Hero, each own hero's tile and facing) and that
 against the engine; a finding is also a line of play's report that tells of a refusal or a failure, a walk the view
 offered that did nothing, a pass of more than 400 ms of the thread's own time, a window or a map that does not come to
 rest, an error, a panic. Each map's findings stand in `<out>/<map>-h<humans>-s<seed>.txt` with the command that plays it
-again and the steps, its replay beside it (`.toml`); `lines-*.txt` counts the kinds of the report's lines. The game is the
+again, the last lines of play's report by each finding and the steps, its replay beside it (`.toml`); `lines-*.txt` counts the kinds of the report's lines. The game is the
 seed's to its end, whatever the machine's speed, so a mended fault is tried by the same command. No original file is
 written; it needs the installation copy.
 
