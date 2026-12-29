@@ -13,8 +13,8 @@ use alloc::vec::Vec;
 use h3_adventure::{
     AdventureOutcome, AdventureState, AltarVisit, ArmyRef, ArmySlot, Choice, ChoiceKind, Drowned,
     Exchange, Garrison, HeroGains, HillFortVisit, HireDialog, HireSource, HireTarget, MarketPlace,
-    MarketVisit, Meeting, ObjectTypeId, Offer, OfferKind, Pick, Pos, ServiceVisit, TavernVisit,
-    TownReveal, UniversityPlace, UniversityVisit, WalkPlan, Weekday,
+    MarketVisit, Meeting, Mission, ObjectTypeId, Offer, OfferKind, Pick, Pos, ServiceVisit,
+    TavernVisit, TownReveal, UniversityPlace, UniversityVisit, WalkPlan, Weekday,
 };
 use h3_content::{ResourceId, SkillId};
 use h3_contracts::{ArmyStack, HeroId, HeroSex, PlayerId, TownId};
@@ -605,6 +605,11 @@ impl GameState {
         // E09 T88 (the town epic's design note §162): each unnamed town's name, the setup
         // stream's last draws, after the Grail's place, in `TownId` order.
         towns.draw_names(rules.towns(), &mut draws);
+        // rule: ADV-QST-014
+        // E24 L9: the quests' text variants and the seers' names, the setup stream's last draws,
+        // after the towns' names, with the heroes their missions name by a look of their own.
+        let named = |mission: &Mission| progression.looks().named(&heroes, mission);
+        adventure.draw_quest_words(rules.adventure(), named, &mut draws);
         let heroes: Arc<Vec<Arc<HeroDetails>>> =
             Arc::new(heroes.into_iter().map(Arc::new).collect());
         // ADR-0017 point 1 (E08 T40): the adventure's start of the game after the levels at
