@@ -73,6 +73,15 @@ fn check(env: &GoalEnv, shown: &mut Shown) {
     let world = state.world(&FAITHFUL, player, 0x5EED);
     let mut twin = blank();
     encode(&world, &FAITHFUL, player, question, &mut twin);
+    // The world's gap (E12 T32, ADV-INF-007; `GameState::world`'s module): it guesses another
+    // player's hero's primary skills, which a quick view shows at its top level.
+    for at in
+        (0..OTHER_ROWS).filter(|&at| row(&out, OTHERS, other::FEATURES, at)[other::SEEN] == 2.0)
+    {
+        let skills = OTHERS + at * other::FEATURES + other::ATTACK
+            ..=OTHERS + at * other::FEATURES + other::KNOWLEDGE;
+        twin[skills.clone()].copy_from_slice(&out[skills]);
+    }
     let differs = out.iter().zip(twin.iter()).position(|(a, b)| a != b);
     assert_eq!(differs, None, "day {}: {question:?}", state.day());
 

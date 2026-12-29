@@ -181,6 +181,23 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         ClientMessage::GameAutoAnswer { seq: 22, ok: false },
         // E24 M8 T10 (v163): the turn's word, and a battle turn's targets whole.
         ClientMessage::TurnBegun { day: u32::MAX },
+        // E24 M8 (v170).
+        ClientMessage::ScreenBegun {
+            screen: game::BegunScreen::Battle {
+                heroes: [Some(u16::MAX), None],
+                tile: game::Pos {
+                    x: 1,
+                    y: 2,
+                    level: 1,
+                },
+            },
+        },
+        ClientMessage::ScreenBegun {
+            screen: game::BegunScreen::Meeting { heroes: [3, 4] },
+        },
+        ClientMessage::ScreenBegun {
+            screen: game::BegunScreen::LevelUp { hero: 3, level: 9 },
+        },
         ClientMessage::GameQuery {
             seq: 22,
             query: game::GameQuery::BattleTargets,
@@ -1425,6 +1442,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         left_ms: u32::MAX,
                         running: true,
                     },
+                    begins: true,
                 }),
                 level_up: Some(game::Timer {
                     left_ms: 60_000,
@@ -2290,6 +2308,22 @@ fn the_json_is_serdes_default_enum_form() {
     assert_eq!(
         text(&ClientMessage::TurnBegun { day: 8 }),
         r#"{"TurnBegun":{"day":8}}"#
+    );
+    let screen = |screen| text(&ClientMessage::ScreenBegun { screen });
+    assert_eq!(
+        screen(game::BegunScreen::Battle {
+            heroes: [Some(3), None],
+            tile: game::Pos {
+                x: 5,
+                y: 6,
+                level: 0,
+            },
+        }),
+        r#"{"ScreenBegun":{"screen":{"Battle":{"heroes":[3,null],"tile":{"x":5,"y":6,"level":0}}}}}"#
+    );
+    assert_eq!(
+        screen(game::BegunScreen::LevelUp { hero: 3, level: 9 }),
+        r#"{"ScreenBegun":{"screen":{"LevelUp":{"hero":3,"level":9}}}}"#
     );
     assert_eq!(
         serde_json::to_string(&ServerMessage::GameAsked {

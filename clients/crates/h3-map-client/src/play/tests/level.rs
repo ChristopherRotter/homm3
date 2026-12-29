@@ -24,6 +24,7 @@ use crate::window::{Ended, Session as _};
 const CLOCK: Clock = Clock {
     turn_ms: Some(60_000),
     begin_ms: None,
+    screen_ms: None,
     level_up_ms: Some(60_000),
     ..Clock::UNLIMITED
 };

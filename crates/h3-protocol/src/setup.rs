@@ -333,7 +333,9 @@ impl Setup {
             | ClientMessage::SaveGame { seq, .. } => out.push(game_unseated(conn, seq)),
             // A running game's turn's word (T10) and its trades' held artifact (M6 T9): a setup has
             // neither a turn nor a trade, nor the words a number.
-            ClientMessage::TurnBegun { .. } | ClientMessage::TradeHeld { .. } => {
+            ClientMessage::TurnBegun { .. }
+            | ClientMessage::ScreenBegun { .. }
+            | ClientMessage::TradeHeld { .. } => {
                 out.push(game_unseated(conn, 0));
             }
             ClientMessage::Command { seq, .. }

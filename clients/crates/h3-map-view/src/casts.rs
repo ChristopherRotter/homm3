@@ -525,7 +525,8 @@ pub fn tiles(targets: &[WirePos]) -> Option<Vec<Pos>> {
 }
 
 /// A wire tile as the map's position; none past a byte.
-pub(crate) fn tile(at: WirePos) -> Option<Pos> {
+#[must_use]
+pub fn tile(at: WirePos) -> Option<Pos> {
     Some(Pos {
         x: u8::try_from(at.x).ok()?,
         y: u8::try_from(at.y).ok()?,

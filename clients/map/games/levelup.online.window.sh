@@ -154,12 +154,14 @@ for file in "$report" "$work/blue.txt"; do
     count "$file" " ms: the level-up's warning in the chat: " 9
     count "$file" " ms: the level-up to level [0-9]+ run out: the server's choice, offer [01], 0 more\$" 1
 done
-# Red's window: its two battles, its level-up's time, the wait's box, the turn's timer held twice.
+# Red's window: its two battles, its level-up's time, the wait's box, the turn's timer held twice: by
+# its level-up and through its battle against Blue's hero.
 expect "$report" "^the game's turns: 60000 ms each\$"
 count "$report" " ms: the battle hosted, [0-9]+ frames shown, closed: " 2
 count "$report" " ms: the wait for another player's level-up shown \\(its creature's [A-Za-z0-9]+\\.def\\)\$" 1
 count "$report" " ms: the wait for another player's level-up ended \\(the battle's events [0-9]+\\)\$" 1
-count "$report" " ms: the turn's timer held by a level-up\$" 2
+count "$report" " ms: the turn's timer held by a level-up\$" 1
+count "$report" " ms: the turn's timer held through a battle until the map is back\$" 1
 count "$report" " ms: the battle's end passed the turn on" 0
 for left in $(grep -oE "the turn's timer runs again, [0-9]+ ms left" "$report" | grep -oE "[0-9]+ ms" | grep -oE "^[0-9]+"); do
     [ "$left" -gt 30000 ] || { echo "red: the turn's timer ran again with $left ms left" >&2; failed=1; }
@@ -170,6 +172,7 @@ count "$work/blue.txt" " ms: the battle hosted, [0-9]+ frames shown, closed: " 1
 count "$work/blue.txt" " ms: a battle against the viewer told \\(the record's events [0-9]+\\)\$" 1
 expect "$work/blue.txt" " ms: the defended battle's end laid out: won by 1, 1 level-ups, 1 heroes off the map, 0 flags\$"
 expect "$work/blue.txt" " ms: the defender's level-up to level 2 asked in the view\$"
+count "$work/blue.txt" " ms: the level-up to level 2 the game holds open: its box over the map\$" 0
 # The journal: Red's two steps, the system's answers of both level-ups, Red's End Turn once,
 # Blue's turn ended by the server's clock; no command of Red's while it waited.
 journal=$work/data/whole/1.journal

@@ -501,6 +501,9 @@ impl Remote {
         if let Some(day) = self.begun.get() {
             self.put(ClientMessage::TurnBegun { day })?;
         }
+        if let Some(screen) = self.screen.get() {
+            self.put(ClientMessage::ScreenBegun { screen })?;
+        }
         self.flush();
         Ok(())
     }
