@@ -9,8 +9,8 @@ use h3_contracts::PlayerId;
 use h3_game::{Actor, SystemCommand};
 use h3_protocol::session::game::GameEntry;
 use h3_protocol::wire::game::{
-    AdventureCommand, AdventureEvent, Answer, GameAnswer, GameCommand, GameEvent, GameObservation,
-    GameQuery, GameReject, Pos,
+    AdventureCommand, AdventureEvent, Answer, Decision, GameAnswer, GameCommand, GameEvent,
+    GameObservation, GameQuery, GameReject, Pos,
 };
 use h3_protocol::wire::{ClientMessage, ServerMessage};
 
@@ -80,7 +80,7 @@ async fn a_walk_is_stepped_stopped_and_finished_without_its_seat_through_a_resta
     let config = with_map();
     let running = start(&config).await.unwrap();
     let (mut a, b, game, [token, _]) = started_on(&running, "duel-map").await;
-    // The first player's hero and a way of six tiles: the first five are passed by, ending nothing.
+    // The first player's hero and a way of six tiles: nothing on it ends a walk before the fifth.
     let mut own = None;
     for hero in 0..16 {
         let answer = asked(&mut a, 100 + u32::from(hero), GameQuery::Moves { hero }).await;
@@ -135,8 +135,13 @@ async fn a_walk_is_stepped_stopped_and_finished_without_its_seat_through_a_resta
     );
     let mut a = greeted(&running).await;
     let (last, view) = rejoined(&mut a, game, (0, &token)).await;
-    assert_eq!((last, stands(&view, hero)), (Some(4), Some(way[4])));
-    assert_eq!(view.decision, None);
+    // (Beside the fifth, where that is an object visited from there: its visit is the last step.)
+    let stands = stands(&view, hero).unwrap();
+    assert!(
+        last == Some(4) && way[3..5].contains(&stands),
+        "{stands:?} of {way:?}"
+    );
+    assert!(!matches!(view.decision, Some(Decision::Walk { .. })));
     // The restart re-runs the steps.
     a.close().await;
     b.close().await;

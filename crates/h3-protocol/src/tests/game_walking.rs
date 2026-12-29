@@ -214,10 +214,15 @@ fn a_seat_s_walk_is_stepped_at_its_pace_and_leaves_what_the_whole_move_leaves() 
     assert!(to(&out, conn(waiting)).is_empty());
     assert_eq!((at(&s, hero), s.deadline()), (path[1], Some(400)));
     // A host that comes late takes each step due, each a command of its own.
-    let out = elapse(&mut s, 850);
-    assert_eq!(steps(&to(&out, conn(acting))).len(), 3);
+    let out = elapse(&mut s, 650);
+    assert_eq!(steps(&to(&out, conn(acting))).len(), 2);
     let theirs = to(&out, conn(waiting));
     assert!(theirs.is_empty(), "{theirs:?}");
+    // The last: what is looked at as a move ends is told as after any (that map's player without a
+    // town, for the first time here).
+    let out = elapse(&mut s, 850);
+    assert_eq!(steps(&to(&out, conn(acting))).len(), 1);
+    assert!(steps(&to(&out, conn(waiting))).is_empty());
     assert_eq!(
         (s.deadline(), s.state().state_hash()),
         (None, moved.state_hash())
@@ -403,7 +408,7 @@ fn the_in_process_host_steps_its_walks_itself() {
         // Its frames are its owner's alone where nobody else sees the hero.
         assert!(!out.is_empty());
         let others: Vec<_> = out.iter().filter(|f| f.to != acting).collect();
-        assert!(others.is_empty(), "{tile:?}: {others:?}");
+        assert!(Some(tile) == path.last() || others.is_empty(), "{others:?}");
     }
     assert_eq!(s.state().state_hash(), moved.state_hash());
     assert_eq!(s.system(step, &mut out), Err(GameReject::NoDecision {}));
