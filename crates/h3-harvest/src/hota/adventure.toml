@@ -1,3 +1,8 @@
+# HT-31: HotA's largest map, G (252 by 252; H is 180, XH 216). Original data: HotA.dat, mapsize0
+# names three sizes past the game's XL. Code reading: HotA.dll's map list steps its size filter by
+# 36 and ends it at 252 (0x1017FE20). Its map format is not read yet (E34 M3).
+largest_map = 252
+
 # ADV-MOV-001 (HT-27): the step costs of HotA's two terrains, plain and with Basic, Advanced and
 # Expert Pathfinding. Original data: HotA.dat, terrain10 and terrain11, "Step costs". HotA's changes
 # to the game's own terrains and to Pathfinding are a rule of its edition (HT-56, E34 M4).

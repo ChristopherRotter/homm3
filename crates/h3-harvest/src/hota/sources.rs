@@ -24,6 +24,15 @@ impl<'a> Dat<'a> {
         ))
     }
 
+    /// The numbers of the entries whose key is `prefix` and three digits, in order.
+    #[must_use]
+    pub fn numbered(&self, prefix: &str) -> Vec<u32> {
+        let rest = self.0.keys().filter_map(|key| key.strip_prefix(prefix));
+        rest.filter(|n| n.len() == 3)
+            .filter_map(|n| n.parse().ok())
+            .collect()
+    }
+
     fn entry(&self, key: &str) -> Result<&dat::Entry<'a>, String> {
         self.0
             .get(key)
@@ -203,6 +212,7 @@ mod tests {
         let bytes = sample();
         let dat = Dat::read(&bytes).unwrap();
         assert_eq!(dat.name("monst1", 0), Ok("Newt".to_owned()));
+        assert_eq!(dat.numbered("mon"), [0; 0]);
         assert_eq!(dat.rows("monst1", 2), Ok(vec![vec![7], vec![12, -3]]));
         assert_eq!(dat.record("monst1"), Ok([1, -2, 3]));
         assert_eq!(dat.ints("monst1"), Ok([5]));

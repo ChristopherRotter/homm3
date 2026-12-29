@@ -37,6 +37,11 @@ fn case() -> Case {
             &(0..7).map(row).collect::<String>(),
         );
     }
+    // The other objects' tables (`super::super::objects`' tests), without a row of theirs.
+    text("mapeddescr0".to_owned(), 7, "");
+    for monolith in ["onewaymonol0", "onewaymonol1", "twowaymonol0"] {
+        text(monolith.to_owned(), 8, "Door\r\n");
+    }
     let mask = |cells: &str, rest: char| format!("{cells}{}", rest.to_string().repeat(39));
     let (wide, narrow) = (mask("001111110", '1'), mask("001111111", '1'));
     let (left, right) = (mask("010000000", '0'), mask("100000000", '0'));
