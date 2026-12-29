@@ -3,7 +3,8 @@
 //! runs out at its end with nobody sending anything, and a stop journals the time up to it, so
 //! that a restart keeps the time left; a battle against a monster played out by the server's
 //! computer at the turn's end; a battle between players' heroes whose defender's chess clock runs
-//! out, its side the computer's, the attacker's turn timer stopped meanwhile; a level-up answered
+//! out, its side the computer's, the attacker's turn timer stopped meanwhile; a silent side's wait
+//! for its screen (v170), across a restart; a level-up answered
 //! by its default at its limit, the other player told the game waits, then no more. The end-to-end
 //! game (T19, 2b's closure): two clients play a golden replay's opening on a timed game, a turn run
 //! out, a battle between their heroes under the chess clocks and two level-ups held and answered,
@@ -18,7 +19,9 @@ use std::time::Duration;
 use h3_contracts::PlayerId;
 use h3_game::{Actor, SystemCommand};
 use h3_protocol::session::game::{Allowance, Began, Clock, GameEntry};
-use h3_protocol::wire::game::{GameClock, GameCommand, GameEvent, OfferClock, Timer};
+use h3_protocol::wire::game::{
+    BegunScreen, Duel, GameClock, GameCommand, GameEvent, OfferClock, Timer,
+};
 use h3_protocol::wire::{ClientMessage, Command, GoodbyeReason, ServerMessage};
 use tokio::time::Instant;
 
@@ -453,6 +456,114 @@ async fn a_side_whose_chess_clock_runs_out_is_the_computers_the_attackers_turn_t
     let theirs = read.iter().filter(|e| system_battle(e, PlayerId::new(1)));
     assert!(theirs.count() > 0, "{read:?}");
     assert!(!read.iter().any(|e| system_battle(e, PlayerId::new(0))));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_side_that_never_begins_its_battle_has_its_wait_and_its_time_across_a_restart() {
+    // E24 M8 (v170): the silent defender, to act first, has the wait for its screen and then its
+    // time, no more, a restart in the wait or not.
+    let (wait_ms, base_ms) = (1_500, 1_000);
+    let allowance = Allowance {
+        base_ms,
+        increment_ms: 500,
+    };
+    let (offer, golden) = timed(
+        "towns-map",
+        "fixtures/replays/adventure/towns-visitor-s1.toml",
+        Clock {
+            screen_ms: Some(wait_ms),
+            ..clock(60_000, 60_000, Some(allowance))
+        },
+    );
+    let config = with(vec![offer]);
+    let running = start(&config).await.unwrap();
+    let (mut a, mut b, game, [t0, t1]) = started_on(&running, "towns-map").await;
+    let started = |events: &[GameEvent]| {
+        events.iter().find_map(|event| match event {
+            &GameEvent::BattleStarted { heroes, tile, .. } => Some((heroes, tile)),
+            _ => None,
+        })
+    };
+    let (Actor::Player(_), attack) = &golden.commands[0] else {
+        panic!("a player's attack");
+    };
+    let attack = ClientMessage::GameCommand {
+        seq: 0,
+        command: h3_protocol::map::game::command(attack),
+    };
+    a.send(&attack).await.unwrap();
+    let (heroes, tile) = next(&mut a, |m| match m {
+        ServerMessage::GameEvents { events, .. } => started(&events),
+        _ => None,
+    })
+    .await;
+    // The attacker's screen is there; nobody's clock runs: the side to act's has not begun.
+    let screen = BegunScreen::Battle { heroes, tile };
+    a.send(&ClientMessage::ScreenBegun { screen })
+        .await
+        .unwrap();
+    let stands = Timer {
+        left_ms: u32::try_from(base_ms).unwrap(),
+        running: false,
+    };
+    let waits = Some(Duel {
+        attacker: stands,
+        defender: stands,
+        begins: true,
+    });
+    for client in [&mut a, &mut b] {
+        assert_eq!(told(client).await.battle, waits);
+    }
+    tokio::time::sleep(Duration::from_millis(wait_ms / 3)).await;
+    for client in [a, b] {
+        client.close().await;
+    }
+    running.shutdown().await;
+    // The restart: what was left of the wait, then the side's whole time, then the computer.
+    let running = start(&config).await.unwrap();
+    let mut a = greeted(&running).await;
+    rejoined(&mut a, game, (0, &t0)).await;
+    let mut b = greeted(&running).await;
+    rejoined(&mut b, game, (1, &t1)).await;
+    assert_eq!(told(&mut b).await.battle, waits);
+    let reading = tokio::spawn(read_until(a, |_| false));
+    let runs = Timer {
+        running: true,
+        ..stands
+    };
+    assert_eq!(
+        told(&mut b).await.battle,
+        Some(Duel {
+            attacker: stands,
+            defender: runs,
+            begins: false,
+        })
+    );
+    next(&mut b, |m| match m {
+        ServerMessage::GameClock { clock, .. } => {
+            (clock.battle.is_none_or(|d| d.defender.left_ms == 0)).then_some(())
+        }
+        _ => None,
+    })
+    .await;
+    b.close().await;
+    running.shutdown().await;
+    drop(reading.await.unwrap());
+    let read = turn_clock(&config.server.data, game);
+    let word = GameEntry::Begun(PlayerId::new(0), Began::Battle);
+    let word = read.iter().position(|e| *e == word).unwrap();
+    let opened = (read[..word].iter())
+        .rposition(|e| matches!(e, GameEntry::Numbered(..)))
+        .unwrap();
+    let theirs = |e: &GameEntry| system_battle(e, PlayerId::new(1));
+    let played = read.iter().position(theirs).unwrap();
+    let counted: u64 = (read[opened..played].iter())
+        .map(|e| match e {
+            GameEntry::Elapsed(ms) => *ms,
+            _ => 0,
+        })
+        .sum();
+    assert_eq!(counted, wait_ms + base_ms, "{read:?}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
