@@ -274,7 +274,7 @@ fn a_save_loaded_in_the_setup_gives_its_seats_the_round_before_it() {
         assert!(taken.shown().loaded);
         let online = taken.online();
         let player = online.host().player();
-        assert_eq!(online.turn(), Some(BLUE));
+        assert_eq!(online.turn(), (player == BLUE).then_some(BLUE));
         // The record from its first message, the server's.
         assert!(online.first_told(player).is_some());
         let mut lines = Vec::new();
