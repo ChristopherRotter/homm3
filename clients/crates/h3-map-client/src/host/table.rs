@@ -473,6 +473,9 @@ impl<'r> Table<'r> {
         let mut out = Vec::new();
         let stepped = self.session.system(step, &mut out);
         stepped.map_err(|why| format!("the walk takes no step: {why:?}"))?;
+        // A battle it began has sides to play that are no human's hand's (the soak: under Quick Combat
+        // the map waited for ever for a hidden one).
+        self.idle = false;
         self.reseed();
         self.tell(out, told)
     }
