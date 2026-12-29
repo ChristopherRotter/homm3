@@ -6,7 +6,7 @@
 # engine's treasury. The Cleric along the row of entrances: the Wagon, the Shrine, the Magic Well (its
 # points full), the Lean-to, the Mystical Garden, the Water Wheel; the Ranger (H) at the Campfire, the
 # Spell Scroll, the Corpse, the Scholar, the Witch Hut and the Prison, whose Knight comes out and walks.
-# Day 2: Space on the Water Wheel, empty; back along the row, each told again.
+# Day 2: Space on the Water Wheel, empty; back along the row, the Garden and the Lean-to empty.
 wait 4
 shot start
 # the Wagon, the Shrine, the Well
@@ -109,12 +109,37 @@ wait 6
 key Return
 wait 1
 shot day-2
-key h
-wait 1
-shot day-2-hero
 key space
 wait 1.6
 shot wheel-again
 key Return
-wait 1
+wait 1.2
+key End
+wait 1.6
+key Left
+wait 1.6
+key Left
+wait 1.6
+key Home
+wait 1.6
+shot garden-again
+key Return
+wait 1.2
+key End
+wait 1.6
+key Home
+wait 1.6
+shot lean-to-again
+key Return
+wait 1.2
 quit
+# What play's report says of it (h3play.py's `expect`), in order: the resource bar the engine's treasury at
+# the start and after the Wagon, the Lean-to, the Garden, the Wheel, the Campfire and the new day (one that
+# was not would say so in its place).
+expect the resource bar at rest: the engine's treasury
+expect the resource bar at rest: the engine's treasury
+expect the resource bar at rest: the engine's treasury
+expect the resource bar at rest: the engine's treasury
+expect the resource bar at rest: the engine's treasury
+expect the resource bar at rest: the engine's treasury
+expect the resource bar at rest: the engine's treasury

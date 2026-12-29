@@ -65,3 +65,14 @@ key Down
 wait 1.5
 shot next
 quit
+# What play's report says of it (h3play.py's `expect`), in order: the four jumps' dissolves, each with a walk
+# of the hero's from where it came out after it, the day between the third and the last.
+expect a dissolve shown in 8 steps
+expect a walk of 1 tiles, 1 steps taken
+expect a dissolve shown in 8 steps
+expect a walk of 1 tiles, 1 steps taken
+expect a dissolve shown in 8 steps
+expect a walk of 1 tiles, 1 steps taken
+expect End Turn, the viewer's next turn in place
+expect a dissolve shown in 8 steps
+expect a walk of 1 tiles, 1 steps taken

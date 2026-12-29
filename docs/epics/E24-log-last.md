@@ -42,8 +42,17 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
   81, 82, 86, 88 to 90, 93, 101, 103, 105, 109, 111, 113, the monoliths, `visit_and_update`, `hero_relocate`'s callers.
 - **Found:** the viewer's own hero's jump through a monolith, a gate or a Whirlpool was shown nowhere in play: the hero stayed on
   the entrance and its next walk was refused (`NotNeighbour { step: 0 }`), checked with the base's client on a two-monolith map.
-- *In progress.*
-
+- **Built:** the bar follows the engine's treasury at every visit's end (`purse.rs`, `Loop::visit_redraws`); the finds of the
+  classes 12, 22, 29, 39, 55, 81, 82, 86, 93, 101 (its artifact), 105, 109 (`finds/gifts.rs`), of 49, 88 to 90 and 113 (the
+  refusals and the full ones too), of the Prison (62: the freed hero on the map, in the list and in the walks after it),
+  ADVEVENT 2's full backpack, and of the monoliths, the gate and the Whirlpool with **the hero's jump** (`timeline/leaps.rs`,
+  shared with Town Portal and Dimension Door); an object visited from beside ends its walk in play (a Corpse left the next
+  walk refused); a monster's zone on a teleporter's entrance is fought on the monster.
+- **Stubs:** `MCL-STUB-23` and `-25` lifted; `MCL-STUB-154` (a Seer's Hut's and a Quest Guard's boxes), `-155` (a Whirlpool's box
+  before a battle on its exit) and `-156` (Space's visit in the record player) new. No question.
+- **Harness:** `h3map.py` tells `[[freed]]` and `[[leap]]` of a recording's live part; `h3mem.py`'s `write_fields` skips a hero's
+  own object (anchored one column right of its tile).
+RESULTS
 ## L2 — The computers play in a local game
 
 *Nothing yet.*
