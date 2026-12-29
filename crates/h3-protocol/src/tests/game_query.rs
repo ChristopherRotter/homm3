@@ -9,6 +9,8 @@
 //! destination, its days never fall and its today's steps are a walk `apply` accepts (each of
 //! the replays' moves made today: the days past it are `h3-adventure`'s tests').
 
+use std::format;
+use std::string::String;
 use std::vec;
 use std::vec::Vec;
 
@@ -1434,4 +1436,50 @@ fn the_start_tells_each_player_its_day_1_start_events_whole_once() {
     s.disconnected(A);
     let again = send(&mut s, A, join(0, Some(&token(red))));
     assert!(!to(&again, A).iter().any(told));
+}
+
+// covers: GAM-HER-008, TWN-VEW-010
+#[test]
+fn a_hero_s_biography_and_the_defended_towns_are_answered_to_the_hero_s_owner() {
+    // E24 L5 (v169): over the golden replays' starts, each player's own heroes' answers are the
+    // engine's, another player's none; a hero's moves name the towns and garrisons an army
+    // defends as the engine tells its owner.
+    let (mut told, mut withheld, mut defended) = (0, 0, 0);
+    golden(|name, rules, setup, replay| {
+        let mut setup = setup.clone();
+        let core = rules.core();
+        let types = (0..core.hero_types().len()).filter_map(h3_content::HeroTypeId::from_index);
+        setup.biographies = types.map(|ty| (ty, format!("{}", ty.raw()))).collect();
+        let state = replay.new_game(rules, &setup).unwrap();
+        for hero in state.adventure().heroes() {
+            for player in (0..state.adventure().players()).map(PlayerId::new) {
+                let query = GameQuery::Biography {
+                    hero: hero.id.raw(),
+                };
+                let own = hero.owner == player;
+                let ty = state.hero(hero.id).unwrap().hero_type;
+                let text = h3_game::biography(&state, player, hero.id).map(String::from);
+                assert!(own || text.is_none(), "{name}");
+                assert!(!own || text.is_some(), "{name} {ty:?}");
+                let expected = GameAnswer::Biography {
+                    hero: hero.id.raw(),
+                    text,
+                };
+                assert_eq!(answer(&state, rules, player, query), expected, "{name}");
+                told += usize::from(own);
+                withheld += usize::from(!own);
+            }
+            let actor = Actor::Player(hero.owner);
+            if let Some(reach) = legal_moves(&state, rules, actor, hero.id) {
+                let places = h3_game::defended(&state, hero.owner);
+                defended += places.len();
+                let places: Vec<_> = places.into_iter().map(pos).collect();
+                assert_eq!(moves(&reach, &state, rules).defended, places, "{name}");
+            }
+        }
+    });
+    assert!(
+        told > 0 && withheld > 0 && defended > 0,
+        "{told} {defended}"
+    );
 }

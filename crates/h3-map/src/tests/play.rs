@@ -5088,13 +5088,18 @@ fn landing(
         .filter_map(|e| match e {
             // The movement changes come last (SRV-Q26 (b)), then since E08 T115a the bonuses':
             // `view.rs`' `check_told` reads them; since E24 M5 T11b a sighting comes with its
-            // step or jump, before it, since E24 M8 T10 a turn before a visit from beside.
+            // step or jump, before it, since E24 M8 T10 a turn before a visit from beside; since
+            // E24 L5 what the visit taught (ADV-VIS-006) and marked (ADV-TCH-001) after it, a
+            // flagged object's facts just after its flag (ADV-OWN-003).
             GameEvent::Adventure(AdventureEvent { kind, .. })
                 if !matches!(
                     kind,
                     AdventureEventKind::HeroRemoved { .. }
                         | AdventureEventKind::HeroSighted { .. }
                         | AdventureEventKind::HeroTurned { .. }
+                        | AdventureEventKind::ObjectKnown { .. }
+                        | AdventureEventKind::HeroMarked { .. }
+                        | AdventureEventKind::ObjectOwned { .. }
                         | AdventureEventKind::MovementChanged { .. }
                         | AdventureEventKind::DaySpellsChanged { .. }
                         | AdventureEventKind::BonusChanged { .. }
@@ -18395,6 +18400,8 @@ impl Bonused {
                         NothingWhy::Visited => 0,
                         NothingWhy::Full => 1,
                         NothingWhy::Emptied => 2,
+                        // A gift's, no bonus visitable's (ADV-TCH-001, E24 L5).
+                        NothingWhy::Refused => continue,
                     }] += 1;
                 }
                 AdventureEventKind::SirensLoss { .. } => self.sirens[0] += 1,

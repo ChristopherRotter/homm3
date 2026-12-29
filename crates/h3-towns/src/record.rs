@@ -51,6 +51,7 @@ pub struct Town {
     guild: GuildSlots,
     vortex: bool,
     pond: Option<PondDraw>,
+    taken: u32,
 }
 
 impl Town {
@@ -70,6 +71,7 @@ impl Town {
             guild: GuildSlots::EMPTY,
             vortex: true,
             pond: None,
+            taken: 0,
         }
     }
 
@@ -93,6 +95,12 @@ impl Town {
     #[must_use]
     pub const fn with_pond(&self, pond: Option<PondDraw>) -> Self {
         Self { pond, ..*self }
+    }
+
+    /// The town with its place `taken` among the towns taken, the rest kept (the store's writes,
+    /// [`crate::Towns::captured`]; TWN-CAP-004, E24 L5).
+    pub(crate) const fn with_taken(&self, taken: u32) -> Self {
+        Self { taken, ..*self }
     }
 
     /// The town with the buildings `built` ever built and the day's mark `built_today`, the rest
@@ -143,6 +151,13 @@ impl Town {
             }),
             ..self.clone()
         }
+    }
+
+    /// Its place among the towns taken, from which its owner's list of towns follows
+    /// (TWN-CAP-004; E24 L5): 0 for one nobody took since the game's start, else one more than
+    /// every other town's at its last capture.
+    pub const fn taken(&self) -> u32 {
+        self.taken
     }
 
     /// Its faction, which has a town record in the town part.

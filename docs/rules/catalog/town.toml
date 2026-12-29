@@ -284,6 +284,25 @@ numeric  = "integer"
   confidence = "medium"
 
 [[rule]]
+id       = "TWN-CAP-004"
+title    = "A player's list of towns: a town taken goes last"
+context  = "town"
+status   = "implemented"
+summary  = "A player's towns stand in a list of their own order, as its heroes do (GAM-HER-003): at a new game by their entrances' tiles, level by level, row by row; a town the player takes later goes to the list's end, a town it loses leaves it, the rest closing up. The engine keeps each town's place among the towns taken (`h3_towns::Town::taken`, 0 for one nobody took, else one more than every other's at its last capture; the town state hash v7), from which every player's list follows (`h3_game::town_list`: by that place, then by the tile). A player sees its own alone (`GameObservation::town_list`, protocol v169), its world the same order. The order moves nothing of the rules: every engine rule that walks the towns keeps its own (`TownId`'s). E24 L5 (MCL-Q38 (a), `MCL-STUB-216` lifted; `cross-lane` with the user's consent)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T1b1, E24 M7 T9 and L5; survey E09-towns.md section 8.3; docs/exe/map.toml): the player record's list +0x40 with its count +0x3E: setup_towns 0x4CAA70 appends each town of the new game in its walk over the entrances' tiles; town_change_owner 0x4C61E0 appends the town to the new owner's list; town_remove_from_owner 0x5BE2D0 (its one caller 0x4C63D7) closes the old owner's over it"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/lanes/town/QUEUE.md's inbox of 2026-12-23 (the order of a player's town list); docs/epics/E24-design-m7.md section 7.92; docs/epics/E24-design-last.md section 9.50"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-game/src/town/tests/list.rs (a_town_taken_goes_last_in_its_owner_s_list_and_leaves_the_other_s, two_games_that_show_a_player_one_list_give_it_one_world); crates/h3-towns/src/store.rs (a_capture_clears_the_mark_only_when_told); crates/h3-protocol/src/tests/game_fold.rs (the fold's own list over the golden replays)."
+
+[[rule]]
 id       = "TWN-VIS-001"
 title    = "The step onto a town's entrance: entered, captured or besieged"
 context  = "town"
@@ -547,6 +566,25 @@ numeric  = "integer"
   ref        = "docs/epics/E24-design-m7.md section 7.93; the user's decision of 2026-12-22 (E24 M7 T9, items 9 and 10: built like the original, cross-lane); docs/06-security.md's town lines"
   confidence = "high"
   note       = "Regression tests: crates/h3-game/src/town/tests/screen/ally.rs (since E24 L5 the garrison hero's owner's quest log during the visit alone, an_ally_s_garrison_hero_is_told_with_its_owner_s_quest_log_during_the_visit; the ally's visitor told by its stacks' numbers and the guild's offer to the town's owner alone while it stands there, its book its owner's alone; the ally's garrison hero whole at the visit; the town's morale in a visitor's numbers; another team's never, and no command changes an ally's hero); crates/h3-protocol/src/tests/game_query.rs an_ally_s_hero_goes_with_what_its_screen_shows_alone, wire.rs (the messages round-trip); clients/crates/h3-map-client/src/play/tests/town/ally.rs (play's screens of them, read-only)."
+
+[[rule]]
+id       = "TWN-VEW-010"
+title    = "The towns and garrisons an army defends, as the map's cursor shows them"
+context  = "town"
+status   = "implemented"
+summary  = "The original's map cursor over a town or a map garrison not of the current player's team shows the attack (the swords) when an army defends it, whatever the player's level of its garrison tells (TWN-VEW-002, ADV-GAR-006: at level 0 nothing, not even whether it is empty): a town with a hero on its entrance, else its garrison hero's army while one stands there, else its own; a garrison its army. A neutral one's too. So a player that asks its hero's moves is told the entrance of every such town and garrison, where it has explored that tile, reached today or not (`h3_game::defended`; `wire::game::Moves::defended`, protocol v169): in its turn, with a hero of its own on the map, as the original's cursor needs one selected. No view and no event tells it. The user's answer (MCL-Q37 (a), 2026-12-22): known play, not counted as a leak. E24 L5."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 M3 T6a1, L5; docs/exe/map.toml): adventure_mouse_move 0x40E360's switch by the class: a garrison's entrance not the team's with army_has_creatures 0x4496A0 (0x40EAD7) and a town's not the team's with town_defended 0x5BDFE0 (0x40EB40) give the cursor kind 5; the teams' bytes compared at 0x40EB27, a neutral owner skipping the test (0x40EB1B); town_defended: a visitor (+0x10), else the garrison hero's army, else the town's (+0xE0)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/lanes/map-client/QUESTIONS-ANSWERED.md, MCL-Q37; docs/epics/E24-design-last.md section 9.50; docs/06-security.md, Towns"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-game/src/town/tests/list.rs (a_town_is_defended_by_its_army_or_its_visitor_and_told_to_every_other_team_that_sees_it); crates/h3-protocol/src/tests/game_query.rs."
 
 [[rule]]
 id       = "TWN-SET-001"

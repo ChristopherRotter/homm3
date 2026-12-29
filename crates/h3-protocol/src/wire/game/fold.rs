@@ -9,15 +9,17 @@
 //! reveal; two changes told to nobody who sees them; the views of an
 //! offer, a choice, a University, a hire dialog, a market, an Altar and a Hill Fort; and the
 //! values the rules derive (where an added artifact or joined creatures land, a
-//! capped gain, what a new owner's team sees of an object). The
+//! capped gain). The
 //! battle is its snapshots' (SRV-Q27 (1)): its events are the battle client's, and the fold only
 //! ends it.
 //!
-//! Each gap is a stub (`SRV-STUB-4`, `-6`, `-10`, `-11`, `docs/stubs.toml`, marked where its
+//! Each gap is a stub (`SRV-STUB-6`, `-11`, `docs/stubs.toml`, marked where its
 //! event is folded), lifted when its lane's events carry it (`SRV-STUB-2`, a hero's movement
 //! points, by `MovementChanged`; `SRV-STUB-3`, a hero coming into sight, by `HeroSighted`, E24 M5
 //! T11b; the town lane's `TWN-STUB-13`, a view a Visions holder's reach moved, by `TownChanged`
-//! and `GarrisonChanged`, E12 T30) or the session tells it after a command (E24 M8 T3:
+//! and `GarrisonChanged`, E12 T30; `SRV-STUB-4`, a viewer's own knowledge and its heroes' marks,
+//! by `ObjectKnown` and `HeroMarked`, and `SRV-STUB-10`, what a new owner's team sees of an object,
+//! by `ObjectOwned`, E24 L5) or the session tells it after a command (E24 M8 T3:
 //! the decision views, `SRV-STUB-5`, by `GameDecision`; an own hero's army, `-9`, by
 //! `GameArmies`; its details, `-7`, `-8` and `-6`'s own heroes' part, by `GameDetails`; its quest
 //! log, which no event changes, by `GameQuests`, E12 T17). A
@@ -69,6 +71,21 @@ impl GameObservation {
     pub fn fold(&mut self, event: &GameEvent) {
         self.fold_event(event);
         self.keep_list();
+        self.keep_towns();
+    }
+
+    /// Keeps the viewer's list of towns ([`GameObservation::town_list`], TWN-CAP-004; E24 L5) in
+    /// step with the towns it owns, as [`Self::keep_list`] the heroes': one it lost leaves the
+    /// list, the rest closing up, and one it took goes last.
+    fn keep_towns(&mut self) {
+        let owned = |town: &Town| town.owner == Some(self.viewer);
+        let towns = &self.towns;
+        (self.town_list).retain(|&id| towns.iter().any(|town| town.town == id && owned(town)));
+        for town in towns.iter().filter(|&town| owned(town)) {
+            if !self.town_list.contains(&town.town) {
+                self.town_list.push(town.town);
+            }
+        }
     }
 
     /// Keeps the viewer's list of heroes ([`GameObservation::hero_list`], GAM-HER-003; E08 T141a)
@@ -114,8 +131,16 @@ impl GameObservation {
                 // Today's timed events fire at the viewer's turn start (GAM-CAL-004).
                 self.events_today.clear();
             }
-            GameEvent::WeekStarted { week: _, ref kind } => self.week = kind.clone(),
-            GameEvent::MonthStarted { month: _, kind } => self.month = kind,
+            GameEvent::WeekStarted {
+                week: _,
+                ref kind,
+                name,
+            } => (self.week, self.week_name) = (kind.clone(), name),
+            GameEvent::MonthStarted {
+                month: _,
+                kind,
+                name,
+            } => (self.month, self.month_name) = (kind, name),
             GameEvent::TurnStarted { player } => self.start_turn(player),
             GameEvent::TimedEventFired {
                 player: _,
@@ -743,9 +768,8 @@ impl GameObservation {
             // Where they join is the rules' (SRV-Q27 (2)): the hero's army comes with the
             // command's `GameArmies` (E24 M8 T3d, [`GameObservation::armies_told`]).
             AdventureEvent::CreaturesJoined { .. } => {}
-            // Messages: nothing the view holds changes. What a visit tells its visitor's owner
-            // (the objects it knows, a once-per-hero mark) has no event (SRV-Q26 (d); stub:
-            // SRV-STUB-4); what it teaches the visitor's allies has since v91 (`ObjectKnown`).
+            // Messages: nothing the view holds changes. What a visit teaches is told after them
+            // (`ObjectKnown`, `HeroMarked`; SRV-Q26 (d), `SRV-STUB-4` lifted at E24 L5, v169).
             AdventureEvent::EventFired { .. }
             | AdventureEvent::MessageRead { .. }
             | AdventureEvent::QuestShown { .. }
@@ -823,19 +847,58 @@ impl GameObservation {
             }
             // It left with its hero (`HeroRemoved` before).
             AdventureEvent::BoatRemoved { .. } => {}
-            // What its new owner's team sees (a mine's production, a Shipyard's boat tile) is not
-            // carried (stub: SRV-STUB-10).
+            // What its new owner's team sees (a mine's production, a Shipyard's boat tile;
+            // ADV-OWN-003) comes just after (`ObjectOwned`, `SRV-STUB-10` lifted at E24 L5, v169);
+            // what a team it left saw of it goes.
             AdventureEvent::ObjectFlagged {
                 object_type,
                 anchor,
                 owner,
             } => {
+                let ours = self.is_ally(owner);
                 let at = ObjectRef {
                     object_type,
                     anchor,
                 };
                 if let Some(object) = self.adventure.object_mut(at) {
                     object.owner = Some(owner);
+                    if !ours {
+                        object.production = None;
+                        object.boat_tile = None;
+                        if let Some(guards) = object.guards.as_mut() {
+                            guards.army = None;
+                        }
+                    }
+                }
+            }
+            AdventureEvent::ObjectOwned {
+                object_type,
+                anchor,
+                production,
+                boat_tile,
+            } => {
+                let at = ObjectRef {
+                    object_type,
+                    anchor,
+                };
+                if let Some(object) = self.adventure.object_mut(at) {
+                    (object.production, object.boat_tile) = (production, boat_tile);
+                }
+            }
+            // E24 L5 (v169): a once-per-hero mark an own hero took.
+            AdventureEvent::HeroMarked {
+                hero,
+                object_type,
+                anchor,
+            } => {
+                let at = ObjectRef {
+                    object_type,
+                    anchor,
+                };
+                if let Some(own) = self.own_mut(hero) {
+                    if !own.marks.contains(&at) {
+                        own.marks.push(at);
+                    }
                 }
             }
             // E10 T4 (v92, GAM-END-003): an ownable made neutral by its owner's defeat, its map
@@ -1186,6 +1249,12 @@ impl GameObservation {
         self.players
             .get(usize::from(player))
             .is_some_and(|view| view.acting)
+    }
+
+    /// Whether `player` is of the viewer's team, the viewer itself too (GAM-TEM-001).
+    fn is_ally(&self, player: u8) -> bool {
+        let team = |player: u8| self.players.get(usize::from(player)).map(|view| view.team);
+        team(player) == team(self.viewer)
     }
 
     /// Whether `player` is defeated (E10 T4, GAM-END-003).
@@ -1721,7 +1790,7 @@ impl Adventure {
     /// A part of what the viewer learned of the object of type `object_type` on `anchor` (E10
     /// T3b2, v91; ADV-VIS-006): its entry set to the part, or a price's entry added to the price
     /// it holds (an entry of that resource replaced). A new entry goes last: the observation's
-    /// order is the map's, which the fold cannot know (`docs/06-security.md`; stub: SRV-STUB-4).
+    /// order is the map's, which the fold does not know (`docs/06-security.md`): in the order it learns them.
     fn learn(&mut self, object_type: u16, anchor: Pos, part: KnownPart) {
         let at = self
             .known
@@ -1745,6 +1814,15 @@ impl Adventure {
             (KnownPart::Skill { skill }, _) => Known::Skill { skill },
             (KnownPart::Emptied { emptied }, _) => Known::Emptied { emptied },
             (KnownPart::Visited, _) => Known::Visited,
+            (KnownPart::Offered { skill }, Some(Known::Skills { skills })) => {
+                if !skills.contains(&skill) {
+                    skills.push(skill);
+                }
+                return;
+            }
+            (KnownPart::Offered { skill }, _) => Known::Skills {
+                skills: alloc::vec![skill],
+            },
         };
         match at {
             Some(i) => self.known[i].known = known,
@@ -1791,6 +1869,7 @@ impl Adventure {
             guards: None,
             visited: false,
             boat_tile: None,
+            artifact: None,
             town: None,
         });
         self.retile(at.anchor, ONE_TILE, |_, _, blocked, visitable| {
@@ -1814,6 +1893,7 @@ impl Adventure {
             guards: None,
             visited: false,
             boat_tile: None,
+            artifact: None,
             town: None,
         });
         let mut tiles: Vec<Tile> = (0..self.tiles.len())

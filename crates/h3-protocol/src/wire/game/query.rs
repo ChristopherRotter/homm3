@@ -90,6 +90,13 @@ pub enum GameQuery {
         /// Its artifacts elsewhere than the game has them, each once; empty: none.
         moved: Vec<MovedArtifact>,
     },
+    /// The biography the map's author gave the player's hero `hero` (`h3_game::biography`;
+    /// GAM-HER-008, v169; E24 L5), its own or an ally's garrison hero's whose screen it may open
+    /// ([`AllySeen::Held`]): asked as the hero screen opens, whose portrait's box shows it.
+    Biography {
+        /// The hero.
+        hero: u16,
+    },
     /// What the screen of the player's town `town` shows beside its view (`h3_game::town_screen`;
     /// TWN-VEW-008, v139): the ship, the growth box's parts and since v158 the bars' stacks'
     /// upgrades (E24 M7 R6), asked at each load of the screen
@@ -206,6 +213,15 @@ pub enum GameAnswer {
         /// town a hero of the player's visits (`h3_game::GameState::book_spells`), and for
         /// artifacts it does not have so (`h3_game::book_with`).
         spells: Option<Vec<BookSpell>>,
+    },
+    /// A hero's biography of the map's (v169).
+    Biography {
+        /// The hero asked about.
+        hero: u16,
+        /// The map's text, decoded as Windows-1252, an empty one too; none where the map gives
+        /// none (the client's own then, as the original's) and, every failure alike, for a hero
+        /// whose screen the player may not open.
+        text: Option<String>,
     },
     /// A town screen's facts (v139).
     TownScreen {
@@ -657,6 +673,11 @@ pub struct Moves {
     pub left: Vec<u32>,
     /// The nodes (from 1, ascending) of the reachable tiles a monster guards (v109).
     pub guarded: Vec<u32>,
+    /// The entrances the player has explored of the towns and map garrisons not of its team that
+    /// an army defends (v169, E24 L5; MCL-Q37 (a), TWN-VEW-010, `h3_game::defended`), reached
+    /// today or not: the original's cursor shows the attack there whatever the player knows of
+    /// their garrisons.
+    pub defended: Vec<Pos>,
 }
 
 impl Moves {

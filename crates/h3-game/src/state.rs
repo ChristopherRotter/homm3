@@ -14,7 +14,7 @@ use h3_adventure::{
     AdventureOutcome, AdventureState, AltarVisit, ArmyRef, ArmySlot, Choice, ChoiceKind, Drowned,
     Exchange, Garrison, HeroGains, HillFortVisit, HireDialog, HireSource, HireTarget, MarketPlace,
     MarketVisit, Meeting, ObjectTypeId, Offer, OfferKind, Pick, Pos, ServiceVisit, TavernVisit,
-    TownReveal, UniversityPlace, UniversityVisit, WalkPlan, Weekday,
+    TownReveal, UniversityPlace, UniversityVisit, Viewers, WalkPlan, Weekday,
 };
 use h3_content::{ResourceId, SkillId};
 use h3_contracts::{ArmyStack, HeroId, HeroSex, PlayerId, TownId};
@@ -32,7 +32,7 @@ use crate::command::{
 };
 use crate::conditions::Conditions;
 use crate::end::{Defeat, Ended};
-use crate::looks::HeroLooks;
+use crate::looks::{Biographies, HeroLooks};
 use crate::observe::LevelUpView;
 use crate::town::{self, HeroPool};
 use crate::treasury::Treasuries;
@@ -407,6 +407,11 @@ pub struct GameState {
     /// week's first day after the first from the towns' stream; a normal one until then. Public,
     /// as the month's.
     week: WeekKind,
+    /// The name of a normal month and of a normal week (GAM-CAL-005; E24 L5), each its place among
+    /// the original's; none for another kind and until the first is drawn. Public, as the kinds.
+    month_name: Option<u8>,
+    /// See [`Self::month_name`].
+    week_name: Option<u8>,
     /// Whether the map is a Restoration of Erathia one ([`GameSetup::roe`], E09 T26a2): read only
     /// by the week's draw.
     roe: bool,
@@ -563,10 +568,21 @@ impl GameState {
                 .map(|(custom, index)| (HeroId::new(index), custom.look.clone()))
                 .collect(),
         };
+        // rule: GAM-HER-008
+        let biographies = Biographies {
+            types: setup.biographies.clone(),
+            heroes: (customs.iter().zip(0..=u16::MAX))
+                .filter_map(|(custom, index)| {
+                    let own = custom.biography.clone();
+                    own.map(|text| (HeroId::new(index), text))
+                })
+                .collect(),
+        };
         let mut progression = Progression::new(
             setup.level_limit,
             &setup.banned_skills,
             (customs.iter().map(|custom| custom.sex).collect(), looks),
+            biographies,
             &mut draws,
         );
         let shares = adventure.map().terrain_shares();
@@ -654,6 +670,8 @@ impl GameState {
             day: 1,
             month: MonthKind::Normal,
             week: WeekKind::Normal,
+            month_name: None,
+            week_name: None,
             roe: setup.roe,
             calendar: Calendar::new(setup, &towns, conditions),
             rng: Rng::for_stream(seed, StreamId::GAME),
@@ -701,6 +719,13 @@ impl GameState {
         if let Some(own) = own.filter(|_| !start.0.is_empty()) {
             let with = (rules.core(), rules.adventure(), state.heroes());
             own.tell(&state.adventure, with, &mut AdventureSink(&mut start));
+            let (part, acting) = (rules.adventure(), state.acting());
+            own.tell_taught(
+                &state.adventure,
+                part,
+                acting,
+                &mut AdventureSink(&mut start),
+            );
         }
         // Not shared yet.
         if let Some(calendar) = state.calendar.as_mut().and_then(Arc::get_mut) {
@@ -1968,6 +1993,17 @@ impl GameState {
         self.week
     }
 
+    /// A normal month's name (GAM-CAL-005; E24 L5): its place among the original's ten, from 0;
+    /// none for a creature's month and the Plague, and in the first month, which no message names.
+    pub const fn month_name(&self) -> Option<u8> {
+        self.month_name
+    }
+
+    /// A normal week's name, its place among the original's fifteen, as [`Self::month_name`].
+    pub const fn week_name(&self) -> Option<u8> {
+        self.week_name
+    }
+
     /// The map's timed events in the map's order (GAM-CAL-004, E08 T85b): the setup's, static.
     pub fn events(&self) -> &[TimedEventSetup] {
         self.calendar.as_deref().map_or(&[], |c| &c.events)
@@ -2099,6 +2135,13 @@ impl GameState {
         self.players.get(player.index()).is_some_and(|p| p.acting)
     }
 
+    /// The players whose turn runs ([`Self::is_acting`]).
+    pub(crate) fn acting(&self) -> Viewers {
+        (self.players.iter().zip((0..=u8::MAX).map(PlayerId::new)))
+            .filter(|(player, _)| player.acting)
+            .fold(Viewers::NONE, |acting, (_, id)| acting.with(id))
+    }
+
     /// Adds a command's gains to `player`'s treasury (ADR-0017 point 10: the context applied the
     /// command, and a gain cannot fail), each told to the player alone as the amount it added.
     pub(crate) fn gain<S: Sink>(
@@ -2228,6 +2271,12 @@ impl GameState {
             store[usize::from(hero.raw())] = Arc::new(details);
         }
         copy
+    }
+
+    /// The biographies the map gives its heroes (GAM-HER-008; E24 L5): server-only but for
+    /// [`crate::biography`]'s answer.
+    pub(crate) fn biographies(&self) -> &Biographies {
+        self.progression.biographies()
     }
 
     /// The heroes' looks the map gives (GAM-HER-006, E24 M6 T3a): each hero's own name and
@@ -2422,6 +2471,11 @@ impl CanonicalHash for GameState {
         self.month.hash_into(h);
         self.week.hash_into(h);
         h.write_bool(self.roe);
+        // v52 (E24 L5): the month's and the week's names.
+        for name in [self.month_name, self.week_name] {
+            h.write_u8(u8::from(name.is_some()));
+            name.into_iter().for_each(|name| h.write_u8(name));
+        }
         let events = self.events();
         h.write_len(events.len());
         for event in events {

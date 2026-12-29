@@ -209,16 +209,27 @@ impl Towns {
     /// The capture's rule of `town`'s day's mark (E09 design §26, §30; survey construction §3,
     /// `town_change_owner` 0x4C63B8, decision 43): cleared when `clear_mark` (the game's: the old
     /// owner's team has no human and the new owner's has one), otherwise kept, so that a town a
-    /// human built in today cannot be built in again today by the human who took it. Whether the
-    /// town changed; a town the store lacks or without a mark changes nothing. The Capitol's limit
+    /// human built in today cannot be built in again today by the human who took it. Since E24 L5
+    /// the town goes last among the towns taken ([`Town::taken`], TWN-CAP-004: the original's
+    /// `town_change_owner` appends it to the new owner's list). Whether the mark was cleared; a
+    /// town the store lacks changes nothing. The Capitol's limit
     /// stays [`Towns::apply_capitol_limit`].
-    // rule: TWN-BLD-004
+    // rule: TWN-BLD-004, TWN-CAP-004
     pub fn captured(&mut self, town: TownId, clear_mark: bool) -> bool {
         let clear = clear_mark && self.get(town).is_some_and(Town::built_today);
-        if clear {
-            self.update(town, |t| t.rebuilt(t.built(), false));
-        }
+        let last = self.parts().0.iter().map(|t| t.taken()).max();
+        let taken = last.unwrap_or_default().saturating_add(1);
+        self.update(town, |t| {
+            let kept = t.rebuilt(t.built(), t.built_today() && !clear);
+            kept.with_taken(taken)
+        });
         clear
+    }
+
+    /// Sets `town`'s place among the towns taken (a player's world keeps its own list's order,
+    /// `h3_game`'s `GameState::world`); nothing for a town the store lacks.
+    pub fn set_taken(&mut self, town: TownId, taken: u32) {
+        self.update(town, |t| t.with_taken(taken));
     }
 
     /// Applies the Capitol's limit to `town` at its capture ([`capitol_limit`]; E09 increment 1's
@@ -369,14 +380,14 @@ impl Towns {
 }
 
 impl CanonicalHash for Towns {
-    /// Encoding v6 (E09 T88; v5 E09 T68b; v4 E09 T47a2; v3 E09 T25a; v2 E09 T17a; v1 E09 T6a, the first):
+    /// Encoding v7 (E24 L5; v6 E09 T88; v5 E09 T68b; v4 E09 T47a2; v3 E09 T25a; v2 E09 T17a; v1 E09 T6a, the first):
     /// version; the number of towns; each town in `TownId` order: its faction's handle, the bits
     /// of its ever-built and forbidden sets, its day's mark (v2), its available counts (the town
     /// part's indexes, SoD's fourteen; E09 T91d1: the first [`Self::indexes`] of its counts) and
     /// its Portal (0 empty, else 1, the creature's handle and the count; v3), its guild's thirty
     /// slots by level then slot (each 0 empty, else 1 and the spell's handle) and its Mana Vortex's
     /// flag (v4), its Mystic Pond's week (0 none, else 1, the resource's handle and the amount;
-    /// v5); then each town's static part in `TownId` order: its name (0 for none, 1 and the map's
+    /// v5), its place among the towns taken (v7); then each town's static part in `TownId` order: its name (0 for none, 1 and the map's
     /// text, 2 and the list's faction handle and index; v6), its events (length, then each: `hash_event`), its Aurora set's sixteen bytes (its
     /// bits, little-endian; v4).
     fn hash_into(&self, h: &mut StateHasher) {
@@ -417,6 +428,7 @@ impl CanonicalHash for Towns {
                     h.write_u8(pond.amount);
                 }
             }
+            h.write_u32(town.taken());
         }
         for part in statics {
             match &part.name {
@@ -1110,10 +1122,12 @@ mod tests {
         let first = TownId::new(0);
         towns.build(first, id(FORT), &part, &core(), true);
         let store = towns.clone();
-        // Kept (a human's town taken by a human): nothing is written.
+        // Kept (a human's town taken by a human): the town's place among those taken alone.
         assert!(!towns.captured(first, false));
-        let (old, new) = stores(&store, &towns);
-        assert!(Arc::ptr_eq(old, new));
+        assert_eq!(
+            towns.get(first).map(|town| town.with_taken(0)),
+            store.get(first).cloned()
+        );
         assert_eq!(towns.get(first).map(Town::built_today), Some(true));
         // The Capitol's limit keeps the mark too.
         assert!(towns.apply_capitol_limit(first, &part, true));

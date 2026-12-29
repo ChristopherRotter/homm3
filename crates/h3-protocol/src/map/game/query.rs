@@ -6,6 +6,7 @@
 //! v149 the tavern's rumour they tell, since v161 what its screens show with an artifact held.
 
 use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -37,7 +38,8 @@ use crate::wire::{Query, WireU64};
 /// town's screen (`h3_game::town_screen`, v139), a monster by its hero's Visions
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
 /// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145), the tavern's rumour
-/// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v161).
+/// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v161), the
+/// map's biography of its hero (`h3_game::biography`, v169).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -101,6 +103,11 @@ pub fn answer(
                     .map(|spells| spells.iter().map(book_spell).collect()),
             }
         }
+        // rule: GAM-HER-008
+        GameQuery::Biography { hero } => GameAnswer::Biography {
+            hero,
+            text: h3_game::biography(state, player, HeroId::new(hero)).map(String::from),
+        },
         // rule: TWN-VEW-008
         GameQuery::TownScreen { town } => GameAnswer::TownScreen {
             town,
@@ -408,6 +415,13 @@ pub fn moves(reach: &Reach, state: &GameState, rules: &GameRuleset) -> Moves {
         steps: tree.steps,
         left,
         guarded: guarded.into_iter().collect(),
+        // rule: TWN-VEW-010
+        defended: (adventure.heroes().iter())
+            .find(|hero| hero.pos == reach.origin())
+            .map_or_else(Vec::new, |hero| h3_game::defended(state, hero.owner))
+            .into_iter()
+            .map(pos)
+            .collect(),
     }
 }
 

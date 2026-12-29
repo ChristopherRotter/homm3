@@ -21,7 +21,7 @@ use h3_kernel::{CanonicalHash, Rng, StateHasher};
 
 use super::{Decision, GameState};
 use crate::command::{GameEvent, Sink};
-use crate::looks::HeroLooks;
+use crate::looks::{Biographies, HeroLooks};
 use crate::observe::LevelUpView;
 use crate::{BonusArtifact, GameRuleset};
 
@@ -44,6 +44,9 @@ pub(crate) struct Progression {
     sexes: Vec<Option<HeroSex>>,
     /// The heroes' looks the map gives (GAM-HER-006), shared with every observation.
     looks: Arc<HeroLooks>,
+    /// The biographies the map gives its heroes (GAM-HER-008; E24 L5). Not hashed: the setup gives
+    /// them, nothing changes them and no rule reads them.
+    biographies: Biographies,
     /// The artifact each player's starting bonus gave (GAM-BON-004; E24 M6 T9), its owner's alone. Not
     /// hashed: the setup and the seed draw it, the hero's details hold it, and no rule reads it.
     gifts: Vec<(PlayerId, BonusArtifact)>,
@@ -51,12 +54,13 @@ pub(crate) struct Progression {
 
 impl Progression {
     /// The progression of a game whose scenario has `level_limit` and bans `banned` (in any order,
-    /// repeats allowed), with each hero's sex of `sexes` (by hero id), the heroes' `looks` and each
-    /// hero's level seed drawn from `draws` in hero id order (GAM-HER-002).
+    /// repeats allowed), with each hero's sex of `sexes` (by hero id), the heroes' `looks`, their
+    /// `biographies` and each hero's level seed drawn from `draws` in hero id order (GAM-HER-002).
     pub(crate) fn new(
         level_limit: u8,
         banned: &[SkillId],
         (sexes, looks): (Box<[Option<HeroSex>]>, HeroLooks),
+        biographies: Biographies,
         draws: &mut Rng,
     ) -> Self {
         // rule: GAM-HER-002
@@ -74,6 +78,7 @@ impl Progression {
             seeds,
             sexes: sexes.into_vec(),
             looks: Arc::new(looks),
+            biographies,
             gifts: Vec::new(),
         }
     }
@@ -115,6 +120,8 @@ impl Progression {
                 .map(|at| self.sexes.get(at).copied().flatten())
                 .collect(),
             looks: Arc::clone(&self.looks),
+            // Told one by one, when asked: a world keeps none.
+            biographies: Biographies::default(),
             gifts: (self.gifts.iter().copied())
                 .filter(|(owner, _)| *owner == viewer)
                 .collect(),
@@ -124,6 +131,11 @@ impl Progression {
     /// The sex the map gave `hero`, if any (GAM-BAT-012).
     pub(crate) fn sex(&self, hero: HeroId) -> Option<HeroSex> {
         self.sexes.get(usize::from(hero.raw())).copied().flatten()
+    }
+
+    /// The biographies the map gives its heroes (GAM-HER-008).
+    pub(crate) const fn biographies(&self) -> &Biographies {
+        &self.biographies
     }
 
     /// The heroes' looks the map gives (GAM-HER-006).

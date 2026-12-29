@@ -961,6 +961,7 @@ mod sea_pickups;
 mod shipyards;
 mod signs;
 mod spells;
+mod taught;
 mod teams;
 mod teleporters;
 mod towns;

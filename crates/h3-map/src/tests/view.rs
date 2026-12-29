@@ -1310,6 +1310,7 @@ fn check_teleporter_views(
                 guards: None,
                 visited: false,
                 boat_tile: None,
+                artifact: None,
                 town: None,
                 ..o.clone()
             };
@@ -1455,6 +1456,8 @@ fn check_told(
     let mut month = before.month;
     // E09 T26a2: and the week's kind.
     let mut week = before.week;
+    // E24 L5: and their names.
+    let (mut month_name, mut week_name) = (before.month_name, before.week_name);
     let mut acting: Vec<bool> = before.players.iter().map(|p| p.acting).collect();
     // The turn group: the players whose turns start after the last turn that ended, if any did.
     let mut group = before.turn_group.clone();
@@ -1905,9 +1908,10 @@ fn check_told(
                     event
                 );
             }
-            // E10 T3b2: a part of what an ally's visit taught the viewer (ADV-VIS-006): an object
-            // it did not know and knows after the command; never the visitor's, so none in the
-            // plans, whose players are each on a team of its own (`h3-adventure`'s team tests).
+            // E10 T3b2: a part of what a visit taught the viewer (ADV-VIS-006), an ally's or, since
+            // E24 L5, its own: what it knows of the object after the command it did not before, a
+            // find emptied since among them (the plans' players are each on a team of its own: an
+            // ally's in `h3-adventure`'s team tests).
             GameEvent::Adventure(AdventureEvent {
                 kind:
                     AdventureEventKind::ObjectKnown {
@@ -1918,13 +1922,55 @@ fn check_told(
                 seen_by,
             }) => {
                 prop_assert_eq!(seen_by, alone);
-                let knows = |view: &AdventureObservation| {
-                    view.known
-                        .iter()
-                        .any(|k| (k.object_type, k.anchor) == (object_type, anchor))
+                let known = |view: &AdventureObservation| {
+                    let mut known = view.known.iter();
+                    known
+                        .find(|k| (k.object_type, k.anchor) == (object_type, anchor))
+                        .cloned()
                 };
-                prop_assert!(knows(&after.adventure), "{:?}", event);
-                prop_assert!(!knows(&before.adventure), "{:?}", event);
+                let now = known(&after.adventure);
+                prop_assert!(now.is_some(), "{:?}", event);
+                prop_assert_ne!(known(&before.adventure), now, "{:?}", event);
+            }
+            // E24 L5: a once-per-hero mark of a hero of the viewer's (ADV-TCH-001), which it holds
+            // after the command and did not before.
+            GameEvent::Adventure(AdventureEvent {
+                kind:
+                    AdventureEventKind::HeroMarked {
+                        hero,
+                        object_type,
+                        anchor,
+                    },
+                seen_by,
+            }) => {
+                prop_assert_eq!(seen_by, alone);
+                let holds = |view: &AdventureObservation| {
+                    let own = view.heroes.iter().find(|h| h.id == hero);
+                    own.and_then(|h| h.own.as_ref())
+                        .is_some_and(|own| own.marks.contains(&(object_type, anchor)))
+                };
+                prop_assert!(!holds(&before.adventure), "{:?}", event);
+                let there = after.adventure.heroes.iter().any(|h| h.id == hero);
+                prop_assert!(!there || holds(&after.adventure), "{:?}", event);
+            }
+            // E24 L5: what the team of a flagged object's new owner sees of it (ADV-OWN-003), as
+            // the object shows it after the command.
+            GameEvent::Adventure(AdventureEvent {
+                kind:
+                    AdventureEventKind::ObjectOwned {
+                        object_type,
+                        anchor,
+                        production,
+                        boat_tile,
+                    },
+                seen_by,
+            }) => {
+                prop_assert_eq!(seen_by, alone);
+                prop_assert!(flagged.contains(&(object_type, anchor)), "{:?}", event);
+                let mut objects = after.adventure.objects.iter();
+                let shown = objects.find(|o| (o.object_type, o.anchor) == (object_type, anchor));
+                let shown = shown.map(|o| (o.production, o.boat_tile));
+                prop_assert_eq!(shown, Some((production, boat_tile)), "{:?}", event);
             }
             // E08 T73: a boarding and a landing, told where the viewer sees heroes on the boat's
             // tile, as it sees the empty boat there (ADV-FOG-008); E08 T74b: a boat leaving with
@@ -2711,13 +2757,13 @@ fn check_told(
                 today.push(event);
             }
             // E08 T85b: a week and a month start only on a new day, told to every viewer.
-            GameEvent::WeekStarted { kind, .. } => {
+            GameEvent::WeekStarted { kind, name, .. } => {
                 prop_assert!(day != before.day);
-                week = kind;
+                (week, week_name) = (kind, name);
             }
-            GameEvent::MonthStarted { kind, .. } => {
+            GameEvent::MonthStarted { kind, name, .. } => {
                 prop_assert!(day != before.day);
-                month = kind;
+                (month, month_name) = (kind, name);
             }
             GameEvent::TurnEnded { player } => {
                 acting[usize::from(player.raw())] = false;
@@ -2888,6 +2934,7 @@ fn check_told(
     }
     prop_assert_eq!(after.month, month);
     prop_assert_eq!(after.week, week);
+    prop_assert_eq!((after.month_name, after.week_name), (month_name, week_name));
     prop_assert_eq!(after.day, day);
     let now: Vec<bool> = after.players.iter().map(|p| p.acting).collect();
     prop_assert_eq!(now, acting);
@@ -3284,6 +3331,7 @@ fn check_hire_sources(
                 guards: None,
                 visited: false,
                 boat_tile: None,
+                artifact: None,
                 town: None,
             })
         })
@@ -3570,6 +3618,7 @@ fn check_town_views(
             guards: None,
             visited: false,
             boat_tile: None,
+            artifact: None,
             town: Some(town),
         };
         let shown = object.tiles(map).any(|pos| sees(view, pos));

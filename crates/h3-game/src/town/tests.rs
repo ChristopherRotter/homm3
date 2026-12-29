@@ -1117,6 +1117,7 @@ mod hire;
 mod income;
 mod learn;
 mod lighthouse;
+mod list;
 mod lookout;
 mod mana;
 mod market;
