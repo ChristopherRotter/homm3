@@ -64,20 +64,24 @@ fn seats(red: &str, tan: &str) -> String {
     )
 }
 
-/// [`seats`]' or, `alone`, [`attack`]'s: Red's hero with fifteen Angels and two parts of the Wizard's Well
-/// (138), the computer's with thirteen and its third part, the Mystic Orb of Mana (75): it attacks
-/// them and loses. (Tried on GitHub, 2026-12-29: on [`seats`]' with one human Tan's stays away.)
+/// [`seats`]' with ten Angels for the computer's hero or, `alone`, [`attack`]'s with thirteen; Red's with
+/// fifteen and two parts of the Wizard's Well (138), the computer's the third, the Mystic Orb of Mana
+/// (75): it attacks them and loses. (Which attack was tried, 2026-12-29: [`attack`]'s with ten and
+/// [`seats`]' with one human stay away; no worn part changes it.)
 fn parts(alone: bool) -> String {
-    let map = if alone { attack } else { seats };
-    map("OWN", "THEIRS")
-        .replace(
-            "map_army = OWN",
-            "map_army = [[12, 15]], worn = [[9, 73], [10, 74]]",
-        )
-        .replace(
-            "map_army = THEIRS",
-            "map_army = [[12, 13]], worn = [[9, 75]]",
-        )
+    let (map, theirs) = if alone {
+        (attack("OWN", "THEIRS"), 13)
+    } else {
+        (seats("OWN", "THEIRS"), 10)
+    };
+    map.replace(
+        "map_army = OWN",
+        "map_army = [[12, 15]], worn = [[9, 73], [10, 74]]",
+    )
+    .replace(
+        "map_army = THEIRS",
+        &format!("map_army = [[12, {theirs}]], worn = [[9, 75]]"),
+    )
 }
 
 /// The number `viewed`'s record gives the first battle in it.
@@ -406,6 +410,9 @@ fn a_combination_agreed_to_in_a_computer_s_turn_is_assembled_as_its_player_s_beg
             let mut seat = viewed.battle(300, began).unwrap();
             fight(&mut seat, |s| served(&mut viewed, s), strike);
             served(&mut viewed, &mut seat);
+            let view = viewed.hot.seat(RED).unwrap().view.as_ref().unwrap();
+            let won = h3_map_view::gained::details(view, own).is_some();
+            assert!(won, "Red's hero wins (alone: {alone})");
             assert_eq!(seat.assembly(), Some(138), "alone: {alone}");
             seat.assembly_answered(true);
             served(&mut viewed, &mut seat);
