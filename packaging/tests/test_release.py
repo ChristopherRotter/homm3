@@ -633,7 +633,7 @@ class Scripts(unittest.TestCase):
     def files(self):
         """The built files as the workflow's jobs leave them, with a plan."""
         built, plan = self.folder / "built", self.folder / "plan"
-        digest, image = "sha256:" + "a" * 64, "ghcr.io/someone/homm3-server"
+        digest, image = "sha256:" + "a" * 64, "ghcr.io/someone/hommage-server"
         for job, program, target, kind in (
             ("archive", "server", "x86_64-unknown-linux-musl", "tar.gz"),
             ("archive", "server", "aarch64-unknown-linux-musl", "tar.gz"),
@@ -643,13 +643,13 @@ class Scripts(unittest.TestCase):
         ):
             folder = built / f"{job}-{target}"
             folder.mkdir(parents=True)
-            name = f"homm3-{program}-{self.version}-{target}.{kind}"
+            name = f"hommage-{program}-{self.version}-{target}.{kind}"
             (folder / name).write_text(target)
             sum_ = subprocess.run(["sha256sum", name], cwd=folder, check=True, capture_output=True)
             (folder / f"{name}.sha256").write_bytes(sum_.stdout)
         (built / "source").mkdir()
-        (built / "source" / f"homm3-{self.version}-source.tar.gz").write_text("source")
-        bundle = f"homm3-server-{self.version}-compose"
+        (built / "source" / f"hommage-{self.version}-source.tar.gz").write_text("source")
+        bundle = f"hommage-server-{self.version}-compose"
         (self.folder / bundle).mkdir()
         (self.folder / bundle / "compose.yaml").write_text(f"    image: {image}:{self.version}@{digest}\n")
         (built / "compose").mkdir()
@@ -701,7 +701,7 @@ class Scripts(unittest.TestCase):
                     " --signer-workflow ChristopherRotter/homm3/.github/workflows/release.yml"
                 ))
         # Every file the README tells to download is there under that name.
-        named = set(re.findall(rf"homm3-server-{re.escape(self.version)}-[\w.-]*\w", readme))
+        named = set(re.findall(rf"hommage-server-{re.escape(self.version)}-[\w.-]*\w", readme))
         files = {name for name in named if re.search(r"\.(gz|zip|sha256)$", name)}
         self.assertTrue(files)
         self.assertLessEqual(files, set(names))
@@ -731,7 +731,7 @@ class Scripts(unittest.TestCase):
         self.assertIn("not what SHA256SUMS says", self.run_script(*draft)[1])
 
     def test_the_image_gets_its_version_last(self):
-        name, digest = "ghcr.io/someone/homm3-server", "sha256:" + hashlib.sha256(b"image").hexdigest()
+        name, digest = "ghcr.io/someone/hommage-server", "sha256:" + hashlib.sha256(b"image").hexdigest()
         archive, files, commit = self.folder / "image.tar", self.folder / "files", "b" * 40
         archive.write_bytes(b"image")
         files.mkdir()
@@ -743,7 +743,7 @@ class Scripts(unittest.TestCase):
             code, said = self.run_script("publish.sh", "image", archive, name)
             self.assertEqual((code, said), (0, f"{digest}\n"))
         there = [file.name for file in self.registry.iterdir()]
-        self.assertEqual(there, [f"ghcr.io%someone%homm3-server@{digest}"])
+        self.assertEqual(there, [f"ghcr.io%someone%hommage-server@{digest}"])
 
         # Not before the release is out, from this commit and with these files.
         release, tag = f"repos/{REPOSITORY}/releases/tags/v0.1.0", f"repos/{REPOSITORY}/git/ref/tags/v0.1.0"
@@ -765,7 +765,7 @@ class Scripts(unittest.TestCase):
             code, said = self.run_script(*version)
             self.assertEqual(code, 0, said)
             self.assertIn(f"{name}:0.1.0 is {digest}", said)
-        tagged = self.registry / "ghcr.io%someone%homm3-server:0.1.0"
+        tagged = self.registry / "ghcr.io%someone%hommage-server:0.1.0"
         self.assertEqual(tagged.read_bytes(), b"image")
 
         # Never replaced, nor written where the registry does not say that it is free.

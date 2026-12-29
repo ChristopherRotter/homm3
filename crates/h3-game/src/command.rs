@@ -742,6 +742,13 @@ pub enum GameEvent {
     /// A battle on the map started (GAM-BAT-001, E08 T19a): its heroes by side (attacker first)
     /// and the tile it is fought at; since E24 M8 T6c whether it is hidden (GAM-BAT-017: no
     /// human side, or every human side's player with Quick Combat on). Seen by its owners.
+    ///
+    /// A viewer may not hold the defending hero yet (CLT-Q199 (a), the user, 2026-12-28): a jump
+    /// onto an exit where an enemy hero stands out of sight starts the battle at once, and a fought
+    /// one tells no `HeroSighted` before it; the hero is in the viewer's view after the command. A
+    /// battle over before its first command may take it off the map before any view held it. So a
+    /// client reads both heroes from the battle's observation, never from its map at this event.
+    /// Only a battle decided at its start (GAM-BAT-018) tells the hero first.
     BattleStarted {
         /// The heroes leading the sides, by side index.
         heroes: [Option<HeroId>; 2],

@@ -12,6 +12,7 @@
 //! look = 1000                             # the farthest a finished map may be from the look of the
 //!                                         # original's, 0 to 10 000; left out: as far as it likes
 //! gate_room = 60                          # cells a gate's two zones share, 0 (none) to 400
+//! passages_hold = true                    # whether no guard between two zones can be walked round
 //!
 //! # Level 0's share of water, in ten-thousandths, with normal water, on one level and on two: the chance
 //! # that a map is meant to have a sea, else to be dry, and how much of one, the least and the greatest.
@@ -63,6 +64,12 @@
 //! partition_units_on = { small = [30, 30], medium = [30, 30], large = [30, 30], extra_large = [30, 30] }
 //! partition_units_off = { small = [30, 30], medium = [30, 30], large = [30, 30], extra_large = [30, 30] }
 //!
+//! # At last the kept map's obstacles, moved near a guard so often, each time to stay if the balance
+//! # is fairer for it.
+//! [preset.moves]
+//! partition_units_on = { small = [300, 300], medium = [300, 300], large = [300, 300], extra_large = [300, 300] }
+//! partition_units_off = { small = [300, 300], medium = [300, 300], large = [300, 300], extra_large = [300, 300] }
+//!
 //! [preset.objectives]                     # by name (h3_rmg::LayoutObjective); one not named: off
 //! teleports = { weight = 4 }              # 0 to 1 000, one at least above 0
 //! size = { weight = 2, bound = 3000 }     # the greatest score accepted, in ten-thousandths
@@ -96,6 +103,10 @@
 //! [variant.recounts]
 //! partition_units_on = { small = [30, 30], medium = [30, 30], large = [30, 30], extra_large = [30, 30] }
 //! partition_units_off = { small = [30, 30], medium = [30, 30], large = [30, 30], extra_large = [30, 30] }
+//!
+//! [variant.moves]
+//! partition_units_on = { small = [300, 300], medium = [300, 300], large = [300, 300], extra_large = [300, 300] }
+//! partition_units_off = { small = [300, 300], medium = [300, 300], large = [300, 300], extra_large = [300, 300] }
 //! ```
 //!
 //! What a step costs is the game's, not a preset's ([`h3_rmg::Pace`]).
@@ -139,6 +150,7 @@ struct VariantDto {
     of: String,
     redraws: UnitsDto<List<u8, 2>>,
     recounts: UnitsDto<List<u16, 2>>,
+    moves: UnitsDto<List<u16, 2>>,
 }
 
 #[derive(Deserialize)]
@@ -150,9 +162,11 @@ struct PresetDto {
     look: Option<u16>,
     sea: SeaDto,
     gate_room: u16,
+    passages_hold: bool,
     work: UnitsDto<List<u64, 2>>,
     redraws: UnitsDto<List<u8, 2>>,
     recounts: UnitsDto<List<u16, 2>>,
+    moves: UnitsDto<List<u16, 2>>,
     objectives: BTreeMap<String, ObjectiveDto>,
     balance: BalanceDto,
 }
@@ -343,6 +357,8 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         attempts: p.attempts,
         redraws: p.redraws.lists(),
         recounts: p.recounts.lists(),
+        passages_hold: p.passages_hold,
+        moves: p.moves.lists(),
         fairness,
         apart,
         look: p.look,
@@ -367,6 +383,7 @@ fn variant(
         key: v.key,
         redraws: v.redraws.lists(),
         recounts: v.recounts.lists(),
+        moves: v.moves.lists(),
         ..of.clone()
     })
 }

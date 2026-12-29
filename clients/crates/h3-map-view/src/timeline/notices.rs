@@ -13,6 +13,7 @@ use h3_ui::message::MessageBox;
 
 use super::{Loop, NextTurn, Told};
 use crate::finds::Gain;
+use crate::reach::Hosted;
 
 /// A box the host tells over the map ([`Loop::say_box`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,10 +63,13 @@ impl Loop {
         &self.boxes_closed
     }
 
-    /// Whether a box of the host's is open.
+    /// Whether a box of the host's is open: one it told over the map, or a hidden battle's (its
+    /// question, its result window); no message the session kept closes it.
     #[must_use]
     pub fn box_told(&self) -> bool {
-        (self.boxed.as_ref()).is_some_and(|b| matches!(b.told, Told::Host(_)))
+        let of_host =
+            |told: &Told| matches!(told, Told::Host(_) | Told::Hidden(_) | Told::HiddenResult);
+        self.boxed.as_ref().is_some_and(|b| of_host(&b.told))
     }
 
     /// The parts of the turns the host told so far ([`told`]).
@@ -83,8 +87,8 @@ impl Loop {
         }
     }
 
-    /// Whether nothing holds the loop at `t`: no box, no dialog, no input held, no walk's step, no
-    /// dissolve, no battle's switch, no turn's start under way, nothing the host must answer first
+    /// Whether nothing holds the loop at `t`: no box, no dialog, no input held, no walk's step, none
+    /// of the others' shown again, no dissolve, no battle's switch, no turn's start under way, nothing the host must answer first
     /// (a reach aside: it is asked where the hero stands idle; the chat's edit stays open under a
     /// box).
     pub(super) fn free(&self, t: u32) -> bool {
@@ -97,6 +101,7 @@ impl Loop {
             && self.handing.is_none()
             && self.starting.is_none()
             && self.defending.is_none()
+            && !self.shows_again()
             && self.due_levels.is_empty();
         let turn = self.ai.as_ref().is_none_or(|ai| {
             self.ai_step.is_none()
@@ -124,11 +129,14 @@ impl Loop {
     }
 
     /// Whether the map stands idle at `t` with everything the host told shown: its turns' starts
-    /// and walks, its boxes (the window's: the view may end).
+    /// and walks, its boxes, its finds (the window's: the view may end).
     #[must_use]
     pub fn settled(&self, t: u32) -> bool {
-        let boxes = self.host.as_ref().map_or(0, |h| h.boxes.len());
-        self.free(t) && self.boxes_next >= boxes && self.begun_turns() >= self.told_turns()
+        let told =
+            |h: &Hosted| self.boxes_next >= h.boxes.len() && self.opens_next >= h.opens.len();
+        self.free(t)
+            && self.host.as_deref().is_none_or(told)
+            && self.begun_turns() >= self.told_turns()
     }
 
     /// The host's next box due at `t` opened: whether it was. Its own close counts from now.

@@ -9,11 +9,11 @@ use super::super::travel::{Land, Pace};
 use super::{LINES, World, model};
 
 /// Numbers that look drawn, the same on every run (splitmix64).
-pub(super) struct Numbers(pub(super) u64);
+pub(crate) struct Numbers(pub(crate) u64);
 
 impl Numbers {
     /// One below `n`.
-    pub(super) fn below(&mut self, n: usize) -> usize {
+    pub(crate) fn below(&mut self, n: usize) -> usize {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -27,7 +27,7 @@ const DOORS: [u32; 7] = [9, 10, 43, 44, 45, 87, 103];
 
 /// A map of patches of land and water with walls, roads, objects and guards strewn on it, every other
 /// one without doors.
-pub(super) fn world(rng: &mut Numbers) -> World {
+pub(crate) fn world(rng: &mut Numbers) -> World {
     let side = 5 + rng.below(36);
     let levels = 1 + rng.below(2);
     let kinds = *b".......ss~~~^#";
@@ -90,7 +90,7 @@ fn the_fast_flood_is_the_plain_one() {
     for _ in 0..300 {
         let world = world(&mut rng);
         let pace = pace(&mut rng);
-        let land = Land::new(&world.cells, &world.objects, &world.guards, &pace);
+        let land = Land::new(&world.cells, &world.objects, world.beaten(&pace), &pace);
         let plain = model::Land::new(&world.cells, &world.objects, &world.guards, &pace);
         for _ in 0..3 {
             let count = world.cells.cells().len();

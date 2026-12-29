@@ -102,7 +102,10 @@ pub enum GameEvent {
         accepted: bool,
     },
     /// A battle started: its heroes by side, attacker first, and its tile; since v148 (E24 M8
-    /// T6c, GAM-BAT-017) whether it is hidden (false where a record before it has none).
+    /// T6c, GAM-BAT-017) whether it is hidden (false where a record before it has none). The
+    /// defending hero may not be in the player's view yet: after a jump onto an exit where it stands
+    /// out of sight, the `GameReveal` or view that holds it follows the command's events. Read both
+    /// heroes from the battle's `Snapshot`, not from the map's view here (CLT-Q199 (a)).
     BattleStarted {
         heroes: [Option<u16>; 2],
         tile: Pos,

@@ -928,6 +928,7 @@ fn a_players_quest_log_is_told_when_it_changes() {
         monster: None,
         guards: None,
         scenery: Scenery::Other,
+        class: 0,
         holds: Holds::Quest(std::boxed::Box::new(QuestSetup {
             mission: Mission::Player(blue),
             deadline: Some(9),

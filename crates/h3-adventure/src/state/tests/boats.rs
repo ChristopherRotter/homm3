@@ -84,6 +84,7 @@ fn the_map_s_boats_lie_empty_on_water() {
 fn object_on(tile: Pos, (blocked, visitable): (u64, u64)) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: tile,
         blocked: TileMask::from_bits(blocked),
         visitable: TileMask::from_bits(visitable),

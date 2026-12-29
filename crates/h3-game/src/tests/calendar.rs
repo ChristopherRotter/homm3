@@ -74,6 +74,7 @@ fn months(odds: [u8; 3]) -> Option<MonthParamsDef> {
 fn object(rules: &GameRuleset, k: &str, anchor: Pos) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

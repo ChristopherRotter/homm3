@@ -326,6 +326,7 @@ fn the_check_names_every_mismatch() {
         "sod/Data/H3bitmap.lod",
         &build(200, &[("crtraits.txt", b"sod", false)]),
     );
+    dir.write("sod/Heroes3.exe", b"");
     let errors = original::check(&dir.0.join("era"), &dir.0.join("sod")).unwrap_err();
     let has = |needle: &str| errors.iter().any(|e| e.contains(needle));
     assert!(
@@ -344,6 +345,8 @@ fn the_check_names_every_mismatch() {
     );
     assert!(has("zcrexp.txt: 1 records by CRLF, not 457"), "{errors:?}");
     assert!(has("znpc00.txt: not found"), "{errors:?}");
+    // The harvest wants the pinned edition first.
+    assert!(has("h3era.exe: "), "{errors:?}");
     dir.write("era/Mods/WoG/Data/broken.pac", b"LOD");
     let errors = original::check(&dir.0.join("era"), &dir.0.join("sod")).unwrap_err();
     assert_eq!(errors.len(), 1, "{errors:?}");

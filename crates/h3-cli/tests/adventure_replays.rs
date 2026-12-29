@@ -1312,6 +1312,29 @@
 //! `economy-s792-d60` its two such battles were played again by the random agent (agent seed 1;
 //! 1 124 commands, was 1 034). Every map command is unchanged and accepted: each game keeps its
 //! days, moves and answers.
+//!
+//! The original's obstacles for the tile (2026-12-28, the battle lane's MCL-Q49, `cross-lane`:
+//! ADV-QUIRK-5, BAT-GEO-004) moved the obstacles of every `faithful` battle on open ground.
+//! `economy-guards-s1`, `garrisons-won-s1`, `guild-siege-s1`, `rewards-event-guard-s1`,
+//! `sea-deck-monster-s1`, `sea-deck-shore-s1`, `sea-landing-guards-s1`, `taverns-retreats-s1`,
+//! `taverns-surrenders-s1`, `teleporters-exit-lost-s1`, `teleporters-guard-s1`, `trades-s1390-d28`
+//! and `travel-grail-lost-s1` were re-recorded from their commands: checkpoints inside a battle
+//! only, every final hash as before.
+//! In 32 a recorded battle move went to a hex an obstacle blocks now; they were mended as D-5's:
+//! - by the legal move nearest to the recorded one alone (an attack keeps its target):
+//!   `banks-s804-d28`, `bonuses-s61-d28`, `bonuses-sirens-s1`, `builds-siege-s1`,
+//!   `dwellings-guards-s1`, `garrisons-lost-s1`, `garrisons-s1205-d28`, `garrisons-s169-d28`,
+//!   `rewards-s162-d28`, `rewards-s88-d28`, `sea-s103-d28`, `sea-s1503-d28`, `sea-s2611-d28`,
+//!   `spells-s415-d28`, `teleporters-s1711-d28`, `teleporters-s2002-d28`;
+//! - so, and where a battle then fell out of step with its commands, its rest played at random:
+//!   `bonuses-s348-d28`, `duel-s3-easy-d7`, `duel-s5249-d28`, `duel-s645-d28`,
+//!   `dwellings-s1087-d22`, `dwellings-s765-d22`, `economy-s1451-d60`, `economy-s792-d60`,
+//!   `economy-s935-d60`, `garrisons-s1468-d28`, `teleporters-s2647-d28`, `towns-s1702-d21`;
+//! - in `duel-s1-d28`, `duel-s3560-d28`, `duel-s4749-d28` and `duel-s4893-d28` that ended a battle
+//!   otherwise, so that a later map command was refused: one battle of each was played again whole.
+//!
+//! Every map command of the 32 is unchanged and accepted: each game keeps its days, moves and
+//! answers. (The three original maps' games replay from their own commands.)
 
 use std::path::{Path, PathBuf};
 

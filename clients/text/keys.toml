@@ -6048,6 +6048,73 @@ original = [{ at = "ARRAYTXT:195" }]
 id = "map.popup.word.8"
 original = [{ at = "ARRAYTXT:198" }]
 
+# A right press's popups of the adventure screen but the monsters' and the heroes' (E24 L3;
+# docs/epics/E24-design-last.md §9.30; `object_popup_text` 0x4137C0): a tile not explored
+# (GENRLTXT 62; past the map's edge nothing, its 111 never reached: 0x40A610); land's name (TerrName.txt, `terrain-name.<n>`, or its
+# special ground's, `object.<class>`) with, where it can be dug, 331 on the next line; an object's
+# bonus on its next line, its mark, its owner's name, its guards or its quest after a blank one
+# ("\n%s" 0x6603C0, "\n\n%s" 0x6603C4); each kind of its guards, after the first behind ", " and
+# 238 (`army_description_text` 0x40ABE0). The status window's help (110). Only the map viewer lists
+# them.
+[[key]]
+id = "map.popup.unexplored"
+original = [{ at = "GENRLTXT:62" }]
+
+[[key]]
+id = "map.popup.diggable"
+original = [{ at = "GENRLTXT:331" }]
+
+[[key]]
+id = "map.popup.line"
+args = { text = "text" }
+original = [{ at = "EXE:0x6603C0", printf = ["text"] }]
+
+[[key]]
+id = "map.popup.paragraph"
+args = { text = "text" }
+original = [{ at = "EXE:0x6603C4", printf = ["text"] }]
+
+[[key]]
+id = "map.popup.and"
+original = [{ at = "GENRLTXT:238" }]
+
+[[key]]
+id = "map.popup.status-window"
+original = [{ at = "GENRLTXT:110" }]
+
+# A right press on a message box's picture (E24 L3; docs/epics/E24-design-last.md §9.34;
+# `choice_frame_popup` 0x4F0B20): the resources' and gold's text, the experience's, the spell points'
+# (the other pictures' are the artifacts', the spells', the skills', luck's and morale's own).
+[[key]]
+id = "map.popup.picture.resource"
+original = [{ at = "GENRLTXT:243" }]
+
+[[key]]
+id = "map.popup.picture.experience"
+original = [{ at = "GENRLTXT:242" }]
+
+[[key]]
+id = "map.popup.picture.spell-points"
+original = [{ at = "GENRLTXT:150" }]
+
+[[family]]
+id = "terrain-name"
+table = "TERRNAME"
+first = 0
+count = 10
+column = 0
+optional = true
+
+# The adventure screen's items' right-click texts (E24 L3; `panel_right_click` 0x402E70), the pairs'
+# second texts, `map-help.<n>` for `map-hint.<n>`'s item. Only the map viewer lists it.
+[[family]]
+id = "map-help"
+table = "HELP"
+first = 291
+count = 27
+column = 1
+optional = true
+
 # What a map object's hint adds on its entrance (E24 M3 T6a2a; docs/epics/E24-design.md §4.11):
 # its bonus, once the viewing player knows its kind, then its mark, each by the executable's " %s"
 # (0x66034C); the bonus XtraInfo.txt's record per class (`xtra_info` 0x69127C as `xtrainfo_load`

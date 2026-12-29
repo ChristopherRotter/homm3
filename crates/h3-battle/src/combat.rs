@@ -860,6 +860,7 @@ fn melee_secondaries(
 /// original's neighbour table, which has no entry in the side columns (0x4640A0; melee_strike
 /// 0x441739): a breath whose attacked hex or second hex lies in one reaches nothing (batch 2g BR:
 /// a Ballista's rear hex in column 16 is not struck, BC: its front hex in column 15 is).
+// Derived from VCMI lib/battle/CBattleInfoCallback.cpp @ 1.7.5, GPL-2.0-or-later, (c) VCMI authors
 fn pattern_hexes(
     (field, table): (Field, bool),
     me: &Stack,

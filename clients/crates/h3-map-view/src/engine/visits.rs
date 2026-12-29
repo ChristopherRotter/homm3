@@ -165,6 +165,9 @@ const CRYPT: u32 = 84;
 const SHIPWRECK: u32 = 85;
 /// An event's (none drawn: its removal shows nothing).
 const EVENT: u32 = 26;
+/// The map garrisons' two classes (E24 M7's review, item 3: another's or a neutral one's battle a
+/// find's fight, design-m7 §7.106).
+pub const GARRISONS: [u32; 2] = [33, 219];
 /// A Sign's class and an Ocean Bottle's (E24 M8 T9: their messages, `MessageRead`).
 const SIGN: u32 = 91;
 const BOTTLE: u32 = 59;
@@ -192,8 +195,6 @@ const CARTOGRAPHER: u32 = 13;
 const COUNT: u32 = 0xFFF;
 /// A town's (as the game loads it).
 const TOWN: u32 = 98;
-/// A garrison's (E24 L4; one across the way is 219, as the map loads it).
-const GARRISON: u32 = 33;
 /// A Magic Well's (E24 L1).
 const WELL: u32 = 49;
 /// The Shrines' (E24 L1: of the first circle to the third).
@@ -496,9 +497,9 @@ fn guards_asked(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
 /// artifact's or dwelling's; a random monster's until E24 M5 T9a): a choice of a
 /// primary skill the Arena's without leaving, else a School's (of War where its first skill is
 /// Attack: ADVEVENT 158), a monster's offers a monster's (its creature the tile's subclass); and
-/// every offer or choice left (its object's class not the one the view places it on) a visit's
-/// notice ([`Notice::Visit`]), closed by the engine's default for it ([`crate::notice::closing`]),
-/// so that no decision stays open unseen.
+/// every offer left (its object's class not the one the view places it on) a visit's
+/// notice ([`Notice::Visit`]), declined at its OK ([`crate::notice::closing`]), so that no decision
+/// stays open unseen; a chest's choice is asked whatever the class (E24 M7's review, item 3).
 ///
 /// Since E24 M5 T6e1 (design §5.37, *provisional*; no longer `MCL-STUB-7`'s notices) the guards'
 /// questions, their OK the battle: a mine's (ADVEVENT 84, [`Ask::Mine`]: a neutral one's; another
@@ -532,7 +533,10 @@ pub fn opened(
     };
     let asked = match decision {
         Decision::Choice { choice } => match (&choice.kind, class) {
-            (ChoiceKind::Chest { gold, experience }, CHEST) => Some(Ask::Chest {
+            // Whatever the class (E24 M7's review, item 3): the engine takes the chest off the map
+            // before its choice, so asked again nothing of it stands there, and a notice's answer
+            // would choose the gold for the player.
+            (ChoiceKind::Chest { gold, experience }, _) => Some(Ask::Chest {
                 gold: clamp(gold.amount),
                 experience: clamp(*experience),
             }),
@@ -563,7 +567,6 @@ pub fn opened(
                     war: skills[0] == PrimarySkill::Attack,
                 })
             }
-            (ChoiceKind::Chest { .. }, _) => None,
         },
         Decision::Offer { offer } => match (&offer.kind, class) {
             (OfferKind::OpenBox { text }, PANDORA) => Some(Ask::OpenBox {
@@ -716,8 +719,8 @@ pub fn opened(
         },
         _ => None,
     };
-    // Any offer or choice left: a visit's notice (E24 M5 T8, F3, R3-1).
-    let visit = matches!(decision, Decision::Offer { .. } | Decision::Choice { .. });
+    // Any offer left: a visit's notice (E24 M5 T8, F3, R3-1); every choice is asked.
+    let visit = matches!(decision, Decision::Offer { .. });
     asked
         .or_else(|| Notice::of(decision).map(Ask::Notice))
         .or_else(|| visit.then_some(Ask::Notice(Notice::Visit)))
@@ -2322,8 +2325,7 @@ pub enum Spoils {
     Event(Rewards),
     /// An object taken and nothing else built.
     Taken,
-    /// A dwelling's: its flag; its hire the engine's next decision. Since E24 L4 a garrison's: its
-    /// flag, its exchange the next (`visit_garrison` 0x4A90F2).
+    /// A dwelling's: its flag; its hire the engine's next decision.
     Flagged,
     /// Pandora's Box's rewards (`grant_rewards` without the map's text, design §5.4's table): its
     /// question's own reply ([`Ask::OpenBox`]'s, its rewards the battle's rest's).
@@ -2349,11 +2351,13 @@ pub fn spoils(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Spoils> {
         }),
         BANK | UTOPIA | DERELICT_SHIP | CRYPT | SHIPWRECK => Some(Spoils::Bank(rewards(visit))),
         PANDORA => Some(Spoils::Rewards),
-        DWELLING | DWELLINGS | GARRISON => Some(Spoils::Flagged),
+        DWELLING | DWELLINGS => Some(Spoils::Flagged),
         MONSTER => Some(Spoils::Monster(treasure(&battle.ended))),
         EVENT => Some(Spoils::Event(rewards(visit))),
-        // (Another player's hero or town leaves what the battle itself gave.)
+        // (Another player's hero or town leaves what the battle itself gave; a map garrison's flag
+        // is its battle's end's, `Defender::Garrison`.)
         HERO | TOWN => None,
+        _ if GARRISONS.contains(&class) => None,
         ARTIFACT | RANDOM_ARTIFACT..=RANDOM_RELIC | gifts::SCROLL if item(rest).is_some() => {
             item(rest).map(|prize| Spoils::Prize(prize, given(visit, rest)))
         }

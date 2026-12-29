@@ -249,12 +249,11 @@ fn an_artifact_s_or_a_scroll_s_guards_leave_a_prize() {
 }
 
 #[test]
-fn an_event_s_a_garrison_s_and_a_pile_s_guards_leave_their_own() {
+fn an_event_s_and_a_pile_s_guards_leave_their_own() {
     let Some(Spoils::Event(rewards)) = left(EVENT, vec![resource(6, 500)]) else {
         panic!("an event's rewards");
     };
     assert_eq!(rewards.resources[6], 500);
-    assert_eq!(left(GARRISON, Vec::new()), Some(Spoils::Flagged));
     let Some(Spoils::Find(Find::Pile { .. }, gain)) = left(79, vec![removed(), resource(6, 500)])
     else {
         panic!(
@@ -263,7 +262,9 @@ fn an_event_s_a_garrison_s_and_a_pile_s_guards_leave_their_own() {
         );
     };
     assert_eq!(gain.resources[6], 500);
-    // Another player's hero or town: what the battle itself gave.
+    // Another player's hero or town, a garrison (its flag the fight's own,
+    // `timeline::Defender::Garrison`): what the battle itself gave.
+    assert_eq!(left(GARRISON, Vec::new()), None);
     assert_eq!(left(visits::HERO, vec![removed()]), None);
     assert_eq!(left(98, vec![removed()]), None);
 }

@@ -274,7 +274,7 @@ fn an_attack_s_steps_without_an_attack_under_way() {
     // Each of the attack's steps does nothing with none under way.
     let (start, ..) = attacked("seat-defend-hero");
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
-    l.defend_ok(5);
+    l.defend_ok(5).unwrap();
     assert!(!l.defend_on(5));
     assert_eq!(l.defended_end(5), Ok(()));
     l.defended_after(5).unwrap();
@@ -441,8 +441,8 @@ pub(super) fn played_live(
 fn a_network_game_s_attack_switches_at_the_walk_s_end_without_a_box() {
     // E24 M8 T6b1 (design-m8 §8.36): `ai-walk`'s computer walks to the waiting viewer's hero in a
     // server's view and attacks it: as it is told (at End Turn, 160: E24 M8 T11) no box and no
-    // cover, the switch at once from the screen as it shows, the battle whole at 410 asked of the
-    // host. Its end given
+    // cover; its walk shown (1500 ms, MCL-Q193), then the switch from the screen as it shows, the
+    // battle whole at 1910 asked of the host. Its end given
     // after it (the attacker's win), the battle closed there: the map back, the viewer's hero
     // dissolved and out of its list at once (its slot left told), the computer's turn going on to
     // the viewer's next day; every change as the headless loop's of the start with the host's
@@ -452,7 +452,7 @@ fn a_network_game_s_attack_switches_at_the_walk_s_end_without_a_box() {
     assert_eq!(
         asked,
         [BattleAsked {
-            at: 410,
+            at: 1910,
             battle: NETWORK,
             switch: true,
             hidden: false,
@@ -462,13 +462,15 @@ fn a_network_game_s_attack_switches_at_the_walk_s_end_without_a_box() {
     assert!(as_headless(&shown, &given, &actions));
     let l = attacked_to(&given, &actions, 159);
     assert!(l.switching.is_none() && l.defending.is_none());
-    let l = attacked_to(&given, &actions, 160);
+    let l = attacked_to(&given, &actions, 1659);
+    assert!(l.switching.is_none() && l.drawn().replaying);
+    let l = attacked_to(&given, &actions, 1660);
     assert!(l.switching.is_some() && l.defending.is_some() && !l.boxed());
     assert!(l.covered.is_none() && l.drawn().cover.is_none());
     assert_eq!(l.battles(), []);
-    let mut l = attacked_to(&given, &actions, 410);
-    assert_eq!(l.battles(), [(410, NETWORK)]);
-    let mut t = 410;
+    let mut l = attacked_to(&given, &actions, 1910);
+    assert_eq!(l.battles(), [(1910, NETWORK)]);
+    let mut t = 1910;
     while l.dissolving.is_none() {
         t += 1;
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
@@ -494,7 +496,7 @@ fn an_attack_on_another_s_turn_is_heard_and_a_computer_s_tune_comes_back_after_i
     let heard = |given: &Start| {
         let (_, cues) = play_heard(rules(Bugs::Original), given, &actions, 8000).unwrap();
         let after: Vec<Cue> = (cues.into_iter())
-            .filter(|(t, _)| *t > 410)
+            .filter(|(t, _)| *t > 1910)
             .map(|(_, cue)| cue)
             .collect();
         let own = Cue::effect("sysmsg.wav");
@@ -607,7 +609,9 @@ fn a_network_game_s_defender_wins_and_levels_up_for_the_host() {
     actions.insert(2760, vec![Action::BoxKeyUp(Key::Ok)]);
     let (shown, given, actions) = played_live(start, actions, (&[end], &[]), 8000);
     assert!(as_headless(&shown, &given, &actions));
-    assert_eq!(given.host.as_ref().unwrap().levels[0].0, (1, 2));
+    // Its answer's key its battle's own (E24 L2, R-l2-3).
+    let key = (defend::defended_key(NETWORK), 2);
+    assert_eq!(given.host.as_ref().unwrap().levels[0].0, key);
     let l = attacked_to(&given, &actions, 2699);
     assert!(l.boxed() && l.drawn().left.is_empty() && l.turn_timer.is_none());
     let l = attacked_to(&given, &actions, 2760);
@@ -620,10 +624,51 @@ fn a_network_game_s_defender_wins_and_levels_up_for_the_host() {
 }
 
 #[test]
+fn a_defender_s_level_up_is_asked_whatever_the_view_answered_before() {
+    // E24 L2 (the review's R-l2-3): the viewer's own heroes' level-ups to level 2, and an earlier
+    // defended battle's, were answered in this view: the defender's to level 2 is asked all the
+    // same (the answer found under a hero's own key closed its box and asked nobody, so the engine
+    // waited for ever). The attack in sight, and one with no step in sight.
+    for bare in [false, true] {
+        let (mut start, mut actions, mut end) = network(None);
+        end.winner = 1;
+        end.levels = vec![hosted_level()];
+        let walks = &mut start.turns[0].walks;
+        if bare {
+            let steps = Steps {
+                hero: usize::MAX,
+                steps: Vec::new(),
+                defends: walks[0].defends.clone(),
+                ends: Vec::new(),
+                seen: Some(false),
+                ..walks[0].clone()
+            };
+            *walks = vec![steps];
+            assert!(walks[0].bare());
+        }
+        let known = start.host.as_mut().unwrap();
+        known.levels = (0..start.heroes.len())
+            .chain([defend::defended_key(NETWORK - 1)])
+            .map(|hero| ((hero, 2), Vec::new()))
+            .collect();
+        let answered = known.levels.len();
+        actions.insert(2700, vec![Action::BoxKey(Key::Ok)]);
+        actions.insert(2760, vec![Action::BoxKeyUp(Key::Ok)]);
+        let (shown, given, actions) = played_live(start, actions, (&[end], &[]), 8000);
+        assert!(as_headless(&shown, &given, &actions));
+        let levels = &given.host.as_ref().unwrap().levels;
+        assert_eq!(levels.len(), answered + 1, "asked of the host");
+        assert_eq!(levels[answered].0, (defend::defended_key(NETWORK), 2));
+        let l = attacked_to(&given, &actions, 8000);
+        assert!(l.ai.is_none() && l.next_turn == 2);
+    }
+}
+
+#[test]
 fn a_network_game_s_attack_told_after_its_walk_and_its_end_given_alone() {
     // E24 M8 T6b1: an attack from beside after a walk told earlier (its hero's battle with no
-    // step of its own): the turn grown at 1000 with the walk's battle alone, the battle as it
-    // came. The end given with no host keeps nothing; given for another battle
+    // step of its own): the turn grown at 1000 with the walk's battle alone, the battle after the
+    // walk shown then. The end given with no host keeps nothing; given for another battle
     // it changes neither the attack under way nor its switch.
     let (mut start, actions, end) = network(None);
     let whole = start.turns.clone();
@@ -644,10 +689,11 @@ fn a_network_game_s_attack_told_after_its_walk_and_its_end_given_alone() {
     let ends = [end.clone()];
     let (shown, given, actions) = played_live(start, actions, (&ends, &[(1000, whole)]), 8000);
     assert!(as_headless(&shown, &given, &actions));
-    assert!(attacked_to(&given, &actions, 999).defending.is_none());
-    let l = attacked_to(&given, &actions, 1000);
+    assert!(!attacked_to(&given, &actions, 999).drawn().replaying);
+    assert!(attacked_to(&given, &actions, 1000).drawn().replaying);
+    let l = attacked_to(&given, &actions, 2500);
     assert!(l.switching.is_some() && l.defending.is_some());
-    let mut l = attacked_to(&given, &actions, 1040);
+    let mut l = attacked_to(&given, &actions, 2540);
     let other = Defend {
         battle: NETWORK + 1,
         winner: 1,
@@ -806,9 +852,9 @@ fn a_beaten_hero_leaves_its_list_its_selections_moved_past_it() {
 #[test]
 fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
     // E24 M8 T6c (design-m8 §8.39): the waiting viewer's Quick Combat hides the computer's attack:
-    // as it is told (at End Turn, 160) no box, no cover and no switch, the battle asked of the host at
-    // once (hidden), the map standing still. Its end given after it with its result window at
-    // 2000, which opens over the waiting view then; its OK the map's side of the battle's end as
+    // no box, no cover and no switch, the battle asked of the host (hidden) once its walk was shown
+    // (from End Turn, 160: MCL-Q193), the map standing still. Its end given after it with its result
+    // window at 2000, which opens over the waiting view then; its OK the map's side of the battle's end as
     // after a shown one (the viewer's hero gone, the computer's turn on to the viewer's next
     // day). Every change as the headless loop's of the start with the host's facts.
     let (mut start, actions, end) = network(None);
@@ -824,6 +870,7 @@ fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
                 clip: None,
             }),
             after: Vec::new(),
+            over: None,
         }),
         ..end
     };
@@ -833,7 +880,7 @@ fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
     assert_eq!(
         asked,
         BattleAsked {
-            at: 160,
+            at: 1660,
             battle: NETWORK,
             switch: true,
             hidden: true,
@@ -849,6 +896,8 @@ fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
     assert_eq!(shown[1].drawn.message, None);
     shown.push(replay.at(2_050).unwrap());
     assert_eq!(shown[2].drawn.message, Some(window));
+    // (The host's own box: the viewer's next turn come under it closes it not.)
+    assert!(replay.box_told());
     replay.give(2_100, Action::BoxKey(Key::Ok));
     replay.give(2_160, Action::BoxKeyUp(Key::Ok));
     shown.push(replay.at(8_000).unwrap());
@@ -868,10 +917,67 @@ fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
 }
 
 #[test]
+fn a_hidden_attack_whose_end_shows_no_window_goes_on_all_the_same() {
+    // E24 L2 (the review's R-l2-2): the end of a hidden attack given at 2000 with no result window (a
+    // record without the battle's snapshots). A question of its still open there keeps it; its close
+    // ends the battle as the window's OK does, the viewer's hero gone, the computer's turn on.
+    let (mut start, actions, end) = network(None);
+    start.turns[0].walks[0].defends[0].hidden = Some(Hidden::default());
+    let end = Defend {
+        hidden: Some(Hidden {
+            over: Some(2_000),
+            ..Hidden::default()
+        }),
+        ..end
+    };
+    let ask = HiddenAsk {
+        at: 1_800,
+        dialog: laid("Retreat?", Style::OkCancel),
+        answer: None,
+    };
+    for asked in [false, true] {
+        let mut start = start.clone();
+        let mut replay = Replay::new(rules(Bugs::Original), &start, actions.clone()).unwrap();
+        let mut shown: Vec<Change> = vec![replay.at(1_700).unwrap()];
+        let battle = replay.battle_asked().unwrap();
+        assert!(battle.hidden);
+        if asked {
+            replay.hidden_ask(NETWORK, &ask);
+            start.add_hidden_ask(NETWORK, &ask);
+        }
+        start.add_defended(&end);
+        replay.add_defended(&end);
+        start.add_battle(NETWORK, None, None);
+        replay.add_battle(battle, None, None);
+        shown.push(replay.at(1_999).unwrap());
+        assert_eq!(shown[1].drawn.message.is_some(), asked);
+        if asked {
+            replay.give(2_100, Action::BoxKey(Key::Ok));
+            replay.give(2_160, Action::BoxKeyUp(Key::Ok));
+            shown.push(replay.at(2_160).unwrap());
+            let answer = replay.hidden_asked().unwrap();
+            assert_eq!((answer.battle, answer.k, answer.ok), (NETWORK, 0, true));
+            replay.add_hidden_answer(&answer);
+            start.add_hidden_answer(&answer);
+        }
+        shown.push(replay.at(8_000).unwrap());
+        let actions = replay.actions().clone();
+        assert!(as_headless(&shown, &start, &actions));
+        let over = if asked { 2_160 } else { 2_000 };
+        let l = attacked_to(&start, &actions, over - 1);
+        assert!(l.switching.is_some());
+        let l = attacked_to(&start, &actions, over + 1);
+        assert!(l.switching.is_none() && l.battles().is_empty());
+        let l = attacked_to(&start, &actions, 8_000);
+        assert!(l.ai.is_none() && l.next_turn == 2);
+    }
+}
+
+#[test]
 fn a_network_game_s_attack_selects_what_is_attacked_and_calls_the_window() {
     // E24 M8 T10 (design-m8 §8.57; `network_battle` 0x4ACE76 to 0x4ACF1E): `ai-walk`'s attack as it
-    // is told, in sight: the viewer's hero selected, the view on it (not on the walker), the
-    // window called to the front there; the battle closed, the minimap drawn.
+    // is told, in sight: the window called to the front there; its walk shown (MCL-Q193), the
+    // viewer's hero selected, the view on it (not on the walker); the battle closed, the minimap drawn.
     let (mut start, actions, end) = network(None);
     let viewer = start.heroes[start.index.unwrap()].at;
     start.turns[0].walks[0].defends[0].at = Some(Attacked {
@@ -883,6 +989,9 @@ fn a_network_game_s_attack_selects_what_is_attacked_and_calls_the_window() {
     let l = attacked_to(&given, &actions, 159);
     assert_eq!(l.called(), None);
     let l = attacked_to(&given, &actions, 160);
+    assert_eq!(l.called(), Some((160, NETWORK)));
+    assert_eq!(l.kingdom.selected, Selected::None);
+    let l = attacked_to(&given, &actions, 1660);
     assert_eq!(l.called(), Some((160, NETWORK)));
     assert_eq!(l.kingdom.selected, Selected::Hero(0));
     assert_eq!(l.view, l.centred(viewer));

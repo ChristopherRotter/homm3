@@ -24,11 +24,13 @@ fn clip(looped: bool) -> Arc<ResultClip> {
     })
 }
 
-/// The network game's attack on the waiting viewer (told at its End Turn, 160) hidden, its result
-/// window with `clip` known from the start: its loop in the profile `bugs`.
+/// The network game's attack on the waiting viewer (told at its End Turn, 160, its walk out of the
+/// viewer's sight) hidden, its result window with `clip` known from the start: its loop in the profile `bugs`.
 fn fought(clip: Option<Arc<ResultClip>>, bugs: Bugs) -> (Loop, BTreeMap<u32, Vec<Action>>) {
     let (mut start, actions, end) = network(None);
-    start.turns[0].walks[0].defends = vec![Defend {
+    let walk = &mut start.turns[0].walks[0];
+    walk.unseen = (0..walk.steps.len()).collect();
+    walk.defends = vec![Defend {
         hidden: Some(Hidden {
             asks: Vec::new(),
             result: Some(HiddenResult {
@@ -38,6 +40,7 @@ fn fought(clip: Option<Arc<ResultClip>>, bugs: Bugs) -> (Loop, BTreeMap<u32, Vec
                 clip,
             }),
             after: Vec::new(),
+            over: None,
         }),
         ..end
     }];
