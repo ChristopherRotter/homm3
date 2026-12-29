@@ -62,8 +62,8 @@ nothing (the text's own case for it is never reached), and an empty list slot, i
 - Harness: a held text, a town's and a garrison's quick view, a box's pictures' frames in the `[[popup]]` tables.
 - With L9 joined: a visited hut's and guard's seer and quest in the hint and the popup, from the viewer's quest log
   (`engine::hover::quest_row`); a done hut's seer in the popup (`TileGlance::seer`).
-- The window shows a popup laid out in the press's own millisecond and with nothing else moving: before, the box was told
-  and never drawn (M6's hero's and monster's popups too; found in the hot-seat game's shots).
+- The window shows a popup at once: over a map on which nothing moves it ran the loop 600 s ahead for its next change,
+  about a second, so the box came late or not before the release (M6's popups too; found in the hot-seat game's shots).
 - `MCL-STUB-146` lifted. New: `MCL-STUB-160` (the hint of a hut whose quest is done names no seer), `MCL-STUB-161` (a box's
   pictures over the other windows). Questions MCL-Q516, MCL-Q517, MCL-Q518.
 

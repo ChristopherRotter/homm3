@@ -123,8 +123,15 @@ pub(crate) mod talk;
 mod ways;
 use talk::Talk;
 
-/// How far past a change the window looks for the next one before it waits for input only.
+/// How far past a change the window looks for the next one before it waits for input only: a
+/// record's view, whose next change may be far off.
 const LOOK_AHEAD_MS: u32 = 600_000;
+
+/// How far past its clock a view in play looks for the next change (E24 L3), further on at each pass
+/// while none comes: more than the longest wait. Looking the record's way ahead over a map on which
+/// nothing moves (under a held popup) ran the loop 600,000 times, about a second in which the window
+/// did nothing: the popup came late, or not before the button's release.
+const LIVE_AHEAD_MS: u32 = 1_000;
 
 /// The longest wait for input, so that the clock is read now and then.
 const WAIT_MS: u32 = 250;
@@ -1965,6 +1972,16 @@ fn wait_ms(due: Option<u64>, whole: bool) -> u32 {
     })
 }
 
+/// How far past the change shown at `t` the window looks for the next one, the clock at `ms`: in
+/// play (`live`) up to [`LIVE_AHEAD_MS`] past the clock, else [`LOOK_AHEAD_MS`].
+fn look_ahead(live: bool, ms: u32, t: u32) -> u32 {
+    if live {
+        ms.saturating_sub(t).saturating_add(LIVE_AHEAD_MS)
+    } else {
+        LOOK_AHEAD_MS
+    }
+}
+
 /// How a frame shows the cursor: the recording's in the frame until the map is live, then the
 /// hardware cursor (none in the frame) or the drawn one (not while its point lies off the frame).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2990,12 +3007,10 @@ pub(crate) fn reported(
             Some((due, _)) => Some(due.saturating_sub(now)),
             None => next.as_ref().and_then(|f| clock.until(now, f.change.t)),
         };
-        // A question to a server's host open (E24 M8 T5a): the window wakes soon to ask again.
-        let timeout = wait_ms(due, after_battle).min(if std::mem::take(&mut polls) {
-            POLL_MS
-        } else {
-            WAIT_MS
-        });
+        // A question to a server's host open (E24 M8 T5a): the window wakes soon to ask again; a
+        // popup asked as its press was shown is laid out at once (E24 L3).
+        let soon = std::mem::take(&mut polls) || replay.popup_asked().is_some();
+        let timeout = wait_ms(due, after_battle).min(if soon { POLL_MS } else { WAIT_MS });
 
         let mut redraw = std::mem::take(&mut after_battle);
         // The pointer's last move not yet given (a batch's moves are one).
@@ -3427,7 +3442,11 @@ pub(crate) fn reported(
             let change = match &shown {
                 // The held draws still to show keep the next frame (E24 M4 T1b2).
                 Some(_) if !pending.is_empty() => Ok(next.as_ref().map(|f| f.change.clone())),
-                Some(f) => replay.after(f.change.t, LOOK_AHEAD_MS),
+                Some(f) => {
+                    let t = f.change.t;
+                    let ms = clock.ms(win.ticks_ns());
+                    replay.after(t, look_ahead(session.is_some(), ms, t))
+                }
                 None => replay.at(0).map(Some),
             }
             .map_err(unplayable)?;
@@ -3449,6 +3468,18 @@ pub(crate) fn reported(
             if let Some(t) = returned.take() {
                 clock.seek(win.ticks_ns(), t);
             }
+        }
+        // None found yet in play: looked for further on (E24 L3, [`LIVE_AHEAD_MS`]).
+        if session.is_some()
+            && next.is_none()
+            && let Some(t) = shown.as_ref().map(|f| f.change.t)
+        {
+            let ms = clock.ms(win.ticks_ns());
+            next = replay
+                .after(t, look_ahead(true, ms, t))
+                .map_err(unplayable)?
+                .map(|c| Frame::of(&mut painter, c, look, (&*win, &mut maker)))
+                .transpose()?;
         }
         purse.asks(replay.asked_at());
         lights.asks(replay.asked_at());
@@ -4962,6 +4993,7 @@ pub(crate) fn reported(
                 // The next frame made again: the one made ahead knew no popup, and with nothing
                 // moving on the map the box was not shown before the button's release (E24 L3).
                 renew = true;
+                polls = true;
                 continue;
             }
         }
@@ -6864,8 +6896,9 @@ pub(crate) fn reported(
                 }
                 None => {
                     hold = None;
+                    let ms = clock.ms(win.ticks_ns());
                     replay
-                        .after(t, LOOK_AHEAD_MS)
+                        .after(t, look_ahead(session.is_some(), ms, t))
                         .map_err(unplayable)?
                         .map(|c| Frame::of(&mut painter, c, look, (&*win, &mut maker)))
                         .transpose()?
@@ -7849,6 +7882,12 @@ mod tests {
         assert_eq!(wait_ms(Some(900_000_000), false), WAIT_MS);
         assert_eq!(wait_ms(Some(u64::MAX), false), WAIT_MS);
         assert_eq!(wait_ms(None, false), WAIT_MS);
+        // In play the next change is looked for past the clock, further than the longest wait, never
+        // a record's whole way.
+        assert_eq!(look_ahead(true, 5_000, 4_200), 800 + LIVE_AHEAD_MS);
+        assert_eq!(look_ahead(true, 4_000, 4_200), LIVE_AHEAD_MS);
+        assert_eq!(look_ahead(false, 5_000, 4_200), LOOK_AHEAD_MS);
+        const { assert!(LIVE_AHEAD_MS > WAIT_MS && LIVE_AHEAD_MS < LOOK_AHEAD_MS) };
         assert_eq!(wait_ms(None, true), 0);
         assert_eq!(wait_ms(Some(40_500_000), true), 0);
     }

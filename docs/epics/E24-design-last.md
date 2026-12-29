@@ -105,9 +105,11 @@ none, one and two Taverns and under Expert Visions, the lists' rows among them.
   table's `quests` rows (`engine::hover::quest_row`), so the mouse-over's hint has it too. A hut whose quest is done is in no
   log and keeps its seer's name in the original (the record's bit stays): the popup shows it by the glance's `seer`
   (`engine::popups::met`), the hint not yet (`MCL-STUB-160`).
-- **The box shows at once:** the host gives the loop the box after the millisecond the window shows, and the frame made
-  ahead is made again. Before, a box laid out within the press's own millisecond (a covered tile's, which asks the engine
-  nothing), or with nothing else moving on the map, was told and never drawn; M6's popups had it too.
+- **The box shows at once.** Under a held popup nothing moves on the map, and the window, looking for its next change,
+  ran the loop 600 s ahead: about a second in which it did nothing, so the box came late or not before the release (M6's
+  popups too, and any dialog over a still map). In play it looks a second past its clock and further on at each pass
+  (`window::look_ahead`, `dialogs::host`), wakes at once for a popup asked, makes the frame made ahead again, and gives the
+  loop the box after the millisecond shown.
 - **What the original's popup gives away, built as it is** (MCL-Q516): the ground over a buried event cannot be dug, so the
   missing line betrays it. The dig itself tells the same (`TWN-QUIRK-35`).
 - **On another player's turn** a press works alike, and tells what the seat's own view tells (a hot seat's screen player's).
