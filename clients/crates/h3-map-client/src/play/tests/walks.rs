@@ -10,7 +10,7 @@ use h3_protocol::wire::ServerMessage;
 use h3_protocol::wire::game::{AdventureCommand, Answer, GameCommand, Pos as WirePos};
 
 use super::graft::{View, row, waited_for};
-use super::{CASTLE, MapFile, online_view, viewed};
+use super::{CASTLE, MapFile, PEASANTS, online_view, viewed};
 use crate::host::Host;
 use crate::hot_seat::tests::hero;
 use crate::hot_seat::{HotSeat, UNLIMITED};
@@ -321,4 +321,45 @@ fn a_server_tries_the_step_the_points_do_not_pay_on_its_clock() {
     host.elapse(1, 150 * steps);
     assert_eq!(looked(&mut viewed, read), Strode::Over);
     assert_eq!((points(&viewed, ours), viewed.decision()), (0, None));
+}
+
+#[test]
+fn a_walk_s_last_step_into_a_hidden_battle_has_it_fought() {
+    // The soak's find (2026-12-30): under Quick Combat the battle a streamed walk's step began was
+    // never fought, the host taking itself for idle since the walk's first command: the map waited for
+    // ever.
+    let text = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [5, 5], class = 2, map_army = [[13, 20]] }, \
+        { at = [30, 30], owner = 1 }]\n\
+        objects = [{ def = \"AVWpeas.def\", at = [9, 5], \
+        monster = { count = 3, disposition = 4, never_flees = true } }]\n\
+        view = [0, 0, 0]\n";
+    let file = MapFile::with("walks-hidden", text, &[PEASANTS]);
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let red = PlayerId::new(0);
+    let game = begin(&file.0, None, (0, UNLIMITED), &rules).unwrap();
+    let mut hot = HotSeat::start(&game, &rules).unwrap();
+    hot.quick_combat(true).unwrap();
+    let (ours, at) = hero(&hot, red);
+    let mut kept = Kept::default();
+    let mut viewed = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
+    let refused = viewed.walk_off(0, (ours, east(at, 9)), 150).unwrap();
+    assert_eq!(refused, None);
+    let mut read = viewed.last_told();
+    while matches!(viewed.stride(read, Some(false)).unwrap(), Strode::On(_)) {
+        read = viewed.last_told();
+    }
+    assert!(viewed.hot.unseen(red));
+    for _ in 0..100 {
+        if viewed.hidden_question().is_some() {
+            viewed.answer_hidden(false).unwrap();
+        }
+        if viewed.fight_over() {
+            break;
+        }
+        assert!(viewed.tick(100).unwrap());
+    }
+    assert!(viewed.fight_over());
+    viewed.returned(200).unwrap();
+    assert_eq!(viewed.decision(), None);
 }

@@ -279,6 +279,10 @@ moved.
   arrow for a frame where the mouse lies on a tile more than a day off as a walk ends (three runs of four on a loaded machine); the way is
   now answered before that change is shown, where the host answers at once (eight runs of eight exact since, and the four walk-stop
   games again on that build; a clicked walk onto a monolith of L1's `leaps.toml` too, on the build before).
+- **Mended after its merge** (2026-12-30, found by a game that plays itself, E24's soak): with Quick Combat on, in a single game or a
+  hot seat, a walk of two tiles and more that ended in a fight stopped the map for ever. The host took itself for idle since the walk's
+  first command (L2's flag), so no side of the hidden battle a step began was played (`Table::step_walk`); its test
+  `play::tests::walks`, `a_walk_s_last_step_into_a_hidden_battle_has_it_fought`.
 - **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
   point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 
