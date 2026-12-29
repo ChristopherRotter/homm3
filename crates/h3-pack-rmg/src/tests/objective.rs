@@ -282,11 +282,11 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.apart, [4, 7, 7, 7]);
     // What is tried on a layout, less where a run takes most of the price already (decision 21).
     let redraws = [
-        [[1, 0], [1, 0], [1, 0], [0, 0]],
+        [[1, 0], [1, 0], [1, 0], [1, 0]],
         [[1, 1], [2, 1], [2, 0], [0, 0]],
     ];
     let recounts = [
-        [[25, 20], [30, 30], [30, 15], [15, 40]],
+        [[25, 20], [30, 30], [30, 47], [45, 40]],
         [[50, 20], [30, 30], [30, 40], [30, 50]],
     ];
     assert_eq!((preset.redraws, preset.recounts), (redraws, recounts));
@@ -645,7 +645,7 @@ fn malformed_presets_are_refused() {
     );
     assert_eq!(
         with("[7000, 8000]", "[7000, 8000000000]"),
-        preset(SettingsError::Work(25_754_597_376))
+        preset(SettingsError::Work(26_190_053_376))
     );
     assert_eq!(
         with("attempts = 3", "attempts = 9"),
@@ -696,7 +696,7 @@ fn malformed_presets_are_refused() {
     );
     // One size's alone, the recounts with its redraws and all attempts, the moves once.
     let run_of = |redraws: u64, recounts: u64, moves: u64| {
-        let a_cell = 2 * 1_000 + 1_000 + (redraws + 2) * 1_500 + recounts * 16;
+        let a_cell = 2 * 1_000 + 1_000 + (redraws + 2) * 2_000 + recounts * 16;
         let cells = 144 * 144 * 2;
         SettingsError::Work(3 * (8_000 + cells * a_cell) + cells * moves * 16)
     };
