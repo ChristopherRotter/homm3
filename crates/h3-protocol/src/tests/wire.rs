@@ -443,7 +443,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
                 steps: held_steps(),
             },
         },
-        // E24 L10 (v169).
+        // E24 L10 (v171).
         ClientMessage::GameQuery {
             seq: 48,
             query: game::GameQuery::Income,
@@ -1688,6 +1688,22 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                 },
                                 formation: game::Formation::Tight,
                                 tactics: true,
+                                // v169 (E24 L5): its owner's quest log.
+                                quests: vec![game::QuestLogEntry {
+                                    object_type: 83,
+                                    anchor: game::Pos {
+                                        x: 3,
+                                        y: 4,
+                                        level: 0,
+                                    },
+                                    mission: game::QuestMission::Level { level: 12 },
+                                    deadline: Some(28),
+                                    reward: None,
+                                    // v170 (E24 L9): its variant and its seer.
+                                    variant: 2,
+                                    seer: Some(47),
+                                    hero: None,
+                                }],
                             },
                         },
                         game::AllyHero {
@@ -1724,6 +1740,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                     },
                                     formation: game::Formation::Loose,
                                     tactics: false,
+                                    quests: vec![],
                                 },
                             },
                         },
@@ -1819,7 +1836,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 }),
             },
         },
-        // E24 L10 (v169): the day's income, and none.
+        // E24 L10 (v171): the day's income, and none.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 55,

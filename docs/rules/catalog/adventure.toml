@@ -5298,7 +5298,7 @@ id       = "ADV-QST-011"
 title    = "The quest log and the quest objects' views"
 context  = "adventure"
 status   = "implemented"
-summary  = "A player's quest log (E12 T17; E12's increment 2 design note section 29; `AdventureState::quest_log`, `h3_game::GameObservation::quests`): every Seer's Hut and Quest Guard of the static map whose quest is still held (ADV-QST-001) and whose visited bit the player has set (its own heroes' visits, per player, not per team), the huts first, then the guards, each in object order, by its object's type and anchor with the quest's facts: the mission (`MissionView`: a defeat-a-hero mission's target by its hero type, never the game's hero id; a defeat-a-monster mission's by the static map's creature and anchor, never the object index, kept after the monster left the map; none for either when the identifier named nothing, ADV-QST-009), the deadline and a hut's reward (ADV-QST-005's record of one part). There is no deadline test: an expired quest stays. A completed quest leaves the log of every player that visited it, though only its completer is told (the original's). The facts are those its first visit's proposal told, so the log tells nothing new. The objects' views show a hut's and a guard's type (a guard while it stands) and nothing of the quest: no visited mark, no owner, no guards. Another player's visited bits and the defeat records (ADV-QST-008) are in no view (`docs/06-security.md`, the adventure map). The session tells the log after a command whenever it is not what the player was last told (protocol v136, `GameQuests`)."
+summary  = "A player's quest log (E12 T17; E12's increment 2 design note section 29; `AdventureState::quest_log`, `h3_game::GameObservation::quests`): every Seer's Hut and Quest Guard of the static map whose quest is still held (ADV-QST-001) and whose visited bit the player has set (its own heroes' visits, per player, not per team), the huts first, then the guards, each in object order, by its object's type and anchor with the quest's facts: the mission (`MissionView`: a defeat-a-hero mission's target by its hero type; since E24 L9 (v170, `QuestLogEntry::hero`, `h3_game::HeroLooks::named` as the game is built) the id of the hero a defeat-a-hero or a be-a-hero mission names, only where the map gives it a look of its own (GAM-HER-006, every player's already), so that the client shows its own name as the original does (the record's +0x23: 0x56E240, 0x572060), else never the game's hero id; a defeat-a-monster mission's by the static map's creature and anchor, never the object index, kept after the monster left the map; none for either when the identifier named nothing, ADV-QST-009), the deadline and a hut's reward (ADV-QST-005's record of one part). There is no deadline test: an expired quest stays. A completed quest leaves the log of every player that visited it, though only its completer is told (the original's). The facts are those its first visit's proposal told, so the log tells nothing new. The objects' views show a hut's and a guard's type (a guard while it stands) and nothing of the quest: no visited mark, no owner, no guards. Another player's visited bits and the defeat records (ADV-QST-008) are in no view (`docs/06-security.md`, the adventure map), but for an ally's log at the visit of its town (since E24 L5, protocol v169: TWN-VEW-009) and with its hero that visits the player's own (since E24 L10, v171). The session tells the log after a command whenever it is not what the player was last told (protocol v136, `GameQuests`)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -5377,6 +5377,26 @@ numeric  = "integer"
   ref        = "E12's increment 2 design note section 28; ADR-0029 (the generated map through the writer and the import)"
   confidence = "high"
   note       = "The rmg lane's census (crates/h3-pack-rmg/examples/census.rs, --per 20 in each format and profile, E12 T19): every generated map imports and sets up. Regression test: crates/h3-map/src/tests/quests.rs (the_generated_seer_s_hut_reads_back_typed_in_every_format)"
+[[rule]]
+id       = "ADV-QST-014"
+title    = "What a quest object speaks with: the quest's text variant and the seer's name"
+context  = "adventure"
+status   = "implemented"
+summary  = "Each quest keeps one of three text variants and each Seer's Hut the name of its seer, one of 48, for the whole game, the same for every player (E24 L9, MCL-Q564; `AdventureState::draw_quest_words`, `h3_adventure::QuestWords`): drawn when the game is built, the setup stream's last draws, after the towns' names (TWN-NAM-001), in the static map's object order: a quest's variant uniform below 3 (none for an object without a quest), then a hut's name uniform among the names no hut before it has (a hut without a quest too; a Quest Guard has none). Once the 48 names are given they start again (ADV-QUIRK-79: the original divides by zero at the 49th hut). The game keeps the places alone (the variant, the name's index), the texts are the client's from the user's files. Told with the quest log's entries (ADV-QST-011: `QuestLogEntry::variant` and `seer`, protocol v170), so of a quest its player visited alone, whose world (E31) keeps them alone too. No rule reads them and nothing changes them; the state's hash holds them after the quests' block. Not the original's order: it draws each as it reads the object from the map, between that object's other draws."
+numeric  = "integer"
+quirks   = ["ADV-QUIRK-79"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a4b; E24 L9): quest_init 0x56CB80 (every quest's +0x38 = crt_rand % 3, 0x56CBC1), seer_hut_load 0x574610 (RoE's variant 0x574647; the names' flags, those of the huts already read cleared, 0x574933 to 0x5749E1; the name crt_rand % (48 less the huts read), the r-th unused, into the record's +0x11, 0x574A1D to 0x574A47); read by the quests' texts (0x52E6B0), the log's row (seer_hut_log_text 0x574070) and the hint (seer_hut_hint 0x5741B0)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "MCL-Q564 (E24 L9), after MCL-Q40 (a) (the week's name) and TWN-NAM-001 (a town's name): what the original draws once for the game is the engine's draw; amends E12 decision 28 and E12's increment 2 design note section 25 (the client's draws)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/quest_words.rs (each_quest_draws_a_variant_and_each_hut_a_name_no_earlier_hut_has, the_log_tells_a_quest_s_words_and_a_map_without_one_draws_nothing); crates/h3-game/src/tests/quest_log.rs"
+
 [[rule]]
 id       = "ADV-INF-001"
 title    = "The Eye of the Magi's visit: entered, a message read at every visit"

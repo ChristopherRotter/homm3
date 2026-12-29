@@ -343,6 +343,9 @@ fn quest_entry(e: &EngineQuestEntry) -> QuestLogEntry {
         mission,
         deadline,
         reward: r,
+        variant,
+        seer,
+        hero,
     } = e;
     QuestLogEntry {
         object_type: object_type.raw(),
@@ -350,6 +353,9 @@ fn quest_entry(e: &EngineQuestEntry) -> QuestLogEntry {
         mission: quest_mission(mission),
         deadline: *deadline,
         reward: r.as_ref().map(reward),
+        variant: *variant,
+        seer: *seer,
+        hero: hero.map(HeroId::raw),
     }
 }
 
@@ -1339,11 +1345,12 @@ fn hero_details(d: &EngineDetails) -> HeroDetails {
 
 /// What an ally's hero's hero screen shows on the wire (TWN-VEW-009): its details but what the
 /// screen does not show (the levels last offered, the base primary skills, the spells), its facts,
-/// its formation and its tactics flag.
+/// its formation, its tactics flag and its owner's quest log.
 fn ally_screen(
     details: &EngineDetails,
     facts: &h3_game::HeroFacts,
     (formation, tactics): (EngineFormation, bool),
+    quests: &[EngineQuestEntry],
 ) -> AllyScreen {
     let HeroDetails {
         level,
@@ -1364,6 +1371,7 @@ fn ally_screen(
         facts: hero_facts(facts),
         formation: formation_of(formation),
         tactics,
+        quests: quest_log(quests),
     }
 }
 
@@ -1386,6 +1394,7 @@ pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
                     &screen.details,
                     &screen.facts,
                     (screen.formation, screen.tactics),
+                    &screen.quests,
                 ),
             },
             h3_game::AllySeen::Held {
@@ -1393,6 +1402,7 @@ pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
                 facts,
                 formation,
                 tactics,
+                quests,
             } => {
                 let AllyScreen {
                     level,
@@ -1404,7 +1414,8 @@ pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
                     facts,
                     formation,
                     tactics,
-                } = ally_screen(details, facts, (*formation, *tactics));
+                    quests,
+                } = ally_screen(details, facts, (*formation, *tactics), quests);
                 AllySeen::Held {
                     level,
                     experience,
@@ -1415,6 +1426,7 @@ pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
                     facts,
                     formation,
                     tactics,
+                    quests,
                 }
             }
         },

@@ -163,7 +163,7 @@ pub fn answer(
     }
 }
 
-/// A day's income on the wire ([`GameAnswer::Income`], v169; E24 L10): the engine's amounts by
+/// A day's income on the wire ([`GameAnswer::Income`], v171; E24 L10): the engine's amounts by
 /// resource, those of 0 left out.
 #[must_use]
 pub fn income(amounts: &[u32]) -> Vec<Amount> {

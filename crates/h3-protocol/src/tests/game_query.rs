@@ -615,7 +615,7 @@ fn the_rumour_is_the_engines_for_the_asking_player() {
 // covers: GAM-RES-003, GAM-RES-004, TWN-INC-001, GAM-HCP-002
 #[test]
 fn the_day_s_income_is_the_engines_for_the_asking_player() {
-    // E24 L10 (v169): each player's day's income as `GameState::day_income` gives it for a day that
+    // E24 L10 (v171): each player's day's income as `GameState::day_income` gives it for a day that
     // begins no week, the resources of no amount left out; none for a player not in the game;
     // before each of the golden replays' first 30 commands.
     let (mut shown, mut none) = (0, 0);
@@ -1070,6 +1070,7 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         facts: facts.clone(),
         formation: h3_content::Formation::Tight,
         tactics: true,
+        quests: super::game::every_quest(),
     });
     let visitor = hero(h3_game::AllySeen::Visitor {
         stacks,
@@ -1079,6 +1080,7 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
             facts,
             formation: h3_content::Formation::Tight,
             tactics: true,
+            quests: super::game::every_quest(),
         },
     });
     let screen = h3_game::TownScreenView {
@@ -1094,6 +1096,11 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         merchants: None,
         allies: vec![view, visitor],
     };
+    let quests = map::game::observation(&super::game::every_game_part(
+        None,
+        h3_game::MonthKind::Normal,
+    ))
+    .quests;
     let artifact = |artifact, spell| Artifact { artifact, spell };
     let stacks = vec![StackFacts {
         slot: 2,
@@ -1133,7 +1140,10 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         },
         formation: Formation::Tight,
         tactics: true,
+        quests: quests.clone(),
     };
+    // The owner's quest log (v169, E24 L5): each entry as the viewer's own log has it.
+    assert_eq!(quests.len(), 11);
     let told = screen_of.clone();
     let held = hero(AllySeen::Held {
         level: told.level,
@@ -1145,6 +1155,7 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         facts: told.facts,
         formation: told.formation,
         tactics: told.tactics,
+        quests,
     });
     let visitor = hero(AllySeen::Visitor {
         stacks,

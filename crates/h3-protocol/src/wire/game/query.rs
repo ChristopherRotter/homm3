@@ -14,7 +14,7 @@
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
 //! the tavern's rumour (`h3_game::rumour`, [`Rumour`]); since v161 what a screen shows while its
 //! player holds an artifact (`h3_game::held_artifact`, [`Held`]); since v163 (E24 M8 T10, MCL-Q171
-//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]); since v169 (E24 L10) the
+//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]); since v171 (E24 L10) the
 //! player's day's income (`h3_game::GameState::day_income`, [`GameQuery::Income`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
@@ -34,8 +34,8 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold,
-    Formation, HeldStep, HeroDetails, HeroFacts, Pos, SkillLevel, StackFacts, StockEntry,
-    TemplatePicture, ThievesGuild, TilePicture, TownArmy,
+    Formation, HeldStep, HeroDetails, HeroFacts, Pos, QuestLogEntry, SkillLevel, StackFacts,
+    StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
 };
 use crate::wire::{Query, Target, WireU64};
 
@@ -142,7 +142,7 @@ pub enum GameQuery {
     },
     /// What the player's kingdom gains a day as it stands now (`h3_game::GameState::day_income`
     /// of a day that begins no week; GAM-RES-003, GAM-RES-004, TWN-INC-001, -002, GAM-HCP-002,
-    /// v169; E24 L10): asked as the Kingdom Overview opens, whose "Daily Income" is its gold, and
+    /// v171; E24 L10): asked as the Kingdom Overview opens, whose "Daily Income" is its gold, and
     /// at any time.
     Income,
 }
@@ -272,7 +272,7 @@ pub enum GameAnswer {
         /// (`h3_game::held_artifact`).
         held: Option<Held>,
     },
-    /// The player's day's income (v169).
+    /// The player's day's income (v171).
     Income {
         /// Each resource it gains with its amount, in the core's order, none at 0; none for a
         /// player not in the game.
@@ -819,7 +819,7 @@ pub enum AllySeen {
         /// Whether the town's Mage Guild offers it a spell book for the player's gold
         /// (TWN-GLD-007).
         book: bool,
-        /// What its hero screen shows (v169, E24 L10: the Kingdom Overview's portrait opens it).
+        /// What its hero screen shows (v171, E24 L10: the Kingdom Overview's portrait opens it).
         screen: AllyScreen,
     },
     /// The garrison hero of the ally's town that a hero of the player's visits, whose portrait
@@ -844,10 +844,13 @@ pub enum AllySeen {
         formation: Formation,
         /// Its tactics flag.
         tactics: bool,
+        /// Its owner's quest log (v169, E24 L5; ADV-QST-011, MCL-Q331 (b)): what the screen's Quest
+        /// Log opens, as [`super::GameObservation::quests`] tells the viewer its own.
+        quests: Vec<QuestLogEntry>,
     },
 }
 
-/// What an ally's visitor's hero screen shows ([`AllySeen::Visitor`], v169; `h3_game::AllyScreen`): the
+/// What an ally's visitor's hero screen shows ([`AllySeen::Visitor`], v171; `h3_game::AllyScreen`): the
 /// same as [`AllySeen::Held`] tells of a garrison hero.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -870,6 +873,8 @@ pub struct AllyScreen {
     pub formation: Formation,
     /// Its tactics flag.
     pub tactics: bool,
+    /// Its owner's quest log.
+    pub quests: Vec<QuestLogEntry>,
 }
 
 /// A town's Artifact Merchants for the player's hero there (`h3_game::MerchantsView`; MCL-Q315

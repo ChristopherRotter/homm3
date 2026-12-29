@@ -11,7 +11,7 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use h3_adventure::HeroOnMap;
+use h3_adventure::{HeroOnMap, QuestLogEntry};
 use h3_content::{Formation, HeroTypeId};
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::HeroDetails;
@@ -101,6 +101,9 @@ pub enum AllySeen {
         formation: Formation,
         /// Its tactics flag.
         tactics: bool,
+        /// Its owner's quest log ([`h3_adventure::AdventureState::quest_log`], ADV-QST-011): what its
+        /// screen's Quest Log opens (E24 L5, MCL-Q331 (b)).
+        quests: Vec<QuestLogEntry>,
     },
 }
 
@@ -116,6 +119,8 @@ pub struct AllyScreen {
     pub formation: Formation,
     /// Its tactics flag.
     pub tactics: bool,
+    /// Its owner's quest log, as [`AllySeen::Held`]'s.
+    pub quests: Vec<QuestLogEntry>,
 }
 
 /// The garrison hero of `player`'s ally in `town`, its owner's own, visited by a hero of
@@ -152,7 +157,7 @@ pub(crate) fn shown_ally(state: &GameState, player: PlayerId, hero: HeroId) -> O
 }
 
 /// The ally's heroes at `player`'s screen of `town` ([`held_ally`], then [`visiting_ally`]).
-// rule: TWN-VEW-009
+// rule: TWN-VEW-009, ADV-QST-011
 fn allies(
     state: &GameState,
     rules: &GameRuleset,
@@ -167,6 +172,8 @@ fn allies(
     };
     // Every hero on the map or in a garrison has its details in the store (GAM-HER-001).
     let of = |on: &HeroOnMap| state.heroes().get(usize::from(on.id.raw())).cloned();
+    let quests =
+        |on: &HeroOnMap| (state.adventure()).quest_log(rules.adventure(), state.heroes(), on.owner);
     let held = held_ally(state, player, town).and_then(|on| {
         let told = of(on).zip(hero_facts_of(state, rules, on.id));
         told.map(|(details, facts)| {
@@ -176,6 +183,7 @@ fn allies(
                 facts,
                 formation: on.formation,
                 tactics: on.tactics,
+                quests: quests(on),
             };
             view(on, hero_type, seen)
         })
@@ -196,6 +204,7 @@ fn allies(
                 facts,
                 formation: on.formation,
                 tactics: on.tactics,
+                quests: quests(on),
             };
             view(
                 on,

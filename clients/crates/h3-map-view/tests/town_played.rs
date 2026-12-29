@@ -167,6 +167,7 @@ fn visitor_screen() -> h3_protocol::wire::game::AllyScreen {
         },
         formation: h3_protocol::wire::game::Formation::Loose,
         tactics: false,
+        quests: Vec::new(),
     }
 }
 
@@ -1305,6 +1306,7 @@ fn an_allys_hero_on_an_own_towns_entrance_is_its_visitor() {
         facts: facts.clone(),
         formation: h3_protocol::wire::game::Formation::Tight,
         tactics: true,
+        quests: Vec::new(),
     });
     let screens = [(0, answer(&held))];
     assert_eq!(played::heroes(&theirs, &list[0], &[]), [None, None]);
@@ -1675,6 +1677,7 @@ fn an_ally_s_hero_s_stacks_show_the_answer_s_numbers() {
             },
             formation: Formation::Loose,
             tactics: false,
+            quests: Vec::new(),
         };
         let told = AllyHero {
             army: mixed.clone(),

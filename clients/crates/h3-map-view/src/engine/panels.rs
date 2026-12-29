@@ -175,7 +175,9 @@ pub(super) fn lists(
     kingdom.insert("towns".into(), Value::Array(kingdom_towns));
     kingdom.insert("selected".into(), row(&selected));
     kingdom.insert("tops".into(), row(&[0, 0]));
-    kingdom.insert("quests".into(), Value::Integer(0));
+    // The Quest Log's button (`quest_log_state` 0x4039B0; E24 L9): the viewer's log lists a quest.
+    let quests = i64::from(crate::quest_log::lists(&observation.quests));
+    kingdom.insert("quests".into(), Value::Integer(quests));
     kingdom.insert("resources".into(), row(&resources));
     kingdom.insert("date".into(), row(&date.map(i64::from)));
     table.insert("kingdom".into(), Value::Table(kingdom));

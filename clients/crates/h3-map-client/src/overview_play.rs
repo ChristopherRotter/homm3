@@ -170,6 +170,7 @@ fn whole(ally: &AllyHero) -> AllyHero {
             facts: screen.facts,
             formation: screen.formation,
             tactics: screen.tactics,
+            quests: screen.quests,
         };
     }
     whole
