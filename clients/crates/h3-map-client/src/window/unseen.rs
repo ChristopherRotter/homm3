@@ -95,6 +95,7 @@ impl Unseen {
         {
             let dialog = hidden::asked(&*s, view.0, sources.2, (self.battle, question))?;
             self.asked = Some((say(view, t, dialog), question));
+            s.begun(super::Begun::Battle);
             lines.push(format!(
                 "{t} ms: the hidden battle's {question:?} open as the view opened: its box over the map"
             ));

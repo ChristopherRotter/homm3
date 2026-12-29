@@ -128,7 +128,8 @@
 //!   down, after a command's other messages and before the turns, and after a snapshot that
 //!   leaves something to tell; the time counted is journaled ([`GameEntry::Elapsed`]). A turn's
 //!   timer waits, where the host says so ([`Clock::begin_ms`]), for the seat's `TurnBegun`, an
-//!   entry too ([`GameEntry::Begun`]; E24 M8 T10).
+//!   entry too ([`GameEntry::Begun`]; E24 M8 T10); every other timer for its `ScreenBegun`
+//!   ([`Clock::screen_ms`]; v170).
 //! - **The bounds** (E16 M5 T18; [`bounds`]' own text). The host bounds a player's commands
 //!   ([`GameOptions::commands`]): its map commands in its running turn, past which they are
 //!   rejected `TurnLimit` (ending the turn, answering a decision and fighting a battle never
@@ -242,13 +243,13 @@ use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
 use crate::map;
 use crate::wire::game::{
-    AdventureEvent, Decision, FactsTold, GameAnswer, GameClock, GameCommand, GameEvent,
-    GameManifest, GameObservation, GameQuery, GameRecordHeader, GameReject, HeroFacts,
+    AdventureEvent, BegunScreen, Decision, FactsTold, GameAnswer, GameClock, GameCommand,
+    GameEvent, GameManifest, GameObservation, GameQuery, GameRecordHeader, GameReject, HeroFacts,
     QuestLogEntry, facts_changed,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Observation, Phase, Refusal, ServerMessage};
 pub use bounds::CommandBounds;
-pub use clock::{Allowance, Clock, ELAPSED_EVERY_MS};
+pub use clock::{Allowance, Began, Clock, ELAPSED_EVERY_MS};
 use pictures::Painter;
 pub use pictures::{MapPictures, PicturesError};
 pub use texts::{MESSAGE_TEXT_BYTES, MapTexts, ObjectText, TEXT_BYTES, TextKind, cut_text};
@@ -383,9 +384,10 @@ pub enum GameEntry {
     /// A connection took the player's seat again after a stretch away (E16 M7 T3): the stretch
     /// ends.
     Back(PlayerId),
-    /// The player's seat said its screen begins the player's turn (E24 M8 T10): the turn's timer
-    /// waits no longer ([`Clock::begin_ms`]).
-    Begun(PlayerId),
+    /// The player's seat said its screen has begun something (E24 M8 T10, v170): the player's turn,
+    /// whose timer waits no longer ([`Clock::begin_ms`]), or what another timer waits for
+    /// ([`Clock::screen_ms`]).
+    Begun(PlayerId, Began),
     /// The memory of the player's computer as it stood, in its canonical encoding
     /// (`h3_game::computer::Memory::encode`; E31 T5d1, ADR-0030 point 5): kept after the system's
     /// steps of a host's call that asked the colour's computer player and left none due (its
@@ -1096,10 +1098,10 @@ impl<'r> GameSession<'r> {
                     }
                     continue;
                 }
-                // Its turn's timer began at its word (E24 M8 T10); a player the game does not
-                // have diverges, as for `Absent`.
-                GameEntry::Begun(player) => {
-                    if self.clock.begin(*player) {
+                // A timer began at its word (E24 M8 T10); a player the game does not have, or one
+                // without such a battle, trade or level-up, diverges, as for `Absent`.
+                GameEntry::Begun(player, began) => {
+                    if self.clock.begin(&self.state, *player, *began) {
                         self.entries.push(entry.clone());
                     }
                     continue;
@@ -1318,7 +1320,8 @@ impl<'r> GameSession<'r> {
             ClientMessage::TradeHeld { place } => self.hold(conn, place, out),
             ClientMessage::GameAuto { seq, cast } => self.auto(conn, seq, cast, out),
             ClientMessage::GameAutoAnswer { seq, ok } => self.auto_answer(conn, seq, ok, out),
-            ClientMessage::TurnBegun { day } => self.turn_begun(conn, day, out),
+            ClientMessage::TurnBegun { day } => self.begun(conn, Word::Turn(day), out),
+            ClientMessage::ScreenBegun { screen } => self.begun(conn, Word::Screen(screen), out),
             // The save is the host's to make (E24 M8, v168), which takes the request before.
             ClientMessage::SaveGame { seq, name } => {
                 if self.may_save(conn, (seq, &name), out).is_some() {
@@ -1378,25 +1381,49 @@ impl<'r> GameSession<'r> {
         }
     }
 
-    /// `TurnBegun` (E24 M8 T10, v163; MCL-Q168 (b)): the seat's screen begins its player's turn of
-    /// `day`, whose timer then runs ([`clock`]), an entry ([`GameEntry::Begun`]) before its
-    /// `GameClock`. Nothing where nothing waits for it: another day's turn, a timer that runs, a
-    /// game that does not. A connection without a seat is told `NotSeated`, numbered 0, as a chat
-    /// line's.
-    fn turn_begun(&mut self, conn: ConnId, day: u32, out: &mut Vec<Outbound>) {
+    /// `TurnBegun` (E24 M8 T10, v163; MCL-Q168 (b)) and `ScreenBegun` (v170): the seat's screen
+    /// begins its player's turn, battle, trade or level-up as `word` names it, whose timer then runs
+    /// ([`clock`]), an entry ([`GameEntry::Begun`]) before the `GameClock`s it changes. Nothing
+    /// where nothing waits for it: another one than the open one, a timer that runs, a game that
+    /// does not. A connection without a seat is told `NotSeated`, numbered 0, as a chat line's.
+    fn begun(&mut self, conn: ConnId, word: Word, out: &mut Vec<Outbound>) {
         let Some(player) = self.seat_of(conn) else {
             return out.push(game_unseated(conn, 0));
         };
-        if !self.timed() || !self.clock.begins(&self.state, player, day) {
+        let waits = |began: &Began| self.clock.waits(&self.state, player, *began);
+        let began = self.word(player, word).filter(waits);
+        let Some(began) = began.filter(|_| self.timed()) else {
             return;
-        }
+        };
         // The time counted so far, the wait's, precedes it.
         self.flush();
-        self.clock.begin(player);
-        self.entries.push(GameEntry::Begun(player));
+        self.clock.begin(&self.state, player, began);
+        self.entries.push(GameEntry::Begun(player, began));
         let mut frames = Vec::new();
         self.tell_clocks(&mut frames);
         self.route(frames, out);
+    }
+
+    /// What `player`'s screen has begun by its `word`, if that is its running turn, its open battle,
+    /// trade or level-up: a late word begins no other.
+    fn word(&self, player: PlayerId, word: Word) -> Option<Began> {
+        let state = &self.state;
+        let (open, began) = match word {
+            Word::Turn(day) => (state.day() == day, Began::Turn),
+            Word::Screen(BegunScreen::Battle { heroes, tile }) => {
+                let own = own_battle(state, player).map(|own| BattleKey::of(own).wire());
+                (own == Some((heroes, tile)), Began::Battle)
+            }
+            Word::Screen(BegunScreen::Meeting { heroes }) => {
+                let trade = state.trade(player).map(|t| t.heroes.map(HeroId::raw));
+                (trade == Some(heroes), Began::Meeting)
+            }
+            Word::Screen(BegunScreen::LevelUp { hero, level }) => {
+                let own = state.level_up(player).map(|up| (up.hero.raw(), up.level));
+                (own == Some((hero, level)), Began::LevelUp)
+            }
+        };
+        open.then_some(began)
     }
 
     /// The host's word that connection `conn` is logged in as the account `login` (E16 M5 T8a,
@@ -2809,6 +2836,14 @@ impl<'r> GameSession<'r> {
             .unwrap_or_default();
         Some((legal, castable))
     }
+}
+
+/// A seat's word that its screen has begun something, as its message names it.
+#[derive(Debug, Clone, Copy)]
+enum Word {
+    /// Its player's turn of the day.
+    Turn(u32),
+    Screen(BegunScreen),
 }
 
 /// A battle on the map as a viewer holds it (E16 M5 T12, *provisional*): its heroes by side and
