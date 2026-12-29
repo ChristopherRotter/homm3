@@ -64,19 +64,18 @@ fn seats(red: &str, tan: &str) -> String {
     )
 }
 
-/// [`seats`]' or, `alone`, Red's hero and the computer Blue's three tiles east of it: Red's with fifteen
-/// Angels and two parts of the Elixir of Life (131), the computer's with ten and its third part.
-fn parts(alone: bool) -> String {
-    let own = "map_army = [[12, 15]], worn = [[6, 94], [9, 96]]";
-    let theirs = "map_army = [[12, 10]], worn = [[6, 95]]";
-    if alone {
-        return attack("OWN", "THEIRS")
-            .replace("map_army = OWN", own)
-            .replace("map_army = THEIRS", theirs);
-    }
+/// [`seats`]': Red's hero with fifteen Angels and two parts of the Elixir of Life (131), Tan's with ten
+/// and its third part (it attacks them and loses).
+fn parts() -> String {
     seats("OWN", "THEIRS")
-        .replace("map_army = OWN", own)
-        .replace("map_army = THEIRS", theirs)
+        .replace(
+            "map_army = OWN",
+            "map_army = [[12, 15]], worn = [[6, 94], [9, 96]]",
+        )
+        .replace(
+            "map_army = THEIRS",
+            "map_army = [[12, 10]], worn = [[6, 95]]",
+        )
 }
 
 /// The number `viewed`'s record gives the first battle in it.
@@ -388,7 +387,7 @@ fn a_combination_agreed_to_in_a_computer_s_turn_is_assembled_as_its_player_s_beg
         assert!(worn.contains(&131) && !worn.contains(&95), "{lines:?}");
     };
     for alone in [true, false] {
-        let file = MapFile::with("view-spoils", &parts(alone), &[CASTLE]);
+        let file = MapFile::with("view-spoils", &parts(), &[CASTLE]);
         let humans: &[u8] = if alone { &[0] } else { &[0, 1] };
         hosted(&file, humans, |hot, game, rules| {
             let (own, _) = hero(hot, RED);
