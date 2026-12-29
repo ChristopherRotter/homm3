@@ -365,7 +365,7 @@ pub fn play(
 /// view in turn, set up from its record since it was last left, until play ends in one of them;
 /// the views' reports (each headed by its colour), whether every view's check held, and how play
 /// ended.
-fn played(
+pub(crate) fn played(
     game: &Game,
     rules: &GameRuleset,
     hot: &mut HotSeat<'_>,
@@ -619,6 +619,12 @@ pub(crate) trait Hosting {
         Ok(())
     }
 
+    /// What the engine's state shows `player` now (E24, the soak): none for a server's, or while
+    /// the computers' thread has the game.
+    fn truth(&self, _player: PlayerId, _rules: &GameRuleset) -> Option<GameObservation> {
+        None
+    }
+
     /// A chat line said to every other player or whispered `to` one (E24 M8 T5b2c4b, design-m8
     /// §8.30): over a server sent ([`crate::remote::Remote::say`]); a hot seat's lines are shown
     /// only (the original's outside a network game).
@@ -762,6 +768,10 @@ impl Hosting for HotSeat<'_> {
 
     fn at_rest(&mut self) -> Result<(), String> {
         self.here()
+    }
+
+    fn truth(&self, player: PlayerId, rules: &GameRuleset) -> Option<GameObservation> {
+        self.observed(player, rules)
     }
 }
 
@@ -1056,6 +1066,10 @@ where
             (player, _) if player == self.player => Ok((self.record()?.0, battle)),
             (player, n) => Ok((self.hot.since(player, None)?.0, n)),
         }
+    }
+
+    fn truth(&self) -> Option<GameObservation> {
+        self.hot.truth(self.player, self.rules)
     }
 
     fn end_turn(&mut self, now: u64) -> Result<Ended, String> {
@@ -2376,6 +2390,10 @@ where
 
     fn waits(&self) -> bool {
         self.dialog.waits()
+    }
+
+    fn name(&self) -> &'static str {
+        self.dialog.name()
     }
 
     fn changed(&self) -> bool {

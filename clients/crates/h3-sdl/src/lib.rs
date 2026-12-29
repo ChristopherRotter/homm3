@@ -571,6 +571,10 @@ pub trait Script {
     fn pointer(&self) -> Option<(i32, i32)> {
         None
     }
+
+    /// What the window shows from here on, as its caller names it (E24, the soak: [`Window::tell`]):
+    /// a script that plays by itself knows what it looks at. Not listened to by default.
+    fn told(&mut self, _what: &str) {}
 }
 
 /// What a wait of a window with no display gave ([`Script::wait`]): the window's clock after it
@@ -828,6 +832,14 @@ impl Window {
     #[must_use]
     pub const fn is_headless(&self) -> bool {
         self.headless.is_some()
+    }
+
+    /// What the window shows from here on, told a window's with no display's script
+    /// ([`Script::told`]); a window on a display has nobody to tell.
+    pub fn tell(&mut self, what: &str) {
+        if let Some(h) = self.headless.as_mut() {
+            h.script.told(what);
+        }
     }
 
     /// Whether a held key's repeats (the system's keyboard rate) come as [`Event::Key`] too: the

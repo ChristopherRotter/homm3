@@ -815,8 +815,7 @@ impl<'r> Table<'r> {
         Ok(())
     }
 
-    /// The game's state (the tests' measure of the seats' views).
-    #[cfg(test)]
+    /// The game's state (the measure of the seats' views: the tests', the soak's).
     pub fn state(&self) -> &h3_game::GameState {
         self.session.state()
     }

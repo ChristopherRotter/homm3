@@ -748,6 +748,18 @@ impl<H: Host> Seats<H> {
 }
 
 impl HotSeat<'_> {
+    /// What the engine shows `player` now (E24, the soak: [`crate::soak`]); none while the
+    /// computers' thread has the game.
+    pub(crate) fn observed(
+        &self,
+        player: PlayerId,
+        rules: &GameRuleset,
+    ) -> Option<GameObservation> {
+        self.host.observed(player, rules)
+    }
+}
+
+impl HotSeat<'_> {
     /// Each player's start as the game `game` (the game this host started) drew it (E27 M5 T1a,
     /// [`crate::play::drawn`]; the host's, [`Local::drawn`]): the restart's, and a save's table
     /// from play (E27 M5 T4).
@@ -2313,7 +2325,7 @@ pub(crate) mod tests {
     use h3_battle_client::battle::Remote;
     use h3_map_view::engine;
     use h3_protocol::wire::Command;
-    use h3_protocol::wire::game::{AdventureCommand, Pictures, Pos as WirePos, Tile};
+    use h3_protocol::wire::game::{AdventureCommand, Pos as WirePos, Tile};
 
     use h3_protocol::wire::game::EndReason;
 
@@ -2497,33 +2509,11 @@ pub(crate) mod tests {
             let record = engine::parse(&text).unwrap();
             assert_eq!(hot.since(seat.player, None).unwrap().0, record);
             let observed = observe(hot.state(), rules, Viewer::Player(seat.player));
-            // The map's pictures are the session's alone (E24 M8 T2b3a; [`told_as_the_file`]
-            // checks them); since E24 M8 T3c an own hero's facts are told (`GameFacts`). Since E24
-            // M8 T3e1 a view after its battle is its frames' too, so the part the fold leaves as
-            // it was is left out, as the protocol's fold test leaves it: a Cartographer's type
-            // (`SRV-STUB-11`). What a visit taught (E24 L5) is held in the order it was told, not
-            // the map's.
-            let unpictured = |view: &GameObservation| {
-                let mut view = view.clone();
-                view.adventure.pictures = Pictures::default();
-                let at = |p: WirePos| (p.level, p.y, p.x);
-                for hero in &mut view.adventure.heroes {
-                    if let Some(own) = &mut hero.own {
-                        own.marks.sort_by_key(|m| (m.object_type, at(m.anchor)));
-                    }
-                }
-                for hero in &mut view.adventure.garrison_heroes {
-                    let marks = &mut hero.own.marks;
-                    marks.sort_by_key(|m| (m.object_type, at(m.anchor)));
-                }
-                let known = &mut view.adventure.known;
-                known.sort_by_key(|k| (k.object_type, at(k.anchor)));
-                view.adventure.bought.clear();
-                view
-            };
+            // What is not the fold's left out ([`told_as_the_file`] checks the pictures).
+            use crate::soak::truth::comparable;
             assert_eq!(
-                seat.view.as_ref().map(unpictured),
-                Some(unpictured(&observed)),
+                seat.view.as_ref().map(comparable),
+                Some(comparable(&observed)),
                 "colour {}",
                 seat.colour
             );

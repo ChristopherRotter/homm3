@@ -508,6 +508,7 @@ fn pass(
                 hosted.sample(sample);
             }
         }
+        win.tell("battle");
         let events = win.wait(timeout);
         // The window's text input, each character before the event after it.
         let mut typed = win.typed().to_vec().into_iter().peekable();

@@ -130,6 +130,7 @@ mod strides;
 pub(crate) mod talk;
 mod thinking;
 pub(crate) mod unseen;
+pub(crate) mod watch;
 mod ways;
 use talk::Talk;
 
@@ -200,6 +201,8 @@ pub struct Options {
     graphics: Graphics,
     /// The sound options (E24 M6 T9), likewise.
     sounds: Sounds,
+    /// Who looks on as the map plays (E24, the soak: [`crate::soak`]), a window's with no display.
+    pub(crate) watch: Option<watch::Watcher>,
 }
 
 /// How long a record may play before it must be at its end (E24 M4 T4c), ms: an hour.
@@ -273,6 +276,7 @@ impl Options {
             by_hand: false,
             fade_in: false,
             graphics: Graphics::default(),
+            watch: None,
             sounds: Sounds::default(),
             keys,
             scale,
@@ -388,6 +392,11 @@ pub(crate) trait Session {
     /// As [`Session::record`].
     fn fought(&self, battle: u32) -> Result<(GameRecord, u32), String> {
         Ok((self.record()?.0, battle))
+    }
+    /// What the engine shows the viewer now (E24, the soak, which compares the seat's view with it);
+    /// none without the engine on this machine.
+    fn truth(&self) -> Option<GameObservation> {
+        None
     }
     /// The viewer's End Turn played at the host's clock `now` (ms; read first: a turn whose time
     /// ran out is not ended again): whether its turn runs again in this view (its next day: the
@@ -1997,6 +2006,7 @@ impl Options {
             fade_in: false,
             graphics: folders.graphics,
             sounds: folders.sounds,
+            watch: None,
         }
     }
 }
@@ -3274,7 +3284,7 @@ pub(crate) fn reported(
         // The viewer's battle's load done on its thread (E24 M5's follow-up, design §5.56): its
         // first frame to the painter, the next frame made again with it (a switch's fade in
         // made ahead while it loaded shows black).
-        if loading.as_ref().is_some_and(battles::Loading::done)
+        if (loading.as_ref()).is_some_and(|l| l.done() || options.watch.is_some())
             && let Some(load) = loading.take()
         {
             ahead = loaded(load, clock.ms(now), &mut painter, &mut *lines)?;
@@ -3311,6 +3321,19 @@ pub(crate) fn reported(
             held.follow(win.held());
             let local = waits && session.as_deref().is_some_and(|s| !s.online());
             thinking.asks(win.ticks_ns(), local);
+            if let Some(watcher) = &options.watch {
+                watcher.pass(&mut watch::At {
+                    assets: &assets,
+                    painter: &mut painter,
+                    replay: &mut replay,
+                    session: session.as_deref_mut(),
+                    ids: &ids,
+                    lines: &*lines,
+                    ms: clock.ms(win.ticks_ns()),
+                    shown: shown.is_some(),
+                });
+                win.tell("the map");
+            }
             let events = win.wait(timeout);
             thinking.woke(win.ticks_ns());
             (events, win.typed().to_vec())

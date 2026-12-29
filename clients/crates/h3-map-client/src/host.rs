@@ -581,6 +581,18 @@ impl<'r> Local<'r> {
         self.table.as_ref().unwrap().state()
     }
 
+    /// What the engine shows `player` now (E24, the soak); none while the computers' thread has
+    /// the table.
+    pub(crate) fn observed(
+        &self,
+        player: PlayerId,
+        rules: &GameRuleset,
+    ) -> Option<h3_protocol::wire::game::GameObservation> {
+        let state = self.table.as_ref()?.state();
+        let viewer = h3_game::Viewer::Player(player);
+        Some(h3_protocol::map::game::observe(state, rules, viewer))
+    }
+
     /// The tests' yes of a hidden battle's retreat test ([`Table::yes`]).
     #[cfg(test)]
     pub(crate) fn says_yes(&mut self) {
