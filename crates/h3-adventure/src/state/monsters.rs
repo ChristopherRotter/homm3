@@ -295,6 +295,18 @@ impl AdventureState {
         })
     }
 
+    /// The wandering monsters `offer` to join for gold names (ADV-MON-008; E24 L5, MCL-Q63 (a)):
+    /// their creature and their exact count as they stand, which the original's question names
+    /// with the price (`monster_join_for_gold` 0x4A7250: ADVEVENT 88 for one, 90 for more); none
+    /// for every other offer, whose text names the creature at most.
+    // rule: ADV-MON-008
+    pub fn asking_monsters(&self, offer: &Offer) -> Option<(CreatureTypeId, u32)> {
+        let asks = matches!(offer.kind, OfferKind::JoinForGold { .. });
+        let index = self.offer_object(offer).filter(|_| asks);
+        let monster = index.and_then(|index| self.wanderer(index));
+        monster.map(|monster| (monster.creature, monster.count))
+    }
+
     /// What an answer does (ADV-MON-007, ADV-MON-008): a fight ([`Self::fight`]), or the offer to
     /// join, to join for its price, or to flee, named by the monster's type and anchor.
     fn carry_out(

@@ -589,6 +589,28 @@ heroes. Built (a). Blocks nothing.
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
 
+#### MCL-Q556 — When Replay Opponent Turn is enabled (E24 L8, a difference)
+
+The original enables the button where a turn record of another player's is kept (0x49DA70), also one the viewer saw nothing
+of: an enabled button whose replay shows nothing tells that somebody acted in the dark. A server never tells a view what
+it did not see (ADR-0008), so the client cannot know it. Options: (a) enabled where the others' turns told the viewer
+something of the map (built); (b) enabled after every other player's turn, whether it told something or not. Recommended:
+(a): the button then always shows something, and nothing hidden is hinted at. Blocks nothing.
+
+#### MCL-Q557 — The puzzle's pictures at the openings' edges (E24 L8, `cross-lane`; touches decision 284)
+
+The puzzle's projection told the pictures of those view tiles alone whose centre an uncovered piece lays open ("nothing at a
+piece's tabs", TWN-PUZ-002; decision 304 fixed the half-shown column's centre). The original draws the map under every
+uncovered pixel, so its openings end along the jigsaw's edge; ours would have had holes there, a tile's part each. Built:
+the pictures of every tile an uncovered piece touches (protocol v170), and for such a tile off the map the frame of the
+map's edge drawn there. Still never told: the view's place, the Grail's tile, a tile no uncovered piece touches. What it
+adds: a changed client could show the whole of a tile the original shows in part, and an edge's frame tells its column or
+row modulo 4, which the original's player sees on the screen as well. Kept from the player as before: a few pixels that no
+piece of four factions' pictures covers (Castle 2, Tower 4, Dungeon 7, Fortress 3), where the original shows the grey map
+from the start; ours shows what was under the window there until a piece beside them is gone. Options: (a) as built; (b) the pictures by the
+centres alone and the edges' parts left black; (c) as built, the edges' frames replaced by one plain frame. Recommended:
+(a), what a player of the original sees. Blocks nothing; (b) and (c) are small changes of the session.
+
 **MCL-Q564** (2026-12-29, E24 L9, a design choice; for the user and the adventure lane) **Who draws a
 Seer's name and a quest's text variant.** The original draws both as it reads the map (one of 48
 names, no two huts alike; one of three texts) and keeps them for the game, so every player reads the
@@ -608,50 +630,6 @@ Quest Log would show him the quests of the ally who visits him. Options: (a) his
 original's, the visitor's quests told to him while the trade is open (the server's, as TWN-VEW-009
 tells a garrison hero's). Built: (a), since no fact tells him another's quests. **Recommended (a):** a
 slip of the original's, and another player's hidden facts stay hidden.
-
-- **MCL-Q572 (L10, a reading and recordings): SoD's fifth misc position in the Kingdom Overview.** A hero's row
-  shows its worn artifacts on two pages of nine, positions 0 to 8 and 9 to 17 (0x51DF6B, round 18): the nineteenth, the
-  fifth misc position, is on neither. Options: (a) the original's; (b) a place of our own under the fixed profile.
-  **Recommended (a)**, as MCL-Q228's answer for the market's window: nothing invented, the hero's screen is a click away.
-  Built (a). Blocks nothing.
-- **MCL-Q573 (L10, a reading and recordings): the Kingdom Overview's left arrow of a backpack skips the last artifact.**
-  *On* moves a place round the count from nine artifacts; *back* moves only from ten and round **one fewer** (0x521BE2 to
-  0x521C6C: the last occupied place taken for the count), so back from the first place shows the last but one first, and
-  nine artifacts have no way back. Options: (a) the original's in both profiles; (b) the fixed profile round the count from
-  nine, the recordings the original's. **Recommended (b)** (as MCL-Q229: a slip of the display, no rule rests on it).
-  Built both: play the original's until the answer (`overview_play::ODDITIES`, `Bugs::Original`). Blocks nothing.
-- **MCL-Q574 (L10, a reading and recordings): the flagged objects' list with fewer than seven kinds.** Its moves compare
-  without a sign (0x51E7F0, 0x51E6C1): "to the last" goes to the count less seven, below 0, the flags then at the column's
-  foot; "one on" from the first goes on, the first flag out of sight. Options: (a) the original's in both profiles; (b) the
-  fixed profile leaves the list where it is while every kind shows. **Recommended (b)**, as MCL-Q573. Built as MCL-Q573.
-- **MCL-Q575 (L10, a reading and recordings): the keys of the Kingdom Overview leave its scroll bar's thumb.** Home, End,
-  Page Up and Page Down move the rows and not the bar (0x522177); the next click on an arrow goes on from the thumb's place,
-  so the rows jump, until a page's or an artifacts' button sets the bar's value (0x51E3D1; its thumb still not drawn). Options: (a) the original's in both profiles; (b) the fixed profile's thumb follows (the user's word for
-  the client lane's lists, CLT-Q198: a list always follows its bar). **Recommended (b)**. Built as MCL-Q573.
-- **MCL-Q576 (L10, a reading): End and Page Down in a Kingdom Overview of fewer than four rows.** The top row becomes the
-  count less four, below 0, and only Page Up tests that (0x522177): the executable draws rows from the bytes before its
-  lists (another table's: a hero or a town of anyone's, or a crash). Options: (a) the first row; (b) nothing else is
-  possible: a read past a list shows another player's facts. **Built (a), in every profile** (`docs/06-security.md`).
-- **MCL-Q577 (L10, a reading and a recording): the Kingdom Overview opens where it was left, whoever left it.** The page and
-  both pages' top rows are kept from one opening to the next (0x69CC54, 0x69CC58) and never set anew at a turn's or a
-  game's start: a hot seat's second player opens it on the first's page and row (held within his own rows). Options: (a) the
-  original's; (b) kept by player. **Recommended (a)**: harmless, a row's number tells nothing. Built (a).
-- **MCL-Q578 (L10, a reading and a recording): the Kingdom Overview's Elemental Conflux and Golem Factory** (MCL-QUIRK-146).
-  A slip (an assignment for a comparison, 0x5208E0) shows them as a Basilisk Pit and a Behemoth Crag, with those
-  creatures' names; the pictures and the words made for them never show. Options: (a) the original's in both profiles; (b)
-  the fixed profile shows them as they were meant, the recordings the original's. **Recommended (b)**, as MCL-Q229 (a slip of
-  the display that misleads). Built both: play the original's until the answer, as MCL-Q573 to Q575 by one line
-  (`overview_play::ODDITIES`).
-- **MCL-Q579 (L10, a recording): what a page's turn leaves on the Kingdom Overview.** The turn draws the items 100 to 999
-  alone (0x51E657), so the scroll bar's thumb stays where the other page had it though its value is set, and the pixels the
-  old rows' slots cover beyond the empty ones stay (a point at a row's corner; a line along the top and the left of a row
-  the new page has none of), until a click on the bar (its thumb) or a hero's screen draws them again; the flags' buttons
-  draw them right but show their own column alone (0x51E8A1, 0x521A38), so the rest follows with the next change that shows
-  the window. Of the same kind: the resource bar keeps its gold after a stack's Upgrade (a hire alone writes it, 0x51F714),
-  the exit's button shows disabled while a hire runs (its Recruit has the same id), and the Daily Income keeps the figure of
-  the window's opening whatever is changed in it (0x51ECA2, its one call; built so in every profile and host). Options:
-  (a) the original's in both profiles; (b) the fixed profile draws the window whole, and right, at each change.
-  **Recommended (b)**: a scroll bar at a wrong place and gold already spent mislead (CLT-Q198). Built as MCL-Q573.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

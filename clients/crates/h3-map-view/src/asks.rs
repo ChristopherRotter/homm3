@@ -38,8 +38,9 @@
 //! Border Guard without the key, a Cartographer visited (24) or too dear (28), Pandora's Box with
 //! a message or guards (16) or empty (15); since part B a chest's artifact (bit 10), its
 //! Learning (the experience the gold less 500 alone; the levels it reaches are T2c's, the
-//! timeline's: `crate::levels`), the Arena visited, a School visited (ADVEVENT 72) or too dear
-//! (73), the School of War (158, its code the Magic's: not recorded; since E24 M5 T8 built in play
+//! timeline's: `crate::levels`), a School too dear
+//! (73; the Arena and a School visited are a find's box since E24 L5,
+//! [`crate::finds::Find::Asked`]), the School of War (158, its code the Magic's: not recorded; since E24 M5 T8 built in play
 //! and in a record, [`Ask::School`]'s `war`, not at a recording's 0).
 //!
 //! Since E24 M4 T2d1 (design §5.6, *provisional*): a dwelling of another team without guards is

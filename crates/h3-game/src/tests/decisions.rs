@@ -128,7 +128,8 @@ fn an_open_offer_leaves_its_owner_its_answers_only() {
         seen,
         DecisionView::Offer {
             offer,
-            guards: None
+            guards: None,
+            asking: None,
         }
     );
     assert_eq!(observe(&state, &rules, Viewer::Player(BLUE)).decision, None);
@@ -432,7 +433,8 @@ fn a_guard_offers_its_key_s_holders_to_pass_without_a_price() {
         observe(&state, &rules, Viewer::Player(RED)).decision,
         Some(DecisionView::Offer {
             offer,
-            guards: None
+            guards: None,
+            asking: None,
         })
     );
     assert_eq!(legal_commands(&state, &rules, red), [ACCEPT, DECLINE]);
@@ -508,7 +510,8 @@ fn an_offer_another_player_s_acceptance_withdrew_may_only_be_declined() {
         observe(&state, &rules, Viewer::Player(BLUE)).decision,
         Some(DecisionView::Offer {
             offer,
-            guards: None
+            guards: None,
+            asking: None,
         })
     );
     // Declining closes it; blue then walks over the guard's tile.

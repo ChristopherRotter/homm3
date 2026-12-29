@@ -387,6 +387,7 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
     let (allowed_heroes, hero_masks) = town::pool(map, rules)?;
     let custom_types = custom_types(map, rules)?;
     let hero_looks = hero_looks(map, rules)?;
+    let biographies = biographies(map, rules)?;
     let places = conditions::Places {
         towns: &towns,
         heroes: &heroes,
@@ -410,6 +411,7 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
         prisoners,
         custom_types,
         hero_looks,
+        biographies,
         // rule: TWN-GRO-002
         roe: map.header.version == Version::RoE,
         victory,
@@ -1478,7 +1480,7 @@ fn hero_type_of(rules: &GameRuleset, code: u8) -> Result<HeroTypeId, ImportError
 /// The map's customised hero types (SoD's map-wide entries, `map_custom_heroes_read` 0x4C2CE0;
 /// E09 T37b, design note `E09-design.md` §70; TWN-SET-005, GAM-HER-001): each entry in the map's
 /// order as a placed hero's customisations over a body that sets none ([`details`]), an entry
-/// that sets nothing the game keeps (the biography alone, or no field) left out. The game gives
+/// that sets nothing the entry keeps (the biography alone, [`biographies`]', or no field) left out. The game gives
 /// every hero of the type the entry: the placed heroes' already have it, merged here.
 // rule: GAM-HER-001
 fn custom_types(
@@ -1589,7 +1591,26 @@ fn details(
         spells,
         sex,
         look,
+        // rule: GAM-HER-008
+        biography: body.biography.as_ref().map(windows_1252),
     })
+}
+
+/// The customised hero types' biographies (SoD's map-wide entries; GAM-HER-008, E24 L5), in the
+/// map's order, an empty one too (the original's flag set, its text empty).
+///
+/// # Errors
+///
+/// [`ImportError::UnknownCode`], [`ImportError::MissingContent`]: an entry's hero type.
+fn biographies(
+    map: &RawMap,
+    rules: &GameRuleset,
+) -> Result<Vec<(HeroTypeId, String)>, ImportError> {
+    // rule: GAM-HER-008
+    (map.custom_heroes.iter())
+        .filter_map(|custom| custom.biography.as_ref().map(|text| (custom, text)))
+        .map(|(custom, text)| Ok((hero_type_of(rules, custom.hero_type)?, windows_1252(text))))
+        .collect()
 }
 
 /// The disposed heroes' looks by hero type (SoD's header list; GAM-HER-006, E24 M6 T3a): each

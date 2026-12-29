@@ -10,7 +10,7 @@
 //! - **An object's picture** (its template) once the viewer sees it, kept told: a typed object of
 //!   the file's static layer when its view shows it (`Adventure::objects`, the engine's rule),
 //!   scenery (an object of the static layer no view ever shows: a tree, a mountain) when a tile
-//!   it covers is [`Tile::Seen`] (explored, or on the fringe under `ADV-QUIRK-1`: what a view
+//!   its picture draws on ([`MapPictures::cells`]) is [`Tile::Seen`] (explored, or on the fringe under `ADV-QUIRK-1`: what a view
 //!   shows of objects there, ADV-FOG-004). An event's and the Grail's never (the host's
 //!   [`MapPictures::objects`] holds none for them).
 //! - **A template** with the first told object that uses it, numbered by the viewer's count.
@@ -41,7 +41,7 @@ use h3_kernel::order::sort_by_unique_key;
 use super::texts::{MapTexts, Teller};
 use crate::wire::game::fold::{pack_pictures, revealed};
 use crate::wire::game::{
-    Adventure, AdventureReveal, ObjectPicture, PUZZLE_TERRAIN, Pictures, Pos, Puzzle, PuzzleObject,
+    Adventure, AdventureReveal, ObjectPicture, Pictures, Pos, Puzzle, PuzzleEdge, PuzzleObject,
     PuzzlePictures, TemplatePicture, Tile, TilePicture, WorldObject, WorldPictures,
 };
 
@@ -53,6 +53,11 @@ pub struct MapPictures {
     pub tiles: Vec<TilePicture>,
     /// The map's templates, in its order.
     pub templates: Vec<TemplatePicture>,
+    /// The cells each template's picture draws a body or a shadow in, by template (E24 L8;
+    /// `h3_map::pictures::TemplatePicture::cells`, a [`TileMask`]'s bits): the host's alone, never
+    /// told. 0, or none, for a picture whose cells are not known: scenery then counts as on its
+    /// masks' tiles and its anchor's.
+    pub cells: Vec<u64>,
     /// The template of each object of the map's static layer (the engine's static objects, in
     /// `h3_map::import_map`'s order), an index into [`Self::templates`]; none for an object
     /// never told (an event's, the Grail's: `h3_map::pictures::TemplatePicture::shown`).
@@ -118,7 +123,7 @@ pub(super) struct Painter {
     /// different pictures: E08 T113b, decision 322), with their masks: how a view's object is
     /// found.
     typed: BTreeMap<Place, Vec<Found>>,
-    /// The scenery told by each tile it covers, by tile index.
+    /// The scenery told by each tile its picture draws on, by tile index.
     cover: BTreeMap<usize, Vec<u32>>,
     /// The map's texts by what names them (E24 M8 T3b).
     pub(super) texts: Teller,
@@ -263,14 +268,26 @@ impl Painter {
                         [object.blocked, object.visitable, object.drawn].map(TileMask::bits),
                     )),
                 None => {
-                    // Its masks' tiles and its anchor's: scenery without masks (kelp, a river's
-                    // delta, a crater: a third of the shipped maps' scenery) shows from there.
-                    let anchor = (a.x < map.width() && a.y < map.height())
-                        .then(|| painter.tile_index(a.x, a.y, a.level));
-                    let covered: BTreeSet<usize> = (object.tiles(map))
-                        .map(|pos| painter.tile_index(pos.x, pos.y, pos.level))
-                        .chain(anchor)
-                        .collect();
+                    // The tiles the original draws a piece of it on (E24 L8): its picture's cells
+                    // with a body or a shadow. Of a picture whose cells are not known its masks'
+                    // tiles and its anchor's.
+                    let on = |(column, row): (u8, u8)| {
+                        let x = a.x.checked_sub(column.into()).filter(|&x| x < map.width());
+                        let y = a.y.checked_sub(row.into()).filter(|&y| y < map.height());
+                        x.zip(y).map(|(x, y)| painter.tile_index(x, y, a.level))
+                    };
+                    let cells = usize::try_from(template)
+                        .ok()
+                        .and_then(|t| pictures.cells.get(t))
+                        .map_or_else(TileMask::default, |&bits| TileMask::from_bits(bits));
+                    let covered: BTreeSet<usize> = if cells == TileMask::default() {
+                        (object.tiles(map))
+                            .map(|pos| painter.tile_index(pos.x, pos.y, pos.level))
+                            .chain(on((0, 0)))
+                            .collect()
+                    } else {
+                        cells.offsets().filter_map(on).collect()
+                    };
                     for tile in covered {
                         painter.cover.entry(tile).or_default().push(index);
                     }
@@ -284,19 +301,37 @@ impl Painter {
     /// The pictures of `puzzle`'s tiles in sight, its view's top-left tile on the map at `origin`
     /// (E09 T81b2, decision 306; [`PuzzlePictures`]): each such tile's terrain picture (its
     /// terrain's code, picture and mirrors) and the decoration the original's puzzle map draws
-    /// with a tile there ([`puzzle_draws`]; its tiles the scenery's as a snapshot reads them, its
-    /// masks' and its anchor's: `TWN-STUB-26`), each by its place in the view. Nothing of a tile
-    /// the puzzle covers or that lies off the map: the projection's codes say which are in sight.
-    // stub: TWN-STUB-26
-    pub(super) fn puzzle(&self, puzzle: &Puzzle, origin: PuzzleOrigin) -> PuzzlePictures {
-        let columns = usize::from(puzzle.columns);
-        // The map's index of each view tile in sight on the map.
-        let shown: Vec<Option<usize>> = (puzzle.tiles.iter().enumerate())
-            .map(|(at, &code)| {
-                (code >= PUZZLE_TERRAIN)
-                    .then(|| origin.tile(at, columns))
-                    .flatten()
-                    .map(|(x, y)| self.tile_index(x, y, origin.level))
+    /// with a cell there ([`puzzle_draws`]; its tiles the scenery's as a snapshot reads them, its
+    /// picture's cells), each by its place in the view; a tile off the map the picture of the map's edge ([`PuzzleEdge::frame`]). Since E24 L8 the tiles in sight are those
+    /// `opened` lays open in part or whole (`h3_game::puzzle_opened`: the original draws a tile at
+    /// an opening's edge as far as the opening goes). Nothing of a tile the puzzle covers whole.
+    pub(super) fn puzzle(
+        &self,
+        puzzle: &Puzzle,
+        origin: PuzzleOrigin,
+        opened: &[bool],
+    ) -> PuzzlePictures {
+        let columns = usize::from(puzzle.columns).max(1);
+        // The map's index of each view tile in sight on the map; those in sight off it.
+        let mut edges = Vec::new();
+        let shown: Vec<Option<usize>> = (opened.iter().enumerate())
+            .map(|(at, &open)| {
+                let place =
+                    |k: usize, from: i32| from.saturating_add(i32::try_from(k).unwrap_or(i32::MAX));
+                let x = place(at % columns, origin.column);
+                let y = place(at / columns, origin.row);
+                let side =
+                    |v: i32, side: usize| u16::try_from(v).ok().filter(|&v| usize::from(v) < side);
+                match side(x, self.width).zip(side(y, self.height)) {
+                    _ if !open => None,
+                    Some((x, y)) => Some(self.tile_index(x, y, origin.level)),
+                    None => {
+                        let side = i32::try_from(self.width).unwrap_or(i32::MAX);
+                        let at = u16::try_from(at).unwrap_or(u16::MAX);
+                        edges.push(PuzzleEdge(at, PuzzleEdge::frame(x, y, side)));
+                        None
+                    }
+                }
             })
             .collect();
         let terrain = |i: usize| {
@@ -338,6 +373,7 @@ impl Painter {
         PuzzlePictures {
             palette,
             tiles,
+            edges,
             templates,
             objects,
         }
@@ -346,8 +382,8 @@ impl Painter {
     /// The pictures Expert View Earth draws of `view`'s ground (E12 T34b, v147; ADV-INF-010,
     /// [`WorldPictures`]): the original's `view_world_draw` (0x5FC4C0) draws on a tile its viewer
     /// has not explored its terrain, river and road (each tile's picture whole) and, from the
-    /// tiles, the decoration's shadows and bodies (scenery with a tile there, as a snapshot's
-    /// scenery reads its tiles: its masks' and its anchor's, `TWN-STUB-26`) and the flat
+    /// tiles, the decoration's shadows and bodies (scenery with a cell there, as a snapshot's
+    /// scenery reads its tiles: its picture's) and the flat
     /// templates (each of the view's flat objects that is the file's, found as a view's typed
     /// object is: an object added in play has no picture there). Each object once with its
     /// template, in the map's order. Nothing for a view without ground: every cast but Expert

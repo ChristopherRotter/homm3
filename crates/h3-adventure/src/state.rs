@@ -169,6 +169,7 @@ mod rewards;
 mod sanctuaries;
 mod shipyards;
 mod spells;
+mod taught;
 mod visitables;
 mod visits;
 mod walk;

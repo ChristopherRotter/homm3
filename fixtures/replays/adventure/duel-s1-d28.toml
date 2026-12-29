@@ -583,29 +583,29 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x99703a4a25ccf33f",
-    "0xa781f1a9a7da98fe",
-    "0x6e62992c36536bf3",
-    "0x4c3e140a47024b42",
-    "0x1df0526b149df902",
-    "0xd3b425391d538897",
-    "0xbfffeb61500d078f",
-    "0x1f8cec4b638e6f71",
-    "0x2ece5d6ca4f49750",
-    "0x3753529933bada06",
-    "0x9da7d285fe59a72c",
-    "0x26d4c3012972481b",
-    "0xcebc621876e28f28",
-    "0x1feeff3546377373",
-    "0xc1472bc6b5fd3f1b",
-    "0x112b9dbc6b8c860f",
-    "0x6474ec4eb4b3abaa",
-    "0x7a20a014699e8e8c",
-    "0xd74ee5f39c2d5bce",
-    "0x64ab124eb146a287",
-    "0x6c0edd22e35a716f",
-    "0x7ff35f0ed2d83e0c",
-    "0xb235653786f947b9",
+    "0xfaf07fb60f2140bf",
+    "0xb17739151b5da2a3",
+    "0x6b366aa81431d4ea",
+    "0x16a9f935e38657d7",
+    "0xedc31e7aa9daa81f",
+    "0xfa7d1090a70b2ea2",
+    "0xed6dab4e1a4a5026",
+    "0xff81303023a89230",
+    "0x7a4f3a7c1ec2dcad",
+    "0xb1c769b2025d804b",
+    "0x534d1e4766b49a41",
+    "0x35eca21609a9e1fe",
+    "0x19e80dddf891f07d",
+    "0xec9dd4e94da2a016",
+    "0x81485232e2ba62b2",
+    "0x713f4fddceb9d17a",
+    "0xa176ab4b296e6f5b",
+    "0xeb5a0f5e59b87099",
+    "0x91395d0630c542a3",
+    "0x9510a755ad7c2706",
+    "0xb9e914a01879df4a",
+    "0x0c05d9bcff8a1fda",
+    "0x7f4095cef8c2c6b3",
 ]
 
 [replay]
@@ -636,18 +636,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 36
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e08-duel-36.h3m"
 hash = "0x5918efa3271a85e0"
-import_version = 43
+import_version = 44
 
 [result]
 day = 29
-final_hash = "0x5daebd595d448533"
+final_hash = "0xdb95db5ead62eea4"
 
 [[players]]
 colour = 0

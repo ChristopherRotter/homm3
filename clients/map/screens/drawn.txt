@@ -1,0 +1,27 @@
+# Ours of each window recorded (h3map.py screens --record), drawn with the live part
+# its last recording kept (kept/<id>.toml): the digest of the whole screen
+# (h3drive.png_digest), `<id> <sha1, 16 digits>`.
+options 58e41db213c5f8eb
+options-closed c0f96751c4147df9
+options-held 0d48edb63eac9c5d
+options-help 0f2443af2dc95ed7
+options-hint ecb0dad0447e2dfb
+puzzle-all 1a0048d3f8ae71c6
+puzzle-closed 776d010dbd8500dc
+puzzle-conflux 9de6fde82504ada1
+puzzle-corner a7ed4ac4d3c7bde5
+puzzle-corner-all 981342b2e6457ac0
+puzzle-covered 67cc2c9e9c2fe6f5
+puzzle-dungeon 335cf9bafc90bc24
+puzzle-fortress b5c12af89f26e446
+puzzle-held 7150ea13836ed70c
+puzzle-inferno 9a86d40219d6ddcb
+puzzle-necropolis cf390f1b8e5e15af
+puzzle-one 0061007fc435faf9
+puzzle-rampart 7692bd54e6345ee4
+puzzle-six e4246aa645bd50b6
+puzzle-south a4d9a569107323e1
+puzzle-step-0 f48f5ae4b1ed6c58
+puzzle-step-3 f9d686b2cbfd7311
+puzzle-stronghold 8c33e3180befecf4
+puzzle-tower d1f11c3cf201a223
