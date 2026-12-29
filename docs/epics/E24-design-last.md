@@ -430,7 +430,8 @@ turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an al
 ### 9.62 What the view shows
 
 - A step out of the fog or into it is a step like any other: the hero drawn on his way, the view on his new tile, under the fog too
-  (MCL-Q31). He then stands where he went, under the shroud, until a step brings him back.
+  (MCL-Q31). He then stands where he went, under the shroud, until a step brings him back; once a tile there or beside it is
+  explored he is off the map, unless what is explored shows him (what he did since was told to nobody).
 - A hero chosen: the panel's step, the view on him, drawn. The original shows it for as long as it thinks; ours holds the draw as
   a step's at speed 4 (one frame of the window, 20 ms, *provisional*), so that a hero standing still is seen.
 - A pickup from beside, a monster beaten, a hero lost: turned, dissolved, with their sounds; in a server's view as before (T11,

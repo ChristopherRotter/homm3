@@ -122,8 +122,11 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
   whose view does not show, which hung (R-l2-2); a defender's level-up taken as answered before, which hung (R-l2-3); the
   defended battle's colours (R-l2-4); a panic on the computers' thread, which ended the program (R-l2-5); a combination agreed to in
   a computer's turn (R-l2-6, `MCL-STUB-157`); no view to what is attacked (R-l2-7); the computers asked at every pass
-  while a human decides (R-l2-8). **R-l2-1** (the original plays every human before the computers) is the engine's turn order: with
-  the user.
+  while a human decides (R-l2-8). **R-l2-1** (the original plays every human before the computers): the user keeps the engine's one
+  colour order as a known difference (2026-12-29: "Retain strict color order; known difference"; GAM-TRN-001, `MCL-QUIRK-126`,
+  ADV-Q83's question). Beside it, mended: where a computer plays first, play's Quick Combat at the start came between two of its
+  commands the clock chose and began the streams anew there, so the same seed gave different games; it is given before any
+  computer moves now (`HotSeat::start_on`).
 - **Left:** L6's (the view on a computer's hero that stands still, the glass's level, a hero out of the fog); `CLT-S2` (a colour
   that changes hands at a load).
 
@@ -186,7 +189,27 @@ TWN-VEW-009.
 
 ## L6 — A computer's turn as the original shows it
 
-*Nothing yet.*
+2026-12-29, builder `l2`, branch `map-client/e24-last-l6`, `cross-lane` (engine, wire, their tests). Design:
+[`E24-design-last.md`](E24-design-last.md) §9.60 to §9.62. MCL-Q43 (a), MCL-Q44 (a), MCL-Q45 (a) and MCL-Q46 (a) built,
+`MCL-STUB-88` lifted. Protocol **v170**'s entry extended (no number of its own); no state hash, no replay, no map import moved.
+Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `docs/06-security.md` follows.
+
+- **Read:** `ai_hero_turn` 0x5261F0 for its calls that draw, `hero_move_step` 0x4805E0's sight test (0x4806EA, 0x48070D), its lift
+  and its turn (0x480946), the five planning sites that step the hourglass, `monster_fight` 0x4A6C60 whole, `sim_apply_losses`
+  0x424880 to `battle_aftermath` 0x4AC930, `adventure_battle` 0x4AD470 without a human.
+- **Built, engine and wire:** a step is told whole to every viewer that sees the hero on either of its tiles, `HeroStepped`'s
+  `unseen` (`wire::game::StepEnd`) naming the end it does not see; the view folded holds the hero only where it sees him; a jump and
+  a garrison exit as before. The hourglass's level by the policy's points (`h3_game::computer::Hourglass`), the heroes a
+  computer selects kept for a host that asks (`Memory::show`, `h3_sim`'s `Host::take_selected`): neither changes a choice.
+- **Built, client:** the host of a game on this machine shows its computers' turns beside the record (`Told::Turn`,
+  `engine::HostTurn`): the level and each hero whose turn comes, a hero by his id only where the player's view holds him, a
+  level's tile only where the player's own message tells it; no server tells either (the original's other machines show neither).
+  The view on every such hero in sight, one that stands still too (one frame of the window, *provisional*); the glass risen while
+  the computer thinks; what a computer's hero takes from beside, a monster he beats and a hero who loses in sight dissolve one
+  after another, each with its sound; an attack leaves the view on the attacker. A hero stepping out of the fog or into it walks as
+  any other; one gone into it is off the map once the tile he was last on is explored.
+- **Not built:** `MCL-STUB-157` (an assembly at once in another's turn): weighed with the lead, its line says why.
+- **Sounds:** none new; `killfade.82M` and the pickup's now sound for a computer's hero too (their rows stand).
 
 ## L7 — A click or a key stops a walk
 
