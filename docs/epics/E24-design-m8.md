@@ -5893,13 +5893,14 @@ lets `hero_select` animate (0x417D18). No battle is a record.
 | Case | What happens |
 |---|---|
 | Attacked while waiting | the walks so far **before** the battle, the later ones at his own turn (MCL-Q193, below) |
+| An ally's hero meets his | the walks so far **before** the exchange screen, the later ones at his own turn (below) |
+| He is out of the game, or it ends, by another's move | the walks so far **before** the box that says so: he has no turn left to see them (below, *provisional*) |
 | An object taken, a mine flagged | gone or flagged at once while waiting; back, and gone again, as the walks reach it |
 | The fog | an ally's reveal, a Cover of Darkness go back and come again; a step he did not see is not shown |
 | A teleport | the hero on his new tile at once; in the walks he jumps there. *Found with it:* his old tile came back with the next hero's choice, since T9; mended (`Loop::see`) |
 | Many computers | all of it, however long; a click ends it |
 | A turn's time | runs from the turn's start on the screen (`TurnBegun`, §8.56): the walks cost nothing up to 15 s; after them it runs on the server, and the view's timer begins with what is left. Run out under them: its box at the turn's start |
-| An elimination, a gift | its box at once while waiting; one told with the own turn after the walks |
-| The viewer eliminated, the game over | no own turn, nothing shown |
+| Another player's elimination, a gift | its box at once while waiting; one told with the own turn after the walks |
 | The chat | lines show as they come; what is typed goes on; Tab with no line open ends the walks as any key |
 | A screen or box of his own open as the turn comes | closes (§8.28), then the walks |
 | A drop and re-join of the same window | what he missed was told since: shown |
@@ -5937,6 +5938,46 @@ to it at his own turn: "It seems wrong to move the enemy hero after the battle, 
   *A human who attacks another in a hot seat* hands nothing over (one screen, no box): the other's walks show whole at his
   own turn, as before.
 
+**An ally's hero meets his while he waits** (the user, 2026-12-29: "Yes"; until then the exchange screen came at once
+and the walk to it at his own turn). `timeline/before.rs` (`Opening::Host`, `Loop::show_walks`), `window/met.rs`:
+
+- *As the meeting comes* his open screen or box closes, as before (design-m6 §6.61). Once the map stands idle: the map of
+  before, every walk he saw up to the meeting, the ally's last, in order, with the look, speed and track of those before a
+  battle; the map as it stands, his hero selected and in the middle, for its first frame; the exchange screen. A key or a
+  button down ends the walks there and does nothing more. With no walk he saw (the ally meets him again from where he
+  stands) or "don't show", the screen at once, his hero selected all the same. The window is not called to the front:
+  1064 does not (0x4062A0), and nothing there needs him.
+- *After it* he misses turns anew from the meeting's place in the ally's turn (`parts::Place`), as after a battle.
+- *The ally's window* opens its exchange at once and waits for nothing: he gives, hands the action over, closes and
+  walks on as ever; nothing tells him that the other still watches. If he hands the action over, his turn's time
+  stands until the other's screen opens (§8.68: 15 s at most in all of a turn's meetings together).
+
+| Meanwhile the ally | What the viewer sees |
+|---|---|
+| gives, hands the action over | the walks to their end, then the exchange as it is then |
+| closes the exchange | the walks to their end, the map on his hero; **the screen never opens**. What the exchange changed is his hero's all the same: his popup, his hero screen, his lists have it at once (`Seat::traded`, the views as it opened and as it closed). *Provisional:* nothing says that there was one |
+| closes it and walks on, ends his turn, the next player's begins | the same; the later walks at his own turn's start; where that came already, right after the walks to the meeting |
+| closes it and meets another hero of his | the walks to the first meeting; those from there to the second; then that one's exchange, if it is open still |
+| closes it, his turn ends and an enemy attacks | the walks to the meeting; those from there to the attack; the battle |
+| drops, resigns, runs out of time | the server ends the exchange: as closed |
+| *(the viewer's own connection drops and is back)* | the walks go on; what came since follows in its order, the exchange still open opens after them |
+| *(the exchange opened and closed before the viewer's window read of either)* | no screen; its changes; the walk at his own turn |
+
+**His own end by another's move** (*provisional*, the third case of the kind): an enemy walks into his last town, a player
+meets a goal, the last enemy falls to an ally. The box that says so came over a map on which nobody had moved, and with no
+turn of his own left the walks were never shown. They come before its boxes now (`leaving::pass`), all he missed, a key
+or a button ending them; none left after a battle that beat him.
+
+**What else opens on a waiting player's screen,** looked through for the same confusion:
+
+| | |
+|---|---|
+| Quick Combat's questions and result, a level-up of the defender's | with or after their battle: the walks are before it |
+| the last town's warning; a turn's start's boxes | his own turn's: after the walks |
+| *another* player's elimination, a gift of resources | **left at once**: a word that closes itself after 5 or 15 s, no screen of his hero or town. Shown before it, the walks would be over for good for a player who is away, who hears the tone at his own turn's start |
+| a Scholar's box at a meeting, a garrison's exchange, a visit to an ally's town | the visitor's window alone |
+| a screen of his own that closes (an ally's town lost under it) | closes, opens nothing |
+
 **The hot seat** (MCL-Q97 (b)'s replay, §5.50 of `E24-design.md`): the same, from the box's OK (`Loop::covered_ok`),
 while the cover's sound plays. What is left of that sound's wait (MCL-Q89) stands on the map as it is now, input
 dropped, then the turn and its clock. It looks now as the original's replay (no shield, no hidden mouse, no dissolve,
@@ -5953,7 +5994,9 @@ it, the changes undone and again, boats, a teleport, two turns, the hot seat's w
 battles in two turns grafted on, a town lost, a line and a box, the hot seat's box, the parts of a walk);
 `play/tests/missed.rs` (three seats over the loopback), `play/tests/before.rs` (two attackers of three seats, a won
 defence, a siege in a limited battle with its first blow struck meanwhile, the computer's attack over a lost
-connection), `graft.rs` (two), and the running map against its told view
+connection), `play/tests/met.rs` (an ally's meetings, three seats: a stack given while the walks show, a second meeting, one
+over before its walks are, over a lost connection, then an enemy's attack; the viewer's end by a walk into his last town),
+`graft.rs` (two), and the running map against its told view
 (`paint/running`) as a server's window waits too, for each seat of that comparison's games.
 
 **Left:** the button (`MCL-STUB-7`); a computer's attack in a hot seat's play (`MCL-STUB-13`). *Answered 2026-12-28:*

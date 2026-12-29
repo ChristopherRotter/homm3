@@ -2578,3 +2578,17 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   of `road.window.txt`, its 192 frames read back exact and its changes the headless loop's.
 - **Sounds:** none new.
 - **Left:** a message between two steps does not stop our walk (`MCL-STUB-24`), so it does not save the points either.
+
+### M8: an ally's meeting while waiting, the walks before the exchange (2026-12-29)
+
+- **The start:** the user's answer of 2026-12-29, 09:19; `map-client/e24-m8-meeting-walks`, with
+  `map-client/e24-m8-grace` (every timer waits for its screen, §8.68) merged in.
+- **Built** (design-m8 §8.64, "An ally's hero meets his while he waits" and what follows it): `timeline/before.rs`
+  takes any opening, a battle or the host's (`HostWalks`, `Hosted::walks`, `Replay::show_walks`); `window/met.rs`, the
+  meeting's steps; `hot_seat::Seat::traded`, the seat's view as the meeting opened and as it closed; the walks before the
+  boxes of the viewer's own end (`leaving/view.rs`). `Session::trade_due` gives its number and whether it is open.
+- **Found with it:** the map ran on under an ally's exchange screen (its objects stepped), which the window's check, never run
+  on one before, held against the headless loop: `Loop::open_dialog` holds it as any hosted dialog. A box or the walks the
+  host asked for just before more of the same hero's walk came were late in a loop started afresh (`AiTurn::held`).
+- **Tests:** `timeline/tests/before.rs`, `play/tests/met.rs`; a runner, `meet.online.window.sh`, two windows.
+- **Sounds:** none new.
