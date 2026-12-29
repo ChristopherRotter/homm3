@@ -20,7 +20,7 @@ use super::sea_pickups::told;
 use super::*;
 use crate::command::{AdventureEvent, AdventureEventKind, Offer, OfferKind, QuestText};
 use crate::observe::{Known, KnownObject, KnownPart};
-use crate::setup::{Holds, Mission, Pos, RewardRecord};
+use crate::setup::{Holds, Mission, Pos, QuestSetup, RewardRecord};
 use crate::testing::{PEASANT, PIKEMAN, stream};
 
 /// A started map with a Seer's Hut holding `holds` at [`AT`] (object 0), red's hero 1 at (1, 1).
@@ -181,7 +181,7 @@ fn a_seer_s_hut_without_a_quest_or_past_its_deadline_tells_its_empty_message() {
     assert_eq!(state.quest(0).unwrap().visited, 1);
     // A deadline is the last day it may be completed: through day 3 the quest asks, from day 4 on
     // it is the empty message, the quest kept (held, and in the log).
-    let holds = Holds::Quest(Box::new(crate::setup::QuestSetup {
+    let holds = Holds::Quest(Box::new(QuestSetup {
         mission: Mission::Player(RED),
         deadline: Some(3),
         reward: None,
@@ -470,21 +470,19 @@ fn the_progress_text_tells_what_of_the_list_the_hero_does_not_bring() {
         stack(1, PIKEMAN, 1),
         stack(3, PEASANT, 5),
     ];
-    let missing = |mission: Mission| {
-        let Holds::Quest(quest) = quest(mission) else {
-            unreachable!()
-        };
-        quest.missing(&rules.0, &hero(), &army)
+    let setup = |mission| QuestSetup {
+        mission,
+        deadline: None,
+        reward: None,
     };
+    let missing = |mission: Mission| setup(mission).missing(&rules.0, &hero(), &army);
     // Each listed creature whose exact type's stacks are too few together.
     let creatures = vec![(PEASANT, 15), (PIKEMAN, 2), (PEASANT, 16)];
     assert_eq!(missing(Mission::Creatures(creatures)), 0b110);
     // Each artifact neither worn nor carried.
     let artifacts = vec![CHARM, RING, CHARM];
     assert_eq!(missing(Mission::Artifacts(artifacts.clone())), 0b111);
-    let Holds::Quest(asked) = quest(Mission::Artifacts(artifacts)) else {
-        unreachable!()
-    };
+    let asked = setup(Mission::Artifacts(artifacts));
     assert_eq!(asked.missing(&rules.0, &full(hero()), &[]), 0b010);
     let wearing = HeroDetails {
         worn: vec![Some(RING.into())],

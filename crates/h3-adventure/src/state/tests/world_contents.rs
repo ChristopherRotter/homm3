@@ -1039,13 +1039,16 @@ fn a_quest_is_kept_only_in_its_viewers_log_and_a_prison_and_a_box_hold_nothing_i
         record: QuestRecord::Nothing,
     };
     assert_eq!(world.quest(2), Some(&unheld));
-    // Blue's: the box (0) and its hut (1), whose monster it does not see.
+    // Blue's: the box (0), the guard it visited, far from what it sees (1), and its hut (2), whose
+    // monster it does not see.
     let world = world_of(&rules, &first, BLUE, &SHOWN);
+    assert_eq!(at(&world, 1).holds, quests::quest(Mission::Level(5)));
     assert_eq!(
-        at(&world, 1).holds,
+        at(&world, 2).holds,
         quests::quest(Mission::DefeatMonster(None))
     );
-    assert_eq!(world.quest(1), Some(&held(blue, none)));
+    assert_eq!(world.quest(1), Some(&held(blue, QuestRecord::Nothing)));
+    assert_eq!(world.quest(2), Some(&held(blue, none)));
 }
 
 // covers: ADV-VIS-006, TWN-COV-001

@@ -519,6 +519,85 @@ fn quests_of_seers_and_guards() {
         refused(r#"objects = [{ def = "seer.def", at = [2, 2], quest = { monster = [2, 2] } }]"#),
         "the quest at [2, 2]: no monster anchored on [2, 2]"
     );
+    assert_eq!(
+        refused(r#"objects = [{ def = "seer.def", at = [2, 2], deadline = 3 }]"#),
+        "seer.def at [2, 2]: a deadline, texts or a reward without a quest"
+    );
+    assert_eq!(
+        refused(r#"objects = [{ def = "seer.def", at = [2, 2], reward = { luck = 1 } }]"#),
+        "seer.def at [2, 2]: a deadline, texts or a reward without a quest"
+    );
+}
+
+#[test]
+fn a_quest_s_deadline_texts_and_rewards() {
+    let template = ObjectTemplate::from_objects_txt(&format!(
+        "seer.def {} {} 111111111 111111111 83 0 0 0",
+        "1".repeat(48),
+        "0".repeat(48)
+    ))
+    .unwrap();
+    let rewards = [
+        ("{ experience = 100 }", Reward::Experience(100)),
+        ("{ mana = 5 }", Reward::Mana(5)),
+        ("{ morale = 2 }", Reward::Morale(2)),
+        ("{ luck = -1 }", Reward::Luck(-1)),
+        (
+            "{ resource = [6, 500] }",
+            Reward::Resource {
+                resource: 6,
+                amount: 500,
+            },
+        ),
+        (
+            "{ primary = [1, 3] }",
+            Reward::PrimarySkill {
+                skill: 1,
+                amount: 3,
+            },
+        ),
+        (
+            "{ secondary = [7, 2] }",
+            Reward::SecondarySkill { skill: 7, level: 2 },
+        ),
+        ("{ artifact = 9 }", Reward::Artifact(9)),
+        ("{ spell = 15 }", Reward::Spell(15)),
+        (
+            "{ creatures = [13, 2] }",
+            Reward::Creatures(Stack {
+                creature: 13,
+                count: 2,
+            }),
+        ),
+    ];
+    let object = |k: usize, rest: &str| {
+        let x = 2 * k + 1;
+        format!(r#"    {{ def = "seer.def", at = [{x}, 2]{rest} }},"#)
+    };
+    let given = |(k, (reward, _)): (usize, &(&str, Reward))| {
+        object(k, &format!(", quest = {{ level = 5 }}, reward = {reward}"))
+    };
+    let mut objects: Vec<String> = rewards.iter().enumerate().map(given).collect();
+    // No reward, a deadline alone, no quest, texts alone.
+    objects.push(object(10, ", quest = { level = 6 }, deadline = 4"));
+    objects.push(object(11, ""));
+    let texts = r#"["Bring!", "", "Give?"]"#;
+    objects.push(object(12, &format!(", quest = {{ level = 7 }}, texts = {texts}")));
+    let situation = Situation::parse(&format!(
+        "size = 36\nterrain = \"grass\"\nheroes = [{{ at = [34, 34], class = 2 }}, {{ at = [34, 1], owner = 1 }}]\nview = [0, 0, 0]\nobjects = [\n{}\n]",
+        objects.join("\n")
+    ))
+    .unwrap();
+    let (_, extras) = situation.build(&BTreeMap::new(), &[template]).unwrap();
+    let given: Vec<_> = (extras.quest_texts.iter())
+        .map(|(&i, t)| (i, t.deadline, t.texts.each_ref().map(String::as_str)))
+        .collect();
+    assert_eq!(
+        given,
+        [(10, Some(4), ["", "", ""]), (12, None, ["Bring!", "", "Give?"])]
+    );
+    let laid: Vec<Reward> = situation.layout(&extras).rewards.into_values().collect();
+    assert_eq!(laid, rewards.map(|(_, reward)| reward));
 }
 
 #[test]
@@ -622,7 +701,7 @@ view = [0, 0, 0]
         let situation = Situation::parse(text).unwrap();
         assert!(situation.needs_templates());
         let (map, extras) = situation.build(&BTreeMap::new(), &templates).unwrap();
-        let layout = writer::Layout::default();
+        let layout = Layout::default();
         let bytes = writer::write_laid_out(&map, &extras, &layout, situation.format()).unwrap();
         h3_map::parse(&bytes, &Limits::default()).unwrap()
     };

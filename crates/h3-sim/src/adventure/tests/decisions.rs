@@ -161,7 +161,8 @@ fn an_open_offer_is_answered_through_the_env() {
         fork.observation(RED).decision,
         Some(DecisionView::Offer {
             offer: offer.clone(),
-            guards: None
+            guards: None,
+            experience: 0,
         })
     );
     let mut declined = Vec::new();
@@ -179,7 +180,8 @@ fn an_open_offer_is_answered_through_the_env() {
         env.observation(RED).decision,
         Some(DecisionView::Offer {
             offer: offer.clone(),
-            guards: None
+            guards: None,
+            experience: 0,
         })
     );
     let gold = offer.price()[0].0.index();

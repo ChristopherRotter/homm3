@@ -458,6 +458,7 @@ mod tests {
         assert_eq!(shown(at(2), QuestText::Proposal), None);
         let question = |text: Option<&str>| OfferKind::Quest {
             text: text.map(ToString::to_string),
+            experience: 0,
             reward: None,
             price: Vec::new(),
         };

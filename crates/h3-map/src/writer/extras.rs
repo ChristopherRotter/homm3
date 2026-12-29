@@ -81,13 +81,25 @@ pub struct Extras {
     pub objects: Vec<AnyObject>,
     /// The quest of a Seer's Hut (83) or a Quest Guard (215) of [`Extras::objects`], by its
     /// index there (E24 M3 T6a2b, the map client lane's additive change): written in the SoD
-    /// layout with no deadline and no texts (AB's the same; E14 T7b W2: an RoE Seer's Hut's the
+    /// layout, no deadline and no texts but [`Extras::quest_texts`]' (AB's the same; E14 T7b W2: an RoE Seer's Hut's the
     /// one artifact of a [`Mission::Artifacts`] alone, its codes one byte each), a seer's reward
     /// nothing (or a [`Layout::rewards`](super::Layout::rewards)' since E14 T7b); the others'
     /// left without one. A hero's or a monster's mission names its object's identifier (an
     /// object's index in the written list plus one: the map's placed objects, then these; or as
     /// a [`Layout`](super::Layout) gives it, E14 T7b).
     pub quests: BTreeMap<usize, Mission>,
+    /// What a quest of [`Extras::quests`] says besides its mission, by the same index (E24 L9b, the
+    /// map client lane's additive change); no deadline and no texts without one.
+    pub quest_texts: BTreeMap<usize, QuestTexts>,
+}
+
+/// A quest's deadline and its three texts as the map gives them (E24 L9b).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct QuestTexts {
+    /// The last day it can be completed, from 0 (-1 in the map without one).
+    pub deadline: Option<u32>,
+    /// The proposal, the progress text and the completion's question; empty the game's own.
+    pub texts: [String; 3],
 }
 
 /// The classes whose bodies name a hero: a hero, a prison, a random hero, a hero placeholder.
@@ -135,6 +147,15 @@ fn packed(level: u8, (x, y): (u8, u8)) -> u64 {
 }
 
 pub(super) fn validate(map: &Map, extras: &Extras, codes: &Codes) -> Result<(), WriteError> {
+    for &index in extras.quest_texts.keys() {
+        if !extras.quests.contains_key(&index) {
+            return Err(out_of_range("quest texts without a quest (index)", index));
+        }
+        let seer = extras.objects.get(index);
+        if seer.is_some_and(|o| o.template.class == SEER_HUT_OBJECT) {
+            codes.since_ab("a Seer's Hut's texts in an RoE map (index)", index)?;
+        }
+    }
     for (&index, mission) in &extras.quests {
         let class = extras.objects.get(index).map(|o| o.template.class);
         if !matches!(class, Some(83 | 215)) {
@@ -264,12 +285,12 @@ pub(super) fn write_empty_body(
     out: &mut Out,
     object: &AnyObject,
     identifier: u32,
-    quest: Option<&Mission>,
+    quest: Option<(&Mission, Option<&QuestTexts>)>,
     reward: Option<&Reward>,
-) {
+) -> Result<(), WriteError> {
     let template = &object.template;
     let ab = out.1.at_least_ab();
-    if let Some(mission) = quest {
+    if let Some((mission, texts)) = quest {
         if template.class == SEER_HUT_OBJECT && !ab {
             // RoE's quest: the one artifact (checked).
             let artifact = match mission {
@@ -278,13 +299,13 @@ pub(super) fn write_empty_body(
             };
             out.code(artifact);
         } else {
-            write_quest(out, mission);
+            write_quest(out, mission, texts)?;
         }
         if template.class == SEER_HUT_OBJECT {
             write_reward(out, reward.unwrap_or(&Reward::Nothing));
             out.bytes(&[0; 2]); // unused
         }
-        return;
+        return Ok(());
     }
     let owner = u32::from(object.owner.unwrap_or(0xff));
     match template.class {
@@ -380,12 +401,17 @@ pub(super) fn write_empty_body(
         215 => out.u8(0),
         _ => {}
     }
+    Ok(())
 }
 
 /// A quest in the SoD layout (`docs/formats/h3m.md`, the quest guard's body): the mission's code
-/// and data, no deadline (-1) and three empty texts; AB's the same, RoE's (a Quest Guard's, E14
-/// T7b W2) with one-byte codes.
-fn write_quest(out: &mut Out, mission: &Mission) {
+/// and data, the deadline (-1 none) and the three texts of `texts` (E24 L9b), none without; AB's
+/// the same, RoE's (a Quest Guard's, E14 T7b W2) with one-byte codes.
+fn write_quest(
+    out: &mut Out,
+    mission: &Mission,
+    texts: Option<&QuestTexts>,
+) -> Result<(), WriteError> {
     match mission {
         Mission::Level(n) => {
             out.u8(1);
@@ -427,8 +453,13 @@ fn write_quest(out: &mut Out, mission: &Mission) {
         Mission::Hero(h) => out.bytes(&[8, *h]),
         Mission::Player(p) => out.bytes(&[9, *p]),
     }
-    out.u32(u32::MAX); // no deadline
-    out.bytes(&[0; 12]); // three empty texts
+    let Some(QuestTexts { deadline, texts }) = texts else {
+        out.u32(u32::MAX); // no deadline
+        out.bytes(&[0; 12]); // three empty texts
+        return Ok(());
+    };
+    out.u32(deadline.unwrap_or(u32::MAX));
+    texts.iter().try_for_each(|text| out.string(text))
 }
 
 /// A Seer's Hut's reward (E14 T7b): its code and data as the reader reads them
@@ -695,7 +726,7 @@ mod tests {
                 object(0, (24, 24), template(83, 0)),
                 object(0, (26, 24), template(215, 0)),
             ],
-            quests: BTreeMap::new(),
+            ..Extras::default()
         };
         extras.quests.insert(3, Mission::Artifacts(vec![7]));
         extras.quests.insert(4, Mission::KillCreature(12));
@@ -1076,6 +1107,63 @@ mod tests {
             error("object owner (no playable player)", 2)
         );
         assert!(write_with(&map, &objects(vec![owned(53, 1, 1)])).is_ok());
+    }
+
+    /// E24 L9b: a quest's deadline and texts read back as written; without a quest, in an RoE
+    /// Seer's Hut or past the format's they are refused.
+    #[test]
+    fn a_quest_s_deadline_and_texts_are_written() {
+        let error = |what, value| WriteError::OutOfRange { what, value };
+        let map = smoke_like_map();
+        let mut extras = Extras::default();
+        extras.objects.push(object(0, (5, 5), template(83, 0)));
+        extras.objects.push(object(0, (9, 5), template(215, 0)));
+        for index in 0..2 {
+            extras.quests.insert(index, Mission::Artifacts(vec![7]));
+        }
+        let texts = ["Bring it!", "Not yet.", ""].map(String::from);
+        let said = QuestTexts {
+            deadline: Some(9),
+            texts,
+        };
+        extras.quest_texts.insert(0, said.clone());
+        extras.quest_texts.insert(1, QuestTexts::default());
+        let m = read_back(&map, &extras);
+        let placed = m.objects.len() - 2;
+        let text = |quest: &Quest| {
+            let texts = [&quest.first_visit, &quest.next_visit, &quest.completed];
+            let read = |t: &Text| String::from_utf8(t.0.clone()).unwrap();
+            (quest.deadline, texts.map(read))
+        };
+        let Body::SeerHut(Some(task)) = &m.objects[placed].body else {
+            panic!("a seer hut with a quest: {:?}", m.objects[placed].body)
+        };
+        assert_eq!(text(&task.quest), (9, said.texts.clone()));
+        let Body::QuestGuard(Some(quest)) = &m.objects[placed + 1].body else {
+            panic!("a guard with a quest: {:?}", m.objects[placed + 1].body)
+        };
+        assert_eq!(text(quest), (-1, [const { String::new() }; 3]));
+        // The seer's texts are SoD's and AB's alone; the guard's, one of an RoE map too.
+        let refused = "a Seer's Hut's texts in an RoE map (index)";
+        assert_eq!(
+            validate(&map, &extras, &Codes::of(crate::writer::Format::RoE)).unwrap_err(),
+            error(refused, 0)
+        );
+        // Past what a map's string holds.
+        let wrong = QuestTexts {
+            texts: ["\u{2020}".to_string(), String::new(), String::new()],
+            ..said
+        };
+        extras.quest_texts.insert(0, wrong);
+        assert_eq!(
+            write_with(&map, &extras).unwrap_err(),
+            error("character in a map string", 0x2020)
+        );
+        extras.quests.remove(&0);
+        assert_eq!(
+            write_with(&map, &extras).unwrap_err(),
+            error("quest texts without a quest (index)", 0)
+        );
     }
 
     /// E24 M3 T6a2b: a Seer's Hut's and a Quest Guard's quests read back as written, with no

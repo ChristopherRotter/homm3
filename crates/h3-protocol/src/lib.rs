@@ -800,7 +800,8 @@ pub mod wire;
 ///
 /// v171 (E24 L9b, the same sub-lane, `cross-lane`): a quest object's visit in play: the map's own
 /// quest texts told with what shows them (MCL-Q62 (a)): `AdventureEvent::QuestShown`'s `text`, the
-/// proposal or the progress, and `OfferKind::Quest`'s, the completion; what of the mission's list
+/// proposal or the progress, and `OfferKind::Quest`'s, the completion, with the experience its reward
+/// gives that hero (`experience`); what of the mission's list
 /// the hero does not bring (`wire::game::QuestText::Progress`'s `missing`); a visited Seer's Hut's seer
 /// in the view's `known` (`wire::game::Known::Seer`, `KnownPart::Seer`; ADV-QST-014, ADV-VIS-006).
 pub const PROTOCOL_VERSION: u32 = 171;

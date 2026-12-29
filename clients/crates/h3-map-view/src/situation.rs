@@ -21,12 +21,12 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_map::RawMap;
-use h3_map::model::{Mission, Rewards, Stack};
+use h3_map::model::{Mission, Reward, Rewards, Stack};
 use h3_map::writer::{
     ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS, AnyObject, AnyTown, EVENT_OBJECT, Event, Extras,
-    Format, GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message,
-    Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player,
-    RewardBody, RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, SIGN_OBJECTS, Teams,
+    Format, GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Layout, Map, MapObject,
+    Message, Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player,
+    QuestTexts, RewardBody, RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, SIGN_OBJECTS, Teams,
     Terrain, TimedEvent, Town, TownBuildings, TownEvent, Underground, VERTICAL_GARRISON_OBJECT,
     WITCH_HUT_OBJECT,
 };
@@ -268,6 +268,50 @@ pub enum QuestSpec {
     Player(u8),
 }
 
+/// A Seer's Hut's reward (E24 L9b), the reader's model ([`Reward`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum QuestReward {
+    /// Experience.
+    Experience(u32),
+    /// Spell points.
+    Mana(u32),
+    /// Morale.
+    Morale(i8),
+    /// Luck.
+    Luck(i8),
+    /// A resource and its amount.
+    Resource(u8, u32),
+    /// A primary skill and what it gains.
+    Primary(u8, u8),
+    /// A secondary skill and its level (1 to 3).
+    Secondary(u8, u8),
+    /// An artifact.
+    Artifact(u16),
+    /// A spell.
+    Spell(u8),
+    /// A creature and its count.
+    Creatures(u16, u16),
+}
+
+impl QuestReward {
+    /// As the writer takes it.
+    const fn writer(self) -> Reward {
+        match self {
+            Self::Experience(n) => Reward::Experience(n),
+            Self::Mana(n) => Reward::Mana(n),
+            Self::Morale(n) => Reward::Morale(n),
+            Self::Luck(n) => Reward::Luck(n),
+            Self::Resource(resource, amount) => Reward::Resource { resource, amount },
+            Self::Primary(skill, amount) => Reward::PrimarySkill { skill, amount },
+            Self::Secondary(skill, level) => Reward::SecondarySkill { skill, level },
+            Self::Artifact(id) => Reward::Artifact(id),
+            Self::Spell(id) => Reward::Spell(id),
+            Self::Creatures(creature, count) => Reward::Creatures(Stack { creature, count }),
+        }
+    }
+}
+
 /// What a situation selects (E24 M3 T4a): Red's hero standing on a tile (after its walk) or Red's
 /// town anchored on one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -447,6 +491,16 @@ pub struct ObjectSpec {
     /// A Seer's Hut's or a Quest Guard's quest (E24 M3 T6a2b); none without one.
     #[serde(default)]
     pub quest: Option<QuestSpec>,
+    /// Its quest's last day, counted from 0 (E24 L9b); none without one.
+    #[serde(default)]
+    pub deadline: Option<u32>,
+    /// Its quest's three texts, our own words, Latin-1 (E24 L9b): the proposal, the progress text and
+    /// the completion's question; an empty one, or none given, the game's own.
+    #[serde(default)]
+    pub texts: Option<[String; 3]>,
+    /// A Seer's Hut's quest's reward (E24 L9b); none nothing.
+    #[serde(default)]
+    pub reward: Option<QuestReward>,
     /// A resource pile's amount (class 79; E24 M4 T2a1, design §5.3: gold in units, as the
     /// writer's `Pile`); none the game's draw.
     #[serde(default)]
@@ -1505,12 +1559,45 @@ impl Situation {
                 }),
         };
         let quests = self.quests(&map.objects, &objects, first)?;
+        let mut quest_texts = BTreeMap::new();
+        for (index, o) in (first..).zip(&self.objects) {
+            let said = o.deadline.is_some() || o.texts.is_some();
+            if o.quest.is_none() && (said || o.reward.is_some()) {
+                return Err(format!(
+                    "{} at {:?}: a deadline, texts or a reward without a quest",
+                    o.def, o.at
+                ));
+            }
+            if said {
+                let texts = QuestTexts {
+                    deadline: o.deadline,
+                    texts: o.texts.clone().unwrap_or_default(),
+                };
+                quest_texts.insert(index, texts);
+            }
+        }
         let extras = Extras {
             tiles: given.into_values().collect(),
             objects,
             quests,
+            quest_texts,
         };
         Ok((map, extras))
+    }
+
+    /// How the writer lays out the map [`Self::build`] gave with its `extras`: its own layout with
+    /// the Seer's Huts' rewards (E24 L9b).
+    #[must_use]
+    pub fn layout(&self, extras: &Extras) -> Layout {
+        // The quests' indices are the given objects' in their order.
+        let given = self.objects.iter().filter(|o| o.quest.is_some());
+        let rewards = (extras.quests.keys().zip(given))
+            .filter_map(|(&index, o)| Some((index, o.reward?.writer())))
+            .collect();
+        Layout {
+            rewards,
+            ..Layout::default()
+        }
     }
 
     /// The format the map is written in.

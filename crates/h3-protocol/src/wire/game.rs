@@ -1498,6 +1498,9 @@ pub enum OfferKind {
     Quest {
         /// The map's own completion text; none for the default one, which the client has.
         text: Option<String>,
+        /// What the reward's experience gives the visiting hero, its Learning counted (the
+        /// question's picture; HER-EXP-001); 0 for a reward without any.
+        experience: u32,
         /// A Seer's Hut's reward, a record of one part; none for a reward of nothing.
         reward: Option<Reward>,
         /// The price, by resource: a resources mission's amounts; none for another mission.

@@ -518,6 +518,7 @@ fn a_won_guarded_artifact_and_a_beaten_monsters_artifact_reach_the_hero() {
                 ..
             },
             guards: Some(GuardsSeen { creature, count_word }),
+            experience: 0,
         }) if creature == IMP && count_word == words.count_word(2)
     ));
     // E31 T6e4b1 (row 27): red's world keeps the stack its question names, at the middle count of

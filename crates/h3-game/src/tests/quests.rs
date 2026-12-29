@@ -10,6 +10,7 @@ use h3_adventure::{
     AdventureCommand, AdventureEvent, AdventureEventKind, Holds, Mission, ObjectSetup, OfferKind,
     QuestSetup, QuestText, RewardRecord, Viewers,
 };
+use h3_heroes::HeroReward;
 use proptest::prelude::*;
 
 use super::decisions::{
@@ -413,4 +414,30 @@ proptest! {
             }
         }
     }
+}
+
+// covers: ADV-QST-004, HER-EXP-001
+#[test]
+fn a_quest_s_question_tells_what_its_experience_gives_the_visiting_hero() {
+    let rules = rules();
+    let reward = |experience| RewardRecord {
+        hero: HeroReward {
+            experience,
+            ..HeroReward::default()
+        },
+        ..RewardRecord::default()
+    };
+    // No gold asked: the question at once, its picture's number with the hero's Learning.
+    let mut state = quest_at(&rules, "t:seer", 1, Some(reward(1000)));
+    play(&mut state, &rules, RED, move_hero(0, &[AT])).unwrap();
+    let told = match decision(&state, &rules, RED) {
+        Some(DecisionView::Offer { experience, .. }) => experience,
+        other => unreachable!("{other:?}"),
+    };
+    let details = state.hero(HERO).unwrap();
+    assert_eq!(
+        told,
+        h3_heroes::gained_experience(details, rules.core(), 1000)
+    );
+    assert!(told >= 1000);
 }

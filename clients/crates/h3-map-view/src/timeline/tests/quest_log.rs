@@ -127,6 +127,11 @@ fn space_s_visit_that_tells_nothing_lights_the_button_too() {
         ..Hosted::default()
     });
     let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    // On the shipwreck's entrance.
+    l.hero = Some(Hero {
+        at: Pos { x: 1, y: 0, z: 0 },
+        facing: Direction::South,
+    });
     let before = l.clone();
     l.run(1, &[Action::Visit]).unwrap();
     let asked = l.revisit_asked().unwrap();

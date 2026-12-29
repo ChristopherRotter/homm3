@@ -775,8 +775,12 @@ fn week_kind(week: WeekKind) -> Week {
 /// An open decision on the wire.
 fn decision_view(d: &DecisionView) -> Decision {
     match d {
-        DecisionView::Offer { offer: o, guards } => Decision::Offer {
-            offer: offer(o, guards.as_ref()),
+        DecisionView::Offer {
+            offer: o,
+            guards,
+            experience,
+        } => Decision::Offer {
+            offer: offer(o, guards.as_ref(), *experience),
         },
         DecisionView::LevelUp(LevelUpView {
             hero,
@@ -993,9 +997,10 @@ fn artifact_sales(sales: &[h3_game::ArtifactSaleOffer]) -> Vec<ArtifactSale> {
         .collect()
 }
 
-/// An offer on the wire, with the first stack of the guards its question names (E24 M8 T3b):
+/// An offer on the wire, with the first stack of the guards its question names (E24 M8 T3b) and
+/// what a quest's reward's `experience` gives the hero (v171):
 /// its own text, if the map gives one, is the session's to tell (`session::game::texts`).
-fn offer(o: &EngineOffer, guards: Option<&EngineGuardsSeen>) -> Offer {
+fn offer(o: &EngineOffer, guards: Option<&EngineGuardsSeen>, experience: u32) -> Offer {
     let EngineOffer {
         hero,
         object_type,
@@ -1045,6 +1050,7 @@ fn offer(o: &EngineOffer, guards: Option<&EngineGuardsSeen>) -> Offer {
             // The map's own text the session's (v171).
             EngineOfferKind::Quest { reward: r, price } => OfferKind::Quest {
                 text: None,
+                experience,
                 reward: r.as_deref().map(reward),
                 price: amounts(price),
             },

@@ -867,6 +867,10 @@ fn decision_back(d: &Decision) -> DecisionView {
                 }),
                 _ => None,
             },
+            experience: match &offer.kind {
+                OfferKind::Quest { experience, .. } => *experience,
+                _ => 0,
+            },
             offer: h3_adventure::Offer {
                 hero: HeroId::new(offer.hero),
                 object_type: Handle::from_raw(offer.object_type),
@@ -904,6 +908,7 @@ fn decision_back(d: &Decision) -> DecisionView {
                     // Its map's own text the session's alone (v171).
                     OfferKind::Quest {
                         text: _,
+                        experience: _,
                         reward,
                         price,
                     } => EngineOfferKind::Quest {
@@ -1787,6 +1792,10 @@ fn every_decision() -> Vec<DecisionView> {
     let mut out: Vec<DecisionView> = offers
         .into_iter()
         .map(|kind| DecisionView::Offer {
+            experience: match &kind {
+                EngineOfferKind::Quest { reward, .. } if reward.is_some() => 525,
+                _ => 0,
+            },
             offer: h3_adventure::Offer {
                 hero,
                 object_type,
@@ -1808,6 +1817,7 @@ fn every_decision() -> Vec<DecisionView> {
             creature: Handle::from_raw(9),
             count_word: 2,
         }),
+        experience: 0,
     });
     let primaries = [
         EnginePrimary::Attack,
