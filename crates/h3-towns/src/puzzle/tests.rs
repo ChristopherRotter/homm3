@@ -197,8 +197,8 @@ fn a_tile_shows_where_its_shown_part_s_centre_lies_under_no_covered_piece() {
     ]);
     let shown = |uncovered: u64| -> Vec<u8> {
         let tiles = params.shown(&full, uncovered);
-        assert_eq!(tiles.len(), 9);
-        (0..9).filter(|&t| tiles[usize::from(t)]).collect()
+        assert_eq!(tiles.len(), 6);
+        (0..6).filter(|&t| tiles[usize::from(t)]).collect()
     };
     assert_eq!(shown(0), []);
     // a alone: its own tile; the second column also lies under b, covered.

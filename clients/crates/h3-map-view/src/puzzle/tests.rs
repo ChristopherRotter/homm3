@@ -208,11 +208,12 @@ fn what_stands_at_the_view_s_edge_is_ordered_by_its_cells_beyond_it_too() {
     let bodies: Vec<&str> = first
         .filter_map(|d| match d {
             Draw::Piece {
-                def, x: 0, y: 8, ..
-            } if def != "edg.def" => Some(def.as_str()),
+                def,
+                pass: Pass::Body,
+                ..
+            } => Some(def.as_str()),
             _ => None,
         })
-        .filter(|def| ["high.def", "low.def"].contains(def))
         .collect();
     assert_eq!(bodies, ["low.def", "high.def"]);
 }
