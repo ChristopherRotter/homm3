@@ -269,13 +269,6 @@ epic   = "E16"
 # reason = "A right press's popup over a map behind what its server told tells the map as the screen shows it (E24 L3, design-last section 9.32: the seat's view before the first message not shown), but what it asks the engine is the game's now: whether the ground can be dug, a mine's or a bank's guards' kinds (`GameQuery::Tile`) and what Visions tell of a monster (`GameQuery::Monster`). For the moment between the message that takes a mine and the map that shows it, its popup names its old owner and no guards. Lifted when the two queries answer for an earlier message of the seat's, or the client drops the walk behind (the host keeps one state)"
 # epic   = "E24"
 
-# MCL-STUB-184, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-184` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-184"
-# where  = "clients/crates/h3-map-view/src/timeline/enter.rs"
-# reason = "Two keys of the map do nothing (E24 L11, design-last section 9.111; `adventure_key_down` 0x408C40): L (scan code 38, 0x4093C9) and N (49, 0x409359), a question each before a game loaded or begun anew, both refused in a multiplayer game. What they lead to is the system options' Load and Restart (E27). Lifted with those asked from the map's keys"
-# epic   = "E24"
-
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # Closed 2026-12-23: what is left of M7 (the epic's "The last task", `map-client-sub1`'s); no new number.
 

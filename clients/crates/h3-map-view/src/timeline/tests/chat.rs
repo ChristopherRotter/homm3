@@ -6,7 +6,7 @@ use super::seats::{CHATS, recorded_samples, samples, seated};
 use super::*;
 
 use crate::clock::{ChatLine, Line, Linked, Said};
-use crate::timeline::screens::Shortcut;
+use crate::timeline::screens::{Leave, Shortcut};
 
 /// The test rules with the ping's word (the tables' catalogue holds no original text).
 fn chat_rules() -> Rules {
@@ -71,11 +71,13 @@ fn the_chat_edit_takes_every_key_while_it_is_open() {
     typing.run(4, &[Action::Save]).unwrap();
     assert_eq!(edited(&typing), Some(("e 12xvs".into(), 7)));
     assert!(typing.dialog_asked().is_none());
-    // P, I and D (E24 L8) alike.
+    // P, I and D (E24 L8), N and L (E24 L11) alike.
     for (t, key, typed) in [
         (5, Shortcut::Puzzle, "e 12xvsp"),
         (6, Shortcut::Scenario, "e 12xvspi"),
         (7, Shortcut::Dig, "e 12xvspid"),
+        (8, Shortcut::Leave(Leave::New), "e 12xvspidn"),
+        (9, Shortcut::Leave(Leave::Load), "e 12xvspidnl"),
     ] {
         typing.run(t, &[Action::Shortcut(key)]).unwrap();
         assert_eq!(edited(&typing).map(|e| e.0), Some(typed.into()));

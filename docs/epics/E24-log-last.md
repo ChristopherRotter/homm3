@@ -724,7 +724,8 @@ MCL-Q49, another builder's.)
   `gate-arrows` and `key-enter-hero` against play's frames (`h3play.py against`); (2) `enter.window.txt` and
   `ally-events.window.txt` played (the second not yet played as it stands now: the lines it expects are reckoned, not
   seen); (3) the drag measured anew; (4) a walk on a road with `road_step_sounds` heard in play's cues.
-- **Open:** `MCL-STUB-184` (the map's keys L and N). For the epic: a kept window game that presses Enter where no box is
+- **After the join:** the map's keys N and L (`MCL-STUB-184` lifted, §9.111), read in the code, no recording.
+- **For the epic:** a kept window game that presses Enter where no box is
   open now opens the hero's or the town's screen, as the original.
 
 ## L12 — Records, and what was never recorded

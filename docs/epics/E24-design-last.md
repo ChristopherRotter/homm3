@@ -1458,8 +1458,12 @@ town's screen and back to the map, the button: the towns' page where it was left
   (`next_town_find` 0x4BAB40: the first with none selected, else the one after it, round to the first; an
   ally's, in no list of the player's, nothing), with what a click on its slot does: Move Hero disabled, a
   shown path cleared, `town_select`. `Loop::next_town`, the key table's `next-town`; on another player's turn
-  the viewer's own, as Next Hero. The keys the function takes and ours lacks (L, N: a game
-  loaded, a new one) are `MCL-STUB-184`; P, I and D came with L8.
+  the viewer's own, as Next Hero. P, I and D came with L8.
+- **N and L, read and built** (scan codes 49, 0x409359, and 38, 0x4093C9; `MCL-STUB-184` lifted): in a multiplayer game
+  (`game_is_multiplayer` 0x4CEC90: a network game or a hot seat) nothing, whosever turn it is else; a question of
+  style 2 (GENRLTXT 68, the same as Restart's, and 69), whose OK sets `screen_request` 0x6976D8 to 101 or 102 and ends
+  play: New Game's menu, Load Game's. `Loop::ask_leave`, `Loop::left_for`, `End::NewGame` beside `End::Load`; the key
+  table's `new-game` and `load-game`.
 - **Sounds:** the terrain's music and the surroundings at the choice, as every choice of a hero or town; the
   screens' own.
 
