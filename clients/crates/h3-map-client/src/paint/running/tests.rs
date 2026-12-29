@@ -274,7 +274,7 @@ fn a_hero_found_in_the_fog_he_went_into_is_the_one_who_walks_on() {
         { at = [32, 32], faction = 0, owner = 1, buildings = \"fort\" }]\nview = [0, 0, 0]\n";
     let script = "0 end-turn\n1 move 1 15,12,0 16,12,0\n1 end-turn\n0 to 0 13,12,0\n0 end-turn\n\
         1 to 1 16,9,0\n1 end-turn\n0 end-turn\n1 to 1 19,9,0\n1 end-turn\n0 to 0 16,10,0\n0 end-turn\n\
-        1 to 1 26,9,0\n1 end-turn\n0 to 0 20,10,0\n0 end-turn\n1 to 1 22,9,0\n1 end-turn\n0 end-turn\n";
+        1 to 1 24,9,0\n1 end-turn\n0 to 0 17,10,0\n0 end-turn\n1 to 1 21,9,0\n1 end-turn\n0 end-turn\n";
     shown_as_told("running-found", (map, script), &[0, 1]);
 }
 
