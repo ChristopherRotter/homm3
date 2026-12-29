@@ -75,7 +75,7 @@ const WAIT_MS: u32 = 250;
 const POLL_MS: u32 = 10;
 
 /// How far past the map's change shown the run looks for the next before it waits for input only.
-const LOOK_AHEAD_MS: u32 = 600_000;
+pub(crate) const LOOK_AHEAD_MS: u32 = 600_000;
 
 /// The system options' settings (E27 design §4.5: the registry's values the dialog shows and
 /// sets, `settings_names` 0x63FF74), as the host holds them (*provisional*: M5 T2b keeps them in
@@ -375,6 +375,12 @@ pub trait Dialog {
     /// faction's at each load), played as the map's `play_music` (`Cue::Music`). None by default.
     fn music(&mut self) -> Option<String> {
         None
+    }
+
+    /// The cues of a map of its own shown over the map (E24 L8: the others' turns shown again),
+    /// taken; none of another dialog.
+    fn cues(&mut self) -> Vec<Cue> {
+        Vec::new()
     }
 
     /// The volumes' settings as it has them now, the music's and the effects' (0 to 9; E24 M8,
@@ -720,6 +726,7 @@ pub(crate) fn cues(dialog: &mut dyn Dialog) -> Vec<Cue> {
     (dialog.ended().into_iter().map(Cue::EffectEnd))
         .chain(sounds.into_iter().map(Cue::effect))
         .chain(dialog.music().map(Cue::Music))
+        .chain(dialog.cues())
         .collect()
 }
 

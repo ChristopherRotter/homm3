@@ -30,6 +30,7 @@ use h3_map::writer::ObjectTemplate;
 use h3_map_view::art::{CELLS, Layer, MapArt, TemplateArt};
 use h3_map_view::check::{self, DefSummary};
 use h3_map_view::layout::{AdventureLayout, GEM_FRAMES};
+use h3_map_view::live::Live;
 use h3_map_view::objects::{self, Shape};
 use h3_map_view::tables::{FACTIONS, Tables};
 use h3_map_view::{panels, status};
@@ -353,6 +354,9 @@ fn gate(options: &Options) -> Result<usize, String> {
         priority: t.priority,
     }));
     entrances_outside(&visits, &shapes, &mut problems);
+    if let Some(dir) = options.maps.as_deref().filter(|dir| dir.is_dir()) {
+        orders_by_unseen(dir, &shapes, &tables)?;
+    }
     owners_and_towns(&archives, &tables, &pictures, &mut problems)?;
     crate::sounds::check(&options.install, &tables, &mut problems)?;
 
@@ -662,6 +666,82 @@ fn entrances_outside(
          .msk: {outside} of {}",
         templates.len()
     );
+}
+
+/// Where an object that draws nothing on a tile decides, on the shipped maps, how two others'
+/// bodies lie over one another there (E24 L8, MCL-Q558; `DrawLists::without`): a view that sees the
+/// tile and none of the object's own cells is not told of it, and orders the two without it.
+/// Counted and listed, no problem.
+fn orders_by_unseen(
+    dir: &Path,
+    shapes: &BTreeMap<String, Shape>,
+    tables: &Tables,
+) -> Result<(), String> {
+    let mut known = objects::Shapes::default();
+    for (def, shape) in shapes {
+        known.insert(def, *shape);
+    }
+    let mut paths: Vec<PathBuf> = fs::read_dir(dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("h3m")))
+        .collect();
+    paths.sort();
+    let (mut looked, mut maps, mut found) = (0_usize, 0_usize, Vec::new());
+    for path in &paths {
+        let file = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let Some(art) = (h3_map::read(&file, &Limits::default()).ok())
+            .and_then(|raw| MapArt::from_raw(&raw).ok())
+        else {
+            continue;
+        };
+        maps += 1;
+        let live = Live::at_start(None, &art, 0, &tables.map.towns);
+        let side = i32::try_from(art.size).unwrap_or(0);
+        let mask = |e: &objects::Entry| {
+            let template = objects::template(&art, e.object)?;
+            let shape = known.get(&template.def)?;
+            let (body, shadow) = (shape.body(e.dx, e.dy), shape.shadow(e.dx, e.dy));
+            Some((body, shadow, template.flat()))
+        };
+        for z in 0..art.levels {
+            let lists = objects::DrawLists::build(&art, &live, &known, z)
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+            for (x, y) in (0..side).flat_map(|y| (0..side).map(move |x| (x, y))) {
+                let list = lists.at(x, y);
+                for unseen in list.iter().filter(|e| {
+                    list.len() > 2 && mask(e).is_some_and(|(body, shadow, _)| !body && !shadow)
+                }) {
+                    looked += 1;
+                    let without = lists.without(x, y, unseen.object);
+                    let bodies = |list: &[objects::Entry], flat: bool| {
+                        let drawn =
+                            |e: &&objects::Entry| mask(e).is_some_and(|m| m.0 && m.2 == flat);
+                        (list.iter().filter(drawn).map(|e| e.object)).collect::<Vec<_>>()
+                    };
+                    if [false, true]
+                        .iter()
+                        .any(|&flat| bodies(list, flat) != bodies(&without, flat))
+                    {
+                        let map = path.file_name().unwrap_or_default().to_string_lossy();
+                        found.push(format!(
+                            "{map}: ({x}, {y}, {z}) by object {}",
+                            unseen.object
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    println!(
+        "\nthe order of two bodies on a tile by an object that draws nothing there: {} of the \
+         {looked} such entries among two others or more on {maps} maps",
+        found.len()
+    );
+    for place in &found {
+        println!("  {place}");
+    }
+    Ok(())
 }
 
 /// The objects' pictures (E24 M1 T4b): every template's DEF of `Objects.txt` and of the shipped

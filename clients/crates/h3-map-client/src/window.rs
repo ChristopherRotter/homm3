@@ -121,7 +121,7 @@ use h3_battle_client::writes;
 pub(crate) mod before;
 mod front;
 pub(crate) mod opened;
-mod options;
+pub(crate) mod options;
 pub(crate) mod talk;
 mod ways;
 use talk::Talk;
@@ -840,6 +840,12 @@ pub(crate) trait Session {
     /// The session's.
     fn dig(&mut self, _now: u64, _hero: u16) -> Result<Result<Vec<GameEvent>, Undug>, String> {
         Ok(Err(Undug::Other("no host".to_owned())))
+    }
+    /// What the viewer was told of the others' last turns before its own that runs, as a record from
+    /// its last turn's end to its own turn's start (E24 L8, `crate::others_play`), for a view that
+    /// begins inside its own turn: a loaded game's, a seat's taken again. None else.
+    fn others(&self) -> Option<(GameRecord, Live)> {
+        None
     }
     /// Whether the host has the scenario information (E24 L8, `crate::dialogs::Dialogs::scenario`).
     fn informs(&self) -> bool {
@@ -2590,6 +2596,14 @@ pub(crate) fn reported(
         });
         // The host's system options (E24 M8 T10, design-m8 §8.60).
         options::begin(&mut start, session.as_deref().and_then(Session::settings));
+    }
+    // The others' last turns from before a view that begins inside its own turn (E24 L8).
+    let mut others = None;
+    if let Some(s) = session.as_deref().filter(|_| start.turns.is_empty())
+        && let Some(record) = s.others()
+    {
+        others = others_play::Kept::of(&assets, record, s.rules())?;
+        hosted(&mut start).screens.replays = others.is_some();
     }
     // A decision the game holds open for the viewer: its box at the view's start (E24 M8 T10,
     // design-m8 §8.57), or closed as before the view where none can be laid out.
@@ -5056,6 +5070,12 @@ pub(crate) fn reported(
                 let opened = match asked.screen {
                     Screen::Options(enabled) => Some(fixed.options(&mut *s, enabled, hovered)),
                     Screen::Scenario => Some(s.scenario(host_ms(win)).map(Opened::Scenario)),
+                    Screen::Replay => Some(match &mut others {
+                        Some(kept) => {
+                            (kept.open(&mut *s, &rules, host_ms(win))).map(Opened::Others)
+                        }
+                        None => Err("the host has none".to_owned()),
+                    }),
                     Screen::Puzzle => match s.puzzle()? {
                         None => None,
                         Some(None) => Some(Err("the session tells none".to_owned())),
@@ -5150,6 +5170,7 @@ pub(crate) fn reported(
                             Screen::Options(_) => Shut::Options(None),
                             Screen::Puzzle => Shut::Puzzle,
                             Screen::Scenario => Shut::Scenario,
+                            Screen::Replay => Shut::Replay,
                         }
                     }
                 };

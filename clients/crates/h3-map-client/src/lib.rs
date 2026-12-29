@@ -66,6 +66,7 @@ mod market_play;
 pub mod meeting;
 mod meeting_play;
 mod options_play;
+mod others_play;
 mod page_turn;
 mod paint;
 pub mod play;

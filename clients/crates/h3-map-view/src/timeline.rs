@@ -3938,7 +3938,9 @@ impl Loop {
         l.waiting.extend(opened);
         // A record that starts in another player's turn (E24 M4 T6, the reviewer's R1-1): its
         // first turn played at once, as after End Turn.
-        if start.turns.first().is_some_and(|n| n.first) {
+        if start.host.as_ref().is_some_and(|h| h.again) {
+            l.again_alone()?;
+        } else if start.turns.first().is_some_and(|n| n.first) {
             l.turn_proceed(0)?;
         }
         Ok(l)

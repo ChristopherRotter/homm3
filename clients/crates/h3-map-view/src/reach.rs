@@ -246,6 +246,10 @@ pub struct Hosted {
     /// input). Not taken, the input waits through another's turn for the next human's start, as
     /// a single machine's computer turn (before).
     pub others: bool,
+    /// The loop shows the others' turns it was told of again from its start on, and nothing else
+    /// (E24 L8, `timeline::Loop::again_alone`): Replay Opponent Turn over a view that began after
+    /// them.
+    pub again: bool,
     /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
     /// none is asked again. Since E24 M7 T3a the town screens too.
     pub closed: Vec<u32>,

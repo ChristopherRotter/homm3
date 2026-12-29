@@ -253,6 +253,10 @@ impl Dialog for Over<'_> {
         self.under.music()
     }
 
+    fn cues(&mut self) -> Vec<Cue> {
+        self.under.cues()
+    }
+
     fn volumes(&self) -> Option<(u8, u8)> {
         self.under.volumes()
     }

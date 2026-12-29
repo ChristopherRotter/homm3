@@ -371,7 +371,7 @@ fn a_client_reads_the_tree_and_refuses_a_malformed_one() {
 
 /// The rules, the setup and the seed of the golden replay `builds-events-s1`: red's town events
 /// fire on day 1, inside the build.
-fn builds() -> (GameRuleset, h3_game::GameSetup, u64) {
+fn builds() -> (GameRuleset, GameSetup, u64) {
     let (rules, setup, replay) = one("builds-events-s1");
     (rules, setup, replay.seed)
 }

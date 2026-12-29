@@ -217,19 +217,37 @@ impl Loop {
     /// week's start brought (MCL-Q556: the original counts what the viewer never saw too).
     pub(super) fn replayable(&self) -> bool {
         let kept = self.screens.others.as_ref();
-        kept.is_some_and(|kept| {
-            self.others_from(kept.from).iter().any(|n| {
-                !(n.walks.is_empty()
-                    && n.heroes.is_empty()
-                    && n.taken.is_empty()
-                    && n.flags.is_empty()
-                    && n.lost.is_empty()
-                    && n.gone.is_empty()
-                    && n.boats.is_empty()
-                    && n.told.explored.is_empty()
-                    && n.told.hidden.is_empty())
-            })
+        kept.is_some_and(|kept| Self::told_of_the_map(self.others_from(kept.from)))
+    }
+
+    /// Whether the others' turns `turns` begins with told the viewer something of the map: what
+    /// Replay Opponent Turn can show of them.
+    #[must_use]
+    pub fn told_of_the_map(turns: &[NextTurn]) -> bool {
+        let others = |n: &&NextTurn| matches!(n.turn.status, Status::Turn(_));
+        turns.iter().take_while(others).any(|n| {
+            !(n.walks.is_empty()
+                && n.heroes.is_empty()
+                && n.taken.is_empty()
+                && n.flags.is_empty()
+                && n.lost.is_empty()
+                && n.gone.is_empty()
+                && n.boats.is_empty()
+                && n.told.explored.is_empty()
+                && n.told.hidden.is_empty())
         })
+    }
+
+    /// A loop of the others' last turns alone ([`crate::reach::Hosted::again`]: the turns a view
+    /// that begins inside its own turn never had, a loaded game's): they are shown again from its
+    /// start on, as Replay Opponent Turn shows a view's own; over once nothing is
+    /// [`Drawn::replaying`](super::Drawn).
+    pub(super) fn again_alone(&mut self) -> Result<(), Unplayable> {
+        self.screens.others = Some(Box::new(Kept {
+            from: self.next_turn,
+            before: Arc::new(self.ground()),
+        }));
+        self.replay_open(0)
     }
 
     /// Replay Opponent Turn (`turn_records_replay` 0x49D7A0; E24 L8, design-last §9.84): the map put
@@ -280,6 +298,12 @@ impl Loop {
         (self.hero, self.index, self.selected_id) = (back.hero, back.index, back.id);
         self.player = back.player;
         self.blackout = back.blackout;
+        self.turn_again(t);
+    }
+
+    /// The viewer's turn shown as it stood after the others' turns shown again, what the adventure
+    /// options opened over ended.
+    pub(super) fn turn_again(&mut self, t: u32) {
         match self.kingdom.selected {
             Selected::Hero(_) => self.reselect(t),
             Selected::Town(i) if let Some(Some(chosen)) = self.chosen.towns.get(i).cloned() => {

@@ -1255,6 +1255,73 @@ fn a_journal_that_is_not_its_rerun_restores_nothing() {
 }
 
 #[test]
+fn a_restore_tells_the_last_commands_as_they_were_played() {
+    // E24 L8: from an entry on, every player is told what each command told it, after the game as
+    // it stood before that entry: its frames folded are its view, however far back they begin.
+    let (rules, setup) = duel();
+    let (session, entries) = journaled(rules, &setup, 6);
+    let built = || {
+        let prepared =
+            GameSession::prepare(rules, &setup, 3, manifest(rules, MAP), options(1), false);
+        prepared.unwrap()
+    };
+    let mut lengths = Vec::new();
+    for since in [0, 5, entries.len(), usize::MAX] {
+        let mut out = Vec::new();
+        let back = built().restored_since(&entries, since, &mut out).unwrap();
+        assert_eq!(back.state().state_hash(), session.state().state_hash());
+        assert_eq!(*back.journal(), *session.journal());
+        for player in [0, 1].map(PlayerId::new) {
+            let mut view = None;
+            let mut told = 0;
+            for frame in out.iter().filter(|frame| frame.to == player) {
+                match codec::decode_server(frame.frame.as_bytes(), usize::MAX).unwrap() {
+                    ServerMessage::GameSnapshot { observation, .. } => view = Some(observation),
+                    ServerMessage::GameEvents { events, .. } => {
+                        told += 1;
+                        for event in &events {
+                            view.as_mut().unwrap().fold(event);
+                        }
+                    }
+                    ServerMessage::GameReveal { reveal, .. } => {
+                        view.as_mut().unwrap().reveal(&reveal);
+                    }
+                    ServerMessage::GameDecision { decision, .. } => {
+                        view.as_mut().unwrap().decision_told(decision.as_ref());
+                    }
+                    ServerMessage::GameFacts { facts, .. } => {
+                        view.as_mut().unwrap().facts_told(&facts);
+                    }
+                    ServerMessage::GameArmies { armies, .. } => {
+                        view.as_mut().unwrap().armies_told(&armies);
+                    }
+                    ServerMessage::GameDetails { details, .. } => {
+                        view.as_mut().unwrap().details_told(&details);
+                    }
+                    ServerMessage::GameQuests { quests, .. } => {
+                        view.as_mut().unwrap().quests_told(&quests);
+                    }
+                    _ => {}
+                }
+            }
+            let now = observe(back.state(), rules, Viewer::Player(player));
+            assert_eq!(view, Some(now), "since {since}, player {}", player.index());
+            lengths.push(told);
+        }
+    }
+    // Every command; those from the fifth entry on (a checkpoint after each command); none.
+    assert_eq!(lengths, [6, 6, 3, 3, 0, 0, 0, 0]);
+    // What the engine refuses is refused at its place, told or not.
+    let mut wrong = entries.clone();
+    wrong[6] = wrong[8].clone();
+    let refused = built().restored_since(&wrong, 2, &mut Vec::new()).err();
+    assert!(
+        matches!(refused, Some(GameRestoreError::Rejected { at: 6, .. })),
+        "{refused:?}"
+    );
+}
+
+#[test]
 fn a_journal_cut_short_is_completed() {
     let (rules, setup) = duel();
     let (session, entries) = journaled(rules, &setup, 4);

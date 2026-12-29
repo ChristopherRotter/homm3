@@ -953,8 +953,31 @@ impl<'r> GameSession<'r> {
         entries: &[GameEntry],
         out: &mut Vec<GameOutbound>,
     ) -> Result<Self, GameRestoreError> {
-        self.rerun(entries)?;
+        self.rerun(entries, None)?;
         self.open(out);
+        Ok(self)
+    }
+
+    /// [`Self::restored`], every player told the game as it stood before the entry `since` and
+    /// from there on what each command told it as it was played (E24 L8): so that its record holds
+    /// the others' last turns, as the original's save does (`turn_records_write` 0x49DC60 writes
+    /// the turn records with every save, `turn_records_read` 0x49DAC0 reads them back). A `since`
+    /// past the entries tells the game as it stands alone. No `GameAccepted`: the commands are
+    /// nobody's of now.
+    ///
+    /// # Errors
+    ///
+    /// As [`GameSession::restore`].
+    pub fn restored_since(
+        mut self,
+        entries: &[GameEntry],
+        since: usize,
+        out: &mut Vec<GameOutbound>,
+    ) -> Result<Self, GameRestoreError> {
+        if since >= entries.len() {
+            return self.restored(entries, out);
+        }
+        self.rerun(entries, Some((since, out)))?;
         Ok(self)
     }
 
@@ -1009,7 +1032,7 @@ impl<'r> GameSession<'r> {
     ///
     /// As [`GameSession::reopen`].
     pub fn reopened(mut self, entries: &[GameEntry]) -> Result<Self, GameRestoreError> {
-        self.rerun(entries)?;
+        self.rerun(entries, None)?;
         if self.started {
             self.open(&mut Vec::new());
         }
@@ -1047,9 +1070,19 @@ impl<'r> GameSession<'r> {
 
     /// Re-runs a journal's `entries` (E16 M5 T5b, T8b): the seats taken, the start
     /// and the commands through the engine, each as its actor's or its seat's. The re-run makes
-    /// its own entries, which the journal must begin; those left undrained are what it lacks.
-    fn rerun(&mut self, entries: &[GameEntry]) -> Result<(), GameRestoreError> {
+    /// its own entries, which the journal must begin; those left undrained are what it lacks. With
+    /// `told` an entry's place and where to tell (E24 L8, [`Self::restored_since`]): the game told
+    /// as it stands before that entry, and each command from there on as it is run.
+    fn rerun(
+        &mut self,
+        entries: &[GameEntry],
+        mut told: Option<(usize, &mut Vec<GameOutbound>)>,
+    ) -> Result<(), GameRestoreError> {
         for (at, entry) in entries.iter().enumerate() {
+            let mut out = (told.as_mut()).filter(|(since, _)| *since <= at);
+            for (_, out) in out.iter_mut().filter(|(since, _)| *since == at) {
+                self.open(out);
+            }
             let (origin, command) = match entry {
                 GameEntry::Command(actor, command) => (Origin::Host(*actor), command),
                 GameEntry::Numbered(player, seq, command) => (Origin::Seat(*player, *seq), command),
@@ -1122,8 +1155,11 @@ impl<'r> GameSession<'r> {
                 // The re-run's own follows its command; the two are compared below.
                 GameEntry::Checkpoint(_) => continue,
             };
-            self.execute(origin, command.clone(), &mut NoopSink)
-                .map_err(|error| GameRestoreError::Rejected { at, error })?;
+            match out {
+                Some((_, out)) => self.run(origin, command.clone(), out),
+                None => self.execute(origin, command.clone(), &mut NoopSink),
+            }
+            .map_err(|error| GameRestoreError::Rejected { at, error })?;
         }
         if !self.entries.starts_with(entries) {
             let same = entries.iter().zip(&self.entries);
@@ -2256,13 +2292,24 @@ impl<'r> GameSession<'r> {
         (actor, command): (Actor, h3_game::GameCommand),
         out: &mut Vec<GameOutbound>,
     ) -> bool {
+        self.run(Origin::Host(actor), command, out).is_ok()
+    }
+
+    /// `origin`'s `command` applied and told; the engine's refusal of it.
+    fn run(
+        &mut self,
+        origin: Origin,
+        command: h3_game::GameCommand,
+        out: &mut Vec<GameOutbound>,
+    ) -> Result<(), GameCommandError> {
         let mut told = Told {
             rules: self.rules,
             events: Vec::new(),
             ended: Vec::new(),
         };
-        let applied = self.execute(Origin::Host(actor), command, &mut told);
-        applied.map(|()| self.tell(told, out)).is_ok()
+        self.execute(origin, command, &mut told)?;
+        self.tell(told, out);
+        Ok(())
     }
 
     /// Journals each colour's computer's memory the computer player was asked with since it was

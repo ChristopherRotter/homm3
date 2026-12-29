@@ -15,7 +15,7 @@ use h3_ui::message::MessageBox;
 use h3_ui::text::{Args, Catalogue};
 
 use crate::dialogs::Attended;
-use crate::{options_play, puzzle_play};
+use crate::{options_play, others_play, puzzle_play};
 
 /// The Grail's number among the artifacts (0x40F03B).
 const GRAIL: u16 = 2;
@@ -25,6 +25,7 @@ pub(crate) enum Opened<'s, 'a> {
     Options(options_play::Hosted<'s, 'a>),
     Puzzle(puzzle_play::Hosted<'s, 'a>),
     Scenario(Box<dyn Attended + 's>),
+    Others(others_play::Hosted<'s, 'a>),
 }
 
 impl Opened<'_, '_> {
@@ -34,6 +35,7 @@ impl Opened<'_, '_> {
             Self::Options(dialog) => dialog,
             Self::Puzzle(dialog) => dialog,
             Self::Scenario(dialog) => dialog.as_mut(),
+            Self::Others(dialog) => dialog,
         }
     }
 
@@ -43,6 +45,7 @@ impl Opened<'_, '_> {
             Self::Options(dialog) => Shut::Options(dialog.chosen()),
             Self::Puzzle(_) => Shut::Puzzle,
             Self::Scenario(_) => Shut::Scenario,
+            Self::Others(_) => Shut::Replay,
         }
     }
 
@@ -52,6 +55,7 @@ impl Opened<'_, '_> {
             Self::Options(_) => "adventure options",
             Self::Puzzle(_) => "puzzle map",
             Self::Scenario(_) => "scenario information",
+            Self::Others(_) => "others' last turns",
         }
     }
 }
