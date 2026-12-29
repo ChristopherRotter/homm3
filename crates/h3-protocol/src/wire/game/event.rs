@@ -875,6 +875,23 @@ pub enum QuestText {
         /// deadline.
         variant: u8,
     },
+    /// The hero brings all it asks and the engine's own rule refuses it (MCL-Q567 (b); v172); the
+    /// client's own words, the original has none.
+    Refused {
+        /// Which rule.
+        why: QuestRefusal,
+    },
+}
+
+/// Why the engine refuses a quest whose mission its visitor meets
+/// (`h3_adventure::QuestRefusal`; v172).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum QuestRefusal {
+    /// The take would leave the hero without a creature.
+    LastCreature,
+    /// The hero cannot be given the reward (the log tells it: an artifact, a secondary skill or a
+    /// spell).
+    Reward,
 }
 
 /// A change of a hero's details (`h3_heroes::HeroChange`).

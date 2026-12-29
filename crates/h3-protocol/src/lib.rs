@@ -861,8 +861,9 @@ pub mod wire;
 ///   shows them (MCL-Q62 (a)): `AdventureEvent::QuestShown`'s `text`, the proposal or the progress,
 ///   and `OfferKind::Quest`'s, the completion, with the experience its reward gives that hero
 ///   (`experience`); what of the mission's list the hero does not bring
-///   (`wire::game::QuestText::Progress`'s `missing`), an expired guard's variant (`Expired`'s); a
-///   visited Seer's Hut's seer in the view's `known` (`wire::game::Known::Seer`, `KnownPart::Seer`;
+///   (`wire::game::QuestText::Progress`'s `missing`), which of the engine's own rules refuses one whose
+///   mission the hero brings (`QuestText::Refused`'s `why`, `wire::game::QuestRefusal`; MCL-Q567 (b)),
+///   an expired guard's variant (`Expired`'s); a visited Seer's Hut's seer in the view's `known` (`wire::game::Known::Seer`, `KnownPart::Seer`;
 ///   ADV-QST-014, ADV-VIS-006).
 pub const PROTOCOL_VERSION: u32 = 172;
 
