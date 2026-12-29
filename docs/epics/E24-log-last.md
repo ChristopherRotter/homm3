@@ -397,7 +397,12 @@ view with cells that draw nothing is not told, so that it cannot shape the order
   screen's garrison hero's with it.
 - **The user's answers built** (MCL-Q573 to Q575, Q578, Q579: (b)): the window goes by its host's one profile, play's the
   fixed one; `play_shows_the_kingdom_without_the_original_s_slips` and the model's tests of both.
-- **Checks:** @CHECKS@
+- **Checks:** `ci-run clients` 52527903118 green on fc090e499 (the merge of b58113fef and the scripted games' pins; coverage
+  of the pure crates 100 %); `ci-run engine` 52518697802 on 84a56de0d, the same engine: every step but `bench-check`, whose
+  one drop (`month-start-xl-144`, -2.43 %) is the joined branch's own (its run 52517371043). Before that merge
+  `ci-run engine` 52486955074 green on 55270f33e. Locally, on the installation: play's tests of the overview and of the lost
+  town (8); `exe.py check`, `cited` and `sounds --check`; drawn again and the same: the overview's 155
+  shots and the hero screen's 187; `overview.window.txt`, 68 of 68 frames exact, every expected line met.
 
 ## L11 — Sounds and small ones
 
