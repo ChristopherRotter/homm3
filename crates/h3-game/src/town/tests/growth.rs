@@ -411,7 +411,11 @@ fn a_creature_s_week_is_drawn_from_the_towns_stream_told_and_grown() {
     assert!(kind == WeekKind::Creature(imp) || kind == WeekKind::Creature(gog));
     let events = to_day_told(&rules, &mut game, 8);
     assert_eq!(game.week(), kind);
-    let started = GameEvent::WeekStarted { week: 2, kind };
+    let started = GameEvent::WeekStarted {
+        week: 2,
+        kind,
+        name: None,
+    };
     let at = events.iter().position(|e| *e == started).unwrap();
     assert_eq!(events[at - 1], GameEvent::DayStarted { day: 8 });
     for viewer in [RED, BLUE] {
@@ -501,7 +505,8 @@ fn a_building_s_week_is_every_week_and_makes_the_month_its_creature_s_without_do
     assert_eq!(game.month(), imps);
     assert!(events.contains(&GameEvent::MonthStarted {
         month: 2,
-        kind: imps
+        kind: imps,
+        name: None,
     }));
     // Four weeks of 43 more at T0, no doubling; the imps' monsters on the map.
     assert_eq!(

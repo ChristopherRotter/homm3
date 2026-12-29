@@ -1,0 +1,58 @@
+# E24 L7 (docs/epics/E24-design-last.md §9.76; MCL-Q87 (b), MCL-Q39 (a)): a walk stopped by a click and by a key in
+# the hot seat's window, on `walk-stop.toml`'s map (write it with `h3-map-view situation map/games/walk-stop.toml
+# --out <m>.h3m`, gzip it), then `h3play.py run clients/map/games/walk-stop.window.txt --map <m>.gz --humans 0,1`.
+# Red's day 1: the pile's path shown, walked by its second click, the walk ended after its step by the right button
+# (which shows nothing), its path still there; M walks on and takes the pile from beside; eight tiles on, ended by
+# Space (the hero stays chosen, awake), M to the end. Blue's day 1: Red's walks in its sight shown again at its start,
+# each as one, not halting where Red stopped. Quit.
+#
+# A stop's step hangs on how fast the machine presses: the report's lines are looked at without it.
+
+wait 3
+key Return
+wait 3
+# the pile's path, eight tiles
+click 560 280
+wait 1.5
+shot path
+click 560 280
+# the walk's stop: the right button's press
+rclick 400 400
+wait 1.5
+shot stopped-press
+# M: on to the pile
+key m
+wait 3
+shot pile
+# eight tiles on from (12, 9)
+click 560 280
+wait 1.5
+click 560 280
+# its stop: Space
+key space
+wait 1.5
+shot stopped-space
+key m
+wait 3
+shot end
+# 0 end-turn
+key e
+wait 1.5
+key Return
+wait 3
+key Return
+# Red's walks shown again
+wait 1
+shot blue-early
+wait 7
+shot blue
+quit
+expect a walk of 8 tiles, 1 steps taken so far
+expect steps taken, stopped, its reply laid out in
+expect tiles, 1 steps taken so far
+expect steps taken, its reply laid out in
+expect a walk of 8 tiles, 1 steps taken so far
+expect steps taken, stopped, its reply laid out in
+expect tiles, 1 steps taken so far
+expect steps taken, its reply laid out in
+expect colour 1's view:

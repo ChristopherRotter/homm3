@@ -14,9 +14,13 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use h3_adventure::Mission;
 use h3_content::HeroTypeId;
-use h3_contracts::HeroId;
+use h3_contracts::{HeroId, PlayerId};
+use h3_heroes::HeroDetails;
 use h3_kernel::{CanonicalHash, StateHasher};
+
+use crate::GameState;
 
 /// A hero's look the map gives it (GAM-HER-006): its own name and portrait, each none for its
 /// hero type's own (the client's catalogue and portraits).
@@ -87,6 +91,23 @@ impl HeroLooks {
         self.types.is_empty() && self.heroes.is_empty()
     }
 
+    /// The hero a quest's `mission` names (a hero to defeat, or to be by its type), where the map
+    /// gives it a look of its own (ADV-QST-011, E24 L9: the original's texts name it by its
+    /// record's name, `quest_hero_text` 0x56E240 and `quest_be_hero_text` 0x572060, the map's own
+    /// where it has one); `heroes` the game's by id as built. No other hero is told: its type is
+    /// all its name needs.
+    #[must_use]
+    pub fn named(&self, heroes: &[HeroDetails], mission: &Mission) -> Option<HeroId> {
+        let hero = match mission {
+            Mission::DefeatHero(target) => *target,
+            Mission::Hero(hero_type) => (heroes.iter().zip(0..=u16::MAX))
+                .find(|(details, _)| details.hero_type == *hero_type)
+                .map(|(_, id)| HeroId::new(id)),
+            _ => None,
+        };
+        hero.filter(|hero| self.heroes.iter().any(|(own, _)| own == hero))
+    }
+
     /// The look of `hero`, of type `hero_type` (GAM-HER-006): its own over its type's, field by
     /// field (the original's body loaded over the disposed hero's record); the first entry of a
     /// type or hero counts.
@@ -125,4 +146,47 @@ impl CanonicalHash for HeroLooks {
             look.hash_into(h);
         }
     }
+}
+
+/// The biographies the map gives its heroes (GAM-HER-008; E24 L5): SoD's customised hero types' by
+/// type, each placed hero's and prisoner's own (its body's, AB and SoD) by hero id, as the original
+/// keeps them on its hero records (+0x3D9 whether the map gives one, +0x3DE its text). Map text no
+/// view tells: its owner is told a hero's when it asks ([`biography`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Biographies {
+    /// The customised types', in the map's order; a type's first entry counts.
+    pub types: Vec<(HeroTypeId, String)>,
+    /// Each hero's own its body gives, by hero id in id order.
+    pub heroes: Vec<(HeroId, String)>,
+}
+
+impl Biographies {
+    /// The biography the map gives `hero`, of type `hero_type` (GAM-HER-008): its own, else its
+    /// type's (the original's body loaded over the type's record); none: the map gives none.
+    #[must_use]
+    pub fn of(&self, hero: HeroId, hero_type: HeroTypeId) -> Option<&str> {
+        let own = self.heroes.iter().find(|(id, _)| *id == hero);
+        let own = own.map(|(_, text)| text.as_str());
+        own.or_else(|| {
+            let typed = self.types.iter().find(|(ty, _)| *ty == hero_type);
+            typed.map(|(_, text)| text.as_str())
+        })
+    }
+}
+
+/// The biography the map gives `player`'s hero `hero`, as the portrait of its hero screen shows it
+/// (GAM-HER-008; `hero_screen_proc` 0x4DD672 before every other text): of its own heroes on the map
+/// and in its towns' garrisons and of an ally's garrison hero whose screen a visit opens
+/// (TWN-VEW-009), as the book is told ([`GameState::book_spells`]). None, every failure alike,
+/// for any other hero and one the map gives no biography. At any time; it changes nothing.
+// rule: GAM-HER-008
+#[must_use]
+pub fn biography(state: &GameState, player: PlayerId, hero: HeroId) -> Option<&str> {
+    let adventure = state.adventure();
+    let held = adventure.town_heroes().iter().map(|(_, on)| on);
+    let on = (adventure.heroes().iter().chain(held))
+        .find(|on| on.id == hero && on.owner == player)
+        .or_else(|| crate::town::screen::shown_ally(state, player, hero))?;
+    let details = state.hero(on.id);
+    details.and_then(|details| state.biographies().of(hero, details.hero_type))
 }

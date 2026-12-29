@@ -118,6 +118,11 @@
 //!                                  # for column c, the rows past its last left out, at most the
 //!                                  # view's rows, no tile past its columns; absent, the tiles
 //!                                  # whose centre each rectangle holds
+//!   touches = [[0x3, 0x7, 0xE, 0x1C, 0x1C, 0x8], [0x1, 0x3, 0x3, 0x7, 0x6, 0x6, 0x4]]
+//!                                  # optional (E24 L8): as `covers`, the view's tiles with any
+//!                                  # drawn pixel of the piece on their shown part; absent, the
+//!                                  # tiles each rectangle meets. Not in the part's hash (the
+//!                                  # session's pictures' alone)
 //!   [[town.building]]              # every building of the faction, roles or not; at most 64
 //!   key = "town_hall"              # [a-z0-9_]+, unique within the record
 //!   name = "Town Hall"             # the name only (Q13)
@@ -347,6 +352,8 @@ struct PuzzleDto {
     pieces: Vec<[u16; 4]>,
     #[serde(default)]
     covers: Vec<Vec<u64>>,
+    #[serde(default)]
+    touches: Vec<Vec<u64>>,
 }
 
 #[derive(Deserialize, Clone, Copy)]
@@ -752,6 +759,7 @@ fn town(pack: &str, t: TownDto) -> Result<TownDef, TownPackError> {
                 })
                 .collect(),
             covers: t.puzzle.covers,
+            touches: t.puzzle.touches,
         },
         names: t.names,
     })

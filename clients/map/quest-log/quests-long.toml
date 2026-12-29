@@ -1,0 +1,28 @@
+# The quest log's long rows (E24 L9; set.toml): seven visited quests of two heroes of Red's whose lists are
+# wider than a row (285 pixels) but the first's, two Quest Guards' among them.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2 },
+    { at = [18, 10], class = 2 },
+    { at = [34, 34], owner = 1 },
+]
+objects = [
+    { def = "AVXseer0.def", at = [11, 9], quest = { level = 10 } },
+    { def = "AVXseer0.def", at = [12, 9], quest = { artifacts = [7, 8, 9, 10, 11, 12] } },
+    { def = "AVXseer0.def", at = [12, 10], quest = { creatures = [[13, 100], [27, 200], [41, 300], [55, 400]] } },
+    { def = "AVXseer0.def", at = [10, 9], quest = { resources = [10, 20, 30, 40, 50, 60, 70000] } },
+    { def = "AVXseer0.def", at = [19, 9], quest = { skills = [10, 11, 12, 13] } },
+    { def = "avxbor80.def", at = [9, 10], quest = { artifacts = [20, 21, 22, 23, 24, 25, 26] } },
+    { def = "avxbor80.def", at = [17, 9], quest = { creatures = [[69, 1], [83, 2]] } },
+]
+visits = [
+    { at = [11, 9], visited = true },
+    { at = [12, 9], visited = true },
+    { at = [12, 10], visited = true },
+    { at = [10, 9], visited = true },
+    { at = [19, 9], visited = true },
+    { at = [9, 10], visited = true },
+    { at = [17, 9], visited = true },
+]
+view = [0, 0, 0]

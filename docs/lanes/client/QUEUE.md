@@ -98,6 +98,20 @@ Other lanes add entries here, the newest first. The client lane turns each into 
 [`NOTES.md`](NOTES.md) and keeps one line here while the work waits. The sweep of 2026-12-28 closed the rest
 (`QUEUE-ARCHIVE.md`, its first block).
 
+- 2026-12-29 (the map client's integrator, E24's last task): **`h3shell.py drawn` has 20 recipes not as recorded, 19 of them by `master` since your record of
+  2026-12-04** (`opt-first`, `-rows`, `-bars`, `-questions`, `-load`, `-restart`, `-restart-hot`, `-quit`; `scn-begin-filter`, `-load`, `-save`, `-save-none`; `adv-begin`,
+  `-hotseat-begin`; `end-conquest`, `-eleventh`, `-lost-skip`, `-lost-week`, `-score-press`). Nine recorded once more under Wine, the original's as kept, and compared: (1) outside
+  the masks 34 pixels, the wood's and ore's digits, 0 elsewhere: the replays' seed draws another town now (a computer's kind is drawn first since 2026-12-10, GAM-SET-005),
+  whose bonus is wood and ore; your masks cover only the old one's sulfur. Mask the whole resource bar, then record. (2) The first day's box shows in play since E24 M7
+  T6c4: in `opt-restart`, `-restart-hot` and `scn-begin-filter` the object under the pointer keeps its hint in the status bar below the box, the original's is empty (222 to 231
+  pixels). (3) `scn-load`'s `map`: a save made before any command shows that box again when loaded, the original's does not. (4) The 20th, `opt-blue`, is E24 L6's (the
+  epic's log, "The first pull request"). The whole family writes 13 GB of frames: run it by `--group`, delete between.
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in your
+  crates; for `CLT-S2`, which can begin**): `MCL-STUB-5` is lifted, so "idle until `MCL-STUB-5`" no longer holds. The save keeps the computers and their
+  memories (`Save::computers`, `play::Game::computers`; an older save loads): where a human takes a computer's colour, drop that colour's memory. Load
+  still runs the commands twice. The computer variant is `settings.toml`'s `[game] computer`, edited by hand. A key file that binds P, I or D on the map
+  now conflicts with the puzzle map, the options and the dig.
+
 - 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batch C, start now or after E28 M1, as the user says**): HotA's art and battle, C1 to C5 of
   `docs/epics/E34-hota.md`, one checkpoint at its end. **C1 first and merged early** (the map-client lane waits for it). C5
   waits for the battle lane's B2. The three town screens are **not** yours (the entry of T2e said so by mistake): the

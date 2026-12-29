@@ -175,7 +175,9 @@ pub(super) fn lists(
     kingdom.insert("towns".into(), Value::Array(kingdom_towns));
     kingdom.insert("selected".into(), row(&selected));
     kingdom.insert("tops".into(), row(&[0, 0]));
-    kingdom.insert("quests".into(), Value::Integer(0));
+    // The Quest Log's button (`quest_log_state` 0x4039B0; E24 L9): the viewer's log lists a quest.
+    let quests = i64::from(crate::quest_log::lists(&observation.quests));
+    kingdom.insert("quests".into(), Value::Integer(quests));
     kingdom.insert("resources".into(), row(&resources));
     kingdom.insert("date".into(), row(&date.map(i64::from)));
     table.insert("kingdom".into(), Value::Table(kingdom));
@@ -298,7 +300,7 @@ fn hero_status(hero: &MapHero, info: &HeroInfo, looks: &HeroLooks, creatures: &C
 
 /// A town's status window (`live::TownStatus`): its name, its hall and fort, its garrison's
 /// mark and army (by `creatures`' numbers), its silo and its gold.
-fn town_status(town: &Town, picks: Option<u64>, creatures: &Creatures) -> Table {
+pub(super) fn town_status(town: &Town, picks: Option<u64>, creatures: &Creatures) -> Table {
     let mut t = Table::new();
     t.insert("kind".into(), Value::Integer(TOWN));
     // E09 T88 (MCL-Q67 (a)): the engine's name, a listed one by its record.

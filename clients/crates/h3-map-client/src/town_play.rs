@@ -184,6 +184,8 @@ pub(crate) mod gate;
 pub(crate) mod levels;
 mod market;
 
+/// The shift that leaves nothing of a colour ([`h3_view::shell::start::faded`]).
+pub(crate) const BLACK: u8 = 8;
 /// The map's fade out at the opening (§7.13): ½ from here…
 const MAP_HALF: u32 = 50;
 /// …¼ from here to the town's load.
@@ -1528,6 +1530,9 @@ pub(crate) struct Hosted<'f, 's> {
     passed: u32,
     /// The model's millisecond last drawn, and the fade last drawn.
     drawn: Option<(u32, u8)>,
+    /// Opened over a screen already black (E24 L10: from the Kingdom Overview, whose close faded it
+    /// out): the opening's fade out shows black.
+    black: bool,
     /// The town's screen last composed (the closing's fade out shows it).
     last: Option<Pixels>,
     /// The model's lines read so far (its `music` asked for).
@@ -1728,6 +1733,7 @@ impl<'f, 's> Hosted<'f, 's> {
             began: now,
             passed: 0,
             drawn: None,
+            black: false,
             last: None,
             read: 0,
             music: None,
@@ -2022,10 +2028,26 @@ impl<'f, 's> Hosted<'f, 's> {
         let Some((_, shown)) = self.level_up.as_mut() else {
             return;
         };
+        let described = shown.describes();
         match shown.step(input) {
             levels::Done::Nothing => return,
+            // The held description gone (E24 L3): the dialog the topmost again with its cursor.
+            levels::Done::Changed if described => {
+                self.screen.window_top(at, "level_up");
+                return;
+            }
             levels::Done::Changed => {
                 self.screen.window_changed(at);
+                return;
+            }
+            // A right press on an offer (E24 L3): its description held over the dialog.
+            levels::Done::Described(offer) => {
+                let colours = (self.fixed.colour, self.fixed.bugs);
+                if let Err(why) = shown.describe(&self.kit, offer, colours) {
+                    self.lines.push(format!("at {at} ms: {why}"));
+                    return;
+                }
+                self.screen.window_top(at, "message");
                 return;
             }
             levels::Done::Closed => {}
@@ -3895,6 +3917,13 @@ impl<'f, 's> Hosted<'f, 's> {
         self.screen.shown_place().unwrap_or(self.facts.place)
     }
 
+    /// The screen opened over one already black (E24 L10: the Kingdom Overview's town picture,
+    /// `town_screen_load`'s fade out of the black its close left).
+    pub(crate) const fn over_black(mut self) -> Self {
+        self.black = true;
+        self
+    }
+
     /// The fade the host's frame takes at the model's `t`: the map's at the opening, the town's at
     /// the closing; none else.
     /// The screen as it shows now, composed (the last composed kept for the closing's fade): the
@@ -4046,10 +4075,9 @@ impl<'f, 's> Hosted<'f, 's> {
                 .then_some(input)
             }
             // Over the running creature dialog its item's description held (E24 M7, the inbox's
-            // T6h read-in, design-m7 §7.87), nothing over another window.
-            Event::Key(SdlKey::RightButton) if self.over.is_some() => {
-                Some(Input::RightPress(self.mouse))
-            }
+            // T6h read-in, design-m7 §7.87), over a level-up its offer's (E24 L3), nothing over
+            // another window.
+            Event::Key(SdlKey::RightButton) => Some(Input::RightPress(self.mouse)),
             Event::KeyUp(SdlKey::RightButton)
                 if self.over.is_some()
                     || self.level_up.is_some()
@@ -4261,6 +4289,12 @@ impl<'f, 's> Hosted<'f, 's> {
     /// screen's (`Screen::sounds`), the window's over it, the level-up's, the hire's, the
     /// portrait's hero screen's.
     fn hear(&mut self) {
+        // The list's quick view colours the picture a map garrison's popup shows (E24 L3).
+        if let Some(sequence::Shows::Quick(place)) = self.screen.popup.as_ref().map(|p| &p.shows)
+            && let Some(town) = self.facts.towns.get(*place)
+        {
+            self.s.keep_quick_colours(town.quick.owner);
+        }
         self.heard.extend(self.screen.sounds());
         if let Some(over) = &mut self.over {
             self.heard.extend(over.sounds());
@@ -4399,6 +4433,7 @@ impl Dialog for Hosted<'_, '_> {
         match (self.end, fade) {
             // The map faded out under the busy cursor.
             (None, Some(shift)) => {
+                let shift = if self.black { BLACK } else { shift };
                 if shift > 0 {
                     let from = screen.clone();
                     h3_view::shell::start::faded(&from, screen, shift);
@@ -4512,6 +4547,7 @@ impl Dialog for Hosted<'_, '_> {
             || self.tavern.as_ref().is_some_and(Tavern::hides_cursor)
             || self.market.as_ref().is_some_and(Market::hides_cursor)
             || self.over.as_ref().is_some_and(Over::describes)
+            || (self.level_up.as_ref()).is_some_and(|(_, shown)| shown.describes())
     }
 
     fn busy(&self) -> bool {

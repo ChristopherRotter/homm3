@@ -5,7 +5,9 @@
 //! stopped after its first steps ends only where the hero may stand: short of the walk's end, the
 //! path up to there is one `MoveHero` accepts, ending on the same tile; at its end, the whole
 //! move's state; and since E12 T39 (ADV-MOV-016) one `FlyTo` leaves what the walk and its stop
-//! leave, for a hero that flies, refused for any other. The first run (64 cases): 1 617 moves walked, 882 held, 3 113 host's steps; of
+//! leave, for a hero that flies, refused for any other; since E24's last task (L7) a visit from
+//! beside is a host's step of its own, before which the walk may be stopped (a flight's stop there
+//! visits). The first run (64 cases): 1 617 moves walked, 882 held, 3 113 host's steps; of
 //! the stops 734 short of the end and 148 at it, 315 going on over water or objects first; it
 //! found the game's end check after a held walk's commands (now skipped while a walk is in
 //! progress, as after a move's).
@@ -95,7 +97,8 @@ fn check_walk(
         return Ok(());
     };
     walked.held += 1;
-    prop_assert!(plan.len() > 1 && plan.path() == path);
+    let beside = plan.visits_from_beside();
+    prop_assert!(plan.len() + usize::from(beside) > 1 && plan.path() == path);
     let stopping = state.clone();
     // Every step the host's.
     let step = (
@@ -110,9 +113,11 @@ fn check_walk(
     prop_assert_eq!(&state, moved);
     prop_assert_eq!(but_the_walks(&events), but_the_walks(told));
     // Stopped: at a pass node when the walk has one, else after a step of the case's.
+    // (since E24's last task, L7, after its last step too where a visit from beside follows).
+    let stops = plan.len() - usize::from(!beside);
     let stop = (1..plan.len())
         .find(|&taken| !plan.stands_after(taken))
-        .unwrap_or(1 + n % (plan.len() - 1));
+        .unwrap_or(1 + n % stops);
     let mut state = stopping;
     for _ in 1..stop {
         applied(&mut state, rules, step.clone(), &mut Vec::new())?;
@@ -152,16 +157,18 @@ fn check_walk(
     });
     let result = apply(&mut flown, rules, actor, flight, &mut NoopSink);
     if flies {
+        // A stop before the visit from beside leaves it unmade; the flight makes it.
+        let left = if taken == plan.len() { moved } else { &state };
         walked.flown += 1;
         prop_assert_eq!(result, Ok(()));
-        prop_assert_eq!(flown.state_hash(), state.state_hash());
-        prop_assert_eq!(&flown, &state);
+        prop_assert_eq!(flown.state_hash(), left.state_hash());
+        prop_assert_eq!(&flown, left);
     } else {
         let refused = GameCommandError::Adventure(AdventureCommandError::NotFlying);
         prop_assert_eq!(result, Err(refused));
         prop_assert_eq!(&flown, before);
     }
-    if taken == plan.len() {
+    if taken == plan.len() && !beside {
         // The next stop node was the walk's last step: its end as the whole move's.
         walked.ended += 1;
         prop_assert_eq!(&state, moved);

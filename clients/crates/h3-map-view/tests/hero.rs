@@ -29,7 +29,8 @@ use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     AllyHero, AllySeen, ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Formation,
     GameCommand, GameManifest, GameObservation, GarrisonHero, GarrisonStack, HeroLook,
-    HeroQuickView, Loss, Manage, MapIdentity, OwnLook, QuickFacts,
+    HeroQuickView, Loss, Manage, MapIdentity, OwnLook, Pos, QuestLogEntry, QuestMission,
+    QuickFacts,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -158,6 +159,30 @@ const STATS: &str = r#"{
     "luck": { "header": "{{text}}|", "good": "g", "neutral": "n", "bad": "b", "none": "-none",
         "artifact_clover": "-clover", "skill_basic": "-l1",
         "temporary_less": "-temp -{{amount}}", "temporary_more": "-temp +{{amount}}" } }"#;
+
+/// What an ally's visitor's hero screen shows (E24 L10): of the first level, nothing worn.
+fn visitor_screen() -> h3_protocol::wire::game::AllyScreen {
+    h3_protocol::wire::game::AllyScreen {
+        level: 1,
+        experience: 60,
+        skills: Vec::new(),
+        worn: Vec::new(),
+        backpack: Vec::new(),
+        mana: 10,
+        facts: h3_protocol::wire::game::HeroFacts {
+            primary: [1; 4],
+            morale: 0,
+            luck: 0,
+            mana_max: 10,
+            morale_luck: Vec::new(),
+            stacks: Vec::new(),
+            alliance: false,
+        },
+        formation: Formation::Loose,
+        tactics: false,
+        quests: Vec::new(),
+    }
+}
 
 fn game() -> (GameObservation, GameManifest) {
     game_of(MAP)
@@ -488,11 +513,15 @@ fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
     assert_eq!(garrisoned.place, None);
     let knight_s = screen_of(&held, &manifest, knight).unwrap();
     assert_eq!(knight_s.place, Some(0));
-    // In no row: the list's frame hidden (E24 M7 T9: `hero_screen_refresh` 0x4E1BC5).
+    // In no row: the list's frame hidden (E24 M7 T9: `hero_screen_refresh` 0x4E1BC5), and the list's
+    // first row, which it lies on, takes the mouse (E24 L10: its state 2 removed too).
+    let first = [hero::PLACE[0] + 611 + 24, hero::PLACE[1] + 87 + 16];
     let layout = the_layout();
     for (screen, hidden) in [(&garrisoned, true), (&knight_s, false)] {
         let laid = hero::layout(&layout, screen, (0, true), &catalogue());
         assert_eq!(laid.shown.state(LIST_FRAME).hidden, hidden);
+        let taking = laid.dialog.item_at(first).map(|item| item.id());
+        assert_eq!(taking, Some(if hidden { LIST } else { LIST_FRAME }));
     }
     let catalogue = catalogue();
     let sources = Sources {
@@ -533,7 +562,26 @@ fn told(view: &GameObservation, hero: u16, (id, ty): (u16, u16)) -> AllyHero {
             facts: info.facts.clone().unwrap(),
             formation: Formation::Tight,
             tactics: true,
+            quests: vec![quest(7)],
         },
+    }
+}
+
+/// A Quest Guard's quest to reach `level`.
+fn quest(level: u32) -> QuestLogEntry {
+    QuestLogEntry {
+        object_type: 1,
+        anchor: Pos {
+            x: 0,
+            y: 0,
+            level: 0,
+        },
+        mission: QuestMission::Level { level },
+        deadline: None,
+        reward: None,
+        variant: 0,
+        seer: None,
+        hero: None,
     }
 }
 
@@ -571,6 +619,8 @@ fn an_ally_s_garrison_hero_a_town_tells_shows_its_screen_a_visitor_none() {
     (town.town, town.owner) = (7, Some(1));
     garrison.towns.push(town);
     played::lay_in(&mut garrison, 7, &ally_hero);
+    // Its owner's quests, which its Quest Log opens (E24 L9, MCL-Q331 (b)).
+    assert_eq!((view.quests.len(), &garrison.quests), (0, &vec![quest(7)]));
     let shown = screen_of(&garrison, &manifest, ally).unwrap();
     assert_eq!((shown.hero, shown.owner, shown.place), (ally, 1, None));
     assert_eq!(shown.list, own.list);
@@ -594,6 +644,7 @@ fn an_ally_s_garrison_hero_a_town_tells_shows_its_screen_a_visitor_none() {
         seen: AllySeen::Visitor {
             stacks: Vec::new(),
             book: true,
+            screen: visitor_screen(),
         },
         ..ally_hero
     };
@@ -954,6 +1005,7 @@ fn a_screen() -> Screen {
         tactics: true,
         dismiss: false,
         biography: None,
+        map_biography: None,
         scrolls: [None; hero::POSITIONS],
         backpack_scrolls: vec![None; 3],
         asks: [None; hero::POSITIONS],
@@ -1314,6 +1366,15 @@ fn a_press_of_either_button_on_the_portrait_shows_the_biography() {
         hero::told(&screen, PORTRAIT, &texts),
         Some(Told::plain("Name".into()))
     );
+    // E24 L5 (0x4DD672): the map's own before either, an empty one an empty box.
+    for (type_s, text) in [(Some(4), "the map's"), (None, "the map's"), (Some(4), "")] {
+        screen.biography = type_s;
+        screen.map_biography = Some(text.to_string());
+        assert_eq!(
+            hero::told(&screen, PORTRAIT, &texts),
+            Some(Told::plain(text.into()))
+        );
+    }
 }
 
 #[test]
@@ -1904,13 +1965,16 @@ fn the_buttons_click_the_engine_s_commands() {
         click(&mut open, TACTICS).1,
         managed(Manage::Tactics { hero: 4, on: false })
     );
-    // Dismiss: its question; the Quest Log nothing; Exit the close.
+    // Dismiss: its question; the Quest Log its owner's log (E24 L9); Exit the close.
     let question = Answer::Open(Opening::Told(
         Told::plain("dismiss?".into()),
         Style::OkCancel,
     ));
     assert_eq!(click(&mut open, DISMISS).1, question);
-    assert_eq!(click(&mut open, hero::QUESTS).1, Answer::Nothing);
+    assert_eq!(
+        click(&mut open, hero::QUESTS).1,
+        Answer::Open(Opening::Quests)
+    );
     assert_eq!(click(&mut open, hero::EXIT).1, Answer::Exit);
     // Held by the left button and the right one released: clicked too (§6.63).
     let exit = centre(&open.window.message, hero::EXIT);
@@ -1983,7 +2047,8 @@ fn the_buttons_click_the_engine_s_commands() {
         managed(Manage::Tactics { hero: 4, on: false })
     );
     assert_eq!(key(&mut open, 0x20).1, question);
-    assert_eq!(key(&mut open, 0x10).1, Answer::Nothing);
+    // Q: the Quest Log (E24 L9).
+    assert_eq!(key(&mut open, 0x10).1, Answer::Open(Opening::Quests));
     assert_eq!(key(&mut open, RETURN).1, Answer::Exit);
     assert_eq!(key(&mut open, ESCAPE).1, Answer::Exit);
     assert_eq!(key(&mut open, 0x2C), (Answer::Nothing, Answer::Nothing));
@@ -2069,6 +2134,7 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
         question: &question,
         upgrade: &|_| Some(question.clone()),
         split: &layout.split,
+        quests: &layout.quest_log,
         quick: (&layout.hero_quick_view, &art),
         told: &told,
         player: 0,
@@ -2095,6 +2161,7 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
                 .as_ref()
                 .map_or_else(|| c.modal.open.message.clone(), |a| a.message.clone()),
             Child::Split(s) => s.dialog.window.message.clone(),
+            Child::Quests(q) => q.window.message.clone(),
         }
     };
     let click_on = |open: &mut hero::Open, at: [i32; 2]| {
@@ -2280,6 +2347,109 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
         assert_eq!(released, Answer::Changed);
         assert!(open.child().is_none());
         assert_eq!(open.selection(), (None, false));
+    }
+}
+
+// E24 L9 (`docs/epics/E24-design-last.md` §9.92): Quest Log opens the quests of the view the host lays
+// it out from over the screen; every input is the log's until its OK, by Enter too, never Escape.
+#[test]
+fn the_quest_log_over_the_screen_takes_every_input_until_its_ok() {
+    let mut texts = catalogue();
+    let log = r#"{ "map": { "quest-log": { "1_guard-1": "reach {{what}}" } } }"#;
+    texts.packs.push(Pack::from_json("en", log).unwrap());
+    let (mut view, manifest) = game();
+    view.quests = (1..=20).map(quest).collect();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &texts,
+    };
+    let layout =
+        AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
+    let font = font();
+    let question = creature::question(&layout.message, (&font, &font), &texts, (0, Bugs::Fixed));
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
+    );
+    let art = h3_map_view::tables::parse(&text.unwrap()).unwrap();
+    let art = art.map.unwrap().status;
+    let kit = Kit {
+        sources: &sources,
+        stats: &layout.stats,
+        sizes: [[82, 93]; 2],
+        question: &question,
+        upgrade: &|_| None,
+        split: &layout.split,
+        quests: &layout.quest_log,
+        quick: (&layout.hero_quick_view, &art),
+        told: &|_, _| None,
+        player: 0,
+    };
+    let mut open = opened(a_screen());
+    let key = |open: &mut hero::Open, code: u8, by: &str| {
+        let down = open.key(Scan::plain(code), by, &texts);
+        (down, open.key_up(by, &texts))
+    };
+    // By its hotkey Q.
+    let asked = key(&mut open, 0x10, "q");
+    assert_eq!(asked, (Answer::Changed, Answer::Open(Opening::Quests)));
+    let before = open.draws("PLAYERS.PAL").len();
+    let child = hero::child(&mut open, &kit, &view, Opening::Quests);
+    assert_eq!(open.give(child, &texts), Answer::Changed);
+    let shown = |open: &hero::Open| match open.child() {
+        Some(Child::Quests(log)) => (log.first(), log.quests().len(), log.quests()[0].clone()),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(shown(&open), (0, 20, "reach 1".into()));
+    assert!(open.draws("PLAYERS.PAL").len() > before);
+    assert_eq!(open.boxes().last(), Some(&[205, 32, 389, 535]));
+    // Its bar's arrow steps it at the release, by either button; the moves its own.
+    let arrow = [205 + 343, 32 + 450];
+    for first in [1, 2] {
+        assert!(!open.moved(arrow, &texts));
+        assert_eq!(open.press(arrow, (false, false), &texts), Answer::Changed);
+        assert!(open.moved(arrow, &texts));
+        let released = if first == 1 {
+            open.release(&texts)
+        } else {
+            open.right_release(&texts)
+        };
+        assert_eq!(released, Answer::Changed);
+        assert_eq!(shown(&open).0, first);
+    }
+    // A right press shows nothing, a character and another key go nowhere, Escape stays.
+    assert!(!open.child().is_some_and(Child::holds));
+    assert_eq!(open.press(arrow, (true, false), &texts), Answer::Nothing);
+    assert_eq!(open.right_release(&texts), Answer::Nothing);
+    assert_eq!(open.typed('1', &texts), Answer::Nothing);
+    for code in [ESCAPE, 0x10] {
+        assert_eq!(
+            key(&mut open, code, "k"),
+            (Answer::Nothing, Answer::Nothing)
+        );
+    }
+    // The OK, its press heard, and the screen again.
+    open.sounds();
+    let ok = centre(&shown_window(&open), message::OK);
+    assert_eq!(open.press(ok, (false, false), &texts), Answer::Changed);
+    assert!(!open.sounds().is_empty());
+    assert_eq!(open.release(&texts), Answer::Changed);
+    assert!(open.child().is_none());
+    let child = hero::child(&mut open, &kit, &view, Opening::Quests);
+    open.give(child, &texts);
+    assert_eq!(
+        key(&mut open, RETURN, "r"),
+        (Answer::Changed, Answer::Changed)
+    );
+    assert!(open.child().is_none());
+}
+
+/// The quest log's window over `open`.
+fn shown_window(open: &hero::Open) -> MessageBox {
+    match open.child() {
+        Some(Child::Quests(log)) => log.window.message.clone(),
+        other => panic!("{other:?}"),
     }
 }
 
@@ -3093,6 +3263,7 @@ view = [0, 0, 0]
         question: &dismiss,
         upgrade: &asks,
         split: &layout.split,
+        quests: &layout.quest_log,
         quick: (&layout.hero_quick_view, &art),
         told: &|_, _| None,
         player: 0,

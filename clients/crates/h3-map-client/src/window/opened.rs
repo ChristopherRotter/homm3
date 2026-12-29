@@ -218,6 +218,7 @@ fn found_of(ask: Option<Question>, levels: Vec<LevelBox>) -> Found {
         levels,
         town: None,
         thieves: None,
+        puzzle: false,
     }
 }
 

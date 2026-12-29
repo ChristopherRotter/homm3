@@ -8,7 +8,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{AdventureCommand, GrailSetup, Holds, ObjectSetup, Pos, Scenery, TileMask};
-use h3_content::TerrainId;
+use h3_content::{FactionId, TerrainId};
 use h3_contracts::{HeroId, PlayerId};
 use h3_towns::{Puzzle, PuzzleParams, PuzzlePiece, TownPack};
 
@@ -18,7 +18,7 @@ use super::towns_setup;
 use crate::tests::{rules as plain_rules, setup as plain_setup};
 use crate::{
     GameCommand, GameRuleset, GameSetup, GameState, ObeliskCount, PuzzleOrigin, PuzzleTile, Viewer,
-    observe, puzzle, puzzle_origin,
+    observe, puzzle, puzzle_opened, puzzle_origin,
 };
 
 const COVERED: PuzzleTile = PuzzleTile::Covered;
@@ -53,6 +53,7 @@ fn rules() -> GameRuleset {
                 order: vec![1, 0],
                 pieces: vec![piece(0, 0, 40, 96), piece(40, 0, 56, 96)],
                 covers: vec![],
+                touches: vec![],
             };
         }
     })
@@ -129,6 +130,14 @@ fn a_player_s_puzzle_shows_its_team_s_pieces_and_the_terrain_they_uncover() {
         COVERED, OUTSIDE, OUTSIDE,
     ];
     assert_eq!(view.tiles, tiles);
+    // What the piece lays open in part or whole (E24 L8): piece 1 from pixel 40 on the second and
+    // third columns; piece 0, to 40, a part of the second beside the first. None of a faction
+    // without a record.
+    let opened = |pieces| puzzle_opened(&rules, view.faction, pieces);
+    assert_eq!(opened(view.pieces), [false, true, true].repeat(3));
+    assert_eq!(opened(0b01), [true, true, false].repeat(3));
+    assert_eq!(opened(0), [false; 9]);
+    assert!(puzzle_opened(&rules, FactionId::from_raw(99), 0b10).is_empty());
     // A projection: the same view again, the state untouched.
     assert_eq!(puzzle(&game, &rules, RED), Some(view));
     assert_eq!(game.state_hash(), before);

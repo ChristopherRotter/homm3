@@ -339,6 +339,14 @@ impl Loop {
         true
     }
 
+    /// The tiles the visit's change shows, taken from it: shown before its end (E24 L1: a
+    /// teleporter's jump's).
+    pub(super) fn owed_tiles(&mut self) -> Vec<Pos> {
+        let owed = self.goals.owed.as_mut();
+        owed.map(|(_, tiles)| core::mem::take(tiles))
+            .unwrap_or_default()
+    }
+
     /// The change a visit left is told otherwise (a town screen's close, a turn's start).
     pub(super) fn owe_nothing(&mut self) {
         self.goals.owed = None;
@@ -346,11 +354,13 @@ impl Loop {
 
     /// A walk ended (`hero_move_loop` 0x40800D to 0x4080C9): on the hero's destination
     /// (`arrived`: a visit from beside too), or on a tile whose guard attacked, none any more; short
-    /// of it otherwise the path is to be made again from where the hero stands.
+    /// of it otherwise the path is to be made again from where the hero stands. A flyer his player
+    /// stopped beside a monster is short of it: over such a tile he is not attacked (0x4801D1).
     pub(super) fn walked_to(&mut self, arrived: bool) {
         let at = self.hero.map(|h| [h.at.x, h.at.y, h.at.z].map(i32::from));
-        let guarded = (self.hover.as_ref().zip(at))
-            .is_some_and(|(hover, at)| hover.guarded(at, self.selection()));
+        let guarded = !self.stopped()
+            && (self.hover.as_ref().zip(at))
+                .is_some_and(|(hover, at)| hover.guarded(at, self.selection()));
         if arrived || guarded {
             self.aim(None);
         }
@@ -407,8 +417,10 @@ impl Loop {
                 None => self.ask_way(t, stand, to, false),
             }
         }
-        // Today's guarded tiles are the engine's, the rest by the monsters the map shows.
+        // Today's guarded tiles are the engine's, the rest by the monsters the map shows; a
+        // defended town's or garrison's entrance the engine's any day (0x40EA1F's `town_defended`).
         let guarded = reach.guarded.contains(&at)
+            || reach.defended.contains(&at)
             || days.is_some_and(|d| d > 0) && hover.guarded(tile, selection);
         self.point_with(hover.cursor_in(tile, selection, days, guarded));
     }

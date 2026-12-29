@@ -27,8 +27,9 @@
 //!   weeks' growth at 1 ([`POSTED_WEEKS`]) and at 0 a guard's usual army ([`posted`]); its
 //!   removable flag its owner's team's, else removable.
 //! - **What it gives**: a pile's or a campfire's least amount of its first resource (row 32); a
-//!   chest's least gold; a find's nothing; Pandora's Box empty (row 12); an artifact's or a
-//!   scroll's nothing (rows 32, 45: the observation names no placed artifact either); a Prison's
+//!   chest's least gold; a find's nothing; Pandora's Box empty (row 12); a scroll's
+//!   nothing (row 45), an artifact on the map itself (row 32; since E24 L5 the observation names
+//!   it, `ObjectView::artifact`); a Prison's
 //!   prisoner none (row 14); a Shrine's spell and a University's skills (row 41), a Witch Hut's
 //!   skill and a gift's price its viewer's knowledge, else none; a Scholar's gift and the
 //!   Pyramid's spell none.
@@ -36,7 +37,8 @@
 //!   mine's; its set that one resource. **A Shipyard's** boat tile its owner's team's, else none.
 //! - **A Black Market's stock** (row 35) while its window is open to the viewer, else empty.
 //! - **A quest** (rows 15, 37): a quest of the viewer's log whole (its target monster renumbered),
-//!   held and visited by the viewer alone, its defeat record empty; any other none.
+//!   held and visited by the viewer alone, its defeat record empty, with what it speaks with
+//!   (ADV-QST-014, E24 L9: the log tells it); any other none.
 //! - **An open question** (row 27, E31 T6e4b1; the caller's [`WorldShown::offer`]): what it tells
 //!   the viewer kept at its object: a guarded artifact's or scroll's guards' first stack
 //!   (ADV-PIK-007) standing alone at the middle count of its word; a monster's price to join
@@ -384,9 +386,12 @@ fn world_resolved(
     (kind, known, open, ours): (Option<&ObjectKind>, bool, bool, bool),
 ) -> Resolved {
     let shrine = matches!(kind, Some(ObjectKind::Shrine { .. }));
+    let lies = matches!(kind, Some(ObjectKind::Artifact { .. }));
     match resolved {
         Resolved::Price(_) | Resolved::Skill(_) | Resolved::Skills(_) if known => resolved.clone(),
         Resolved::Spell(_) if known && shrine => resolved.clone(),
+        // E24 L5: every viewer that sees an artifact on the map sees which it is.
+        Resolved::Artifact(_) if lies => resolved.clone(),
         Resolved::BoatTile(_) if ours => resolved.clone(),
         Resolved::Mine { .. } | Resolved::Bank { .. } => resolved.clone(),
         Resolved::Stock(_) if open => resolved.clone(),

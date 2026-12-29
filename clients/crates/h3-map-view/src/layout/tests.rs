@@ -420,6 +420,35 @@ thieves = "TPTav02.def"
 cancel = "iCancel.def"
 clip = "Tavern.bik"
 
+[overview]
+background = "OvCast.pcx"
+title = "OvTitle.pcx"
+slot = "OVSlot.def"
+flags_back = "FlagBack.pcx"
+flags = "FlagPort.def"
+flag_buttons = "OvButn4.def"
+mines = "OvMines.def"
+status = "TStatBar.pcx"
+bar = { id = 10, at = [4, 4], size = [16, 482], def = "OvButn2.def", track = "sliderV.pcx", button = 16, step = 4 }
+button = "OvButn1.def"
+towns_button = "OvButn6.def"
+tab = "OvButn3.def"
+arrows = ["hsbtns3.def", "hsbtns5.def"]
+title_font = "medfont.fnt"
+font = "smalfont.fnt"
+count_font = "tiny.fnt"
+font_palette = "game.pal"
+primary = "pskil32.def"
+secondary = "secsk32.def"
+specialty = "un32.def"
+luck = "ILCK30.def"
+morale = "IMRL30.def"
+creatures = "cprsmall.def"
+artifacts = "artifact.def"
+towns = "itpt.def"
+halls = "itmtl.def"
+forts = "itmcl.def"
+
 [altar]
 artifacts_background = "AltrArt2.pcx"
 artifacts_background_before = "AltarArt.pcx"
@@ -470,6 +499,13 @@ backpack_right = "hsbtns5.def"
 ok = "iOk6432.def"
 status = "StatBar.pcx"
 bar = { id = 6, at = [231, 490], size = [137, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
+
+[quest_log]
+picture = "QuestLog.pcx"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+bar = { id = 17, at = [335, 112], size = [16, 343], def = "OvButn2.def", track = "sliderV.pcx", button = 16, step = 16 }
+ok = "QLexit.def"
 
 [book]
 schools = ["air", "fire", "water", "earth"]
@@ -526,6 +562,40 @@ font_palette = "game.pal"
 colour = 1
 align = 4
 repeat = { count = [1, 5], step = [0, 20] }
+
+[adventure_options.dialog]
+place = [255, 106]
+
+[[adventure_options.dialog.items]]
+kind = "picture"
+id = 200
+picture = "AdvOpts.pcx"
+at = [0, 0]
+size = [289, 387]
+
+[dig]
+sound = "DIGSOUND.wav"
+found = "UltimateArtifact.wav"
+
+[puzzle]
+area = [8, 8, 600, 552]
+tint = [0x3F200000, 0]
+step_ms = 220
+bar = [3, 575, 797, 597]
+sound = "Obelisk.wav"
+
+[puzzle.pieces]
+"base:castle" = "puzcas"
+
+[puzzle.dialog]
+place = [0, 0]
+
+[[puzzle.dialog.items]]
+kind = "picture"
+id = 200
+picture = "puzzle.pcx"
+at = [0, 0]
+size = [800, 600]
 "#;
 
 #[test]
@@ -800,6 +870,28 @@ fn refuses_a_layout_that_breaks_its_rules() {
             "opens = 0",
             "opens = 1",
             "the world view opens at no zoom 1",
+        ),
+        // E24 L8: the puzzle map's and the dig's sounds.
+        (
+            "\"Obelisk.wav\"",
+            "\"Obelisk.mp3\"",
+            "`Obelisk.mp3` is not a .WAV name",
+        ),
+        (
+            "\"UltimateArtifact.wav\"",
+            "\"UltimateArtifact\"",
+            "`UltimateArtifact` is not a .WAV name",
+        ),
+        (
+            "step_ms = 220",
+            "step_ms = 0",
+            "the puzzle map's area [8, 8, 600, 552] or its dissolve's step of 0 ms",
+        ),
+        // E24 L9: the quest log's.
+        (
+            "\"QLexit.def\"",
+            "\"QLexit\"",
+            "`QLexit` is not a .DEF name",
         ),
         // Every table's by its keys (E24 M6 T8, R7-7: the hero screen's and the meeting's).
         (

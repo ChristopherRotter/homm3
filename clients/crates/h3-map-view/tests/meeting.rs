@@ -840,6 +840,7 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
         question: &question,
         upgrade: &|_| Some(question.clone()),
         split: &layout.split,
+        quests: &layout.quest_log,
         quick: (&layout.hero_quick_view, &art),
         told: &told,
         player: 0,
@@ -1145,6 +1146,7 @@ fn with_kit<R>(manifest: &GameManifest, f: impl FnOnce(&Kit<'_>) -> R) -> R {
         question: &question,
         upgrade: &|_| Some(question.clone()),
         split: &layout.split,
+        quests: &layout.quest_log,
         quick: (&layout.hero_quick_view, &art),
         told: &told,
         player: 0,
@@ -1249,6 +1251,7 @@ fn over(open: &Open, id: u16) -> [i32; 2] {
             None => &c.modal.open.message,
         },
         Child::Split(s) => &s.dialog.window.message,
+        Child::Quests(q) => &q.window.message,
         Child::Held(m) => m,
     };
     centre(message, id)
@@ -1520,7 +1523,8 @@ fn every_army_move_is_the_original_s() {
         assert!(frames(&open).is_empty());
         assert_eq!(splits(&open), [true, true]);
         // An arrow's click with a stack selected: the selection kept, its frame gone (the window
-        // drawn whole without them); the Quest Log nothing; OK the close, Enter too.
+        // drawn whole without them); the Quest Log its hero's owner's (E24 L9), an
+        // ally's hero's nothing; OK the close, Enter too.
         let mut bag = shown.clone();
         bag.heroes[0].more = true;
         bag.heroes[0].carried = 7;
@@ -1539,7 +1543,23 @@ fn every_army_move_is_the_original_s() {
         assert!(frames(&open).is_empty());
         assert_eq!(open.selection(), (Some((0, 0)), false));
         assert_eq!(splits(&open), [false, false]);
-        assert_eq!(click(&mut open, QUESTS), Answer::Nothing);
+        for side in [0, 1] {
+            let asked = click(&mut open, QUESTS + side);
+            assert_eq!(asked, Answer::Open(Opening::Quests));
+            let child = meeting::child(&mut open, kit, &view, Opening::Quests);
+            assert_eq!(open.give(child), Answer::Changed);
+            assert!(matches!(open.child(), Some(Child::Quests(_))));
+            let ok = over(&open, message::OK);
+            assert_eq!(click_at(&mut open, ok), Answer::Changed);
+            assert!(open.child().is_none());
+            assert_eq!(open.selection(), (Some((0, 0)), false));
+        }
+        let mut other = Open::new(laid(&ally), ally.clone(), Memory::new(Bugs::Fixed));
+        for side in [0, 1] {
+            let asked = click(&mut other, QUESTS + side);
+            let opens = ally.ally != Some(usize::from(side));
+            assert_eq!(asked == Answer::Open(Opening::Quests), opens, "{side}");
+        }
         assert_eq!(click(&mut open, OK), Answer::Close);
         assert_eq!(open.key(Scan::plain(0x2C), "z"), Answer::Nothing);
         assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Changed);
