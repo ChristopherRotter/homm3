@@ -73,9 +73,11 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
     commands.
 - **Sounds:** none new; `next_player_turn` 0x4C7542 and `computer_turn_music` 0x4C6FB6 are now heard in play. The ledger's rows were
   built and stand.
-- **Checks:** `ci-run clients` green on 63e13e9af, the last code commit (run 52441226412); `ci-run engine` green on 0e989045e (run 52408122581; `crates/`
-  unchanged since); `h3map.py drawn --only` of `seat-defend-hero`, `-town`, `-garrison`, `-level` and
-  `seat-new-day-ai`: every frame the same; `h3play.py`'s tests; `exe.py check`, `cited`, `sounds --check`; `check-docs`, `check-stubs`.
+- **Checks:** on the branch with L1's safety net and L9 joined (cf4f522ff): `ci-run clients` green on df07cec1d (run 52466138764),
+  `ci-run engine` on 2c3b58c22 (run 52464644625; `crates/` unchanged since); two cases no window game showed have tests there:
+  another human's level-up after a computer's attack in a hot seat, an attack under Quick Combat. `h3map.py drawn --only` of
+  `seat-defend-hero`, `-town`, `-garrison`, `-level` and `seat-new-day-ai` before the join: every frame the same; `h3play.py`'s
+  tests; `exe.py check`, `cited`, `sounds --check`; `check-docs`, `check-stubs`.
 - **Left:** L6's (the view on a computer's hero that stands still, the glass's level, a hero out of the fog); `CLT-S2` (a colour
   that changes hands at a load).
 
