@@ -8,6 +8,11 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-29 (the map client lane, E24 L2; **ADV-Q83**, for whoever runs E33 M1): **the user answered the same question** of
+  the day's turn order, put to him from the review of the computers' turns: "Retain strict color order; known
+  difference." That is ADV-Q83's option (c). Recorded in GAM-TRN-001 and as `MCL-QUIRK-126`; the engine is unchanged. He was
+  asked about turn order alone, not about simultaneous turns: T5 needs one order now, whether T6 asks him again is yours.
+  ADV-Q83 itself is not touched here (it is on `master`, not on this branch): close it.
 - 2026-12-23 (the ai lane, E31 T7f6, `cross-lane` with the user's consent, AI-Q104; **changed in your
   paths, for your review; nothing to do**): **a computer's kind is the map's where the map sets one**
   (GAM-SET-005, `ADV-QUIRK-95`: the original's bug, fixed in every profile). `h3-game`'s

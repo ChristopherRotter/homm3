@@ -201,6 +201,14 @@ the loop worked in one stretch without asking for input, `window/thinking.rs`):
 On the thread or in the call the game is the same, however often it is had back: the streams begin anew at a human's
 commands alone (tests `the_computers_play_their_turns_the_same_on_a_thread_and_in_the_call`).
 
+**A computer of an earlier colour than every human's plays first** (the engine's one colour order, GAM-TRN-001; the original
+plays every human before every computer: a known difference the user keeps, 2026-12-29, `MCL-QUIRK-126`). The game then opens on
+the first human's view, waiting through that turn. The machine's Quick Combat is the one command play gives at a start; it
+goes to the game before the thread is first begun (`HotSeat::start_on`): given as play begins, it fell between two commands the
+clock chose, began the streams anew there, and the same seed gave different games (the review's R-l2-1; test
+`quick_combat_at_the_start_comes_before_a_computer_that_plays_first`). What a player does during a computer's turn (Quick Combat
+changed in the system options) still falls where he does it: it is in the game's replay at its place.
+
 ### 9.22 The seam, for L6, L7 and CLT-S2
 
 - **The host's seam** is `h3_map_client::host`: `Local` (what the seats call, the trait `Host`) over `Table` (the game) and

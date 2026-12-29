@@ -17,6 +17,19 @@ Known differences between the original's screens and ours that the user's word k
 - Regression test: `clients/crates/h3-map-client/src/play/tests/start.rs` (single, hot seat), `clients/crates/h3-map-client/src/remote/tests/setups/link/seat.rs`, `each_player_of_a_begun_game_is_asked_of_its_bonus_s_combination_in_its_own_first_turn`
 - Decided by / date: the user, 2026-12-23
 
+### MCL-QUIRK-126 — The day's turns in one colour order, computers among the humans
+- Class: known difference, kept, no flag (the user, 2026-12-29, on the review's R-l2-1: "Retain strict color order; known difference")
+- Context / rules affected: game, GAM-TRN-001 (the day's groups)
+- Original behavior: every human first, then every computer, each in colour order: a game begins with the first human colour (`current_player_first` 0x4C0630), the next player is looked for among those with the same human flag (`next_player_turn` 0x4C717D to 0x4C71FF), the other kind follows at the colours' end, and the new day comes after the computers (0x4C71CC). VCMI 1.7.5's `TurnOrderProcessor` alike.
+- Intended/expected behavior: all players in one colour order: a computer of an earlier colour plays before a human each day, day 1 too, and between two humans of a hot seat, on the view of the one before it.
+- Impact: gameplay-altering, small: who moves first of a human and a computer of an earlier colour; no human waits for a computer in the original's order. None where the humans hold the first colours.
+- Community status: not documented.
+- Sources: code reading (E08 T6b; again E24 L2's review, 2026-12-29); VCMI 1.7.5, `server/processors/TurnOrderProcessor.cpp` (`mustActBefore`).
+- Flag: none
+- Defaults: colour order in every profile
+- Regression test: `quick_combat_at_the_start_comes_before_a_computer_that_plays_first` (`clients/crates/h3-map-client/src/hot_seat/tests/computers.rs`: Red's computer before the humans Blue and Tan)
+- Decided by / date: the user, 2026-12-29
+
 ### MCL-QUIRK-200 — An ally's garrison hero managed from its hero screen at a visit
 - Class: exploit-fix, no flag (another player's army dismissed and its artifacts rearranged at will; the user, 2026-12-23, MCL-Q330 (a), as recommended)
 - Context / rules affected: town and game, TWN-VEW-009 (what an ally's garrison hero's screen shows), GAM-TEM-003 and GAM-MAN-001 (whose hero a player manages)
