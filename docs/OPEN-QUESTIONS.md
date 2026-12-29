@@ -123,6 +123,14 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 **Blocked:** T5 measures both orders until it is answered; T6 needs it.
 
+### Adventure sub-lane 1, E34's maps (`ADV-Q200` to `ADV-Q299`)
+
+(no open questions)
+
+### Adventure sub-lane 2, E34's rules on the map (`ADV-Q300` to `ADV-Q399`)
+
+(no open questions)
+
 ### Server lane (`SRV-Q<n>`)
 
 (no open questions; next SRV-Q48)

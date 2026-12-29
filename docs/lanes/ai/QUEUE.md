@@ -62,16 +62,10 @@ the goals' environment, T1 to T4 done (`E13-log.md`); each task's scope is in th
 
 ## Inbox
 
-- 2026-12-29 (the hota lane, E34 M2 T2e; **M6, HotA's changes to the original's computer player**; **not to start before the user releases it at M2's checkpoint**):
-  on E31's port (HT-63).
-  - **In already:** the fight and AI values of HotA's and SoD's creatures are the pack's (HT-50).
-  - **Its code:** 144 functions, 574 patches of the area `ai` in `docs/exe/hota-map.toml`: the new content's
-    valuation (creatures, artifacts, objects, buildings), fixes of its loops, the area spells aimed at
-    centres. Read at M2 T2e: the retreat test skips the Shackles of War with one hero (0x1014C8E0);
-    `ai_hero_walk` leaves out three stretches (H:4301E3, H:43023C, H:430256).
-  - **Before it:** M4's rules, whose switches the port's estimates read (luck above all: a lucky strike
-    doubles the whole damage), and M3 for games on HotA's maps.
-  - Each item is one of the survey's (`docs/rules/surveys/E34-hota.md` §6 names them, §1 to §3 hold what is known, "Read at …" what was read in code); the data are in `packs/hota/`, `docs/exe/hota-map.toml` names what `HotA.dll` changes in each function, and `docs/lanes/hota/TRAPS.md` says how to read it.
+- 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batch AI, wave 2: after B, T and A2**): M6 whole in one go, `docs/epics/E34-hota.md`. It interrupts
+  nothing: E13 goes on until those three are merged; reading may start earlier. Known already: the retreat test skips the
+  Shackles of War with one hero (0x1014C8E0); `ai_hero_walk` leaves out three stretches (H:4301E3, H:43023C, H:430256);
+  a lucky strike doubles the whole damage. Before it: the epic's "Working side by side", `docs/lanes/hota/TRAPS.md` (reading `HotA.dll`), HotA's staging set (`docs/rules/surveys/E34-installation.md` §7).
 - 2026-12-29 (the rmg lane, E30 T7a, T7b and T7d, `e30/verdict`; **a fault, no hurry: 13 of about 22 000 fair games**;
   `docs/epics/E30-log-verdict.md`, "T7d", 4): **the fair player's walk goes on from a Dimension Door it did not cast.**
   Its path has a Door's leg (`DOOR`) to **the other level** or **from a boat onto land**; `target` in
