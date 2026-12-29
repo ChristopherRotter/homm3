@@ -2657,12 +2657,17 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
 - **Runs on the installation, in windows over a local server:** `defend` (the computer's walk, its battle, Red's own hero fading
   at its place in the replay), `meet`, `duel`, `judgement-day.online`: every frame read back exact, made afresh the same and the
   headless loop's; a walk, an attack and the replay after it looked at frame by frame.
+- **The hot seat's window script, `judgement-day.window.txt`:** in step through every hand-over and replay to day 8, then out of
+  step in the battle of its two humans (its result window never comes: a click meant for a strike opens the Troglodytes'
+  box). A build without this change (the third look's other branch) stops at the same command, so the script is out of date
+  there, not the walks; the same game by its commands (`script::tests`) passes. *Left to the lane.*
 - **The waiting view's cost:** a map of 144 x 144 with seven computers' heroes about the viewer's, three turns, each of them walking
   in the view (`--check` on, its own second composing and reading back counted in): 30 to 37 % of a CPU while waiting, 41 to 43 % in
   the replay, 12 % standing idle; a frame made in 1.6 ms (median; p95 6.5, max 31.5); 436 MB at its highest in play, 0.3 MB more
   after three turns. *Myth and Legend* (144 x 144, two levels, eight players), three turns, none of their heroes in sight: 435 MB,
   flat.
-- **Checks:** CHECKS
+- **Checks:** `h3-map-view`'s and `h3-map-client`'s tests whole (1300 and 465 of their own; the recordings' among them, none
+  moved), clippy, fmt, the changed modules' coverage in `h3-map-view` whole, `check-arch`, `-docs`, `-stubs`, `-exe-map`, `-lane`.
 - **Sounds:** none new: a walk aside, what fades in it and the replay are silent, as the walks were.
 - **Left:** the original's own button (`MCL-STUB-7`), a computer's attack in a hot seat's play (`MCL-STUB-13`), as before.
 
