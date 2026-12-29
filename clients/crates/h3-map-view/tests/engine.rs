@@ -3654,8 +3654,20 @@ fn a_computer_s_turn_is_read_with_what_this_machine_s_host_shows_of_it() {
         panic!("{walks:?}");
     };
     assert_eq!((walk.hero, walk.chosen, walk.steps.len()), (blue, true, 1));
+    // Each turn comes with the hero's look, facing what it takes (E24 M8 T10).
+    let looks = |end: &OtherEnd| -> Vec<_> {
+        let heroes = end.told.heroes.iter();
+        heroes.map(|h| (h.hero.at, h.hero.facing)).collect()
+    };
+    let faces = vec![(tile(12, 10), h3_map_view::live::Facing::Right)];
+    let told: Vec<_> = walk.ends[..3].iter().map(looks).collect();
+    assert_eq!(told, [faces.clone(), Vec::new(), faces]);
+    let ends = walk.ends[..3].iter().map(|end| OtherEnd {
+        told: Default::default(),
+        ..end.clone()
+    });
     assert_eq!(
-        walk.ends[..3],
+        ends.collect::<Vec<_>>(),
         [
             end(0, &[tile(13, 12)], &[]),
             end(0, &[], &[tile(14, 10)]),
