@@ -114,6 +114,7 @@ use h3_battle_client::assets;
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::folder;
 use h3_battle_client::lods::Lods;
+use h3_battle_client::tracks;
 use h3_battle_client::videos::Videos;
 use h3_battle_client::writes;
 
@@ -2505,15 +2506,11 @@ fn in_window(
             .ok()
     });
     let mut streams: [Option<usize>; 3] = [None; 3];
-    // The menus' music decoded beside the window (T6a), added once decoded (the music waits for
-    // it); the presses' samples on streams of their own, each removed once played.
-    let install = options.install.clone();
-    let mut music = host.as_ref().and_then(|_| {
-        thread::Builder::new()
-            .name("h3-client shell's music".to_owned())
-            .spawn(move || h3_battle_client::audio::mp3(&install, "MAINMENU", &mut Vec::new()))
-            .ok()
-    });
+    // The menus' music opened beside the window (T6a), added with its first part a few
+    // milliseconds later (E24 L11: the rest decoded while it plays); the presses' samples on
+    // streams of their own, each removed once played.
+    let open = |name| host.as_ref().map(|_| tracks::open(&options.install, name));
+    let mut music = open(MAIN_MUSIC);
     // The lost screen (E27 M5 T6a): its sleep on the window's clock ([`lost::slept`]), its clip with its
     // sound when the effects are heard, `UltimateLose` decoded beside the window and waited for
     // after a clip that ran to its end; the clip's picture made as the screen opens.
@@ -2548,13 +2545,7 @@ fn in_window(
         });
     let mut lose_sound: Option<h3_view::clip_sound::ClipSound> = None;
     let mut lose_stream: Option<usize> = None;
-    let install = options.install.clone();
-    let mut lose_music = host.as_ref().and_then(|_| {
-        thread::Builder::new()
-            .name("h3-client shell's lost music".to_owned())
-            .spawn(move || h3_battle_client::audio::mp3(&install, "UltimateLose", &mut Vec::new()))
-            .ok()
-    });
+    let mut lose_music = open(LOSE_MUSIC);
     // The won screen (E27 M5 T6b): clip 35 with its parts' sound when the effects are heard,
     // "Win Scenario" decoded beside the window; the clip's picture made as the screen opens.
     menus.won = won_screen(menus.won, &drawer.win, effects_heard);
@@ -2575,13 +2566,7 @@ fn in_window(
     });
     let mut win_sounds: [Option<h3_view::clip_sound::ClipSound>; 2] = [None, None];
     let mut win_streams: [Option<usize>; 2] = [None, None];
-    let install = options.install.clone();
-    let mut win_music = host.as_ref().and_then(|_| {
-        thread::Builder::new()
-            .name("h3-client shell's won music".to_owned())
-            .spawn(move || h3_battle_client::audio::mp3(&install, WIN_MUSIC, &mut Vec::new()))
-            .ok()
-    });
+    let mut win_music = open(WIN_MUSIC);
     let mut presses: Vec<usize> = Vec::new();
     // The game in setup a network game's scenario screen shows (E24 M8 T7d), and the stream of its
     // chat's last sample.
@@ -2691,7 +2676,9 @@ fn in_window(
         // down, `input_key_message` 0x4EC0E0, a repeat's too; *provisional*: the other screens
         // take none, design §16.4).
         win.set_key_repeats(matches!(front, Some(Front::Scenario(_))));
-        let events = win.wait(if starting || fading { 5 } else { 50 });
+        // A track being opened (E24 L11): it begins at the pass after its first part came.
+        let opening = music.is_some() || lose_music.is_some() || win_music.is_some();
+        let events = win.wait(if starting || fading || opening { 5 } else { 50 });
         if let Some(host) = host.as_mut()
             && host.window_focus(win.focused())
         {
@@ -2816,23 +2803,14 @@ fn in_window(
             }
         }
         if let Some(host) = host.as_mut() {
-            if music.as_ref().is_some_and(thread::JoinHandle::is_finished) {
-                let decoded = music.take().and_then(|t| t.join().ok());
-                let _ = host.add_track(MAIN_MUSIC, decoded.and_then(Result::ok).flatten());
-            }
-            if lose_music
-                .as_ref()
-                .is_some_and(thread::JoinHandle::is_finished)
-            {
-                let decoded = lose_music.take().and_then(|t| t.join().ok());
-                let _ = host.add_track(LOSE_MUSIC, decoded.and_then(Result::ok).flatten());
-            }
-            if win_music
-                .as_ref()
-                .is_some_and(thread::JoinHandle::is_finished)
-            {
-                let decoded = win_music.take().and_then(|t| t.join().ok());
-                let _ = host.add_track(WIN_MUSIC, decoded.and_then(Result::ok).flatten());
+            for (name, opening) in [
+                (MAIN_MUSIC, &mut music),
+                (LOSE_MUSIC, &mut lose_music),
+                (WIN_MUSIC, &mut win_music),
+            ] {
+                if let Some(track) = opening.take_if(|track| track.ready()) {
+                    let _ = host.open_track(name, track.take().ok());
+                }
             }
             host.service(music_volume);
             // Told as it changes (E24 M8, design-m8 §8.53: a hand test's log says what played).
@@ -3341,11 +3319,11 @@ fn in_window(
         };
         if let Some(mut handed) = handed {
             eprintln!("h3-client shell: {}", handed.told());
-            // The menus' music still decoding (a process begun in play, `--online`): missing until
-            // it is there, or the music's thread would wait for it through the whole of play
-            // (E24 M8, design-m8 §8.53).
-            if let (Some(host), Some(_)) = (host.as_mut(), &music) {
-                let _ = host.add_track(MAIN_MUSIC, None);
+            // The menus' music still being opened (a process begun in play, `--online`): waited for
+            // (a few milliseconds, E24 L11), or the music's thread would wait for it through the
+            // whole of play (E24 M8, design-m8 §8.53).
+            if let (Some(host), Some(track)) = (host.as_mut(), music.take()) {
+                let _ = host.open_track(MAIN_MUSIC, track.take().ok());
             }
             // The kept save (`scenario_last_save`, E27 M5 T4b): the load mode's into play's Save,
             // what Save left back to the load mode.
@@ -3357,9 +3335,6 @@ fn in_window(
                 (&mut win, &mut host),
                 (&mut settings, settings_file.as_deref(), &mut kept),
             );
-            if let (Some(host), Some(_)) = (host.as_mut(), &music) {
-                host.forget_track(MAIN_MUSIC);
-            }
             menus.load.keep_save(&kept);
             // Play took the window's events: the mouse where play left it (E27 M5 T7, A4), so
             // the fade's drawn arrow and the next screen's hovers start there.

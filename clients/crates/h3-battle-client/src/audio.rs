@@ -49,6 +49,7 @@ use h3_view::tables::Sounds;
 
 use crate::gate::find_ci;
 use crate::sounds::SOUND_ARCHIVES;
+use crate::tracks::{self, Track as Decoded};
 
 /// The creature sounds' channels (category 3 of 0x684AB8: channels 6 to 13).
 const CHANNELS: usize = 8;
@@ -110,8 +111,9 @@ pub struct Library {
     /// The music's tracks by name, until the host's sound takes them ([`Player::open`]): the
     /// combat music and the end's tunes (E17 M3 T8), each the battle may end with (E17 M5 T1b: a
     /// battle fought as it is played does not know which yet); none, a track missing. Those the
-    /// host's sound has already are not decoded again (E17 M7 T4, R4-4: `kept`).
-    tracks: Vec<(String, Option<Music>)>,
+    /// host's sound has already are not decoded again (E17 M7 T4, R4-4: `kept`). Each decoded on
+    /// while it plays (E24 L11, [`crate::tracks`]).
+    tracks: Vec<(String, Option<Decoded>)>,
     /// The music's part of the report, made as the tracks were decoded.
     music_note: String,
     /// The start sound's name.
@@ -180,14 +182,20 @@ impl Library {
         let clips = clips(install, &wanted, lines)?;
         let combat = opening.music_file();
         let names = std::iter::once(combat.as_str()).chain(tunes.iter().map(|t| t.file()));
-        let (mut tracks, mut left) = (Vec::new(), Vec::new());
+        let (mut opening, mut left) = (Vec::new(), Vec::new());
         for name in names {
             if kept(name) {
                 left.push(name.to_owned());
             } else {
-                tracks.push((name.to_owned(), mp3(install, name, lines)?));
+                opening.push((name.to_owned(), tracks::open(install, name)));
             }
         }
+        let mut open = |(name, track): (String, tracks::Decoding)| {
+            let track = track.take();
+            let track = track.map_err(|e| lines.push(format!("music: {e}"))).ok();
+            (name, track)
+        };
+        let tracks: Vec<_> = opening.into_iter().map(&mut open).collect();
         let music_note = music_note(&combat, &tracks, &left);
         Ok(Self {
             clips,
@@ -352,12 +360,13 @@ impl Library {
 /// The music's part of the report: the `combat` music's format and length, how many of the
 /// end's tunes were decoded (`tracks`), and how many tracks the host's sound had already
 /// (`kept`, E17 M7 T4).
-fn music_note(combat: &str, tracks: &[(String, Option<Music>)], kept: &[String]) -> String {
+fn music_note(combat: &str, tracks: &[(String, Option<Decoded>)], kept: &[String]) -> String {
     let decoded = (tracks.iter()).find_map(|(n, m)| m.as_ref().filter(|_| n == combat));
     let music = match decoded {
         _ if kept.iter().any(|n| n == combat) => "music kept".to_owned(),
-        Some((rate, channels, samples)) => {
-            let seconds = samples.len() / usize::from(*channels).max(1) / (*rate).max(1) as usize;
+        Some(track) => {
+            let (rate, channels) = track.format();
+            let seconds = track.frames() / u64::from(rate).max(1);
             format!("music {rate} Hz × {channels}, {seconds} s")
         }
         None => "no music".to_owned(),
@@ -409,8 +418,8 @@ pub struct HostSound {
     /// The original's filter of the music's requests or the client's (MCL-Q12).
     bugs: Bugs,
     /// The tracks added, by name: none for one missing or of another format. A name not added
-    /// is being decoded (the music waits for it).
-    tracks: BTreeMap<String, Option<Music>>,
+    /// is being opened (the music waits for it).
+    tracks: BTreeMap<String, Option<Decoded>>,
     /// The clips' sounds' streams with their volumes ([`HostSound::play_clip`]), and whether the
     /// window's focus was last told lost ([`HostSound::window_focus`]).
     clips: BTreeMap<usize, u8>,
@@ -458,17 +467,16 @@ impl HostSound {
     /// A track the music may play, decoded (none: missing); whether it was kept (one of another
     /// format than the stream's is kept as missing). A name added again replaces the first.
     pub fn add_track(&mut self, name: &str, music: Option<Music>) -> bool {
-        let fits = |m: &Music| (m.0, m.1) == (MUSIC_RATE, MUSIC_CHANNELS);
-        let kept = music.as_ref().is_none_or(fits);
-        self.tracks
-            .insert(name.to_owned(), music.filter(|m| fits(m)));
-        kept
+        self.open_track(name, music.map(Decoded::from))
     }
 
-    /// `name` as not added yet: being decoded (E24 M8, design-m8 §8.53: a track the host lent its
-    /// sound without, kept as missing meanwhile, comes with [`HostSound::add_track`] again).
-    pub fn forget_track(&mut self, name: &str) {
-        self.tracks.remove(name);
+    /// A track the music may play from its first part on, the rest still coming (E24 L11,
+    /// [`crate::tracks`]; none: missing), as [`HostSound::add_track`].
+    pub fn open_track(&mut self, name: &str, track: Option<Decoded>) -> bool {
+        let fits = |track: &Decoded| track.format() == (MUSIC_RATE, MUSIC_CHANNELS);
+        let kept = track.as_ref().is_none_or(fits);
+        self.tracks.insert(name.to_owned(), track.filter(fits));
+        kept
     }
 
     /// Whether `name` was added.
@@ -578,10 +586,12 @@ impl HostSound {
             tracks,
             ..
         } = self;
+        // What the tracks' threads decoded since.
+        tracks.values_mut().flatten().for_each(Decoded::collect);
         for run in music.top_up(queued, want, &|n: &str| track_state(tracks, n)) {
             let samples = tracks
-                .get(&run.name)
-                .and_then(Option::as_ref)
+                .get_mut(&run.name)
+                .and_then(Option::as_mut)
                 .map_or_else(Vec::new, |m| run_samples(m, &run));
             if out.put(*music_stream, &samples, false).is_err() {
                 // The model and the stream apart: queued again from what was heard.
@@ -635,12 +645,9 @@ impl HostSound {
 }
 
 /// What the music knows of a track: its frames once added (a name not added is being decoded).
-fn track_state(tracks: &BTreeMap<String, Option<Music>>, name: &str) -> Track {
+fn track_state(tracks: &BTreeMap<String, Option<Decoded>>, name: &str) -> Track {
     match tracks.get(name) {
-        Some(Some((_, channels, samples))) => {
-            let frames = samples.len() / usize::from((*channels).max(1));
-            Track::Frames(u64::try_from(frames).unwrap_or(u64::MAX))
-        }
+        Some(Some(track)) => Track::Frames(track.frames()),
         Some(None) => Track::Missing,
         None => Track::Decoding,
     }
@@ -648,16 +655,9 @@ fn track_state(tracks: &BTreeMap<String, Option<Music>>, name: &str) -> Track {
 
 /// A run's frames of a decoded track, scaled by its volume (integer arithmetic: v × sample /
 /// 127); none past the track's end.
-fn run_samples((_, channels, samples): &Music, run: &Run) -> Vec<i16> {
-    let channels = usize::from(*channels);
-    let at = |frame: u64| {
-        usize::try_from(frame)
-            .unwrap_or(usize::MAX)
-            .saturating_mul(channels)
-    };
-    samples
-        .get(at(run.from)..at(run.from.saturating_add(run.frames)))
-        .unwrap_or_default()
+fn run_samples(track: &mut Decoded, run: &Run) -> Vec<i16> {
+    track
+        .samples(run.from, run.frames)
         .iter()
         .map(|&sample| {
             let scaled = i32::from(sample) * i32::from(run.volume) / i32::from(FULL);
@@ -714,7 +714,7 @@ impl Player {
             }
         }
         for (name, music) in library.tracks.drain(..) {
-            if !sound.add_track(&name, music) {
+            if !sound.open_track(&name, music) {
                 lines.push(format!(
                     "music: {name}: not {MUSIC_RATE} Hz × {MUSIC_CHANNELS}, the music's stream's"
                 ));
@@ -1077,29 +1077,6 @@ fn stops_on(c: &Channel, cue: &Cue) -> bool {
             .is_some_and(|o| (o.stack, o.sound) == (cue.stack, cue.sound))
 }
 
-/// The MP3 `stem` of the installation's `MP3` folder (found ignoring case), decoded; none, noted in
-/// `lines`, when it is missing or holds no audio.
-pub fn mp3(install: &Path, stem: &str, lines: &mut Vec<String>) -> Result<Option<Music>, String> {
-    let file = format!("{stem}.mp3");
-    match find_ci(install, "MP3").and_then(|d| find_ci(&d, &file)) {
-        Ok(path) => {
-            let bytes = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-            let decoded = nanomp3::decode_all::<i16>(&bytes);
-            let channels = decoded.channels.map_or(0, |c| c as u16);
-            if channels == 0 || decoded.sample_rate == 0 {
-                lines.push(format!("music: {} holds no audio", path.display()));
-                Ok(None)
-            } else {
-                Ok(Some((decoded.sample_rate, channels, decoded.samples)))
-            }
-        }
-        Err(e) => {
-            lines.push(format!("music: {file}: {e}"));
-            Ok(None)
-        }
-    }
-}
-
 /// [`AHEAD_MS`] of samples at `rate` × `channels`.
 fn ahead(rate: u32, channels: u16) -> usize {
     let samples = u64::from(rate) * u64::from(channels) * AHEAD_MS / 1000;
@@ -1189,10 +1166,6 @@ pub(crate) mod tests {
         assert!(host.queued() > 0);
         let _ = host.request("Grass", false);
         assert_eq!(host.playing(), Some("Grass"));
-        host.forget_track("MainMenu");
-        assert!(!host.has_track("MainMenu"));
-        assert!(host.add_track("MainMenu", Some(track(4))));
-        assert!(host.request("MainMenu", false).changed());
     }
 
     #[test]
@@ -1446,16 +1419,18 @@ pub(crate) mod tests {
             volume,
         };
         // Frames 1 and 2 at 114: each channel's sample × 114 / 127.
-        assert_eq!(run_samples(&music, &run(1, 2, 114)), [897, -29_413, 4, 5]);
-        assert_eq!(run_samples(&music, &run(0, 1, FULL)), [127, -127]);
+        let mut music = Decoded::from(music);
+        assert_eq!(run_samples(&mut music, &run(1, 2, 114)), [897, -29_413, 4, 5]);
+        assert_eq!(run_samples(&mut music, &run(0, 1, FULL)), [127, -127]);
         // Past the end: nothing.
-        assert!(run_samples(&music, &run(2, 2, FULL)).is_empty());
+        assert!(run_samples(&mut music, &run(3, 2, FULL)).is_empty());
     }
 
     #[test]
     fn a_track_is_known_once_added() {
         let mut tracks = BTreeMap::new();
-        tracks.insert("COMBAT01".to_owned(), Some((MUSIC_RATE, 2, vec![0; 10])));
+        let track: Music = (MUSIC_RATE, 2, vec![0; 10]);
+        tracks.insert("COMBAT01".to_owned(), Some(Decoded::from(track)));
         tracks.insert("win battle".to_owned(), None);
         assert_eq!(track_state(&tracks, "COMBAT01"), Track::Frames(5));
         assert_eq!(track_state(&tracks, "win battle"), Track::Missing);
@@ -1465,10 +1440,10 @@ pub(crate) mod tests {
 
     #[test]
     fn the_reports_music_part() {
-        let second: Music = (MUSIC_RATE, 2, vec![0; 2 * 44_100 * 3]);
+        let second = || Some(Decoded::from((MUSIC_RATE, 2, vec![0; 2 * 44_100 * 3])));
         let tracks = vec![
-            ("COMBAT02".to_owned(), Some(second.clone())),
-            ("win battle".to_owned(), Some(second.clone())),
+            ("COMBAT02".to_owned(), second()),
+            ("win battle".to_owned(), second()),
             ("losecombat".to_owned(), None),
         ];
         assert_eq!(
@@ -1477,8 +1452,8 @@ pub(crate) mod tests {
         );
         let more = vec![
             ("COMBAT02".to_owned(), None),
-            ("win battle".to_owned(), Some(second.clone())),
-            ("losecombat".to_owned(), Some(second)),
+            ("win battle".to_owned(), second()),
+            ("losecombat".to_owned(), second()),
         ];
         assert_eq!(
             music_note("COMBAT02", &more, &[]),

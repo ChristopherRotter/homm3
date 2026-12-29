@@ -67,6 +67,7 @@ pub mod sprite;
 pub mod stats;
 pub mod switches;
 pub mod text;
+pub mod tracks;
 pub mod version;
 pub mod video;
 pub mod videos;

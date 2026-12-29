@@ -94,6 +94,7 @@ fn fought(
     let packs = h3_battle_client::assets::packs_dir();
     let keys = folder::to_read(options.keys.as_deref(), folder::KEYS)?;
     let mut list = Battles::live(&packs, &options.install, keys.as_deref())?;
+    list.draws = s.record()?.1.picks.unwrap_or_default();
     let tables = crate::files::load_tables(&options.map)?;
     let archive_bytes = crate::files::read_archives(&options.install)?;
     let archives = crate::files::parse_archives(&archive_bytes)?;
@@ -124,7 +125,7 @@ fn fought(
     let (lent, shown) = battles::host_game(
         win,
         &mut list,
-        (seat, None),
+        (battle, seat, None),
         &mut serve,
         (sound.take(), run),
         &samples,
