@@ -396,7 +396,7 @@ impl<L: Lobbied> Network<L> {
     /// first that keep saves.
     fn host(&mut self, player: &str, game: &str) -> Vec<Told> {
         let Some(at) = &mut self.link else {
-            return vec![Told::NotHosted];
+            return vec![Told::Failed(Failure::Connection)];
         };
         let loads = self.loads;
         let listed = at.link.lobby().map_or(&[][..], |l| l.rules.as_slice());
@@ -404,19 +404,19 @@ impl<L: Lobbied> Network<L> {
         let Some(rules) = rules.map(|r| r.id.clone()) else {
             if !listed.is_empty() {
                 eprintln!("h3-client shell: {}: keeps no saves", at.address);
-                return self.saveless();
+                return self.unhosted(Reason::Saves);
             }
             eprintln!("h3-client shell: {}: takes no host's map", at.address);
-            return vec![Told::NotHosted];
+            return self.unhosted(Reason::Hosts);
         };
         at.player = cut(player);
         at.link.open_setup(&rules, game, &at.player, loads);
         Vec::new()
     }
 
-    /// A load refused by a server that keeps no saves: its words, the server's network open again.
-    fn saveless(&self) -> Vec<Told> {
-        let mut told = vec![Told::Saveless];
+    /// A game or a load the server does not host: why, the server's network open again.
+    fn unhosted(&self, why: Reason) -> Vec<Told> {
+        let mut told = vec![Told::NotHosted(Some(why))];
         if let Some(at) = self.link.as_ref().filter(|at| at.welcomed) {
             told.extend(opened(at, &self.seats, self.loads));
         }
@@ -530,11 +530,10 @@ impl<L: Lobbied> Network<L> {
                         at.address
                     );
                     match request {
-                        Some(Request::Open) if reason == Refusal::SavesOff => {
-                            told.push(Told::Saveless);
+                        Some(Request::Open) => {
+                            told.push(Told::NotHosted(Some(reason_of(reason))));
                             told.extend(opened(at, &self.seats, self.loads));
                         }
-                        Some(Request::Open) => told.push(Told::NotHosted),
                         Some(Request::Join(_)) => {
                             told.push(Told::Refused(self.found.then(|| reason_of(reason))));
                             told.extend(opened(at, &self.seats, self.loads));
@@ -609,7 +608,8 @@ fn kept_seat(seat: &Seat, pins: &Path) -> Result<Options, String> {
     Options::parse(&args.map(String::from))
 }
 
-/// Why the server refused a join, as the second box says it.
+/// Why the server refused a join, as the second box says it, or a game opened (E24 L11), as its
+/// one box does.
 const fn reason_of(refusal: Refusal) -> Reason {
     match refusal {
         Refusal::NoSuchGame => Reason::Gone,
@@ -617,6 +617,9 @@ const fn reason_of(refusal: Refusal) -> Reason {
         Refusal::BadName => Reason::Name,
         Refusal::NotLoggedIn => Reason::Account,
         Refusal::Draining => Reason::Closed,
+        Refusal::SavesOff => Reason::Saves,
+        Refusal::TooManyGames => Reason::Games,
+        Refusal::NoSuchRules => Reason::Hosts,
         _ => Reason::Other,
     }
 }
