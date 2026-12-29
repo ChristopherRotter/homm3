@@ -37,6 +37,7 @@ fn fought(clip: Option<Arc<ResultClip>>, bugs: Bugs) -> (Loop, BTreeMap<u32, Vec
                 track: "losecombat".into(),
                 clip,
             }),
+            after: Vec::new(),
         }),
         ..end
     }];

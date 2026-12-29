@@ -65,6 +65,7 @@ pub(super) fn fight(winner: i32, after: AfterBattle) -> Fight {
         defender_levels: Vec::new(),
         defender_wait: None,
         hidden: None,
+        wake: Default::default(),
     }
 }
 
@@ -2032,6 +2033,7 @@ fn hidden(asked: u32, answers: [Option<bool>; 2], ended: Option<u32>) -> Hidden 
             track: "win battle".into(),
             clip: None,
         }),
+        after: Vec::new(),
     }
 }
 
@@ -2170,6 +2172,7 @@ fn a_live_hidden_battle_shows_the_host_s_question_and_result_over_the_map() {
             hidden: Some(Hidden {
                 asks: Vec::new(),
                 result: boxes.result.clone(),
+                after: Vec::new(),
             }),
             ..fight(0, AfterBattle::Taken)
         },

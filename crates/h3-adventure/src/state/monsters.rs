@@ -419,10 +419,12 @@ impl AdventureState {
         if !won {
             return AdventureOutcome::default();
         }
+        let artifact = (artifact, object_type, tile);
+        let artifact = self.treasure_artifact((core, heroes), hero, artifact, sink);
         // rule: GAM-VIC-011
         AdventureOutcome {
             gains: treasure,
-            hero: Self::treasure_artifact(core, heroes, hero, artifact),
+            hero: artifact,
             moments: gone(index),
             ..AdventureOutcome::default()
         }
@@ -516,10 +518,11 @@ impl AdventureState {
             .as_ref()
             .map(|m| (m.treasure.clone(), m.artifact))
             .unwrap_or_default();
-        let artifact = Self::treasure_artifact(core, heroes, offer.hero, artifact);
         // rule: ADV-QST-008
         self.monster_defeated(index, player);
         self.take_object(core, (index, offer.object_type), sink);
+        let artifact = (artifact, offer.object_type, offer.anchor);
+        let artifact = self.treasure_artifact((core, heroes), offer.hero, artifact, sink);
         // rule: GAM-VIC-011
         AdventureOutcome {
             gains,

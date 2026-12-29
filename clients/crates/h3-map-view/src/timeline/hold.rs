@@ -10,7 +10,7 @@
 use alloc::boxed::Box;
 use alloc::sync::Arc;
 
-use super::{Boxed, Loop, Told, WAIT_STEP, WaitBox, Waiting};
+use super::{Aftermath, Boxed, Loop, Told, WAIT_STEP, WaitBox, Waiting};
 use crate::levels;
 
 impl Loop {
@@ -35,27 +35,20 @@ impl Loop {
                 true
             }
             Told::Wait(waiting) => {
-                (host.waited.iter()).any(|&(b, at)| b == waiting.battle && at <= t)
+                (host.waited.iter()).any(|&(b, at)| b == waiting.battle.fight.battle && at <= t)
             }
             _ => false,
         }
     }
 
     /// The wait for the defender's level-up after the battle `battle` opened at `t` (its box
-    /// `wait`, its creature's first step as it opens), `monster` a draw's to take off after the
-    /// loser's leave.
-    pub(super) fn open_wait(
-        &mut self,
-        t: u32,
-        (battle, monster): (u32, Option<usize>),
-        wait: &WaitBox,
-    ) {
+    /// `wait`, its creature's first step as it opens), the battle's end going on after it.
+    pub(super) fn open_wait(&mut self, t: u32, battle: Box<Aftermath>, wait: &WaitBox) {
         let frame = 1_u32.checked_rem(wait.frames).unwrap_or(0);
         let mut message = (*wait.dialog).clone();
         message.shown.frames.insert(wait.creature, frame);
         let waiting = Waiting {
             battle,
-            monster,
             creature: wait.creature,
             frames: wait.frames,
             frame,
@@ -134,7 +127,7 @@ impl Loop {
             Some(Boxed {
                 told: Told::Wait(waiting),
                 ..
-            }) => Some(waiting.battle),
+            }) => Some(waiting.battle.fight.battle),
             _ => None,
         }
     }

@@ -115,6 +115,7 @@ use crate::university_play;
 use crate::world_play;
 use h3_battle_client::writes;
 
+pub(crate) mod after;
 pub(crate) mod before;
 mod front;
 pub(crate) mod opened;
@@ -537,6 +538,13 @@ pub(crate) trait Session {
     /// seat, and the viewer's turn runs on in the view.
     fn held_level(&self) -> Option<(Leveled, u8)> {
         None
+    }
+    /// Another human's level-ups as the last command told them (E24 L4, `MCL-STUB-26` lifted: a two
+    /// humans' battle's defender that won), in order, each with its owner's colour: those the engine
+    /// took at once (no offer or one, GAM-BAT-008), then the one it holds open; after the answer to
+    /// the level `answered`, those after it.
+    fn held_levels(&self, _answered: Option<u8>) -> Vec<(Leveled, u8)> {
+        self.held_level().into_iter().collect()
     }
     /// A hot seat begun with more than one human (E24 M5 T5, design §5.31): the view's hand-over
     /// (`paint::Seated`); none: its turn starts uncovered.
@@ -1148,10 +1156,10 @@ fn levels_hold(hosted: impl IntoIterator<Item = bool>) -> bool {
 
 /// The answer that closes the viewer's decision `open` the engine holds after a battle's return or
 /// its winner's last hosted level-up where the view asks it nowhere (`asked`: the battle's rest's
-/// next question asks it; E24 M5 T8, F5, R3-1 (b), a stopgap: an event's reward's army dialog
-/// after its guards' battle, a find's fight with no rest of its own): its notice's closing answer,
-/// the engine's default (`notice::closing`); none for a level-up (its dialog's) or one asked.
-// stub: MCL-STUB-20 (that decision's dialog after the battle)
+/// next question, or since E24 L4 the visit that goes on after it, asks it; E24 M5 T8, F5, R3-1 (b)):
+/// its notice's closing answer, the engine's default (`notice::closing`); none for a level-up (its
+/// dialog's) or one asked. Since E24 L4 (design-last §9.44) every known one is asked: a net, so that no
+/// walk stays refused.
 fn unasked(open: Option<&Decision>, asked: bool) -> Option<WireAnswer> {
     open.filter(|_| !asked).and_then(notice::closing)
 }
@@ -1192,8 +1200,8 @@ pub(crate) fn settled(was: Option<&Decision>, open: Option<&Decision>) -> bool {
 /// the session `s` with the engine's default, at the view's `t`, a line in play's report each
 /// (E24 M5 T8, F6, F5's leftover: else every walk and End Turn stay refused); since E24 M5 T9b
 /// another human's held after it the same (a defending human's, [`Session::held_level`], whose
-/// box rides on a find's fight). A stopgap.
-// stub: MCL-STUB-21 (a plain cut's level-up dialogs)
+/// box rides on a find's fight). Since E24 L4 (design-last §9.41) every battle of a visit is a find's
+/// fight: a net as [`close_unasked`]'s.
 pub(crate) fn close_levels(
     s: &mut dyn Session,
     t: u32,
@@ -1317,9 +1325,8 @@ fn laid_after(
             let hover = start.hover.as_deref();
             let (_, finds) =
                 paint::live_walks(painter, (record, s.rules(), live), (hover, opened), label)?;
-            (finds.into_iter().rev())
-                .find(|f| f.levels.iter().any(|l| l.level == level))
-                .map(|f| f.levels)
+            (finds.iter().rev().map(after::levels))
+                .find(|levels| levels.iter().any(|l| l.level == level))
                 .unwrap_or_default()
         }
     };
@@ -1329,16 +1336,20 @@ fn laid_after(
     Ok((next, chosen))
 }
 
-/// Another human's level-up holding the game in the viewer's turn (E24 M5 T9b, design §5.42,
-/// `MCL-STUB-19` lifted: [`Session::held_level`]) laid out by `painter` as its level box, the
-/// host's to answer, in its owner's colours; none without one.
+/// Another human's level-ups after a battle in the viewer's turn (E24 M5 T9b, design §5.42,
+/// `MCL-STUB-19` lifted: [`Session::held_level`]; since E24 L4 those without a decision too,
+/// [`Session::held_levels`], after the one `answered`) laid out by `painter` as level boxes in their
+/// owner's colours, the one held open the host's to answer; none without one.
 ///
 /// # Errors
 /// The painter's.
-fn held_boxes(painter: &mut Painter<'_>, s: &dyn Session) -> Result<Vec<LevelBox>, String> {
-    s.held_level()
+fn held_boxes(
+    painter: &mut Painter<'_>,
+    s: &dyn Session,
+    answered: Option<u8>,
+) -> Result<Vec<LevelBox>, String> {
+    (s.held_levels(answered).into_iter())
         .map(|(leveled, colour)| painter.defender_level(&leveled, colour))
-        .into_iter()
         .collect()
 }
 
@@ -5202,9 +5213,8 @@ pub(crate) fn reported(
             let known = start.moves.as_ref().map_or(0, Vec::len);
             // A question the walk's visit asks (E24 M5 T4b): the engine's decision open, its
             // facts the first question's (one walk a `MoveHero`: the visit's is the next walk).
-            if let Some(decision) = s.decision().filter(asks) {
-                opened.push((known, decision));
-            }
+            let asked_now = s.decision().filter(asks);
+            opened.extend(asked_now.map(|decision| (known, decision)));
             // How long the reply's record takes to read and lay out in the loop (M5's
             // follow-up, design §5.56: the loads left in play's loop, measured).
             #[expect(
@@ -5230,7 +5240,10 @@ pub(crate) fn reported(
             let status = status_of(s, visitor);
             let mut found: Vec<Found> = finds
                 .into_iter()
-                .filter(|f| f.walk.is_some_and(|w| w >= known))
+                .filter(|f| {
+                    f.walk
+                        .is_some_and(|w| (known..known + added.len()).contains(&w))
+                })
                 .map(|mut f| {
                     f.gain.shown = status;
                     f
@@ -5749,8 +5762,13 @@ pub(crate) fn reported(
                         .find(|f| f.walk.is_some() && f.walk == walk);
                     // The Altar's level-ups (E24 M6 T6f) shown over its window: none again here.
                     let over = answered && matches!(window, Some(HostedWindow::Altar(_)));
+                    // After a battle (E24 L4: a reward's army dialog) the reward's alone.
+                    let fought = |f: &Found| after::levels(f).len() > f.levels.len();
                     let levels = (found.as_ref().filter(|_| !over))
-                        .map(|f| f.levels.clone())
+                        .map(|f| match fought(f) {
+                            true => after::levels(f).split_off(f.levels.len()),
+                            false => f.levels.clone(),
+                        })
                         .unwrap_or_default();
                     let at = found.as_ref().map(|f| f.at);
                     // The first question's answer as the visit's find lays it out; a next one's
@@ -5776,18 +5794,10 @@ pub(crate) fn reported(
                     .unwrap_or_default();
                     // A question the engine holds open after it (a monster's flight after its
                     // offer declined): the answer's next, its answers the host's too.
-                    if let (Some(next), Some(hover), Some(at), Some(w)) =
-                        (s.decision().filter(asks), &start.hover, at, walk)
-                        && let Some(then) = paint::live_question(
-                            &mut painter,
-                            &next,
-                            (hover, at),
-                            key.nth.saturating_add(1),
-                        )?
-                    {
-                        opened.push((w, next));
-                        shown.then = Some(Box::new(then));
-                    }
+                    let hover = start.hover.as_deref();
+                    let (of, view) = ((walk, &mut opened), (hover, at));
+                    let then = after::next_question(&mut painter, &*s, view, of)?;
+                    shown.then = then.or(shown.then.take());
                     lines.push(format!(
                         "{t} ms: the answer {:?} taken: {} boxes, {} level-ups, in {} ms",
                         key.pick,
@@ -5849,6 +5859,17 @@ pub(crate) fn reported(
             if let Some(found) = start.finds.get_mut(key.find) {
                 found.levels.clone_from(&levels);
             }
+            // The visit that goes on after a guard's answered (E24 L4: a monster on an entrance that
+            // joined, or was let go).
+            let gone = after::gone_on(&mut painter, &*s, (&start, &mut opened), walk)?;
+            let status = status_of(s, visitor);
+            let gone = gains.told(&mut painter, s, (gone, status))?;
+            start.finds.extend_from_slice(&gone);
+            replay.add_finds(&gone);
+            if let (Some(n), Some(list)) = (after::begins(&gone), &live_battles) {
+                load_began = Some(report.late_us.len());
+                loading = first_live(s, (list, audio.as_mut()), n);
+            }
             // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
             if let Some(grown) = painter.grown()? {
                 start.tell(&grown);
@@ -5893,7 +5914,7 @@ pub(crate) fn reported(
                     Vec::new()
                 }
                 (_, Some(colour)) => {
-                    let next = held_boxes(&mut painter, s)?;
+                    let next = held_boxes(&mut painter, s, Some(asked.level))?;
                     lines.push(format!(
                         "{t} ms: colour {colour}'s level-up to level {} taken, {} more",
                         asked.level,
@@ -5938,7 +5959,7 @@ pub(crate) fn reported(
                 if answered
                     && let Some(mut answer) =
                         fought_after(&mut painter, s, (&start, &mut opened), battle)?
-                            .and_then(|f| f.answer)
+                            .and_then(|f| f.answer.or(f.fight.wake.rest.map(|rest| *rest)))
                 {
                     answer.gain.shown = status_of(s, visitor);
                     lines.push(format!(
@@ -5954,6 +5975,18 @@ pub(crate) fn reported(
                         replay.tell(&grown);
                     }
                     replay.add_rest(battle, &answer);
+                }
+                // The visit that goes on after the guard's battle (E24 L4).
+                let walk = after::fought_by(&start, battle);
+                let gone = after::gone_on(&mut painter, &*s, (&start, &mut opened), walk)?;
+                asks_next |= gone.iter().any(|f| f.ask.is_some());
+                let status = status_of(s, visitor);
+                let gone = gains.told(&mut painter, s, (gone, status))?;
+                start.finds.extend_from_slice(&gone);
+                replay.add_finds(&gone);
+                if let (Some(n), Some(list)) = (after::begins(&gone), &live_battles) {
+                    load_began = Some(report.late_us.len());
+                    loading = first_live(s, (list, audio.as_mut()), n);
                 }
                 close_unasked(s, asks_next, (t, host_ms(win)), &mut *lines)?;
             }
@@ -6155,6 +6188,21 @@ pub(crate) fn reported(
             texture.held = None;
         }
         let mut presented = false;
+        // A hidden battle's spoils' question answered (E24 L4, [`Gains::spoiled`]): its assembly
+        // played, the hero's status with it.
+        if let Some(s) = session.as_deref_mut()
+            && let Some(answer) = replay.hidden_asked()
+            && let Some(hero) = gains.spoil(s, &answer, (host_ms(win), &mut *lines))?
+        {
+            replay.add_hidden_answer(&answer);
+            start.add_hidden_answer(&answer);
+            if let Some(equipped) = equipped(s, hero) {
+                hosted(&mut start).equipped.push((answer.at, equipped));
+                replay.equipped(answer.at, equipped);
+            }
+            maker.recycle(next.take());
+            continue;
+        }
         // A hidden battle of the viewer's (E24 M8 T6c, design-m8 §8.39, *provisional*): no battle
         // hosted; at each pass the human's answer the map gave played and a question the host
         // asked laid out over the map (`hidden::pass`, the frames made ahead made again); once
@@ -6378,13 +6426,22 @@ pub(crate) fn reported(
             // A hidden battle's result window over the map (E24 M8 T6c, design-m8 §8.39): laid out
             // from its first and last snapshot in the record, shown from now.
             let words = hidden_texts.as_ref().zip(result_videos.as_ref());
-            let hidden = match (&army_sources, &result_layout, words, asked.hidden) {
+            let mut hidden = match (&army_sources, &result_layout, words, asked.hidden) {
                 (Some((battle_tables, _)), Some(layout), Some((texts, videos)), true) => {
                     let sources = (battle_tables, layout, texts, videos);
                     crate::hidden::fought(s, &mut painter, sources, asked.battle, ms)?
                 }
                 _ => None,
             };
+            // The combinations a beaten hero's artifacts complete, asked before it (E24 L4).
+            if let Some(hidden) = &mut hidden
+                && let Some((hero, taken)) = crate::hidden::spoils(s, asked.battle)?
+            {
+                let host = start.host.iter().flat_map(|h| &h.hidden);
+                let told = host.filter(|(b, _)| *b == asked.battle).count();
+                let of = (asked.battle, told, ms);
+                hidden.asks = gains.spoiled(&mut painter, s, (hero, &taken), of)?;
+            }
             // The turn's time the battle took on a server's clock (E24 M8 T6a, design-m8 §8.35:
             // it runs on through a battle against monsters, SRV-Q31): the view's timer moved on
             // by it at the hand-over, kept for the headless check as the host's other facts. A
@@ -6455,7 +6512,7 @@ pub(crate) fn reported(
                 ));
                 // A hidden one's result window over the waiting view (E24 M8 T6c).
                 if let (Some(mine), Some(given)) = (&mut end.hidden, &hidden) {
-                    mine.result.clone_from(&given.result);
+                    mine.clone_from(given);
                 }
                 if levels_hold(end.levels.iter().map(|l| l.hosted)) {
                     lines.push(format!(
@@ -6476,13 +6533,13 @@ pub(crate) fn reported(
             if let Some(fought) = &mut fought
                 && let (Some(mine), Some(given)) = (&mut fought.fight.hidden, &hidden)
             {
-                mine.result.clone_from(&given.result);
+                mine.clone_from(given);
             }
             // A defending human's level-up it left holding the game (E24 M5 T9b, design §5.42,
             // `MCL-STUB-19` lifted): asked at the map's return before the loser's leave, its box
             // the find's fight's; with no find of the battle, `close_levels` below answers it.
             if let Some(fought) = &mut fought {
-                fought.fight.defender_levels = held_boxes(&mut painter, s)?;
+                fought.fight.defender_levels = held_boxes(&mut painter, s, None)?;
                 if let Some((leveled, colour)) = s.held_level() {
                     lines.push(format!(
                         "{t} ms: colour {colour}'s level-up to level {} asked in the view",
@@ -6508,10 +6565,11 @@ pub(crate) fn reported(
             // T8, F5, R5-3, only where one is hosted): a guards' laid out again once the last is
             // answered. With none, a decision the battle left open that the view asks nowhere
             // closed now (F5, R3-1 (b)).
+            let mut follows = Vec::new();
             resting = fought
                 .as_ref()
                 .filter(|f| levels_hold(f.levels.iter().map(|l| l.hosted)))
-                .map(|f| (asked.battle, f.answer.is_some()));
+                .map(|f| (asked.battle, after::rest(f).is_some()));
             if resting.is_none() {
                 // A plain cut's (no find of the battle): its level-ups no box asks (F6); a
                 // defended battle's the view asks (E24 M8 T6b1).
@@ -6520,8 +6578,17 @@ pub(crate) fn reported(
                 }
                 let asks_next = fought
                     .as_ref()
-                    .and_then(|f| f.answer.as_ref())
+                    .and_then(after::rest)
                     .is_some_and(|a| a.then.is_some());
+                // The visit that goes on after the guard's battle (E24 L4).
+                let walk = after::fought_by(&start, asked.battle);
+                let gone = after::gone_on(&mut painter, &*s, (&start, &mut opened), walk)?;
+                let asks_next = asks_next || gone.iter().any(|f| f.ask.is_some());
+                if let Some(n) = after::begins(&gone) {
+                    load_began = Some(report.late_us.len());
+                    loading = first_live(s, (&*list, audio.as_mut()), n);
+                }
+                follows = gone;
                 close_unasked(s, asks_next, (t, host_ms(win)), &mut *lines)?;
             }
             // Its army as the seat's frames told it (since E24 M8 T3d its `GameArmies`), a find's
@@ -6534,13 +6601,18 @@ pub(crate) fn reported(
                 fought.fight.army = army;
                 // The visitor's status after the battle's rest (E24 M6 T3a: a guarded artifact's
                 // skills), shown with the rest's gain.
-                if let Some(answer) = &mut fought.answer {
+                let own = fought.fight.wake.rest.as_deref_mut();
+                if let Some(answer) = fought.answer.as_mut().or(own) {
                     answer.gain.shown = status_of(s, visitor);
                     // What the guards' reward completes (E24 M6 T6h).
                     let granted = gain_play::of_battle(&start, asked.battle, &painter);
                     gains.pose(&mut painter, s, Shown::Answer(answer, granted))?;
                 }
             }
+            let status = status_of(s, visitor);
+            let follows = gains.told(&mut painter, s, (follows, status))?;
+            start.finds.extend_from_slice(&follows);
+            replay.add_finds(&follows);
             let stacks: Vec<_> = army.iter().flatten().flatten().collect();
             lines.push(format!(
                 "{t} ms: the battle's result laid out: {}",
@@ -7103,7 +7175,16 @@ fn fought_after(
     )?;
     let of = |f: Option<&Fight>| f.is_some_and(|f| f.battle == battle);
     if let Some(found) = finds.iter().find(|f| of(f.fight.as_ref())) {
-        return Ok(found.fight.clone().map(|fight| Fought {
+        let Some(mut fight) = found.fight.clone() else {
+            return Ok(None);
+        };
+        // A walk's fight's own rest (E24 L4), the question the engine holds open after it (a
+        // garrison's exchange, an event's reward's army dialog).
+        if let Some(rest) = &mut fight.wake.rest {
+            let view = (start.hover.as_deref(), Some(found.at));
+            rest.then = after::next_question(painter, &*s, view, (found.walk, opened))?;
+        }
+        return Ok(Some(Fought {
             fight,
             answer: None,
             levels: found.levels.clone(),
@@ -7141,19 +7222,9 @@ fn fought_after(
         _ => None,
     };
     // A question the engine holds open after the battle's rest (E24 M5 T6e2): the reply's next.
-    if let (Some(answer), Some(next), Some(hover), Some(at), Some(w)) = (
-        reply.as_mut(),
-        s.decision().filter(asks),
-        &start.hover,
-        at,
-        walk,
-    ) && let Some(then) =
-        paint::live_question(painter, &next, (hover, at), key.nth.saturating_add(1))?
-    {
-        if !opened.iter().any(|(o, d)| *o == w && *d == next) {
-            opened.push((w, next));
-        }
-        answer.then = Some(Box::new(then));
+    if let Some(answer) = &mut reply {
+        let view = (start.hover.as_deref(), at);
+        answer.then = after::next_question(painter, &*s, view, (walk, opened))?;
     }
     Ok(reply.and_then(|mut answer| {
         let fight = answer.fight.take()?;

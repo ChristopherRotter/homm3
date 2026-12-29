@@ -121,6 +121,22 @@ pub fn completed(
     done
 }
 
+/// `details` without one of each of the artifacts `taken` (E24 L4: a hero that won a battle, as it was
+/// before it took the beaten one's), a worn one first: where it took it to equip.
+#[must_use]
+pub fn without(details: &HeroDetails, taken: &[u16]) -> HeroDetails {
+    let mut before = details.clone();
+    for number in taken {
+        let worn = before.worn.iter_mut();
+        if let Some(place) = { worn }.find(|a| a.is_some_and(|a| a.artifact == *number)) {
+            *place = None;
+        } else if let Some(at) = before.backpack.iter().position(|a| a.artifact == *number) {
+            before.backpack.remove(at);
+        }
+    }
+    before
+}
+
 /// The engine's worn position of a part of combination `whole` on a hero of `details` (the
 /// assembly's: `hero_build_combination` 0x4DBF30 with no position takes one copy of each part, the
 /// highest positions first); none worn, none.

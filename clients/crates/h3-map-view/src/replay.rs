@@ -762,6 +762,12 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The finds of the visits that go on after their guard's (E24 L4, [`Loop::add_finds`]), given
+    /// just before what ended it, which the loop is run again for.
+    pub fn add_finds(&mut self, finds: &[Found]) {
+        self.each(|l| l.add_finds(finds));
+    }
+
     /// The walk `asked` refused by the engine (E24 M5 T4a), the loop run again from before it.
     pub fn refuse_walk(&mut self, asked: &WalkAsked) {
         self.each(|l| l.refuse_walk(asked));

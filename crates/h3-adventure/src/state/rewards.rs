@@ -20,8 +20,8 @@ use h3_heroes::{
 
 use super::{AdventureState, MapObject, Resolved, Visits};
 use crate::command::{
-    AdventureEvent, AdventureEventKind, AdventureOutcome, Choice, ChoiceKind, HeroGains, Offer,
-    OfferKind, Pick, Sink, UniversityPlace, UniversityVisit, Viewers,
+    AdventureEvent, AdventureEventKind, AdventureOutcome, Choice, ChoiceKind, HeroGains,
+    NothingWhy, Offer, OfferKind, Pick, Sink, UniversityPlace, UniversityVisit, Viewers,
 };
 use crate::movement::details_of;
 use crate::observe::{Known, KnownPart, known_of};
@@ -277,18 +277,32 @@ impl AdventureState {
     /// A wandering monster's treasure artifact `artifact` for the hero that beat it or that it
     /// joined (ADV-MON-011; the original's `monster_treasure` 0x4A6B30, survey §5): given before
     /// the treasure's resources when the hero can receive it, else lost (a full backpack under
-    /// `ADV-QUIRK-22`'s flag, or no room).
+    /// `ADV-QUIRK-22`'s flag, or no room); since E24 L4 the loss is told to the hero's owner
+    /// ([`AdventureEventKind::NothingGained`] of the monster of `object_type` at `anchor`, for a
+    /// full backpack), which the original's box tells (ADVEVENT 2, 0x4A6BAC).
     // rule: ADV-MON-011
-    pub(super) fn treasure_artifact(
-        core: &Ruleset,
-        heroes: &[Arc<HeroDetails>],
+    pub(super) fn treasure_artifact<S: Sink>(
+        &self,
+        (core, heroes): (&Ruleset, &[Arc<HeroDetails>]),
         hero: HeroId,
-        artifact: Option<ArtifactTypeId>,
+        (artifact, object_type, anchor): (Option<ArtifactTypeId>, ObjectTypeId, Pos),
+        sink: &mut S,
     ) -> Option<HeroGains> {
-        artifact
-            .map(ArtifactInstance::from)
-            .filter(|&item| receives(core, details_of(heroes, hero), item))
-            .map(|item| HeroGains::changes(hero, Vec::from([HeroChange::AddArtifact(item)])))
+        let item = artifact.map(ArtifactInstance::from)?;
+        if receives(core, details_of(heroes, hero), item) {
+            let change = HeroChange::AddArtifact(item);
+            return Some(HeroGains::changes(hero, Vec::from([change])));
+        }
+        sink.emit(AdventureEvent {
+            kind: AdventureEventKind::NothingGained {
+                hero,
+                object_type,
+                anchor,
+                why: NothingWhy::Full,
+            },
+            seen_by: (self.hero(hero)).map_or(Viewers::NONE, |h| Viewers::NONE.with(h.owner)),
+        });
+        None
     }
 
     /// A once-per-hero gift's visit (ADV-TCH-001 to -003; survey §6.2 to §6.4): a hero holding the

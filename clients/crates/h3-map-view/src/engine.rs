@@ -85,6 +85,7 @@ mod gains;
 mod hover;
 mod panels;
 mod played;
+mod resume;
 pub mod visits;
 
 pub(crate) use changes::word as first_count_of;
@@ -98,7 +99,8 @@ pub use panels::{portal_towns, town_at, viewer_towns};
 
 pub use played::{
     Battled, Command, Defended, Held, Leveled, OPENED, OtherEnd, OtherStep, OtherTurn, OtherWalk,
-    Played, REVISIT, Taught, Visit, leveled, pickup, played, played_drawn, told_level,
+    Played, REVISIT, Taught, Visit, follow, follows, leveled, pickup, played, played_drawn,
+    told_level,
 };
 
 /// A random hero (class 70): the import places it as a hero, not a static object.

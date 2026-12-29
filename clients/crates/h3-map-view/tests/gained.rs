@@ -278,6 +278,7 @@ fn a_reward_s_question_comes_at_its_part_s_gift() {
         defender_levels: Vec::new(),
         defender_wait: None,
         hidden: None,
+        wake: Default::default(),
     };
     let whole = Answer {
         boxes: vec![
