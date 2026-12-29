@@ -137,7 +137,10 @@ impl Loop {
             if own || begins && t.saturating_sub(told.at) > BEHIND_MS {
                 told.laid = Some(t);
             }
-            others && near && !told.passes()
+            let shows = others && near && !told.passes();
+            // (It waits in its stride no more.)
+            told.stands = told.stands.filter(|_| !shows);
+            shows
         })
     }
 

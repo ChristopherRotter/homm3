@@ -7153,9 +7153,6 @@ impl Loop {
             self.draw(t);
         }
         if aside {
-            if let Some(told) = self.told_mut() {
-                told.stands = None;
-            }
             self.draw_told(t);
         }
         match sea {
