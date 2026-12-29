@@ -96,7 +96,7 @@ expect the view of the world shows 72 x 72 tiles
 expect tiles from (17, 19, 0)
 expect tiles from (26, 35, 0)
 expect tiles from (26, 35, 1)
-expect the puzzle map is not built, its notice
+expect the puzzle map opened over it
 expect the view of the world closed
 expect told: TownLost
 expect spell 5 cast

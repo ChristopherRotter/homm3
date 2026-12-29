@@ -396,7 +396,7 @@ fn a_users_file_overrides_command_by_command() {
         Some(Command::Window(Window::Frame))
     );
     let chords = keys.chords();
-    assert_eq!(chords.len(), 86);
+    assert_eq!(chords.len(), 88);
     assert!(
         chords
             .iter()
