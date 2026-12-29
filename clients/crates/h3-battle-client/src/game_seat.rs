@@ -106,6 +106,9 @@ pub enum ToHost {
         /// The OK (true) or the Cancel.
         ok: bool,
     },
+    /// The battle's screen takes its first input ([`GameSeat::begin`]): a host whose clock of the
+    /// battle waits for its player's screen (E24 M8, design-m8 §8.68) runs it from here.
+    Begun,
 }
 
 /// The element's side of a host's whole game (the module's text).
@@ -339,6 +342,11 @@ impl GameSeat {
         } else {
             Side::Attacker
         }
+    }
+
+    /// The battle's screen takes its first input: told the host.
+    pub fn begin(&mut self) {
+        self.outgoing.push(ToHost::Begun);
     }
 
     /// What waits for the host, in the order the battle gave it.

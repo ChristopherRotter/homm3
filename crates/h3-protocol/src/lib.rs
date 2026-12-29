@@ -793,7 +793,12 @@ pub mod wire;
 /// `wire::game::GameObservation::town_list`, the viewer's own list of towns in the original's
 /// order, which the fold keeps as it keeps `hero_list`.
 ///
-/// v170 (E24's last task, the map client lane's sub-lane 1, `cross-lane` adventure, town and server;
+/// v170 (E24 M8, the map client lane, `cross-lane` server; design-m8 §8.68; the user, 2026-12-29):
+/// every timer waits for its player's screen, 15 s at most: `ClientMessage::ScreenBegun`
+/// (`wire::game::BegunScreen`: a battle between players, a trade another player began, a
+/// level-up), `wire::game::Duel::begins`; `TurnBegun` said again after a battle between players.
+///
+/// v171 (E24's last task, the map client lane's sub-lane 1, `cross-lane` adventure, town and server;
 /// design-last), its packages' additions together:
 /// - L5 (§9.50): what the engine tells of an ally's garrison hero at a visit of its town has its
 ///   owner's quest log (`wire::game::AllySeen::Held`'s `quests`; TWN-VEW-009, ADV-QST-011, MCL-Q331
@@ -827,6 +832,12 @@ pub mod wire;
 ///   (`wire::game::TileGlance`, `GuardKind`): whether the ground can be dug, the kinds of the guards
 ///   the viewer's hint shows, each with the word of its count, and the seer of a Seer's Hut its own
 ///   hero visited.
+/// - L7 (§9.71; `cross-lane` adventure and server; MCL-Q87 (b), MCL-Q39 (a), GAM-DEC-014,
+///   GAM-SYS-004): a server steps a seat's walk in progress on its clock (`session::game::walking`):
+///   `wire::game::AdventureCommand::Walk`'s `step_ms`, how long the seat's client shows a step, none in
+///   an echo; a host's `SystemCommand::Step` is told to who sees something of it alone (no empty
+///   `GameEvents` to the others). A visit from beside and a last step not paid are steps of their own;
+///   a turn whose time runs out in a walk walks it out.
 /// - L9b (§9.96, §9.98): a quest object's visit in play: the map's own quest texts told with what
 ///   shows them (MCL-Q62 (a)): `AdventureEvent::QuestShown`'s `text`, the proposal or the progress,
 ///   and `OfferKind::Quest`'s, the completion, with the experience its reward gives that hero
@@ -834,7 +845,7 @@ pub mod wire;
 ///   (`wire::game::QuestText::Progress`'s `missing`), an expired guard's variant (`Expired`'s); a
 ///   visited Seer's Hut's seer in the view's `known` (`wire::game::Known::Seer`, `KnownPart::Seer`;
 ///   ADV-QST-014, ADV-VIS-006).
-pub const PROTOCOL_VERSION: u32 = 170;
+pub const PROTOCOL_VERSION: u32 = 171;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

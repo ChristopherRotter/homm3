@@ -4,9 +4,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Current state
 
-- **The lane is paused** (the user, 2026-11-30); its inbox was swept on 2026-12-28. Left, all in
+- **Next: E34's batch B**, HotA in battle (`docs/epics/E34-hota.md`), released 2026-12-29 (E34 decision 13; the inbox's entry).
+- Before it the lane was paused (the user, 2026-11-30); its inbox was swept on 2026-12-28. Left, all in
   `QUEUE.md`: **WOG-Q5** (the SoD battle bugs ERA fixes, waiting for ERA's files) and **BAT-2i** (the open experiments, an agent's under Wine with the original files, OV-2 first).
-  Restart the lane with these, with E11 (`docs/epics/E11-historical-rules.md`, Q58: T1 with the
+  After batch B: these, E11 (`docs/epics/E11-historical-rules.md`, Q58: T1 with the
   user's RoE and AB media; its differences are ADR-0031's switches), or the user's choice.
 - **Open pull request:** the inbox sweep's combined pull request,
   branch `adventure/inbox-sweep-2026-12-28` (`cross-lane`). #1292 merged on 2026-12-01.

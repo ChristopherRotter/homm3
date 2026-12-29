@@ -799,7 +799,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
                 Quest::Progress { missing } => QuestText::Progress { missing },
                 Quest::Expired { variant } => QuestText::Expired { variant },
             },
-            // The map's own the session's (v170).
+            // The map's own the session's (v171).
             text: None,
         },
         K::QuestCompleted {
@@ -1086,7 +1086,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
                 EnginePart::Offered(skill) => KnownPart::Offered { skill: skill.raw() },
             },
         },
-        // E24 L5 (v170).
+        // E24 L5 (v171).
         K::HeroMarked {
             hero,
             object_type,

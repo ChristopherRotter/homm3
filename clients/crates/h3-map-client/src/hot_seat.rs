@@ -101,9 +101,9 @@ use h3_map_view::hero::Held;
 use h3_map_view::turn::Attacked;
 use h3_protocol::codec;
 use h3_protocol::wire::game::{
-    AdventureEvent, ArmyStack, Decision, GameAnswer, GameClock, GameCommand, GameEvent,
-    GameObservation, GameQuery, GameQuestion, GameRecordHeader, GameReject, GameResult, HeldStep,
-    HeroFacts, Pos,
+    AdventureEvent, ArmyStack, BegunScreen, Decision, GameAnswer, GameClock, GameCommand,
+    GameEvent, GameObservation, GameQuery, GameQuestion, GameRecordHeader, GameReject, GameResult,
+    HeldStep, HeroFacts, Pos,
 };
 use h3_protocol::wire::{ServerMessage, Side};
 use h3_sim::adventure::replay::Replay;
@@ -113,6 +113,8 @@ use crate::host::{Auto, AutoPlayed, Host, Local, Threads, Told};
 pub use crate::host::{TURN_MINUTES, UNLIMITED, clock};
 use crate::play::Game;
 use crate::remote;
+
+mod walks;
 
 /// What the game's seed is mixed with for the client's own picks in its views (E24 M5 T4b): a
 /// stream apart from the engine's, the same for every view of the game.
@@ -147,6 +149,10 @@ pub struct Seat {
     /// How many trades were opened with it (E24 M6 T9, design-m6 §6.61: `TradeOpened`, a snapshot's
     /// open one): a view knows a trade it left from the next one.
     trades: u32,
+    /// The last of them another player's hero opened since its own last turn's start (E24 M8,
+    /// design-m8 §8.64): that turn's number, and its view as it opened and as it closed (the first
+    /// again while it is open).
+    traded: Option<(u32, Box<[GameObservation; 2]>)>,
     /// The combinations its hero screens asked of after a drop or saw equipped (E24 M6 T3c2b2,
     /// design-m6 §6.14: the original's player record bits +0xE8, the client's per session, the
     /// user's choice at T3c2b's cut; lost when a game is reloaded), by the combination's number.
@@ -169,7 +175,31 @@ impl Seat {
             n: 0,
             turns: 0,
             trades: 0,
+            traded: None,
             combinations: BTreeSet::new(),
+        }
+    }
+
+    /// The trade its view holds now kept as it opened, or as it closed: `open` one was and `trades`
+    /// had opened before the frame just folded in.
+    fn keep_trade(&mut self, (open, trades): (bool, u32)) {
+        let Some(view) = &self.view else {
+            return;
+        };
+        if self.trades > trades {
+            // (One of its own hero's shows as its decision's window.)
+            let mine = |id: u16| {
+                let mut heroes = view.adventure.heroes.iter();
+                heroes.any(|h| h.id == id && h.owner == self.player.raw())
+            };
+            let theirs = view.trade.is_none_or(|trade| !mine(trade.heroes[0]));
+            let views = || Box::new([view.clone(), view.clone()]);
+            self.traded = theirs.then(|| (self.turns, views()));
+        } else if open
+            && view.trade.is_none()
+            && let Some((_, views)) = &mut self.traded
+        {
+            views[1] = view.clone();
         }
     }
 
@@ -193,6 +223,8 @@ impl Seat {
             ));
         }
         self.n = n.unwrap_or(self.n);
+        let open = self.view.as_ref().is_some_and(|v| v.trade.is_some());
+        let before = (open, self.trades);
         match message {
             ServerMessage::GameSnapshot { n, observation } => {
                 // The server tells the clock after a snapshot only where it holds a timer or the
@@ -275,6 +307,7 @@ impl Seat {
             // (E24 M5 T6a, `HotSeat::battle`): the adventure view's `battle` stays none.
             _ => {}
         }
+        self.keep_trade(before);
         Ok(())
     }
 
@@ -313,6 +346,15 @@ impl Seat {
     #[must_use]
     pub fn trades(&self) -> u32 {
         self.trades
+    }
+
+    /// Its view as the last trade another player's hero opened with it since its own last turn's
+    /// start opened, and as it closed (E24 M8, design-m8 §8.64: the first again while it is open);
+    /// none without one.
+    #[must_use]
+    pub fn traded(&self) -> Option<&[GameObservation; 2]> {
+        let (turns, views) = self.traded.as_ref()?;
+        (*turns == self.turns).then_some(views)
     }
 
     /// The number of the message that last told its clock, 0 before any (E24 M8 T5c1).
@@ -1151,6 +1193,14 @@ impl<H: Host> Seats<H> {
         self.fights.front()?.began(player)
     }
 
+    /// The battle shown has begun on its players' screen (E24 M8, design-m8 §8.68), told the host by
+    /// its name; one taken up inside it has none told: its time runs by the host's own bound.
+    pub(crate) fn begin_battle(&mut self) {
+        if let Some((heroes, tile)) = self.fights.front().and_then(|fight| fight.key) {
+            self.host.begin(BegunScreen::Battle { heroes, tile });
+        }
+    }
+
     /// The seat of the battle `player`'s message numbered `n` started, wherever it stands in the
     /// row (E24 M8 T8a: loaded ahead of its hand-over), none dropped.
     pub fn battle_ahead(&mut self, player: PlayerId, n: u32) -> Option<GameSeat> {
@@ -1264,6 +1314,7 @@ impl<H: Host> Seats<H> {
                     let auto = Auto::Answer { asked, ok };
                     refused.extend(self.auto(seat, (player, seq), auto)?);
                 }
+                ToHost::Begun => self.begin_battle(),
             }
         }
         self.settle()?;
@@ -2989,6 +3040,7 @@ pub(crate) mod tests {
             n: 0,
             turns: 0,
             trades: 0,
+            traded: None,
             combinations: BTreeSet::new(),
         };
         let events = |n| ServerMessage::GameEvents {
@@ -3033,6 +3085,7 @@ pub(crate) mod tests {
             n: red.n,
             turns: red.turns,
             trades: 0,
+            traded: None,
             combinations: BTreeSet::new(),
         };
         assert!(seat.view.as_ref().unwrap().quests.is_empty());

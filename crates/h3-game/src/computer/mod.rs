@@ -248,8 +248,10 @@ fn slips(rules: &GameRuleset) -> bool {
 /// over 100 % wears by what the share would lose without it, and a level-up before its first turn
 /// answered on the original's start-up record (CPU-SKL-004); v44 (2026-12-28, AI-STUB-30, -41): a
 /// reward's stacks joined one at a time in slot order (CPU-ARM-008), the Grail target's cells keyed
-/// by the original's object class (CPU-STA-009).
-pub const POLICY_VERSION: u32 = 44;
+/// by the original's object class (CPU-STA-009); v45 (E24 L5, ADV-PIK-007): the fair variant's world
+/// names the artifact a random one on the map became, as its player sees its picture, so it is worth
+/// its value where it was worth the least; the faithful one's choices unchanged.
+pub const POLICY_VERSION: u32 = 45;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

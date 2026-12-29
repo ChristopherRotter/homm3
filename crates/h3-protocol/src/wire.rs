@@ -1830,6 +1830,16 @@ pub enum ClientMessage {
         /// The day of the turn, as the seat's view has it.
         day: u32,
     },
+    /// The seat's screen has begun what another timer than the turn's waits for (E24 M8, v170;
+    /// design-m8 §8.68; the user, 2026-12-29: every timer gives a grace period): its battle against
+    /// another player's side, the trade its hero was asked to, its level-up, named so that a late
+    /// word begins no other. It starts that timer, which waits for it 15 s at most
+    /// (`GameClock`); unnumbered and answered as `TurnBegun`, which a seat says again once the map
+    /// is back after a battle against another player's side.
+    ScreenBegun {
+        /// What its screen has begun.
+        screen: game::BegunScreen,
+    },
     /// Open a game in setup (E24 M8 T7b1, v150; design-m8 §8.42): played under the server's rules
     /// for hosts' maps `rules` (`HostRules::id`; its difficulty the setup's first), named `name`,
     /// its host's slot 0 named `player`. Answered `SetupOpened`, then the state (`SetupState`,

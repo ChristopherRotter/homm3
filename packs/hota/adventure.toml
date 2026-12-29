@@ -1048,3 +1048,57 @@ name = "Fields of Glory"
 visit = "enter"
 from_above = true
 ground = { battlefield = "fields_of_glory" }
+
+# What HotA changes of the game's objects (E34 M2 T2d3; HT-45, HT-48).
+
+[[object_type_override]]
+target = "base:air_elemental_conflux"
+name = "Altar of Air"
+
+[[object_type_override]]
+target = "base:earth_elemental_conflux"
+name = "Altar of Earth"
+
+[[object_type_override]]
+target = "base:fire_elemental_conflux"
+name = "Altar of Fire"
+
+[[object_type_override]]
+target = "base:water_elemental_conflux"
+name = "Altar of Water"
+
+[[object_type_override]]
+target = "ab:crystal_cavern"
+name = "Crystal Cave"
+
+[[object_type_override]]
+target = "ab:thatched_hut"
+name = "Halfling Hut"
+
+[[object_type_override]]
+target = "base:naga_bank"
+
+[object_type_override.bank]
+question = "attack"
+levels = [
+    { chance = 30, guards = [{ count = 10, creature = "base:naga" }], resources = { "base:gems" = 8, "base:gold" = 4000 }, upgrade = 50 },
+    { chance = 30, guards = [{ count = 15, creature = "base:naga" }], resources = { "base:gems" = 12, "base:gold" = 6000 }, upgrade = 50 },
+    { chance = 30, guards = [{ count = 20, creature = "base:naga" }], resources = { "base:gems" = 16, "base:gold" = 8000 }, upgrade = 50 },
+    { chance = 10, guards = [{ count = 30, creature = "base:naga" }], resources = { "base:gems" = 24, "base:gold" = 12000 }, upgrade = 50 },
+]
+
+[[object_type_override]]
+target = "base:dragon_fly_hive"
+
+[object_type_override.bank]
+question = "attack"
+levels = [
+    { chance = 30, creature = { count = 4, creature = "base:wyvern" }, guards = [{ count = 30, creature = "base:dragon_fly" }] },
+    { chance = 30, creature = { count = 6, creature = "base:wyvern" }, guards = [{ count = 45, creature = "base:dragon_fly" }] },
+    { chance = 30, creature = { count = 8, creature = "base:wyvern" }, guards = [{ count = 60, creature = "base:dragon_fly" }] },
+    { chance = 10, creature = { count = 12, creature = "base:wyvern" }, guards = [{ count = 90, creature = "base:dragon_fly" }] },
+]
+
+[[object_type_override]]
+target = "base:stables"
+stables = { from = "base:cavalier", points = 300, to = "base:champion" }

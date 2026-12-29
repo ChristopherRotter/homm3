@@ -104,8 +104,10 @@ fn refuses_a_file_that_is_not_as_expected() {
         dat: b"HDAT\x02\0\0\0\0\0\0\0",
         lng,
         lod: b"",
-        base_towns: "",
+        towns: &[],
+        adventure: &[],
         below: &below,
+        battle: &[],
     };
     let gap = GapFill::parse(GAP).unwrap();
     let err = |lng| harvest(inputs(lng), &gap).unwrap_err();
@@ -207,6 +209,155 @@ fn the_committed_pack_compiles_and_its_numbers_resolve() {
     }
 }
 
+/// SoD's creatures under the committed pack (T2d1): those HotA changes, each only in the fields its
+/// table and code change; the abilities of the two whose abilities do.
+#[test]
+fn the_committed_pack_changes_the_game_s_creatures() {
+    let read = |id: &str, name: &str| read_text(&packs().join(id).join(name)).unwrap();
+    let texts: Vec<(String, String)> = BELOW
+        .into_iter()
+        .chain([ID])
+        .map(|id| (read(id, "core.toml"), read(id, "battle.toml")))
+        .collect();
+    let pairs: Vec<(&str, &str)> = texts
+        .iter()
+        .map(|(c, b)| (c.as_str(), b.as_str()))
+        .collect();
+    let compile = |packs: &[(&str, &str)]| -> BattleRuleset {
+        h3_pack_battle::compile(packs, "base:faithful").unwrap()
+    };
+    let (sod, hota) = (compile(&pairs[..3]), compile(&pairs));
+    let mut changed = Vec::new();
+    for index in 0..sod.core().creature_count() {
+        let id = h3_content::CreatureTypeId::from_index(index).unwrap();
+        let key = sod.core().creature_key(id).unwrap().as_str();
+        let other = hota.core().creature_by_key(key).unwrap();
+        let (old, new) = (sod.core().creature(id), hota.core().creature(other));
+        let (old, new) = (old.unwrap(), new.unwrap());
+        // HotA changes no number of the battle's.
+        let numbers = |b: &BattleRuleset, id| {
+            let c = b.creature(id).unwrap();
+            let damage = (c.damage_min, c.damage_max);
+            (c.attack, c.defense, damage, c.hit_points, c.shots, c.casts)
+        };
+        assert_eq!(numbers(&sod, id), numbers(&hota, other), "{key}");
+        assert_eq!(old.speed, new.speed, "{key}");
+        let abilities = (sod.abilities(id).len(), hota.abilities(other).len());
+        if key == "base:arch_devil" {
+            assert_eq!(abilities, (4, 4));
+            let luck = |b: &BattleRuleset, id| {
+                let mut list = b.abilities(id).iter();
+                list.find_map(|a| match a {
+                    h3_content_battle::CompiledAbility::LuckAura { amount, .. } => Some(*amount),
+                    _ => None,
+                })
+            };
+            assert_eq!((luck(&sod, id), luck(&hota, other)), (Some(-1), Some(-2)));
+        } else if key == "ab:firebird" {
+            assert_eq!(abilities, (1, 0));
+            assert_eq!((old.growth, new.growth), (2, 1));
+            assert_eq!(
+                new.flags.bits().count_ones() + 1,
+                old.flags.bits().count_ones()
+            );
+        } else {
+            assert_eq!(abilities.0, abilities.1, "{key}");
+            assert_eq!(old.flags, new.flags, "{key}");
+        }
+        let core = |c: &h3_content::CreatureInfo| {
+            let values = (c.fight_value, c.ai_value, c.adventure_count);
+            (c.level, c.cost.clone(), c.growth, values)
+        };
+        if core(old) != core(new) {
+            changed.push(key.to_owned());
+        }
+    }
+    assert_eq!(changed.len(), 26, "{changed:?}");
+}
+
+/// SoD's spells, classes, heroes and artifacts under the committed pack (T2d2), counted against
+/// the ruleset without it.
+#[test]
+fn the_committed_pack_changes_the_game_s_heroes_spells_and_artifacts() {
+    let read = |id: &str, name: &str| read_text(&packs().join(id).join(name)).unwrap();
+    let texts: Vec<(String, String)> = BELOW
+        .into_iter()
+        .chain([ID])
+        .map(|id| (read(id, "core.toml"), read(id, "battle.toml")))
+        .collect();
+    let pairs: Vec<(&str, &str)> = texts
+        .iter()
+        .map(|(c, b)| (c.as_str(), b.as_str()))
+        .collect();
+    let compile = |packs: &[(&str, &str)]| {
+        let battle = h3_pack_battle::compile(packs, "base:faithful").unwrap();
+        battle.core().clone()
+    };
+    let (sod, hota) = (compile(&pairs[..3]), compile(&pairs));
+    let keys = |changed: Vec<&h3_content::ContentKey>| -> Vec<String> {
+        changed.iter().map(|k| k.name().to_owned()).collect()
+    };
+    let spells = sod.spells().iter().zip(hota.spells());
+    let numbers = |s: &h3_content::Spell| (s.cost, s.power, s.effect);
+    let spells = spells.filter(|(a, b)| numbers(a) != numbers(b));
+    assert_eq!(
+        keys(spells.map(|(a, _)| &a.key).collect()),
+        [
+            "fire_wall",
+            "armageddon",
+            "protection_from_air",
+            "protection_from_fire",
+            "prot_from_water",
+            "prot_from_earth",
+            "fire_elemental",
+            "earth_elemental"
+        ]
+    );
+    let artifacts = sod.artifacts().iter().zip(hota.artifacts());
+    let artifacts = artifacts.filter(|(a, b)| (&a.name, &a.cost) != (&b.name, &b.cost));
+    assert_eq!(
+        keys(artifacts.map(|(a, _)| &a.key).collect()),
+        ["ballista", "centaurs_axe"]
+    );
+    let points = |r: &h3_content::Ruleset, key: &str| {
+        let id = r.artifact_by_key(key).unwrap();
+        match r.artifact(id).unwrap().effects.as_slice() {
+            [h3_content::HeroEffect::LandMovementPoints { points }] => *points,
+            effects => panic!("{key}: {effects:?}"),
+        }
+    };
+    for (key, old, new) in [
+        ("base:equestrians_gloves", 300, 200),
+        ("base:boots_of_speed", 600, 400),
+    ] {
+        assert_eq!((points(&sod, key), points(&hota, key)), (old, new));
+    }
+    // Interference has a weight in ten of the game's classes: the Might ones and the Battle Mage.
+    let interference = hota.skill_by_key("hota:interference").unwrap();
+    let resistance = hota.skill_by_key("base:resistance").unwrap();
+    let classes = &hota.hero_classes()[..sod.hero_classes().len()];
+    let weigh = |c: &&h3_content::HeroClass| c.skill_weights.iter().any(|w| w.0 == interference);
+    assert_eq!(classes.iter().filter(weigh).count(), 10);
+    let elementalist = classes.iter().find(|c| c.name == "Elementalist").unwrap();
+    assert_eq!(elementalist.offer_intervals, [3, 3]);
+
+    let heroes = || sod.hero_types().iter().zip(hota.hero_types());
+    let counts = |h: &h3_content::HeroType| h.army.iter().map(|s| s.count).collect::<Vec<_>>();
+    let armies = heroes().filter(|(a, b)| counts(a) != counts(b));
+    assert_eq!(armies.count(), 147);
+    let resisting = heroes().filter(|(_, b)| b.skills.iter().any(|s| s.0 == resistance));
+    assert_eq!(keys(resisting.map(|(a, _)| &a.key).collect()), ["thorgrim"]);
+    let levels = |name: &str| {
+        let (_, hero) = heroes().find(|(a, _)| a.name == name).unwrap();
+        hero.skills.iter().map(|s| s.1).collect::<Vec<_>>()
+    };
+    assert_eq!(
+        (levels("Uland"), levels("Deemer")),
+        (vec![1, 1], vec![1, 1])
+    );
+    assert!(hota.hero_types().iter().any(|h| h.name == "Haart Lich"));
+}
+
 /// The committed towns compile on the packs below, each new faction's record whole, and Conflux has
 /// the Vault of Ashes after the game's buildings.
 #[test]
@@ -234,8 +385,13 @@ fn the_committed_towns_compile() {
         .map(|i| (of(i, "creatures"), of(i, "building")))
         .collect();
     assert_eq!(counts, [(7, 38), (8, 38), (7, 36)]);
+    // The Taverns of the game's nine towns, then what HotA changes of seven's buildings (T2d3).
     let overrides = towns["town_override"].as_array().unwrap();
-    assert_eq!(overrides.len(), GAME_TOWNS);
+    assert_eq!(overrides.len(), GAME_TOWNS + 7);
+    let changes = overrides[GAME_TOWNS..].iter();
+    let changes = changes.flat_map(|o| o["building_change"].as_array().unwrap());
+    let of = |field: &str| changes.clone().filter(|c| c.get(field).is_some()).count();
+    assert_eq!((of("cost"), of("name"), of("requires")), (14, 2, 8));
     let vault = overrides[8]["building"].as_array().unwrap();
     assert_eq!(vault[0]["key"].as_str(), Some("vault_of_ashes"));
 }
@@ -258,7 +414,9 @@ fn what_is_not_built_is_a_stub_and_named_in_the_pack() {
     let gap = GapFill::parse(GAPFILL).unwrap();
     let stubs = read_text(&packs().join("../docs/stubs.toml")).unwrap();
     let file = |name: &str| read_text(&packs().join(ID).join(name)).unwrap();
-    let pack = file("core.toml") + &file("towns.toml") + &file("adventure.toml");
+    let pack: String = ["core.toml", "battle.toml", "towns.toml", "adventure.toml"]
+        .map(file)
+        .concat();
     for u in &gap.unbuilt {
         assert!(stubs.contains(&format!("\"{}\"", u.stub)), "{}", u.stub);
         assert!(

@@ -123,6 +123,14 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 **Blocked:** T5 measures both orders until it is answered; T6 needs it.
 
+### Adventure sub-lane 1, E34's maps (`ADV-Q200` to `ADV-Q299`)
+
+(no open questions)
+
+### Adventure sub-lane 2, E34's rules on the map (`ADV-Q300` to `ADV-Q399`)
+
+(no open questions)
+
 ### Server lane (`SRV-Q<n>`)
 
 (no open questions; next SRV-Q48)
@@ -550,7 +558,7 @@ something of the map (built); (b) enabled after every other player's turn, wheth
 The puzzle's projection told the pictures of those view tiles alone whose centre an uncovered piece lays open ("nothing at a
 piece's tabs", TWN-PUZ-002; decision 304 fixed the half-shown column's centre). The original draws the map under every
 uncovered pixel, so its openings end along the jigsaw's edge; ours would have had holes there, a tile's part each. Built:
-the pictures of every tile an uncovered piece touches (protocol v170), and for such a tile off the map the frame of the
+the pictures of every tile an uncovered piece touches (protocol v171), and for such a tile off the map the frame of the
 map's edge drawn there. Still never told: the view's place, the Grail's tile, a tile no uncovered piece touches. What it
 adds: a changed client could show the whole of a tile the original shows in part, and an edge's frame tells its column or
 row modulo 4, which the original's player sees on the screen as well. Kept from the player as before: a few pixels that no

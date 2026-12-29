@@ -1067,7 +1067,7 @@ fn offer(
                 creature: creature.raw(),
                 count_word: *count_word,
             },
-            // The map's own text the session's (v170).
+            // The map's own text the session's (v171).
             EngineOfferKind::Quest { reward: r, price } => OfferKind::Quest {
                 text: None,
                 experience,

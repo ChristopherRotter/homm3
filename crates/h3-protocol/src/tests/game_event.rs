@@ -257,7 +257,7 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             object_type,
             anchor,
             shown,
-            // The map's own the session's alone (v170).
+            // The map's own the session's alone (v171).
             text: _,
         } => K::QuestShown {
             hero: id(hero),
@@ -2676,7 +2676,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             anchor: at,
             part: KnownPart::Seer(47),
         },
-        // E24 L5 (v170): a University's skill, a once-per-hero mark, a flagged object's facts.
+        // E24 L5 (v171): a University's skill, a once-per-hero mark, a flagged object's facts.
         K::ObjectKnown {
             object_type: ty,
             anchor: at,
