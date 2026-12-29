@@ -1128,8 +1128,6 @@ town's screen and back to the map, the button: the towns' page where it was left
 
 ### 9.119 The harness
 
-- `test_h3altar` counts 38 recordings and 228 shots: the set grew by `book`, `book-keys` and `book-tome` on
-  2026-12-23 (§6.58), its test did not, and no gate runs the harness's tests.
 - `test_h3play` reads a runner's file in parts (`== begun`, `== loaded`: L2's `computers-saved`), which it took
   for a play of its own.
 - `h3play.py`'s verb `drag`: the left button held through a row of moves 10 ms apart.
