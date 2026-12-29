@@ -2673,7 +2673,12 @@ fn a_route_counts_each_step_s_day_as_the_original_s_cursor() {
         let mut state = alone(rules, &["wwwwwwwwwwwwwwww"], p(0, 0), vec![]);
         state.set_movement(HERO, 250);
         let found = state
-            .mouse_search(&rules.0, &rules.1, &[], (HERO, p(15, 0)))
+            .mouse_search(
+                &rules.0,
+                &rules.1,
+                &[],
+                (state.hero(HERO).unwrap(), p(15, 0)),
+            )
             .unwrap();
         (
             found.node(p(1, 0)).unwrap().points,
@@ -2832,7 +2837,12 @@ fn a_route_at_sea_starts_its_new_day_at_the_sea_s_maximum() {
         state.set_movement(HERO, 150);
         let route = route_on(&rules, &state, &[], p(5, 0)).unwrap();
         let found = state
-            .mouse_search(&rules.0, &rules.1, &[], (HERO, p(5, 0)))
+            .mouse_search(
+                &rules.0,
+                &rules.1,
+                &[],
+                (state.hero(HERO).unwrap(), p(5, 0)),
+            )
             .unwrap();
         (steps(&route), found.node(p(2, 0)).unwrap().points)
     };
