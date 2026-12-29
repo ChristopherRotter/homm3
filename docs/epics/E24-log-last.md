@@ -316,7 +316,11 @@ TWN-VEW-009.
   ok; `test_h3map` and `test_h3adv` pass (176).
 - **L5b's review** (no must fix): the contract's texts of what is known emptied (R-l5b-1), a defeated ally and a human's request refused
   in tests (R-l5b-2), the inbox entries that still said a placed artifact is untold (R-l5b-3).
-- **Left:** `MCL-STUB-167` (when the two boxes show). The request over a server is tested in the view alone (`tests/ending.rs`), not played.
+- **On the joined build** (a3053a116, 2026-12-30): the six sequences exact against both recordings, their digests as kept;
+  `ally.window.txt` again, 306 frames exact; and the request **over a server**, `visits.online.window.sh ally`
+  (`ally.online.window.txt`): Red's seat gets Blue's mercury, its gems, its request for wood and for gold each in a box of its own,
+  65 frames exact, the seat's record the server's.
+- **Left:** `MCL-STUB-167` (when the boxes show).
 
 ## L6 — A computer's turn as the original shows it
 
