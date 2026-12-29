@@ -283,6 +283,7 @@ fn object_back(o: &Object) -> ObjectView {
         }),
         visited: o.visited,
         boat_tile: o.boat_tile.map(pos_back),
+        artifact: o.artifact.map(Handle::from_raw),
         town: o.town.map(TownId::new),
     }
 }
@@ -501,6 +502,8 @@ fn every_part() -> AdventureObservation {
         }),
         visited: town,
         boat_tile: town.then_some(p(4, 2, 0)),
+        // E24 L5 (v170): an artifact lying on the map.
+        artifact: (!town).then_some(Handle::from_raw(55)),
         town: town.then_some(TownId::new(3)),
     };
     AdventureObservation {
@@ -866,6 +869,12 @@ fn decision_back(d: &Decision) -> DecisionView {
                 }),
                 _ => None,
             },
+            asking: match &offer.kind {
+                OfferKind::JoinForGold { asking, .. } => {
+                    asking.map(|a| (Handle::from_raw(a.creature), a.count))
+                }
+                _ => None,
+            },
             offer: h3_adventure::Offer {
                 hero: HeroId::new(offer.hero),
                 object_type: Handle::from_raw(offer.object_type),
@@ -876,7 +885,7 @@ fn decision_back(d: &Decision) -> DecisionView {
                     },
                     OfferKind::Pass {} => EngineOfferKind::Pass,
                     OfferKind::Join {} => EngineOfferKind::Join,
-                    OfferKind::JoinForGold { price } => EngineOfferKind::JoinForGold {
+                    OfferKind::JoinForGold { price, .. } => EngineOfferKind::JoinForGold {
                         price: amounts_back(price),
                     },
                     OfferKind::Pursue {} => EngineOfferKind::Pursue,
@@ -1445,6 +1454,8 @@ fn inverse_game(
             Month::Plague {} => MonthKind::Plague,
         },
         week: inverse_week(g.week.clone()),
+        month_name: g.month_name,
+        week_name: g.week_name,
         players: g
             .players
             .iter()
@@ -1481,6 +1492,7 @@ fn inverse_game(
         heroes: g.heroes.iter().map(info_back).collect(),
         hero_looks: Arc::new(looks_back(&g.hero_looks)),
         hero_list: g.hero_list.iter().copied().map(HeroId::new).collect(),
+        town_list: g.town_list.iter().copied().map(TownId::new).collect(),
         adventure: inverse(&g.adventure),
         towns: g.towns.iter().map(town_back).collect(),
         garrisons: g.garrisons.iter().map(map_garrison_back).collect(),
@@ -1788,8 +1800,20 @@ fn every_decision() -> Vec<DecisionView> {
                 kind,
             },
             guards: None,
+            asking: None,
         })
         .collect();
+    // E24 L5 (v170): the monsters that ask gold, named exactly.
+    out.push(DecisionView::Offer {
+        offer: h3_adventure::Offer {
+            hero,
+            object_type,
+            anchor,
+            kind: EngineOfferKind::JoinForGold { price: price() },
+        },
+        guards: None,
+        asking: Some((Handle::from_raw(9), 35)),
+    });
     // E24 M8 T3b (v126): a guarded artifact's question with its guards' first stack.
     out.push(DecisionView::Offer {
         offer: h3_adventure::Offer {
@@ -1802,6 +1826,7 @@ fn every_decision() -> Vec<DecisionView> {
             creature: Handle::from_raw(9),
             count_word: 2,
         }),
+        asking: None,
     });
     let primaries = [
         EnginePrimary::Attack,
@@ -2324,6 +2349,9 @@ pub(super) fn every_game_part(
         month,
         // A building's week of a level without an upgrade (E09 T26a2).
         week: WeekKind::of([Handle::from_raw(42)], 15),
+        // E24 L5 (v170): the month's name kept beside it.
+        month_name: Some(9),
+        week_name: None,
         players: vec![
             // E10 T4 (v92): a computer defeated by the days, a human not defeated.
             PlayerView {
@@ -2403,6 +2431,7 @@ pub(super) fn every_game_part(
         hero_looks: Arc::new(looks()),
         // The viewer's two heroes on the map in its list's order, not by id (E08 T141a, GAM-HER-003).
         hero_list: vec![HeroId::new(5), HeroId::new(4)],
+        town_list: vec![TownId::new(2), TownId::new(0)],
         adventure: every_part(),
         towns: vec![
             town(FortLevel::None, false),

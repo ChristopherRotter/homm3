@@ -18,9 +18,9 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x380956b23f1ab5af",
-    "0xebcee6ad1f2f1117",
-    "0xc012266a99affdfe",
+    "0x77f0870c922a22ec",
+    "0x9f6b651d0a8fabcc",
+    "0x79f95c3bc9688b3f",
 ]
 
 [replay]
@@ -50,18 +50,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
-adventure_state_hash_version = 36
+game_state_hash_version = 52
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e08-army-12.h3m"
 hash = "0x40320993e64e5b23"
-import_version = 43
+import_version = 45
 
 [result]
 day = 2
-final_hash = "0xa16a5bbcf546c916"
+final_hash = "0x7948de8c9f4b0c69"
 
 [[players]]
 colour = 0

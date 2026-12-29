@@ -26,8 +26,8 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use h3_content::{
-    CreatureTypeId, FRINGE_SHOWS_OBJECTS, Formation, HeroTypeId, ResourceId, Ruleset, SkillId,
-    SpellId, TerrainId,
+    ArtifactTypeId, CreatureTypeId, FRINGE_SHOWS_OBJECTS, Formation, HeroTypeId, ResourceId,
+    Ruleset, SkillId, SpellId, TerrainId,
 };
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::HeroDetails;
@@ -194,6 +194,11 @@ pub struct ObjectView {
     /// earlier offsets were land or taken; none for every other viewer, for a neutral Shipyard,
     /// for one without a tile and for every other object (a town's spot, E09 T18a, among them).
     pub boat_tile: Option<Pos>,
+    /// The artifact it is (ADV-PIK-007; E24 L5, `MCL-STUB-1`): an artifact lying on the map, the
+    /// one a random artifact became when the game was built among them, for every viewer that sees
+    /// it, as the original draws it by its own picture; none for every other object, a find's, a
+    /// chest's and a guarded reward's hidden artifact among them.
+    pub artifact: Option<ArtifactTypeId>,
     /// The town it is (E09 T8c1, the town epic's design note §17; ADR-0028 point 3: observations
     /// name a town by its `TownId`), for every viewer that sees it: what the viewer sees of the
     /// town is the game's view of it under that id (`h3_game::TownView`), which a town only on
@@ -294,6 +299,9 @@ pub enum KnownPart {
     Emptied(bool),
     /// [`Known::Visited`].
     Visited,
+    /// A skill of [`Known::Skills`], in the draw's order (E24 L5: told to the University's
+    /// visitor's owner alone).
+    Offered(SkillId),
 }
 
 /// What a viewer sees of a tile.
@@ -676,6 +684,10 @@ impl AdventureState {
             boat_tile: (ours && map.town_id(index).is_none())
                 .then(|| object.resolved.boat_tile())
                 .flatten(),
+            // rule: ADV-PIK-007
+            artifact: (part.object_type(object_type))
+                .filter(|ty| matches!(ty.kind, ObjectKind::Artifact { .. }))
+                .and_then(|_| object.resolved.artifact()),
             town: map.town_id(index),
         }
     }
@@ -990,6 +1002,8 @@ impl AdventureEvent {
                 | AdventureEventKind::KindKnown { .. }
                 | AdventureEventKind::ObeliskVisited { .. }
                 | AdventureEventKind::ObjectKnown { .. }
+                | AdventureEventKind::HeroMarked { .. }
+                | AdventureEventKind::ObjectOwned { .. }
                 | AdventureEventKind::BoatCreated { .. }
                 | AdventureEventKind::BoatScuttled { .. }
                 | AdventureEventKind::WorldViewed { .. } => self.kind,

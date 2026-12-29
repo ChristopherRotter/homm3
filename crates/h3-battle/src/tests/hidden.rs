@@ -6,8 +6,9 @@
 use std::vec;
 use std::vec::Vec;
 
+use h3_content::SpellScope;
 use h3_content_battle::BattleRuleset;
-use h3_contracts::{BattleResult, BattleSetup, FortLevel};
+use h3_contracts::{BattleEffect, BattleResult, BattleSetup, BattleSide, FortLevel};
 use h3_kernel::arith::{SINGLE_BITS, X87};
 
 use super::support::*;
@@ -230,4 +231,39 @@ fn a_hidden_battle_played_out_ends_at_its_31st_round() {
         .unwrap();
     }
     assert_eq!(s.round(), HIDDEN_ROUNDS + 1);
+}
+
+#[test]
+// covers: BAT-END-004
+fn a_world_of_a_hidden_battle_simulates_the_guessed_hero() {
+    // Two battles that differ only in the defender's hero's private part (its book, its Orb): the
+    // attacker's worlds of them are the same, the simulation's inputs included, and past round 30
+    // both end alike.
+    let r = rules();
+    let world = |book: &[&str], rate: u32| {
+        let mut setup = hidden_setup(&r);
+        let mut other = super::spells::mage(&r, book);
+        other.effects.push(BattleEffect::SpellDamage {
+            scope: SpellScope::All,
+            rate: Rate::bp(rate),
+        });
+        setup.heroes[1] = Some(other);
+        let mut s = BattleState::new(&r, &setup, 7).unwrap();
+        s.hide(&setup);
+        let guess = super::spells::mage(&r, &["bolt"]);
+        let w = s
+            .determinized(&r, BattleSide::Attacker, Some(&guess), 1)
+            .unwrap();
+        assert!(w.is_hidden());
+        assert_ne!(w.hidden, s.hidden);
+        w
+    };
+    let (mut a, mut b) = (world(&["haste"], 1000), world(&["sprites"], 5000));
+    assert_eq!(a.hidden, b.hidden);
+    for w in [&mut a, &mut b] {
+        w.round = HIDDEN_ROUNDS + 1;
+        crate::combat::check_end(w, &r, &mut Vec::<Event>::new());
+        assert!(w.result().is_some());
+    }
+    assert_eq!(a.state_hash(), b.state_hash());
 }

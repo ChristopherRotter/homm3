@@ -103,7 +103,7 @@ commands = [
     "1 battle move 103",
     "1 battle move 3",
     "system battle move 115",
-    "1 battle move 122",
+    "1 battle move 104",
     "1 battle move 40",
     "system battle move 165",
     "1 battle wait",
@@ -145,7 +145,7 @@ commands = [
     "1 battle move 123",
     "1 battle move 70",
     "system battle move 147",
-    "1 battle move 127",
+    "1 battle move 109",
     "1 battle move 2",
     "system battle move 98",
     "1 battle move 90",
@@ -173,7 +173,7 @@ commands = [
     "1 battle move 175",
     "1 battle move 23",
     "system battle move 130",
-    "1 battle move 109",
+    "1 battle move 108",
     "1 battle move 74",
     "system battle move 148",
     "1 battle move 177",
@@ -333,19 +333,19 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x9c60db016e328374",
-    "0x277bd220a47411fc",
-    "0x42936a3f2c30ced8",
-    "0xc5c3672fa7833004",
-    "0x016de7751cd6d015",
-    "0x41e43116714d5189",
-    "0xfb2abe6b954acda9",
-    "0xa007a329ff900670",
-    "0x22bfb191cb5fa354",
-    "0xd16a0ff2461ca961",
-    "0xcec2afad13424db8",
-    "0xe83a117efc10d2d3",
-    "0x7a80547c7e95a4a8",
+    "0xa2243b39849303e1",
+    "0x7b86aa4ed7e03909",
+    "0x63aa07ed6bc7158e",
+    "0x4e461bbf033ecccf",
+    "0x862c3f89b583ae46",
+    "0x083cbf26d7e4aabb",
+    "0x647d3116c13791fa",
+    "0xee0372b6179930cd",
+    "0xdb9bae9d161c0f5b",
+    "0x6aa26497ca7a5817",
+    "0x4eed52dc4e2cbe22",
+    "0x560784cd183d4c80",
+    "0x531ac321b5d7eb3d",
 ]
 
 [replay]
@@ -376,18 +376,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
-adventure_state_hash_version = 36
+game_state_hash_version = 52
+adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e08-sea-36.h3m"
 hash = "0x22096c6bf8ae59ca"
-import_version = 43
+import_version = 45
 
 [result]
 day = 29
-final_hash = "0xb23f3ff870e5d21d"
+final_hash = "0xfe5cb1c64a793a45"
 
 [[players]]
 colour = 0

@@ -6,7 +6,9 @@
 //! answer. On the installation's archives (skipped without them).
 
 use h3_contracts::PlayerId;
-use h3_protocol::wire::game::{Answer, Artifact, Consent, Decision, HeroInfo, Pos as WirePos};
+use h3_protocol::wire::game::{
+    Answer, Artifact, Consent, Decision, HeroInfo, Pos as WirePos, TownCommand,
+};
 use h3_sdl::{Event, Key};
 
 use super::end::{kept as kept_of, seen};
@@ -20,9 +22,11 @@ use crate::window::before::close_open;
 use crate::window::{Session, settled};
 use crate::{
     altar, altar_play, army_play, book_play, files, hero_play, hill_fort_play, market_play,
-    meeting_play, overview_play, quest_play, recruit_play, tavern_play, thieves_play, town_play,
-    university_play, world_play,
+    meeting_play, options_play, overview_play, puzzle_play, quest_play, recruit_play, tavern_play,
+    thieves_play, town_play, university_play, world_play,
 };
+use h3_map_view::adventure_options::Enabled;
+use h3_map_view::batch::Batch;
 use h3_map_view::popup::{PopupAsked, PopupOf, Stand};
 use h3_render::Bugs;
 
@@ -34,6 +38,8 @@ const TAVERN: &str = include_str!("../../../../../map/tavern/tavern-red.toml");
 const POST: &str = include_str!("../../../../../map/market/market-post.toml");
 /// A Black Market in a game of two humans (`POST`'s has a third).
 const BLACK: &str = include_str!("../../../../../map/market/market-black.toml");
+/// A town's own market (its Artifact Merchants').
+const MERCHANTS: &str = include_str!("../../../../../map/market/market-merchants.toml");
 const FORT: &str = include_str!("../../../../../map/hill-fort/fort-mixed.toml");
 const ALTAR: &str = include_str!("../../../../../map/altar/altar-both.toml");
 const CASTER: &str = include_str!("../../../../../map/book/book-caster.toml");
@@ -64,7 +70,7 @@ pub(super) struct Hosts {
 pub(super) const UP: Option<[i32; 2]> = Some([0, -1]);
 pub(super) const EAST: Option<[i32; 2]> = Some([1, 0]);
 
-pub(super) const WINDOWS: [Hosts; 15] = [
+pub(super) const WINDOWS: [Hosts; 17] = [
     Hosts {
         name: "army",
         text: GARRISON,
@@ -148,6 +154,18 @@ pub(super) const WINDOWS: [Hosts; 15] = [
         text: KINGDOM,
         step: None,
         opens: overview,
+    },
+    Hosts {
+        name: "options",
+        text: CASTER,
+        step: None,
+        opens: options,
+    },
+    Hosts {
+        name: "puzzle",
+        text: CASTER,
+        step: None,
+        opens: puzzle,
     },
     Hosts {
         name: "quests",
@@ -384,6 +402,52 @@ fn overview<'s>(
     Ok(Box::new(window))
 }
 
+/// The adventure options (E24 L8).
+fn options<'s>(
+    drawn: &'s Drawn<'s>,
+    s: &'s mut dyn Session,
+    _hero: u16,
+) -> Result<Box<dyn Attended + 's>, String> {
+    let fixed = options_play::Fixed {
+        layout: drawn.layout,
+        archives: drawn.archives,
+        catalogue: drawn.texts,
+        player: 0,
+        bugs: Bugs::Fixed,
+    };
+    let enabled = Enabled {
+        dig: true,
+        replay: false,
+    };
+    options_play::Hosted::open(s, fixed, enabled, None)
+        .map(|d| Box::new(d) as Box<dyn Attended + 's>)
+}
+
+/// The puzzle map of a map with an Obelisk whose first piece is uncovered (E24 L8), its tables the
+/// test's (leaked, as [`world`]'s).
+fn puzzle<'s>(
+    drawn: &'s Drawn<'s>,
+    s: &'s mut dyn Session,
+    _hero: u16,
+) -> Result<Box<dyn Attended + 's>, String> {
+    let mut tables = files::load_tables(&files::default_map())?;
+    tables.texts = drawn.texts.clone();
+    let tables: &'static h3_map_view::tables::Tables = Box::leak(Box::new(tables));
+    let fixed = puzzle_play::Fixed {
+        layout: drawn.layout,
+        archives: drawn.archives,
+        tables,
+        factions: &drawn.manifest.keys.factions,
+        player: 0,
+        bugs: Bugs::Fixed,
+    };
+    let under = h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+    let told = puzzle_play::tests::told(1);
+    let at = (h3_map_view::live::Moment::default(), BEGAN);
+    puzzle_play::Hosted::open(s, fixed, &told, (Batch::default(), &under), at)
+        .map(|d| Box::new(d) as Box<dyn Attended + 's>)
+}
+
 fn quests<'s>(
     drawn: &'s Drawn<'s>,
     s: &'s mut dyn Session,
@@ -413,7 +477,7 @@ fn world<'s>(
         layout: drawn.layout,
         archives: drawn.archives,
         tables,
-        puzzle: None,
+        factions: &[],
         bugs: Bugs::Fixed,
     };
     let format = h3_map_view::compose::FORMAT;
@@ -629,6 +693,14 @@ fn gone(window: &mut dyn Attended) -> Option<Closed> {
 /// The windows whose situations give a right press nothing to hold (a Trading Post's screens, the
 /// view of the world and the quest log have no popup).
 const NO_POPUP: [&str; 3] = ["market", "world", "quests"];
+
+#[test]
+fn the_adventure_options_say_what_the_map_does_next() {
+    let options = WINDOWS.iter().find(|w| w.name == "options").unwrap();
+    with_window(options, UNLIMITED, |window, _| {
+        options_play::tests::played(window);
+    });
+}
 
 #[test]
 fn a_held_popup_hides_the_cursor_until_the_right_button_s_release_or_the_left_button() {
@@ -1988,12 +2060,20 @@ fn a_late_answer_opens_the_window_and_the_turn_s_end_closes_it_before() {
 }
 
 #[test]
-fn a_decision_open_as_a_view_begins_is_closed() {
+fn only_a_town_s_window_open_as_a_view_begins_is_closed() {
     // R7-5: a market's window open as the view is set up (its seat re-taken): the engine refuses
-    // End Turn until it is closed; closed with its leave, told, the turn's change taken. A refused
-    // one told once; with none open nothing.
+    // End Turn until it is closed. A visit's is the view's to ask (E24 M8 T10), never answered here
+    // (E24 M7's review, item 3: no choice is made for the player); a town's own closed with its
+    // leave, told, the turn's change taken, a refused one told once, with none open nothing.
     with_game(POST, "left-open", UNLIMITED, |_, s| {
         entered(s, UP);
+        let mut lines = Vec::new();
+        assert!(!close_open(s, BEGAN + 150, &mut lines).unwrap());
+        assert!(lines.is_empty() && s.decision().is_some());
+    });
+    with_game(MERCHANTS, "left-open-town", UNLIMITED, |_, s| {
+        let town = s.view().unwrap().towns[0].town;
+        assert_eq!(s.town(BEGAN, TownCommand::Market { town }), Ok(None));
         let refused = s.end_turn(BEGAN + 100).unwrap();
         assert!(matches!(refused, Ended::Refused(_)), "{refused:?}");
         let mut lines = Vec::new();
@@ -2003,15 +2083,15 @@ fn a_decision_open_as_a_view_begins_is_closed() {
             inner: &mut *s,
             plan: &plan,
         };
-        assert!(!close_open(&mut late, (BEGAN + 150, true), &mut lines).unwrap());
+        assert!(!close_open(&mut late, BEGAN + 150, &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
         assert!(!told(&lines, "answered with its default"), "{lines:?}");
         lines.clear();
-        assert!(close_open(s, (BEGAN + 200, true), &mut lines).unwrap());
+        assert!(close_open(s, BEGAN + 200, &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
         assert!(told(&lines, "answered with its default"), "{lines:?}");
         assert_eq!(s.decision(), None);
-        assert!(!close_open(s, (BEGAN + 250, true), &mut lines).unwrap());
+        assert!(!close_open(s, BEGAN + 250, &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
         let ended = s.end_turn(BEGAN + 300).unwrap();
         assert!(!matches!(ended, Ended::Refused(_)), "{ended:?}");
@@ -2158,16 +2238,17 @@ fn a_right_press_and_the_plain_view_of_the_world_over_a_server_show_the_seat_s_o
 
 #[test]
 fn a_seat_re_taken_with_a_window_s_decision_open_plays_on() {
-    // R7-5: Red's client gone with a Black Market's window open, its seat re-taken by a client
-    // that keeps nothing: the decision is open in its first view, which asks it nowhere: closed as
-    // the view begins, and End Turn is taken.
-    with_game(BLACK, "re-taken", UNLIMITED, |_, s| {
+    // R7-5: Red's client gone with its town's market open, its seat re-taken by a client that keeps
+    // nothing: the decision is open in its first view, which asks it nowhere: closed as the view
+    // begins, and End Turn is taken.
+    with_game(MERCHANTS, "re-taken", UNLIMITED, |_, s| {
         let map = s.map().to_path_buf();
         let (mut online, _blue, host) = uploaded_pair("re-taken", &map, None);
         let rules = host_rules();
         let mut kept = Kept::default();
         let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
-        entered(&mut viewed, UP);
+        let town = viewed.view().unwrap().towns[0].town;
+        assert_eq!(viewed.town(BEGAN, TownCommand::Market { town }), Ok(None));
         assert!(viewed.decision().is_some());
         drop(viewed);
         drop(online);
@@ -2176,7 +2257,7 @@ fn a_seat_re_taken_with_a_window_s_decision_open_plays_on() {
         let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
         assert!(viewed.decision().is_some());
         let mut lines = Vec::new();
-        assert!(close_open(&mut viewed, (BEGAN, true), &mut lines).unwrap());
+        assert!(close_open(&mut viewed, BEGAN, &mut lines).unwrap());
         assert!(told(&lines, "answered with its default"), "{lines:?}");
         assert_eq!(viewed.decision(), None);
         assert_eq!(viewed.end_turn(BEGAN + 100).unwrap(), Ended::Waits);

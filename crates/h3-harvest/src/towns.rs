@@ -44,7 +44,8 @@
 //! `puz%s%02d.pcx` (`puzzle_faction_codes` 0x681880's code); the puzzle's parameters from the
 //! gap-fill (the pieces the executable's table's). Since E31 T5h (AI-Q74): each piece's covered
 //! tiles (`covers`), the view's tiles whose centre lies on a drawn pixel of its picture at its
-//! place, as `puzzle_mask_piece` 0x52C8B0 tests them for the computer's Grail target. Since E09
+//! place, as `puzzle_mask_piece` 0x52C8B0 tests them for the computer's Grail target; since E24 L8
+//! its touched tiles (`touches`), those with any drawn pixel of it. Since E09
 //! T88 (design §162, §166): each record's `names`, `TownName.txt`'s [`TOWN_NAMES`] rows of its
 //! faction (names, Q13); the Castle Gate's computer points from the gap-fill.
 //!
@@ -119,7 +120,7 @@ const LEVELS: u8 = 7;
 /// `Dwelling.txt`'s rows a faction.
 pub const DWELLING_ROWS: usize = 2 * LEVELS as usize;
 /// The role fields, in the order a building's record writes them (`h3-pack-towns`' table).
-const ROLES: [&str; 35] = [
+pub(crate) const ROLES: [&str; 35] = [
     "hall",
     "fort",
     "tavern",
@@ -716,7 +717,7 @@ pub fn puzzle_picture(bytes: &[u8]) -> Result<PuzzlePicture, String> {
 /// the picture at `place` and on a pixel that is not 0. A mask a row from the view's top, bit c
 /// for column c, the rows past the last covered one left out; written as TOML's array, each mask
 /// in hexadecimal, 0 as itself.
-fn covers(spec: &TownPuzzle, place: [u16; 2], picture: &PuzzlePicture) -> String {
+pub(crate) fn covers(spec: &TownPuzzle, place: [u16; 2], picture: &PuzzlePicture) -> String {
     let tile = u32::from(spec.tile.max(1));
     let [columns, rows] = spec.view.map(|side| u32::from(side).div_ceil(tile));
     let [width, height] = picture.size.map(u32::from);
@@ -729,13 +730,45 @@ fn covers(spec: &TownPuzzle, place: [u16; 2], picture: &PuzzlePicture) -> String
             .and_then(|(px, py)| picture.pixels.get(usize::try_from(py * width + px).ok()?))
             .is_some_and(|&pixel| pixel != 0)
     };
-    let mut masks: Vec<u64> = (0..rows)
+    let masks: Vec<u64> = (0..rows)
         .map(|row| {
             (0..columns.min(64))
                 .filter(|&column| drawn(column, row))
                 .fold(0, |mask, column| mask | 1 << column)
         })
         .collect();
+    written(masks)
+}
+
+/// A piece's touched tiles (E24 L8): over the view's tiles as they are drawn, the Grail's before its
+/// shift in the view's middle (`h3_towns::PuzzleParams::touched`: the original's columns from 8
+/// pixels left of the rectangle), each tile whose shown part holds a drawn pixel (not 0) of the
+/// picture at `place`; written as [`covers`].
+fn touches(spec: &TownPuzzle, place: [u16; 2], picture: &PuzzlePicture) -> String {
+    let tile = usize::from(spec.tile.max(1));
+    let [columns, rows] = spec.view.map(|side| usize::from(side).div_ceil(tile));
+    let mut masks = vec![0_u64; rows];
+    let width = usize::from(picture.size[0]).max(1);
+    // The tile a pixel of the view lies on along an axis.
+    let on = |axis: usize, at: usize| {
+        let middle = usize::from(spec.grail[axis]) * tile + tile / 2;
+        (at + middle).saturating_sub(usize::from(spec.view[axis] / 2)) / tile
+    };
+    let drawn = (picture.pixels.iter().enumerate()).filter(|&(_, &pixel)| pixel != 0);
+    for (i, _) in drawn {
+        let x = usize::from(place[0]) + i % width;
+        let y = usize::from(place[1]) + i / width;
+        let shown = x < usize::from(spec.view[0]) && y < usize::from(spec.view[1]);
+        let (column, row) = (on(0, x), on(1, y));
+        if shown && column < columns.min(64) && row < rows {
+            masks[row] |= 1 << column;
+        }
+    }
+    written(masks)
+}
+
+/// A piece's masks as TOML's array ([`covers`]), the rows past the last with a tile left out.
+fn written(mut masks: Vec<u64>) -> String {
     while masks.last() == Some(&0) {
         masks.pop();
     }
@@ -782,7 +815,8 @@ fn names(ctx: &Ctx<'_>, f: usize) -> Result<String, String> {
 
 /// A record's puzzle (E09 T77a, design §142): `[town.puzzle]` with the executable's order and
 /// each piece's rectangle, its position less the gap-fill's view origin and its picture's size;
-/// since E31 T5h each piece's covered tiles from its picture ([`covers`]).
+/// since E31 T5h each piece's covered tiles from its picture ([`covers`]), since E24 L8 its touched
+/// ones ([`touches`]).
 fn puzzle(ctx: &Ctx<'_>, t: &FactionTowns) -> Result<String, String> {
     let z = &t.puzzle;
     let origin = ctx.spec.puzzle.origin;
@@ -800,20 +834,26 @@ fn puzzle(ctx: &Ctx<'_>, t: &FactionTowns) -> Result<String, String> {
             match (x.checked_sub(origin[0]), y.checked_sub(origin[1])) {
                 (Some(x), Some(y)) => Ok((
                     format!("[{x}, {y}, {width}, {height}]"),
-                    covers(&ctx.spec.puzzle, [x, y], picture),
+                    [
+                        covers(&ctx.spec.puzzle, [x, y], picture),
+                        touches(&ctx.spec.puzzle, [x, y], picture),
+                    ],
                 )),
                 _ => Err(format!("piece {p} lies above or left of the view")),
             }
         })
         .collect::<Result<Vec<_>, String>>()?;
     let order: Vec<String> = z.order.iter().map(u8::to_string).collect();
-    let (rectangles, covered): (Vec<String>, Vec<String>) = pieces.into_iter().unzip();
+    let (rectangles, masks): (Vec<String>, Vec<[String; 2]>) = pieces.into_iter().unzip();
+    let (covered, touched): (Vec<String>, Vec<String>) =
+        masks.into_iter().map(|[c, t]| (c, t)).unzip();
     let rows: Vec<String> = rectangles.chunks(4).map(|row| row.join(", ")).collect();
     Ok(format!(
-        "\n  [town.puzzle]\n  order = [{}]\n  pieces = [\n    {},\n  ]\n  covers = [\n    {},\n  ]\n",
+        "\n  [town.puzzle]\n  order = [{}]\n  pieces = [\n    {},\n  ]\n  covers = [\n    {},\n  ]\n  touches = [\n    {},\n  ]\n",
         order.join(", "),
         rows.join(",\n    "),
-        covered.join(",\n    ")
+        covered.join(",\n    "),
+        touched.join(",\n    ")
     ))
 }
 
@@ -1328,7 +1368,7 @@ fn toml_key(key: &str) -> String {
 }
 
 /// A role's value as one line of TOML (an inline table for `defender`).
-fn inline(value: &toml::Value) -> String {
+pub(crate) fn inline(value: &toml::Value) -> String {
     match value {
         toml::Value::Table(t) => {
             let fields: Vec<String> = t

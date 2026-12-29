@@ -11,7 +11,7 @@ use super::play::{lay_out, plan};
 use super::sample;
 use super::strategy::raw_map;
 use crate::model::{Body, HeroBody, Object, Pos, RawMap, Template, Text, Tile, Version};
-use crate::pictures::{ObjectPicture, PicturesError, TemplatePicture};
+use crate::pictures::{ObjectPicture, PicturesError, TemplatePicture, cells, scenery_cells};
 use crate::{Limits, Pictures, import_map, pictures, read};
 
 fn template(def: &[u8], class: u32) -> Template {
@@ -86,6 +86,7 @@ fn the_layer_holds_the_tiles_the_templates_and_the_static_objects() {
             class: 155,
             subclass: 2,
             priority: 1,
+            cells: 0,
         }
     );
     let defs: Vec<&str> = p.templates.iter().map(|t| t.def.as_str()).collect();
@@ -114,6 +115,23 @@ fn the_layer_holds_the_tiles_the_templates_and_the_static_objects() {
             ..p.templates[0].clone()
         };
         assert_eq!(t.shown(), shown, "class {class}");
+    }
+}
+
+#[test]
+fn the_scenery_s_cells_by_their_pictures_names() {
+    // E24 L8: the original's `.msk`, colour and shadow. A mountain of 4 × 3 cells, its anchor's row
+    // without the leftmost; names whatever their case; none for a picture that is no scenery's.
+    assert_eq!(scenery_cells("AVLmtsn3.def"), 0x000F_0F07);
+    assert_eq!(scenery_cells("avlmtsn3"), 0x000F_0F07);
+    for def in ["AVXboat0.def", "AVLtree0.def", ".def", ""] {
+        assert_eq!(scenery_cells(def), 0, "{def:?}");
+    }
+    // The table is sorted, for the search; no picture without a cell.
+    assert!(cells::CELLS.is_sorted_by(|a, b| a.0 < b.0));
+    for (name, cells) in cells::CELLS {
+        assert!(cells != 0 && cells >> 48 == 0, "{name}");
+        assert_eq!(scenery_cells(name), cells, "{name}");
     }
 }
 

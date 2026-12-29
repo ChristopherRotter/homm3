@@ -22,7 +22,7 @@ use crate::observe::KnownPart;
 use crate::ruleset::{AdventureRuleset, AdventureSpell, ObjectTypeId};
 use crate::setup::{Pos, StandError};
 use crate::state::{
-    AdventureState, DaySpellBook, DaySpells, HeldMarks, HeroOnMap, marks_in, spells_in,
+    AdventureState, DaySpellBook, DaySpells, HeldMarks, HeroOnMap, Visits, marks_in, spells_in,
 };
 
 /// A command to the adventure context, issued by a player.
@@ -31,7 +31,9 @@ pub enum AdventureCommand {
     /// Moves one of the player's heroes along `path` today (ADV-MOV-003 to ADV-MOV-007): each
     /// tile a neighbour of the one before (the first of the hero's), each step paid from the
     /// points left. The path is validated step by step and rejected whole: a step the hero
-    /// cannot pay is a rejection, not the original's stop that wastes the rest (survey §1.3).
+    /// cannot pay is a rejection, but for the path's last (ADV-MOV-006, MCL-Q189 (a)): the
+    /// original's walk tries it, so the hero walks the steps before it and the points left are
+    /// gone (survey §1.3); a flying or water-walking hero's only as the move's one step.
     /// Its last step may visit an object (ADV-OBJ-003): a step toward a pickup's, a border
     /// guard's or a border gate's visitable tile visits it from the tile before, which the hero
     /// does not leave (E08 T13b, T15a, T15b); a step onto a Cartographer's, an observatory's or a
@@ -168,7 +170,8 @@ pub enum AdventureCommandError {
     /// `FlyTo`'s hero does not fly today (ADV-MOV-016, E12 T39): neither a flying level nor the
     /// day's Fly, or it is in a boat.
     NotFlying,
-    /// A step costs more than the points left before it (ADV-MOV-006).
+    /// A step costs more than the points left before it (ADV-MOV-006): one before the path's
+    /// last, or a last one the original's walk does not try.
     TooFewPoints {
         /// The step.
         step: usize,
@@ -421,7 +424,8 @@ pub struct AdventureOutcome {
     /// [`crate::AdventureState::hire`].
     pub hire: Option<HireDialog>,
     /// The steps of the move's path not taken (ADV-MOV-011, E08 T62b2): an event fired on the
-    /// tile of an earlier step and ended the move there; 0 for every other outcome.
+    /// tile of an earlier step and ended the move there, or (ADV-MOV-006) the points left did not
+    /// pay the last; 0 for every other outcome.
     pub dropped: usize,
     /// The hero and the tile of a won battle against an object's guards whose reward comes after
     /// the winner's levels (GAM-DEC-007, E08 T63b; survey `E08-rewards.md` §8.1, the original's
@@ -2121,12 +2125,14 @@ pub enum AdventureEventKind {
     /// spell, a Witch Hut's skill, the Tree of Knowledge's drawn price, whether a Wagon, a
     /// Warrior's Tomb or a Pyramid is emptied, that a Fountain of Fortune was visited
     /// ([`crate::Known`], part by part: [`crate::KnownPart`]; a price entry by entry, a free one
-    /// as one part without an entry). Seen by each of the visitor's allies that did not know it;
-    /// never by the visitor (*agent's call*: its own visit tells it, and a game without allies
-    /// tells nothing new), nor for what the visitor's owner alone learns (a Corpse, a Lean To, a
-    /// Magic Spring, a University: the original's player record or dialog). Told after the
+    /// as one part without an entry). Seen by each of the visitor's allies that did not know it,
+    /// not for what the visitor's owner alone learns (a Corpse, a Lean To, a Magic Spring, a
+    /// University: the original's player record or dialog). Told after the
     /// visit's change of the object (a find's emptying), as it stands then; the observation's
-    /// [`crate::AdventureObservation::known`] holds it from there.
+    /// [`crate::AdventureObservation::known`] holds it from there. Since E24 L5 (`SRV-STUB-4`
+    /// lifted) after the command ([`OwnHeroes::tell_taught`]) to the visitor's owner too, for all
+    /// it learned, a University's skills one by one ([`crate::KnownPart::Offered`]), and to every
+    /// player that knew a find or a Pyramid a visit since emptied.
     ObjectKnown {
         /// The object's type.
         object_type: ObjectTypeId,
@@ -2134,6 +2140,32 @@ pub enum AdventureEventKind {
         anchor: Pos,
         /// The part.
         part: KnownPart,
+    },
+    /// A hero took the once-per-hero mark of an object (ADV-TCH-001 to -003, TWN-ONC-001; E24 L5,
+    /// `SRV-STUB-4` lifted): the observation's [`crate::OwnHeroView::marks`] holds it from there.
+    /// Told after the command that marked it ([`OwnHeroes::tell_taught`]); for a hero that joined
+    /// the map or a garrison in the command, one for each mark it holds. Seen by the hero's owner.
+    HeroMarked {
+        /// The hero.
+        hero: HeroId,
+        /// The object's type.
+        object_type: ObjectTypeId,
+        /// Its anchor.
+        anchor: Pos,
+    },
+    /// What the team of a flagged object's new owner sees of it that no other viewer does
+    /// (ADV-OWN-003; E24 L5, `SRV-STUB-10` lifted): a mine's production, a freed abandoned mine's
+    /// drawn resource among them (MCL-Q48 (a)), and a Shipyard's boat tile. Told just after its
+    /// [`Self::ObjectFlagged`]; nothing for an object with neither. Seen by the owner's team.
+    ObjectOwned {
+        /// The object's type.
+        object_type: ObjectTypeId,
+        /// Its anchor.
+        anchor: Pos,
+        /// Its production, the resource and the amount a day ([`crate::ObjectView::production`]).
+        production: Option<(ResourceId, u32)>,
+        /// Its boat tile ([`crate::ObjectView::boat_tile`]).
+        boat_tile: Option<Pos>,
     },
     /// Summon Boat brought an empty boat beside its caster (ADV-SPL-003, E08 T143a; increment
     /// 15's design note §10.1, §16): the boat left its tile, on any level, and lies empty on the
@@ -2219,17 +2251,23 @@ pub enum AdventureEventKind {
     },
 }
 
-/// Why a bonus visitable's visit gave nothing ([`AdventureEventKind::NothingGained`]; E08 T115b).
+/// Why a visit gave nothing ([`AdventureEventKind::NothingGained`]; E08 T115b: a bonus
+/// visitable's; since E24 L5 a once-per-hero gift's, ADV-TCH-001 to -003, MCL-Q42 (a)).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NothingWhy {
     /// The hero holds the kind's mark: a once-mark until its next battle, the Magic Well's day
-    /// mark, the Stables' week mark with no creature to upgrade.
+    /// mark, the Stables' week mark with no creature to upgrade; the object's own once-per-hero
+    /// mark at a gift (the Learning Stone, the Star Axis, the Library, a School, the Tree of
+    /// Knowledge).
     Visited,
     /// The hero's spell points are at or above what the object gives: the Magic Well's maximum,
     /// the Spring's twice it.
     Full,
     /// The Magic Spring's entrance is emptied this week.
     Emptied,
+    /// The object does not admit the hero (the Library of Enlightenment: its level and Diplomacy
+    /// below what it asks, `h3_heroes::library_admits`; ADVEVENT 68), which it does not mark.
+    Refused,
 }
 
 /// What each hero's owner alone knows of it and the rules derive, before a command, by id, to
@@ -2247,6 +2285,8 @@ pub struct OwnHeroes {
     marks: Option<Arc<HeldMarks>>,
     /// The heroes' day spells' block as it was (E08 T142a; a pointer's copy as the marks').
     spells: Option<Arc<DaySpellBook>>,
+    /// The visits' block as it was (E24 L5; a pointer's copy as the marks').
+    visits: Option<Arc<Visits>>,
 }
 
 impl AdventureState {
@@ -2271,6 +2311,7 @@ impl AdventureState {
             movements,
             marks: self.held_marks(),
             spells: self.day_spell_book(),
+            visits: self.visits_block(),
         }
     }
 
@@ -2372,6 +2413,24 @@ impl OwnHeroes {
                 emit(marked(object_type, true));
             }
         }
+    }
+}
+
+impl OwnHeroes {
+    /// Tells the players what the command's visits taught them and marked their heroes with
+    /// ([`AdventureEventKind::ObjectKnown`], [`AdventureEventKind::HeroMarked`]; E24 L5), after
+    /// [`Self::tell`]: `acting` the players whose turn runs, the visitor's owner among them.
+    // rule: ADV-VIS-006, ADV-TCH-001
+    pub fn tell_taught<S: Sink>(
+        &self,
+        state: &AdventureState,
+        part: &AdventureRuleset,
+        acting: Viewers,
+        sink: &mut S,
+    ) {
+        let stood =
+            |hero: HeroId| (self.movements.binary_search_by_key(&hero, |&(id, ..)| id)).is_ok();
+        state.tell_taught(self.visits.as_ref(), part, (acting, stood), sink);
     }
 }
 

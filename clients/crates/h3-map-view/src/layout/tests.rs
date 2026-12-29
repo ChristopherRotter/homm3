@@ -562,6 +562,40 @@ font_palette = "game.pal"
 colour = 1
 align = 4
 repeat = { count = [1, 5], step = [0, 20] }
+
+[adventure_options.dialog]
+place = [255, 106]
+
+[[adventure_options.dialog.items]]
+kind = "picture"
+id = 200
+picture = "AdvOpts.pcx"
+at = [0, 0]
+size = [289, 387]
+
+[dig]
+sound = "DIGSOUND.wav"
+found = "UltimateArtifact.wav"
+
+[puzzle]
+area = [8, 8, 600, 552]
+tint = [0x3F200000, 0]
+step_ms = 220
+bar = [3, 575, 797, 597]
+sound = "Obelisk.wav"
+
+[puzzle.pieces]
+"base:castle" = "puzcas"
+
+[puzzle.dialog]
+place = [0, 0]
+
+[[puzzle.dialog.items]]
+kind = "picture"
+id = 200
+picture = "puzzle.pcx"
+at = [0, 0]
+size = [800, 600]
 "#;
 
 #[test]
@@ -836,6 +870,22 @@ fn refuses_a_layout_that_breaks_its_rules() {
             "opens = 0",
             "opens = 1",
             "the world view opens at no zoom 1",
+        ),
+        // E24 L8: the puzzle map's and the dig's sounds.
+        (
+            "\"Obelisk.wav\"",
+            "\"Obelisk.mp3\"",
+            "`Obelisk.mp3` is not a .WAV name",
+        ),
+        (
+            "\"UltimateArtifact.wav\"",
+            "\"UltimateArtifact\"",
+            "`UltimateArtifact` is not a .WAV name",
+        ),
+        (
+            "step_ms = 220",
+            "step_ms = 0",
+            "the puzzle map's area [8, 8, 600, 552] or its dissolve's step of 0 ms",
         ),
         // E24 L9: the quest log's.
         (

@@ -3,7 +3,7 @@
 //! `Stop`; the host's `Step`s take the rest and the last closes it, leaving what `MoveHero`
 //! leaves; other players learn nothing of it but the steps they see.
 
-use h3_adventure::{AdventureCommand, AdventureEvent, AdventureEventKind};
+use h3_adventure::{AdventureCommand, AdventureCommandError, AdventureEvent, AdventureEventKind};
 
 use super::*;
 
@@ -197,6 +197,62 @@ fn a_walk_that_ends_at_its_first_step_holds_nothing() {
         )
     });
     assert!(stepped);
+}
+
+// covers: ADV-MOV-006, GAM-SYS-004
+#[test]
+fn a_last_step_not_paid_is_told_to_nobody_but_its_points_to_their_owner() {
+    // MCL-Q189 (a): the day's steps to and fro, then one more, which no points are left for.
+    let rules = rules();
+    let mut state = GameState::new(&rules, &setup(), 7).unwrap();
+    let mut moved_state = state.clone();
+    let red = Actor::Player(RED);
+    let steps = usize::try_from(hero_at(&state).1 / 100).unwrap();
+    let tiles = [Pos::new(1, 0, 0), Pos::new(0, 0, 0)];
+    let path: Vec<Pos> = (0..=steps).map(|i| tiles[i % 2]).collect();
+    let listed = legal_commands(&state, &rules, red);
+    assert!(!listed.contains(&move_hero(HERO, &path)));
+    let whole = run(&mut moved_state, &rules, red, move_hero(HERO, &path)).unwrap();
+    assert_eq!(hero_at(&moved_state), (path[steps - 1], 0));
+    let mut told = run(&mut state, &rules, red, walk(&path)).unwrap();
+    for _ in 1..steps {
+        assert!(state.walk(RED).is_some());
+        told.extend(run(&mut state, &rules, Actor::System, step(RED)).unwrap());
+    }
+    assert!(!state.has_decision(RED) && state == moved_state);
+    assert_eq!(but_the_walks(told), but_the_walks(whole.clone()));
+    // Blue sees the steps, not their points; the movement left is red's alone.
+    let blue: Vec<GameEvent> = (whole.iter())
+        .filter_map(|e| project(e, Viewer::Player(BLUE)))
+        .collect();
+    let steps_alone = blue.iter().all(|e| {
+        matches!(
+            e,
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::HeroStepped { points: None, .. },
+                ..
+            })
+        )
+    });
+    assert!(blue.len() <= steps && steps_alone, "{blue:?}");
+    let own = whole.iter().filter(|e| {
+        matches!(
+            e,
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::MovementChanged { movement: 0, .. },
+                ..
+            })
+        )
+    });
+    assert_eq!(own.count(), 1);
+    // No points left: nothing more is tried.
+    let refused = run(&mut state, &rules, red, move_hero(HERO, &path[steps..]));
+    assert!(matches!(
+        refused,
+        Err(GameCommandError::Adventure(
+            AdventureCommandError::TooFewPoints { step: 0, .. }
+        ))
+    ));
 }
 
 // covers: GAM-SYS-004

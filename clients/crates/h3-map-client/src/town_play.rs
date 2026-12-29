@@ -154,8 +154,8 @@ use h3_map_view::town::transformer::{self, Step};
 use h3_map_view::town::visit::{Visited, VisitedTown};
 use h3_map_view::town::{Table, View};
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, ArmyCommand, ArmyRef, ArmySlot, GameCommand, GameEvent, GameObservation,
-    Manage, TownArmy, TownCommand, TownHeroChange, TownScreen, UpgradeOffer,
+    Answer as WireAnswer, ArmyCommand, ArmyRef, ArmySlot, Decision, GameCommand, GameEvent,
+    GameObservation, Manage, TownArmy, TownCommand, TownHeroChange, TownScreen, UpgradeOffer,
 };
 use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
@@ -1983,7 +1983,8 @@ impl<'f, 's> Hosted<'f, 's> {
     /// The visit's next level-up's dialog laid out over the screen at the model's `at` (E24 M7
     /// T6d4 part b, design-m7 §7.55: [`levels::Shown::lay`] from the session's view, in the
     /// viewer's colours); none left or one that does not lay out: the model's window closed at
-    /// once (told).
+    /// once (told), the engine's decision left open with every later one of the visit: the map asks
+    /// them after the town screen's close (`crate::window::opened::over`; E24 M7's review, item 3).
     fn level_open(&mut self, at: u32) {
         let laid = match (self.levels.pop_front(), self.s.view()) {
             (Some(level), Some(view)) => {
@@ -2009,6 +2010,7 @@ impl<'f, 's> Hosted<'f, 's> {
             Err(why) => {
                 self.lines
                     .push(format!("at {at} ms: the visit's level-up: {why}"));
+                self.levels.clear();
                 if let Err(why) = self.screen.window_closed(at, false) {
                     self.lines.push(why.to_string());
                 }
@@ -2018,9 +2020,10 @@ impl<'f, 's> Hosted<'f, 's> {
 
     /// `input` at the model's `at` given to the visit's level-up over the screen (E24 M7 T6d4
     /// part b): at its OK a level with two offers answers the engine's decision through the
-    /// session at the host's `now` with the offer chosen (a refusal told), the hero's next levels
+    /// session at the host's `now` with the offer chosen, the hero's next levels
     /// its answer tells shown at once (the model's window kept); then the model's close (the
-    /// visit's next step, else the town).
+    /// visit's next step, else the town). A refusal is told; the level still open then, it and
+    /// every later one are the map's to ask (as [`Self::level_open`]'s).
     fn level_input(&mut self, at: u32, input: Input, now: u64) {
         let Some((_, shown)) = self.level_up.as_mut() else {
             return;
@@ -2086,6 +2089,10 @@ impl<'f, 's> Hosted<'f, 's> {
             };
             // The hero's next levels (the engine draws one after the one before is answered):
             // shown at once, the model's window kept.
+            // One the game still holds after a refusal: the map's to ask, before any later one.
+            if next.is_empty() && self.holds(&level) {
+                self.levels.clear();
+            }
             if !next.is_empty() {
                 for later in next.into_iter().rev() {
                     self.levels.push_front(later);
@@ -2097,6 +2104,17 @@ impl<'f, 's> Hosted<'f, 's> {
         if let Err(why) = self.screen.window_closed(at, false) {
             self.lines.push(why.to_string());
         }
+    }
+
+    /// Whether the game holds the visit's level-up `level` open still: the viewer's by its hero, an
+    /// ally's human's any of his.
+    fn holds(&self, level: &levels::Level) -> bool {
+        if level.lent.is_some() {
+            return self.s.held_level().is_some();
+        }
+        let of = (level.hero, level.leveled.up.level);
+        matches!(self.s.decision(), Some(Decision::LevelUp { level_up })
+            if (level_up.hero, level_up.level) == of)
     }
 
     /// The creature of the dialog over the screen stepped when the frames' deadline moved since it
@@ -2542,7 +2560,7 @@ impl<'f, 's> Hosted<'f, 's> {
     /// The town shown's tavern dialog laid out at the model's `at` and the host's `now` (E24 M7
     /// T6e2, design-m7 §7.71): M6's `tavern_play::Tavern` at the town's place (its visitor's
     /// refusal, on another player's turn no rumour and Recruit disabled, in an ally's town no hero
-    /// visits Recruit disabled: `MCL-STUB-85`), its rumour asked of the
+    /// visits Recruit disabled: MCL-Q180 (a)), its rumour asked of the
     /// session (it opens once the answer came, the screen's window meanwhile shown without it).
     fn tavern_open(&mut self, at: u32, now: u64) {
         let place = self.shown();
@@ -2550,7 +2568,8 @@ impl<'f, 's> Hosted<'f, 's> {
         let visitor = (self.s.view())
             .and_then(|view| Bars::of(&view, self.facts, place))
             .is_some_and(|bars| bars.heroes[1].is_some());
-        // stub: MCL-STUB-85 (the original's hires in an ally's town: MCL-Q180)
+        // An ally's town is read from afar, nothing served (MCL-Q180 (a), the user, 2026-12-28; the
+        // original hires there: `town_tavern_click` 0x5D82B0).
         let ally = self.of_ally(place) && !visitor;
         let fixed = tavern_play::Fixed {
             layout: self.fixed.layout,

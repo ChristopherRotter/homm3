@@ -34,7 +34,7 @@ pub(super) type Visited = (usize, ObjectTypeId, Pos);
 impl AdventureState {
     /// Tells `player` that its hero `hero`'s visit of `object` gave nothing, and `why` (the
     /// original's "visited", "full" and "emptied" messages): the owner alone.
-    fn nothing<S: Sink>(
+    pub(super) fn nothing<S: Sink>(
         (player, hero): (PlayerId, HeroId),
         (_, object_type, anchor): Visited,
         why: NothingWhy,

@@ -11,8 +11,8 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x683d07c604eef8e8",
-    "0x3791dda57dc287bd",
+    "0x301543c414dcbff1",
+    "0x37cc0883c53540fd",
 ]
 
 [replay]
@@ -42,18 +42,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
-adventure_state_hash_version = 36
+game_state_hash_version = 52
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e08-dwellings-36.h3m"
 hash = "0xbbd135d542e15bc3"
-import_version = 43
+import_version = 45
 
 [result]
 day = 2
-final_hash = "0x3791dda57dc287bd"
+final_hash = "0x37cc0883c53540fd"
 
 [[players]]
 colour = 0

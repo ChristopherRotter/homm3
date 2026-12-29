@@ -124,7 +124,7 @@ pub(crate) fn abandoned(paused: Duration, limits: &config::Limits) -> Option<Str
 /// at each sweep and at its end. A failure is told and changes nothing.
 pub(crate) fn ran(lock: &fs::File) {
     if let Err(e) = touch(lock) {
-        eprintln!("h3-server: the data directory's `lock` takes no time: {e}");
+        say!("the data directory's `lock` takes no time: {e}");
     }
 }
 

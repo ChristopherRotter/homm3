@@ -50,6 +50,7 @@ extern crate alloc;
 mod command;
 pub mod computer;
 mod conditions;
+mod defended;
 mod end;
 pub mod facts;
 mod garrisons;
@@ -83,6 +84,7 @@ pub use command::{
 pub use conditions::{
     ConditionsView, Goal, GoalKind, GoalView, Loss, LossKind, LossView, Victory, VictoryView,
 };
+pub use defended::defended;
 pub use end::{Defeat, DefeatReason, EndReason, EndTown, GameResult, Score};
 pub use facts::{
     FactsInputs, HeroFacts, StackFacts, facts_from, hero_facts, hero_facts_of, own_facts,
@@ -167,7 +169,7 @@ pub use legal::{
     legal_management, legal_moves, legal_route, legal_town_management, monster_glance, split_range,
     tile_glance,
 };
-pub use looks::{HeroLook, HeroLooks};
+pub use looks::{Biographies, HeroLook, HeroLooks, biography};
 pub use manage::{MOST_HELD_STEPS, Manage, ManageError, MeetingPart};
 pub use observe::{
     AltarView, DecisionView, GameObservation, GameReveal, GuardsSeen, HeroInfo, HillFortRowView,
@@ -187,7 +189,9 @@ pub use town::hire::{HiredPart, TavernError};
 pub use town::market::MerchantsView;
 pub use town::offer::TownOffer;
 pub use town::pool::{HeroStatus, PlayerTavern};
-pub use town::puzzle::{ObeliskCount, PuzzleOrigin, PuzzleTile, PuzzleView, puzzle, puzzle_origin};
+pub use town::puzzle::{
+    ObeliskCount, PuzzleOrigin, PuzzleTile, PuzzleView, puzzle, puzzle_opened, puzzle_origin,
+};
 pub use town::screen::{
     AllyHeroView, AllyScreen, AllySeen, GrowthInputs, TownScreenView, town_screen,
 };
@@ -283,5 +287,7 @@ pub use town::{FactionChoice, FactionSet, MainTown, PlayerStart};
 /// side's retreat facts). v51 (E24 M6 T6c1a, the map-client sub-lane's, `cross-lane`;
 /// design note `E24-design-m6.md` §6.33; GAM-RUM-001, -002): the hero pool's
 /// encoding ends with the tavern's rumour's block (0 none, else 1, the rumours' stream, the rumour's
-/// tag and what it names, the text rows' and the map's rumours' used flags).
-pub const GAME_STATE_HASH_VERSION: u32 = 51;
+/// tag and what it names, the text rows' and the map's rumours' used flags). v52 (E24 L5, the
+/// map-client sub-lane's, `cross-lane`; GAM-CAL-005): the names of the month and the week (each 0
+/// for none, else 1 and the name) after whether the map is RoE's.
+pub const GAME_STATE_HASH_VERSION: u32 = 52;

@@ -34,8 +34,8 @@ HEADER = """\
 # The configuration of a server in a container (compose.yaml): the archive's `server.toml` with
 # another `bind` and `trusted_proxies`. The lines marked TO DO are what a public server needs.
 #
-# Paths are taken from this file's folder, /opt/h3-server in the container: a map or a scenario of
-# yours is mounted beside it. `example.toml` there shows nearly all settings with their meaning.
+# Paths are taken from this file's folder, /opt/hommage-server in the container: a map or a scenario
+# of yours is mounted beside it. `example.toml` there shows nearly all settings with their meaning.
 """
 
 

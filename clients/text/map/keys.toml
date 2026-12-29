@@ -60,10 +60,10 @@ id = "map.stub.garrison"
 [[key]]
 id = "map.stub.visit"
 
-# The puzzle map (E24 M6 T6g, design-m6 §6.46; MCL-STUB-121): the view of the world's button for it,
-# its box over that window.
+# The scenario information (E24 L8, design-last §9.83): the adventure options' button for it and the
+# key I where the host has none.
 [[key]]
-id = "map.stub.puzzle"
+id = "map.stub.scenario"
 
 # A Trading Post's market window (E24 M6 T6d1, design-m6 §6.37): play hosts it in place of this
 # notice, its fallback where the window does not open.

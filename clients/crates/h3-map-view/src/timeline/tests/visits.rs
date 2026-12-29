@@ -43,6 +43,7 @@ fn west() -> (Vec<Arrow>, Move) {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     };
@@ -69,6 +70,7 @@ pub(super) fn told(walk: usize, text: &str, gain: Gain) -> Found {
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     }
 }
 
@@ -161,6 +163,7 @@ fn a_box_declined_from_beside_then_opened() {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     };

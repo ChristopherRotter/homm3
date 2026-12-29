@@ -11,8 +11,10 @@
 //!                 [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
 //!                 [--bound objective=n|none,…] [--sea [chance:][least-]n,…] [--gate-room N]
 //!                 [--work N] [--tries N] [--attempts N] [--redraws N] [--recounts N]
+//!                 [--passages hold|chance] [--moves N]
 //!                 [--judge name=n,…] [--look N|none] [--measure balance]
 //! h3 rmg bench [--maps N] [generate's options but --out]
+//! h3 rmg games --out <folder> …      (games on generated maps: `games`)
 //! ```
 //!
 //! `generate` compiles the packs' core and rmg parts with the profile (`<packs-dir>/<id>/core.toml`
@@ -47,15 +49,18 @@ use h3_pack_rmg::PackTexts;
 use h3_rmg::{
     BalanceMeasure, BalanceReport, Choices, CrtRand, Fairness, FinishedReport, Generator,
     LayoutReport, MapFormat, MapSize, Monsters, NoTrace, RMG_GENERATOR_VERSION,
-    RMG_RULESET_HASH_VERSION, RmgRuleset, Settings, Water, generate as generate_map,
+    RMG_RULESET_HASH_VERSION, RmgRuleset, Settings, Thicket, Water, generate as generate_map,
     resolve_random,
 };
 
 pub mod bench;
 mod finished;
+pub mod games;
 pub mod objective;
 #[cfg(test)]
 mod tests;
+mod twin;
+mod verdict;
 
 use objective::ObjectiveOptions;
 
@@ -70,8 +75,16 @@ pub const USAGE: &str = "usage:
                   [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
                   [--bound objective=n|none,…] [--sea [chance:][least-]n,…] [--gate-room N]
                   [--work N] [--tries N] [--attempts N] [--redraws N] [--recounts N]
+                  [--passages hold|chance] [--moves N]
                   [--judge name=n,…] [--look N|none] [--measure balance]
-  h3 rmg bench [--maps N] [generate's options but --out]";
+  h3 rmg bench [--maps N] [generate's options but --out]
+  h3 rmg games --out <folder> [--generators original,sod:default,sod:default/0+0] [--maps N]
+                  [--games N] [--first-game N] [--days 112] [--difficulty 0..4] [--threads 2]
+                  [--hang-s 1800] [--seed N] [--size s|m|l|xl] [--levels 1|2]
+                  [--water none|normal|islands|random] [--same-town true] [--twin first|last]
+                  [--packs-dir packs] [--packs base,ab,sod] [--profile base:faithful]
+  h3 rmg games --rows|--summary <folder>
+  h3 rmg games --judge <folder>[,<folder>…]";
 
 /// The options `generate` takes besides the objective generator's ([`objective`]).
 const OPTIONS: [&str; 17] = [
@@ -193,6 +206,8 @@ pub struct Generated {
     pub report: Option<LayoutReport>,
     /// Its report of the finished map; none by the original's.
     pub finished: Option<FinishedReport>,
+    /// What was asked of an objective map's obstacles.
+    pub thicket: Option<Thicket>,
 }
 
 /// Runs `h3 rmg <command> …` with everything after `rmg`.
@@ -229,6 +244,7 @@ pub fn main(raw: &[String]) -> Result<(), String> {
             );
             Ok(())
         }
+        "games" => games::main(&Args::parse(rest)?),
         _ => Err(format!("unknown rmg command `{command}`\n{USAGE}")),
     }
 }
@@ -417,7 +433,8 @@ pub fn generate_measured(
         provenance.push_str(&objective::report_text(o, report));
     }
     if let (Generator::Objective(o), Some(report)) = (&settings.generator, &map.finished) {
-        provenance.push_str(&finished::report_text(o, report));
+        provenance.push_str(&finished::report_text(o, report, map.thicket.as_ref()));
+        provenance.push_str(&finished::thicket_text(o, map.thicket.as_ref()));
         provenance.push_str(&objective::look_text(&part, o, report));
     } else if measure {
         let fairness = Fairness::of(map.settings.size);
@@ -434,6 +451,7 @@ pub fn generate_measured(
         provenance,
         report: map.report,
         finished: map.finished,
+        thicket: map.thicket,
     })
 }
 
@@ -543,7 +561,7 @@ fn options_text(settings: &Settings) -> String {
     )
 }
 
-fn water_text(water: Water) -> &'static str {
+const fn water_text(water: Water) -> &'static str {
     match water {
         Water::None => "none",
         Water::Normal => "normal",

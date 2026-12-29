@@ -23,7 +23,9 @@ type Rules<'a> = (&'a Ruleset, &'a AdventureRuleset, &'a [Arc<HeroDetails>]);
 impl AdventureState {
     /// The event lying on `pos` still on the map, by index in the static map, if one does: the
     /// last of them in map order, as the tile's one object (ADV-OBJ-003; the original keeps one
-    /// object word per tile, the last placed).
+    /// object word per tile, the last placed). Inlined: a creature month's walk asks it of every
+    /// tile (`bench-check`, month-start-xl-144: out of line +5 %).
+    #[inline]
     pub fn event_at(&self, pos: Pos) -> Option<usize> {
         self.map
             .events_at(pos)

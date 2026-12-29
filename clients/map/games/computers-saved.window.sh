@@ -3,7 +3,7 @@
 # middle and loaded, in the game's own program (`h3-client shell --window`): the loaded game's computers go on as
 # the saved one's. On `Free for All.h3m` alone: New Game, Single Scenario, Begin; two End Turns; Save (S) as `middle`;
 # two End Turns more; Save as `whole`; quit. Then the program again: Load Game, `middle`, two End Turns, Save as
-# `loaded`; quit. By the lines of `computers-saved.window.txt` (`h3play.py do`), the settings file's `[game]`
+# `loaded`; quit. By the lines of `computers-saved.parts.txt` (`h3play.py do`), the settings file's `[game]`
 # naming the variant.
 #
 #   clients/map/games/computers-saved.window.sh [fair|faithful] [--keep]
@@ -74,7 +74,7 @@ plays() {
         # shellcheck disable=SC2086 # the command's words
         H3PLAY_DISPLAY=$at H3PLAY_TITLE="h3-client shell" timeout 150 python3 "$root/clients/capture/h3play.py" \
             do $line --out "$work/shots" > /dev/null || { fail "$part: $line"; break; }
-    done < "$root/clients/map/games/computers-saved.window.txt"
+    done < "$root/clients/map/games/computers-saved.parts.txt"
     # Back at the main menu, its lines played: closed.
     kill "$pid" 2> /dev/null || fail "$part: the program ended by itself"
     wait "$pid" 2> /dev/null || true

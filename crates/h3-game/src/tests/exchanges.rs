@@ -535,6 +535,7 @@ fn a_hero_the_open_decision_does_not_hold_is_managed_as_without_one() {
 fn object(rules: &GameRuleset, key: &str, anchor: Pos, monster: MonsterSetup) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

@@ -108,7 +108,7 @@ impl Loop {
     }
 
     /// The selected hero's stand, with a host.
-    fn stand_now(&self) -> Option<Stand> {
+    pub(super) fn stand_now(&self) -> Option<Stand> {
         let host = self.host.as_ref();
         host.zip(self.index).map(|(h, i)| self.stand_of(i, h))
     }
@@ -415,8 +415,10 @@ impl Loop {
                 None => self.ask_way(t, stand, to, false),
             }
         }
-        // Today's guarded tiles are the engine's, the rest by the monsters the map shows.
+        // Today's guarded tiles are the engine's, the rest by the monsters the map shows; a
+        // defended town's or garrison's entrance the engine's any day (0x40EA1F's `town_defended`).
         let guarded = reach.guarded.contains(&at)
+            || reach.defended.contains(&at)
             || days.is_some_and(|d| d > 0) && hover.guarded(tile, selection);
         self.point_with(hover.cursor_in(tile, selection, days, guarded));
     }

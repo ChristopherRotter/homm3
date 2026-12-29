@@ -39,6 +39,7 @@ use crate::status;
 use crate::tables::{ShroudPiece, Tables};
 
 pub(crate) mod cells;
+pub(crate) mod puzzled;
 
 /// The highest layer a cell can have (a template is at most 6 rows high, design §2.1).
 pub const MAX_LAYER: u8 = 6;
@@ -384,6 +385,13 @@ impl TileIndex {
             looks,
             minimap,
         })
+    }
+
+    /// The phase of the listed object `index` as told after the build (a puzzle's recording's,
+    /// `crate::puzzle::Facts::phases`).
+    pub(crate) fn set_phase(&mut self, index: usize, phase: u8) {
+        let look = self.looks.iter_mut().skip(index).take(1).flatten();
+        look.for_each(|look| look.phase = phase);
     }
 
     /// Its minimap built again for `live`'s objects (E24 M4 T2d1, design §5.6: the minimap a

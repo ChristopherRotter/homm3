@@ -1,11 +1,11 @@
 # E30 — The custom map generator
 
-Status: **refined** (2026-12-03, with the user, RMG-Q4). Three phases: phase 1 the layout
-(increments 1 to 3, **closed 2026-12-22**), phase 2 obstacles and objects (increment 4 **closed
-2026-12-23**, 6 and 5 being built, in this order), then the verdict by simulated games (increment 7,
-sketched; after E31 and E10). · Lane: **rmg** · Builds on E14 (`h3-rmg`, ADR-0029) · Input: the user's generator
-project, read into `E30-design.md` · Consumers: E13 (generated maps for adventure training), the
-server and the shell (a random map, through E14's paths)
+Status: **refined** (2026-12-03, with the user, RMG-Q4). Three phases: phase 1 the layout (increments 1
+to 3, **closed 2026-12-22**), phase 2 obstacles and objects (increments 4, 6 and 5, **closed
+2026-12-29**), then the verdict by simulated games (increment 7, refined; its games are being played). ·
+Lane: **rmg** · Builds on E14 (`h3-rmg`, ADR-0029) · Input: the user's generator project, read into
+`E30-design.md` · Consumers: E13 (generated maps for adventure training), the server and the shell (a
+random map, through E14's paths)
 
 ## Goal
 
@@ -129,6 +129,19 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 26. **The islands' sea follows the original's range** by the map's size and the rules, as normal water's does, in place of
     decision 13's 50 % on every size; it goes out with increment 6.
 
+**At increment 6's end (the user, 2026-12-23, in chat: "Take 2.15, fairer"; `E30-log-fairest.md`, "The price"):**
+
+27. **Small maps on one level by `strict-fixed` may take 2.15 times** the original's old instructions in the default: a redraw and
+    10 recounts, unfairness 14.2 for 16.9. The one size over decision 21's two; it goes out with increment 5's presets.
+
+**For increment 7 (the user, 2026-12-28, in chat: "Use these goals"; the pilots and the draft: `E30-log-verdict.md`):**
+
+28. **The verdict's goals.** 200 new maps × 10 games on S and on M, two players, one town type on both sides, colours
+    swapped, by the original, `sod:default` and `sod:fair`, once increment 5 is in. **S:** a start wins more than 7 of 10
+    games on at most about 18 % of the maps (a spread of 0.15). **M:** no less even than the original's maps. **Undecided
+    after day 112:** at most 5 % on S, 25 % on M. **Over by day 14:** at most 25 % on S, 5 % on M. **L and XL** are only
+    reported. (On M a fixed 0.20 was dropped: it had been drawn after seeing the pilot's games.)
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in
@@ -161,7 +174,7 @@ refuse a map. **Phase 1 is closed by decision 17's thresholds:** 3.3 % on 4 736 
 14.0), under the original on every template, nearer its aim on all nine weighted objectives, 0.94 to 1.48 times the
 original's old instructions per size. Its open question, the seas, is decision 23.
 
-## Phase 2 — obstacles and objects (decisions 18 to 26)
+## Phase 2 — obstacles and objects (decisions 18 to 27)
 
 ### Increment 4 — the measures (closed 2026-12-23)
 
@@ -183,18 +196,42 @@ fair), three to eight 26 for 35 and 20. The islands' seas follow the original's 
 and "Dragons" on L by `strict-fixed` with a wide sea have now and then no map; how far apart the starts are is the
 layout's, no redraw moves it.
 
-### Increment 5 — obstacles (being built)
+### Increment 5 — obstacles (closed 2026-12-29)
 
-Decision 24; started 2026-12-22 on `e30/thicket`: the obstacles near guards opened and closed by a search under the balance,
-the guards between zones held against ways round them. On top of increment 6 the search wins about 0.9 points, by any
-armies; its setting by map size is proposed. Its research: reaction–diffusion did not pay (`E30-log-obstacles.md`,
-on its branch).
+T5a to T5e; its scope in `E30-archive.md`, its record `E30-log-thicket.md`. The guards between zones hold: the obstacles are
+settled so that nobody walks round them, but where a place has no other way (RMG-AIM-060; two players about 1 map in 900,
+seven on "Meeting" with a sea up to 1 in 3, all but one proved forced). A search opens and closes obstacles near guards
+under the balance (RMG-AIM-061). **At the default's two times it wins no more than the recounts it takes the time from:** the custom
+maps are as fair as after increment 6 (two players −0.1 ± 0.1 of 12.6); in `sod:fair` it adds a little. By `strict-fixed` L with two
+levels and XL with one search the layout less and are 2 and 7 points fairer, layouts 0.2 and 0.5 points dearer, the census at
+3.99 % of decision 17's 4. The price by callgrind: 1.92 to 2.04 times by both rules, S by `strict-fixed` 2.15 (decision 27).
+Open for later: the same trade for `faithful`'s large sizes, which would change the maps the verdict plays.
 
-## The verdict (sketched)
+## The verdict (refined 2026-12-28)
 
-- **7 — Simulated games:** generated maps played by E31's fair computer player on every side
-  (decision 7), the balance criteria (for example each start's win rate within a band over N games
-  per template and settings) set at its refinement; waits for E31 and E10's game end.
+- **7 — Simulated games:** generated maps played by E31's fair computer player on every side (decision 7) with
+  `h3 rmg games`, judged by decision 28's goals. The tool and its pilots are there (`E30-log-verdict.md`). The games
+  have been running since 2026-12-29 with the build of 8739810a2, increment 5 before its last mends. The merged one makes the
+  same maps to the byte: all 1 350 of the seeds played, by the original, `sod:default` and `sod:fair`, S to XL (checked 2026-12-29).
+
+How the goals are read (agent's, fixed on 2026-12-28 **before** any of the verdict's games; `sod:default` and `sod:fair`
+are judged each on its own):
+
+- **The maps** are new: seeds from 10 000 on, the same for every generator; no pilot used them. One build plays all.
+  `base:faithful`, difficulty Normal, normal monsters, levels and water by the seed, five pairs a map with own game seeds.
+- **S, evenness:** the estimated spread (the root of the mean product of different pairs) is at most 0.15.
+- **M, evenness:** the spread's square is not above the original's by more than two standard errors of their difference.
+  The report says how large a difference this could have missed; "not less even" is not "more even".
+- **More even than the original's** is said of a size only where the square is below the original's by more than two
+  standard errors.
+- **Draws and early ends:** the shares over all games of a size and generator, against the goal's number as it stands.
+- **No second try:** more games or other seeds after seeing a result are reported beside it, never in its place. A goal
+  missed is reported to the user, its cause sought in the maps, and only then a preset changed.
+- **A seed of which a generator gives no map for two** (the original's, about 1 in 200 on S) is left out for all three and
+  the next one taken; the report names it. (Added the same day, still before the games, as is the next line.)
+- **A game that does not play out** (stuck, hung, crashed) has no score: the judgement stops, and its cause is found
+  first. Games with a refused command count and are named.
+- **L and XL:** 20 maps × 2 games to day 224. It is run by hand; CI keeps the tool's small tests.
 
 ## Risks
 

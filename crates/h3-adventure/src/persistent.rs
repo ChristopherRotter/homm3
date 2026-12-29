@@ -193,6 +193,40 @@ impl<const WORDS: usize> BitGrid<WORDS> {
             .sum()
     }
 
+    /// The tiles set in `self` and clear in `before` (every set tile without one, or against a grid
+    /// of other dimensions), leaf by leaf, each leaf's row by row (E24 L5: what a command's visits
+    /// wrote, `before` the grid it started from). A leaf the two share is not read.
+    pub(crate) fn added_since(&self, before: Option<&Self>) -> Vec<Pos> {
+        let mut added = Vec::new();
+        let dimensions = |grid: &Self| (grid.width, grid.height, grid.levels);
+        let before = before.filter(|before| dimensions(before) == dimensions(self));
+        if before.is_some_and(|before| Arc::ptr_eq(&self.table, &before.table)) {
+            return added;
+        }
+        let side = usize::from(Self::SIDE);
+        let (across, down) = (usize::from(self.across), usize::from(self.down));
+        let short = |v: usize| u16::try_from(v).unwrap_or(u16::MAX);
+        for (index, leaf) in self.table.iter().enumerate() {
+            let then = before.and_then(|before| before.table[index].as_ref());
+            let shared = |now| then.is_some_and(|then| Arc::ptr_eq(then, now));
+            for words in leaf.iter().filter(|now| !shared(now)) {
+                for (word, &now) in words.iter().enumerate() {
+                    let mut new = now & !then.map_or(0, |then| then[word]);
+                    while new != 0 {
+                        let bit = word * 64 + new.trailing_zeros() as usize;
+                        new &= new - 1;
+                        added.push(Pos::new(
+                            short(index % across * side + bit % side),
+                            short(index / across % down * side + bit / side),
+                            u8::try_from(index / (across * down)).unwrap_or(u8::MAX),
+                        ));
+                    }
+                }
+            }
+        }
+        added
+    }
+
     /// Writes the row `y` of level `level` into `out`, the tile of column `x` as bit `x % 64` of
     /// word `x / 64` (the observation's planes, E08 T8b1): one masked word per leaf the row
     /// crosses, whatever the leaf size. The row must be on the grid and `out` hold at least

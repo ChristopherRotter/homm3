@@ -41,13 +41,14 @@ impl AdventureState {
     /// (ADV-OWN-001, E08 T84a; increment 9's design note §7; survey `E08-economy.md` §2.3, the
     /// original's `set_mine_owner` 0x4C66E0 and `set_shipyard_owner` 0x4C6A30): its owner
     /// written, told to the players that see the object and to its new owner
-    /// ([`AdventureEventKind::ObjectFlagged`]), then the tiles within the part's flag radius of
+    /// ([`AdventureEventKind::ObjectFlagged`]), then what the new owner's team alone sees of it
+    /// ([`AdventureEventKind::ObjectOwned`], ADV-OWN-003; E24 L5), then the tiles within the part's flag radius of
     /// its entrance (its anchor for an object without one, which no visit reaches; E08 decision
     /// 217) explored for the new owner's team (GAM-TEM-002; ADV-FOG-002's
     /// disk), told to it alone with the number it had not explored, as an observatory's
     /// ([`AdventureEventKind::TilesRevealed`]). The caller has checked that the object is ownable
     /// and not of `player`'s team; nothing is paid.
-    // rule: ADV-OWN-001
+    // rule: ADV-OWN-001, ADV-OWN-003
     pub(super) fn flag<S: Sink>(
         &mut self,
         (core, part): (&Ruleset, &AdventureRuleset),
@@ -71,6 +72,26 @@ impl AdventureState {
             },
             seen_by: self.object_viewers(core, object).with(player),
         });
+        // rule: ADV-OWN-003
+        let (production, boat_tile) = (self.production(part, index), object.resolved.boat_tile());
+        if production.is_some() || boat_tile.is_some() {
+            let team = (0..self.players)
+                .map(PlayerId::new)
+                .filter(|&p| self.allied(p, player))
+                .fold(Viewers::NONE, Viewers::with);
+            sink.emit(AdventureEvent {
+                kind: AdventureEventKind::ObjectOwned {
+                    object_type,
+                    anchor,
+                    production,
+                    boat_tile,
+                },
+                seen_by: self
+                    .object_viewers(core, object)
+                    .intersection(team)
+                    .with(player),
+            });
+        }
         let grid = &mut self.explored[self.map.layer(player)];
         let before = grid.count();
         reveal(grid, entrance, part.params().flag_radius());

@@ -1142,7 +1142,7 @@ W18 and W19 are the combination's. The decisions are the ADR draft's
 
 | # | WoG needs | WoG's evidence (§4) | HotA |
 |---|---|---|---|
-| W1 | Counts as parameters: creature ids to 197 (0 to 196; ERA caps ERM's at 196), **creature levels 1 to 8**, artifacts (+7, 10 Commander artifacts, Slava's Ring), banks, object classes, hero specialty kinds (+2) | §4.1 | (1) |
+| W1 | Counts as parameters: creature ids to 197 (0 to 196; ERA caps ERM's at 196), creature levels 1 to 7 (*corrected at T2b*, §5.4: no creature is of level 8; the 8th level is a town's dwelling), artifacts (+7, 10 Commander artifacts, Slava's Ring), banks, object classes, hero specialty kinds (+2) | §4.1 | (1) |
 | W2 | New tier-3 primitives without a fork: the new creatures' abilities (a Ghost's kills rise, the full moon, gifts, summoned guards), the ranks' abilities, the Commanders' abilities, the new artifacts' effects | §4.1 | (2) |
 | W3 | **Game options:** a closed, typed registry (on/off, one of n, a bounded integer: 5 has 4 choices, 229 has 8) with defaults by the declaring pack and dependencies; one set per game, chosen at setup, in the ruleset hash, the replay header and the manifest; about 210 options, so the wog lane adds one without a shared pull request each | §4.2, §1.6 | – |
 | W4 | **Rule switches** with a value per variant (`sod`, `hota`, `era`, `wog`), not a boolean per extension, **resolved by the packs' precedence** (decision 14, the user's model): of two enabled packs that change the same aspect the one applied last wins; a variant behind a toggle that is off in the game's profile yields to the next lower pack's, then to SoD's; code or data (a gated override) | §4.3, decisions 10, 14 | (8) |
@@ -1228,3 +1228,48 @@ Messengers' fire immunity, the War Zealot's double shot; plus the AfterWoG patch
 transformer fix` and `ai sod radius`. Each is classified at its build (an exploit is fixed in every
 profile, no flag) and read from 3.58f's code (§3.3's function match) with ERA's changelog. ERA's own
 bugs join as they are found (on in `faithful` and `era-base`).
+
+### 5.4 The creatures' records (T2b, 2026-12-28)
+
+Read from `h3era.exe` and ERA's plugins; the harvest is `h3_harvest::wog::creatures`.
+
+**Where they are.** SoD's 150 records (0x74 bytes: town, level, sound, sprite, flags, then the
+table's numbers) are at `S:6703B8`, equal to Complete's in town, level and flags; WoG's 47 (150 to
+196) at 0x787620. WoG's copy table (its entries at 0x78BFA8 and 0x78C29C: source, target, length) puts both into one
+table of 197 at 0x7D0C90 at the start, which SoD's pointer at `S:6747B0` then names. WoG raises 179
+bounds in SoD's code to 197 (176 of them 150, three 145).
+
+**An 8th-level creature is of level 7.** The records of 150 to 158, of the Emissaries, the Gorynych,
+the Commanders and the Dracolich have the level index 6 (level 7). The per-level tables end there
+too: `crexpmod.txt` has the levels −1 to −7 and names those creatures (and SoD's four dragons) one by
+one; `crexpbon.txt` alone has a single row for −8. Only ERM's `MA:L` writes a level, and it
+holds the value to −1 to 6 (0x7564E6 to 0x756514; the copy at 0x7508F6 puts its values back): WoG has
+no higher one. The scripts that use it are options (Neutral Town, Rebalanced Factions). So the 8th level is a town's eighth
+dwelling and its line's creature, not a creature level: §5.1's W1 is corrected, and no rule by
+creature level needs an eighth (CT-33, CT-34, CT-57 of `E18-extensions.md` §2 are not WoG's).
+
+**ERA's fixes plugin changes eight records' flags** when it loads (`game bug fixes extended.dll`
+0x10004260 to 0x100042C8, 0x1000BAF9; its `CHANGELOG.md` names each). The table is 3.58f's behaviour, the
+changed flag ERA's, so each is a flag of the WoG ledger at increment 6 (§5.3):
+
+| Creature | Bit | Change |
+|---|---|---|
+| War Zealot 169 | 0x8000 | set: shoots twice |
+| Gorynych 168 | 0x80 | set: a king for Slayer |
+| Ghost 159, Messengers 164 to 167 | 0x4000 | cleared: not immune to fire |
+| Dracolich 196 | 0x100000 | set: its shot has an area |
+
+**The table's Attributes column differs from the records** for 18 of the 25 creatures; the game calls
+it reference only, and for SoD's the records win as well (`installation.md` §5). To read at increment 6:
+the **Ghost's** record has no undead bit (it has the mind immunity and no morale) though the column and
+its Ability Text call it undead; the Sorceress' record flies.
+
+**The random draws stay SoD's.** `random_creature_by_level` (SoD's 0x4C92C0, `S:4C8F80`) keeps its
+bound of 145 records: no hook, data patch, plugin or binary patch touches it, so no random monster and
+no Refugee Camp becomes a creature of WoG's (`packs/wog/adventure.toml`). Three other places go from
+0x91 to 197: `S:4288A6`, `S:4288E4`, `S:4863FE` (not read).
+
+**Not in the pack yet** (`WOG-STUB-1`; increment 5 for the Commanders): the Commanders 174 to 182 and
+the defender's copies 183 to 191 (equal records and names; their rows are placeholders); the
+Emissaries 160 to 163 (damage 0 to 0, which the battle part refuses); the Santa Gremlin's 1000 casts (the
+pack holds 255); the kind of the area shots (the two Sharpshooters, the Dracolich).

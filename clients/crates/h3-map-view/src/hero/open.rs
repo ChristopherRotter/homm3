@@ -1345,7 +1345,12 @@ impl Open {
         let mana = shown.texts.get(&MANA_TEXT).filter(|_| stale).cloned();
         let split = moved && !shown.state(SPLIT).disabled;
         self.window = message::Open::new(window);
-        self.screen = screen;
+        // The same hero's: its biography as the host told it (E24 L5).
+        let biography = self.screen.map_biography.take();
+        self.screen = Screen {
+            map_biography: biography,
+            ..screen
+        };
         self.window.message.shown.texts.insert(STATUS, status);
         if let Some(mana) = mana {
             self.window.message.shown.texts.insert(MANA_TEXT, mana);
