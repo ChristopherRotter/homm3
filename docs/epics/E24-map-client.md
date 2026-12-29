@@ -279,8 +279,8 @@ the marks (`MCL-STUB-23`, `-25` lifted). Left: a Seer's Hut's and a Quest Guard'
 on a teleporter's exit (`MCL-STUB-155`, L4), Space's visit in the record player (`MCL-STUB-156`, L12).
 
 **L2 — The computers play in a local game:** done 2026-12-29 (`E24-log-last.md`, "L2"; §9.20 to §9.25): every computer and the neutrals played, fair by default, saved with
-their memories; a computer's attack fought by hand, Auto or Quick (`MCL-STUB-5`, `-13` lifted). Left: the same seed gives another game where a computer
-plays before a human (its review's R-l2-1).
+their memories; a computer's attack fought by hand, Auto or Quick (`MCL-STUB-5`, `-13` lifted). A day's turns go in the order of the colours,
+where the original plays every human before the computers (its review's R-l2-1): the user keeps ours (2026-12-29).
 
 **L3 — The right mouse button on the adventure screen:** done 2026-12-29 (`E24-log-last.md`, "L3"; §9.30 to §9.34): every tile, town, garrison, list row, the minimap, the panel
 and the resource bar, a level-up's offers (`MCL-STUB-146` lifted). Left: a town list row's popup of another town (its review's R-l3-1), `MCL-STUB-160`, `-161`.
@@ -320,7 +320,7 @@ Left: a walk's pace is not in the server's journal (a restored game's goes on at
 - **L8:** the adventure options, the dig, Replay Opponent Turn, the puzzle map (`MCL-STUB-121`, `TWN-STUB-26` lifted). Left: the scenario information (`MCL-STUB-175`).
 - **L9:** the quest log from the panel, the hero screen and the meeting, an ally's too (`MCL-STUB-103`, `-220` lifted). Left: the huts' boxes (`MCL-STUB-154`); over an
   ally's screen one's own hero's Quest Log shows the ally's quests (its review's R-l9-1).
-- **L10:** the Kingdom Overview. Left: a garrison hero dismissed there leaves its army standing in the view (its review's R-l10-1).
+- **L10:** the Kingdom Overview, its review's findings mended. Left: nothing known.
 
 **L11 — Sounds and small ones**
 

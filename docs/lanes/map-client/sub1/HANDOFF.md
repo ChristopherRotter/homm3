@@ -11,7 +11,7 @@ agent at a time. Tasks: `QUEUE.md` here. Traps: `../TRAPS.md`, by area. Budget: 
   agents in parallel, by the user's instruction of 2026-12-28. **L1, L2, L3, L5, L7, L8, L9 and L10 are joined** on `map-client/e24-last`, the
   task's first pull request. What each did and left: the epic, one line each; the record: `docs/epics/E24-log-last.md`; the design:
   `E24-design-last.md` (§9.<increment>0 on).
-- **Next step: the second pull request:** the reviews' open findings (R-l1-2 with L4, R-l2-1, R-l3-1, R-l5-1, R-l9-1, R-l10-1 and the "should fix" ones;
+- **Next step: the second pull request:** the reviews' open findings (R-l1-2 with L4, R-l3-1, R-l5-1, R-l9-1 and the "should fix" ones;
   branches `map-client/e24-last-l<n>fix`, `-l5b`, `-l8b`), L4, L6, L9b, L11, then L12. E24 closes after it and M8.
 - **To start:** `scripts/sandbox-setup.sh --lane map-client`, the original data staged (every recording and `drawn` need them; CI has
   none), then `cargo xtask verify --scope map-client --summary`. The harness's runbook: `clients/capture/README.md`.
