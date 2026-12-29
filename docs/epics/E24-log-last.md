@@ -173,8 +173,8 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
   answers, the held popups and buttons.
 - **Sounds:** none of its own (no call site in 0x51BD50 to 0x5225D0); its buttons `button.wav` through `h3-ui`'s
   standard button, as the dialogs' over it.
-- **Checks:** `ci-run engine` 52458149106 green on a655b8775 (the merge of L5 and L9; no engine code after it),
-  `ci-run clients` 52461018047 green on d43bf34a0 (no client code after it; coverage of the pure crates 100 %).
+- **Checks:** `ci-run clients` 52477693782 (coverage of the pure crates 100 %) and `ci-run engine` 52477743348 green on
+  54b7d881f, the merge of L1 (the last commit of code). What follows ran on the merge of L5 and L9 before it.
   Locally, since GitHub skips what needs the installation: play's tests of the overview, the hosted windows, the
   ally's town and the quest log (48 passed); `exe.py check`, `cited` (0 uncovered) and `sounds --check` (156 call
   sites); the overview's 150 shots drawn again after the merge and the same. The harness's Python tests: all but
