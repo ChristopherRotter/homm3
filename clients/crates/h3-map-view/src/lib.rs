@@ -88,6 +88,7 @@ pub mod meeting;
 pub mod minimap;
 pub mod notice;
 pub mod objects;
+pub mod overview;
 pub mod panels;
 pub mod picks;
 pub mod popup;

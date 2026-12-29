@@ -543,8 +543,8 @@ pub(crate) async fn fetch_every(
             if fetched.card.addresses.contains(&server.address) {
                 peers.keep_listed(j, server, fetched.card, wall_ms());
             } else {
-                eprintln!(
-                    "h3-server: {what}: its card does not name the address its list names; what it \
+                say!(
+                    "{what}: its card does not name the address its list names; what it \
                      last gave is relayed until it expires"
                 );
             }
@@ -572,7 +572,7 @@ async fn fetch_logged(
     let why = match fetching.join_next().await? {
         Ok(Ok(Ok((fetched, dropped)))) => {
             for why in &dropped {
-                eprintln!("h3-server: {what}: {why}");
+                say!("{what}: {why}");
             }
             return Some(fetched);
         }
@@ -584,7 +584,7 @@ async fn fetch_logged(
              extensions)"
         ),
     };
-    eprintln!("h3-server: {what}: {why}; what it last gave is relayed until it expires");
+    say!("{what}: {why}; what it last gave is relayed until it expires");
     None
 }
 
@@ -746,17 +746,17 @@ pub(crate) fn tls(roots: RootCertStore) -> Result<Arc<ClientConfig>, Error> {
 pub(crate) fn os_roots() -> RootCertStore {
     let found = rustls_native_certs::load_native_certs();
     for error in &found.errors {
-        eprintln!("h3-server: the operating system's root certificates: {error}");
+        say!("the operating system's root certificates: {error}");
     }
     let mut roots = RootCertStore::empty();
     let (added, ignored) = roots.add_parsable_certificates(found.certs);
     if added == 0 {
-        eprintln!(
-            "h3-server: no root certificate from the operating system: no wss:// peer's card \
+        say!(
+            "no root certificate from the operating system: no wss:// peer's card \
              can be fetched"
         );
     } else if ignored > 0 {
-        eprintln!("h3-server: {ignored} of the operating system's root certificates ignored");
+        say!("{ignored} of the operating system's root certificates ignored");
     }
     roots
 }

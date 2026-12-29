@@ -42,7 +42,7 @@ commands = [
     "1 move 3 31,9,1",
     "1 end-turn",
 ]
-checkpoints = ["0xb70ba0f6b0e3d0ea"]
+checkpoints = ["0xcebfe026627897e1"]
 
 [replay]
 format = 46
@@ -72,18 +72,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
-adventure_state_hash_version = 36
+game_state_hash_version = 52
+adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e08-duel-36.h3m"
 hash = "0x5918efa3271a85e0"
-import_version = 43
+import_version = 45
 
 [result]
 day = 8
-final_hash = "0x80b73e8b5be9c002"
+final_hash = "0x39a6625dc978ff1e"
 
 [[players]]
 colour = 0

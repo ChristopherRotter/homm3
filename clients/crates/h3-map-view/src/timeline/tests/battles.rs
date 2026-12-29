@@ -579,13 +579,66 @@ fn the_side_a_fight_is_against_is_the_battle_s() {
     assert_eq!(Defender::of(false, false, Some(town), 0), None);
     // Taken; beaten; a draw takes both (`MCL-STUB-12`: the attacker leaves); lost; nothing.
     assert_eq!(
-        Defender::Town(town, 0).after(true, false),
+        Defender::Town(town, 0).after(true, true, false),
         AfterBattle::Captured
     );
-    assert_eq!(Defender::Hero.after(true, false), AfterBattle::Beaten);
-    assert_eq!(Defender::Hero.after(true, true), AfterBattle::Lost);
-    assert_eq!(Defender::Hero.after(false, true), AfterBattle::Lost);
-    assert_eq!(Defender::Hero.after(false, false), AfterBattle::Stays);
+    let hero = |beaten, lost: bool| Defender::Hero.after(!lost, beaten, lost);
+    assert_eq!(hero(true, false), AfterBattle::Beaten);
+    assert_eq!(hero(true, true), AfterBattle::Lost);
+    assert_eq!(hero(false, true), AfterBattle::Lost);
+    assert_eq!(hero(false, false), AfterBattle::Stays);
+    // A map garrison (E24 M7's review, item 3): the viewer's once won, else as a hero's defence.
+    let garrison = |won, lost| Defender::Garrison(3, 0).after(won, false, lost);
+    assert_eq!(garrison(true, false), AfterBattle::Captured);
+    assert_eq!(garrison(false, true), AfterBattle::Lost);
+    assert_eq!(garrison(false, false), AfterBattle::Stays);
+}
+
+#[test]
+fn a_garrison_won_is_the_viewer_s_after_the_winner_s_level_ups() {
+    // E24 M7's review, item 3 (`visit_object`'s case 33, 0x4A9061: the battle, the winner's levels
+    // in it, `garrison_set_owner`): `seat-human-town`'s battle against a map garrison, on its
+    // entrance or from beside it. At the fade in's end (1 310) nothing drawn attacking, its flag
+    // the viewer's, no town listed; with a level-up the flag after its close, none of its battle's
+    // left.
+    let (mut start, actions, ..) = humans("seat-human-town");
+    if let Some(fight) = &mut start.finds[0].fight {
+        fight.defender = Some(Defender::Garrison(BLUE_TOWN, 0));
+        fight.experience = 1;
+    }
+    let flagged = |l: &Loop| l.owners.contains(&(BLUE_TOWN, Some(0)));
+    let l = run_start(&start, &actions, 1309);
+    assert!(!flagged(&l) && l.drawn().attacking.is_none());
+    let l = run_start(&start, &actions, 1310);
+    assert!(flagged(&l) && l.boxed.is_none());
+    assert_eq!(l.kingdom.towns.len(), 1);
+    // Its level-up first, as the map's return's.
+    start.finds[0].levels = vec![LevelBox {
+        level: 2,
+        dialog: laid("Level 2.", Style::Ok),
+        offers: Vec::new(),
+        primary: 0,
+        chosen: None,
+        hosted: false,
+    }];
+    let l = run_start(&start, &actions, 1310);
+    assert!(!flagged(&l) && l.boxed.is_some());
+    let mut later = actions.clone();
+    later.insert(1400, vec![Action::BoxKey(Key::Ok)]);
+    later.insert(1410, vec![Action::BoxKeyUp(Key::Ok)]);
+    let l = run_start(&start, &later, 1410);
+    assert!(flagged(&l) && l.boxed.is_none());
+    assert!(l.drawn().minimap.owners.contains(&(BLUE_TOWN, Some(0))));
+    // Its exchange as the host told it (recorded, `battle-garrison-exchange` at 1 660): in that
+    // millisecond, the flag in memory alone until it closes.
+    let mut l = run_start(&start, &later, 1399);
+    l.open_find(1310, &opened::asking(Vec::new()), 0);
+    for t in 1400..=1410 {
+        l.run(t, later.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert!(flagged(&l) && l.boxed.is_some());
+    assert!(!l.drawn().minimap.owners.contains(&(BLUE_TOWN, Some(0))));
 }
 
 #[test]
@@ -604,6 +657,33 @@ fn a_beaten_defender_on_an_object_s_entrance_leaves_and_the_object_stays() {
     assert!(l.dissolving.is_none() && l.cursor().shown);
     assert!(!l.drawn().gone.contains(&MINE));
     assert!(l.owners.iter().all(|&(o, _)| o != MINE));
+}
+
+#[test]
+fn a_hero_beaten_on_a_teleporter_s_exit_leaves_and_the_hero_comes_out_there() {
+    // E24 L1 (`visit_hero` 0x4A2800 from the entrance, then `hero_relocate`): `seat-human-hero` as a
+    // fight on a teleporter's exit, told where the walk stopped: Blue's hero dissolved off the exit,
+    // then the jump onto it, its own dissolve and the visit's end.
+    let exit = Pos { x: 11, y: 12, z: 0 };
+    let (mut start, actions, ..) = humans("seat-human-hero");
+    let leap = Leap {
+        to: exit,
+        revealed: Vec::new(),
+        army: [None; 7],
+    };
+    start.took = Arc::new(Took {
+        leaps: vec![(usize::MAX, leap)],
+        ..Took::default()
+    });
+    let l = run_start(&start, &actions, 1829);
+    assert_eq!(l.drawn().left, [1]);
+    assert_ne!(l.hero.map(|h| h.at), Some(exit));
+    let l = run_start(&start, &actions, 1830);
+    assert_eq!(l.hero.map(|h| h.at), Some(exit));
+    assert!(l.dissolving.is_some());
+    let end = 1830 + l.rules.cast.dissolve_ms * DISSOLVE_STEPS;
+    let l = run_start(&start, &actions, end + 1);
+    assert!(l.dissolving.is_none() && l.cursor().shown && l.idle());
 }
 
 #[test]
@@ -644,7 +724,10 @@ fn a_town_s_beaten_visitor_leaves_before_the_town_is_taken() {
     };
     let mut told = start.clone();
     told.finds[0].walk = Some(0);
-    told.took = Arc::new(vec![(1, took.clone()), (0, took)]);
+    told.took = Arc::new(Took {
+        towns: vec![(1, took.clone()), (0, took)],
+        ..Took::default()
+    });
     let l = run_start(&told, &actions, 1830);
     assert_eq!(l.kingdom.towns.len(), 2);
     assert_eq!(l.chosen.towns.last(), Some(&Some(chosen)));
@@ -816,6 +899,7 @@ fn record_walk(to: Pos, battle: Option<u32>) -> Move {
         battle,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     }
@@ -1196,8 +1280,10 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
     let dissolving = run_start(&start, &actions, ask.at + 500);
     assert!(dissolving.dissolving.is_some() && !dissolving.cursor().shown);
     assert!(l.cursor().shown);
-    // Its experience reaching a level: the level's dialog after the dissolve, the visit's end
-    // after its close.
+    // Its experience reaching a level: the level's dialog at the map's return, the monster still
+    // there and the hero not lifted again (`hero_level_up` 0x4AE324 in `adventure_battle`, before
+    // `monster_fight`'s removal; the order recorded in `battle-garrison-exchange`); at its close
+    // the lift and the dissolve, then the visit's end.
     let mut leveled = start.clone();
     leveled.finds[0].levels = vec![LevelBox {
         level: 2,
@@ -1208,7 +1294,36 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
         hosted: false,
     }];
     let l = run_start(&leveled, &actions, 2_000);
-    assert!(l.drawn().gone.contains(&OBJECT) && l.drawn().message.is_some());
+    assert!(l.drawn().gone.is_empty() && l.drawn().message.is_some());
+    assert!(l.lift_due && l.drawn().lifted.is_none() && l.cursor().shown);
+    let mut closed = actions.clone();
+    closed.insert(2_100, vec![Action::BoxKey(Key::Ok)]);
+    closed.insert(2_110, vec![Action::BoxKeyUp(Key::Ok)]);
+    let l = run_start(&leveled, &closed, 2_110);
+    assert!(!l.lift_due && l.dissolving.is_some() && l.drawn().message.is_none());
+    let l = run_start(&leveled, &closed, 3_000);
+    assert!(l.drawn().gone.contains(&OBJECT) && l.drawn().lifted.is_some());
+    assert!(l.idle());
+    // The same from beside its tile, as a key's step onto it.
+    leveled.finds[0].blocks = Some(OBJECT);
+    let l = run_start(&leveled, &closed, 3_000);
+    assert!(l.drawn().gone.contains(&OBJECT) && l.drawn().message.is_none());
+    // E24 L1 (design-last §9.17): the zone on a teleporter's entrance: the jump at the visit's end.
+    let exit = Pos { x: 11, y: 12, z: 0 };
+    let leap = Leap {
+        to: exit,
+        revealed: Vec::new(),
+        army: [None; 7],
+    };
+    let mut guarded = start.clone();
+    guarded.took = Arc::new(Took {
+        leaps: vec![(start.finds[0].walk.unwrap_or(usize::MAX), leap)],
+        ..Took::default()
+    });
+    let l = run_start(&guarded, &actions, 2_000);
+    assert!(l.drawn().gone.contains(&OBJECT));
+    assert_eq!(l.hero.map(|h| h.at), Some(exit));
+    assert!(l.idle() && l.cursor().shown);
 }
 
 #[test]
@@ -1988,6 +2103,7 @@ fn hidden(asked: u32, answers: [Option<bool>; 2], ended: Option<u32>) -> Hidden 
             track: "win battle".into(),
             clip: None,
         }),
+        over: None,
     }
 }
 
@@ -2126,6 +2242,7 @@ fn a_live_hidden_battle_shows_the_host_s_question_and_result_over_the_map() {
             hidden: Some(Hidden {
                 asks: Vec::new(),
                 result: boxes.result.clone(),
+                over: None,
             }),
             ..fight(0, AfterBattle::Taken)
         },

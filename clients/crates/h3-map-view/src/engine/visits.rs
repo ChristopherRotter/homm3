@@ -10,8 +10,9 @@
 //!   E24 M5 T9c1 (design §5.43) the Mercenary Camp (51), the Marletto Tower (23) and the Garden of
 //!   Revelation (32) as the Star Axis (their skill gained), the Library of Enlightenment (41: its
 //!   four skills gained) and an Idol of Fortune (38: its once-mark's luck, morale or both); each
-//!   visited by a `NothingGained`, which the engine gives the once-per-hero objects at no visit
-//!   yet (MCL-Q42), nor the Library's refusal by the level. Since E24 M5 T9c2 (design §5.44) the
+//!   visited by a `NothingGained`, and the Library's refusal by the level (E24 L5, MCL-Q42 (a));
+//!   with them the Arena, the Schools and the Tree of Knowledge the hero visited already
+//!   ([`crate::finds::Find::Asked`]: their box, no question). Since E24 M5 T9c2 (design §5.44) the
 //!   luck, morale and movement objects ([`crate::finds::BONUSES`]: their once-mark's morale or
 //!   luck gained), a Fountain of Fortune (30: its once-mark's luck, its picture by the sign) and
 //!   a Temple's seventh day (its morale +2: two pictures); each visited by a `NothingGained`.
@@ -87,9 +88,11 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{Outcome, Side};
 
 use super::creatures::NONE;
-use super::played::{Battled, Held, Visit};
+use super::played::{Battled, Held, Taught, Visit};
 use crate::asks::{Ask, Offer as AskOffer, Recruit, Reveal};
-use crate::finds::{Find, FindArt, Gain};
+use crate::finds::gifts::{self, Gift, Lesson};
+use crate::finds::plain::{self, Plain};
+use crate::finds::{Find, FindArt, Gain, Refusal};
 use crate::hover::Marks;
 use crate::live::{KingdomTown, Stack};
 use crate::notice::Notice;
@@ -100,12 +103,12 @@ const TEMPLE: u32 = 96;
 /// A resource pile's.
 const PILE: u32 = 79;
 /// An artifact's.
-const ARTIFACT: u32 = 5;
+pub(super) const ARTIFACT: u32 = 5;
 /// The random artifacts' first and last (any, treasure, minor, major, relic): a new game made each
-/// an artifact, whose picture the view does not name (`MCL-STUB-1`) but whose pickup the record
-/// tells by its `AddArtifact` (E24 M5 T4c, T4's game: taken with no box before).
-const RANDOM_ARTIFACT: u32 = 65;
-const RANDOM_RELIC: u32 = 69;
+/// an artifact, which the view names (E24 L5); its pickup the record tells by its `AddArtifact`
+/// (E24 M5 T4c, T4's game: taken with no box before).
+pub(super) const RANDOM_ARTIFACT: u32 = 65;
+pub(super) const RANDOM_RELIC: u32 = 69;
 /// A Learning Stone's.
 const STONE: u32 = 100;
 /// The Idol of Fortune's (E24 M5 T9c1).
@@ -161,6 +164,9 @@ const CRYPT: u32 = 84;
 const SHIPWRECK: u32 = 85;
 /// An event's (none drawn: its removal shows nothing).
 const EVENT: u32 = 26;
+/// The map garrisons' two classes (E24 M7's review, item 3: another's or a neutral one's battle a
+/// find's fight, design-m7 §7.106).
+pub const GARRISONS: [u32; 2] = [33, 219];
 /// A Sign's class and an Ocean Bottle's (E24 M8 T9: their messages, `MessageRead`).
 const SIGN: u32 = 91;
 const BOTTLE: u32 = 59;
@@ -188,6 +194,13 @@ const CARTOGRAPHER: u32 = 13;
 const COUNT: u32 = 0xFFF;
 /// A town's (as the game loads it).
 const TOWN: u32 = 98;
+/// A Magic Well's (E24 L1).
+const WELL: u32 = 49;
+/// The Shrines' (E24 L1: of the first circle to the third).
+const SHRINE: u32 = 88;
+const SHRINE_THIRD: u32 = 90;
+/// A Witch Hut's (E24 L1).
+const HUT: u32 = 113;
 /// The Redwood Observatory's (E24 M5 T4c).
 const OBSERVATORY: u32 = 58;
 /// The Pillar of Fire's.
@@ -252,8 +265,8 @@ pub enum Told {
     },
     /// A neutral mine's guards' question accepted and their battle (E24 M4 T5b2, design §5.21):
     /// the battle, its winner, the colour of the flag raised after it (the record's
-    /// `ObjectFlagged`), the mine's resource (its subclass: an abandoned mine's 7, MCL-Q48: the
-    /// record tells none) and the experience gained; since E24 M4 T6 (the reviewers' R5-4,
+    /// `ObjectFlagged`), the mine's resource (an abandoned mine's the one the game drew, by its
+    /// `ObjectOwned`: E24 L5, MCL-Q48 (a)) and the experience gained; since E24 M4 T6 (the reviewers' R5-4,
     /// R3-2) whether the hero is gone after it.
     Guarded {
         /// The record's number of the `GameEvents` whose `BattleStarted` began it.
@@ -297,6 +310,10 @@ pub enum Told {
         /// What the panels show.
         gain: Gain,
     },
+    /// A teleporter's visit whose jump is all it shows (E24 L1, design §9.17: a monolith's, a
+    /// Subterranean Gate's, a Whirlpool's that took nothing): no box, the jump the loop's
+    /// ([`crate::timeline::Took::leaps`]).
+    Leap,
     /// A record's meeting after what Scholar taught (E24 M6 T9, design-m6 §6.59): its box alone, the
     /// meeting's window not a record's.
     Scholar(Scholar),
@@ -365,6 +382,17 @@ pub fn told(visit: &Visit, class: [u32; 2], hero: &str) -> Option<Told> {
             (class[0] != EVENT && removes(&visit.events)).then(|| Told::Taken {
                 gain: given(visit, &visit.events),
             })
+        })
+        .or_else(|| {
+            let leaps = visit.events.iter().any(|e| {
+                matches!(
+                    e,
+                    GameEvent::Adventure {
+                        event: AdventureEvent::HeroTeleported { hero, to: Some(_), .. }
+                    } if *hero == visit.hero
+                )
+            });
+            leaps.then_some(Told::Leap)
         })
 }
 
@@ -465,12 +493,12 @@ fn guards_asked(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
 ///
 /// Since E24 M5 T8 (F3, R3-1, *provisional*) chosen by the decision's kind first where it names its
 /// question whatever the object's class (the view's class may be the map file's: a random
-/// artifact's or dwelling's, `MCL-STUB-1`; a random monster's until E24 M5 T9a): a choice of a
+/// artifact's or dwelling's; a random monster's until E24 M5 T9a): a choice of a
 /// primary skill the Arena's without leaving, else a School's (of War where its first skill is
 /// Attack: ADVEVENT 158), a monster's offers a monster's (its creature the tile's subclass); and
-/// every offer or choice left (its object's class not the one the view places it on) a visit's
-/// notice ([`Notice::Visit`]), closed by the engine's default for it ([`crate::notice::closing`]),
-/// so that no decision stays open unseen.
+/// every offer left (its object's class not the one the view places it on) a visit's
+/// notice ([`Notice::Visit`]), declined at its OK ([`crate::notice::closing`]), so that no decision
+/// stays open unseen; a chest's choice is asked whatever the class (E24 M7's review, item 3).
 ///
 /// Since E24 M5 T6e1 (design §5.37, *provisional*; no longer `MCL-STUB-7`'s notices) the guards'
 /// questions, their OK the battle: a mine's (ADVEVENT 84, [`Ask::Mine`]: a neutral one's; another
@@ -504,7 +532,10 @@ pub fn opened(
     };
     let asked = match decision {
         Decision::Choice { choice } => match (&choice.kind, class) {
-            (ChoiceKind::Chest { gold, experience }, CHEST) => Some(Ask::Chest {
+            // Whatever the class (E24 M7's review, item 3): the engine takes the chest off the map
+            // before its choice, so asked again nothing of it stands there, and a notice's answer
+            // would choose the gold for the player.
+            (ChoiceKind::Chest { gold, experience }, _) => Some(Ask::Chest {
                 gold: clamp(gold.amount),
                 experience: clamp(*experience),
             }),
@@ -535,7 +566,6 @@ pub fn opened(
                     war: skills[0] == PrimarySkill::Attack,
                 })
             }
-            (ChoiceKind::Chest { .. }, _) => None,
         },
         Decision::Offer { offer } => match (&offer.kind, class) {
             (OfferKind::OpenBox { text }, PANDORA) => Some(Ask::OpenBox {
@@ -610,13 +640,34 @@ pub fn opened(
             (OfferKind::SearchPyramid {}, PYRAMID) => Some(Ask::Pyramid),
             // A monster's offers by their kind, whatever the class (E24 M5 T8, F3, R3-1).
             (OfferKind::Join {}, _) => Some(monster(AskOffer::Join)),
-            (OfferKind::JoinForGold { price }, _) => {
+            (OfferKind::JoinForGold { price, asking }, _) => {
                 // Its gold's (E24 M5 T8, F3, R3-8: no other resource summed as gold).
                 let gold = price
                     .iter()
                     .filter(|p| i32::from(p.resource) == GOLD_HANDLE)
                     .fold(0_i32, |sum, p| sum.saturating_add(clamp(p.amount)));
-                Some(monster(AskOffer::Gold(gold)))
+                // Their exact number, which the box names (E24 L5, MCL-Q63 (a)): the offer's.
+                let asked = monster(AskOffer::Gold(gold));
+                Some(match (asked, asking) {
+                    (
+                        Ask::Monster {
+                            stack,
+                            offer,
+                            room,
+                            flees,
+                        },
+                        Some(asking),
+                    ) => Ask::Monster {
+                        stack: Stack {
+                            count: clamp(asking.count),
+                            ..stack
+                        },
+                        offer,
+                        room,
+                        flees,
+                    },
+                    (asked, _) => asked,
+                })
             }
             (OfferKind::Pursue {}, _) => Some(monster(AskOffer::Flee)),
             // The guards' questions (E24 M5 T6e1, design §5.37).
@@ -667,8 +718,8 @@ pub fn opened(
         },
         _ => None,
     };
-    // Any offer or choice left: a visit's notice (E24 M5 T8, F3, R3-1).
-    let visit = matches!(decision, Decision::Offer { .. } | Decision::Choice { .. });
+    // Any offer left: a visit's notice (E24 M5 T8, F3, R3-1); every choice is asked.
+    let visit = matches!(decision, Decision::Offer { .. });
     asked
         .or_else(|| Notice::of(decision).map(Ask::Notice))
         .or_else(|| visit.then_some(Ask::Notice(Notice::Visit)))
@@ -906,6 +957,7 @@ fn slots_after(visit: &Visit, events: &[GameEvent]) -> [Option<Stack>; 7] {
 }
 
 /// What [`told`] builds of `visit` beyond its flag alone.
+// stub: MCL-STUB-154 (a Seer's Hut's and a Quest Guard's text and reward's box)
 fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told> {
     let events = &visit.events;
     // Whether a battle's end took the hero off the map (`HeroRemoved`).
@@ -920,8 +972,9 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         })
     };
     // A wandering monster's battle begun by the step (E24 M4 T5b2), once it ended; since E24 M5
-    // T6c another player's hero's or town's; since E24 M5 T6e3 an event's guards' (design §5.37).
-    if matches!(class, MONSTER | HERO | TOWN | EVENT)
+    // T6c another player's hero's or town's; since E24 M5 T6e3 an event's guards' (design §5.37);
+    // since E24 M7's review a map garrison's (design-m7 §7.106).
+    if (matches!(class, MONSTER | HERO | TOWN | EVENT) || GARRISONS.contains(&class))
         && let Some(battle) = &visit.battle
         && let Some(GameEvent::BattleEnded { .. }) = battle.ended.first()
     {
@@ -943,7 +996,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             winner: winner(result),
             lost: removed(&battle.ended),
             flag: visit.flag,
-            resource: u8::try_from(subclass).unwrap_or(u8::MAX),
+            resource: mined(&battle.ended, subclass),
             experience: gain(&battle.ended).experience,
             army: battle.army,
             hidden: battle.hidden,
@@ -1000,8 +1053,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         })
     };
     // A primary-skill object (E24 M5 T9c1: the Mercenary Camp, the Marletto Tower, the Star Axis,
-    // the Garden of Revelation): its skill gained, or visited (`NothingGained`, MCL-Q42: the
-    // engine tells none yet).
+    // the Garden of Revelation): its skill gained, or visited (`NothingGained`, since E24 L5).
     if let Some(skill) = Find::primary(class) {
         return (visited || gained.skills != [0; 4]).then_some(Told::Find {
             find: Find::Primary {
@@ -1013,7 +1065,14 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             flag: None,
         });
     }
-    // Why a visit gave nothing (E24 M5 T9c3: a Magic Spring's emptied or full).
+    // The Arena, a School or the Tree of Knowledge the hero visited already (E24 L5, MCL-Q42 (a)):
+    // its box alone, no question.
+    // stub: MCL-STUB-166 (a School's or a Cartographer's price too dear: no box)
+    if visited && let Some(asked) = Find::asked(class) {
+        return find(asked);
+    }
+    // Why a visit gave nothing (E24 M5 T9c3: a Magic Spring's emptied or full; E24 L5: the
+    // Library's refusal).
     let nothing = |why: NothingWhy| {
         events.iter().any(|e| {
             matches!(
@@ -1058,9 +1117,12 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             visited: true,
             luck: 0,
         }),
-        // The Library of Enlightenment (E24 M5 T9c1): its four skills gained, or visited
-        // (MCL-Q42, as a primary-skill object's); its refusal by the level the engine tells as
-        // nothing (MCL-Q42's).
+        // The Library of Enlightenment (E24 M5 T9c1): its four skills gained, or visited; its
+        // refusal by the level (E24 L5, MCL-Q42 (a)).
+        LIBRARY if nothing(NothingWhy::Refused) => find(Find::Library {
+            visited: false,
+            refused: true,
+        }),
         LIBRARY if gained.skills != [0; 4] => find(Find::Library {
             visited: false,
             refused: false,
@@ -1222,21 +1284,59 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
                 Find::Windmill { resource, amount }
             })
         }
-        ARTIFACT | RANDOM_ARTIFACT..=RANDOM_RELIC => events.iter().find_map(|e| match e {
-            GameEvent::HeroChanged {
-                change: HeroChange::AddArtifact { artifact },
-                ..
-            } => find(Find::Artifact {
-                artifact: artifact.artifact,
-            }),
-            _ => None,
+        ARTIFACT | RANDOM_ARTIFACT..=RANDOM_RELIC => {
+            let artifact = item(events)?.0;
+            find(Find::Artifact { artifact })
+        }
+        // E24 L1 (design §9.11, §9.12): what the finds that tell nothing before gave, or their
+        // empty boxes.
+        CHEST if item(events).is_some() => gift(visit, class, gained, taken).and_then(find),
+        gifts::SCHOLAR => lesson(events).map(Find::Lesson).and_then(find),
+        WELL => {
+            let full = nothing(NothingWhy::Full);
+            (visited || full || gained.mana != 0)
+                .then_some(Find::Well {
+                    visited,
+                    full,
+                    mana: gained.mana,
+                })
+                .and_then(find)
+        }
+        SHRINE..=SHRINE_THIRD => shrine(visit, class).and_then(find),
+        HUT => hut(visit).and_then(find),
+        // Those whose box is its text alone (E24 L1, design §9.16).
+        plain::PRISON => prison(events).map(Find::Plain).and_then(find),
+        plain::EXIT | plain::GATE => {
+            let nowhere = (events.iter()).any(|e| {
+                matches!(
+                    e,
+                    GameEvent::Adventure {
+                        event: AdventureEvent::LeadsNowhere { .. }
+                    }
+                )
+            });
+            let plain = if class == plain::EXIT {
+                Plain::Exit
+            } else {
+                Plain::Gate
+            };
+            nowhere.then_some(Find::Plain(plain)).and_then(find)
+        }
+        plain::WHIRLPOOL => whirlpool(visit).map(|gain| Told::Find {
+            find: Find::Plain(Plain::Whirlpool),
+            gain,
+            taken,
+            flag: None,
         }),
+        _ if class != CHEST && gifts::CLASSES.contains(&class) => {
+            gift(visit, class, gained, taken).and_then(find)
+        }
         ARENA | PANDORA | CHEST | SCHOOL | SCHOOL_OF_WAR => asked(visit, class, hero),
         MINE | LIGHTHOUSE => {
             let find = match class {
-                // stub: MCL-Q55 (a record's mine's income: the tables', SRV-STUB-10)
+                // stub: MCL-Q55 (a record's mine's income: the tables')
                 MINE => Find::Mine {
-                    resource: u8::try_from(subclass).ok().filter(|r| *r <= 6)?,
+                    resource: Some(mined(events, subclass)).filter(|r| *r <= 6)?,
                 },
                 _ => Find::Lighthouse,
             };
@@ -1253,6 +1353,188 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         DWELLINGS => None,
         _ => None,
     }
+}
+
+/// The first artifact `events` give the hero (`AddArtifact`), with a scroll's spell.
+fn item(events: &[GameEvent]) -> Option<(u16, Option<u16>)> {
+    events.iter().find_map(|e| match e {
+        GameEvent::HeroChanged {
+            change: HeroChange::AddArtifact { artifact },
+            ..
+        } => Some((artifact.artifact, artifact.spell)),
+        _ => None,
+    })
+}
+
+/// What a visit of an object of one of [`gifts::CLASSES`] gave (E24 L1, design §9.11), the panels'
+/// `gained`: the artifact added (a scroll's its spell) and the resources; nothing given, its empty
+/// box where the engine tells the visit: the object `taken`, a weekly one empty (`ObjectEmpty`), a
+/// find known emptied after it ([`Taught`]). None for one that told none of these (a guarded
+/// scroll's question).
+fn gift(visit: &Visit, class: u32, gained: Gain, taken: bool) -> Option<Find> {
+    let item = item(&visit.events).map(|(artifact, spell)| spell.unwrap_or(artifact));
+    let gift = Gift {
+        class,
+        item,
+        resources: gained.resources,
+    };
+    let empty = visit.events.iter().any(|e| {
+        matches!(
+            e,
+            GameEvent::Adventure {
+                event: AdventureEvent::ObjectEmpty { .. }
+            }
+        )
+    });
+    let emptied = visit.held.taught == Some(Taught::Emptied);
+    // A find at sea holds nothing by its draw; a scroll or a chest taken gave what it is (a battle's
+    // rest tells it apart).
+    let none = taken && matches!(class, gifts::FLOTSAM | gifts::SEA_CHEST | gifts::SURVIVOR);
+    (!gift.nothing() || none || empty || emptied).then_some(Find::Gift(gift))
+}
+
+/// What a Scholar's visit taught (E24 L1, design §9.11): the first change of the hero's that is a
+/// lesson, the engine's word (its fallback a primary skill).
+fn lesson(events: &[GameEvent]) -> Option<Lesson> {
+    events.iter().find_map(|e| match e {
+        GameEvent::HeroChanged { change, .. } => match *change {
+            HeroChange::GainPrimary { primary } => {
+                let mut raised = (0_u8..).zip(primary);
+                let raised = raised.find(|&(_, more)| more > 0);
+                raised.map(|(skill, _)| Lesson::Primary { skill })
+            }
+            HeroChange::RaiseSkill { skill, level } => Some(Lesson::Secondary { skill, level }),
+            HeroChange::LearnSpell { spell } => Some(Lesson::Spell { spell }),
+            _ => None,
+        },
+        _ => None,
+    })
+}
+
+/// A Shrine's visit (E24 L1, design §9.12; `visit_shrine` 0x4A5610): the spell learned, or the one
+/// the viewer knows after it ([`Taught`]) with the hero's refusal, in the original's order: known, no Spell Book worn, else
+/// above its Wisdom. None for a Shrine without a spell.
+fn shrine(visit: &Visit, class: u32) -> Option<Find> {
+    let level = u8::try_from(class + 1 - SHRINE).unwrap_or(1);
+    let learned = visit.events.iter().find_map(|e| match e {
+        GameEvent::HeroChanged {
+            change: HeroChange::LearnSpell { spell },
+            ..
+        } => Some(*spell),
+        _ => None,
+    });
+    let (spell, refusal) = match (learned, visit.held.taught) {
+        (Some(spell), _) => (spell, None),
+        (None, Some(Taught::Spell(Some(spell)))) => {
+            let refusal = if visit.held.knows_spell(spell) {
+                Refusal::Known
+            } else if visit.held.book {
+                Refusal::Wisdom
+            } else {
+                Refusal::NoBook
+            };
+            (spell, Some(refusal))
+        }
+        _ => return None,
+    };
+    Some(Find::Shrine {
+        level,
+        spell,
+        refusal,
+    })
+}
+
+/// A Witch Hut's visit (E24 L1, design §9.12; `visit_witch_hut` 0x4A8080): the skill learned, or the
+/// one the viewer knows after it refused, known (tested first) or the hero with its most skills; none to
+/// teach, deserted.
+fn hut(visit: &Visit) -> Option<Find> {
+    let learned = visit.events.iter().find_map(|e| match e {
+        GameEvent::HeroChanged {
+            change: HeroChange::RaiseSkill { skill, .. },
+            ..
+        } => Some(*skill),
+        _ => None,
+    });
+    let (skill, refused) = match (learned, visit.held.taught) {
+        (Some(skill), _) => (Some(skill), false),
+        (None, Some(Taught::Skill(skill))) => (skill, skill.is_some()),
+        _ => return None,
+    };
+    let known = refused && skill.is_some_and(|skill| visit.held.knows_skill(skill));
+    Some(Find::WitchHut {
+        skill: skill.and_then(|skill| u8::try_from(skill).ok()),
+        known,
+        full: refused && !known,
+    })
+}
+
+/// What a Prison's visit's `events` tell (E24 L1, design §9.16; ADV-PRI-002).
+fn prison(events: &[GameEvent]) -> Option<Plain> {
+    events.iter().find_map(|e| match e {
+        GameEvent::PrisonerFreed { .. } => Some(Plain::Freed),
+        GameEvent::PrisonFull { .. } => Some(Plain::Crowded),
+        GameEvent::PrisonEmptied { .. } => Some(Plain::Deserted),
+        _ => None,
+    })
+}
+
+/// What a Whirlpool's visit took (E24 L1, design §9.16; `whirlpool_losses` 0x4ACAA0, ADV-TEL-006): the
+/// slot it told (`WhirlpoolLoss`, with nothing lost too: a lone creature) as it is after, against
+/// the army the hero held; none told, the hero spared.
+fn whirlpool(visit: &Visit) -> Option<Gain> {
+    let (slot, lost) = visit.events.iter().find_map(|e| match e {
+        GameEvent::Adventure {
+            event: AdventureEvent::WhirlpoolLoss { slot, count, .. },
+        } => Some((
+            usize::from(*slot),
+            i32::try_from(*count).unwrap_or(i32::MAX),
+        )),
+        _ => None,
+    })?;
+    let mut gain = Gain {
+        slotted: true,
+        ..Gain::default()
+    };
+    let held = visit.held.army.get(slot).copied().flatten();
+    let left = held.map(|stack| Stack {
+        count: stack.count.saturating_sub(lost),
+        ..stack
+    });
+    match (
+        left.filter(|stack| stack.count > 0),
+        gain.army.get_mut(slot),
+    ) {
+        (None, Some(_)) => gain.emptied = 1 << slot,
+        (stack, Some(now)) => *now = stack,
+        (_, None) => {}
+    }
+    Some(gain)
+}
+
+/// An artifact's or a Spell Scroll's visit that took nothing and asked nothing (E24 L1, design
+/// §9.11): the hero's backpack is full (ADV-PIK-006, ADV-PIK-008: the engine's one reason to leave
+/// it with no guards' question or battle), the visit from `beside` it the engine's walk's.
+fn backpack(visit: &Visit, class: u32, beside: bool) -> Option<Told> {
+    let item = matches!(
+        class,
+        ARTIFACT | RANDOM_ARTIFACT..=RANDOM_RELIC | gifts::SCROLL
+    );
+    let asked = !visit.answers.is_empty()
+        || visit.battle.is_some()
+        || visit.events.iter().any(|e| {
+            matches!(
+                e,
+                GameEvent::OfferOpened { .. }
+                    | GameEvent::OfferRefused { .. }
+                    | GameEvent::ChoiceOpened { .. }
+            )
+        });
+    (item && beside && !asked).then_some(Told::Find {
+        find: Find::Backpack,
+        gain: Gain::default(),
+        taken: false,
+        flag: None,
+    })
 }
 
 /// A dwelling's hire with the record's answer (E24 M4 T4b2, design §5.15), its flag raised first
@@ -1635,6 +1917,7 @@ impl Kept {
             | Told::Event { .. }
             | Told::Levels { .. }
             | Told::Scholar(_)
+            | Told::Leap
             | Told::Notice(_)
             | Told::Obelisk { .. }
             | Told::Thieves(_) => none,
@@ -1734,7 +2017,8 @@ fn laid(
         },
         None => return None,
     };
-    let mut told = laid_live(visit, open, (class, word), hero)?;
+    let mut told = laid_live(visit, open, (class, word), hero)
+        .or_else(|| backpack(visit, class[0], beside))?;
     // A record's pickup with the tables' skills (the test tooling's); play's status takes the
     // engine's facts after the walk instead (E24 M6 T3a, MCL-Q65: `Gain::shown`, the window's).
     if let Told::Find {
@@ -1751,13 +2035,21 @@ fn laid(
     let blocks = match &told {
         // Live, a fight from beside where the engine's walk stops one short of the tile; told
         // where the walk stopped, not (E24 M5 T6a: a monster's zone entered). Since E24 M5 T6e3
-        // (design §5.37) a record's monster's and event's as play's (an event's on its tile).
-        Told::Fight { .. } if open.is_some() || matches!(class[0], MONSTER | EVENT) => beside,
+        // (design §5.37) a record's monster's and event's as play's (an event's on its tile), and a
+        // map garrison's (design-m7 §7.106).
+        Told::Fight { .. }
+            if open.is_some()
+                || matches!(class[0], MONSTER | EVENT)
+                || GARRISONS.contains(&class[0]) =>
+        {
+            beside
+        }
         Told::Fight { .. } | Told::Taken { .. } => true,
         // What it gives alone (E24 L1), from beside where the engine's walk stops one short.
         Told::Flagged { .. } | Told::Levels { .. } => beside,
         Told::Guarded { .. }
         | Told::Notice(_)
+        | Told::Leap
         | Told::Scholar(_)
         | Told::Event { .. }
         | Told::Obelisk { .. }
@@ -1787,8 +2079,8 @@ fn laid(
 
 /// What a visit telling `told` with the events `events` tells the mouse-over (E24 M5 T10d,
 /// `MCL-STUB-23` narrowed): a find's mark set unless the visit gave nothing (`NothingGained`) or
-/// where an event sets it (`ObjectMarked`, a once-mark or a timed mark gained: the hero's own
-/// marks of the once-per-hero objects come with no event, its gain tells them); its kind known by
+/// where an event sets it (`ObjectMarked`, a once-mark or a timed mark gained, since E24 L5 the
+/// hero's own mark of a once-per-hero object, `HeroMarked`); its kind known by
 /// `KindKnown`. A question's mark is not told (its answer sets it).
 pub fn marks(told: &Told, events: &[GameEvent]) -> Marks {
     let any = |of: fn(&AdventureEvent) -> bool| {
@@ -1800,6 +2092,7 @@ pub fn marks(told: &Told, events: &[GameEvent]) -> Marks {
         matches!(
             e,
             AdventureEvent::ObjectMarked { .. }
+                | AdventureEvent::HeroMarked { .. }
                 | AdventureEvent::OnceMarkChanged { held: true, .. }
                 | AdventureEvent::TimedMarkChanged { held: true, .. }
         )
@@ -1863,13 +2156,16 @@ fn laid_live(
 /// (design §5.37, *provisional*; `MCL-STUB-9` lifted) an event's guards fought on its tile (no
 /// question asked) the same, ended or not (the record player's once ended since T6e3: [`told`]);
 /// its text before it and its rewards after it not told (an unguarded event's are:
-/// [`Told::Event`], E24 M8 T9).
+/// [`Told::Event`], E24 M8 T9). Since E24 M7's review (item 3, design-m7 §7.106) a map garrison's
+/// (`visit_object`'s case 33, 0x4A9061: no question) the same, ended or not: its flag and its
+/// exchange follow the winner's levels.
 // stub: MCL-STUB-14 (a guarded map event's text and rewards not told)
 // stub: MCL-STUB-22 (a guarded pile, scroll or artifact fought at once from the walk: no rest)
 fn fighting(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
     let battle = visit.battle.as_ref()?;
-    let fought =
-        class == EVENT || (battle.ended.is_empty() && matches!(class, MONSTER | HERO | TOWN));
+    let fought = class == EVENT
+        || GARRISONS.contains(&class)
+        || (battle.ended.is_empty() && matches!(class, MONSTER | HERO | TOWN));
     (fought && visit.answers.is_empty()).then(|| fight_of(battle, visit.hero, subclass))
 }
 
@@ -1937,7 +2233,7 @@ pub fn spoils(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Spoils> {
     let rest = &battle.ended[rest_at(&battle.ended)..];
     match class {
         MINE => Some(Spoils::Mine {
-            resource: u8::try_from(subclass).unwrap_or(u8::MAX),
+            resource: mined(&battle.ended, subclass),
         }),
         BANK | UTOPIA | DERELICT_SHIP | CRYPT | SHIPWRECK => Some(Spoils::Bank(rewards(visit))),
         PANDORA => Some(Spoils::Rewards),
@@ -1956,6 +2252,23 @@ pub fn spoils(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Spoils> {
             }
         }
     }
+}
+
+/// The resource a mine of the original's `subclass` gives its new owner, as `events` tell it with
+/// its flag (`ObjectOwned`, E24 L5, MCL-Q48 (a): a freed abandoned mine's the one the game drew,
+/// MINEEVNT's record and picture by it), else its subclass (0 to 6 the resources' own).
+fn mined(events: &[GameEvent], subclass: u32) -> u8 {
+    let told = events.iter().find_map(|e| match e {
+        GameEvent::Adventure {
+            event:
+                AdventureEvent::ObjectOwned {
+                    production: Some(production),
+                    ..
+                },
+        } => u8::try_from(production.resource).ok(),
+        _ => None,
+    });
+    told.unwrap_or_else(|| u8::try_from(subclass).unwrap_or(u8::MAX))
 }
 
 /// `battle`'s fight (E24 M5 T6a): once the record ended it its winner, whether its end took an

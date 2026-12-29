@@ -1,7 +1,7 @@
 # The configuration of a server for real games, as it comes in the archive. It starts as it is and
 # is then open to this machine alone; the lines marked TO DO are what a server for others needs.
 #
-#   ./h3-server server.toml          (Windows: h3-server.exe server.toml)
+#   ./hommage-server server.toml          (Windows: hommage-server.exe server.toml)
 #
 # Paths are taken from this file's folder. Every setting has a default; `example.toml` shows them
 # all with their meaning, `README.md` the rest of an operator's work. The server reads this file at
@@ -22,8 +22,8 @@ bind = "127.0.0.1:7878"
 trusted_proxies = ["127.0.0.1"]
 
 # Everything the server writes: its key, the accounts, the games, the ratings. Secret, and the one
-# folder to back up. TO DO for the systemd service: "/var/lib/h3-server", the one place it can write
-# to.
+# folder to back up. TO DO for the systemd service: "/var/lib/hommage-server", the one place it can
+# write to.
 data = "data"
 
 # TO DO: what players see of the server when they look for one.

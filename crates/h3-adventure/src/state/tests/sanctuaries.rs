@@ -69,6 +69,7 @@ fn sanctuary_world(
     let mut setup = world(rows, 1, heroes);
     setup.map.objects.push(ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: ENTRANCE,
         blocked: TileMask::from_bits(0b11),
         visitable: TileMask::from_bits(1),

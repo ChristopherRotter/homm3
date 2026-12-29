@@ -205,7 +205,7 @@ impl Formats {
             if format > known {
                 return Err(format!(
                     "a {what} in format {format}; this build ({}) knows formats up to {known}",
-                    crate::server_name()
+                    crate::version::build()
                 ));
             }
         }

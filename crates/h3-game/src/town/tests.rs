@@ -487,6 +487,7 @@ pub(super) fn town_object(
         monster: None,
         guards: None,
         scenery: Scenery::Ownable,
+        class: 98,
         holds: Holds::Town {
             formation: Formation::Loose,
         },
@@ -1118,6 +1119,7 @@ mod hire;
 mod income;
 mod learn;
 mod lighthouse;
+mod list;
 mod lookout;
 mod mana;
 mod market;

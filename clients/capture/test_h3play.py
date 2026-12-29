@@ -4,6 +4,7 @@ clients/capture/: `python3 -m unittest test_h3play`."""
 import argparse
 import contextlib
 import io
+import re
 import subprocess
 import sys
 import tempfile
@@ -64,6 +65,13 @@ class CommandFiles(unittest.TestCase):
         self.assertEqual(h3play.unmet(met, report), [])
         # A third opening is not there; the refusal is named by none.
         self.assertEqual(len(h3play.unmet(["window opened"] * 3, report)), 2)
+        # A file that expects nothing says so, and fails nothing.
+        self.assertFalse(h3play.verdict([], report)[1])
+        self.assertIn("nothing", h3play.verdict([], report)[0][0])
+        self.assertEqual(h3play.verdict(met, report), (["expect: 4 of the report, 0 amiss"], False))
+        said, amiss = h3play.verdict(["window opened"] * 3, report)
+        self.assertTrue(amiss)
+        self.assertEqual(len(said), 3)
         why = h3play.unmet(["Trade taken", "Trade taken"], report)
         self.assertEqual(len(why), 2)
         self.assertIn("from its line 4 on: Trade taken", why[0])
@@ -97,6 +105,19 @@ class CommandFiles(unittest.TestCase):
             self.assertIn(played[-1], ("quit", "over"), path.name)
             self.assertEqual(played.count("quit") + played.count("over"), 1, path.name)
 
+    def test_the_games_in_parts_read(self):
+        # The files a script of the same name plays in parts, `== <part>` the head of each: every
+        # line of a part is one of the commands.
+        files = sorted(GAMES.glob("*.parts.txt"))
+        self.assertTrue(files)
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            before, *parts = re.split(r"^== \w+$", text, flags=re.M)
+            self.assertFalse(any(h3play.parse(l) for l in before.splitlines()), path.name)
+            self.assertTrue(parts, path.name)
+            for part in parts:
+                self.assertTrue(any([h3play.parse(l) for l in part.splitlines()]), path.name)
+
     def test_the_seats_games_read(self):
         # The files `games/seats.sh` drives several windows by: a seat and its command (`report`,
         # `joins` and `journal` the script's own).
@@ -124,6 +145,11 @@ class Runs(unittest.TestCase):
         self.assertEqual(args[args.index("--records") + 1], str(here / "out"))
         self.assertEqual(args[args.index("--replay") + 1], str(here / "out/game.toml"))
         self.assertEqual(args[args.index("--check") + 1], "60")
+        # E24 L2: nobody plays the computers' colours unless told.
+        self.assertEqual(args[args.index("--computers") + 1], "idle")
+        opts.computers = "fair"
+        args, _ = h3play.play_args(Path("/bin/play"), opts)
+        self.assertEqual(args[args.index("--computers") + 1], "fair")
         # E24 M5's follow-up: --measure times the frames without reading them back.
         opts.measure = True
         args, _ = h3play.play_args(Path("/bin/play"), opts)

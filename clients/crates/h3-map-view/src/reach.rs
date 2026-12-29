@@ -12,7 +12,8 @@
 //!   arrow green: a step the points pay today, `timeline::arrows`) and what the path costs (the
 //!   cursor's, `Hover::cursor`). Only today's: a tile beyond it has its way. Since E24 M5
 //!   T11d (protocol v109, MCL-Q37 (a) for them) the tiles it reaches that a monster guards
-//!   (`Moves::guarded`): the cursor's attack there, as the original's guard bit gives it.
+//!   (`Moves::guarded`): the cursor's attack there, as the original's guard bit gives it. Since
+//!   E24 L5 (v170) the towns and garrisons an army defends (`Moves::defended`): the attack too.
 //! - **The way** ([`Way`], E24 M8, design-m8 §8.62): the selected hero's path to one tile past
 //!   today's reach, its later days' arrows red, with the days the cursor shows
 //!   (`GameQuery::Route`).
@@ -67,9 +68,10 @@ use h3_protocol::wire::game::{Moves, Pos as WirePos, ThievesGuild};
 use h3_ui::message::MessageBox;
 
 use crate::finds::HeroShown;
+use crate::hover::Learnt;
 use crate::live::{Arrow, Drawn, HeroStatus, KingdomHero, LiveBoat, Stack, TownListed};
 use crate::notice::Notice;
-use crate::timeline::{self, Answer, LevelBox, SeenHero};
+use crate::timeline::{self, Answer, Halt, LevelBox, Move, SeenHero};
 
 /// The selected hero standing between two of the engine's commands (E24 M5 T4a): its place among
 /// the map's heroes (`Start::heroes`), the engine's walks and the turns' starts the loop took.
@@ -102,6 +104,14 @@ pub struct Reach {
     /// T11d, `Moves::guarded` since protocol v109; MCL-Q37 (a) for them): the cursor's attack
     /// there (`Hover::cursor_in`).
     pub guarded: BTreeSet<(i32, i32)>,
+    /// The entrances on the hero's level of the towns and garrisons an army defends against it
+    /// (E24 L5, `Moves::defended` since protocol v170; MCL-Q37 (a), the rest), reached today or
+    /// not: the cursor's attack there too.
+    pub defended: BTreeSet<(i32, i32)>,
+    /// Whether the original cuts its hero's walks to the steps the points pay (E24 M8, MCL-Q189
+    /// (a); 0x407D9E: a flyer's, a water walker's; [`crate::engine::cut`]), so that none past them
+    /// is tried.
+    pub cut: bool,
 }
 
 impl Reach {
@@ -132,6 +142,8 @@ impl Reach {
         }
         let guarded = moves.guarded_tiles().into_iter();
         reach.guarded = guarded.map(|t| (i32::from(t.x), i32::from(t.y))).collect();
+        let defended = (moves.defended.iter()).filter(|t| t.level == moves.origin.level);
+        reach.defended = defended.map(|t| (i32::from(t.x), i32::from(t.y))).collect();
         Some(reach)
     }
 }
@@ -143,6 +155,10 @@ impl Reach {
 pub struct Hosted {
     /// The reaches given, by their stands.
     pub reaches: Vec<(Stand, Arc<Reach>)>,
+    /// What the hints read of the viewer's game with the hero of each stand as it stands (E24 L1,
+    /// E24-design-last.md §9.15: the visit marks and the contents), given with its reach; none given:
+    /// the view's own.
+    pub hints: Vec<(Stand, Arc<Learnt>)>,
     /// The host answers ways (E24 M8, design-m8 §8.62: `GameQuery::Route`): the paths past today's
     /// reach and the cursor's days ([`crate::timeline::Loop::way_asked`]); not taken, today's reach
     /// alone, as before.
@@ -236,6 +252,13 @@ pub struct Hosted {
     /// it): the Quest Log button and its key ask it ([`crate::timeline::Loop::quests_asked`]); not
     /// taken, its notice, as before.
     pub quests: bool,
+    /// The host takes the Kingdom Overview (E24 L10, design-last §9.105: play's window hosts it): the
+    /// panel's button and its key ask it ([`crate::timeline::Loop::kingdom_asked`]); not taken, its
+    /// notice, as before.
+    pub kingdoms: bool,
+    /// The towns whose screens the overviews closed for: the close's millisecond and the town's
+    /// place in the viewer's list, asked there ([`crate::timeline::Loop::close_kingdom`]).
+    pub kingdom_opens: Vec<(u32, usize)>,
     /// Whether it lays out the popups a right press on the map shows (E24 M6 T9, design-m6 §6.58):
     /// asked by the press ([`crate::timeline::Loop::popup_asked`]); not taken, it shows nothing.
     pub popups: bool,
@@ -250,6 +273,10 @@ pub struct Hosted {
     /// (E24 L8, `timeline::Loop::again_alone`): Replay Opponent Turn over a view that began after
     /// them.
     pub again: bool,
+    /// Each side's time in a battle against another player's side, ms, where the server limits it
+    /// (E24 M8, MCL-Q193): the walks shown before a battle against the waiting viewer take a part of
+    /// it at most (`crate::timeline`'s `before`). None: no limit.
+    pub battle_ms: Option<u32>,
     /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
     /// none is asked again. Since E24 M7 T3a the town screens too.
     pub closed: Vec<u32>,
@@ -274,6 +301,9 @@ pub struct Hosted {
     /// millisecond on, in order (E24 M6 T9, design-m6 §6.62: the turn's start waits for it,
     /// [`crate::timeline::Loop::cover_heard`]).
     pub covers: Vec<(u32, Option<u32>)>,
+    /// How long a monolith's sound is heard, ms, as [`Hosted::covers`] (E24 L1, design §9.17: its
+    /// jump waits for it, [`crate::timeline::Loop::leap_heard`]).
+    pub leaps: Vec<(u32, Option<u32>)>,
     /// The player's program waits for no sound to end (E24 M6 T9, the setting `wait_for_sounds`
     /// off): what plays goes on where a wait's end would cut it.
     pub runs_on: bool,
@@ -486,6 +516,15 @@ impl Hosted {
         (self.treasury.iter().rev())
             .find(|&&(at, _)| at <= t)
             .map(|&(_, have)| have)
+    }
+
+    /// What the hints read with the hero of `stand` (E24 L1, [`Hosted::hints`]), given.
+    #[must_use]
+    pub fn hints_at(&self, stand: Stand) -> Option<&Arc<Learnt>> {
+        self.hints
+            .iter()
+            .find(|(at, _)| *at == stand)
+            .map(|(_, learnt)| learnt)
     }
 
     /// Whether the viewer's quest log lists a quest at `t` as the engine told it last (E24 L9,
@@ -738,9 +777,26 @@ pub struct WalkAsked {
     pub stand: Stand,
     /// The tiles, in order, as `MoveHero` takes them.
     pub tiles: Vec<Pos>,
+    /// Whether the last of them is a step the points left do not pay, as far as the loop knows
+    /// (E24 M8, MCL-Q189 (a)): one past today's reach.
+    pub tried: bool,
 }
 
 impl WalkAsked {
+    /// The walk's facts `moved`, the host's, by what the loop knew as it asked ([`WalkAsked::tried`]):
+    /// a last tile the record's reader could only take for one visited from beside was a step not
+    /// paid, whose walk tells no find. Whether it was.
+    pub fn settle(&self, moved: &mut Move) -> bool {
+        let unpaid = self.tried && moved.beside() && {
+            let last = moved.tiles.len().saturating_sub(1);
+            moved.battle.is_none() && moved.points.get(last) == Some(&Some(0))
+        };
+        if unpaid {
+            moved.halt = Some(Halt::Unpaid);
+        }
+        unpaid
+    }
+
     /// The tiles as the wire's (`MoveHero`'s path).
     #[must_use]
     pub fn path(&self) -> Vec<WirePos> {

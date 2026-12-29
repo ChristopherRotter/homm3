@@ -40,7 +40,8 @@ pub enum Notice {
     Town,
     /// The spell book (M6).
     Book,
-    /// The kingdom overview.
+    /// The kingdom overview: since E24 L10 play hosts its window in its place
+    /// (`crate::reach::Hosted::kingdoms`, `crate::overview`), the notice where the host takes none.
     Kingdom,
     /// The quest log.
     Quests,

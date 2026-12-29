@@ -5,9 +5,9 @@
 use std::process::ExitCode;
 
 use h3_map_client::{
-    altar, army, book, connect, creature, gate, hall, hero, hill_fort, market, meeting, play,
-    quest_log, records, recruit, render, screens, sequences, situation, split, start_gain, tavern,
-    thieves_window, town, town_frames, town_window, university, window, world,
+    altar, army, book, connect, creature, gate, hall, hero, hill_fort, market, meeting, overview,
+    play, quest_log, records, recruit, render, screens, sequences, situation, split, start_gain,
+    tavern, thieves_window, town, town_frames, town_window, university, window, world,
 };
 
 const USAGE: &str = "\
@@ -59,8 +59,7 @@ commands:
           start is refused): its start's live part (the map's view, the panels, the mouse-over),
           built on the map's own objects, applied over --live's; the record's rules are read
           from --packs (default the repository's packs/). Keys the start does not write stay
-          --live's, and so does a random artifact's picture (the start's is its random
-          template's, MCL-STUB-1). --check (it needs --record and --live) draws nothing and
+          --live's. --check (it needs --record and --live) draws nothing and
           compares the record's start with --live's capture: the viewer, the explored tiles,
           the objects in sight, the heroes and boats on explored tiles, the panels, what
           choosing each hero and town shows (when the capture chose them) and the mouse-over
@@ -203,6 +202,14 @@ commands:
           key:<enter|escape|1-7|a>; a creature's dialog's picture at --type-shown. Open: alone on
           a black screen, the original's profile, its boxes, rows' states and status line
           printed; closed: the hero's army and the treasury.
+  overview <situation.toml> --out <dir> [--input <input>]... [--shown <shot>:<g>,<f>[;<g>,<f>]]...
+          [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the Kingdom Overview (E24 L10) of Red's game of the situation's map begun with the
+          repository's packs, the heroes it puts into garrisons brought in, after the inputs in
+          their order: hover:<spot>, click:<spot>, press:<spot>, rpress:<spot>, release, rrelease
+          (a spot #<item's id> or <x>,<y>), key:<name>, reopen (once closed), shot:<name>: the
+          whole screen into <dir>/<name>.png, a creature's picture at --shown, its report, page, top
+          rows and status line printed; closed: where to.
   start <situation.toml> --out <png> [--held] [--answer <yes|no>] [--install <dir>] [--map <dir>]
         [--packs <dir>]
           draws the question of the combination a new game's artifact bonus completes on Red's hero
@@ -493,6 +500,13 @@ fn main() -> ExitCode {
         },
         Some((command, rest)) if command == "hill-fort" => match hill_fort::Options::parse(rest) {
             Ok(options) => hill_fort::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "overview" => match overview::Options::parse(rest) {
+            Ok(options) => overview::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

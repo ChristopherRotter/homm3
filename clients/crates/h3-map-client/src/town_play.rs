@@ -154,8 +154,8 @@ use h3_map_view::town::transformer::{self, Step};
 use h3_map_view::town::visit::{Visited, VisitedTown};
 use h3_map_view::town::{Table, View};
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, ArmyCommand, ArmyRef, ArmySlot, GameCommand, GameEvent, GameObservation,
-    Manage, TownArmy, TownCommand, TownHeroChange, TownScreen, UpgradeOffer,
+    Answer as WireAnswer, ArmyCommand, ArmyRef, ArmySlot, Decision, GameCommand, GameEvent,
+    GameObservation, Manage, TownArmy, TownCommand, TownHeroChange, TownScreen, UpgradeOffer,
 };
 use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
@@ -184,6 +184,8 @@ pub(crate) mod gate;
 pub(crate) mod levels;
 mod market;
 
+/// The shift that leaves nothing of a colour ([`h3_view::shell::start::faded`]).
+pub(crate) const BLACK: u8 = 8;
 /// The map's fade out at the opening (§7.13): ½ from here…
 const MAP_HALF: u32 = 50;
 /// …¼ from here to the town's load.
@@ -1528,6 +1530,9 @@ pub(crate) struct Hosted<'f, 's> {
     passed: u32,
     /// The model's millisecond last drawn, and the fade last drawn.
     drawn: Option<(u32, u8)>,
+    /// Opened over a screen already black (E24 L10: from the Kingdom Overview, whose close faded it
+    /// out): the opening's fade out shows black.
+    black: bool,
     /// The town's screen last composed (the closing's fade out shows it).
     last: Option<Pixels>,
     /// The model's lines read so far (its `music` asked for).
@@ -1728,6 +1733,7 @@ impl<'f, 's> Hosted<'f, 's> {
             began: now,
             passed: 0,
             drawn: None,
+            black: false,
             last: None,
             read: 0,
             music: None,
@@ -1977,7 +1983,8 @@ impl<'f, 's> Hosted<'f, 's> {
     /// The visit's next level-up's dialog laid out over the screen at the model's `at` (E24 M7
     /// T6d4 part b, design-m7 §7.55: [`levels::Shown::lay`] from the session's view, in the
     /// viewer's colours); none left or one that does not lay out: the model's window closed at
-    /// once (told).
+    /// once (told), the engine's decision left open with every later one of the visit: the map asks
+    /// them after the town screen's close (`crate::window::opened::over`; E24 M7's review, item 3).
     fn level_open(&mut self, at: u32) {
         let laid = match (self.levels.pop_front(), self.s.view()) {
             (Some(level), Some(view)) => {
@@ -2003,6 +2010,7 @@ impl<'f, 's> Hosted<'f, 's> {
             Err(why) => {
                 self.lines
                     .push(format!("at {at} ms: the visit's level-up: {why}"));
+                self.levels.clear();
                 if let Err(why) = self.screen.window_closed(at, false) {
                     self.lines.push(why.to_string());
                 }
@@ -2012,17 +2020,34 @@ impl<'f, 's> Hosted<'f, 's> {
 
     /// `input` at the model's `at` given to the visit's level-up over the screen (E24 M7 T6d4
     /// part b): at its OK a level with two offers answers the engine's decision through the
-    /// session at the host's `now` with the offer chosen (a refusal told), the hero's next levels
+    /// session at the host's `now` with the offer chosen, the hero's next levels
     /// its answer tells shown at once (the model's window kept); then the model's close (the
-    /// visit's next step, else the town).
+    /// visit's next step, else the town). A refusal is told; the level still open then, it and
+    /// every later one are the map's to ask (as [`Self::level_open`]'s).
     fn level_input(&mut self, at: u32, input: Input, now: u64) {
         let Some((_, shown)) = self.level_up.as_mut() else {
             return;
         };
+        let described = shown.describes();
         match shown.step(input) {
             levels::Done::Nothing => return,
+            // The held description gone (E24 L3): the dialog the topmost again with its cursor.
+            levels::Done::Changed if described => {
+                self.screen.window_top(at, "level_up");
+                return;
+            }
             levels::Done::Changed => {
                 self.screen.window_changed(at);
+                return;
+            }
+            // A right press on an offer (E24 L3): its description held over the dialog.
+            levels::Done::Described(offer) => {
+                let colours = (self.fixed.colour, self.fixed.bugs);
+                if let Err(why) = shown.describe(&self.kit, offer, colours) {
+                    self.lines.push(format!("at {at} ms: {why}"));
+                    return;
+                }
+                self.screen.window_top(at, "message");
                 return;
             }
             levels::Done::Closed => {}
@@ -2064,6 +2089,10 @@ impl<'f, 's> Hosted<'f, 's> {
             };
             // The hero's next levels (the engine draws one after the one before is answered):
             // shown at once, the model's window kept.
+            // One the game still holds after a refusal: the map's to ask, before any later one.
+            if next.is_empty() && self.holds(&level) {
+                self.levels.clear();
+            }
             if !next.is_empty() {
                 for later in next.into_iter().rev() {
                     self.levels.push_front(later);
@@ -2075,6 +2104,17 @@ impl<'f, 's> Hosted<'f, 's> {
         if let Err(why) = self.screen.window_closed(at, false) {
             self.lines.push(why.to_string());
         }
+    }
+
+    /// Whether the game holds the visit's level-up `level` open still: the viewer's by its hero, an
+    /// ally's human's any of his.
+    fn holds(&self, level: &levels::Level) -> bool {
+        if level.lent.is_some() {
+            return self.s.held_level().is_some();
+        }
+        let of = (level.hero, level.leveled.up.level);
+        matches!(self.s.decision(), Some(Decision::LevelUp { level_up })
+            if (level_up.hero, level_up.level) == of)
     }
 
     /// The creature of the dialog over the screen stepped when the frames' deadline moved since it
@@ -2520,7 +2560,7 @@ impl<'f, 's> Hosted<'f, 's> {
     /// The town shown's tavern dialog laid out at the model's `at` and the host's `now` (E24 M7
     /// T6e2, design-m7 §7.71): M6's `tavern_play::Tavern` at the town's place (its visitor's
     /// refusal, on another player's turn no rumour and Recruit disabled, in an ally's town no hero
-    /// visits Recruit disabled: `MCL-STUB-85`), its rumour asked of the
+    /// visits Recruit disabled: MCL-Q180 (a)), its rumour asked of the
     /// session (it opens once the answer came, the screen's window meanwhile shown without it).
     fn tavern_open(&mut self, at: u32, now: u64) {
         let place = self.shown();
@@ -2528,7 +2568,8 @@ impl<'f, 's> Hosted<'f, 's> {
         let visitor = (self.s.view())
             .and_then(|view| Bars::of(&view, self.facts, place))
             .is_some_and(|bars| bars.heroes[1].is_some());
-        // stub: MCL-STUB-85 (the original's hires in an ally's town: MCL-Q180)
+        // An ally's town is read from afar, nothing served (MCL-Q180 (a), the user, 2026-12-28; the
+        // original hires there: `town_tavern_click` 0x5D82B0).
         let ally = self.of_ally(place) && !visitor;
         let fixed = tavern_play::Fixed {
             layout: self.fixed.layout,
@@ -3876,6 +3917,13 @@ impl<'f, 's> Hosted<'f, 's> {
         self.screen.shown_place().unwrap_or(self.facts.place)
     }
 
+    /// The screen opened over one already black (E24 L10: the Kingdom Overview's town picture,
+    /// `town_screen_load`'s fade out of the black its close left).
+    pub(crate) const fn over_black(mut self) -> Self {
+        self.black = true;
+        self
+    }
+
     /// The fade the host's frame takes at the model's `t`: the map's at the opening, the town's at
     /// the closing; none else.
     /// The screen as it shows now, composed (the last composed kept for the closing's fade): the
@@ -4027,10 +4075,9 @@ impl<'f, 's> Hosted<'f, 's> {
                 .then_some(input)
             }
             // Over the running creature dialog its item's description held (E24 M7, the inbox's
-            // T6h read-in, design-m7 §7.87), nothing over another window.
-            Event::Key(SdlKey::RightButton) if self.over.is_some() => {
-                Some(Input::RightPress(self.mouse))
-            }
+            // T6h read-in, design-m7 §7.87), over a level-up its offer's (E24 L3), nothing over
+            // another window.
+            Event::Key(SdlKey::RightButton) => Some(Input::RightPress(self.mouse)),
             Event::KeyUp(SdlKey::RightButton)
                 if self.over.is_some()
                     || self.level_up.is_some()
@@ -4242,6 +4289,12 @@ impl<'f, 's> Hosted<'f, 's> {
     /// screen's (`Screen::sounds`), the window's over it, the level-up's, the hire's, the
     /// portrait's hero screen's.
     fn hear(&mut self) {
+        // The list's quick view colours the picture a map garrison's popup shows (E24 L3).
+        if let Some(sequence::Shows::Quick(place)) = self.screen.popup.as_ref().map(|p| &p.shows)
+            && let Some(town) = self.facts.towns.get(*place)
+        {
+            self.s.keep_quick_colours(town.quick.owner);
+        }
         self.heard.extend(self.screen.sounds());
         if let Some(over) = &mut self.over {
             self.heard.extend(over.sounds());
@@ -4380,6 +4433,7 @@ impl Dialog for Hosted<'_, '_> {
         match (self.end, fade) {
             // The map faded out under the busy cursor.
             (None, Some(shift)) => {
+                let shift = if self.black { BLACK } else { shift };
                 if shift > 0 {
                     let from = screen.clone();
                     h3_view::shell::start::faded(&from, screen, shift);
@@ -4493,6 +4547,7 @@ impl Dialog for Hosted<'_, '_> {
             || self.tavern.as_ref().is_some_and(Tavern::hides_cursor)
             || self.market.as_ref().is_some_and(Market::hides_cursor)
             || self.over.as_ref().is_some_and(Over::describes)
+            || (self.level_up.as_ref()).is_some_and(|(_, shown)| shown.describes())
     }
 
     fn busy(&self) -> bool {

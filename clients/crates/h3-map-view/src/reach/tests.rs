@@ -26,6 +26,13 @@ fn moves() -> Moves {
         steps: vec![2, 8 + 2, 3, 8 * 3 + 4],
         left: vec![901, 801, 0, 701],
         guarded: vec![4],
+        defended: vec![
+            wire(9, 9),
+            WirePos {
+                level: 1,
+                ..wire(2, 2)
+            },
+        ],
     }
 }
 
@@ -55,6 +62,8 @@ fn a_reach_holds_each_tile_s_path_and_cost() {
     assert_eq!(costs, [((6, 5), 100), ((6, 7), 300), ((7, 5), 200)]);
     // E24 M5 T11d: the tile a monster guards by its node.
     assert_eq!(reach.guarded.into_iter().collect::<Vec<_>>(), [(6, 7)]);
+    // E24 L5: the entrances an army defends on the hero's level, reached or not.
+    assert_eq!(reach.defended.into_iter().collect::<Vec<_>>(), [(9, 9)]);
 }
 
 #[test]
@@ -76,6 +85,7 @@ fn a_reach_of_a_tree_that_does_not_read_is_none() {
         steps: vec![2],
         left: vec![51],
         guarded: Vec::new(),
+        defended: Vec::new(),
     };
     assert_eq!(Reach::of(&edge, &table()), None);
     // No arrow for a pair of steps.
@@ -87,6 +97,7 @@ fn a_reach_of_a_tree_that_does_not_read_is_none() {
         steps: Vec::new(),
         left: Vec::new(),
         guarded: Vec::new(),
+        defended: Vec::new(),
     };
     assert_eq!(Reach::of(&none, &table()), Some(Reach::default()));
 }
@@ -116,6 +127,7 @@ fn the_host_s_facts_by_stand_and_walk() {
         at: 40,
         stand,
         tiles: vec![at(6, 5), at(7, 255)],
+        tried: false,
     };
     assert_eq!(asked.path(), [wire(6, 5), wire(7, 255)]);
 }

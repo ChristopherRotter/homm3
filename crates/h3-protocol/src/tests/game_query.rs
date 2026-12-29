@@ -9,15 +9,17 @@
 //! destination, its days never fall and its today's steps are a walk `apply` accepts (each of
 //! the replays' moves made today: the days past it are `h3-adventure`'s tests').
 
+use std::format;
+use std::string::String;
 use std::vec;
 use std::vec::Vec;
 
-use h3_adventure::{AdventureCommand as EngineAdventure, Reach};
-use h3_content::SpellId;
+use h3_adventure::{AdventureCommand as EngineAdventure, Pos as EnginePos, Reach};
+use h3_content::{CreatureTypeId, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
     Actor, GameCommand as EngineCommand, GameRuleset, GameSetup, GameState, Goal, Loss, NoopSink,
-    Victory, apply, legal_moves, legal_route, monster_glance,
+    Victory, apply, legal_moves, legal_route, monster_glance, tile_glance,
 };
 
 use super::game_event::guild_wire;
@@ -28,16 +30,17 @@ use super::wire::moves as tree;
 use crate::map;
 use crate::map::game::{
     answer, book_spell, cast_reject, events, glance, held, manifest, moves, pos, puzzle, rumour,
-    scenario, town_screen,
+    scenario, tile_glance as tile_glance_wire, town_screen,
 };
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
-    AllyHero, AllySeen, Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale,
-    Formation, GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, HeldDetails, HeldLift,
-    HeldRefusal, HeldStep, HeroFacts, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact,
-    Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour, SkillLevel, SpellTargets,
-    StackFacts, StockEntry, TownArmy, TownOffer, UpgradeOffer,
+    AllyHero, AllyScreen, AllySeen, Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace,
+    ArtifactSale, Formation, GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, GuardKind,
+    HeldDetails, HeldLift, HeldRefusal, HeldStep, HeroFacts, LeaderStatistic, Merchants,
+    MonsterGlance, MovedArtifact, Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour,
+    SkillLevel, SpellTargets, StackFacts, StockEntry, TileGlance, TownArmy, TownOffer,
+    UpgradeOffer,
 };
 use crate::wire::{ClientMessage, Query, ServerMessage, WireU64};
 
@@ -215,6 +218,63 @@ fn a_monster_query_answers_each_heros_owner_by_the_engine_at_the_start_of_the_go
         }
     });
     assert!(asked > 1_000, "{asked}");
+}
+
+// covers: ADV-INF-009
+#[test]
+fn a_tile_query_answers_the_engines_glance_at_the_start_of_the_golden_replays() {
+    // E24 L3 (v170): a player asks about every object's anchor and the tile left of it; the wire's
+    // answer is the engine's own.
+    let (mut asked, mut dug, mut guarded) = (0, 0, 0);
+    golden(|name, rules, setup, replay| {
+        let state = replay.new_game(rules, setup).unwrap();
+        let player = PlayerId::new(0);
+        for object in state.adventure().map().objects() {
+            let at = object.anchor;
+            for at in [at, EnginePos::new(at.x.saturating_sub(1), at.y, at.level)] {
+                let engine = tile_glance(&state, rules, Actor::Player(player), at);
+                let wire = engine.as_ref().map(|glance| {
+                    let kind = |k: &h3_game::GuardKind| GuardKind {
+                        creature: k.creature.raw(),
+                        count_word: k.count_word,
+                    };
+                    TileGlance {
+                        diggable: glance.diggable,
+                        guards: glance.guards.iter().map(kind).collect(),
+                        seer: glance.seer,
+                    }
+                });
+                asked += usize::from(wire.is_some());
+                dug += usize::from(wire.as_ref().is_some_and(|w| w.diggable));
+                guarded += usize::from(wire.as_ref().is_some_and(|w| !w.guards.is_empty()));
+                let expected = GameAnswer::Tile {
+                    at: pos(at),
+                    glance: wire,
+                };
+                let query = GameQuery::Tile { at: pos(at) };
+                assert_eq!(answer(&state, rules, player, query), expected, "{name}");
+            }
+        }
+    });
+    assert!(asked > 100 && dug > 10, "{asked} {dug} {guarded}");
+    // A guard's kind by its handle.
+    let engine = h3_game::TileGlance {
+        diggable: false,
+        guards: vec![h3_game::GuardKind {
+            creature: CreatureTypeId::from_raw(5),
+            count_word: 3,
+        }],
+        seer: Some(7),
+    };
+    let wire = TileGlance {
+        diggable: false,
+        guards: vec![GuardKind {
+            creature: 5,
+            count_word: 3,
+        }],
+        seer: Some(7),
+    };
+    assert_eq!(tile_glance_wire(&engine), wire);
 }
 
 // covers: ADV-MOV-012
@@ -612,6 +672,41 @@ fn the_rumour_is_the_engines_for_the_asking_player() {
     assert!(shown > 0 && none > 0, "{shown} {none}");
 }
 
+// covers: GAM-RES-003, GAM-RES-004, TWN-INC-001, GAM-HCP-002
+#[test]
+fn the_day_s_income_is_the_engines_for_the_asking_player() {
+    // E24 L10 (v170): each player's day's income as `GameState::day_income` gives it for a day that
+    // begins no week, the resources of no amount left out; none for a player not in the game;
+    // before each of the golden replays' first 30 commands.
+    let (mut shown, mut none) = (0, 0);
+    golden(|name, rules, setup, replay| {
+        let mut state = replay.new_game(rules, setup).unwrap();
+        for (actor, command) in replay.commands.iter().take(30) {
+            for player in (0..=u8::MAX).take(state.players() + 1).map(PlayerId::new) {
+                let GameAnswer::Income { income } =
+                    answer(&state, rules, player, GameQuery::Income)
+                else {
+                    panic!("{name}: no income");
+                };
+                let Some(income) = income else {
+                    assert_eq!(player.index(), state.players(), "{name}");
+                    none += 1;
+                    continue;
+                };
+                let mut by = vec![0; rules.core().resources().len()];
+                for amount in &income {
+                    assert!(amount.amount > 0, "{name}: {amount:?}");
+                    by[usize::from(amount.resource)] = amount.amount;
+                }
+                assert_eq!(by, state.day_income(rules, player, false), "{name}");
+                shown += usize::from(!income.is_empty());
+            }
+            apply(&mut state, rules, *actor, command.clone(), &mut NoopSink).unwrap();
+        }
+    });
+    assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
 // covers: GAM-HER-004, HER-ART-001
 #[test]
 fn a_held_artifact_is_the_engines_for_the_asking_player() {
@@ -843,7 +938,7 @@ fn the_puzzle_is_the_engines_for_the_asking_player() {
 // covers: GAM-SCN-001
 #[test]
 fn the_scenario_information_is_the_engines_for_every_player_of_the_game() {
-    // E24 L8b (v172): the engine's facts on the wire by `scenario`, the same for every player and
+    // E24 L8b (v170): the engine's facts on the wire by `scenario`, the same for every player and
     // for each of the conditions' names; none for a player not in the game; no header without a
     // session's; at the golden replays' starts and with a town, a monster and a loss named.
     let mut named = [false; 3];
@@ -1063,7 +1158,7 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
     let hero_type = details.hero_type;
     let army = vec![h3_contracts::ArmyStack {
         slot: 2,
-        creature: h3_content::CreatureTypeId::from_raw(12),
+        creature: CreatureTypeId::from_raw(12),
         count: 6,
     }];
     let hero = |seen| h3_game::AllyHeroView {
@@ -1072,22 +1167,34 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         army: army.clone(),
         seen,
     };
+    let details = alloc::sync::Arc::new(details);
+    let facts = h3_game::HeroFacts {
+        primary: [3, 2, 3, 4],
+        morale: 1,
+        luck: -1,
+        mana_max: 40,
+        morale_luck: vec![],
+        stacks: stacks.clone(),
+        alliance: true,
+    };
     let view = hero(h3_game::AllySeen::Held {
-        details: alloc::sync::Arc::new(details),
-        facts: h3_game::HeroFacts {
-            primary: [3, 2, 3, 4],
-            morale: 1,
-            luck: -1,
-            mana_max: 40,
-            morale_luck: vec![],
-            stacks: stacks.clone(),
-            alliance: true,
-        },
+        details: details.clone(),
+        facts: facts.clone(),
         formation: h3_content::Formation::Tight,
         tactics: true,
         quests: super::game::every_quest(),
     });
-    let visitor = hero(h3_game::AllySeen::Visitor { stacks, book: true });
+    let visitor = hero(h3_game::AllySeen::Visitor {
+        stacks,
+        book: true,
+        screen: h3_game::AllyScreen {
+            details,
+            facts,
+            formation: h3_content::Formation::Tight,
+            tactics: true,
+            quests: super::game::every_quest(),
+        },
+    });
     let screen = h3_game::TownScreenView {
         ship: false,
         growth: h3_game::Counts::from_fn(14, |_| 0),
@@ -1127,7 +1234,7 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         }],
         seen,
     };
-    let held = hero(AllySeen::Held {
+    let screen_of = AllyScreen {
         level: 5,
         experience: 4_800,
         skills: vec![SkillLevel { skill: 7, level: 2 }],
@@ -1146,10 +1253,27 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         formation: Formation::Tight,
         tactics: true,
         quests: quests.clone(),
-    });
-    let visitor = hero(AllySeen::Visitor { stacks, book: true });
-    // The owner's quest log (v169, E24 L5): each entry as the viewer's own log has it.
+    };
+    // The owner's quest log (v170, E24 L5): each entry as the viewer's own log has it.
     assert_eq!(quests.len(), 11);
+    let told = screen_of.clone();
+    let held = hero(AllySeen::Held {
+        level: told.level,
+        experience: told.experience,
+        skills: told.skills,
+        worn: told.worn,
+        backpack: told.backpack,
+        mana: told.mana,
+        facts: told.facts,
+        formation: told.formation,
+        tactics: told.tactics,
+        quests,
+    });
+    let visitor = hero(AllySeen::Visitor {
+        stacks,
+        book: true,
+        screen: screen_of,
+    });
     assert_eq!(town_screen(&screen).allies, [held, visitor]);
 }
 
@@ -1166,7 +1290,7 @@ fn a_town_screen_goes_by_its_parts() {
         dwellings: counts(24, 7, 2),
     };
     // E24 M7 R6 (v158): an upgrade of each bar, its price's resources by handle.
-    let creature = h3_content::CreatureTypeId::from_raw;
+    let creature = CreatureTypeId::from_raw;
     let offer = |army, slot, payable| h3_game::UpgradeOffer {
         army,
         slot,
@@ -1486,4 +1610,50 @@ fn the_start_tells_each_player_its_day_1_start_events_whole_once() {
     s.disconnected(A);
     let again = send(&mut s, A, join(0, Some(&token(red))));
     assert!(!to(&again, A).iter().any(told));
+}
+
+// covers: GAM-HER-008, TWN-VEW-010
+#[test]
+fn a_hero_s_biography_and_the_defended_towns_are_answered_to_the_hero_s_owner() {
+    // E24 L5 (v170): over the golden replays' starts, each player's own heroes' answers are the
+    // engine's, another player's none; a hero's moves name the towns and garrisons an army
+    // defends as the engine tells its owner.
+    let (mut told, mut withheld, mut defended) = (0, 0, 0);
+    golden(|name, rules, setup, replay| {
+        let mut setup = setup.clone();
+        let core = rules.core();
+        let types = (0..core.hero_types().len()).filter_map(h3_content::HeroTypeId::from_index);
+        setup.biographies = types.map(|ty| (ty, format!("{}", ty.raw()))).collect();
+        let state = replay.new_game(rules, &setup).unwrap();
+        for hero in state.adventure().heroes() {
+            for player in (0..state.adventure().players()).map(PlayerId::new) {
+                let query = GameQuery::Biography {
+                    hero: hero.id.raw(),
+                };
+                let own = hero.owner == player;
+                let ty = state.hero(hero.id).unwrap().hero_type;
+                let text = h3_game::biography(&state, player, hero.id).map(String::from);
+                assert!(own || text.is_none(), "{name}");
+                assert!(!own || text.is_some(), "{name} {ty:?}");
+                let expected = GameAnswer::Biography {
+                    hero: hero.id.raw(),
+                    text,
+                };
+                assert_eq!(answer(&state, rules, player, query), expected, "{name}");
+                told += usize::from(own);
+                withheld += usize::from(!own);
+            }
+            let actor = Actor::Player(hero.owner);
+            if let Some(reach) = legal_moves(&state, rules, actor, hero.id) {
+                let places = h3_game::defended(&state, hero.owner);
+                defended += places.len();
+                let places: Vec<_> = places.into_iter().map(pos).collect();
+                assert_eq!(moves(&reach, &state, rules).defended, places, "{name}");
+            }
+        }
+    });
+    assert!(
+        told > 0 && withheld > 0 && defended > 0,
+        "{told} {defended}"
+    );
 }

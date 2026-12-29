@@ -161,11 +161,12 @@ impl<'a> Reader<'a> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
     /// One synthetic entry: key, path, strings, record, numbers.
-    type Spec<'a> = (&'a str, &'a str, &'a [&'a str], Option<&'a [u8]>, &'a [i32]);
+    pub(in crate::hota) type Spec<'a> =
+        (&'a str, &'a str, &'a [&'a str], Option<&'a [u8]>, &'a [i32]);
 
     fn put(out: &mut Vec<u8>, bytes: &[u8]) {
         out.extend_from_slice(&u32::try_from(bytes.len()).unwrap().to_le_bytes());
@@ -173,7 +174,7 @@ mod tests {
     }
 
     /// A container in 1.8.1's layout (our own bytes, nothing of HotA's).
-    fn build(entries: &[Spec<'_>]) -> Vec<u8> {
+    pub(in crate::hota) fn build(entries: &[Spec<'_>]) -> Vec<u8> {
         let mut out = b"HDAT".to_vec();
         out.extend_from_slice(&VERSION.to_le_bytes());
         out.extend_from_slice(&u32::try_from(entries.len()).unwrap().to_le_bytes());

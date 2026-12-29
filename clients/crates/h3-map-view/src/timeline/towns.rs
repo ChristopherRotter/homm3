@@ -14,7 +14,7 @@
 //!   is asked of the host at the click ([`Loop::ally_asked`]), the view's then. Clicked again its
 //!   town screen, as the selected town's (`hero_move_loop`'s mode 3).
 //! - **A town screen's facts** come by the towns' entrances: the engine's view lists the viewer's
-//!   towns by their tiles (`crate::engine::viewer_towns`), the running list a taken one last.
+//!   towns in the engine's list (`crate::engine::viewer_towns`), the running list a taken one last.
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -31,7 +31,7 @@ impl Loop {
     /// The town find `find`'s visit took ([`super::Start::took`]), by the find's walk.
     fn town_took(&self, find: usize) -> Option<TownListed> {
         let walk = self.finds.get(find).and_then(|f| f.walk)?;
-        let took = self.took.iter().find(|(w, _)| *w == walk);
+        let took = self.took.towns.iter().find(|(w, _)| *w == walk);
         took.map(|(_, town)| town.clone())
     }
 

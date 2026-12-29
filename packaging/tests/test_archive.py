@@ -35,8 +35,8 @@ LICENCES = {
 
 def good(target):
     """The files of an archive with nothing wrong."""
-    source = f"homm3 server 1.2.3 for {target}\n\n    {'a' * 40}\n".encode() + UNDER
-    program = {"h3-server": ELF, "h3-server.service": b"[Unit]\n"} if target == LINUX else {"h3-server.exe": PE}
+    source = f"HoMMage server 1.2.3 for {target}\n\n    {'a' * 40}\n".encode() + UNDER
+    program = {"hommage-server": ELF, "hommage-server.service": b"[Unit]\n"} if target == LINUX else {"hommage-server.exe": PE}
     return {name: b"a text\n" for name in script.REQUIRED} | program | LICENCES | {
         "SOURCE.txt": source, "NOTICES.txt": UNDER + b"n" * 10_000, "README.md": UNDER,
         "server.toml": CONFIG, "example.toml": CONFIG}  # fmt: skip
@@ -44,12 +44,12 @@ def good(target):
 
 def pack(work, files, target=LINUX, names=sorted):
     """The archive write-archive.py makes of `files`, put on the disk in the order `names` gives."""
-    folder = work / f"homm3-server-1.2.3-{target}"
+    folder = work / f"hommage-server-1.2.3-{target}"
     for name in names(files):
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
         (folder / name).write_bytes(files[name])
     archive = work / (folder.name + (".zip" if target == WINDOWS else ".tar.gz"))
-    program = "h3-server.exe" if target == WINDOWS else "h3-server"
+    program = "hommage-server.exe" if target == WINDOWS else "hommage-server"
     subprocess.run((sys.executable, PACKAGING / "write-archive.py", folder, archive, "--mtime", "1700000000",
                     "--program", program), check=True)  # fmt: skip
     return archive
@@ -107,10 +107,10 @@ class Archives(unittest.TestCase):
             "web/menu.pcx: not expected": {"web/menu.pcx": b"x"},
             "data/server.key: not expected": {"data/server.key": b"x"},
             "scenarios/field.toml: missing": {"scenarios/field.toml": None},
-            "h3-server: a path of the machine": {"h3-server": ELF + b"/home/somebody/homm3/src"},
-            "h3-server: holds '/build/here'": {"h3-server": ELF + b"/build/here"},
+            "hommage-server: a path of the machine": {"hommage-server": ELF + b"/home/somebody/homm3/src"},
+            "hommage-server: holds '/build/here'": {"hommage-server": ELF + b"/build/here"},
             "README.md: a text with NUL or carriage returns": {"README.md": UNDER + b"\r\n"},
-            "h3-server: not a Linux program": {"h3-server": PE},
+            "hommage-server: not a Linux program": {"hommage-server": PE},
             "server.toml: it does not listen on this machine alone": {
                 "server.toml": CONFIG.replace(b"127.0.0.1", b"0.0.0.0")},
             "server.toml: its scenario scenarios/no.toml is not in the archive": {
@@ -140,7 +140,7 @@ class Archives(unittest.TestCase):
         header = bytearray(ELF)
         struct.pack_into("<Q", header, 32, 64)
         struct.pack_into("<HH", header, 54, 56, 1)
-        archive = pack(self.work, good(LINUX) | {"h3-server": bytes(header) + struct.pack("<I", 3) + bytes(52)})
+        archive = pack(self.work, good(LINUX) | {"hommage-server": bytes(header) + struct.pack("<I", 3) + bytes(52)})
         self.assertEqual(len(script.check(archive)), 1)
 
     def test_a_release_names_itself(self):

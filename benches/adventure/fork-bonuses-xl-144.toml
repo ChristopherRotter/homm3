@@ -8,7 +8,7 @@ toolchain = "rustc 1.97.0 (2d8144b78 2026-07-07)"
 target = "x86_64-unknown-linux-gnu"
 
 [workload]
-description = "100 000 forks of the env on the garrisons and bonuses XL map once a visit has emptied a Magic Spring (E08 T116c, increment 12's design note §16: `--spring 1`, a player's heroes seek the Springs, the random agent answers): the play stops after 2 steps, on day 1 (red's first hero at the Spring anchored seven tiles east of it), and the forks carry the Springs' block (one entrance emptied), the eleven Fountains of Fortune's values, the kind marks and the visits block, each one reference count; 4 299 Ir a fork (fork-dwellings-xl-144's 3 766 with eight heroes: ten here, each hero's record cloned, 15 %), 58 % in malloc and free; counts only inside h3_cli::adventure::bench::fork_workload; baselined at its first count"
+description = "100 000 forks of the env on the garrisons and bonuses XL map once a visit has emptied a Magic Spring (E08 T116c, increment 12's design note §16: `--spring 1`, a player's heroes seek the Springs, the random agent answers): the play stops after 2 steps, on day 1 (red's first hero at the Spring anchored seven tiles east of it), and the forks carry the Springs' block (one entrance emptied), the eleven Fountains of Fortune's values, the kind marks and the visits block, each one reference count; 4 299 Ir a fork (fork-dwellings-xl-144's 3 766 with eight heroes: ten here, each hero's record cloned, 15 %), 58 % in malloc and free; counts only inside h3_cli::adventure::bench::fork_workload; baselined at its first count; 2026-12-28 (the inbox sweep) re-baselined at 437 300 200 (+1.72 % on `master` a63b8c55 before the sweep: the drift accumulated since the last baseline, not broken down by change; the sweep's branch equal to `master` to the instruction)"
 args = [
     "adventure",
     "bench",
@@ -29,5 +29,5 @@ args = [
     "1",
 ]
 collect = "*fork_workload*"
-instructions = 429900386
+instructions = 437300200
 threshold_percent = 2

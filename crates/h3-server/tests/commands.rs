@@ -64,6 +64,40 @@ fn the_usage_is_asked_for_or_shown_for_a_mistake() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// A release's file has another name than cargo's: what the program prints of itself goes by it.
+#[test]
+fn the_program_calls_itself_as_its_file() {
+    let dir = folder("name");
+    let exe = dir.join(format!("hommage-server{}", std::env::consts::EXE_SUFFIX));
+    std::fs::copy(env!("CARGO_BIN_EXE_h3-server"), &exe).unwrap();
+    let run = |args: &[&str]| {
+        let mut command = Command::new(&exe);
+        command.args(args).current_dir(&dir).output().unwrap()
+    };
+    let help = run(&["--help"]);
+    let usage = text(&help.stdout);
+    assert!(
+        usage.starts_with("usage: hommage-server <config.toml> "),
+        "{usage}"
+    );
+    assert!(
+        usage.contains("\n       hommage-server check <config.toml> "),
+        "{usage}"
+    );
+    assert!(!usage.contains("h3-server"), "{usage}");
+    let version = run(&["--version"]);
+    let line = format!("hommage-server {} (commit ", env!("CARGO_PKG_VERSION"));
+    assert!(text(&version.stdout).starts_with(&line));
+    let gone = run(&["gone.toml"]);
+    assert_eq!(gone.status.code(), Some(i32::from(h3_server::REFUSED)));
+    assert!(
+        text(&gone.stderr).starts_with("hommage-server: gone.toml"),
+        "{}",
+        text(&gone.stderr)
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// A bare file name's own parent is the empty path, which opens as no directory.
 #[test]
 fn the_commands_take_bare_file_names() {
@@ -141,7 +175,7 @@ fn a_start_that_fails_says_by_its_exit_code_whether_another_can_help() {
 fn the_service_and_its_page_know_the_exit_code_of_a_refused_configuration() {
     let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let read = |path: &str| std::fs::read_to_string(crate_dir.join(path)).unwrap();
-    let unit = read("../../packaging/server/h3-server.service");
+    let unit = read("../../packaging/server/hommage-server.service");
     let code = h3_server::REFUSED;
     let set = format!("RestartPreventExitStatus={code}");
     assert!(unit.lines().any(|line| line == set), "{set}");

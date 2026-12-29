@@ -92,8 +92,9 @@ pub(crate) fn merge(
 /// the coast's shore nor a boat's deck (TWN-SIE-005: the original's `battle_setup_battlefield`
 /// 0x4643B0 takes a siege's terrain first, then the tile's special ground in every case;
 /// `installation.md` §7.26). A faction without a native terrain keeps the setup's. A garrison
-/// that defends without a hero (E09 T8b2a, TWN-SIE-001) stands in the town's formation (the map's
-/// byte, `StaticMap::town_formation`; the town epic's design note §8, *agent's call*). The
+/// that defends without a hero stands loose, as every side without one, whatever the map's byte
+/// (TWN-SIE-001: the original's `battle_war_machine_stacks` 0x463600 takes the tight table for a
+/// side with a hero alone, 0x463671), so this sets no formation. The
 /// obstacles are the caller's, drawn after this (`generate_setup_obstacles`: none at a town with
 /// a fort). A town the store lacks, or a `tile` that is not its entrance, changes nothing: no
 /// siege (the store holds every town of the map; the battle's end finds the town of a siege by
@@ -121,10 +122,6 @@ pub(crate) fn siege_setup(
             defender_bonus(record, part),
             rules.core().hero_params(),
         );
-    } else {
-        // rule: TWN-SIE-001
-        let formation = adventure.map().town_formation(town);
-        setup.formations[1] = formation.unwrap_or(setup.formations[1]);
     }
     // rule: TWN-SIE-005
     let native = rules

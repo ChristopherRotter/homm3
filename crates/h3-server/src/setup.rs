@@ -105,7 +105,7 @@ impl Prepared {
         let timer = match timer {
             Ok(timer) => timer,
             Err(e) => {
-                eprintln!("h3-server: setup {game}: no timer ({e}): it ends");
+                say!("setup {game}: no timer ({e}): it ends");
                 shut_down(game, (&BTreeMap::new(), false, None), registry, inbox);
                 return None;
             }
@@ -120,7 +120,7 @@ impl Prepared {
                 // Its senders gone: never while the registry lists it.
                 Ok(None) => break,
                 Err(_) => {
-                    eprintln!("h3-server: setup {game}: not begun in time");
+                    say!("setup {game}: not begun in time");
                     abandon(game, (&bound.outboxes, &[]), registry, inbox);
                     return None;
                 }
@@ -195,7 +195,7 @@ impl Prepared {
             let closed: Vec<ConnId> = out.iter().filter(|o| o.close).map(|o| o.to).collect();
             deliver(&mut self.setup, bound, out, left);
             if self.setup.ended() {
-                eprintln!("h3-server: setup {game}: its last slot left");
+                say!("setup {game}: its last slot left");
                 abandon(game, (&bound.outboxes, &closed), registry, inbox);
                 return None;
             }
@@ -248,7 +248,7 @@ impl Prepared {
         let of = (self.game, &info);
         let seated = registry::load_setup(registry, of, (&mark, &path), &begun)?;
         saves.loaded(id);
-        eprintln!("h3-server: setup {} begun from save {id}", self.game);
+        say!("setup {} begun from save {id}", self.game);
         Ok(seated)
     }
 
@@ -283,7 +283,7 @@ impl Prepared {
         let names = players().map(|player| named(player).unwrap_or_default());
         let names = names.collect();
         let game = registry::begin_setup(registry, self.game, (&map, &computers), names)?;
-        eprintln!("h3-server: setup {} begun", self.game);
+        say!("setup {} begun", self.game);
         Ok((game, seats))
     }
 }

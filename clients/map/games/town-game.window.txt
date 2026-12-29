@@ -817,3 +817,5 @@ shot day9-stables-closed
 click 760 555
 wait 1.5
 quit
+# What play's report says of it: how far the game came (its frames are exact out of step too)
+expect (103 commands, day 9,

@@ -27,6 +27,11 @@ fn at(x: u8, y: u8) -> Pos {
 
 /// `walking`'s loop at hero speed 3, live with a host and no walk known, its hero selected.
 fn hosted() -> Loop {
+    Loop::start(rules(Bugs::Fixed), &asking()).unwrap()
+}
+
+/// [`hosted`]'s start.
+pub(super) fn asking() -> Start {
     let mut start = walking_start(3, Vec::new());
     start.live = true;
     start.heroes = start.hero.into_iter().collect();
@@ -38,11 +43,11 @@ fn hosted() -> Loop {
         ..KingdomHero::default()
     }];
     start.kingdom.selected = Selected::Hero(0);
-    Loop::start(rules(Bugs::Fixed), &start).unwrap()
+    start
 }
 
 /// The stand of the selected hero after `walks` walks.
-fn stand(walks: usize) -> Stand {
+pub(super) fn stand(walks: usize) -> Stand {
     Stand {
         hero: 0,
         walks,
@@ -54,7 +59,7 @@ fn stand(walks: usize) -> Stand {
 
 /// A reach of [`east_in_order`]'s path (the engine's paths come in their order, `Reach::of`), each
 /// tile at 100 points a step.
-fn east_reach() -> Arc<Reach> {
+pub(super) fn east_reach() -> Arc<Reach> {
     Arc::new(Reach {
         paths: vec![east_in_order()],
         costs: (18..=21)
@@ -75,6 +80,7 @@ fn east_walk() -> Move {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     }
@@ -194,6 +200,7 @@ fn a_path_s_walk_asks_the_host_then_plays_its_facts() {
         at: 2,
         stand: stand(0),
         tiles: vec![at(18, 17), at(19, 17), at(20, 17), at(21, 17)],
+        tried: false,
     };
     assert_eq!(l.walk_asked(), Some(&asked));
     let s = l.state(2);
@@ -392,20 +399,26 @@ fn the_cursor_over_a_tile_a_monster_guards_is_the_attack_by_the_host_s_reach() {
     l.index = Some(0);
     l.moves = Some(Arc::new(Vec::new()));
     l.host = Some(Arc::new(Hosted::default()));
-    let cursor = |guarded: &[(i32, i32)]| {
+    let over = |(x, y): (i32, i32), guarded: &[(i32, i32)], defended: &[(i32, i32)]| {
         let mut l = l.clone();
         let reach = Reach {
-            costs: [((4, 4), 50)].into_iter().collect(),
+            costs: [((x, y), 50)].into_iter().collect(),
             guarded: guarded.iter().copied().collect(),
+            defended: defended.iter().copied().collect(),
             ..Reach::default()
         };
         l.add_reach(stand(0), &Arc::new(reach));
-        l.run(1, &[Action::Pointer(on(4, 4))]).unwrap();
+        l.run(1, &[Action::Pointer(on(x, y))]).unwrap();
         l.state(1).cursor.frame
     };
+    let cursor = |guarded: &[(i32, i32)]| over((4, 4), guarded, &[]);
     assert_eq!(cursor(&[(4, 4)]), frame::ATTACK);
     assert_eq!(cursor(&[(4, 5)]), frame::MOVE);
     assert_eq!(cursor(&[]), frame::MOVE);
+    // E24 L5 (MCL-Q37 (a), the rest): another team's garrison's entrance the attack where the
+    // engine says an army defends it, whatever the start's facts tell (this fixture's: armed).
+    assert_eq!(over((3, 4), &[], &[(3, 4)]), frame::ATTACK);
+    assert_eq!(over((3, 4), &[], &[]), frame::VISIT);
 }
 
 #[test]
@@ -591,6 +604,7 @@ fn a_loop_without_a_host_keeps_no_answer() {
         at: 1,
         stand: stand(0),
         tiles: vec![at(18, 17)],
+        tried: false,
     };
     l.add_walks(&[east_walk()], &[]);
     l.refuse_walk(&asked);

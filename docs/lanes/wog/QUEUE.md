@@ -4,13 +4,19 @@ Pre-refined tasks of the wog lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-Epic: `docs/epics/E35-wog.md` (increment 1 closed, increment 2 refined and 3 to 14 cut 2026-12-01, WOG-Q5; E18's shape folded in 2026-12-04, WOG-Q6). Each task's scope in full is in the epic's "Increment 2". E18 is done (ADR-0031); T2a is done (2026-12-04: the paths, the readers); T2b to T2e wait for the base game's epics (decision 4), T2b also for the counts' fixes a `wog` pack meets; T2f needs nothing of either and can start if the user releases it.
+Epic: `docs/epics/E35-wog.md` (increment 2, the pack, in progress; 3 to 14 cut). Each task's scope in full is in the epic's "Increment 2". T2b onwards is released (decision 23, 2026-12-28). Done: T2a (2026-12-04), T2b and T2c1 (2026-12-29: `packs/wog/`, 25 creatures, `h3-harvest --wog`).
 
-- **T2b — The pack's frame** (`packs/wog/` on `sod`, the edition's identity and hashes, the counts as ADR-0031 point 7's parameters, the number-to-key tables; on `h3_harvest::wog`'s readers, T2a2 done 2026-12-04). Status: `blocked` (decision 4; the counts' `CT-` fixes).
-- **T2c — WoG's content** (creatures 150 to 196, artifacts, the Commanders', experience and banks' tables, objects, 8th-level dwellings, specialties). Depends on: T2b. Status: `blocked` (decision 4).
-- **T2d — SoD's content changed** (WoG's overrides of SoD's entities). Depends on: T2b. Status: `blocked` (decision 4).
-- **T2e — The options' table** (the 213 rule options and ERA's toggles with their keys, kinds, defaults, dependencies and increments; each declared in `options.toml` by the increment that builds it). Depends on: T2b. Status: `blocked` (decision 4).
-- **T2f — The harness under ERA** (ERA 2.304 under Wine with the mod list cut; a battle and a day recorded). Status: `blocked` (decision 4; needs nothing of E18's).
+- **T2c2 — The artifacts** 141 to 143 and 146 to 160 into `packs/wog/core.toml`. First read which of them WoG's random draws hand out (the engine draws a pack's artifacts by their class): leads: eleven bounds in SoD's code go from 144 to 160 (`hooks-era.tsv`, value 0xA0: `S:48E5AF`, `S:4CF67C`, `S:4C2279`, `S:44C54B`, `S:44D1AA`, `S:4DC129` to `S:4DC31B`, `S:4DDFA6`); 146 to 155 (the Commanders') name no slot; 144, 145 and 161 to 170 are placeholders. Then the primary skills' table. Status: `ready`.
+- **T2c3 — The Commanders** (`znpc00`, `znpc01`, the creatures 174 to 182; 183 to 191 are the defender's copies). Status: `ready`.
+- **T2c4 — The experience tables** (`crexpbon`, `crexpmod`, `zcrexp`; levels 1 to 7 and single creatures). Status: `ready`.
+- **T2c5 — The map's tables** (the banks, the objects' templates, the 8th level's dwellings, the specialties). Status: `ready`.
+- **T2d — SoD's content changed**, what is left: Resurrection's chance in Necropolis' guild (10 → 0; needs a guild weights' patch, with the town lane), the object names. Status: `ready`.
+- **T2e — The options' table** (the 213 rule options and ERA's toggles with their keys, kinds, defaults, dependencies and increments; each declared in `options.toml` by the increment that builds it). Status: `ready`.
+- **T2f — The harness under ERA** (ERA 2.304 under Wine with the mod list cut; a battle and a day recorded). Status: `ready`.
+
+The map import's table (increment 8, format 0x33): HotA's pack has it as `packs/hota/numbers.toml`, written by `h3_harvest::hota::numbers` from the packs' `# original id` (E34 T2b); make WoG's `numbers.toml` the same way, `wog::pack::numbers` then folding into that module (with the hota lane).
+
+After them increment 2's checkpoint with the user: decision 23, the ADR draft's acceptance (decision 21).
 
 ## Inbox
 
@@ -26,6 +32,9 @@ Epic: `docs/epics/E35-wog.md` (increment 1 closed, increment 2 refined and 3 to 
   your survey §5.2; the engine builds lines 1 and 2's base dwellings). A guild weights' patch
   (`TownPatch` patches the tavern's weights, not the guild's) and new building roles (CT-84) come
   with the first WoG content that needs them, with the town lane (`cross-lane`).
+  *(E35 T2b, 2026-12-29: WoG's 8th-level creatures are of level 7 in every table (survey
+  `E35-wog.md` §5.4), so the appended line is a second line of level 7, as HotA's Factory has, not one
+  of level 8.)*
 
 - 2026-12-06 (the adventure lane, E12 T4b, `adventure/e12-t4b`; **the answer to your WOG-Q5 (2),
   for E35's increment 3's ERA columns**): ERA's five SoD adventure fixes, each checked (E12

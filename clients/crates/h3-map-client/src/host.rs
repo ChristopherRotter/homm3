@@ -12,7 +12,8 @@
 //!   ([`Host::manifest`]; `GameJoined`'s). The frames come decoded, by player, in the order the
 //!   host sent them ([`Told::Frame`]): decoding is the transport's.
 //! - **H**, the host's own duties: its steps after a seat's call ([`Host::settle`]: in-process the
-//!   computers' turns ended, `MCL-STUB-5`, and the battle sides no human plays; a server takes its
+//!   computers' turns and the battle sides no human plays, since E24 L2 by the engine's computer
+//!   player, off the loop while a computer's turn runs, [`table`], [`away`]; a server takes its
 //!   own before it answers), its clock ([`Host::elapse`], [`Host::deadline`]).
 //! - **G**, a seat's read the wire lacks (E24 M8 T3's list), named here with its stub until T3
 //!   gives it a wire (a decision's view since T3a from the seat's `GameDecision`s, SRV-STUB-5
@@ -27,10 +28,10 @@
 //!   plays a hidden battle's human sides (Quick Combat, GAM-BAT-017: [`Host::settle`]), a question
 //!   there told the seats ([`Told::Asked`]).
 //! - **S**, the hot seat's own (one screen for several humans, no counterpart over a server):
-//!   [`Local`]'s own methods, outside the trait: another human's level-up answered by its default
-//!   ([`Local::answer_default`]), the starts as drawn and Restart's setup ([`Local::drawn`],
-//!   [`Local::restarted`]), Save's game ([`Local::saved`]) and the game's replay
-//!   ([`Local::replay`]).
+//!   [`Local`]'s own methods, outside the trait: the starts as drawn and Restart's setup
+//!   ([`Local::drawn`], [`Local::restarted`]), Save's game ([`Local::saved`]), the game's replay
+//!   ([`Local::replay`]) and, in a game with no window, a human's decision answered by its default
+//!   ([`Local::answer_default`]).
 //!
 //! *Provisional* (T1b, agent decisions): the hot seat holds a [`Local`] and its seats' side calls
 //! it through [`Host`] alone, the S reads through `Local`'s own methods; the host keeps each
@@ -38,29 +39,35 @@
 //! before T1b). Since E24 M8 T4a the second host: a server's connection
 //! (`crate::remote::Remote`), the seats' side generic over both (`crate::hot_seat::Seats`).
 
+use std::cell::RefCell;
 use std::ffi::OsStr;
 use std::path::Path;
 use std::sync::Arc;
 
-use h3_battle_ai::{Decision as Choice, Leaving, Sight};
 use h3_battle_client::live::Question;
-use h3_contracts::{PlayerId, RetreatFacts};
+use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameSetup};
-use h3_kernel::{Rng, StreamId};
 use h3_map::RawMap;
-use h3_protocol::codec;
 use h3_protocol::map::game::manifest;
-use h3_protocol::record::MAX_LINE;
 use h3_protocol::session::game::{
-    Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
+    Clock, CommandBounds, GameEntry, GameOptions, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
     GameAnswer, GameCommand, GameManifest, GameQuery, GameReject, MapIdentity,
 };
-use h3_protocol::wire::{Command, ServerMessage, WireU64};
+use h3_protocol::wire::{ServerMessage, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
 
 use crate::play::Game;
+
+mod away;
+mod table;
+
+use away::Away;
+pub use away::{Job, Threads};
+#[cfg(test)]
+pub(crate) use table::tried;
+use table::{Party, Table};
 
 /// The original's turn durations by `turndur.txt`'s record, in minutes, 0 unlimited
 /// (`turn_duration_minutes` 0x641AE8, read in E16 M5 T15: `docs/epics/E16-timer-survey.md`).
@@ -214,13 +221,13 @@ pub trait Host {
     fn game(&self) -> u32;
 
     /// The host's own steps after a seat's call (H), their frames to `told`: in-process a
-    /// computer's attack on a human refused (`MCL-STUB-13`), the battle sides no human plays
-    /// played, the computers' turns ended (`MCL-STUB-5`). A server takes its own before it
-    /// answers: a connection's gives what came since.
+    /// the battle sides no human plays and the computers' turns, until a human is to move, or what
+    /// their thread told since (E24 L2, [`away`]). A server takes its own before it answers: a
+    /// connection's gives what came since.
     ///
     /// # Errors
-    /// A computer attacks a human; a battle side's commands are all refused or it still acts after
-    /// many; a computer may act but neither answer nor end its turn; a frame does not read.
+    /// A battle side's commands are all refused or it still acts after many; a computer may act but
+    /// neither answer nor end its turn; a frame does not read.
     fn settle(&mut self, told: &mut Vec<Told>) -> Result<(), String>;
 
     /// The host's clock reads `now`, in milliseconds (H; `GameSession::elapse`): a turn whose time
@@ -289,61 +296,36 @@ pub trait Host {
     ) -> Result<AutoPlayed, String>;
 }
 
-/// A player as the in-process host knows it: its colour, whether a human plays it (else the host
-/// ends its turns: `MCL-STUB-5`), and the commands it may give now as its last `GameTurn` listed
-/// them (none since a `GameEvents` else), read from the frames the host told.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Party {
-    colour: u8,
-    human: bool,
-    legal: Option<Vec<GameCommand>>,
-}
-
-/// What the in-process host keeps of a human's side in the player's open battle (E24 M8 T6c,
-/// design-m8 §8.39, *provisional*: the server's `session::game::auto`'s): the side's retreat facts
-/// (`GameState::battle_retreat_facts` at the host's first decision there: nothing they read
-/// changes during a battle; the default without a hero), whether a hidden battle may still ask
-/// Auto Combat's question (the original's +0x1402F; a shown battle's is its seat's), the question
-/// open. Dropped once the player has no battle ([`Local::settle`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Kept {
-    facts: RetreatFacts,
-    may_ask: bool,
-    open: Option<Question>,
-}
-
 /// The game hosted in-process (E24 M5 T3a; the host side since E24 M8 T1b): `h3-protocol`'s
-/// whole-game session holding every seat at once, the numbers of its own commands, the original's
-/// battle AI for the sides no human plays, the computers' turns ended, the clock read in.
+/// whole-game session holding every human's seat at once, the numbers of its own commands, the
+/// engine's computer player for the colours and the sides no human plays (E24 L2), the clock read in.
 pub struct Local<'r> {
-    session: GameSession<'r>,
+    /// The game and what the host keeps of it; none while the computers' thread has it.
+    table: Option<Box<Table<'r>>>,
+    /// The computers' thread at work.
+    away: Option<Away<'r>>,
+    /// What starts one (play's); none: the computers' turns are played in the call.
+    threads: Option<Threads<'r>>,
+    /// The queries asked while the table was away, answered once it is back ([`Host::answers`]).
+    asked: RefCell<Vec<(PlayerId, GameQuery)>>,
     rules: &'r GameRuleset,
-    /// Each player, by player.
-    players: Vec<Party>,
-    /// The host's last command's number (the in-process host's are only echoed; a battle seat's
-    /// commands keep the seat's own, E24 M5 T6a).
-    seq: u32,
-    /// The original's battle AI's stream for the unowned battle side (E24 M5 T6a, *provisional*):
-    /// the game's seed's `StreamId::AGENT`, apart from the engine's streams and the views' picks.
-    sides: Rng,
+    /// What the game is made of.
+    manifest: GameManifest,
     /// The map file as the game's replay names it (E24 M5 T7a, [`Local::replay`]): its name, its
     /// bytes' hash, the import's version.
     map: MapRef,
     /// The map file as read (E24 M8 T2b3b2: the host's; its pictures and since E24 M8 T3b its
     /// texts given to the session, `MCL-STUB-28` lifted; its edition the hero screen's).
     raw: RawMap,
-    /// What it keeps of each human's side in its open battle, by player (E24 M8 T6c, [`Kept`]).
-    kept: Vec<Option<Kept>>,
-    /// The tests' yes of the retreat test in a hidden battle while it may ask (E24 M8 T6c: a
-    /// game's sides rarely retreat; the M5 T6d tests' yes put in by hand alike).
-    #[cfg(test)]
-    pub(crate) yes: bool,
 }
+
+/// Why a read of the game waits: its table is on the computers' thread.
+const AWAY: &str = "the computers' turns run: the game is on their thread";
 
 impl std::fmt::Debug for Local<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Local")
-            .field("seq", &self.seq)
+            .field("away", &self.away.is_some())
             .finish_non_exhaustive()
     }
 }
@@ -356,7 +338,8 @@ impl<'r> Local<'r> {
     /// instead (`GameSession::restore`: the game built as `start` builds it, its commands re-run
     /// through the engine, each as its actor's, every player told the game afresh as it stood at
     /// each player's last turn's end and what the commands since told it, its record beginning
-    /// there: E24 L8, `GameSession::restored_told`). *Provisional* (E24 M5 T1a, an agent decision): a timed game's
+    /// there: E24 L8, `GameSession::restored_told`; its computers' memories its save's, E24 L2).
+    /// *Provisional* (E24 M5 T1a, an agent decision): a timed game's
     /// turn starts its whole time again at the load (the journal's elapsed time is not saved).
     ///
     /// # Errors
@@ -413,7 +396,8 @@ impl<'r> Local<'r> {
         let prepared = GameSession::prepare(rules, setup, seed, manifest, options, false)
             .map_err(|e| failed(&format_args!("the game does not start: {e}")))?
             .pictured(pictures)
-            .map_err(|e| failed(&format_args!("the map's pictures: {e}")))?;
+            .map_err(|e| failed(&format_args!("the map's pictures: {e}")))?
+            .unwatched(&table::unwatched(game.computers.by, &players));
         let session = if game.played.is_empty() {
             prepared.launch(&mut out)
         } else {
@@ -423,20 +407,53 @@ impl<'r> Local<'r> {
             (prepared.restored_told(&entries, &mut out))
                 .map_err(|e| failed(&format_args!("the loaded game does not restore: {e:?}")))?
         };
-        let mut local = Self {
-            session,
+        let mut table = Table::new((session, seed), rules, players, &game.computers);
+        table.tell(out, told)?;
+        Ok(Self {
+            manifest: table.session.manifest().clone(),
+            table: Some(Box::new(table)),
+            away: None,
+            threads: None,
+            asked: RefCell::new(Vec::new()),
             rules,
-            kept: vec![None; players.len()],
-            #[cfg(test)]
-            yes: false,
-            players,
-            seq: 0,
-            sides: Rng::for_stream(game.seed, StreamId::AGENT),
             map,
             raw,
+        })
+    }
+
+    /// The computers' turns on threads `threads` starts from now on (play's; without, each is
+    /// played in the call that begins it: a script's, a headless run's).
+    pub fn threaded(&mut self, threads: Threads<'r>) {
+        self.threads = Some(threads);
+    }
+
+    /// Whether the computers' thread has the game.
+    #[must_use]
+    pub const fn away(&self) -> bool {
+        self.away.is_some()
+    }
+
+    /// The table, had back from the computers' thread first if it is there ([`Away::back`]: they go on
+    /// at the next [`Host::settle`]); what they told to `told`.
+    ///
+    /// # Errors
+    /// The computers' run's.
+    pub fn here(&mut self, told: &mut Vec<Told>) -> Result<(), String> {
+        let Some(away) = self.away.take() else {
+            return Ok(());
         };
-        local.tell(out, told)?;
-        Ok(local)
+        let (table, ran) = away.back(told)?;
+        self.table = Some(table);
+        ran
+    }
+
+    /// The table, here ([`Local::here`]).
+    ///
+    /// # Errors
+    /// [`Local::here`]'s; it was lost with its thread.
+    fn table(&mut self, told: &mut Vec<Told>) -> Result<&mut Table<'r>, String> {
+        self.here(told)?;
+        self.table.as_deref_mut().ok_or_else(|| AWAY.to_owned())
     }
 
     /// The map file the host began the game on, as read (E24 M8 T2b3b2: the host's own; since E24
@@ -450,7 +467,9 @@ impl<'r> Local<'r> {
     /// T1a, [`crate::play::drawn`]): the restart's, and a save's table from play (E27 M5 T4).
     #[must_use]
     pub fn drawn(&self, game: &Game) -> Vec<crate::play::DrawnStart> {
-        crate::play::drawn(&game.setup, self.session.state())
+        (self.table.as_ref()).map_or_else(Vec::new, |table| {
+            crate::play::drawn(&game.setup, table.session.state())
+        })
     }
 
     /// The setup to begin `game` (the game this host started) again from (S, H: E27 M5 T1a;
@@ -464,21 +483,24 @@ impl<'r> Local<'r> {
     /// The game so far, as a save from play keeps it (S, H: E27 M5 T1b, for M5 T4's Save;
     /// decision 82): `game` (the game this host started) with [`Game::played`] every command the
     /// session accepted with its actor (a loaded game's re-run ones first), so that a load of it
-    /// plays on from here.
+    /// plays on from here, its computers with their memories as they stand (E24 L2).
     ///
     /// # Errors
-    /// The session keeps no commands (a game of connections; never this host's).
+    /// The session keeps no commands (a game of connections; never this host's); the computers'
+    /// thread has it ([`Local::here`] first).
     pub fn saved(&self, game: &Game) -> Result<Game, String> {
+        let table = self.table.as_ref().ok_or(AWAY)?;
         let played =
-            (self.session.journal().commands.clone()).ok_or("the session keeps no commands")?;
+            (table.session.journal().commands.clone()).ok_or("the session keeps no commands")?;
         Ok(Game {
             played,
+            computers: table.computers(),
             ..game.clone()
         })
     }
 
     /// The game so far as an adventure replay (H: E24 M5 T7a, design §5.38): the session's
-    /// journal, every command it accepted with its actor (the humans', the computers' End Turns,
+    /// journal, every command it accepted with its actor (the humans', the computers',
     /// the unowned battle side's and the clock's system commands), over the map file, the seed,
     /// the difficulty and the players' choices `game` began with (the game this host started),
     /// its day and state hash now. `h3 adventure verify` checks it
@@ -486,14 +508,16 @@ impl<'r> Local<'r> {
     /// player's record from it.
     ///
     /// # Errors
-    /// The session keeps no commands (a game of connections; never this host's).
+    /// The session keeps no commands (a game of connections; never this host's); the computers'
+    /// thread has it ([`Local::here`] first).
     pub fn replay(&self, game: &Game) -> Result<Replay, String> {
-        let journal = self.session.journal();
+        let session = &self.table.as_ref().ok_or(AWAY)?.session;
+        let journal = session.journal();
         let commands = journal
             .commands
             .clone()
             .ok_or("the session keeps no commands")?;
-        let state = self.session.state();
+        let state = session.state();
         Ok(Replay {
             header: ReplayHeader::current(self.rules),
             map: self.map.clone(),
@@ -509,12 +533,19 @@ impl<'r> Local<'r> {
             final_hash: state.state_hash(),
         })
     }
+    /// The game as it stands, for Save ([`crate::dialogs::Standing`]).
+    ///
+    /// # Errors
+    /// [`Local::replay`]'s.
+    pub fn standing(&self, game: &Game) -> Result<crate::dialogs::Standing, String> {
+        let state = self.table.as_ref().ok_or(AWAY)?.session.state().clone();
+        Ok(crate::dialogs::Standing {
+            replay: self.replay(game)?,
+            state,
+        })
+    }
 
-    /// `player`'s first open decision answered with the engine's default (S for a human: E24 M5
-    /// T8, F1, R1-2, another human's level-up held in the viewer's turn; H for a computer:
-    /// `h3_game::default_answer`, the hosting layer's answer for a player who gives none; for a
-    /// level-up the offer the original's choice takes) as its command numbered by the host, its
-    /// frames to `told`; whether it had one. Nothing after it ([`Host::settle`]'s).
+    /// `player`'s first open decision answered with the engine's default ([`Table::answer_default`]).
     ///
     /// # Errors
     /// The game rejects it; a frame does not read.
@@ -523,397 +554,49 @@ impl<'r> Local<'r> {
         player: PlayerId,
         told: &mut Vec<Told>,
     ) -> Result<bool, String> {
-        let state = self.session.state();
-        let Some(answer) = h3_game::default_answer(state, self.rules, player) else {
-            return Ok(false);
-        };
-        let answer = h3_game::GameCommand::Answer(answer);
-        self.command(player, h3_protocol::map::game::command(&answer), told)?;
-        Ok(true)
+        self.table(told)?.answer_default(player, told)
     }
 
-    /// `player`'s `command`, numbered by the host, played; its frames to `told`.
-    ///
-    /// # Errors
-    /// The game's rejection; a frame does not read.
-    fn command(
-        &mut self,
-        player: PlayerId,
-        command: GameCommand,
-        told: &mut Vec<Told>,
-    ) -> Result<(), String> {
-        let played = self.play(player, None, command, told)?;
-        played.map_err(|code| {
-            let colour = self.players[player.index()].colour;
-            format!("colour {colour}: the game rejects its command: {code:?}")
-        })
+    /// The table (the tests' measure of the seats' views and their hand in it).
+    #[cfg(test)]
+    pub(crate) fn state(&self) -> &h3_game::GameState {
+        self.table.as_ref().unwrap().state()
     }
 
-    /// A battle open whose attacker is a computer colour's and whose defender is a human's (the
-    /// defended battle: no view of the human's runs in the computer's turn) refused. Two humans'
-    /// battle is played (E24 M5 T6c: one seat over both sides, `HotSeat::battle`), and since
-    /// E24 M5 T8 (F1, R1-3) a human's attack on a computer's hero, town or garrison (the
-    /// computer's side played by the host, [`Local::sides`]).
-    ///
-    /// # Errors
-    /// Such a battle is open.
-    fn duels(&self) -> Result<(), String> {
-        let state = self.session.state();
-        for (index, party) in self.players.iter().enumerate() {
-            let player = PlayerId::new(u8::try_from(index).unwrap_or(u8::MAX));
-            if party.human {
-                continue;
-            }
-            let Some(battle) = state.battle(player) else {
-                continue;
-            };
-            let party = |p: PlayerId| self.players.get(p.index());
-            let human = |p: PlayerId| party(p).is_some_and(|s| s.human);
-            if let [Some(attacker), Some(defender)] = battle.owners()
-                && !human(attacker)
-                && human(defender)
-            {
-                // stub: MCL-STUB-13 (a computer's attack on a human, MCL-STUB-5's)
-                let colour = |p: PlayerId| party(p).map_or(p.raw(), |s| s.colour);
-                return Err(format!(
-                    "colour {} attacks colour {}: a computer's attack on a human is not played \
-                     yet (MCL-STUB-13, MCL-STUB-5)",
-                    colour(attacker),
-                    colour(defender)
-                ));
-            }
-        }
-        Ok(())
+    /// The tests' yes of a hidden battle's retreat test ([`Table::yes`]).
+    #[cfg(test)]
+    pub(crate) fn says_yes(&mut self) {
+        self.table.as_mut().unwrap().yes = true;
     }
 
-    /// The battle sides no human plays, while one is to act: the unowned side's (E24 M5 T6a: a
-    /// monster's, guards', a neutral's), each the system actor's command (`GameSession::system`),
-    /// and a computer colour's (E24 M5 T8, F1, R1-3: a human's attack on it), each its player's
-    /// command with the host's number; each chosen by the original's battle AI seeing
-    /// everything (`h3_battle_ai::choose`, as `h3_sim::computer`'s system actor) from the host's
-    /// stream, a choice the engine refuses replaced by the first of the side's legal commands it
-    /// takes (as the session's own system steps; since E24 M5 T9b a computer colour's in
-    /// [`tried`]'s order, Auto Combat's: never a retreat or a surrender it did not choose), its
-    /// frames to `told`.
-    ///
-    /// # Errors
-    /// The engine takes none of the side's commands; a side still acts after [`SIDE_STEPS`]; a
-    /// frame does not read.
-    fn sides(&mut self, told: &mut Vec<Told>) -> Result<(), String> {
-        for _ in 0..SIDE_STEPS {
-            let state = self.session.state();
-            let unowned = state
-                .unowned_battle()
-                .and_then(|b| Some((b, b.state().side_to_act()?, None)));
-            let computer = || {
-                let mut computers = self.players.iter().zip(0_u8..).filter(|(p, _)| !p.human);
-                computers.find_map(|(_, index)| {
-                    let player = PlayerId::new(index);
-                    let battle = state.battle(player)?;
-                    let side = battle.side_of(player)?;
-                    let acts = battle.owner_to_act() == Some(player);
-                    acts.then_some((battle, side, Some(player)))
-                })
-            };
-            let Some((battle, side, owner)) = unowned.or_else(computer) else {
-                return Ok(());
-            };
-            let choice =
-                h3_battle_ai::choose(battle.state(), self.rules.battle(), side, &mut self.sides);
-            let played = match owner {
-                None => {
-                    let choice =
-                        h3_protocol::map::game::command(&h3_game::GameCommand::Battle(choice));
-                    let mut candidates =
-                        core::iter::once(choice).chain(self.session.system_legal());
-                    let mut out = Vec::new();
-                    let played =
-                        candidates.any(|command| self.session.system(command, &mut out).is_ok());
-                    self.tell(out, told)?;
-                    played
-                }
-                Some(player) => {
-                    self.side_played(player, h3_protocol::map::command(choice), told)?
-                }
-            };
-            if !played {
-                return Err("a battle side's commands are all refused".into());
-            }
-        }
-        Err(format!(
-            "a battle side still acts after {SIDE_STEPS} commands"
-        ))
-    }
-
-    /// A computer colour `player`'s battle `choice` played as its command with the host's next
-    /// number, its frames to `told`; one the engine refuses replaced as [`tried`] orders them
-    /// (E24 M5 T9b, design §5.42: Defend first, never a retreat or a surrender it did not
-    /// choose); whether one was taken.
-    ///
-    /// # Errors
-    /// A frame does not read.
+    /// [`Table::side_played`], for the tests.
+    #[cfg(test)]
     pub(crate) fn side_played(
         &mut self,
         player: PlayerId,
-        choice: Command,
+        choice: h3_protocol::wire::Command,
         told: &mut Vec<Told>,
     ) -> Result<bool, String> {
-        let legal = self.players[player.index()]
-            .legal
-            .clone()
-            .unwrap_or_default();
-        self.seq += 1;
-        let seq = self.seq;
-        let mut out = Vec::new();
-        let played = tried(choice, &legal).into_iter().any(|command| {
-            let command = GameCommand::Battle { command };
-            self.session.play(player, seq, command, &mut out).is_ok()
-        });
-        self.tell(out, told)?;
-        Ok(played)
+        self.table(told)?.side_played(player, choice, told)
     }
 
-    /// Each computer that may act has its turn ended (`MCL-STUB-5`), until none may: an open
-    /// decision of its answered first with the engine's default (E24 M5 T8, F1, R1-3: its hero's
-    /// level-up after a human's attack it won, in the human's turn); one in a battle skipped (its
-    /// side the host's, [`Local::sides`]).
-    ///
-    /// # Errors
-    /// A computer may act but neither answer nor end its turn; the game rejects it; a frame does
-    /// not read.
-    fn computers(&mut self, told: &mut Vec<Told>) -> Result<(), String> {
-        // Each End Turn passes the turn on, each answer closes a decision: within these a human's
-        // turn runs again.
-        for _ in 0..SIDE_STEPS {
-            // stub: MCL-STUB-5 (a computer colour's turn ended at once: E31's increment 2)
-            let state = self.session.state();
-            let Some((party, player)) = (self.players.iter().zip(0_u8..))
-                .map(|(party, index)| (party, PlayerId::new(index)))
-                .find(|(p, player)| {
-                    !p.human && p.legal.is_some() && state.battle(*player).is_none()
-                })
-            else {
-                return Ok(());
-            };
-            let colour = party.colour;
-            let end = GameCommand::EndTurn {};
-            if party.legal.as_ref().is_some_and(|l| l.contains(&end)) {
-                self.command(player, end, told)?;
-            } else if !self.answer_default(player, told)? {
-                return Err(format!(
-                    "colour {colour}: a computer that may act but neither answer nor end its turn \
-                     (MCL-STUB-5)"
-                ));
-            }
-        }
-        Err("the computers' turns do not end".into())
-    }
-
-    /// Auto Combat's choice for `player`'s side, a human's, at its turn (E24 M5 T6d, design §5.36;
-    /// as `h3_battle_client::live::Live` decides for a battle fought there, E17 design §12.18,
-    /// §12.19): the original's computer's decision as of a human's side
-    /// (`h3_battle_ai::Decision::human`), with the side's retreat facts (E24 M8 T6c, design-m8
-    /// §8.39: [`Kept`]), seeing the whole battle as the unowned side's does (`Sight::AllSeeing`),
-    /// from the host's stream: with `cast` its hero's cast first (none: the hero cast this round,
-    /// cannot or decides not to); then the retreat test, whose yes asks the human Auto Combat's
-    /// question while the battle `may_ask` (once a battle); else the stack's action. None without
-    /// the player's battle.
-    fn auto_choice(
-        &mut self,
-        player: PlayerId,
-        cast: bool,
-        may_ask: bool,
-    ) -> Option<Result<Command, Question>> {
-        let facts = self.kept(player)?.facts;
-        let state = self.session.state();
-        let battle = state.battle(player)?;
-        let side = battle.side_of(player)?;
-        let decision = Choice::new(
-            battle.state(),
-            self.rules.battle(),
-            side,
-            Sight::AllSeeing,
-            &self.sides,
-        )?
-        .human()
-        .facts(facts);
-        if cast && let Some(command) = decision.hero_cast(&mut self.sides) {
-            return Some(Ok(h3_protocol::map::command(command)));
-        }
-        if decision.retreat_test(&mut self.sides) && may_ask {
-            return Some(Err(Question::Retreat));
-        }
-        Some(Ok(h3_protocol::map::command(
-            decision.action(&mut self.sides),
-        )))
-    }
-
-    /// The human `player`'s answer `ok` to `asked`, the question or offer asked last (E24 M5 T6d;
-    /// as `Live::answer`, 0x477F56 to 0x47828E): the question's Cancel gives the stack's action
-    /// (the decision made again, with the side's retreat facts; the seat clears its `may_ask`); its
-    /// OK the computer's leaving (`Decision::leaving`): the Retreat, or the offer, asked in turn;
-    /// the offer's OK the Surrender, its Cancel the Retreat. None without the player's battle.
-    fn answered(
-        &mut self,
-        player: PlayerId,
-        asked: Question,
-        ok: bool,
-    ) -> Option<Result<Command, Question>> {
-        match (asked, ok) {
-            (Question::Offer { .. }, true) => return Some(Ok(Command::Surrender {})),
-            (Question::Offer { .. }, false) => return Some(Ok(Command::Retreat {})),
-            (Question::Retreat, _) => {}
-        }
-        let facts = self.kept(player)?.facts;
-        let state = self.session.state();
-        let battle = state.battle(player)?;
-        let side = battle.side_of(player)?;
-        let decision = Choice::new(
-            battle.state(),
-            self.rules.battle(),
-            side,
-            Sight::AllSeeing,
-            &self.sides,
-        )?
-        .human()
-        .facts(facts);
-        if !ok {
-            return Some(Ok(h3_protocol::map::command(
-                decision.action(&mut self.sides),
-            )));
-        }
-        Some(match decision.leaving() {
-            Leaving::Retreat => Ok(Command::Retreat {}),
-            Leaving::Offer { price } => Err(Question::Offer { price }),
-        })
-    }
-
-    /// What the host keeps of `player`'s side in its open battle ([`Kept`]), made at the first
-    /// call there: its retreat facts then (`GameState::battle_retreat_facts`, the default without
-    /// a hero on the side). None without the player's battle.
-    fn kept(&mut self, player: PlayerId) -> Option<&mut Kept> {
-        let state = self.session.state();
-        state.battle(player)?;
-        let slot = self.kept.get_mut(player.index())?;
-        Some(slot.get_or_insert_with(|| Kept {
-            facts: (state.battle_retreat_facts(self.rules, player)).unwrap_or_default(),
-            may_ask: true,
-            open: None,
-        }))
-    }
-
-    /// A hidden battle's human sides played by the host (E24 M8 T6c, design-m8 §8.39; Quick
-    /// Combat, GAM-BAT-017: the original's computer plays every stack of a hidden battle,
-    /// `stack_automatic` 0x474BF0), after the other sides' ([`Local::sides`]): each human's side to
-    /// act with no question open decided as Auto Combat's turn with the hero's cast asked
-    /// (0x422E5E) and the battle's `may_ask` ([`Local::auto_choice`]), played as the player's
-    /// command with the host's next number ([`Local::auto_played`]); a question opens and is told
-    /// ([`Told::Asked`]), the battle waiting for its answer. Whether a side was played (none: no
-    /// such side is to act, or one asked).
-    ///
-    /// # Errors
-    /// The engine takes none of the player's battle commands; a frame does not read.
-    fn hidden(&mut self, told: &mut Vec<Told>) -> Result<bool, String> {
-        let state = self.session.state();
-        let found = (self.players.iter().zip(0_u8..)).find_map(|(party, index)| {
-            let player = PlayerId::new(index);
-            let battle = state.battle(player)?;
-            let acts = party.human
-                && battle.state().is_hidden()
-                && battle.owner_to_act() == Some(player)
-                && !(self.kept.get(player.index()))
-                    .is_some_and(|k| k.is_some_and(|k| k.open.is_some()));
-            acts.then_some(player)
-        });
-        let Some(player) = found else {
-            return Ok(false);
-        };
-        let may_ask = self.kept(player).is_none_or(|k| k.may_ask);
-        let choice = self.auto_choice(player, true, may_ask);
-        #[cfg(test)]
-        let choice = match choice {
-            Some(Ok(_)) if self.yes && may_ask => Some(Err(Question::Retreat)),
-            choice => choice,
-        };
-        match choice {
-            Some(Ok(command)) => {
-                self.seq += 1;
-                let seq = self.seq;
-                self.auto_played(player, seq, command, told)?;
-                Ok(true)
-            }
-            Some(Err(question)) => {
-                if let Some(kept) = self.kept(player) {
-                    kept.open = Some(question);
-                }
-                told.push(Told::Asked { player, question });
-                Ok(false)
-            }
-            None => Ok(false),
-        }
-    }
-
-    /// Auto Combat's `command` played as `player`'s with the number `seq` (E24 M5 T6d), its frames
-    /// to `told`; one the engine refuses replaced as [`tried`] orders them (never a turn left
-    /// waiting on a refusal, never a leaving the human did not answer for). The engine's refusals,
-    /// in order.
-    ///
-    /// # Errors
-    /// The engine takes none of the player's battle commands; a frame does not read.
+    /// [`Table::auto_played`], for the tests.
+    #[cfg(test)]
     pub(crate) fn auto_played(
         &mut self,
         player: PlayerId,
         seq: u32,
-        command: Command,
+        command: h3_protocol::wire::Command,
         told: &mut Vec<Told>,
     ) -> Result<Vec<GameReject>, String> {
-        let legal = self.players[player.index()]
-            .legal
-            .clone()
-            .unwrap_or_default();
-        let mut refused = Vec::new();
-        for command in tried(command, &legal) {
-            let command = GameCommand::Battle { command };
-            match self.play(player, Some(seq), command, told)? {
-                Ok(()) => return Ok(refused),
-                Err(code) => refused.push(code),
-            }
-        }
-        Err("Auto Combat's commands are all refused".into())
-    }
-
-    /// The session's frames `out` read, in order, to `told`, each player's legal commands kept.
-    ///
-    /// # Errors
-    /// A frame does not read; it is not a player of the game's.
-    fn tell(&mut self, out: Vec<GameOutbound>, told: &mut Vec<Told>) -> Result<(), String> {
-        for GameOutbound { to, frame } in out {
-            let message = codec::decode_server(frame.as_bytes(), MAX_LINE)
-                .map_err(|e| format!("player {}: a frame does not read: {e:?}", to.index()))?;
-            let party = self.players.get_mut(to.index());
-            let party =
-                party.ok_or_else(|| format!("a frame for player {}, no seat", to.index()))?;
-            match &message {
-                ServerMessage::GameEvents { .. } => party.legal = None,
-                ServerMessage::GameTurn { legal, .. } => party.legal = Some(legal.clone()),
-                _ => {}
-            }
-            told.push(Told::Frame(to, message));
-        }
-        Ok(())
-    }
-
-    /// The game's state (the tests' measure of the seats' views).
-    #[cfg(test)]
-    pub(crate) fn state(&self) -> &h3_game::GameState {
-        self.session.state()
+        self.table(told)?.auto_played(player, seq, command, told)
     }
 
     /// `player`'s record as the session keeps it (`GameSession::record`: the tests' measure of
     /// the seat's record from its frames).
     #[cfg(test)]
     pub(crate) fn session_record(&self, player: PlayerId) -> Option<String> {
-        self.session.record(player)
+        self.table.as_ref()?.session.record(player)
     }
 }
 
@@ -925,23 +608,38 @@ impl Host for Local<'_> {
         command: GameCommand,
         told: &mut Vec<Told>,
     ) -> Result<Result<(), GameReject>, String> {
-        let seq = seq.unwrap_or_else(|| {
-            self.seq += 1;
-            self.seq
-        });
-        let mut out = Vec::new();
-        let played = self.session.play(player, seq, command, &mut out);
-        // A rejection is told to the player too.
-        self.tell(out, told)?;
-        Ok(played)
+        self.table(told)?.play(player, seq, command, told)
     }
 
     fn query(&self, player: PlayerId, query: GameQuery) -> Option<GameAnswer> {
-        self.session.query(player, query).ok()
+        self.table.as_ref()?.session.query(player, query).ok()
+    }
+
+    // Asked while the computers think (E24 L2): answered once the game is back.
+    fn send(
+        &self,
+        player: PlayerId,
+        query: GameQuery,
+    ) -> Result<Option<Option<GameAnswer>>, String> {
+        if self.away.is_some() {
+            self.asked.borrow_mut().push((player, query));
+            return Ok(None);
+        }
+        Ok(Some(self.query(player, query)))
+    }
+
+    fn answers(&self) -> Vec<(GameQuery, Option<GameAnswer>)> {
+        if self.away.is_some() {
+            return Vec::new();
+        }
+        let asked = self.asked.take();
+        (asked.into_iter())
+            .map(|(player, query)| (query.clone(), self.query(player, query)))
+            .collect()
     }
 
     fn manifest(&self) -> &GameManifest {
-        self.session.manifest()
+        &self.manifest
     }
 
     fn game(&self) -> u32 {
@@ -949,38 +647,36 @@ impl Host for Local<'_> {
     }
 
     fn settle(&mut self, told: &mut Vec<Told>) -> Result<(), String> {
-        self.duels()?;
-        // A hidden battle's human sides after the others' (E24 M8 T6c): each of its commands may
-        // give the other side its turn again.
-        self.sides(told)?;
-        let mut played = 0;
-        while self.hidden(told)? {
-            self.sides(told)?;
-            played += 1;
-            if played > SIDE_STEPS {
-                return Err(format!(
-                    "a hidden battle's human side still acts after {SIDE_STEPS} commands"
-                ));
-            }
+        if let Some(away) = &self.away {
+            let Some((table, ran)) = away.take(told)? else {
+                return Ok(());
+            };
+            (self.table, self.away) = (Some(table), None);
+            ran?;
         }
-        // What it kept of a battle over (E24 M8 T6c, [`Kept`]).
-        let state = self.session.state();
-        for (index, kept) in (0_u8..).zip(&mut self.kept) {
-            if state.battle(PlayerId::new(index)).is_none() {
-                *kept = None;
-            }
+        let threaded = self.threads.is_some();
+        let table = self.table.as_mut().ok_or(AWAY)?;
+        table.run(&|table| threaded && table.thinks(), &mut |more| {
+            told.extend(more);
+        })?;
+        if let Some(threads) = &self.threads
+            && let Some(table) = self.table.take_if(|table| table.thinks())
+        {
+            self.away = Some(Away::send(table, threads));
         }
-        self.computers(told)
+        Ok(())
     }
 
     fn elapse(&mut self, now: u64, told: &mut Vec<Told>) -> Result<(), String> {
-        let mut out = Vec::new();
-        self.session.elapse(now, &mut out);
-        self.tell(out, told)
+        // No clock runs in a computer's turn (play holds it: `crate::play`).
+        match &mut self.table {
+            Some(table) => table.elapse(now, told),
+            None => Ok(()),
+        }
     }
 
     fn deadline(&self) -> Option<u64> {
-        self.session.deadline()
+        self.table.as_ref()?.session.deadline()
     }
 
     fn seat_number(&self, seq: u32) -> u32 {
@@ -1002,56 +698,6 @@ impl Host for Local<'_> {
         auto: Auto,
         told: &mut Vec<Told>,
     ) -> Result<AutoPlayed, String> {
-        let choice = match auto {
-            Auto::Turn { cast, may_ask } => self.auto_choice(player, cast, may_ask),
-            Auto::Answer { asked, ok } => {
-                // The question answered: none open; its Cancel asks no more in a hidden battle
-                // (a shown battle's seat keeps its own, E24 M5 T6d).
-                if let Some(kept) = self.kept(player) {
-                    kept.open = None;
-                    kept.may_ask &= ok || asked != Question::Retreat;
-                }
-                self.answered(player, asked, ok)
-            }
-        };
-        match choice {
-            None => Ok(AutoPlayed::Nothing),
-            Some(Err(question)) => {
-                if let Some(kept) = self.kept(player) {
-                    kept.open = Some(question);
-                }
-                Ok(AutoPlayed::Asked(question))
-            }
-            Some(Ok(command)) => {
-                let seq = seq.unwrap_or_else(|| {
-                    self.seq += 1;
-                    self.seq
-                });
-                self.auto_played(player, seq, command, told)
-                    .map(AutoPlayed::Played)
-            }
-        }
+        self.table(told)?.auto(player, seq, auto, told)
     }
-}
-
-/// The commands Auto Combat tries in turn for its `choice` (E24 M5 T9b, design §5.42): the
-/// choice; refused, Defend (the user's review, 2026-12-02: the original's Auto Combat has no
-/// refused choice, and its place is never taken by a Retreat or a Surrender the human did not
-/// answer for); then, *provisional* (none expected: the choices are checked), the player's other
-/// legal battle commands but those two, in the engine's order, so that no turn waits on a
-/// refusal. A computer colour's side in a human's battle the same ([`Local::sides`]: its
-/// battle AI's choice, which may itself be a retreat or a surrender).
-pub(crate) fn tried(choice: Command, legal: &[GameCommand]) -> Vec<Command> {
-    let defend = Command::Defend {};
-    let mut tried = vec![choice];
-    for command in core::iter::once(defend).chain(legal.iter().filter_map(|c| match c {
-        GameCommand::Battle { command } => Some(*command),
-        _ => None,
-    })) {
-        let leaving = matches!(command, Command::Retreat {} | Command::Surrender {});
-        if !leaving && !tried.contains(&command) {
-            tried.push(command);
-        }
-    }
-    tried
 }

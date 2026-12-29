@@ -208,6 +208,14 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       from the window's corner, an item's name, `row:<i>` and the like). Open: the screen
       compared inside the boxes, the rows' states too; closed: the hero's army and the treasury
       after. `--record` and `--drawn` as recruit's. <dir> defaults to clients/out/hill-fort.
+  h3map.py overview [--only <id>] [--out <dir>] [--record] [--drawn]
+      the Kingdom Overview (E24 L10; clients/map/overview/set.toml; h3overview.py; the runbook's
+      "The Kingdom Overview"): each run's situation staged, the window opened by the panel's
+      button or its key, the clock frozen, then the run's steps (`h3-map-view overview`'s inputs,
+      an item by its name, `<row>:<name>[:<k>]` a shown row's), each `shot:<name>` compared whole
+      (the cursor's square masked); once closed, where it left to. `--record` writes the digests
+      of the shots found the same (drawn.txt); `--drawn` compares ours alone with them, without
+      Wine. <dir> defaults to clients/out/overview.
   h3map.py start [--only <id>] [--out <dir>] [--record] [--drawn]
       every recording of clients/map/start/set.toml (or one; E24 M6 T9, h3start.py; the
       runbook's "The start's combination"): a new game begun with Red's bonus an artifact that
@@ -312,6 +320,7 @@ import h3adv
 import h3cap
 import h3drive
 import h3hillfort
+import h3overview
 import h3lod
 import h3mem
 
@@ -1028,7 +1037,8 @@ def stage(situation_path, out, seed=None, sound=False, sequence=False, hot_seat=
                 mem.write_fields(*visit["at"], fields)
             if set(visit) - {"at", *fields}:
                 mem.write_visit(mem.current_player(), *visit["at"], visit.get("known", False),
-                                visit.get("visited"), visit.get("hero"), visit.get("guards"))
+                                visit.get("visited"), visit.get("hero"), visit.get("guards"),
+                                visit.get("resource"))
         if "status" in sit:
             ask_status(mem, sit["status"], max(mem.map_due()) + STATUS_LONG)
             h3adv.wait_for(lambda: mem.status_shown() == sit["status"],
@@ -1168,11 +1178,13 @@ def look_over_view(game, mem, sit, points):
     column and row forgotten (the manager's +0xEC and +0xF0 -1, as after a walk), so that a
     sequence's first move over the view looks at its tile. With `points` the clock is left
     stepped (its `step 0`), else as it was."""
-    before = status_bar_text(mem)
     vx, vy, vz = sit["view"]
     reach = {}
     for x, y in points:
         tile = (vx + x // 32, vy + y // 32)
+        # Past the map's edge (E24 L3: a popup's press there) no tile is looked at.
+        if not all(0 <= v < sit["size"] for v in tile):
+            continue
         game.move(x, y)
         h3adv.wait_for(lambda: mem.mouse_tile()[:2] == tile,
                        lambda: f"the mouse over the view's tile {tile}")
@@ -1182,18 +1194,19 @@ def look_over_view(game, mem, sit, points):
             reach[tile] = cost
     mem.reach = reach
     # Each looked at before the next (E24 M6 T9: a busy machine lost the second): the bar names
-    # another item than before the move. The parking's own hint is `before`'s but where the stage
-    # ended before the game looked at it (the minimap's hint standing): then the parking's now,
-    # which the live part takes.
-    seen = {status_bar_text(mem)} - {before}
+    # another item than right before the move. It may name the point's already: the minimap's hint
+    # still standing where the stage ended before the game looked at the parking, or the parking's
+    # come late, at the first point's (E24 L1: either order was met); so three seconds with no
+    # other hint are an answer too.
     for point in ((690, 212), h3adv.PARK):
+        shown = status_bar_text(mem)
         game.move(*point)
         if points:
             game.clock("step 0", settle_reads=500)
-        h3adv.wait_for(lambda: status_bar_text(mem) not in seen,
-                       lambda: f"the status bar's hint at {point} ({before!r} before, now "
-                               f"{status_bar_text(mem)!r})", 10)
-        seen |= {status_bar_text(mem)} - {before}
+        try:
+            h3adv.wait_for(lambda: status_bar_text(mem) != shown, "another hint", 3)
+        except TimeoutError:
+            pass
     manager = mem.u32(h3mem.ADVENTURE_MANAGER_POINTER)
     mem.write_u32(manager + 0xEC, 0xFFFFFFFF)
     mem.write_u32(manager + 0xF0, 0xFFFFFFFF)
@@ -1651,7 +1664,53 @@ def found_toml(found, t, own=()):
 POPUP_ANSWERS = {"246": 0, "247": 1, "244": 2, "245": 3}
 
 
-def popup_toml(mem, popup, t):
+def quick_view_toml(mem, popup, index):
+    """A town's or a map garrison's popup (E24 L3, design-last §9.31) as `popup_toml` writes it, of
+    the game's town or garrison `index`: a `town`'s `window` (`status_toml`'s keys; below the level 3
+    no silo and no income), its `picture`'s frame, its `level` and the colour of its background (its
+    owner's, a neutral town's the viewer's); a `garrison`'s `army` packed and its `level`."""
+    if popup["of"] == "garrison":
+        army = [s for s in mem.garrisons()[index]["army"] if s[0] >= 0]
+        return f"garrison = {{ army = {army}, level = {popup['level']} }}\n"
+    town = mem.town_record(index)
+    names = ids_from("TownName.txt", 0)
+    name = mem.c_string(mem.u32(town["at"] + h3mem.TOWN_NAME), 64)
+    if name in OWN_TOWN_NAMES:
+        name = json.dumps(name)
+    elif name in names:
+        name = names.index(name)
+    else:
+        raise RuntimeError("a town's name is not in TownName.txt")
+    hero = town["garrison_hero"]
+    army = [list(s) for s in (mem.hero(hero)["slots"] if hero >= 0 else town["army"])]
+    whole = popup["level"] == 3
+    income = next((int(text) for i, text in zip(popup["ids"], popup["labels"])
+                   if i == h3mem.STATUS_INCOME), 0) if whole else 0
+    owner = town["owner"] if town["owner"] >= 0 else mem.shown_player()
+    return (f"town = {{ window = {{ kind = 4, name = {name}, buildings = {town['built']}, "
+            f"garrison = {int(hero >= 0)}, army = {army}, "
+            f"silo = {popup['silo'] if whole else []}, income = {income} }}, "
+            f"picture = {popup['picture']}, level = {popup['level']}, owner = {owner} }}\n")
+
+
+def held_text_toml(text, level, picture=None):
+    """A right press's text (style 4, E24 L3) as `popup_toml` writes it: `text`, whether GENRLTXT
+    331 (the ground can be dug) stands in it; over a level-up's dialog (`level`) the offer it
+    describes, `skill = [skill, level]`, SSTRAITS.TXT's row and column; over a message box the
+    `picture` it tells of, its type and subtype."""
+    if picture is not None:
+        return f"picture = [{picture[0]}, {picture[1]}]\n"
+    if level:
+        for row, fields in enumerate(h3lod.table("SSTRAITS.TXT")):
+            for column in (1, 2, 3):
+                if len(fields) > column and fields[column] == text:
+                    return f"skill = [{row - 2}, {column}]\n"
+        raise RuntimeError("a level-up's description is no secondary skill's")
+    dug = h3lod.table("GENRLTXT.TXT")[331][0] in text
+    return f"text = {{ diggable = {'true' if dug else 'false'} }}\n"
+
+
+def popup_toml(mem, popup, t, pointer=None):
     """A popup a right press on the map holds (E24 M6 T9, design-m6 §6.58), a `[[popup]]` table of the
     live part: its millisecond, the view's `cell` under the mouse and what it was built of, as memory
     holds it: a `monster`'s creature and count (its tile's word) and, under the selected hero's
@@ -1663,7 +1722,22 @@ def popup_toml(mem, popup, t):
     column, row = popup["cell"]
     (x, y), level = mem.view(), mem.view_level()
     out = f"\n[[popup]]\nat = {t}\ncell = [{column}, {row}]\n"
-    found = mem.tile_word(x + column, y + row, level)
+    if pointer is not None:
+        out += f"point = [{pointer[0]}, {pointer[1]}]\n"
+    if popup["of"] == "text":
+        return out + held_text_toml(popup["texts"][0], popup["level"], popup["picture"])
+    # Over a list's row (E24 L3) the row's hero or town, else the pressed tile's.
+    listed = None if pointer is None or pointer[0] < 608 else (pointer[1] - 212) // 32
+    tops = [0, 0] if listed is None else mem.kingdom(mem.shown_player())["tops"]
+    if popup["of"] in ("town", "garrison"):
+        index = (mem.town_list(mem.shown_player())[tops[1] + listed]
+                 if listed is not None else mem.tile_word(x + column, y + row, level)["word"])
+        return out + quick_view_toml(mem, popup, index)
+    if listed is not None:
+        heroes = mem.hero_list(mem.shown_player())
+        found = {"hero": heroes[tops[0] + listed]}
+    else:
+        found = mem.tile_word(x + column, y + row, level)
     if popup["of"] == "monster":
         out += f"monster = [{found['subclass']}, {found['word'] & 0xFFF}]\n"
         if len(popup["texts"]) > 1:
@@ -1746,6 +1820,42 @@ def gate_towns(mem, towns):
             name = names.index(name)
         listed.append([*mem.town(index)["place"], name])
     return listed
+
+
+def leapt(was, now):
+    """Whether the selected hero stands elsewhere at once: `was` and `now` its index and tile a
+    millisecond apart (`Mem.selected`), more than a step away or on the other level (E24 L1)."""
+    (index, here), (after, there) = was, now
+    return bool(index == after and here and there
+                and (here[2] != there[2] or max(abs(a - b) for a, b in zip(here[:2], there)) > 1))
+
+
+def leap_toml(mem, to, explored, t):
+    """A teleporter's jump of the selected hero in a sequence (E24 L1, design-last §9.17), the
+    `[[leap]]` table of the live part: `at` the millisecond it stands on its exit `to`, `revealed`
+    the tiles explored since the sequence's 0 (`explored`), as a cast's, its `army` there ([type,
+    count] a slot, -1 none: a Whirlpool's losses)."""
+    army = struct.unpack("<14i", mem.read(
+        mem.game() + h3mem.HEROES + h3mem.HERO_SIZE * mem.selected()[0] + h3mem.ARMY, 56))
+    army = [list(slot) for slot in zip(army[:7], army[7:])]
+    return (f"\n[[leap]]\nat = {t}\nto = {json.dumps(to[:3])}\narmy = {json.dumps(army)}\n"
+            f"revealed = {json.dumps(newly_explored(explored, explored_now(mem)))}\n")
+
+
+def freed_toml(mem, known, t):
+    """The hero a Prison's visit put on the map in a sequence (E24 L1, design-last §9.16), the
+    `[[freed]]` table of the live part, written in the millisecond the player's list holds one more
+    than the `known` (their indexes): `at`, its row among the live part's `heroes` (`hero`), its
+    `id`, whether its name is its own (`own_name`) and the `kingdom` with it."""
+    colour = mem.current_player()
+    came = [h for h in mem.heroes() if h["owner"] == colour and h["index"] not in known]
+    if len(came) != 1:
+        raise RuntimeError(f"{len(came)} heroes come at {t}, not the prisoner alone")
+    hero = came[0]
+    rows = [r for r in mem.map_heroes(hero["tile"][2])[0] if r[:3] == hero["tile"]]
+    own = int(ids_from("HOTRAITS.TXT", 2)[hero["index"]] != hero["name"])
+    return (f"\n[[freed]]\nat = {t}\nhero = {json.dumps(rows[0])}\nid = {hero['index']}\n"
+            f"own_name = {own}\nkingdom = {kingdom_toml(mem.kingdom(colour))}\n")
 
 
 def explored_now(mem):
@@ -2212,6 +2322,7 @@ def sequence(entry, out, sparse=False):
         # Each message box opened and each status window of a resource found built (E24 M4
         # T2a1, design §5.3): their facts in the millisecond they first show, after the turns'.
         shown_box, shown_found, finds = None, mem.status_shown() == 6, []
+        shown_frames = []
         shown_popup = False
         shown_level_up = None
         # The hero who won the last battle played (E24 M5 T6c: `level_up_of`), None for none.
@@ -2219,6 +2330,11 @@ def sequence(entry, out, sparse=False):
         shown_book, casting, boats_before, book_spells, mana_before = False, None, [], None, 0
         explored_before = None
         battle_shown = battle_span = False
+        # E24 L1: the selected hero where it stands and the tiles explored at 0 (a teleporter's
+        # jump), the player's heroes before a prisoner freed (a situation's with `prisons`).
+        stood, explored_first, cast = mem.selected(), explored_now(mem), False
+        jailed = ({h["index"] for h in mem.heroes() if h["owner"] == mem.current_player()}
+                  if sit.get("prisons") else None)
         for i in range(entry["ms"]):
             t = game.clock("step 1", settle_reads=500)
             # Each step one millisecond (M2 T6a, the reviewer's R3-6): an input at a skipped one
@@ -2273,6 +2389,15 @@ def sequence(entry, out, sparse=False):
             if [states[-1][k] for k in ("date", "player")] != [states[-2][k]
                                                                  for k in ("date", "player")]:
                 turns.append(turn_toml(mem, t - t0))
+            # E24 L1 (design-last §9.16, §9.17): a teleporter's jump, a prisoner freed.
+            cast = cast or casting is not None or shown_book
+            stands = mem.selected()
+            if not cast and leapt(stood, stands):
+                finds.append(leap_toml(mem, stands[1], explored_first, t - t0))
+            stood = stands
+            if jailed is not None and len(mem.player(mem.current_player())["heroes"]) > len(jailed):
+                finds.append(freed_toml(mem, jailed, t - t0))
+                jailed = None
             # A hot seat's hand-over (E24 M5 T5): the new colour shown, its kingdom and explored
             # tiles as memory holds them in that millisecond (what its start will show).
             if hot and states[-1]["shown"] != states[-2]["shown"]:
@@ -2291,6 +2416,9 @@ def sequence(entry, out, sparse=False):
                 finds.extend(chat_toml(line, t - t0, own) for line
                              in chat_added(states[-2]["chat_lines"], states[-1]["chat_lines"]))
             box = None if away else mem.message_box()
+            # A right press's text (E24 L3) is a popup's table, no box told.
+            text = box if box is not None and box["style"] == h3mem.POPUP_STYLE else None
+            box = box if text is None else None
             # E24 M4 T2b1: a choice made or a button's state changed is a table of its own.
             key = None if box is None else (box["box"], box["texts"], box["pictures"],
                                             box["chosen"], box["marks"])
@@ -2298,11 +2426,18 @@ def sequence(entry, out, sparse=False):
             if key is not None and key != shown_box:
                 finds.append(message_toml(box, t - t0, own))
                 opened = box
-            shown_box = key
+            # Under a picture's text (E24 L3) the box stands as it was.
+            if text is None:
+                shown_box, shown_frames = key, [] if box is None else box["frames"]
             # E24 M6 T9 (design-m6 §6.58): a popup a right press holds, a table as it opens.
             popup = None if away else mem.popup()
+            if text is not None:
+                over = [f[1:] for f in shown_frames
+                        if all(a <= p < a + n for a, n, p in zip(f[0][:2], f[0][2:], pointer))]
+                popup = {"of": "text", "cell": list(mem.view_cell()), "texts": text["texts"],
+                         "level": shown_level_up is not None, "picture": (over + [None])[0]}
             if popup is not None and not shown_popup:
-                finds.append(popup_toml(mem, popup, t - t0))
+                finds.append(popup_toml(mem, popup, t - t0, pointer))
             shown_popup = popup is not None
             # E24 M4 T2c (design §5.5): the level-up dialog, a table at its build and at each
             # change of its choice or its OK; since E24 M5 T6c its hero the last battle's winner
@@ -2313,7 +2448,9 @@ def sequence(entry, out, sparse=False):
                                                  level_up["marks"])
             if key is not None and key != shown_level_up:
                 finds.append(level_up_toml(level_up, t - t0, own))
-            shown_level_up = key
+            # Under an offer's description (E24 L3) the dialog stands as it was.
+            if text is None:
+                shown_level_up = key
             found = not away and mem.status_shown() == 6
             if found and not shown_found:
                 finds.append(found_toml(mem.found(), t - t0, own))
@@ -2804,6 +2941,9 @@ def run_drawn(rest):
         ql_failed, ql_broken = h3quests.drawn(sys.modules[__name__], base / "quest-log", record)
         failed += ql_failed
         broken += ql_broken
+        ov_failed, ov_broken = h3overview.drawn(sys.modules[__name__], base / "overview", record)
+        failed += ov_failed
+        broken += ov_broken
         import h3start  # E24 M6 T9: a new game's artifact bonus (h3start.py)
         st_failed, st_broken = h3start.drawn(sys.modules[__name__], base / "start", record)
         failed += st_failed
@@ -8865,6 +9005,8 @@ def main(args):
     if args[:1] == ["quest-log"]:  # E24 L9 (h3quests.py)
         import h3quests
         return h3quests.run(sys.modules[__name__], args[1:])
+    if args[:1] == ["overview"]:  # E24 L10 (h3overview.py)
+        return h3overview.run(sys.modules[__name__], args[1:])
     if args[:1] == ["start"]:  # E24 M6 T9 (h3start.py)
         import h3start
         return h3start.run(sys.modules[__name__], args[1:])

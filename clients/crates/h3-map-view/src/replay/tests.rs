@@ -428,6 +428,7 @@ fn the_host_s_answers_play_the_actions_again_from_before_them() {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     };

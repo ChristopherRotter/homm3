@@ -28,18 +28,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
-adventure_state_hash_version = 36
+game_state_hash_version = 52
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e10-goal-grail-36.h3m"
 hash = "0x45eec601fbcbac40"
-import_version = 43
+import_version = 45
 
 [result]
 day = 1
-final_hash = "0xb79ab310555556c9"
+final_hash = "0x5f93cbf72929bc44"
 
 [[players]]
 colour = 0

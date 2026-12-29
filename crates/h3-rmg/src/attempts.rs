@@ -27,12 +27,17 @@ use crate::placement::PlacementInput;
 use crate::redraws::{Redrawn, fairest, recount, redraw};
 use crate::settings::{COLOURS, SettingsError};
 use crate::template::KeptTemplate;
+use crate::thicket::seek;
 use crate::towns::{Town, asks_for_own_town};
 use crate::tries::best_of_tries;
 
 /// The most attempts a run may ask for: each is a whole run, so that settings from outside cannot ask
 /// for an endless one (ADR-0008).
 pub const MAX_ATTEMPTS: u8 = 8;
+
+/// The number the search over the kept map's obstacles draws by in an attempt's place: no
+/// attempt's.
+const SEARCH: u8 = u8::MAX;
 
 /// Why a finished map is not taken as it is, or why there is none.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -337,7 +342,7 @@ pub(crate) fn attempts<T: Trace>(
         look: frame.part.look(),
         gates: &GATES,
     };
-    best(&bar, |attempt| {
+    let map = best(&bar, |attempt| {
         let part = Part {
             attempt,
             ..Part::default()
@@ -375,7 +380,45 @@ pub(crate) fn attempts<T: Trace>(
             Part { recount, ..part }.rand(frame.seed)
         });
         Ok(one)
-    })
+    })?;
+    Ok(sought(map, &bar, frame))
+}
+
+/// The kept map `map` with its obstacles moved until it is fairer (RMG-AIM-061),
+/// [`Objectives::moves`] times at most; as it was if that takes it farther beyond the look's limit.
+fn sought(map: GeneratedMap, bar: &Bar<'_>, frame: &Frame<'_>) -> GeneratedMap {
+    if bar.objectives.moves == 0 {
+        return map;
+    }
+    let mut moved = map.clone();
+    seek(
+        &mut moved,
+        bar.objectives,
+        &frame.obstacles(),
+        &mut Part {
+            attempt: SEARCH,
+            ..Part::default()
+        }
+        .luck(frame.seed),
+    );
+    let mut report = FinishedReport {
+        refusals: Vec::new(),
+        balance: None,
+        look: None,
+        ..map.finished.clone().unwrap_or_default()
+    };
+    balance(&moved, bar, &mut report);
+    look(&moved, bar, &mut report);
+    let beyond = |report: &FinishedReport| -> Option<u32> {
+        let looks = report.refusals.iter();
+        let looks = looks.filter(|r| matches!(r, Refusal::Look { .. }));
+        looks.map(Refusal::excess).sum()
+    };
+    if beyond(&report) > map.finished.as_ref().and_then(beyond) {
+        return map;
+    }
+    moved.finished = Some(report);
+    moved
 }
 
 /// The first of the maps `make` makes, by their attempts' numbers, that every gate passes; after

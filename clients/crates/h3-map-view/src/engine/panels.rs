@@ -228,23 +228,14 @@ pub(super) fn listed(observation: &GameObservation, id: u16) -> usize {
         .unwrap_or(usize::MAX)
 }
 
-/// The viewer's towns in its town list's order (the player record's +0x40): at a new game by the
-/// tile, the surface first, row by row, each from the left (E24 M7 T9, design-m7 §7.92, MCL-Q38
-/// (a): `setup_towns` 0x4CAA70 walks the map so and each town joins its owner's list as its
-/// entrance is met, `town_change_owner` 0x4C61E0), whatever the map's order: Hoard's Red has its
-/// Fortress before its Castle. Their anchors in place of their entrances, which lie the same two
-/// tiles beside every town's.
-// stub: MCL-STUB-216 (a town taken later stands by its tile, the original's last)
+/// The viewer's towns in its town list's order (the player record's +0x40), the engine's
+/// (`GameObservation::town_list`, TWN-LST-001; MCL-Q38 (a), design-m7 §7.92): the new game's by
+/// their tiles, a town taken later last. A listed town the view does not hold is left out.
 #[must_use]
 pub fn viewer_towns(observation: &GameObservation) -> Vec<&Town> {
-    let viewer = observation.adventure.viewer;
-    let mut towns: Vec<&Town> = observation
-        .towns
-        .iter()
-        .filter(|t| t.owner == Some(viewer))
-        .collect();
-    towns.sort_by_key(|t| (t.anchor.level, t.anchor.y, t.anchor.x, t.town));
-    towns
+    (observation.town_list.iter())
+        .filter_map(|&id| observation.towns.iter().find(|town| town.town == id))
+        .collect()
 }
 
 /// A hero's portrait: its own as the view's looks give it (E24 M6 T3a, MCL-Q61: the map's body's
@@ -309,7 +300,7 @@ fn hero_status(hero: &MapHero, info: &HeroInfo, looks: &HeroLooks, creatures: &C
 
 /// A town's status window (`live::TownStatus`): its name, its hall and fort, its garrison's
 /// mark and army (by `creatures`' numbers), its silo and its gold.
-fn town_status(town: &Town, picks: Option<u64>, creatures: &Creatures) -> Table {
+pub(super) fn town_status(town: &Town, picks: Option<u64>, creatures: &Creatures) -> Table {
     let mut t = Table::new();
     t.insert("kind".into(), Value::Integer(TOWN));
     // E09 T88 (MCL-Q67 (a)): the engine's name, a listed one by its record.

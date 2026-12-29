@@ -32,6 +32,7 @@ use super::played::{live_boat, tile};
 use super::{Creatures, HOLE, MONSTER, dwellings, town_drawn};
 use crate::art::TemplateArt;
 use crate::art::told::ToldArt;
+use crate::hover::SEVERAL;
 use crate::live::Drawn;
 use crate::tables::TownArt;
 use crate::timeline::{Added, SeenHero, Sighted};
@@ -231,6 +232,21 @@ pub(super) fn object_told(
             object_type,
             anchor,
         } => out.gone.extend(index(object_type, anchor)),
+        // A mine's or a bank's guards beaten or left (E24 L1, `MCL-STUB-25` lifted), as the start's
+        // facts write them.
+        AdventureEvent::GuardsChanged {
+            object_type,
+            anchor,
+            creature,
+            count_word,
+        } => {
+            let object = index(object_type, anchor);
+            let guards = count_word.map(|count| {
+                let creature = creature.map_or(SEVERAL, |c| u32::from(by.creatures.number(c)));
+                (creature, word(count))
+            });
+            out.guards.extend(object.map(|o| (o, guards)));
+        }
         AdventureEvent::MonsterChanged {
             object_type,
             anchor,

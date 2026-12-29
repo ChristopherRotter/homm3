@@ -129,7 +129,12 @@ impl Shown<'_, '_> {
         let change = self.replay.at(self.ms).map_err(failed)?;
         self.changed |= change.t != before;
         self.closed |= !change.drawn.replaying;
-        let next = self.replay.after(change.t, LOOK_AHEAD_MS).map_err(failed)?;
+        // As the host's own look: a little past the clock, further on at each tick.
+        let ahead = self
+            .ms
+            .saturating_sub(change.t)
+            .saturating_add(LOOK_AHEAD_MS);
+        let next = self.replay.after(change.t, ahead).map_err(failed)?;
         self.next = next.map(|c| c.t);
         Ok(())
     }

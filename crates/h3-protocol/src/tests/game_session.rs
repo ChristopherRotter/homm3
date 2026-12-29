@@ -509,6 +509,54 @@ fn check(
 }
 
 #[test]
+fn a_player_nobody_watches_is_told_nothing_and_changes_nothing() {
+    // E24 L2: an in-process host's computer colours. The first player's frames and record are the
+    // whole session's, the others' none, the game the same. Every eighth golden replay.
+    let mut nth = 0;
+    golden(|name, rules, setup, replay| {
+        nth += 1;
+        if nth % 8 != 1 {
+            return;
+        }
+        let prepared = || {
+            let options = options(replay.checkpoint_every);
+            let manifest = manifest(rules, MAP);
+            GameSession::prepare(rules, setup, replay.seed, manifest, options, replay.endless)
+                .unwrap()
+        };
+        let first = PlayerId::new(0);
+        let (mut all, mut out) = (Vec::new(), Vec::new());
+        let mut whole = prepared().launch(&mut all);
+        // One more than the game has: none.
+        let others: Vec<PlayerId> = (1..=8).map(PlayerId::new).collect();
+        let mut session = prepared().unwatched(&others).launch(&mut out);
+        for (seq, (actor, engine)) in (0..).zip(&replay.commands) {
+            let wire = command(engine);
+            for (session, out) in [(&mut whole, &mut all), (&mut session, &mut out)] {
+                match actor {
+                    Actor::Player(player) => session.play(*player, seq, wire.clone(), out),
+                    Actor::System => session.system(wire.clone(), out),
+                }
+                .unwrap();
+            }
+        }
+        // A refusal is told to nobody there either.
+        let refused = GameCommand::Battle {
+            command: crate::wire::Command::Retreat {},
+        };
+        assert!(
+            session
+                .play(PlayerId::new(1), 0, refused, &mut out)
+                .is_err()
+        );
+        all.retain(|frame| frame.to == first);
+        assert!(out == all, "{name}: the first player's frames");
+        assert_eq!(session.record(first), whole.record(first), "{name}");
+        assert_eq!(session.state(), whole.state(), "{name}");
+    });
+}
+
+#[test]
 fn the_golden_replays_run_through_the_session() {
     let mut seen = Seen::default();
     golden(|name, rules, setup, replay| {
@@ -880,6 +928,7 @@ fn a_players_quest_log_is_told_when_it_changes() {
         monster: None,
         guards: None,
         scenery: Scenery::Other,
+        class: 0,
         holds: Holds::Quest(std::boxed::Box::new(QuestSetup {
             mission: Mission::Player(blue),
             deadline: Some(9),

@@ -106,8 +106,10 @@ impl Begun {
             let known = start.turns.len();
             let added = grafted(&mut start, &turns, (known, &mut 0)).unwrap();
             replay.grow_turns(101, &added);
-            let own = added.last().unwrap();
-            assert_eq!(questions(&own.before.as_ref().unwrap().events), [true]);
+            let before = added.last().unwrap().before.clone().unwrap();
+            assert_eq!(questions(&before.events), [true]);
+            // Over the window Red's turn left (E24 M7, design-m7 §7.107), as the turn's other boxes.
+            assert_eq!(before.last, Some(h3_map_view::turn::window(0, true)));
             let mut t = 101;
             while replay.at(t).unwrap().drawn.message.is_none() {
                 t += 1;
@@ -145,7 +147,10 @@ fn set_up(assets: &Assets<'_>, s: &dyn Session, seated: Option<&Seated>) -> Star
         setup.painter.asks_start(&mut setup.start, asked).unwrap();
     }
     if let Some(seated) = seated {
-        setup.painter.play_seat(&mut setup.start, seated).unwrap();
+        setup
+            .painter
+            .play_seat(&mut setup.start, (seated, true))
+            .unwrap();
     }
     setup.start.live = true;
     setup.start

@@ -2,12 +2,12 @@ commands = [
     "0 move 2 13,17,0",
     "1 battle wait",
     "0 battle move 73",
-    "1 battle move 96",
-    "1 battle attack 0 75",
+    "1 battle move 79",
+    "1 battle attack 0 92",
     "0 end-turn",
     "1 end-turn",
 ]
-checkpoints = ["0xe8f7b7658cf6000f"]
+checkpoints = ["0xb3036aed39a6dd26"]
 
 [replay]
 format = 46
@@ -36,18 +36,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
-adventure_state_hash_version = 36
+game_state_hash_version = 52
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e08-garrisons-36.h3m"
 hash = "0xa3cbaec168902eb6"
-import_version = 43
+import_version = 45
 
 [result]
 day = 2
-final_hash = "0xded641f3ae4bfa63"
+final_hash = "0x96fbb68ec0a38d02"
 
 [[players]]
 colour = 0

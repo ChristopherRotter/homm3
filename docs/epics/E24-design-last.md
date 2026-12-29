@@ -8,15 +8,391 @@ Each increment L<n> has the sections §9.<n>0 to §9.<n>9 (L1: §9.10 to §9.19;
 
 ## L1 — The visits that tell nothing (§9.10 to §9.19)
 
-*Nothing yet.*
+A visit's way of telling is **one**: the engine's events and the visitor's own view (`engine::Visit`) are read by the
+object's class into a find, a question or a fight (`engine::visits::told`), laid out as boxes and gains
+(`Painter::record_finds`, `timeline::Found`), and played by the loop at the walk's end. §9.14 says how to add to it.
+
+### §9.10 The safety net: a visit's end shows the engine's treasury
+
+- **Read.** `visit_and_update` 0x4AAAA0 ends every human's visit with `minimap_redraw`, both lists,
+  `status_window_choose` and `resource_bar_update` (1, 1): whatever a handler gave, the bar is right after it.
+- **Built.** Play's host tells the view's loop the viewer's treasury after every reply
+  (`h3_map_client::purse::Purse`; `reach::Hosted::treasury`, from the asking question's millisecond on, so that the
+  headless loop plays the same); `Loop::visit_redraws` shows the last told (`Loop::purse`), after a visit that tells no find
+  too. Before a box's OK the bar stands as the original's. The viewer's own treasury alone: the session's view knows no other.
+- A find with no box, and an object only taken (`visits::Told::Taken`), show what their events gave (`visits::given`:
+  resources, skills, spell points against what the hero held) in place of dropping it.
+- Play's report holds the bar against the treasury each time the map comes to rest after a new one (`Purse::rest`).
+
+### §9.11 The objects that give what they hold, and the Scholar
+
+`finds::gifts`: `Gift` (class, artifact or scroll's spell, resources) and `Lesson`. The box is the handler's: the artifact's
+picture (type 8, a scroll's spell type 9) before the resources' (their own types; a Sea Chest's gold beside an artifact type
+36). In play what was given is the visit's events; nothing given is told by the object taken, `ObjectEmpty`, or the
+visitor's view knowing the object emptied.
+
+| Class | Handler | ADVEVENT |
+|---|---|---|
+| 109 Water Wheel | 0x4A7DE0 | 164, empty 165 |
+| 55 Mystical Garden | 0x4A3BC0 | 92, empty 93 |
+| 39 Lean-to | 0x4A31A0 | 64, empty 65 |
+| 105 Wagon | 0x4A69B0 | 154, an artifact 155, empty 156 |
+| 12 Campfire | 0x4A1120 | 23 |
+| 29 Flotsam | 0x4A2230 | 52 to 54 by the amount, empty 51 |
+| 82 Sea Chest | 0x4A5030 | 118, with an artifact 117, empty 116 |
+| 86 Shipwreck Survivor | 0x4A52A0 | 125, a full backpack 126 |
+| 93 Spell Scroll | 0x4A5EA0 | 135 |
+| 101 treasure chest's artifact | 0x4A6520 | 145 |
+| 22 Corpse | 0x4A5480 | 37 and the artifact's name, empty 38; a full backpack GENRLTXT 47 with 1 000 gold |
+| 81 Scholar | 0x4A4DC0 | 115 with the lesson's picture |
+| 5, 93 with a full backpack | 0x49F7E0, 0x4A5EA0 | 2, the object stays |
+
+**From the recordings** (`find-pickups`, `find-full`, `find-full-sea`): a Campfire's box shows the gold first (0x4A1161), then
+the resource; what a taken object gives stands on the resource bar at its box's close, before its dissolve (`give_resource`
+0x4E3600 draws the bar; `Loop::found_done`); a Corpse visited again from beside tells its empty box; the hero is drawn turned to
+the object before the box opens (`visit_from_neighbour` 0x480240's `view_draw_here`, `view_show_step`; `Loop::beside_start`: seen
+only where the step before left the view on the hero). A Scholar's spell or skill the hero cannot take becomes the word's primary
+skill (0x4A4ECF; the engine's in play).
+
+The full backpack in play is a visit from beside such an object with no event, no question and no battle: the engine's one
+reason to leave it.
+
+### §9.12 What a visit teaches: the Shrines, the Witch Hut, the Magic Well
+
+- **Shrine** (88 to 90, `visit_shrine` 0x4A5610): ADVEVENT 127 to 129 by the level, then 174 known, 131 no Spell Book worn,
+  130 above the hero's Wisdom, tested in that order. **Witch Hut** (113, 0x4A8080): 171, 172 known, 173 eight skills, 190
+  nothing to teach. **Magic Well** (49, 0x4A3730): 77, 78 today already, 79 full; both lists after 77 and 79.
+- In play a refusal has no event of its own: the object's spell or skill is what the visitor's view knows after the visit
+  (`Held::taught`, `engine::played::taught`, by the object whose mask the walk's last tile is in), the reason by the hero's own
+  details (`Held::knows_spell`, `knows_skill`, `book`). It needs the engine to tell the visitor what it learned (L5's
+  `ObjectKnown`): without it nothing is told, never a guess.
+- A Shrine with no spell to give tells nothing here (the original's box names a spell it does not have).
+
+### §9.13 The recordings' facts
+
+Recordings take a find's facts from the live part at 0 (`Find::of` and its words). New: a visit's `word` in a situation
+(`VisitSpec::word`), a scroll's `spell`, `[hover]`'s `refused` (`[[object, 1 no book, 2 Wisdom, 3 eight skills]]`) and
+`full_backpack`; `prisons` and an object's `level` in a situation; and two tables the harness writes where they happen:
+`[[leap]]` (`to`, `revealed`, `army`) and `[[freed]]` (`hero`, `id`, `own_name`, `kingdom`), read by `timeline::Took::read`.
+
+### §9.14 The way of telling (for the next builder)
+
+1. **Read the visit**: `engine::played` keeps each visit's events, answers, battle and the hero as it stood before
+   (`Held`). A fact the events lack comes from the view, before or after; add it to `Held`, never a rule of the client's.
+2. **Name it**: a class's arm in `visits::shown` gives `Told::Find { find, gain, taken, flag }`. A find's box is
+   `finds::Find::told` (text key and pictures); a box of its text alone is one more `finds::plain::Plain`.
+3. **What it changes besides** (a town taken, a hero freed, a jump) goes beside the finds by its walk: `timeline::Took`,
+   filled by `engine::played`, applied by the loop where the handler does (`Loop::found_done`, `take_then`).
+4. **Its end** is `Loop::visit_redraws`: the treasury is right there by itself. A battle's rest (L4) ends the same way.
+5. **A recording's twin**: the class in `finds::CLASSES` with its reading in `Find::of`, a situation and a sequence.
+
+### §9.15 The marks the mouse-over shows (`MCL-STUB-23`, `-25` lifted)
+
+- With each reach the host gives where a hero stands comes what the engine's view holds of the objects with that hero selected
+  (`engine::learnt`: every mark by its rule, the contents; `Hosted::hints`), laid over the start's by `Hover::learn`. So an
+  asked object's mark, a Keymaster's Tent's key, a once-mark a battle dropped, another hero's marks and a Shrine's spell are
+  the engine's at once, a hot seat's as a server's. Between two reaches a find's own mark shows as before (`Hover::mark`).
+- With a town selected a mark a hero keeps is not shown (`Hint::unselected`; design §4.11).
+- A mine's or a bank's guards follow `GuardsChanged` (`Sighted::guards`, `Hover::guards`), so a mine whose guards were beaten
+  sounds `flagmine.wav` at a revisit.
+
+### §9.16 The boxes of their text alone, and the Prison
+
+`finds::plain`: the Prison (62, `visit_prison` 0x4A3EB0: ADVEVENT 102 freed, 103 eight heroes, 104 the prisoner gone), a
+Whirlpool's losses (111, `whirlpool_losses` 0x4ACAA0: 168), a one-way monolith's exit (44: 70), a Subterranean Gate without a
+pair (103: 153).
+
+The freed hero (`Took::freed`, `engine::after::freed`: the hero come and the kingdom's list, from the views before and after
+the visit): after 102's OK the view is drawn, the Prison taken off, the hero put on its entrance facing right, last in the list,
+the view drawn again and dissolved between the two with a pickup's sound; then the hero list drawn and the whole screen shown
+(`Then::Freed`). The window notes it for its walks (`note_freed`).
+
+### §9.17 The viewer's own hero put elsewhere (monolith, gate, Whirlpool)
+
+- **Found.** Before L1 play showed no such jump: the hero stayed on the entrance and its next walk was refused
+  (`NotNeighbour`), checked with the base's client on a two-monolith map.
+- **Read.** `visit_monolith_one_way` 0x4A8230 and `_two_way` 0x4A8390 (after `hero_walk_end`), the gate 0x4AA35E and the
+  Whirlpool 0x4A95A5 call `hero_relocate` 0x41D930 with the exit and 0, 1, 0, as Town Portal does; the sound `telptout.wav`
+  for a monolith, none for the two others. A monolith without a free exit tells nothing.
+- **Built.** The exit is the engine's `HeroTeleported` (`Took::leaps`); `timeline::leaps` holds the drawing Town Portal, Dimension
+  Door and the jump share: the view on the hero, the path cancelled, the hero and the view on the exit (the level's button
+  with it), the tiles shown there, the view's rectangle dissolved in, the wait for the sound (`Hosted::leaps`), the landing's
+  tail, then the visit's end. A Whirlpool's box and its losses (`visits::whirlpool`) come first.
+- **An exit another hero stands on** (`visit_hero` 0x4A2800 from the entrance, then `hero_relocate` where the mover still
+  stands): the meeting's window or the battle first (`paint::placed` on the exit's hero), the beaten hero dissolved off the
+  exit, then the jump (`Loop::visited`, `defender_hero`). A Whirlpool's box before such a battle is missing (`MCL-STUB-155`).
+- **A monster's zone on a teleporter's entrance** (a guarded monolith): the battle told on the monster, as where a walk stops on
+  the lawn (`paint::placed`), its dissolve, then the jump. Every other entrance in a monster's zone (a mine's, a dwelling's)
+  still takes the plain cut to the battle with nothing after it on the map: the fight and the rest are L4's.
+- **Checked** on the eleven golden replays of the teleporters as records (`h3-server record`, `h3-map-view record`): 20 of the
+  22 views play to their end. Two stop at a hero's walk after a jump by **Space**, which the record player passes over
+  (`MCL-STUB-156`; play shows it).
+
+### §9.18 Sounds, and what is left
+
+- **Sounds:** the visits' own (`visit_sound` 0x4AB410, by class, as before); a pickup's `pickup%02d.82M` where the object is
+  taken (0x4A4165 the Prison's, 0x4A5208 a Sea Chest's, the Flotsam's: checked for these classes); `telptout.wav` at a
+  monolith's jump (0x41DA33).
+- **Left to L5:** the "already visited" boxes of the Arena, both Schools, the Tree of Knowledge and the Library's refusal, and
+  the events §9.12 and the empty Corpse, Lean-to and Wagon stand on.
+- **Left:** a Seer's Hut's and a Quest Guard's boxes in play (`MCL-STUB-154`): their texts are the session's.
+- **Left:** the box before a battle on a Whirlpool's exit (`MCL-STUB-155`), Space's visit in the record player (`MCL-STUB-156`).
 
 ## L2 — The computers play in a local game (§9.20 to §9.29)
 
-*Nothing yet.*
+### 9.20 The computers hosted (`MCL-STUB-5` lifted)
+
+**Who plays.** Every colour no human holds, and the unowned side of a battle (`Seat::Neutral`), is the engine's
+computer player's: one `h3_sim::computer::Host` for the game's life (`h3-map-client`'s `host/table.rs`,
+`Table::computers`), all its seats in one variant (AI-Q22, AI-Q90): the fair one, the default, or the faithful one.
+The table asks it for its next command (`Host::next`: a battle side it owns first, then each colour's turn or open
+decision) after every command of a human's, applies it through the session as that player's (`GameSession::play`) or
+the system's, and asks again until a human is to move (`Table::run`). A command the game refuses, or a computer that
+may act and gives none (neither is expected, ADR-0030 point 3): its decision's default answer, else its End Turn, a line
+on standard error. Auto Combat for a human's side stays the client's own (`Table::auto`).
+
+**Told to nobody.** The session tells the computers' colours nothing (`GameSession::unwatched`, new, `h3-protocol`): no
+frame of theirs is made and no record kept, so a command costs what the humans are told, and a long game keeps no
+computer's record in memory. `Seats` has no view of theirs; whose turn runs is read from a human's view
+(`Seats::computer_acts`).
+
+**The streams.** The computers' draws are never the game's. `Host::reseed` (new, `h3-sim`) begins every hosted stream
+anew under a seed, memories kept; the table does it after each command of a human's (and each turn the clock ends) with
+the game's seed and the number of the commands the game accepted (`computers::seeded`). A game loaded has the same
+number, so a save needs no stream's place (`h3_kernel::Rng` tells none) and the loaded game's computers draw what the
+saved one's would have.
+
+**Nobody** (`computers::By::Nobody`, the harness's `--computers idle`): each computer's turn ended at once and its sides
+by the faithful battle AI on the host's old stream, as before this increment, byte for byte: the scripted games kept since
+E24 M5 show the humans' screens alone and stay as they were. `play::begin` makes such a game, the shell's replays too.
+
+**The variant's home** (*provisional*, for the user's review list): the settings file's table `[game]`,
+`computer = "fair"` or `"faithful"`, written by hand; no control on the original's screens. Read at Begin
+(`h3-client`'s `shell::computers`), it is the game's from then on (`play::Game::computers`): Restart keeps it, a save
+holds it, a loaded game plays its save's whatever the file says since.
+
+### 9.21 Off the window's loop
+
+A computer's turn takes 50 to 300 ms and up to a second, so it is worked out on a thread of play's
+(`std::thread::scope` around the whole of play: `play::play`, `h3-map-view play`). `Local::settle` plays what follows a
+human's command in the call; once a computer's turn runs with no battle of a human's open on the screen
+(`Table::thinks`) it hands the whole table, session and computers, to a thread (`host/away.rs`, `Away::send`), which runs
+the same `Table::run` and sends what each command told. The loop takes it at its passes (each 10 ms while it waits,
+`Away::take`) and has the table back when a human is to move. Meanwhile:
+
+- a query (`Host::send`) waits and is answered once the game is back (`Host::answers`), as a server's;
+- a call that needs the game (a command, Save, the system options' Restart, play's end) has it back first, between two
+  commands (`Local::here`), and the computers go on at the next pass;
+- the clock's readings do nothing: play holds the session's clock from End Turn to the next turn's timer (`Kept::hold`,
+  as before), so no computer's turn is ever cut by a turn's duration;
+- play left (the window closed) stops the thread after the command it is at.
+
+**Two stands of the loop found by measuring** (the view's report tells, since here: how long each wait was and the longest
+the loop worked in one stretch without asking for input, `window/thinking.rs`):
+
+- *The look ahead.* After each change the window looks for the map's next one up to ten minutes on, a millisecond of the
+  timeline at a time. On a computer's turn with nothing in sight the map stands still, so the look ran to its end: 0.7 s on
+  a middle map, 1.1 s on the largest, longer than the computers took. A view that waits looks half a second ahead at a
+  time (`window/ahead.rs`; a server's too).
+- *Save.* Its screen had the engine run the whole game again, twice, for a replay the host already holds. With idle computers
+  that was nothing; against seven computers a game has some 200 commands a day. Play now hands Save the host's journal and
+  state (`Dialogs::save_standing`, `play::Standing`). The load still runs them again, under its loading screen.
+
+On the thread or in the call the game is the same, however often it is had back: the streams begin anew at a human's
+commands alone (tests `the_computers_play_their_turns_the_same_on_a_thread_and_in_the_call`).
+
+### 9.22 The seam, for L6, L7 and CLT-S2
+
+- **The host's seam** is `h3_map_client::host`: `Local` (what the seats call, the trait `Host`) over `Table` (the game) and
+  `Away` (its thread). What a computer does is a list of `Told::Frame`s in the order it did it, a command's at a time;
+  nothing tells the window how long a command took. L6's facts (the level of the glass, which hero is chosen) come as
+  events in those frames, as a server's do. L7: a walk streamed step by step (`Decision::Walk`) is the acting player's
+  open decision; a computer's walks are single commands (`Variant::choose` gives `MoveHero`), so `Table::step` needs
+  nothing for them.
+- **The view waits as a server's** (design-m8 §8.20): `Session::end_turn` answers `Ended::Waits` when a computer's turn
+  follows, `Session::waited` then `Grew` (more told: the record's turns read again and grafted on), `Again` (the viewer's
+  next turn) or, new, `Passed`: another human's of the hot seat, the view left once what came before it was shown. The
+  difference from a server's is `Hosted::others`, none here: the view follows the computers, shield and busy cursor as the
+  original's (§8.64's row "a single game").
+- **CLT-S2:** `play::Game::computers` and `save::Save::computers` are all a load needs; a colour that changes hands takes
+  no memory with it (`Computers::memories` is by colour: drop the entry of a colour a human takes; one a human leaves has
+  none and begins afresh).
+
+### 9.23 A computer's attack on a human (`MCL-STUB-13` lifted)
+
+Read before (§5.34, M5 T6b): the cover and its box (GENRLTXT 48, "Town" 49, "Hero" 50, "garrison" 430) only with
+`begin_humans` above 1 (0x4CA843), a shown battle and a human here attacked by a computer. So a game of one human shows
+none, whatever the row GAM-1-8 of the survey says of a siege: the box is a hot seat's, a siege's and a hero's alike.
+
+- **The viewer attacked:** the battle told with its attacker's walk, laid as a server's (`Painter::live_defends`), handed
+  over at the switch, the human's side its own: Auto Combat, Quick Combat, the result window, the level-ups, the beaten
+  hero's leave, the computer's turn on (design-m8 §8.36's path, now a local game's too).
+- **Another human of the hot seat attacked:** the screen is the last human's (`shown_player`), the battle the attacked
+  one's. The engine tells a battle to its sides alone, so the shown human's record lacks it: the seats keep each attack
+  (`hot_seat::Attack`) by its command's number and put its `BattleStarted` and `BattleEnded` into the copy of the record the
+  view reads (`Seats::others_attacked`; the kept record stays the session's). Its battle seat, hidden battle's question and
+  level-up are the attacked human's (`Seats::fought_as`, `Viewed::fighter`, `Viewed::held_other`), and so is the record a
+  hidden battle's boxes are laid out from (`Session::fought`; the shown human's has no snapshot of it).
+- **The box** in a hot seat (`Painter::attack_box`): the attacked human's name and crest, framed in the highest human's
+  colours, the word by the engine's facts (`hot_seat::attacked`: a town of its at the battle's tile, but a visitor before a
+  garrison's hero, fought alone, "Hero").
+- **The battle's colours** in a hot seat, its result window's and a hidden one's boxes' too: the highest human's
+  (`window::viewing`; `viewing_player` 0x4CEA20, recorded: `seat-defend-hero`), whoever fights.
+- **The level-ups** after it are asked of the host under a key of the battle's own (`defend::defended_key`), not of a hero of
+  the view's, whose answers to the same level would else be taken for theirs.
+- **The view** goes to nothing that is attacked on this machine (`Defend::at` none; `network_battle` alone selects it).
+- **A combination** the beaten attacker's artifacts complete is asked of whoever fought, assembled as its own turn begins
+  (`MCL-STUB-157`).
+- **ADV-QUIRK-62** (a human defeated in its own turn keeps its map with End Turn alone) stands since E24 M8 T8b
+  (`play/leave.rs`, `Leaving::Out`).
+
+### 9.24 The save
+
+`[save]` gains `computer` (`"fair"`, `"faithful"`; `"idle"` the harness's) and a `[[save.computers]]` a computer: its
+`colour` and its `memory`, `Memory::encode`'s bytes in hexadecimal. The version stays 2: a file without them loads with the
+fair player and no memories; a memory of another encoding version begins afresh (ADR-0030 point 5). Test:
+`a_loaded_game_s_computers_go_on_as_the_saved_one_s` (saved on day 5, both play three days on: the same commands and hash).
+
+### 9.25 The music
+
+Nothing new was needed (§5.48's reading stands): each computer's turn asks for one of `AITheme0` to `2`
+(`Loop::others_sound`, 0x4C7542), the map's sounds silent through it (§8.53), after a battle again (0x4AE8D8), and the
+human's start asks for the terrain's track (`Loop::own_sound`). Since the computers take their time the music falls and
+comes back around a single game's new day as the original's does.
+
+**Sounds:** none new. `next_player_turn` 0x4C7542 and `computer_turn_music` 0x4C6FB6 (the ledger's rows, built) are now
+heard in play; a hot seat's attack plays the cover's `NewWeek.wav` (0x4CA8D7, built).
 
 ## L3 — The right mouse button on the adventure screen (§9.30 to §9.39)
 
-*Nothing yet.*
+The press, the held box and the popups of monsters and heroes are M6's (§6.58); this increment adds every other
+right press of the adventure screen (`MCL-STUB-146`) and the level-up offer's. *Provisional* is the inner
+structure alone.
+
+## 9.30 What a right press shows, and every text of it
+
+**The path of the press.** `adventure_manager_procedure` 0x4089D3: a control's message 0x200, subtype 0xE, with the
+right button's flag (+0xC, 0x200) goes to `panel_right_click` 0x402E70 first; only where that returns 0 to
+`adventure_click` 0x4097E0. No test of whose turn it is on either: every press works on any player's turn.
+
+| Under the mouse (the dialog's item) | Shown | Where |
+|---|---|---|
+| a hero list's portrait 15 to 19, or the hidden frame over it 39 to 43 | the slot's hero's quick view (`hero_popup` with its last argument 0: without a shadow); an empty slot nothing | centred on (508, the item's top + half its height), kept on the screen |
+| a town list's picture 32 to 36 | the slot's town's quick view (`town_popup`, the same) | the same |
+| every other item with a pair of texts (`panel_hint_index` 0x402C50) | the pair's second text, Help.txt's record 291 + n, column 1 (`map-help.<n>`) | style 4, at (592 − w, (600 − h) / 2 − 10) |
+| the status window's items 2000 to 2200 | GENRLTXT 110 | style 4, centred on the screen |
+| the map (item 0) | the tile's (`tile_click_path` 0x40A5D0's right branch) | by the cell |
+
+- The pairs: the minimap 0, the rim (the area 2) 1, the buttons 3 to 12 their id less 1, the arrows 12, 13, 15 and 16, the
+  heroes' movement and mana bars 20 to 29 14, the bar's amounts and their pictures' areas 18 to 24, the date 25. A disabled
+  button tells its text too (its state's bit 8 is not tested). The minimap's own right branch (0x40A0D8, GENRLTXT 55)
+  is never reached: its pair 0 is taken first.
+- **Nothing** over an empty slot's portrait, picture or bars, over the status bar (pair 26: the chat's edit 38 lies over
+  it and takes no right press) and over the frame's own pictures. All recorded (`popup-panels`).
+
+**A tile** (`tile_click_path`): off the map the whole click is dropped (0x40A610), so the text's own case of it
+(GENRLTXT 111) never shows (recorded, `popup-ground`; the first reading had it shown). Not explored: GENRLTXT 62. Else by
+the class recorded at the tile, whatever part of the object lies there: 34 the hero's (the selected hero, lifted off its
+tile, at the view's middle), 54 the monster's, 98 the town's, 33 the garrison's (§9.31), every other class
+`object_popup_text` 0x4137C0, read whole. It tells of the hint's tile (`hint_tile` 0x40AFB0: the object's entrance) what
+the hint tells, in lines of its own:
+
+| Class | Text |
+|---|---|
+| 0, 3, 26, 36 (land) | the special ground's name, else the terrain's (TerrName.txt, table 0x6A5E84, `terrain-name.<n>`); where `tile_diggable` 0x4FCCF0, GENRLTXT 331 on the next line |
+| a visit's bonus, its mark | "\n%s" (0x6603C0) the bonus; "\n\n%s" (0x6603C4) the mark, the tent's too; the Lean To's (39) mark alone behind a space, on the name's line (MCL-Q517) |
+| an owner (dwellings, lighthouses, gates by colour …) | "\n\n" and the owner's line |
+| a mine (`mine_hint_text` 0x40D670, separator "\n") | its name, its owner, its guards, a line each |
+| a creature bank (16: "\n"; 24, 25, 84, 85: "\n\n") | its mark or its guards, without the hint's brackets |
+| guards (`army_description_text` 0x40ABE0, its argument set) | GENRLTXT 203, then each kind once, its stacks together, by its count's size word (form 2) and plural; after the first behind ", " and 238 |
+| a shrine, a Witch Hut, a Scholar's tree (what it teaches) | "\n" before what it teaches, "\n\n" before the mark |
+| a Seer's Hut 0x5743E0, a Quest Guard 0x572E40 | "\n\n" and the quest's text |
+| every other | its class's name |
+
+The box has style 4 with the text at (8, 8) or beyond: x = max(32 · column, 8), y = max(32 · row, 8), moved back so that
+x + w ≤ 600 and y + h ≤ 552 (0x415B25 to 0x415B70). A line of coordinates (0x415AAA) hangs on the global 0x6989C8, which
+nothing sets: not built.
+
+**Built:** `h3_map_view::popup` (`Stand`, `PopupOf`) with `popup::text` (the texts and their places), `timeline::popups`
+(`Loop::popup_of`: what lies under the mouse), `hover::PanelItems` (the bar's pairs). A comparison's `[[popup]]` table
+tells what memory says beside the hint's facts: `text = { diggable }`, `town`, `garrison`, `skill`, with the mouse's
+`point` (`h3map.py`'s `popup_toml`).
+
+**Sounds:** none: no popup of this section plays a sample, nor does the press.
+
+## 9.31 A town's and a garrison's quick view by the viewer's level
+
+`town_popup` 0x4167A0 and `garrison_popup` 0x416F80 (both read for their levels by the town and adventure lanes:
+TWN-VEW-001 to -003, ADV-GAR-006): 3 for the owner's team, a hero of the viewer's with Expert Visions in reach or the
+Rogue's day; else a town by the viewer's taverns, 2 with two, 1 with one, 0 with none, a neutral or enemy garrison alike.
+
+- **`town_quick_view_create` 0x530120** (the town screen's list's dialog, 194 × 186): the picture, the name and the fort
+  at every level; the hall, the garrison hero's mark, the silo and the income at 3 alone. The background in the owner's
+  colours, a neutral town's in the viewer's.
+- **`garrison_quick_view_create` 0x5307D0:** the same picture in a dialog of 188 × 182, recoloured for nobody: the picture
+  stays loaded, so it shows the colours of the last town's quick view, the file's own (blue) before the first (recorded,
+  `popup-garrison-colours`; MCL-Q518; play keeps them across its views, `Session::quick_colours`); the name
+  is the class's (`object.33`, an anti-magic garrison's too) at (77, 13), 110 × 24; then the army.
+- **The army** (`quick_view_army` 0x530990), packed: nothing at 0; the creatures at 1; each with its size word (form 0) at 2,
+  with its count at 3. A town with a garrison hero shows that hero's.
+- **The place** 0x530CA0: the middle on the cell's corner, held within 799 × 599, as a hero's (§6.58).
+
+**Built:** `popup::towns`. **Recorded:** `popup-towns-0` to `-3`: own, ally's, enemy's and neutral towns and garrisons under
+none, one and two Taverns and under Expert Visions, the lists' rows among them.
+
+## 9.32 In play: what the engine tells, and what stays hidden
+
+- The loop asks the host at the press (`Loop::popup_asked`), `h3_map_client::popup_play` lays it out from **the view as it
+  stands then**: a town's and a garrison's level and army as the view shows them; an object's hint built again from its view
+  (`engine::popups::hint`, the mouse-over's facts are a turn's start's), with the lore of the hero selected now.
+- **One query is new:** `GameQuery::Tile { at }` → `TileGlance { diggable, guards, seer }` (ADV-INF-009, protocol v170), because the
+  view held neither whether ground can be dug nor the guards' kinds (the hint alone tells one creature or none). It
+  answers for explored tiles alone, every failure alike; a kind's word, never a count; a guarded pile's guards not at all
+  (they are in no hint); a Seer's Hut's seer to the player whose hero visited it. Over a server the box shows once the
+  answer came.
+- **A quest's text** comes from the viewer's quest log (L9's `QuestLogEntry::variant`, `seer` and `hero`): the `[hover]`
+  table's `quests` rows (`engine::hover::quest_row`), so the mouse-over's hint has it too. A hut whose quest is done is in no
+  log and keeps its seer's name in the original (the record's bit stays): the popup shows it by the glance's `seer`
+  (`engine::popups::met`), the hint not yet (`MCL-STUB-160`).
+- **The box shows at once.** Under a held popup nothing moves on the map, and the window, looking for its next change,
+  ran the loop 600 s ahead: about a second in which it did nothing, so the box came late or not before the release (M6's
+  popups too, and any dialog over a still map). L2 had it look a little ahead at a time on another player's turn
+  (`window::ahead`); now all of play does, and `dialogs::host` alike. It wakes at once for a popup asked, makes the frame made ahead again, and gives the
+  loop the box after the millisecond shown.
+- **What the original's popup gives away, built as it is** (MCL-Q516): the ground over a buried event cannot be dug, so the
+  missing line betrays it. The dig itself tells the same (`TWN-QUIRK-35`).
+- **On another player's turn** a press works alike, and tells what the seat's own view tells (a hot seat's screen player's).
+
+## 9.33 A level-up's offers
+
+`level_up_dialog_proc` 0x4F9780, subtype 14 on an offer's picture or frame (2010 and 2012, 2011 and 2013): the skill's
+description at the level the offer reaches (SSTRAITS.TXT's column, `secondary-skill-text.<n>`) in a box of style 4,
+centred, without a picture, over the dialog; held as every popup (`popup_run_held` 0x602A40: the cursor hidden, gone at
+the right button's release, or the left one's press or release, which chooses nothing).
+
+**Built** in the three hosts of the dialog: over the map (`timeline::popups::described_act`, `Draw::described`), over the
+town screen (`town_play::levels::Shown::describe`) and over the Altar of Sacrifice (`altar::LevelBox`). **Recorded:**
+`level-up-help` (both offers, before and after a choice, the release by either button).
+
+## 9.34 A message box's pictures
+
+Each picture of a message box has a hidden frame one pixel out around it (`choice_frame_vtable` 0x63FE1C, §5.4; hidden, but
+it takes the mouse in every style), whose right press is `choice_frame_popup` 0x4F0B20, read whole: a box of style 4 over the
+message box, centred, by the picture's type and subtype (`message_box_picture` 0x4F4EB0's, §5.3):
+
+| Type | Text |
+|---|---|
+| 0 to 6, 36: resources, gold | GENRLTXT 243 |
+| 8: an artifact | its description (`artifact_description_text` 0x4DB3E0); a Spell Scroll's with its spell's picture |
+| 9: a spell | its description without a school's skill (the spell table's +0x78) |
+| 11 to 13, 14 to 16: luck, morale | ARRAYTXT's good, neutral and bad |
+| 17, 35: experience, spell points | GENRLTXT 242, 150 |
+| 20: a secondary skill | its description at its level |
+| 31 to 34: a primary skill | ARRAYTXT 2 to 5 |
+| 7, 10, 18, 19, 21 to 30: a crest, a creature, a town's building … | nothing |
+
+**Built** for the boxes over the map: `h3_ui`'s `MessageBox::picture_at` (the frame under the mouse), `popup::pictures` (the
+type by the picture's DEF and frame, its text), held as a level-up's offer's (§9.33). **Recorded:** `popup-box-*`.
 
 ## L4 — After a battle (§9.40 to §9.49)
 
@@ -24,11 +400,162 @@ Each increment L<n> has the sections §9.<n>0 to §9.<n>9 (L1: §9.10 to §9.19;
 
 ## L5 — What the engine must tell: texts and lists (§9.50 to §9.59)
 
-*Nothing yet.*
+### 9.50 What the engine tells now, and to whom (protocol v170)
+
+Each fact below is the original's own, read from its records; the rules carry the readings and the sources. Told means: to
+the player the original's screen tells it to, by an event, by the view or by an answer to its question. No new fact is in a
+view where the original keeps it from the player (`docs/06-security.md` names each).
+
+| Fact | Rule | Told by | The client's use |
+|---|---|---|---|
+| An ally's quests at the visit | TWN-VEW-009, ADV-QST-011 | `GameQuery::TownScreen`'s `AllySeen::Held::quests` | L9's (`MCL-STUB-220`) |
+| A gift's refusal: visited, or the Library's level | ADV-TCH-001 | `NothingGained`, `NothingWhy::Refused` new | §9.51 |
+| What a visit teaches its own player | ADV-VIS-006 | `ObjectKnown` to the visitor's owner, `HeroMarked` (`SRV-STUB-4` lifted) | the map's hint, without a new view |
+| What a flag shows its new owner's team | ADV-OWN-003 | `ObjectOwned` just after `ObjectFlagged` (`SRV-STUB-10` lifted) | §9.53, and a mine's hint |
+| A normal week's and month's name | GAM-CAL-005 | `WeekStarted`, `MonthStarted`, the view | §9.52 |
+| The monsters that ask gold: creature and count | ADV-MON-008 | `OfferKind::JoinForGold::asking` | §9.53 |
+| The entrances an army defends | TWN-VEW-010 | `Moves::defended` with a hero's moves | §9.54 |
+| A map's biography of a hero | GAM-HER-008 | `GameQuery::Biography` | §9.55 |
+| An artifact lying on the map | ADV-PIK-007 | the view's `Object::artifact` | §9.56 |
+| The player's list of towns | TWN-LST-001 (the town lane's) | the view's `town_list` | §9.57 |
+
+- **Told after the command, by its difference.** What a visit teaches its own player and marks on its hero is told once the
+  command is done, by comparing the visits' block with its copy from before (`OwnHeroes::tell_taught`, as movement points and
+  marks are told since E16): one place for every rule that marks, a battle's end among them. The block is shared and copied on
+  write, so a command that marks nothing compares one pointer.
+- **A University's skills** are the visitor's alone (`KnownPart::Offered`), never its allies'.
+
+### 9.51 The visited boxes and the Library's refusal (MCL-Q42 (a))
+
+- **Which boxes** (each handler's first test, the hero's bit of the object; an OK's box of style 1 without a picture, before
+  any question, price or level): the Arena ADVEVENT 1 (`visit_arena` 0x49E7D0), a School of Magic 72 (0x4A33E0), a School of
+  War 159 (0x4A7A40), the Tree of Knowledge 147 (0x4A6710), the Library 67 and, not marked and below the level, 68
+  (0x4A3280, the mark first at 0x4A3294). The other gifts (the Stone, the Axis, the Camp, the Tower, the Garden) had their
+  visited boxes since E24 M5 T9c1 and lacked only the engine's word.
+- **Ours:** `finds::Find::Asked` for the four that ask otherwise (their box alone), `Find::Library`'s `refused`; chosen in
+  `engine::visits::shown` by `NothingGained`'s reason, in a recording by the hero's mark (`Find::of`, before the question).
+
+### 9.52 The week's and the month's name (MCL-Q40 (a))
+
+- **The original** draws `random_between(0, 14)` first at every week's start (0x4C87A6) and `random_between(0, 9)` for a month
+  of neither a creature nor the Plague (0x4C8FCC), from its one stream; `player_turn_start` 0x4CC7D0 alone reads both, for the
+  message each player sees, and the network game sends them with the turn. So the same for every player, and no rule reads it.
+- **Ours:** drawn by a generator of its own from the game's seed, the day and which list, so that **no stream of the game
+  moves**: a game recorded before v52 plays on as it did, its name apart. The first week and month have none: no message names
+  them. A fair computer's world keeps the name.
+
+### 9.53 The monsters' number and a freed mine's resource (MCL-Q63 (a), MCL-Q48 (a))
+
+- **Only the offer for gold names a count** (`monster_join_for_gold` 0x4A7250 formats the stack's number and price; the free
+  offer 0x4A7000 and the flight 0x4A6DF0 name the creature alone), so `asking` is that offer's alone: the player learns no
+  number the box does not say.
+- **A freed abandoned mine's box** takes MINEEVNT's record and the picture by the mine's own resource (its record's +0x1), not
+  by its map subclass 7: `ObjectOwned::production` names it, `visits::mined` reads it, the subclass where nothing was told.
+
+### 9.54 The swords and a visited bank's guards (MCL-Q37 (a), the rest)
+
+- **The cursor** (0x40EA1F on): over the entrance of a garrison (33) or a town (98) not of the player's team the attack when
+  an army defends it: a garrison's own (0x40EAD7), a town's by `town_defended` 0x5BDFE0 (a visitor, else its garrison hero's
+  army, else its own). A neutral one too (0x40EB1B). Else the tile's kind as any other entrance's, a monster's guard included.
+- **Ours:** `Moves::defended` names those entrances where the player explored them, for the hero whose moves it asks:
+  `reach::Reach::defended`, one kind with a guarded tile (`Hover::cursor_in`). It is no view field: the garrison's view at
+  level 0 says nothing, and a fair computer's world must show its player the same view as the game does.
+- **A visited bank's guards** in its hint were on the wire (`Object::guards` once the team visited it, ADV-BNK-006): the
+  client's `[hover]` table takes them now, the creature and the first count of its word.
+
+### 9.55 A map author's biography (`MCL-STUB-102` lifted)
+
+- **The original:** §6.9's portrait box, first case: the hero's flag +0x3D9 set shows the text at +0x3DE, an empty one an empty
+  box. A map writes it for a hero type (SoD's custom heroes) or in a placed hero's or prisoner's body, the body's winning.
+- **Ours:** asked as the hero screen opens and as another hero is listed (`Session::biography`, without waiting; a server's
+  answer comes a pass later), kept by the open screen (`hero::Screen::map_biography`), the box's text before every other.
+
+### 9.56 A random artifact drawn as what it became (`MCL-STUB-1` lifted)
+
+- §2.7's picture: the copy's DEF `ava%04d` of its number, class 5; the client draws the game's own template of it (MCL-Q3 (a)),
+  the comparisons the original's. `Object::artifact` names it for every artifact on the map, seen or not taken yet; its hint
+  is the artifact's name, as a placed one's.
+- A fair computer's world knows a lying artifact too (E31's row 32 amended): the player sees the picture.
+
+### 9.57 The list of towns (`MCL-STUB-216` lifted; MCL-Q38 (a))
+
+- **The original** appends a town taken to its new owner's list (`town_change_owner` 0x4C61E0) and closes the old owner's over
+  it (`town_remove_from_owner` 0x5BE2D0); a new game's list is by the entrances' tiles.
+- **Ours:** the town lane built it at the same time (`master` #1846, 2026-12-28: `AdventureState::town_list`, TWN-LST-001, the
+  adventure state hash v37, protocol v169), so L5's own (each town's place among those taken in `h3_towns`, TWN-CAP-004) went
+  at the join with `master` (2026-12-29); its test of a capture in both players' lists, observations and worlds stays. The
+  lists of the panels, the town screen and `Tab` follow the view's `town_list`.
+
+### 9.58 The recordings and the game
+
+- **The visited boxes** (`find-arena-visited`, `-school-`, `-war-`, `-tree-visited`): the hero's mark written by the situation
+  (`visits`; a Tree's needs `hero = true`, its mark being the hero's own field), a step up onto the entrance, the box, Enter. The
+  viewer takes a Tree's mark from its content's row, every other's from the visits'.
+- **The biography** (`box-biography-map`, `-empty`): a map's text and an empty one, by SoD's customised hero types, which the
+  map writer now writes (`Extras::biographies`: nothing else of the type customised).
+- **The engine's draws written on the original's map:** a week's name (`rolls.week_name`) and an abandoned mine's resource
+  (a `visits` entry's `resource`, the record's +0x1) are forced to what the engine drew under the sequence's `engine_seed`, so
+  `game-week`'s and `battle-mine`'s boxes are the same picture in both (E24-design.md §5.13's 361 pixels and §5.21's gone).
+- **`facts.window.txt`:** one map with every fact play can show without a stronger hero (§9.51 to §9.57); an undefended neutral
+  town cannot be written: the game gives one without a garrison a drawn one, so the town is taken by a battle.
 
 ## L6 — A computer's turn as the original shows it (§9.60 to §9.69)
 
-*Nothing yet.*
+### 9.60 What a computer's turn draws (read 2026-12-29)
+
+`ai_hero_turn` 0x5261F0 again for its calls that draw, `hero_move_step` 0x4805E0 from its sight test to its end (0x4806BA to
+0x481264), `status_other_turn_step` 0x4536F0 whole, the five planning sites that step it, `monster_fight` 0x4A6C60 whole,
+`sim_apply_losses` 0x424880 to its call of `battle_aftermath`, `adventure_battle` 0x4AD470's branch without a human
+(0x4AD54E to 0x4AD690). With `ai_player_turn`, `ai_hero_walk`, `ai_hero_step` (§5.2 of `E24-design.md`) that is the whole
+turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an ally's question for resources
+(0x4290CC: `MCL-STUB-152`, L5's).
+
+- **A hero's turn:** with points left (0x5262B0), `view_shown` is whether the viewer sees his tile or a neighbour; never under
+  Blackout Computer (0x5262B6), **never in a network game** (0x5262C4). A hero not the selected one is selected
+  (`hero_select` 1, 0, 1), the view on him where shown. One already selected (he walked last) moves no view. So the view goes to
+  every hero with points whose turn comes in sight, also one that then stands still.
+- **The hourglass:** its value is 1 000 and the heroes' maximum movement (`hero_max_movement`) as the turn starts; what is
+  left the points of the heroes in the player's list (on the map, none in a garrison), at most the value; its target
+  (value - left) x 9 / value. Each step of the panel, at most one in 50 ms, raises it by one frame while below, never down.
+  It is stepped at a hero's turn and **all through the planning** (0x42E301, 0x42EAB6, 0x42EF6F, 0x42F649, 0x42F86D: in the search, a
+  candidate at a time), so the frame trails the target by the time the machine takes to think. A hero the turn is done with has 0
+  points (CPU-WLK-011). Nothing else steps it (`status_panel_update` 0x402B90's callers: the planning, the date's window built
+  again, an open message box), and the planning runs where the computers are played: on another machine of a network game the
+  glass stands.
+- **A visit from beside** goes through `hero_move_step` too: `view_shown` by both tiles (0x4806EA, 0x48070D), the hero lifted
+  and centred if he was not (`mobilize_hero` 0, 0, 1), **turned** (0x480946), then what stands there. So the view is on
+  the visitor, and where it shows the visit draws as the viewer's own: a pile's dissolve and sound.
+- **An attack** is the same: the view is on the **attacker**; nothing selects or centres what he attacks. (In a network game
+  `network_battle` 0x4ACEF4 does, on the attacked player's machine: design-m8 §8.57, which stands.) An attacker beside
+  a hero of the viewer's is always in sight.
+- **A battle no human fights** (0x4AD5EE) is reckoned at once. Then, where the view shows: a hero who lost leaves by
+  `battle_aftermath` with 0: the view drawn, `killfade.82M`, the middle 224 x 224 dissolved in eight steps of 65 ms, whoever
+  he fought (`sim_apply_losses` 0x4248C5); a **monster beaten** the same way (`monster_fight` 0x4A6D2B, no test of a human).
+
+### 9.61 What is told, and to whom (ADR-0016 point 6 as amended 2026-12-29)
+
+- **A step** (`HeroStepped`): both its tiles to every viewer that sees the hero on either, and which it does not see. The view
+  folded (and the observation) holds the hero only where it sees his tile. A jump as before: each end to who sees it. To
+  every viewer, a server's too: the original draws the step on every machine that plays it.
+- **The hourglass's level and the hero whose turn it is** are told by nobody: they are facts of the host inside the client
+  (`h3-map-client`'s `host/table.rs`: a single game, a hot seat), handed to the view beside the record (`engine::Live`) by the
+  number of the viewer's message they go with. The original's other machines show neither (§9.60), so a server has nothing to
+  send: no wire, no protocol version for them. The level is reckoned by `h3_game::computer::Hourglass` from the policy's points, after
+  each step too; a hero is given only where the viewer's own view holds him. A step's level goes with its tile only where the
+  viewer's own message tells that tile; after a last step it does not tell, the level comes with the next message, without a tile. A record written to a file has neither: its glass
+  rises a frame a step as before, and no hero that stands still is shown (a listed difference).
+- **Who took an object from beside, and who attacks without a step,** follow from the hero whose turn it is; in a record without
+  that, from a turn told in the same command (`HeroTurned`, ADV-MOV-017).
+
+### 9.62 What the view shows
+
+- A step out of the fog or into it is a step like any other: the hero drawn on his way, the view on his new tile, under the fog too
+  (MCL-Q31). He then stands where he went, under the shroud, until a step brings him back.
+- A hero chosen: the panel's step, the view on him, drawn. The original shows it for as long as it thinks; ours holds the draw as
+  a step's at speed 4 (one frame of the window, 20 ms, *provisional*), so that a hero standing still is seen.
+- A pickup from beside, a monster beaten, a hero lost: turned, dissolved, with their sounds; in a server's view as before (T11,
+  the user's design: at once while waiting, no dissolve in the walks shown again, as the original's records).
+- An attack in a game on one machine: the view stays on the attacker.
 
 ## L7 — A click or a key stops a walk (§9.70 to §9.79)
 
@@ -106,7 +633,7 @@ are 0).
   wide, not 32 from its left (recorded); the covered tiles' centres of the original's computer (0x52C8B0) lie 8 pixels right
   of theirs.
 
-**What the session tells** (protocol v171, `cross-lane`): the original draws the map under every pixel no covered piece's
+**What the session tells** (protocol v170, `cross-lane`): the original draws the map under every pixel no covered piece's
 picture draws, so a tile at an opening's edge shows in part. The engine told the pictures of those tiles alone whose
 centre shows, which would leave holes along every edge. Since L8 each piece's *touched* tiles are harvested beside its
 covered ones (`touches`, the pack's `[town.puzzle]`, on the tiles as they are drawn) and the pictures are told of every tile
@@ -200,7 +727,7 @@ the shell's dialogs (the map client's own window) keeps the notice.
   three parts, and **the middle for the whole middle column**, as the original's comparisons at 0x513CF8 to 0x513E0B have it
   (not north nor south; the rumour's own test is another, GAM-RUM-004).
 - **The facts** are the view's (names, handicaps, bonuses, conditions, the heroes' looks) and one answer of the game's,
-  `GameQuery::Scenario` (protocol v172, GAM-SCN-001): the map's header, the difficulty, each player's faction and first hero as
+  `GameQuery::Scenario` (protocol v170, GAM-SCN-001): the map's header, the difficulty, each player's faction and first hero as
   begun, the towns and the monster the conditions name. The original shows all of it to every player, a Random choice of
   another as it was drawn; an observation still keeps another's faction to itself (MCL-Q559).
 - **The duration's** record from the turn's limit; a server's limit that is none of the eleven shows as unlimited.
@@ -303,7 +830,182 @@ trade's meeting (MCL-Q565).
 
 ## L10 — The Kingdom Overview (§9.100 to §9.109)
 
-*Nothing yet.*
+### 9.100 What it is (L10, read 2026-12-28)
+
+The original's window of a player's heroes and towns, opened from the map alone: the panel's button 3 or **K**
+(`adventure_command` 0x409E51, its only caller). E09 T64 had read its rules in part (the town's upgrade and dismissal);
+L10 read it whole: `kingdom_overview_open` 0x51E8D0, `_page` 0x51E330, `_create` 0x51FA40, `_draw` 0x51BD50, `_click`
+0x51EE50, `_hover` 0x520E30, `_proc` 0x521960, the bar's callback 0x51FA20, the flags' 0x51E670, 0x51E7C0, 0x51E7F0, the
+backpack's 0x522470, 0x5225D0. **No artifact and no creature moves between heroes in it**: every change is a creature
+dialog's (a dismissal, an upgrade), a hire's, or a window's it opens. Built: the model `h3_map_view::overview` (`facts`,
+`laid`, `open`), hosted by `h3_map_client::overview_play`, recorded by `h3-map-view overview` (`h3_map_client::overview`).
+The engine told every fact but one: the day's gold, a query (§9.101).
+
+### 9.101 What it shows
+
+800 × 600 at (0, 0), the background and the title in the viewing player's colours. **The frame's items** in order
+(0x51FA40):
+
+- 0 `OvCast.pcx`; 197 `OvTitle.pcx` (22, 4), 702 × 20; the four empty rows 201, 401, 601, 801 `OVSlot.def` frames 0 to 3 at
+  (23, 25 + 116k), 701 × 113.
+- **The flagged objects:** 39 `FlagBack.pcx` (731, 45); 40 + k `FlagPort.def` (739, 47 + 57k), 50 × 50, k 0 to 6, with its
+  count (`%i`, `smalfont.fnt`, right) at (739, 81 + 57k), 50 × 16; none: both hidden.
+- **The mines:** 29 + r `OvMines.def` frame r (20 + 80r, 494), 68 × 54, its count 20 + r (`%d`, centred) at
+  (20 + 80r, 539), 68 × 20. **The day's gold** 27 centred at (590, 539), 126 × 20 (`player_gold_income` with 1), under the
+  area 28 (590, 505), 126 × 57.
+- 36 `TStatBar.pcx` (9, 555) and the status line 37 (9, 556), 730 × 18, centred.
+- The buttons: the flags' `OvButn4.def` 61 × 18 at x 733: 12 the first (y 4, frames 0, 1), 13 the last (466; 2, 3), 15 one
+  back (24; 4, 5), 16 one on (446; 6, 7); 195 the heroes `OvButn1.def` (748, 493), 196 the towns `OvButn6.def` (748, 528),
+  0x7800 the exit `OvButn1.def` frames 3, 4 (748, 563), 48 × 32 each.
+- The bar 10 (4, 4), 16 × 482, `OvButn2.def` over `sliderV.pcx`; the resource bar (`resource_bar_create` with 1: the town
+  screen's, items 1001 to 1015).
+
+**A page** (0x51E330): its button disabled, the other enabled; its top row held within the rows less four, then to 0; the
+bar's ticks the rows less three past four, else one, and its value; the title's labels 110 on, `medfont.fnt` centred
+(Overview.txt 0 and 1 of the heroes' page, 3 to 5 of the towns'; **2, "Artifacts", is never shown**). **A row** k: its
+items' ids 200 × (k + 1) and the numbers below, 116 apart.
+
+**A hero's row** (0x51D0C8): 2 `OVSlot.def` frame 4 (5 with the backpack shown) (22, 24); 103 the large portrait (27, 30);
+186 its name (97, 31); 154 + i its primary skills held to 0..99 (102 + 36i, 82), 182 + i `pskil32.def` frame i
+(100 + 36i, 50); 187 `ILCK30.def`, 188 `IMRL30.def` (value + 3) at (246, 52) and (246, 77); **its stacks closed up** side by
+side, 36 apart from (28, 101): 105 + slot `cprsmall.def` frame creature + 2, 112 + slot its count (`tiny.fnt`, right); 193
+`un32.def` (398, 30); 189 `pskil32.def` 4 (352, 29) and 190 the experience (346, 49), in thousands from 10 000 (`%dk`); 191
+`pskil32.def` 5 (302, 29) and 192 the spell points with their most (294, 49); 158 + i `secsk32.def` (433 + 36i, 29); 139 the
+label (GENRLTXT 259) (294, 71); then **one page of artifacts**: 119 + i `artifact.def` (292 + 48i, 90), 44 × 44, the worn
+positions 0 to 8 or 9 to 17 (**the nineteenth, the fifth misc, on neither: MCL-Q572**), one without an artifact hidden; or
+130 + i eight of the backpack from its place on, round, at (316 + 48i, 90) with the arrows 194 (291, 90) and 195 (697, 90);
+last the pages' buttons 128, 129, 138 `OvButn3.def` 108 × 16 at (386, 70), (498, 70), (610, 70), the current one selected,
+their captions GENRLTXT 260, 262, 263.
+
+**A town's row** (0x51BFC3): 2 frame 6; 3 its name (96, 32); 4 `itpt.def` (27, 30), the town list's picture; 51 `itmtl.def`
+(91, 55), 52 `itmcl.def` (133, 55; frame 3 no fort); 68 its day's gold (180, 77); 53 the garrison hero's portrait (265, 30),
+5 + slot the garrison's stacks (its hero's army where one stands) 336 + (0, 36, 72, 108; 18, 54, 90 on the second line, 37
+below), 12 + slot their counts; 48 and 54 + slot, 61 + slot the visitor's from 497 and 568, **whoever stands on the entrance**
+(+0x10: an ally's hero too, 0x51C6DA); 97 and 47 the labels (GENRLTXT 266, 267); then each dwelling **ever built** side by
+side, 37 apart: 69 + index the creature (78 + 37k, 102) and 83 + index the week's growth `+%d`, 19 + index (431 + 37k, 102)
+and 33 + index what is available; a Dungeon's Portal of Summoning with a creature last (99 to 102, GENRLTXT's no growth).
+
+**Facts.** The heroes are the player's list's (a garrison hero is in none), the hero screen's facts each
+(`hero::of`), the towns the view's with the town screen's answers (`GameQuery::TownScreen` for each town whose row shows:
+its growths, its stacks' upgrades). The mines count by the engine's object kinds; an abandoned mine is a flag. **The
+flagged objects** stand by kind where a kind is first met in the executable's records: the mines' and Lighthouses' (85,
+82), the dwellings' (a dwelling of one creature its class 17 subclass, the two of four 80 and 81), the garrisons' (83, 84 the
+anti-magic one), the player's Shipyards (87); within a record list the map's order (`facts::place`). **The day's gold** is
+the engine's `day_income` (GAM-RES-003), told by the new `GameQuery::Income` (protocol v170, the asking player's alone).
+*(The original writes 17 into the class byte of every owned dwelling of four creatures as it builds the list, 0x5208E0: a
+write into the game with no effect found; not ours.)*
+
+### 9.102 The clicks
+
+**Either button** at its press (0x200/12 and /14, `kingdom_overview_click` 0x51EE50), a box of style 1 for the left, 4 (held)
+for the right:
+
+- A hero's: the portrait `hero_screen_show` with 1 (no Dismiss); a stack `creature_dialog` at **(119, 20)** with the hero and
+  no town, the left's with its Dismiss while the army has more than one stack; so **a specialist's Upgrade** is offered as
+  anywhere away from a town (`creature::open_away`, §6.71). A skill, luck, morale, a primary skill, the experience, the
+  spell points, the specialty: the hero screen's texts, the last four **without their pictures**; an artifact its description
+  (y 28), the Spell Book `spell_book_dialog`'s kind 2 (to look at).
+- A town's: its picture answers 2, the window closes and `adventure_command` opens that town's screen; both portraits their
+  hero screens, **an ally's visitor's too** (0x51F523 tests no owner; the town's own screen opens none): so the engine tells
+  the town's owner what it shows (`AllySeen::Visitor`'s `AllyScreen`, protocol v170; TWN-VEW-009), read-only as an ally's
+  garrison hero's (MCL-QUIRK-200); **a garrison hero's with Dismiss** (0x51F55B passes the town under him as the screen's
+  no-dismiss, `hero_town_under` 0x4D7490, none for a hero on no tile; recorded), so the engine takes his dismissal
+  (GAM-MAN-003, protocol v170), the town's own screen never offering it; a garrison's stack the creature dialog with the town (its Upgrade the town's alone, never the garrison
+  hero's specialty: `overview::upgrade`), dismissed when no garrison hero leads it or it is not his last; **the visitor's with
+  its Dismiss always, his last stack's too** (0x51F683: ADV-QUIRK-73; the engine refuses it, the fixed profile offers none);
+  what a dwelling or the Portal has: the left the hire (`recruit_dialog_init_town`), the right its popup; a growth nothing.
+- The buttons' helps (Overview.txt 6 to 10) by the right button alone, a disabled one's too; the resource bar's amounts,
+  date and areas their Help.txt texts, either button's.
+
+**A button** at its release (0x200/13): the pages; a row's page of artifacts; the backpack's arrows, a place on past eight
+artifacts, **back only past nine and round one place fewer** (0x521BE2: the last place taken for the count, so back from the
+first skips the last; **MCL-Q573**); the exit. **The flags** (0x51E7F0) by compares without a sign: with fewer than seven
+kinds "last" begins above the first, the flags at the column's foot, and "one on" from the first leaves it out
+(**MCL-Q574**).
+
+**The keys** at their press (0x522177): Home, Page Up (four), End, Page Down (four), **the bar's thumb left where it was**
+(**MCL-Q575**); with fewer than four rows End and Page Down begin above the first and the executable reads past its lists
+(**MCL-Q576**: ours the first row). H, T, Enter the buttons'. Escape is no key of it.
+
+**What a change draws.** A page's turn draws the items 100 to 999 (0x51E657), a row's change 110 to 999: **not the bar**,
+whose thumb stays where it was drawn though its value is set (a press on it draws it again), and **not the background**, so
+that what the old rows' slots cover beyond the empty ones stays under the new rows (frame 6 is a pixel short of 4 at the
+right top, 4 of 6 at the left foot; a whole line at a row the new page has none of). The flags' moves (0x51E7E4) and a hero's
+screen's close (0x51EFD9, 0x51F58D) draw the window whole; a creature dialog's and a hire's close the rows, **a hire's alone
+the resource bar too** (0x51F714), so an Upgrade's gold stays unpaid on it; a box's nothing. While a hire runs the exit's
+button shows disabled (its Recruit has the exit's id, 0x7800). Recorded: `scroll/towns`, `creatures/upgraded`, `hire/hire`;
+**MCL-Q579**. `Open`'s `drawn_bar`, `under`, `hiring` and `After` hold it.
+
+**Kept** from one opening to the next (0x69CC54, 0x69CC58, whoever opens it): the page and both top rows; the artifacts'
+pages and the backpacks' places begin anew (**MCL-Q577**: a hot seat's players share them).
+
+### 9.103 The hover
+
+`kingdom_overview_hover` 0x520E30 at a move onto another item than the last (a hidden item
+and a disabled button take the mouse: the current page's names itself, recorded): the hero screen's hints (HEROSCRN) for a hero's items, "View %s Info" with a stack's plural or
+what a town sells' singular, an artifact's name, GENRLTXT 589 over a growth, a hero's name and class over both portraits of
+a town's row; Overview.txt 11 to 15 for the pages' and the artifacts' buttons; the mines' names; a flag's: its creature's
+plural, the executable's own "Elementals" and "Golems" (0x681850, 0x681848), "Lighthouse", the garrison's object's name,
+"Abandoned Mine", the Shipyard's; GENRLTXT 256 over the income; the resource bar's hints; else the empty line. **Over an
+empty row more than one past the last it stays as it was** (0x520E85). The row, the hall, the fort, a town's picture and the
+exit: empty.
+
+### 9.104 The model
+
+`overview::of` (`facts.rs`) reads the kingdom from the view and the answers; `frame` and `page` (`laid.rs`) lay the items
+out; `Open` (`open.rs`) holds the page, the rows, the tabs, the flags' place, the status line and what shows over it
+(`Child`: a box, a creature dialog, a popup), and answers each input for its host: a box to lay out, an engine's command, a
+hero's screen, a book, a hire, a town, the close. The keyed answers write no hover (the original's loop reads the mouse at
+its next move). `creature::Whose::Unled` is the hero's army a town's creature dialog shows without its hero.
+*Provisional:* the wheel moves the bar as the client's other lists' do.
+
+### 9.105 In play
+
+The timeline asks the window (`Loop::kingdom_asked`) where its host takes it (`Hosted::kingdoms`), else its notice
+(a record's view has no kingdom): the map stands under it, updated whole at its close as after a town's screen; closed for
+a town, that town's screen opens from black (`Closing`, `town_play::BLACK`). `overview_play::Overview` keeps the session
+lent at each call: the view read again after every change, each shown town's screen's facts asked once and after each
+change, a server's as they come (the row meanwhile the view's). Over it: the hero screen without Dismiss, the book, M6's hire
+(`TownCommand::Recruit`). **On another player's turn** everything shows and nothing changes: the creature dialogs' buttons
+but the OK disabled, the hire read-only. **Its fades** (0x602C50, 0x5FF460): the map's out (½ at 50 ms, ¼ at 100, black at
+150), the window's in (¼, ½ at 200, whole at 250), its own out likewise, then the map's in or the town's; an error or the
+turn's end closes it at once. No freeze: its own assets decode under the map's fade.
+
+**Sounds:** none of its functions starts a sample (`docs/exe/sounds.toml` lists no call site in 0x51BD50 to 0x5225D0); its
+buttons press through `h3-ui`'s standard button (`button.wav`), as the windows' over it.
+
+### 9.106 The recordings
+
+`clients/map/overview/set.toml` (`h3map.py overview`, `h3overview.py`; the runbook's "The Kingdom Overview"):
+**16 runs, 150 shots, each the whole screen exact twice** (2026-12-29), three situations. One staging gives a run's
+shots, the clock frozen from the fade in's end and stepped after each input:
+
+- `overview-full` (Red's five towns, seven heroes and nine kinds of flags): the hovers of a hero's row and of the frame
+  (`heroes`), the three pages of artifacts and the backpack's place (`artifacts`), the bar, the four keys and the pages
+  (`scroll`), the boxes of both buttons (`boxes`), a stack's dialog, its Dismiss and a specialist's Upgrade (`creatures`),
+  a hero's screen and book over it (`over`), a town's row, its hovers and its stacks (`towns`, `town-creatures`), a hire
+  (`hire`), a visitor's and a garrison hero's screens (`town-heroes`), a town's picture (`leave`), what is kept from one
+  opening to the next (`memory`), the flags' moves (`flags`).
+- `overview-few` (two heroes, one town, one flag): the empty rows, the flags' moves with fewer than seven, a bar without a
+  range (`few`), the Portal of Summoning's creature, its popup and its hire (`portal`).
+- `overview-ally` (an ally's hero on the own town's entrance): its row, and its stacks' dialogs.
+
+**What the recordings corrected** in the first reading: a disabled button takes the hover; the dwellings of four creatures show
+as one's (MCL-QUIRK-146); what a page's turn leaves (§9.102, MCL-Q579); the resource bar unpaid after an Upgrade; the exit
+disabled while a hire runs; a garrison hero's Dismiss; an artifacts' page leaves the bar alone; the mouse hovers a creature
+dialog again after its question's No; nothing hovers at the release of the press that opened a window.
+
+**Not recorded:** End and Page Down with fewer than four rows (the executable reads past its lists, MCL-Q576); the fades (the
+clock stands from the fade in's end; their marks read, 0x602C50, the other windows'); the ally's visitor's hero screen whole:
+seen the same but for two known things, the Tactics button (MCL-QUIRK-200) and the experience, which each game draws for
+itself.
+
+### 9.107 The game
+
+`clients/map/games/overview.window.txt`, on `overview-full` in a hot seat of one: K, End, the Overlord's misc page, Gelu's
+Archers made Sharpshooters by his specialty, his Monks dismissed, T, a hire, a visitor's hero screen, a town's picture to that
+town's screen and back to the map, the button: the towns' page where it was left. `overview.online.window.sh`, on
+`overview-few` against a local server: the same of a seat, its commands in the server's journal, nothing else sent.
 
 ## L11 — Sounds and small ones (§9.110 to §9.119)
 

@@ -384,6 +384,10 @@ fn the_walks_frames_are_m2_t3bs() {
             "find-garden",
             "find-library",
             "find-library-refused",
+            "find-arena-visited",
+            "find-school-visited",
+            "find-war-visited",
+            "find-tree-visited",
             "find-idol",
             "find-idol-seventh",
             "find-buoy",
@@ -406,6 +410,29 @@ fn the_walks_frames_are_m2_t3bs() {
             "find-stables-both",
             "find-witch-hut",
             "find-shrine",
+            "find-wheel",
+            "find-mystical",
+            "find-lean-to",
+            "find-wagon",
+            "find-wagon-artifact",
+            "find-well",
+            "find-well-full",
+            "find-shrine-again",
+            "find-shrine-no-book",
+            "find-shrine-wisdom",
+            "find-hut-again",
+            "find-hut-full",
+            "find-hut-empty",
+            "find-pickups",
+            "find-sea",
+            "find-full",
+            "find-full-sea",
+            "find-prison",
+            "find-prison-crowded",
+            "find-nowhere",
+            "leap-monolith",
+            "leap-gate",
+            "leap-whirlpool",
             "find-sign",
             "find-pile",
             "find-artifact",
@@ -489,9 +516,28 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-boat-sound",
             "popup-map",
             "popup-visions",
+            "popup-visits-a",
+            "popup-visited-a",
+            "popup-visited-b",
+            "popup-owners",
+            "popup-banks",
+            "popup-teach",
+            "popup-quests",
+            "level-up-help",
+            "popup-box-chest",
+            "popup-box-event",
+            "popup-box-hut",
+            "popup-box-shrine",
+            "popup-box-artifact",
+            "popup-box-school",
+            "popup-box-temple",
+            "popup-box-fortune",
             "game-walk",
             "game-day",
             "game-path",
+            "game-road",
+            "game-road-first",
+            "game-road-key",
             "game-finds",
             "game-asks",
             "game-gain-yes",
@@ -504,6 +550,8 @@ fn the_walks_frames_are_m2_t3bs() {
             "battle-won",
             "battle-mine",
             "battle-retreat",
+            "battle-garrison",
+            "battle-garrison-exchange",
             "battle-mine-retreat",
             "seat-clock-walk",
             "chat-typing",
@@ -3311,6 +3359,7 @@ fn a_hotkeys_up_during_a_hold_releases_its_button_in_the_client() {
 mod after_casts;
 mod asks;
 mod battles;
+mod before;
 mod boats;
 mod casts;
 mod chat;
@@ -3329,6 +3378,7 @@ mod flags;
 mod gates;
 mod goals;
 mod hosted;
+mod leaps;
 mod levels;
 mod minimap;
 mod missed;
@@ -3352,6 +3402,7 @@ mod told;
 mod towns;
 mod turned;
 mod turns;
+mod unpaid;
 mod visits;
 mod waiting;
 mod walk_music;

@@ -20,8 +20,8 @@ use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
     adventure_options, altar, army, asks, book, casts, clock, creature, ending, finds, garrison,
-    hero, hill_fort, hover, levels, market, meeting, notice, panels, popup, puzzle, quest_log,
-    recruit, scenario_information, scholar, shipyard, split, status, tavern, town, turn,
+    hero, hill_fort, hover, levels, market, meeting, notice, overview, panels, popup, puzzle,
+    quest_log, recruit, scenario_information, scholar, shipyard, split, status, tavern, town, turn,
     university, world,
 };
 use h3_ui::text::Catalogue;
@@ -46,8 +46,11 @@ use crate::files;
 /// screen's labels (`hero-specialty.5`, `hero-screen.0`, §6.6); since E24 M6 T3b2b1 a specialty's
 /// and a secondary skill's descriptions (`hero-specialty-text.5`, `secondary-skill-text.7`, §6.8);
 /// since E24 M6 T3b2b2 a hero type's biography and an artifact's description (`hero-biography.5`,
-/// `artifact-text.7`, §6.9).
-pub const FAMILIES: [&str; 40] = [
+/// `artifact-text.7`, §6.9); since E24 L3 the panels' items' right-click texts and the terrains'
+/// names (`map-help.7`, `terrain-name.2`, `docs/epics/E24-design-last.md` §9.30).
+pub const FAMILIES: [&str; 42] = [
+    "map-help",
+    "terrain-name",
     "artifact-slot",
     "hero",
     "town-name",
@@ -162,7 +165,8 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// the casts' boxes', [`casts::KEYS`]; since E24 M6 T6a the Shipyard's dialog's and boxes',
 /// [`shipyard::KEYS`]; since E24 M6 T6b the University's dialog's, [`university::KEYS`]; since
 /// E24 M6 T6c1b the tavern dialog's, [`tavern::KEYS`]; since E24 M6 T6d1 the market window's,
-/// [`market::KEYS`]; since E24 M6 T6e a Hill Fort's, [`hill_fort::KEYS`]; since E24 M6 T6f the
+/// [`market::KEYS`]; since E24 M6 T6e a Hill Fort's, [`hill_fort::KEYS`]; since E24 L10 the Kingdom
+/// Overview's, [`overview::KEYS`]; since E24 M6 T6f the
 /// Altar of Sacrifice's, [`altar::KEYS`]; since E24 M6 T6g the view of the world's,
 /// [`world::TEXTS`]; since E24 M8 T8b the eliminations' and the end's, [`ending::KEYS`]), each
 /// one it must
@@ -198,6 +202,8 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(clock::CHAT_KEYS)
         .chain(ending::KEYS)
         .chain(finds::KEYS)
+        .chain(finds::gifts::KEYS)
+        .chain(finds::plain::KEYS)
         .chain(asks::KEYS)
         .chain(levels::KEYS)
         .chain(creature::KEYS)
@@ -233,8 +239,11 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(tavern::KEYS)
         .chain(market::KEYS)
         .chain(hill_fort::KEYS)
+        .chain(overview::KEYS)
         .chain(altar::KEYS)
         .chain(popup::KEYS)
+        .chain(popup::text::KEYS)
+        .chain(popup::pictures::KEYS)
         .chain(quest_log::KEYS)
         .chain(scenario_information::KEYS)
         .chain(world::TEXTS.map(|(_, key)| key))
@@ -444,6 +453,8 @@ mod tests {
                 .chain(clock::CHAT_KEYS)
                 .chain(ending::KEYS)
                 .chain(finds::KEYS)
+                .chain(finds::gifts::KEYS)
+                .chain(finds::plain::KEYS)
                 .chain(asks::KEYS)
                 .chain(levels::KEYS)
                 .chain(creature::KEYS)
@@ -479,8 +490,11 @@ mod tests {
                 .chain(tavern::KEYS)
                 .chain(market::KEYS)
                 .chain(hill_fort::KEYS)
+                .chain(overview::KEYS)
                 .chain(altar::KEYS)
                 .chain(popup::KEYS)
+                .chain(popup::text::KEYS)
+                .chain(popup::pictures::KEYS)
                 .chain(quest_log::KEYS)
                 .chain(scenario_information::KEYS)
                 .chain(world::TEXTS.map(|(_, key)| key))

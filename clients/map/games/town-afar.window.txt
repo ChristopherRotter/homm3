@@ -68,3 +68,14 @@ key Escape
 wait 2
 shot back
 quit
+# What play's report says of it: how far the game came (its frames are exact out of step too)
+expect the town screen opened: Elmgrave
+expect the hall of town 1: buildable []
+expect an ally's town
+expect the fort of town 1
+expect the guild of town 1
+expect Recruit refused
+expect the Shipyard's dialog opened
+expect the Transformer: 
+expect the town screen's close:
+expect (0 commands, day 1,

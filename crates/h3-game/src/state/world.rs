@@ -184,7 +184,7 @@ impl GameState {
             day: self.day,
             month: self.month,
             week: self.week,
-            roe: self.roe,
+            names: self.names,
             calendar,
             rng: Rng::for_stream(seed, StreamId::GAME),
             towns_rng: Rng::for_stream(seed, StreamId::TOWNS),

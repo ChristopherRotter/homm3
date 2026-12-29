@@ -5,18 +5,20 @@
 #   packaging/client/archive-client.sh <target> [--out DIR] [--release TAG] [--container]
 #                                      [--binary FILE] [--notices FILE] [--source FILE]
 #
-# It writes <DIR>/homm3-client-<version>-<target>.zip for x86_64-pc-windows-gnu (.tar.gz for
+# It writes <DIR>/hommage-client-<version>-<target>.zip for x86_64-pc-windows-gnu (.tar.gz for
 # x86_64-unknown-linux-gnu), by default into target/package/, and beside it the .sha256; it prints
 # the archive's path as its only line on standard output.
 #
 # In the archive's one folder, of the archive's name:
-#   h3-client[.exe]    packaging/client/build-client.sh's, or --binary's; --container is for it
+#   hommage[.exe]      packaging/client/build-client.sh's `h3-client`, or --binary's; --container is
+#                      for it
 #   README.txt         the player's page, beside this script
 #   data/clients/      the asset tables, layouts and texts the program reads
 #   data/packs/        the content packs of the original's rules: base, ab, sod
 #   LICENSE-GPL-3.txt, LICENSE-GPL-2.txt: the program's licence, and its source's
 #   NOTICES.txt (packaging/notices.py's, or --notices'), Cargo.lock (the clients')
 #   SOURCE.txt         where this very commit's source is (packaging/source.py's, or --source's)
+#   FILES.txt          the package's version, target, program and files: what an update replaces
 #
 # The program finds data/ beside itself (`h3_battle_client::assets::clients_dir`). The viewers
 # (h3-view, h3-map-view) stay out: they are tools for building this program.
@@ -111,7 +113,7 @@ if [ -n "$changed" ]; then
     note "this checkout has local changes: the archive is for trials only"
 fi
 
-name=homm3-client-$version-$target
+name=hommage-client-$version-$target
 work=$(mktemp -d "$out/.archive.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 folder=$work/$name
@@ -123,7 +125,7 @@ if [ -z "$binary" ]; then
     [ -n "$notices" ] ||
         "$python" packaging/notices.py --bin client --target "$target" --map "$work/built/h3-client.map" >&2
 fi
-cp "$binary" "$folder/h3-client$exe"
+cp "$binary" "$folder/hommage$exe"
 # text <file given, or none> <script> <file in the archive> [option...]: one of the texts the GPL asks for.
 text() {
     if [ -n "$1" ]; then
@@ -141,9 +143,16 @@ cp LICENSE "$folder/LICENSE-GPL-2.txt"
 cp clients/Cargo.lock packaging/client/README.txt "$folder/"
 
 # What the program reads, only as git tracks it, each file decided (packaging/archive_files.py):
-# `h3-client check` says when one is missing.
+# `hommage check` says when one is missing.
 "$python" packaging/archive_files.py client "$folder"
 
-"$python" packaging/write-archive.py "$folder" "$out/$name.$kind" --mtime "$time" --program "h3-client$exe"
+# What an update of the program replaces and what a package is told by, itself among it
+# (`h3_battle_client::package`, which reads it): the last file made, as it names all the others.
+: > "$folder/FILES.txt"
+files=$(cd "$folder" && find . -type f | sed 's|^\./|file |' | LC_ALL=C sort)
+printf '%s\n' "The files of a package of an unofficial rules engine for Heroes III, form 1" \
+    "version $version" "target $target" "program hommage$exe" "$files" > "$folder/FILES.txt"
+
+"$python" packaging/write-archive.py "$folder" "$out/$name.$kind" --mtime "$time" --program "hommage$exe"
 note "$(wc -c < "$out/$name.$kind") bytes, sha256 $(cut -d' ' -f1 "$out/$name.$kind.sha256")"
 echo "$out/$name.$kind"

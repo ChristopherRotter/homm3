@@ -44,7 +44,8 @@ use crate::sound::Cue;
 use crate::timeline::screens::{Dig, DigAsked, ScreenAsked, Shut};
 use crate::timeline::{
     Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
-    HostClose, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed, Unplayable,
+    HostClose, KingdomAsked, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed,
+    Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -397,6 +398,12 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// What the hints read with the hero of `stand` (E24 L1, [`Loop::add_hints`]), given just before
+    /// its reach ([`Replay::add_reach`], from whose question the loop runs again).
+    pub fn add_hints(&mut self, stand: Stand, learnt: &Arc<crate::hover::Learnt>) {
+        self.each(|l| l.add_hints(stand, learnt));
+    }
+
     /// The viewer's treasury `have` as the engine tells it from `t` on (E24 L1, [`Loop::treasury`]):
     /// known to the loop from 0 on, it runs again from the latest change kept before `t`.
     pub fn treasury(&mut self, t: u32, have: [i32; 7]) {
@@ -680,6 +687,23 @@ impl Replay {
         }
     }
 
+    /// The Kingdom Overview asked of the host as far as the loop ran (E24 L10,
+    /// [`Loop::kingdom_asked`]).
+    #[must_use]
+    pub const fn kingdom_asked(&self) -> Option<KingdomAsked> {
+        self.l.kingdom_asked()
+    }
+
+    /// The Kingdom Overview asked at `t` closed by the host (E24 L10, [`Loop::close_kingdom`]), the
+    /// loop run again from the latest change kept before the close as after a dialog's.
+    pub fn close_kingdom(&mut self, t: u32, closing: Option<Closing>, town: Option<usize>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_kingdom(t, closing.clone(), town));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
     /// The dig asked of the host as far as the loop ran (E24 L8, [`Loop::dig_asked`]).
     #[must_use]
     pub const fn dig_asked(&self) -> Option<DigAsked> {
@@ -710,6 +734,19 @@ impl Replay {
     /// the loop run again from it.
     pub fn cover_heard(&mut self, t: u32, length: Option<u32>) {
         self.each(|l| l.cover_heard(t, length));
+        self.again_from(t.max(1));
+    }
+
+    /// The mouse-over's facts as far as the loop ran (E24 L3: play's popup of a tile).
+    #[must_use]
+    pub fn hover(&self) -> Option<&crate::hover::Hover> {
+        self.l.hover()
+    }
+
+    /// How long a monolith's sound is heard from `t` on (E24 L1, [`Loop::leap_heard`]), the loop run
+    /// again from it.
+    pub fn leap_heard(&mut self, t: u32, length: Option<u32>) {
+        self.each(|l| l.leap_heard(t, length));
         self.again_from(t.max(1));
     }
 

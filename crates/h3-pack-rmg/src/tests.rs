@@ -1281,3 +1281,4 @@ mod generate;
 mod look;
 mod objective;
 mod repair;
+mod thicket;

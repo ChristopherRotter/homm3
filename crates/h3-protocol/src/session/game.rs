@@ -499,6 +499,8 @@ struct Viewer {
     /// Its quest log as it was last told it, by its snapshot or a `GameQuests` (E12 T17, v136;
     /// ADV-QST-011): the log [`map::game::quests`] compares with after a command.
     quests: Vec<QuestLogEntry>,
+    /// Nobody watches it ([`GameSession::unwatched`], E24 L2): told and recorded nothing.
+    unwatched: bool,
     /// What its connection was told of the other seats' (E24 M8 T8b).
     presence: presence::Presence,
     /// What it holds on its cursor in its open trade, and what it was told the other holds (E24 M6
@@ -514,6 +516,9 @@ impl Viewer {
         message: impl FnOnce(u32) -> ServerMessage,
         out: &mut Vec<GameOutbound>,
     ) {
+        if self.unwatched {
+            return;
+        }
         self.n = self.n.saturating_add(1);
         let message = message(self.n);
         let snapshot = matches!(message, ServerMessage::GameSnapshot { .. });
@@ -902,6 +907,20 @@ impl<'r> GameSession<'r> {
         Ok(self)
     }
 
+    /// The session with `players` told nothing (E24 L2: an in-process host's computer colours,
+    /// which it plays on the state itself): no frame of theirs is made, nor their record kept, so
+    /// that a command costs what its watched viewers are told. Given before the session tells
+    /// anything, as [`Self::pictured`]; a player the game does not have is none.
+    #[must_use]
+    pub fn unwatched(mut self, players: &[PlayerId]) -> Self {
+        for player in players {
+            if let Some(viewer) = self.viewers.get_mut(player.index()) {
+                viewer.unwatched = true;
+            }
+        }
+        self
+    }
+
     /// Hosts the game of `setup` as [`GameSession::start`] builds it, for connections (E16 M5
     /// T8a): a seat per player of the map, its token `token(player)`'s (the host draws each from
     /// the OS, ADR-0018 point 6), taken by the connections' `GameJoin`s ([`GameSession::handle`]).
@@ -1247,6 +1266,7 @@ impl<'r> GameSession<'r> {
             facts: (FactsInputs::default(), Vec::new()),
             met: None,
             quests: Vec::new(),
+            unwatched: false,
             presence: presence::Presence::default(),
             holds: held::Holds::default(),
         };
@@ -2755,7 +2775,10 @@ impl<'r> GameSession<'r> {
         let Told { events, ended, .. } = told;
         // A seat away at its player's end has not heard it (E24 M8 T8b).
         self.miss(&events);
-        for (player, viewer) in players().zip(&mut self.viewers) {
+        for (player, viewer) in players()
+            .zip(&mut self.viewers)
+            .filter(|(_, viewer)| !viewer.unwatched)
+        {
             let engine_viewer = EngineViewer::Player(player);
             let events = told_events(
                 (&self.state, self.rules, self.painter.as_ref()),
@@ -2874,7 +2897,9 @@ impl<'r> GameSession<'r> {
     /// Each player that may act gets its turn.
     fn turns(&mut self, out: &mut Vec<GameOutbound>) {
         for player in players().take(self.viewers.len()) {
-            self.turn(player, out);
+            if !self.viewers[player.index()].unwatched {
+                self.turn(player, out);
+            }
         }
     }
 

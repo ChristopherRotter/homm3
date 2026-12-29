@@ -46,6 +46,13 @@ impl ObjectBits {
     fn set(&mut self, index: usize) {
         self.0.set(Self::slot(index), true);
     }
+
+    /// The objects whose bit is set here and not in `before` (all set without one), in index
+    /// order.
+    fn added_since(&self, before: Option<&Self>) -> impl Iterator<Item = usize> + use<> {
+        let added = self.0.added_since(before.map(|before| &before.0));
+        (added.into_iter()).map(|at| usize::from(at.y) * ROW + usize::from(at.x))
+    }
 }
 
 /// What visits left on the map's objects (increment 7's design note §10): a hero's marks, a
@@ -140,6 +147,28 @@ impl Visits {
     /// A visit empties the object at `index`.
     pub fn empty(&mut self, index: usize) {
         self.emptied.set(index);
+    }
+
+    /// The objects `player` knows now and did not in `was`, the block as it was before (none: no
+    /// visit had written one), in index order (E24 L5, `taught.rs`).
+    pub(super) fn learned_since(&self, was: Option<&Self>, player: PlayerId) -> Vec<usize> {
+        let player = usize::from(player.raw());
+        let before = was.and_then(|was| was.known.get(player));
+        let now = self.known.get(player).into_iter();
+        now.flat_map(|now| now.added_since(before)).collect()
+    }
+
+    /// The objects emptied now and not in `was` ([`Self::learned_since`]).
+    pub(super) fn emptied_since(&self, was: Option<&Self>) -> Vec<usize> {
+        let before = was.map(|was| &was.emptied);
+        self.emptied.added_since(before).collect()
+    }
+
+    /// The objects `hero` marked since `was` ([`Self::learned_since`]).
+    pub(super) fn marked_since(&self, was: Option<&Self>, hero: HeroId) -> Vec<usize> {
+        let before = was.and_then(|was| was.marks.get(&hero));
+        let now = self.marks.get(&hero).into_iter();
+        now.flat_map(|now| now.added_since(before)).collect()
     }
 
     /// Whether the entry `entry` of the Black Market at `index` was bought (an entry past

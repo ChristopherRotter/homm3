@@ -157,7 +157,10 @@ fn taking(took: Option<TownListed>) -> Loop {
         allies: Vec::from([0, 2]),
         enemies: Vec::from([1]),
     });
-    start.took = Arc::new(took.map(|town| (4, town)).into_iter().collect());
+    start.took = Arc::new(Took {
+        towns: took.map(|town| (4, town)).into_iter().collect(),
+        ..Took::default()
+    });
     start.finds = vec![entry(4)];
     // The town listed first elsewhere: the one taken on the map stands at its entrance.
     let first = start.chosen.towns[0].as_mut().unwrap();

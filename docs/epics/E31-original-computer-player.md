@@ -88,7 +88,7 @@ Their scope, task lists and the first look are in `E31-archive.md`; each task's 
 
 ## Handed on
 
-- **The eight stubs that stay** (`docs/stubs.toml`) go to E13, whose target and ladder opponent this
+- **The stubs that stay** (eight at the closure; AI-STUB-30 and -41 lifted 2026-12-28) (`docs/stubs.toml`) go to E13, whose target and ladder opponent this
   player is: AI-STUB-6 (a decision outside its turn answered by the default), -28 and -29 (an army
   step or a purchase the engine refuses, dropped), -37 (a combination built after the whole gain, not
   inside it), -38 (a dwelling's trades before its fight), -42 (a lost selected hero's successor), and,

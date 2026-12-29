@@ -212,7 +212,7 @@ impl Hosting<'_> {
         let ms = window.ticks_ns().saturating_sub(left) / 1_000_000;
         lines.push(format!("the seat closed in {ms} ms"));
         for line in lines {
-            eprintln!("h3-client shell: online: {line}");
+            say!("shell: online: {line}");
         }
         // (The game is over for this machine: only a check minds how its record stands.)
         match closed {

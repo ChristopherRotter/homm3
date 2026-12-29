@@ -7,7 +7,7 @@
 //! case: every place is walked to straight, by whichever hero, the army at full strength. It is
 //! the same best case for every start, and the starts are only ever compared.
 
-use alloc::collections::{BTreeMap, BinaryHeap};
+use alloc::collections::{BTreeMap, BTreeSet, BinaryHeap};
 use alloc::vec;
 use alloc::vec::Vec;
 use core::cmp::Reverse;
@@ -186,7 +186,7 @@ pub(super) struct Land<'a> {
 }
 
 /// The cell of `object`'s entrance.
-fn entrance(cells: &Cells, objects: &Objects, object: usize) -> Option<usize> {
+pub(crate) fn entrance(cells: &Cells, objects: &Objects, object: usize) -> Option<usize> {
     let o = objects.placed().get(object)?;
     let shape = objects.prototypes()[o.prototype].shape;
     let [x, y, z] = o.position;
@@ -211,12 +211,12 @@ fn visited_from(mark: u8, objects: &Objects, on: &[u32]) -> u8 {
 }
 
 impl<'a> Land<'a> {
-    /// The map of `cells` and `objects` with the guards `guards`, each its object and its
-    /// strength.
+    /// The map of `cells` and `objects` with the guards `guards`, each its object and the time it
+    /// is beaten.
     pub(super) fn new(
         cells: &'a Cells,
         objects: &Objects,
-        guards: &[(usize, u32)],
+        guards: impl IntoIterator<Item = (usize, u32)>,
         pace: &'a Pace,
     ) -> Self {
         let count = cells.cells().len();
@@ -246,9 +246,9 @@ impl<'a> Land<'a> {
             exits: Vec::new(),
             sheet: Sheet::default(),
         };
-        for &(object, strength) in guards {
+        for (object, opens) in guards {
             if let Some(own) = land.entrance(objects, object) {
-                land.guard(own, pace.beaten(strength));
+                land.guard(own, opens);
             }
         }
         land.open_doors(objects);
@@ -265,19 +265,32 @@ impl<'a> Land<'a> {
         [i % w, i / w % h, i / (w * h)]
     }
 
-    /// The monster on the cell `own`, beaten from `opens` on, guards its 3 × 3 (ADV-MON-005): on land
-    /// the land, on water the water, and not the cell below it whose object is not visited from
-    /// above. A cell two monsters guard waits for the stronger.
-    pub(super) fn guard(&mut self, own: usize, opens: u32) {
+    /// The cells the monster on the cell `own` holds: its 3 × 3 (ADV-MON-005), on land the land, on
+    /// water the water, and not the cell below it whose object is not visited from above.
+    pub(super) fn guarded(&self, own: usize) -> impl Iterator<Item = usize> {
         let (w, h, _) = self.cells.size();
         let [x, y, z] = self.at(own);
-        let sea = self.marks[own] & SEA;
-        for (u, v) in around(w, h, x, y) {
+        around(w, h, x, y).filter_map(move |(u, v)| {
             let i = ((z * h + v) * w + u) as usize;
-            if self.marks[i] & SEA == sea && !(v > y && self.marks[i] & NARROW != 0) {
-                self.opens[i] = self.opens[i].max(opens);
-                self.marks[i] |= if opens > 0 { ASKS } else { 0 };
-            }
+            let held = (self.marks[i] ^ self.marks[own]) & SEA == 0
+                && !(v > y && self.marks[i] & NARROW != 0);
+            held.then_some(i)
+        })
+    }
+
+    /// The Border Guard on the cell `own`, which asks for its tent, lets no one pass before
+    /// `opens` either.
+    pub(super) fn bar(&mut self, own: usize, opens: u32) {
+        self.opens[own] = self.opens[own].max(opens);
+    }
+
+    /// The monster on the cell `own` is beaten from `opens` on. A cell two hold waits for the
+    /// stronger.
+    pub(super) fn guard(&mut self, own: usize, opens: u32) {
+        let held: Vec<usize> = self.guarded(own).collect();
+        for i in held {
+            self.opens[i] = self.opens[i].max(opens);
+            self.marks[i] |= if opens > 0 { ASKS } else { 0 };
         }
     }
 
@@ -372,16 +385,33 @@ impl<'a> Land<'a> {
     /// there.
     // rule: RMG-AIM-020
     pub(super) fn flood(&self, start: usize, home: u32) -> Vec<u32> {
+        self.keyed(&[start], home, 0)
+    }
+
+    /// That from the `starts`, whichever is nearest, for heroes who have been in the tents of the
+    /// colours `keys`, a bit each, before.
+    pub(super) fn keyed(&self, starts: &[usize], home: u32, keys: u8) -> Vec<u32> {
+        let mut times = self.arrivals(starts, home, keys);
+        let out = times.split_off(self.marks.len());
+        for (&cell, out) in self.exits.iter().zip(out) {
+            times[cell] = times[cell].min(out);
+        }
+        times
+    }
+
+    /// The flood from the `starts` for heroes at home on `home`: per cell the time a hero first steps
+    /// onto it, then per one of the exits ([`Land::exits`]) the time he first comes out of it.
+    fn arrivals(&self, starts: &[usize], home: u32, keys: u8) -> Vec<u32> {
         let n = self.marks.len();
         let prices = Prices::new(self.pace, home);
         let steps = self.steps();
         let mut flood = Flood {
             times: vec![NEVER; n + self.exits.len()],
             queue: Queue::new(n),
-            keys: 0,
+            keys,
             waiting: Default::default(),
         };
-        flood.reach(start, 0);
+        starts.iter().for_each(|&start| flood.reach(start, 0));
         while let Some((time, node)) = flood.queue.pop() {
             let node = node as usize;
             if flood.times[node] != time {
@@ -408,16 +438,26 @@ impl<'a> Land<'a> {
                 self.asked(at, to, (time, prices.of(ways, k)), &mut flood);
             }
         }
-        let mut times = flood.times;
-        for (e, &cell) in self.exits.iter().enumerate() {
-            times[cell] = times[cell].min(times[n + e]);
+        flood.times
+    }
+
+    /// Whether a hero from `start` gets to each cell: by a step, and so that he stands there. Who
+    /// steps onto a teleporter does not, who comes out of it does.
+    pub(super) fn fronts(&self, start: usize) -> [Vec<bool>; 2] {
+        let mut stepped: Vec<bool> = (self.arrivals(&[start], 0, 0).into_iter())
+            .map(|time| time != NEVER)
+            .collect();
+        let out = stepped.split_off(self.marks.len());
+        let of = stepped.iter().enumerate();
+        let mut stands: Vec<bool> = of.map(|(i, &on)| on && !self.carries(i)).collect();
+        for (&cell, out) in self.exits.iter().zip(out) {
+            stands[cell] |= out;
         }
-        times.truncate(n);
-        times
+        [stepped, stands]
     }
 
     /// Per direction from a cell's index to the next one's, back by wrapping round.
-    fn steps(&self) -> [usize; 8] {
+    pub(super) fn steps(&self) -> [usize; 8] {
         let width = self.cells.size().0;
         NEIGHBOURS.map(|[dx, dy]| (dy * width + dx) as isize as usize)
     }
@@ -441,6 +481,52 @@ impl<'a> Land<'a> {
             _ => {}
         }
         false
+    }
+
+    /// The colours of the Border Guards on the cell `at`, a bit each.
+    pub(super) fn bars(&self, at: usize) -> u8 {
+        match self.doors.get(&at) {
+            Some(&Door::Guard(colours)) => colours,
+            _ => 0,
+        }
+    }
+
+    /// The tents' cells, each with its colour.
+    pub(super) fn tents(&self) -> impl Iterator<Item = (usize, usize)> {
+        self.doors.iter().filter_map(|(&cell, door)| match door {
+            &Door::Tent(colour) => Some((cell, colour)),
+            _ => None,
+        })
+    }
+
+    /// Whether a teleporter on the cell `at` carries who steps onto it away.
+    pub(super) fn carries(&self, at: usize) -> bool {
+        matches!(self.doors.get(&at), Some(Door::Jump(to)) if !to.is_empty())
+    }
+
+    /// The cells a hero comes to otherwise than by a step, or is carried away from: a teleporter's
+    /// two sides and where a shipyard's boat lies.
+    pub(super) fn landings(&self) -> BTreeSet<usize> {
+        let doors = self.doors.iter().filter_map(|(&at, door)| match door {
+            Door::Jump(_) => self.carries(at).then_some(at),
+            Door::Boat(boat) => *boat,
+            _ => None,
+        });
+        doors.chain(self.exits.iter().copied()).collect()
+    }
+
+    /// Whether nobody ever stands on the cell `at`: a teleporter on it leads away and none back.
+    pub(super) fn leaves(&self, at: usize) -> bool {
+        self.ways[at].ground & GATED != 0 && self.carries(at) && !self.exits.contains(&at)
+    }
+
+    /// The cells the door on the cell `at` leads to.
+    pub(super) fn leads(&self, at: usize) -> Vec<usize> {
+        match self.doors.get(&at) {
+            Some(Door::Jump(to)) => to.iter().map(|&e| self.exits[e]).collect(),
+            Some(Door::Boat(boat)) => boat.iter().copied().collect(),
+            _ => Vec::new(),
+        }
     }
 
     /// When the step at `time` for `price` from the cell `from`, which may ask more, brings a hero
@@ -478,32 +564,17 @@ impl<'a> Land<'a> {
     /// neighbour, which asks no guard of the entrance's own cell (ADV-MON-006).
     // rule: RMG-AIM-020
     pub(super) fn visited(&self, times: &[u32], cell: usize, home: u32) -> u32 {
-        let marks = self.marks[cell];
-        if marks & TWICE == 0 && marks & WALK != 0 {
+        if self.entered(cell) {
             return times[cell];
         }
-        let [x, y, z] = self.at(cell);
-        let sea = |i: Option<usize>| i.is_some_and(|i| self.marks[i] & SEA != 0);
+        let marks = self.marks[cell];
         let mut first = NEVER;
-        for (k, [dx, dy]) in NEIGHBOURS.into_iter().enumerate() {
-            let Some(near) = self.cells.index(x - dx, y - dy, z) else {
-                continue;
-            };
-            let from = self.marks[near];
-            // Onto the object's cell from above, or up from an object that closes the way.
-            let shut = match dy {
-                1 => marks & NARROW != 0,
-                0 => false,
-                _ => from & (NARROW | TWICE) == NARROW,
-            };
-            // By sea past a corner of land.
-            let corner = marks & SEA != 0
-                && !(sea(self.cells.index(x - dx, y, z)) && sea(self.cells.index(x, y - dy, z)));
-            if times[near] == NEVER || (from ^ marks) & SEA != 0 || shut || corner {
+        for (k, near) in self.beside(cell) {
+            if times[near] == NEVER {
                 continue;
             }
             let ground = usize::from(self.ways[near].ground);
-            let straight = if from & marks & ROAD != 0 && from & SEA == 0 {
+            let straight = if self.marks[near] & marks & ROAD != 0 && marks & SEA == 0 {
                 self.pace.roads[(ground >> 4 & 3) % 3]
             } else {
                 self.pace.off_road(ground % 16, home)
@@ -516,6 +587,33 @@ impl<'a> Land<'a> {
             first = first.min(times[near].saturating_add(price));
         }
         first
+    }
+
+    /// Whether the object with the entrance `cell` is visited from the cell itself, not from beside
+    /// it.
+    pub(super) fn entered(&self, cell: usize) -> bool {
+        self.marks[cell] & (TWICE | WALK) == WALK
+    }
+
+    /// The cells from which the object with the entrance `cell` is visited where it is not
+    /// [`Land::entered`], each with the direction of the step toward it.
+    pub(super) fn beside(&self, cell: usize) -> impl Iterator<Item = (usize, usize)> {
+        let (marks, [x, y, z]) = (self.marks[cell], self.at(cell));
+        let sea = |i: Option<usize>| i.is_some_and(|i| self.marks[i] & SEA != 0);
+        (NEIGHBOURS.into_iter().enumerate()).filter_map(move |(k, [dx, dy])| {
+            let near = self.cells.index(x - dx, y - dy, z)?;
+            let from = self.marks[near];
+            // Onto the object's cell from above, or up from an object that closes the way.
+            let shut = match dy {
+                1 => marks & NARROW != 0,
+                0 => false,
+                _ => from & (NARROW | TWICE) == NARROW,
+            };
+            // By sea past a corner of land.
+            let corner = marks & SEA != 0
+                && !(sea(self.cells.index(x - dx, y, z)) && sea(self.cells.index(x, y - dy, z)));
+            ((from ^ marks) & SEA == 0 && !shut && !corner).then_some((k, near))
+        })
     }
 
     /// Closes the cell `i` as an obstacle does, or opens it. The steps are told by
@@ -659,8 +757,19 @@ impl<'a> Land<'a> {
         true
     }
 
+    /// The cells the steps from the cell `i` lead to; `steps` is [`Land::steps`].
+    pub(super) fn next(&self, i: usize, steps: &[usize; 8]) -> impl Iterator<Item = usize> {
+        let ways = self.ways[i];
+        let mut to = ways.plain | ways.asking;
+        core::iter::from_fn(move || {
+            let k = (to != 0).then(|| to.trailing_zeros() as usize % 8)?;
+            to &= to.wrapping_sub(1);
+            Some(i.wrapping_add(steps[k]))
+        })
+    }
+
     /// Every step from the cell `i`, stood on at `time`: the cell it leads to and when.
-    fn onward(
+    pub(super) fn onward(
         &self,
         i: usize,
         time: u32,
@@ -699,7 +808,8 @@ impl<'a> Land<'a> {
 }
 
 /// What a step costs heroes at home on one land, straight and diagonal.
-struct Prices {
+#[derive(Debug, Clone)]
+pub(super) struct Prices {
     /// From each land.
     land: [[u32; 2]; 16],
     /// From each road onto a road.
@@ -714,7 +824,7 @@ pub(super) struct Heroes {
 }
 
 impl Prices {
-    fn new(pace: &Pace, home: u32) -> Self {
+    pub(super) fn new(pace: &Pace, home: u32) -> Self {
         let both = |straight: u32| [straight, diagonal(straight)];
         Self {
             land: core::array::from_fn(|land| both(pace.off_road(land, home))),
