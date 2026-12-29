@@ -227,6 +227,25 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
   profile in one line; until the user answers, play shows the original's.
 - **Left:** nothing of the window.
 
+**The review's fixes** (2026-12-29, branch `map-client/e24-last-l10fix`; ten findings, R-l10-8 with L9's):
+
+- **R-l10-1** (`cross-lane`: game): a garrison hero's dismissal tells the town's emptied bar (`TownChanged`) to each of its
+  viewers; `a_garrison_hero_s_dismissal_folds_as_observe_shows_it` holds the fold equal to the view, an ally's too.
+- **R-l10-2:** `docs/06-security.md` says what v171 tells of an ally's visitor, its owner's quest log the second case of
+  MCL-Q331's, the day's income asked, a garrison hero's dismissal; GAM-SPL-002 and GAM-MAN-003 likewise.
+- **R-l10-3:** the window closed for a town asks that town by its entrance (`reach::OverviewTown`), a town or hero lost on
+  another's turn leaves the rows at the next pass, and where no town's screen opens the map fades in.
+- **R-l10-4:** over a garrison hero's screen a hero of its list on a town's entrance has no Dismiss (`hero_play::visitors`).
+- **R-l10-5:** the Daily Income is the opening's in every host (0x51ECA2).
+- **R-l10-6, -7:** an artifacts' button sets the bar's value; the flags' buttons show their column alone. Recorded: the run
+  `stale`, five shots, exact twice at the first try: 17 runs, 155 shots now.
+- **R-l10-9, -10:** the hire's gold falls in its test, a garrison hero dismissed from the window in a hot seat and over a
+  server; the stale texts.
+- **Found by R-l10-4's test:** over a garrison hero's screen the hidden frame of the list took the click of the list's first
+  row; the original's takes no mouse there (0x4E1BC5 removes its states 2 and 4). Mended in `hero::layout`, the town
+  screen's garrison hero's with it.
+- **Checks:** @CHECKS@
+
 ## L11 — Sounds and small ones
 
 *Nothing yet.*

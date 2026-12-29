@@ -63,11 +63,6 @@ use crate::recruit_play::{self, Recruit};
 use crate::window::Session;
 use crate::{book_play, town_play};
 
-/// The profile of its display's slips, the original's until the user's word (MCL-Q573 to Q575, Q578):
-/// the backpack's way back, the flags' list with few kinds, the keys that leave the bar's thumb, a
-/// dwelling of four creatures shown as one's.
-const ODDITIES: Bugs = Bugs::Original;
-
 /// The fades' marks from the opening and from the close: the picture under it at half and at a
 /// quarter, then black; the window's own at a quarter, at half, whole.
 const HALF: u64 = 50;
@@ -93,6 +88,10 @@ pub(crate) struct Fixed<'a> {
     /// screens, a garrison hero's list's too.
     pub visitors: &'a [u16],
     pub player: u8,
+    /// The profile: play's fixes the original's slips of the display (the user, 2026-12-29: MCL-Q573
+    /// the backpack's way back, Q574 the flags' list with few kinds, Q575 the keys that leave the
+    /// bar's thumb, Q578 a dwelling of four creatures shown as one's, Q579 what a change leaves on
+    /// the screen), the original's for the recordings' comparison.
     pub bugs: Bugs,
     /// Opened on another player's turn.
     pub waiting: bool,
@@ -260,7 +259,7 @@ impl<'a> Fixed<'a> {
                 screens,
             },
             hero: &self.layout.hero,
-            bugs: ODDITIES,
+            bugs: self.bugs,
         };
         let (amounts, date) = town_play::kingdom_bar(&view, s.rules());
         let kingdom = overview::of(&sources, &view, income, (amounts, date));
@@ -335,7 +334,7 @@ impl<'a> Overview<'a> {
             kingdom,
             (&fixed.town.1.kingdom_bar, resources),
             memory,
-            (fixed.bugs, ODDITIES),
+            fixed.bugs,
         );
         let mut window = Self {
             fixed,

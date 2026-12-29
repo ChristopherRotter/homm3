@@ -752,7 +752,7 @@ fn opened(kingdom: Kingdom, memory: Memory, bugs: Bugs) -> Open<'static> {
         kingdom,
         (&town_layout().kingdom_bar, resources()),
         memory,
-        (bugs, bugs),
+        bugs,
     )
 }
 
@@ -1968,6 +1968,12 @@ fn the_display_s_slips_are_gone_in_the_fixed_profile() {
     let before = bar(&open);
     open.key(0x4F, "End");
     assert_ne!(bar(&open), before);
+    // The lower arrow goes on from the thumb: at the last rows nothing.
+    let look = &layout().overview.bar;
+    let top = open.memory().tops[0];
+    open.press([look.at[0] + 8, look.at[1] + look.size[1] - 8]);
+    open.release();
+    assert_eq!((open.memory().tops[0], top), (2, 2));
     let mut original = opened(open.kingdom().clone(), Memory::default(), Bugs::Original);
     let before = bar(&original);
     original.key(0x4F, "End");

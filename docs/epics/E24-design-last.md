@@ -531,13 +531,14 @@ buttons press through `h3-ui`'s standard button (`button.wav`), as the windows' 
 ### 9.106 The recordings
 
 `clients/map/overview/set.toml` (`h3map.py overview`, `h3overview.py`; the runbook's "The Kingdom Overview"):
-**16 runs, 150 shots, each the whole screen exact twice** (2026-12-29), three situations. One staging gives a run's
+**17 runs, 155 shots, each the whole screen exact twice** (2026-12-29), three situations. One staging gives a run's
 shots, the clock frozen from the fade in's end and stepped after each input:
 
 - `overview-full` (Red's five towns, seven heroes and nine kinds of flags): the hovers of a hero's row and of the frame
   (`heroes`), the three pages of artifacts and the backpack's place (`artifacts`), the bar, the four keys and the pages
-  (`scroll`), the boxes of both buttons (`boxes`), a stack's dialog, its Dismiss and a specialist's Upgrade (`creatures`),
-  a hero's screen and book over it (`over`), a town's row, its hovers and its stacks (`towns`, `town-creatures`), a hire
+  (`scroll`), what the artifacts' and the flags' buttons leave of a stale bar (`stale`), the boxes of both buttons
+  (`boxes`), a stack's dialog, its Dismiss and a specialist's Upgrade (`creatures`), a hero's screen and book over it
+  (`over`), a town's row, its hovers and its stacks (`towns`, `town-creatures`), a hire
   (`hire`), a visitor's and a garrison hero's screens (`town-heroes`), a town's picture (`leave`), what is kept from one
   opening to the next (`memory`), the flags' moves (`flags`).
 - `overview-few` (two heroes, one town, one flag): the empty rows, the flags' moves with fewer than seven, a bar without a

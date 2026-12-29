@@ -7,6 +7,7 @@ use h3_contracts::PlayerId;
 use h3_map_view::overview::{Memory, Open, Page, id};
 use h3_map_view::reach::{TownAsked, TownOpened};
 use h3_protocol::wire::game::{Pos as WirePos, TownCommand, TownHeroChange};
+use h3_render::Bugs;
 use h3_sdl::{Event, Key};
 
 use super::end::{kept as kept_of, seen};
@@ -224,6 +225,40 @@ fn what_it_opens_shows_over_it_and_its_page_is_kept() {
         assert_eq!(window.memory().page, Page::Towns);
         let again = Overview::open(s, kingdom(drawn), window.memory(), SHOWN).unwrap();
         assert_eq!(again.memory(), window.memory());
+    });
+}
+
+#[test]
+fn play_shows_the_kingdom_without_the_original_s_slips() {
+    // The user, 2026-12-29 (MCL-Q573 to Q575, Q578, Q579, each (b)): the profile of the window's host
+    // decides, the fixed one play's: an Elemental Conflux and a Golem Factory under their own
+    // pictures (80, 81), the bar with the keys' rows, so its lower arrow at the last rows moves
+    // nothing. The original's profile, the recordings': as one creature's dwellings, the rows back
+    // to the second. The rest of each is the model's (`h3-map-view`'s tests/overview.rs).
+    with_game(FULL, "overview-slips", UNLIMITED, |drawn, s| {
+        assert_eq!(s.tick(BEGAN), Ok(true));
+        for bugs in [Bugs::Fixed, Bugs::Original] {
+            let fixed = Fixed {
+                bugs,
+                ..kingdom(drawn)
+            };
+            let mut window = opened(s, fixed, Memory::default());
+            let ours = bugs == Bugs::Fixed;
+            let flags = &window.model().kingdom().flags;
+            for own in [80, 81] {
+                assert_eq!(flags.iter().any(|f| f.frame == own), ours, "{bugs:?} {own}");
+            }
+            let last = window.model().kingdom().heroes.len() - 4;
+            assert!(last > 1);
+            key(&mut window, s, Key::End);
+            assert_eq!(window.memory().tops[0], last);
+            click_at(&mut window, s, (12, 478));
+            assert_eq!(
+                window.memory().tops[0],
+                if ours { last } else { 1 },
+                "{bugs:?}"
+            );
+        }
     });
 }
 
