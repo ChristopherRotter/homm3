@@ -2121,7 +2121,10 @@ back awaited by the view's frame again). E24 M8 T6c's `clients/map/games/quick.o
 [--keep]`: Auto Combat by the battle's A (the enabled button's pixel awaited), Quick Combat turned
 on by `connect --quick-combat <day>` (the seat's window lends no system options), two hidden
 battles' result windows over the map and a retreat question's box (its Cancel's symbol awaited)
-answered by Enter.
+answered by Enter; `AGAIN=1` stops and starts the server with that question open, which the view opened
+again asks (E24 M7's join). `clients/map/games/choice.online.window.sh` (the same join): a level-up left to
+the server's time, the guards' battle's reward after it by Red's hand. Every command file ends with
+`expect (<n> commands, day <d>,`, the report's replay line: a game's frames are exact out of step too.
 
 **The town screen's stills** (E24 M7 T1b1, the map client's sub-lane `map-client-sub2`;
 `docs/epics/E24-design-m7.md` §7.12): from `clients/`, after `cargo build --release -p

@@ -95,6 +95,30 @@ that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 lea
   Ballista's turn (`CLT-STUB-19`); a battle fought in the client is.
 - 2026-12-28 (E22's session, the user's hand test of the Windows client package): **visits that tell nothing, the resource bar
   left low**: moved to `sub1/QUEUE.md`, the last task's first item (L1), with its table and its proposal.
+- 2026-12-28 (the town lane, `town/inbox-2026-12-28`, `cross-lane`; **built in your paths, for your
+  review**): the engine keeps each player's town list (TWN-LST-001) and tells the viewer its own,
+  `GameObservation::town_list`, protocol v169; `h3_map_view::engine::viewer_towns` reads it, a listed
+  town the view lacks left out, and `MCL-STUB-216` is lifted. A view built by hand in a test needs
+  its `town_list`. **For you to
+  mend:** `town::played::standing` keeps the dwelling beside every base horde; the original does so
+  only in a town whose map's custom set builds the horde (`castle-horde`, both recordings: the case
+  `TWN-QUIRK-5` fixes in the engine). Built in play, `town_build` 0x5BE930 takes the dwelling out
+  (read again 2026-12-28), so there it shows a building the original has taken down. `TRAPS.md`'s
+  "The engine's standing set is not the original's" says the same wrong thing.
+- 2026-12-28 (the battle lane, `battle/inbox-2026-12-28-obstacles`; **MCL-Q49 is built: E24's last task can go on**): a map
+  battle's obstacles are the original's for the tile in `faithful` (BAT-GEO-004, GAM-BAT-001; every recorded battlefield
+  matches, `docs/formats/installation.md` §7.66). For you: (1) `battle-won`'s Peasants on (5, 4) now have the stump on hex
+  164, the rocks on 139 and 140 and the pond on 126 to 129 and 143 to 146, as recorded: its and the other battle
+  sequences' drawn frames (`clients/map/timelines/drawn.txt`), masks and gaps for the battlefield need a new run on a
+  machine with the archives (not done here: none staged). (2) MCL-Q96's opening sound is the tile's first draw, so it can
+  be exact, not only varied: `CrtRand::new(110291 x + 167801 y + 81569)`, then `battle%02d.wav` with `rand() % 8` (0 to 7,
+  0x462AEF); the track's draw (0x46305A) comes after the obstacles' and the setup's.
+  (3) **Games of your kit to play again**, with the archives (the sweep's coordinator, 2026-12-28): a map battle in
+  `faithful` runs otherwise now. `games/judgement-day.txt` is mended (day 8's battle, its counts and its pinned hash).
+  `judgement-day.online.sh` fails: day 4's and day 8's battle lines are refused in part (`Unreachable`,
+  `NotAdjacent`; run here, it needs the map alone). The window files whose clicks fight a battle on the map were not run:
+  `judgement-day`, `battle.online`, `defend.online`, `duel.online`, `levelup.online`, `rejoin.online` and those
+  with Auto Combat or a hidden battle where they pin a count or a hash.
 - 2026-12-23 (`map-client-sub1`, E24 M6's hand kit `m6b`, `map-client/e24-waiting-view-fix`; **M8's code, mended here;
   one open question of yours**): another player's walker stayed lifted after its walk in a server's view, so it was drawn
   over the viewer's own hero chosen in the list and vanished at a click on the minimap. It goes back on its tile at its
@@ -127,16 +151,6 @@ that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 lea
   unpack it into a folder of its own (a small root of that release if it must be), with a prefix of its own, never over
   the installed Wine 9.0, on which every recording rests. Two copies of the game, 127.0.0.1, as the kit does. What it
   cannot show stays the kit's.
-- 2026-12-22 (the ai lane, E31 T7d6's fix; **nothing changed in your paths; one question, yours to
-  decide with the server and client lanes**): a *fought* battle at a jump's exit its player had not
-  in sight: `BattleStarted` names the defending hero before any view or event has shown it, until
-  the command ends and the view shows it (on `master` too; found by reading, not met in a test). The
-  quick battle tells `HeroSighted` first in the same case (E31 T7d6's fix: `BattleStart::newly`,
-  `AdventureState::tell_seen`; ADV-FOG-004). The same line before a fought battle's start would
-  change the events of human games, so nothing was changed. A client that names or draws the enemy
-  hero at the battle's start from its own view would not find it until then. If you want it, the
-  adventure lane builds it (the event's owner).
-
 - 2026-12-22 (E22's session, from `master`'s red client check at 89ef0a8b8; **a rare stall of a test, for you**):
   `two_seats_set_a_game_up_by_flags_and_play_it_a_drop_re_joined` ends with "nothing from the server in 60s" in 6 of
   136 runs, twelve at once on four cores (2.5 s alone). Read from the report of one: `headless.rs`' `hosts` sends

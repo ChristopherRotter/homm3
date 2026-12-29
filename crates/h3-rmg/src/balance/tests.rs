@@ -6,8 +6,8 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-mod crossings;
-mod floods;
+pub(crate) mod crossings;
+pub(crate) mod floods;
 mod model;
 
 use super::travel::Land;
@@ -18,7 +18,7 @@ use crate::guards::{GuardCreature, Monster};
 use crate::mines::Mined;
 use crate::objects::Objects;
 use crate::objects::tests::{line, settings};
-use crate::part::{ObjectGenerator, ObjectGeneratorTables};
+use crate::part::{ObjectGenerator, ObjectGeneratorTables, ObjectTemplate};
 use crate::plan::Connected;
 use crate::settings::MapFormat;
 use crate::teams::{Colours, Teams};
@@ -29,7 +29,7 @@ use crate::treasures::{Treasure, Treasured};
 /// The classes placed here, each with its subclasses: a Border Guard, a tent, a corpse, a
 /// campfire, the monoliths, a mine, a monster, a Pandora's Box, a dwelling, a shipyard, a
 /// subterranean gate, a town, a whirlpool (111, entered from above) a prison and trees.
-const LINES: [(u32, u32); 22] = [
+pub(crate) const LINES: [(u32, u32); 22] = [
     (9, 1),
     (9, 2),
     (10, 1),
@@ -57,17 +57,45 @@ const LINES: [(u32, u32); 22] = [
 /// An obstacle, which has no entrance.
 const TREES: (u32, u32) = (155, 0);
 
+/// Obstacles of more than a cell, by their width and height, and a river's end: none is ever put,
+/// but step 13 may grow the first three.
+const LARGE: [(u32, u32, [u8; 2]); 4] = [
+    (155, 1, [2, 1]),
+    (155, 2, [2, 2]),
+    (155, 3, [3, 2]),
+    (143, 0, [1, 1]),
+];
+
+/// The templates of the objects here: an entrance is what the anchor's action bit names; 1 × 1, but
+/// for the large obstacles.
+pub(crate) fn lines() -> Vec<ObjectTemplate> {
+    let small = LINES.iter().map(|&(class, subclass)| {
+        let mut l = line(class, subclass);
+        l.actions = u64::from((class, subclass) != TREES);
+        l
+    });
+    let large = LARGE.iter().map(|&(class, subclass, [width, height])| {
+        let mut l = line(class, subclass);
+        (l.width, l.height) = (width, height);
+        let body = (0..height).flat_map(|r| (0..width).map(move |c| 8 * r + c));
+        l.passability |= 1;
+        body.for_each(|k| l.passability &= !(1 << k));
+        l
+    });
+    small.chain(large).collect()
+}
+
 /// A map drawn in letters, a string per row, one level after the other, its objects placed on it.
-struct World {
-    cells: Cells,
-    objects: Objects,
-    guards: Vec<(usize, u32)>,
+pub(crate) struct World {
+    pub(crate) cells: Cells,
+    pub(crate) objects: Objects,
+    pub(crate) guards: Vec<(usize, u32)>,
 }
 
 impl World {
     /// `.` grass, `r` grass with a dirt road, `c` with cobblestone, `s` swamp, `~` water, `#`
     /// blocked, `^` rock; every cell of zone 0.
-    fn new(rows: &[&str]) -> Self {
+    pub(crate) fn new(rows: &[&str]) -> Self {
         let side = rows[0].len();
         let mut cells = Cells::new(side as i32, (rows.len() / side) as i32);
         for (k, row) in rows.iter().enumerate() {
@@ -101,24 +129,15 @@ impl World {
         classes[22].not_entered = true;
         classes[22].from_above = true;
         classes[111].from_above = true;
-        // An entrance is what the anchor's action bit names; 1 × 1.
-        let lines: Vec<_> = LINES
-            .iter()
-            .map(|&(class, subclass)| {
-                let mut l = line(class, subclass);
-                l.actions = u64::from((class, subclass) != TREES);
-                l
-            })
-            .collect();
         Self {
             cells,
-            objects: Objects::new(&lines, &classes, MapFormat::SoD, 1),
+            objects: Objects::new(&lines(), &classes, MapFormat::SoD, 1),
             guards: Vec::new(),
         }
     }
 
     /// An object of `class` and `subclass` at (`x`, `y`, `z`).
-    fn put(&mut self, (class, subclass): (u32, u32), at: [i32; 3]) -> usize {
+    pub(crate) fn put(&mut self, (class, subclass): (u32, u32), at: [i32; 3]) -> usize {
         let template = LINES.iter().position(|&l| l == (class, subclass)).unwrap();
         let mut prototypes = self.objects.prototypes().iter();
         let prototype = prototypes.position(|p| p.template == template).unwrap();
@@ -126,15 +145,22 @@ impl World {
     }
 
     /// A monster of `strength` at (`x`, `y`, `z`).
-    fn guard(&mut self, strength: u32, at: [i32; 3]) {
+    pub(crate) fn guard(&mut self, strength: u32, at: [i32; 3]) {
         let monster = self.put((54, 0), at);
         self.guards.push((monster, strength));
+    }
+
+    /// The monsters, each with the time it is beaten.
+    fn beaten(&self, pace: &Pace) -> Vec<(usize, u32)> {
+        (self.guards.iter())
+            .map(|&(object, strength)| (object, pace.beaten(strength)))
+            .collect()
     }
 
     /// The flood from (`x`, `y`, 0) at `pace` for heroes at home on snow, which no map here has:
     /// one row of times per row, [`NEVER`] as -1.
     fn flood(&self, [x, y]: [i32; 2], pace: &Pace) -> Vec<Vec<i64>> {
-        let land = Land::new(&self.cells, &self.objects, &self.guards, pace);
+        let land = Land::new(&self.cells, &self.objects, self.beaten(pace), pace);
         let start = self.cells.index(x, y, 0).unwrap();
         let (w, _, _) = self.cells.size();
         let shown = |&t: &u32| if t == NEVER { -1 } else { i64::from(t) };
@@ -146,7 +172,7 @@ impl World {
 
     /// When a hero from (`x`, `y`, 0) visits `object`.
     fn visit(&self, [x, y]: [i32; 2], object: usize, pace: &Pace) -> u32 {
-        let land = Land::new(&self.cells, &self.objects, &self.guards, pace);
+        let land = Land::new(&self.cells, &self.objects, self.beaten(pace), pace);
         let times = land.flood(self.cells.index(x, y, 0).unwrap(), 3);
         let cell = land.entrance(&self.objects, object).unwrap();
         land.visited(&times, cell, 3)
@@ -207,7 +233,7 @@ fn a_step_costs_what_the_game_asks() {
         ]
     );
     // At home on the swamp its heroes pay the native price there.
-    let land = Land::new(&world.cells, &world.objects, &[], &NATIVE);
+    let land = Land::new(&world.cells, &world.objects, [], &NATIVE);
     let start = world.cells.index(0, 1, 0).unwrap();
     assert_eq!(land.flood(start, 4)[8], 90);
 }
@@ -445,7 +471,7 @@ fn creatures() -> Vec<GuardCreature> {
 
 /// A finished map of `world`: red and blue at the towns given, green with a town without playing, what
 /// step 10 placed in `treasures` (each with its generator).
-fn finished(
+pub(crate) fn finished(
     mut world: World,
     towns: Vec<(usize, i32)>,
     mines: Vec<usize>,
@@ -551,6 +577,7 @@ fn finished(
                 .collect(),
             ..Treasured::default()
         },
+        thicket: None,
         colours,
         teams: Teams::default(),
         cells: world.cells,

@@ -1481,6 +1481,7 @@ fn inverse_game(
         heroes: g.heroes.iter().map(info_back).collect(),
         hero_looks: Arc::new(looks_back(&g.hero_looks)),
         hero_list: g.hero_list.iter().copied().map(HeroId::new).collect(),
+        town_list: g.town_list.iter().copied().map(TownId::new).collect(),
         adventure: inverse(&g.adventure),
         towns: g.towns.iter().map(town_back).collect(),
         garrisons: g.garrisons.iter().map(map_garrison_back).collect(),
@@ -2395,6 +2396,7 @@ pub(super) fn every_game_part(
         hero_looks: Arc::new(looks()),
         // The viewer's two heroes on the map in its list's order, not by id (E08 T141a, GAM-HER-003).
         hero_list: vec![HeroId::new(5), HeroId::new(4)],
+        town_list: vec![TownId::new(2), TownId::new(0)],
         adventure: every_part(),
         towns: vec![
             town(FortLevel::None, false),

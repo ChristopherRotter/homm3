@@ -1,0 +1,29 @@
+# Another player's map garrison fought and won, its winner a level up (E24 M7's review, item 3,
+# MCL-Q337; clients/map/sequences.toml `battle-garrison`, map/games/choice-garrison.window.txt):
+# Red's hero below Blue's garrison (`AVCgar10.def`, class 33, anchor (6, 4), entrance (5, 4)) steps
+# up onto its entrance and fights at once (`visit_object`'s case 33: no question). As
+# `seq-battle-won`'s battle: 15 Peasants shot by 5 Archers before they reach them, one outcome
+# however long it runs. The hero, 10 points short of level 2, gets 15: its level-up over the map at
+# the return, then the garrison Red's and its exchange, empty. The hero is the kingdom's second, as
+# there, so that the harness can select another first.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, experience = 990, map_army = [[2, 5]] },
+    { at = [30, 5], class = 5, map_army = [[28, 20]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+explored = "start"
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [30, 5] }
+reselect = [5, 5]
+
+[[objects]]
+def = "AVCgar10.def"
+class = 33
+at = [6, 4]
+owner = 1
+guards = { army = [[139, 15]] }

@@ -49,6 +49,7 @@ fn obelisk_rules(cap: u8) -> Rules {
 fn obelisk(rules: &Rules, anchor: Pos, off: bool) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor,
         blocked: TileMask::from_bits(if off { 0b01 } else { 0b11 }),
         visitable: TileMask::from_bits(if off { 0b10 } else { 0b01 }),

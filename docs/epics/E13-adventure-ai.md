@@ -86,7 +86,7 @@ its player's projection (`docs/06-security.md`, "Information hiding"), as the ba
   budget in point 13; the env's computer seats (`AdventureEnv::with_computers`) and a host with a
   variant a seat (`h3_sim::computer::Host::seated`); `h3 ai duel`, swapped pairs on generated and shipped
   1v1 S maps with their score's interval; the baseline between the two variants (`E31-log.md` T7c8);
-  a game as its player knows it (`GameState::world`); and the eight stubs of `docs/stubs.toml` with this
+  a game as its player knows it (`GameState::world`); and the stubs of `docs/stubs.toml` with this
   epic, where that player still differs from the original.
 - **E09** (the town lane): the towns' economy far enough that a game is the original's. *Done
   2026-12-15.*

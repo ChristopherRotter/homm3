@@ -282,18 +282,26 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.apart, [4, 7, 7, 7]);
     // What is tried on a layout, less where a run takes most of the price already (decision 21).
     let redraws = [
-        [[1, 0], [1, 0], [1, 0], [0, 0]],
+        [[1, 0], [1, 0], [1, 0], [1, 0]],
         [[1, 1], [2, 1], [2, 0], [0, 0]],
     ];
     let recounts = [
-        [[0, 15], [40, 50], [50, 50], [40, 50]],
-        [[40, 20], [50, 50], [50, 50], [40, 50]],
+        [[10, 13], [30, 30], [30, 47], [45, 40]],
+        [[50, 20], [30, 30], [30, 40], [30, 50]],
     ];
     assert_eq!((preset.redraws, preset.recounts), (redraws, recounts));
     // The original's look, a limit one in twenty of its own maps is beyond (E30 decision 14).
     assert_eq!(preset.look, Some(1_000));
     // Room for gates between the levels (E30 decision 16).
     assert_eq!(preset.gate_room, 60);
+    // No guard between two zones is walked round (E30 decision 24).
+    assert!(preset.passages_hold);
+    // What the recounts leave of the price, nothing on small maps.
+    let moves = [
+        [[0, 0], [60, 130], [60, 0], [0, 90]],
+        [[0, 0], [100, 80], [70, 110], [60, 300]],
+    ];
+    assert_eq!(preset.moves, moves);
     let [off, on] = preset.work;
     assert!(on.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
     assert!(on.iter().all(|w| w[0] < w[1]));
@@ -304,7 +312,7 @@ fn the_default_preset_is_the_labs() {
     let largest = MapSize::ExtraLarge;
     let objectives = preset.objectives(Quirks::default(), largest, true);
     let work = objectives.run_work(largest.cells(true));
-    assert!(work < MAX_WORK / 5, "{work}");
+    assert!(work < MAX_WORK / 3, "{work}");
 }
 
 /// The second preset (decision 21) makes the same layouts and judges the maps alike: a variant of the
@@ -321,6 +329,7 @@ fn the_fair_preset_tries_more_on_the_same_layouts() {
         key: default.key.clone(),
         redraws: default.redraws,
         recounts: default.recounts,
+        moves: default.moves,
         ..fair.clone()
     };
     assert_eq!(same, *default);
@@ -328,6 +337,9 @@ fn the_fair_preset_tries_more_on_the_same_layouts() {
     assert!(redraws(fair).iter().min() > redraws(default).iter().max());
     let recounts = |p: &Preset| p.recounts.as_flattened().as_flattened().to_vec();
     let mut both = recounts(fair).into_iter().zip(recounts(default));
+    assert!(both.all(|(more, less)| more >= less));
+    let moves = |p: &Preset| p.moves.as_flattened().as_flattened().to_vec();
+    let mut both = moves(fair).into_iter().zip(moves(default));
     assert!(both.all(|(more, less)| more >= less));
     // The cap on a run's work leaves room for both at every size, whoever plays and by either set of
     // rules.
@@ -445,6 +457,11 @@ fn the_synthetic_presets_are_as_written() {
                 },
             ],
             gate_room: 30,
+            passages_hold: false,
+            moves: [
+                [[12, 22], [32, 42], [52, 62], [72, 82]],
+                [[10, 20], [30, 40], [50, 60], [70, 80]],
+            ],
             work: [
                 [[900, 1_900], [2_900, 3_900], [4_900, 5_900], [6_900, 7_900]],
                 [
@@ -494,6 +511,10 @@ fn the_synthetic_presets_are_as_written() {
             [[10, 9], [12, 11], [14, 13], [16, 15]],
             [[9, 10], [11, 12], [13, 14], [15, 16]],
         ],
+        moves: [
+            [[25, 15], [45, 35], [65, 55], [85, 75]],
+            [[15, 25], [35, 45], [55, 65], [75, 85]],
+        ],
         ..plain.clone()
     };
     assert_eq!(*more, expected);
@@ -538,6 +559,8 @@ fn malformed_presets_are_refused() {
         ("chance = [6500, 6600], ", ""),
         ("[2500, 2600]", "[2500]"),
         ("gate_room = 30\n", ""),
+        ("passages_hold = false\n", ""),
+        ("[preset.moves]", "[preset.steps]"),
         ("medium = [3000, 4000]", "medium = [3000]"),
         ("weight = 3", "weight = -3"),
         ("weight = 3", "value = 3"),
@@ -622,7 +645,7 @@ fn malformed_presets_are_refused() {
     );
     assert_eq!(
         with("[7000, 8000]", "[7000, 8000000000]"),
-        preset(SettingsError::Work(25_701_513_216))
+        preset(SettingsError::Work(26_190_053_376))
     );
     assert_eq!(
         with("attempts = 3", "attempts = 9"),
@@ -671,17 +694,19 @@ fn malformed_presets_are_refused() {
         with("[2700, 3700]", "[2700, 10001]"),
         preset(SettingsError::Sea(10_001))
     );
-    // One size's alone, the recounts with its redraws and all attempts.
-    let run_of = |redraws: u64| {
-        let a_cell = 2 * 1_000 + 1_000 + (redraws + 2) * 1_500 + 5_000 * 16;
-        SettingsError::Work(3 * (8_000 + 144 * 144 * 2 * a_cell))
+    // One size's alone, the recounts with its redraws and all attempts, the moves once.
+    let run_of = |redraws: u64, recounts: u64, moves: u64| {
+        let a_cell = 2 * 1_000 + 1_000 + (redraws + 2) * 2_000 + recounts * 16;
+        let cells = 144 * 144 * 2;
+        SettingsError::Work(3 * (8_000 + cells * a_cell) + cells * moves * 16)
     };
-    assert_eq!(with("[0, 11]", "[0, 5000]"), preset(run_of(5)));
+    assert_eq!(with("[0, 11]", "[0, 5000]"), preset(run_of(5, 5_000, 80)));
+    assert_eq!(with("[70, 80]", "[70, 9000]"), preset(run_of(5, 11, 9_000)));
     assert_eq!(
         with("[15, 16]", "[15, 5000]"),
         RmgPackError::Preset {
             key: "synthetic:more".to_owned(),
-            error: run_of(8),
+            error: run_of(8, 5_000, 85),
         }
     );
     // One size's alone.
@@ -1461,6 +1486,8 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
         prop_oneof![0u64..=20_000, 300_000u64..=2_000_000],
         1u8..5,
         1u8..4,
+        // The passages, and the search over the obstacles.
+        (any::<bool>(), prop_oneof![1 => Just(0u16), 2 => 0u16..=200]),
         any_judge(),
         // Among them limits that every map and that none keeps; the redraws and recounts.
         (
@@ -1481,6 +1508,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             work,
             tries,
             attempts,
+            (passages_hold, moves),
             fairness,
             (look, redraws, recounts),
         ) = good;
@@ -1497,6 +1525,8 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             attempts,
             redraws,
             recounts,
+            passages_hold,
+            moves,
             fairness,
             look,
         };
@@ -1514,7 +1544,8 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             Some(9) => o.fairness.pace.beats = [1, 0, 0, 0, 0],
             Some(7) => o.attempts = (k as u8 % 2) * (MAX_ATTEMPTS + 1),
             Some(10) => o.look = Some(10_001),
-            Some(11) => (o.attempts, o.recounts) = (MAX_ATTEMPTS, u16::MAX),
+            Some(11) if k % 2 == 0 => (o.attempts, o.recounts) = (MAX_ATTEMPTS, u16::MAX),
+            Some(11) => (o.moves, o.work) = (u16::MAX, MAX_WORK - 1),
             Some(_) => o.tries = (k as u8 % 2) * (MAX_TRIES + 1),
         }
         o

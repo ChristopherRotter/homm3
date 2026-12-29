@@ -462,9 +462,11 @@ fn the_windows_game_opens_each_of_m6_s_windows() {
     );
     // The game itself pinned: the replay's final hash, the window game's (T7b). When it moves (a
     // change of the engine's rules or of play's input), the window file is run again.
+    // 2026-12-28: moved by the adventure state hash v37 (each town's place in its owner's list)
+    // alone, the commands and the day the same.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (89, 5, 0x9cf3_7085_9270_f2ae)
+        (89, 5, 0x7592_8841_43ba_b627)
     );
     let bytes = std::fs::read(&file.0).unwrap();
     for k in 0..2 {

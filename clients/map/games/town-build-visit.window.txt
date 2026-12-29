@@ -84,3 +84,9 @@ shot back
 wait 2
 shot back-later
 quit
+# What play's report says of it: how far the game came (its frames are exact out of step too)
+expect the town screen opened: Fenhollow
+expect the town screen's close:
+expect the town screen opened: Fenhollow
+expect the town screen's close:
+expect (6 commands, day 1,

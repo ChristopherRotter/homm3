@@ -32,17 +32,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 51
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e10-goal-resources-36.h3m"
 hash = "0x42bb8fdc0b88741e"
-import_version = 43
+import_version = 44
 
 [result]
 day = 2
-final_hash = "0x2602f026c411b1d9"
+final_hash = "0x3adc00fcf9ebb91d"
 
 [[players]]
 colour = 0
