@@ -2059,7 +2059,6 @@ fn the_arrows_shown_before_a_castle_gate_stay_until_the_next_choice() {
     // entrance (not lifted), nothing asked of its reach.
     let mut start = town_start();
     start.host = Some(Hosted {
-        routes: true,
         goals: vec![(16, at(5, 3))],
         ..Hosted::default()
     });
@@ -2084,6 +2083,7 @@ fn the_arrows_shown_before_a_castle_gate_stay_until_the_next_choice() {
             },
             Arrow { at: to, arrow: 1 },
         ]],
+        costs: BTreeMap::from([((6, 4), 100), ((i32::from(to.x), i32::from(to.y)), 200)]),
         ..Reach::default()
     };
     let reaches = vec![(there, Arc::new(laid(at(5, 3))))];

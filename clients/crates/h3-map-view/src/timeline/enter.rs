@@ -35,7 +35,8 @@ impl Loop {
         match hero {
             Some(place) if self.lifted => return self.hero_screen(t, place, why),
             Some(place) if self.drawn.waiting => self.wait_choose_hero(t, place),
-            _ if self.hero.is_some() && !self.lifted => self.stand_up(t),
+            // With nothing of the viewer's chosen on another's turn the walker is the other's.
+            _ if self.hero.is_some() && !self.lifted && !self.drawn.waiting => self.stand_up(t),
             _ => {}
         }
         Ok(())

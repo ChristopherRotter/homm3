@@ -351,7 +351,7 @@ fn the_tables_with_and_without_sound() {
         .replace("town_portal = \"telptout.wav\"", "town_portal = \"\"")
         .replace("dimension_door = \"telptout.wav\"", "dimension_door = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 124);
+    assert_eq!(quiet.sounds().len(), 133);
     assert!(sounds.contains("FLYSPELL") && sounds.contains("WATRWALK"));
     assert!(sounds.contains("TELPTOUT") && !quiet.sounds().contains("TELPTOUT"));
     assert!(!quiet.sounds().contains("FLYSPELL") && !quiet.sounds().contains("WATRWALK"));
@@ -361,7 +361,7 @@ fn the_tables_with_and_without_sound() {
         .replace("system = \"sysmsg.wav\"", "system = \"\"")
         .replace("exit = \"playexit.wav\"", "exit = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 124);
+    assert_eq!(quiet.sounds().len(), 133);
     assert!(
         ["CHAT", "SYSMSG", "PLAYEXIT"]
             .iter()

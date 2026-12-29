@@ -371,6 +371,7 @@ fn the_walks_frames_are_m2_t3bs() {
             "minimap-drag",
             "status-click",
             "walk-queue",
+            "key-enter",
             "walk-stop-key",
             "walk-stop-press",
             "walk-stop-space",
