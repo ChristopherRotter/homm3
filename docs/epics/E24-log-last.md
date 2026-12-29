@@ -68,7 +68,33 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
 
 ## L9 — The quest log
 
-*Nothing yet.*
+(2026-12-28 and -29, builder `l9`; design-last §9.90 to §9.94; protocol v170, `cross-lane`.)
+
+- **Read:** `quest_log_open` 0x52E430 and all it calls, its three callers, the nine quest types' lists and
+  the texts' records, `quest_init` and `seer_hut_load`'s draws (13 new entries and 4 amended in
+  `docs/exe/map.toml`). The window is the picture, sixteen centred rows, the bar and the OK: no quest's
+  picture, no title item, no hint, no right press, no deadline, no reward.
+- **Built, the engine** (`cross-lane`): **ADV-QST-014**, the quest's text variant and the seer's name drawn
+  as the game is built (`AdventureState::draw_quest_words`, the setup stream's last draws; ADV-QUIRK-79:
+  the original divides by zero at the 49th hut), told with the log's entries beside the hero a mission
+  names where the map gives it a look of its own (`QuestLogEntry`'s `variant`, `seer`, `hero`); a player's
+  world keeps them for its own log's quests alone. Three quest goldens' final hashes moved
+  (`quests-guard-s1`, `quests-hut-s1`, `quests-monster-s1`: commands and checkpoints unchanged); no other
+  draw or hash.
+- **Built, the client:** `h3_ui::quest_log` (the window), `h3_map_view::quest_log` (the rows' texts, the
+  button's state), `crate::quest_play` (hosted over the map, on another player's turn too), the hero
+  screen's and the meeting's child (`hero::Child::Quests`), an ally's garrison hero's its owner's quests
+  (L5's `AllySeen::Held::quests`); the button lit or put out by every visit's end as the engine's log
+  stands (`Hosted::log_lit`, over L1's feed `crate::purse`). `MCL-STUB-103` and `MCL-STUB-220` lifted.
+- **Recorded:** RECORDED
+- **Played:** PLAYED
+- **Sounds:** the OK's `button.wav` as it goes down (`button_press` 0x4568B8, its ledger row set); the
+  opening, the rows and the bar have none in the original. The button that opens it presses through the
+  panel's and the screens' own.
+- **Checks:** CHECKS
+- **Questions:** MCL-Q564 (who draws a seer's name and a quest's text: the engine, as built), MCL-Q565
+  (the meeting's Quest Log in a network trade: his own quests, as built).
+- **Left:** LEFT
 
 ## L10 — The Kingdom Overview
 

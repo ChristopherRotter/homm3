@@ -67,7 +67,7 @@ Read whole: `quest_log_open` 0x52E430, its dialog `quest_log_create` 0x52D8C0, t
 - **The button** (`quest_log_state` 0x4039B0, §4.1 of E24) is lit by the same tests; the hero screen's
   and the meeting's are always lit, so they open an empty log too.
 - **Sounds:** `button.wav` as the OK goes down (`button_press` 0x4568B8, the ledger's row set); the bar
-  and the opening none (`scripts/exe.py sounds`: no site from 0x52D8C0 to 0x52E6DE).
+  and the opening none (`scripts/exe.py sounds`: no site from 0x52D8C0 to 0x52E6B0).
 
 ### 9.91 A row's text
 
