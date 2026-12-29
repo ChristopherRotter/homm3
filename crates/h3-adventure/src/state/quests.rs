@@ -193,9 +193,17 @@ impl AdventureState {
             .and_then(|(quests, place)| quests.get_mut(place))
     }
 
-    /// Sets `player`'s visited bit of the quest of the object at `index` (ADV-QST-001).
-    fn quest_visited(&mut self, index: usize, player: PlayerId) {
-        (self.quest_mut(index).into_iter()).for_each(|state| state.visited |= bit(player));
+    /// Sets `player`'s visited bit of the quest of the object at `index` (ADV-QST-001); the first
+    /// time it learns a hut's seer ([`Self::tell_seer`], ADV-QST-014).
+    fn quest_visited<S: Sink>(&mut self, index: usize, player: PlayerId, sink: &mut S) {
+        let first = self.quest_mut(index).is_some_and(|state| {
+            let first = !state.visited_by(player);
+            state.visited |= bit(player);
+            first
+        });
+        if first {
+            self.tell_seer(index, player, sink);
+        }
     }
 
     /// A quest object's visit by `player`'s hero `hero` (ADV-QST-004, ADV-QST-006; E12's
@@ -243,8 +251,8 @@ impl AdventureState {
         let live = held.filter(|(quest, _)| !quest.expired(today.day()));
         let Some((quest, state)) = live else {
             if !is_guard(part, object_type) {
-                self.quest_visited(index, player);
                 sink.emit(tell(QuestText::Empty));
+                self.quest_visited(index, player, sink);
             } else if held.is_some() {
                 sink.emit(tell(QuestText::Expired));
             }
@@ -272,9 +280,10 @@ impl AdventureState {
         if first {
             sink.emit(tell(QuestText::Proposal));
         } else if !passes {
-            sink.emit(tell(QuestText::Progress));
+            let missing = details.map_or(0, |details| quest.missing(core, details, army));
+            sink.emit(tell(QuestText::Progress { missing }));
         }
-        self.quest_visited(index, player);
+        self.quest_visited(index, player, sink);
         if passes {
             asked(hero, (object_type, anchor), quest, price)
         } else {
@@ -284,7 +293,8 @@ impl AdventureState {
 
     /// A priced quest's question ([`OfferKind::Quest`] with a price: a resources mission's,
     /// E12 decision 52) made to `player`, once the game knows whether its treasury pays (`paid`;
-    /// ADR-0017 point 10): its visit's text as [`Self::visit_quest`] tells it, the proposal at
+    /// ADR-0017 point 10; `missing` the price's entries it does not pay, a bit each in their order,
+    /// 0 for a price paid): its visit's text as [`Self::visit_quest`] tells it, the proposal at
     /// the player's first visit, else the progress text when it does not pay (the original's
     /// failing check: the question does not open, without the game's refusal); then the player's
     /// visited bit. Nothing for an offer whose object is gone or holds no quest. Infallible.
@@ -293,7 +303,7 @@ impl AdventureState {
         &mut self,
         player: PlayerId,
         offer: &Offer,
-        paid: bool,
+        missing: u32,
         sink: &mut S,
     ) {
         let Some((index, state)) = (self.offer_object(offer))
@@ -304,7 +314,7 @@ impl AdventureState {
         let shown = if state.visited & bit(player) == 0 {
             Some(QuestText::Proposal)
         } else {
-            (!paid).then_some(QuestText::Progress)
+            (missing != 0).then_some(QuestText::Progress { missing })
         };
         if let Some(shown) = shown {
             sink.emit(AdventureEvent {
@@ -317,7 +327,7 @@ impl AdventureState {
                 seen_by: Viewers::NONE.with(player),
             });
         }
-        self.quest_visited(index, player);
+        self.quest_visited(index, player, sink);
     }
 
     /// Whether the quest of the object at `index` still holds (a quest's question stands while
@@ -655,6 +665,27 @@ fn reward_lost(core: &Ruleset, details: &HeroDetails, quest: &QuestSetup) -> boo
     grant(&after, core, given).changes.is_empty()
 }
 
+/// Whether a hero of `details` has the artifact type `artifact`, worn or in the backpack
+/// (`hero_has_artifact` 0x4D91B0).
+fn brings(details: &HeroDetails, artifact: ArtifactTypeId) -> bool {
+    (details.worn.iter().flatten())
+        .chain(&details.backpack)
+        .any(|item| item.artifact == artifact)
+}
+
+/// How many creatures of the exact type `creature` the `army` has (`army_count_of_type` 0x44ADC0).
+fn count_of(army: &[ArmyStack], creature: CreatureTypeId) -> u64 {
+    (army.iter())
+        .filter(|stack| stack.creature == creature)
+        .map(|stack| u64::from(stack.count))
+        .sum()
+}
+
+/// The first 32 of `lacks` as bits, the first the lowest.
+fn bits(lacks: impl Iterator<Item = bool>) -> u32 {
+    (lacks.zip(0..u32::BITS)).fold(0, |bits, (lacks, at)| bits | u32::from(lacks) << at)
+}
+
 impl QuestSetup {
     /// Whether the quest has expired on the game's day `day` (counted from 1; ADV-QST-006): its
     /// deadline below the day, none never (the original's `quest_deadline_passed` 0x56CCB0, which
@@ -671,6 +702,30 @@ impl QuestSetup {
         match &self.mission {
             Mission::Resources(resources) => resources.clone(),
             _ => Vec::new(),
+        }
+    }
+
+    /// What of the mission's list a hero of `details` with `army` does not bring, a bit each entry in
+    /// the list's order (the first 32): the primary skills below what is asked, the artifacts it
+    /// neither wears nor carries, the creatures too few of that exact type; the original's progress
+    /// texts and pictures name these alone (`quest_vtables` +0x10: 0x56DB06, 0x56F90F, 0x570903).
+    /// None for a mission without a list and for a resources mission (its price: the game's,
+    /// [`AdventureState::quest_priced`]).
+    // rule: ADV-QST-004
+    pub fn missing(&self, core: &Ruleset, details: &HeroDetails, army: &[ArmyStack]) -> u32 {
+        match &self.mission {
+            Mission::Primary(skills) => {
+                let shown = primary_skills(details, core);
+                bits(shown.iter().zip(skills).map(|(shown, asked)| shown < asked))
+            }
+            Mission::Artifacts(artifacts) => {
+                bits((artifacts.iter()).map(|&artifact| !brings(details, artifact)))
+            }
+            Mission::Creatures(creatures) => bits(
+                (creatures.iter())
+                    .map(|&(creature, count)| count_of(army, creature) < u64::from(count)),
+            ),
+            _ => 0,
         }
     }
 
@@ -715,27 +770,16 @@ impl QuestSetup {
                 target.is_some() && state.record == QuestRecord::Monster(Some(visitor.owner))
             }
             Mission::Artifacts(artifacts) => {
-                let held = |artifact| {
-                    (details.worn.iter().flatten())
-                        .chain(&details.backpack)
-                        .any(|item| item.artifact == artifact)
-                };
-                !artifacts.is_empty() && artifacts.iter().all(|&artifact| held(artifact))
+                !artifacts.is_empty() && artifacts.iter().all(|&held| brings(details, held))
             }
             Mission::Creatures(creatures) => {
-                let count_of = |creature| {
-                    (visitor.army.iter())
-                        .filter(|stack| stack.creature == creature)
-                        .map(|stack| u64::from(stack.count))
-                        .sum::<u64>()
-                };
                 let asked = creatures.iter().map(|&(_, count)| u64::from(count)).sum();
                 let joins =
                     (self.reward.as_ref()).is_some_and(|reward| !reward.creatures.is_empty());
                 !creatures.is_empty()
-                    && creatures
-                        .iter()
-                        .all(|&(creature, count)| count_of(creature) >= u64::from(count))
+                    && creatures.iter().all(|&(creature, count)| {
+                        count_of(visitor.army, creature) >= u64::from(count)
+                    })
                     && (joins
                         || visitor.army.iter().map(|s| u64::from(s.count)).sum::<u64>() > asked)
             }

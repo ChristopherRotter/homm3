@@ -13,11 +13,13 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use h3_contracts::HeroId;
+use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::{Rng, StateHasher};
 
 use super::quests::is_guard;
 use super::{AdventureState, StaticMap};
+use crate::command::{AdventureEvent, AdventureEventKind, Sink, Viewers};
+use crate::observe::{Known, KnownObject, KnownPart};
 use crate::ruleset::AdventureRuleset;
 use crate::setup::Mission;
 
@@ -94,22 +96,81 @@ impl AdventureState {
         Arc::make_mut(&mut self.map).quest_words = words;
     }
 
+    /// Every hut `player` visited with its seer (ADV-QST-014, ADV-VIS-006; E24 L9b: the original's
+    /// hint names the seer of a hut whose visited bit the viewing player has, whatever became of
+    /// its quest), in the static map's order; none before the words' draw.
+    pub(crate) fn known_seers(&self, player: PlayerId) -> impl Iterator<Item = KnownObject> + '_ {
+        let states = self.quests.as_deref().unwrap_or(&[]);
+        (self.map.quests.iter().zip(states).enumerate())
+            .filter(move |(_, (_, state))| state.visited_by(player))
+            .filter_map(|(place, (&index, _))| self.known_seer(place, index))
+    }
+
+    /// The seer of the quest object at `place` among them, `index` among the map's objects; none
+    /// for a guard.
+    fn known_seer(&self, place: usize, index: usize) -> Option<KnownObject> {
+        let object = &self.map.objects[index];
+        let seer = self.quest_words(place).seer?;
+        Some(KnownObject {
+            object_type: object.object_type?,
+            anchor: object.anchor,
+            known: Known::Seer(seer),
+        })
+    }
+
+    /// Tells `player` alone the seer of the hut at `index`, which it visited for the first time
+    /// ([`AdventureEventKind::ObjectKnown`]); nothing for a guard.
+    pub(super) fn tell_seer<S: Sink>(&self, index: usize, player: PlayerId, sink: &mut S) {
+        let place = self.map.quest_index(index);
+        let told = place.and_then(|place| self.known_seer(place, index));
+        if let Some(KnownObject {
+            object_type,
+            anchor,
+            known: Known::Seer(seer),
+        }) = told
+        {
+            sink.emit(AdventureEvent {
+                kind: AdventureEventKind::ObjectKnown {
+                    object_type,
+                    anchor,
+                    part: KnownPart::Seer(seer),
+                },
+                seen_by: Viewers::NONE.with(player),
+            });
+        }
+    }
+
     /// The words of a player's world `map` (`world.rs`; E31 T6e4a), whose object at each index was
     /// this map's at `old_of`'s: a quest of the viewer's log's (the only quests a world's objects
-    /// hold), which its log tells, as they are; every other object's none.
+    /// hold), which its log tells, as they are; of a hut the viewer visited its seer alone
+    /// ([`Self::known_seers`]); every other object's none.
     pub(super) fn world_quest_words(
         &self,
         map: &StaticMap,
         old_of: &[Option<usize>],
+        viewer: PlayerId,
     ) -> Vec<QuestWords> {
         (map.quests.iter())
             .map(|&index| {
-                (map.objects[index].quest())
-                    .and(old_of[index])
-                    .and_then(|old| self.map.quest_index(old))
-                    .map_or_else(QuestWords::default, |place| self.quest_words(place))
+                let old = old_of[index].filter(|&old| self.quest_seen(old, viewer));
+                let place = old.and_then(|old| self.map.quest_index(old));
+                let words = place.map_or_else(QuestWords::default, |place| self.quest_words(place));
+                if map.objects[index].quest().is_some() {
+                    words
+                } else {
+                    QuestWords {
+                        seer: words.seer,
+                        ..QuestWords::default()
+                    }
+                }
             })
             .collect()
+    }
+
+    /// Whether `player` visited the quest object at `index` (its visited bit).
+    pub(super) fn quest_seen(&self, index: usize, player: PlayerId) -> bool {
+        self.quest(index)
+            .is_some_and(|state| state.visited_by(player))
     }
 
     /// What the quest object at `place` among the static map's speaks with

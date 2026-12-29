@@ -95,6 +95,15 @@ impl Treasuries {
         })
     }
 
+    /// What of `price` `player`'s treasury does not hold, a bit each entry in the price's order (a
+    /// quest's progress text names these alone, ADV-QST-004): 0 where it can pay
+    /// ([`Self::can_pay`]). A price has an entry a resource at most, so fewer than 32.
+    pub(crate) fn missing(&self, player: PlayerId, price: &[(ResourceId, u32)]) -> u32 {
+        (price.chunks(1).zip(0..u32::BITS)).fold(0, |missing, (entry, at)| {
+            missing | u32::from(!self.can_pay(player, entry)) << at
+        })
+    }
+
     /// Takes `amount` of `resource` from `player`'s treasury, never below 0 (GAM-RES-001): the
     /// amount actually taken. The game pays only a price [`Self::can_pay`] allowed.
     // rule: GAM-RES-001

@@ -1745,6 +1745,7 @@ impl Adventure {
             (KnownPart::Skill { skill }, _) => Known::Skill { skill },
             (KnownPart::Emptied { emptied }, _) => Known::Emptied { emptied },
             (KnownPart::Visited, _) => Known::Visited,
+            (KnownPart::Seer { seer }, _) => Known::Seer { seer },
         };
         match at {
             Some(i) => self.known[i].known = known,

@@ -156,7 +156,7 @@ impl AdventureState {
             Known::Skill(skill) => tell(KnownPart::Skill(skill)),
             Known::Emptied(emptied) => tell(KnownPart::Emptied(emptied)),
             // A University's skills are its visitor's owner's alone (its dialog's): never taught.
-            Known::Visited | Known::Skills(_) => tell(KnownPart::Visited),
+            Known::Visited | Known::Skills(_) | Known::Seer(_) => tell(KnownPart::Visited),
         }
     }
 

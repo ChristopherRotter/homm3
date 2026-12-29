@@ -1459,7 +1459,10 @@ pub enum QuestText {
     /// The quest's first text, at the player's first visit (its proposal).
     Proposal,
     /// The quest's progress text, at a later visit whose hero does not meet the mission.
-    Progress,
+    Progress {
+        /// What of the mission's list the hero does not bring ([`QuestSetup::missing`]).
+        missing: u32,
+    },
     /// A Quest Guard's expired text (E12 T15b).
     Expired,
 }

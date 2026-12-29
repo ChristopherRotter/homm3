@@ -431,6 +431,12 @@ pub enum Known {
     /// That the player's team visited it, nothing more (a Fountain of Fortune, a Magic Spring;
     /// E08 T115b).
     Visited,
+    /// A Seer's Hut's seer, by its place among the names (ADV-QST-014; v171): the viewer's own
+    /// visit told it.
+    Seer {
+        /// Its place among the names.
+        seer: u8,
+    },
 }
 
 /// An empty boat as a player sees it (ADV-FOG-008): never its owner or captain, nor its index.
@@ -1488,8 +1494,10 @@ pub enum OfferKind {
     },
     /// A quest's question (ADV-QST-004; E12 T15a, v134): its visiting hero meets its mission;
     /// accepted, the quest is completed, its take paid and a Seer's Hut's reward given. The quest's
-    /// texts are the client's (by the object's type and anchor), not sent here.
+    /// default texts are the client's; the map's own is told (v171).
     Quest {
+        /// The map's own completion text; none for the default one, which the client has.
+        text: Option<String>,
         /// A Seer's Hut's reward, a record of one part; none for a reward of nothing.
         reward: Option<Reward>,
         /// The price, by resource: a resources mission's amounts; none for another mission.

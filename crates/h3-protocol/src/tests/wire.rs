@@ -1213,6 +1213,8 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         level: 0,
                     },
                     kind: game::OfferKind::Quest {
+                        // v171: its map's own completion text.
+                        text: Some("You have it?".into()),
                         reward: Some(game::Reward {
                             experience: 1000,
                             primary: [0, 2, 0, -1],
@@ -1277,6 +1279,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                             level: 0,
                         },
                         shown: game::QuestText::Proposal,
+                        text: None,
                     },
                 },
                 game::GameEvent::Adventure {

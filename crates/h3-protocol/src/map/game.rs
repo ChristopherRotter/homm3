@@ -1042,7 +1042,9 @@ fn offer(o: &EngineOffer, guards: Option<&EngineGuardsSeen>) -> Offer {
                 creature: creature.raw(),
                 count_word: *count_word,
             },
+            // The map's own text the session's (v171).
             EngineOfferKind::Quest { reward: r, price } => OfferKind::Quest {
+                text: None,
                 reward: r.as_deref().map(reward),
                 price: amounts(price),
             },
@@ -1968,6 +1970,7 @@ fn known_object(k: &KnownObject) -> WireKnownObject {
             },
             EngineKnown::Emptied(emptied) => Known::Emptied { emptied: *emptied },
             EngineKnown::Visited => Known::Visited,
+            EngineKnown::Seer(seer) => Known::Seer { seer: *seer },
         },
     }
 }

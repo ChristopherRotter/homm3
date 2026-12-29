@@ -1396,7 +1396,8 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 hero: 4,
                 object_type: ty,
                 anchor: a,
-                shown: QuestText::Progress,
+                shown: QuestText::Progress { missing: 1 },
+                text: Some("Its map's".into()),
             }),
             adventure(AdventureEvent::QuestCompleted {
                 hero: 4,
@@ -2496,6 +2497,8 @@ fn what_an_ally_s_visit_teaches_folds_part_by_part() {
             known(5, at(0, 0), KnownPart::Price { entry: None }),
             known(6, at(1, 0), KnownPart::Visited),
             known(2, at(2, 0), KnownPart::Spell { spell: None }),
+            // v171 (E24 L9b): a hut's seer.
+            known(7, at(3, 0), KnownPart::Seer { seer: 47 }),
         ],
     );
     let amount = |resource, amount| Amount { resource, amount };
@@ -2514,6 +2517,7 @@ fn what_an_ally_s_visit_teaches_folds_part_by_part() {
             ),
             entry(5, at(0, 0), Known::Price { price: vec![] }),
             entry(6, at(1, 0), Known::Visited),
+            entry(7, at(3, 0), Known::Seer { seer: 47 }),
         ]
     );
     // A price's entry on an entry of another kind replaces it.

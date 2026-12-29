@@ -46,9 +46,20 @@ fn shown(rules: &GameRuleset, shown: QuestText) -> GameEvent {
     })
 }
 
-/// The adventure's and the decision's events of `events`: the step's and the movement's left out.
+/// The adventure's and the decision's events of `events`: the step's and the movement's left out,
+/// and the seer a hut's first visit tells (ADV-QST-014: `quest_log.rs`).
 fn told(events: Vec<GameEvent>) -> Vec<GameEvent> {
-    after_steps(events)
+    let mut events = after_steps(events);
+    events.retain(|event| {
+        !matches!(
+            event,
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::ObjectKnown { .. },
+                ..
+            })
+        )
+    });
+    events
 }
 
 // covers: ADV-QST-004, GAM-DEC-001
@@ -119,7 +130,7 @@ fn a_quest_s_resources_are_its_question_s_price_paid_at_its_acceptance() {
     assert_eq!(events, [shown(&rules, QuestText::Proposal)]);
     assert!(!state.has_decision(RED));
     let events = told(play(&mut state, &rules, RED, revisit(0)).unwrap());
-    assert_eq!(events, [shown(&rules, QuestText::Progress)]);
+    assert_eq!(events, [shown(&rules, QuestText::Progress { missing: 1 })]);
     assert!(!state.has_decision(RED));
     assert_eq!(gold(&state), 2000);
 }

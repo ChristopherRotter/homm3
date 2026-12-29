@@ -9,6 +9,9 @@
 //!   with its guards' question (`OfferKind::Fight`; with a text the question names no guards: the
 //!   original shows the text alone), by the offer's object type and anchor;
 //! - **a sign's or an ocean bottle's** with `AdventureEvent::MessageRead`, by type and anchor;
+//! - **a quest's** (a Seer's Hut's or a Quest Guard's; E24 L9b), by type and anchor: its proposal and
+//!   its progress text with the `AdventureEvent::QuestShown` that tells it, its completion text with
+//!   its question (`OfferKind::Quest`);
 //! - **an event's** with `AdventureEvent::EventFired`, by its tile;
 //! - **a timed event's** with `GameEvent::TimedEventFired`, by its index in the map's list, and
 //!   **a town's event's** with `GameEvent::TownEventFired`, by the town and its index in the town's;
@@ -29,14 +32,15 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use super::pictures::MapPictures;
-use crate::wire::game::{AdventureEvent, Decision, GameEvent, OfferKind, Pos, Rumour};
+use crate::wire::game::{AdventureEvent, Decision, GameEvent, OfferKind, Pos, QuestText, Rumour};
 
 /// A game's map's texts as its host gives them to the session (`h3_map::texts` in the protocol's
 /// terms).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MapTexts {
     /// The static layer's objects' own texts (the objects' indices as
-    /// [`super::MapPictures::objects`]'), each object at most once.
+    /// [`super::MapPictures::objects`]'), in that order, each object at most once a kind, in the
+    /// kinds' order.
     pub objects: Vec<ObjectText>,
     /// The map's timed events' messages in the map's order; an empty one empty.
     pub timed: Vec<String>,
@@ -69,6 +73,12 @@ pub enum TextKind {
     Sign,
     /// An event's message.
     Event,
+    /// A quest's proposal, its first visit's text (E24 L9b).
+    QuestFirst,
+    /// A quest's progress text, a later visit's.
+    QuestNext,
+    /// A quest's completion text, its question's.
+    QuestDone,
 }
 
 /// The most bytes of one text told: a longer one is cut at a character's boundary.
@@ -112,16 +122,17 @@ impl Teller {
     /// (none for scenery), by index.
     ///
     /// # Errors
-    /// The index of the first text whose object is not in the static layer, or names one twice.
+    /// The index of the first text whose object is not in the static layer, or is named out of the
+    /// objects' and the kinds' order (twice for one kind too).
     pub(super) fn name(&mut self, anchors: &[Pos], types: &[Option<u16>]) -> Result<(), usize> {
         let mut last = None;
         for (i, o) in self.pictures.texts.objects.iter().enumerate() {
             let index = usize::try_from(o.index).unwrap_or(usize::MAX);
             let a = anchors.get(index).ok_or(i)?;
-            if last >= Some(index) {
+            if last >= Some((index, o.kind)) {
                 return Err(i);
             }
-            last = Some(index);
+            last = Some((index, o.kind));
             match (o.kind, types.get(index).copied().flatten()) {
                 (TextKind::Event, _) => {
                     self.events.insert((a.level, a.y, a.x), i);
@@ -159,6 +170,10 @@ impl Teller {
                 if text.is_some() {
                     *guards = None;
                 }
+            }
+            OfferKind::Quest { text, .. } => {
+                *text =
+                    budget.take(self.named(TextKind::QuestDone, offer.object_type, offer.anchor));
             }
             _ => {}
         }
@@ -204,6 +219,25 @@ impl Teller {
                         },
                 } => {
                     let found = self.named(TextKind::Sign, *object_type, *anchor);
+                    Some((text, found))
+                }
+                GameEvent::Adventure {
+                    event:
+                        AdventureEvent::QuestShown {
+                            object_type,
+                            anchor,
+                            shown,
+                            text,
+                            ..
+                        },
+                } => {
+                    let kind = match shown {
+                        QuestText::Proposal => Some(TextKind::QuestFirst),
+                        QuestText::Progress { .. } => Some(TextKind::QuestNext),
+                        // The original's own alone.
+                        QuestText::Empty | QuestText::Expired => None,
+                    };
+                    let found = kind.and_then(|kind| self.named(kind, *object_type, *anchor));
                     Some((text, found))
                 }
                 GameEvent::Adventure {
@@ -387,6 +421,67 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_quest_s_texts_are_told_by_what_shows_each() {
+        // E24 L9b: a Seer's Hut (type 83) with all three texts of its own, another at the same tile's
+        // neighbour with its completion's alone.
+        let texts = MapTexts {
+            objects: vec![
+                text(0, TextKind::QuestFirst, "Bring it"),
+                text(0, TextKind::QuestNext, "Not yet"),
+                text(0, TextKind::QuestDone, "Give it?"),
+                text(1, TextKind::QuestDone, "Yes?"),
+            ],
+            ..MapTexts::default()
+        };
+        let t = reading(texts, &[at(1), at(2)], &[Some(83), Some(83)]).unwrap();
+        let shown = |anchor, shown| {
+            let mut events = [GameEvent::Adventure {
+                event: AdventureEvent::QuestShown {
+                    hero: 0,
+                    object_type: 83,
+                    anchor,
+                    shown,
+                    text: None,
+                },
+            }];
+            t.events(&mut events);
+            texts_of(&events)[0].map(ToString::to_string)
+        };
+        let told = |text: &str| Some(text.to_string());
+        assert_eq!(shown(at(1), QuestText::Proposal), told("Bring it"));
+        let progress = QuestText::Progress { missing: 1 };
+        assert_eq!(shown(at(1), progress), told("Not yet"));
+        for own in [QuestText::Empty, QuestText::Expired] {
+            assert_eq!(shown(at(1), own), None);
+        }
+        assert_eq!(shown(at(2), QuestText::Proposal), None);
+        let question = |text: Option<&str>| OfferKind::Quest {
+            text: text.map(ToString::to_string),
+            reward: None,
+            price: Vec::new(),
+        };
+        for (anchor, text) in [(at(1), "Give it?"), (at(2), "Yes?")] {
+            let mut d = offer(83, anchor, question(None));
+            t.decision(&mut d);
+            assert_eq!(d, offer(83, anchor, question(Some(text))));
+        }
+        // Out of the kinds' order, or one twice.
+        let refused = |kinds: [TextKind; 2]| {
+            let texts = MapTexts {
+                objects: kinds.map(|kind| text(0, kind, "x")).to_vec(),
+                ..MapTexts::default()
+            };
+            reading(texts, &[at(1)], &[Some(83)]).err()
+        };
+        assert_eq!(refused([TextKind::QuestDone; 2]), Some(1));
+        assert_eq!(
+            refused([TextKind::QuestNext, TextKind::QuestFirst]),
+            Some(1)
+        );
+        assert_eq!(refused([TextKind::QuestFirst, TextKind::QuestNext]), None);
+    }
+
     /// The texts `events` carry.
     fn texts_of(events: &[GameEvent]) -> Vec<Option<&str>> {
         (events.iter())
@@ -396,7 +491,8 @@ mod tests {
                 | GameEvent::Adventure {
                     event:
                         AdventureEvent::MessageRead { text, .. }
-                        | AdventureEvent::EventFired { text, .. },
+                        | AdventureEvent::EventFired { text, .. }
+                        | AdventureEvent::QuestShown { text, .. },
                 } => text.as_deref(),
                 _ => Some("not a text's"),
             })

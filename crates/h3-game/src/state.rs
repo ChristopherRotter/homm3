@@ -1378,7 +1378,8 @@ impl GameState {
             // E12 T15a (decision 52): a priced quest's text once the treasury's answer is known;
             // unpaid, the question does not open and no refusal is told.
             let sink = &mut AdventureSink(sink);
-            self.adventure.quest_priced(player, &offer, paid, sink);
+            let missing = self.treasuries.missing(player, offer.price());
+            self.adventure.quest_priced(player, &offer, missing, sink);
             if !paid {
                 return None;
             }
