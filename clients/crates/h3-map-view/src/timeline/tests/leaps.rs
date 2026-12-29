@@ -217,12 +217,16 @@ fn a_message_in_the_last_step_onto_an_entrance_waits_for_the_visit_s_end() {
     let mut quiet = visiting(43, told(0, "", Gain::default()), None, &[]);
     quiet.finds.clear();
     assert!(scrolled(quiet.clone(), DOOR));
-    let jump = Found {
-        leap: Some(leap(at(2, 2))),
-        boxes: Vec::new(),
+    let bare = Found {
+        first: Vec::new(),
         ..told(0, "", Gain::default())
     };
-    assert!(scrolled(visiting(43, jump, None, &[]), DOOR));
+    let mut jump = visiting(43, bare, None, &[]);
+    jump.took = Arc::new(Took {
+        leaps: vec![(0, leap(at(1, 6)))],
+        ..Took::default()
+    });
+    assert!(scrolled(jump, DOOR));
     let mut ground = quiet;
     ground.paths = vec![ground.paths[0][..1].to_vec()];
     let walk = &mut ground.moves.as_mut().unwrap()[0];

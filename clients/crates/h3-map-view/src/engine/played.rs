@@ -2708,14 +2708,8 @@ fn month_calendar((name, kind): NamedMonth, creatures: &Creatures) -> Value {
     }
 }
 
-/// The viewer's explored tiles, level by level, row by row (the view's bits; a map is at most 252
-/// tiles a side).
-fn explored(observation: &GameObservation, art: &MapArt) -> Vec<Pos> {
-    explored_since(observation, art, &[])
-}
-
-/// The viewer's explored tiles that the view's bits `before` did not hold, as [`explored`] orders
-/// them (E24 M5 T4c: an answer's reveal, a walk's).
+/// The viewer's explored tiles that the view's bits `before` did not hold, level by level, row by
+/// row (a map is at most 252 tiles a side; E24 M5 T4c: an answer's reveal, a walk's).
 pub(super) fn explored_since(
     observation: &GameObservation,
     art: &MapArt,
