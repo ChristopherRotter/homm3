@@ -785,7 +785,10 @@ fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
     beast.anchor = pos(21, 20);
     beast.monster.as_mut().unwrap().creature = handle("ab:peasant");
     let mut shown = reveal((20, 20), (3, 1), true);
-    shown.adventure.objects = vec![mill.clone(), beast];
+    // One the game has no template for, one off the map's bytes: left out.
+    let (mut unknown, mut far) = (mill.clone(), beast.clone());
+    (unknown.anchor, far.anchor) = (pos(22, 20), pos(300, 20));
+    shown.adventure.objects = vec![mill.clone(), beast, unknown, far];
     messages.extend([revealed(shown.clone()), revealed(shown)]);
     messages.push(events(vec![event(AdventureEvent::ObjectRemoved {
         object_type: group_type,
@@ -827,6 +830,36 @@ fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
     let loose: Vec<_> = played.loose.iter().flat_map(|l| &l.added).collect();
     assert_eq!(loose, [&later.added]);
     assert_eq!(played.loose.last().unwrap().gone, [held + 1]);
+}
+
+#[test]
+fn a_record_s_last_town_s_loss_is_told_by_its_place() {
+    // E24 L12 (`MCL-STUB-4` lifted): the viewer's own, on its own turn: the next table's, after how
+    // many of its walks; another's, or one another's turn tells, not here.
+    let g = game_on(map_file(MAP));
+    let view = first(&g);
+    let lost = |player| GameEvent::LastTownLost { player };
+    let command = accepted(GameCommand::Adventure {
+        command: AdventureCommand::Dig {
+            hero: view.heroes[0].id,
+        },
+    });
+    let mut messages = vec![command.clone(), events(vec![lost(0), lost(1)])];
+    messages.extend(blue_s_turn());
+    messages.extend([
+        events(vec![lost(0)]),
+        events(vec![
+            GameEvent::TurnEnded { player: 1 },
+            GameEvent::TurnStarted { player: 0 },
+        ]),
+        command,
+        events(vec![lost(0)]),
+    ]);
+    let (played, _) = read(&g, &view, messages);
+    let [(first, 0), (second, 0)] = played.lost[..] else {
+        panic!("two of the viewer's own: {:?}", played.lost);
+    };
+    assert_eq!((first, second), (0, played.turns.len()));
 }
 
 #[test]

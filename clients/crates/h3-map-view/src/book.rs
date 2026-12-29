@@ -446,14 +446,13 @@ impl Book {
                     .number("mana", i64::from(mana));
                 Answer::Open(Told::plain(texts.text("book.refused", &args)), Style::Ok)
             }
-            Outcome::Described(handle) => match self.told(handle, texts) {
-                Some(told) => {
+            Outcome::Described(handle) => {
+                (self.told(handle, texts)).map_or(Answer::Nothing, |told| {
                     let help = |(kind, subtype)| pictures::told(texts, kind, subtype);
                     self.help = told.picture.and_then(help).map(|told| told.text);
                     Answer::Open(told, Style::Ok)
-                }
-                None => Answer::Nothing,
-            },
+                })
+            }
         }
     }
 

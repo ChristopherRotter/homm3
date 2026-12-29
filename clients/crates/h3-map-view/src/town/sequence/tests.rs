@@ -905,6 +905,9 @@ fn a_list_slots_quick_view_held() {
         })
     );
     assert!(!screen.popup.as_ref().unwrap().message());
+    // No box with a picture to tell of (E24 L12), whatever its host gave.
+    screen.give_help([0, 0, 800, 600]);
+    assert!(!screen.helps([400, 300]));
     assert_eq!(at(&screen, 2000), ["top other"]);
     assert!(screen.changes().contains(&2000));
     screen.play(&inputs, 2300).unwrap();

@@ -95,11 +95,11 @@ impl Growing<'_> {
         by: Drawing<'_>,
     ) -> Option<Added> {
         let mut objects = observation.adventure.objects.iter();
-        let object = objects.find(|o| (o.object_type, o.anchor) == named)?;
-        match self {
+        let object = objects.find(|o| (o.object_type, o.anchor) == named);
+        object.and_then(|object| match self {
             Self::Told(told) => add(told, object, by),
             Self::File { art, grown } => grow((art, grown), object, by),
-        }
+        })
     }
 }
 
