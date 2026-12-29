@@ -563,7 +563,7 @@ mod tests {
                 "shell.multiplayer.reason.full",
                 "shell.multiplayer.reason.games",
                 "shell.multiplayer.reason.gone",
-                "shell.multiplayer.reason.maps",
+                "shell.multiplayer.reason.hosts",
                 "shell.multiplayer.reason.name",
                 "shell.multiplayer.reason.other",
                 "shell.multiplayer.reason.saves",

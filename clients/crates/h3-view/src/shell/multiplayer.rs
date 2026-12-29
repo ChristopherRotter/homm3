@@ -223,10 +223,10 @@ pub enum Reason {
     Stopped,
     /// The server keeps no saved games ([`Told::Saveless`]).
     Saves,
-    /// The server holds no more games (MCL-Q127 (b)).
+    /// The server has as many games as it takes, or as many of this player's address.
     Games,
-    /// The server takes no host's map (MCL-Q127 (b)).
-    Maps,
+    /// The server takes no game of a player's own (no rules for hosts' maps).
+    Hosts,
     /// Any other.
     Other,
 }
@@ -243,7 +243,7 @@ impl Reason {
         (Self::Stopped, "stopped"),
         (Self::Saves, "saves"),
         (Self::Games, "games"),
-        (Self::Maps, "maps"),
+        (Self::Hosts, "hosts"),
         (Self::Other, "other"),
     ];
 }

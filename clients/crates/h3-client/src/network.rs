@@ -398,7 +398,7 @@ impl<L: Lobbied> Network<L> {
     /// first that keep saves.
     fn host(&mut self, player: &str, game: &str) -> Vec<Told> {
         let Some(at) = &mut self.link else {
-            return vec![Told::NotHosted(None)];
+            return vec![Told::Failed(Failure::Connection)];
         };
         let loads = self.loads;
         let listed = at.link.lobby().map_or(&[][..], |l| l.rules.as_slice());
@@ -409,7 +409,7 @@ impl<L: Lobbied> Network<L> {
                 return self.saveless();
             }
             say!("shell: {}: takes no host's map", at.address);
-            return self.not_hosted(Reason::Maps);
+            return self.not_hosted(Reason::Hosts);
         };
         at.player = cut(player);
         at.link.open_setup(&rules, game, &at.player, loads);
@@ -630,7 +630,7 @@ const fn reason_of(refusal: Refusal) -> Reason {
         Refusal::NotLoggedIn => Reason::Account,
         Refusal::Draining => Reason::Closed,
         Refusal::TooManyGames => Reason::Games,
-        Refusal::NoSuchRules => Reason::Maps,
+        Refusal::NoSuchRules => Reason::Hosts,
         _ => Reason::Other,
     }
 }

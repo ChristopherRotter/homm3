@@ -6994,13 +6994,13 @@ id = "shell.multiplayer.reason.stopped"
 [[key]]
 id = "shell.multiplayer.reason.saves"
 
-# A game not opened (MCL-Q127 (b), design-m8 §8.71): a server that holds no more, one that takes no
-# host's map.
+# A game not opened (MCL-Q127 (b), design-m8 §8.71): a server that takes no more games, one that takes
+# no game of its players' own.
 [[key]]
 id = "shell.multiplayer.reason.games"
 
 [[key]]
-id = "shell.multiplayer.reason.maps"
+id = "shell.multiplayer.reason.hosts"
 
 [[key]]
 id = "shell.multiplayer.reason.other"

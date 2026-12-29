@@ -23,8 +23,8 @@
         "closed": "The server takes no players at the moment.",
         "stopped": "Nobody was left in this game, so it stopped.  Load it from your last saved game: AUTOSAVE.",
         "saves": "This server keeps no saved games.",
-        "games": "The server has no room for another game at the moment.",
-        "maps": "This server opens no games on its players' maps.",
+        "games": "The server takes no more games at the moment: too many are being played, or you have unfinished ones there.",
+        "hosts": "This server takes no games of its players' own.",
         "other": "The server refused."
       }
     },

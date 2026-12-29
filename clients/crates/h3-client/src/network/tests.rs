@@ -364,8 +364,8 @@ fn host_opens_a_game_under_the_server_s_first_rules() {
     let entered = n.take_entered().unwrap();
     assert!(entered.host && entered.game == 9);
     // The link gone since the press.
-    let told = network(None, &[]).0.host("Anna", "Duel");
-    assert_eq!(told, [Told::NotHosted(None)]);
+    let lost = network(None, &[]).0.host("Anna", "Duel");
+    assert_eq!(lost, [Told::Failed(Failure::Connection)]);
 }
 
 #[test]
@@ -688,7 +688,7 @@ fn a_join_refused_on_a_server_search_found_says_why_in_a_second_box() {
         (Refusal::NotLoggedIn, Reason::Account),
         (Refusal::Draining, Reason::Closed),
         (Refusal::TooManyGames, Reason::Games),
-        (Refusal::NoSuchRules, Reason::Maps),
+        (Refusal::NoSuchRules, Reason::Hosts),
         (Refusal::AlreadyJoined, Reason::Other),
     ] {
         assert_eq!(reason_of(refusal), reason);
