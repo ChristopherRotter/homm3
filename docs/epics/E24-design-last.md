@@ -216,6 +216,16 @@ walk: an end that changed nothing (`End::quiet`) halts nothing there.
   missed.
 
 
+### 9.74 What a step costs the window
+
+- **The viewer's own walk:** its record is read whole twice (as the first step is told and at the walk's end), a step between from its
+  own messages (`Walker`, §9.72), its reveal's pictures and the walk's rest laid out. Measured in §9.75.
+- **Another player's walk** is a reading of the whole record for each step told in sight (`paint::live_turns`, design-m8 §8.20), and the
+  map's clock stands meanwhile (design-m8 §8.54). `window::grafts` bounds it: the next reading waits four times as long as the last
+  took, so of a long game's record several steps come at once and at most a fifth of the time is spent reading.
+- **Where the timeline waits** for a step nothing may change on the map: the window looks half a second ahead, not ten minutes
+  (`window::ahead`, L2's for another player's turn).
+
 ## L8 — The adventure options, the dig, the puzzle map (§9.80 to §9.89)
 
 *Nothing yet.*

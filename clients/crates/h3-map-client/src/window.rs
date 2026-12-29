@@ -117,6 +117,7 @@ use h3_battle_client::writes;
 mod ahead;
 pub(crate) mod before;
 mod front;
+mod grafts;
 pub(crate) mod opened;
 mod options;
 mod strides;
@@ -2621,6 +2622,7 @@ pub(crate) fn reported(
     // The viewer's walk its host takes step by step (E24's last task, L7), and how soon the loop is
     // to look again, ms.
     let mut strides = strides::Strides::default();
+    let mut grafts = grafts::Grafts::default();
     let mut hurry = None;
     // The battles' first frames the switches fade in (E24 M4 T5b2, design §5.21).
     if let Some(list) = &battles {
@@ -3594,7 +3596,11 @@ pub(crate) fn reported(
                     waits = false;
                     ended_turn = Some(Ended::Grew);
                 }
+                Ended::Grew => grafts.told(),
                 ended => ended_turn = Some(ended),
+            }
+            if ended_turn.is_none() && grafts.due(host_ms(win)) {
+                ended_turn = Some(Ended::Grew);
             }
         }
         polls |= waits;
@@ -3655,6 +3661,8 @@ pub(crate) fn reported(
                 start.tell(&grown);
                 replay.tell(&grown);
             }
+            let laying = clock.ms(win.ticks_ns()).saturating_sub(standing);
+            grafts.laid(host_ms(win), laying);
             clock.seek(win.ticks_ns(), standing);
             // The record's turns known (a hot seat's opening or replay's cover made covered is
             // none of them).
