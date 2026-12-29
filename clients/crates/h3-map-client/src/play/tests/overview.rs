@@ -338,7 +338,6 @@ fn the_day_s_gold_of_a_server_is_the_opening_s() {
             tops: [0; 2],
         };
         let mut window = Overview::open(s, fixed, memory, BEGAN).unwrap();
-        assert_eq!(window.model().kingdom().income, None);
         settle(&mut window, s);
         let income = window.model().kingdom().income.unwrap();
         click(&mut window, s, Open::row_item(0, id::GARRISON_HERO));

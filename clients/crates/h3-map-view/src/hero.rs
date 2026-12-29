@@ -1539,16 +1539,25 @@ pub fn layout(
         layout.mana_frame,
     ));
     items.push(def(CREST, &layout.crest, [605, 7], [58, 64], 0));
+    let list = items.len();
     for k in 0..LISTED {
         items.push(picture(LIST + i(k), "", [611, 87 + 54 * n(k)], [48, 32]));
     }
-    // The frame's row the shown hero's (0x200/0x35 with y 87 + 54 × its place).
-    items.push(picture(
+    // The frame's row the shown hero's (0x200/0x35 with y 87 + 54 × its place). Of a hero the list
+    // does not hold (a garrison's) the frame, hidden, takes no mouse (0x4E1BC5 removes its states 2
+    // and 4): under the list, whose first row it would cover.
+    let frame = picture(
         LIST_FRAME,
         &layout.list_frame,
         [611, 87 + 54 * n(screen.place.unwrap_or_default())],
         [48, 32],
-    ));
+    );
+    let at = if screen.place.is_some() {
+        items.len()
+    } else {
+        list
+    };
+    items.insert(at, frame);
     items.push(picture(STATUS_BACK, &layout.status, [8, 559], [656, 19]));
     items.push(label(STATUS, [8, 559], [656, 19], (&layout.font, 1, 1)));
     items.push(label(SPECIALTY, [68, 204], [90, 18], small));
