@@ -4569,7 +4569,7 @@ impl<'a> Painter<'a> {
                     // battle's).
                     let mut fight = visit.and_then(|v| answer_fight(v, 0, (o, class)));
                     if let Some(fight) = &mut fight {
-                        fight.wake = self.wake(visit)?;
+                        fight.wake = self.wake(visit, false)?;
                     }
                     if open.is_some() || fight.is_some() {
                         let reply = match answered {
