@@ -19,9 +19,11 @@ use crate::window::before::close_open;
 use crate::window::{Session, settled};
 use crate::{
     altar, altar_play, army_play, book_play, files, hero_play, hill_fort_play, market_play,
-    meeting_play, popup_play, recruit_play, tavern_play, thieves_play, town_play, university_play,
-    world_play,
+    meeting_play, options_play, popup_play, puzzle_play, recruit_play, tavern_play, thieves_play,
+    town_play, university_play, world_play,
 };
+use h3_map_view::adventure_options::Enabled;
+use h3_map_view::batch::Batch;
 use h3_map_view::popup::{PopupAsked, PopupOf};
 use h3_render::Bugs;
 
@@ -62,7 +64,7 @@ pub(super) struct Hosts {
 pub(super) const UP: Option<[i32; 2]> = Some([0, -1]);
 pub(super) const EAST: Option<[i32; 2]> = Some([1, 0]);
 
-pub(super) const WINDOWS: [Hosts; 13] = [
+pub(super) const WINDOWS: [Hosts; 15] = [
     Hosts {
         name: "army",
         text: GARRISON,
@@ -140,6 +142,18 @@ pub(super) const WINDOWS: [Hosts; 13] = [
         text: CASTER,
         step: None,
         opens: world,
+    },
+    Hosts {
+        name: "options",
+        text: CASTER,
+        step: None,
+        opens: options,
+    },
+    Hosts {
+        name: "puzzle",
+        text: CASTER,
+        step: None,
+        opens: puzzle,
     },
 ];
 
@@ -335,6 +349,52 @@ fn sacrifices<'s>(
         bugs: Bugs::Fixed,
     };
     altar_play::Hosted::open(s, laying, (true, drawn.keys))
+        .map(|d| Box::new(d) as Box<dyn Attended + 's>)
+}
+
+/// The adventure options (E24 L8).
+fn options<'s>(
+    drawn: &'s Drawn<'s>,
+    s: &'s mut dyn Session,
+    _hero: u16,
+) -> Result<Box<dyn Attended + 's>, String> {
+    let fixed = options_play::Fixed {
+        layout: drawn.layout,
+        archives: drawn.archives,
+        catalogue: drawn.texts,
+        player: 0,
+        bugs: Bugs::Fixed,
+    };
+    let enabled = Enabled {
+        dig: true,
+        replay: false,
+    };
+    options_play::Hosted::open(s, fixed, enabled, None)
+        .map(|d| Box::new(d) as Box<dyn Attended + 's>)
+}
+
+/// The puzzle map of a map with an Obelisk whose first piece is uncovered (E24 L8), its tables the
+/// test's (leaked, as [`world`]'s).
+fn puzzle<'s>(
+    drawn: &'s Drawn<'s>,
+    s: &'s mut dyn Session,
+    _hero: u16,
+) -> Result<Box<dyn Attended + 's>, String> {
+    let mut tables = files::load_tables(&files::default_map())?;
+    tables.texts = drawn.texts.clone();
+    let tables: &'static h3_map_view::tables::Tables = Box::leak(Box::new(tables));
+    let fixed = puzzle_play::Fixed {
+        layout: drawn.layout,
+        archives: drawn.archives,
+        tables,
+        factions: &drawn.manifest.keys.factions,
+        player: 0,
+        bugs: Bugs::Fixed,
+    };
+    let under = h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+    let told = puzzle_play::tests::told(1);
+    let at = (h3_map_view::live::Moment::default(), BEGAN);
+    puzzle_play::Hosted::open(s, fixed, &told, (Batch::default(), &under), at)
         .map(|d| Box::new(d) as Box<dyn Attended + 's>)
 }
 
@@ -561,6 +621,14 @@ fn popup(window: &mut dyn Attended) -> Option<(i32, i32)> {
 /// The windows whose situations give a right press nothing to hold (a Trading Post's screens and
 /// the view of the world have no popup).
 const NO_POPUP: [&str; 2] = ["market", "world"];
+
+#[test]
+fn the_adventure_options_say_what_the_map_does_next() {
+    let options = WINDOWS.iter().find(|w| w.name == "options").unwrap();
+    with_window(options, UNLIMITED, |window, _| {
+        options_play::tests::played(window);
+    });
+}
 
 #[test]
 fn a_held_popup_hides_the_cursor_until_the_right_button_s_release_or_the_left_button() {

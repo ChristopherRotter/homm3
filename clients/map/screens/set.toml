@@ -1,0 +1,66 @@
+# The Adventure Options window and the puzzle map (E24 L8; docs/epics/E24-design-last.md §9.80,
+# §9.82; the runbook's "The adventure options and the puzzle map"): each a situation of this folder
+# staged as a still, the window opened over it at the frozen clock by its key (A, P), then its
+# `inputs` in their order, the whole screen compared. A puzzle: `visited` marks of Red's on the map's
+# first Obelisks (0 by default), `faction` the one whose puzzle it is (0 Castle to 8 Conflux; 0 by
+# default), `step` of its dissolve (0 to 7; the whole by default), `mark` the original's mark of the
+# Grail's tile by its place in the view, which ours never draws in play (decision 284). Inputs:
+# `click`, `press` (held to the end without a `release`), `right` (held without a `rightup`) and
+# `move` a point (the options' `world`, `puzzle`, `dig`, `scenario`, `replay`, `back`; the puzzle's
+# `ok`; or `<x>,<y>`), `release`, `rightup`, `key` and `keydown` (`v`, `p`, `d`, `i`, `r`, `enter`,
+# `escape`). An entry whose last input closes the window compares the adventure screen after it.
+# `differing` the pixels ours draws otherwise.
+
+[[screen]]
+id = "options"
+situation = "puzzle-inland"
+window = "options"
+why = "The window with Dig enabled and Replay Opponent Turn disabled, nothing entered."
+
+[[screen]]
+id = "options-hint"
+situation = "puzzle-inland"
+window = "options"
+inputs = ["move:replay"]
+why = "A disabled button's hint."
+
+[[screen]]
+id = "options-held"
+situation = "puzzle-inland"
+window = "options"
+inputs = ["press:dig"]
+why = "A button held down."
+
+[[screen]]
+id = "options-help"
+situation = "puzzle-inland"
+window = "options"
+inputs = ["right:replay"]
+why = "The help of a disabled button, held by the right button."
+
+[[screen]]
+id = "options-closed"
+situation = "puzzle-inland"
+window = "options"
+inputs = ["key:enter"]
+why = "OK by its key: the adventure screen again."
+
+[[screen]]
+id = "puzzle-covered"
+situation = "puzzle-inland"
+window = "puzzle"
+why = "No Obelisk visited: Castle's 48 pieces."
+
+[[screen]]
+id = "puzzle-one"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 1
+why = "One of eight."
+
+[[screen]]
+id = "puzzle-six"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 6
+why = "Six of eight: most of the map."

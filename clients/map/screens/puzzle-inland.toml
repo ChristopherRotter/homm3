@@ -11,7 +11,7 @@ heroes = [
     { at = [60, 60], owner = 1, class = 4 },
 ]
 objects = [
-    { def = "avzgrail.def", at = [30, 20] },
+    { def = "AVZgrail.def", at = [30, 20] },
     { def = "AvXOblG.def", at = [10, 58] },
     { def = "AvXOblG.def", at = [12, 58] },
     { def = "AvXOblG.def", at = [14, 58] },

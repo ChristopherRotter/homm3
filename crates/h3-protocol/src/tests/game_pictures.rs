@@ -556,20 +556,17 @@ fn a_puzzle_shows_the_maps_terrain_and_decoration_where_it_is_in_sight() {
     assert_eq!(opened.len(), puzzle.tiles.len());
     let mut shown = BTreeSet::new();
     let (mut covered, mut parts) = (0, 0);
-    for at in 0..puzzle.tiles.len() {
+    for (at, &open) in opened.iter().enumerate() {
         let n = told.tiles.get(at).copied().unwrap_or(0);
         let code = puzzle.tile(at).unwrap();
         // Every tile whose centre shows lies open; more do at the openings' edges (E24 L8).
-        assert!(
-            opened[at] || code == PuzzleTile::Covered,
-            "place {at}: {code:?}"
-        );
+        assert!(open || code == PuzzleTile::Covered, "place {at}: {code:?}");
         let on = origin
             .tile(at, columns)
             .filter(|&(x, y)| x < map.width() && y < map.height());
-        let Some((x, y)) = on.filter(|_| opened[at]) else {
+        let Some((x, y)) = on.filter(|_| open) else {
             assert_eq!(n, 0, "place {at}");
-            covered += usize::from(!opened[at]);
+            covered += usize::from(!open);
             continue;
         };
         let i = (usize::from(origin.level) * height + usize::from(y)) * width + usize::from(x);
