@@ -1,212 +1,68 @@
-# The client workspace's job (E17 M0 T2; clients/README.md, docs/05-testing.md "CI"): the gates of
-# `clients/scripts/check.sh` (fmt, clippy, tests, cargo-deny, 100 % coverage of the pure crates,
-# this file's path filter) on Linux, and beside them the connection's tests on Windows, where the
-# players are (`net-windows`). `ci.yml` leaves `clients/**` out, and this job runs only when
-# the client workspace, an engine crate it builds or a setting it inherits changes; documentation
-# alone starts no run. One run per push, no skip by code fingerprint (a light job; a
-# merged pull request runs once more on `master`). A passing run records the code it checked as the
-# commit status `clients verified (ubuntu-24.04)`, description `code <fingerprint>`
-# (`scripts/verify-once.sh clients --fingerprint`), so that a sandbox's baseline (`verify-once.sh
-# clients`) skips code CI has checked already. Since 2026-10-26 the repository is public and Actions
-# run free; during an outage `clients/scripts/check.sh` run locally stands in (docs/05-testing.md,
-# "CI").
-#
-# The paths below must name every engine crate the client workspace builds (path dependencies,
-# transitive ones included): `check.sh` fails otherwise ("ci paths"). Beside them the packs the tests
-# load and the client's package, whose tests `check.sh` runs. Keep both lists identical.
+# SCRATCH (E24's last task, never for merging): builds the Linux binaries of a builder's commit and hands them back.
 name: Clients
-
 on:
-  push:
-    branches: [master]
-    paths:
-      - "clients/**"
-      - ".github/workflows/clients.yml"
-      - "Cargo.toml"
-      - ".cargo/config.toml"
-      - "rust-toolchain.toml"
-      - "clippy.toml"
-      - "rustfmt.toml"
-      - "packs/**"
-      - "packaging/client/**"
-      - "packaging/test-archive.py"
-      - "packaging/write-archive.py"
-      - "crates/h3-formats/**"
-      - "crates/h3-protocol/**"
-      - "crates/h3-pack-battle/**"
-      - "crates/h3-battle/**"
-      - "crates/h3-battle-ai/**"
-      - "crates/h3-content/**"
-      - "crates/h3-content-battle/**"
-      - "crates/h3-contracts/**"
-      - "crates/h3-kernel/**"
-      - "crates/h3-heroes/**"
-      - "crates/h3-pack/**"
-      - "crates/h3-map/**"
-      - "crates/h3-rmg/**"
-      - "crates/h3-adventure/**"
-      - "crates/h3-game/**"
-      - "crates/h3-towns/**"
-      - "crates/h3-pack-towns/**"
-      - "crates/h3-pack-adventure/**"
-      - "crates/h3-files/**"
-      - "crates/h3-sim/**"
-      - "!**.md"
-  pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-      - "clients/**"
-      - ".github/workflows/clients.yml"
-      - "Cargo.toml"
-      - ".cargo/config.toml"
-      - "rust-toolchain.toml"
-      - "clippy.toml"
-      - "rustfmt.toml"
-      - "packs/**"
-      - "packaging/client/**"
-      - "packaging/test-archive.py"
-      - "packaging/write-archive.py"
-      - "crates/h3-formats/**"
-      - "crates/h3-protocol/**"
-      - "crates/h3-pack-battle/**"
-      - "crates/h3-battle/**"
-      - "crates/h3-battle-ai/**"
-      - "crates/h3-content/**"
-      - "crates/h3-content-battle/**"
-      - "crates/h3-contracts/**"
-      - "crates/h3-kernel/**"
-      - "crates/h3-heroes/**"
-      - "crates/h3-pack/**"
-      - "crates/h3-map/**"
-      - "crates/h3-rmg/**"
-      - "crates/h3-adventure/**"
-      - "crates/h3-game/**"
-      - "crates/h3-towns/**"
-      - "crates/h3-pack-towns/**"
-      - "crates/h3-pack-adventure/**"
-      - "crates/h3-files/**"
-      - "crates/h3-sim/**"
-      - "!**.md"
   workflow_dispatch:
-  schedule:
-    - cron: "37 4 * * 1"
-
 permissions:
-  contents: read
-  # The record step writes the commit status.
-  statuses: write
-
-# One run per pull request or branch; a newer push cancels the older run.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'schedule' || github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
-  cancel-in-progress: true
-
+  contents: write  # uploads to the draft release e24-scratch
 env:
-  CARGO_TERM_COLOR: always
-
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_DEV_DEBUG: 0
 jobs:
-  check:
-    name: clients (ubuntu-24.04)
-    if: github.event_name != 'schedule'
+  binaries:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-
-      # rustup reads the pinned toolchain from the root's rust-toolchain.toml.
-      - name: Toolchain
-        run: |
-          cargo --version
-          rustc --version
-
-      - name: LLVM tools (coverage)
-        run: rustup component add llvm-tools-preview
-
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-deny,cargo-llvm-cov
-
-      # SDL 3 builds from its sources (`h3-sdl`, ADR-0024): CMake and GCC are on the runner, the
-      # Linux headers its X11 build requires are not (and ALSA's and Pulse's, so that the audio
-      # backends build as a user's Linux build does). The job opens no window.
       - name: SDL's build dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
             libx11-dev libxext-dev libxcursor-dev libxfixes-dev libxi-dev libxrandr-dev \
             libxss-dev libxtst-dev libasound2-dev libpulse-dev
-
+      - name: The path the binaries know
+        run: |
+          rustc --version
+          sudo mkdir -p /w/h && sudo mount --bind "$GITHUB_WORKSPACE" /w/h && ls /w/h | head -3
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: clients
-          # Only master writes the cache; branches restore it.
-          save-if: ${{ github.ref == 'refs/heads/master' }}
-
-      - name: clients/scripts/check.sh
-        run: clients/scripts/check.sh
-
-      # The verified code, for `scripts/verify-once.sh clients` (docs/05-testing.md, "Each code
-      # state once"): on the commit checked (a pull request's head), not from a fork (its token is
-      # read-only; `master`'s run after the merge records the code instead).
-      - name: Record the verified code
-        if: >-
-          github.event_name != 'pull_request'
-          || github.event.pull_request.head.repo.full_name == github.repository
+          workspaces: |
+            clients
+            .
+          shared-key: scratch-binaries
+          save-if: true
+      - name: build
+        run: |
+          set -o pipefail
+          cd /w/h/clients
+          o=(); for c in h3-map-view h3-map-client h3-client h3-view h3-battle-client h3-ui; do o+=(--config "profile.release.package.$c.opt-level=1"); done
+          (cargo "${o[@]}" build --release -p h3-map-client -p h3-client -p h3-battle-client --bins 2>&1 | tail -150) || exit 1
+          cd /w/h
+          (cargo build -p h3-cli -p h3-server 2>&1 | tail -60) || exit 1
+          mkdir -p out/release out/debug out/tests
+          if [ "1" = 1 ]; then
+            cd clients
+            cargo test -p h3-map-client -p h3-map-view -p h3-client --lib --no-run --message-format=json 2> build.err > build.json || { tail -80 build.err; python3 -c 'import json,sys; [print(m["message"]["rendered"]) for m in map(json.loads, open("build.json")) if m.get("reason")=="compiler-message" and m["message"]["level"]=="error"]'; exit 1; }
+            python3 -c 'import json; [print(m["target"]["name"], m["executable"]) for m in map(json.loads, open("build.json")) if m.get("reason")=="compiler-artifact" and m.get("executable")]' | while read n e; do cp "$e" "../out/tests/$n"; done
+            cd ..
+          fi
+          cp clients/target/release/{h3-map-view,h3-client,h3-view} out/release/
+          cp target/debug/{h3,h3-server} out/debug/
+          strip --strip-debug out/*/* || true
+          ls -la out/*
+      - name: hand over by the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          fp=$(scripts/verify-once.sh clients --fingerprint)
-          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success \
-            -f context="clients verified (ubuntu-24.04)" -f description="code $fp" > /dev/null
-          echo "Recorded \`clients verified (ubuntu-24.04)\` code \`$fp\` on $SHA." >> "$GITHUB_STEP_SUMMARY"
-
-  # The connection to a server on Windows: its sockets keep a timeout to the handle it was set on,
-  # which Linux' (and Wine's) do not, and every message waited for the server's next frame there
-  # (E24 M8, the kit m8a: docs/epics/E24-log-m8.md, "the first hand test"). `h3-battle-client`'s
-  # `net` tests alone: they need no window, no sound device and no file of the game. About four
-  # minutes, nearly all of it the build (SDL's too, by the runner's CMake and Visual C++), so no
-  # cache. The recorded status above stays Linux' alone.
-  net-windows:
-    name: clients' net tests (windows-2025)
-    if: github.event_name != 'schedule'
-    runs-on: windows-2025
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Toolchain
-        run: |
-          cargo --version
-          rustc --version
-
-      # A filter that names no test passes: the last line says that some ran.
-      - name: h3-battle-client's net tests
-        working-directory: clients
-        run: |
-          cargo test --locked -p h3-battle-client --lib net::tests:: | tee "$RUNNER_TEMP/net.log"
-          grep -E '^test result: ok\. [1-9][0-9]* passed' "$RUNNER_TEMP/net.log"
-
-  # Weekly: new RustSec advisories for the client's dependencies without a code change.
-  advisories:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-deny
-
-      - name: cargo deny check advisories
-        working-directory: clients
-        run: cargo deny --all-features check advisories
+          echo "fc090e499d754d0b761c9c2e6a10f137299b9c42" > out/source
+          tar -C out -cf - . | zstd -q -10 -T0 -o "f2.tar.zst"
+          ls -la "f2.tar.zst"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft and .name == "e24-scratch") | .id')
+          old=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" --jq '.[] | select(.name == "f2.tar.zst") | .id')
+          for a in $old; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$a"; done
+          curl -sSf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+            --data-binary "@f2.tar.zst" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=f2.tar.zst" | head -c 300
