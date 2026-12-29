@@ -298,6 +298,8 @@ def registry_file(values):
 # DirectDraw at 16 bits (`h3drive`'s dumps), the window full screen, no update asked for, one
 # thread drawing, the screen drawn with the game's clock and not HD's own (`UI.AdvMgr.HigherFPS`).
 HD_SETTINGS = {
+    # HD+ off: the reference the user chose (E29, decision 8); a recipe turns it on in its `hd`.
+    "HD+": 0,
     "Graphics.v2.Mode": 0, "Update.CheckAtStart": 0, "Main Game Full Screen": 1,
     "Graphics.Threads": 1, "Graphics.AdvMap.Threads": 0, "UI.AdvMgr.HigherFPS": 0,
     "Misc.TournamentSaver": 0, "Misc.BattleSaver": 0, "HD.QuickCombat": 0,

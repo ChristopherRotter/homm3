@@ -3384,13 +3384,14 @@ python3 clients/capture/h3shell.py run --group hd [--record]
   report, and nothing of ours goes there. `H3_SIZE` is the display's and HD's resolution; a recipe's `size` must match it.
 - **Settings:** HD keeps the game's settings and its own in `_HD3_Data/Settings/sod.ini`, not in the registry. Each run
   writes it from HD's defaults with setup.sh's values, the harness's (`HD_SETTINGS`: the 16-bit DirectDraw renderer, one
-  thread, the game's own frame rate, no update, no extra saves) and the recipe's `hd` table. HD+ is on, HD's default; its
-  quick combat has a switch of its own, `HD.QuickCombat`.
+  thread, the game's own frame rate, no update, no extra saves, **HD+ off**: the reference, E29's decision 8) and the
+  recipe's `hd` table. With HD+ on (`hd-quick`; E33's features) its quick combat has a switch of its own, `HD.QuickCombat`.
 - **The clock** is `xdd.dll`'s, frozen from the first read as in the shell's recipes; a new game's draws follow from it.
-  All seven recipes (24 shots, one per class of screen in the survey's §3) came out the same twice, no box masked.
+  All seven recipes (23 shots, at least one per class of screen in the survey's §3) came out the same twice, no box masked.
 - **The maps' file dates** are set to one time: HD's scenario screen shows them.
 - **A battle:** `situation = "grass.toml"` plays a map of the battle's captures (`h3-view situation`, the release build of
-  `h3-battle-client`); its key, Right, steps into the battle.
+  `h3-battle-client`); its key, Right, steps into the battle. The walk and the load take real time: `wait` steps before the clock moves on (without
+  them one run in six showed the idle poses a frame apart).
 - **No memory reads:** `h3mem.py` and what builds on it (`h3adv.py`, `h3map.py`, `h3drive.py set`) know the GOG build's
   addresses, not 3.2's. The way there: the hota lane's `xmap.py` maps the code, a map of the data is missing.
 - **Wine 9:** HD's patcher, like HotA's, passes VirtualProtect a NULL; `xdd.dll` answers as Windows does (`xdd.c`, 11.), so

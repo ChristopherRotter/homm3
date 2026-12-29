@@ -22,7 +22,7 @@ Nothing of HD's is committed: sizes, hashes, addresses, our names and findings i
 | `h3alloc.dll` | 227 840 | `ea86d2b5134dcbb8d63a22a3ba9fcfdb875393c57b34298484c6e884034f6ab3` |
 | `_HD3_Data/Heroes3.exe` (§1) | 2 826 240 | first 16 digits `60f0df04927e17df` |
 
-- **Labels:** *read* (HD's code), *seen* (HD under Wine, the harness's group `hd`), *site* (HD's own pages,
+- **Labels:** *read* (HD's code), *seen* (HD under Wine: the harness's group `hd`, and by hand with HD+ on), *site* (HD's own pages,
   sites.google.com/site/heroes3hd/eng: functionality, hd, tweaks, graphics, original-game-bug-fixing, changelog;
   retrieved 2026-12-29, their copies of October 2026), *inferred*, *open*.
 - **Addresses:** eight digits HD's; six digits the GOG `Heroes3.exe`'s (`docs/exe/map.toml`) unless said.
@@ -206,7 +206,8 @@ W × H is the resolution. Formulas *read* in `_HD3_.dll` 0x1000FE80 to 0x10010C0
 
 ## 4. The rules HD+ changes
 
-HD+ on only (`HD+`, `HD.TE`), read from the handlers and patches. **Most confirm what the ledger already holds**: a second
+With HD+ on only, but for HR-18 (the user plays with it off; E29's decision 8 takes that as the reference); read from the
+handlers and patches. **Most confirm what the ledger already holds**: a second
 source for those entries. E33's (the timers' part, simultaneous turns) are left out.
 
 | Id | HD+'s change | At | The engine | Left for E29 |
@@ -256,8 +257,8 @@ an HD installation configured the client reads them from there; without one it d
 
 - **The shares are not equal by number, nearly by weight:** the map-client lane has twice the entries, but the client lane has the foundation
   (HD-1, HD-12, the origins), the battle's second panel and the shell's rebuilt scenario and random map screens.
-- **Rules:** 18 entries, 12 of them settled in the engine; six leave work: battle (HR-3, HR-14), adventure (HR-13), town (HR-15,
-  HR-16), rmg (HR-17, HR-18), ai (HR-14).
+- **Rules:** 18 entries, 11 of them settled in the engine; seven leave work or a check: battle (HR-3, HR-14), adventure (HR-13),
+  town (HR-15, HR-16), rmg (HR-17, HR-18). **The user (2026-12-29, CLT-Q200): HR-13, HR-15, HR-16 and HR-17 become options.**
 
 ## 7. What the epic had differently
 

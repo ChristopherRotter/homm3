@@ -26,6 +26,15 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-29 (the client lane, E29 M1; notes and one check; `docs/rules/surveys/E29-hd.md` §1, §4):
+  - **BAT-Q73, a third reading:** HD+ measures a berserk shooter's target to the nearer hex of a two-hex stack, both ways (HR-3).
+  - **To check (HR-14):** HD+ makes a quick combat give exactly what Auto Combat without spells gives on the screen; whether ours do is not
+    tested.
+  - **The experiments' records:** HD on the user's Complete does not run its `Heroes3.exe` (4.0) but HD's own copy of SoD 3.2. Batches noted
+    "SoD 4.0 Complete, plain HD" or "through the HD Mod launcher" most likely ran that (the launcher's check read in 5.8, *inferred* for
+    5.6). The two are the same source and no result is known to depend on it; the notes in the catalog and `experiments/` name the wrong build.
+  - Any lane: `E29-hd-places.tsv` says whether HD touches a function.
+
 - 2026-12-29 (the wog lane, E35 T2c3; **yours: a SoD detail of BAT-TRN-005**): a Troll's or Wight's own
   regeneration is capped at 50 hit points as the Elixir's is: `stack_turn_start` jumps for the creatures 60, 61
   and 144 to the same code (`Heroes3.exe` 0x446F0B to 0x446F1C: the smaller of what is lost and 50). The rule
