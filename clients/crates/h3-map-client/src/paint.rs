@@ -75,6 +75,7 @@ use crate::{files, render, situation};
 mod clips;
 #[cfg(test)]
 mod running;
+mod steps;
 
 /// Where the harness parks the pointer (`h3adv.py`'s `PARK`, over the right panel): a sequence's
 /// start, and a situation's in the window.
@@ -177,6 +178,8 @@ pub struct Played {
     pub loose: Vec<timeline::Sighted>,
     /// Since E24 M8 T10: the towns its visits took (`engine::Played::took`).
     pub took: Vec<(usize, TownListed)>,
+    /// The viewer's walk in progress as it ends (L7, `engine::Played::walker`).
+    pub walker: Option<engine::Walker>,
     /// Since E24 M7 T6c4: what each of the viewer's turns' starts fired, by its place among the
     /// turn tables (`engine::Played::fired`); play's boxes ([`Painter::played_starts`]).
     pub fired: Vec<(usize, Vec<Fired>)>,
@@ -257,6 +260,7 @@ pub fn played_of(
         told: game.told,
         loose: game.loose,
         took: game.took,
+        walker: game.walker,
         fired: game.fired,
         left: game.left,
         opening: game.opening_fired,
@@ -833,6 +837,8 @@ pub fn live_walks(
     painter.tell(played.told.as_ref())?;
     painter.loose.clone_from(&played.loose);
     painter.take_in(&played.took);
+    // Its walk in progress is read on from here (L7).
+    painter.walker = (played.walker.clone()).map(|walker| (walker, loaded.creatures.clone()));
     // The names of the heroes sighted since too (E24 M6 T3a, MCL-Q61).
     painter.art.hero_names.clone_from(&played.names);
     // The decisions' creatures by the original's numbers (E24 M5 T6e1: a dwelling's guards').
@@ -1860,6 +1866,8 @@ pub struct Painter<'a> {
     at_0: Live,
     middle: Option<Pos>,
     grew: bool,
+    /// The viewer's walk in progress, read on step by step (L7, [`Painter::walk_steps`]).
+    walker: Option<(engine::Walker, engine::Creatures)>,
     /// The map's towns with events and the engine's rules they are built by (E24 M7 T6c3: a
     /// sequence's whose situation gives town events); none: no town event shows.
     town_events: Option<Box<TownEvents>>,
@@ -2064,6 +2072,7 @@ impl<'a> Painter<'a> {
             at_0,
             middle: None,
             grew: false,
+            walker: None,
             town_events: None,
         };
         painter.add([

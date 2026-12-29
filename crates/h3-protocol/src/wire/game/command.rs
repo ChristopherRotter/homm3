@@ -302,7 +302,6 @@ pub enum AdventureCommand {
         /// ([`crate::session::game::STEP_MS_LEAST`], [`crate::session::game::STEP_MS_MOST`]); none:
         /// [`crate::session::game::STEP_MS`]. The host's, no part of the engine's command: the
         /// echo has none.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
         step_ms: Option<u16>,
     },
     /// A flying hero's `Walk` with its stop in one command (ADV-MOV-016; E12 T39, v153): the

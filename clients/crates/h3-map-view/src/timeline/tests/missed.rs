@@ -122,6 +122,29 @@ fn the_walks_waited_through_show_again_as_the_turn_comes() {
 }
 
 #[test]
+fn a_walk_told_step_by_step_shows_again_as_one() {
+    // A server's streamed walk (E24's last task, L7): each of its steps a command's of its own.
+    let (whole, actions) = server();
+    let mut told = whole.clone();
+    let walk = &mut told.turns[0].walks[0];
+    let ends = (1..walk.steps.len()).map(|after| End {
+        after,
+        seen: true,
+        ..End::default()
+    });
+    walk.ends = ends.chain(walk.ends.pop()).collect();
+    let (mut ours, mut theirs) = (to(&told, &actions, 160), to(&whole, &actions, 160));
+    let mut again = 0;
+    for t in 161..4000 {
+        on(&mut ours, &actions, t, t);
+        on(&mut theirs, &actions, t, t);
+        assert_eq!(walk_drawn(&ours), walk_drawn(&theirs), "at {t}");
+        again += u32::from(ours.drawn().replaying);
+    }
+    assert!(again >= WALK_MS);
+}
+
+#[test]
 fn a_key_or_a_button_down_ends_the_walks_at_the_map_as_it_stands() {
     let (start, actions) = server();
     let end = steps(&start).last().unwrap().at;

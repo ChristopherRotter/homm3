@@ -247,8 +247,8 @@ use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
 use crate::map;
 use crate::wire::game::{
-    AdventureCommand, AdventureEvent, Decision, FactsTold, GameAnswer, GameClock, GameCommand, GameEvent,
-    GameManifest, GameObservation, GameQuery, GameRecordHeader, GameReject, HeroFacts,
+    AdventureCommand, AdventureEvent, Decision, FactsTold, GameAnswer, GameClock, GameCommand,
+    GameEvent, GameManifest, GameObservation, GameQuery, GameRecordHeader, GameReject, HeroFacts,
     QuestLogEntry, facts_changed,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Observation, Phase, Refusal, ServerMessage};

@@ -59,8 +59,8 @@ fn apply(state: &mut GameState, rules: &GameRuleset, actor: Actor, command: Game
     h3_game::apply(state, rules, actor, command, &mut NoopSink).unwrap();
 }
 
-/// The hero of `player`'s and a path of its of `len` steps that ends in no decision, with what the
-/// whole move leaves.
+/// The hero of `player`'s and a path of its of `len` steps that ends on its last tile in no decision
+/// and out of every other player's sight, with what the whole move leaves.
 fn path(s: &GameSession<'_>, player: PlayerId, len: usize) -> (u16, Vec<Pos>, GameState) {
     let (rules, _) = humans();
     let state = s.state();
@@ -79,7 +79,20 @@ fn path(s: &GameSession<'_>, player: PlayerId, len: usize) -> (u16, Vec<Pos>, Ga
             };
             let command = GameCommand::Adventure { command };
             apply(&mut moved, rules, Actor::Player(player), command);
-            if path.len() == len && !moved.has_decision(player) {
+            let at = |state: &GameState| {
+                let hero = state.adventure().hero(h3_contracts::HeroId::new(hero));
+                hero.map(|h| crate::map::game::pos(h.pos))
+            };
+            let seen = |to: &Pos| {
+                let to = h3_adventure::Pos::new(to.x, to.y, to.level);
+                let mut others = (0..2).map(PlayerId::new).filter(|p| *p != player);
+                others.any(|p| state.adventure().is_explored(p, to))
+            };
+            if path.len() == len
+                && !moved.has_decision(player)
+                && at(&moved) == path.last().copied()
+                && !path.iter().any(seen)
+            {
                 return (hero, path, moved);
             }
         }
@@ -150,9 +163,8 @@ fn stepped(player: PlayerId) -> GameEntry {
 }
 
 fn at(s: &GameSession<'_>, hero: u16) -> Pos {
-    let heroes = s.state().adventure().heroes().iter();
-    let pos = heroes.filter(|h| h.id.raw() == hero).map(|h| h.pos).next();
-    crate::map::game::pos(pos.unwrap())
+    let hero = s.state().adventure().hero(h3_contracts::HeroId::new(hero));
+    crate::map::game::pos(hero.unwrap().pos)
 }
 
 // covers: GAM-DEC-014, GAM-SYS-004
@@ -164,17 +176,25 @@ fn a_seat_s_walk_is_stepped_at_its_pace_and_leaves_what_the_whole_move_leaves() 
     let out = send(&mut s, conn(acting), walk(1, (hero, &path), Some(200)));
     // The first step at once, its points the owner's; the echo names no pace.
     let told = to(&out, conn(acting));
-    assert!(matches!(&told[0], ServerMessage::GameAccepted { command, .. }
-        if matches!(command, GameCommand::Adventure { command: AdventureCommand::Walk { step_ms: None, .. } })));
+    assert!(
+        matches!(&told[0], ServerMessage::GameAccepted { command, .. }
+        if matches!(command, GameCommand::Adventure { command: AdventureCommand::Walk { step_ms: None, .. } }))
+    );
     let first = steps(&told);
     assert!(matches!(first[..], [(Some(to), Some(_))] if to == path[0]));
     let open = Some(Decision::Walk { hero });
-    assert!(told.iter().any(|m| matches!(m, ServerMessage::GameDecision { decision, .. } if *decision == open)));
+    assert!(
+        told.iter().any(
+            |m| matches!(m, ServerMessage::GameDecision { decision, .. } if *decision == open)
+        )
+    );
     // Its only command meanwhile is its stop.
     let legal = [GameCommand::Answer {
         answer: Answer::Stop {},
     }];
-    assert!(matches!(told.last(), Some(ServerMessage::GameTurn { legal: l, .. }) if l[..] == legal));
+    assert!(
+        matches!(told.last(), Some(ServerMessage::GameTurn { legal: l, .. }) if l[..] == legal)
+    );
     // The other player is told of a seat's command as of any.
     assert!(!to(&out, conn(waiting)).is_empty());
     // The next step at the pace, not before.
@@ -189,7 +209,10 @@ fn a_seat_s_walk_is_stepped_at_its_pace_and_leaves_what_the_whole_move_leaves() 
     // A host that comes late takes each step due, each a command of its own.
     let out = elapse(&mut s, 850);
     assert_eq!(steps(&to(&out, conn(acting))).len(), 3);
-    assert_eq!((s.deadline(), s.state().state_hash()), (None, moved.state_hash()));
+    assert_eq!(
+        (s.deadline(), s.state().state_hash()),
+        (None, moved.state_hash())
+    );
     let entries: Vec<GameEntry> = s.drain_entries().collect();
     assert!(matches!(entries[0], GameEntry::Numbered(player, 1, _) if player == acting));
     // The walk's time is no entry where no timer runs.
@@ -222,7 +245,10 @@ fn a_stop_ends_the_walk_at_once_and_a_late_one_or_another_seat_s_changes_nothing
     elapse(&mut s, step + 40);
     let out = send(&mut s, conn(acting), stop(4));
     let told = to(&out, conn(acting));
-    assert!(matches!(told[0], ServerMessage::GameAccepted { seq: 4, .. }));
+    assert!(matches!(
+        told[0],
+        ServerMessage::GameAccepted { seq: 4, .. }
+    ));
     assert!(steps(&told).is_empty());
     assert_eq!((at(&s, hero), s.deadline()), (path[1], None));
     assert!(elapse(&mut s, 10_000).is_empty() && !s.state().has_decision(acting));
@@ -302,8 +328,10 @@ fn a_dropped_seat_s_walk_goes_on_while_somebody_is_there_and_a_restore_steps_it_
     let back = join(acting.raw(), Some(&token(acting)));
     let told = to(&send(&mut s, conn(acting), back), conn(acting));
     let open = Some(Decision::Walk { hero });
-    assert!(told.iter().any(|m| matches!(m, ServerMessage::GameSnapshot { observation, .. }
-        if observation.decision == open)));
+    assert!(told.iter().any(
+        |m| matches!(m, ServerMessage::GameSnapshot { observation, .. }
+        if observation.decision == open)
+    ));
     assert_eq!(s.deadline(), Some(60_200));
     entries.extend(s.drain_entries());
     // The host restarted there: the walk in progress goes on at the default pace.

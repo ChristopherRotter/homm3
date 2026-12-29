@@ -193,13 +193,7 @@ fn a_visit_from_beside_is_a_step_of_its_own_and_a_stop_leaves_it_unmade() {
     assert!(state.walk(RED).is_some() && state.meeting(RED).is_none());
     // Stopped there: nobody met.
     let mut stopped = state.clone();
-    let events = run(
-        &mut stopped,
-        &rules,
-        red,
-        GameCommand::Answer(Answer::Stop),
-    )
-    .unwrap();
+    let events = run(&mut stopped, &rules, red, GameCommand::Answer(Answer::Stop)).unwrap();
     assert_eq!(moved(events), [GameEvent::DecisionClosed { player: RED }]);
     assert_eq!(hero_at(&stopped), hero_at(&state));
     assert!(!stopped.has_decision(RED));

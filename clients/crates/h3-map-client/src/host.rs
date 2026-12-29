@@ -53,7 +53,7 @@ use h3_protocol::session::game::{
     Clock, CommandBounds, GameEntry, GameOptions, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
-    GameAnswer, GameCommand, GameManifest, GameQuery, GameReject, MapIdentity,
+    Answer, GameAnswer, GameCommand, GameManifest, GameQuery, GameReject, MapIdentity,
 };
 use h3_protocol::wire::{ServerMessage, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -187,6 +187,30 @@ pub trait Host {
         command: GameCommand,
         told: &mut Vec<Told>,
     ) -> Result<Result<(), GameReject>, String>;
+
+    /// The next step of `player`'s walk in progress (H; E24's last task, L7, GAM-SYS-004), its
+    /// frames to `told`: the in-process host takes it when asked, as the player's screen has shown
+    /// the one before; a server takes each on its own clock, so its connection gives what came
+    /// since.
+    ///
+    /// # Errors
+    /// The game takes no step (no walk of the player's is in progress); a frame does not read.
+    fn step(&mut self, _player: PlayerId, told: &mut Vec<Told>) -> Result<(), String> {
+        self.settle(told)
+    }
+
+    /// `player`'s stop of its walk in progress (W; L7, `Answer::Stop`) given, its frames to `told`:
+    /// played at once in-process; to a server sent and not waited for, its answer among what comes
+    /// (one that came after the walk's end refused, which changes nothing).
+    ///
+    /// # Errors
+    /// A frame does not read.
+    fn stop_walk(&mut self, player: PlayerId, told: &mut Vec<Told>) -> Result<(), String> {
+        let stop = GameCommand::Answer {
+            answer: Answer::Stop {},
+        };
+        self.play(player, None, stop, told).map(|_| ())
+    }
 
     /// `player`'s `query` of the running game (W; `GameQuery` / `GameAnswer`, E24 M5 T4a: a hero's
     /// moves); none while the game does not answer (not started, paused).
@@ -591,6 +615,10 @@ impl Host for Local<'_> {
         told: &mut Vec<Told>,
     ) -> Result<Result<(), GameReject>, String> {
         self.table(told)?.play(player, seq, command, told)
+    }
+
+    fn step(&mut self, player: PlayerId, told: &mut Vec<Told>) -> Result<(), String> {
+        self.table(told)?.step_walk(player, told)
     }
 
     fn query(&self, player: PlayerId, query: GameQuery) -> Option<GameAnswer> {

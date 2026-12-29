@@ -114,6 +114,8 @@ pub use crate::host::{TURN_MINUTES, UNLIMITED, clock};
 use crate::play::Game;
 use crate::remote;
 
+mod walks;
+
 /// What the game's seed is mixed with for the client's own picks in its views (E24 M5 T4b): a
 /// stream apart from the engine's, the same for every view of the game.
 const PICKS: u64 = 0x6D61_702D_7069_636B;

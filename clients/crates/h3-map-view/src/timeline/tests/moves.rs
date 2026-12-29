@@ -42,6 +42,7 @@ fn east_move() -> Move {
         stops: None,
         sighted: Sighted::default(),
         flying: false,
+        stream: None,
     }
 }
 
@@ -100,6 +101,7 @@ fn a_key_s_step_takes_the_next_walk() {
         stops: None,
         sighted: Sighted::default(),
         flying: false,
+        stream: None,
     };
     let mut l = on_record(4, Vec::new(), vec![step]);
     l.run(1, &[Action::Step(Direction::East)]).unwrap();
@@ -138,6 +140,7 @@ fn a_step_off_the_record_refuses_its_millisecond() {
         stops: None,
         sighted: Sighted::default(),
         flying: false,
+        stream: None,
     };
     let mut l = on_record(4, vec![east()], vec![longer]);
     l.run(1, &[click]).unwrap();

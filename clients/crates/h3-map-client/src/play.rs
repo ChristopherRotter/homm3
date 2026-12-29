@@ -100,7 +100,9 @@ use h3_map_view::timeline::Typed;
 
 mod leave;
 mod link;
+mod walks;
 use link::Refused;
+pub use walks::Strode;
 
 /// The game's result and why it ended, as [`End::Over`] carries them (E27 M5 T1a: the host's
 /// screens after play read them).
@@ -1279,6 +1281,23 @@ where
     fn walk(&mut self, now: u64, hero: u16, path: Vec<WirePos>) -> Result<Option<String>, String> {
         let command = AdventureCommand::MoveHero { hero, path };
         self.command(now, GameCommand::Adventure { command })
+    }
+
+    fn walk_off(
+        &mut self,
+        now: u64,
+        (hero, path): (u16, Vec<WirePos>),
+        step_ms: u32,
+    ) -> Result<Option<String>, String> {
+        self.command(now, walks::command(hero, path, step_ms))
+    }
+
+    fn stride(&mut self, after: u32, ask: Option<bool>) -> Result<Strode, String> {
+        self.strode(after, ask)
+    }
+
+    fn last_told(&self) -> u32 {
+        self.told_now()
     }
 
     fn decision(&self) -> Option<Decision> {
@@ -3386,6 +3405,7 @@ pub(crate) mod tests {
     pub(crate) mod start;
     mod town;
     mod trade;
+    mod walks;
     mod ways;
     mod word;
 
