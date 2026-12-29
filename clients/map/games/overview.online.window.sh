@@ -11,17 +11,18 @@
 #   clients/map/games/overview.online.window.sh [--keep]
 #
 # Needs the installation's files the window reads (`original-data/install`, or INSTALL=<dir>),
-# xdotool, Xvfb and ImageMagick (as `h3play.py`); builds `h3-server` (the root's workspace; not with
-# SERVER=<a built one>) and `h3-map-view` (the clients', release: the window's frames are read back
-# as they are made). PORT= the server's port (7980), SECONDS_RUN= the window's seconds (`--check`,
-# 300), DAYS= Blue's day limit (1: it leaves at day 2), COMMANDS= another command file.
+# xdotool, Xvfb and ImageMagick (as `h3play.py`); builds `h3-server` (the root's workspace) and
+# `h3-map-view` (the clients', release: the window's frames are read back as they are made), but
+# with SERVER= and VIEW=, built ones. PORT= the server's port (7980), SECONDS_RUN= the window's
+# seconds (`--check`, 300), DAYS= Blue's day limit (1: it leaves at day 2), COMMANDS= another
+# command file.
 #
 # The expectations: each seat ends well (Red's window's check held: every frame read back exact,
 # every frame made afresh the same, the headless loop's check of the whole view the same); Red's
 # report holds the overview twice, its dismissal and its hire taken, the town's screen it closed
-# for; the server's journal holds those two commands and Red's two End Turns and no other command
-# of Red's; each seat's record is the server's from its first message. It prints both reports and
-# ends 0 when all came; --keep keeps the scratch directory (as `quick.online.window.sh`'s).
+# for; the server's journal holds Red's commands as listed below and no other; each seat's record is
+# the server's from its first message. It prints both reports and ends 0 when all came; --keep keeps
+# the scratch directory (as `quick.online.window.sh`'s).
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -35,9 +36,9 @@ keep=${1:-}
 
 [ -d "$install/Data" ] || { echo "no installation: $install (or INSTALL=<dir>)" >&2; exit 2; }
 [ -n "${SERVER:-}" ] || (cd "$root" && cargo build -q -p h3-server --bin h3-server)
-(cd "$root/clients" && cargo build -q --release -p h3-map-client --bin h3-map-view)
+[ -n "${VIEW:-}" ] || (cd "$root/clients" && cargo build -q --release -p h3-map-client --bin h3-map-view)
 server=${SERVER:-$root/target/debug/h3-server}
-view=$root/clients/target/release/h3-map-view
+view=${VIEW:-$root/clients/target/release/h3-map-view}
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/overview-window.XXXXXX")
 map=$work/kingdom.h3m
@@ -123,9 +124,12 @@ expect "$report" "Recruit.* taken"
 count "$report" " ms: the town screen hosted, [0-9]+ frames shown, closed" 1
 expect "$report" "^the seat's record: the server's, messages 1 to [0-9]+\$"
 expect "$work/blue.txt" "^the seat's record: the server's, messages 1 to [0-9]+\$"
-# Red's commands as the server took them (its journal): the dismissal, the hire (its opening, its
-# purchase) and its two End Turns, nothing else of the window. (Once the window left, the server's
-# computer plays its seat: unnumbered.)
+# Red's commands as the server took them (its journal), in their order: the dismissal, the hire's
+# opening and its purchase, the town's screen, its two End Turns; nothing else of the window. (Once
+# the window left, the server's computer plays its seat: unnumbered.)
 journal=$work/data/whole/1.journal
-grep -oE '"Numbered":\{"seq":[0-9]+,"command":"0 [^"]*"' "$journal" || true
+taken=$(grep -oE '"Numbered":\{"seq":[0-9]+,"command":"0 [^"]*"' "$journal" | sed -E 's/.*"command":"(.*)"/\1/' \
+    | paste -sd'|') || true
+wanted="0 army dismiss 0:1|0 town recruit 0 20|0 answer hire buy 0 14|0 town open 0|0 end-turn|0 end-turn"
+[ "$taken" = "$wanted" ] || { echo "the journal: $taken" >&2; failed=1; }
 exit "$failed"
