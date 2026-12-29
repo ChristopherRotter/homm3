@@ -1311,6 +1311,16 @@ fn a_restore_tells_the_last_commands_as_they_were_played() {
     }
     // Every command; those from the fifth entry on (a checkpoint after each command); none.
     assert_eq!(lengths, [6, 6, 3, 3, 0, 0, 0, 0]);
+    // By itself from the last round on: the last turn's end of the player whose turn runs.
+    let mut out = Vec::new();
+    let back = built().restored_told(&entries, &mut out).unwrap();
+    assert_eq!(back.state().state_hash(), session.state().state_hash());
+    let ended = |player: PlayerId| {
+        let mine = out.iter().filter(|frame| frame.to == player);
+        mine.map(|frame| frame.frame.matches("TurnEnded").count())
+            .sum::<usize>()
+    };
+    assert_eq!([0, 1].map(|p| ended(PlayerId::new(p))), [2, 2]);
     // What the engine refuses is refused at its place, told or not.
     let mut wrong = entries.clone();
     wrong[6] = wrong[8].clone();

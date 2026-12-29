@@ -220,6 +220,17 @@ fn a_game_hosted_again_tells_the_last_round_into_its_records() {
             }
         }
     }
+    // The commands a host gave for its players are told alike.
+    let given = |entry| match entry {
+        GameEntry::Numbered(player, _, command) => {
+            GameEntry::Command(Actor::Player(player), command)
+        }
+        other => other,
+    };
+    let hosts: Vec<GameEntry> = carried(&journal).into_iter().map(given).collect();
+    let told = new().reopened_told(&hosts).unwrap();
+    assert_eq!(told.state().state_hash(), s.state().state_hash());
+    assert_eq!(lines(&told, P0), (Some(true), 2));
 }
 
 #[test]
