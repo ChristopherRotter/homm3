@@ -4,6 +4,7 @@ clients/capture/: `python3 -m unittest test_h3play`."""
 import argparse
 import contextlib
 import io
+import json
 import subprocess
 import sys
 import tempfile
@@ -218,6 +219,29 @@ class Runs(unittest.TestCase):
             opts.mask = ["0,0,6,4"]
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(h3play.against(opts), 0)
+
+    def test_two_replays_are_one_game_with_a_window_s_walks_folded(self):
+        # E24 L7: a window's walk is a `walk` and its host's steps, a script's one `move`.
+        def said(one, other, hashes=("0x1", "0x1")):
+            with tempfile.TemporaryDirectory() as folder:
+                paths = [Path(folder) / name for name in ("one.toml", "other.toml")]
+                for path, commands, final in zip(paths, (one, other), hashes):
+                    path.write_text(f"commands = {json.dumps(commands)}\n"
+                                    f"[result]\nfinal_hash = \"{final}\"\n", encoding="utf-8")
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    differ = h3play.same(argparse.Namespace(replays=paths))
+                return differ, out.getvalue()
+
+        script = ["0 move 3 5,7,0 6,8,0", "0 move 3 7,8,0", "0 end-turn"]
+        window = ["0 walk 3 5,7,0 6,8,0", "system for 0 step", *script[1:]]
+        self.assertEqual(said(window, script), (False, "same: 3 commands, one game\n"))
+        # One its player stopped, a command more, another end.
+        stopped = [window[0], "0 answer stop", *script[1:]]
+        differ, line = said(stopped, script)
+        self.assertTrue(differ)
+        self.assertIn("command 2 differs: 0 answer stop | 0 move 3 7,8,0", line)
+        self.assertIn("command 3 differs: 0 end-turn | None", said(window, script[:2])[1])
+        self.assertIn("[result] differs", said(window, script, ("0x1", "0x2"))[1])
 
     def test_a_play_that_outlasts_its_time_is_killed_and_fails(self):
         # E24 M5 T8 (F6, R6-3): a run that hung exits 1, not 0 (`kill` sets no status).

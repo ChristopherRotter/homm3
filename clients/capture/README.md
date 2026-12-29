@@ -2057,7 +2057,9 @@ y` and `rup` (the right button held there, then released, E24 M7 T6b4: what a ri
 open, shot in between; a `move` meanwhile moves with the button held), `move x y`, `key <name>` (held 0.3 s), `wait <s>`, `shot <name>`, `quit`
 (Escape: play's end, the records and the replay written); `#` a comment. The kept game
 `clients/map/games/judgement-day.window.txt` is `judgement-day.txt`'s, its replay the script's
-byte for byte (`h3 adventure verify` on it). The screens' games beside it (`*.window.txt`) each
+(`h3 adventure verify` on it; `h3play.py same <out>/game.toml <the script's>`: since E24 L7 a
+window's walk of two tiles and more is a `walk` with its host's `step`s, a script's one `move`).
+The screens' games beside it (`*.window.txt`) each
 name in their header the situation whose map they play and how to write it; among them
 `book.window.txt` (E24 M6 T5c2: the spell book in play, the cast button's and the hero screen's,
 on `map/book/book-poor.toml`'s map with `--drawn-cursor`; E24 M8 T6c's `quick.window.txt`,
