@@ -534,8 +534,16 @@ E18):
   - **R-l8b-4, -6:** the host's loop and the map's hand the sounds over to each other; it starts from today's panels and view.
 - **The user's answers** (2026-12-29, 23:11, "as recommended"): MCL-Q558 (a) (`MCL-QUIRK-136`), MCL-Q559 (a), MCL-Q560 (a)
   (`MCL-QUIRK-137`), all as built.
-- **Left**, on the joined build: `drawn --group information` compared again after the repairs and `drawn.txt` recorded; the other shell
-  groups' `drawn` unchanged (`scenario`, `advanced`, `options`); both games played whole, the server's with a save loaded in its setup.
+- **On the joined build** (a3053a116, before its own review's mends): `drawn --group information` **30 of 30 pictures the original's**
+  (three of the single maps 10 ms before the recording's time, whose two runs agreed there), kept in `drawn.txt`. The other shell groups
+  against the program from before the last task (`master` d36454c53, its tree and binary drawn beside): `scenario`, `advanced` and
+  `options` 629 frames the same byte for byte, 39 changed in two places of the map alone, both meant: scenery at the fog's edge that now
+  shows as the original's (0 pixels beside the recording, 19 before: L8's cells) and the hero lifted as the view opens (L11). **Older than
+  the last task, the client lane's:** `drawn.txt`'s lines of 15 recipes are stale where the map shows, since the engine's Random
+  starting bonus for these games became wood and ore (the masks leave out the sulfur of the time), and `opt-blue` waits for a map that
+  opens on Red's computer turn.
+- **Left**, on the next build: `information` drawn again (the marks and the name have a new source); both games played whole, the hot
+  seat's Replay over today's panels and its sounds.
 
 ## L9 — The quest log
 
