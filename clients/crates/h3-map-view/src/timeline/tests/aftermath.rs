@@ -10,6 +10,7 @@ use super::battles::{
     AT, BATTLE, OBJECT, as_record, battled, defended, fight, first_town, hidden, humans,
     record_walk, run_start,
 };
+use super::timeouts::{clock, expired_at};
 use super::turns::laid;
 use super::visits::told;
 use crate::engine::follow;
@@ -490,4 +491,138 @@ fn a_walk_s_fight_s_rest_is_given_again_after_the_levels() {
     let known = l.finds.len();
     l.add_finds(&[told(1, "Taken.", Gain::default())]);
     assert_eq!(l.finds.len(), known + 1);
+}
+
+#[test]
+fn a_lost_hero_s_next_choice_is_made_once_or_twice_by_what_it_lost_to() {
+    // R-l4-2: `monster_battle` 0x4AC917 and `bank_battle_reward` 0x4ABEEA choose again after
+    // `adventure_battle`'s own choice, so of two towns the second is shown (recorded, `after-lost`); every
+    // other object's guards' battle chooses once. A draw's garrison hero, on no tile, chooses as it leaves.
+    for class in [16, 24, 25, 54, 63, 84, 85] {
+        assert!(chooses_twice(class, None), "{class}");
+    }
+    assert!(chooses_twice(53, None) && !chooses_twice(53, Some(1)));
+    for class in [5, 6, 26, 79, 93, 17, 98] {
+        assert!(!chooses_twice(class, None), "{class}");
+    }
+    let (mut start, actions, ..) = humans("seat-human-hero");
+    let town = start.kingdom.towns[0];
+    start.kingdom.towns.push(town);
+    start.chosen.towns = vec![Some(first_town()), Some(first_town())];
+    let chosen = |fight: Fight, away: bool| {
+        let mut start = start.clone();
+        start.finds[0].fight = Some(fight);
+        if away {
+            start.finds[0].at = Pos { x: 1, y: 1, z: 0 };
+        }
+        let mut l = run_start(&start, &actions, 1_310);
+        // The gold a surrender paid is the engine's by then: the bar with the visit's end (R-l4-5).
+        let bar = [9, 0, 0, 0, 0, 0, 0];
+        l.host = Some(Arc::new(Hosted {
+            treasury: vec![(1_000, bar)],
+            ..Hosted::default()
+        }));
+        for t in 1_311..=1_830 {
+            l.run(t, &[]).unwrap();
+        }
+        assert_eq!(l.drawn().kingdom.resources, bar);
+        l.kingdom.selected
+    };
+    let lost = |again: bool| Fight {
+        wake: Wake {
+            again,
+            ..Wake::default()
+        },
+        ..fight(1, AfterBattle::Lost)
+    };
+    assert_eq!(chosen(lost(false), false), Selected::Town(0));
+    assert_eq!(chosen(lost(true), false), Selected::Town(1));
+    let drawn = Fight {
+        defender: Some(Defender::Hero),
+        ..fight(-1, AfterBattle::Draw)
+    };
+    assert_eq!(chosen(drawn, true), Selected::Town(1));
+}
+
+#[test]
+fn the_time_run_out_under_a_battle_s_box_ends_what_it_held() {
+    // R-l4-7: the raised creatures' box and the boxes after a hidden battle's window gone with the turn:
+    // nothing of the battle left to a later level-up, no window told again.
+    let hosted = |mut start: Start| {
+        start.clock = Some(clock(true));
+        start
+    };
+    let raised = hosted(won(
+        Fight {
+            wake: Wake {
+                raised: Some(laid("Raised.", Style::Ok)),
+                gain: Gain {
+                    skills: [2, 0, 0, 0],
+                    ..Gain::default()
+                },
+                ..Wake::default()
+            },
+            ..fight(0, AfterBattle::Taken)
+        },
+        Vec::new(),
+    ));
+    let attack = |l: &Loop| match &l.kingdom.status {
+        Some(Status::Hero(hero)) => hero.skills[0],
+        other => panic!("the hero's window: {other:?}"),
+    };
+    let [before, l] = expired_at(&raised, &north(&[500]), 900);
+    assert_eq!(open_text(&before), Some("Raised.".into()));
+    assert!(l.boxed.as_ref().is_some_and(|b| b.told == Told::Expired));
+    assert!(l.chosen_again.is_none() && l.raised_sound.is_none());
+    assert_eq!(attack(&l), attack(&before) + 2);
+    let mut boxes = hidden(0, [None, None], Some(0));
+    boxes.asks.clear();
+    boxes.after = vec![laid("Learned.", Style::Ok)];
+    let over = hosted(won(
+        Fight {
+            hidden: Some(boxes),
+            ..fight(0, AfterBattle::Taken)
+        },
+        Vec::new(),
+    ));
+    let [before, l] = expired_at(&over, &north(&[300]), 500);
+    assert_eq!(open_text(&before), Some("Learned.".into()));
+    assert!(before.switching.is_some() && before.drawn().under.is_some());
+    assert!(l.boxed.as_ref().is_some_and(|b| b.told == Told::Expired));
+    assert!(l.switching.is_none() && l.drawn().under.is_none());
+    // A question of a battle not over stays the host's.
+    let asked = hosted(won(
+        Fight {
+            hidden: Some(hidden(0, [None, None], None)),
+            ..fight(0, AfterBattle::Taken)
+        },
+        Vec::new(),
+    ));
+    let [before, l] = expired_at(&asked, &north(&[]), 400);
+    assert!(matches!(
+        before.boxed,
+        Some(Boxed {
+            told: Told::Hidden(0),
+            ..
+        })
+    ));
+    assert!(l.switching.is_some());
+}
+
+#[test]
+fn a_key_of_the_guard_s_dissolve_is_none_of_the_next_visit_s_box() {
+    // R-l4-13: a box empties the input as it opens (`message_box` 0x4F6570).
+    let fought = Found {
+        fight: Some(Fight {
+            object: Some(OBJECT),
+            ..fight(0, AfterBattle::Taken)
+        }),
+        ..battled("battle-won")
+    };
+    let start = guarded(fought, told(0, "Taken.", Gain::default()));
+    let mut actions = north(&[600]);
+    actions.insert(100, vec![Action::Step(Direction::East)]);
+    actions.insert(1_000, vec![Action::BoxKey(Key::Ok)]);
+    let l = run_start(&start, &actions, 610 + 250 + 520);
+    assert_eq!(open_text(&l), Some("Taken.".into()), "its OK as laid out");
 }

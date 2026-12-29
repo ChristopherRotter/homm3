@@ -44,6 +44,19 @@ pub struct Wake {
     /// What the battle alone gave its winner that the status window shows (the artifacts of the hero
     /// it beat), as it is chosen again (recorded, `after-hidden` at 1460).
     pub gain: Gain,
+    /// The next choice is made once more after a beaten hero's leaving ([`chooses_twice`]).
+    pub again: bool,
+}
+
+/// Whether the player's next choice is made once more after a battle lost to the guards of an object of
+/// `class`, its owner `owner`: `monster_battle` 0x4AC580 (0x4AC917; a wandering monster's, a Pyramid's, a
+/// neutral mine's of one stack, 0x4A3ADE) and `bank_battle_reward` 0x4ABDC0 (0x4ABEEA; a creature bank's, a
+/// Derelict Ship's, a Dragon Utopia's, a Crypt's, a Shipwreck's) call `mobilize_hero` after
+/// `adventure_battle`'s own; every other object's guards' battle is `adventure_battle` itself. (A
+/// neutral mine's guards are one stack but for one its owner left in the game.)
+#[must_use]
+pub fn chooses_twice(class: u32, owner: Option<u8>) -> bool {
+    matches!(class, 16 | 24 | 25 | 54 | 63 | 84 | 85) || class == 53 && owner.is_none()
 }
 
 /// A battle's end under way: its find, its fight and what comes next.
@@ -226,6 +239,7 @@ impl Loop {
     /// The raised creatures' box `raised` opened at `t` with a pickup's sound before it
     /// (`adventure_battle` 0x4AE56B), which its close ends ([`Loop::raised_closed`]); `battle` goes
     /// on after it.
+    // stub: MCL-STUB-164 (in a network game the box closes by itself after 15 s)
     fn raised_told(&mut self, t: u32, raised: Arc<MessageBox>, battle: Box<Aftermath>) {
         self.raised_sound = self.pickup_sound(t);
         self.open_box(raised, Told::Raised(battle));
@@ -288,7 +302,7 @@ impl Loop {
             AfterBattle::Lost => self.lost(
                 t,
                 Fallen {
-                    again: fight.defender.is_none(),
+                    again: fight.wake.again,
                     ..Fallen::default()
                 },
             ),
@@ -304,11 +318,14 @@ impl Loop {
             ),
             AfterBattle::Draw => {
                 let defender = self.defender_hero(find);
+                // A town's garrison hero, on no tile of the map, leaves without a sound, but its leaving
+                // chooses all the same (`hero_leave_game` 0x4D9FD9, then 0x4AE8F3).
                 self.lost(
                     t,
                     Fallen {
                         defender,
-                        ..Fallen::default()
+                        monster: None,
+                        again: defender.is_none(),
                     },
                 );
             }
@@ -513,6 +530,7 @@ impl Loop {
         // The original's visit's end draws sleep by the hero gone (0x4AAB3F, [`Buttons::sleep`]).
         let town = matches!(self.kingdom.selected, Selected::Town(_));
         self.buttons.sleep = town && self.rules.bugs == Bugs::Original;
+        self.lost_redraws(t);
         if let Some(object) = fallen.monster {
             self.take_then(t, object, Gain::default(), Fade::Killfade, Then::Resume);
             self.dissolving = self.dissolving.take().map(|d| Dissolving { queued, ..d });
@@ -523,6 +541,45 @@ impl Loop {
         self.walk_end_music(t);
         self.cursor.shown = true;
         self.resume(t, queued)
+    }
+
+    /// The panels as a visit that ended in the hero's loss leaves them at `t` (`visit_and_update` 0x4AAB2D,
+    /// 0x4AAB58, as after every visit; the resource bar first by the map's return, 0x4174C8: a surrender's
+    /// gold paid): the quest log's button, the resource bar.
+    fn lost_redraws(&mut self, t: u32) {
+        self.log_button(t);
+        self.purse(t);
+    }
+
+    /// The messages `queued` through a dissolve dropped where the visit after it opened a box, which empties
+    /// the input as it opens (`message_box` 0x4F6570).
+    pub(super) fn flushed(&self, queued: &mut Vec<Action>) {
+        if self.boxed.is_some() {
+            queued.clear();
+        }
+    }
+
+    /// The raised creatures' box or a hidden battle's gone at `t` with the turn's time, nothing it holds
+    /// done but what is the view's own: what the battle and its levels raised shown, the sound ended; a
+    /// battle that is over told no more.
+    pub(super) fn aftermath_dismissed(&mut self, t: u32, told: &Told) {
+        match told {
+            Told::Raised(_) => {
+                self.raised_closed(t);
+                for gain in self.chosen_again.take().unwrap_or_default() {
+                    self.gain(gain);
+                }
+                self.rest = None;
+            }
+            Told::Hidden(_) | Told::HiddenResult | Told::HiddenBox(_) => {
+                let over = |s: &mut Switching| s.hidden.result.is_some();
+                if self.switching.take_if(over).is_some() {
+                    self.clip_close();
+                    (self.drawn.under, self.drawn.clip) = (None, None);
+                }
+            }
+            _ => {}
+        }
     }
 
     /// The viewer's choice at `t` as `mobilize_hero(0, 0, 1)` 0x4175E0 makes it: nothing with a hero

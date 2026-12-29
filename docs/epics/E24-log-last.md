@@ -221,21 +221,27 @@ map-import version changed.
 - **Recorded** (Wine, `h3map.py frames`, each exact twice, timeline, sounds and every kept frame): `after-order`, `-raised`, `-pile`,
   `-scroll`, `-artifact`, `-event`, `-event-bare`, `-mine`, `-monolith`, `-join`, `-lost`, `-hidden`, `-hidden-whole`, `-draw`. (`after-hidden`'s
   first two passes each split one draw over two milliseconds, `after-draw`'s first kept a half-drawn frame: three passes, two alike.)
-  *Ours against them* from each script's record: no gap in nine (`-order` to `-mine`, `-lost`), the battle's three fades alone in the frames, as
+  *Ours against them* from each script's record: no gap in ten (`-order` to `-mine`, `-lost`, `-hidden`), the battle's three fades alone in the frames, as
   `battle-won`'s; `-draw` the palettes 10 ms late (MCL-Q81), the town's drawn name and the lost hero's spell points; `-monolith` the
-  jump's last draw, which waits for its sound. `-join` and `-hidden-whole` a record cannot show (`MCL-STUB-15`, `-125`).
+  jump's last draw, which waits for its sound; `-hidden` every frame exact. `-join` and `-hidden-whole` a record cannot show (`MCL-STUB-15`, `-125`).
 - **Played** (`h3play.py`, Xvfb, the drawn cursor): `after-seats` (two humans, the defender that wins: level 2 with one offer, level 3
-  with none, in his colours; 72 of 72 frames read back exact, all as the headless loop's); `after` and `after-quick` as far as the event's
-  level-up, `after-join` against its recording. *Found by them and mended, tested:* a decision open after a hidden battle was taken for
+  with none, in his colours; 72 of 72 frames read back exact), `after` (event, monster, pile, mine beside a monster, garrison, Blue's hero
+  with the Elixir's last part; 394 of 394), `after-quick` (the same with every battle hidden; 715 of 715), `after` over a server (394 of
+  394, the seat's record the server's), every frame as the headless loop's; `after-join` against its recording: the boxes exact, then the
+  hero's flag's phase alone. *Found by them and mended, tested:* a decision open after a hidden battle was taken for
   the walk's question; a reward's level-up was asked twice; a joined monster's gold counted twice on the bar, its group shown at the first
   box; a hidden battle's army, spell points and captured skills not shown.
 - **Sounds:** 0x4AE56B built (the pickup's sound before the raised creatures' box, ended with it); the others' rows stand.
 - **Checks:** `ci-run clients` 52601554580 green (1dca4f7f9, before the last merge); `exe.py check`, `cited`, `sounds --check`, `check-docs`,
   `check-stubs`, the harness's 265 tests. The engine's run 52567922555: all but `bench` (`month-start-xl-144` -2.4 %, the joined branch's own
   gain) and one random case of `a_viewer_learns_nothing_it_cannot_see` (L5's `ObjectKnown`, mended on the joined branch since).
-- **To do on the joined build:** `after-hidden` compared again (cursor, palettes, experience and skills mended since), `after-join` against
-  its recording, `after` and `after-quick` to their ends, `after` over a server (`visits.online.window.sh after`), the digests of the new
-  sequences in `drawn.txt`, `drawn --only` of the older `battle-*`, `seat-*` and `leap-*`.
+- **The review** (`reviews/l4.md`, 2026-12-29: one must-fix, seven should-fix, five notes; mended, each with a test but -9, a line of the
+  window's, and the two stubs):
+  R-l4-1 a monster pursued after its join was declined leaves its raised creatures and its treasure; -2 the next choice made twice only after
+  the battles that do so; -3 a yes in another's turn kept for the winner's own, another human of a hot seat asked too; -4 the army dialog
+  before a joined treasure's boxes; -5 the bar and the quest log's button after a loss; -6 the visit that goes on after a level-up open as
+  the view opened (what its guards left: `MCL-STUB-165`); -7 the turn's time running out under the new boxes; -8 a prize in the backpack
+  taken off no status; -9, -10, -13 as the original's; -11 the version's label; -12 `MCL-STUB-164`. MCL-Q524 answered (b), MCL-Q525 (a).
 - **Left:** `MCL-STUB-125` (a record's battle asks no combination), `MCL-STUB-163` (a map's own text on a monster, an unguarded
   artifact, scroll or pile: the engine tells none). Not recorded, with the reason (a garrison's battle and its
   exchange are M7's review's, `battle-garrison*`): a creature raised after a hidden battle, Eagle Eye's box over the map (the
@@ -502,8 +508,18 @@ E18):
   turn came, and so left the game (the line is gone). Replay's first frame measured: §9.84.
 - **The installation tests:** `others_play` (2, a hot seat's cover in it) and `h3-client`'s `in_play::tests::the_scenario_information_shows_over_the_map_until_back` pass on 1f5954f42;
   `ci-run clients` 52616931120 green on it.
+- **Its own review** (no must-fix, six should-fix; -7, the epic's line, the integrator's):
+  - **R-l8b-1, -8:** the conditions' pictures by the game's settled conditions as their words; a map without a name shows none.
+  - **R-l8b-2, -5:** Replay Opponent Turn shows the whole round wherever a view was told a part of it: a server's save loaded in the
+    setup (its client now fetches the record), a seat taken again in another's turn, a hot seat's human with a computer's turn
+    before the next human's (`Seats::others`, `ScreensHost::replays`). The tests' stand-in server went on from a save without the
+    round told, which hid the first: it now does as `h3-server` (`saves::continued`).
+  - **R-l8b-3:** a client with its token alone sees by the events told in its own turn that it began, after a server's restart too.
+  - **R-l8b-4, -6:** the host's loop and the map's hand the sounds over to each other; it starts from today's panels and view.
+- **The user's answers** (2026-12-29, 23:11, "as recommended"): MCL-Q558 (a) (`MCL-QUIRK-136`), MCL-Q559 (a), MCL-Q560 (a)
+  (`MCL-QUIRK-137`), all as built.
 - **Left**, on the joined build: `drawn --group information` compared again after the repairs and `drawn.txt` recorded; the other shell
-  groups' `drawn` unchanged (`scenario`, `advanced`, `options`); both games played whole.
+  groups' `drawn` unchanged (`scenario`, `advanced`, `options`); both games played whole, the server's with a save loaded in its setup.
 
 ## L9 — The quest log
 
@@ -818,3 +834,16 @@ L1, L2, L3, L5, L7, L8, L9 and L10, each reviewed by a second agent, joined on `
 - **Tests that need the installation** (GitHub skips them), run here: `script::tests` pass, Judgement Day's pinned hash with them; three of `play::tests::hosted`
   fail (`a_button_the_left_button_holds…`, `a_held_popup_hides_the_cursor…`, `a_key_let_go_under_a_held_popup…`), on L8's options and puzzle windows, and
   `world_play::tests::the_window_over_a_map` (two sounds at the puzzle map's opening, one expected; L11's run on his branch). The three are mended on L12's branch; the fourth is open, for the second.
+
+## The second pull request (2026-12-29)
+
+L4, L6, L11, L12, the second halves of L5, L8 and L9 and the reviews' findings, joined on `map-client/e24-last-b`; an integrator's record.
+
+- **Versions:** protocol **v172**, one entry (L4, L5b, L6, L8b, L9b; the builders' texts said v170 or v171); the computer's policy v46 (L5b's requests and placed artifacts, L9b's
+  visited huts in one step), its memory v27; replay format 47 (the header line of the 189 adventure goldens, no hash moved); game state hash v52 and map import v45 unchanged.
+- **Decided at the join:** the first day's boxes wait for the own turn's start (L6), but in Replay Opponent Turn's view they open at once (L8b); the pickup's sound a recording drew
+  (L9b, `sequence::Drew`) holds for the raised creatures' box too (L4, `Loop::pickup_pick`); a visit that goes on (L4) carries L9b's errand and L12's decision; each end of a computer's
+  walk names its message (L12) beside its dissolves (L6).
+- **Found by the join:** L12's told box under a held text, L6's shown turn, both tests alone; `remote::tests::a_quiet_seat_keeps_its_connection_alive` failed at random (its second
+  drain could take the Pong the third waited 60 s for): every drain may read it now.
+
