@@ -1746,8 +1746,8 @@ pub enum ClientMessage {
     /// closes the connection with `Goodbye { HandedOver }`: the seat is no one's any more
     /// (`Refused { HandedOver }` to a join). The message names no player: only the seat's own is
     /// handed over. `GameRejected` as a command's (`NotSeated`, `NotStarted`, the engine's:
-    /// `GameOver`, `Defeated`, `WaitingForLevelUp` while another player's level-up holds the
-    /// game), the seat kept.
+    /// `GameOver`, `Defeated`), the seat kept. Taken while another player's level-up holds the game,
+    /// which stays that player's to answer (E24 M8; `WaitingForLevelUp` before).
     Resign {
         /// The client's sequence number.
         seq: u32,
@@ -1829,6 +1829,16 @@ pub enum ClientMessage {
     TurnBegun {
         /// The day of the turn, as the seat's view has it.
         day: u32,
+    },
+    /// The seat's screen has begun what another timer than the turn's waits for (E24 M8, v170;
+    /// design-m8 §8.68; the user, 2026-12-29: every timer gives a grace period): its battle against
+    /// another player's side, the trade its hero was asked to, its level-up, named so that a late
+    /// word begins no other. It starts that timer, which waits for it 15 s at most
+    /// (`GameClock`); unnumbered and answered as `TurnBegun`, which a seat says again once the map
+    /// is back after a battle against another player's side.
+    ScreenBegun {
+        /// What its screen has begun.
+        screen: game::BegunScreen,
     },
     /// Open a game in setup (E24 M8 T7b1, v150; design-m8 §8.42): played under the server's rules
     /// for hosts' maps `rules` (`HostRules::id`; its difficulty the setup's first), named `name`,

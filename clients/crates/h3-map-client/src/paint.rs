@@ -77,6 +77,7 @@ use crate::{files, render, situation};
 mod clips;
 #[cfg(test)]
 mod running;
+mod steps;
 
 /// Where the harness parks the pointer (`h3adv.py`'s `PARK`, over the right panel): a sequence's
 /// start, and a situation's in the window.
@@ -151,6 +152,8 @@ pub struct Played {
     pub label: String,
     pub moves: Vec<Move>,
     pub ends: Vec<Option<Pos>>,
+    /// Where Space's visits put heroes, before which walk (E24 L1).
+    pub sent: Vec<(usize, u16, Pos)>,
     pub visits: Vec<engine::Visit>,
     pub levels: Vec<engine::Leveled>,
     /// Since E24 M4 T4c: each walk's hero, the viewer's commands, the other players' turns in
@@ -180,6 +183,8 @@ pub struct Played {
     /// Since E24 M8 T10: what its visits took (`engine::Played::took`; since E24 L1 the heroes
     /// they freed too, `engine::Played::freed`).
     pub took: Took,
+    /// The viewer's walk in progress as it ends (L7, `engine::Played::walker`).
+    pub walker: Option<engine::Walker>,
     /// Since E24 M7 T6c4: what each of the viewer's turns' starts fired, by its place among the
     /// turn tables (`engine::Played::fired`); play's boxes ([`Painter::played_starts`]).
     pub fired: Vec<(usize, Vec<Fired>)>,
@@ -252,6 +257,7 @@ pub fn played_of(
         label,
         moves: game.moves,
         ends: game.ends,
+        sent: game.sent,
         visits: game.visits,
         levels: game.levels,
         walkers: game.walkers,
@@ -271,6 +277,7 @@ pub fn played_of(
             freed: game.freed,
             leaps: game.leaps,
         },
+        walker: game.walker,
         fired: game.fired,
         before: game.before,
         left: game.left,
@@ -285,7 +292,8 @@ pub fn played_of(
 /// The arrows of each of the engine's walks, from where its hero's walk before left it (its tile
 /// at the record's start, `shown`, else `from`, the selected hero's tile at 0; E24 M4 T4a2:
 /// `timeline::arrows`; since E24 M4 T4b1 a visit from beside leaves it where it stood, `ends`;
-/// since E24 M4 T4c each hero's walks chain on their own).
+/// since E24 M4 T4c each hero's walks chain on their own; since E24 L1 from where Space's visit
+/// put it, `sent`).
 pub fn record_paths(
     assets: &Assets<'_>,
     from: Pos,
@@ -293,7 +301,15 @@ pub fn record_paths(
 ) -> Result<Vec<Vec<h3_map_view::live::Arrow>>, String> {
     let mut at: Vec<(u16, Pos)> = played.shown.clone();
     let mut paths = Vec::with_capacity(played.moves.len());
-    for ((walk, end), &hero) in played.moves.iter().zip(&played.ends).zip(&played.walkers) {
+    let left = |at: &mut Vec<(u16, Pos)>, hero: u16, to: Pos| {
+        at.retain(|(id, _)| *id != hero);
+        at.push((hero, to));
+    };
+    let walks = played.moves.iter().zip(&played.ends).zip(&played.walkers);
+    for (k, ((walk, end), &hero)) in walks.enumerate() {
+        for &(_, sent, to) in played.sent.iter().filter(|(before, ..)| *before == k) {
+            left(&mut at, sent, to);
+        }
         let here = at
             .iter()
             .find(|(id, _)| *id == hero)
@@ -308,11 +324,7 @@ pub fn record_paths(
                 .into_iter()
                 .for_each(|a| a.arrow += timeline::GREEN);
         }
-        let left = end.unwrap_or(here);
-        match at.iter_mut().find(|(id, _)| *id == hero) {
-            Some(entry) => entry.1 = left,
-            None => at.push((hero, left)),
-        }
+        left(&mut at, hero, end.unwrap_or(here));
         paths.push(arrows);
     }
     Ok(paths)
@@ -885,6 +897,8 @@ pub fn live_walks(
     painter.tell(played.told.as_ref())?;
     painter.loose.clone_from(&played.loose);
     painter.take_in(&played.took);
+    // Its walk in progress is read on from here (L7).
+    painter.walker = (played.walker.clone()).map(|walker| (walker, loaded.creatures.clone()));
     // The names of the heroes sighted since too (E24 M6 T3a, MCL-Q61).
     painter.art.hero_names.clone_from(&played.names);
     // The decisions' creatures by the original's numbers (E24 M5 T6e1: a dwelling's guards').
@@ -1979,6 +1993,8 @@ pub struct Painter<'a> {
     /// Each object's type by its index, none for scenery (play's, `ToldArt::types`; E24 L1: the
     /// objects of a later view found by their types and anchors, [`Self::learnt`]).
     types: Vec<Option<u16>>,
+    /// The viewer's walk in progress, read on step by step (L7, [`Painter::walk_steps`]).
+    walker: Option<(engine::Walker, engine::Creatures)>,
     /// The map's towns with events and the engine's rules they are built by (E24 M7 T6c3: a
     /// sequence's whose situation gives town events); none: no town event shows.
     town_events: Option<Box<TownEvents>>,
@@ -2185,6 +2201,7 @@ impl<'a> Painter<'a> {
             middle: None,
             grew: false,
             types: Vec::new(),
+            walker: None,
             town_events: None,
         };
         painter.add([
@@ -6708,6 +6725,18 @@ mod tests {
                 Some((pos(10), NO_OBJECT, hero, true))
             );
             assert_eq!(on(&zone(5, None)), Some((pos(10), 6, [45, 0], true)));
+            // The viewer's own hero on its exit (R-l1-3): met from the entrance, where the walk ended.
+            let whole = Move {
+                stops: None,
+                ..walk.clone()
+            };
+            let meeting = [(0, Decision::Meeting { heroes: [0, 1] })];
+            let met = visit(pos(10), Vec::new());
+            let met = placed(&tile_of, &met, std::slice::from_ref(&whole), Some(&meeting));
+            assert_eq!(
+                met.map(|p| (p.at, p.object, p.beside)),
+                Some((pos(10), 6, false))
+            );
         }
 
         #[test]

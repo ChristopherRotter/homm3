@@ -1,6 +1,7 @@
 //! WoG's harvest (E35 T2a2, T2b; the wog lane's module, E35 decision 15): ERA 2.304 + WoG 3.9.20's
 //! data as the game finds it (this file), and the `wog` pack made of it: [`edition`] pins the
-//! build, [`creatures`] reads the creatures, [`pack`] writes the pack.
+//! build, [`creatures`], [`artifacts`], [`commanders`] and [`experience`] read the content, [`pack`]
+//! writes the pack.
 //!
 //! - **The mods' order** (survey `docs/rules/surveys/E35-wog.md` §1.3): ERA loads the mods named
 //!   in `Mods/list.txt`, and **the lower a mod is in the list, the higher its priority**: an entry
@@ -28,8 +29,11 @@ use std::path::Path;
 use h3_formats::lod::{LodEntry, LodTable, read_entry};
 use h3_formats::text::{TextTable, decode_windows_1252};
 
+pub mod artifacts;
+pub mod commanders;
 pub mod creatures;
 pub mod edition;
+pub mod experience;
 pub mod original;
 pub mod pack;
 

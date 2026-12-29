@@ -1,8 +1,8 @@
 //! HotA's adventure-map data (E34 M2; survey `E34-hota.md` §1.6): `packs/hota/adventure.toml` is the
 //! hand-written part (`adventure.toml` beside this module: the terrains, the starting bonus, the
 //! Altars; its numbers checked by [`super::pack::check_adventure`]) and, harvested, the creature
-//! dwellings, the creature banks, the warehouses, the towns' random dwellings and the hero classes'
-//! aggression.
+//! dwellings, the creature banks, the warehouses, the towns' random dwellings, the hero classes'
+//! aggression and the other objects ([`super::objects`]).
 //!
 //! `HotA.dat`'s `newdwellings0` lists the dwellings (class 17) by subclass with their creature,
 //! `crbank21` to `-32` the banks (class 16) with their levels as the game's bank record holds them
@@ -71,6 +71,7 @@ pub fn write(s: &Sources<'_>, used: &mut Used) -> Result<String, String> {
     random_dwellings(s, &dwellings, &mut out)?;
     banks(s, used, &mut out)?;
     warehouses(s, &mut out)?;
+    out += &super::objects::write(s, used)?;
     aggression(s, &mut out)?;
     Ok(out)
 }

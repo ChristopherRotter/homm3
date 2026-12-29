@@ -502,7 +502,7 @@ fn every_part() -> AdventureObservation {
         }),
         visited: town,
         boat_tile: town.then_some(p(4, 2, 0)),
-        // E24 L5 (v170): an artifact lying on the map.
+        // E24 L5 (v171): an artifact lying on the map.
         artifact: (!town).then_some(Handle::from_raw(55)),
         town: town.then_some(TownId::new(3)),
     };
@@ -1598,7 +1598,7 @@ pub(super) fn every_quest() -> Vec<h3_adventure::QuestLogEntry> {
             mission,
             deadline: (i % 2 == 0).then_some(u32::from(i) + 28),
             reward: (i % 3 == 0 && i < 9).then(|| reward.clone()),
-            // v170 (E24 L9): the three variants, a hut's seer and none.
+            // v171 (E24 L9): the three variants, a hut's seer and none.
             variant: u8::try_from(i % 3).unwrap(),
             seer: (i < 9).then(|| u8::try_from(i + 39).unwrap()),
             // The first hero mission's, whose hero has a look of its own.
@@ -1803,7 +1803,7 @@ fn every_decision() -> Vec<DecisionView> {
             asking: None,
         })
         .collect();
-    // E24 L5 (v170): the monsters that ask gold, named exactly.
+    // E24 L5 (v171): the monsters that ask gold, named exactly.
     out.push(DecisionView::Offer {
         offer: h3_adventure::Offer {
             hero,
@@ -2349,7 +2349,7 @@ pub(super) fn every_game_part(
         month,
         // A building's week of a level without an upgrade (E09 T26a2).
         week: WeekKind::of([Handle::from_raw(42)], 15),
-        // E24 L5 (v170): the month's name kept beside it.
+        // E24 L5 (v171): the month's name kept beside it.
         month_name: Some(9),
         week_name: None,
         players: vec![

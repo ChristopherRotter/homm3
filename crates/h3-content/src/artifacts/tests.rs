@@ -6,7 +6,8 @@ use std::vec::Vec;
 use super::*;
 use crate::effect::{Affects, CreatureSelector, CreatureStat, HeroEffect, HeroEffectDef};
 use crate::pack::{
-    ArtifactDef, ArtifactSlotDef, ArtifactSlotOverride, ProfileDef, SecondarySkillDef,
+    ArtifactDef, ArtifactOverride, ArtifactPatch, ArtifactSlotDef, ArtifactSlotOverride,
+    ProfileDef, SecondarySkillDef,
 };
 use crate::ruleset::Ruleset;
 use crate::ruleset::tests::{creature, faction, key, manifest, resource};
@@ -586,4 +587,83 @@ fn every_new_effect_kind_compiles_on_an_artifact() {
             creatures: CreatureSelector::Creature(r.creature_by_key("t:peasant").unwrap())
         }
     );
+}
+
+/// E34 M2 T2d2: an extension's changes to an artifact of its closure.
+#[test]
+fn an_extension_changes_an_artifact_s_name_cost_and_effects() {
+    let ext = |target: &str, patch: ArtifactPatch| ContentPack {
+        artifact_overrides: vec![ArtifactOverride {
+            target: key(target),
+            patch,
+        }],
+        ..ContentPack::new(manifest("u", &["t"]))
+    };
+    let whole = ArtifactPatch {
+        name: Some("Long Bow".into()),
+        cost: Some(vec![(key("t:gem"), 3)]),
+        effects: Some(vec![luck(2)]),
+    };
+    let of = |packs: &[ContentPack]| {
+        let r = compile(packs).unwrap();
+        let bow = r.artifact_by_key("t:bow").unwrap();
+        r.artifact(bow).unwrap().clone()
+    };
+    let old = of(&[pack()]);
+    let new = of(&[pack(), ext("t:bow", whole.clone())]);
+    assert_eq!(new.name, "Long Bow");
+    assert_eq!(new.cost.len(), 1);
+    assert_eq!((new.cost[0].0.index(), new.cost[0].1), (1, 3));
+    assert!(matches!(
+        new.effects.as_slice(),
+        [HeroEffect::Luck { amount: 2, .. }]
+    ));
+    assert_eq!((new.class, new.needs_skill), (old.class, old.needs_skill));
+    // An empty patch keeps every value.
+    assert_eq!(of(&[pack(), ext("t:bow", ArtifactPatch::default())]), old);
+
+    let err = |target: &str, patch| compile(&[pack(), ext(target, patch)]).unwrap_err();
+    let unknown = |kind: &'static str, k: &str| CompileError::UnknownReference {
+        kind,
+        key: k.into(),
+    };
+    assert_eq!(err("t:nope", whole.clone()), unknown("artifact", "t:nope"));
+    assert_eq!(
+        err(
+            "t:bow",
+            ArtifactPatch {
+                cost: Some(vec![(key("t:nope"), 1)]),
+                ..ArtifactPatch::default()
+            }
+        ),
+        unknown("resource", "t:nope")
+    );
+    let raises = HeroEffect::SkillSpecialty {
+        skill: key("t:nope"),
+        bp_per_level: 1,
+    };
+    assert_eq!(
+        err(
+            "t:bow",
+            ArtifactPatch {
+                effects: Some(vec![raises]),
+                ..ArtifactPatch::default()
+            }
+        ),
+        unknown("secondary skill", "t:nope")
+    );
+    // A combination's part may change but for its cost, which its combination's may sum.
+    assert_eq!(
+        err("t:band", whole),
+        invalid(
+            "artifact",
+            "t:band",
+            "an override cannot change the cost of a combination's part"
+        )
+    );
+    let renamed = ArtifactPatch {
+        name: Some("Band of Two".into()),
+        ..ArtifactPatch::default()
+    };
+    assert!(compile(&[pack(), ext("t:band", renamed)]).is_ok());
 }

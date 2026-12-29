@@ -57,7 +57,8 @@ pub enum SystemCommand {
     /// design note §14, decision 15): its `human` flag cleared, `PlayerHandedOver` told to every
     /// player, then the game's end checked, so that the last human handed over ends the game
     /// (GAM-END-005). Its turn, its decisions and its pieces stay as they are; the host plays the
-    /// colour from then on with its other system commands. Refused for a defeated player
+    /// colour from then on with its other system commands. Taken while another player's level-up
+    /// holds the game, which stays that player's to answer (E24 M8). Refused for a defeated player
     /// (`Defeated`) and for one that is not human (`NotHuman`).
     HandOver {
         /// The player handed over.
@@ -67,8 +68,9 @@ pub enum SystemCommand {
     /// `E12-design.md` §12, decision 37), the reverse of [`Self::HandOver`]: a loaded game's seat
     /// taken by a person, journaled so that the save replays it. Its `human` flag set,
     /// `PlayerTakenOver` told to every player; its turn, its decisions and its pieces stay as
-    /// they are, and the next day's reads of the flag follow it. Refused for a defeated player
-    /// (`Defeated`) and for one that is human (`Human`).
+    /// they are, and the next day's reads of the flag follow it. Taken while another player's
+    /// level-up holds the game, as the hand-over. Refused for a defeated player (`Defeated`) and
+    /// for one that is human (`Human`).
     TakeOver {
         /// The player taken over.
         player: PlayerId,
@@ -76,7 +78,8 @@ pub enum SystemCommand {
 }
 
 impl SystemCommand {
-    /// The player the command acts for: the game's hold judges it as that player's.
+    /// The player the command acts for: the game's hold judges it as that player's (but a
+    /// hand-over and a take-over, which pass it).
     pub const fn player(self) -> PlayerId {
         match self {
             Self::EndTurn { player }

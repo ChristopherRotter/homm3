@@ -130,8 +130,7 @@ impl GameSession<'_> {
     /// Nobody is in the running game, and its host keeps no save to go on from (E24 M8, v168): each
     /// human still in it is handed over, and with the last one it is over (GAM-END-005), its end
     /// told as any. The system's commands, a level-up that holds the game answered by its default
-    /// before (it lets no other colour change hands). Nothing in a game somebody is in, or that
-    /// does not run.
+    /// before (nobody is there to choose). Nothing in a game somebody is in, or that does not run.
     pub fn forsaken(&mut self, out: &mut Vec<Outbound>) {
         if self.seated() || !self.timed() {
             return;

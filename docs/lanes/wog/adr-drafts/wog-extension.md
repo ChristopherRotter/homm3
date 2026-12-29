@@ -34,8 +34,9 @@ WoG's own.
    the game reads them (`ZCrTrait.txt`, not `crtraits.txt`; records end at CRLF), one file per
    context like the other packs (ADR-0006, E08 amendment): WoG's new content (creatures 150 to
    196, artifacts, the Commanders' tables, banks, objects, the experience tables) and its
-   overrides of SoD's entities, its options (point 2) and its switch variants (point 3). Numbers
-   and names only (Q13). Its data compile into the core and the parts of the contexts that read
+   overrides of SoD's entities, its options (point 2) and its switch variants (point 3). What only
+   WoG has a model for (the Commanders, the stack experience: `h3-wog`'s, point 8) is in the
+   context's own file, `wog.toml` (E35 decision 25). Numbers and names only (Q13). Its data compile into the core and the parts of the contexts that read
    them; there is no parallel WoG ruleset. WoG's original numbers (creatures from 150, artifacts
    from 141) are WoG's number-to-key table's, for the harvest and the 0x33 import only (ADR-0031
    point 9); on HotA's content WoG's features are absent until authored data (ADR-0031 point 11,
@@ -109,7 +110,8 @@ WoG's own.
 10. **No ERM, no Lua**: ADR-0006's Tier 4 stays out; each script is native rules behind its option.
 11. **Randomness:** WoG's draws use the engine's stream of the drawing context (ADR-0003) at the
     oracle's draw points and counts; WoG's own random stream is not reproduced (`01-vision.md`'s
-    non-goal; E14's generator stays the only exception).
+    non-goal; E14's generator stays the only exception). Where WoG only worked around SoD's executable, its
+    content comes in the natural way instead (E35 decision 24): its artifacts are in the regular draws.
 12. **Sources** (decision 7): done, ADR-0009 amendment 4 (2026-11-30). WoG's rules cite the build
     (ERA 2.304 + WoG 3.9.20) in their sources.
 13. **The vision:** done, `01-vision.md` (WoG and HotA after the base game, on E18's shape).

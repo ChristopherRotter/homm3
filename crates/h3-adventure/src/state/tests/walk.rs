@@ -371,6 +371,25 @@ fn a_stopped_walk_visits_nothing() {
         }
     );
     assert!(state.visit_at(&rules.1, RED, p(3, 0)).is_some());
+    // Stopped on (2, 0), after the walk's last step and before its visit (a step of its own).
+    assert!(held.visits_from_beside());
+    state.walk_step(context, RED, &held, 1, &mut Vec::new());
+    assert_eq!(state.walk_on(context, RED, &held, 2, &mut Vec::new()), 2);
+    assert_eq!(state.walk_stopped(context, &held, 2).dropped, 1);
+    assert_eq!(at(&state).0, p(2, 0));
+    assert!(state.visit_at(&rules.1, RED, p(3, 0)).is_some());
+    // A step, then the visit: held too; the visit alone, or a walk to the tile beside, not.
+    let mut near = fresh.clone();
+    near.heroes[0].pos = p(1, 0);
+    let to = [p(2, 0), p(3, 0)];
+    let (outcome, _) = walk(&mut near.clone(), &rules, &heroes, &to).unwrap();
+    let held = outcome.walk.unwrap();
+    assert_eq!((held.len(), held.visits_from_beside()), (1, true));
+    near.heroes[0].pos = p(2, 0);
+    let (outcome, _) = walk(&mut near, &rules, &heroes, &to[1..]).unwrap();
+    assert!(outcome.walk.is_none() && !outcome.gains.is_empty());
+    let (outcome, _) = walk(&mut fresh.clone(), &rules, &heroes, &row(2)).unwrap();
+    assert!(!outcome.walk.unwrap().visits_from_beside());
 }
 
 /// `MoveHero` of red's hero 1 along `path` from `state`, then the same walked from it

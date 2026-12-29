@@ -27,16 +27,16 @@ use crate::remote::tests::{
 use crate::remote::{Online, Remote};
 use crate::window::Session;
 
-const RED: PlayerId = PlayerId::new(0);
-const BLUE: PlayerId = PlayerId::new(1);
-const PURPLE: PlayerId = PlayerId::new(2);
+pub(super) const RED: PlayerId = PlayerId::new(0);
+pub(super) const BLUE: PlayerId = PlayerId::new(1);
+pub(super) const PURPLE: PlayerId = PlayerId::new(2);
 
 /// Twenty Archangels, who beat anybody here at once, and two stacks who lose to them.
-const STRONG: &str = "map_army = [[13, 20]]";
-const WEAK: &str = "map_army = [[0, 5], [0, 5]]";
+pub(super) const STRONG: &str = "map_army = [[13, 20]]";
+pub(super) const WEAK: &str = "map_army = [[0, 5], [0, 5]]";
 
 /// Each player's town far off, a third's for `three`.
-fn towns(three: bool) -> &'static str {
+pub(super) fn towns(three: bool) -> &'static str {
     if three {
         "towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
          { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }, \
@@ -56,14 +56,14 @@ fn map(name: &str, heroes: &str, towns: &str) -> MapFile {
 
 /// The tiles `view` shows walked again, with their player's crest, from now on to the viewer's own
 /// turn or a battle against it.
-fn walks(view: &mut View<'_>) -> Vec<(u32, (u8, u8))> {
+pub(super) fn walks(view: &mut View<'_>) -> Vec<(u32, (u8, u8))> {
     let shown = shown_again(view);
     assert!(shown.iter().all(|w| w.centred));
     shown.iter().map(|w| (w.crest, w.tile)).collect()
 }
 
 /// `waiting` read on until a battle against it is open and its view knows, the walks told grafted on.
-fn attacked(waiting: &mut Viewed<'_, Remote>, view: &mut View<'_>) {
+pub(super) fn attacked(waiting: &mut Viewed<'_, Remote>, view: &mut View<'_>) {
     for _ in 0..2_000 {
         waiting.waited(1_000).unwrap();
         if waiting.hot.fighting() == Some(waiting.player) {
@@ -99,7 +99,7 @@ fn struck(attacker: &mut Viewed<'_, Remote>) -> GameSeat {
 /// The battle `view` hands over from where it stands: fought by both views' seats (`theirs` the
 /// attacker's where it opened already) until the defender or the attacker loses, its end laid out as
 /// the window lays it, the map back. What is selected on the map as it is handed over.
-fn battle(
+pub(super) fn battle(
     (waiting, view): (&mut Viewed<'_, Remote>, &mut View<'_>),
     (attacker, theirs): (&mut Viewed<'_, Remote>, Option<GameSeat>),
     defender_loses: bool,
@@ -150,7 +150,7 @@ fn closed(
 }
 
 /// The view run afresh from its start with the host's facts shows the same (the window's check).
-fn afresh(assets: &Assets<'_>, view: &mut View<'_>) {
+pub(super) fn afresh(assets: &Assets<'_>, view: &mut View<'_>) {
     let rules = Rules::new(assets.tables, assets.layout, assets.bugs);
     let mut fresh = Loop::start(rules, &view.start).unwrap();
     let actions = view.replay.actions().clone();
@@ -162,7 +162,7 @@ fn afresh(assets: &Assets<'_>, view: &mut View<'_>) {
 }
 
 /// `player`'s seat read on until its first view is told.
-fn seen(seat: &mut Online, player: PlayerId) {
+pub(super) fn seen(seat: &mut Online, player: PlayerId) {
     for _ in 0..500 {
         seat.listen().unwrap();
         if seat.seat(player).is_some_and(|s| s.view.is_some()) {
@@ -174,7 +174,7 @@ fn seen(seat: &mut Online, player: PlayerId) {
 }
 
 /// The tiles of the row `y` as [`walks`] tells them, walked by the player of `crest`.
-fn tiles(crest: u32, from: u8, to: u8, y: u8) -> Vec<(u32, (u8, u8))> {
+pub(super) fn tiles(crest: u32, from: u8, to: u8, y: u8) -> Vec<(u32, (u8, u8))> {
     let row = row(from.into(), to.into(), y.into());
     row.iter()
         .map(|p| (crest, (u8::try_from(p.x).unwrap(), y)))
@@ -282,9 +282,10 @@ fn a_battle_won_by_the_defender_leaves_nothing_to_show() {
 }
 
 #[test]
-fn a_siege_shows_the_walk_and_selects_the_town_in_a_battle_of_limited_time() {
+fn a_siege_shows_the_whole_walk_and_selects_the_town_in_a_battle_of_limited_time() {
     // Red's hero comes to Blue's town by three steps and takes it from its garrison. A side has 2 s in a
-    // battle: a tenth of it, the last two steps, shows.
+    // battle, which stand 15 s for its player's screen (design-m8 §8.68): every step shows, also those
+    // after them, Blue's time running.
     crate::script::tests::with_assets(|assets| {
         let heroes = format!("{{ at = [7, 11], {STRONG} }}, {{ at = [30, 30], owner = 1 }}");
         let towns = "towns = [{ at = [25, 20], faction = 0, owner = 0, buildings = \"fort\" }, \
@@ -292,20 +293,21 @@ fn a_siege_shows_the_walk_and_selects_the_town_in_a_battle_of_limited_time() {
         let file = map("before-siege", &heroes, towns);
         let clock = Clock {
             turn_ms: Some(60_000),
+            screen_ms: Some(Clock::BEGIN_MS),
             battle: Some(Allowance {
                 base_ms: 2_000,
                 increment_ms: 0,
             }),
             ..Clock::UNLIMITED
         };
-        let (mut online, blue, _host) = uploaded_clocked("before-siege", &file.0, clock);
+        let (mut online, blue, host) = uploaded_clocked("before-siege", &file.0, clock);
+        host.elapse(1, 0);
         let mut blue = blue.seated();
         seen(&mut blue, BLUE);
         let rules = host_rules();
         let map: &Path = Path::new("game 1");
         let (mut a, mut b) = (Kept::default(), Kept::default());
         let mut waiting = online_view(&mut blue, (map, &rules), (BLUE, 1), &mut b);
-        assert_eq!(waiting.battle_limit(), Some(2_000));
         let mut view = View::new(assets, &waiting);
         view.show(200);
         let ours = hero(&online, RED).0;
@@ -320,9 +322,26 @@ fn a_siege_shows_the_walk_and_selects_the_town_in_a_battle_of_limited_time() {
         attacked(&mut waiting, &mut view);
         // Red's first blow falls while they show; Blue's battle has it, from its start.
         let theirs = struck(&mut attacker);
-        waiting.waited(1_000).unwrap();
+        // Blue's time stands while its walks show; after 15 s it runs under them.
+        let mut time = |running| {
+            for _ in 0..1_000 {
+                waiting.waited(1_000).unwrap();
+                let side = waiting.side_clock(1_000, false).unwrap();
+                assert_eq!((side.base, side.left), (2_000, 2_000));
+                if side.running == running {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            panic!("Blue's time runs: not {running}");
+        };
+        host.elapse(1, 14_999);
+        time(false);
+        assert!(view.replay.at(view.t + 1).unwrap().drawn.replaying);
+        host.elapse(1, 15_000);
+        time(true);
         view.graft(&waiting).unwrap();
-        assert_eq!(walks(&mut view), tiles(0, 8, 10, 11));
+        assert_eq!(walks(&mut view), tiles(0, 7, 10, 11));
         let selected = battle(
             (&mut waiting, &mut view),
             (&mut attacker, Some(theirs)),

@@ -79,7 +79,7 @@ impl Loop {
     }
 
     /// The parts of the turns shown or begun so far.
-    fn begun_turns(&self) -> usize {
+    pub(super) fn begun_turns(&self) -> usize {
         let begun = self.turns.get(..self.next_turn).unwrap_or_default();
         match (&self.ai, begun.split_last()) {
             (Some(ai), Some((_, before))) => told(before) + 1 + ai.begun,
@@ -103,11 +103,11 @@ impl Loop {
             && self.defending.is_none()
             && !self.shows_again()
             && self.due_levels.is_empty();
+        // (What a server's host grafted on later does not hold it before it came: a loop started
+        // afresh knows it from its start.)
         let turn = self.ai.as_ref().is_none_or(|ai| {
-            self.ai_step.is_none()
-                && ai.steps.is_empty()
-                && ai.ends.is_empty()
-                && ai.defends.is_empty()
+            let done = ai.steps.is_empty() && ai.ends.is_empty() && ai.defends.is_empty();
+            self.ai_step.is_none() && (done || ai.held(t))
         });
         let hands = self.held.is_none()
             && self.dragging.is_none()
@@ -116,7 +116,7 @@ impl Loop {
             && self.gating.is_none()
             && self.shipyarding.is_none()
             && !self.under_dialog(t);
-        let asked = self.dialog_asked.is_some()
+        let asked = self.dialog_asked.is_some_and(|at| at <= t)
             || self.walk_asked.is_some()
             || self.answer_asked.is_some()
             || self.level_asked.is_some()
@@ -129,11 +129,15 @@ impl Loop {
     }
 
     /// Whether the map stands idle at `t` with everything the host told shown: its turns' starts
-    /// and walks, its boxes, its finds (the window's: the view may end).
+    /// and walks, the missed ones it asked for ([`Loop::show_walks`]), its boxes, its finds (the
+    /// window's: the view may end).
     #[must_use]
     pub fn settled(&self, t: u32) -> bool {
-        let told =
-            |h: &Hosted| self.boxes_next >= h.boxes.len() && self.opens_next >= h.opens.len();
+        let told = |h: &Hosted| {
+            self.boxes_next >= h.boxes.len()
+                && self.opens_next >= h.opens.len()
+                && self.walks_next >= h.walks.len()
+        };
         self.free(t)
             && self.host.as_deref().is_none_or(told)
             && self.begun_turns() >= self.told_turns()

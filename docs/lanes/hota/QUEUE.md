@@ -4,21 +4,13 @@ Pre-refined tasks of the hota lane, in order, then the inbox of discovered work.
 
 ## Tasks
 
-Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each task's scope in full is in the epic's "M2". Released by the user 2026-12-29 (decision 11, HTA-Q4), in order, a pull request each, `cross-lane` as decision 12 allows. T2a, T2b, T2c1, T2c2, T2c3a and T2c3b are done.
+Epic: `docs/epics/E34-hota.md` (M1 and M2 closed; M3 to M7 released, decision 13). This lane's batch is **H**:
 
-- **T2c3c — The other map objects, the map sizes** (HT-22, HT-25, HT-31). Depends on: T2c3a (done). Status: `ready`.
-- **T2d — SoD's content changed** (§2's D items, the overrides). Depends on: T2b (done). Status: `ready` after T2c3c.
-- **T2e — The edition's switches and options handed to the lanes, the inboxes filled** (M3 to M7 to their lanes). Depends on: T2c, T2d. Status: `waiting`.
+- **H1 — The skills' numbers.** *Scope:* a `shared/` pull request with the pack format's next version (`[[secondary_skill_override]]`: `basic`, `advanced`, `expert`, in `h3-content`, `h3-pack`, `packs/README.md`, as T2d2's #1871); then the numbers of HT-40's sixteen skills read in `HotA.dll` (the skill tables behind the getters `hero_*` in `docs/exe/map.toml`, 0x63E9C8 to 0x63EA98), compared with `SSTRAITS` and the wiki, harvested as overrides. What is no number of a term the engine has becomes an `[[unbuilt]]` row for B8 or A2.7. *Acceptance:* the pack matches the installation, SoD's hashes stay. *Status:* `ready`, **first: two lanes wait for it**.
+- **H2 — The closure of E34.** *Scope:* the epic's. *Depends on:* every batch. *Status:* waiting.
+- **While the batches run:** `docs/exe/hota-map.toml` written anew when a reading finds a gap; the epic's batch table kept up to date (a batch's state, its merged pull requests); questions of the other lanes about `HotA.dll` answered in the survey.
 
 ## Inbox
-
-- 2026-12-15 (the town lane, E09 T91f; what is left of it after T2c2, the rest archived; **for M3 and
-  M4**): `TWN-STUB-28` (which of Factory's two level-7 lines the garrison week, a map's random
-  garrison stack and the neutral garrison mean; they read `TownRecord::first_line`) and what
-  `TWN-STUB-29` leaves open (the same three for Cove's third step); HotA's 0x20 maps get their own
-  `TownFormat` row in `h3-map`'s `import/town.rs` (12 factions, 215 heroes, the building slots,
-  whether 0x20 renumbers them, the event's and random stacks' layouts). A new building effect is a
-  role, with the town lane (HTA-STUB-6; CT-84, HT-46).
 
 - 2026-12-08 (the map-client lane, E24 M8 T2c3a; **for when HotA's map format imports, nothing
   now**): the server's committed table of the shipped maps' identities

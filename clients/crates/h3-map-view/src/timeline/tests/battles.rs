@@ -669,6 +669,7 @@ fn a_hero_beaten_on_a_teleporter_s_exit_leaves_and_the_hero_comes_out_there() {
     let leap = Leap {
         to: exit,
         revealed: Vec::new(),
+        sighted: Sighted::default(),
         army: [None; 7],
     };
     start.took = Arc::new(Took {
@@ -684,6 +685,15 @@ fn a_hero_beaten_on_a_teleporter_s_exit_leaves_and_the_hero_comes_out_there() {
     let end = 1830 + l.rules.cast.dissolve_ms * DISSOLVE_STEPS;
     let l = run_start(&start, &actions, end + 1);
     assert!(l.dissolving.is_none() && l.cursor().shown && l.idle());
+    // What is given while the beaten hero dissolves waits for the jump's end too (R-l1-1).
+    let mut early = actions.clone();
+    let key = Action::Key(Hotkey::EndTurn);
+    early.entry(1500).or_default().push(key);
+    let l = run_start(&start, &early, 1830);
+    assert_eq!(
+        l.dissolving.as_ref().map(|d| d.queued.clone()),
+        Some(vec![key])
+    );
 }
 
 #[test]
@@ -902,6 +912,7 @@ fn record_walk(to: Pos, battle: Option<u32>) -> Move {
         halt: None,
         sighted: Sighted::default(),
         flying: false,
+        stream: None,
     }
 }
 
@@ -1313,6 +1324,7 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
     let leap = Leap {
         to: exit,
         revealed: Vec::new(),
+        sighted: Sighted::default(),
         army: [None; 7],
     };
     let mut guarded = start.clone();
@@ -1324,6 +1336,23 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
     assert!(l.drawn().gone.contains(&OBJECT));
     assert_eq!(l.hero.map(|h| h.at), Some(exit));
     assert!(l.idle() && l.cursor().shown);
+    // A step given while the guard dissolves waits for the jump's end too (R-l1-1), the mouse read
+    // at once; before the fix it was taken as the jump began.
+    let mut early = actions.clone();
+    early
+        .entry(ask.at + 400)
+        .or_default()
+        .extend([Action::Step(Direction::East), Action::Pointer([700, 310])]);
+    let landed = |t: &u32| run_start(&guarded, &early, *t).hero.map(|h| h.at) == Some(exit);
+    let jump = (ask.at + 750..2_000).find(landed).unwrap();
+    let l = run_start(&guarded, &early, jump);
+    assert!(l.dissolving.is_some() && l.pointer == [700, 310]);
+    assert_eq!(l.walk_asked(), None);
+    let end = jump + l.rules.cast.dissolve_ms * DISSOLVE_STEPS;
+    let l = run_start(&guarded, &early, end - 1);
+    assert!(l.walk_asked().is_none() && l.dissolving.is_some());
+    let l = run_start(&guarded, &early, end);
+    assert_eq!(l.walk_asked().map(|asked| asked.at), Some(end));
 }
 
 #[test]
@@ -2222,8 +2251,10 @@ fn a_live_hidden_battle_shows_the_host_s_question_and_result_over_the_map() {
     start.add_hidden_ask(BATTLE, &ask);
     shown.push(replay.at(199).unwrap());
     assert_eq!(shown[1].drawn.message, None);
+    assert!(replay.fights() && !replay.hidden_open());
     shown.push(replay.at(250).unwrap());
     assert_eq!(shown[2].drawn.message, Some(ask.dialog.clone()));
+    assert!(replay.fights() && replay.hidden_open());
     replay.give(300, Action::BoxKey(Key::Ok));
     replay.give(360, Action::BoxKeyUp(Key::Ok));
     shown.push(replay.at(400).unwrap());
@@ -2257,9 +2288,11 @@ fn a_live_hidden_battle_shows_the_host_s_question_and_result_over_the_map() {
     shown.push(replay.at(550).unwrap());
     let result = boxes.result.as_ref().unwrap().dialog.clone();
     assert_eq!(shown[5].drawn.message, Some(result));
+    assert!(replay.fights() && !replay.hidden_open());
     replay.give(600, Action::BoxKey(Key::Ok));
     replay.give(660, Action::BoxKeyUp(Key::Ok));
     shown.push(replay.at(1_600).unwrap());
+    assert!(!replay.fights());
     let actions = replay.actions().clone();
     assert!(as_headless(&shown, &start, &actions));
     let l = run_start(&start, &actions, 1_600);

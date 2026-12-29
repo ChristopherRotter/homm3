@@ -49,7 +49,7 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
   shared with Town Portal and Dimension Door); an object visited from beside ends its walk in play (a Corpse left the next
   walk refused); a monster's zone on a teleporter's entrance is fought on the monster.
 - **Stubs:** `MCL-STUB-23` and `-25` lifted; `MCL-STUB-154` (a Seer's Hut's and a Quest Guard's boxes), `-155` (a Whirlpool's box
-  before a battle on its exit) and `-156` (Space's visit in the record player) new. No question.
+  before a battle on its exit) and `-156` (Space's visit in the record player, lifted below) new. No question.
 - **Harness:** `h3map.py` tells `[[freed]]` and `[[leap]]` of a recording's live part; `h3mem.py`'s `write_fields` skips a hero's
   own object and a boat's (anchored one column right of their tile); the parking's hint before a sequence's 0 is awaited in
   either order (`look_over_view`: a busy machine showed it before or after the first read, and the run timed out).
@@ -68,10 +68,23 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
   but `test_h3altar`'s count (38 entries, 35 expected: stale before L1). Ours drawn against `drawn.txt`: the 23 new sequences and 125
   older ones of visits, walks, battles and landings the same. The teleporters' golden replays as records: 20 of 22 views to their
   end (`MCL-STUB-156`). Both games, local and over a server, played again on the merged build: exit 0.
-- **Left:** `MCL-STUB-154` to `-156`; L5's "already visited" boxes and the events the empty Corpse, Lean-to and Wagon and the
-  Shrine's and Hut's refusals stand on in play; a monster's zone on any other entrance (a mine's) still cuts to the battle with
-  nothing after it on the map (L4). Not recorded: a monolith's exit another hero stands on, a guarded monolith, a treasure
-  chest's artifact with a full backpack.
+- **Left** (as of its joining): `MCL-STUB-154` to `-156`; L5's "already visited" boxes and the events the empty Corpse,
+  Lean-to and Wagon and the Shrine's and Hut's refusals stand on in play; a monster's zone on any other entrance (a mine's)
+  still cuts to the battle with nothing after it on the map (L4). Not recorded: a monolith's exit another hero stands on, a
+  guarded monolith, a treasure chest's artifact with a full backpack.
+
+**The review's fixes** (`reviews/l1.md`; 2026-12-29, branch `map-client/e24-last-l1fix`; each with its test, those that compile
+without the fix red first, run 52478191690):
+
+- **R-l1-1:** what is given while a guard or a beaten hero dissolves before a jump waits for the jump's end (`Loop::resume`).
+- **R-l1-3:** an own hero met on a gate's other end, from the entrance: the walk ends there (`visits::lay`); played, `meets.window.txt`.
+- **R-l1-4:** the exit's land is shown in the jump after a battle and at Space (`Leap::revealed`, `Leap::sighted`).
+- **R-l1-6, R-l1-7 (R-l9-6):** the quest log's button and the bar at a visit from beside and at Space's visit that tell nothing.
+- **R-l1-8, `MCL-STUB-156` lifted:** the record player fights a hero on an exit from the entrance and shows Space's visits. Found on the
+  way: it answered two level-ups in a row in the first one's dialog and never ended (`director`). The 32 golden replays with a
+  Space visit or a teleporter: all 68 views to their end.
+- **R-l1-5 (b):** PLAYED
+- **Checks:** FIXCHECKS
 
 ## L2 — The computers play in a local game
 
@@ -143,7 +156,7 @@ nothing (the text's own case for it is never reached), and an empty list slot, i
   `MessageBox::picture_at`.
 - A level-up's descriptions over the map, the town screen and the Altar.
 - Engine and wire (`cross-lane`): `h3_adventure`'s `AdventureState::tile_glance`, `h3_game::tile_glance`,
-  `GameQuery::Tile` and `GameAnswer::Tile`, protocol v170, rule ADV-INF-009, `docs/06-security.md`'s projections.
+  `GameQuery::Tile` and `GameAnswer::Tile`, protocol v171, rule ADV-INF-009, `docs/06-security.md`'s projections.
 - Harness: a held text, a town's and a garrison's quick view, a box's pictures' frames in the `[[popup]]` tables.
 - With L9 joined: a visited hut's and guard's seer and quest in the hint and the popup, from the viewer's quest log
   (`engine::hover::quest_row`); a done hut's seer in the popup (`TileGlance::seer`).
@@ -188,7 +201,7 @@ second before the input; a popup told as the screen shows the map, not as the se
 ## L5 — What the engine must tell: texts and lists
 
 **2026-12-29, sub-lane map-client-sub1, `cross-lane` (engine, wire, map import and writer, the client's use).** Design:
-[`E24-design-last.md`](E24-design-last.md) §9.50 to §9.58. Protocol **v170** (the branch's one number since its joins), game state hash **v52**,
+[`E24-design-last.md`](E24-design-last.md) §9.50 to §9.58. Protocol **v171** (the branch's one number since its joins), game state hash **v52**,
 map import **v45** (as built v44; `master` took that one). Lifted: `MCL-STUB-1`, `MCL-STUB-102`, `SRV-STUB-4`, `SRV-STUB-10`. New rules GAM-CAL-005,
 GAM-HER-008, TWN-VEW-010; amended ADV-TCH-001, ADV-VIS-006, ADV-OWN-003, ADV-MON-008, ADV-PIK-007, ADV-QST-011,
 TWN-VEW-009.
@@ -240,7 +253,39 @@ TWN-VEW-009.
 
 ## L7 — A click or a key stops a walk
 
-*Nothing yet.*
+**2026-12-29, L7** (one builder, `map-client/e24-last-l7`, from L2's branch; design §9.70 to §9.76). `MCL-STUB-24` lifted (MCL-Q87
+(b), MCL-Q39 (a)); `cross-lane`: `h3-adventure`, `h3-game` (a visit from beside a step of its own), `h3-protocol` (the session steps a
+walk; **protocol v171**), `h3-server` (a test alone). No state hash, replay format or map-import version changed; no golden replay
+moved.
+
+- **Read:** `hero_move_loop` 0x407B80 whole from 0x407E60 to 0x4081CE (§9.70's table: what leaves the input ring unread, which kinds
+  end the walk, that the message is taken, the path made again or cleared, no clock read, a visit from beside behind a reading of
+  its own).
+- **Built:** the session's `Walks` (`session/game/walking.rs`): `Walk` names its pace, the server steps it on the session's clock, each
+  seat told what it sees as it happens and nothing of a step it sees nothing of; the timeline's `Move::stream`
+  (`timeline/streamed.rs`), its reading (`engine/steps.rs`) and the window's `strides`; the local host's steps asked one at a time
+  (`Table::step_walk`), its clock standing in a walk; a stop sent in the click's pass, never waited for; a view that opens in a
+  walk waits for its end (`play::view_opens`); a waiting view's readings of a long record bounded (`window/grafts.rs`).
+- **Recorded:** nothing new: the original's stop is `walk-queue`, `walk-stop-key`, `-press` and `-space` (exact twice since M3). Drawn
+  again since the loop changed (`h3map.py drawn --only`), every frame the same: those four, `walk-1` to `-4`, `walk-follow`,
+  `-points`, `-sail`, `ai-walk`, `seat-walk-in-sight`, `seat-clock-walk`, `find-pile`, `find-event`, `board-walk`, `land-walk`,
+  `cast-fly`, `cast-water`, `game-walk`, `-day`, `-finds`, `-boats`, `-flags`, `battle-won` (26).
+- **Played** (`h3play.py run`, every frame read back exact, every change the headless loop's): `walk-stop.window.txt` (hot seat, 157
+  and 69 frames), `walk-stop.online.window.sh` at 0 ms (184 and 505) and at 60 ms each way (182 and 508), both seats' records the
+  server's; `judgement-day.window.txt` whole (8 days, 16 views; one game with its script by the new `h3play.py same`, 128 commands,
+  final hash 0x128a19a185a1a65c in both), `judgement-day.online.window.sh` (499). A long walk takes what it took over a local
+  server (19 tiles, 2 850 ms; §9.75).
+- **Sounds:** none new: a stop has none, the steps' and their end's are the walk's own (`step_end`); taken in order up to the step
+  under way.
+- **Checks:** `ci-run clients` green on bf7118239 (run 52489460369: clippy, every client test, `h3-map-view`, `h3-ui` and `h3-view` at
+  100 % of regions), `ci-run engine` green on 83bbcfb56 (run 52474589112; nothing outside `clients/` and the docs changed since); the
+  installation's test of another player's view of a stepped walk by hand (`play::tests::walks`, 4 of 4); `test_h3play` (13);
+  `exe.py check`, `cited`, `sounds --check` clean. *Found with it, older than L7* (M8's `Loop::way_asked`): a late pass showed the
+  arrow for a frame where the mouse lies on a tile more than a day off as a walk ends (three runs of four on a loaded machine); the way is
+  now answered before that change is shown, where the host answers at once (eight runs of eight exact since, and the four walk-stop
+  games again on that build; a clicked walk onto a monolith of L1's `leaps.toml` too, on the build before).
+- **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
+  point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 
 ## L8 — The adventure options, the dig, the puzzle map
 
@@ -264,7 +309,7 @@ in-play mode of it, M8 T11's walks shown again.
   faction. Never the view's place, never the Grail's mark (decision 284).
 - **Replay Opponent Turn** on M8 T11's `timeline/missed.rs`: the map as the others' turns found it kept for the whole turn,
   in a single game's view too.
-- **The session** (protocol v170): the puzzle's pictures of every tile an uncovered
+- **The session** (protocol v171): the puzzle's pictures of every tile an uncovered
   piece touches (`touches`, harvested), a frame of the map's edge for one off the map (MCL-Q557); the scenery told by the
   cells its picture draws (`h3_map::pictures`' table, `clients/capture/h3cells.py`; `TWN-STUB-26` lifted, for the regular
   view too).
@@ -303,7 +348,7 @@ view with cells that draw nothing is not told, so that it cannot shape the order
 
 ## L9 — The quest log
 
-(2026-12-28 and -29, builder `l9`; design-last §9.90 to §9.94; protocol v170, `cross-lane`.)
+(2026-12-28 and -29, builder `l9`; design-last §9.90 to §9.94; protocol v171, `cross-lane`.)
 
 - **Read:** `quest_log_open` 0x52E430 and all it calls, its three callers, the nine quest types' lists and
   the texts' records, `quest_init` and `seer_hut_load`'s draws (13 new entries and 4 amended in
@@ -349,7 +394,7 @@ view with cells that draw nothing is not told, so that it cannot shape the order
 
 ## L10 — The Kingdom Overview
 
-(2026-12-28 and -29, builder `l10`; design-last §9.100 to §9.107; protocol v170, `cross-lane`.)
+(2026-12-28 and -29, builder `l10`; design-last §9.100 to §9.107; protocol v171, `cross-lane`.)
 
 - **Read:** the window whole: its opener, page, constructor, drawing, presses, hover, procedure, bar and flags (14
   functions, 3 strings and the globals in `docs/exe/map.toml`). No artifact or creature moves between heroes in it.
