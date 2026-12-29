@@ -27,7 +27,12 @@ fn at(x: u8, y: u8) -> Pos {
 
 /// `walking`'s loop at hero speed 3, live with a host and no walk known, its hero selected.
 fn hosted() -> Loop {
-    Loop::start(rules(Bugs::Fixed), &hosted_start(3)).unwrap()
+    Loop::start(rules(Bugs::Fixed), &asking()).unwrap()
+}
+
+/// [`hosted`]'s start.
+pub(super) fn asking() -> Start {
+    hosted_start(3)
 }
 
 /// [`hosted`]'s start at hero speed `speed`.

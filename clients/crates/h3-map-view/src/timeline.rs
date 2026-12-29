@@ -219,6 +219,7 @@ const BACK_CYCLE_MS: u32 = 20;
 /// The last green arrow (1 to 25 green, a step the hero pays today; 26 to 50 red: design §2.10).
 pub use crate::live::GREEN;
 pub use clip::{ClipFrame, ResultClip, picture as clip_picture};
+pub use given::{Leap, Took};
 pub use notices::{HostBox, HostClose};
 pub use opened::Opens;
 
@@ -1051,8 +1052,9 @@ pub struct Start {
     pub moves: Option<Vec<Move>>,
     /// The towns the viewer's visits took (E24 M8 T10, design-m8 §8.57), each by its find's walk
     /// ([`Found::walk`]): in the town list and chosen by its slot from its taking on. None for a
-    /// recording's: the slot of a town it takes shows nothing.
-    pub took: Arc<Vec<(usize, TownListed)>>,
+    /// recording's: the slot of a town it takes shows nothing. Since E24 L1 (design §9.16) with
+    /// the heroes its visits freed.
+    pub took: Arc<Took>,
     /// The hot seat's host (E24 M5 T4a, design §5.26, *provisional*): live, a walk past the
     /// engine's known ones and the selected hero's reach at a stand not given are asked of it
     /// ([`Loop::walk_asked`], [`Loop::reach_asked`]), and what it gave so far. None: neither is
@@ -1088,8 +1090,8 @@ pub struct Grown {
     pub tiles: Option<Arc<TileSounds>>,
     /// Whether each tile is water, by the tiles told.
     pub water: Arc<Vec<bool>>,
-    /// The towns the visits took by now ([`Start::took`]; E24 M8 T10).
-    pub took: Arc<Vec<(usize, TownListed)>>,
+    /// What the visits took by now ([`Start::took`]; E24 M8 T10).
+    pub took: Arc<Took>,
 }
 
 impl Start {
@@ -1314,6 +1316,9 @@ pub struct Sighted {
     /// The monsters shown, each with its word as the game holds it (E24 M5 T9a: the first count
     /// of the view's size word, [`hover::Facts::words`]).
     pub words: Vec<(usize, u32)>,
+    /// The mines and creature banks whose guards changed (E24 L1, `MCL-STUB-25` lifted), each with
+    /// what they are now as the mouse-over holds them ([`hover::Hover::guards`]), none beaten.
+    pub guards: Vec<(usize, Option<(u32, u32)>)>,
     /// The heroes it brings into sight that the view did not show (E24 M5 T12a, MCL-Q94 (a): a
     /// hero the viewer's own walk reveals), each drawn from the reveal on, after the view's own.
     pub heroes: Vec<SeenHero>,
@@ -1355,6 +1360,7 @@ impl Sighted {
             owners,
             pictures,
             words,
+            guards,
             heroes,
             explored,
             hidden,
@@ -1373,6 +1379,7 @@ impl Sighted {
         self.owners.extend(owners);
         self.pictures.extend(pictures);
         self.words.extend(words);
+        self.guards.extend(guards);
         self.heroes.extend(heroes);
         self.explored.extend(explored);
         self.hidden.extend(hidden);
@@ -2719,8 +2726,8 @@ pub struct Loop {
     /// The finds ([`Start::finds`]) and those told once, by their place among them; those whose
     /// question's OK was taken (E24 M4 T2b2).
     finds: Arc<Vec<Found>>,
-    /// The towns the viewer's visits took ([`Start::took`]; E24 M8 T10).
-    took: Arc<Vec<(usize, TownListed)>>,
+    /// What the viewer's visits took ([`Start::took`]; E24 M8 T10).
+    took: Arc<Took>,
     told: Vec<usize>,
     answered: Vec<usize>,
     /// The objects' owners changed since 0 in memory (E24 M4 T2d1: the flags raised), which the
@@ -2859,6 +2866,9 @@ pub struct Loop {
     /// M6 T8 (R4-1) the hosted windows' closes among them.
     answers_taken: usize,
     reach_asked: Option<(u32, Stand)>,
+    /// The marks the mouse-over holds, by the reach that brought them (E24 L1,
+    /// [`Loop::learn_marks`]).
+    hints: Option<Arc<hover::Learnt>>,
     /// The heroes' destinations and the host's ways to them (E24 M8, `goals`).
     goals: Goals,
     next_move: usize,
@@ -3307,6 +3317,9 @@ enum Then {
     /// An object taken (E24 M4 T2a2 part B): the gain shown, the levels reached, the key's step's
     /// end.
     Taken,
+    /// A Prison taken with its prisoner freed (E24 L1, design §9.16; [`Loop::let_out`]): as
+    /// [`Then::Taken`], the hero list drawn first.
+    Freed(Arc<TownAfter>),
     /// A boarding's dissolve: the step's animation onto the boat, the walk going on.
     Board(Box<Boarding>),
     /// A landing's: `visit_and_update`'s redraws, then the walk's end (a key's or not).
@@ -3318,6 +3331,9 @@ enum Then {
     /// Scuttle Boat's boat dissolved off the view (E24 M6 T5e, design-m6 §6.27): the cost
     /// spent, the cast's end, the dialog's last cursor kept.
     Scuttled(Box<Cast>),
+    /// A teleporter's jump dissolved in (E24 L1, design §9.17; [`Loop::leapt`]): the landing's tail,
+    /// then the visit's end of the find.
+    Leapt(usize),
     /// Town Portal's landing dissolved in (E24 M6 T5d2b1, design-m6 §6.25): the minimap, the
     /// mouse-over, the cost spent, the cast's end.
     Relocated(Box<Cast>),
@@ -3824,6 +3840,7 @@ impl Loop {
             picks: start.host.as_ref().and_then(|h| h.picks).map(Picks::new),
             answers_taken: 0,
             reach_asked: None,
+            hints: None,
             goals: start.host.as_ref().map(Goals::new).unwrap_or_default(),
             next_move: 0,
             walking: None,
@@ -4563,6 +4580,13 @@ impl Loop {
     #[must_use]
     pub fn reach_asked(&self) -> Option<(u32, Stand)> {
         self.reach_asked
+    }
+
+    /// What the hints read with the hero of `stand` given by the host with its reach (E24 L1,
+    /// [`Hosted::hints`]).
+    pub fn add_hints(&mut self, stand: Stand, learnt: &Arc<hover::Learnt>) {
+        let host = self.host.get_or_insert_with(Arc::default);
+        Arc::make_mut(host).hints.push((stand, Arc::clone(learnt)));
     }
 
     /// The reach of `stand` given by the host (E24 M5 T4a); the question cleared.
@@ -7762,10 +7786,23 @@ impl Loop {
             return Ok(());
         }
         if let Some(object) = found.taken {
-            self.take(t, object, found.gain, Fade::Pickup);
+            let then = self.freed(i).map_or(Then::Taken, Then::Freed);
+            let mut gain = found.gain;
+            // Its resources on the bar before it goes (`give_resource` 0x4E3600 ahead of the
+            // pickups' tail: a Campfire's, a Sea Chest's; E24 L1, recorded, `find-pickups`).
+            self.gain(Gain {
+                resources: core::mem::take(&mut gain.resources),
+                ..Gain::default()
+            });
+            self.take_then(t, object, gain, Fade::Pickup, then);
             return Ok(());
         }
         self.gain(found.gain);
+        // A Whirlpool's jump after its losses' box (E24 L1).
+        if let Some(leap) = self.leaps(i) {
+            self.leap(t, i, &leap);
+            return Ok(());
+        }
         // The levels its experience reaches (E24 M4 T2c: the Learning Stone's after its box,
         // `level-up` at 1060; an event's after its rewards' boxes, `grant_rewards`).
         if let Some(After::Found(i)) = self.level_up(t, After::Found(i))? {
@@ -7803,6 +7840,11 @@ impl Loop {
                 self.draw_slot();
             }
             self.visit_redraws(t);
+            // One of the engine's walks that visits from beside ends with its find's box (E24 L1: a
+            // Corpse, a Buoy; a taken object's after its dissolve).
+            if self.walking.is_some() {
+                self.finish(t, true);
+            }
             // A recording's points left decide it (*provisional*: none left, unable; the
             // engine's walks keep the engine's `movable`).
             if self.moves.is_none()
@@ -8089,6 +8131,11 @@ impl Loop {
                 if self.ask(t, i) {
                     return true;
                 }
+                // A teleporter's jump (E24 L1).
+                if let Some(leap) = self.leaps(i) {
+                    self.leap(t, i, &leap);
+                    return false;
+                }
                 // Live, level-ups and no box (E24 M5 T4b, design §5.27: the Tree of Knowledge's
                 // free level): what the panels show, then their dialogs (the engine holds them
                 // open), the visit's end after them.
@@ -8310,6 +8357,12 @@ impl Loop {
             return;
         }
         self.drawn.attacking = None;
+        // The jump after a battle or a meeting on a teleporter's exit (E24 L1; `visit_hero`
+        // 0x4A2800, then `hero_relocate` where the mover still stands).
+        if let Some(leap) = self.leaps(i) {
+            self.leap(t, i, &leap);
+            return;
+        }
         if self.settle(t) {
             self.draw_slot();
         }
@@ -8374,7 +8427,7 @@ impl Loop {
     }
 
     /// The mouse-over's marks of a find's visit (E24 M5 T10d, `MCL-STUB-23` narrowed: its hint
-    /// after it, [`crate::hover::Hover::mark`]); nothing drawn.
+    /// after it, [`crate::hover::Hover::mark`]), the selected hero's; nothing drawn.
     fn mark(&mut self, marked: Option<(usize, hover::Marks)>) {
         if let (Some((object, marks)), Some(hover)) = (marked, &mut self.hover) {
             Arc::make_mut(hover).mark(object, marks);
@@ -8428,10 +8481,22 @@ impl Loop {
         self.beside_start(t, direction, at);
         self.before_visit(t, false);
         self.visit_sound(t, Some(at));
+        let again = self.told.contains(&i);
         self.told.push(i);
         self.visiting(i);
         let finds = Arc::clone(&self.finds);
         let found = &finds[i];
+        // An object left on the map told as its visit left it (E24 L1: a Corpse, recorded,
+        // `find-pickups`).
+        if let Some(later) = found
+            .again
+            .as_ref()
+            .filter(|_| again && found.ask.is_none())
+        {
+            self.cursor.shown = true;
+            self.open_box(Arc::clone(later), Told::Plain);
+            return;
+        }
         if let Some((first, shows)) = found.first.first() {
             self.gain(*shows);
             self.cursor.shown = true;
@@ -8535,8 +8600,6 @@ impl Loop {
         self.beside_start(t, direction, next);
         self.before_visit(t, false);
         self.visit_sound(t, Some(next));
-        self.log_button(t);
-        self.purse(t);
         self.finish_beside(t);
         self.idle_message(t);
     }
@@ -8548,7 +8611,7 @@ impl Loop {
     /// it and drawn) and turned `direction` but left on its tile, its standing group, frame 0 and
     /// (E24 M5 T9b, design §5.42) the step sound stopped (`visit_from_neighbour` 0x480240 does
     /// `hero_walk_end`'s work first, 0x480272 to 0x4802B3, so a path's walk to it falls silent
-    /// before its box), its points spent, its slot and the minimap drawn.
+    /// before its box), the view drawn with it, its points spent, its slot and the minimap drawn.
     fn beside_start(&mut self, t: u32, direction: Direction, at: Pos) {
         self.cursor.shown = false;
         self.walked = true;
@@ -8568,6 +8631,10 @@ impl Loop {
         if let Some(sound) = &mut self.sound {
             sound.walk_end(t);
         }
+        // Drawn so, before the visit's box (`view_draw_here`, `view_show_step`; E24 L1, recorded,
+        // `find-pickups`, `find-full`).
+        self.draw(t);
+        self.step_objects(t);
         self.spend(t);
         self.draw_minimap();
         self.draw_slot();
@@ -8589,7 +8656,6 @@ impl Loop {
         let Some(tile) = facts.current(place, lifted).filter(|t| t.entrance) else {
             return;
         };
-        // stub: MCL-STUB-25 (a mine's guards as the view's start's facts give them)
         let guarded = tile
             .object
             .and_then(|o| facts.facts().contents.get(&o))
@@ -8623,6 +8689,9 @@ impl Loop {
         gone.sort_unstable();
         gone.dedup();
         self.hover_off(&[object]);
+        if let Then::Freed(after) = &then {
+            self.let_out(t, after);
+        }
         // The pickup's sound in turn (a recording's, a record's), in play the client's own pick
         // (E24 M5 T4b).
         let n = match &mut self.picks {
@@ -8734,7 +8803,12 @@ impl Loop {
                 self.cursor.shown = true;
                 self.resume(t, queued)?;
             }
-            Then::Taken | Then::Visited(_) => {
+            Then::Taken | Then::Visited(_) | Then::Freed(_) => {
+                // A freed hero's list drawn and the whole screen shown (`hero_list_update` with
+                // −1, 1, 1 at 0x4A4218; E24 L1).
+                if matches!(then, Then::Freed(_)) {
+                    self.draw_lists();
+                }
                 // A monster a battle took off where the walk stopped (E24 M5 T13, design §5.54:
                 // the fifth hand test's cursor unseen after the Griffins' fight): the dissolve's
                 // end shows the mouse again, as the original's dissolves do (the mouse hidden,
@@ -8820,6 +8894,10 @@ impl Loop {
             Then::Relocated(cast) => {
                 self.drawn.dissolve = Some(Dissolve::ended(before, from, rect));
                 self.wait_sample(t, queued, Sounded::Relocated(cast))?;
+            }
+            Then::Leapt(find) => {
+                self.drawn.dissolve = Some(Dissolve::ended(before, from, rect));
+                return self.wait_sample(t, queued, Sounded::Leapt(find));
             }
         }
         Ok(())
@@ -9373,10 +9451,11 @@ impl Loop {
     }
 
     /// The other player's hero find `find`'s battle was fought against (E24 M5 T6c): the map's
-    /// hero standing on the find's tile, not the selected one nor one gone; none where none
-    /// stands there (a town's garrison's).
+    /// hero standing on the find's tile (since E24 L1 on its teleporter's exit), not the selected
+    /// one nor one gone; none where none stands there (a town's garrison's).
     fn defender_hero(&self, find: usize) -> Option<usize> {
-        let at = self.finds.get(find).map(|f| f.at);
+        let exit = self.leaps(find).map(|leap| leap.to);
+        let at = exit.or_else(|| self.finds.get(find).map(|f| f.at));
         (0..self.heroes.len()).find(|&i| {
             Some(self.heroes[i].at) == at && Some(i) != self.index && !self.left.contains(&i)
         })
@@ -10560,40 +10639,9 @@ impl Loop {
         self.lift(t, true);
         self.draw(t);
         self.spell_sound(t, &cast);
-        self.path.clear();
-        self.aim(None);
-        self.buttons.move_hero = false;
-        self.draw(t);
-        let mut before = Arc::new(self.drawn.clone());
-        let from = (to.z != self.view.z).then(|| {
-            let from = Arc::clone(&before);
-            Arc::make_mut(&mut before).view.z = to.z;
-            from
-        });
-        self.hero = self.hero.map(|h| Hero { at: to, ..h });
-        self.centre();
+        let departed = self.depart(t, to);
         self.cast_reveals(&cast);
-        self.walked = true;
-        self.draw_lists();
-        self.choose(t, true);
-        self.draw_minimap();
-        self.draw(t);
-        let [x, y, w, h] = self.rules.cast.relocate.map(i64::from);
-        self.dissolve_over(
-            t,
-            Dissolving {
-                start: t,
-                before,
-                shown: self.cursor.shown,
-                from,
-                rect: [x, y, x + w, y + h],
-                step_ms: self.rules.cast.dissolve_ms,
-                queued: Vec::new(),
-                gain: Gain::default(),
-                holds: false,
-                then: Then::Relocated(Box::new(cast)),
-            },
-        );
+        self.alight(t, departed, Then::Relocated(Box::new(cast)));
         Ok(())
     }
 
@@ -10610,15 +10658,7 @@ impl Loop {
         if !cast.spends_at(t) {
             return Err(Unplayable::Cast(t));
         }
-        let middle = self.middle();
-        if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
-            sound.select(t, middle, hero.at, true);
-        }
-        self.draw_minimap();
-        self.step_objects(t);
-        self.set_cursor(CURSOR_TYPE, self.rules.arrow);
-        self.column = None;
-        self.moved();
+        self.alighted(t);
         self.spend(t);
         self.cast_points(cast);
         self.spend_mana(cast.mana);
@@ -11132,8 +11172,15 @@ impl Loop {
         if matches!(self.hosted_reach(self.now), Reached::Asked) {
             return;
         }
+        // Its hints read the engine's marks as the hero stands (E24 L1, design §9.15).
+        let known = self.learn_marks();
+        let hover = known.as_deref().unwrap_or(hover);
         let middle = column == self.rules.middle;
-        self.show_hint(hover.hint(tile, middle, self.selection()));
+        let hint = hover.hint(tile, middle, self.selection());
+        self.show_hint(match self.index {
+            Some(_) => hint,
+            None => hint.unselected(),
+        });
         self.tile_cursor(self.now, hover, tile);
         // After a walk the reach is the engine's: the recording's frame at this millisecond, if
         // any (E24 M4 T2b2 part B, *provisional*; a click there is not built).
@@ -11144,6 +11191,21 @@ impl Loop {
             self.map_cursor(frame);
             self.action = -1;
         }
+    }
+
+    /// The marks and contents the host gave with the selected hero's reach where it stands the
+    /// mouse-over's (E24 L1, design §9.15: the engine's view, [`Hosted::hints`]), once each; the
+    /// mouse-over with them, none where it gave none.
+    fn learn_marks(&mut self) -> Option<Arc<Hover>> {
+        let host = self.host.as_ref()?;
+        let stand = self.index.map(|index| self.stand_of(index, host));
+        let learnt = Arc::clone(stand.and_then(|stand| host.hints_at(stand))?);
+        let held = (self.hints.as_ref()).is_some_and(|held| Arc::ptr_eq(held, &learnt));
+        if let Some(hover) = self.hover.as_mut().filter(|_| !held) {
+            Arc::make_mut(hover).learn(&learnt);
+            self.hints = Some(learnt);
+        }
+        self.hover.clone()
     }
 
     /// The panel's hint (`adventure_panel_hint` 0x403010): the item under the mouse, when it is
@@ -11813,9 +11875,13 @@ impl Loop {
                 // The visit of an entrance the walk ends on (`visit_and_update`, the path's
                 // 0x4080E9, a key's 0x4090A9; E24 M5 T9b): its sound first.
                 self.visit_sound(t, self.hero.map(|h| h.at));
-                // A find on its last tile told (E24 M4 T2a2): its box empties the queue.
+                // A find on its last tile told (E24 M4 T2a2): its box empties the queue; a
+                // teleporter's jump keeps it for its dissolve's end (E24 L1).
                 if self.tell_find(t) {
                     moving.queued.clear();
+                } else if let Some(dissolving) = &mut self.dissolving {
+                    dissolving.queued.append(&mut moving.queued);
+                    return None;
                 } else {
                     self.walk_end_music(t);
                 }
@@ -11980,9 +12046,12 @@ impl Loop {
     }
 
     /// The end of a walk's or a step's visit from beside: the step's end ([`Loop::finish`]), then
-    /// a click's walk's request of the terrain's music ([`Loop::walk_end_music`]; E24 M7 T9).
+    /// a click's walk's request of the terrain's music ([`Loop::walk_end_music`]; E24 M7 T9); since
+    /// E24 L1 (design §9.10) the bar with the engine's treasury in play, as at every visit's end.
     fn finish_beside(&mut self, t: u32) {
         self.finish(t, true);
+        self.log_button(t);
+        self.purse(t);
         self.walk_end_music(t);
     }
 
@@ -12554,6 +12623,9 @@ impl Loop {
             let hover = Arc::make_mut(hover);
             for &(object, word) in &sighted.words {
                 hover.word(object, word);
+            }
+            for &(object, guards) in &sighted.guards {
+                hover.guards(object, guards);
             }
         }
         let lost: Vec<usize> = (sighted.lost.iter())
@@ -13329,11 +13401,13 @@ pub use chat::sent;
 mod clip;
 mod clock;
 mod defend;
+mod given;
 mod goals;
 use goals::{Goals, Led};
 mod hand;
 mod hidden;
 mod hold;
+mod leaps;
 mod minimap;
 mod missed;
 mod notices;

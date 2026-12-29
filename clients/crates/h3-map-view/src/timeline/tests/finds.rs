@@ -687,6 +687,42 @@ fn an_artifacts_box_then_its_dissolve_and_its_skills() {
 }
 
 #[test]
+fn a_gift_from_beside_turns_the_hero_shows_the_bar_at_once_and_its_empty_box_later() {
+    // E24 L1 (recorded, `find-pickups`, `find-full`): `find-artifact`'s step as a Campfire's: the
+    // hero drawn turned under its box, its gold on the bar at the box's close, before it goes.
+    let (mut start, actions, ..) = picking("find-artifact");
+    start.finds[0].gain = Gain {
+        resources: gold(500),
+        ..Gain::default()
+    };
+    let until = |start: &Start, more: &[(u32, Action)], until: u32| {
+        let mut l = Loop::start(rules(Bugs::Original), start).unwrap();
+        for t in 1..=until {
+            let mut given = actions.get(&t).cloned().unwrap_or_default();
+            given.extend(more.iter().filter(|(at, _)| *at == t).map(|&(_, a)| a));
+            l.run(t, &given).unwrap();
+        }
+        l
+    };
+    let facing = |l: &Loop| l.drawn().hero.map(|h| h.facing);
+    let had = start.kingdom.resources[6];
+    let l = until(&start, &[], 100);
+    assert_eq!(facing(&l), Some(Direction::East));
+    assert_eq!(l.drawn().kingdom.resources[6], had);
+    let l = until(&start, &[], 1060);
+    assert_eq!(l.drawn().dissolve.as_ref().map(|d| d.step), Some(0));
+    assert_eq!(l.drawn().kingdom.resources[6], had + 500);
+    // One left on the map (a Corpse): emptied at the next visit from beside.
+    start.finds[0].taken = None;
+    start.finds[0].again = Some(laid("Nothing.", Style::Ok));
+    let more = [(2_000, Action::Step(Direction::East))];
+    let l = until(&start, &more, 2_000);
+    assert_eq!(text(&l).as_deref(), Some("Nothing."));
+    assert!(l.state(2_000).cursor.shown);
+    assert_eq!(l.drawn().kingdom.resources[6], had + 500);
+}
+
+#[test]
 fn an_events_boxes_one_after_another() {
     // `find-event`: three boxes; the gold as the second opens (1060); the slot's points, the
     // luck, the spell points and the creatures after the last (2260).
