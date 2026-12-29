@@ -32,17 +32,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 51
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e10-loss-town-36.h3m"
 hash = "0x701069b908a67d76"
-import_version = 43
+import_version = 44
 
 [result]
 day = 1
-final_hash = "0x6c39aa99ca28388c"
+final_hash = "0x6076e6a64bac9197"
 
 [[players]]
 colour = 0

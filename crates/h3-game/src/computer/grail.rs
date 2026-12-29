@@ -18,9 +18,8 @@
 //! (0x505610's walks: the topmost visited from it, else the topmost ownable one blocking it, else
 //! the topmost one blocking it, else a Hole on it; topmost the last in the objects' order, as the
 //! engine's visits take it) with the tile's offset to its anchor, the terrain, river and road, and
-//! whether it can be dug. The original keys the object by its class; the engine keeps no class for
-//! a decoration and none of the original's for a typed object, so a typed object's type and a
-//! decoration's scenery stand in (`AI-STUB-41`, AI-Q69). The original's reseeds of the game's
+//! whether it can be dug. The object is keyed by the original's
+//! class of it ([`h3_adventure::ObjectSetup::class`], AI-Q69). The original's reseeds of the game's
 //! generator inside the view (`puzzle_pieces_revealed` 0x4BAF00, `puzzle_origin` 0x4CEA70) are not
 //! made (ADR-0030 points 5 and 8; experiment X1 at T5h).
 
@@ -28,8 +27,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    AdventureRuleset, AdventureState, ObjectKind, ObjectTypeId, Pos, RiverId, RoadId, Scenery,
-    TileMask,
+    AdventureRuleset, AdventureState, ObjectKind, Pos, RiverId, RoadId, Scenery, TileMask,
 };
 use h3_content::TerrainId;
 use h3_contracts::PlayerId;
@@ -158,22 +156,13 @@ fn sight(covers: &[Vec<u64>], uncovered: u64, columns: usize, rows: usize) -> Ve
         .collect()
 }
 
-/// The object a tile records, standing in for the original's class (`AI-STUB-41`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Drawn {
-    /// A typed object: its type.
-    Typed(ObjectTypeId),
-    /// A decoration (a blocker without a type): its scenery.
-    Blocker(Scenery),
-}
-
 /// A tile's cell (`sub_52C770`): what the pick compares.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Cell {
-    /// The object the tile records and the tile's offset to its anchor (the anchor's row less the
+    /// The class of the object the tile records and the tile's offset to its anchor (the anchor's row less the
     /// tile's in the high four bits, its column less the tile's in the low four: +4), none
     /// without one (+0's class 0, +4 0xFF).
-    object: Option<(Drawn, u8)>,
+    object: Option<(u16, u8)>,
     /// The terrain (+8 bits 0 to 4).
     terrain: TerrainId,
     /// The river (+8 bits 5 to 8).
@@ -254,24 +243,20 @@ impl<'a> Cells<'a> {
         }
     }
 
-    /// The object `pos` records with the tile's offset to its anchor (`pos` on the map).
-    fn object(&self, pos: Pos) -> Option<(Drawn, u8)> {
+    /// The class of the object `pos` records with the tile's offset to its anchor (`pos` on the map).
+    fn object(&self, pos: Pos) -> Option<(u16, u8)> {
         let map = self.adventure.map();
         let (width, height) = (usize::from(map.width()), usize::from(map.height()));
         let at =
             (usize::from(pos.level) * height + usize::from(pos.y)) * width + usize::from(pos.x);
-        // stub: AI-STUB-41
         self.tops
             .get(at)
             .filter(|&&(walk, _)| walk < 5)
             .and_then(|&(_, index)| self.adventure.object(index))
             .map(|object| {
-                let drawn = object
-                    .object_type
-                    .map_or(Drawn::Blocker(object.scenery), Drawn::Typed);
                 let [dx, ..] = object.anchor.x.wrapping_sub(pos.x).to_le_bytes();
                 let [dy, ..] = object.anchor.y.wrapping_sub(pos.y).to_le_bytes();
-                (drawn, dy << 4 | dx & 0x0F)
+                (object.class, dy << 4 | dx & 0x0F)
             })
     }
 

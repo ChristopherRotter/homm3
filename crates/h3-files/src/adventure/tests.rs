@@ -1103,6 +1103,35 @@ fn options_and_the_ranking_round_trip_through_the_adventure_file() {
     assert!(!replay_to_toml(&replay).unwrap().contains("options"));
 }
 
+/// E35 T2b: WoG's pack loads on SoD's in every part, a day passes in a game with it, and the
+/// game's file names the pack and replays. (Without it nothing changes: the golden replays.)
+#[test]
+fn a_game_with_wogs_pack_loads_and_replays() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let packs = root.join("packs");
+    let ids = ["wog", "sod", "ab", "base"].map(String::from);
+    let dir = crate::TempDir::new("adventure-wog");
+    for profile in ["base:faithful", "base:strict-fixed"] {
+        let rules = load_rules(&packs, &ids, profile).unwrap();
+        let order: Vec<&str> = (rules.core().packs().iter())
+            .map(|(id, _)| id.as_str())
+            .collect();
+        assert_eq!(order, ["base", "ab", "sod", "wog"]);
+        let (map, import) = load_map(&root, "fixtures/maps/e09-towns-36.h3m", &rules).unwrap();
+        let commands = vec![(Actor::Player(PlayerId::new(0)), GameCommand::EndTurn)];
+        let replay = Replay::record_commands(&rules, (&import, map), 3, commands, 0).unwrap();
+        let text = replay_to_toml(&replay).unwrap();
+        assert!(
+            text.contains("\"wog\"") && text.contains("\"era-2.304\""),
+            "{text}"
+        );
+        assert_eq!(parse_replay(&text).unwrap(), replay);
+        let file = dir.write("replay.toml", &text);
+        let verified = verify_file(&file, &packs, &root).unwrap();
+        assert_eq!(verified.final_hash, replay.final_hash);
+    }
+}
+
 /// E18 T4: each part of the rules loader reports its error.
 #[test]
 fn the_rules_loader_reports_each_parts_error() {

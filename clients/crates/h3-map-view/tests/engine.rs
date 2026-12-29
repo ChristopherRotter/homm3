@@ -1925,6 +1925,12 @@ fn a_record_of_a_player_not_first() {
         (played.turns.len() - 1, 0, true, true)
     );
     assert_eq!((player(last.turn), kind(last.turn)), (Some(0), Some(5)));
+    // The window before each of Green's days the player's before it, whose turns none of the tables
+    // shows, not Red's (E24 M7, design-m7 §7.107).
+    let last = &g.observation.players[green - 1];
+    assert_ne!(last.colour, 0);
+    let window = h3_map_view::turn::window(last.colour, last.human);
+    assert_eq!(played.before, [(1, window), (2, window)]);
     // Green's list at each of its days: its one hero.
     let hero = g
         .observation
@@ -2974,6 +2980,89 @@ fn a_record_s_visits_and_level_ups() {
     assert_eq!(engine::told_level(&g.observation, rules(), &other), None);
 }
 
+/// The rest of a visit's battle after its winner's level-up (E24 M5 T6e2; E24 M7's review, item 3,
+/// design-m7 §7.106): the events after the player's answer the battle's, and the same after the
+/// server's default at the level-up's run-out, which comes with no command; not what is told while the
+/// level-up stands open, nor after another command.
+#[test]
+fn a_battle_s_rest_after_a_level_up_answered_or_run_out() {
+    use h3_protocol::wire::game::{
+        AdventureCommand, Answer, GameCommand, GameEvent, Pos, PrimarySkill, SkillOffer,
+    };
+    use h3_protocol::wire::{Outcome, Side};
+    let g = game();
+    let mut heroes = g.observation.adventure.heroes.iter();
+    let red = heroes.find(|h| h.owner == 0).unwrap().id;
+    let tile = Pos {
+        x: 11,
+        y: 10,
+        level: 0,
+    };
+    let gold = GameEvent::ResourceGained {
+        player: 0,
+        resource: 6,
+        amount: 500,
+    };
+    let level = GameEvent::LevelGained {
+        player: 0,
+        hero: red,
+        level: 2,
+        primary: PrimarySkill::Attack,
+        skill: Some(22),
+    };
+    let rest = |then: Vec<ServerMessage>| {
+        let mut lines = vec![
+            snapshot(&g.observation),
+            accepted(GameCommand::Adventure {
+                command: AdventureCommand::MoveHero {
+                    hero: red,
+                    path: vec![tile],
+                },
+            }),
+            events(vec![GameEvent::BattleStarted {
+                heroes: [Some(red), None],
+                tile,
+                hidden: false,
+            }]),
+            events(vec![
+                GameEvent::BattleEnded {
+                    heroes: [Some(red), None],
+                    result: Outcome::Victory {
+                        side: Side::Attacker,
+                    },
+                },
+                GameEvent::LevelUpOpened {
+                    player: 0,
+                    hero: red,
+                    level: 2,
+                    primary: PrimarySkill::Attack,
+                    offers: [22, 0],
+                    levels: [1, 2],
+                },
+            ]),
+        ];
+        lines.extend(then);
+        let loaded = engine::load(&text(&g.header, &lines), &g.bytes, rules()).unwrap();
+        let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+        assert_eq!(played.levels[0].chosen.is_some(), lines.len() > 5);
+        let ended = &played.visits[0].battle.as_ref().unwrap().ended;
+        ended[2..].to_vec()
+    };
+    let after = || events(vec![level.clone(), gold.clone()]);
+    let answer = accepted(GameCommand::Answer {
+        answer: Answer::LevelUp {
+            offer: SkillOffer::First,
+        },
+    });
+    let told = [level.clone(), gold.clone()];
+    let open = || events(vec![gold.clone()]);
+    assert_eq!(rest(vec![answer, after()]), told);
+    assert_eq!(rest(vec![open(), after()]), told);
+    assert_eq!(rest(vec![open()]), []);
+    let turn = accepted(GameCommand::EndTurn {});
+    assert_eq!(rest(vec![turn, after()]), []);
+}
+
 /// A visit through its army dialog (E24 M4 T6, the reviewer's R2-4: a reward's creatures with no
 /// room, GAM-DEC-004): the dialog's commands keep the visit, its close's events (the experience,
 /// the level-up) and the level-up's answer are the visit's; a command after the dialog's close
@@ -3309,6 +3398,11 @@ fn a_record_s_other_players_turns() {
     };
     assert_eq!(between.removed, [tile(13, 12)]);
     assert!(between.taken.is_empty());
+    // The window before it Purple's, whose turn began last, not Blue's seen (E24 M7, design-m7
+    // §7.107).
+    let purple = &g.observation.players[2];
+    let window = h3_map_view::turn::window(purple.colour, purple.human);
+    assert_eq!(played.before, [(1, window)]);
     // Red's list at each table (R1-4): its hero lost in Blue's turn, gone from both.
     assert_eq!(played.lists, [Vec::<u16>::new(), Vec::new()]);
 }
@@ -6821,7 +6915,9 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
     // Another object's class: since E24 M5 T8 (F3, R3-1) a choice of a primary skill by its kind,
     // another offer or choice a visit's notice; a level-up none.
     let visit_notice = Some(Ask::Notice(h3_map_view::notice::Notice::Visit));
-    assert_eq!(ask(&chest, 4), visit_notice);
+    // A chest's by its kind too (E24 M7's review, item 3: asked again once the chest is gone).
+    assert_eq!(ask(&chest, 4), ask(&chest, 101));
+    assert_eq!(ask(&chest, 0), ask(&chest, 101));
     assert_eq!(
         ask(&primary(2, Vec::new(), false), 101),
         Some(Ask::Arena(2))
@@ -7197,7 +7293,15 @@ fn every_offer_and_choice_is_asked_or_noticed_on_any_object() {
                 gold: gold[0],
                 experience: 500,
             }),
-            Box::new(notice(Notice::Visit)),
+            Box::new(|a: &Ask| {
+                matches!(
+                    a,
+                    Ask::Chest {
+                        gold: 1000,
+                        experience: 500
+                    }
+                )
+            }),
         ),
         (primary(war, false), Box::new(|a: &Ask| *a == Ask::Arena(1))),
         (
@@ -7217,17 +7321,12 @@ fn every_offer_and_choice_is_asked_or_noticed_on_any_object() {
                 "{class}: {decision:?} {ask:?}"
             );
         }
-        // A visit's notice closed by the engine's default: an offer declined, a chest's gold.
+        // A visit's notice an offer's alone (E24 M7's review, item 3: never a choice's), declined.
         if visits::opened(decision, [0, 0], None, "") == Some(Ask::Notice(Notice::Visit)) {
-            let default = match decision {
-                Decision::Offer { .. } => Answer::Offer {
-                    consent: Consent::Decline,
-                },
-                _ => Answer::Chest {
-                    choice: h3_protocol::wire::game::ChestChoice::Gold,
-                },
+            let declined = Answer::Offer {
+                consent: Consent::Decline,
             };
-            assert_eq!(closing(decision), Some(default), "{decision:?}");
+            assert_eq!(closing(decision), Some(declined), "{decision:?}");
         }
     }
     assert_eq!(

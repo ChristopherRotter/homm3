@@ -345,9 +345,42 @@ pub fn before(turn: &Turn) -> Option<Before> {
             value: status.value.max(COMPUTER_VALUE),
             ..status
         }),
+        last: None,
         facing,
         events: Vec::new(),
     })
+}
+
+/// The window of the turn of the player of `colour`, a `human`'s or a computer's, as its panel is
+/// built (`status_other_turn_create` 0x453250: its crest, the sand and the glass at 0; E24 M7,
+/// design-m7 §7.107): the value a computer's least, no hero's points told (MCL-Q43); a human's 0.
+#[must_use]
+pub fn window(colour: u8, human: bool) -> TurnStatus {
+    TurnStatus {
+        crest: u32::from(colour),
+        sand: 0,
+        glass: 0,
+        value: if human { 0 } else { COMPUTER_VALUE },
+    }
+}
+
+/// The window the turns before a human's leave (E24 M7, design-m7 §7.107): `last` the one of the
+/// player whose turn began last, `shown` the one drawn. That player's own drawn (its turn in
+/// sight) stays as its last step left it; another player's is the same panel given the new crest
+/// and an empty glass, its sand going on (`status_other_turn_step` 0x4536F0:
+/// `status_window_other_turn` 0x415F20 builds none while one shows), but in a server's game
+/// (`anew`), where each turn's message builds it again (1016, 0x405F53); any other window gives
+/// way to it.
+#[must_use]
+pub const fn left(last: TurnStatus, shown: Option<&Status>, anew: bool) -> TurnStatus {
+    match shown {
+        Some(Status::Turn(drawn)) if drawn.crest == last.crest => *drawn,
+        Some(Status::Turn(drawn)) if !anew => TurnStatus {
+            sand: drawn.sand,
+            ..last
+        },
+        _ => last,
+    }
 }
 
 /// `turn` as its start draws it (E24 M7 T6c3b): one read under its start's boxes

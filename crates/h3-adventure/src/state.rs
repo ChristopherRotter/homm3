@@ -237,6 +237,10 @@ pub struct MapObject {
     pub guards: Option<Guards>,
     /// What it is among a battle's surroundings (GAM-BAT-011, E08 T54).
     pub scenery: Scenery,
+    /// The original's class of it as the setup gives it ([`ObjectSetup::class`]), a drawn random
+    /// dwelling's by its draw. Not in the state's hash: no rule of the game reads it, only the
+    /// computer player's Grail target (CPU-STA-009).
+    pub class: u16,
     /// What the map put in it (E08 T61a; [`Holds`]).
     pub holds: Holds,
     /// What the build drew for it beside what the map put in it (E08 T61b; [`Resolved`]).
@@ -1156,6 +1160,7 @@ impl StaticMap {
                 monster: None,
                 guards,
                 scenery: object.scenery,
+                class: object.class,
                 holds: object.holds.clone(),
                 resolved: Resolved::Nothing,
             },
@@ -1880,6 +1885,8 @@ impl AdventureState {
             }
         }
         state.boats = Boats::new(part, &state.map, &setup.map.boats, &refused)?;
+        // rule: TWN-LST-001
+        state.list_towns();
         Ok(state)
     }
 
@@ -4230,7 +4237,8 @@ impl CanonicalHash for AdventureState {
     /// and, last, the Grail's place, 0 for none or 1, its tile and whether it lies buried
     /// (`town`'s `grail.rs`' `hash_grail`); the heroes' facings are left out (`facings.rs`:
     /// drawn, read by no rule); since v34 the static map's quests in the objects'
-    /// contents ([`Holds`]' tag 12) and, last, the quests' block (`quests.rs`' `hash_quests`).
+    /// contents ([`Holds`]' tag 12) and the quests' block (`quests.rs`' `hash_quests`); since v37,
+    /// last, the towns' places in their owners' lists (`town`'s `list.rs`' `hash_town_list`).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(ADVENTURE_STATE_HASH_VERSION);
         h.write_u64(self.map.content_hash());
@@ -4315,6 +4323,8 @@ impl CanonicalHash for AdventureState {
         self.hash_grail(h);
         // v34 (E12 T14a): the quests.
         self.hash_quests(h);
+        // v37: the towns' places in their owners' lists.
+        self.hash_town_list(h);
     }
 }
 

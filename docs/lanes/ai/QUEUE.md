@@ -31,7 +31,7 @@ the goals' environment, T1 and T2 done (`E13-log.md`); each task's scope is in t
 - **T4 to T8** in the epic file, in order. Then increment 2, the first training run.
 - **E25's increment 11** (expert iteration) stays paused.
 
-- **Left over from E31** (small, no order; each its own small pull request; the eight stubs handed on
+- **Left over from E31** (small, no order; each its own small pull request; the stubs handed on
   to E13 are in `docs/stubs.toml`):
   - The computer's map rules of E12's increment 4 (AI-STUB-5, -24, -25, -39 lifted at its T38 to T41):
     a review of each against the original. The engine's side of the three traces was byte-equal before
@@ -63,11 +63,29 @@ the goals' environment, T1 and T2 done (`E13-log.md`); each task's scope is in t
 
 ## Inbox
 
+- 2026-12-28 (the rmg lane, E30 T7a and T7b, `e30/verdict`; **a finding of about 10 000 fair games, no hurry**;
+  `docs/epics/E30-log-verdict.md`): **the fair player (policy version 43) gives a refused command** in three games:
+  `MoveHero` with a path of one step, refused `NotNeighbour { step: 0 }` (`base:faithful`, Normal). The smallest, S,
+  15 times from day 55, the first `HeroId(1)` to (10, 14, 0):
+  `h3 rmg generate --out s1009.h3m --preset sod:default --seed 1009 --size s --levels 2 --water none --humans none
+  --players 2 --computers 0`, then `h3 ai sweep s1009.h3m --days 112 --profiles base:faithful --difficulties 1
+  --seed 11 --out <folder>`. The game goes on by the system's step. (The first mover's loss that stood here was this
+  lane's own error: T7b.)
+
 - 2026-12-28 (the map client lane, E24 M8, MCL-Q189 (a); **for you to know, nothing to do**): `MoveHero` now takes a path
   whose last step alone is not paid and sets the hero's points to 0 (ADV-MOV-006). The computer's play is unchanged:
   `move_points` still names that step (`TooFewPoints`), and CPU-WLK-003 keeps the lost points in its turn's own
   record (`ctx.zero`). The command could now lose them in the state itself, should you want the owner's view of a
   computer's hero (a seat handed over in the middle of its turn) to show 0.
+- 2026-12-28 (the adventure lane's inbox sweep, `cross-lane`; **changed in your paths, for you to know**): **AI-STUB-30 and
+  AI-STUB-41 are lifted**, `POLICY_VERSION` 44. A computer's reward: from the first stack without room on, every stack
+  is the army dialog's group (ADV-RWD-001), so your `Join` answers them one at a time in slot order as it did
+  (CPU-ARM-008); a computer's seat whose dialog is answered by the default (AI-STUB-6) loses the later stacks too, those
+  with room among them. The Grail target's cells compare `MapObject::class`, the original's class (CPU-STA-009).
+- 2026-12-28 (the battle lane, the inbox sweep, `battle/inbox-2026-12-28`; **in your paths, nothing to do**): under the
+  Hourglass of the Evil Hour a negative luck is now 0, as the original stores it (BAT-LCK-001), which the computer's
+  Fortune value reads: `h3_battle_ai::POLICY_VERSION` 22, your two bot reports regenerated. And a search agent's
+  world of a hidden battle fights the guessed hero in its simulation (`world.rs`, BAT-END-004).
 
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-chat`; **asked, no hurry**): the original's computer
   also **asks** a human ally for resources (`MCL-STUB-152`; `ai_ally_resource_share` 0x4294FB, a share below 0:

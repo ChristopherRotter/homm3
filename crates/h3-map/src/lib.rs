@@ -156,7 +156,9 @@ pub use texts::{Texts, texts};
 /// v43 (E31 T7f6, the ai lane's, `cross-lane`; GAM-SET-005, AI-Q104): each playing colour's AI
 /// tactic into its start (`PlayerStart::kind`: 1 Warrior, 2 Builder, 3 Explorer, any other none),
 /// the kind of a computer that plays it.
-pub const MAP_IMPORT_VERSION: u32 = 43;
+/// v44 (AI-STUB-41, AI-Q69; CPU-STA-009): each object's original class (`ObjectSetup::class`), in
+/// no state's hash: a replay's import version moves, no checkpoint.
+pub const MAP_IMPORT_VERSION: u32 = 44;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

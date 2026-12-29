@@ -144,6 +144,17 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   alone has only `Xvfb`: `apt-get install xdotool x11-utils imagemagick`.
 - **A command file of `h3play.py` needs `quit` before its `expect` lines** (E24 M6 T9): they are compared with
   play's report, which is whole only once play has ended.
+- **"Every frame exact" says nothing of how far a play game came** (M7's join, 2026-12-28): its keys can be out
+  of step from the first day on (`town-events-seat` stopped on day 1, `town-list-three` hired a hero with the Enter
+  meant for a notice) and its frames are exact all the same. End each command file with
+  `expect (<n> commands, day <d>,`, the replay's line of the report; `h3play.py` says so where a file expects nothing.
+- **A play view that shows no frame more while its process runs at 100 %** (M7's join): the window gives the
+  loop an answer and the loop asks the same again, for ever. `gdb -p <pid> -batch -ex bt` and a breakpoint on
+  `h3_map_view::replay::Replay::add_way` (or `add_reach`) with its millisecond show it. What the loop asks in
+  one millisecond from two stands (a window's close asks before its answer and after it) must both be known there.
+- **`h3-client shell --check` plays no battle by hand** (M7's join): its battles are unattended and nobody presses
+  their turns, so one stands for ever. A game with a battle over a server runs `h3-map-view connect --window`
+  (`h3play.py run --connect`), as `quick.online` and `choice.online` do.
 - **apt can hang on `http://`** (M5 T9's kit, 2026-12-03): `apt-get update` timed out on
   `archive.ubuntu.com` (504; the session's proxy serves HTTPS only), so `mingw-w64` (and
   `sandbox-setup.sh`'s and `setup.sh`'s installs) found nothing. Switch
@@ -472,8 +483,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `game_palette16`'s `+0x11C` `game.pal`'s 128, not 142 (E17's DEF palettes the same). Read an
   entry as (offset − 0x1C) / 2, and check it against the PCX's own pixels (`h3lod.entry`).
 - **The town list's order is no index order** (E24 M7 T4c2, T9; MCL-Q38): at a new game by the
-  towns' tiles (`h3_map_view::engine::viewer_towns`: every list of the viewer's towns is its), a town
-  taken later last in the original alone (`MCL-STUB-216`). A recording's town is found by its
+  towns' tiles, a town taken later last: the engine's `town_list` (TWN-LST-001), read by
+  `h3_map_view::engine::viewer_towns` alone (every list of the viewer's towns is its). A recording's town is found by its
   situation's anchor, never by its kept list place; facts play builds after a
   change keep the screen's list (`TownShown::keep_panel`).
 - **An owner's test may sit in the caller** (E24 M7 T9, design-m7 §7.93): `town_hero_hover` and
@@ -1002,9 +1013,18 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   refuses each later `GameCommand::Town` (`check_ready`) and the bars' moves (`check_managing`:
   a level-up is no decision that manages) with `DecisionOpen` until it is answered. A town screen
   that sends such a command must answer its level-ups before the screen's next command (the
-  visit's: `town_play::levels`), or they wait for `close_levels` at the close. And a hero's entry's level-ups ride on the walk's
+  visit's: `town_play::levels`), or the map asks them after the close (`opened::over`, below). And a hero's entry's level-ups ride on the walk's
   find (`Found::levels`) but never come due on the map (a town's notice gains no experience):
   only the town screen's host answers them.
+- **A decision nothing of the view asks is asked, never answered** (M7's review, item 3, the user: "Players should
+  always get their rightful choice"; design-m7 §7.106): a new place that leaves one open needs no closing answer
+  of its own. `window::opened::over` opens its box or window on the idle map at the loop's next pass; call it by
+  hand only where the original opens it in the same millisecond (a battle's return, its last level's close). It
+  counts on `Replay::settled`, so a state of the loop that holds the map must show in `Loop::free`, or the box opens
+  over it. What it cannot lay out ends play with an error: give a new decision its question (`visits::opened`) or
+  its window (`Notice::of`) with it.
+- **The timeline's tests of a battle:** a `Start::host` set from the start makes the loop wait for the host's result
+  (`Hosted::battles`); give a find of the host's with `Loop::open_find` on the running loop instead.
 - **A combination's question after a drop comes before the original's redraw** (M6 T3c2b1,
   design-m6 §6.13): `combination_prompt_after_equip` runs after the equip and before the
   screen's redraws (the hero screen's and the meeting's, T4), so the box shows over the screen
@@ -1171,6 +1191,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   that consumes answers (`Remote::came`) without telling `wait` hangs a battle.
 - **Play waits for a sound where the original does, unless the player's `wait_for_sounds` is off** (M6 T9,
   MCL-Q89, design-m6 §6.62); without one heard (muted, a silent recording, a test) nothing waits.
+- `BattleStarted` may name an enemy hero the view does not hold yet: a jump onto an exit where it stands out
+  of sight, its reveal following the command's events (CLT-Q199 (a), the user, 2026-12-28). Take both heroes
+  from the battle's `Snapshot`; a lookup on the map at that event finds nothing.
 - **Over the wire a command's frames come in pieces** (E24 M8 T4b, design-m8 §8.17): a battle's
   opening `GameEvents` and its `Snapshot` may come in two reads, so `Seats` keeps an opening past
   a batch's end for a host whose `Host::whole` is false, and a seat's own command folds only its

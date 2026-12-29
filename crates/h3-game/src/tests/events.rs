@@ -30,6 +30,7 @@ pub(super) fn event_at(
 ) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: at,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

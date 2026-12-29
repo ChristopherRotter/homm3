@@ -3,7 +3,7 @@
 Status: **refined** 2026-11-30 (WOG-Q1); increment 1 closed 2026-12-01 at T1f (WOG-Q5: the
 oracle ERA 2.304, the ADR draft reviewed, the building cut); increment 2 refined, 3 to 14 cut;
 E18's shape (ADR-0031) folded in 2026-12-04; increment 2 started 2026-12-04 with T2a (WOG-Q6),
-the rest waiting for the base game's epics · Lane: **wog** (code
+T2b and WoG's creatures (T2c1) done 2026-12-29 · Lane: **wog** (code
 `WOG`, opened at this refinement) · Builds on: the `sod` pack and every lane's rules; E12 (map
 objects) for WoG's objects; **E18** (the extension shape for HotA and WoG, HTA-Q1): this epic's
 survey writes WoG's requirements for it, as E34's writes HotA's, and the building rests on it
@@ -133,6 +133,13 @@ survey's §1 has it in full.
     lane wiring it): `h3-harvest`'s `lib.rs` declares the `wog` module and its `original_data`
     example runs the WoG check, both in the wog lane's pull request labelled `cross-lane`.
 
+**At T2b** (2026-12-28; the user: "resume work on E35"):
+
+23. **T2b onwards is released:** the epics decision 4 names are done (E10, E12, E18; also E14, E27
+    and E31). Of the counts' fixes a `wog` pack meets, the core's, the battle's and the town's are done;
+    the adventure's by creature level are not needed (no creature of WoG's is of level 8: survey §5.4),
+    its import's tables are increment 8's. *Agent's reading, to confirm at the checkpoint.*
+
 ## Scope
 
 - Sourcing and cataloguing the WoG builds (ERA 2.304 as installed; WoG 3.58f from the user's
@@ -202,9 +209,8 @@ ledger entries and its exit. **For every increment:**
 
 Refined 2026-12-01 at T1f (WOG-Q5); E18's shape folded in 2026-12-04: the options' registry, the
 packs' ranking and the switches are built (E18 T3 to T5), the counts are ADR-0031 point 7's
-parameters, their fixes in the owning lanes' inboxes. **T2a is released** (decision 20); T2b to
-T2e wait for the base game's epics (decision 4), T2b also for the counts' fixes a `wog` pack meets;
-T2f needs nothing of either. Owner: the wog lane (decision 15), the shared parts by `shared/` pull
+parameters, their fixes in the owning lanes' inboxes. T2a, T2b and T2c1 are done; the rest is
+released (decision 23). Owner: the wog lane (decision 15), the shared parts by `shared/` pull
 requests.
 
 Scope: ERA 2.304 + WoG 3.9.20's gameplay data harvested from the user's installation into
@@ -232,6 +238,9 @@ is committed but numbers and names (decision 6, Q13); the readers' tests use syn
   levels 1 to 8, the artifacts, banks, object classes and specialty kinds of W1; the owning lanes'
   `CT-` fixes they meet first), WoG's number-to-key tables for the harvest and the 0x33 import
   (ADR-0031 point 9). Acceptance: a game with `wog` loads; every SoD replay's hash unchanged.
+  *Done 2026-12-29 (log "T2b, T2c1"): `h3-harvest --wog`, the pinned edition, the pack on `sod`. The
+  counts are the content's own (no parameter to declare; levels 1 to 7, not 8: survey §5.4); each entry
+  records its number (`# original id N`), the harvest's table and what the 0x33 import's is made of.*
 - **T2c — WoG's content.** Creatures 150 to 196 (`ZCrTrait.txt`: numbers and names; the abilities
   named for increments 4 to 6), the artifacts (WoG's rows, the ten Commander artifacts), the
   Commanders' tables (`znpc00`, `znpc01`), the experience tables (`crexpbon`, `crexpmod`,
@@ -239,11 +248,21 @@ is committed but numbers and names (decision 6, Q13); the readers' tests use syn
   (`ZObjcts.txt`), the 8th-level dwellings (`zdwell8`), the specialties (`herospec`). Each table
   with its source label and a check against the installation. Flavour texts are not harvested
   (Q13): the Sphinx's riddles (`zsphinx0`) wait for increment 8, which decides how an answer is
-  checked. May split by table.
+  checked. Split by table:
+  - **T2c1 — The creatures** (with T2d's changes to SoD's creatures). *Done 2026-12-29: 25 of the 47
+    (`WOG-STUB-1`; the Commanders are T2c3's), the Centaurs' shots; survey §5.4.*
+  - **T2c2 — The artifacts** 141 to 143 and 146 to 160 (`artraits.txt`: class, slot, cost; the primary
+    skills' table; 144, 145 and 161 to 170 are placeholders). First read which of them WoG's random draws
+    hand out: a pack's artifact of a class is in the engine's draws by class.
+  - **T2c3 — The Commanders:** `znpc00`, `znpc01`, the creatures 174 to 182.
+  - **T2c4 — The experience tables:** `crexpbon`, `crexpmod`, `zcrexp`.
+  - **T2c5 — The map's:** the banks, the objects' templates, the 8th level's dwellings, the specialties.
 - **T2d — SoD's content changed.** WoG's overrides of SoD's entities: creatures (`ZCrTrait.txt`
   against `crtraits.txt`), spells (`sptraits.txt`), artifacts, heroes, objects; each override
   traced to its table; ERA's values where the builds differ (survey §3.1: four creatures, two
-  Fearless bonuses).
+  Fearless bonuses). *The creatures' are done (T2c1). Left: Resurrection's chance in Necropolis' guild
+  (10 → 0; a guild weights' patch, with the town lane), the object names; no artifact of SoD's changes a
+  number (its text table compared at T2c1).*
 - **T2e — The options' table.** The registry is ADR-0031 point 5's (E18 T4): an option declared
   in `packs/wog/options.toml` is one the setup accepts, so each is declared by the increment that
   builds its rule (its `requires` declared first or with it), and a toggle with its switch's

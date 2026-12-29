@@ -37,7 +37,7 @@ use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
     Buttons, Calendar, ChosenTown, DateStatus, Drawn, Explored, Facing, Lifted, Live, LiveHero,
-    LiveObject, Moment, Selected, Stack, Status, TownListed, Turn, Walking,
+    LiveObject, Moment, Selected, Stack, Status, TownListed, Turn, TurnStatus, Walking,
 };
 use h3_map_view::minimap::Shown;
 use h3_map_view::notice::Notice;
@@ -180,6 +180,9 @@ pub struct Played {
     /// Since E24 M7 T6c4: what each of the viewer's turns' starts fired, by its place among the
     /// turn tables (`engine::Played::fired`); play's boxes ([`Painter::played_starts`]).
     pub fired: Vec<(usize, Vec<Fired>)>,
+    /// The window of the player whose turn began last before each of the viewer's, by the same
+    /// places (`engine::Played::before`; design-m7 §7.107), under those boxes.
+    pub before: Vec<(usize, TurnStatus)>,
     /// Since E24 M8 T8b: the days left to take a town told at the viewer's turns' starts, each by
     /// its place among the turn tables (`engine::Played::left`).
     pub left: Vec<(usize, u8)>,
@@ -258,6 +261,7 @@ pub fn played_of(
         loose: game.loose,
         took: game.took,
         fired: game.fired,
+        before: game.before,
         left: game.left,
         opening: game.opening_fired,
         gains: game.gains,
@@ -673,7 +677,7 @@ pub fn for_live<'a>(
     };
     let (mut painter, mut start) = played_start(assets, drawing, &played)?;
     // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49), and the game's first day's (T8b).
-    (painter.played_starts(&mut start.turns, &played.fired))
+    (painter.played_starts(&mut start.turns, &played.fired, &played.before))
         .map_err(|e| format!("{}: {e}", played.label))?;
     // The days left to take a town at each (E24 M8 T8b).
     (painter.played_days(&mut start.turns, &played.left))
@@ -747,7 +751,7 @@ pub fn live_turns(
     painter.live.turns = turns.ok_or_else(|| format!("{label}: a turn's table does not read"))?;
     let (_, mut turns) = painter.boxes(&[], Some(&played), Some(heroes))?;
     // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49).
-    painter.played_starts(&mut turns, &played.fired)?;
+    painter.played_starts(&mut turns, &played.fired, &played.before)?;
     painter.played_days(&mut turns, &played.left)?;
     if online {
         Painter::live_defends(&mut turns, &played)?;
@@ -975,7 +979,8 @@ fn asked_on(
     });
     let ask = engine::visits::opened(decision, class, word, "")?;
     let ask = engine::visits::owned(ask, owner_of(o));
-    (o != engine::visits::NO_OBJECT || matches!(ask, Ask::Notice(_))).then_some((o, ask))
+    let nowhere = matches!(ask, Ask::Notice(_) | Ask::Chest { .. });
+    (o != engine::visits::NO_OBJECT || nowhere).then_some((o, ask))
 }
 
 /// Whether play hosts `ask`'s window in place of its notice (`Question::window`; `MCL-STUB-7`
@@ -1206,14 +1211,15 @@ fn placed(
     // its object the decision's; a level-up's on none.
     let came_back = visit.walk == engine::OPENED;
     let asked = open.and_then(|open| open.iter().find(|(w, _)| *w == visit.walk));
+    let nowhere = engine::visits::Placed {
+        at: visit.at,
+        object: engine::visits::NO_OBJECT,
+        class: [0, 0],
+        word: None,
+        beside: false,
+    };
     if came_back && asked.is_none_or(|(_, d)| matches!(d, Decision::LevelUp { .. })) {
-        return Some(engine::visits::Placed {
-            at: visit.at,
-            object: engine::visits::NO_OBJECT,
-            class: [0, 0],
-            word: None,
-            beside: false,
-        });
+        return Some(nowhere);
     }
     let walk = moves.get(visit.walk);
     // A last step the points left did not pay (MCL-Q189 (a)) visits nothing.
@@ -1275,10 +1281,13 @@ fn placed(
     // entered) on the fought object, as play's.
     let fought = visit.battle.as_ref().and_then(|b| b.tile);
     let tile = match decided {
-        Some((_, decision)) => tile_of(anchor_of(decision)?)?,
-        None => tile_of(fought?)?,
+        Some((_, decision)) => anchor_of(decision).and_then(tile_of),
+        None => fought.and_then(tile_of),
     };
-    Some(on(*end()?, tile.object?, tile, false))
+    let placed = tile.and_then(|tile| Some(on(*end()?, tile.object?, tile, false)));
+    // Open as the view opened, its object gone or none (a chest taken before its choice, an army
+    // dialog's; E24 M7's review, item 3): on its hero's tile alone.
+    placed.or(came_back.then_some(nowhere))
 }
 
 /// The anchor of the object `decision` asks about (E24 M5 T4c): an offer's or a choice's; none
@@ -1604,9 +1613,16 @@ pub struct Seated {
 /// `tick_60ms_time` 0x6989AC is not written by the harness).
 const STAGED_TICK: u32 = 59;
 
+/// The window of the player whose turn began last before the turn at `place` among the record's turn
+/// tables (`engine::Played::before`).
+fn last_of(before: &[(usize, TurnStatus)], place: usize) -> Option<TurnStatus> {
+    (before.iter().find(|(k, _)| *k == place)).map(|&(_, window)| window)
+}
+
 /// A hot seat's turns added in place covered (E24 M5 T5, MCL-Q73: a hot seat down to one human
 /// still covers each of its turns): each human's turn among `turns` covered, a computer's turn
-/// before it told ([`Cover::computers`]).
+/// before it told ([`Cover::computers`]), the boxes its start fired over its cover (E24 M7, design-m7
+/// §7.107: lost before, their resources missing with them), as [`Painter::play_seat`]'s.
 pub fn cover_turns(turns: &mut [NextTurn]) {
     let mut computers = false;
     for next in turns {
@@ -1616,6 +1632,7 @@ pub fn cover_turns(turns: &mut [NextTurn]) {
         }
         next.cover = Some(Cover {
             computers: core::mem::take(&mut computers),
+            events: next.before.take().unwrap_or_default().events,
             ..Cover::default()
         });
     }
@@ -1779,6 +1796,9 @@ pub struct Painter<'a> {
     names: BTreeMap<u8, String>,
     /// The combination the viewer is asked about in its first turn ([`Painter::start_asks`]).
     asks: Option<u32>,
+    /// The windows under the boxes of the turns laid out last ([`Painter::played_starts`]' `before`),
+    /// for that question's.
+    lasts: Vec<(usize, TurnStatus)>,
     /// The live part's moment at 0: the draws' steps count from it.
     base: Moment,
     shapes: Shapes,
@@ -2022,6 +2042,7 @@ impl<'a> Painter<'a> {
             own_heroes,
             names: BTreeMap::new(),
             asks: None,
+            lasts: Vec::new(),
             live: start,
             base,
             shapes,
@@ -3063,12 +3084,13 @@ impl<'a> Painter<'a> {
     /// The boxes of play's turns' starts (E24 M7 T6c4, design-m7 §7.49, *provisional*): each of
     /// `turns` whose start `fired` names (by its place among the record's turn tables:
     /// `engine::Played::fired`) opens the boxes of the map's timed events and the town events it
-    /// fired before its start's redraw ([`Before::events`]: over the window the turns before it
-    /// left, `Before::status` none; a hot seat's cover takes them, [`Painter::play_seat`]), framed
-    /// in the viewer's colours, each adding the change its event made as it opens. The record's
-    /// turn holds the resources after them, so less what they add. Laid out as a recording's
-    /// ([`Painter::single_starts`]): a timed event's boxes as [`Painter::timed_events`]' (from the
-    /// change made, MCL-Q86's floor, not the resources asked), a town event's as
+    /// fired before its start's redraw ([`Before::events`]: over the window of the player whose
+    /// turn began last before it, `before` by the same places, [`Before::last`]; a hot seat's cover
+    /// takes them, [`Painter::play_seat`]), framed in the viewer's colours, each adding the change
+    /// its event made as it opens. The record's turn holds the resources after them, so less what
+    /// they add. Laid out as a recording's ([`Painter::single_starts`]): a timed event's boxes as
+    /// [`Painter::timed_events`]' (from the change made, MCL-Q86's floor, not the resources asked),
+    /// a town event's as
     /// [`town_events::of_fired`]'.
     ///
     /// # Errors
@@ -3077,6 +3099,7 @@ impl<'a> Painter<'a> {
         &mut self,
         turns: &mut [NextTurn],
         fired: &[(usize, Vec<Fired>)],
+        before: &[(usize, TurnStatus)],
     ) -> Result<(), String> {
         for (place, fired) in fired {
             let events = self.fired_boxes(fired)?;
@@ -3084,8 +3107,13 @@ impl<'a> Painter<'a> {
                 continue;
             };
             less_added(&mut next.turn.kingdom.resources, &events);
-            next.before.get_or_insert_with(Before::default).events = events;
+            next.before = Some(Before {
+                last: last_of(before, *place),
+                events,
+                ..Before::default()
+            });
         }
+        before.clone_into(&mut self.lasts);
         self.start_asked(turns)
     }
 
@@ -3119,12 +3147,17 @@ impl<'a> Painter<'a> {
     }
 
     /// The question of [`Painter::start_asks`] put before the other boxes of the viewer's first turn
-    /// among `turns`, if it is there.
+    /// among `turns`, if it is there, over the same window as theirs ([`Before::last`]).
     fn start_asked(&mut self, turns: &mut [NextTurn]) -> Result<(), String> {
-        let own = |n: &&mut NextTurn| !matches!(n.turn.status, Status::Turn(_));
-        if let (Some(whole), Some(next)) = (self.asks, turns.iter_mut().find(own)) {
+        let own = |(_, n): &(usize, &mut NextTurn)| !matches!(n.turn.status, Status::Turn(_));
+        if let (Some(whole), Some((k, next))) = (self.asks, turns.iter_mut().enumerate().find(own))
+        {
             let asked = self.assembly_question(whole, None)?.asked;
-            let before = next.before.get_or_insert_with(Before::default);
+            let last = last_of(&self.lasts, k);
+            let before = next.before.get_or_insert_with(|| Before {
+                last,
+                ..Before::default()
+            });
             before.events.insert(0, (asked, [0; 7]));
         }
         Ok(())
@@ -3968,18 +4001,25 @@ impl<'a> Painter<'a> {
                     // E24 M5 T8, F5, R5-1) or town (E24 M5 T6c, design §5.34): nothing drawn
                     // attacking; won, the hero beaten leaves, the town is the viewer's (its
                     // beaten visitor gone first).
-                    let defender = Defender::of(
-                        class == h3_map_view::live::TOWN_CLASS,
-                        o == engine::visits::NO_OBJECT,
-                        captured,
-                        self.live.viewer,
-                    );
+                    // A map garrison, a neutral one's too (E24 M7's review, item 3, design-m7
+                    // §7.106): the viewer's once won.
+                    let viewer = self.live.viewer;
+                    let defender = if engine::visits::GARRISONS.contains(&class) {
+                        Some(Defender::Garrison(o, viewer))
+                    } else {
+                        Defender::of(
+                            class == h3_map_view::live::TOWN_CLASS,
+                            o == engine::visits::NO_OBJECT,
+                            captured,
+                            viewer,
+                        )
+                    };
                     // An event's guards (E24 M5 T6e2, design §5.37, live: `MCL-STUB-9` lifted):
                     // nothing drawn attacking, nothing taken off (an event shows none).
                     let event = class == EVENT_CLASS;
                     let after = defender
                         .map_or(AfterBattle::of_fight(taken && !event, lost), |d| {
-                            d.after(beaten, lost)
+                            d.after(winner == 0, beaten, lost)
                         });
                     // Live (E24 M5 T6a, design §5.33; a record's since E24 M5 T6e3, design
                     // §5.37): the monster the fight's own, and told where the walk stopped (its
@@ -5762,7 +5802,7 @@ fn guards_ask(body: Option<&Body>) -> Option<Ask> {
 mod tests {
     use super::*;
 
-    use h3_map_view::live::{Kingdom, TurnStatus};
+    use h3_map_view::live::Kingdom;
 
     /// A turn's start of `player`, a computer's with `computer`.
     fn next(player: u8, computer: bool) -> NextTurn {
@@ -5809,9 +5849,26 @@ mod tests {
     #[test]
     fn a_lone_human_s_turns_in_place_are_covered() {
         // E24 M5 T5 (MCL-Q73): each human's turn covered, a computer's before it told; a
-        // computer's turn uncovered.
+        // computer's turn uncovered. The boxes a turn's start fired over its cover (E24 M7,
+        // design-m7 §7.107).
         let mut turns = vec![next(1, true), next(0, false), next(0, false)];
+        let message = MessageBox {
+            dialog: h3_ui::ui::Dialog {
+                place: [0, 0],
+                shadow: None,
+                items: Vec::new(),
+            },
+            shown: h3_ui::ui::Shown::default(),
+        };
+        let fired = vec![(Arc::new(message), [0, 0, 0, 0, 0, 0, 100])];
+        turns[1].before = Some(Before {
+            events: fired.clone(),
+            ..Before::default()
+        });
         cover_turns(&mut turns);
+        let events = |k: usize| turns[k].cover.as_ref().map(|c| c.events.clone());
+        assert_eq!((events(1), events(2)), (Some(fired), Some(Vec::new())));
+        assert!(turns[1].before.is_none());
         assert!(turns[0].cover.is_none());
         assert_eq!(turns[1].cover.as_ref().map(|c| c.computers), Some(true));
         assert_eq!(turns[2].cover.as_ref().map(|c| c.computers), Some(false));
@@ -6047,6 +6104,29 @@ mod tests {
                 },
             );
             assert_eq!(asked_on(&nowhere, pos(1), &tile_of, &|_| None), None);
+            // A chest's choice on none too: the engine takes the chest off first (E24 M7's review,
+            // item 3).
+            let mut chest = war.clone();
+            if let Decision::Choice { choice } = &mut chest {
+                choice.anchor = wire(1);
+                choice.kind = ChoiceKind::Chest {
+                    gold: h3_protocol::wire::game::Amount {
+                        resource: 6,
+                        amount: 1_000,
+                    },
+                    experience: 500,
+                };
+            }
+            assert_eq!(
+                asked_on(&chest, pos(1), &tile_of, &|_| None),
+                Some((
+                    NO_OBJECT,
+                    Ask::Chest {
+                        gold: 1_000,
+                        experience: 500
+                    }
+                ))
+            );
         }
 
         #[test]

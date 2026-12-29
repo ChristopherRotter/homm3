@@ -855,6 +855,7 @@ pub(crate) fn world(rows: &[&str], levels: u8, heroes: Vec<HeroSetup>) -> Advent
             if let Some((blocked, visitable, object_type)) = object {
                 objects.push(ObjectSetup {
                     scenery: Default::default(),
+                    class: 0,
                     anchor: pos,
                     blocked: TileMask::from_bits(blocked),
                     visitable: TileMask::from_bits(visitable),
@@ -953,6 +954,7 @@ pub(crate) fn coasted(rows: &[&str], heroes: Vec<HeroSetup>) -> AdventureSetup {
 pub(crate) fn lying(ty: ObjectTypeId, pos: Pos, drawn: u64) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: pos,
         blocked: TileMask::default(),
         visitable: TileMask::default(),

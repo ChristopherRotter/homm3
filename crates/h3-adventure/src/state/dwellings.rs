@@ -29,7 +29,7 @@ use crate::command::{
     HireSource, HireTarget, Offer, OfferKind, Sink, Viewers,
 };
 use crate::ruleset::{AdventureRuleset, Effect, MAX_DWELLING_CREATURES, ObjectKind, ObjectTypeId};
-use crate::setup::{Holds, ObjectSetup, Pos, TileMask};
+use crate::setup::{DWELLING_CLASS, DWELLINGS_CLASS, Holds, ObjectSetup, Pos, TileMask};
 
 /// The most creatures a dwelling has, and so the most stacks its guards hold (ADV-DWL-001: one to
 /// four creatures, the guards a stack of each of level 5 or more, in slots 0 up): the part's own
@@ -223,6 +223,8 @@ struct Outcome {
     /// How far right the random dwelling's anchor moves ([`crate::ObjectKind::Dwelling`]'s
     /// `shift`).
     shift: u8,
+    /// The original's class of it (0x502B60: a Stone Golem's dwelling 20, any other's 17).
+    class: u16,
 }
 
 impl Outcome {
@@ -256,13 +258,21 @@ fn outcome(part: &AdventureRuleset, faction: FactionId, level: u32) -> Option<Ou
     part.random_dwelling(faction)
         .and_then(|row| row.get(at))
         .and_then(|&object_type| {
-            part.object_type(object_type)
-                .and_then(|ty| ty.kind.dwelling_footprint())
+            let ty = part.object_type(object_type);
+            let several = ty.is_some_and(|ty| {
+                matches!(&ty.kind, ObjectKind::Dwelling { creatures, .. } if creatures.len() > 1)
+            });
+            ty.and_then(|ty| ty.kind.dwelling_footprint())
                 .map(|(blocked, visitable, shift)| Outcome {
                     object_type,
                     blocked,
                     visitable,
                     shift,
+                    class: if several {
+                        DWELLINGS_CLASS
+                    } else {
+                        DWELLING_CLASS
+                    },
                 })
         })
 }
@@ -302,8 +312,8 @@ const fn random(holds: &Holds) -> bool {
 /// faction uniform among its set, then a level uniform in its range, and becomes the faction's
 /// table's dwelling type of that level, as a random resource becomes its drawn pile type
 /// (ADV-PIK-002): that type, the type's footprint as its masks, its anchor moved right by the
-/// type's shift, holding nothing and drawn on no further tile, as a placed dwelling; its owner and
-/// scenery stay the setup's. Since E09 T11 a random dwelling tied to a town
+/// type's shift, holding nothing and drawn on no further tile, as a placed dwelling, and of its class; its owner
+/// and scenery stay the setup's. Since E09 T11 a random dwelling tied to a town
 /// ([`Holds::LinkedDwelling`]) takes its town's faction from `town_factions` (by `TownId`, the
 /// setup's; the original's `random_dwellings_resolve` 0x502B60), drawing none, then its level as
 /// one with a set; the static map checked that the faction has a table. Nothing remembers it was
@@ -333,6 +343,7 @@ pub(super) fn resolve<'a>(
         object_type: Some(outcome.object_type),
         drawn: TileMask::default(),
         holds: Holds::Nothing,
+        class: outcome.class,
         ..object.clone()
     }))
 }

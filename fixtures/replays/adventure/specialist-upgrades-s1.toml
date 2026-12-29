@@ -14,8 +14,8 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xe839fd84d97725e6",
-    "0xd86b69da5bb04eda",
+    "0x203e44636bb1c36c",
+    "0xcea8b82012875f43",
 ]
 
 [replay]
@@ -46,17 +46,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 51
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e12-specialist-36.h3m"
 hash = "0x686e713e63b04155"
-import_version = 43
+import_version = 44
 
 [result]
 day = 2
-final_hash = "0x81f8472b8ee63ee4"
+final_hash = "0x50ab23fee7621062"
 
 [[players]]
 colour = 0

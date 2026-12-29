@@ -480,6 +480,7 @@ fn obelisks_row_counts_the_team_s_marks() {
         monster: None,
         guards: None,
         scenery: Scenery::Other,
+        class: 0,
         holds: Holds::Nothing,
         owner: None,
     });
