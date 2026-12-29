@@ -305,6 +305,9 @@ pub struct Hosted {
     /// T9, design-m6 §6.57: a hire's purchase), each at its millisecond
     /// ([`crate::timeline::Loop::enlist`]).
     pub enlisted: Vec<(u32, crate::finds::Gain)>,
+    /// The adventure options, the puzzle map, the scenario information and the digs (E24 L8,
+    /// design-last §9.80): what of them the host takes, what it closed and answered.
+    pub screens: timeline::screens::ScreensHost,
     /// The heroes (by their types) whose status the answer to a turn's start's question changed
     /// (E24 M6, design-m6 §6.70), each at its millisecond ([`crate::timeline::Loop::equipped`]).
     pub equipped: Vec<(u32, (u8, HeroShown))>,

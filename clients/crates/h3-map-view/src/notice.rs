@@ -20,9 +20,9 @@
 //!   picture, the town clicked on the map, a hero's entry into a town; since E24 M7 T3a the
 //!   first two hosted in play where the host takes it, a building's window its own notice over
 //!   the town screen, [`Notice::TownWindow`]), the spell book (cast a spell), the kingdom
-//!   overview, the quest log and the adventure options: its OK closes it. Since E24 M6 T6g
-//!   (design-m6 §6.46, `MCL-STUB-121`) the puzzle map the view of the world's button opens
-//!   ([`Notice::Puzzle`]), shown over that window.
+//!   overview, the quest log and the adventure options: its OK closes it. Since E24 L8
+//!   (design-last §9.80, §9.83) play hosts the adventure options, whose notice is a fallback, and
+//!   the scenario information's ([`Notice::Scenario`]) shows where the host has none of its own.
 
 use h3_protocol::wire::game::{
     AltarAnswer, Answer, ArenaChoice, ChestChoice, ChoiceKind, Consent, Decision, HillFortAnswer,
@@ -80,9 +80,9 @@ pub enum Notice {
     /// of its buildings M7 T4 to T6's), shown over the town screen (`crate::town::sequence`'s
     /// `Screen::tell`).
     TownWindow,
-    /// The puzzle map the view of the world's button opens (E24 M6 T6g, design-m6 §6.46;
-    /// `MCL-STUB-121`): shown over that window, the only screen it is asked from.
-    Puzzle,
+    /// The scenario information (the adventure options' button's, the key I; E24 L8, design-last
+    /// §9.83) where the host has none.
+    Scenario,
     /// A market whose every screen play draws (GAM-DEC-011; E24 M6 T6d1, design-m6 §6.37: a
     /// Trading Post's; since T6d2, §6.38, a Freelancer's Guild's; since T6d3a, §6.39, a Black
     /// Market's; since T6d3b, §6.40, a town's, M7's to host over the town screen;
@@ -144,7 +144,7 @@ pub const KEYS: [&str; 19] = [
     "map.stub.garrison",
     "map.stub.visit",
     "map.stub.town-window",
-    "map.stub.puzzle",
+    "map.stub.scenario",
     "map.stub.trade",
 ];
 
@@ -168,7 +168,7 @@ impl Notice {
         Self::Garrison,
         Self::Visit,
         Self::TownWindow,
-        Self::Puzzle,
+        Self::Scenario,
         Self::Trade,
     ];
 
@@ -181,7 +181,7 @@ impl Notice {
         Self::Kingdom,
         Self::Quests,
         Self::Adventure,
-        Self::Puzzle,
+        Self::Scenario,
     ];
 
     /// Its key in the string catalogue.

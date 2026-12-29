@@ -366,6 +366,11 @@ pub trait Dialog {
         None
     }
 
+    /// The puzzle map over it opened (true) or closed since it was last asked (E24 L8: the view of
+    /// the world's), taken: the map's loop plays its sounds. None by default.
+    fn puzzled(&mut self) -> Option<bool> {
+        None
+    }
     /// The music track it asks for since it was last asked (E24 M7 T3a: the town screen's
     /// faction's at each load), played as the map's `play_music` (`Cue::Music`). None by default.
     fn music(&mut self) -> Option<String> {
@@ -508,6 +513,8 @@ pub(crate) struct Run {
     pub frames: usize,
     pub told: Vec<String>,
     pub enlisted: Vec<(u32, Gain)>,
+    /// The puzzle maps the dialog showed over itself ([`Dialog::puzzled`]), likewise.
+    pub puzzled: Vec<(u32, bool)>,
 }
 
 /// What a pass's inputs did besides the dialog's own: the window closed, the arrow to draw
@@ -787,6 +794,7 @@ pub(crate) fn host(
         frames: 0,
         told: Vec::new(),
         enlisted: Vec::new(),
+        puzzled: Vec::new(),
     };
     let dialog = &mut Over::new(dialog);
     // The mouse's point the dialog's first input (E27 M5 T7, A3, B4).
@@ -867,6 +875,11 @@ pub(crate) fn host(
             let at = clock.ms(win.ticks_ns());
             replay.enlist(at, gain);
             run.enlisted.push((at, gain));
+        }
+        if let Some(open) = dialog.puzzled() {
+            let at = clock.ms(win.ticks_ns());
+            replay.puzzle_over_world(at, open);
+            run.puzzled.push((at, open));
         }
         dialog.tell(painter, host_ms, change.drawn.waiting)?;
         attend(dialog, host_ms);

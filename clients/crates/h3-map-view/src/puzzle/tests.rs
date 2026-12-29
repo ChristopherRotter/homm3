@@ -1,0 +1,368 @@
+//! The puzzle map (E24 L8, design-last §9.82): the layout's rules, what the uncovered pieces lay
+//! open on a small map, the pieces' order and pictures, the window's two pictures and their
+//! dissolve, its OK.
+
+use super::*;
+use alloc::string::ToString;
+use alloc::vec;
+
+use h3_assets::build;
+use h3_assets::fnt::{Font, Glyph};
+use h3_assets::palette::{Palette, Rgb};
+use h3_protocol::wire::WireU64;
+use h3_protocol::wire::game::{
+    PuzzleEdge, PuzzleObject, PuzzlePictures, TemplatePicture, TilePicture,
+};
+
+use crate::batch::tests::{def, raw_frame};
+use crate::compose::FORMAT;
+use crate::objects::Shape;
+use crate::scene::Pass;
+use crate::tables;
+
+fn tables() -> Tables {
+    let text = include_str!("../../../../map/assets/base.toml");
+    tables::load(&[tables::parse(text).unwrap()], "base").unwrap()
+}
+
+fn layout() -> AdventureLayout {
+    AdventureLayout::parse(include_str!("../../../../map/layouts/adventure.toml")).unwrap()
+}
+
+/// Two pieces over the view's first six tiles of its first two rows: piece 1 the first in order.
+fn record() -> h3_towns::Puzzle {
+    let piece = |x| h3_towns::PuzzlePiece {
+        x,
+        y: 0,
+        width: 96,
+        height: 64,
+    };
+    h3_towns::Puzzle {
+        order: vec![1, 0],
+        pieces: vec![piece(0), piece(96)],
+        covers: Vec::new(),
+        touches: Vec::new(),
+    }
+}
+
+fn template(def: &str, class: u32) -> TemplatePicture {
+    TemplatePicture {
+        def: def.to_string(),
+        passable: [0xff, 0xff, 0xff, 0xff, 0xff, 0x7f],
+        visitable: [0; 6],
+        class,
+        subclass: 0,
+        priority: 0,
+    }
+}
+
+/// A view of 6 × 2 with piece 0 uncovered (`pieces` its bits): grass on its first tile, snow on the
+/// second, the third off the map, a tree on the first and one anchored past the view.
+fn puzzle(pieces: u64) -> Puzzle {
+    Puzzle {
+        obelisks: 2,
+        visited: 1,
+        faction: 0,
+        pieces: WireU64(pieces),
+        columns: 6,
+        tiles: vec![0; 12],
+        pictures: PuzzlePictures {
+            palette: vec![
+                TilePicture([2, 0, 0, 0, 0, 0, 0]),
+                TilePicture([3, 0, 0, 0, 0, 0, 0]),
+            ],
+            tiles: vec![1, 2],
+            edges: vec![PuzzleEdge(2, 24)],
+            templates: vec![template("tree.def", 199)],
+            objects: vec![PuzzleObject(0, 0, 0), PuzzleObject(8, 0, 0)],
+        },
+    }
+}
+
+fn shapes(told: &ToldArt) -> Shapes {
+    let mut shapes = Shapes::default();
+    for t in &told.art.templates {
+        let shape = Shape {
+            width: 1,
+            height: 1,
+            colour: [0xff; 6],
+            shadow: [0xff; 6],
+            frames: 1,
+        };
+        shapes.insert(&t.def, shape);
+    }
+    shapes
+}
+
+fn facts(puzzle: &Puzzle) -> Result<Facts, String> {
+    let told = art(puzzle).unwrap().map(|told| {
+        let shapes = shapes(&told);
+        (told, shapes)
+    });
+    let known = (&tables(), &layout());
+    Facts::new(puzzle, ("base:castle", &record()), told, known, Bugs::Fixed)
+}
+
+fn window() -> Open {
+    let texts = Catalogue::default();
+    Open::new(&layout().puzzle, &texts, 2, Bugs::Fixed)
+}
+
+fn picture(facts: &Facts) -> Picture {
+    let known = (&tables(), &layout());
+    Picture::new(facts, &window(), known, (2, Moment::default()), Bugs::Fixed).unwrap()
+}
+
+/// The pieces' numbers a scene draws, in order.
+fn drawn(scene: &Scene) -> Vec<String> {
+    let mut names = Vec::new();
+    for draw in &scene.draws {
+        if let Draw::Dialog(ui::Draw::Picture { picture, .. }) = draw
+            && picture.starts_with("puzcas")
+        {
+            names.push(picture.clone());
+        }
+    }
+    names
+}
+
+#[test]
+fn the_layout_s_rules() {
+    let good = layout().puzzle;
+    assert_eq!(good.check(), Ok(()));
+    let bad = |change: fn(&mut PuzzleLayout)| {
+        let mut layout = good.clone();
+        change(&mut layout);
+        layout.check().unwrap_err()
+    };
+    assert!(bad(|l| l.step_ms = 0).contains("a step") || bad(|l| l.step_ms = 0).contains("step"));
+    assert!(bad(|l| l.area[2] = l.area[0]).contains("area"));
+    assert!(bad(|l| l.area[3] = l.area[1]).contains("area"));
+    assert_eq!(
+        good.picture("ab:conflux", 7).as_deref(),
+        Some("puzele07.pcx")
+    );
+    assert_eq!(good.picture("hota:cove", 7), None);
+    assert_eq!(good.pieces.len(), 9);
+}
+
+#[test]
+fn what_the_pieces_lay_open_is_a_small_map() {
+    // The view's six columns by two rows, and the object past them: nine tiles a side.
+    let told = art(&puzzle(1)).unwrap().unwrap();
+    assert_eq!((told.art.size, told.art.levels), (9, 1));
+    let facts = facts(&puzzle(1)).unwrap();
+    let ground = facts.ground.as_ref().unwrap();
+    assert!(ground.shows(0, 0) && ground.shows(1, 0));
+    assert!(!ground.shows(2, 0) && !ground.shows(0, 1));
+    assert!(!ground.shows(-1, 0) && !ground.shows(0, 9));
+    assert_eq!((ground.edge(2, 0), ground.edge(0, 0)), (Some(24), None));
+    // Without a map, or without its pictures: the pieces alone.
+    let mut none = puzzle(1);
+    none.tiles.clear();
+    assert!(art(&none).unwrap().is_none());
+    let mut none = puzzle(1);
+    none.pictures = PuzzlePictures::default();
+    assert!(art(&none).unwrap().is_none());
+    assert!(!self::facts(&none).unwrap().opens());
+    // Edges alone are drawn.
+    let mut edge = puzzle(1);
+    edge.pictures.tiles.clear();
+    edge.pictures.objects.clear();
+    assert!(self::facts(&edge).unwrap().opens());
+    // What does not draw is told.
+    let mut bad = puzzle(1);
+    bad.pictures.tiles = vec![9];
+    assert!(art(&bad).is_err());
+}
+
+#[test]
+fn a_faction_or_a_terrain_it_does_not_know_is_told() {
+    let known = (&tables(), &layout());
+    let none = Facts::new(&puzzle(1), ("x:y", &record()), None, known, Bugs::Fixed);
+    assert!(none.unwrap_err().contains("x:y"));
+    let mut strange = puzzle(1);
+    strange.pictures.palette[0] = TilePicture([77, 0, 0, 0, 0, 0, 0]);
+    let facts = facts(&strange);
+    let drawn = facts.map(|f| {
+        let moment = (2, Moment::default());
+        Picture::new(&f, &window(), known, moment, Bugs::Fixed).map(|_| ())
+    });
+    assert!(!matches!(drawn, Ok(Ok(()))));
+}
+
+#[test]
+fn the_pieces_are_drawn_in_their_ranks_order_the_uncovered_ones_gone() {
+    let facts = facts(&puzzle(1)).unwrap();
+    let places: Vec<_> = facts.pieces.iter().map(|p| (p.at, p.uncovered)).collect();
+    assert_eq!(places, [([104, 8], false), ([8, 8], true)]);
+    let shown = picture(&facts);
+    assert_eq!(drawn(&shown.covered), ["puzcas01.pcx", "puzcas00.pcx"]);
+    let [view, over] = shown.opened.as_ref().unwrap();
+    assert_eq!(drawn(over), ["puzcas01.pcx"]);
+    let count = |pass: Pass| {
+        let of = |d: &&Draw| matches!(d, Draw::Piece { pass: p, .. } if *p == pass);
+        view.draws.iter().filter(of).count()
+    };
+    assert_eq!((count(Pass::Edge), count(Pass::Path)), (1, 0));
+    assert_eq!(count(Pass::Terrain), 2);
+    // The original's mark, a recording's alone.
+    let marked = Facts {
+        mark: Some([1, 0]),
+        ..facts.clone()
+    };
+    let marked = picture(&marked);
+    let [view, _] = marked.opened.as_ref().unwrap();
+    assert!(view.draws.iter().any(|d| matches!(
+        d,
+        Draw::Piece {
+            pass: Pass::Path,
+            ..
+        }
+    )));
+    let names = shown.names();
+    for name in [
+        "PUZZLE.PCX",
+        "PUZCAS00.PCX",
+        "PUZCAS01.PCX",
+        "TREE.DEF",
+        "EDG.DEF",
+    ] {
+        assert!(names.contains(name), "{name}");
+    }
+    // None uncovered: nothing opens.
+    let closed = self::facts(&puzzle(0)).unwrap();
+    assert!(!closed.opens() && picture(&closed).opened.is_none());
+}
+
+/// Every picture `names` names, one colour each: a piece's 13, the rest 20.
+fn batch(names: &BTreeSet<String>) -> Batch {
+    let mut palette = Palette([Rgb::default(); 256]);
+    for (i, c) in palette.0.iter_mut().enumerate() {
+        let v = u8::try_from(i & 31).unwrap() << 3;
+        (c.r, c.g, c.b) = (v, v / 2, 0);
+    }
+    let mut batch = Batch::default();
+    for name in names {
+        if name.ends_with(".DEF") {
+            let frames = vec![raw_frame(32, 32, &[20; 1024]); 171];
+            batch.add(name, &def(&palette, &frames)).unwrap();
+        } else if name.ends_with(".PCX") {
+            let (w, h, colour) = match name.as_str() {
+                "PUZZLE.PCX" => (800, 600, 9),
+                n if n.starts_with("PUZCAS") => (96, 64, 13),
+                _ => (8, 8, 20),
+            };
+            let pixels = vec![colour; usize::try_from(w * h).unwrap()];
+            batch
+                .add(name, &build::pcx_indexed(w, h, &pixels, &palette))
+                .unwrap();
+        } else if name.ends_with(".FNT") {
+            let glyph = Glyph {
+                left: 0,
+                width: 8,
+                right: 0,
+                pixels: vec![0; 8 * 16],
+            };
+            let font = Font {
+                height: 16,
+                y_offset: 0,
+                glyphs: vec![glyph; 256],
+            };
+            batch.add(name, &build::fnt(&font)).unwrap();
+        } else {
+            batch
+                .add(name, &build::pal(&palette, &[0; 256], 0, &[]))
+                .unwrap();
+        }
+    }
+    batch
+}
+
+#[test]
+fn the_uncovered_pieces_dissolve_off_the_grey_map() {
+    let layout = layout();
+    let look = &layout.puzzle;
+    let mut under = Screen::new(800, 600, FORMAT).unwrap();
+    under.fill(5);
+    let shown = picture(&facts(&puzzle(1)).unwrap());
+    let batch = batch(&shown.names());
+    let canvas = Canvas::new(&under, &shown, &batch, look).unwrap();
+    assert!(canvas.dissolves());
+    let (first, last) = (canvas.screen(0), canvas.screen(STEPS));
+    // The adventure screen's resource bar stays, the pieces over the dialog at first.
+    assert_eq!(first.pixel(10, 580), Some(5));
+    let (gone, still) = ((8 + 40, 8 + 5), (104 + 40, 8 + 5));
+    let at = |s: &Screen, (x, y)| s.pixel(x, y);
+    assert_eq!(at(&first, gone), at(&first, still));
+    assert_ne!(at(&first, gone), first.pixel(300, 300));
+    // The uncovered one gone at the end, the map grey under it: its channels alike.
+    assert_eq!(at(&last, still), at(&first, still));
+    let map = at(&last, gone).unwrap();
+    assert_ne!(Some(map), at(&first, gone));
+    let grey = last.format().unpack(map);
+    assert!(
+        grey.r.abs_diff(grey.b) <= 8 && grey.r.abs_diff(grey.g) <= 8,
+        "{grey:?}"
+    );
+    // Between, neither; past the last step the last.
+    let mid = canvas.screen(4);
+    assert!(at(&mid, gone) != Some(map) && at(&mid, gone) != at(&first, gone));
+    assert_eq!(canvas.screen(200).pixels(), last.pixels());
+    // Nothing uncovered: one picture at every step.
+    let closed = picture(&facts(&puzzle(0)).unwrap());
+    let canvas = Canvas::new(&under, &closed, &batch, look).unwrap();
+    assert!(!canvas.dissolves());
+    assert_eq!(canvas.screen(0).pixels(), canvas.screen(3).pixels());
+    // An asset missing, of either picture or over the map.
+    let without = |name: &str| {
+        let mut names = shown.names();
+        names.remove(name);
+        Canvas::new(&under, &shown, &self::batch(&names), look).is_err()
+    };
+    assert!(without("PUZZLE.PCX") && without("TREE.DEF"));
+    let mut lone = shown.clone();
+    if let Some([_, over]) = &mut lone.opened {
+        over.draws.push(Draw::Dialog(ui::Draw::Picture {
+            picture: "NONE.PCX".to_string(),
+            x: 0,
+            y: 0,
+            player: None,
+            size: None,
+        }));
+    }
+    assert!(Canvas::new(&under, &lone, &batch, look).is_err());
+}
+
+#[test]
+fn ok_closes_it() {
+    let ok = [680, 545];
+    let mut w = window();
+    assert_eq!(w.moved(ok), Answer::Nothing);
+    assert_eq!(w.press([300, 300]), Answer::Nothing);
+    assert_eq!(w.press(ok), Answer::Changed);
+    assert_eq!(w.sounds(), ["button.wav"]);
+    assert_eq!(w.moved([0, 0]), Answer::Changed);
+    assert_eq!(w.release(), Answer::Nothing);
+    assert_eq!(w.press(ok), Answer::Changed);
+    assert_eq!(w.release(), Answer::Closed);
+    // The right button's release as the left's; the keys.
+    let mut w = window();
+    assert_eq!(w.right_release(), Answer::Nothing);
+    assert_eq!(w.press(ok), Answer::Changed);
+    assert_eq!(w.right_release(), Answer::Closed);
+    for code in [RETURN, ESCAPE] {
+        let mut w = window();
+        assert_eq!(w.key(code, "K"), Answer::Changed);
+        assert_eq!(w.key_up("K"), Answer::Closed);
+    }
+    assert_eq!(window().key(0x19, "P"), Answer::Nothing);
+    // Its items in the viewer's colours, OK's alone over the picture.
+    let players = &layout().player_palette;
+    let w = window();
+    assert!(w.draws(players).iter().any(|d| matches!(
+        d,
+        ui::Draw::Picture { picture, player: Some(p), .. } if picture == "puzzle.pcx" && p.player == 2
+    )));
+    assert_eq!(w.button(players).len(), 1);
+}

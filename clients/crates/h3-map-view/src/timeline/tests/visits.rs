@@ -67,6 +67,7 @@ pub(super) fn told(walk: usize, text: &str, gain: Gain) -> Found {
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     }
 }
 

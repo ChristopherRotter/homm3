@@ -39,6 +39,7 @@ use crate::status;
 use crate::tables::{ShroudPiece, Tables};
 
 pub(crate) mod cells;
+pub(crate) mod puzzled;
 
 /// The highest layer a cell can have (a template is at most 6 rows high, design §2.1).
 pub const MAX_LAYER: u8 = 6;

@@ -19,9 +19,9 @@ use h3_formats::lod::LodArchive;
 use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
-    altar, army, asks, book, casts, clock, creature, ending, finds, garrison, hero, hill_fort,
-    hover, levels, market, meeting, notice, panels, popup, recruit, scholar, shipyard, split,
-    status, tavern, town, turn, university, world,
+    adventure_options, altar, army, asks, book, casts, clock, creature, ending, finds, garrison,
+    hero, hill_fort, hover, levels, market, meeting, notice, panels, popup, puzzle, recruit,
+    scholar, shipyard, split, status, tavern, town, turn, university, world,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -235,6 +235,13 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(altar::KEYS)
         .chain(popup::KEYS)
         .chain(world::TEXTS.map(|(_, key)| key))
+        .chain(
+            adventure_options::TEXTS
+                .into_iter()
+                .flat_map(|(_, hint, help)| [hint, help]),
+        )
+        .chain(adventure_options::DIG)
+        .chain([puzzle::TITLE])
     {
         let key = all
             .keys
@@ -472,6 +479,13 @@ mod tests {
                 .chain(altar::KEYS)
                 .chain(popup::KEYS)
                 .chain(world::TEXTS.map(|(_, key)| key))
+                .chain(
+                    adventure_options::TEXTS
+                        .into_iter()
+                        .flat_map(|(_, hint, help)| [hint, help]),
+                )
+                .chain(adventure_options::DIG)
+                .chain([puzzle::TITLE])
                 .collect();
             // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids; T3b2b1
             // their descriptions.

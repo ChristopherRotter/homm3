@@ -305,6 +305,13 @@ pub enum Told {
     /// Thieves' Guild its events tell ([`thieves`]): ADVEVENT 142's box, then the guild's window
     /// over the map where the host takes it.
     Thieves(ThievesGuild),
+    /// An Obelisk's visit (E24 L8, design-last §9.82; `visit_object` 0x4A9872): the `first` of the
+    /// player's shows ADVEVENT 96's box, then its puzzle map where the host takes it, a later one
+    /// ADVEVENT 97's alone.
+    Obelisk {
+        /// Whether it is the player's first there.
+        first: bool,
+    },
     /// An event's firing without guards (E24 M8 T9, `MCL-STUB-14` narrowed; `event_fire`
     /// 0x4A0ED0, `grant_rewards` 0x49FA90): the map's text as the record told it (`EventFired`)
     /// in the first of the boxes of what it gave ([`crate::finds::rewards`]).
@@ -348,9 +355,20 @@ pub enum Answered {
 pub fn told(visit: &Visit, class: [u32; 2], hero: &str) -> Option<Told> {
     guards_asked(visit, class)
         .or_else(|| thieves(&visit.events).map(Told::Thieves))
+        .or_else(|| obelisk(&visit.events))
         .or_else(|| shown(visit, class, hero))
         .or_else(|| visit.flag.map(|flag| Told::Flagged { flag }))
         .or_else(|| (class[0] != EVENT && removes(&visit.events)).then_some(Told::Taken))
+}
+
+/// An Obelisk's visit by its `events` (E24 L8); none without one.
+fn obelisk(events: &[GameEvent]) -> Option<Told> {
+    events.iter().find_map(|e| match e {
+        GameEvent::Adventure {
+            event: AdventureEvent::ObeliskVisited { first, .. },
+        } => Some(Told::Obelisk { first: *first }),
+        _ => None,
+    })
 }
 
 /// The Thieves' Guild a Den of Thieves' visit's `events` tell (E24 M7 T6b4, design-m7 §7.44):
@@ -1620,6 +1638,7 @@ impl Kept {
             | Told::Levels { .. }
             | Told::Scholar(_)
             | Told::Notice(_)
+            | Told::Obelisk { .. }
             | Told::Thieves(_) => none,
         }
     }
@@ -1743,6 +1762,7 @@ fn laid(
         | Told::Notice(_)
         | Told::Scholar(_)
         | Told::Event { .. }
+        | Told::Obelisk { .. }
         | Told::Thieves(_) => false,
         Told::Find { taken, .. } => *taken,
         Told::Ask {

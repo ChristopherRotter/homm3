@@ -3759,6 +3759,7 @@ impl<'a> Painter<'a> {
                                 levels: Vec::new(),
                                 town: None,
                                 thieves: None,
+                                puzzle: false,
                             });
                             continue;
                         }
@@ -3828,6 +3829,7 @@ impl<'a> Painter<'a> {
                         levels: Vec::new(),
                         town: None,
                         thieves: None,
+                        puzzle: false,
                     });
                 }
             }
@@ -3935,6 +3937,7 @@ impl<'a> Painter<'a> {
                     .collect::<Result<Vec<_>, String>>()?,
                 town: None,
                 thieves: None,
+                puzzle: false,
             };
             match told {
                 // A savage monster fought at once (E24 M4 T5b2, design §5.21): visited from
@@ -4236,6 +4239,16 @@ impl<'a> Painter<'a> {
                     found.first = vec![(self.told(&said)?, Gain::default())];
                     found.thieves = Some(Arc::new(guild));
                 }
+                // An Obelisk (E24 L8, design-last §9.82; 0x4A9872): its box, and after the
+                // player's first visit's its puzzle map where the host takes it (`Found::puzzle`).
+                Visited::Obelisk { first } => {
+                    let said = Told {
+                        text: texts.text(finds::OBELISK[usize::from(!first)], &Args::new()),
+                        pictures: Vec::new(),
+                    };
+                    found.first = vec![(self.told(&said)?, Gain::default())];
+                    found.puzzle = first;
+                }
                 // An event's boxes (E24 M8 T9, `MCL-STUB-14` narrowed): a map file's, by what the
                 // record told it gave.
                 Visited::Event {
@@ -4473,6 +4486,7 @@ impl<'a> Painter<'a> {
             levels: Vec::new(),
             town: None,
             thieves: None,
+            puzzle: false,
         }))
     }
 
@@ -4628,6 +4642,7 @@ impl<'a> Painter<'a> {
                 levels: Vec::new(),
                 town: None,
                 thieves: None,
+                puzzle: false,
             });
         }
         Ok(Found {
@@ -4649,6 +4664,7 @@ impl<'a> Painter<'a> {
             levels: Vec::new(),
             town: None,
             thieves: None,
+            puzzle: false,
         })
     }
 

@@ -261,6 +261,14 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       the book's places the same, the differing pixels the entry's `differing` (`ok`, `CHANGED`,
       `new`); `--record` writes ours' digests (drawn.txt); `--drawn` compares ours alone with
       them, without Wine (`drawn` runs it too). <dir> defaults to clients/out/book.
+  h3map.py screens [--only <id>] [--out <dir>] [--record] [--drawn] [--capture] [--reuse]
+      the Adventure Options window and the puzzle map (E24 L8; `h3screens.py`;
+      clients/map/screens/set.toml; the runbook's "The adventure options and the puzzle map"): each
+      recording's situation staged as a still, the window opened over it at the frozen clock by its
+      key, a puzzle's Obelisks marked before, its inputs given, the whole screen compared with ours
+      (`h3-map-view options` or `puzzle`, from the original's live part). --record writes ours'
+      digests and the live parts; --drawn draws ours alone, --capture the original alone, --reuse
+      compares with what was captured last. <dir> defaults to clients/out/screens.
   h3map.py world [--only <id>] [--out <dir>] [--record] [--drawn] [--capture] [--reuse]
       the view of the world (E24 M6 T6g; `h3world.py`; clients/map/world/set.toml; the runbook's
       "The view of the world"): each recording's situation staged as a still, the window opened at
@@ -2806,6 +2814,12 @@ def run_drawn(rest):
         bk_failed, bk_broken = drawn_book(base / "book", record)
         failed += bk_failed
         broken += bk_broken
+        # The adventure options' and the puzzle map's (E24 L8).
+        import h3screens
+
+        sc_failed, sc_broken = h3screens.drawn(base / "screens", record)
+        failed += sc_failed
+        broken += sc_broken
         # The view of the world's (E24 M6 T6g).
         import h3world
 
@@ -8851,6 +8865,10 @@ def main(args):
         return run_meeting(args[1:])
     if args[:1] == ["book"]:
         return run_book(args[1:])
+    if args[:1] == ["screens"]:
+        import h3screens  # E24 L8: a module of its own, which reads this one
+
+        return h3screens.run_screens(args[1:])
     if args[:1] == ["world"]:
         import h3world  # E24 M6 T6g: a module of its own, which reads this one
 

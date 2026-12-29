@@ -353,7 +353,7 @@ fn world<'s>(
         layout: drawn.layout,
         archives: drawn.archives,
         tables,
-        puzzle: None,
+        factions: &[],
         bugs: Bugs::Fixed,
     };
     let format = h3_map_view::compose::FORMAT;

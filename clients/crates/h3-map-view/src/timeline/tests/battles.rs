@@ -90,6 +90,7 @@ pub(super) fn battled(id: &str) -> Found {
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     };
     match id {
         "battle-won" => Found {
@@ -449,6 +450,7 @@ fn defended(id: &str) -> Found {
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     }
 }
 

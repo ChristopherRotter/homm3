@@ -64,6 +64,11 @@ fn numbers<const N: usize>(value: &str, what: &str) -> Result<[i32; N], String> 
 }
 
 impl Options {
+    /// The map file it draws (E24 L8: `crate::screens`' game begins on it).
+    pub(crate) fn map_file(&self) -> &Path {
+        &self.map_file
+    }
+
     /// Parses `<map.h3m> --view <x>,<y>[,<z>] [--at <ms>] [--cycles <k>] [--live <live.toml>]
     /// [--record <record.jsonl> [--packs <dir>] [--check]] [--viewer <0-7>]
     /// [--hidden <x0>,<y0>,<x1>,<y1>]... [--bugs fixed|original] [--install <dir>] [--map <dir>]
