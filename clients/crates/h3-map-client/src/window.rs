@@ -1087,15 +1087,14 @@ pub(crate) struct Traded {
     pub held: Option<TradeHeld>,
 }
 
-/// A computer's attack on a human of a hot seat ([`Session::attacked`]; E24 L2): whose it is, the
-/// original's word for it, and whether the viewer's own.
+/// A computer's attack on a human of a hot seat ([`Session::attacked`]; E24 L2): whose it is and the
+/// original's word for it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Attack {
     pub colour: u8,
     /// The human's name as the hot seat was set up; none, its colour's.
     pub name: Option<String>,
     pub kind: h3_map_view::turn::Attacked,
-    pub own: bool,
 }
 
 /// What a view's End Turn did ([`Session::end_turn`]; E24 M5 T3b).
@@ -1627,12 +1626,13 @@ fn told_since(added: &[NextTurn], g: u32) -> Option<String> {
 
 /// The computers' attacks laid on `turns`, a game's of this machine (E24 L2, design §5.34): each
 /// shown one of a hot seat's with its cover's box ([`Session::attacked`]), framed in the highest
-/// human's colours; none sends the view elsewhere than its attacker's walk left it, but one on the
-/// viewer whose attacker walked no step in sight ([`Defend::at`], as a server's).
+/// human's colours; none sends the view to what it attacks ([`Defend::at`] none: a network game's
+/// alone, `network_battle` 0x4ACF06 and 0x4ACF1E; `adventure_battle` 0x4AD470 selects nothing, the
+/// view on the attacker as `ai_hero_turn` 0x52634C left it; R-l2-7).
 ///
 /// # Errors
 /// A box that does not lay out.
-fn attacks_told(
+pub(crate) fn attacks_told(
     painter: &mut Painter<'_>,
     turns: &mut [NextTurn],
     s: &dyn Session,
@@ -1641,16 +1641,13 @@ fn attacks_told(
         .seated()
         .and_then(|s| s.names.iter().map(|(c, _)| *c).max());
     for walk in turns.iter_mut().flat_map(|n| &mut n.walks) {
-        let bare = walk.bare();
         for defend in &mut walk.defends {
+            defend.at = None;
             let attack = s.attacked(defend.battle);
             if let (Some(attack), Some(framed), None) = (&attack, framed, &defend.hidden) {
                 let name = attack.name.as_deref();
                 let told = painter.attack_box((attack.colour, name), attack.kind, framed)?;
                 defend.told = Some(told);
-            }
-            if !bare || attack.is_some_and(|a| !a.own) {
-                defend.at = None;
             }
         }
     }

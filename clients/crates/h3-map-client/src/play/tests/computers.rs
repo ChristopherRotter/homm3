@@ -166,13 +166,8 @@ fn a_hot_seat_s_view_shows_the_computers_after_it_and_is_left_at_the_next_human_
         let began = began(&blues);
         let attack = blues.attacked(began).unwrap();
         assert_eq!(
-            (
-                attack.colour,
-                attack.name.as_deref(),
-                attack.kind,
-                attack.own
-            ),
-            (0, Some("Ann"), Attacked::Hero, false)
+            (attack.colour, attack.name.as_deref(), attack.kind),
+            (0, Some("Ann"), Attacked::Hero)
         );
         assert!(blues.opening(began).is_some());
         let mut seat = blues.battle(300, began).unwrap();
@@ -299,5 +294,52 @@ fn a_hidden_attack_on_another_human_is_laid_out_from_that_human_s_record() {
         assert!(fought.record.first_snapshot().is_some());
         assert!(fought.at.ended.is_some());
         blues.returned(400).unwrap();
+    });
+}
+
+#[test]
+fn an_attack_from_beside_sends_no_view_to_what_it_attacks_on_this_machine() {
+    // E24 L2 (the review's R-l2-7): Blue's Angels stand beside Red's hero and attack with no step in
+    // sight. The record's walk of no hero has the view go to the attacked hero, which a network game's
+    // machine selects (`network_battle` 0x4ACF06); a game of this machine selects nothing.
+    let map = "size = 36\nterrain = \"grass\"\n\
+         heroes = [{ at = [5, 5], class = 2, map_army = [[0, 60], [0, 60]] }, \
+         { at = [6, 5], owner = 1, map_army = [[12, 5]] }]\n\
+         towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
+         { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }]\nview = [0, 0, 0]\n";
+    let file = MapFile::with("view-beside", map, &[CASTLE]);
+    hosted(&file, &[0], |hot, game, rules| {
+        let mut kept = Kept::default();
+        let mut viewed = viewed(hot, (game, rules), RED, None, &mut kept);
+        assert_eq!(viewed.end_turn(100).unwrap(), Ended::Waits);
+        assert_eq!(waited(&mut viewed, 100).0, Ended::Waits);
+        let began = viewed.hot.began(RED).unwrap();
+        // Laid out as the window lays it (on the installation; skipped without it).
+        crate::script::tests::with_assets(|assets| {
+            let (record, live) = viewed.record().unwrap();
+            let (mut setup, heroes) =
+                crate::paint::for_live(assets, (record, rules, live), "Red".into()).unwrap();
+            let (record, live) = viewed.record().unwrap();
+            let mut turns = crate::paint::live_turns(
+                &mut setup.painter,
+                (record, rules, live),
+                (&heroes, true),
+                "Red".into(),
+            )
+            .unwrap();
+            let laid = |turns: &[h3_map_view::timeline::NextTurn]| {
+                let walks = turns.iter().flat_map(|n| &n.walks);
+                let mut attacks = walks.filter(|w| w.bare()).flat_map(|w| w.defends.clone());
+                attacks.next().unwrap()
+            };
+            let told = laid(&turns);
+            assert_eq!((told.battle, told.at.is_some()), (began, true));
+            window::attacks_told(&mut setup.painter, &mut turns, &viewed).unwrap();
+            let told = laid(&turns);
+            assert_eq!((told.battle, told.at, told.told), (began, None, None));
+        });
+        let mut seat = viewed.battle(200, began).unwrap();
+        fight(&mut seat, |s| served(&mut viewed, s), strike);
+        viewed.returned(300).unwrap();
     });
 }

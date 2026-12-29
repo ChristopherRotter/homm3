@@ -1940,7 +1940,6 @@ where
             colour,
             name: name.and_then(|(_, name)| name.clone()),
             kind,
-            own: player == self.player,
         })
     }
 
