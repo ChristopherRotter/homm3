@@ -71,7 +71,7 @@ if ! [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
     exit 1
 fi
 commit=$(git rev-parse --verify HEAD)
-echo "homm3 $version from $commit${publish:+, to be published}"
+echo "HoMMage $version from $commit${publish:+, to be published}"
 
 for manifest in Cargo.toml clients/Cargo.toml; do
     here_version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' "$manifest")

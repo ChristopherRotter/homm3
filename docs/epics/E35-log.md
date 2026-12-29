@@ -394,3 +394,40 @@ only: the editor's texts are not harvested).
 carries; 32 was 71 − 39); `H3ab_bmp.lod` holds no table name `H3bitmap.lod` lacks.
 **Verified:** `cargo test -p h3-harvest` (44 + the doc tests), clippy of all targets, fmt, the
 example on the original data, `check-lane --cross-lane` (battle 2, wog 3), the scoped verify.
+
+## T2b, T2c1 — the pack's frame and WoG's creatures (2026-12-28/29, increment 2)
+
+The user: "resume work on E35". Decision 4's epics are done, so T2b was taken (decision 23), and with it
+the first table of T2c, the creatures, with T2d's changes to SoD's: a frame without content would have
+nothing to load. In a cloud sandbox; staged ERA's two tars, T1c's listings, the four LODs,
+`Heroes3.exe`, `extracted.tar`, `maps.tar`.
+
+**Built** (`crates/h3-harvest/src/wog/`):
+- `edition.rs`: six files pinned by SHA-256 (a test ties them to the catalogue's TSV); another edition is
+  refused. The hash is the module's own 60 lines (FIPS 180-4), over a dependency for a tool.
+- `creatures.rs`: `ZCrTrait.txt` (197 rows, `creature_rows_of`), the records of `h3era.exe` (SoD's
+  checked against Complete's), the plugin's eight flag changes, the two abilities SoD's code gives by a
+  flag alone, the row differences of SoD's creatures as overrides (Centaur and Centaur Captain: 12 shots).
+- `pack.rs`: the inputs, the pack's text split into `core.toml` and `battle.toml`, compiled on SoD's
+  packs in both profiles before it is written; SoD's keys by original number from what its packs record.
+- `h3-harvest --wog <ERA's copy>` writes it; `wog::original::check` compares the committed files byte
+  for byte (`verify --with-original-data`). `packs/wog/adventure.toml` is hand-written: no creature of
+  WoG's is a random monster.
+- The pack's version is the edition (`era-2.304`), so a game's record says which WoG it played.
+
+**Cross-lane, small:** `h3-harvest`'s `lib.rs` (`creature_rows` for any row count, `casts` a `u16`) and
+`main.rs` (battle); a test in `h3-files` that loads a game with `wog`, plays a day and replays it
+(adventure); `packaging/archive_files.py` leaves `packs/wog/*` out of the server's download while no
+rule of it is played (server); `packs/README.md`'s table (battle).
+
+**Findings** (survey §5.4): no creature of WoG's is of level 8 (W1 corrected); ERA's plugin sets the
+flags its changelog names; the random draws keep SoD's 145; the Ghost's record has no undead bit.
+**First reading corrected on the way:** "only `MA:L` writes a level" rested on a listing cut at 70 lines;
+the full one showed two more writes, which turned out to be that command's own clamp to level 7.
+
+**Left out, registered** (`WOG-STUB-1`): the abilities, the area shots' kind, the Emissaries, the Santa
+Gremlin's casts. The Commanders are T2c3's.
+
+**Verified:** `cargo test -p h3-harvest` (76), the `h3-files` test; clippy of both; SoD's packs
+regenerated unchanged; a separate script (no code of the harvester's) against T1c's listing and the raw
+records: 150 comparisons, none different.

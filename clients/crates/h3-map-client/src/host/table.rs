@@ -79,6 +79,10 @@ pub(super) struct Table<'r> {
     computers: Option<computer::Host>,
     /// What it keeps of each human's side in its open battle, by player (E24 M8 T6c, [`Kept`]).
     kept: Vec<Option<Kept>>,
+    /// The computers' last run ended with nothing of theirs to do, and nobody played anything since
+    /// (R-l2-8): they are asked again after the next command alone (a human may think for minutes in
+    /// a battle or over a level-up in a computer's turn, and each asking builds a world).
+    idle: bool,
     /// The tests' yes of the retreat test in a hidden battle while it may ask (E24 M8 T6c: a
     /// game's sides rarely retreat; the M5 T6d tests' yes put in by hand alike).
     #[cfg(test)]
@@ -140,6 +144,7 @@ impl<'r> Table<'r> {
             seed,
             sides: Rng::for_stream(seed, StreamId::AGENT),
             computers: hosted,
+            idle: false,
             #[cfg(test)]
             yes: false,
         };
@@ -177,8 +182,8 @@ impl<'r> Table<'r> {
         self.sides = Rng::for_stream(!seed, StreamId::AGENT);
     }
 
-    /// Whether a computer's turn runs with no battle of a human's open on its screen: what a thread
-    /// takes ([`super::away`]).
+    /// Whether a computer's turn runs with no battle of a human's open on its screen and something of
+    /// its to do ([`Self::idle`]): what a thread takes ([`super::away`]).
     pub fn thinks(&self) -> bool {
         let state = self.session.state();
         let players = || {
@@ -187,6 +192,7 @@ impl<'r> Table<'r> {
                 .zip(self.players.iter().map(|p| p.human))
         };
         self.computers.is_some()
+            && !self.idle
             && !state.is_over()
             && players().any(|(p, human)| !human && state.is_acting(p))
             && !players()
@@ -209,6 +215,9 @@ impl<'r> Table<'r> {
             told(out);
             return ran;
         }
+        if self.idle {
+            return Ok(());
+        }
         for _ in 0..STEPS {
             if stop(self) {
                 return Ok(());
@@ -220,6 +229,7 @@ impl<'r> Table<'r> {
             }
             if !went? {
                 self.forget();
+                self.idle = true;
                 return Ok(());
             }
         }
@@ -355,6 +365,7 @@ impl<'r> Table<'r> {
             self.seq += 1;
             self.seq
         });
+        self.idle = false;
         let mut out = Vec::new();
         let played = self.session.play(player, seq, command, &mut out);
         if played.is_ok() && self.players.get(player.index()).is_some_and(|p| p.human) {
@@ -376,6 +387,7 @@ impl<'r> Table<'r> {
         let before = accepted(&self.session);
         self.session.elapse(now, &mut out);
         if accepted(&self.session) != before {
+            self.idle = false;
             self.reseed();
         }
         self.tell(out, told)
@@ -393,6 +405,8 @@ impl<'r> Table<'r> {
         auto: Auto,
         told: &mut Vec<Told>,
     ) -> Result<AutoPlayed, String> {
+        // (An answer that plays nothing may still close a question the side waits on.)
+        self.idle = false;
         let choice = match auto {
             Auto::Turn { cast, may_ask } => self.auto_choice(player, cast, may_ask),
             Auto::Answer { asked, ok } => {
@@ -424,11 +438,11 @@ impl<'r> Table<'r> {
         }
     }
 
-    /// `player`'s first open decision answered with the engine's default (S for a human: E24 M5
-    /// T8, F1, R1-2, another human's level-up held in the viewer's turn; H for a computer:
+    /// `player`'s first open decision answered with the engine's default (H for a computer:
     /// `h3_game::default_answer`, the hosting layer's answer for a player who gives none; for a
-    /// level-up the offer the original's choice takes) as its command numbered by the host, its
-    /// frames to `told`; whether it had one. Nothing after it ([`Self::run`]'s).
+    /// level-up the offer the original's choice takes; S for a human of a game with no window,
+    /// `HotSeat::fought_out`, never in play: E24 M7's review, item 3) as its command numbered by the
+    /// host, its frames to `told`; whether it had one. Nothing after it ([`Self::run`]'s).
     ///
     /// # Errors
     /// The game rejects it; a frame does not read.

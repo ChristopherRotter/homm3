@@ -1054,12 +1054,12 @@ const TURN_FRAMES: u32 = 16;
 impl HotSeat<'_> {
     /// `player`'s first open decision answered with the engine's default (the host's,
     /// [`Local::answer_default`]) as its command, the computers' turns played after it; whether it
-    /// had one (E24 M5 T8, F1, R1-2: play's for another human's level-up held in the viewer's
-    /// turn, which no view asks yet).
+    /// had one: a game's with no window alone ([`HotSeat::fought_out`]; in play a human's decision
+    /// is always asked, E24 M7's review, item 3).
     ///
     /// # Errors
     /// The game rejects it; a frame does not read or fold; a computer may not end its turn.
-    pub fn answer_default(&mut self, player: PlayerId) -> Result<bool, String> {
+    fn answer_default(&mut self, player: PlayerId) -> Result<bool, String> {
         let mut told = Vec::new();
         let answered = self.host.answer_default(player, &mut told);
         self.deliver(told)?;
@@ -3623,17 +3623,6 @@ pub(crate) mod tests {
         }
         assert_eq!(hot.turn(), Some(red));
         views_are_the_engine_s(&hot, &rules);
-        // The engine's default answers the same way for a host that asks no one (play's, F1).
-        let mut hot = HotSeat::start(&game, &rules).unwrap();
-        assert!(!hot.answer_default(blue).unwrap());
-        assert_eq!(hot.play(red, walk(ours, vec![east])).unwrap(), None);
-        let mut seat = hot.battle().unwrap();
-        fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
-        hot.returned();
-        while hot.held() == Some(blue) {
-            assert!(hot.answer_default(blue).unwrap());
-        }
-        assert_eq!(hot.turn(), Some(red));
     }
 
     /// Red's hero beside Blue's, each its colour's.

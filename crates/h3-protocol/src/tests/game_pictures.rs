@@ -532,6 +532,7 @@ fn puzzled(known: bool) {
         monster: None,
         guards: None,
         scenery: Scenery::Other,
+        class: 0,
         holds: Holds::Nothing,
         owner: None,
     };

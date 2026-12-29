@@ -74,8 +74,10 @@ const WAIT_MS: u32 = 250;
 /// *provisional*, [`Dialog::waits`]).
 const POLL_MS: u32 = 10;
 
-/// How far past the map's change shown the run looks for the next before it waits for input only.
-const LOOK_AHEAD_MS: u32 = 600_000;
+/// How far past the clock the run looks for the map's next change, further on at each pass while
+/// none comes: more than [`WAIT_MS`] (E24 L3: under a dialog the map may stand still, and looking
+/// far ahead held the window up, as `crate::window`'s `ahead`).
+const LOOK_AHEAD_MS: u32 = 1_000;
 
 /// The system options' settings (E27 design §4.5: the registry's values the dialog shows and
 /// sets, `settings_names` 0x63FF74), as the host holds them (*provisional*: M5 T2b keeps them in
@@ -864,12 +866,14 @@ pub(crate) fn host(
             win.present_part(&xrgb, None)?;
             run.frames += 1;
             if shown != Some(change.t) {
-                next = replay
-                    .after(change.t, LOOK_AHEAD_MS)
-                    .map_err(unplayable)?
-                    .map(|c| c.t);
+                next = None;
             }
             (shown, again) = (Some(change.t), false);
+        }
+        if next.is_none() {
+            let ahead = ms.saturating_sub(change.t).saturating_add(LOOK_AHEAD_MS);
+            let found = replay.after(change.t, ahead).map_err(unplayable)?;
+            next = found.map(|c| c.t);
         }
         win.set_text_input(dialog.types());
         let due = (dialog.due()).map(|ms| ms.saturating_mul(1_000_000).saturating_sub(now));

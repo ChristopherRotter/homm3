@@ -5,15 +5,15 @@ commands = [
     "0 battle attack 1 87",
     "0 move 0 5,8,0 5,7,0 6,6,0 7,5,0 8,4,0",
     "0 answer offer accept",
-    "0 battle attack 1 114",
+    "0 battle attack 1 115",
     "0 answer offer accept",
     "0 answer hire close",
     "0 end-turn",
     "1 end-turn",
 ]
 checkpoints = [
-    "0x923483edbbea6258",
-    "0xd17e8d2abf8fc563",
+    "0xb1b2ffb557e11d6e",
+    "0x6194bf8d23d106ec",
 ]
 
 [replay]
@@ -44,17 +44,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e08-dwellings-36.h3m"
 hash = "0xbbd135d542e15bc3"
-import_version = 44
+import_version = 45
 
 [result]
 day = 2
-final_hash = "0x84852f4382077c65"
+final_hash = "0x0752e05d35789591"
 
 [[players]]
 colour = 0

@@ -200,6 +200,7 @@ pub(super) fn ground(rules: &GameRuleset, k: &str, tile: Pos) -> ObjectSetup {
         monster: None,
         guards: None,
         scenery: Scenery::Other,
+        class: 0,
         holds: Holds::Nothing,
         owner: None,
     }
@@ -938,6 +939,7 @@ fn cursed_ground_and_an_anti_magic_garrison_refuse_free_after_the_cost() {
     let entrance = Pos::new(1, 0, 0);
     let garrison = ObjectSetup {
         scenery: Scenery::default(),
+        class: 0,
         anchor: entrance,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

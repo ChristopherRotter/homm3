@@ -210,9 +210,9 @@ pub struct RecordOptions {
     pub game: u32,
 }
 
-/// `h3-server record`'s usage.
+/// `h3-server record`'s usage, behind the program's name.
 pub const RECORD_USAGE: &str =
-    "h3-server record [--packs-dir packs] [--root .] [--out .] [--game 0] <replay.toml>...";
+    "record [--packs-dir packs] [--root .] [--out .] [--game 0] <replay.toml>...";
 
 impl RecordOptions {
     /// Parses `[--packs-dir packs] [--root .] [--out .] [--game 0] <replay.toml>...` (the

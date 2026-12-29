@@ -386,6 +386,15 @@ fn the_dwellings_map_imports_typed() {
     let mut expected = [Scenery::Ownable; 8];
     expected[4] = Scenery::Other;
     assert_eq!(scenery, expected);
+    // The original's classes: a random dwelling's 17 or 20 by its draw (Castle's level 7 one
+    // creature's, Tower's level 3 the Golem Factory), when the game is built.
+    let classes = |objects: &[u16]| objects[..7].to_vec();
+    let imported: Vec<u16> = setup.map.objects.iter().map(|o| o.class).collect();
+    assert_eq!(classes(&imported), [17, 17, 20, 20, 78, 216, 217]);
+    let game = GameState::new(&SOD, &setup, 1).unwrap();
+    let built = game.adventure().map().objects();
+    let built: Vec<u16> = built.iter().map(|o| o.class).collect();
+    assert_eq!(classes(&built), [17, 17, 20, 20, 78, 17, 20]);
     // The table's last subclasses, a level 7 of 217 and Conflux by 218, and a set of several
     // factions in the core's order with the full level range.
     assert!(import(&retyped(&raw(), 2, 17, 79), &SOD).is_ok());

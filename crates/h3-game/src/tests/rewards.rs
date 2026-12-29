@@ -24,6 +24,7 @@ const RING: ArtifactTypeId = ArtifactTypeId::from_raw(4);
 pub(super) fn reward_at(rules: &GameRuleset, k: &str, holds: Holds) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: AT,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

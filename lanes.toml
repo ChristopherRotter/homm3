@@ -22,6 +22,7 @@
 # and harvests its pack (E34 decision 9).
 # The wog lane surveys WoG's content, E35 (the user, 2026-11-30, WOG-Q1).
 # The web lane builds the web portal, E21 (the user, 2026-12-21, WEB-Q1).
+# The adventure lane leads E33, simultaneous turns (the user, 2026-12-29, ADV-Q82).
 # The epics E15, E19 and E20 have no lane yet: their files get a pattern
 # here when they start.
 
@@ -214,6 +215,7 @@ paths = [
     "docs/rules/surveys/E08*",
     "docs/rules/surveys/E10*",
     "docs/rules/surveys/E12*",
+    "docs/rules/surveys/E33*",
     # Experiments in the original game follow the epic prefix (`experiments/specs/E07-batch-1.toml`).
     "experiments/specs/E07*",
     "experiments/specs/E08*",
@@ -227,6 +229,7 @@ paths = [
     "docs/epics/E08*",
     "docs/epics/E10*",
     "docs/epics/E12*",
+    "docs/epics/E33*",
     "docs/lanes/adventure/",
 ]
 

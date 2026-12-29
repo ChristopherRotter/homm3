@@ -15,7 +15,8 @@
 //! the tavern's rumour (`h3_game::rumour`, [`Rumour`]); since v161 what a screen shows while its
 //! player holds an artifact (`h3_game::held_artifact`, [`Held`]); since v163 (E24 M8 T10, MCL-Q171
 //! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]); since v170 (E24 L10) the
-//! player's day's income (`h3_game::GameState::day_income`, [`GameQuery::Income`]).
+//! player's day's income (`h3_game::GameState::day_income`, [`GameQuery::Income`]) and (E24 L3) what
+//! a right press on a tile tells beside the view (`h3_game::tile_glance`, [`TileGlance`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -114,6 +115,13 @@ pub enum GameQuery {
         /// The hero, the one the client has selected.
         hero: u16,
         /// The monster's tile.
+        at: Pos,
+    },
+    /// What a right press on the tile `at` tells beside the view (`h3_game::tile_glance`;
+    /// ADV-INF-009, v170): asked as the client's popup of a tile opens (the original's
+    /// `object_popup_text`), at any time.
+    Tile {
+        /// The tile, an object's entrance where the pressed tile is one of its others.
         at: Pos,
     },
     /// Where the player's hero `hero` may cast `spell` now, a spell with a target (Scuttle Boat,
@@ -248,6 +256,14 @@ pub enum GameAnswer {
         /// Visions reach holds it (`h3_game::monster_glance`): the client then shows the ordinary
         /// popup (the creature and its count's word).
         glance: Option<MonsterGlance>,
+    },
+    /// What a tile tells beside the view (v170).
+    Tile {
+        /// The tile asked about.
+        at: Pos,
+        /// What it tells; none, every failure alike, unless the player explored it or sees the
+        /// object it belongs to (`h3_game::tile_glance`).
+        glance: Option<TileGlance>,
     },
     /// A cast's targets (v145).
     CastTargets {
@@ -449,6 +465,31 @@ pub struct MonsterGlance {
     pub count: u32,
     /// Its answer to the hero.
     pub answer: GlanceAnswer,
+}
+
+/// What a right press on a tile tells beside the view (E24 L3, v170; ADV-INF-009;
+/// `h3_game::TileGlance`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TileGlance {
+    /// Whether the ground can be dug.
+    pub diggable: bool,
+    /// The kinds of the guards the viewer's hint shows ([`super::Object::guards`]), in the order
+    /// of their first stacks; empty without such guards.
+    pub guards: Vec<GuardKind>,
+    /// The seer of a Seer's Hut the player's own hero visited ([`super::QuestLogEntry::seer`]), also
+    /// once its quest is done; none for any other object.
+    pub seer: Option<u8>,
+}
+
+/// A kind among an object's guards (E24 L3, v170; `h3_game::GuardKind`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GuardKind {
+    /// Its creature's handle.
+    pub creature: u16,
+    /// The word of its count, its stacks together.
+    pub count_word: u8,
 }
 
 /// A wandering monster's answer to a hero as Visions shows it (E12 T31, v144; ADV-INF-006;

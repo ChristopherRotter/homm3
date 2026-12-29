@@ -3,8 +3,8 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x5fa5367df08d8ca4",
-    "0x4c26f4e679475071",
+    "0xf0d32c40b0b3cbed",
+    "0x7915ffc167f6d328",
 ]
 
 [replay]
@@ -35,17 +35,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 52
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 1
 
 [map]
 path = "fixtures/maps/e09-guild-36.h3m"
 hash = "0x048045fa8ddf666a"
-import_version = 44
+import_version = 45
 
 [result]
 day = 2
-final_hash = "0x4c26f4e679475071"
+final_hash = "0x7915ffc167f6d328"
 
 [[players]]
 colour = 0

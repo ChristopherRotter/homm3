@@ -97,6 +97,7 @@ fn visions_rules() -> GameRuleset {
 fn blue_garrison(rules: &GameRuleset) -> ObjectSetup {
     ObjectSetup {
         scenery: Scenery::default(),
+        class: 0,
         anchor: Pos::new(2, 0, 0),
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),
@@ -235,6 +236,7 @@ fn the_new_days_clear_of_an_expert_cast_tells_the_lower_view() {
 fn gogs_on(rules: &GameRuleset) -> ObjectSetup {
     ObjectSetup {
         scenery: Scenery::default(),
+        class: 0,
         anchor: Pos::new(3, 0, 0),
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

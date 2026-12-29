@@ -80,6 +80,7 @@ fn east_walk() -> Move {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     }
@@ -199,6 +200,7 @@ fn a_path_s_walk_asks_the_host_then_plays_its_facts() {
         at: 2,
         stand: stand(0),
         tiles: vec![at(18, 17), at(19, 17), at(20, 17), at(21, 17)],
+        tried: false,
     };
     assert_eq!(l.walk_asked(), Some(&asked));
     let s = l.state(2);
@@ -602,6 +604,7 @@ fn a_loop_without_a_host_keeps_no_answer() {
         at: 1,
         stand: stand(0),
         tiles: vec![at(18, 17)],
+        tried: false,
     };
     l.add_walks(&[east_walk()], &[]);
     l.refuse_walk(&asked);

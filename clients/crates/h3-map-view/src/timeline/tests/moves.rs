@@ -40,6 +40,7 @@ fn east_move() -> Move {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     }
@@ -98,6 +99,7 @@ fn a_key_s_step_takes_the_next_walk() {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     };
@@ -136,6 +138,7 @@ fn a_step_off_the_record_refuses_its_millisecond() {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     };

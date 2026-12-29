@@ -27,6 +27,7 @@ mod dig;
 mod gate;
 mod grail;
 mod hire;
+mod list;
 mod merchants;
 mod reveal;
 mod rows;
@@ -96,9 +97,10 @@ impl StaticMap {
         })
     }
 
-    /// The formation of `town`'s garrison when it defends without a hero (E09 T8b2a; the town
-    /// epic's design note §8, *agent's call*: the map's byte, [`Holds::Town`]); none for a
-    /// `TownId` the map does not have.
+    /// The formation the map gives `town` ([`Holds::Town`]: its byte, kept for the map's writer
+    /// and the static map's hash); none for a `TownId` the map does not have. No rule reads it: a
+    /// garrison without a hero stands loose (TWN-SIE-001, the original's 0x463671), a hero in the
+    /// town in its own formation.
     pub fn town_formation(&self, town: TownId) -> Option<Formation> {
         self.town_object(town)
             .and_then(|index| holds_formation(&self.objects()[index].holds))
@@ -440,7 +442,8 @@ impl AdventureState {
 
     /// Captures `town` for `player`, a player of the game (TWN-CAP-001; the town epic's design
     /// note §11; survey `E09-towns.md` §8.1, §8.3, the original's `town_change_owner` 0x4C61E0):
-    /// its owner written (as a mine's flag writes it, ADV-OWN-001), its garrison written empty,
+    /// its owner written (as a mine's flag writes it, ADV-OWN-001) with its place at the end of the
+    /// new owner's list of towns (TWN-LST-001, `Self::relist_town`), its garrison written empty,
     /// told to the players that see the town and to its new owner
     /// ([`AdventureEventKind::TownCaptured`]), then what `reveal` shows around its entrance (its
     /// anchor for a town visited from no tile of the map) explored for the new owner, told to it
@@ -464,6 +467,8 @@ impl AdventureState {
                 .object_type
                 .map(|object_type| (index, object_type))
         })?;
+        // rule: TWN-LST-001
+        self.relist_town(town, player);
         self.set_owner(index, player);
         self.set_army_left(index, Vec::new());
         let object = self.object_at(index);

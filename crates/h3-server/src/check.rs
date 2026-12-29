@@ -53,7 +53,7 @@ pub fn check(path: &Path) -> Report {
     let head = format!(
         "{}, a check of {}: nothing is changed; each open game's journal is re-run as a start \
          re-runs it.\n",
-        crate::server_name(),
+        crate::version::build(),
         path.display()
     );
     report.text.insert_str(0, &head);
@@ -209,7 +209,7 @@ fn directory(data: &Path, by: &Opener) -> Result<(), Error> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
             // A check of a service's configuration with a forgotten `data` ends here.
             let service = if cfg!(target_os = "linux") {
-                " (the systemd service can write to \"/var/lib/h3-server\" alone)"
+                " (the systemd service can write to \"/var/lib/hommage-server\" alone)"
             } else {
                 ""
             };

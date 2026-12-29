@@ -35,6 +35,7 @@ const GARRISON: Pos = Pos::new(1, 3, 0);
 fn object(rules: &GameRuleset, k: &str, at: Pos, owner: PlayerId, holds: Holds) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: at,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

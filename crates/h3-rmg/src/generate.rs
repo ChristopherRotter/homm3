@@ -38,7 +38,7 @@ use crate::layout::{LayoutInput, ZoneGenerator, lay_out};
 use crate::mines::{MineInput, Mined, mines};
 use crate::objectives::{Generator, LayoutReport, Objectives};
 use crate::objects::{Object, ObjectFault, Objects};
-use crate::obstacles::{ObstacleInput, obstacles};
+use crate::obstacles::{ObstacleInput, PlanMark, obstacles};
 use crate::painter::{PaintFault, Pictures};
 use crate::part::{GeneratorTables, RmgRuleset};
 use crate::partition::{
@@ -54,6 +54,7 @@ use crate::settings::{COLOURS, Settings, SettingsError, Water};
 use crate::teams::{Colours, Teams, TeamsInput, colours, teams};
 use crate::template::{Fit, KeptTemplate, PositionError, kept_templates, positions};
 use crate::terrain::{TerrainFault, TerrainInput, paint};
+use crate::thicket::{Held, Thicket, guards, hold, starts};
 use crate::towns::{Placed, TownCounts, TownInput, counted, towns};
 use crate::treasures::{PileInput, TreasureInput, Treasured, treasures};
 
@@ -406,6 +407,9 @@ pub struct GeneratedMap {
     pub generators: ObjectGenerators,
     /// Step 10's treasures and their guard monsters.
     pub treasured: Treasured,
+    /// What step 13 was asked besides the original's rules (E30 increment 5); none by the
+    /// original's generator.
+    pub thicket: Option<Thicket>,
     /// The colours as the header's player block takes them (the teams' draw's, RMG-WRT-004).
     pub colours: Colours,
     /// The teams the writer draws (RMG-WRT-004).
@@ -520,6 +524,63 @@ impl Laid {
 }
 
 impl Frame<'_> {
+    /// What step 13 reads besides the map.
+    pub(crate) fn obstacles(&self) -> ObstacleInput<'_> {
+        ObstacleInput {
+            templates: self.part.object_templates(),
+            rows: self.part.obstacles(),
+            cosmetic: self.quirks.is_enabled(RMG_COSMETIC),
+        }
+    }
+
+    /// An objective map's plan for step 13, its passages made to hold if the configuration asks;
+    /// none for the original's. Before step 11 some rock underground is not yet ground.
+    fn thicket(
+        &self,
+        template: &KeptTemplate,
+        zones: &[ZoneGenerator],
+        connected: &Connected,
+        objects: &Objects,
+        cells: &mut Cells,
+    ) -> Option<Thicket> {
+        let Generator::Objective(objectives) = &self.run.generator else {
+            return None;
+        };
+        let [mut walled, mut kept] = [0; 2];
+        #[cfg(feature = "lab")]
+        let mut round = Default::default();
+        if objectives.passages_hold {
+            // One the header refuses ends the run after step 15.
+            let colours = colours(&TeamsInput {
+                generators: zones,
+                zones: &template.zones,
+                positions: self.positions,
+                settings: self.run,
+            })
+            .unwrap_or_default();
+            let held = Held {
+                objects,
+                guards: &guards(connected, objects),
+                starts: &starts(&colours, cells),
+                boats: objectives.fairness.pace.boats,
+            };
+            #[cfg(feature = "lab")]
+            {
+                round = crate::thicket::why(cells, &held);
+            }
+            [walled, kept] = hold(cells, &held);
+        }
+        Some(Thicket {
+            marks: cells.cells().iter().map(PlanMark::of).collect(),
+            walled,
+            kept,
+            placed: objects.placed().len(),
+            sought: None,
+            #[cfg(feature = "lab")]
+            round,
+        })
+    }
+
     /// Step 1's input for `template`.
     pub(crate) fn layout_input<'a>(&'a self, template: &'a KeptTemplate) -> LayoutInput<'a> {
         LayoutInput {
@@ -910,7 +971,6 @@ pub(crate) fn finish<T: Trace>(
 ) -> Result<GeneratedMap, GenerateError> {
     let Frame {
         core,
-        part,
         tables,
         quirks,
         guards,
@@ -1072,13 +1132,11 @@ pub(crate) fn finish<T: Trace>(
                 Some(&connected),
             ),
         )?;
+        let thicket = frame.thicket(&template, &zones, &connected, &objects, &mut cells);
         obstacles(
             &mut stream,
-            &ObstacleInput {
-                templates: part.object_templates(),
-                rows: part.obstacles(),
-                cosmetic: quirks.is_enabled(RMG_COSMETIC),
-            },
+            // The search over the finished map's obstacles reads the same.
+            &frame.obstacles(),
             &mut cells,
             &mut objects,
         )
@@ -1171,6 +1229,7 @@ pub(crate) fn finish<T: Trace>(
                 town_counts,
                 generators,
                 treasured,
+                thicket,
                 colours,
                 teams,
             })
