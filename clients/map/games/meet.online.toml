@@ -1,0 +1,19 @@
+# E24 M8 (design-m8 §8.64): the map of `meet.online.window.sh` (a situation's, written by `h3-map-view
+# situation`). Red's hero on (12, 5); Blue's, its ally's, eight tiles west on (4, 5) with three
+# stacks and an axe in its backpack; Purple, the server's computer, their enemy, far off. Each with a
+# town far off (a player left with neither is out of the game).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [12, 5], class = 2, map_army = [[0, 5], [2, 4]] },
+    { at = [4, 5], owner = 1, map_army = [[0, 20], [2, 6], [4, 3]], backpack = [7] },
+    { at = [30, 30], owner = 2, class = 9, map_army = [[0, 5]] },
+]
+towns = [
+    { at = [25, 20], faction = 0, owner = 0, buildings = "fort" },
+    { at = [31, 12], faction = 0, owner = 1, buildings = "fort" },
+    { at = [31, 24], faction = 0, owner = 2, buildings = "fort" },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+view = [0, 0, 0]
