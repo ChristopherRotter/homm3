@@ -144,7 +144,8 @@ pub fn harvest(inputs: Inputs<'_>, gap: &GapFill) -> Result<Files, String> {
     let text = header("HotA's new content\n# on top of SoD, and what it changes of SoD's.")
         + &frame
         + &written.text
-        + &changed;
+        + &changed
+        + &gap.rule_changes()?;
     let fields = battlefields::write(&dat, &written.numbers)?;
     let text = text + &town_texts.content + &fields.battle;
     let (core, battle) = split(&text);

@@ -1165,23 +1165,23 @@ W18 and W19 are the combination's. The decisions are the ADR draft's
 ### 5.2 The switches (decision 10)
 
 ERA's rule changes (§4.3, the fifth group) and the WoG options that change the same SoD rule, with
-HotA's variant where E34's survey names one (`E34-hota.md` §2, §3; HotA's column for its lane to
-confirm). A variant that matches another's may share its implementation. A switch may split where
+HotA's variant where E34's survey names one (`E34-hota.md` §2, §3; HotA's column
+confirmed by its lane 2026-12-29, in §3 there, "Read at M2 T2e"). A variant that matches another's may share its implementation. A switch may split where
 ERA and HotA differ in part (luck's four parts).
 
 | Switch (proposed) | SoD (`sod`) | ERA 2.304 (`era`) | HotA 1.8.1 (`hota`) | Lane |
 |---|---|---|---|---|
-| `switch.battle.luck` | no bad luck (negative luck counts 0); a lucky strike adds +100 % to the bonus sum, on the attacked stack only; no luck without a hero (Q-0003, `faithful`) (BAT-LCK-001, -002) | negative luck halves the damage; positive luck doubles the whole damage on every target; the Hourglass of the Evil Hour stops positive luck only | negative luck halves (1/12, 1/6, 1/4); luck without a hero; a lucky strike doubles the total on every target (HT-52) | battle |
-| `switch.battle.double_damage` | a death blow and the Ballista's double damage add +100 % to the bonus sum: the base damage doubled (BAT-DMG-007, BAT-WAR-006) | the whole damage doubled (ERA 2.204, beside its luck of 2.205; an ERA rule, not a SoD bug: the user at WOG-Q5's battle items, the battle lane's note of 2026-12-01) | to compare | battle |
-| `switch.battle.shackles` | Shackles of War forbid retreat to both sides, also against a side without a hero (BAT-FLE-001, HER-BAT-006) | only between two heroes | only between two heroes (HT-54) | battle |
-| `switch.game.starting_army` | the second and third stacks by chance (88 %, 25 %; GAM-SET-001) | every hero starts with three stacks | always every stack (HT-42) | adventure |
-| `switch.town.starting_dwellings` | a standard town with the map's Fort: the level-1 dwelling and, by a draw, the level-2 (TWN-SET-003) | a town with a fort always has two dwelling levels | starting towns with two dwellings (HT-61) | town |
-| `switch.adventure.dwelling_growth` | a map dwelling's recruits refill each week without accumulating (its guards to look up) | – (WoG's options 7 and 8: `wog`, creatures and guards accumulate) | fixed growth, only while owned, accumulating (HT-60) | adventure |
-| `switch.adventure.hill_fort` | the Hill Fort's price (ADV-HFT-001) | priced by the upgraded level | changed (HT-47; to compare) | adventure |
+| `switch.battle.luck` | no bad luck (negative luck counts 0); a lucky strike adds +100 % to the bonus sum, on the attacked stack only; no luck without a hero (Q-0003, `faithful`) (BAT-LCK-001, -002) | negative luck halves the damage; positive luck doubles the whole damage on every target; the Hourglass of the Evil Hour stops positive luck only | ERA's halving and doubling, on every target; the chances 1/12, 1/6, 1/4 for bad luck, SoD's for good, doubled beside a Leprechaun; luck without a hero (HT-52, read) | battle |
+| `switch.battle.double_damage` | a death blow and the Ballista's double damage add +100 % to the bonus sum: the base damage doubled (BAT-DMG-007, BAT-WAR-006) | the whole damage doubled (ERA 2.204, beside its luck of 2.205; an ERA rule, not a SoD bug: the user at WOG-Q5's battle items, the battle lane's note of 2026-12-01) | SoD's (read); a lucky strike doubles the sum with it | battle |
+| `switch.battle.shackles` | Shackles of War forbid retreat to both sides, also against a side without a hero (BAT-FLE-001, HER-BAT-006) | only between two heroes | ERA's: only between two heroes (HT-54, read) | battle |
+| `switch.game.starting_army` | the second and third stacks by chance (88 %, 25 %; GAM-SET-001) | every hero starts with three stacks | ERA's: always every entry, a war machine among them (HT-42, read) | adventure |
+| `switch.town.starting_dwellings` | a standard town with the map's Fort: the level-1 dwelling and, by a draw, the level-2 (TWN-SET-003) | a town with a fort always has two dwelling levels | ERA's: the draw is left out (HT-61, read) | town |
+| `switch.adventure.dwelling_growth` | a map dwelling's recruits refill each week without accumulating (its guards to look up) | – (WoG's options 7 and 8: `wog`, creatures and guards accumulate) | an owned one's grow by the creature's growth a week without a limit, an unowned one's are set to it; the guards as SoD's (HT-60, read) | adventure |
+| `switch.adventure.hill_fort` | the Hill Fort's price (ADV-HFT-001) | priced by the upgraded level | SoD's (read); its second Hill Fort is an object of its own (HT-47) | adventure |
 | `switch.battle.poison_dispel` | Poison and Dispel as SoD's (BAT-MAG-044; Dispel's rule to look up) | poison blocks Dispel | – | battle |
 | `switch.battle.monster_spell_power` | a creature's targeted spell without its hero's modifiers | takes its hero's magic modifiers | – | battle |
 | `switch.battle.innate_resistance` | the Orb of Vulnerability removes creatures' resistances | creature traits' resistances are innate | – | battle |
-| `switch.adventure.specialist_upgrades` | a creature specialist's bonus to its creature and first upgrade | to every further upgrade | to compare (a second upgrade, HT-2) | adventure |
+| `switch.adventure.specialist_upgrades` | a creature specialist's bonus to its creature and first upgrade | to every further upgrade | not found yet (a second upgrade, HT-2; `creature_upgrade` is replaced, 0x10114060) | adventure |
 | `switch.adventure.portal_spells` | – | a hero learns a town's spells at once after Town Portal; swaps spells as with a Scholar | – | adventure |
 | `switch.game.computer_spoils` | what a winning computer takes, as SoD's (to look up) | the computer always takes the defeated side's artifacts and experience | – | ai |
 | `switch.rmg.crypt_limit` | the generator's Crypts | at most five Crypts per zone | HotA's generator (HT-62) | rmg |

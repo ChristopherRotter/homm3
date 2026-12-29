@@ -4,19 +4,12 @@ Pre-refined tasks of the hota lane, in order, then the inbox of discovered work.
 
 ## Tasks
 
-Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each task's scope in full is in the epic's "M2". Released by the user 2026-12-29 (decision 11, HTA-Q4), in order, a pull request each, `cross-lane` as decision 12 allows. T2a to T2d are done.
+Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each task's scope in full is in the epic's "M2". Released by the user 2026-12-29 (decision 11, HTA-Q4), in order, a pull request each, `cross-lane` as decision 12 allows. T2a to T2e are done.
 
-- **T2e — The edition's switches and options handed to the lanes, the inboxes filled** (M3 to M7 to their lanes). Status: `ready`. For M3 with the format: maps past 144 (E18's CT-36, CT-114, CT-115, `h3-map`'s `limits.rs`), the Quest Gate's quest, Sea Portals (ADV-QUIRK-44). The default bans and the heroes a new game offers (`E34-log.md`, `## M2 T2d2`). For the clients (M5): the town screens' drawing order and the sounds by dwelling (survey §2, "Read at M2 T2d1"). For M4: Ballistics' `ballist.txt` with HT-40. For M7: `rmgobjects0` and `-1`, HotA's values and densities of the objects.
+None: M2's tasks are done. Next is **M2's checkpoint with the user** (HANDOFF, "Next"); M3 to M7 are in the
+lanes' inboxes (`E34-log.md`, `## M2 T2e`).
 
 ## Inbox
-
-- 2026-12-15 (the town lane, E09 T91f; what is left of it after T2c2, the rest archived; **for M3 and
-  M4**): `TWN-STUB-28` (which of Factory's two level-7 lines the garrison week, a map's random
-  garrison stack and the neutral garrison mean; they read `TownRecord::first_line`) and what
-  `TWN-STUB-29` leaves open (the same three for Cove's third step); HotA's 0x20 maps get their own
-  `TownFormat` row in `h3-map`'s `import/town.rs` (12 factions, 215 heroes, the building slots,
-  whether 0x20 renumbers them, the event's and random stacks' layouts). A new building effect is a
-  role, with the town lane (HTA-STUB-6; CT-84, HT-46).
 
 - 2026-12-08 (the map-client lane, E24 M8 T2c3a; **for when HotA's map format imports, nothing
   now**): the server's committed table of the shipped maps' identities

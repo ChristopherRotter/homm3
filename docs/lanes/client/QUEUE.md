@@ -85,6 +85,19 @@ Other lanes add entries here, the newest first. The client lane turns each into 
 [`NOTES.md`](NOTES.md) and keeps one line here while the work waits. The sweep of 2026-12-28 closed the rest
 (`QUEUE-ARCHIVE.md`, its first block).
 
+- 2026-12-29 (the hota lane, E34 M2 T2e; **M5, HotA in the client: art, town screens, battle**; **not to start before the user releases it at M2's checkpoint**):
+  checked against plain HotA under Wine (E34 decision 6; the capture harness runs it, M1 T1c).
+  - **Decoders first** (HT-67; `E34-installation.md` §4): `HotA.lod`'s hashed directory (`h3_harvest::hota::lod`
+    reads it), 265 `P32F` pictures, 25 `D32F` DEFs, 30 DEFs whose frame `size` counts the header.
+  - **Town screens** of Cove, Factory and Bulwark (HT-68): the drawing order is a table of 44 bytes a town
+    (0x10646250), changed for Castle, Inferno and Conflux too; the places 0x10646204 (survey §2, "Read at
+    M2 T2d1"); `HotA.dat`'s `Castles` files have coordinates and DEFs.
+  - **Battle:** the creatures' sprites, three battlefields (HT-68), the shooters' melee button (HT-70, with
+    the battle lane's HT-51), bad luck's sound and animation (`HotA.dll` 0x10142C06).
+  - **The rest:** general and help texts (HT-49), quest log and keys (HT-70), main menu and loading screen
+    (HT-71), HD's features on HotA's content with E29 (HT-72). `HotA.dll` skips parts of the game's music
+    and volume code (`skip` in `hota-map.toml`: `play_music`, `music_fade_out`, `effects_stop_all`).
+  - Each item is one of the survey's (`docs/rules/surveys/E34-hota.md` §6 names them, §1 to §3 hold what is known, "Read at …" what was read in code); the data are in `packs/hota/`, `docs/exe/hota-map.toml` names what `HotA.dll` changes in each function, and `docs/lanes/hota/TRAPS.md` says how to read it.
 - 2026-12-29 (E33's refinement, ADV-Q82; **for E29's M1 T1**): E33 surveys its features itself, now
   (`docs/epics/E33-simultaneous-turns.md`, M1): simultaneous turns, the timers, the Tournament Rules, the PvP start
   options. E29's survey leaves them out, and its epic's words for them change when M1 starts: decision 1 (they come
