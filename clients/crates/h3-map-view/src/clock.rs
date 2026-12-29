@@ -81,7 +81,7 @@ pub const KEYS: [&str; 6] = [
 /// T8a, [`link_text`]); since E24 M8 T8b why its seat is gone (the host's boxes), and another seat
 /// away and back; why a server's game was not saved (design-m8 §8.63); a chat line the server
 /// refused (§8.29).
-pub const OWN_KEYS: [&str; 18] = [
+pub const OWN_KEYS: [&str; 17] = [
     "map.clock.battle-expired",
     "map.link.lost",
     "map.link.back",
@@ -91,7 +91,6 @@ pub const OWN_KEYS: [&str; 18] = [
     "map.save.full",
     "map.save.failed",
     "map.save.lost",
-    "map.gone.held",
     "map.gone.handed",
     "map.gone.stopped",
     "map.gone.replaced",
@@ -116,9 +115,6 @@ pub enum Linked {
     /// Another player left the game, its colour (given) the computer's from then (E24 M8 T8b:
     /// `chat_message_leave` 0x553B60 at a player's leaving).
     Left(u8),
-    /// The viewer cannot leave now: another player's level-up holds the server's game (E24 M8 T8b,
-    /// the client's own).
-    Held,
     /// Another player's seat lost its connection (E24 M8 T8b, MCL-Q150 (a): the client's own; the
     /// original drops the player at once, [`Linked::Left`]).
     Away {
@@ -146,7 +142,6 @@ pub fn link_text(texts: &Catalogue, linked: Linked, name: &dyn Fn(u8) -> String)
         Linked::Back => texts.text("map.link.back", &Args::new()),
         Linked::Unsaid => texts.text("map.chat.unsaid", &Args::new()),
         Linked::Left(c) => named("map.chat.left", c),
-        Linked::Held => texts.text("map.gone.held", &Args::new()),
         Linked::Away {
             colour,
             grace_ms: Some(ms),

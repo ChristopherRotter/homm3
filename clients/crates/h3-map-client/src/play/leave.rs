@@ -9,7 +9,6 @@ use h3_contracts::PlayerId;
 use h3_map_view::clock::Linked;
 use h3_map_view::ending::Fact;
 use h3_protocol::wire::Refusal;
-use h3_protocol::wire::game::GameReject;
 
 use super::{Hosting, Kept, Viewed, humans};
 use crate::host::Host as GameHost;
@@ -146,24 +145,19 @@ where
     }
 
     /// The seat given up as Main Menu's or Quit's question was answered (MCL-Q149 (a), the
-    /// original's: the player gone for good, its colour the computer's at once): whether play
-    /// ends. Not while another player's level-up holds the game: a line of the chat, play goes on.
-    /// A seat out of the game, one whose game is over or whose connection is lost only leaves.
+    /// original's: the player gone for good, its colour the computer's at once, another player's
+    /// level-up open or not). A seat out of the game, one whose game is over or whose connection is
+    /// lost only leaves.
     ///
     /// # Errors
     /// The session's, the connection not merely lost.
-    pub(super) fn gives_up(&mut self) -> Result<bool, String> {
+    pub(super) fn gives_up(&mut self) -> Result<(), String> {
         if self.ends() || self.hot.down() || self.hot.gone() {
-            return Ok(true);
+            return Ok(());
         }
         match self.hot.resign() {
-            Ok(Some(GameReject::WaitingForLevelUp {})) => {
-                self.kept.link.push(Linked::Held);
-                Ok(false)
-            }
-            Ok(_) => Ok(true),
-            Err(_) if self.hot.down() => Ok(true),
-            Err(why) => Err(why),
+            Err(why) if !self.hot.down() => Err(why),
+            _ => Ok(()),
         }
     }
 

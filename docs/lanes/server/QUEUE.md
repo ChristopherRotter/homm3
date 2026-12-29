@@ -22,6 +22,13 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   test beside it that starts a program of its own can still hold the copy open for writing. A retry on
   that error, or the copy made before the tests run side by side, ends it.
 
+- 2026-12-29 (the map client lane, E24 M8, `map-client/e24-loaded-level`, `cross-lane` with the user's consent;
+  **changed in your paths, for your review, nothing to do**): a level-up is never answered for its player because another
+  colour changes hands. The engine takes `HandOver` and `TakeOver` under another player's level-up, so
+  `GameSession::loaded` answers none before them, a `Resign` is no longer refused `WaitingForLevelUp`, `due` hands over
+  any seat past its grace while one is open, and a hand-over does not restart its time. No wire change; journals that hold
+  the old default's answer re-run. design-m8 §8.63 "As built".
+
 - 2026-12-29 (the adventure lane, E33's refinement, ADV-Q82; **M3 is yours, after E33 M1 T2 and its checkpoint**): HD's
   casual and competitive timers as an offer's choice beside the original's turn duration
   (`docs/epics/E33-simultaneous-turns.md`, M3), beside the engine's simultaneous turns (M2). What SRV-Q31 to SRV-Q33

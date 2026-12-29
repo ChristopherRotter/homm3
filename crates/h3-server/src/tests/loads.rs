@@ -8,8 +8,12 @@
 
 use std::fs;
 
+use h3_map::writer;
 use h3_protocol::session::game::GameEntry;
-use h3_protocol::wire::game::GameObservation;
+use h3_protocol::wire::game::{
+    AdventureCommand, Answer, Decision, GameCommand, GameEvent, GameObservation, LevelUp, Pos,
+    SkillOffer,
+};
 use h3_protocol::wire::setup::{MapSummary, SetupCause, SetupChoice, SetupHeroes, SetupView};
 use h3_protocol::wire::{ClientMessage, GoodbyeReason, Phase, Refusal, ServerMessage};
 
@@ -317,7 +321,7 @@ fn three() -> (Vec<u8>, MapSummary) {
     let limits = h3_map::Limits::default();
     let mut map = h3_map::gunzip(&fixture("e10-start-36.h3m"), limits.max_map_bytes).unwrap();
     let humans = |map: &[u8]| {
-        let raw = h3_map::read(&h3_map::writer::gzip(map), &limits).ok()?;
+        let raw = h3_map::read(&writer::gzip(map), &limits).ok()?;
         Some(raw.players.map(|player| player.human))
     };
     let mut all = humans(&map).unwrap();
@@ -329,15 +333,69 @@ fn three() -> (Vec<u8>, MapSummary) {
     };
     let at = (0..512).find(flag).expect("tan's flag");
     map[at] ^= 1;
-    let bytes = h3_map::writer::gzip(&map);
+    let bytes = writer::gzip(&map);
     let summary = choices(&bytes, ("Start", &description(&bytes)), &[]).summary;
     (bytes, summary)
 }
 
-/// Ann, Bob and Cy play the map [`three`] as red, blue and tan, begun in a setup: each with its
-/// first automatic save.
-async fn three_play(running: &Running) -> [(Client, Told); 3] {
-    let (bytes, summary) = three();
+/// A map of three humans, each with a hero, red's beside a Learning Stone (a level at once), and its
+/// summary.
+fn beside_a_stone() -> (Vec<u8>, MapSummary) {
+    let hero = |(owner, tile): (u8, (u8, u8))| {
+        writer::MapObject::Hero(writer::Hero {
+            tile,
+            owner,
+            hero_type: owner,
+            class: 0,
+            name: None,
+            experience: None,
+            skills: None,
+            army: None,
+            tight_formation: false,
+            artifacts: None,
+            spells: None,
+            primary: None,
+        })
+    };
+    let stone = "AVSgzbo0.def \
+        011111111111111111111111111111111111111111111111 \
+        100000000000000000000000000000000000000000000000 111111111 011111111 100 0 0 0";
+    let stone = writer::MapObject::Plain(writer::Plain {
+        tile: (8, 10),
+        template: writer::ObjectTemplate::from_objects_txt(stone).unwrap(),
+    });
+    let heroes = [(0, (7, 10)), (1, (30, 10)), (2, (30, 30))].map(hero);
+    let human = Some(writer::Player {
+        human: true,
+        computer: true,
+        towns: 1,
+    });
+    let map = writer::Map {
+        name: String::from("Start"),
+        description: String::from("A Learning Stone"),
+        size: 36,
+        terrain: writer::Terrain::Grass,
+        patches: vec![],
+        roads: vec![],
+        players: std::array::from_fn(|colour| human.clone().filter(|_| colour < 3)),
+        objects: heroes.into_iter().chain([stone]).collect(),
+        underground: None,
+        level_limit: 0,
+        banned_skills: vec![],
+        banned_artifacts: vec![],
+        banned_spells: vec![],
+        events: vec![],
+        teams: None,
+    };
+    let bytes = writer::gzip(&writer::write(&map).unwrap());
+    let summary = choices(&bytes, ("Start", "A Learning Stone"), &[]).summary;
+    (bytes, summary)
+}
+
+/// Ann, Bob and Cy play `map` as red, blue and tan, begun in a setup: each with its first automatic
+/// save.
+async fn three_play(running: &Running, map: (Vec<u8>, MapSummary)) -> [(Client, Told); 3] {
+    let (bytes, summary) = map;
     let [mut ann, mut bob, mut cy] = [
         greeted(running).await,
         greeted(running).await,
@@ -374,7 +432,7 @@ async fn three_play(running: &Running) -> [(Client, Told); 3] {
 async fn a_colour_nobody_took_is_the_computers_and_a_computers_can_be_taken() {
     let config = loading();
     let running = start(&config).await.unwrap();
-    let [(_ann, _), (_bob, _), (_cy, save)] = three_play(&running).await;
+    let [(_ann, _), (_bob, _), (_cy, save)] = three_play(&running, three()).await;
     let seats = &save.game().seats;
     assert_eq!([0, 1, 2].map(|c| seats[c].human), [true; 3]);
     assert_eq!(
@@ -441,6 +499,113 @@ async fn a_colour_nobody_took_is_the_computers_and_a_computers_can_be_taken() {
     ends_turn(&mut bob, 0).await;
     turn(&mut cy).await;
     running.shutdown().await;
+}
+
+/// The level-up `seen` shows as its player's open decision: the hero and the two skills.
+fn level_up(seen: &GameObservation) -> Option<(u16, [u16; 2])> {
+    match seen.decision {
+        Some(Decision::LevelUp {
+            level_up: LevelUp { hero, offers, .. },
+        }) => Some((hero, offers)),
+        _ => None,
+    }
+}
+
+/// `client` answers its level-up with the second skill, numbered `seq`: the skill its hero has then.
+async fn takes_the_second(client: &mut Client, seq: u32) -> Option<u16> {
+    let offer = SkillOffer::Second;
+    let answer = Answer::LevelUp { offer };
+    let command = GameCommand::Answer { answer };
+    let answer = ClientMessage::GameCommand { seq, command };
+    client.send(&answer).await.unwrap();
+    next(client, |m| match m {
+        ServerMessage::GameRejected { code, .. } => panic!("{code:?}"),
+        ServerMessage::GameEvents { events, .. } => events.iter().find_map(|event| match event {
+            GameEvent::LevelGained { skill, .. } => Some(*skill),
+            _ => None,
+        }),
+        _ => None,
+    })
+    .await
+}
+
+// The user's rule (2026-12-23, 2026-12-29): a player always gets the choice that is its own.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_level_up_waits_for_its_player_when_another_leaves_or_a_save_is_loaded_without_him() {
+    let config = loading();
+    let running = start(&config).await.unwrap();
+    let [(mut ann, _), (mut bob, _), (mut cy, _)] = three_play(&running, beside_a_stone()).await;
+    // Ann's hero learns at the stone: she is asked, and the game waits for her. Bob saves it so.
+    let (x, y, level) = (8, 10, 0);
+    let visit = AdventureCommand::MoveHero {
+        hero: 0,
+        path: vec![Pos { x, y, level }],
+    };
+    let command = GameCommand::Adventure { command: visit };
+    let visit = ClientMessage::GameCommand { seq: 0, command };
+    ann.send(&visit).await.unwrap();
+    let opened = |m| match m {
+        ServerMessage::GameEvents { events, .. } => events.iter().find_map(|event| match event {
+            GameEvent::LevelUpOpened { hero, offers, .. } => Some((*hero, *offers)),
+            _ => None,
+        }),
+        _ => None,
+    };
+    let asked = Some(next(&mut ann, opened).await);
+    asks(&mut bob, 1, "Friday").await;
+    let save = loop {
+        let told = saved(&mut bob).await;
+        if told.seq.is_some() {
+            break told;
+        }
+    };
+    // Cy leaves for good meanwhile, at once; she still chooses.
+    resigns(&mut cy).await;
+    let left = |m: ServerMessage| {
+        matches!(m, ServerMessage::GameEvents { events, .. }
+            if events.contains(&GameEvent::PlayerHandedOver { player: 2 }))
+        .then_some(())
+    };
+    next(&mut ann, left).await;
+    let second = asked.map(|(_, [_, second])| second);
+    assert_eq!(takes_the_second(&mut ann, 1).await, second);
+    // Bob hosts the save, and Ann comes without Cy: tan is the computer's, and she is asked.
+    let [mut bob, mut ann] = [greeted(&running).await, greeted(&running).await];
+    let game = lobby(&mut bob, "Bob", &[&save]).await;
+    joins_early(&mut ann, (game, "Ann"), &mut bob).await;
+    selected(&mut bob, &save, &mut [&mut ann]).await;
+    coloured(&mut [&mut bob, &mut ann], &[Some(1), Some(0)]).await;
+    loads(&mut [&mut bob, &mut ann]).await;
+    let names = ["Ann", "Bob", ""];
+    let (token, seen) = seated(&mut ann, (game, 0), &names).await;
+    assert_eq!(level_up(&seen), asked);
+    let (blue, seen) = seated(&mut bob, (game, 1), &names).await;
+    assert_eq!(level_up(&seen), None);
+    let humans: Vec<bool> = seen.players.iter().map(|p| p.human).collect();
+    assert_eq!(humans, [true, true, false]);
+    // A restart of the server asks her still.
+    running.shutdown().await;
+    let running = start(&config).await.unwrap();
+    let [mut ann, mut bob] = [greeted(&running).await, greeted(&running).await];
+    let (_, seen) = rejoined(&mut ann, game, (0, &token)).await;
+    assert_eq!(level_up(&seen), asked);
+    rejoined(&mut bob, game, (1, &blue)).await;
+    assert_eq!(takes_the_second(&mut ann, 0).await, second);
+    ends_turn(&mut ann, 1).await;
+    turn(&mut bob).await;
+    running.shutdown().await;
+    // Nothing was answered for her.
+    let path = journal::dir(&config.server.data).join(format!("{game}.journal"));
+    let entries = journal::read(&path).unwrap().entries;
+    let system: Vec<_> = (entries.iter())
+        .filter_map(|entry| match entry {
+            GameEntry::Command(h3_game::Actor::System, command) => Some(command.clone()),
+            _ => None,
+        })
+        .collect();
+    let player = h3_contracts::PlayerId::new(2);
+    let hand_over = h3_game::SystemCommand::HandOver { player };
+    assert_eq!(system, [h3_game::GameCommand::System(hand_over)]);
 }
 
 /// `client` hears that the Load ended without a game, its host why.
