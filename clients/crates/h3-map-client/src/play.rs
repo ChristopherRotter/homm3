@@ -1072,6 +1072,13 @@ where
         self.hot.since(self.player, self.from.as_ref())
     }
 
+    fn fought(&self, battle: u32) -> Result<(GameRecord, u32), String> {
+        match self.hot.fought_as(self.player, battle) {
+            (player, _) if player == self.player => Ok((self.record()?.0, battle)),
+            (player, n) => Ok((self.hot.since(player, None)?.0, n)),
+        }
+    }
+
     fn end_turn(&mut self, now: u64) -> Result<Ended, String> {
         // The clock read first (the session's rule): a turn whose time ran out is not ended twice
         // (E24 M5 T8, F1, R1-1). With the viewer's next turn running then (one human against

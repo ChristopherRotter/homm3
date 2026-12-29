@@ -1611,6 +1611,9 @@ pub struct Hidden {
     pub asks: Vec<HiddenAsk>,
     /// The result window; none until the host gives it (live: [`Loop::add_battle`]).
     pub result: Option<HiddenResult>,
+    /// When its end came with no window to show (live, the host's millisecond; E24 L2, R-l2-2): it
+    /// ends then, once the last question closed, as the window's OK ends it. None else.
+    pub over: Option<u32>,
 }
 
 /// A hidden battle's question over the map (E24 M8 T6c, [`Hidden`]).
@@ -4686,7 +4689,7 @@ impl Loop {
             switching.fight = fought.fight.clone();
             // A hidden one's result window (E24 M8 T6c), its questions told so far kept.
             if let Some(given) = switching.fight.hidden.take() {
-                switching.hidden.result = given.result;
+                (switching.hidden.result, switching.hidden.over) = (given.result, given.over);
             }
             if let (Some(rest), Some(answer)) = (&mut switching.rest, &fought.answer) {
                 **rest = answer.clone();
@@ -4716,6 +4719,7 @@ impl Loop {
             // A hidden one's result window (E24 M8 T6c).
             if let Some(given) = &end.hidden {
                 switching.hidden.result.clone_from(&given.result);
+                switching.hidden.over = given.over;
             }
         }
     }
@@ -8954,7 +8958,7 @@ impl Loop {
         };
         if switching.phase == Phase::Hidden {
             self.hidden_step(t);
-            return Ok(());
+            return self.hidden_end(t);
         }
         let since = t.saturating_sub(switching.start);
         let steps = since / FADE_MS;
@@ -9163,6 +9167,24 @@ impl Loop {
         }
         self.open_box(dialog, told);
         self.clip_open(t, clip);
+    }
+
+    /// The hidden battle whose end came with no result window over at `t` (E24 L2, R-l2-2,
+    /// [`Hidden::over`]; none expected: its record tells every one its fighter's): what the window's
+    /// OK does, once no box of its is open and no question of its waits.
+    fn hidden_end(&mut self, t: u32) -> Result<(), Unplayable> {
+        let ended = |switching: &Switching| {
+            let Hidden { asks, result, over } = &switching.hidden;
+            switching.phase == Phase::Hidden
+                && asks.len() <= switching.answered
+                && result.is_none()
+                && over.is_some_and(|at| at <= t)
+        };
+        let over = self.boxed.is_none() && self.switching.as_ref().is_some_and(ended);
+        match self.switching.take_if(|_| over) {
+            Some(switching) => self.after_battle(t, switching),
+            None => Ok(()),
+        }
     }
 
     /// A hidden battle's question `k` closed at `t` with its OK where `ok` (E24 M8 T6c): live, the

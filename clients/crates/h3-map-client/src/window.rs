@@ -371,6 +371,15 @@ pub(crate) trait Session {
     /// # Errors
     /// No record; it does not read.
     fn record(&self) -> Result<(GameRecord, Live), String>;
+    /// The record of whoever fights the battle [`Session::record`] numbers `battle`, with its number
+    /// there: the viewer's own, or another human's of a hot seat, whom a computer attacks while this
+    /// view waits (E24 L2, R-l2-2: the viewer's record has its start and its end alone).
+    ///
+    /// # Errors
+    /// As [`Session::record`].
+    fn fought(&self, battle: u32) -> Result<(GameRecord, u32), String> {
+        Ok((self.record()?.0, battle))
+    }
     /// The viewer's End Turn played at the host's clock `now` (ms; read first: a turn whose time
     /// ran out is not ended again): whether its turn runs again in this view (its next day: the
     /// view kept, its turns' starts given from its record); not after the turn's time ran out
@@ -6554,9 +6563,7 @@ pub(crate) fn reported(
                     end.levels = held_boxes(&mut painter, s)?;
                 }
                 // A hidden one's result window over the waiting view (E24 M8 T6c).
-                if let (Some(mine), Some(given)) = (&mut end.hidden, &hidden) {
-                    mine.result.clone_from(&given.result);
-                }
+                crate::hidden::end(&mut end.hidden, hidden.as_ref(), ms);
                 if levels_hold(end.levels.iter().map(|l| l.hosted)) {
                     lines.push(format!(
                         "{t} ms: the defender's level-up to level {} asked in the view",
@@ -6573,10 +6580,8 @@ pub(crate) fn reported(
                 fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?
             };
             // A hidden one's result window over the map (E24 M8 T6c).
-            if let Some(fought) = &mut fought
-                && let (Some(mine), Some(given)) = (&mut fought.fight.hidden, &hidden)
-            {
-                mine.result.clone_from(&given.result);
+            if let Some(fought) = &mut fought {
+                crate::hidden::end(&mut fought.fight.hidden, hidden.as_ref(), ms);
             }
             // A defending human's level-up it left holding the game (E24 M5 T9b, design §5.42,
             // `MCL-STUB-19` lifted): asked at the map's return before the loser's leave, its box

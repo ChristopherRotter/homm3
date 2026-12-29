@@ -264,3 +264,40 @@ fn a_computer_s_attack_under_quick_combat_is_fought_by_the_host() {
         assert_eq!(viewed.view().unwrap().day, 2);
     });
 }
+
+#[test]
+fn a_hidden_attack_on_another_human_is_laid_out_from_that_human_s_record() {
+    // E24 L2 (the review's R-l2-2): Quick Combat on, Red and Blue the humans; Tan's Angels attack Red's
+    // hero while Blue's view waits. Blue's record has the battle's start and its end alone; the
+    // result window's snapshots are in Red's, which the session gives by its own number.
+    let map = seats("[[0, 60], [0, 60]]", "[[12, 5]]");
+    let file = MapFile::with("view-hidden-other", &map, &[CASTLE]);
+    hosted(&file, &[0, 1], |hot, game, rules| {
+        assert_eq!(hot.quick_combat(true).unwrap(), (2, None));
+        let mut kept = Kept::default();
+        let mut reds = viewed(hot, (game, rules), RED, None, &mut kept);
+        reds.end_turn(100).unwrap();
+        let mut blues = viewed(hot, (game, rules), BLUE, None, &mut kept);
+        assert_eq!(blues.end_turn(200).unwrap(), Ended::Waits);
+        assert_eq!(waited(&mut blues, 200).0, Ended::Waits);
+        assert!(blues.hot.fighting() == Some(RED) && blues.hot.unseen(RED));
+        for _ in 0..10_000 {
+            if blues.fight_over() {
+                break;
+            }
+            if blues.hidden_question().is_some() {
+                blues.answer_hidden(false).unwrap();
+            }
+            blues.waited(300).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        assert!(blues.fight_over());
+        let battle = began(&blues);
+        let (own, _) = blues.record().unwrap();
+        assert!(crate::hidden::battle_of(&own.header, &own.messages, battle).is_none());
+        let fought = crate::hidden::fought_in(&blues, battle).unwrap().unwrap();
+        assert!(fought.record.first_snapshot().is_some());
+        assert!(fought.at.ended.is_some());
+        blues.returned(400).unwrap();
+    });
+}

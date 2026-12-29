@@ -76,7 +76,11 @@ pub(crate) fn layout() -> Result<BattleLayout, String> {
 
 /// The battle of the whole game's record (`header`, `messages`) the `GameEvents` numbered `n`
 /// began: the first to open after it.
-fn battle_of(header: &GameRecordHeader, messages: &[ServerMessage], n: u32) -> Option<GameBattle> {
+pub(crate) fn battle_of(
+    header: &GameRecordHeader,
+    messages: &[ServerMessage],
+    n: u32,
+) -> Option<GameBattle> {
     let game = h3_view::game_record::GameRecord {
         header: header.clone(),
         messages: messages.to_vec(),
@@ -93,6 +97,27 @@ fn end_of(battle: &GameBattle) -> Option<&Observation> {
             _ => None,
         })
     })
+}
+
+/// The battle `s`'s record numbers `battle` with its snapshots, from the record of whoever fights it
+/// (E24 L2, R-l2-2, `Session::fought`: another human's of a hot seat, whom a computer attacks while
+/// the viewer's view waits); none where that record opens none after it.
+///
+/// # Errors
+/// The record does not read.
+pub(crate) fn fought_in(s: &dyn Session, battle: u32) -> Result<Option<GameBattle>, String> {
+    let (record, n) = s.fought(battle)?;
+    Ok(battle_of(&record.header, &record.messages, n))
+}
+
+/// The end of the hidden battle whose boxes are `boxes` given with them at the map's `ms` (E24 M8
+/// T6c): its result window as `given` lays it out, else that it has none (E24 L2, R-l2-2: the map
+/// goes on all the same).
+pub(crate) fn end(boxes: &mut Option<Hidden>, given: Option<&Hidden>, ms: u32) {
+    if let Some(boxes) = boxes {
+        boxes.result = given.and_then(|given| given.result.clone());
+        boxes.over = boxes.result.is_none().then_some(ms);
+    }
 }
 
 /// `question`'s box over the map (E24 M8 T6c): its text the battle client's (the hero its side's
@@ -236,8 +261,7 @@ pub(crate) fn pass(
     if told == answered
         && let Some(asked_now) = s.hidden_question()
     {
-        let (record, _) = s.record()?;
-        let fought = battle_of(&record.header, &record.messages, battle);
+        let fought = fought_in(s, battle)?;
         let ask = question(painter, (asked_now, fought.as_ref()), catalogue, (ms, None))?;
         replay.hidden_ask(battle, &ask);
         start.add_hidden_ask(battle, &ask);
@@ -261,14 +285,13 @@ pub(crate) fn fought(
     battle: u32,
     ms: u32,
 ) -> Result<Option<Hidden>, String> {
-    let (record, _) = s.record()?;
-    let Some(fought) = battle_of(&record.header, &record.messages, battle) else {
+    let Some(fought) = fought_in(s, battle)? else {
         return Ok(None);
     };
     let result = result(painter, sources, (&fought, Some(s.rules())), ms)?;
     Ok(Some(Hidden {
-        asks: Vec::new(),
         result,
+        ..Hidden::default()
     }))
 }
 
@@ -408,5 +431,9 @@ fn record_boxes(
         Some(fought) => result(painter, sources, (fought, None), 0)?,
         None => None,
     };
-    Ok(Hidden { asks, result })
+    Ok(Hidden {
+        asks,
+        result,
+        over: None,
+    })
 }
