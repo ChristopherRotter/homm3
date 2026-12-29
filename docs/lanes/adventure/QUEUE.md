@@ -14,25 +14,10 @@ E12 and every epic before it are done (`docs/epics/E12-archive.md`, `E12-log.md`
 
 ## Inbox
 
-- 2026-12-29 (the hota lane, E34 M2 T2e; **M3, HotA's maps, and M4, its rules on the map**; **not to start before the user releases it at M2's checkpoint**):
-  - **M3, first (nothing reads a HotA map yet):** format 0x20 with sub-version 10 in `h3_map` (HT-65; VCMI
-    reads only up to 3: `HotA.dll`'s loader), the 69 shipped maps as the census, `packs/hota/numbers.toml`
-    the original numbers by sub-version. With it: the town row of `import/town.rs` (12 factions, 215 heroes,
-    the building slots and whether 0x20 renumbers them, the event's and the random stacks' layouts), maps
-    past 144 (HT-31; E18's CT-36, CT-114, CT-115, `limits.rs`), the Quest Gate's quest, Sea Portals
-    (ADV-QUIRK-44, HTA-STUB-9), the event system (HT-32), the campaigns with E20 (HT-33).
-  - **M4, read already** (survey §3, "Read at M2 T2e"): starting armies (HT-42) and map dwellings (HT-60),
-    the switches `game.starting_army` (`SWITCH_CONTEXTS` has no `game` yet) and
-    `adventure.dwelling_growth`; the game's Hill Fort keeps its prices, the second is an object (HT-47).
-  - **M4, leads only:** movement (HT-56), guarded objects (HT-39, HT-57), new months (HT-34, HT-58), taverns
-    and refusable skills (HT-59), sixteen skills and the specialties (HT-40, HT-44), objects (HT-47),
-    Conflux's native terrain (HT-28; the pack has it), Frederick (HT-11, HTA-STUB-5).
-  - **M4, what the pack names:** nineteen objects (HT-22 to HT-24, HTA-STUB-9; ships, the Airship, water
-    Taverns and Prisons HT-26), the Churchyard (HTA-STUB-7), the Kobolds (HTA-STUB-1).
-  - **The setup** (HT-12, HT-64): off by default Resistance, the Orb of Inhibition, the Recanter's Cloak and
-    the Cloak of the Undead King's assembly. A new game offers Lord Haart the Knight; Thorgrim, Galthran
-    and Sir Mullich are campaign heroes only (`E34-log.md`, `## M2 T2d2`).
-  - Each item is one of the survey's (`docs/rules/surveys/E34-hota.md` §6 names them, §1 to §3 hold what is known, "Read at …" what was read in code); the data are in `packs/hota/`, `docs/exe/hota-map.toml` names what `HotA.dll` changes in each function, and `docs/lanes/hota/TRAPS.md` says how to read it.
+- 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batches A1 and A2, start now**): HotA's maps and its rules on the map, on two
+  temporary sub-lanes beside E33: `docs/lanes/adventure/sub1/` (A1) and `sub2/` (A2), each with its HANDOFF and QUEUE;
+  the lists in `docs/epics/E34-hota.md`. Nothing for this lane's own agent; entries here about HotA's maps or rules
+  are the sub-lanes' to take.
 
 - 2026-12-29 (the map client lane, E24 M8, `map-client/e24-loaded-level`, `cross-lane` with the user's consent; **changed in
   your paths, for your review; nothing to do**): `h3-game`'s `apply` takes `SystemCommand::HandOver` and `TakeOver` while

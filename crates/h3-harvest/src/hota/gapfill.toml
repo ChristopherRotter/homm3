@@ -1274,7 +1274,7 @@ what = "the Shackles of War forbid retreat and surrender only between two heroes
 sources = ["dll-rules"]
 
 [[rule_change]]
-switch = "game.starting_army"
+switch = "adventure.starting_army"
 items = ["HT-42"]
 what = "every hero starts with every stack and war machine of the record"
 sources = ["dll-rules"]
@@ -1376,7 +1376,7 @@ what = "what the Mineral Spring, the Cartographer and other objects of the game 
 sources = ["log-rules"]
 
 [[rule_change]]
-switch = "game.default_bans"
+switch = "adventure.default_bans"
 items = ["HT-12", "HT-64"]
 what = "Resistance, the Orb of Inhibition, the Recanter's Cloak and the Cloak of the Undead King's assembly are off unless a map allows them; which heroes a new game offers"
 sources = ["log-rules"]

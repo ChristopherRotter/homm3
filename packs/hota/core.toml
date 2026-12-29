@@ -2452,7 +2452,7 @@ effects = [{ kind = "land_movement_points", points = 400 }]
 # adds its `[[switch]]` row, variant `hota`, here.
 #   battle.luck (HT-52): negative luck l: 1 to 12 <= -l halves the damage; positive luck doubles the whole damage of stage 1, on every target of the attack; both without a hero too; a Leprechaun's side doubles its chance
 #   battle.shackles (HT-54): the Shackles of War forbid retreat and surrender only between two heroes
-#   game.starting_army (HT-42): every hero starts with every stack and war machine of the record
+#   adventure.starting_army (HT-42): every hero starts with every stack and war machine of the record
 #   town.starting_dwellings (HT-61): the level 2 dwelling that a standard town gets by a draw beside the level 1 one is always there
 #   adventure.dwelling_growth (HT-60): a week adds its growth to an owned map dwelling's recruits; an unowned one is set to its growth
 #   rmg.generator (HT-62, HT-66): HotA's own generator: its limits per zone, its templates, maps to 252
@@ -2469,7 +2469,7 @@ effects = [{ kind = "land_movement_points", points = 400 }]
 #   adventure.offered_skill (HT-59): a Witch Hut's and a Scholar's skill may be refused
 #   adventure.skills (HT-40, HT-44): sixteen skills' numbers and the specialties' that grow with them
 #   adventure.objects (HT-47): what the Mineral Spring, the Cartographer and other objects of the game give or cost
-#   game.default_bans (HT-12, HT-64): Resistance, the Orb of Inhibition, the Recanter's Cloak and the Cloak of the Undead King's assembly are off unless a map allows them; which heroes a new game offers
+#   adventure.default_bans (HT-12, HT-64): Resistance, the Orb of Inhibition, the Recanter's Cloak and the Cloak of the Undead King's assembly are off unless a map allows them; which heroes a new game offers
 #   town.buildings (HT-46): the special buildings' changed effects
 
 [[creature_override]]
