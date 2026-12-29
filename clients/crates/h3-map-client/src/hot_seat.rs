@@ -3212,7 +3212,12 @@ pub(crate) mod tests {
             panic!("{} walks", walked.len());
         };
         assert_eq!(walk.hero, theirs);
-        assert_eq!(walk.steps[0].from, None);
+        // Its step into sight whole, its start in the fog (protocol v170, MCL-Q44 (a)).
+        let into = walk.steps[0];
+        assert_eq!(into.unseen, Some(h3_protocol::wire::game::StepEnd::From));
+        let [from, to] = [into.from, into.to].map(|p| p.map(|p| (u16::from(p.x), p.y)));
+        let y = u8::try_from(first.y).unwrap();
+        assert_eq!((from, to), (Some((first.x + 1, y)), Some((first.x, y))));
         assert!(walk.steps.len() > 1);
         // The whole record's start: the game's, Blue's hero not in it.
         let (whole, _) = hot.since(red, None).unwrap();
