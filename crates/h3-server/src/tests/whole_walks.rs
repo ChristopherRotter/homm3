@@ -13,6 +13,7 @@ use h3_protocol::wire::game::{
     GameObservation, GameQuery, GameReject, Pos,
 };
 use h3_protocol::wire::{ClientMessage, ServerMessage};
+use tokio::time::Instant;
 
 use super::greeted;
 use super::whole::{asked, next, rejoined, started_on, with_map};

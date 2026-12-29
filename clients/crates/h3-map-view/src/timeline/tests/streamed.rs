@@ -339,3 +339,23 @@ fn a_step_past_a_walk_s_tiles_or_of_a_whole_one_changes_nothing() {
     assert_eq!(walk, told(4, true));
     assert!(Later::default().is_empty());
 }
+
+#[test]
+fn a_streamed_walk_s_end_tells_what_it_found() {
+    // The sign on its last tile, told as the walk ends: its box as a walk taken whole shows it.
+    let (find, ..) = finds::finding("find-sign");
+    let found = Found {
+        at: at(21, 17),
+        ..find.finds[0].clone()
+    };
+    let mut r = walked(3, told(3, true));
+    r.at(302).unwrap();
+    assert_eq!(r.step_asked(), asked(302, 3, false));
+    r.tell_walk(302, &Arc::new(vec![told(4, false)]), &[found]);
+    let boxed = |r: &mut Replay| {
+        let shown = (302..=500).map(|t| r.at(t).unwrap().drawn.message.is_some());
+        shown.collect::<Vec<bool>>()
+    };
+    let shown = boxed(&mut r);
+    assert!(!shown[0] && shown[198]);
+}

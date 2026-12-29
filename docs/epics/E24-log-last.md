@@ -82,7 +82,26 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
 
 ## L7 — A click or a key stops a walk
 
-*Nothing yet.*
+**2026-12-29, L7** (one builder, `map-client/e24-last-l7`, from L2's branch; design §9.70 to §9.76). `MCL-STUB-24` lifted (MCL-Q87
+(b), MCL-Q39 (a)); `cross-lane`: `h3-adventure`, `h3-game` (a visit from beside a step of its own), `h3-protocol` (the session steps a
+walk; **protocol v169**), `h3-server` (a test alone). No state hash, replay format or map-import version changed; no golden replay
+moved.
+
+- **Read:** `hero_move_loop` 0x407B80 whole from 0x407E60 to 0x4081CE (§9.70's table: what leaves the input ring unread, which kinds
+  end the walk, that the message is taken, the path made again or cleared, no clock read, a visit from beside behind a reading of
+  its own).
+- **Built:** the session's `Walks` (`session/game/walking.rs`): `Walk` names its pace, the server steps it on the session's clock, each
+  seat told what it sees as it happens and nothing of a step it sees nothing of; the timeline's `Move::stream`
+  (`timeline/streamed.rs`), its reading (`engine/steps.rs`) and the window's `strides`; the local host's steps asked one at a time
+  (`Table::step_walk`), its clock standing in a walk; a stop sent in the click's pass, never waited for; a view that opens in a
+  walk waits for its end (`play::view_opens`); a waiting view's readings of a long record bounded (`window/grafts.rs`).
+- **Recorded:** nothing new: the original's stop is `walk-queue`, `walk-stop-key`, `-press` and `-space` (exact twice since M3), DRAWN
+- **Played:** PLAYED
+- **Sounds:** none new: a stop has none, the steps' and their end's are the walk's own (`step_end`); taken in order up to the step
+  under way.
+- **Checks:** CHECKS
+- **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
+  point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 
 ## L8 — The adventure options, the dig, the puzzle map
 

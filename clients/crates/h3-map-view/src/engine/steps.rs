@@ -87,12 +87,16 @@ pub(super) fn revealed(
     Ok(sighted)
 }
 
-/// Whether `event` is a step of the hero `hero`.
-fn steps(event: &GameEvent, hero: u16) -> bool {
-    let GameEvent::Adventure { event } = event else {
-        return false;
-    };
-    matches!(event, AdventureEvent::HeroStepped { hero: h, .. } if *h == hero)
+/// The points a step of the hero `hero` leaves, as its owner is told them, if `event` is one.
+fn stepped(event: &GameEvent, hero: u16) -> Option<Option<u32>> {
+    match event {
+        GameEvent::Adventure {
+            event: AdventureEvent::HeroStepped {
+                hero: h, points, ..
+            },
+        } if *h == hero => Some(*points),
+        _ => None,
+    }
 }
 
 /// Whether `event` tells the hero `hero`'s points left, which a command's end does.
@@ -161,17 +165,12 @@ impl Stream {
         let at = events.iter().position(closes).filter(|_| self.open)?;
         self.open = false;
         let (walked, end) = events.split_at(at);
-        let steps_of = || walked.iter().filter(|e| steps(e, hero));
-        let short = taken + steps_of().count() < path;
+        let steps: Vec<Option<u32>> = walked.iter().filter_map(|e| stepped(e, hero)).collect();
+        let short = taken + steps.len() < path;
         let told = end[1..].iter().any(|e| left(e, hero).is_none());
-        let stepped = steps_of().next_back().map_or(points, |e| match e {
-            GameEvent::Adventure {
-                event: AdventureEvent::HeroStepped { points, .. },
-            } => *points,
-            _ => points,
-        });
+        let leaves = steps.last().copied().unwrap_or(points);
         let paid = (events.iter().rev().find_map(|e| left(e, hero)))
-            .is_some_and(|now| stepped.is_some_and(|before| before != now));
+            .is_some_and(|now| leaves.is_some_and(|before| before != now));
         self.halted = short && !told && (self.stopping || !paid);
         Some(at)
     }
@@ -268,11 +267,7 @@ impl Walker {
             match message {
                 ServerMessage::GameEvents { events, .. } => {
                     for event in events {
-                        if let GameEvent::Adventure {
-                            event: AdventureEvent::HeroStepped { hero, points, .. },
-                        } = event
-                            && *hero == self.hero
-                        {
+                        if let Some(points) = stepped(event, self.hero) {
                             told.push(StepTold {
                                 points: points.map(|p| i32::try_from(p).unwrap_or(i32::MAX)),
                                 ..StepTold::default()

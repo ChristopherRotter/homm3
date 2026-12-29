@@ -174,10 +174,10 @@ impl Loop {
     /// How the walk under way goes on at `t` after the step it took: `stop` whether a message waits
     /// that ends it, `left` whether its path has more nodes.
     pub(super) fn goes(&mut self, t: u32, stop: bool, left: bool) -> Goes {
-        let Some((moves, (m, taken))) = self.moves.clone().zip(self.walking) else {
-            return Goes::Own;
-        };
-        let Some(walk) = moves.get(m) else {
+        let moves = self.moves.clone();
+        let walk = moves.as_ref().zip(self.walking);
+        let walk = walk.and_then(|(moves, (m, taken))| moves.get(m).map(|w| (w, m, taken)));
+        let Some((walk, m, taken)) = walk else {
             return Goes::Own;
         };
         let stream = walk.stream.as_ref();
