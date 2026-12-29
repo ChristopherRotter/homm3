@@ -69,6 +69,12 @@ pub struct Sources<'a> {
     pub creature: &'a dyn Fn(u16) -> u16,
 }
 
+impl core::fmt::Debug for Sources<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        (f.debug_struct("Sources").field("told", self.told)).finish_non_exhaustive()
+    }
+}
+
 impl Sources<'_> {
     /// The text of `key` with `args`.
     fn text(&self, key: &str, args: &Args) -> String {

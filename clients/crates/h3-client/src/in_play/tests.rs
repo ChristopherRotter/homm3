@@ -579,7 +579,7 @@ fn save_without_its_screen_is_refused() {
 }
 
 /// What the scenario information tells of a game of one, Red.
-fn informed() -> h3_view::shell::scenario::Informed {
+fn informed() -> Informed {
     let red = h3_view::shell::scenario::Row {
         name: Some("Ann".to_owned()),
         town: Some(0),
@@ -590,7 +590,7 @@ fn informed() -> h3_view::shell::scenario::Informed {
     let rules = h3_battle_client::maps::rules().unwrap();
     let duel = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e08-duel-36.h3m");
     let raw = h3_map::read(&fs::read(duel).unwrap(), &h3_map::Limits::default()).unwrap();
-    h3_view::shell::scenario::Informed {
+    Informed {
         title: "Information".to_owned(),
         entry: h3_battle_client::maps::entry(DUEL.to_owned(), &raw, &rules),
         rows: std::array::from_fn(|c| (c == 0).then(|| red.clone())),

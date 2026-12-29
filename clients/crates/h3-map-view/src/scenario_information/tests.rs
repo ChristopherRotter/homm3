@@ -16,7 +16,7 @@ use h3_protocol::map::game::observe;
 use h3_protocol::wire::game::{
     BegunPlayer, FirstHero, HeroLook, ListedName, NamedMonster, TypeLook,
 };
-use h3_ui::text::Pack;
+use h3_ui::text::pack::Pack;
 
 use super::*;
 use crate::situation::Situation;
@@ -112,6 +112,7 @@ fn victory(goal: Goal, told: &Scenario, standard_also: bool) -> String {
         texts: &texts(),
         creature: &creature,
     };
+    assert!(format!("{sources:?}").starts_with("Sources"));
     sources.victory()
 }
 
