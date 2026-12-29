@@ -33,7 +33,7 @@ pub struct Way {
 }
 
 /// A step of a [`Field`]: its tile, its day and the step before it.
-type Step = (Pos, u32, Option<u32>);
+type Step = (Pos, u32, Option<usize>);
 
 /// A tile by its column and row, on the hero's level.
 type Tile = (u8, u8);
@@ -66,7 +66,8 @@ impl Field {
             if step.end {
                 ends.insert((at.x, at.y), steps.len());
             }
-            steps.push((at, step.day, step.before));
+            let before = step.before.and_then(|k| usize::try_from(k).ok());
+            steps.push((at, step.day, before));
         }
         Some(Self {
             origin: tile(told.origin)?,
@@ -88,7 +89,7 @@ impl Field {
 
     /// The places of the steps to the one at `end`, the last first.
     fn back(&self, end: usize) -> impl Iterator<Item = usize> {
-        let before = |&k: &usize| usize::try_from(self.steps.get(k)?.2?).ok();
+        let before = |&k: &usize| self.steps.get(k).and_then(|step| step.2);
         core::iter::successors(Some(end), before)
     }
 
@@ -133,14 +134,13 @@ impl Field {
         let place = |at: usize| places.get(&at).copied();
         let steps = on.iter().map(|&k| {
             let (at, day, before) = self.steps[k];
-            let before = before.and_then(|k| place(usize::try_from(k).ok()?));
-            (at, day, before.and_then(|k| u32::try_from(k).ok()))
+            (at, day, before.and_then(place))
         });
         Self {
             origin: self.origin,
             steps: steps.collect(),
             ends: (ends.into_iter())
-                .filter_map(|(at, end)| Some((at, place(end)?)))
+                .filter_map(|(at, end)| place(end).map(|end| (at, end)))
                 .collect(),
             traced: Some(looked),
             table: Arc::clone(&self.table),
