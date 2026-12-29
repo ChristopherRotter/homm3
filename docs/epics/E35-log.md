@@ -431,3 +431,35 @@ Gremlin's casts. The Commanders are T2c3's.
 **Verified:** `cargo test -p h3-harvest` (76), the `h3-files` test; clippy of both; SoD's packs
 regenerated unchanged; a separate script (no code of the harvester's) against T1c's listing and the raw
 records: 150 comparisons, none different.
+
+## T2c2 — WoG's artifacts (2026-12-29, increment 2)
+
+The user: "You are tasked to continue work on E35". #1843 (T2b, T2c1) had merged (fec3fa5). In a cloud
+sandbox; staged ERA's two tars, T1c's listings, the four LODs, `Heroes3.exe`, `extracted.tar`, `maps.tar`.
+
+**The reading first** (survey §5.5): which of WoG's artifacts the random draws hand out. None: the draw keeps
+its 144 records and 141 to 143 stay disabled; the eleven bounds raised to 160, T2b's lead, are bit sets and
+the map's bans. WoGify swaps them in afterwards (option 143). Checked for other writers: ERA's plugins (the
+JSON overrides alone write the table, and the oracle's files give them texts alone; the dialogs and the
+generator's plugin read it; the banks' plugin leaves the draw to SoD's code and its file names no artifact),
+the `AfterWoG` patches, WoG's own code (the scripts' `UN:A` and a loaded game write the table; no script
+clears a disabled mark).
+
+**The question and the answer** (WOG-Q9, decision 24): asked how to keep them out as ERA does, the user chose
+to mix them into the regular pool. So no change in the adventure lane: an artifact in the pack is in the draws
+by its class.
+
+**Built** (`crates/h3-harvest/src/wog/artifacts.rs`): 18 artifacts from `artraits.txt`, SoD's 141 checked
+unchanged; the Crimson Shield's +2 Defense and the Barbarian Lord's Axe's four parts from the code;
+`IN_THE_DRAWS`, the classes and costs the pool needs and the table lacks. Without a cost an artifact of a
+merchant's stock could not be bought. `WOG-STUB-2` for the effects.
+
+**Verified:** `cargo test -p h3-harvest --lib` (106), clippy, the original-data check (the committed pack is
+the harvest's), the `h3-files` test of a game with `wog`; SoD's and AB's packs regenerated unchanged; a
+separate script against T1c's listing and the executable's bytes: 75 comparisons, none different. A
+throwaway count over 400 new games: WoG's artifacts in the merchants' stocks by their share of each class
+(minor 358 of 1 200, major 24 of 400, treasure 33 of 1 200), none without the pack.
+
+**Found on the way, for later increments** (written into the epic's 8, 13 and 14): an SoD map's default bans
+of 141 to 143 must not reach WoG's three; the generator's quest artifacts; the Axe and HotA's Ironfist share
+their four parts, which the core refuses, so `wog` and `hota` do not compile together until increment 14.

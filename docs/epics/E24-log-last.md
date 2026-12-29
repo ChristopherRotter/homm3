@@ -49,7 +49,7 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
   shared with Town Portal and Dimension Door); an object visited from beside ends its walk in play (a Corpse left the next
   walk refused); a monster's zone on a teleporter's entrance is fought on the monster.
 - **Stubs:** `MCL-STUB-23` and `-25` lifted; `MCL-STUB-154` (a Seer's Hut's and a Quest Guard's boxes), `-155` (a Whirlpool's box
-  before a battle on its exit) and `-156` (Space's visit in the record player) new. No question.
+  before a battle on its exit) and `-156` (Space's visit in the record player, lifted below) new. No question.
 - **Harness:** `h3map.py` tells `[[freed]]` and `[[leap]]` of a recording's live part; `h3mem.py`'s `write_fields` skips a hero's
   own object and a boat's (anchored one column right of their tile); the parking's hint before a sequence's 0 is awaited in
   either order (`look_over_view`: a busy machine showed it before or after the first read, and the run timed out).
@@ -68,10 +68,23 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
   but `test_h3altar`'s count (38 entries, 35 expected: stale before L1). Ours drawn against `drawn.txt`: the 23 new sequences and 125
   older ones of visits, walks, battles and landings the same. The teleporters' golden replays as records: 20 of 22 views to their
   end (`MCL-STUB-156`). Both games, local and over a server, played again on the merged build: exit 0.
-- **Left:** `MCL-STUB-154` to `-156`; L5's "already visited" boxes and the events the empty Corpse, Lean-to and Wagon and the
-  Shrine's and Hut's refusals stand on in play; a monster's zone on any other entrance (a mine's) still cuts to the battle with
-  nothing after it on the map (L4). Not recorded: a monolith's exit another hero stands on, a guarded monolith, a treasure
-  chest's artifact with a full backpack.
+- **Left** (as of its joining): `MCL-STUB-154` to `-156`; L5's "already visited" boxes and the events the empty Corpse,
+  Lean-to and Wagon and the Shrine's and Hut's refusals stand on in play; a monster's zone on any other entrance (a mine's)
+  still cuts to the battle with nothing after it on the map (L4). Not recorded: a monolith's exit another hero stands on, a
+  guarded monolith, a treasure chest's artifact with a full backpack.
+
+**The review's fixes** (`reviews/l1.md`; 2026-12-29, branch `map-client/e24-last-l1fix`; each with its test, those that compile
+without the fix red first, run 52478191690):
+
+- **R-l1-1:** what is given while a guard or a beaten hero dissolves before a jump waits for the jump's end (`Loop::resume`).
+- **R-l1-3:** an own hero met on a gate's other end, from the entrance: the walk ends there (`visits::lay`); played, `meets.window.txt`.
+- **R-l1-4:** the exit's land is shown in the jump after a battle and at Space (`Leap::revealed`, `Leap::sighted`).
+- **R-l1-6, R-l1-7 (R-l9-6):** the quest log's button and the bar at a visit from beside and at Space's visit that tell nothing.
+- **R-l1-8, `MCL-STUB-156` lifted:** the record player fights a hero on an exit from the entrance and shows Space's visits. Found on the
+  way: it answered two level-ups in a row in the first one's dialog and never ended (`director`). The 32 golden replays with a
+  Space visit or a teleporter: all 68 views to their end.
+- **R-l1-5 (b):** PLAYED
+- **Checks:** FIXCHECKS
 
 ## L2 — The computers play in a local game
 

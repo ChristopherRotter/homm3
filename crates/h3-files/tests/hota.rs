@@ -17,6 +17,15 @@ fn a_game_with_hota_loads_and_plays() {
         let rules = load_rules(&root.join("packs"), &ids, profile).unwrap();
         assert_eq!(rules.core().factions().len(), 12);
         assert_eq!(rules.adventure().terrains().len(), 12);
+        // T2c3c: HotA's largest map and its objects, the last of each table among them.
+        assert_eq!(rules.adventure().params().max_map_size(), 252);
+        for key in ["grave", "jetsam", "monolith_exit_11", "monolith_two_way_24"] {
+            let key = format!("hota:{key}");
+            assert!(
+                rules.adventure().object_type_by_key(&key).is_some(),
+                "{key}"
+            );
+        }
         let (map, setup) = load_map(&root, "fixtures/maps/e08-economy-36.h3m", &rules).unwrap();
         let options = RecordOptions {
             seed: 7,

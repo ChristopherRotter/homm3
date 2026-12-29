@@ -111,7 +111,17 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-(no open questions; next ADV-Q83)
+#### ADV-Q83 — The day's turn order: humans before computers, as the original's, or all in colour order (E33 M1 T1)
+
+**Context.** The original plays **every human first, then every computer**, each group in colour order (`next_player_turn` 0x4C6FE0, read in E08 T6b and again now; VCMI 1.7.5's `TurnOrderProcessor` alike). The engine plays all players in one colour order (GAM-TRN-001). The difference was written down on 2026-10-10 and left to "the turn-group work"; no stub was registered, so nothing brought it back. E33 builds on it twice: decision 5 makes a simultaneous day give **what turn order gives**, and decision 9 (the user, ADV-Q82) has the computers "in colour order, by the same rule". The agent had put that to the user as today's order, without saying that the original's is another.
+
+*What it changes.* A game with a computer between or before the humans: Red a computer, Blue and Tan people. Today Red moves first each day; in the original Blue, Tan, then Red. With simultaneous turns a computer in colour order can make a person wait for it; with humans first no person ever waits for a computer.
+
+**Options.** (a) **Humans first, then computers, everywhere** (the original's), and in simultaneous play too: a computer waits for every human in contact with it and for earlier computers, a person only for earlier people. Golden replays with a computer before a human have to be recorded again (not counted yet). (b) Humans first in turn order, but computers in colour order under simultaneous turns: a setup's day would then no longer give what its turn order gives (against decision 5). (c) As today, all in colour order, registered as a deliberate difference from the original.
+
+**Recommendation:** (a). It is the original's (`docs/08-work-process.md`, "Faithful to the original"), it is what HD does, and it waits least: the user's first goal. It is a small task of its own before M2 (the schedule's order, GAM-TRN-001, the replays).
+
+**Blocked:** T5 measures both orders until it is answered; T6 needs it.
 
 ### Server lane (`SRV-Q<n>`)
 
@@ -501,16 +511,6 @@ edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the 
 in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
 Blocks nothing.
 
-#### MCL-Q339 — The crest under a turn's first boxes when the last computer has no hero (E24 M7, design-m7 §7.107, a reading)
-
-While the computers play, the bottom right panel shows the crest of the one whose turn it is; a map's or a town's
-event at the start of the player's turn opens its box over the last one's. The original changes the crest at a
-computer's hero's turn (`status_other_turn_step` 0x4536F0 from 0x5262A6 and the planning), so a computer that has
-no hero left never shows its own: the crest of the computer before it stays. Options: (a) the last computer's crest
-always; (b) the original's, which needs the server to tell each player which computers have no hero.
-**Recommended (a)**: the difference is a crest under a box, and the original's gives away a hidden fact. Built: (a).
-Blocks nothing.
-
 ### Map client sub-lane 1, E24's last task (`MCL-Q200` to `MCL-Q299`, then `MCL-Q500` to `MCL-Q599`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
@@ -657,7 +657,22 @@ reworked (a state-hash change anyway). Blocks nothing.
 
 ### WoG lane (`WOG-Q<n>`)
 
-(no open questions)
+#### WOG-Q10 — WoG's creatures in the random draws, and WoGify's own swaps (E35 T2c2; for increment 2's checkpoint, blocks nothing)
+
+WOG-Q9 put WoG's artifacts into the regular random draws. Two things of the same kind are still as ERA has
+them; nothing of WoG's is played yet, so both can wait for the checkpoint.
+
+1. **The creatures.** ERA draws no random monster and no Refugee Camp's creature among WoG's own; WoGify
+   (option 139) turns some monsters of the map into them. The pack follows with its
+   `not_random_monsters` list. (a) Drop the list: a random monster of a level can be one of WoG's, 11 of
+   the 25 being of level 7 (the nine of the 8th level, the Gorynych, the Dracolich), so a random level 7
+   guard is often far stronger, and a Refugee Camp can offer them. (b) Drop it for the monsters and keep it for the
+   camps (one list today: a small change in the adventure lane). (c) Keep it until the creatures'
+   abilities are built (increment 6). *Recommendation:* (b), with increment 6.
+2. **WoGify's option 143** ("new artifacts", on by default) swaps artifacts on the map for WoG's. With them
+   in the draws, building the swap too would hand them out twice. (a) The option decides whether WoG's
+   artifacts are in the draws. (b) The swap is built as well. *Recommendation:* (a), at increment 8 (off
+   needs the draws' list of artifacts left out, the adventure lane's).
 
 ### Web lane (`WEB-Q<n>`)
 

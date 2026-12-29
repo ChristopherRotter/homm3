@@ -116,7 +116,8 @@ proptest! {
     /// command whose check defeated its player, and `GameOver` once, the last event of the command
     /// that ended the game (E10 decision 31: an `EndTurn` whose turn start's check ended it too); a
     /// hand-over tells `PlayerHandedOver` first and clears that player's flag alone, or is refused
-    /// for a stranger, a defeated player, a computer or after the end; a take-over tells
+    /// for a stranger, a defeated player, a computer or after the end; both leave another player's
+    /// open level-up as it is (E24 M8); a take-over tells
     /// `PlayerTakenOver` first (alone once the game's first check has run, but for a defeat by the
     /// days without a town due since the last turn's end) and sets that player's flag alone, or is refused for a stranger, a defeated player, a human or after the end (E12
     /// T9b); a defeated player
@@ -187,14 +188,10 @@ proptest! {
                     prop_assert_eq!(error, GameCommandError::GameOver);
                 }
                 if let Some((player, take)) = host(&command) {
-                    // GAM-END-008's (GAM-END-009's) order: the end, another player's level-up
-                    // holding the game (E10 T7: CI met a stranger's hand-over under a level-up),
-                    // the player.
-                    let holder = before.waiting_for().filter(|&owner| owner != player);
+                    // GAM-END-008's (GAM-END-009's) order: the end, the player; a level-up holding
+                    // the game refuses neither (E24 M8; E10 T7's CI met a stranger's under one).
                     let expected = if before.is_over() {
                         GameCommandError::GameOver
-                    } else if let Some(owner) = holder {
-                        GameCommandError::WaitingForLevelUp(owner)
                     } else if before.human(player).is_none() {
                         GameCommandError::UnknownPlayer(player)
                     } else if before.defeated(player).is_some() {
@@ -240,6 +237,12 @@ proptest! {
                     let was = before.human(other) == Some(true);
                     let human = if other == player { take } else { was };
                     prop_assert_eq!(state.human(other), Some(human));
+                }
+                // A level-up stays its owner's to answer (E24 M8), while it is in the game.
+                let holder = before.waiting_for().filter(|_| !state.is_over());
+                if let Some(owner) = holder.filter(|&owner| state.defeated(owner).is_none()) {
+                    prop_assert_eq!(state.waiting_for(), Some(owner));
+                    prop_assert_eq!(state.level_up(owner), before.level_up(owner));
                 }
             }
             let handed = (events.iter()).any(|e| matches!(e, GameEvent::PlayerHandedOver { .. }));

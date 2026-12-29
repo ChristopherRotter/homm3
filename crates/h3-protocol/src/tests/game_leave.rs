@@ -6,7 +6,7 @@
 //! computer the host ends a handed-over colour's turns at once, and its computer plays the colour's
 //! battle sides (a battle started after the hand-over asks the leave question, BAT-Q65) and its
 //! decisions (E31 T5d1: `game_players` has its turns), and the last human handed over ends the
-//! game.
+//! game. Another player's level-up open meanwhile stays that player's to answer.
 
 use std::boxed::Box;
 use std::vec::Vec;
@@ -15,6 +15,7 @@ use h3_battle::{BattleSide, LegalCommands};
 use h3_contracts::PlayerId;
 use h3_game::computer::Variant;
 use h3_game::{Actor, GameRuleset, GameSetup, SystemCommand};
+use h3_sim::adventure::replay::Replay;
 
 use super::game_clock::{Striker, pick};
 use super::game_fold::one;
@@ -24,7 +25,7 @@ use crate::codec;
 use crate::map::game::{command, manifest};
 use crate::session::ConnId;
 use crate::session::game::{GameEntry, GameOutbound, GameRestoreError, GameSession};
-use crate::wire::game::{GameEvent, GameReject};
+use crate::wire::game::{Answer, GameCommand, GameEvent, GameReject, SkillOffer};
 use crate::wire::{ClientMessage, GoodbyeReason, Outcome, Phase, Refusal, ServerMessage, Side};
 
 const P0: PlayerId = PlayerId::new(0);
@@ -600,4 +601,103 @@ fn an_owner_away_its_grace_while_its_level_up_holds_the_game_is_handed_over() {
         ),
         "{entries:?}"
     );
+}
+
+/// Player 0's level-up as a defender that won in player 1's turn, which it holds: a golden game
+/// up to there, its seats held again.
+fn held_in_its_turn<'r>(
+    (rules, setup, replay): (&'r GameRuleset, &GameSetup, &Replay),
+    grace: Option<u64>,
+) -> GameSession<'r> {
+    let begun = [
+        GameEntry::Taken(P0),
+        GameEntry::Taken(P1),
+        GameEntry::Started,
+    ];
+    let commands = replay.commands[..=397].iter();
+    let commands = commands.map(|(actor, command)| GameEntry::Command(*actor, command.clone()));
+    let journal: Vec<GameEntry> = begun.into_iter().chain(commands).collect();
+    let of = (setup, replay.seed, manifest(rules, MAP));
+    let s = GameSession::reopen(rules, of.0, of.1, of.2, OPTIONS, token, &journal);
+    let mut s = s.unwrap();
+    s.hand_over_after(grace);
+    s.elapse(0, &mut Vec::new());
+    for player in [P0, P1] {
+        let back = join(player.raw(), Some(&token(player)));
+        send(&mut s, conn(player.raw()), back);
+    }
+    s.computer(Box::new(Striker(7)), 0, Variant::Faithful, &mut Vec::new());
+    s.drain_entries().for_each(drop);
+    let state = s.state();
+    assert_eq!((state.waiting_for(), state.is_acting(P1)), (Some(P0), true));
+    s
+}
+
+/// Player 0 answers its two levels in `s`, each with the skill the computer would not take, then
+/// player 1's turn goes on, the computer's.
+fn chooses(s: &mut GameSession<'_>, rules: &GameRuleset) {
+    let first = h3_game::Answer::LevelUp(h3_game::SkillOffer::First);
+    for seq in 900..902 {
+        let view = s.state().level_up(P0).unwrap();
+        let (offer, skill) = if h3_game::default_answer(s.state(), rules, P0) == Some(first) {
+            (SkillOffer::Second, view.offers[1])
+        } else {
+            (SkillOffer::First, view.offers[0])
+        };
+        let answer = Answer::LevelUp { offer };
+        let command = GameCommand::Answer { answer };
+        let told = to(
+            &send(s, conn(0), ClientMessage::GameCommand { seq, command }),
+            conn(0),
+        );
+        let gained = |event: &GameEvent| matches!(event, GameEvent::LevelGained { skill: s, .. } if *s == Some(skill.raw()));
+        let learned = told.iter().any(|message| {
+            matches!(message, ServerMessage::GameEvents { events, .. } if events.iter().any(gained))
+        });
+        assert!(learned, "{told:?}");
+    }
+    assert_eq!(s.state().waiting_for(), None);
+    let played = |entry: &GameEntry| matches!(entry, GameEntry::Command(Actor::Player(P1), _));
+    assert!(s.drain_entries().any(|entry| played(&entry)));
+}
+
+// The user's rule (2026-12-23, 2026-12-29): a player always gets the choice that is its own.
+// covers: GAM-END-008, GAM-DEC-002
+#[test]
+fn a_seat_that_leaves_under_anothers_level_up_leaves_it_its_choice() {
+    let (rules, setup, replay) = one("towns-s1702-d21");
+    let of = (&rules, &humans(setup), &replay);
+    let hand_over = GameEntry::Command(Actor::System, HAND_OVER);
+    let told_level = |told: &[ServerMessage]| {
+        told.iter().any(|message| {
+            matches!(message, ServerMessage::GameEvents { events, .. }
+                if events.iter().any(|e| matches!(e, GameEvent::LevelGained { .. })))
+        })
+    };
+    // Player 1 leaves for good in its own turn, which player 0's level-up holds: at once.
+    let mut s = held_in_its_turn(of, None);
+    let out = send(&mut s, conn(1), resign(7));
+    let told = to(&out, conn(1));
+    let accepted = |m: &ServerMessage| matches!(m, ServerMessage::GameAccepted { seq: 7, .. });
+    assert!(told.iter().any(accepted) && !told_level(&told), "{told:?}");
+    assert!(to(&out, conn(0)).iter().any(handed) && !s.holds(conn(1)));
+    assert!(s.drain_entries().eq([hand_over.clone()]));
+    assert_eq!(s.state().waiting_for(), Some(P0));
+    chooses(&mut s, &rules);
+    // Its grace runs out: the same, at its end.
+    let mut s = held_in_its_turn(of, Some(10_000));
+    s.disconnected(conn(1));
+    let mut out = Vec::new();
+    s.elapse(9_999, &mut out);
+    assert_eq!(s.state().human(P1), Some(true));
+    s.elapse(10_000, &mut out);
+    assert!(heard(&out, P0).iter().any(handed) && !told_level(&heard(&out, P1)));
+    assert_eq!(s.state().waiting_for(), Some(P0));
+    let entries: Vec<GameEntry> = s.drain_entries().collect();
+    let commands = |entry: &&GameEntry| matches!(entry, GameEntry::Command(..));
+    assert_eq!(
+        entries.iter().filter(commands).collect::<Vec<_>>(),
+        [&hand_over]
+    );
+    chooses(&mut s, &rules);
 }

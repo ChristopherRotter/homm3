@@ -115,7 +115,11 @@ fn blue_s_turn() -> Vec<ServerMessage> {
 }
 
 /// A reveal of the rectangle of `width` by `height` at (`x`, `y`), explored or hidden again.
-fn reveal((x, y): (u16, u16), (width, height): (u16, usize), explored: bool) -> GameReveal {
+pub(super) fn reveal(
+    (x, y): (u16, u16),
+    (width, height): (u16, usize),
+    explored: bool,
+) -> GameReveal {
     let view = if explored {
         Tile::Seen {
             terrain: 2,
@@ -152,7 +156,7 @@ fn reveal((x, y): (u16, u16), (width, height): (u16, usize), explored: bool) -> 
     }
 }
 
-fn revealed(reveal: GameReveal) -> ServerMessage {
+pub(super) fn revealed(reveal: GameReveal) -> ServerMessage {
     ServerMessage::GameReveal { n: 52, reveal }
 }
 

@@ -2,15 +2,19 @@
 //! `docs/epics/E24-design-m8.md` §8.63): the saved game's commands re-run, then made its new
 //! players': whoever held a colour, every seat is free and the game waits for its humans; a colour
 //! nobody took is the computer's and a computer's can be taken, never leaving the game without a
-//! human between; who had lost stays out; every timer from its start; its journal an ordinary one.
+//! human between; who had lost stays out; a level-up open then is its player's to answer still;
+//! every timer from its start; its journal an ordinary one.
 
+use std::boxed::Box;
 use std::vec;
 use std::vec::Vec;
 
-use h3_contracts::PlayerId;
+use h3_contracts::{HeroId, PlayerId};
+use h3_game::computer::Variant;
 use h3_game::{Actor, GameCommandError, GameRuleset, GameSetup, SystemCommand};
 use proptest::prelude::*;
 
+use super::game_clock::Striker;
 use super::game_fold::one;
 use super::game_presence::{conn, doomed, hosted, three};
 use super::game_seats::{MAP, OPTIONS, end_turn, join, send, to, token};
@@ -18,7 +22,9 @@ use super::game_session::duel;
 use crate::map::game::{command, manifest};
 use crate::session::ConnId;
 use crate::session::game::{Allowance, Clock, GameEntry, GameOptions, GameSession};
-use crate::wire::game::GameReject;
+use crate::wire::game::{
+    Answer, Decision, GameCommand as WireCommand, GameReject, LevelUp, SkillOffer,
+};
 use crate::wire::{ClientMessage, Phase, Refusal, ServerMessage};
 
 const P0: PlayerId = PlayerId::new(0);
@@ -303,32 +309,158 @@ fn who_had_lost_stays_out_of_a_loaded_game() {
     assert_eq!(lost.err(), Some(GameCommandError::Defeated(P2)));
 }
 
-#[test]
-fn a_level_up_that_holds_the_game_is_answered_before_a_colour_changes_hands() {
-    // Player 0's hero levels up after its battle, in its own turn.
+/// Player 0's level-up after its battle, open in its own turn, as a save's lines.
+fn saved_in_a_level_up() -> (GameRuleset, GameSetup, u64, Vec<GameEntry>) {
     let (rules, setup, replay) = one("rewards-stone-guard-s1");
     let commands = replay.commands[..=1].iter();
-    let journal: Vec<GameEntry> = commands
-        .map(|(actor, command)| GameEntry::Command(*actor, command.clone()))
-        .collect();
-    let of = (&rules, &setup, replay.seed);
-    let load = |humans: &[PlayerId]| {
-        let s = from_save(of, OPTIONS, &journal);
-        assert_eq!(s.state().waiting_for(), Some(P0));
-        let mut n = s.loaded(humans).unwrap();
-        let given = given(&n.drain_entries().collect::<Vec<_>>());
-        (n.state().waiting_for(), given)
-    };
-    // Nobody's colour changes: it waits still, its time from its start.
-    assert_eq!(load(&[P0, P1]), (Some(P0), vec![]));
-    // The other's does: the level-up takes its default first.
-    let answer = SystemCommand::Answer { player: P0 };
+    let journal = commands.map(|(actor, command)| GameEntry::Command(*actor, command.clone()));
+    (rules, setup, replay.seed, journal.collect())
+}
+
+/// The level-up `told` shows its reader as its open decision.
+fn asked(told: &[ServerMessage]) -> Option<LevelUp> {
+    told.iter().find_map(|message| match message {
+        ServerMessage::GameSnapshot { observation, .. } => match observation.decision {
+            Some(Decision::LevelUp { level_up }) => Some(level_up),
+            _ => None,
+        },
+        _ => None,
+    })
+}
+
+/// The level of `hero`'s skill `skill` in `s`, by its handle.
+fn skilled(s: &GameSession<'_>, hero: u16, skill: u16) -> u8 {
+    let hero = s.state().hero(HeroId::new(hero)).unwrap();
+    let known = hero.skills.iter().find(|(id, _)| id.raw() == skill);
+    known.map_or(0, |(_, level)| *level)
+}
+
+// The user's rule (2026-12-23, 2026-12-29): a player always gets the choice that is its own.
+// covers: GAM-DEC-002, GAM-END-008, GAM-END-009
+#[test]
+fn a_level_up_open_in_a_save_is_its_players_whoever_changes_hands() {
+    let (rules, setup, seed, journal) = saved_in_a_level_up();
+    let of = (&rules, &setup, seed);
     let gives = |player| SystemCommand::HandOver { player };
-    assert_eq!(load(&[P0]), (None, vec![answer, gives(P1)]));
-    // Its own does: the hold's owner may leave.
-    assert_eq!(load(&[P1]), (Some(P0), vec![gives(P0)]));
-    // Nobody in it and no save to go on from: over, the level-up answered before (v168).
-    let mut n = from_save(of, OPTIONS, &journal).loaded(&[P0, P1]).unwrap();
+    let takes = |player| SystemCommand::TakeOver { player };
+    // (The lines above hold no checkpoint.)
+    let options = GameOptions {
+        checkpoint_every: 0,
+        ..TIMED
+    };
+    let given_up = GameEntry::Command(Actor::System, h3_game::GameCommand::System(gives(P1)));
+    let computers: Vec<GameEntry> = [given_up].into_iter().chain(journal.clone()).collect();
+    // Nobody changes hands; the other player's colour is the computer's now; a computer's is a
+    // player's: the level-up stays open.
+    let cases: [(&[GameEntry], &[PlayerId], &[SystemCommand]); 3] = [
+        (&journal, &[P0, P1], &[]),
+        (&journal, &[P0], &[gives(P1)]),
+        (&computers, &[P0, P1], &[takes(P1)]),
+    ];
+    for (entries, humans, handed) in cases {
+        let saved = from_save(of, options, entries);
+        let open = saved.state().level_up(P0);
+        assert!(open.is_some());
+        let mut n = saved.loaded(humans).unwrap();
+        let computer = Box::new(Striker(7));
+        n.computer(computer, 0, Variant::Faithful, &mut Vec::new());
+        n.elapse(0, &mut Vec::new());
+        let mut made: Vec<GameEntry> = n.drain_entries().collect();
+        assert_eq!(given(&made), handed);
+        assert_eq!(n.state().level_up(P0), open);
+        // Back in its seat its player is asked, for its whole time.
+        let told = sits(&mut n, conn(0), 0);
+        let level_up = asked(&told).expect("not asked");
+        for player in &humans[1..] {
+            assert_eq!(asked(&sits(&mut n, conn(player.raw()), player.raw())), None);
+        }
+        assert_eq!(n.phase(), Phase::Running);
+        n.elapse(19_999, &mut Vec::new());
+        assert_eq!(n.state().waiting_for(), Some(P0));
+        // A restart asks it still.
+        made.extend(n.drain_entries());
+        let mut whole = carried(entries);
+        whole.extend(made);
+        let again = GameSession::new(&rules, &setup, seed, manifest(&rules, MAP), options, token);
+        let again = again.unwrap().reopened(&whole).unwrap();
+        assert_eq!(again.state().state_hash(), n.state().state_hash());
+        assert_eq!(again.state().level_up(P0), open);
+        // It chooses the second skill, which the computer would not have, and has it.
+        let second = SkillOffer::Second;
+        assert_ne!(
+            h3_game::default_answer(n.state(), &rules, P0),
+            Some(h3_game::Answer::LevelUp(h3_game::SkillOffer::Second))
+        );
+        let [_, skill] = level_up.offers;
+        assert_eq!(skilled(&n, level_up.hero, skill), level_up.levels[1] - 1);
+        let answer = ClientMessage::GameCommand {
+            seq: 1,
+            command: WireCommand::Answer {
+                answer: Answer::LevelUp { offer: second },
+            },
+        };
+        let told = to(&send(&mut n, conn(0), answer), conn(0));
+        let accepted = |m: &ServerMessage| matches!(m, ServerMessage::GameAccepted { seq: 1, .. });
+        assert!(told.iter().any(accepted), "{told:?}");
+        assert_eq!(skilled(&n, level_up.hero, skill), level_up.levels[1]);
+        assert_eq!(n.state().waiting_for(), None);
+    }
+}
+
+#[test]
+fn a_level_up_whose_own_player_is_missing_is_the_computers() {
+    let (rules, setup, seed, journal) = saved_in_a_level_up();
+    let mut n = from_save((&rules, &setup, seed), OPTIONS, &journal)
+        .loaded(&[P1])
+        .unwrap();
+    let computer = Box::new(Striker(7));
+    n.computer(computer, 0, Variant::Faithful, &mut Vec::new());
+    assert_eq!(n.state().waiting_for(), Some(P0));
+    let gives = SystemCommand::HandOver { player: P0 };
+    assert_eq!(given(&n.drain_entries().collect::<Vec<_>>()), [gives]);
+    // Answered as the game starts, and the other player is told no choice of it.
+    let told = sits(&mut n, conn(1), 1);
+    assert_eq!((asked(&told), n.state().waiting_for()), (None, None));
+    let answered = |entry: &GameEntry| {
+        matches!(
+            entry,
+            GameEntry::Command(Actor::Player(P0), h3_game::GameCommand::Answer(_))
+        )
+    };
+    assert!(n.drain_entries().any(|entry| answered(&entry)));
+}
+
+/// A game loaded before 2026-12-29 answered the level-up by its default before the other colour
+/// changed hands: its journal re-runs to what it played.
+#[test]
+fn a_loaded_games_journal_of_before_keeps_the_default_it_took() {
+    let (rules, setup, seed, mut journal) = saved_in_a_level_up();
+    let saved = from_save((&rules, &setup, seed), OPTIONS, &journal);
+    let level_up = saved.state().level_up(P0).unwrap();
+    let default = h3_game::default_answer(saved.state(), &rules, P0);
+    let first = h3_game::Answer::LevelUp(h3_game::SkillOffer::First);
+    assert_eq!(default, Some(first));
+    for command in [
+        SystemCommand::Answer { player: P0 },
+        SystemCommand::HandOver { player: P1 },
+    ] {
+        let command = h3_game::GameCommand::System(command);
+        journal.push(GameEntry::Command(Actor::System, command));
+    }
+    journal.push(GameEntry::Loaded);
+    let n = GameSession::new(&rules, &setup, seed, manifest(&rules, MAP), OPTIONS, token);
+    let n = n.unwrap().reopened(&journal).unwrap();
+    assert_eq!((n.state().waiting_for(), n.open_seats()), (None, vec![0]));
+    let [first, _] = level_up.offers.map(|skill| skill.raw());
+    let hero = level_up.hero.raw();
+    assert_eq!(skilled(&n, hero, first), level_up.levels[0]);
+}
+
+#[test]
+fn a_game_nobody_is_in_ends_its_open_level_up_answered_before() {
+    let (rules, setup, seed, journal) = saved_in_a_level_up();
+    let saved = from_save((&rules, &setup, seed), OPTIONS, &journal);
+    let mut n = saved.loaded(&[P0, P1]).unwrap();
     for player in 0..2 {
         sits(&mut n, conn(player), player);
     }
@@ -336,9 +468,12 @@ fn a_level_up_that_holds_the_game_is_answered_before_a_colour_changes_hands() {
         n.disconnected(conn(player));
     }
     n.drain_entries().for_each(drop);
+    // No save to go on from: over (v168).
     n.forsaken(&mut Vec::new());
     assert!(n.over());
     let entries: Vec<GameEntry> = n.drain_entries().collect();
+    let gives = |player| SystemCommand::HandOver { player };
+    let answer = SystemCommand::Answer { player: P0 };
     assert_eq!(given(&entries), [answer, gives(P0), gives(P1)]);
     // An ended game is loaded by nobody.
     let over = n.loaded(&[P0]);
