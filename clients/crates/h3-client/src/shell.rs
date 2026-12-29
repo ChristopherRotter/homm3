@@ -193,9 +193,9 @@ pub struct Options {
     /// A server's game's view checked, for at most this many seconds (E24 M8 T7e: `--check`, the
     /// runners').
     check: Option<u32>,
-    /// Play's sound options in place of the settings file's (E24 M6 T9, design-m6 §6.62:
+    /// Play's waits for sounds in place of the settings file's (E24 M6 T9, design-m6 §6.62:
     /// `--wait-for-sounds on|off`).
-    sounds: Option<h3_map_client::play::Sounds>,
+    waits: Option<bool>,
 }
 
 impl Options {
@@ -222,7 +222,7 @@ impl Options {
         let (mut effects, mut keys, mut backgrounds, mut maps) = (None, None, None, None);
         let (mut scores, mut games, mut probes, mut settings) = (None, None, None, None);
         let (mut server, mut online, mut check) = (None, None, None);
-        let mut sounds = None;
+        let mut waits = None;
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -250,7 +250,7 @@ impl Options {
                 "--check" => check = Some(number(&value()?)?),
                 "--wait-for-sounds" => {
                     let word = h3_map_client::play::Sounds::word(&value()?);
-                    sounds = Some(word.map_err(|e| format!("shell: {e}"))?);
+                    waits = Some(word.map_err(|e| format!("shell: {e}"))?);
                 }
                 "--window" => window = true,
                 "--no-intro" => intro = false,
@@ -301,7 +301,7 @@ impl Options {
         lone(!window && server.is_some(), "--server", "--window")?;
         lone(!window && online.is_some(), "--online", "--window")?;
         lone(!window && check.is_some(), "--check", "--window")?;
-        lone(!window && sounds.is_some(), "--wait-for-sounds", "--window")?;
+        lone(!window && waits.is_some(), "--wait-for-sounds", "--window")?;
         let mode = match (steps, frames) {
             (Some(steps), Some(frames)) => Mode::Replay {
                 steps,
@@ -329,7 +329,7 @@ impl Options {
             server,
             online,
             check,
-            sounds,
+            waits,
         })
     }
 
@@ -349,7 +349,7 @@ impl Options {
             server: None,
             online: None,
             check: None,
-            sounds: None,
+            waits: None,
         }
     }
 
@@ -3699,7 +3699,7 @@ fn hosted(
         keys: options.keys.clone(),
         bugs: drawer.bugs,
         graphics,
-        sounds: options.sounds.unwrap_or(sounds),
+        sounds: sounds.waiting(options.waits),
         ..h3_map_client::play::Folders::new(options.install.clone())
     };
     let audio = host.is_some();
@@ -4350,9 +4350,9 @@ mod tests {
         assert_eq!(online.online.unwrap().address, "ws://here:1");
         assert_eq!(online.check, Some(9));
         // E24 M6 T9: play's waits for sounds in place of the settings file's.
-        assert_eq!(none.sounds, None);
+        assert_eq!(none.waits, None);
         let off = parse(&["--window", "--wait-for-sounds", "off"]).unwrap();
-        assert_eq!(off.sounds.map(|s| s.wait_for_sounds), Some(false));
+        assert_eq!(off.waits, Some(false));
         assert!(none.bink_video);
         assert!(!parse(&["--video-quality", "low"]).unwrap().bink_video);
         assert!(parse(&["--video-quality", "high"]).unwrap().bink_video);

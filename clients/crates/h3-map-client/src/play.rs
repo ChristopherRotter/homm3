@@ -2810,8 +2810,8 @@ pub struct Options {
     /// The machine's Quick Combat on from the start (E24 M8 T6c, `--quick-combat`,
     /// *provisional*: play lends no system options; the hot seat's battles hidden).
     quick_combat: bool,
-    /// The sound options in place of the settings file's (E24 M6 T9, `--wait-for-sounds`).
-    sounds: Option<Sounds>,
+    /// The waits for sounds in place of the settings file's (E24 M6 T9, `--wait-for-sounds`).
+    waits: Option<bool>,
     /// Who plays the colours no human holds (E24 L2, `--computers`).
     computers: Computers,
 }
@@ -2834,7 +2834,7 @@ impl Options {
         let (mut cues, mut script, mut replay, mut by_hand) = (None, None, None, false);
         let (mut drawn_cursor, mut quick_combat) = (false, false);
         let mut frames = None;
-        let (mut sounds, mut bonus) = (None, None);
+        let (mut waits, mut bonus) = (None, None);
         let mut computers = Computers::default();
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
@@ -2887,7 +2887,7 @@ impl Options {
                     computers = Computers::told(&value()?).map_err(|e| format!("play: {e}"))?;
                 }
                 "--wait-for-sounds" => {
-                    sounds = Some(Sounds::word(&value()?).map_err(|e| format!("play: {e}"))?);
+                    waits = Some(Sounds::word(&value()?).map_err(|e| format!("play: {e}"))?);
                 }
                 "--bugs" => {
                     bugs = match value()?.as_str() {
@@ -2946,7 +2946,7 @@ impl Options {
             records,
             cues,
             quick_combat,
-            sounds,
+            waits,
             computers,
         })
     }
@@ -3120,7 +3120,7 @@ fn in_window(
     let (mut win, mut sound, folders) =
         open_window(title, &options.folders, options.scale, options.mute)?;
     let folders = Folders {
-        sounds: options.sounds.unwrap_or(folders.sounds),
+        sounds: folders.sounds.waiting(options.waits),
         ..folders
     };
     let mut window_options =
@@ -3879,9 +3879,9 @@ pub(crate) mod tests {
         let o = Options::parse(&args(&["m.h3m", "--cues", "c.txt"])).unwrap();
         assert_eq!(o.cues, Some(PathBuf::from("c.txt")));
         // The settings file's waits for sounds but where the command names them (E24 M6 T9).
-        assert_eq!(o.sounds, None);
+        assert_eq!(o.waits, None);
         let o = Options::parse(&args(&["m.h3m", "--wait-for-sounds", "off"])).unwrap();
-        assert_eq!(o.sounds.map(|s| s.wait_for_sounds), Some(false));
+        assert_eq!(o.waits, Some(false));
         assert!(Options::parse(&args(&["m.h3m", "--wait-for-sounds", "no"])).is_err());
         assert_eq!((o.script, o.replay), (None, None));
         let o =

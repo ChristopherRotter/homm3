@@ -70,6 +70,7 @@ impl Loop {
             }),
             cursor: before,
             deadline: None,
+            learns: false,
         });
         self.popup_step(t);
         Ok(())

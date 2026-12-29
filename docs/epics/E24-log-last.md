@@ -677,8 +677,8 @@ MCL-Q49, another builder's.)
   (0x4AAB70); a road's step sound as an option, `road_step_sounds` in `settings.toml`, off by default (MCL-Q11 (c)); a
   game the server does not host said in a box (MCL-Q127 (b)); a Castle Gate's arrows (`MCL-STUB-212` lifted); an ally's
   visitor's boxes at a town event's building in a hot seat (`MCL-STUB-219` lifted), and its level-up, which stood the
-  game still; the minimap's drag, which looked ten minutes ahead at every move. The walker's pose (MCL-Q82): read, no
-  frame shows it, nothing to build.
+  game still; another human's turn named in the bottom right panel (`MCL-STUB-223` lifted); the minimap's drag, which
+  looked ten minutes ahead at every move. The walker's pose (MCL-Q82): read, no frame shows it, nothing to build.
 - **Recorded** (each twice under Wine, `clients/map/timelines/`): `key-enter` (9 screens, the passes alike but for the
   start's random resource in the panels), `key-enter-hero` (9, alike), `gate-arrows` (50, alike but for the cursor's one
   draw at 500 ms); the minimap's drag in real time (§9.117). They confirm Enter's two parts.
@@ -695,11 +695,14 @@ MCL-Q49, another builder's.)
   puzzle map's key twice and counted the two presses' samples as one. The original plays one a press (`button_press`
   0x4568B8), none in the window's procedure (`view_world_proc`), and `Obelisk.wav` at the puzzle map's opening
   (0x41A874), which is the map's cue here.
+- **The review** (R-l11-1 to -7, no must-fix), mended: a click on the arrows a gate left walks only the hero whose
+  destination it is, and Move Hero walks once a server told the way; an Academy's level-up opens right after its box,
+  before the building's and the rest of the start, an own hero's too (`timeline/learnt.rs`); `ally-events.window.txt`
+  one Enter for each box, with what the report must say; `--wait-for-sounds` leaves the file's roads' steps as they are.
 - **Left, for the joined binary:** (1) `key-enter`'s frames against the viewer's, its `-frames.txt` and `drawn.txt` row;
   `gate-arrows` and `key-enter-hero` against play's frames (`h3play.py against`); (2) `enter.window.txt` and
-  `ally-events.window.txt` played: the second showed that the owner of the level-up kept the view, mended since
-  (`Seats::viewer`), not played again; (3) the drag measured anew; (4) a walk on a road with `road_step_sounds` heard in
-  play's cues.
+  `ally-events.window.txt` played (the second not yet played as it stands now: the lines it expects are reckoned, not
+  seen); (3) the drag measured anew; (4) a walk on a road with `road_step_sounds` heard in play's cues.
 - **Open:** `MCL-STUB-184` (the map's keys L and N). For the epic: a kept window game that presses Enter where no box is
   open now opens the hero's or the town's screen, as the original.
 
