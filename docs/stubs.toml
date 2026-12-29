@@ -318,7 +318,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-187"
 # where  = "clients/crates/h3-map-client/src/popup_play.rs::lay"
-# reason = "A right press's popup under another player's walk over a server tells the map as the screen shows it (E24 L3, design-last section 9.32: the seat's view before the walk's message), but what it asks the engine is the game's now: whether the ground can be dug, a mine's or a bank's guards' kinds (`GameQuery::Tile`) and what Visions tell of a monster (`GameQuery::Monster`). For the moment of the walk that takes the mine its popup names its old owner and no guards. Lifted when the two queries answer for an earlier message of the seat's, or the client drops the walk behind (the host keeps one state)"
+# reason = "A right press's popup over a map behind what its server told tells the map as the screen shows it (E24 L3, design-last section 9.32: the seat's view before the first message not shown), but what it asks the engine is the game's now: whether the ground can be dug, a mine's or a bank's guards' kinds (`GameQuery::Tile`) and what Visions tell of a monster (`GameQuery::Monster`). For the moment between the message that takes a mine and the map that shows it, its popup names its old owner and no guards. Lifted when the two queries answer for an earlier message of the seat's, or the client drops the walk behind (the host keeps one state)"
 # epic   = "E24"
 
 # MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.
