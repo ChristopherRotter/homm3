@@ -597,6 +597,14 @@ The dig itself betrays the event the same way since E09 T82 (`TWN-QUIRK-35`). Op
 shown over an event too, the dig's refusal alone telling it. **Recommended (a)**: it is the original's, for every player
 alike, and the dig tells it already. Built: (a). Blocks nothing.
 
+#### MCL-Q518 — A garrison's popup in the last town's colours (E24 L3, design-last §9.31, a slip of the original)
+
+A map garrison's quick view uses the towns' background picture without colouring it for anybody, so it shows as the last
+town's quick view left it: blue as in its file at first, then the colours of whatever town was looked at last (recorded,
+`popup-garrison-colours`). They say nothing of the garrison's owner. Options: (a) as the original's; (b) the owner's
+colours, a neutral one's the viewer's, as a town's. **Recommended (a)**: it is the original's look; (b) would be the clearer
+one if you want it as a fix. Built: (a). Blocks nothing.
+
 #### MCL-Q517 — The Lean To's mark on its name's line (E24 L3, design-last §9.30, a slip of the original)
 
 In the popups every object's mark (visited or not) stands under its name after a blank line; the Lean To's alone follows on

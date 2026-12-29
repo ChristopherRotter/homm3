@@ -2781,8 +2781,9 @@ pub struct Loop {
     /// millisecond, and the one asked of the host ([`Loop::popup_asked`]).
     popups: Arc<Vec<Popup>>,
     popup_asked: Option<PopupAsked>,
-    /// The right press's millisecond of the description held over a level-up's dialog (E24 L3).
-    describing: Option<u32>,
+    /// The right press's millisecond of the text held over a box, and the cursor's type and frame
+    /// before it (E24 L3).
+    describing: Option<(u32, [u32; 2])>,
     next_cast: usize,
     book: bool,
     /// The hosted book closed by the host at this millisecond with its cast given (E24 M6 T5f1,

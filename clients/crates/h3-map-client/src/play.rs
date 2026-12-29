@@ -879,6 +879,8 @@ struct Kept {
     /// §6.22: one per play session, every view's and player's, as the original's one global);
     /// none before the first book.
     book: Option<BookMemory>,
+    /// The colours of the last town's quick view (E24 L3, [`window::Session::quick_colours`]).
+    quick_colours: Option<u8>,
     /// The spell book's page turns' clips once read (E24 M6 T9, `crate::page_turn`).
     turns: Option<Arc<PageTurns>>,
     /// The number of the message that last told the viewer's seat its clock and the session's
@@ -1697,6 +1699,14 @@ where
             Some(GameAnswer::Monster { glance, .. }) => glance,
             _ => None,
         }))
+    }
+
+    fn quick_colours(&self) -> Option<u8> {
+        self.kept.quick_colours
+    }
+
+    fn keep_quick_colours(&mut self, colours: u8) {
+        self.kept.quick_colours = Some(colours);
     }
 
     fn tile_glance(&mut self, at: WirePos) -> Result<Option<Option<TileGlance>>, String> {

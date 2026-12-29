@@ -25,7 +25,7 @@ use crate::panels::id;
 use crate::popup::text::Help;
 use crate::popup::{Popup, PopupAsked, PopupOf, Stand, TileOf, TownOf, pictures};
 
-use super::{Action, Boxed, Loop, Told, Unplayable};
+use super::{Action, Boxed, DEFAULT_CURSOR, Loop, Told, Unplayable};
 use crate::levels;
 
 impl Loop {
@@ -53,6 +53,10 @@ impl Loop {
         if !self.ask_popup(t, stand, of)? {
             return Ok(());
         }
+        let before = [self.cursor.kind, self.cursor.frame];
+        if is_text(of) {
+            self.set_cursor(DEFAULT_CURSOR, 0);
+        }
         self.cursor.shown = false;
         self.boxed = Some(Boxed {
             told: Told::Popup(t),
@@ -64,7 +68,7 @@ impl Loop {
                 },
                 shown: Shown::default(),
             }),
-            cursor: [self.cursor.kind, self.cursor.frame],
+            cursor: before,
             deadline: None,
         });
         self.popup_step(t);
@@ -224,7 +228,7 @@ impl Loop {
     /// A held popup's turn at `t`: its box drawn once the host gave it, a box's own
     /// popup over it. Whether the popup is gone, none laid out.
     pub(super) fn popup_step(&mut self, t: u32) -> bool {
-        if let Some(laid) = self.describing.and_then(|asked| self.given(asked, t)) {
+        if let Some(laid) = self.describing.and_then(|(asked, _)| self.given(asked, t)) {
             if laid.is_none() {
                 self.described_gone();
             }
@@ -288,7 +292,8 @@ impl Loop {
                 return Ok(false);
             };
             if self.ask_popup(t, Stand::Cell([0; 2]), of)? {
-                self.describing = Some(t);
+                self.describing = Some((t, [self.cursor.kind, self.cursor.frame]));
+                self.set_cursor(DEFAULT_CURSOR, 0);
                 self.cursor.shown = false;
                 self.popup_step(t);
             }
@@ -303,10 +308,12 @@ impl Loop {
         Ok(true)
     }
 
-    /// The text over a box gone: the mouse shown again where it is.
+    /// The text over a box gone: the mouse shown again where it is, the box's cursor again.
     pub(super) fn described_gone(&mut self) {
         self.popup_asked = None;
-        self.describing = None;
+        let now = [self.cursor.kind, self.cursor.frame];
+        let before = self.describing.take().map_or(now, |(_, before)| before);
+        [self.cursor.kind, self.cursor.frame] = before;
         self.drawn.described = None;
         self.cursor.shown = true;
         self.cursor.at = self.rules.drawn_at(self.pointer);
@@ -320,6 +327,16 @@ impl Loop {
         self.cursor.at = self.rules.drawn_at(self.pointer);
         self.moved();
     }
+}
+
+/// Whether the popup `of` is a text's box, which sets the default cursor under the mouse until it
+/// goes (`message_box_build` 0x4F6990, style 4 too; recorded, `popup-visits-a`); a quick view leaves
+/// the cursor's type.
+const fn is_text(of: PopupOf) -> bool {
+    matches!(
+        of,
+        PopupOf::Tile(_) | PopupOf::Help(_) | PopupOf::Skill(_) | PopupOf::Picture(..)
+    )
 }
 
 /// Whether `action` ends a held popup (`popup_run_held` 0x602A40: the right button's release, the

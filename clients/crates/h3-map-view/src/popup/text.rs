@@ -12,8 +12,8 @@
 //!   GENRLTXT 331; one not explored 62. A tile past the map's edge tells nothing: the click is dropped
 //!   before (0x40A610), so the text's own case of it (GENRLTXT 111) never shows (recorded).
 //! - **The place:** a tile's box has its corner on the pressed cell's, at (8, 8) or beyond, kept
-//!   left of 600 and above 552 (0x415B25 to 0x415B70); a panel's item's is centred on 592 × 600
-//!   and 10 higher (0x402F95 to 0x402FBB); the status window's is centred on the screen.
+//!   left of 600 and above 552 (0x415B25 to 0x415B70); a panel's item's ends at 592, its middle
+//!   10 above the screen's (0x402F95 to 0x402FC7; recorded); the status window's is centred on the screen.
 //!
 //! Not modelled: the line of the tile's coordinates (0x415AAA), shown while the global 0x6989C8 is
 //! set, which nothing in the executable sets.
@@ -91,12 +91,12 @@ pub fn help(texts: &Catalogue, help: Help) -> String {
     }
 }
 
-/// The help's laid out box `popup` where its item's stands: a panel's item's centred on 592 × 600
-/// and 10 higher, the status window's as laid out, centred on the screen.
+/// The help's laid out box `popup` where its item's stands: a panel's item's right edge at 592, its middle 10
+/// above the screen's, the status window's as laid out, centred on the screen.
 #[must_use]
 pub fn help_at(mut popup: MessageBox, help: Help) -> MessageBox {
     if let (Help::Item(_), Some([w, h])) = (help, popup.dialog.shadow) {
-        popup.place_at([(592 - w) / 2, (600 - h) / 2 - 10]);
+        popup.place_at([592 - w, (600 - h) / 2 - 10]);
     }
     popup
 }

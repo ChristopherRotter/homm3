@@ -318,6 +318,7 @@ impl GarrisonTable {
         Some(Facts::Garrison(GarrisonFacts {
             army,
             level: self.level,
+            colours: None,
         }))
     }
 }

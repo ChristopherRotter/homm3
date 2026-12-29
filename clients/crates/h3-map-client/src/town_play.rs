@@ -4250,6 +4250,12 @@ impl<'f, 's> Hosted<'f, 's> {
     /// screen's (`Screen::sounds`), the window's over it, the level-up's, the hire's, the
     /// portrait's hero screen's.
     fn hear(&mut self) {
+        // The list's quick view colours the picture a map garrison's popup shows (E24 L3).
+        if let Some(sequence::Shows::Quick(place)) = self.screen.popup.as_ref().map(|p| &p.shows)
+            && let Some(town) = self.facts.towns.get(*place)
+        {
+            self.s.keep_quick_colours(town.quick.owner);
+        }
         self.heard.extend(self.screen.sounds());
         if let Some(over) = &mut self.over {
             self.heard.extend(over.sounds());

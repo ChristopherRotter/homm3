@@ -100,20 +100,23 @@ fn a_rows_popup_stands_beside_it_without_a_shadow() {
 #[test]
 fn a_garrisons_popup_is_the_class_s_name_and_its_army() {
     let art = status::tests::art();
-    let of = |level| {
+    let of = |level, colours| {
         let facts = GarrisonFacts {
             army: three(),
             level,
+            colours,
         };
         garrison((&dialog(), &art), &texts(), &facts, Stand::Cell([9, 8]))
     };
-    let popup = of(2);
+    let popup = of(2, None);
     assert_eq!(popup.shown.texts[&id::NAME], "Garrison");
     assert_eq!(popup.shown.texts[&(id::COUNTS + 1)], "Legion");
     // Its own size, its background and its name's box of its own, no other item.
     assert_eq!(popup.dialog.shadow, Some([188, 182]));
     assert_eq!(popup.dialog.place, [288 - 94, 256 - 91]);
     assert!(popup.shown.players.is_empty());
+    // In the last town's quick view's colours after one (MCL-Q518).
+    assert_eq!(of(2, Some(3)).shown.players[&id::PICTURE], 3);
     let ids: Vec<u16> = popup.dialog.items.iter().map(Item::id).collect();
     let army = (id::STACKS..id::STACKS + 7).chain(id::COUNTS..id::COUNTS + 7);
     let all: Vec<u16> = [id::PICTURE, id::NAME].into_iter().chain(army).collect();
@@ -123,7 +126,7 @@ fn a_garrisons_popup_is_the_class_s_name_and_its_army() {
         _ => None,
     });
     assert_eq!(name, Some(([77, 13], [110, 24])));
-    let [stacks, counts, _] = seen(&of(3));
+    let [stacks, counts, _] = seen(&of(3, None));
     assert_eq!(stacks, counts);
-    assert_eq!(seen(&of(0))[0], vec![false; 4]);
+    assert_eq!(seen(&of(0, None))[0], vec![false; 4]);
 }

@@ -117,7 +117,7 @@ pub(crate) fn lay(
             Ok(Some(painter.popup_tile(&told, asked.stand)))
         }
         PopupOf::Town(_) | PopupOf::Garrison(_) => {
-            Ok(Some(town_or_garrison(&*s, &view, fixed, painter, asked)))
+            Ok(Some(town_or_garrison(s, &view, fixed, painter, asked)))
         }
         PopupOf::Help(help) => Ok(Some(painter.popup_help(help))),
         PopupOf::Skill(offer) => {
@@ -155,7 +155,7 @@ fn tile_text(
 
 /// The town's or the garrison's popup `asked`, or why not: none where the view shows none there.
 fn town_or_garrison(
-    s: &dyn Session,
+    s: &mut dyn Session,
     view: &GameObservation,
     fixed: Fixed<'_>,
     painter: &Painter<'_>,
@@ -168,7 +168,7 @@ fn town_or_garrison(
         PopupOf::Garrison(object) => {
             let garrison = view_popups::garrison_of(view, painter.art(), object)
                 .ok_or("no such garrison in the view")?;
-            let facts = view_popups::garrison(garrison, &creatures);
+            let facts = view_popups::garrison(garrison, &creatures, s.quick_colours());
             return Ok(towns::garrison((quick, art), texts, &facts, asked.stand));
         }
         PopupOf::Town(TownOf::Map(object)) => view_popups::town_of(view, painter.art(), object),
@@ -181,6 +181,7 @@ fn town_or_garrison(
     let frames = (&fixed.art.lists.towns, art);
     let facts = view_popups::town(view, town, frames, fixed.picks, &creatures)
         .ok_or("the town's facts do not read")?;
+    s.keep_quick_colours(facts.quick.owner);
     Ok(towns::town((quick, art), texts, &facts, asked.stand))
 }
 

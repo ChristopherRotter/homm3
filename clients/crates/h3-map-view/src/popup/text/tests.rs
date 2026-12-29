@@ -237,7 +237,7 @@ fn an_items_help_and_the_status_windows() {
     assert_eq!(help(&texts(), Help::Item(99)), "");
     assert_eq!(help(&texts(), Help::StatusWindow), "status".to_string());
     let size = Some([200, 100]);
-    assert_eq!(help_at(boxed(size), Help::Item(3)).dialog.place, [196, 240]);
+    assert_eq!(help_at(boxed(size), Help::Item(3)).dialog.place, [392, 240]);
     assert_eq!(help_at(boxed(None), Help::Item(3)).dialog.place, [1, 2]);
     let status = help_at(boxed(size), Help::StatusWindow);
     assert_eq!(status.dialog.place, [1, 2]);

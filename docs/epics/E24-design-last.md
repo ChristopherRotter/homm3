@@ -30,7 +30,7 @@ right button's flag (+0xC, 0x200) goes to `panel_right_click` 0x402E70 first; on
 |---|---|---|
 | a hero list's portrait 15 to 19, or the hidden frame over it 39 to 43 | the slot's hero's quick view (`hero_popup` with its last argument 0: without a shadow); an empty slot nothing | centred on (508, the item's top + half its height), kept on the screen |
 | a town list's picture 32 to 36 | the slot's town's quick view (`town_popup`, the same) | the same |
-| every other item with a pair of texts (`panel_hint_index` 0x402C50) | the pair's second text, Help.txt's record 291 + n, column 1 (`map-help.<n>`) | style 4, at ((592 − w) / 2, (600 − h) / 2 − 10) |
+| every other item with a pair of texts (`panel_hint_index` 0x402C50) | the pair's second text, Help.txt's record 291 + n, column 1 (`map-help.<n>`) | style 4, at (592 − w, (600 − h) / 2 − 10) |
 | the status window's items 2000 to 2200 | GENRLTXT 110 | style 4, centred on the screen |
 | the map (item 0) | the tile's (`tile_click_path` 0x40A5D0's right branch) | by the cell |
 
@@ -80,7 +80,9 @@ Rogue's day; else a town by the viewer's taverns, 2 with two, 1 with one, 0 with
 - **`town_quick_view_create` 0x530120** (the town screen's list's dialog, 194 × 186): the picture, the name and the fort
   at every level; the hall, the garrison hero's mark, the silo and the income at 3 alone. The background in the owner's
   colours, a neutral town's in the viewer's.
-- **`garrison_quick_view_create` 0x5307D0:** the same picture in a dialog of 188 × 182, recoloured for no player; the name
+- **`garrison_quick_view_create` 0x5307D0:** the same picture in a dialog of 188 × 182, recoloured for nobody: the picture
+  stays loaded, so it shows the colours of the last town's quick view, the file's own (blue) before the first (recorded,
+  `popup-garrison-colours`; MCL-Q518; play keeps them across its views, `Session::quick_colours`); the name
   is the class's (`object.33`, an anti-magic garrison's too) at (77, 13), 110 × 24; then the army.
 - **The army** (`quick_view_army` 0x530990), packed: nothing at 0; the creatures at 1; each with its size word (form 0) at 2,
   with its count at 3. A town with a garrison hero shows that hero's.

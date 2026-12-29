@@ -797,6 +797,14 @@ pub(crate) trait Session {
     fn tile_glance(&mut self, _at: WirePos) -> Result<Option<Option<TileGlance>>, String> {
         Ok(Some(None))
     }
+    /// The colours the last town's quick view gave its picture, which a map garrison's popup shows
+    /// (E24 L3, design-last §9.31, MCL-Q518): one per play session, every view's and player's, as the
+    /// original's loaded picture; none before the first.
+    fn quick_colours(&self) -> Option<u8> {
+        None
+    }
+    /// A town's quick view shown in `colours` ([`Session::quick_colours`]).
+    fn keep_quick_colours(&mut self, _colours: u8) {}
     /// The tavern's rumour as the viewer is told it now (`GameQuery::Rumour`, protocol v149,
     /// GAM-RUM-005; E24 M6 T6c2a, design-m6 §6.35: asked as a map Tavern's dialog opens): none
     /// unless the viewer is human, its turn runs and its tavern may open, and none without a host

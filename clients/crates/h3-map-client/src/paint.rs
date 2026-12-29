@@ -3645,14 +3645,21 @@ impl<'a> Painter<'a> {
         }
         let rules = Rules::new(self.assets.tables, self.assets.layout, self.assets.bugs);
         let at_start = timeline::Loop::start(rules, start).map_err(|e| e.to_string())?;
-        told.iter()
-            .map(|told| {
+        // A garrison's box in the colours of the last town's before it (MCL-Q518).
+        let mut colours = None;
+        told.into_iter()
+            .map(|mut told| {
+                match &mut told.facts {
+                    popup::Facts::Town(town) => colours = Some(town.quick.owner),
+                    popup::Facts::Garrison(garrison) => garrison.colours = colours,
+                    _ => {}
+                }
                 let asked = told.point.and_then(|point| at_start.popup_of(point));
                 Ok(Popup {
                     asked: told.at,
                     at: told.at,
                     laid: self
-                        .popup(told, asked, start.hover.as_deref())?
+                        .popup(&told, asked, start.hover.as_deref())?
                         .map(Arc::new),
                 })
             })

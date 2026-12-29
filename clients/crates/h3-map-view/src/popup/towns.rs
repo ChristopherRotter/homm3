@@ -47,6 +47,9 @@ pub struct GarrisonFacts {
     pub army: [Option<Stack>; 7],
     /// The viewer's level, 0 to 3.
     pub level: u8,
+    /// The colours its background is in: the last town's quick view's (MCL-Q518); none before the
+    /// first, the picture's own.
+    pub colours: Option<u8>,
 }
 
 /// `shown` with the item `id` hidden, whatever it showed.
@@ -127,8 +130,9 @@ fn garrison_dialog(dialog: &Dialog) -> Dialog {
     }
 }
 
-/// A map garrison's popup, its name the class's, `dialog` the town's quick view; its background in
-/// its picture's own colours (0x5307D0 recolours nothing).
+/// A map garrison's popup, its name the class's, `dialog` the town's quick view. Its background is the
+/// town's picture, which 0x5307D0 recolours for nobody: it shows as the last town's quick view left the
+/// loaded picture, blue as in its file before any (recorded, `popup-garrison-colours`; MCL-Q518).
 #[must_use]
 pub fn garrison(
     (dialog, art): (&Dialog, &StatusArt),
@@ -148,6 +152,8 @@ pub fn garrison(
     let mut shown = status::town_window(art, &bare, 0, texts);
     let name = crate::hover::contents::entry(texts, "object", GARRISON, crate::hover::CLASSES);
     shown.texts.insert(id::NAME, name);
+    let colours = facts.colours.map(|player| (id::PICTURE, player));
+    shown.players.extend(colours);
     army(&mut shown, &facts.army, facts.level, texts);
     about(garrison_dialog(dialog), shown, stand)
 }

@@ -2769,6 +2769,21 @@ inputs = [
 ]
 
 [[sequence]]
+id = "popup-garrison-colours"
+situation = "seq-popup-towns-2"
+ms = 520
+why = "a garrison's popup's colours: before any town's, after Tan's town's, after the ally Blue's, after a row of Red's"
+inputs = [
+    { at = 60, pointer = [304, 336] }, { at = 70, rpress = [304, 336] }, { at = 100, rrelease = [304, 336] },
+    { at = 120, pointer = [496, 144] }, { at = 130, rpress = [496, 144] }, { at = 160, rrelease = [496, 144] },
+    { at = 180, pointer = [304, 336] }, { at = 190, rpress = [304, 336] }, { at = 220, rrelease = [304, 336] },
+    { at = 240, pointer = [304, 144] }, { at = 250, rpress = [304, 144] }, { at = 280, rrelease = [304, 144] },
+    { at = 300, pointer = [432, 336] }, { at = 310, rpress = [432, 336] }, { at = 340, rrelease = [432, 336] },
+    { at = 360, pointer = [771, 228] }, { at = 370, rpress = [771, 228] }, { at = 400, rrelease = [771, 228] },
+    { at = 420, pointer = [304, 464] }, { at = 430, rpress = [304, 464] }, { at = 460, rrelease = [304, 464] },
+]
+
+[[sequence]]
 id = "level-up-help"
 situation = "seq-level-up"
 ms = 1100
@@ -2833,6 +2848,7 @@ inputs = [
     { at = 1600, keydown = "Return" }, { at = 1660, keyup = "Return" },
     { at = 1780, pointer = [400, 300] },
     { at = 1800, rpress = [400, 300] }, { at = 1860, rrelease = [400, 300] },
+    { at = 2100, pointer = [700, 300] },
     { at = 2200, keydown = "Return" }, { at = 2260, keyup = "Return" },
 ]
 
@@ -2847,6 +2863,7 @@ inputs = [
     { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
     { at = 380, pointer = [400, 362] },
     { at = 400, rpress = [400, 362] }, { at = 460, rrelease = [400, 362] },
+    { at = 620, pointer = [700, 300] },
     { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
 ]
 
@@ -2861,6 +2878,7 @@ inputs = [
     { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
     { at = 380, pointer = [400, 362] },
     { at = 400, rpress = [400, 362] }, { at = 460, rrelease = [400, 362] },
+    { at = 620, pointer = [700, 300] },
     { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
 ]
 
@@ -2875,6 +2893,7 @@ inputs = [
     { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
     { at = 380, pointer = [400, 362] },
     { at = 400, rpress = [400, 362] }, { at = 460, rrelease = [400, 362] },
+    { at = 620, pointer = [700, 300] },
     { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
 ]
 
@@ -2904,6 +2923,7 @@ inputs = [
     { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
     { at = 380, pointer = [400, 330] },
     { at = 400, rpress = [400, 330] }, { at = 460, rrelease = [400, 330] },
+    { at = 620, pointer = [700, 300] },
     { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
 ]
 
@@ -2918,6 +2938,7 @@ inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
     { at = 380, pointer = [400, 364] },
     { at = 400, rpress = [400, 364] }, { at = 460, rrelease = [400, 364] },
+    { at = 620, pointer = [700, 300] },
     { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
 ]
 

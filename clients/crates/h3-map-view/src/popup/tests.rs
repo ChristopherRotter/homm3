@@ -224,7 +224,11 @@ fn a_comparisons_tables_of_every_other_press_read() {
         creature: 13,
         count: 7,
     });
-    let facts = GarrisonFacts { army, level: 2 };
+    let facts = GarrisonFacts {
+        army,
+        level: 2,
+        colours: None,
+    };
     assert_eq!(garrison("[13, 7]", 2), Some(Facts::Garrison(facts)));
     assert_eq!(garrison("[13, 7]", 4), None);
     assert_eq!(garrison(&"[13, 7], ".repeat(8), 2), None);

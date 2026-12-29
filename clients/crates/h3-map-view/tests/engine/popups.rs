@@ -103,12 +103,13 @@ fn a_garrison_s_popup_shows_the_view_s_level_and_a_tile_s_guards_their_kinds() {
     let object = object_at(&g, "hv33.def", [9, 10]);
     let shown = garrison_of(&o, &g.art, object).unwrap();
     let level = shown.garrison.level;
-    assert_eq!(garrison(shown, &creatures).level, level);
+    assert_eq!(garrison(shown, &creatures, Some(2)).level, level);
     let at = o.garrisons.iter().position(|g| g.anchor == shown.anchor);
     o.garrisons[at.unwrap()].garrison.level = 0;
     o.garrisons[at.unwrap()].garrison.stacks = Vec::new();
     let shown = garrison_of(&o, &g.art, object).unwrap();
-    let facts = garrison(shown, &creatures);
+    let facts = garrison(shown, &creatures, Some(2));
+    assert_eq!(facts.colours, Some(2));
     assert_eq!((facts.level, facts.army), (0, [None; 7]));
     let mine = object_at(&g, "hv53.def", [10, 16]);
     assert!(garrison_of(&o, &g.art, mine).is_none());

@@ -91,12 +91,18 @@ pub fn town(
     })
 }
 
-/// The popup's facts of the map garrison `garrison`.
+/// The popup's facts of the map garrison `garrison`, its background in `colours`
+/// ([`GarrisonFacts::colours`]).
 #[must_use]
-pub fn garrison(garrison: &MapGarrison, creatures: &Creatures) -> GarrisonFacts {
+pub fn garrison(
+    garrison: &MapGarrison,
+    creatures: &Creatures,
+    colours: Option<u8>,
+) -> GarrisonFacts {
     GarrisonFacts {
         army: army(&garrison.garrison, creatures),
         level: garrison.garrison.level,
+        colours,
     }
 }
 
