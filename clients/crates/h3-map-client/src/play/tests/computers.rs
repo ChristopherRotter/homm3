@@ -434,3 +434,70 @@ fn a_combination_agreed_to_in_a_computer_s_turn_is_assembled_as_its_player_s_beg
         });
     }
 }
+
+#[test]
+fn zz_which_armies_the_computer_attacks() {
+    // Temporary (E24 L2, R-l2-6): taken out again. Which of these a computer's hero attacks.
+    let mut lines = Vec::new();
+    let armies = [
+        ("[[12, 15]]", "[[12, 10]]"),
+        ("[[12, 15]]", "[[12, 13]]"),
+        ("[[0, 60], [0, 60]]", "[[12, 5]]"),
+        ("[[12, 5]]", "[[12, 13]]"),
+    ];
+    let parts = [
+        ("", ""),
+        (", worn = [[9, 73], [10, 74]]", ""),
+        ("", ", worn = [[9, 75]]"),
+    ];
+    let both = (", worn = [[9, 73], [10, 74]]", ", worn = [[9, 75]]");
+    let bare = (", worn = []", ", worn = []");
+    for (red, theirs) in armies {
+        for (own, its) in parts.into_iter().chain([both, bare]) {
+            for (place, humans) in [
+                ("attack", &[0_u8][..]),
+                ("seats", &[0][..]),
+                ("seats", &[0, 1][..]),
+            ] {
+                let map = match place {
+                    "attack" => attack("OWN", "THEIRS"),
+                    _ => seats("OWN", "THEIRS"),
+                };
+                let map = map
+                    .replace("map_army = OWN", &format!("map_army = {red}{own}"))
+                    .replace("map_army = THEIRS", &format!("map_army = {theirs}{its}"));
+                let file = MapFile::with("view-which", &map, &[CASTLE]);
+                hosted(&file, humans, |hot, game, rules| {
+                    let mut kept = Kept::default();
+                    let mut viewed = viewed(hot, (game, rules), RED, None, &mut kept);
+                    viewed.end_turn(100).unwrap();
+                    if humans.len() > 1 {
+                        viewed = super::viewed(viewed.hot, (game, rules), BLUE, None, viewed.kept);
+                        viewed.end_turn(200).unwrap();
+                    }
+                    let ended = waited(&mut viewed, 200).0;
+                    let fights = viewed.hot.fighting().is_some();
+                    let at = |player: u8| {
+                        let view = viewed
+                            .hot
+                            .seat(PlayerId::new(player))
+                            .and_then(|s| s.view.clone());
+                        view.map(|v| {
+                            v.adventure
+                                .heroes
+                                .iter()
+                                .map(|h| (h.id, h.owner, h.pos.x, h.pos.y))
+                                .collect::<Vec<_>>()
+                        })
+                    };
+                    lines.push(format!(
+                        "{place} humans {humans:?} {red}{own} v {theirs}{its}: {} ({ended:?}) {:?}",
+                        if fights { "ATTACKS" } else { "declines" },
+                        at(0),
+                    ));
+                });
+            }
+        }
+    }
+    panic!("the matrix:\n{}", lines.join("\n"));
+}
