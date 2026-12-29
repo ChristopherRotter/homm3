@@ -898,7 +898,15 @@ impl Find {
         (text, column): (Option<&str>, i32),
     ) -> Option<Self> {
         let visited = visit.and_then(|v| v.visited) == Some(true);
-        if let Some(asked) = Self::asked(class).filter(|_| visited) {
+        // A Tree's mark is told with its price ([`Content::Tree`]).
+        let tree = matches!(
+            content,
+            Some(Content::Tree {
+                visited: Some(true),
+                ..
+            })
+        );
+        if let Some(asked) = Self::asked(class).filter(|_| visited || tree) {
             return Some(asked);
         }
         if let Some(skill) = Self::primary(class) {

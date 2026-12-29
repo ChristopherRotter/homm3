@@ -88,6 +88,20 @@ fn named(m: &mut RawMap) {
     }
 }
 
+/// The hygiene's map with every random artifact a given one (E24 L5): which artifact a random one
+/// became is drawn at the game's build (ADV-OBJ-006), which the other game's seed moves, and every
+/// viewer that sees it sees which (ADV-PIK-007). By its object's index, of the treasures.
+fn given_artifacts(m: &mut RawMap) {
+    for index in 0..m.objects.len() {
+        let mut template = m.templates[m.objects[index].template as usize].clone();
+        if (65..=69).contains(&template.class) {
+            (template.class, template.subclass) = (5, 10 + u32::try_from(index).unwrap() % 20);
+            m.objects[index].template = u32::try_from(m.templates.len()).unwrap();
+            m.templates.push(template);
+        }
+    }
+}
+
 /// The Necropolis' faction code (a town's subclass, `TOWNTYPE.TXT`'s order).
 const NECROPOLIS: u32 = 4;
 
@@ -4005,8 +4019,9 @@ proptest! {
     ) {
         let rules = if strict { &*STRICT } else { &*FAITHFUL };
         let mut m = lay_out(&plan);
-        // E09 T68c: no town's seeded guild shows ([`guildless`]).
+        // E09 T68c: no town's seeded guild shows ([`guildless`]); E24 L5: nor a drawn artifact.
         guildless(&mut m);
+        given_artifacts(&mut m);
         let game = start_on(&m, rules, seed);
         let viewer = PlayerId::new(viewer % u8::try_from(game.players()).unwrap());
         let colour = game.colour(viewer).unwrap();

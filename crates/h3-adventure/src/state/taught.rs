@@ -94,17 +94,27 @@ impl AdventureState {
                 tell(index, player);
             }
         }
-        for index in now.emptied_since(was) {
+        // The kind of an object that its knowledge names (a removed one's no more).
+        let typed = |index: usize| {
+            let object =
+                (self.map.objects()[index].object_type).filter(|_| !self.is_removed(index));
+            object.and_then(|ty| part.object_type(ty).map(|of| (index, ty, &of.kind)))
+        };
+        // A find's or a Pyramid's emptiness is what its player knows of it; a bank's looting, say,
+        // is not (its `ObjectMarked` tells it).
+        let shown = |&index: &usize| {
+            typed(index).is_some_and(|(_, _, kind)| {
+                let known = known_of(self, kind, (index, self.object_at(index)));
+                matches!(known, Known::Emptied(_))
+            })
+        };
+        for index in now.emptied_since(was).into_iter().filter(shown) {
             let knew = |&p: &PlayerId| was.is_some_and(|was| was.knows(p, index));
             players().filter(knew).for_each(|p| tell(index, p));
         }
         for (index, seen_by) in told {
-            let object = &self.map.objects()[index];
-            let typed = (object.object_type).filter(|_| !self.is_removed(index));
-            let typed = typed.and_then(|ty| part.object_type(ty).map(|of| (index, ty, &of.kind)));
-            typed
-                .into_iter()
-                .for_each(|object| self.tell_known(object, seen_by, sink));
+            let object = typed(index).into_iter();
+            object.for_each(|object| self.tell_known(object, seen_by, sink));
         }
         let garrisoned = self.town_heroes().iter().map(|(_, hero)| hero);
         for hero in self.heroes().iter().chain(garrisoned) {

@@ -3,11 +3,11 @@
 # gzip it (`gzip -c`), then `h3play.py run clients/map/games/facts.window.txt --map <m>.gz --humans 0 --quick-combat
 # --drawn-cursor --seed 5` (a single game of Red's). The random artifact in its own picture. The Knight's screen: a click on
 # his portrait shows the map's biography. Up: the Library refuses him. West to the Arena: the choice, then Space: its
-# visited box. East under the neutral town nobody defends: captured, its screen, the town list with it last. The
-# pointer on the defended town's entrance: the swords. The Ranger: the abandoned mine's Troglodytes beaten by Quick
-# Combat, its box with the resource the game drew; the Stockpile declined, the pointer on it: its guards in the hint.
-# Then seven End Turns: the second week's box with the name the game drew. Points at scale 1: the view centred on the
-# hero, its tile at (304, 280); the hero list's rows (641, 228) and (641, 260); the hero screen's portrait (112, 58).
+# visited box. The Ranger: the abandoned mine's Troglodytes beaten by Quick Combat, its box with the resource the game
+# drew. Day 2, east under the nearer neutral town: taken, its screen, the town list with it last. The pointer on the
+# farther town's entrance: the swords. Then the days to the second week: its box with the name the game drew. Points at
+# scale 1: the view centred on the hero, its tile at (304, 280); the hero list's rows (641, 228) and (641, 260); the
+# hero screen's portrait (112, 58).
 
 # day 1, Red's single game: the view opens at Red's turn (no cover)
 wait 3
@@ -70,32 +70,12 @@ wait 1.5
 shot mine
 key Return
 wait 1.5
-# east to the Stockpile: its question declined, the pointer on it
-key Down
-wait 1
-key Right
-wait 1
-key Right
-wait 1
-key Right
-wait 1
-key Right
-wait 1
-key Up
-wait 2
-shot stockpile-asks
-key Escape
-wait 1.5
-key Down
-wait 1.5
-move 304 248
-wait 0.7
-shot stockpile
+# the day's end
 key e
 wait 1
 key Return
 wait 4
-# day 2: the Knight (the turn's start selected him) east, up into the town nobody defends, then under the defended one
+# day 2: the Knight (the turn's start selected him) east, up onto the neutral town (its few Dwarves beaten by Quick Combat), then under the defended one
 key Down
 wait 1
 key Right
@@ -115,7 +95,10 @@ wait 1
 key Right
 wait 1
 key Up
-wait 4
+await 582 542 e7cb6b 60
+wait 1
+click 582 542
+wait 5
 shot town
 key Escape
 wait 3
@@ -130,6 +113,10 @@ move 432 248
 wait 0.7
 shot swords
 # to the second week: its box
+key e
+wait 1
+key Return
+wait 4
 key e
 wait 1
 key Return

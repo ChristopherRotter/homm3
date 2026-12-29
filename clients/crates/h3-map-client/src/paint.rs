@@ -32,7 +32,7 @@ use h3_map_view::compose::{self, ComposeError, Composer, FORMAT};
 use h3_map_view::damage::{Held, History, drop_held};
 use h3_map_view::director::{self, Pace};
 use h3_map_view::finds::{self, Find, Gain, Lists, Told};
-use h3_map_view::hover::{self, Facts, Hover, Marks, Tile};
+use h3_map_view::hover::{self, Content, Facts, Hover, Marks, Tile};
 use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
@@ -3764,8 +3764,11 @@ impl<'a> Painter<'a> {
                         }
                     }
                     // The Arena, a School or the Tree visited asks nothing (E24 L5): its find.
-                    let visited = facts.visits.get(o).and_then(|v| v.visited) == Some(true);
-                    let visited = visited && Find::asked(tile.class).is_some();
+                    let own = match facts.contents.get(&o) {
+                        Some(Content::Tree { visited, .. }) => *visited,
+                        _ => facts.visits.get(o).and_then(|v| v.visited),
+                    };
+                    let visited = own == Some(true) && Find::asked(tile.class).is_some();
                     if asks || !(visited || finds::CLASSES.contains(&tile.class)) {
                         // A question's find (E24 M4 T2b2 part A1).
                         if let Some(found) = self.asked((pos, o), tile, body, facts)? {

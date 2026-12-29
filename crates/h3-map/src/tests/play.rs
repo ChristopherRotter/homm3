@@ -9888,8 +9888,8 @@ fn check_timed(
     // creatures tell (the owner's counts, TWN-VEW-004), after its `TownEventFired`; since E09 T60b
     // the map garrisons' a Tavern's build re-tells (its owner's level, `garrisons::Told`: a gap of
     // `master`'s met by the service towns, whose custom sets stand no Tavern); the turn's
-    // points restored, told last (SRV-Q26 (b)), and since E08 T115a the bonuses' and marks':
-    // `check_told` reads them all.
+    // points restored, told last (SRV-Q26 (b)), and since E08 T115a the bonuses' and marks', since
+    // E24 L5 a building visited once's mark (TWN-ONC-001): `check_told` reads them all.
     // E09 T69a: a town event's build of a `reveal` building reveals for the town's owner
     // (TWN-SGT-001, the Lookout Tower), told right after its `TownBuilt` to that player alone; the
     // tiles are the explored grids' (the views' oracles), left out of the comparison.
@@ -9931,7 +9931,8 @@ fn check_timed(
                         | AdventureEventKind::DaySpellsChanged { .. }
                         | AdventureEventKind::BonusChanged { .. }
                         | AdventureEventKind::OnceMarkChanged { .. }
-                        | AdventureEventKind::TimedMarkChanged { .. },
+                        | AdventureEventKind::TimedMarkChanged { .. }
+                        | AdventureEventKind::HeroMarked { .. },
                     ..
                 })
             );

@@ -704,7 +704,12 @@ fn what_a_visit_teaches_its_team_is_told_to_the_visitor_s_ally_and_shown_to_it()
         },
         seen_by: Viewers::NONE.with(BLUE),
     });
-    assert_eq!(known, [told]);
+    // The visitor's own the same, after its command (E24 L5).
+    let mut own = told;
+    if let GameEvent::Adventure(event) = &mut own {
+        event.seen_by = Viewers::NONE.with(RED);
+    }
+    assert_eq!(known, [told, own]);
     assert_eq!(project(&told, Viewer::Player(BLUE)), Some(told));
     assert_eq!(project(&told, Viewer::Player(RED)), None);
     let entry = KnownObject {

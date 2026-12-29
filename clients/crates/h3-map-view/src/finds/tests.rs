@@ -259,6 +259,19 @@ fn a_finds_facts_from_its_class_its_word_and_its_marks() {
         assert_eq!(Find::of([class, 0], None, None, None, sign), None);
     }
     assert_eq!(Find::asked(41), None);
+    let tree = |visited| Content::Tree {
+        known: true,
+        price: Some(1),
+        visited,
+    };
+    assert_eq!(
+        Find::of([102, 0], None, None, Some(&tree(Some(true))), sign),
+        Find::asked(102)
+    );
+    for visited in [Some(false), None] {
+        let tree = tree(visited);
+        assert_eq!(Find::of([102, 0], None, None, Some(&tree), sign), None);
+    }
     assert_eq!(
         Find::of([41, 0], None, None, None, sign),
         Some(Find::Library {
