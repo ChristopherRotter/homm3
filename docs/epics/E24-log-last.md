@@ -279,9 +279,15 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
   31 commands and hash); `computers-saved.window.sh` (saved, loaded: 874 commands each, the same hash and memories; the window's title
   in it was the program's old name); `War of the Mighty.h3m` four days twice the same hash, its computers' CPU time as before L6 (1.2 s).
 - **Sounds:** none new; `killfade.82M` and the pickup's now sound for a computer's hero too (their rows stand).
-- **Left:** `play::tests::computers`' covered opening on a held thread, `paint::running` and `play::tests::graft` read the
-  original's files and have not run on this code yet (GitHub skips them); one step of the objects' animation as a computer's turn
-  without a walk ends; how long a hero that stands still is shown (one frame, *provisional*).
+- **The tests that read the original's files** (GitHub skips them; `paint::running`, `play::tests::computers`, `::graft`, `::start`):
+  21 of 24 at first. A hero who came out of the fog in a boat was drawn on the water without it (mended, a test without the files
+  beside it: `a_hero_comes_out_of_the_fog_in_the_boat_he_is_told_in`); two tests were wrong themselves (a battle nobody fought; a
+  filter for a walk of no hero). These three green since.
+- **The first day's boxes** (found by the integrator, `opt-blue`): where a computer plays before a single human they opened over its
+  turn; now as his own begins. A recipe's replay plays the computers in the call, its times the same in every run.
+- **Left:** `h3shell.py drawn` (`opt-blue` first, then every recipe that goes on into play) with the joined `h3-client`;
+  `game-ai-boat`, `computers-first` and `computers-seat` once more with the joined binaries; one step of the objects' animation as a
+  computer's turn without a walk ends; how long a hero that stands still is shown (one frame, *provisional*).
 
 ## L7 — A click or a key stops a walk
 

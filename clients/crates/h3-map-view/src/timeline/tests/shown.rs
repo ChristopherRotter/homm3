@@ -215,7 +215,8 @@ fn a_hero_comes_out_of_the_fog_in_the_boat_he_is_told_in() {
     for t in 1..=1_700 {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
             .unwrap();
-        if l.ai.is_some() && l.moving.is_some() {
+        // Between two tiles.
+        if l.ai.is_some() && l.walk.offset != [0, 0] {
             walked += 1;
             let boat = Some(Boat { kind: 2, colour: 1 });
             let shown = (l.index, l.drawn().boats.sailed[hero]);
