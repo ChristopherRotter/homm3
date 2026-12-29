@@ -3,6 +3,7 @@
 
 use super::computers::computing;
 use super::*;
+use crate::live::Boat;
 use crate::reach::Hosted;
 
 /// `ai-walk`'s start, its computer's walk told by a record as seen, and its input.
@@ -198,4 +199,29 @@ fn a_hero_gone_into_the_fog_is_not_where_he_was_once_that_is_explored() {
     // A step back into the viewer's sight ends it.
     start.turns[0].walks[0].out = vec![last - 1];
     assert!(run(&start, &actions, 1_700).strayed.is_empty());
+}
+
+#[test]
+fn a_hero_comes_out_of_the_fog_in_the_boat_he_is_told_in() {
+    // R3-6 since E24 L6: a computer's hero boarded out of the viewer's sight; the step that brings him
+    // back is one the viewer sees, in his boat from its first frame to the walk's end.
+    let (mut start, actions) = seen();
+    start.boats.sailed = vec![None; start.heroes.len()];
+    let walk = &mut start.turns[0].walks[0];
+    let hero = walk.hero;
+    walk.sea = vec![(0, Sea::Seen(Some(2)))];
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let mut walked = 0;
+    for t in 1..=1_700 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+        // Between two tiles.
+        if l.ai.is_some() && l.walk.offset != [0, 0] {
+            walked += 1;
+            let boat = Some(Boat { kind: 2, colour: 1 });
+            let shown = (l.index, l.drawn().boats.sailed[hero]);
+            assert_eq!(shown, (Some(hero), boat), "{t} ms");
+        }
+    }
+    assert!(walked > 100, "{walked} ms on its way");
 }

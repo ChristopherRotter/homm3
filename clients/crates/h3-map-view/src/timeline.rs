@@ -6442,12 +6442,7 @@ impl Loop {
         let Some(choice) = self.day_choice(&mut next) else {
             return self.unbuilt(refused);
         };
-        // The first day's boxes kept for it (E24 L6) add theirs as they open.
-        for (_, added) in &self.opening {
-            for (have, add) in next.turn.kingdom.resources.iter_mut().zip(added) {
-                *have = have.saturating_sub(*add);
-            }
-        }
+        self.less_first(&mut next);
         let ended = self.turn_end(t);
         self.next_turn += 1;
         // A hot seat's human's turn (E24 M5 T5, design §5.31): its cover first.
@@ -6793,6 +6788,16 @@ impl Loop {
             self.open_box(message, told);
         }
         self.waiting.extend(started);
+    }
+
+    /// The viewer's own turn `next` with the treasury before the first day's boxes kept for it
+    /// ([`Start::opening`], E24 L6), each of which adds its resources as it opens.
+    fn less_first(&self, next: &mut NextTurn) {
+        for (_, added) in &self.opening {
+            for (have, add) in next.turn.kingdom.resources.iter_mut().zip(added) {
+                *have = have.saturating_sub(*add);
+            }
+        }
     }
 
     /// The map's heroes the facts give, each on its tile and facing (E24 M4 T1b2).
@@ -7559,9 +7564,10 @@ impl Loop {
         let refused = Unplayable::Command(panels::id::END_TURN);
         let next = self.turns.get(self.next_turn).cloned();
         let choice = |mut next: NextTurn| Some((self.day_choice(&mut next)?, next));
-        let Some((choice, next)) = next.and_then(choice) else {
+        let Some((choice, mut next)) = next.and_then(choice) else {
             return self.unbuilt(refused);
         };
+        self.less_first(&mut next);
         self.next_turn += 1;
         // A hot seat's human after the computer's turn (E24 M5 T5): its cover first.
         if self.covers(&next) {
