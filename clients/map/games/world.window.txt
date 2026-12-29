@@ -5,7 +5,7 @@
 # (`gzip -c`), then `h3play.py run clients/map/games/world.window.txt --map <m>.gz --drawn-cursor`.
 # The Expert's View Earth from the book opens the window over the map on what the engine told (the
 # ground, the piles, the mines): x1 by its key, x4 by its button, the minimap pressed, the
-# underground and back, the puzzle map's button its notice (MCL-STUB-121), Escape; his View Air (the
+# underground and back, the puzzle map by its button (E24 L8) and its OK, Escape; his View Air (the
 # artifact, the heroes, the towns), OK; the Basic's View Earth (the piles alone), Enter; the
 # Advanced's View Air (no town), Escape: the spell points spent at each close; V's plain view
 # (E24 M6 T9, design-m6 §6.58), Escape. Points at scale 1: the

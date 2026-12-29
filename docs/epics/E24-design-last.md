@@ -36,7 +36,100 @@ Each increment L<n> has the sections §9.<n>0 to §9.<n>9 (L1: §9.10 to §9.19;
 
 ## L8 — The adventure options, the dig, the puzzle map (§9.80 to §9.89)
 
-*Nothing yet.*
+### §9.80 The Adventure Options window (`adventure_options_run` 0x41AB00)
+
+The adventure screen's button 9 (A) keeps whether the selected hero is lifted (the manager's +0x20C), puts it back on
+its tile with the view drawn (`adventure_hero_stop` 0x417680 with 0, 1), and runs the dialog 0x4051D0: at (255, 106),
+289 × 387 with a shadow, `AdvOpts.pcx` in the viewing player's colours, five 49 × 51 buttons at x 25 (View World y 24,
+the puzzle map 82, Dig 140, scenario information 198, Replay Opponent Turn 256), OK at (203, 313), the hint's label at
+(6, 360). The keys V, P, D, I, R; Enter and Escape OK. **Disabled** (state 0x20): Dig without a selected hero; Dig and
+Replay on another player's turn (`player_is_human_both`); Replay without another player's turn record
+(`turn_records_of_another` 0x49DA70).
+
+Its procedure 0x405730 reads the texts by item less 1 from 0x6A6530: Help.txt's records 370 to 374 and 376, column 0 the
+hint, column 1 the right press's help. A disabled item is found by the mouse too: it has both. The item last entered
+(0x65F46C) is no field of the dialog: the next window starts with it. Play's starts with none, as MCL-Q230 answered for
+the Hill Fort's.
+
+After the dialog the result's command runs (1 the view of the world with no spell, 2 the puzzle map, 3 the scenario
+information, 4 the dig, 5 the replay), then, **where a hero was lifted before**, `mobilize_hero` with 0, 0, 1: the hero
+chosen again, the view centred on it, its path made again; nothing where the dig lifted it already, so after a dig the
+view stays.
+
+**On the map without the window** (`adventure_key_down` 0x408C40): P, V and I on any player's turn, D on the viewer's own
+with a hero selected; none of them lifts the hero afterwards.
+
+**Ours:** the model `h3_map_view::adventure_options`, the loop's part `h3_map_view::timeline::screens` (what the host
+closed and answered kept in one field of its facts, `reach::Hosted::screens`, by the millisecond asked), play's host
+`options_play`; the joins in `window.rs` one block and one command.
+
+### §9.81 The dig (`hero_dig` 0x40EC90)
+
+Refused in this order, each a box of style 1: the points not the day's maximum GENRLTXT 57; a full backpack (64) 248;
+then the hero is lifted without centring (`mobilize_hero` with 0, 0, 0); water 61; a tile not diggable 98. Else
+`DIGSOUND.82M`, the Hole put on the tile (nothing drawn before the box), and either `UltimateArtifact.wav`, GENRLTXT 59
+with the artifact's name after it, the artifact's own text, the terrain's track asked and the Grail given with its goal
+test, or GENRLTXT 60. Last the digging's sample is waited for (`wait_for_sample` with −1), the points are 0, the status
+window is built again and, as the hero cannot move, its path made again with the view drawn, both lists drawn and Next
+Hero set by the kingdom.
+
+**Ours:** the engine's `Dig` (TWN-DIG-001) decides and refuses; `screens_play::dig` turns its events or its refusal into
+the boxes and what the loop shows; the Hole and the points are the record's. The Grail's place is told by nothing but the
+engine's `found`.
+
+### §9.82 The puzzle map (`puzzle_map_show` 0x41A7F0)
+
+Shown by the options' button, P, the view of the world's button (§9.83) and an Obelisk's **first** visit by the player's
+team (0x4A9872: ADVEVENT 96's box, then the map; a later one ADVEVENT 97's box alone).
+
+- **The window** (0x52C1E0, 800 × 600): `puzzle.pcx` in the viewer's colours, `puzzlogo.pcx` (607, 3), the title GENRLTXT
+  464 (BigFont, colour 7) at (607, 73), OK (`iOkay32.def` at (670, 538) in `box66x32.pcx`), the adventure screen's resource
+  bar. Its constructor's end stops every sample and fades the music out (`effects_stop_all` 0x599D90 with 1), then
+  `Obelisk.wav`.
+- **The pieces** (`puz<code><nn>.pcx`, the code by 0x681880) are drawn in their ranks' order (`puzzle_piece_order`
+  0x681F64), index 0 transparent, then the view's four corner gems; shown whole.
+- **With Obelisks:** the adventure view in the puzzle's mode (TWN-PUZ-002) at the puzzle's origin, the path's cross at the
+  Grail's tile, the rectangle (8, 8), 592 × 544 turned grey (`pcx16_adjust_hue_saturation` with a hue of 0.625 and a
+  saturation of 0), the pieces still covered, the gems; the first picture dissolves into it in 8 steps of 220 ms where a
+  piece is uncovered.
+- **At its close** the sample is ended; the whole screen is updated and shown, the terrain's track asked again and the
+  surroundings looked for, unless the view of the world is open.
+
+**The cross is never ours in play** (decision 284, the user's: neither the view's place on the map nor the Grail's tile is
+told, even after the dig); a recording's comparison draws it from the entry's `mark`.
+
+**What the session tells** (protocol v169, `cross-lane`): the original draws the map under every pixel no covered piece's
+picture draws, so a tile at an opening's edge shows in part. The engine told the pictures of those tiles alone whose
+centre shows, which would leave holes along every edge. Since L8 each piece's *touched* tiles are harvested beside its
+covered ones (`touches`, the pack's `[town.puzzle]`) and the pictures are told of every tile an uncovered piece touches
+(`h3_game::puzzle_opened`); one of them off the map has the frame of the map's edge the original draws there
+(`PuzzleEdge`). The tiles' codes (`Puzzle::tiles`, the env's too) and every hash stay as they were. MCL-Q557.
+
+**Ours:** the model and the drawing `h3_map_view::puzzle` with `scene::puzzled`, play's host `puzzle_play`; while the
+pieces dissolve the inputs wait, as in the original's loop.
+
+### §9.83 From the view of the world, and the scenario information
+
+The view of the world's button 19 and P (0x5FCC69): the screen fades out (three steps of 50 ms, the channels shifted down
+0, 1 and 2 bits, then black: `screen_fade_out` 0x6030E0), the puzzle map, which fades out in turn, the window's items and
+its part drawn again. Its next message asks the terrain's track again (0x5FCB55); the surroundings stay silent until the
+map looks for them. Ours: `world_play`'s `Over`, the sounds the map's loop's (`Dialog::puzzled`).
+
+**The scenario information** (0x567290, read whole): the shell's scenario panel moved by (−3, −6) inside a dialog at
+(18, 7), 763 × 585, on `AdvOptBk.pcx` and `GSelPop1.pcx`, with a row for each playing colour in place of the list (its
+kind, handicap, town, hero, drawn bonus), the difficulty's five buttons disabled, Back. In a campaign's game the campaign's
+own screen (0x4590C0) runs instead.
+
+### §9.84 Replay Opponent Turn (`turn_records_replay` 0x49D7A0)
+
+Every turn record since the viewer's last turn is undone, the view drawn and shown, then done again in order, the current
+player's own without showing it; Computer Walk Speed above 4 counts as 4 and Blackout Computer as off meanwhile; a key or
+a button down shows the rest no more. At the end the hero or town selected before is selected again with the view on it.
+
+**Ours:** M8 T11's `timeline/missed.rs` shows the others' walks again at the start of the viewer's turn from the map as
+their turns found it. L8 keeps that map for the whole turn (`missed::Kept`, in a single game's view too) and runs the same
+stage from the button, whose end lays the present map and selects again (`Missed::back`). The button is enabled where the
+others' turns told the viewer something (MCL-Q556).
 
 ## L9 — The quest log (§9.90 to §9.99)
 

@@ -9,8 +9,10 @@
 //!   0x49DA70); the others always.
 //! - **The hint** (item 201 at the window's bottom): the first text of the item's Help.txt record,
 //!   written as the mouse enters an item, a disabled one's too; the background and the outside
-//!   empty it. The item last entered is kept past the window's close (0x65F46C; [`Open::hovered`]):
-//!   a window opened under a mouse still on it writes nothing until the mouse has left it.
+//!   empty it. The original keeps the item last entered past the window's close (0x65F46C;
+//!   [`Open::hovered`]), so that a window opened under a mouse still on it writes nothing until the
+//!   mouse has left it: with its bugs alone, a window of play's starts with none
+//!   entered (as MCL-Q230).
 //! - **The right press** over a button, a disabled one's too, holds its record's second text in a
 //!   popup ([`Answer::Help`]).
 //! - **The cursor**: the adventure cursor's arrow over the window, the default cursor's outside it
@@ -217,7 +219,7 @@ impl Open {
                 .iter()
                 .map(|&(id, hint, help)| (id, text(hint), text(help)))
                 .collect(),
-            hovered,
+            hovered: hovered.filter(|_| bugs == Bugs::Original),
             outside: false,
             popup: None,
         }

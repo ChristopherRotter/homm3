@@ -108,9 +108,12 @@ fn the_hint_is_written_as_the_mouse_enters_an_item() {
     assert_eq!((w.hovered(), w.cursor()), (None, Some(0)));
     assert_eq!(w.moved(at(id::OK)), Answer::Changed);
     assert_eq!((w.hovered(), w.cursor()), (Some(id::OK), None));
-    // The next window starts with it entered: nothing written until the mouse left it.
+    // The original's next window starts with it entered: nothing written until the mouse left it.
+    // Play's starts with none.
     let look = &layout().adventure_options;
-    let mut next = Open::new(look, &texts(), (3, ALL), w.hovered(), Bugs::Fixed);
+    let next = |bugs| Open::new(look, &texts(), (3, ALL), w.hovered(), bugs);
+    assert_eq!(next(Bugs::Fixed).moved(at(id::OK)), Answer::Changed);
+    let mut next = next(Bugs::Original);
     assert_eq!(next.moved(at(id::OK)), Answer::Nothing);
     assert_eq!(hint(&next), None);
     // A button held follows the mouse, no hint meanwhile.
