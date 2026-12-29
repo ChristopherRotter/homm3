@@ -131,6 +131,7 @@ fn hut(rules: &GameRuleset, (x, y): (u16, u16), owner: Option<PlayerId>) -> Obje
         monster: None,
         guards: None,
         scenery: Scenery::default(),
+        class: 0,
         holds: Holds::Nothing,
         owner,
     }

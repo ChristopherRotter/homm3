@@ -10,9 +10,9 @@
 //! lost; none above 0: the group lost.
 //!
 //! The engine opens the human's army dialog for the computer too (GAM-DEC-004), its group the
-//! stacks that found no room (a reward's at their record's slots, ADV-RWD-001: the stacks with
-//! room joined first, where the original tries each stack's room and its join without room in
-//! slot order, `AI-STUB-30`). The policy answers it with the human's commands ([`Join::next`]):
+//! stacks that found no room (a reward's at their record's slots, ADV-RWD-001: a computer's first
+//! stack without room and every later one, untried, since the original tries each stack's room and
+//! its join without room before the next stack's). The policy answers it with the human's commands ([`Join::next`]):
 //! for each of the group's stacks in slot order, joined where `army_add_stack` 0x44ACE0 puts it
 //! when the army takes it now (its creature's stack, else its first free slot: an earlier stack's
 //! merges may have freed one), else the plan's merges as moves within the army and its put as the
@@ -59,7 +59,6 @@ impl Join {
     /// then the dialog's `Close`.
     // rule: CPU-ARM-008
     pub(in crate::computer) fn next(&mut self, ctx: &mut Ctx<'_>, queue: &mut Vec<Step>) -> bool {
-        // stub: AI-STUB-30
         if !self.left.is_empty() {
             let slot = self.left.remove(0);
             queue.extend(self.stack(ctx, slot));

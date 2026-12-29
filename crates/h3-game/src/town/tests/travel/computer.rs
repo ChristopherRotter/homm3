@@ -41,6 +41,7 @@ fn ground(rules: &GameRuleset, k: &str, tile: Pos) -> ObjectSetup {
         monster: None,
         guards: None,
         scenery: Scenery::Other,
+        class: 0,
         holds: Holds::Nothing,
         owner: None,
     }

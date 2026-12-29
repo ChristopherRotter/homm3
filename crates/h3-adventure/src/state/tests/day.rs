@@ -191,6 +191,7 @@ fn a_move_and_the_reach_price_the_steps_by_the_heros_pathfinding() {
 fn ground(ty: ObjectTypeId, anchor: Pos) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor,
         blocked: TileMask::default(),
         visitable: TileMask::default(),

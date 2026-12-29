@@ -382,7 +382,7 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     let (hot, played) = run(&game, &rules, &text).unwrap();
     assert_eq!(
         played.lines.last().unwrap(),
-        "88 lines: 103 commands accepted, 1 refused, 2 battles; day 8"
+        "89 lines: 106 commands accepted, 1 refused, 2 battles; day 8"
     );
     // The game itself pinned, not its counts alone (E24 M5 T8, F6, R6-5): the replay's final
     // hash, the window game's (`judgement-day.window.txt`). When it moves (a change of the
@@ -400,9 +400,11 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // commands and the day the same; the window file's run repeated.
     // E24 M6 T6c1a: moved by the game state hash v51 (the tavern's rumours in the hero pool's
     // block, their own stream: the same game), pinned from the script's replay.
+    // The original's obstacles for a tile (2026-12-28, MCL-Q49, GAM-BAT-001): the script's battle
+    // of day 8 is another, pinned from the script's replay; the window file's run is not repeated.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (128, 8, 0x128a_19a1_85a1_a65c)
+        (129, 8, 0x335b_3cf8_5bda_324e)
     );
     let bytes = std::fs::read(&map).unwrap();
     for k in 0..2 {
@@ -476,9 +478,11 @@ fn the_town_game_plays_to_day_9_each_view_the_engine_s_and_is_the_engine_s_repla
     // moved by the game state hash v50 alone, the commands and the day the same.
     // E24 M6 T6c1a: moved by the game state hash v51 (the tavern's rumours: the same game),
     // pinned from the script's replay.
+    // 2026-12-28: moved by the adventure state hash v37 (each town's place in its owner's list)
+    // alone, the commands and the day the same.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (103, 9, 0x86a2_c66e_bb55_fabd)
+        (103, 9, 0x1d53_fdd0_e160_37f1)
     );
     let bytes = std::fs::read(&file.0).unwrap();
     for k in 0..2 {

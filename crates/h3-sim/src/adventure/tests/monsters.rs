@@ -31,6 +31,7 @@ pub(super) fn monster_setup(rules: &GameRuleset, difficulty: u8) -> (Arc<GameSet
     assert!(monster.is_some(), "the original packs' monster");
     setup.map.objects.push(ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: near,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

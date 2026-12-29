@@ -305,7 +305,8 @@ generator again from the tile, `srand(110 291 x + 167 801 y + 81 569)` (the leve
 0x463A08), stores the battle seed (0x66D840), and sets up the battlefield and its obstacles
 (0x4643B0). `vcmi` `BattleInfo::setupBattle` draws the obstacles from a `RandGen` seeded with the
 same expression; the engine's `h3_battle::generate_setup_obstacles` draws them from a kernel `Rng`
-(BAT-GEO-004). Not read: whether the battle's later draws (damage, luck, morale) continue from
+(BAT-GEO-004; since 2026-12-28 `generate_original_obstacles` with the original's draws under
+`ADV-QUIRK-5`, `installation.md` §7.66). Not read: whether the battle's later draws (damage, luck, morale) continue from
 these seeds.
 
 ### 4.3 After the battle (0x4A6C60)

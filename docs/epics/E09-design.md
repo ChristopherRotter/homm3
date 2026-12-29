@@ -313,7 +313,9 @@ ADR-0015's amendment point 3, in the import's order:
   owner, army }` for an owned town, `Defender::Guards { army }` for a neutral one (the system
   actor plays it), `battle_at` the entrance with `town: Some(TownId)`; nothing else changes until
   the battle ends (T8b1's end). `StaticMap::town_formation(TownId)`: the game's `siege_setup`
-  puts the town's formation (§8's byte) on the defending side when no hero defends. The merge,
+  puts the town's formation (§8's byte) on the defending side when no hero defends. *(Replaced
+  2026-12-28: a garrison without a hero always stands loose, the original's 0x463671; the byte is the
+  map's data alone, TWN-SIE-001.)* The merge,
   `Defender::Hero` and `besieges`' siege are T8b2b's. No version moved.
 - **As built (T8b2b; kept whole, the user, 2026-11-05):** `town_visit` gives `Neighbour` also
   when a hero of another team stands on the entrance, whoever owns the town (an own town's only

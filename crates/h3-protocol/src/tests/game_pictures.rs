@@ -494,6 +494,7 @@ fn a_puzzle_shows_the_maps_terrain_and_decoration_where_it_is_in_sight() {
         monster: None,
         guards: None,
         scenery: Scenery::Other,
+        class: 0,
         holds: Holds::Nothing,
         owner: None,
     };
