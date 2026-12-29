@@ -339,23 +339,98 @@ pub(crate) const BOAT_KINDS: u32 = 3;
 /// T61a; `visit_spell_scroll` 0x4A5EA0 gives artifact 1).
 pub(crate) const SPELL_SCROLL: u16 = 1;
 
-/// What an object of `class` is among a battle's surroundings (GAM-BAT-011, E08 T54; survey
-/// `E08-objects.md` §2.5): ownable by the original's `class_is_ownable` (0x40FCA0: the creature
+/// What an object of the template class `class` is among a battle's surroundings (GAM-BAT-011, E08
+/// T54; survey `E08-objects.md` §2.5), by the class the map is loaded with ([`loaded`], which a tile
+/// records: `tile_refresh_object` 0x505610 takes the template's +0x38, which `map_template_read`
+/// 0x503780 has replaced): ownable by the original's `class_is_ownable` (0x40FCA0: the creature
 /// generators 17 and 20, a garrison 33, a lighthouse 42, a mine 53, a random town 77, a shipyard
-/// 87, a town 98; since E08 T83a the abandoned mine 220, which the original makes 53; since E08
-/// T93b the random dwellings 216 to 218, whose class is 17 or 20 from the load on; since E08 T113b
-/// the vertical garrison 219, which the original makes 33), and the
-/// decorations 0x41ADB0 counts by its table over classes 114 to 160: trees 114, 115, 135, 137,
-/// 155, 159 and 160, mountains 123, 133, 134, 136, 157 and 158, dead vegetation 119.
-pub(crate) const fn scenery(class: u32) -> Scenery {
-    match class {
-        17 | 20 | 33 | 42 | 53 | 77 | 87 | 98 | 216 | 217 | 218 | 219 | ABANDONED_MINE => {
-            Scenery::Ownable
-        }
+/// 87, a town 98; since E08 T93b the random dwellings 216 to 218, whose class is 17 or 20 from the
+/// load on), and the decorations 0x41ADB0 counts by its table over classes 114 to 160: trees 114,
+/// 115, 135, 137, 155, 159 and 160, mountains 123, 133, 134, 136, 157 and 158, dead vegetation 119,
+/// the expansions' (165 to 205) as the base game's each is loaded as.
+pub(crate) fn scenery(class: u32) -> Scenery {
+    match loaded(class) {
+        17 | 20 | 33 | 42 | 53 | 77 | 87 | 98 | 216 | 217 | 218 => Scenery::Ownable,
         114 | 115 | 135 | 137 | 155 | 159 | 160 => Scenery::Tree,
         123 | 133 | 134 | 136 | 157 | 158 => Scenery::Mountain,
         119 => Scenery::DeadVegetation,
         _ => Scenery::Other,
+    }
+}
+
+/// The classes the original loads as another (`object_class_values` 0x63A6E4, by
+/// `map_template_read` 0x503780), as harvested for the generator (`object_class_groups` in
+/// `packs/sod/rmg.toml`): the expansions' decorations as the base game's, the vertical garrison,
+/// the AB mine, the snow Trading Post and two special grounds.
+const LOADED: [(u32, u16); 46] = [
+    (165, 114),
+    (166, 115),
+    (167, 116),
+    (168, 117),
+    (169, 118),
+    (170, 119),
+    (171, 120),
+    (172, 121),
+    (173, 122),
+    (174, 123),
+    (175, 124),
+    (176, 125),
+    (177, 126),
+    (178, 127),
+    (179, 128),
+    (180, 129),
+    (181, 130),
+    (182, 131),
+    (183, 132),
+    (184, 133),
+    (185, 134),
+    (186, 135),
+    (187, 136),
+    (188, 137),
+    (189, 138),
+    (190, 143),
+    (191, 147),
+    (192, 148),
+    (193, 149),
+    (194, 150),
+    (195, 151),
+    (196, 152),
+    (197, 153),
+    (198, 154),
+    (199, 155),
+    (200, 156),
+    (201, 157),
+    (202, 158),
+    (203, 159),
+    (204, 160),
+    (205, 161),
+    (219, 33),
+    (220, 53),
+    (221, 99),
+    (223, 21),
+    (230, 46),
+];
+
+/// The class the original loads the template class `class` as: [`LOADED`]'s, any other its own.
+fn loaded(class: u32) -> u32 {
+    LOADED
+        .iter()
+        .find(|&&(file, _)| file == class)
+        .map_or(class, |&(_, game)| u32::from(game))
+}
+
+/// The original's class of an object of the template class `class` once the map is loaded
+/// ([`loaded`]) and the new game has made the random objects its (AI-Q69,
+/// CPU-STA-009): a random artifact 5, a random monster 54, a random resource 79
+/// (`resolve_random_objects` 0x4C9DD0), a random town 98 (`setup_towns` 0x4CAA70). A random
+/// dwelling's 17 or 20 comes with its draw, when the game is built.
+pub(crate) fn game_class(class: u32) -> u16 {
+    match class {
+        65..=69 => 5,
+        71..=75 | 162..=164 => 54,
+        76 => 79,
+        77 => 98,
+        _ => u16::try_from(loaded(class)).unwrap_or(0),
     }
 }
 

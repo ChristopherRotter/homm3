@@ -6,8 +6,8 @@ use std::process::ExitCode;
 
 use h3_map_client::{
     altar, army, book, connect, creature, gate, hall, hero, hill_fort, market, meeting, overview,
-    play, quest_log, records, recruit, render, sequences, situation, split, start_gain, tavern,
-    thieves_window, town, town_frames, town_window, university, window, world,
+    play, quest_log, records, recruit, render, screens, sequences, situation, split, start_gain,
+    tavern, thieves_window, town, town_frames, town_window, university, window, world,
 };
 
 const USAGE: &str = "\
@@ -59,8 +59,7 @@ commands:
           start is refused): its start's live part (the map's view, the panels, the mouse-over),
           built on the map's own objects, applied over --live's; the record's rules are read
           from --packs (default the repository's packs/). Keys the start does not write stay
-          --live's, and so does a random artifact's picture (the start's is its random
-          template's, MCL-STUB-1). --check (it needs --record and --live) draws nothing and
+          --live's. --check (it needs --record and --live) draws nothing and
           compares the record's start with --live's capture: the viewer, the explored tiles,
           the objects in sight, the heroes and boats on explored tiles, the panels, what
           choosing each hero and town shows (when the capture chose them) and the mouse-over
@@ -173,6 +172,16 @@ commands:
           (3) or View Air (5) at a mastery or the plain view, after the inputs in their order:
           move:<x>,<y>, press:<x>,<y>, click:<x>,<y>, release, key:<scan code>, keydown:<scan
           code>. Prints each drawing's part of the map, `puzzle` and `closed`.
+  options <map.h3m> --view <x>,<y>[,<z>] [render's options] [--dig] [--replay]
+          [--hovered <id>] [--input <input>]...
+  puzzle <map.h3m> --view <x>,<y>[,<z>] [render's options] [--script <file>] [--player <n>]
+          [--step <0-8>] [--mark <i>,<j>] [--input <input>]...
+          draw the Adventure Options window or the puzzle map (E24 L8) over the still `render`
+          draws, after the inputs in their order: move:<x>,<y>, press:<x>,<y>, click:<x>,<y>,
+          right:<x>,<y>, release, rightup, key:<scan code>, keydown:<scan code>. The puzzle is
+          the engine's, of player <n> after the script's lines (`play --script`'s), at a step of
+          its dissolve, the original's mark at a place of the view. Prints the item entered, what
+          a button chose, `closed`, the puzzle's counts.
   market <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
           [--input <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the map's market window (E24 M6 T6d1) the engine opens when Red's hero <k>
@@ -510,6 +519,15 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some((command, rest)) if command == "options" || command == "puzzle" => {
+            match screens::Options::parse(command, rest) {
+                Ok(options) => screens::run(&options),
+                Err(message) => {
+                    eprintln!("{message}");
+                    ExitCode::from(2)
+                }
+            }
+        }
         Some((command, rest)) if command == "world" => match world::Options::parse(rest) {
             Ok(options) => world::run(&options),
             Err(message) => {

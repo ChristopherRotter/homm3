@@ -97,7 +97,7 @@ pub(super) fn bank_draw(
 /// - n = 2: the second's count halved into slot 2, the first's divided by 3 into slot 3 and what
 ///   is left of it halved into slot 4; the upgrade's slot 3;
 /// - n = 3: the second's halved into slot 3, the first's into slot 4; the upgrade's slot 0;
-/// - n = 4: no split; the upgrade's slot 0.
+/// - n from 4: no split; the upgrade's slot 0.
 ///
 /// A quotient of 0 leaves its slot empty (*agent's call*: unreachable with the shipped counts,
 /// every one at least 10; the original's write of a stack of 0 is unread). What moves is the

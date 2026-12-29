@@ -22,7 +22,7 @@ fn close(map: &mut GeneratedMap, cell: usize, closed: bool) {
 /// A finished map of two starts on a world drawn at random: every guard a monster, everything a hero
 /// may want a mine, a town of nobody's and a guard that is no object; in every other the towns are no
 /// places.
-fn map(rng: &mut Numbers) -> GeneratedMap {
+pub(crate) fn map(rng: &mut Numbers) -> GeneratedMap {
     let mut world = world(rng);
     let (side, _, levels) = world.cells.size();
     let mut at = || [side, side, levels].map(|n| rng.below(n as usize) as i32);

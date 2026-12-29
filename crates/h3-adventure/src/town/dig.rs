@@ -23,7 +23,7 @@ use crate::command::{
 };
 use crate::movement::details_of;
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId};
-use crate::setup::{Holds, Pos, Scenery, TileMask};
+use crate::setup::{HOLE_CLASS, Holds, Pos, Scenery, TileMask};
 use crate::state::{AdventureState, MapObject, Resolved, enterable_terrain};
 
 type Rules<'a> = (&'a Ruleset, &'a AdventureRuleset, &'a [Arc<HeroDetails>]);
@@ -200,6 +200,7 @@ fn hole(object_type: Option<ObjectTypeId>, anchor: Pos) -> MapObject {
         monster: None,
         guards: None,
         scenery: Scenery::Other,
+        class: HOLE_CLASS,
         holds: Holds::Nothing,
         resolved: Resolved::Nothing,
     }

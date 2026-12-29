@@ -313,7 +313,9 @@ ADR-0015's amendment point 3, in the import's order:
   owner, army }` for an owned town, `Defender::Guards { army }` for a neutral one (the system
   actor plays it), `battle_at` the entrance with `town: Some(TownId)`; nothing else changes until
   the battle ends (T8b1's end). `StaticMap::town_formation(TownId)`: the game's `siege_setup`
-  puts the town's formation (§8's byte) on the defending side when no hero defends. The merge,
+  puts the town's formation (§8's byte) on the defending side when no hero defends. *(Replaced
+  2026-12-28: a garrison without a hero always stands loose, the original's 0x463671; the byte is the
+  map's data alone, TWN-SIE-001.)* The merge,
   `Defender::Hero` and `besieges`' siege are T8b2b's. No version moved.
 - **As built (T8b2b; kept whole, the user, 2026-11-05):** `town_visit` gives `Neighbour` also
   when a hero of another team stands on the entrance, whoever owns the town (an own town's only
@@ -5010,8 +5012,8 @@ numbered by first use and each object `[column, row, template]` by its anchor's 
 (never negative, past the view for one reaching in from the right or below), in the map's order;
 empty from the engine alone (the env) and from a session without the map's pictures. The
 session's `Painter::puzzle` reads them at the origin: the shown tiles by the projection's codes,
-the decoration by the scenery's tiles (masks and anchor, as a snapshot tells scenery;
-`TWN-STUB-26`: the user wants the `.msk`'s cells, here and on the regular map).
+the decoration by the scenery's tiles as a snapshot tells scenery (its picture's cells since
+E24 L8, `E24-design-last.md` §9.82; its masks and anchor before: `TWN-STUB-26`, lifted).
 
 ### 148. The Grail's place (TWN-GRL-001; TD-46; `TWN-QUIRK-31`)
 

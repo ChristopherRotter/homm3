@@ -254,6 +254,8 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         day,
         month,
         week,
+        month_name,
+        week_name,
         players,
         turn_group,
         treasury,
@@ -263,6 +265,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         heroes,
         hero_looks,
         hero_list,
+        town_list,
         adventure,
         towns,
         garrisons,
@@ -283,6 +286,8 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         day: *day,
         month: month_kind(*month),
         week: week_kind(*week),
+        month_name: *month_name,
+        week_name: *week_name,
         players: players
             .iter()
             .map(
@@ -315,6 +320,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         heroes: heroes.iter().map(hero_info).collect(),
         hero_looks: looks_wire(hero_looks),
         hero_list: hero_list.iter().map(|hero| hero.raw()).collect(),
+        town_list: town_list.iter().map(|town| town.raw()).collect(),
         adventure: adventure_view(adventure),
         towns: towns.iter().map(town).collect(),
         garrisons: map_garrisons(garrisons),
@@ -778,8 +784,12 @@ fn week_kind(week: WeekKind) -> Week {
 /// An open decision on the wire.
 fn decision_view(d: &DecisionView) -> Decision {
     match d {
-        DecisionView::Offer { offer: o, guards } => Decision::Offer {
-            offer: offer(o, guards.as_ref()),
+        DecisionView::Offer {
+            offer: o,
+            guards,
+            asking,
+        } => Decision::Offer {
+            offer: offer(o, guards.as_ref(), *asking),
         },
         DecisionView::LevelUp(LevelUpView {
             hero,
@@ -996,9 +1006,13 @@ fn artifact_sales(sales: &[h3_game::ArtifactSaleOffer]) -> Vec<ArtifactSale> {
         .collect()
 }
 
-/// An offer on the wire, with the first stack of the guards its question names (E24 M8 T3b):
-/// its own text, if the map gives one, is the session's to tell (`session::game::texts`).
-fn offer(o: &EngineOffer, guards: Option<&EngineGuardsSeen>) -> Offer {
+/// An offer on the wire, with the first stack of the guards its question names (E24 M8 T3b) or
+/// the monsters that ask gold to join (E24 L5): its own text, if the map gives one, is the session's to tell (`session::game::texts`).
+fn offer(
+    o: &EngineOffer,
+    guards: Option<&EngineGuardsSeen>,
+    asking: Option<(CreatureTypeId, u32)>,
+) -> Offer {
     let EngineOffer {
         hero,
         object_type,
@@ -1017,6 +1031,10 @@ fn offer(o: &EngineOffer, guards: Option<&EngineGuardsSeen>) -> Offer {
             EngineOfferKind::Join => OfferKind::Join {},
             EngineOfferKind::JoinForGold { price } => OfferKind::JoinForGold {
                 price: amounts(price),
+                asking: asking.map(|(creature, count)| CreatureCount {
+                    creature: creature.raw(),
+                    count,
+                }),
             },
             EngineOfferKind::Pursue => OfferKind::Pursue {},
             EngineOfferKind::Fight => OfferKind::Fight {
@@ -1954,6 +1972,7 @@ fn object(o: &ObjectView) -> Object {
         guards,
         visited,
         boat_tile,
+        artifact,
         town,
     } = o;
     Object {
@@ -1986,6 +2005,7 @@ fn object(o: &ObjectView) -> Object {
         ),
         visited: *visited,
         boat_tile: boat_tile.map(pos),
+        artifact: artifact.map(Handle::raw),
         town: town.map(TownId::raw),
     }
 }

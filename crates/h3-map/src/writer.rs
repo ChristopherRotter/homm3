@@ -1151,7 +1151,18 @@ pub fn write_with_conditions(
     }
     out.u32(0); // no rumors
     if sod {
-        out.bytes(&[0; HERO_COUNT as usize]); // no customised hero types
+        // No customised hero type but those given a biography: its text alone, the type's sex.
+        for code in 0..HERO_COUNT {
+            let biography = extras.biographies.get(&code);
+            out.bool(biography.is_some());
+            if let Some(text) = biography {
+                out.bytes(&[0; 3]); // no experience, skills or artifacts
+                out.bool(true);
+                out.string(text)?;
+                out.u8(0xff);
+                out.bytes(&[0; 2]); // no spells or primary skills
+            }
+        }
     }
     let surface = Level {
         base: map.terrain,

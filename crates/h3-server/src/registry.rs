@@ -315,14 +315,14 @@ impl Registry {
             match Prepared::new(offer, game, origin, host, (watchable, bots)) {
                 Ok(prepared) => Some(prepared.reserved(reserved.map(Some))),
                 Err(e) => {
-                    eprintln!("h3-server: game {game} not created: {e}");
+                    say!("game {game} not created: {e}");
                     None
                 }
             }
         };
         let (to_game, inbox) = mpsc::channel(GAME_INBOX);
         if let Err(e) = game::launch(game, prepare, inbox, Arc::clone(shared)) {
-            eprintln!("h3-server: game {game} not created: {e}");
+            say!("game {game} not created: {e}");
             self.lobby.remove(game);
             return Err(UnqueueReason::Full);
         }
@@ -466,7 +466,7 @@ impl Registry {
         let prepare = self.restorer(game, true);
         let (to_game, inbox) = mpsc::channel(GAME_INBOX);
         if let Err(e) = game::launch(game, prepare, inbox, Arc::clone(shared)) {
-            return eprintln!("h3-server: game {game} not woken: {e}");
+            return say!("game {game} not woken: {e}");
         }
         let hosted = Hosted::Live {
             to: to_game,
@@ -731,7 +731,7 @@ pub(crate) fn create(
         ) {
             Ok(prepared) => Some(prepared),
             Err(e) => {
-                eprintln!("h3-server: game {game} not created: {e}");
+                say!("game {game} not created: {e}");
                 None
             }
         }
@@ -750,7 +750,7 @@ pub(crate) fn create(
     }
     .first(&to_game);
     if let Err(e) = game::launch(game, prepare, inbox, Arc::clone(shared)) {
-        eprintln!("h3-server: game {game} not created: {e}");
+        say!("game {game} not created: {e}");
         registry.lobby.remove(game);
         return Err(Refusal::TooManyGames);
     }
@@ -788,7 +788,7 @@ pub(crate) fn create_map(
         match whole::Prepared::new(offer, game, (origin, watchable), host) {
             Ok(prepared) => Some(prepared.computers(&computers)),
             Err(e) => {
-                eprintln!("h3-server: game {game} not created: {e}");
+                say!("game {game} not created: {e}");
                 None
             }
         }
@@ -807,7 +807,7 @@ pub(crate) fn create_map(
     }
     .first(&to_game);
     if let Err(e) = game::launch(game, prepare, inbox, Arc::clone(shared)) {
-        eprintln!("h3-server: game {game} not created: {e}");
+        say!("game {game} not created: {e}");
         registry.lobby.remove(game);
         return Err(Refusal::TooManyGames);
     }
@@ -845,7 +845,7 @@ pub(crate) fn create_host_map(
         match whole::Prepared::new(offer, game, (origin, watchable), host) {
             Ok(prepared) => Some(prepared.of_host(&map).computers(&computers)),
             Err(e) => {
-                eprintln!("h3-server: game {game} not created: {e}");
+                say!("game {game} not created: {e}");
                 None
             }
         }
@@ -864,7 +864,7 @@ pub(crate) fn create_host_map(
     }
     .first(&to_game);
     if let Err(e) = game::launch(game, prepare, inbox, Arc::clone(shared)) {
-        eprintln!("h3-server: game {game} not created: {e}");
+        say!("game {game} not created: {e}");
         registry.lobby.remove(game);
         return Err(Refusal::TooManyGames);
     }
@@ -918,7 +918,7 @@ pub(crate) fn open_setup(
     }
     .first(&to_game);
     if let Err(e) = game::launch(game, move || Some(hosted), inbox, Arc::clone(shared)) {
-        eprintln!("h3-server: setup {game} not opened: {e}");
+        say!("setup {game} not opened: {e}");
         registry.lobby.remove(game);
         return Err(Refusal::TooManyGames);
     }
@@ -954,7 +954,7 @@ pub(crate) fn begin_setup(
     let offer = Arc::clone(&map.offer);
     let host = (&server, &limits, stores);
     let prepared = whole::Prepared::new(offer, game, (origin, false), host).map_err(|e| {
-        eprintln!("h3-server: setup {game} not begun: {e}");
+        say!("setup {game} not begun: {e}");
         Refusal::MapCannotStart
     })?;
     let begun = (&map.offer.info, computers);
@@ -1121,7 +1121,7 @@ pub(crate) fn bind(
     let (to_game, inbox) = mpsc::channel(GAME_INBOX);
     opening.first(&to_game);
     if let Err(e) = game::launch(game, prepare, inbox, Arc::clone(shared)) {
-        eprintln!("h3-server: game {game} not resumed: {e}");
+        say!("game {game} not resumed: {e}");
         return Err(Refusal::NoSuchGame);
     }
     registry.games.insert(

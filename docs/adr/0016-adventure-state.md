@@ -1403,6 +1403,22 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    event's visibility is resolved when it is emitted, with the state at hand: it carries the
    players who may see it (a move per step, since the fog changes during it), so `project`
    needs no state and a viewer learns of a move only where it can see it.
+   **A step seen at one end is told whole** (amended 2026-12-29 for E24 L6; the user, MCL-Q44 (a),
+   2026-12-22: the original draws a hero stepping out of the fog and back into it, `step_seen`
+   0x480000): a viewer that sees the hero on the tile a step leaves or enters is told both tiles
+   and which of them it sees. The other is a neighbour of the one it sees; nothing else of it is
+   told (no terrain, no object, nothing that stands there), the viewer's observation holds the hero
+   only while it sees his tile, and a step neither of whose tiles shows him stays untold. A
+   **jump** (a teleporter, Dimension Door, Town Portal, a gate, a summoned boat) is no step: each
+   viewer is told the ends it sees and nothing of the other, so no hidden exit is learned
+   (A-41 stays not reproduced).
+   **A computer player's turn** tells two things more (the same amendment; the user, MCL-Q43 (a)
+   and MCL-Q45 (a), 2026-12-22): every viewer the **level of its hourglass**, 0 to 9, the share of
+   its heroes' movement used up as the original's panel shows it (`status_other_turn_step`
+   0x4536F0), never the points or the heroes' number; and, **in a game on one
+   machine only** (a single game, a hot seat), the players that see the hero **which hero's turn
+   it is**, one that stands still too (the original's view goes to him, `ai_hero_turn` 0x5261F0;
+   not in a network game, 0x5262C4, so a server never tells it).
    Object contents beyond their appearance, other players' private state and all RNG state stay
    hidden. An object is shown whole (its type, its tiles, the viewer's own state of its type)
    once the viewer has explored any tile it covers (VCMI's `isVisibleFor`), or on the fringe
@@ -2130,3 +2146,6 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   water an object is entered from and, off the shore, a monster's, checked where its move into the fog is.
 - 2026-12-22 (E24 M6 T9 `shared/`; `MCL-STUB-145`, the user's consent of the same day): point 6, whether
   an own hero can still move in its owner's view, told with its movement.
+- 2026-12-29 (E24 L6 `shared/`): point 6, a step seen at one end told with both its tiles (MCL-Q44 (a), 2026-12-22,
+  with the user's consent to this amendment, 2026-12-28); the level of a computer player's hourglass (MCL-Q43 (a))
+  and, in a game on one machine alone, the computer's hero whose turn it is (MCL-Q45 (a)), by his answers of 2026-12-22.

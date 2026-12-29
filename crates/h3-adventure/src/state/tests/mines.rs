@@ -105,14 +105,24 @@ fn a_visit_flags_a_mine_without_guards_and_reveals_around_it() {
             owner: RED,
         }
     );
-    let AdventureEventKind::TilesRevealed { object_type, count } = told[1] else {
+    // What its new owner's team alone sees of it, just after (ADV-OWN-003, E24 L5).
+    let owned = AdventureEventKind::ObjectOwned {
+        object_type: sawmill,
+        anchor: ENTRANCE,
+        production: s.production(&rules.1, 0),
+        boat_tile: None,
+    };
+    assert!(s.production(&rules.1, 0).is_some());
+    assert_eq!(told[1], owned);
+    let AdventureEventKind::TilesRevealed { object_type, count } = told[2] else {
         panic!("{told:?}");
     };
-    assert_eq!((object_type, told.len()), (sawmill, 2));
+    assert_eq!((object_type, told.len()), (sawmill, 3));
     assert!(count > 0);
-    let steps = events.len() - 2;
-    assert_eq!(events[steps].seen_by, Viewers::NONE.with(RED));
-    assert_eq!(events[steps + 1].seen_by, Viewers::NONE.with(RED));
+    let steps = events.len() - 3;
+    for event in &events[steps..] {
+        assert_eq!(event.seen_by, Viewers::NONE.with(RED));
+    }
     assert!(s.is_explored(RED, Pos::new(10, 7, 0)));
     assert!(!before.is_explored(RED, Pos::new(10, 7, 0)));
     assert!(!s.is_explored(RED, Pos::new(11, 7, 0)));
@@ -122,10 +132,14 @@ fn a_visit_flags_a_mine_without_guards_and_reveals_around_it() {
     let mut seen = before;
     seen.explore_all();
     let (_, events) = visit(&rules, &mut seen);
-    let steps = events.len() - 2;
+    let steps = events.len() - 3;
     assert_eq!(events[steps].seen_by, Viewers::NONE.with(RED).with(BLUE));
     assert_eq!(
-        events[steps + 1].kind,
+        (events[steps + 1].kind, events[steps + 1].seen_by),
+        (owned, Viewers::NONE.with(RED))
+    );
+    assert_eq!(
+        events[steps + 2].kind,
         AdventureEventKind::TilesRevealed {
             object_type: sawmill,
             count: 0,

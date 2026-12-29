@@ -473,6 +473,10 @@ pub struct Screen {
     /// The hero type whose biography the portrait's box shows when the hero's name is its type's
     /// (`hero_screen_proc` 0x4DD705); none: the box shows the hero's name.
     pub biography: Option<u16>,
+    /// The biography the map gives the hero, an empty one too (the hero's +0x3D9 and +0x3DE,
+    /// 0x4DD672; E24 L5): the portrait's box shows it before every other text. None in the view:
+    /// the host asks for it as the screen opens (`GameQuery::Biography`, GAM-HER-008) and sets it.
+    pub map_biography: Option<String>,
     /// Each worn position's scroll's spell in the original's order (a Spell Scroll's; none for
     /// any other artifact or none).
     pub scrolls: [Option<u16>; POSITIONS],
@@ -1144,7 +1148,6 @@ fn screen(
     let type_name = named(format!("hero.{hero_type}"));
     let name = look.name.unwrap_or_else(|| type_name.clone());
     // The type's biography when the name is the type's, a byte compare (0x4DD6D8).
-    // stub: MCL-STUB-102 (a map's own biography, 0x4DD672, not in the view)
     let biography = (name == type_name).then_some(hero_type);
     let class = named(format!("hero-class.{class}"));
     let level = texts.text(
@@ -1253,6 +1256,7 @@ fn screen(
         tactics: own.is_some_and(|own| own.tactics),
         dismiss: own.is_some() && !(critical || visiting || alone),
         biography,
+        map_biography: None,
         // Last: the shown hero's own portrait is refused first.
         quick: heroes
             .iter()
@@ -1931,22 +1935,21 @@ pub enum Pressed {
 /// `hero_luck`) with the sign's picture, at [`BOX_TOP`]; a secondary skill's picture, lower or
 /// upper line its description at its level (SSTRAITS' columns 1 to 3) with its picture captioned
 /// by its level's and its name, a place past the hero's skills none; since T3b2b2 (design §6.9)
-/// the portrait's biography: the type's (HeroBios) when the hero's name is its type's, else the
-/// hero's name (0x4DD660). The presses of one button alone are [`pressed`]'s; with an artifact
+/// the portrait's biography (0x4DD660): the map's own when it gives one (E24 L5), else the type's
+/// (HeroBios) when the hero's name is its type's, else the hero's name. The presses of one button alone are [`pressed`]'s; with an artifact
 /// held ([`Open::press`]) the original shows none.
 #[must_use]
 pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
     let at = |first: u16| usize::from(id - first);
     let plain = |text: String| Some(Told::plain(text));
     match id {
-        PORTRAIT => plain(screen.biography.map_or_else(
-            || screen.name.clone(),
-            |ty| {
-                texts
-                    .known(&format!("hero-biography.{ty}"), &Args::new())
-                    .unwrap_or_default()
-            },
-        )),
+        PORTRAIT => plain(match (&screen.map_biography, screen.biography) {
+            (Some(text), _) => text.clone(),
+            (None, None) => screen.name.clone(),
+            (None, Some(ty)) => texts
+                .known(&format!("hero-biography.{ty}"), &Args::new())
+                .unwrap_or_default(),
+        }),
         PRIMARY_ICONS..ARMY => {
             let k = id - PRIMARY_ICONS;
             let [attack, defense, power, knowledge] = screen.primary;

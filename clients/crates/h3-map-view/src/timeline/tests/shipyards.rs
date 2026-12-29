@@ -114,6 +114,7 @@ fn found(id: &str) -> Found {
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     }
 }
 

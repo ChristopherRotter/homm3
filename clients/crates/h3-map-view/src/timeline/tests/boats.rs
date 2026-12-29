@@ -392,6 +392,7 @@ fn on_record(x: u8, sea: Option<Sea>) -> impl FnOnce(&mut Start) {
             battle: None,
             boats: Vec::new(),
             stops: None,
+            halt: None,
             sighted: Sighted::default(),
             flying: false,
         }]);

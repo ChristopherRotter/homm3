@@ -206,6 +206,7 @@ pub(in crate::computer) fn game(
     setup.towns[1].buildings = built(&[15, 30]);
     setup.map.objects.push(ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: HUT_AT,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

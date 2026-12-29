@@ -96,6 +96,7 @@ pub(super) fn finding(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'st
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     }];
     (start, actions, ms, timeline)
 }
@@ -518,6 +519,7 @@ pub(super) fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'st
             levels: Vec::new(),
             town: None,
             thieves: None,
+            puzzle: false,
         },
         "find-artifact" => Found {
             marked: None,
@@ -540,6 +542,7 @@ pub(super) fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'st
             levels: Vec::new(),
             town: None,
             thieves: None,
+            puzzle: false,
         },
         _ => Found {
             marked: None,
@@ -585,6 +588,7 @@ pub(super) fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'st
             levels: Vec::new(),
             town: None,
             thieves: None,
+            puzzle: false,
         },
     };
     start.finds = vec![found];
@@ -943,6 +947,7 @@ fn a_record_s_visit_from_beside_takes_its_move() {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        halt: None,
         sighted: Sighted::default(),
         flying: false,
     };

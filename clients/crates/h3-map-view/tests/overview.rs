@@ -318,6 +318,7 @@ impl Game {
             guards: None,
             visited: false,
             boat_tile: None,
+            artifact: None,
             town: None,
         });
     }

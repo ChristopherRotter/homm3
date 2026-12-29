@@ -178,7 +178,7 @@ seats_drive() {
             continue
         fi
         # shellcheck disable=SC2086 # a command and its words
-        H3PLAY_DISPLAY=${seat_display[$seat]} H3PLAY_TITLE="h3-client shell" \
+        H3PLAY_DISPLAY=${seat_display[$seat]} H3PLAY_TITLE="HoMMage" \
             python3 "$root/clients/capture/h3play.py" do $rest --out "$work/shots" \
             || { fail "$(basename "$1"), line $number: $seat $rest"; return; }
     done 3< "$1"

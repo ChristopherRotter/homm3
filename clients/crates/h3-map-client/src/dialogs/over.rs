@@ -312,6 +312,10 @@ impl Dialog for Over<'_> {
         self.given.take().or_else(|| self.under.enlisted())
     }
 
+    fn puzzled(&mut self) -> Option<bool> {
+        self.under.puzzled()
+    }
+
     fn music(&mut self) -> Option<String> {
         self.under.music()
     }

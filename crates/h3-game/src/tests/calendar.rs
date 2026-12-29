@@ -11,6 +11,8 @@ use h3_adventure::{
 use h3_content::{CreatureAbility, ResourceId};
 use h3_heroes::ArtifactInstance;
 
+use alloc::collections::BTreeSet;
+
 use super::*;
 use crate::observe::Viewer;
 use crate::{MonthKind, WeekKind, observe, project};
@@ -72,6 +74,7 @@ fn months(odds: [u8; 3]) -> Option<MonthParamsDef> {
 fn object(rules: &GameRuleset, k: &str, anchor: Pos) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),
@@ -216,6 +219,7 @@ fn a_weeks_first_day_runs_the_week_step_and_pays_the_weekly_resources_once() {
         GameEvent::WeekStarted {
             week: 2,
             kind: WeekKind::Normal,
+            name: state.week_name(),
         }
     );
     assert_eq!(state.adventure().monster_count(monster), Some(11));
@@ -228,6 +232,7 @@ fn a_weeks_first_day_runs_the_week_step_and_pays_the_weekly_resources_once() {
         GameEvent::WeekStarted {
             week: 3,
             kind: WeekKind::Normal,
+            name: state.week_name(),
         }
     );
     assert_eq!(gold(&events), [2500, 1003]);
@@ -252,10 +257,12 @@ fn a_months_first_day_draws_its_kind_and_a_creatures_month_adds_its_monsters() {
             GameEvent::WeekStarted {
                 week: 5,
                 kind: WeekKind::Normal,
+                name: state.week_name(),
             },
             GameEvent::MonthStarted {
                 month: 2,
                 kind: MonthKind::Normal,
+                name: state.month_name(),
             },
         ]
     );
@@ -283,6 +290,7 @@ fn a_months_first_day_draws_its_kind_and_a_creatures_month_adds_its_monsters() {
     let started = GameEvent::MonthStarted {
         month: 2,
         kind: imps,
+        name: None,
     };
     assert_eq!(events[5], started);
     let added = |e: &GameEvent| {
@@ -303,8 +311,53 @@ fn a_months_first_day_draws_its_kind_and_a_creatures_month_adds_its_monsters() {
         let week = GameEvent::WeekStarted {
             week: 5,
             kind: WeekKind::Normal,
+            name: state.week_name(),
         };
         assert_eq!(project(&week, viewer), Some(week));
+    }
+}
+
+// covers: GAM-CAL-005
+#[test]
+fn a_normal_week_and_month_have_a_name_no_stream_draws_the_same_for_every_player() {
+    let rules = rules(None);
+    let mut state = game(&rules);
+    // The first week and month have none: no message names them.
+    assert_eq!((state.week_name(), state.month_name()), (None, None));
+    let mut weeks = Vec::new();
+    for day in (8..=200).step_by(7) {
+        until(&mut state, &rules, day);
+        let week = state.week_name().unwrap();
+        assert!(week < 15, "{week}");
+        weeks.push(week);
+        let month = (day > 28).then(|| state.month_name().unwrap());
+        assert_eq!(state.month_name(), month);
+        assert!(month.is_none_or(|month| month < 10));
+        for viewer in [RED, BLUE] {
+            let seen = observe(&state, &rules, Viewer::Player(viewer));
+            assert_eq!((seen.week_name, seen.month_name), (Some(week), month));
+            // The player's world shows it the same names, whatever its own seed.
+            let world = state.world(&rules, viewer, 99);
+            assert_eq!(world.week_name(), Some(week));
+            assert_eq!(world.month_name(), month);
+        }
+    }
+    // Drawn, not told in the list's order: most of the fifteen come within 28 weeks.
+    let distinct: BTreeSet<u8> = weeks.iter().copied().collect();
+    assert!(distinct.len() > 7, "{weeks:?}");
+    assert_ne!(weeks[..15], (0..15).collect::<Vec<u8>>()[..]);
+    // The seed's: the same game again, another seed's another list; no draw of the game's moves
+    // (another name is no other month's kind: `draw_month`'s stream is as it was).
+    let mut again = game(&rules);
+    until(&mut again, &rules, 8);
+    assert_eq!(again.week_name(), Some(weeks[0]));
+    // A creature's month and the Plague have none, their week its own.
+    for odds in [[0, 1, 0], [0, 0, 1]] {
+        let rules = rules_with_odds(odds);
+        let mut state = game(&rules);
+        until(&mut state, &rules, 29);
+        assert_eq!(state.month_name(), None);
+        assert!(state.week_name().is_some());
     }
 }
 
@@ -337,10 +390,12 @@ fn the_next_month_starts_four_weeks_later_on_day_57() {
             GameEvent::WeekStarted {
                 week: 9,
                 kind: WeekKind::Normal,
+                name: state.week_name(),
             },
             GameEvent::MonthStarted {
                 month: 3,
                 kind: MonthKind::Normal,
+                name: state.month_name(),
             },
         ]
     );

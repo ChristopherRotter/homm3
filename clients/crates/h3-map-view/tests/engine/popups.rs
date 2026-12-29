@@ -103,8 +103,7 @@ fn a_town_s_popup_shows_the_view_s_level() {
 
 #[test]
 fn a_town_list_s_row_is_its_entrance_s_town() {
-    // R-l3-1: the list shown is behind the view: a town taken since sorts first in the view's, a town
-    // lost since is not in it.
+    // R-l3-1: the list shown is behind the view, whose own is in another order, or has a town less.
     let g = hover_game();
     let mut o = g.observation.clone();
     let objects = [
@@ -124,11 +123,13 @@ fn a_town_list_s_row_is_its_entrance_s_town() {
         let town = o.towns.iter_mut().find(|t| t.town == id).unwrap();
         town.owner = Some(0);
     }
+    o.town_list = vec![ids[1], ids[0]];
     assert_eq!(listed(&o, 0, None), Some(ids[1]));
     assert_eq!(listed(&o, 0, Some(doors[0])), Some(ids[0]));
     assert_eq!(listed(&o, 1, Some(doors[1])), Some(ids[1]));
     let lost = o.towns.iter_mut().find(|t| t.town == ids[1]).unwrap();
     lost.owner = Some(1);
+    o.town_list = vec![ids[0]];
     assert_eq!(listed(&o, 0, None), Some(ids[0]));
     assert_eq!(listed(&o, 0, Some(doors[1])), Some(ids[1]));
     assert_eq!(listed(&o, 1, Some(doors[0])), Some(ids[0]));

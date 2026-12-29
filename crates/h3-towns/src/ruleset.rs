@@ -468,7 +468,7 @@ pub struct PuzzleParams {
 
 impl PuzzleParams {
     /// The view's columns and rows: its sides in tiles, a tile shown in part counted (the
-    /// original's 19 and 17, the last column half shown).
+    /// original's 19 and 17; drawn, the first and the last column 24 pixels of 32 each).
     pub fn tiles(&self) -> [u16; 2] {
         self.view.map(|side| side.div_ceil(self.tile.max(1)))
     }
@@ -506,6 +506,12 @@ pub struct Puzzle {
     /// tiles (an opaque picture's: [`PuzzleParams::covered`]); compiled, a piece's masks are the
     /// view's rows.
     pub covers: Vec<Vec<u64>>,
+    /// The view's tiles each piece touches, by piece (E24 L8; TWN-PUZ-002): as [`Self::covers`],
+    /// each tile with any drawn pixel of the piece's picture on its shown part, so what a piece's
+    /// uncovering lays open; none in a definition for the tiles each rectangle meets
+    /// ([`PuzzleParams::touched`]). For the session's pictures alone, which no rule and no view of
+    /// the engine's reads: not in the part's hash.
+    pub touches: Vec<Vec<u64>>,
 }
 
 /// A dwelling's creature line and step (ADR-0031 point 7; E09 design §169): the step's creature
@@ -1726,6 +1732,7 @@ impl CanonicalHash for TownRuleset {
                     .iter()
                     .for_each(|&n| h.write_u16(n));
             }
+            // The puzzle's touched tiles are the session's pictures' alone (E24 L8): not hashed.
             h.write_len(t.puzzle.covers.len());
             for masks in &t.puzzle.covers {
                 h.write_len(masks.len());
