@@ -11625,8 +11625,8 @@ impl Loop {
             drawn: false,
             queued: Vec::new(),
         };
-        // Its host's answer on its way (L7, [`Loop::answered`]): the hero sets out as it comes.
-        if let Some(came) = self.answered().filter(|&came| came > t) {
+        // Its host's answer on its way (L7, [`Loop::sets_out`]): the hero sets out as it comes.
+        if let Some(came) = self.sets_out().filter(|&came| came > t) {
             moving.rest.push_front((direction, next));
             moving.frame = self.pixels.len();
             (moving.ended, moving.drawn, moving.until) = (true, true, came);

@@ -174,7 +174,7 @@ impl Loop {
     }
 
     /// When the host's answer to the walk about to begin came, if that was late.
-    pub(super) fn answered(&self) -> Option<u32> {
+    pub(super) fn sets_out(&self) -> Option<u32> {
         let walk = self.moves.as_ref().zip(self.walking);
         let walk = walk.and_then(|(moves, (m, _))| moves.get(m));
         let mut came = walk?.stream.as_ref()?.came.iter();
