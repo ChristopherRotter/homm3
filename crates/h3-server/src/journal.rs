@@ -480,7 +480,7 @@ impl Writer {
     /// goes. A failure is logged.
     pub(crate) fn remove(self) {
         if let Err(e) = fs::remove_file(&self.path) {
-            eprintln!("h3-server: journal {}: {e}", self.path.display());
+            say!("journal {}: {e}", self.path.display());
         }
     }
 }
@@ -584,11 +584,8 @@ pub(crate) fn void(data: &Path, path: &Path, game: &str, why: &str) {
     let (game, why) = (crate::shown(game, 64), crate::shown(why, 512));
     let shown = |path: &Path| crate::shown(&path.display().to_string(), usize::MAX);
     match moved {
-        Ok(()) => eprintln!(
-            "h3-server: game {game} void: {why}; its journal is {}",
-            shown(&to)
-        ),
-        Err(e) => eprintln!("h3-server: game {game} void: {why}; {}: {e}", shown(path)),
+        Ok(()) => say!("game {game} void: {why}; its journal is {}", shown(&to)),
+        Err(e) => say!("game {game} void: {why}; {}: {e}", shown(path)),
     }
 }
 

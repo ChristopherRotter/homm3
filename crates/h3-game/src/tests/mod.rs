@@ -1089,6 +1089,7 @@ pub(crate) fn imprison(
         monster: None,
         guards: None,
         scenery: h3_adventure::Scenery::default(),
+        class: 0,
         holds: h3_adventure::Holds::Nothing,
         owner: None,
     });

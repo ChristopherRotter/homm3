@@ -132,6 +132,7 @@ fn a_kept_gate_leads_where_the_games_does_or_nowhere() {
     let mut setup = crate::testing::world(&["gggggggg"; 8], 2, vec![]);
     let gate = |anchor| ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

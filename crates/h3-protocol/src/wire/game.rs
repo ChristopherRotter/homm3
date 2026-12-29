@@ -695,14 +695,14 @@ pub struct GameObservation {
     /// The viewer's list of heroes (GAM-HER-003; protocol v81, E08 T141a): its heroes on the map in
     /// the order they joined it, its garrison heroes not among them.
     pub hero_list: Vec<u16>,
+    /// The viewer's list of towns (TWN-LST-001; protocol v169): the towns it owns in the order they
+    /// joined it, the new game's by their entrances' tiles; never another player's.
+    pub town_list: Vec<u16>,
     /// The adventure map as the viewer sees it.
     pub adventure: Adventure,
     /// The towns the viewer sees, by town id (TWN-VEW-001 to -003): each town a tile of which
     /// it has explored, its object among [`Self::adventure`]'s ([`Object::town`]).
     pub towns: Vec<Town>,
-    /// The viewer's list of towns in the original's order (v170, E24 L5; TWN-CAP-004,
-    /// `h3_game::town_list`): its own among [`Self::towns`], a town taken since the start last.
-    pub town_list: Vec<u16>,
     /// The map garrisons the viewer sees, in their places' order ([`MapGarrison::place`];
     /// ADV-GAR-006, protocol v54): each garrison a tile of which it has explored, its object among
     /// [`Self::adventure`]'s by type and anchor.

@@ -182,7 +182,6 @@ pub use setup::{
 pub use state::{BookSpell, GameState, MonthKind, OpenBattle, Trade};
 pub use system::SystemCommand;
 pub use town::hire::{HiredPart, TavernError};
-pub use town::list::town_list;
 pub use town::market::MerchantsView;
 pub use town::offer::TownOffer;
 pub use town::pool::{HeroStatus, PlayerTavern};
@@ -285,7 +284,6 @@ pub use town::{FactionChoice, FactionSet, MainTown, PlayerStart};
 /// design note `E24-design-m6.md` §6.33; GAM-RUM-001, -002): the hero pool's
 /// encoding ends with the tavern's rumour's block (0 none, else 1, the rumours' stream, the rumour's
 /// tag and what it names, the text rows' and the map's rumours' used flags). v52 (E24 L5, the
-/// map-client sub-lane's, `cross-lane`; GAM-CAL-005, TWN-CAP-004): the names of the month and the
-/// week (each 0 for none, else 1 and the name) after whether the map is RoE's; the store of towns'
-/// encoding v7, each town's place among the towns taken.
+/// map-client sub-lane's, `cross-lane`; GAM-CAL-005): the names of the month and the week (each 0
+/// for none, else 1 and the name) after whether the map is RoE's.
 pub const GAME_STATE_HASH_VERSION: u32 = 52;

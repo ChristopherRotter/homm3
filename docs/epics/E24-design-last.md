@@ -282,7 +282,7 @@ view where the original keeps it from the player (`docs/06-security.md` names ea
 | The entrances an army defends | TWN-VEW-010 | `Moves::defended` with a hero's moves | §9.54 |
 | A map's biography of a hero | GAM-HER-008 | `GameQuery::Biography` | §9.55 |
 | An artifact lying on the map | ADV-PIK-007 | the view's `Object::artifact` | §9.56 |
-| The player's list of towns | TWN-CAP-004 | the view's `town_list` | §9.57 |
+| The player's list of towns | TWN-LST-001 (the town lane's) | the view's `town_list` | §9.57 |
 
 - **Told after the command, by its difference.** What a visit teaches its own player and marks on its hero is told once the
   command is done, by comparing the visits' block with its copy from before (`OwnHeroes::tell_taught`, as movement points and
@@ -346,9 +346,10 @@ view where the original keeps it from the player (`docs/06-security.md` names ea
 
 - **The original** appends a town taken to its new owner's list (`town_change_owner` 0x4C61E0) and closes the old owner's over
   it (`town_remove_from_owner` 0x5BE2D0); a new game's list is by the entrances' tiles.
-- **Ours:** `h3_game::town_list` by each town's place among those taken (`h3_towns::Town::taken`), then by the tile; the view's
-  `town_list`, kept by the fold from `TownCaptured`. The lists of the panels, the town screen and `Tab` follow it. A player's
-  world keeps the places' order, not their numbers: which towns others took, and when, stays unknown.
+- **Ours:** the town lane built it at the same time (`master` #1846, 2026-12-28: `AdventureState::town_list`, TWN-LST-001, the
+  adventure state hash v37, protocol v169), so L5's own (each town's place among those taken in `h3_towns`, TWN-CAP-004) went
+  at the join with `master` (2026-12-29); its test of a capture in both players' lists, observations and worlds stays. The
+  lists of the panels, the town screen and `Tab` follow the view's `town_list`.
 
 ### 9.58 The recordings and the game
 

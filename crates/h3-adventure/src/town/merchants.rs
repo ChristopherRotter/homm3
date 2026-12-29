@@ -38,17 +38,21 @@ pub(crate) struct Merchants {
     /// original's game +0x1F696): set by the new game's draw where it places one, cleared by the
     /// dig that finds it (E09 T82). Here, in the town lane's block, so a fork pays nothing.
     pub(super) grail: bool,
+    /// Each town's place in its owner's list of towns, by `TownId` (TWN-LST-001; `list.rs`): an
+    /// owner's towns hold the places 0 to n − 1, a neutral town 0. Here, so a fork pays nothing.
+    pub(super) listed: Vec<u16>,
 }
 
 impl Merchants {
-    /// The block of a state just built: the build's `marks`, no stock yet, no towns' sea points
-    /// and no Grail buried.
+    /// The block of a state just built: the build's `marks`, no stock yet, no towns' sea points,
+    /// no Grail buried and no town listed ([`AdventureState::list_towns`]).
     pub(crate) const fn new(marks: ArtifactMarks) -> Self {
         Self {
             marks,
             stock: Vec::new(),
             sea: [0; MAX_PLAYERS as usize],
             grail: false,
+            listed: Vec::new(),
         }
     }
 }
@@ -61,8 +65,14 @@ impl Merchants {
     /// ([`ArtifactMarks::world`]); since E31 T6e3 the towns' sea points the viewer's own alone,
     /// every other player's 0 (its towns' Lighthouses are none in a world but where its buildings
     /// show); since E31 T6e4b2 the Grail's presence the caller's guess (`grail`, `world.rs`'s
-    /// `WorldShown::grail`).
-    pub(crate) fn world(&self, open: bool, viewer: PlayerId, grail: bool) -> Self {
+    /// `WorldShown::grail`), and the towns' places in their owners' lists the caller's too
+    /// (`listed`, [`AdventureState::world_town_places`]).
+    pub(crate) fn world(
+        &self,
+        (open, viewer): (bool, PlayerId),
+        grail: bool,
+        listed: Vec<u16>,
+    ) -> Self {
         Self {
             marks: self.marks.world(),
             stock: if open { self.stock.clone() } else { Vec::new() },
@@ -74,6 +84,7 @@ impl Merchants {
                 }
             }),
             grail,
+            listed,
         }
     }
 }

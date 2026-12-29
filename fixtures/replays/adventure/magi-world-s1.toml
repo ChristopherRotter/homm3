@@ -35,8 +35,8 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 52
-adventure_state_hash_version = 36
+game_state_hash_version = 51
+adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
@@ -46,7 +46,7 @@ import_version = 44
 
 [result]
 day = 2
-final_hash = "0x9d100b4cf905e6c5"
+final_hash = "0x5e9708217300ef5e"
 
 [[players]]
 colour = 0

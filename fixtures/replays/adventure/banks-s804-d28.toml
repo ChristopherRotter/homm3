@@ -63,8 +63,8 @@ commands = [
     "0 revisit 4",
     "0 end-turn",
     "1 move 9 14,27,0 14,26,0 14,25,0 14,24,0 14,23,0 14,22,0 14,21,0 15,20,0 16,19,0 17,18,0 18,17,0 19,16,0 20,15,0",
-    "0 battle move 58",
-    "0 battle move 59",
+    "0 battle move 40",
+    "0 battle move 41",
     "0 battle move 62",
     "1 battle move 87",
     "1 battle move 172",
@@ -74,7 +74,7 @@ commands = [
     "0 battle move 140",
     "0 battle move 180",
     "1 battle move 174",
-    "0 battle move 57",
+    "0 battle move 39",
     "0 battle move 150",
     "1 battle move 120",
     "0 battle move 27",
@@ -86,7 +86,7 @@ commands = [
     "1 battle move 162",
     "0 battle move 83",
     "0 battle move 15",
-    "1 battle move 97",
+    "1 battle move 130",
     "0 battle move 138",
     "0 battle move 99",
     "1 battle move 181",
@@ -96,7 +96,7 @@ commands = [
     "0 battle move 168",
     "0 battle move 98",
     "1 battle shoot 3 97",
-    "0 battle move 55",
+    "0 battle move 37",
     "0 battle move 47",
     "0 battle move 149",
     "1 battle move 134",
@@ -104,15 +104,15 @@ commands = [
     "0 battle move 184",
     "0 battle move 161",
     "1 battle move 63",
-    "1 battle move 130",
+    "1 battle move 96",
     "0 battle move 12",
     "0 battle move 168",
     "1 battle shoot 2 11",
     "0 battle move 156",
     "0 battle move 99",
-    "1 battle move 146",
+    "1 battle move 147",
     "0 battle move 62",
-    "0 battle move 113",
+    "0 battle move 97",
     "0 battle move 151",
     "1 battle move 116",
     "0 battle attack 1 99",
@@ -592,29 +592,29 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x6508911983bfe6d3",
-    "0x137e39f97e272f92",
-    "0x79b736251100766e",
-    "0x942ebaf79abf6a0d",
-    "0x689a73ea243c2e2d",
-    "0x5f78365aa6557002",
-    "0xc275995794c729b9",
-    "0x923dedccee51e6f5",
-    "0xfbd242d3e8dd79ca",
-    "0x25406f7ce90fda58",
-    "0x7f4e2a9002ce25a8",
-    "0x554f48f917cb8344",
-    "0xae57173ff15d0411",
-    "0x2bad82fb6eb5a7f9",
-    "0x0b566f7336e7a1b1",
-    "0x21a8c098b2e4b2bf",
-    "0xd90c877199752fb9",
-    "0x8defbe55a24304ae",
-    "0xab9f2d00190a20cb",
-    "0x7765f765b00652a7",
-    "0x007ea94ed2912805",
-    "0xa65a6f6bdb6726df",
-    "0xa04e9f6c63b24072",
+    "0xf84c00df7daf88e3",
+    "0x814c665ebe2e03a6",
+    "0x357f403126a26f01",
+    "0xf6b7831eb936d295",
+    "0xf150cbc79debcb52",
+    "0xb3a40ffe87e39be6",
+    "0xa0cf2db691974b1f",
+    "0xebbe3899f1488c3f",
+    "0x354a43b9724cdfed",
+    "0xe55239be2ceb7318",
+    "0xff75caef0f1a9653",
+    "0x5cc4add8b219bfd3",
+    "0x0b82dee1e0004d76",
+    "0x9c05be52b2ac80fa",
+    "0xa992b3c2f424218a",
+    "0xaf045475b550ef48",
+    "0xfd286db7898ded5e",
+    "0x120deb207ef28de9",
+    "0x6a352953a661ea1c",
+    "0x144a554cd5872358",
+    "0x109be9a9cb3cb3c0",
+    "0x75acd7bf96d4baca",
+    "0x9c1ea9eac2ec14c9",
 ]
 
 [replay]
@@ -645,8 +645,8 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 52
-adventure_state_hash_version = 36
+game_state_hash_version = 51
+adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
@@ -656,7 +656,7 @@ import_version = 44
 
 [result]
 day = 29
-final_hash = "0xb611ca1d50cb584f"
+final_hash = "0x4711eff1890f2bd4"
 
 [[players]]
 colour = 0

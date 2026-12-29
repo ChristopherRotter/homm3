@@ -64,6 +64,13 @@ class CommandFiles(unittest.TestCase):
         self.assertEqual(h3play.unmet(met, report), [])
         # A third opening is not there; the refusal is named by none.
         self.assertEqual(len(h3play.unmet(["window opened"] * 3, report)), 2)
+        # A file that expects nothing says so, and fails nothing.
+        self.assertFalse(h3play.verdict([], report)[1])
+        self.assertIn("nothing", h3play.verdict([], report)[0][0])
+        self.assertEqual(h3play.verdict(met, report), (["expect: 4 of the report, 0 amiss"], False))
+        said, amiss = h3play.verdict(["window opened"] * 3, report)
+        self.assertTrue(amiss)
+        self.assertEqual(len(said), 3)
         why = h3play.unmet(["Trade taken", "Trade taken"], report)
         self.assertEqual(len(why), 2)
         self.assertIn("from its line 4 on: Trade taken", why[0])

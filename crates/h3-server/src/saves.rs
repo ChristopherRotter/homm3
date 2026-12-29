@@ -207,7 +207,7 @@ pub(crate) fn touch(file: &fs::File) -> io::Result<()> {
 fn remove(path: &Path) {
     match fs::remove_file(path) {
         Err(e) if e.kind() != io::ErrorKind::NotFound => {
-            eprintln!("h3-server: {}: {e}", path.display());
+            say!("{}: {e}", path.display());
         }
         _ => {}
     }
@@ -242,10 +242,7 @@ impl Saves {
         let mut index = Index::default();
         let (marks, others) = marks(data);
         for path in others {
-            eprintln!(
-                "h3-server: {}: no save this server reads; it stays",
-                path.display()
-            );
+            say!("{}: no save this server reads; it stays", path.display());
         }
         for (id, mark, used_ms) in marks {
             let held = Held {
@@ -347,7 +344,7 @@ impl Saves {
                 replace(&self.file(&id), &text)
             });
         if let Err(e) = written {
-            eprintln!("h3-server: game {}: its save: {e}", of.game);
+            say!("game {}: its save: {e}", of.game);
             let mut index = self.held();
             match before {
                 Some(before) => index.marks.insert(id, before),
@@ -440,7 +437,7 @@ impl Saves {
         }
         let file = fs::File::options().write(true).open(self.file(id));
         if let Err(e) = file.and_then(|file| touch(&file)) {
-            eprintln!("h3-server: save {id}: {e}");
+            say!("save {id}: {e}");
         }
     }
 
@@ -539,7 +536,7 @@ impl Saves {
             (kept, gone, games)
         };
         for id in &gone {
-            eprintln!("h3-server: automatic save {id} gone: the server keeps as many as it may");
+            say!("automatic save {id} gone: the server keeps as many as it may");
             remove(&self.file(id));
         }
         for game in games {
@@ -554,7 +551,7 @@ impl Saves {
             .and_then(|()| fs::rename(path, &to));
         if let Err(e) = moved {
             // Where it is it is found too, and the next start tries again.
-            eprintln!("h3-server: game {game}: its journal is not kept apart: {e}");
+            say!("game {game}: its journal is not kept apart: {e}");
         }
         // Its last save may have been dropped meanwhile.
         if !self.any(game) {
@@ -571,7 +568,7 @@ impl Saves {
         let id = crate::fate::id(path).filter(|id| self.any(*id));
         if id.is_some_and(|id| self.keep(id, path)) {
             let (game, why) = (crate::shown(game, 64), crate::shown(why, 512));
-            eprintln!("h3-server: game {game} void: {why}; its journal is kept for its saves");
+            say!("game {game} void: {why}; its journal is kept for its saves");
             return;
         }
         void(&self.data, path, game, why);
@@ -604,7 +601,7 @@ impl Saves {
             expired
         };
         for (id, game) in expired {
-            eprintln!("h3-server: save {id} expired ([limits] saved_game_ms)");
+            say!("save {id} expired ([limits] saved_game_ms)");
             remove(&self.file(&id));
             self.release([game]);
         }
@@ -634,7 +631,7 @@ impl Saves {
             alone.map(|(id, _)| id.clone()).collect()
         };
         for id in alone {
-            eprintln!("h3-server: save {id} gone: its game's journal is not there");
+            say!("save {id} gone: its game's journal is not there");
             self.held().marks.remove(&id);
             remove(&self.file(&id));
         }

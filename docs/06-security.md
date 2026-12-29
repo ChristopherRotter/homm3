@@ -191,7 +191,8 @@ it with builds.
   forbidden, so the standing ones), at any time and on any turn, each change told as to the owner:
   the original opens the town screen of any town of the viewing player's team from the map, with no
   test of the owner. Not Visions' top level (the popup shows no buildings).
-- **The owner's alone:** the legal builds.
+- **The owner's alone:** the legal builds; the order of its list of towns (TWN-LST-001,
+  `GameObservation::town_list`, protocol v169), which tells when each was taken: not an ally's.
 - **An ally's visit** (E10 T3c2, TWN-VEW-004): while its hero stays the visiting player also sees
   the Mana Vortex's week flag (increment 5), told at the entering step, at every change and at the
   leaving.
@@ -488,8 +489,6 @@ ADR-0028 points 2, 5, 6 and 9, ADR-0017 points 1, 4, 6, 8 and 9, ADR-0015 point 
 TWN-BLD-004, TWN-MKT-006, TWN-CGT-002, TWN-ROW-006, TWN-VEW-008, GAM-DEC-008). The build tasks E09
 T87 to T91 implement it, each with its view tests.
 
-- **A player's list of towns** (TWN-CAP-004; E24 L5, protocol v170) is its own: its towns in the
-  order it took them; no other player's order shows, nor when a town was last taken.
 - **The defended towns and map garrisons** (TWN-VEW-010; E24 L5, protocol v170; the user, MCL-Q37 (a):
   known play, no leak) are told with a hero's moves (`Moves::defended`), to the hero's owner: each
   one's entrance the player has explored, not of its team, that any army defends; never of what or
@@ -887,7 +886,7 @@ Maps, archives, and saves are attacker-controlled input. `h3-formats` parsers: n
 
 ## The player's client on their machine (E22 M4)
 
-- **A link** (`h3://…`, `h3-client open "<link>"`) comes from any web page. The system hands it to
+- **A link** (`hommage://…`, `hommage open "<link>"`) comes from any web page. The system hands it to
   the program as one argument: on Linux by the desktop entry's `%u`, without a shell; on Windows the
   registered command quotes it, but a quote in a link would end the quoting and split it, so `open`
   refuses any number of arguments but one and takes no option. A link is at most 2048 bytes of

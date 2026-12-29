@@ -8,13 +8,18 @@ use std::time::Duration;
 
 use h3_contracts::PlayerId;
 use h3_map::model::Pos;
-use h3_map_view::reach::Way;
-use h3_protocol::wire::game::{Pos as WirePos, Route};
+use h3_map_view::art::told::ToldArt;
+use h3_map_view::engine;
+use h3_map_view::reach::{Stand, WalkAsked, Way};
+use h3_map_view::timeline::Halt;
+use h3_protocol::wire::game::{GameCommand, Pos as WirePos, Route};
 
 use super::{MapFile, TWO, online_view, red_view};
+use crate::host::Host as _;
 use crate::hot_seat::HotSeat;
 use crate::hot_seat::tests::hero;
-use crate::play::{Goal, Kept, begin};
+use crate::play::{Goal, Kept, begin, view_ready};
+use crate::remote::SILENCE;
 use crate::remote::tests::{rules as host_rules, timed_pair};
 use crate::window::Session;
 
@@ -60,6 +65,53 @@ fn part(way: &Route, day: u32) -> Vec<WirePos> {
         .collect()
 }
 
+/// Today's part of `way` walked by `s`'s hero `hero` with the step after it (MCL-Q189 (a)): the
+/// hero at the part's end without points, its walk read so; two steps after it refused.
+fn tried(s: &mut dyn Session, hero: u16, way: &Route) {
+    let mut path = part(way, 0);
+    let (steps, last) = (path.len(), *path.last().unwrap());
+    let rest = part(way, 1);
+    let far = [&path[..], &rest[..2]].concat();
+    let refused = s.walk(9, hero, far).unwrap().unwrap();
+    assert!(refused.contains("TooFewPoints"), "{refused}");
+    path.push(rest[0]);
+    // A flyer's and a water walker's walk is cut to the steps its points pay.
+    if engine::cut(&s.view().unwrap(), hero, s.rules()) {
+        let refused = s.walk(10, hero, path).unwrap().unwrap();
+        assert!(refused.contains("TooFewPoints"), "{refused}");
+        return;
+    }
+    assert_eq!(s.walk(10, hero, path.clone()), Ok(None));
+    assert!(s.tick(10).unwrap());
+    let view = s.view().unwrap();
+    let on_map = view.adventure.heroes.iter().find(|h| h.id == hero).unwrap();
+    let own = on_map.own.as_ref().unwrap();
+    assert_eq!((on_map.pos, own.movement, own.can_move), (last, 0, false));
+    let (record, live) = s.record().unwrap();
+    let loaded = engine::live(record, s.rules(), live).unwrap();
+    let told = ToldArt::of(&loaded.first().unwrap().adventure).unwrap();
+    let played = engine::played(&loaded, engine::Art::Told(&told), s.rules(), &[]).unwrap();
+    let walk = played.moves.last().unwrap();
+    assert_eq!((walk.tiles.len(), walk.stops), (steps + 1, Some(steps)));
+    let asked = WalkAsked {
+        at: 10,
+        stand: Stand {
+            hero: 0,
+            walks: 0,
+            turns: 0,
+            answers: 0,
+            battles: 0,
+        },
+        tiles: walk.tiles.clone(),
+        tried: true,
+    };
+    assert_eq!(asked.path(), path);
+    let mut walk = walk.clone();
+    assert_ne!(walk.halt == Some(Halt::Unpaid), asked.settle(&mut walk));
+    assert_eq!(walk.halt, Some(Halt::Unpaid));
+    assert_eq!(walk.points.last(), Some(&Some(0)));
+}
+
 #[test]
 fn a_hot_seat_s_way_past_today_is_walked_a_day_at_a_time() {
     let rules = h3_battle_client::maps::rules().unwrap();
@@ -86,8 +138,9 @@ fn a_hot_seat_s_way_past_today_is_walked_a_day_at_a_time() {
     };
     assert_eq!(viewed.route(ours, fog), Ok(Some(None)));
     assert_eq!(viewed.route(99, from), Ok(Some(None)));
-    // Today's part, then the destination kept over Blue's turn: the rest tomorrow.
-    assert_eq!(viewed.walk(9, ours, part(&way, 0)), Ok(None));
+    // Today's part with the step after it, which the points left do not pay, then the destination
+    // kept over Blue's turn: the rest tomorrow.
+    tried(&mut viewed, ours, &way);
     let id = |s: &dyn Session| {
         let view = s.view().unwrap();
         let info = view.heroes.iter().find(|h| h.id == ours).unwrap();
@@ -117,7 +170,7 @@ fn a_hot_seat_s_way_past_today_is_walked_a_day_at_a_time() {
 
 #[test]
 fn a_server_s_way_is_not_waited_for() {
-    let (mut online, _blue) = timed_pair("ways", None);
+    let (mut online, blue) = timed_pair("ways", None);
     let rules = host_rules();
     let red = PlayerId::new(0);
     let (ours, from) = hero(&online, red);
@@ -128,4 +181,18 @@ fn a_server_s_way_is_not_waited_for() {
     assert_eq!(viewed.route(ours, from), Ok(None));
     let (again, _) = told(&mut viewed, |s| s.route(ours, from));
     assert_eq!(again.unwrap(), way);
+    // Red's hero walks on water, Blue's does not.
+    assert!(engine::cut(&viewed.view().unwrap(), ours, &rules));
+    tried(&mut viewed, ours, &way);
+    assert_eq!(online.play(red, GameCommand::EndTurn {}), Ok(None));
+    let (mut blue, theirs) = (blue.seated(), PlayerId::new(1));
+    while !(view_ready(&mut blue).unwrap() && blue.turn() == Some(theirs)) {
+        blue.host().wait(SILENCE).unwrap();
+    }
+    let (other, from) = hero(&blue, theirs);
+    let mut kept = Kept::default();
+    let mut viewed = online_view(&mut blue, (map, &rules), (theirs, 1), &mut kept);
+    assert!(!engine::cut(&viewed.view().unwrap(), other, &rules));
+    let way = a_day_away(&mut viewed, other, from);
+    tried(&mut viewed, other, &way);
 }

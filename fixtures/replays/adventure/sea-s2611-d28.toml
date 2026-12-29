@@ -235,13 +235,13 @@ commands = [
     "0 end-turn",
     "1 move 4 8,20,0 8,21,0 8,22,0 8,23,0 8,24,0 8,25,0 8,26,0 8,27,0 8,28,0 8,29,0 8,30,0 8,31,0 8,32,0 7,33,0",
     "1 move 5 33,15,0 32,15,0 31,15,0 30,15,0 29,15,0 28,16,0 27,17,0 26,18,0 25,17,0",
-    "1 battle move 3",
-    "1 battle move 121",
+    "1 battle move 4",
+    "1 battle move 103",
     "system battle move 182",
     "1 battle move 90",
     "system battle move 115",
-    "1 battle move 38",
-    "1 battle move 20",
+    "1 battle move 21",
+    "1 battle move 2",
     "system battle move 114",
     "1 battle move 109",
     "system battle move 47",
@@ -263,7 +263,7 @@ commands = [
     "1 battle move 167",
     "1 battle move 8",
     "system battle move 132",
-    "1 battle move 126",
+    "1 battle move 108",
     "system battle move 97",
     "1 battle attack 3 113",
     "1 battle move 25",
@@ -312,18 +312,18 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x76ff961627210ead",
-    "0x7eaec3fe087a3470",
-    "0x24daa9ea9bfa26b7",
-    "0xc6bd9085c0922411",
-    "0xa6690e332e278428",
-    "0xd65e1c9c2876b947",
-    "0xcb4d561629ff6c01",
-    "0x1febac912fe065be",
-    "0xdf887d4220d66723",
-    "0x1ceb113d47f9051a",
-    "0xda01e10e95efec14",
-    "0x6ac8b66836466a2d",
+    "0x1f5f7fcc60c99b7a",
+    "0x3296639a9ff41c88",
+    "0x8e0d8244572dfed6",
+    "0xcbc10d732604add0",
+    "0x725d0703a9e04dbc",
+    "0xc201962db5cde303",
+    "0x63f86c3e54066c21",
+    "0x6c31a8558f5ddcd7",
+    "0x712749e5f47ea931",
+    "0x1bac335f354a4147",
+    "0x8e071ccd9451464d",
+    "0xa54f00fe97b0ff28",
 ]
 
 [replay]
@@ -354,8 +354,8 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 52
-adventure_state_hash_version = 36
+game_state_hash_version = 51
+adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
@@ -365,7 +365,7 @@ import_version = 44
 
 [result]
 day = 29
-final_hash = "0xee853bd6b50b2f92"
+final_hash = "0x896b85c3edda1ed6"
 
 [[players]]
 colour = 0

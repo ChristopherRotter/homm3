@@ -35,6 +35,7 @@ use h3_map_view::replay::Replay;
 use h3_map_view::timeline::{Fight, Hidden, HiddenAsk, HiddenResult, ResultClip, Start};
 use h3_protocol::wire::game::GameRecordHeader;
 use h3_protocol::wire::{Observation, Outcome, ServerMessage};
+use h3_ui::message::MessageBox;
 use h3_ui::text::Catalogue;
 use h3_view::game_record::GameBattle;
 use h3_view::layout::BattleLayout;
@@ -75,7 +76,8 @@ pub(crate) fn layout() -> Result<BattleLayout, String> {
 }
 
 /// The battle of the whole game's record (`header`, `messages`) the `GameEvents` numbered `n`
-/// began: the first to open after it.
+/// began: the first to open after it; or the one its own snapshot `n` did (a seat's that came into
+/// it).
 pub(crate) fn battle_of(
     header: &GameRecordHeader,
     messages: &[ServerMessage],
@@ -85,7 +87,7 @@ pub(crate) fn battle_of(
         header: header.clone(),
         messages: messages.to_vec(),
     };
-    game.battles().into_iter().find(|b| b.at.opened > n)
+    game.battles().into_iter().find(|b| b.at.opened >= n)
 }
 
 /// The battle as it ended in `battle`'s record: its last snapshot (the one before its
@@ -296,6 +298,40 @@ pub(crate) fn fought(
         result,
         ..Hidden::default()
     }))
+}
+
+/// The box of `question` the viewer's hidden battle `battle` of `s` waits on, which its view opened on
+/// ([`crate::window::unseen`]).
+///
+/// # Errors
+/// The record does not read; the box does not lay out.
+pub(crate) fn asked(
+    s: &dyn Session,
+    painter: &mut Painter<'_>,
+    catalogue: &Catalogue,
+    (battle, asked): (u32, Question),
+) -> Result<Arc<MessageBox>, String> {
+    let record = s.whole_record()?;
+    let fought = battle_of(&record.header, &record.messages, battle);
+    question(painter, (asked, fought.as_ref()), catalogue, (0, None)).map(|ask| ask.dialog)
+}
+
+/// The result window of that battle over (its slot bare); none where the record tells no end of it.
+///
+/// # Errors
+/// As [`fought`]'s.
+pub(crate) fn ended(
+    s: &dyn Session,
+    painter: &mut Painter<'_>,
+    sources: Sources<'_>,
+    battle: u32,
+) -> Result<Option<Arc<MessageBox>>, String> {
+    let record = s.whole_record()?;
+    let Some(fought) = battle_of(&record.header, &record.messages, battle) else {
+        return Ok(None);
+    };
+    let result = result(painter, sources, (&fought, Some(s.rules())), 0)?;
+    Ok(result.map(|result| result.dialog))
 }
 
 /// A whole game's record's hidden battles' boxes laid into `start` (E24 M8 T6c, the record

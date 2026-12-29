@@ -57,6 +57,7 @@ fn inn(rules: &GameRuleset, k: &str, at: Pos) -> ObjectSetup {
         monster: None,
         guards: None,
         scenery: Scenery::Other,
+        class: 0,
         holds: Holds::Nothing,
         owner: None,
     }

@@ -232,7 +232,7 @@ commands = [
     "system battle move 80",
     "0 battle move 22",
     "system battle move 66",
-    "0 battle move 124",
+    "0 battle move 106",
     "system battle move 49",
     "0 battle move 88",
     "system battle move 79",
@@ -316,9 +316,9 @@ commands = [
     "0 battle move 126",
     "0 battle move 22",
     "system battle move 74",
-    "0 battle move 140",
+    "0 battle move 123",
     "0 battle move 75",
-    "system battle move 158",
+    "system battle move 159",
     "0 battle move 103",
     "0 battle move 79",
     "system battle move 157",
@@ -371,7 +371,7 @@ commands = [
     "0 battle wait",
     "0 battle move 167",
     "system battle attack 1 149",
-    "0 battle move 127",
+    "0 battle move 109",
     "0 battle move 147",
     "system battle move 131",
     "0 battle move 163",
@@ -407,22 +407,22 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x475b49dbd4379597",
-    "0x816234f85a41c1aa",
-    "0xd2744e6aa9a26d02",
-    "0x912455476226ac9f",
-    "0x1ed847e1bd5b4824",
-    "0x58dcae5c6fa1313c",
-    "0xb88c54b58b2e94f7",
-    "0x201ae26df4006ac8",
-    "0x003c819222ed5e08",
-    "0xd3e1ace5c0d8e351",
-    "0xd093b84c440beb1f",
-    "0xf932be9eefbc951d",
-    "0x32d05b0ecf300c79",
-    "0x9028524d609e226d",
-    "0x07ef59c199356bd1",
-    "0x1b3551e3ef4f689f",
+    "0x7223742b1738dd8d",
+    "0xee8ce129e24b7402",
+    "0xf1c60eef98033a23",
+    "0xc5d83725c6bb0113",
+    "0x44eb66b7c0b60dec",
+    "0x8ac9f4983bb8179d",
+    "0x0659d037dfa6e58f",
+    "0x141ef6b53498e35d",
+    "0x734ac43061ab0c75",
+    "0xab153ec5462e1241",
+    "0x65a25d96d48cfc53",
+    "0xa00f9e9aab764cd3",
+    "0x5bafd02eb43ce95c",
+    "0xae00bf2b68c3eb28",
+    "0x334226b8750fdb22",
+    "0xe68c70586fe50563",
 ]
 
 [replay]
@@ -453,8 +453,8 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 52
-adventure_state_hash_version = 36
+game_state_hash_version = 51
+adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
@@ -464,7 +464,7 @@ import_version = 44
 
 [result]
 day = 29
-final_hash = "0xaaa7a0af1073bc77"
+final_hash = "0x029ee7db9f823fc5"
 
 [[players]]
 colour = 0

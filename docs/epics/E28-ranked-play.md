@@ -183,7 +183,7 @@ freezes for the network or the key; the original's screens are as before in ever
   invitations.
 - The web pages, the wire of the browser's key, the links' form (E21); the operator's tools (E21
   M3).
-- Installers, release builds, registering `h3://` with the system (E22).
+- Installers, release builds, registering `hommage://` with the system (E22).
 - A new item on, or a new look of, any of the original's screens. HD's and HotA's lobbies.
 
 ## Exit criteria (the epic)
@@ -200,7 +200,7 @@ freezes for the network or the key; the original's screens are as before in ever
   `accounts.txt` and `pins.txt` (in T1's folder once built). E28's M3 waits for E21's M2. Both use
   the ladder's terms, the opponent and the end's facts: whichever comes first asks the server lane
   for them, once, for both.
-- **E22** puts the client where the system can start it, registers `h3://` to run `open <link>`,
+- **E22** puts the client where the system can start it, registers `hommage://` to run `open <link>`,
   and leaves the player's folder alone on an update or a removal (built 2026-12-22, E22 M4; `open`
   answers "not yet"). E28 expects no more. **The first public release waits until the packaged client can
   join a server** (the user, 2026-12-22, SRV-Q47): E24 M8's TCP/IP path does it since 53e2e8ebc, without an

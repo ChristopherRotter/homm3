@@ -120,7 +120,7 @@ const LEVELS: u8 = 7;
 /// `Dwelling.txt`'s rows a faction.
 pub const DWELLING_ROWS: usize = 2 * LEVELS as usize;
 /// The role fields, in the order a building's record writes them (`h3-pack-towns`' table).
-const ROLES: [&str; 35] = [
+pub(crate) const ROLES: [&str; 35] = [
     "hall",
     "fort",
     "tavern",
@@ -717,7 +717,7 @@ pub fn puzzle_picture(bytes: &[u8]) -> Result<PuzzlePicture, String> {
 /// the picture at `place` and on a pixel that is not 0. A mask a row from the view's top, bit c
 /// for column c, the rows past the last covered one left out; written as TOML's array, each mask
 /// in hexadecimal, 0 as itself.
-fn covers(spec: &TownPuzzle, place: [u16; 2], picture: &PuzzlePicture) -> String {
+pub(crate) fn covers(spec: &TownPuzzle, place: [u16; 2], picture: &PuzzlePicture) -> String {
     let tile = u32::from(spec.tile.max(1));
     let [columns, rows] = spec.view.map(|side| u32::from(side).div_ceil(tile));
     let [width, height] = picture.size.map(u32::from);
@@ -1368,7 +1368,7 @@ fn toml_key(key: &str) -> String {
 }
 
 /// A role's value as one line of TOML (an inline table for `defender`).
-fn inline(value: &toml::Value) -> String {
+pub(crate) fn inline(value: &toml::Value) -> String {
     match value {
         toml::Value::Table(t) => {
             let fields: Vec<String> = t
