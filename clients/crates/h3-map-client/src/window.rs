@@ -5275,7 +5275,7 @@ pub(crate) fn reported(
         // A walk asked of the host (E24 M5 T4a, design §5.26): the session plays its `MoveHero`;
         // taken, its facts and its end's finds from the record (the walk's change made again from
         // before it), refused, nothing.
-        let (mut walked, mut answered) = (None, 0);
+        let (mut walked, mut reply_at) = (None, 0);
         if first == Some(Asked::Walk)
             && let Some(s) = session.as_deref_mut()
             && let Some(asked) = replay.walk_asked().cloned()
@@ -5304,7 +5304,7 @@ pub(crate) fn reported(
             }
             let known = start.moves.as_ref().map_or(0, Vec::len);
             walked = Some((t, known, true));
-            answered = clock.ms(win.ticks_ns());
+            reply_at = clock.ms(win.ticks_ns());
         }
         // The streamed walk's next step, its stop, or its end (E24's last task, L7, [`strides`]).
         let mut held_at = None;
@@ -5409,7 +5409,7 @@ pub(crate) fn reported(
             if fresh {
                 let moves = start.moves.get_or_insert_default();
                 moves.extend_from_slice(added);
-                strides::answered(&mut moves[known], t, answered);
+                strides::answered(&mut moves[known], t, reply_at);
                 replay.add_walks(t, &moves[known..], &found);
             } else {
                 strides::instead(&mut start, known, added);
