@@ -18,6 +18,7 @@ const BLUE: PlayerId = PlayerId::new(1);
 pub(super) fn monolith(rules: &GameRuleset, k: &str, anchor: Pos) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

@@ -93,6 +93,7 @@ pub const FACTIONS: [&str; 9] = [
 /// buildings"): every faction's. The bit order is VCMI 1.7.5's (`config/gameConfig.json`,
 /// `mapFormat.restorationOfErathia.buildingsCommon`; GPL-2.0-or-later, the table ported); the map
 /// has no bit for the Village Hall, which every town has.
+// Derived from VCMI config/gameConfig.json @ 1.7.5, GPL-2.0-or-later, (c) VCMI authors
 const BUILDINGS: [(&str, u8); 36] = [
     ("town hall", 0),
     ("city hall", 1),

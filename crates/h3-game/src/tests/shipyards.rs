@@ -26,6 +26,7 @@ const BOTTOM: (Pos, Pos) = (Pos::new(1, 3, 0), Pos::new(3, 3, 0));
 fn shipyard(rules: &GameRuleset, anchor: Pos, owner: Option<PlayerId>) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor,
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

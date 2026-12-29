@@ -191,7 +191,8 @@ it with builds.
   forbidden, so the standing ones), at any time and on any turn, each change told as to the owner:
   the original opens the town screen of any town of the viewing player's team from the map, with no
   test of the owner. Not Visions' top level (the popup shows no buildings).
-- **The owner's alone:** the legal builds.
+- **The owner's alone:** the legal builds; the order of its list of towns (TWN-LST-001,
+  `GameObservation::town_list`, protocol v169), which tells when each was taken: not an ally's.
 - **An ally's visit** (E10 T3c2, TWN-VEW-004): while its hero stays the visiting player also sees
   the Mana Vortex's week flag (increment 5), told at the entering step, at every change and at the
   leaving.

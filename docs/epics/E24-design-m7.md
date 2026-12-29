@@ -4639,9 +4639,9 @@ town screen's buttons, boxes, portraits and shows (the queue's items 2 to 6 and 
   "MCL-Q38's list order" is gone (`castle-hall`'s Ashford was the original's second for this); what is
   left there is the treasury the harness writes (the resource bar and the hall's marks by it, no
   other pixel).
-  **Left (`MCL-STUB-216`):** a town taken later stands last in the original's list until its end; ours
-  by its tile from the next view on, for want of an order in the view (the heroes' is there,
-  `hero_list`).
+  **Since 2026-12-28 the engine's** (TWN-LST-001, the town lane; `MCL-STUB-216` lifted): the view
+  tells the viewer's list (`GameObservation::town_list`, protocol v169), a town taken later last
+  until its end; `viewer_towns` reads it.
 
 ### 7.93 An ally's hero on the town's bars (M7 T9, item 9, 2026-12-22)
 

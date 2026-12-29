@@ -469,6 +469,7 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
             heroes: Vec::new(),
             hero_looks: HeroLooks::default(),
             hero_list: Vec::new(),
+            town_list: Vec::new(),
             adventure,
             towns: Vec::new(),
             garrisons: Vec::new(),

@@ -105,6 +105,7 @@ fn three(humans: [bool; 3], teams: [u8; 3]) -> GameSetup {
 fn chart(rules: &GameRuleset) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: Pos::new(2, 0, 0),
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

@@ -319,7 +319,7 @@ Each stub's text is in `docs/stubs.toml`, each answered question's in `docs/lane
 | The cursor's swords over a defended town or garrison; a visited bank's guards in its hint | MCL-Q37 (a), the rest | medium | engine, wire | M4 |
 | A map author's biography of a hero | `MCL-STUB-102` | small | engine, wire | M6 |
 | A record's random artifact drawn as what it became | `MCL-STUB-1` | small | engine, wire | M4 |
-| A town taken later stands last in the town list | `MCL-STUB-216` | small | the town lane first (its inbox, 2026-12-23) | M7; design-m7 §7.92 |
+| *Done 2026-12-28 by the town lane, the client's half too (TWN-LST-001, protocol v169):* a town taken later stands last in the town list | `MCL-STUB-216`, lifted | – | – | M7; design-m7 §7.92 |
 
 **L6 — A computer's turn as the original shows it** (after L2; one protocol version)
 
@@ -365,7 +365,7 @@ their facts are on the wire)
 | An ally's human's hero visited by a town event's building | `MCL-STUB-219` | small | client's host | M7; design-m7 §7.95 |
 | Another human's turn in a server's game: the line over the crest and his name under it | `MCL-STUB-223` | small | client | M7; design-m7 §7.107 |
 | A computer ally's requests for resources | `MCL-STUB-152` | small | the ai lane's event first (its inbox); then a `Fact` of `h3_map_view::ending` | `E24-design-m6.md` §6.60 |
-| A map battle's obstacles are the tile's own, never the dice | MCL-Q49 (a) | medium | the battle lane first (its inbox): `docs/formats/installation.md` §7.66 | M4 |
+| A map battle's obstacles are the tile's own, never the dice: *the engine's half done 2026-12-28* (BAT-GEO-004, GAM-BAT-001); left, the battle sequences' drawn frames (`clients/map/timelines/drawn.txt`) with the archives | MCL-Q49 (a) | small | `docs/formats/installation.md` §7.66; the lane's inbox, 2026-12-28 | M4 |
 
 **L12 — Records, and what was never recorded**
 

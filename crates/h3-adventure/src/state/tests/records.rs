@@ -190,7 +190,7 @@ fn a_records_creatures_without_room_are_one_group_at_their_slots() {
         &rules,
         AT.x,
         "t:box",
-        Holds::Record(Box::new(crowded)),
+        Holds::Record(Box::new(crowded.clone())),
     ));
     let mut s = started(&rules, &setup).unwrap();
     let open = offer(&rules, "t:box", OfferKind::OpenBox);
@@ -206,6 +206,31 @@ fn a_records_creatures_without_room_are_one_group_at_their_slots() {
             }),
             ..AdventureOutcome::default()
         }
+    );
+    // A computer's: the first stack without room and every later one are the group, the pikemen
+    // untried though the first stack takes them; stacks before it join as a human's.
+    let mut s = started(&rules, &setup).unwrap();
+    s.set_human(PlayerId::new(0), false);
+    let (outcome, events) = accept(&rules, &mut s, &store(hero()), &open);
+    assert_eq!(joined(&events), []);
+    assert_eq!(s.hero(HERO).unwrap().army[0], stack(0, PIKEMAN, 1));
+    assert_eq!(outcome.no_room.unwrap().group, crowded.creatures);
+    let first = RewardRecord {
+        creatures: vec![
+            stack(0, PIKEMAN, 3),
+            stack(1, PEASANT, 5),
+            stack(2, PIKEMAN, 4),
+        ],
+        ..RewardRecord::default()
+    };
+    setup.map.objects[0].holds = Holds::Record(Box::new(first));
+    let mut s = started(&rules, &setup).unwrap();
+    s.set_human(PlayerId::new(0), false);
+    let (outcome, events) = accept(&rules, &mut s, &store(hero()), &open);
+    assert_eq!(joined(&events), [(PIKEMAN, 3)]);
+    assert_eq!(
+        outcome.no_room.unwrap().group,
+        [stack(1, PEASANT, 5), stack(2, PIKEMAN, 4)]
     );
     // An empty record gives nothing; the box still leaves.
     let mut s = boxed(&rules, RewardRecord::default(), None);
