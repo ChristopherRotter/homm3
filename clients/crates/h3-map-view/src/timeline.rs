@@ -5707,7 +5707,11 @@ impl Loop {
     fn ai_waits(&self) -> bool {
         self.ai_step.is_none()
             && self.ai.as_ref().is_some_and(|ai| {
-                ai.open && ai.walks.is_empty() && ai.steps.is_empty() && ai.ends.is_empty()
+                ai.open
+                    && ai.walks.is_empty()
+                    && ai.steps.is_empty()
+                    && ai.ends.is_empty()
+                    && ai.leaving.is_empty()
             })
     }
 
@@ -6764,7 +6768,7 @@ impl Loop {
                 && ai.at() >= mark
             {
                 if t < g {
-                    self.ai_waits(t);
+                    self.ai_held(t);
                     return Ok(Some(false));
                 }
                 ai.grafts.pop_front();
@@ -6860,7 +6864,7 @@ impl Loop {
             }
             // A turn the record ends in (E24 M4 T6, R1-1): the map left in its screen.
             if ai.open {
-                self.ai_waits(t);
+                self.ai_held(t);
                 return Ok(Some(false));
             }
             let ended = core::mem::take(&mut ai.ended);
@@ -7174,7 +7178,7 @@ impl Loop {
     /// The turn waits at `t` for what its host tells next (E24 L6, design-last §9.60): on this
     /// machine the computer thinks meanwhile, its planning stepping kind 5 (0x42E301, 0x42EAB6,
     /// 0x42EF6F, 0x42F649, 0x42F86D); what it told so far drawn.
-    fn ai_waits(&mut self, t: u32) {
+    fn ai_held(&mut self, t: u32) {
         if self.host.is_some() {
             self.ai_status_step(t);
         }

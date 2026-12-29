@@ -101,7 +101,7 @@ fn another_s_pickup_in_sight_leaves_the_mouse_as_it_was() {
     let (mut start, actions, ..) = computing("ai-walk");
     takes(
         &mut start.turns[0].walks[0],
-        vec![(Pos { x: 21, y: 24, z: 0 }, 0)],
+        vec![(Pos { x: 21, y: 24, z: 0 }, 0, Fade::Pickup)],
     );
     start.turns.truncate(1);
     start.turns[0].open = true;
