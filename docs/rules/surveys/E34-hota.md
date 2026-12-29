@@ -49,6 +49,13 @@ tables 10 to 12, presumably town types 9 to 11 after SoD's 0 to 8). `HotA.dat` g
 upgrades (Corsair and Sea Dog, `wiki`). Conflux gains a building, the Vault of Ashes (+1 Firebird
 growth; `dat` `firebrdhorde0`, `log`).
 
+**Read at M2 T2b** (`dll`): one function (0x1015A980) fills the game's per-town tables for the new
+towns, first a copy of Castle's row each, then each town's own values (Cove from 0x1015ACA1). Native terrain (table at 0x10646234): Cove swamp (0x1015AD94),
+Factory Wasteland (0x1015B168), Bulwark snow (0x1015B567); Conflux's becomes Highlands (0x1016BA17,
+HT-28). The starting bonus Resource (`new_game_heroes`' switch, rebuilt at 0x1015CA6E): Cove as
+Dungeon (sulfur), Factory as Rampart (crystal), Bulwark as Castle (wood and ore). The Altar of
+Sacrifice: HotA leaves `altar_dialog_create`'s faction tests alone, so the three have both screens.
+
 | Item | Room | Note |
 |---|---|---|
 | 3 towns, their trees, costs, hordes, guilds | D | the town count 9 → 12 is a parameter (guardrail); two level-7 dwellings and a second upgrade are a **P** for the town model unless E09's tree already holds them |

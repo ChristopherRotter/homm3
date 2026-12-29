@@ -1,0 +1,55 @@
+# Horn of the Abyss 1.8.1's adventure-map data (E34 M2; format: crates/h3-pack-adventure).
+# Hand-written source, as every pack's; its numbers are checked against HotA's files by
+# h3-harvest's original-data step (`h3_harvest::hota::pack::check_adventure`).
+#
+# HotA adds no road or river of its own (docs/rules/surveys/E34-hota.md §1.7).
+
+# ADV-MOV-001 (HT-27): the step costs of HotA's two terrains, plain and with Basic, Advanced and
+# Expert Pathfinding. Original data: HotA.dat, terrain10 and terrain11, "Step costs". HotA's changes
+# to the game's own terrains and to Pathfinding are a rule of its edition (HT-56, E34 M4).
+[[terrain]]
+terrain = "highlands"
+cost = 100
+pathfinding = [95, 90, 85]
+
+[[terrain]]
+terrain = "wasteland"
+cost = 125
+pathfinding = [100, 90, 85]
+
+# GAM-BON-003 (HT-1): the towns' starting bonus Resource, random_between(3, 6) as the game's own.
+# Code reading: HotA.dll builds new_game_heroes' switch anew (0x4C04F4, `h3hota.exe` H:4C01B4) at
+# 0x1015CA6E: Cove takes Dungeon's case (sulfur), Factory Rampart's (crystal), Bulwark Castle's
+# (wood and ore, 5 to 10 each).
+[[bonus_resource]]
+faction = "cove"
+resources = ["base:sulfur"]
+range = [3, 6]
+
+[[bonus_resource]]
+faction = "factory"
+resources = ["base:crystal"]
+range = [3, 6]
+
+[[bonus_resource]]
+faction = "bulwark"
+resources = ["base:wood", "base:ore"]
+range = [5, 10]
+
+# ADV-ALT-001 (HT-1): which screens a hero of the new factions has at an Altar of Sacrifice. Code
+# reading: altar_dialog_create 0x5602E2 allows artifacts for a faction up to 2 or from 6 on,
+# creatures from 3 on; HotA leaves the tests alone, so its towns 9 to 11 have both.
+[[altar_faction]]
+faction = "cove"
+artifacts = true
+creatures = true
+
+[[altar_faction]]
+faction = "factory"
+artifacts = true
+creatures = true
+
+[[altar_faction]]
+faction = "bulwark"
+artifacts = true
+creatures = true

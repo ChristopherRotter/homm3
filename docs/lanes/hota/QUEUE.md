@@ -4,12 +4,11 @@ Pre-refined tasks of the hota lane, in order, then the inbox of discovered work.
 
 ## Tasks
 
-Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each task's scope in full is in the epic's "M2". E18 is done (2026-12-01). T2a ran ahead of the base game (decision 10, HTA-Q3; done 2026-12-05); T2b to T2e wait for the base game's epics (decision 4): no task is ready.
+Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each task's scope in full is in the epic's "M2". Released by the user 2026-12-29 (decision 11, HTA-Q4), in order, a pull request each, `cross-lane` as decision 12 allows. T2a and T2b are done.
 
-- **T2b — The pack's frame** (`packs/hota/` on `sod`, the edition's identity and hashes, the counts in E18's shape). Depends on: T2a (done). Status: `blocked` (decision 4).
-- **T2c — The new content** (§1's D items and the P items' data). Depends on: T2b. Status: `blocked` (decision 4).
-- **T2d — SoD's content changed** (§2's D items, the overrides). Depends on: T2b. Status: `blocked` (decision 4).
-- **T2e — The edition switched on, the inboxes filled** (M3 to M7 to their lanes). Depends on: T2c, T2d. Status: `blocked` (decision 4).
+- **T2c — The new content** (§1's D items and the P items' data). Depends on: T2b (done). Status: `ready`.
+- **T2d — SoD's content changed** (§2's D items, the overrides). Depends on: T2b (done). Status: `ready` after T2c.
+- **T2e — The edition's switches and options handed to the lanes, the inboxes filled** (M3 to M7 to their lanes). Depends on: T2c, T2d. Status: `waiting`.
 
 ## Inbox
 

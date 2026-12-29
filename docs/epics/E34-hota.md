@@ -2,10 +2,10 @@
 
 Status: **refined** (2026-11-30, M0, with the user, HTA-Q1). **M1 closed** 2026-11-30 at its
 checkpoint (HTA-Q2); **M2 refined**, M3 to M7 sketched in their order (decision 8). E18 is done
-(2026-12-01). M2's T2a, the readers, ran ahead of the base game (decision 10; done 2026-12-05);
-the rest of the building waits until the base game's epics are done, each domain part built by the
-lane that owns it (decision 4), the `hota` pack by the hota lane (decision 9). It builds on E18,
-which makes HotA and WoG playable together (decision 3).
+(2026-12-01). M2 is being built: T2a, the readers, ran ahead of the base game (decision 10; done
+2026-12-05), T2b to T2e since 2026-12-29 (decision 11). Each domain part is built by the lane that
+owns it (decision 4), the `hota` pack by the hota lane (decision 9). It builds on E18, which makes
+HotA and WoG playable together (decision 3).
 
 ## Goal
 
@@ -81,6 +81,17 @@ The user, 2026-12-04 (HTA-Q3):
     `HotA.lod`'s entries and T2a's full acceptance. T2b to T2e still wait for the base game's
     epics; over the whole of T2a in one session, and catch-up edits only.
 
+The user, 2026-12-29 (HTA-Q4):
+
+11. **Decision 4's wait is over for M2** (recommended): T2b to T2e run now, in order, one pull
+    request each. E09, E10, E12, E14, E27 and E31 are done; E24's last task (the map client) still
+    runs and touches none of the pack's files. M3 to M7 start as decision 8 has them, once M2's
+    pack is in.
+12. **M2's pull requests may change other lanes' paths, `cross-lane`:** the packaging's lists, tests
+    that load the pack, `h3-harvest`'s helpers made visible to the `hota` module, **and small engine
+    fixes** where a domain crate's bound or fixed size refuses HotA's data (E18's counts audit), as
+    long as every SoD hash stays (the user's choice over the first three only (recommended)).
+
 ## What is known (the refinement, 2026-11-30)
 
 The installation is `D:\Heroes3\HoMM 3 HotA` (read-only). `HotA_Setup.ini` gives "Main
@@ -118,8 +129,7 @@ Scope, tasks and exit verbatim in `E34-archive.md`; each task's record in `E34-l
 ## M2 — The `hota` pack (refined)
 
 Refined 2026-11-30 at M1's checkpoint (HTA-Q2). E18 is done (2026-12-01, ADR-0031): its shape
-is in. **T2a done** 2026-12-05 (decision 10); **T2b to T2e wait for** the base game's epics
-(decision 4).
+is in. **T2a done** 2026-12-05 (decision 10), **T2b done** 2026-12-29 (decision 11); T2c next.
 
 Scope: HotA 1.8.1's gameplay data, harvested by the hota lane (decision 9) from the user's
 installation into `packs/hota/`, a pack on `sod` (decision 2): the new content (the survey's D
@@ -140,15 +150,13 @@ built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers
     the entries in the tool's four rounds; `hota_list lod` equals `hota_lod.py list` whole on
     1.8.1 (4 180 named), `hota_list decode` its `decode` byte for byte, and the plain LOD reads
     in `h3_formats::lod` as the hashed one; `check_installation` names when the lists are staged.
-- **T2b — The pack's frame.** `packs/hota/` on `sod`: the edition's identity (HotA 1.8.1, the
-  hashes of `HotA.dat`, `HotA_lng.lod` and `HotA.lod` pinned), the counts in E18's shape (towns
-  12, creatures 200, heroes 215, classes 24, artifacts to 166 ids, secondary skills 30, spells
-  82, terrains 12, war machines 5, map sizes to G; survey §6). E18's shape (its closure's note):
-  the counts as ADR-0031 point 7 has them (a town's lines and steps; ports keyed by content key),
-  0x20's number-to-key table by sub-version (point 9), HotA's options in
-  `packs/hota/options.toml`, its rule changes as switch variants `hota` (`[[switch]]` rows of
-  `core.toml`; `h3_pack::parse_options`, `h3-content`'s `switches.rs`). Acceptance: a game with
-  `hota` loads, and every SoD replay's hash is unchanged.
+- **T2b — The pack's frame** (done 2026-12-29, `E34-log.md`, `## M2 T2b`). `packs/hota/` on `sod`:
+  the edition pinned by its files' hashes, `core.toml` (HotA's terrains and factions) and
+  `numbers.toml` (the content's original numbers under format 0x20, ADR-0031 point 9) harvested and
+  checked, `adventure.toml` hand-written with its numbers checked; a game with `hota` loads and
+  plays. The counts follow the content (T2c). **HotA's options and switches come with their rules**
+  (M4): no context has a switch yet, a `[[switch]]` row of an unknown one is an error, and an option
+  no rule reads would lie; T2e hands the lanes the list.
 - **T2c — The new content.** Creatures 150 to 199 (HT-6, `HotA.dat`'s records), classes and heroes
   (HT-10, HT-43), the three towns (HT-1, HT-4, HT-5), artifacts (HT-13), the skill and spell
   counts (HT-19), banks, warehouses and objects (HT-20 to HT-22, HT-25), terrains and battlefields
