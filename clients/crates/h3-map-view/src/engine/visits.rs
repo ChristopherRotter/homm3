@@ -1332,7 +1332,10 @@ fn gift(visit: &Visit, class: u32, gained: Gain, taken: bool) -> Option<Find> {
         )
     });
     let emptied = visit.held.taught == Some(Taught::Emptied);
-    (!gift.nothing() || taken || empty || emptied).then_some(Find::Gift(gift))
+    // A find at sea holds nothing by its draw; a scroll or a chest taken gave what it is (a battle's
+    // rest tells it apart).
+    let none = taken && matches!(class, gifts::FLOTSAM | gifts::SEA_CHEST | gifts::SURVIVOR);
+    (!gift.nothing() || none || empty || emptied).then_some(Find::Gift(gift))
 }
 
 /// What a Scholar's visit taught (E24 L1, design §9.11): the first change of the hero's that is a

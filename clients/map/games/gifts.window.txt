@@ -76,9 +76,13 @@ key Return
 wait 1.2
 key Down
 wait 1.6
+key Down
+wait 1.6
 shot hut
 key Return
 wait 1.2
+key Up
+wait 1.6
 key Up
 wait 1.6
 # the Prison and its Knight

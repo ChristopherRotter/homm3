@@ -2,8 +2,8 @@
 # told nothing before. Red's Cleric at (10, 10) under a row of entrances: a Wagon (10, 9), a Shrine of
 # Magic Incantation (11, 9; Haste), a Magic Well (12, 9), a Lean-to (14, 9), a Mystical Garden (16, 9), a
 # Water Wheel (20, 9). Red's Ranger at (26, 20) with a Campfire above it and clockwise a Spell Scroll
-# (Haste), a Corpse, a Scholar, a Witch Hut below (its entrance (26, 21); Navigation), a Prison two tiles
-# left (24, 20; a Knight's).
+# (Haste), a Corpse, a Scholar, a Witch Hut two tiles below (its entrance (26, 22); Navigation), a Prison
+# two tiles left (24, 20; a Knight's).
 size = 36
 terrain = "grass"
 heroes = [

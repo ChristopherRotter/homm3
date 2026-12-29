@@ -7746,6 +7746,11 @@ impl Loop {
                 self.draw_slot();
             }
             self.visit_redraws(t);
+            // One of the engine's walks that visits from beside ends with its find's box (E24 L1: a
+            // Corpse, a Buoy; a taken object's after its dissolve).
+            if self.walking.is_some() {
+                self.finish(t, true);
+            }
             // A recording's points left decide it (*provisional*: none left, unable; the
             // engine's walks keep the engine's `movable`).
             if self.moves.is_none()
@@ -8482,7 +8487,6 @@ impl Loop {
         self.beside_start(t, direction, next);
         self.before_visit(t, false);
         self.visit_sound(t, Some(next));
-        self.purse(t);
         self.finish_beside(t);
         self.idle_message(t);
     }
@@ -11891,9 +11895,11 @@ impl Loop {
     }
 
     /// The end of a walk's or a step's visit from beside: the step's end ([`Loop::finish`]), then
-    /// a click's walk's request of the terrain's music ([`Loop::walk_end_music`]; E24 M7 T9).
+    /// a click's walk's request of the terrain's music ([`Loop::walk_end_music`]; E24 M7 T9); since
+    /// E24 L1 (design §9.10) the bar with the engine's treasury in play, as at every visit's end.
     fn finish_beside(&mut self, t: u32) {
         self.finish(t, true);
+        self.purse(t);
         self.walk_end_music(t);
     }
 
