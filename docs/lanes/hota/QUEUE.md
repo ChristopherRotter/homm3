@@ -4,10 +4,11 @@ Pre-refined tasks of the hota lane, in order, then the inbox of discovered work.
 
 ## Tasks
 
-Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each task's scope in full is in the epic's "M2". Released by the user 2026-12-29 (decision 11, HTA-Q4), in order, a pull request each, `cross-lane` as decision 12 allows. T2a to T2e are done.
+Epic: `docs/epics/E34-hota.md` (M1 and M2 closed; M3 to M7 released, decision 13). This lane's batch is **H**:
 
-None: M2's tasks are done. Next is **M2's checkpoint with the user** (HANDOFF, "Next"); M3 to M7 are in the
-lanes' inboxes (`E34-log.md`, `## M2 T2e`).
+- **H1 — The skills' numbers.** *Scope:* a `shared/` pull request with the pack format's next version (`[[secondary_skill_override]]`: `basic`, `advanced`, `expert`, in `h3-content`, `h3-pack`, `packs/README.md`, as T2d2's #1871); then the numbers of HT-40's sixteen skills read in `HotA.dll` (the skill tables behind the getters `hero_*` in `docs/exe/map.toml`, 0x63E9C8 to 0x63EA98), compared with `SSTRAITS` and the wiki, harvested as overrides. What is no number of a term the engine has becomes an `[[unbuilt]]` row for B8 or A2.7. *Acceptance:* the pack matches the installation, SoD's hashes stay. *Status:* `ready`, **first: two lanes wait for it**.
+- **H2 — The closure of E34.** *Scope:* the epic's. *Depends on:* every batch. *Status:* waiting.
+- **While the batches run:** `docs/exe/hota-map.toml` written anew when a reading finds a gap; the epic's batch table kept up to date (a batch's state, its merged pull requests); questions of the other lanes about `HotA.dll` answered in the survey.
 
 ## Inbox
 

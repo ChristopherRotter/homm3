@@ -32,22 +32,9 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   gives them all of it back; the two differ only for a Troll above 50 hit points (the Elixir's 54) that has lost
   more than 50. ERA's own amount (20 %, or 40 % of the level-7 average) is a switch's, at E35 increment 3.
 
-- 2026-12-29 (the hota lane, E34 M2 T2e; **M4, HotA's rules in battle**; **not to start before the user releases it at M2's checkpoint**):
-  with the `hota` pack its new creatures, towns and battlefields fight by SoD's rules, and what is not
-  built is named in the pack.
-  - **Read already** (survey §3, "Read at M2 T2e"): luck (HT-52), the Shackles of War (HT-54), the double
-    damage. They are switches (`battle.luck`, `battle.shackles`; `E35-wog.md` §5.2 has ERA's variants
-    beside HotA's): your part's registry, then the `[[switch]]` row, variant `hota`.
-  - **Rules, leads only:** shooters in a melee (HT-51), the Arrow Tower and Accurate Shot (HT-53), the
-    hit-and-run ban and the Cyclopes at the gate (HT-54), machines guarded by their skills (HT-55), Slow,
-    Armageddon and the summons (HT-38), the battle halves of the skills' numbers (HT-40; Ballistics at
-    Expert always hits a wall: `HotA.lod`'s `ballist.txt`).
-  - **What the pack names and has no term for:** the creatures' abilities (HT-7, HTA-STUB-1), the Cannon at
-    walls (HT-8, HTA-STUB-2), Interference, Runes, Freezing (HT-15 to HT-17, HTA-STUB-3), artifacts
-    (HT-14, HTA-STUB-4), the Firebird, two Devils' auras (HT-36, HTA-STUB-10), Forgetfulness' `mass`
-    and 2.5 creatures a power (HTA-STUB-11), the obstacles' own draw (HT-29, HTA-STUB-8), the Electric
-    Tower (HT-3), guards in named places (HTA-STUB-7), battles on ships (HT-30).
-  - Each item is one of the survey's (`docs/rules/surveys/E34-hota.md` §6 names them, §1 to §3 hold what is known, "Read at …" what was read in code); the data are in `packs/hota/`, `docs/exe/hota-map.toml` names what `HotA.dll` changes in each function, and `docs/lanes/hota/TRAPS.md` says how to read it.
+- 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batch B, start now**): HotA's rules and content in battle, B1 to B8 of
+  `docs/epics/E34-hota.md`, in that order, one checkpoint at its end. This restarts the lane. **Merge early:** B2 (the
+  client lane's button), B6 (the town lane's Runes buildings), B7 (the adventure sub-lane 2's battles on ships). B8 waits for the hota lane's H1. Before it: the epic's "Working side by side", `docs/lanes/hota/TRAPS.md` (reading `HotA.dll`), HotA's staging set (`docs/rules/surveys/E34-installation.md` §7).
 
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD battle bugs ERA fixes, a check for
   `faithful`**): the Ballista's and the Dread Knight's double damage; the damage against a low

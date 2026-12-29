@@ -4,16 +4,20 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Current state
 
-- **E34** (HotA's content, HotA 1.8.1 as its own edition): M1 closed 2026-11-30 (HTA-Q2; `docs/epics/E34-archive.md`). **M2 (the `hota` pack) is built**, released whole by the user 2026-12-29 (decision 11, HTA-Q4): T2a (the readers), T2b (the pack's frame), T2c (the new content), T2d (SoD's content changed), T2e (the rules listed, the lanes' inboxes filled). Its exit holds (`E34-log.md`, `## M2 T2e`).
-- **Next:** **M2's checkpoint with the user**: what is in the pack and what is named as not built (HTA-STUB-1 to -12); which of M3 to M7 is released, in which order. Recommended: M3 first (the adventure lane: nothing reads a HotA map yet), beside it M4's rules read already (luck, Shackles, starting armies and dwellings, map dwellings). After it M2 moves to `E34-archive.md` and the README's epic row to 2/2 (a `shared/` change).
-- **Open pull requests, in merge order:** **#1872** `hota/e34-t2d2` (T2d2); **#1874** `hota/e34-t2d3` (T2d3, on #1872); **#1875** `hota/e34-t2e` (T2e, on #1874), all `cross-lane`. #1870 (T2d1) and #1871 (pack format v57) merged 2026-12-29. **A squashed or rebased one makes those above it conflict with their own changes:** merge `master` up the stack with `git merge-tree --write-tree --merge-base=<the merged branch's head>`, or merge #1875 alone, which holds all three.
-- **Owns** (`lanes.toml`): E34's epic, surveys and experiments, this folder (with the reading tools in `tools/`), `packs/hota/`, `crates/h3-harvest/src/hota*` and `crates/h3-harvest/examples/hota*` (decision 9). HotA's rules and clients are built by the domain lanes (decision 4); `docs/exe/`'s files for `HotA.dll` are shared, the capture harness common.
+- **E34** (HotA's content, HotA 1.8.1 as its own edition): M1 and M2 closed (`docs/epics/E34-archive.md`): the `hota` pack is in, what is not built is named in it (HTA-STUB-1 to -12). **M3 to M7 released 2026-12-29** (decision 13, HTA-Q5): a batch per lane in two waves (`docs/epics/E34-hota.md`).
+- **Next:** **H1** (`QUEUE.md`): the skills' numbers and the override they need; the battle lane and the adventure's sub-lane 2 wait for it at their batches' ends.
+- **Open pull requests:** #1877 `shared/e34-release` (the release, `cross-lane`). **A squashed or rebased pull request makes those stacked on it conflict with their own changes:** merge `master` up the stack with `git merge-tree --write-tree --merge-base=<the merged branch's head>`.
+- **Owns** (`lanes.toml`): E34's epic, surveys and experiments, this folder (with the reading tools in `tools/`), `crates/h3-harvest/src/hota*` and `crates/h3-harvest/examples/hota*` (decision 9). HotA's rules and clients are built by the domain lanes (decision 4); `docs/exe/`'s files for `HotA.dll` are shared, the capture harness, `packs/hota/`, its gap-fill file and the survey common.
 - **Versions:** the pack's `version` is `harvest-1`.
-- **Ids:** questions `HTA-Q<n>` (next 5), quirks `HTA-QUIRK-<n>` (next 1), stubs `HTA-STUB-<n>` (next 13), decisions next 13, survey items `HT-<n>` (next 73).
-- **Waiting on other lanes:** nothing. M3 to M7 are in their inboxes, each marked "not before the user's release".
-- **Working agreement:** a checkpoint with the user per milestone; tokens first; HotA's installation `D:\Heroes3\HoMM 3 HotA` read-only; nothing of HotA's committed but findings, addresses, our names and harvested numbers (decision 1). Read in the cloud sandbox (staging set: `E34-installation.md` §7) or on the user's computer (`device_bash`; the Python tools run there in seconds).
+- **Ids:** questions `HTA-Q<n>` (next 6), quirks `HTA-QUIRK-<n>` (next 1), stubs `HTA-STUB-<n>` (next 13), decisions next 14, survey items `HT-<n>` (next 73).
+- **Waiting on other lanes:** nothing for H1; H2 for every batch.
+- **Working agreement:** a checkpoint with the user per batch; tokens first; HotA's installation `D:\Heroes3\HoMM 3 HotA` read-only; nothing of HotA's committed but findings, addresses, our names and harvested numbers (decision 1). Read in the cloud sandbox (staging set: `E34-installation.md` §7) or on the user's computer (`device_bash`; the Python tools run there in seconds).
 
 ## Recent sessions
+
+### 2026-12-29 — M2 closed, M3 to M7 released (#1877)
+
+The user's word after merging #1870 to #1875. The batches cut by what waits for what; two adventure sub-lanes; the pack and what is written with it common paths; the lanes' inbox entries now pointers to the epic. T2e's entries had the town screens at the client lane: they are the map-client lane's.
 
 ### 2026-12-29 — M2 T2e: the rules listed, the inboxes filled (#1875)
 
@@ -22,7 +26,3 @@ Same session as T2d. HotA's column of E35's switch table read in `HotA.dll` (sur
 ### 2026-12-29 — M2 T2d: SoD's content changed (#1870 to #1872, #1874)
 
 In a cloud clone, one session. `hota::creatures` and `hota::changes` compare HotA's tables of the game's names with what the packs below give (`hota::game`) and write the differences as overrides; what code changes is in the gap-fill file, read in the start-up routine that writes every table of the game (survey §2). Two leads of the survey were taken back by HotA itself. `hota::parts` does the same for the towns and the map's objects, on two new override kinds of their parts. HTA-STUB-10, -11. Records: `E34-log.md`.
-
-### 2026-12-29 — M2 T2b to T2c3b: the frame, the content, the towns, the map's content (#1844, #1849 to #1852)
-
-In a cloud clone, with the user at the start (HTA-Q4: M2 released, the cross-lane edits). `packs/hota/` harvested by `h3_harvest::hota` (`pack`, `numbers`, `content`, `towns`, `adventure`, `battlefields`; facts from code in its `gapfill.toml`) and checked against the installation: terrains, factions, the original numbers; creatures, skills, classes, heroes, artifacts; the three towns with Conflux's Vault of Ashes; dwellings, banks, warehouses, battlefields, obstacles. What the engine has no term for is named in the pack (HTA-STUB-1 to -8). A game with `hota` loads and plays (`h3-files`' `tests/hota.rs`). Records: `E34-log.md`.

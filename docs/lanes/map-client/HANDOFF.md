@@ -31,6 +31,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   MCL-Q94 to Q199, then Q400 to Q499, MCL-STUB-27 to -99, MCL-QUIRK-1 to -99; sub1 MCL-Q200 to Q299, then Q500 to Q599,
   MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; M7's are retired. This queue's inbox stays the one inbox: what
   belongs to the last task is the sub-lane's to take. Quirks: `docs/rules/quirks-map-client.md`.
+- **E34's batch MC** (HotA) is released for after C1 and A1.2, best after E24 (the inbox).
 - **Open questions:** MCL-Q29, Q31 to Q35, Q59, Q64, Q68 to Q74, Q76, Q77, Q79, Q80, Q86, Q109; **M8's**, each in
   the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q187, Q191. **43 answered 2026-12-22** (20:46; with M7's
   Q302, Q310): 29 to build (M8's T10 and M7's T9, done; the epic's "The last task"), 14 stay ours.
