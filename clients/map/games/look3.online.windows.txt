@@ -122,13 +122,11 @@ red click 220 160
 red wait 3
 blue shot blue-03-still-one
 # She gives the lobby up: the old game again, running.
-red key Escape
+red click 667 555
 red wait 3
 blue wait 2
 blue shot blue-04-running
-# She hosts again, Friday chosen; Bob joins from his list of one.
-red click 645 192
-red wait 1
+# She hosts again (Back led to Load Game's menu), Friday chosen; Bob joins from his list of one.
 red click 649 180
 red wait 1
 red click 578 271
