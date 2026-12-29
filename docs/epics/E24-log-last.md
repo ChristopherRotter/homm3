@@ -384,10 +384,10 @@ E18):
   with its own cover. Mended (`others_play::untold`); no test saw it, since the installation test went past the window.
   `information.online.window.sh` as far as Blue's turn: Red's part whole; its line then closed a window that had closed by itself as the
   turn came, and so left the game (the line is gone). Replay's first frame measured: §9.84.
-- **The installation tests:** `others_play` (2) passes on 1f5954f42, a hot seat's cover in it.
+- **The installation tests:** `others_play` (2, a hot seat's cover in it) and `h3-client`'s `in_play::tests::the_scenario_information_shows_over_the_map_until_back` pass on 1f5954f42;
+  `ci-run clients` 52616931120 green on it.
 - **Left**, on the joined build: `drawn --group information` compared again after the repairs and `drawn.txt` recorded; the other shell
-  groups' `drawn` unchanged (`scenario`, `advanced`, `options`); `h3-client`'s `in_play::tests::the_scenario_information…`; both games
-  played whole.
+  groups' `drawn` unchanged (`scenario`, `advanced`, `options`); both games played whole.
 
 ## L9 — The quest log
 
