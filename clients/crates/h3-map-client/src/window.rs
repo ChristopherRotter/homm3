@@ -8056,6 +8056,7 @@ mod tests {
             frames: 2,
             told: vec!["a gift".to_owned()],
             enlisted: vec![(9, gain)],
+            puzzled: Vec::new(),
         };
         hosted_told(&mut lines, &mut host, (7, vec!["closed".to_owned()]), &run);
         assert_eq!(lines, ["1 ms: before", "7 ms: closed", "7 ms: a gift"]);
