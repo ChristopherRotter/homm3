@@ -9,6 +9,9 @@
 # so the rows are compared whole. The others: a shipped map each, for every special victory and loss
 # the original words, begun as a single scenario; the rows' towns, heroes and bonuses are masked where
 # the original draws them at the game's start (the viewer plays the game with the engine's seed 0).
+# Their maps but one open with a message on the first day: closed first (`adventure_frame`, the frame
+# no message covers), and the open window checked before its picture (`scenario_information`), since a
+# box still open takes the key and is recorded in its place, twice the same.
 
 [[recipe]]
 id = "info-pair"
@@ -24,7 +27,7 @@ steps = [
   "click-wait:497,555:3000", "until:turn_dialog|adventure", "key:Return", "until-button:ok",
   "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600",
-  "key:i", "step:500", "move:700,300", "shot:dialog",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog",
   "right:215,147", "shot:town-popup", "right-up", "right:291,147", "shot:hero-popup", "right-up",
   "right:367,197", "shot:bonus-popup", "right-up", "right:600,415", "shot:teams", "right-up",
   "right:739,34", "shot:size-popup", "right-up", "right:135,163", "shot:handicap-right", "right-up",
@@ -34,7 +37,7 @@ steps = [
   "down:682,556", "shot:back-press", "move:700,300", "up", "shot:back-left",
   "key:Escape", "unmask",
   "mask:0,0,600,600", "mask:600,170,800,600", "step:500",
-  "key:a", "step:500", "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "key:i", "step:500", "move:700,300", "shot:again", "click:682,556",
+  "key:a", "step:500", "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:again", "click:682,556",
 ]
 
 [[recipe]]
@@ -43,9 +46,10 @@ what = "§9.87: acquire an artifact, the standard victory too"
 maps = ["Judgement Day.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "move:700,300",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
-  "key:i", "step:500", "move:700,300", "shot:dialog", "key:Escape",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
 
 [[recipe]]
@@ -54,9 +58,10 @@ what = "§9.87: accumulate a resource"
 maps = ["Dwarven Gold.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "move:700,300",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
-  "key:i", "step:500", "move:700,300", "shot:dialog", "key:Escape",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
 
 [[recipe]]
@@ -65,9 +70,10 @@ what = "§9.87: upgrade a town"
 maps = ["Hold the middle.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "move:700,300",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
-  "key:i", "step:500", "move:700,300", "shot:dialog", "key:Escape",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
 
 [[recipe]]
@@ -76,9 +82,10 @@ what = "§9.87: build the Grail's building in any town"
 maps = ["Search for the Grail.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "move:700,300",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
-  "key:i", "step:500", "move:700,300", "shot:dialog", "key:Escape",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
 
 [[recipe]]
@@ -87,9 +94,10 @@ what = "§9.87: defeat a hero; a day limit"
 maps = ["Good Witch, Bad Witch.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "move:700,300",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
-  "key:i", "step:500", "move:700,300", "shot:dialog", "key:Escape",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
 
 [[recipe]]
@@ -98,21 +106,22 @@ what = "§9.87: capture a town; the loss of a town; allied teams"
 maps = ["For Sale.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "move:700,300",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
-  "key:i", "step:500", "move:700,300", "shot:dialog", "key:Escape",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
 
 [[recipe]]
 id = "info-monster"
-what = "§9.87: defeat a monster; a day limit; four teams (the map's message of the first day closed first)"
+what = "§9.87: defeat a monster; a day limit; four teams"
 maps = ["Back For Revenge - Allied.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until-button:ok",
-  "press:ok", "until:adventure", "move:700,300",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
-  "key:i", "step:500", "move:700,300", "shot:dialog", "key:Escape",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
 
 [[recipe]]
@@ -121,9 +130,10 @@ what = "§9.87: defeat a monster underground"
 maps = ["Land of Titans.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "move:700,300",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
-  "key:i", "step:500", "move:700,300", "shot:dialog", "key:Escape",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
 
 [[recipe]]
@@ -132,9 +142,10 @@ what = "§9.87: flag every dwelling"
 maps = ["Goblins in the Pantry.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "move:700,300",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
-  "key:i", "step:500", "move:700,300", "shot:dialog", "key:Escape",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
 
 [[recipe]]
@@ -143,9 +154,10 @@ what = "§9.87: flag every mine; eight players"
 maps = ["Manifest Destiny.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "move:700,300",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
-  "key:i", "step:500", "move:700,300", "shot:dialog", "key:Escape",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
 
 [[recipe]]
@@ -154,9 +166,10 @@ what = "§9.87: carry an artifact to a town"
 maps = ["Vial of Life.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "move:700,300",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
-  "key:i", "step:500", "move:700,300", "shot:dialog", "key:Escape",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
 
 [[recipe]]
@@ -167,7 +180,7 @@ steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
   "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
-  "key:i", "step:500", "move:700,300", "shot:dialog", "key:Escape",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]
 
 [[recipe]]
@@ -176,7 +189,8 @@ what = "§9.87: the standard victory and loss"
 maps = ["Arrogance.h3m"]
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "move:700,300",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
   "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
-  "key:i", "step:500", "move:700,300", "shot:dialog", "key:Escape",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
 ]

@@ -2537,14 +2537,13 @@ impl Scenario {
         if let Some(draws) = self.wait_draws(players) {
             return draws;
         }
+        let popup = |m: &MessageBox| match &self.informing {
+            Some(told) => (m.dialog).draws(&informing::framed(m, told.local), players),
+            None => m.dialog.draws(&m.shown, players),
+        };
         match &self.over {
-            Over::Help(id) => self
-                .texts
-                .help
-                .get(id)
-                .map(|m| m.dialog.draws(&m.shown, players))
-                .unwrap_or_default(),
-            Over::Popup(m) => m.dialog.draws(&m.shown, players),
+            Over::Help(id) => self.texts.help.get(id).map(popup).unwrap_or_default(),
+            Over::Popup(m) => popup(m),
             Over::Notice(open) => open.message.dialog.draws(&open.message.shown, players),
             Over::Nothing => Vec::new(),
         }

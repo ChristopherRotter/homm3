@@ -13,13 +13,13 @@
 //! - **The conditions** in the game's own words ([`Informed::victory`], [`Informed::loss`]), where the
 //!   screen has the map list's general ones.
 //! - **A right press** shows what the screen's does: a town's, a hero's, a bonus's popup, the teams'
-//!   dialog, an item's help.
+//!   dialog, an item's help; each box framed in the viewing player's colours ([`framed`]).
 
 use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use h3_ui::ui::{Item, Label, State};
+use h3_ui::ui::{Item, Label, Shown, State};
 use serde::Deserialize;
 
 use super::advanced::{self, Fixed};
@@ -27,6 +27,7 @@ use super::{
     ADVANCED, AdvancedLook, BEGIN, Bonus, DIFFICULTIES, Entry, Heroes, LIST, MainHero, RANDOM,
     Record, Scenario,
 };
+use crate::message::MessageBox;
 
 /// Its own look (the layout's `[scenario.informed]`).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -191,4 +192,23 @@ impl Scenario {
     pub const fn is_information(&self) -> bool {
         self.informing.is_some()
     }
+}
+
+/// What `boxed` shows with its frame's pieces (its first DEF's: `message::frame`) in `player`'s
+/// colours: play keeps `dialgbox.def` loaded (`adventure_manager_start` 0x4071C8, its table
+/// 0x65F4C4), and each message box gives that one copy the viewing player's colours
+/// (`message_box_build` 0x4F6B49), so the popups, which give it none, come in them too; the screen's
+/// own before a game come in the file's. *A difference of the original's before the first box of a
+/// game: the file's blue (MCL-Q560).*
+pub(super) fn framed(boxed: &MessageBox, player: u8) -> Shown {
+    let mut shown = boxed.shown.clone();
+    let of = |item: &Item| match item {
+        Item::Def(d) => Some((d.id, d.def.clone())),
+        _ => None,
+    };
+    let defs: Vec<_> = boxed.dialog.items.iter().filter_map(of).collect();
+    let first = defs.first().map(|(_, def)| def);
+    let pieces = defs.iter().filter(|(_, def)| Some(def) == first);
+    shown.players.extend(pieces.map(|&(id, _)| (id, player)));
+    shown
 }

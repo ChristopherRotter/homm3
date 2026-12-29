@@ -197,10 +197,37 @@ fn it_tells_the_game_under_way_over_the_map() {
     );
 }
 
+/// The players whose colours the pieces of a box's frame come in; every other DEF in its own.
+fn framed(draws: &[Draw]) -> Vec<Option<u8>> {
+    let defs = draws.iter().filter_map(|d| match d {
+        Draw::Button { def, player, .. } => Some((def, player.as_ref().map(|p| p.player))),
+        _ => None,
+    });
+    let (frame, others): (Vec<_>, Vec<_>) = defs.partition(|(def, _)| *def == "dialgbox.def");
+    assert!(others.iter().all(|(_, player)| player.is_none()));
+    frame.into_iter().map(|(_, player)| player).collect()
+}
+
+#[test]
+fn the_screen_s_popups_before_a_game_are_framed_in_the_file_s_colours() {
+    let mut s = template(Bugs::Fixed);
+    let [x, y] = s.dialog.place;
+    // The size's help, a message box, in the menus' player's; the teams' dialog in no player's.
+    for (point, player) in [([725, 33], Some(BOX_PLAYER)), ([465, 409], None)] {
+        assert!(s.right([x + point[0], y + point[1]]).changed, "{point:?}");
+        let frame = framed(&s.box_draws(""));
+        assert!(frame.len() >= 8, "{point:?}");
+        assert!(frame.iter().all(|&p| p == player), "{point:?}");
+        s.right_release();
+    }
+}
+
 #[test]
 fn it_takes_nothing_but_back_and_the_right_presses() {
     for bugs in [Bugs::Original, Bugs::Fixed] {
-        let mut s = informing(bugs, informed());
+        let informed = informed();
+        let local = informed.local;
+        let mut s = informing(bugs, informed);
         let whole = s.draws("");
         // A difficulty, a flag, a kind, a name, the bar and where the list's buttons were.
         for point in [
@@ -227,7 +254,10 @@ fn it_takes_nothing_but_back_and_the_right_presses() {
             [120, 565],
         ] {
             assert!(s.right(point).changed, "{point:?}");
-            assert_ne!(s.box_draws(""), [], "{point:?}");
+            // Framed in the viewing player's colours, nothing else in them.
+            let frame = framed(&s.box_draws(""));
+            assert!(frame.len() >= 8, "{point:?}");
+            assert!(frame.iter().all(|&p| p == Some(local)), "{point:?}");
             assert!(s.right_release().changed);
             assert_eq!(s.draws(""), whole);
         }
