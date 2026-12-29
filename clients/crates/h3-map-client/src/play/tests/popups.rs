@@ -286,10 +286,10 @@ fn a_released_press_s_answer_is_not_the_next_one_s() {
             blue.listen().unwrap();
             std::thread::sleep(Duration::from_millis(5));
         }
-        let view = blue.seat(theirs).unwrap().view.as_ref().unwrap();
-        let hero = view.heroes[0].id;
         let dig = GameCommand::Adventure {
-            command: AdventureCommand::Dig { hero },
+            command: AdventureCommand::Dig {
+                hero: hero(&blue, theirs).0,
+            },
         };
         assert_eq!(blue.play(theirs, dig).unwrap(), None);
         // The next press asks again, and is told the tile as it is now.
@@ -313,7 +313,7 @@ fn a_released_press_s_answer_is_not_the_next_one_s() {
 #[test]
 fn a_town_s_popup_under_its_taker_s_walk_is_as_before_it() {
     let text = "size = 36\nterrain = \"grass\"\n\
-        heroes = [{ at = [5, 5], class = 2 }, { at = [7, 9], owner = 1 }]\n\
+        heroes = [{ at = [5, 5], class = 2 }, { at = [7, 10], owner = 1 }]\n\
         towns = [{ at = [14, 9], faction = 0, owner = 0, buildings = \"fort\" }, \
         { at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
         { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }]\n\
@@ -373,7 +373,9 @@ fn a_town_s_popup_under_its_taker_s_walk_is_as_before_it() {
             std::thread::sleep(Duration::from_millis(5));
         }
         let (hero, at) = hero(&blue, theirs);
-        let taken = walk(hero, row(at.x, gate.x, at.y));
+        let mut path = row(at.x, gate.x, at.y);
+        path.push(gate);
+        let taken = walk(hero, path);
         assert_eq!(blue.play(theirs, taken).unwrap(), None);
         waited_for(&mut viewed, |p| {
             p.others.last().is_some_and(|o| !o.walks.is_empty())
