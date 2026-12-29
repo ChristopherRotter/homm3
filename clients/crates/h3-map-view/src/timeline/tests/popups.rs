@@ -489,7 +489,23 @@ fn a_boxes_pictures_hold_their_texts_over_it() {
     let ok = shown.dialog.item(boxes::OK).unwrap().area().unwrap();
     let [x, y] = [0, 1].map(|i| shown.dialog.place[i] + ok.0[i] + ok.1[i] / 2);
     l.run(950, &[Action::Click([462, 380])]).unwrap();
+    // R-l12-1 (CLT-Q39): Enter held as the text opens and let go under it: the OK goes up without
+    // its click, and the mouse can press it again.
+    let down = |l: &Loop| {
+        let message = l.drawn().message.as_ref();
+        message.is_some_and(|m| m.shown.state(boxes::OK).pressed)
+    };
+    l.run(952, &[Action::BoxKey(Key::Ok)]).unwrap();
+    assert!(down(&l));
+    l.run(953, &right([462, 380])).unwrap();
+    l.run(954, &[Action::BoxKeyUp(Key::Cancel)]).unwrap();
+    assert!(down(&l) && l.describing.is_some());
+    l.run(955, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    assert!(!down(&l) && l.describing.is_some());
+    l.run(956, &[Action::RightRelease]).unwrap();
+    assert!(l.describing.is_none());
     l.run(960, &[Action::Press([x, y])]).unwrap();
+    assert!(down(&l));
     l.run(970, &right([462, 380])).unwrap();
     assert!(l.popup_asked().is_none() && l.cursor.shown);
 }

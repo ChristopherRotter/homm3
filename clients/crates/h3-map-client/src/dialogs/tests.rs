@@ -622,3 +622,31 @@ fn a_box_told_over_a_dialog_takes_its_input_and_holds_what_closes_it() {
     ];
     assert_eq!(under.probe.inputs, given.map(event));
 }
+
+#[test]
+fn the_right_button_s_release_clicks_the_ok_of_a_told_box_the_left_one_holds() {
+    // R-l12-5 (CLT-Q72 (a)): the OK's own loop ends at either release; the dialog under the box has
+    // it as well.
+    let message = MessageBox {
+        dialog: toml::from_str(BOX).unwrap(),
+        shown: h3_ui::ui::Shown::default(),
+    };
+    let notice = Notice {
+        told: h3_map_view::finds::Told {
+            text: String::new(),
+            pictures: Vec::new(),
+        },
+        ms: Some(15_000),
+        adds: [0; 7],
+    };
+    let event = |event| Input::Event(event, None);
+    let mut under = Shut::default();
+    let mut over = Over::new(&mut under);
+    over.open(&Fact::TownLost { ended: false }, &notice, message, 0);
+    let (down, at) = (true, (130, 150));
+    over.input(&event(Event::Click { down, at }), 1);
+    assert!(over.message().is_some());
+    over.input(&event(Event::KeyUp(Key::RightButton)), 2);
+    assert!(over.message().is_none());
+    assert_eq!(under.probe.inputs, [event(Event::KeyUp(Key::RightButton))]);
+}

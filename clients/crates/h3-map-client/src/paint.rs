@@ -1783,24 +1783,12 @@ fn computers_told(
         .collect()
 }
 
-/// A map's timed event's boxes (E24 M5 T5, MCL-Q71): its text and its `resources`' pictures
-/// (`finds::rewards`), else its text alone in a box of its own (E24 M5 T8, F4, R4-8:
-/// `map_timed_events` 0x4CD910 shows the message; *provisional*: an event with neither text nor
-/// resources none, not read).
-fn event_told(text: &str, resources: [i32; 7], texts: &Catalogue) -> Vec<Told> {
-    let rewards = h3_map::model::Rewards {
-        resources,
-        ..Default::default()
-    };
-    let (boxes, _) = finds::rewards(&rewards, texts, "", text);
-    let mut told: Vec<Told> = boxes.into_iter().map(|reward| reward.told).collect();
-    if told.is_empty() && !text.is_empty() {
-        told.push(Told {
-            text: text.into(),
-            pictures: Vec::new(),
-        });
-    }
-    told
+/// A map's timed event's box (E24 M5 T5, MCL-Q71): its text, empty where it has none, over a
+/// picture for each resource it `change`d (`apply_timed_event` 0x4CD710, as a town's event's:
+/// [`town_events::message`]; R-l12-3). None with neither (the original's empty box is a slip).
+fn event_told(text: &str, change: [i32; 7]) -> Option<Told> {
+    let shows = !text.is_empty() || change != [0; 7];
+    shows.then(|| town_events::message(text, change))
 }
 
 /// The map's hero of each of `kingdom`'s heroes, slot by slot, of `colour`'s (E24 M5 T5: a hot
@@ -2900,7 +2888,7 @@ impl<'a> Painter<'a> {
     }
 
     /// The battles a record's viewer defends in the others' turns (E24 L12, `MCL-STUB-16` lifted;
-    /// design-last §9.123), each on its attacker's walk of the record's turns `turns` with its whole
+    /// design-last §9.124), each on its attacker's walk of the record's turns `turns` with its whole
     /// end: as play shows one human's (§9.23), no cover and no box, whoever attacks; what is attacked
     /// selected first where no step of the attacker's was in sight. One the record ends in is left out.
     ///
@@ -3222,7 +3210,7 @@ impl<'a> Painter<'a> {
 
     /// The map's timed events `colour`'s human gets at its start on `date` (E24 M5 T5, MCL-Q71:
     /// `map_timed_events` 0x4CD910, *provisional*: those for its colour and humans whose first
-    /// day or one of its repeats is the date), each its boxes ([`event_told`]) framed in the
+    /// day or one of its repeats is the date), each its box ([`event_told`]) framed in the
     /// colour's colours, with the change it makes to what the player holds then, `held` before the
     /// first (`apply_timed_event` 0x4CD710: each amount added, held at 0; MCL-Q86, E24 L12).
     fn timed_events(
@@ -3245,12 +3233,11 @@ impl<'a> Painter<'a> {
                 continue;
             }
             let text = decode_windows_1252(event.message.as_bytes());
-            let texts = &self.assets.tables.texts;
             let change = town_events::change_made(held, event.resources);
             for (have, made) in held.iter_mut().zip(change) {
                 *have = have.saturating_add(made);
             }
-            for told in event_told(&text, change, texts) {
+            if let Some(told) = event_told(&text, change) {
                 let pictures = self.pictures(&told)?;
                 let assets = self.assets;
                 let message = Arc::new(message::pictures(
@@ -3526,7 +3513,7 @@ impl<'a> Painter<'a> {
         for one in fired {
             match one {
                 Fired::Timed { text, change } => boxes.extend(
-                    (event_told(text, *change, texts).into_iter())
+                    (event_told(text, *change).into_iter())
                         .map(|told| town_events::EventBox::own(told, *change)),
                 ),
                 Fired::Town(town) => boxes.extend(town_events::of_fired(town, texts)),
@@ -6396,23 +6383,25 @@ mod tests {
     }
 
     #[test]
-    fn a_timed_event_with_a_text_alone_shows_it() {
-        // E24 M5 T8 (F4, R4-8): an event's resources in its box with its text; a text without
-        // resources in a box of its own, no picture; neither, no box.
-        let texts = Catalogue::default();
-        let gold = event_told("An event.", [0, 0, 0, 0, 0, 0, 500], &texts);
-        assert_eq!(gold.len(), 1);
-        assert_eq!(gold[0].text, "An event.");
-        assert!(!gold[0].pictures.is_empty());
-        let alone = event_told("A word.", [0; 7], &texts);
+    fn a_timed_event_shows_its_text_over_what_it_changed() {
+        // E24 M5 T8 (F4, R4-8), R-l12-3: an event's resources in its one box with its text, a loss
+        // and a gain alike; without one the text is empty, never a Pandora's Box'; a text without
+        // resources alone; neither, no box.
+        let told = |text: &str, pictures: &[(u32, i32)]| {
+            Some(Told {
+                text: text.into(),
+                pictures: pictures.to_vec(),
+            })
+        };
+        let gold = [0, 0, 0, 0, 0, 0, 500];
         assert_eq!(
-            alone,
-            [Told {
-                text: "A word.".into(),
-                pictures: Vec::new(),
-            }]
+            event_told("An event.", gold),
+            told("An event.", &[(6, 500)])
         );
-        assert!(event_told("", [0; 7], &texts).is_empty());
+        let both = [-3, 0, 0, 0, 0, 0, 500];
+        assert_eq!(event_told("", both), told("", &[(0, -100_003), (6, 500)]));
+        assert_eq!(event_told("A word.", [0; 7]), told("A word.", &[]));
+        assert_eq!(event_told("", [0; 7]), None);
     }
 
     #[test]

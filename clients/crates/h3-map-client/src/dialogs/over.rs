@@ -225,12 +225,14 @@ impl Dialog for Over<'_> {
                 Outcome::Nothing
             }
             Input::Event(Event::KeyUp(key), _) => {
-                if key == Key::RightButton && open.describes() {
+                // A held text's release is its own; else the dialog under the box has it too.
+                if its_own(key) && !(key == Key::RightButton && open.describes()) {
+                    self.under.input(input, now);
+                }
+                if key == Key::RightButton {
+                    // The OK the left button holds clicks at either's (CLT-Q72 (a)).
                     open.right_release()
                 } else {
-                    if its_own(key) {
-                        self.under.input(input, now);
-                    }
                     open.key_up(key.name())
                 }
             }

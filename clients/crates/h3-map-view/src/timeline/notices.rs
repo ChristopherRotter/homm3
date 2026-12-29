@@ -159,11 +159,13 @@ impl Loop {
         true
     }
 
-    /// Whether the host's box open closes by its own time at `t`.
+    /// Whether the host's box open closes by its own time at `t`; not under a text the right button
+    /// holds over it, whose loop no time ends (`popup_run_held` 0x602A40): after its release.
     pub(super) fn host_box_out(&self, t: u32) -> bool {
-        self.boxed.as_ref().is_some_and(|b| {
-            matches!(b.told, Told::Host(_)) && b.deadline.is_some_and(|due| t >= due)
-        })
+        self.describing.is_none()
+            && self.boxed.as_ref().is_some_and(|b| {
+                matches!(b.told, Told::Host(_)) && b.deadline.is_some_and(|due| t >= due)
+            })
     }
 
     /// The warning the host gave the turn's change asked at `t`, opened: whether there was one.
