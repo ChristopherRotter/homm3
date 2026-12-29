@@ -999,11 +999,16 @@ empty one is a slip, the user's word).
 
 ### 9.122 Town Portal to an ally's town
 
-*Being recorded.*
+**Recorded, nothing to mend.** Below Advanced, with no town of the caster's own and an enemy's nearer, it lands on the ally's
+(`cast-portal-ally`): as on one's own (§6.25 of E24-design-m6), the view dissolved into the new corner, the points 1760 to 1460 and the cost at the
+dissolve's end, no box, no town screen. From Advanced the list (§6.28) names the team's towns in the game's order, the ally's
+among the caster's own and none of an enemy's (`cast-portal-list-ally`). The engine's TWN-TPT-001 and -002, read at E09 T73, say the same.
 
 ### 9.123 Dimension Door from a boat
 
-*Being recorded.*
+**Recorded, nothing to mend.** The dialog's cursor over water and over the hero's own tile is the door's, over land too; a click
+on water takes the hero there in the boat (`cast-door-afloat`), one on land is refused with GENRLTXT 71 and charged at the
+box's close, 300 points, the cost and the day's door (`cast-door-afloat-land`), as one from land onto water is (§6.27 of E24-design-m6).
 
 ### 9.124 What a record tells its player
 

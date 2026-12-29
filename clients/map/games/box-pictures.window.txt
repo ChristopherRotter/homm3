@@ -1,0 +1,107 @@
+# E24 L12 (design-last §9.120): the pictures of the boxes over every window held by the right button in
+# play, on `game-box-pictures.toml`: write its map with `h3-map-view situation
+# map/situations/game-box-pictures.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/box-pictures.window.txt --map <m>.gz --drawn-cursor --seed 7`. The Knight's skill's
+# box over her screen, over the meeting with the Ranger beside her and over the Kingdom Overview, a
+# combat spell's over her book, the Academy of Battle Scholars' over the town screen she walks into:
+# each picture's text awaited while the button is held, the box under it as before once let go. Points
+# at scale 1: the hero list's first slot (641, 228), the selected hero (304, 280), its neighbours a
+# tile (32) off.
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# her screen: the first skill's box
+click 641 228
+wait 1.5
+click 104 305
+wait 1
+shot hero-box
+rdown 399 346
+wait 1
+shot hero-held
+rup
+wait 0.5
+shot hero-let-go
+key Return
+wait 0.5
+key Return
+wait 1
+# the Ranger beside her: the meeting, the visitor's first skill
+click 336 280
+wait 1
+click 336 280
+wait 2
+shot meeting
+click 45 103
+wait 1
+shot meeting-box
+rdown 399 346
+wait 1
+shot meeting-held
+rup
+wait 0.5
+key Return
+wait 0.5
+key Return
+wait 1.5
+# her book's combat pages: Magic Arrow
+key c
+wait 1.5
+click 327 429
+wait 1
+click 246 123
+wait 1
+shot book-box
+rdown 399 395
+wait 1
+shot book-held
+rup
+wait 0.5
+key Return
+wait 0.5
+key Escape
+wait 1
+# the Kingdom Overview: her first skill
+key k
+wait 1.5
+shot overview
+click 450 47
+wait 1
+shot overview-box
+rdown 399 346
+wait 1
+shot overview-held
+rup
+wait 0.5
+key Return
+wait 0.5
+key Return
+wait 1.5
+# north onto the town's entrance: the Vortex' box, then the Academy's
+click 304 248
+wait 1
+click 304 248
+wait 3
+shot town-vortex
+key Return
+wait 1
+shot town-box
+rdown 399 315
+wait 1
+shot town-held
+rup
+wait 0.5
+shot town-let-go
+key Return
+wait 1
+shot town-level
+click 351 413
+wait 0.5
+key Return
+wait 1.5
+key Escape
+wait 1.5
+shot map
+quit
