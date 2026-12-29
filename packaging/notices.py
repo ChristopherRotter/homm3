@@ -565,8 +565,7 @@ class Notices:
                     order.append(text)
                 if title not in texts[text][1]:
                     texts[text][1].append(title)
-        package = self.facts["package"]
-        out = [f"NOTICES of {package} for {self.target}", ""]
+        out = [f"NOTICES of {self.facts['name']} for {self.target}", ""]
         out += [*statement(self.data), "", *paragraphs(self.data["words"]["program"])]
         for entry in self.data.get("ported", []):
             if self.program in entry["programs"]:

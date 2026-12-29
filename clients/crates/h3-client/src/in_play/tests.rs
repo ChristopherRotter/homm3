@@ -624,6 +624,7 @@ fn save_s_screen_writes_the_game_and_tells_it_over_the_map() {
             screen: &prototype,
             folder: Folder {
                 games: &games,
+                servers: &games,
                 install: &install,
                 rules: &rules,
                 broken: &broken,
@@ -711,6 +712,7 @@ fn a_server_s_game_is_saved_by_its_server_and_kept_in_a_file() {
         screen: &prototype,
         folder: Folder {
             games: &games,
+            servers: &games,
             install: &install,
             rules: &rules,
             broken: &broken,
@@ -835,6 +837,7 @@ fn a_save_that_cannot_be_written_closes_the_screen_with_no_box() {
             screen: &prototype,
             folder: Folder {
                 games: &games,
+                servers: &games,
                 install: &install,
                 rules: &rules,
                 broken: &broken,
@@ -872,6 +875,7 @@ fn a_save_that_cannot_be_written_closes_the_screen_with_no_box() {
         screen: &prototype,
         folder: Folder {
             games: &games,
+            servers: &games,
             install: &install,
             rules: &rules,
             broken: &broken,
@@ -939,6 +943,7 @@ fn a_save_named_as_a_listed_one_in_another_case_writes_over_its_file() {
         screen: &prototype,
         folder: Folder {
             games: &games,
+            servers: &games,
             install: &install,
             rules: &rules,
             broken: &broken,
@@ -1033,6 +1038,7 @@ fn a_save_that_finds_no_room_stays_under_its_box_with_the_kept_save() {
         screen: &prototype,
         folder: Folder {
             games: &games,
+            servers: &games,
             install: &install,
             rules: &rules,
             broken: &broken,

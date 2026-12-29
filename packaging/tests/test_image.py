@@ -18,7 +18,7 @@ import image_config  # noqa: E402
 SERVER = """\
 # The archive's words.
 #
-#   ./h3-server server.toml
+#   ./hommage-server server.toml
 
 [server]
 # Loopback.
@@ -71,7 +71,7 @@ class Image(unittest.TestCase):
         version = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
         version = version["workspace"]["package"]["version"]
         images = re.findall(r"(?m)^ +image: (\S+)$", text)
-        self.assertEqual(images[0], f"ghcr.io/christopherrotter/homm3-server:{version}")
+        self.assertEqual(images[0], f"ghcr.io/christopherrotter/hommage-server:{version}")
         self.assertRegex(images[1], r"^caddy:[0-9.]+-alpine@sha256:[0-9a-f]{64}$")
         # Only the proxy is reached from outside.
         ports = re.findall(r'(?m)^ +- "(\d+:\d+)"', text)

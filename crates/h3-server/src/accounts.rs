@@ -314,7 +314,7 @@ fn keyed(players: &Players, login: &str, by: Option<[u8; KEY_BYTES]>) -> Result<
 /// Records `event` in the player log; a log that cannot be written refuses it.
 fn record(players: &mut Players, event: Event) -> Result<Account, Refusal> {
     players.record(event).map_err(|e| {
-        eprintln!("h3-server: the player log: {e}; the change is refused");
+        say!("the player log: {e}; the change is refused");
         Refusal::BadLogin
     })
 }

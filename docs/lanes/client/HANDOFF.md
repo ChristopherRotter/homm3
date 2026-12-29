@@ -16,10 +16,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the map client's play; since E24 M8 network play over `h3-server` through Multiplayer's TCP/IP (the map-client
   lane's), a new game's and a saved one's.
 - **E22 M4, the player's package, is built**, in the release too (`E22-log.md`; `clients/README.md`, "The player's
-  program, its folders and its package"): the user's Windows machine (T6) is open. **The first public release waits
-  for** the user's hand test of `h3-client` on a server (SRV-Q47) and for the project's name (Q2), which the links'
-  scheme and the player's folder then take (CLT-Q190). A pull request that changes `packaging/` or a workflow waits
-  for the user's approval (SRV-Q44).
+  program, its folders and its package"); since 2026-12-28 its first start asks (update or new install, the folder of
+  Heroes III, a copy of the game's files) and settings and saves lie in the install's folder: the user's Windows
+  machine (T6) is open. The project is called **HoMMage** (Q2), an unofficial rules engine for Heroes III:
+  `hommage://` links, the folder `hommage`, the package's program `hommage` (cargo's stays `h3-client`; E22,
+  decision 16). **The first public release waits for** the user's hand test of the client on a server (SRV-Q47). A pull
+  request that changes `packaging/` or a workflow waits for the user's approval (SRV-Q44).
 - **Pull requests of the lane:** the inbox sweep's is merged (#1834, 2026-12-28); the answers to CLT-Q198 (built)
   and CLT-Q199 (a note), after it, are on `client/inbox-2026-12-28-shell` (`cross-lane`), for a pull request of its own. `shared/clients-windows-net`
   (CI's Windows job) waits for the user's approval.
@@ -67,7 +69,7 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
   closed entries are in the archive, each with how it closed; four tasks cut (CLT-S1 to S4).
 - **2026-12-21/22, E22 M4 T1 to T5, T7 (`cross-lane`, with the server lane's E22; `E22-log.md`).** The
   player's folder (E28 M1 T1), the program's own files without a build path, the installation found
-  or asked once, `h3://` registered, the packages for Windows and Linux with their notices, in the
+  or asked once, the links registered, the packages for Windows and Linux with their notices, in the
   release's workflow. No original data: nothing of it was seen with the game; GitHub's Windows started
   it without a window. Two fresh reviews' findings fixed: no write into an installation, whatever names the
   place (`writes`, and `clients/clippy.toml`, which bans one around it).

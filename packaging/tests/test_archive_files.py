@@ -113,7 +113,7 @@ class Files(unittest.TestCase):
                 held = {
                     p.relative_to(folder).as_posix() for p in Path(folder).rglob("*") if p.is_file()
                 }
-            self.assertEqual("h3-server.service" in held, unit)
+            self.assertEqual("hommage-server.service" in held, unit)
             self.assertFalse([name for name in held if name.endswith(".h3m")])
             if arguments == ["client"]:
                 self.assertEqual(held, archive_files.expected("client")[1])

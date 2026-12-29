@@ -31,9 +31,6 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 - **T6 — The user's Windows machine**: the epic's five steps (the package's zip from
   `packaging/client/archive-client.sh x86_64-pc-windows-gnu`, or from a dry run's artifact `release`), then the
   checkpoint. Needs the user, their installation. Status: `ready`.
-- **The renaming**, once the user has chosen the project's name (Q2, whose entry lists what it takes): your part is the
-  links' scheme, letters only (`link::SCHEME`), and the player's folder (`folder.rs`; CLT-Q190), with the server lane's
-  (its queue). Before the first release, never after. Status: `waiting` (the user).
 
 **E32 M1 — The modern shadow in battle** (`docs/epics/E32-graphics-options.md`, "M1"; no sounds):
 

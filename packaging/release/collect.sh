@@ -8,7 +8,7 @@
 #                    all), the source archive, the compose example. (The image's own file is not a
 #                    part of the release's page.)
 #   --plan DIR       plan.sh's output
-#   --image NAME     where the image goes, ghcr.io/<owner>/homm3-server
+#   --image NAME     where the image goes, ghcr.io/<owner>/hommage-server
 #   --digest DIGEST  the image's, as packaging/image/build-image.sh printed it
 #
 # It writes into DIR (default target/release-files) `files/`, exactly what the release's page offers,
@@ -54,13 +54,13 @@ out=${out:-$root/target/release-files}
 mkdir -p "$out/files"
 repository=ChristopherRotter/homm3
 
-client_windows=homm3-client-$version-x86_64-pc-windows-gnu.zip
-client_linux=homm3-client-$version-x86_64-unknown-linux-gnu.tar.gz
-linux_x86=homm3-server-$version-x86_64-unknown-linux-musl.tar.gz
-linux_arm=homm3-server-$version-aarch64-unknown-linux-musl.tar.gz
-windows=homm3-server-$version-x86_64-pc-windows-gnu.zip
-compose=homm3-server-$version-compose.tar.gz
-source=homm3-$version-source.tar.gz
+client_windows=hommage-client-$version-x86_64-pc-windows-gnu.zip
+client_linux=hommage-client-$version-x86_64-unknown-linux-gnu.tar.gz
+linux_x86=hommage-server-$version-x86_64-unknown-linux-musl.tar.gz
+linux_arm=hommage-server-$version-aarch64-unknown-linux-musl.tar.gz
+windows=hommage-server-$version-x86_64-pc-windows-gnu.zip
+compose=hommage-server-$version-compose.tar.gz
+source=hommage-$version-source.tar.gz
 
 expected=$'\n'
 take() {

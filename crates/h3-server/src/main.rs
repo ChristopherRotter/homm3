@@ -1,5 +1,6 @@
 //! `h3-server <config.toml>`: hosts the configured battles for untrusted clients over WebSocket
-//! (E16, ADR-0018); the configuration's format is in `h3_server::config`.
+//! (E16, ADR-0018); the configuration's format is in `h3_server::config`. A release calls the program
+//! `hommage-server` (E22), and what it prints of itself goes by its file's name.
 //!
 //! A start that fails until somebody changes the configuration, or what it names, exits with
 //! `h3_server::REFUSED` (78), any other failure with 1 (E22 M1 T6): a service manager starts the
@@ -56,19 +57,27 @@ use std::time::Duration;
 
 use h3_server::{Asked, Config, REFUSED, start};
 
-/// What the program takes, the operator's commands first.
+/// What the program takes, the operator's commands first; `{program}` stands for its name
+/// ([`h3_server::program`]).
 const USAGE: &str = "\
-usage: h3-server <config.toml>                       runs the server
-       h3-server check <config.toml>                 would it start, and which open games go on?
-       h3-server card <config.toml>                  does the running server answer, and as what?
-       h3-server card --signed <config.toml>         its public description as programs read it
-       h3-server backup <config.toml> <directory>    copies its data, while it runs or not
-       h3-server restore <config.toml> <directory>   fills an empty data directory from a copy
-       h3-server rebind <config.toml> <login> <key>  gives an account a new key, while stopped
-       h3-server list-key <file>                     a list of servers: its key
-       h3-server sign-list --key <file> <list.toml>  a list of servers: signed
-       h3-server --version
-       h3-server --help";
+usage: {program} <config.toml>                       runs the server
+       {program} check <config.toml>                 would it start, and which open games go on?
+       {program} card <config.toml>                  does the running server answer, and as what?
+       {program} card --signed <config.toml>         its public description as programs read it
+       {program} backup <config.toml> <directory>    copies its data, while it runs or not
+       {program} restore <config.toml> <directory>   fills an empty data directory from a copy
+       {program} rebind <config.toml> <login> <key>  gives an account a new key, while stopped
+       {program} list-key <file>                     a list of servers: its key
+       {program} sign-list --key <file> <list.toml>  a list of servers: signed
+       {program} --version
+       {program} --help";
+
+/// A line on standard error, after the program's name: `say!("runtime: {e}")`.
+macro_rules! say {
+    ($($words:tt)*) => {
+        eprintln!("{}: {}", h3_server::program(), format_args!($($words)*))
+    };
+}
 
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
@@ -111,8 +120,10 @@ fn main() -> ExitCode {
 /// The usage, with the developers' command, which build this is and what it is passed on under.
 fn usage() -> String {
     let record = h3_server::record::RECORD_USAGE;
+    let program = h3_server::program();
     format!(
-        "{USAGE}\n       {record}\n{}\n\n{}",
+        "{}\n       {program} {record}\n{}\n\n{}",
+        USAGE.replace("{program}", program),
         h3_server::version(),
         h3_server::LEGAL_NOTICE
     )
@@ -121,7 +132,7 @@ fn usage() -> String {
 /// The configuration at `path`, or why not (on standard error).
 fn load(path: &OsString) -> Option<Config> {
     Config::load(&PathBuf::from(path))
-        .map_err(|e| eprintln!("h3-server: {e}"))
+        .map_err(|e| say!("{e}"))
         .ok()
 }
 
@@ -133,13 +144,13 @@ fn rebind(path: &OsString, login: &OsString, key: &OsString) -> ExitCode {
     let (login, key) = (login.to_string_lossy(), key.to_string_lossy());
     match h3_server::rebind(&config, &login, &key) {
         Ok(display) => {
-            eprintln!(
-                "h3-server: `{login}` ({display}) is bound to the new key: from the next start only it logs in"
+            say!(
+                "`{login}` ({display}) is bound to the new key: from the next start only it logs in"
             );
             ExitCode::SUCCESS
         }
         Err(e) => {
-            eprintln!("h3-server: rebind: {e}");
+            say!("rebind: {e}");
             ExitCode::FAILURE
         }
     }
@@ -150,12 +161,12 @@ fn told(command: &str, done: Result<Vec<String>, h3_server::Error>) -> ExitCode 
     match done {
         Ok(lines) => {
             for line in lines {
-                eprintln!("h3-server: {line}");
+                say!("{line}");
             }
             ExitCode::SUCCESS
         }
         Err(e) => {
-            eprintln!("h3-server: {command}: {e}");
+            say!("{command}: {e}");
             ExitCode::FAILURE
         }
     }
@@ -169,7 +180,7 @@ fn print_or_fail(command: &str, text: Result<String, h3_server::Error>) -> ExitC
             ExitCode::SUCCESS
         }
         Err(e) => {
-            eprintln!("h3-server: {command}: {e}");
+            say!("{command}: {e}");
             ExitCode::FAILURE
         }
     }
@@ -187,7 +198,7 @@ fn record(args: &[OsString]) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(e) => {
-            eprintln!("h3-server: record: {e}");
+            say!("record: {e}");
             ExitCode::FAILURE
         }
     }
@@ -216,7 +227,7 @@ fn card(path: &OsString, signed: bool) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(e) => {
-            eprintln!("h3-server: card: {e}");
+            say!("card: {e}");
             ExitCode::FAILURE
         }
     }
@@ -244,7 +255,7 @@ fn serve(path: &OsString) -> ExitCode {
     {
         Ok(runtime) => runtime,
         Err(e) => {
-            eprintln!("h3-server: runtime: {e}");
+            say!("runtime: {e}");
             return ExitCode::FAILURE;
         }
     };
@@ -254,21 +265,21 @@ fn serve(path: &OsString) -> ExitCode {
         let mut signals = match Signals::new() {
             Ok(signals) => signals,
             Err(e) => {
-                eprintln!("h3-server: signals: {e}");
+                say!("signals: {e}");
                 return ExitCode::FAILURE;
             }
         };
         let started = tokio::select! {
             started = start(&config) => started,
             _ = signals.next() => {
-                eprintln!("h3-server: stopped while it started; the journals stay");
+                say!("stopped while it started; the journals stay");
                 return ExitCode::SUCCESS;
             }
         };
         match started {
             Ok(running) => {
-                eprintln!(
-                    "h3-server: {} listening on ws://{}",
+                say!(
+                    "{} listening on ws://{}",
                     h3_server::version(),
                     running.address
                 );
@@ -276,7 +287,7 @@ fn serve(path: &OsString) -> ExitCode {
                 ExitCode::SUCCESS
             }
             Err(e) => {
-                eprintln!("h3-server: {e}");
+                say!("{e}");
                 if e.lasting {
                     ExitCode::from(REFUSED)
                 } else {

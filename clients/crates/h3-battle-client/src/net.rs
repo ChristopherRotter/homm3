@@ -259,7 +259,8 @@ fn tls(roots: RootCertStore) -> Result<Arc<ClientConfig>, rustls::Error> {
 pub fn os_roots() -> RootCertStore {
     let found = rustls_native_certs::load_native_certs();
     for error in &found.errors {
-        eprintln!("h3-view: the operating system's root certificates: {error}");
+        let program = crate::version::program();
+        eprintln!("{program}: the operating system's root certificates: {error}");
     }
     let mut roots = RootCertStore::empty();
     roots.add_parsable_certificates(found.certs);

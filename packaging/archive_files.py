@@ -57,7 +57,7 @@ LEFT_OUT = {
     },
 }
 # Windows has no systemd.
-UNIT = "h3-server.service"
+UNIT = "hommage-server.service"
 
 # Where a file that belongs into the archive is entered.
 LISTED = {
