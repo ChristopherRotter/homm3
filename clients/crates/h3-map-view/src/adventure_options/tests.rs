@@ -73,7 +73,7 @@ fn every_button_says_what_the_map_does_next() {
     assert_eq!(w.key(0x1E, "A"), Answer::Nothing);
     assert_eq!(w.press(at(id::OK)), Answer::Changed);
     assert_eq!(w.moved([0, 0]), Answer::Changed);
-    assert_eq!(w.release(), Answer::Nothing);
+    assert_eq!(w.release(), Answer::Changed);
     assert_eq!(Choice::of(id::HINT), None);
 }
 

@@ -1,6 +1,6 @@
 # The adventure options, the dig and the puzzle map in play (E24 L8; docs/epics/E24-design-last.md
 # §9.80 to §9.84; clients/map/games/options.window.txt): Red's first hero beside one of two
-# Obelisks, his second two tiles below the Grail; Blue's hero in the first one's sight; a town each,
+# Obelisks, his second two tiles below the Grail, his third where nothing lies; Blue's hero in the first one's sight; a town each,
 # so that nobody is told he has none.
 size = 36
 terrain = "grass"
@@ -8,6 +8,7 @@ patches = [{ terrain = "snow", from = [0, 26], to = [35, 35] }]
 heroes = [
     { at = [8, 14], class = 0 },
     { at = [8, 22], class = 0 },
+    { at = [4, 20], class = 0 },
     { at = [12, 12], owner = 1, class = 4 },
 ]
 towns = [

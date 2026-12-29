@@ -526,6 +526,40 @@ font_palette = "game.pal"
 colour = 1
 align = 4
 repeat = { count = [1, 5], step = [0, 20] }
+
+[adventure_options.dialog]
+place = [255, 106]
+
+[[adventure_options.dialog.items]]
+kind = "picture"
+id = 200
+picture = "AdvOpts.pcx"
+at = [0, 0]
+size = [289, 387]
+
+[dig]
+sound = "DIGSOUND.wav"
+found = "UltimateArtifact.wav"
+
+[puzzle]
+area = [8, 8, 600, 552]
+tint = [0x3F200000, 0]
+step_ms = 220
+bar = [3, 575, 797, 597]
+sound = "Obelisk.wav"
+
+[puzzle.pieces]
+"base:castle" = "puzcas"
+
+[puzzle.dialog]
+place = [0, 0]
+
+[[puzzle.dialog.items]]
+kind = "picture"
+id = 200
+picture = "puzzle.pcx"
+at = [0, 0]
+size = [800, 600]
 "#;
 
 #[test]

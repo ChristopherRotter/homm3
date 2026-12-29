@@ -5,13 +5,14 @@
 # by A, a hint and a disabled button's help, the puzzle map by its button (nothing uncovered), OK;
 # Red's first hero steps onto the Obelisk beside him: ADVEVENT 96's box, then the puzzle map with
 # its dissolve; the plain view of the world, the puzzle map from its button and back; D: GENRLTXT 57,
-# the hero has moved; the scenario information's notice; his second hero steps twice onto the
-# Grail's tile. Blue's day: his hero steps twice in Red's sight. Day 2: Replay Opponent Turn by its
+# the hero has moved; the scenario information's notice; his third hero digs by D: nothing there; his
+# second steps twice onto the Grail's tile. Blue's day: his hero steps twice in Red's sight. Day 2: Replay Opponent Turn by its
 # button; the second hero digs by the options' button: the Grail's two boxes (its place told by
-# nothing else); the first by D: nothing there; the puzzle map by P once more, no mark on it. Points
+# nothing else); the first by D: GENRLTXT 98, he stands on the Obelisk; the puzzle map by P once more,
+# no mark on it. Points
 # at scale 1: the options' buttons (304, 155) and every 58 below, OK (490, 435); the puzzle's OK
-# (703, 554); the view of the world's puzzle (645, 554), OK (759, 554); the hero list's second slot
-# (641, 260).
+# (703, 554); the view of the world's puzzle (645, 554), OK (759, 554); the hero list's slots
+# (641, 228), (641, 260), (641, 292).
 
 # the cover's box ("Red's turn.")
 wait 3
@@ -70,6 +71,15 @@ wait 0.7
 shot scenario
 key Return
 wait 0.7
+# The third hero digs: nothing there
+click 641 292
+wait 1
+key d
+wait 1.5
+shot empty
+key Return
+wait 3
+shot empty-done
 # The second hero onto the Grail's tile
 click 641 260
 wait 1
@@ -118,15 +128,14 @@ shot grail-text
 key Return
 wait 3
 shot dug
-# The first by the key: nothing there
+# The first by the key: refused on the Obelisk's tile
 click 641 228
 wait 1
 key d
 wait 1.5
-shot empty
+shot not-diggable
 key Return
-wait 3
-shot empty-done
+wait 1
 key p
 wait 3
 shot puzzle-again
@@ -139,8 +148,9 @@ expect the puzzle map hosted
 expect the puzzle map: 1 of 2 Obelisks
 expect the plain view of the world hosted
 expect the dig refused: Game(NotFullDay)
+expect the hero dug
 expect the adventure options: Some(Replay)
 expect the adventure options: Some(Dig)
 expect the hero dug
-expect the hero dug
+expect the dig refused: Game(NotDiggable)
 expect the puzzle map: 1 of 2 Obelisks

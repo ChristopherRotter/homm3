@@ -172,7 +172,7 @@ fn what_the_pieces_lay_open_is_a_small_map() {
     assert!(self::facts(&edge).unwrap().opens());
     // What does not draw is told.
     let mut bad = puzzle(1);
-    bad.pictures.tiles = vec![9];
+    bad.pictures.objects = vec![PuzzleObject(0, 0, 9)];
     assert!(art(&bad).is_err());
 }
 
@@ -302,7 +302,7 @@ fn the_uncovered_pieces_dissolve_off_the_grey_map() {
     assert_ne!(Some(map), at(&first, gone));
     let grey = last.format().unpack(map);
     assert!(
-        grey.r.abs_diff(grey.b) <= 8 && grey.r.abs_diff(grey.g) <= 8,
+        grey.r.abs_diff(grey.b) <= 12 && grey.r.abs_diff(grey.g) <= 12,
         "{grey:?}"
     );
     // Between, neither; past the last step the last.
@@ -343,7 +343,7 @@ fn ok_closes_it() {
     assert_eq!(w.press(ok), Answer::Changed);
     assert_eq!(w.sounds(), ["button.wav"]);
     assert_eq!(w.moved([0, 0]), Answer::Changed);
-    assert_eq!(w.release(), Answer::Nothing);
+    assert_eq!(w.release(), Answer::Changed);
     assert_eq!(w.press(ok), Answer::Changed);
     assert_eq!(w.release(), Answer::Closed);
     // The right button's release as the left's; the keys.

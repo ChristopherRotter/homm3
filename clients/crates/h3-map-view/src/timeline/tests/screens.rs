@@ -276,7 +276,9 @@ fn a_dig_refused_tells_why_and_changes_nothing() {
 
 #[test]
 fn a_dig_taken_shows_the_hole_its_boxes_and_waits_for_its_sound() {
-    let start = hosted();
+    let mut start = hosted();
+    // Play's: whether the hero can still move is the engine's word.
+    start.moves = Some(Vec::new());
     let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
     l.lifted = true;
     l.run(1, &[]).unwrap();
