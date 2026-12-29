@@ -402,6 +402,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             query: game::GameQuery::ThievesGuild,
         },
         // E09 T81b1 (v125).
+        // E24 M8's third look (v171): a hero's ways.
+        ClientMessage::GameQuery {
+            seq: 41,
+            query: game::GameQuery::Ways { hero: 3 },
+        },
         ClientMessage::GameQuery {
             seq: 41,
             query: game::GameQuery::Puzzle,
@@ -1569,6 +1574,29 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         objects: vec![game::PuzzleObject(2, 0, 0)],
                     },
                 }),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 4,
+            seq: 41,
+            answer: game::GameAnswer::Ways {
+                hero: 3,
+                ways: Some(game::Ways {
+                    origin: game::Pos {
+                        x: 5,
+                        y: 5,
+                        level: 1,
+                    },
+                    steps: "KjA4AAcoB".to_string(),
+                }),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 4,
+            seq: 42,
+            answer: game::GameAnswer::Ways {
+                hero: 3,
+                ways: None,
             },
         },
         ServerMessage::GameAnswer {

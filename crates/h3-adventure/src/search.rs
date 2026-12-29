@@ -4,7 +4,8 @@
 //! (`pathfinder_pass_through` 0x56AB40), ported whole in its five modes beside the human reach
 //! ([`crate::Reach`]), a loop of its own (a module of its own: the reach loops' codegen, the
 //! adventure lane's traps). Since F4 (MCL-Q88, ADV-MOV-012) also its mode 0, the human's mouse:
-//! a hero's route to a tile past today's reach ([`AdventureState::route`], [`Route`]).
+//! a hero's route to a tile past today's reach ([`AdventureState::route`], [`Route`]), and since E24
+//! M8's third look the routes to every tile by one run ([`AdventureState::ways`], [`Ways`]).
 //!
 //! The search keeps two nodes per tile, as the original does (flags bit 10, [`marks::PLACE`]): a
 //! place, where the hero may stop, and a pass node, over which it only goes on. Its order is not
@@ -58,8 +59,10 @@ mod jumps;
 mod route;
 mod teleport;
 mod through;
+mod ways;
 
 pub use route::{Route, RouteStep};
+pub use ways::{Way, Ways};
 
 /// The search's mode, the original's sixth argument of `pathfinder_run` 0x56B440, ordered by its
 /// number: the original tests "mode 3", "from mode 4" and "below 3" alike.
@@ -526,6 +529,18 @@ impl Frame {
         SearchNode::load(self.bounds.pos(cell), &self.cells[cell])
     }
 }
+
+/// What sees a run go: nothing for a search that is only read at its end.
+trait Watch {
+    /// The node of `cell` is popped, to be gone on from.
+    #[inline(always)]
+    fn popped(&mut self, _frame: &Frame, _cell: usize) {}
+    /// The run went on from the node of `cell`: its neighbours are relaxed.
+    #[inline(always)]
+    fn expanded(&mut self, _frame: &Frame, _cell: usize) {}
+}
+
+impl Watch for () {}
 
 /// The original's class of an entrance (map item `+0x1E`) as the search reads it (E31 T2i0's
 /// mapping, the agent's: another hero first, then an empty boat, then the object visited from
@@ -1111,10 +1126,16 @@ impl<A: SearchAsks> Search<'_, A> {
     fn run(&self, frame: &mut Frame) {
         self.begin(frame);
         match self.start.mode {
-            SearchMode::Threat => self.pops::<true, false>(frame),
-            SearchMode::Mouse => self.pops::<false, true>(frame),
-            _ => self.pops::<false, false>(frame),
+            SearchMode::Threat => self.pops::<true, false, _>(frame, &mut ()),
+            _ => self.pops::<false, false, _>(frame, &mut ()),
         }
+    }
+
+    /// [`Self::run`] of mode [`SearchMode::Mouse`], `watch` seeing it.
+    // rule: ADV-MOV-012
+    fn run_mouse(&self, frame: &mut Frame, watch: &mut impl Watch) {
+        self.begin(frame);
+        self.pops::<false, true, _>(frame, watch);
     }
 
     /// [`Self::run`]'s loop, compiled apart for mode [`SearchMode::Threat`] (`THREAT`: the
@@ -1122,9 +1143,13 @@ impl<A: SearchAsks> Search<'_, A> {
     /// [`SearchMode::Mouse`] (`MOUSE`, F4's route): after each expansion the run stops once the
     /// destination's place is reached (0x56BC7E..0x56BCDE: its node keeps the cost it was first
     /// found at, MCL-Q19); without `ADV-QUIRK-71` when the destination's place is popped, its cost
-    /// the cheapest.
+    /// the cheapest. `watch` sees each node popped and gone on from.
     // rule: ADV-MOV-012
-    fn pops<const THREAT: bool, const MOUSE: bool>(&self, frame: &mut Frame) {
+    fn pops<const THREAT: bool, const MOUSE: bool, W: Watch>(
+        &self,
+        frame: &mut Frame,
+        watch: &mut W,
+    ) {
         let mode = self.mode::<THREAT>();
         let until = if MOUSE {
             self.until.and_then(|to| frame.bounds.index(to, true))
@@ -1143,6 +1168,7 @@ impl<A: SearchAsks> Search<'_, A> {
             if MOUSE && !self.slips && until == Some(cell) {
                 return;
             }
+            watch.popped(frame, cell);
             let mut node = frame.load(cell);
             node.marks &= !(TOWN_PORTAL | CASTLE_GATE | VISIT_HERE);
             let left = self.points.wrapping_sub(i32::from(node.cost));
@@ -1162,6 +1188,7 @@ impl<A: SearchAsks> Search<'_, A> {
                 None
             };
             self.expand::<THREAT>(frame, &node, left, guarded);
+            watch.expanded(frame, cell);
             if MOUSE
                 && self.slips
                 && until.is_some_and(|until| frame.cells[until].marks & REACHED != 0)
