@@ -3,6 +3,8 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use h3_kernel::order::sort_by_unique_key;
+
 use super::pos;
 use crate::wire::game::{Ways, WaysWriter};
 
@@ -33,7 +35,8 @@ pub(super) fn ways(ways: &h3_adventure::Ways) -> Ways {
     let mut at = 0;
     while let Some(&(node, day)) = order.get(at) {
         let next = &mut after[starts[node]..starts[node + 1]];
-        next.sort_unstable_by_key(|&k| {
+        // (Unique by its last part.)
+        let _ = sort_by_unique_key(next, |&k| {
             let step = &ways.steps[k].step;
             (step.direction, step.day, ends[k], k)
         });
