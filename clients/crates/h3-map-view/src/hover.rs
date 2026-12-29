@@ -130,6 +130,10 @@ pub struct Facts {
     /// §4.12), by object: a mine's, a creature bank's, a Shrine's, a Tree of Knowledge's, a Witch
     /// Hut's, a Seer's Hut's and a Quest Guard's; none for a live part written before.
     pub contents: BTreeMap<usize, Content>,
+    /// The Seer's Huts' and Quest Guards' quests as the selected hero meets them (E24 L9b,
+    /// E24-design-last.md §9.97; a recording's alone: play's visits are the engine's): whether it
+    /// meets the quest, and the entries of its list it lacks, a bit each from the first.
+    pub quest_checks: BTreeMap<usize, (bool, u32)>,
 }
 
 /// What the viewer knows of a map object (E24 M3 T6a2a, design §4.11): the hint's bonus and mark
@@ -191,6 +195,8 @@ struct Written {
     scopes: Vec<(u8, u16)>,
     #[serde(default)]
     standing: Option<i32>,
+    #[serde(default)]
+    quest_checks: Vec<(usize, u8, u32)>,
     #[serde(flatten)]
     contents: contents::Written,
 }
@@ -253,7 +259,8 @@ impl Facts {
     /// per object: known 0 or 1, the mark -1 none, 0 not visited, 1 visited; left out none
     /// known), since E24 M5 T10d `scopes` ([`Scope`]: `[[kind, key], ...]`, one per object: 0
     /// no mark, 1 the object's own, 2 the once-mark `key`'s, 3 the type `key`'s timed mark; left
-    /// out, none), since E24 M5 T9c1 `standing` (left out, none), since T6a2b the contents' lists ([`contents::Written`]; left out, none). None when
+    /// out, none), since E24 M5 T9c1 `standing` (left out, none), since E24 L9b `quest_checks`
+    /// (`[[object, met, missing], ...]`; left out, none), since T6a2b the contents' lists ([`contents::Written`]; left out, none). None when
     /// a part is missing or wrong.
     #[must_use]
     pub fn read(
@@ -276,6 +283,9 @@ impl Facts {
             return None;
         }
         let contents = w.contents.contents(objects)?;
+        let quest_checks = (w.quest_checks.into_iter())
+            .map(|(o, met, missing)| Some((o, (flag(met)?, missing))))
+            .collect::<Option<_>>()?;
         let mut guarded = Explored::all(size, levels, false);
         for (r, row) in w.guarded.iter().enumerate() {
             let (z, y) = (r / size.max(1), r % size.max(1));
@@ -349,6 +359,7 @@ impl Facts {
                 .collect::<Option<_>>()?,
             standing: w.standing,
             contents,
+            quest_checks,
         })
     }
 }

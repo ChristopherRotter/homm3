@@ -139,6 +139,10 @@ pub struct Situation {
     /// marks shows them (the viewer takes them from the live part's `[hover]`, not from here).
     #[serde(default)]
     pub visits: Vec<VisitSpec>,
+    /// The harness writes what the selected hero meets of each quest (E24 L9b: `[hover]`'s
+    /// `quest_checks`), for a recording of a Seer's Hut's or a Quest Guard's visit.
+    #[serde(default)]
+    pub quest_checks: bool,
     /// The harness chooses each of Red's heroes and towns in turn after the path is shown, and
     /// then the staging's selection again (E24 M3 T6b1, design §4.13): what each choice shows,
     /// the live part's `[chosen]` (the viewer takes it from there, not from here).

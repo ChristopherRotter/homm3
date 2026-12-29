@@ -73,6 +73,7 @@ use h3_view::shell::start::faded;
 use crate::{files, render, situation};
 
 mod clips;
+mod errands;
 #[cfg(test)]
 mod running;
 
@@ -968,6 +969,15 @@ fn asked_on(
     let ask = engine::visits::opened(decision, class, word, "")?;
     let ask = engine::visits::owned(ask, owner_of(o));
     (o != engine::visits::NO_OBJECT || matches!(ask, Ask::Notice(_))).then_some((o, ask))
+}
+
+/// Where the monster of the map's identifier `id` stands in the map `raw` (column, row, level), which a
+/// quest to defeat it names (E24 L9b).
+fn quest_monster(raw: &RawMap, id: u32) -> Option<[u16; 3]> {
+    let named = |body: &Body| matches!(body, Body::Monster(m) if m.identifier == Some(id));
+    let monster = raw.objects.iter().find(|object| named(&object.body))?;
+    let at = monster.pos;
+    Some([at.x, at.y, at.z].map(u16::from))
 }
 
 /// Whether play hosts `ask`'s window in place of its notice (`Question::window`; `MCL-STUB-7`
@@ -3762,6 +3772,12 @@ impl<'a> Painter<'a> {
                             });
                             continue;
                         }
+                    }
+                    // A quest object's (E24 L9b, design-last §9.97).
+                    if errands::CLASSES.contains(&tile.class) {
+                        let monster = |id| quest_monster(raw, id);
+                        out.extend(self.errand((pos, o), body, monster, facts)?);
+                        continue;
                     }
                     if asks || !finds::CLASSES.contains(&tile.class) {
                         // A question's find (E24 M4 T2b2 part A1).

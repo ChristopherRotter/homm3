@@ -110,9 +110,9 @@ impl AdventureState {
     /// for a guard.
     fn known_seer(&self, place: usize, index: usize) -> Option<KnownObject> {
         let object = &self.map.objects[index];
-        let seer = self.quest_words(place).seer?;
-        Some(KnownObject {
-            object_type: object.object_type?,
+        let told = object.object_type.zip(self.quest_words(place).seer);
+        told.map(|(object_type, seer)| KnownObject {
+            object_type,
             anchor: object.anchor,
             known: Known::Seer(seer),
         })

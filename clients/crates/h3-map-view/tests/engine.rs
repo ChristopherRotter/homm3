@@ -9897,7 +9897,9 @@ fn bad_pictures_and_owners_in_play_s_frames_are_refused() {
 fn the_in_process_host_gives_its_map_s_texts_with_its_pictures() {
     // E24 M8 T3b (MCL-Q62 (a)): each kind of an object's own text, by its index in the static
     // layer, as the hot seat's session takes them (`art::told::map_texts`).
-    use h3_map::model::{Body, EventBody, Message, Object, Pos as MapPos, Rewards, Template, Text};
+    use h3_map::model::{
+        Body, EventBody, Message, Mission, Object, Pos as MapPos, Quest, Rewards, Template, Text,
+    };
     use h3_protocol::session::game::TextKind;
     let mut raw = h3_map::read(&map_file(&north_map()), &Limits::default()).unwrap();
     let first = u32::try_from(raw.templates.len()).unwrap();
@@ -9907,6 +9909,7 @@ fn the_in_process_host_gives_its_map_s_texts_with_its_pictures() {
         (79, "AVTgold0.def"),
         (91, "AVXsn100.def"),
         (26, "AVZevnt0.def"),
+        (215, "AVXbor80.def"),
     ] {
         raw.templates.push(Template {
             def: Text(def.as_bytes().to_vec()),
@@ -9934,6 +9937,14 @@ fn the_in_process_host_gives_its_map_s_texts_with_its_pictures() {
             message: message("It fires"),
             ..EventBody::default()
         }),
+        // A quest's three (E24 L9b).
+        Body::QuestGuard(Some(Quest {
+            mission: Mission::Level(5),
+            deadline: -1,
+            first_visit: Text(b"Halt".to_vec()),
+            next_visit: Text(b"Not yet".to_vec()),
+            completed: Text(b"Pass?".to_vec()),
+        })),
     ];
     for (k, (body, x)) in bodies.into_iter().zip(2u8..).enumerate() {
         raw.objects.push(Object {
@@ -9953,6 +9964,9 @@ fn the_in_process_host_gives_its_map_s_texts_with_its_pictures() {
             (1, TextKind::Guards, "Fight?"),
             (2, TextKind::Sign, "Turn back"),
             (3, TextKind::Event, "It fires"),
+            (4, TextKind::QuestFirst, "Halt"),
+            (4, TextKind::QuestNext, "Not yet"),
+            (4, TextKind::QuestDone, "Pass?"),
         ]
     );
 }

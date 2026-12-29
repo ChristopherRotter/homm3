@@ -134,6 +134,48 @@ where its picture is clear (9 627 pixels of the torn edge): what lies under show
 engine's test); a turn's time running out over it (the base procedure's, as every dialog's); a network
 trade's meeting (MCL-Q565).
 
+### 9.96 A quest object's visit (read 2026-12-29)
+
+`seer_hut_visit` 0x573670 (`visit_object`'s case 83) and `quest_guard_visit` 0x572B60 (case 215):
+
+1. No quest (a hut's cleared by its completion), or the deadline passed: a hut sets the colour's bit and shows SeerHut.txt's
+   record 1 in the column `crt_rand % 3` with its seer's name; a guard without a quest does nothing, an expired one shows
+   record 1 in its variant's guard's column and sets no bit.
+2. The colour's first visit: the proposal (vtable +0x14); a later one that fails the check: the progress text (+0x10).
+   Then the bit is set.
+3. The check passes: a yes/no box (style 2) of the completion text, a hut's with its reward's picture. Yes: the take
+   (+0xC), then the hut's reward (`seer_reward_give` 0x573C80) with **no box** and the quest cleared, or the guard off the
+   map (`artifact_pickup_remove` 0x49E170: a pickup's sound, its dissolve). No: nothing.
+
+- **A default text** is SeerHut.txt's record 5t - 3 (proposal), 5t - 2 (progress) or 5t - 1 (completion) of the type t (1 to
+  9), in the columns 1 to 3 (a seer's variants) or 4 to 6 (a guard's), with the quest's list (§9.91), a level or a colour in
+  lower case; a monster's with the third of the map it stands in (`direction_names` 0x6A5C48: ARRAYTXT 148 to 156; x < w/3,
+  up to 2w/3, past it) and " underground" (0x683228) below. A hero or a monster the map does not name builds none.
+- **The progress text** names what the hero lacks alone, in full amounts, of skills, artifacts, creatures and resources, and
+  shows those pictures alone; the map's own text stands whole. The engine tells which entries (`QuestText::Progress`).
+- **The days left** ("deadline less today", record 47 after a space) follow every proposal but resources' (0x571B42) and the
+  progress texts of a level, a hero, a monster, "be a hero" and "be a colour's"; not those of artifacts, creatures and
+  resources (0x56FADA, 0x570ABF, 0x571A2E); the skills' own text with a deadline, their **default without any test**
+  (0x56DC82): without a deadline to the day -1 (`MCL-QUIRK-141`; shown with the original's bugs alone).
+- **Pictures** (`message_box_picture` 0x4F4EB0's types): a level 17; skills 31 to 34 with the value and bit 16 (value and
+  name, no "+"); a monster 21 without a count; artifacts 8, creatures 21, resources their own, eight to a box with the text on
+  each (`message_box_pictures` 0x4F7690); none for a hero or a colour. The question's by the reward's kind
+  (`seer_reward_picture_value` 0x573F10): experience 17 (with Learning), spell points 35, morale 14, luck 11, a resource,
+  a primary skill 31 to 34, a secondary 20, an artifact 8, a spell 9, creatures 21.
+- **The borders** (`visit_object`): a Border Guard without the key ADVEVENT 18, with it 17's question (§5.4); a Border Gate (212)
+  without the key 18; a Keymaster's Tent 19 the first time, then 20. Boxes of their text alone.
+
+**Built.** `h3_map_view::quest_visit` (pure): the texts, the pictures, the reward's picture, by `Asked` (the log's quest and what
+the texts name). The engine tells the rest (v171): a visited hut's seer (`Known::Seer`), the map's own texts
+(`QuestShown::text`, `OfferKind::Quest::text`), the missing entries, the experience with Learning, an expired guard's variant.
+The empty message's variant is the original's own draw: the view takes the three in turn (as a pickup's sound).
+
+### 9.97 The recordings
+
+A situation's quest takes a `deadline`, three `texts` and a `reward`; with `quest_checks` the harness writes what the selected hero
+meets of each quest (`[hover]`'s `quest_checks`, `Mem.quest_checks`: the check read type by type), the map file gives the
+rest (`paint::errands`). Kept texts are named by their record (`h3lod.quest_label`).
+
 ## L10 — The Kingdom Overview (§9.100 to §9.109)
 
 *Nothing yet.*

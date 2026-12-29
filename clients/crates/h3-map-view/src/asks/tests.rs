@@ -1141,3 +1141,36 @@ fn a_shipyards_dialog_or_its_box() {
         assert_eq!(asked.yes(&tables().map.finds, &texts()), None);
     }
 }
+
+#[test]
+fn a_quest_s_completion() {
+    // E24 L9b: what `crate::quest_visit` tells of it, a hut's on its entrance, a guard's from
+    // beside; its OK what the quest takes and gives with no box, a guard taken off the map.
+    let told = Told {
+        text: "GIVE?".to_string(),
+        pictures: vec![(5, 10)],
+    };
+    let gain = Gain {
+        resources: [0, 0, 0, 0, 0, 10, -1000],
+        ..Gain::default()
+    };
+    for guard in [false, true] {
+        let ask = Ask::Quest(Box::new(QuestAsk {
+            told: told.clone(),
+            gain,
+            guard,
+        }));
+        assert_eq!(ask.beside(), guard);
+        assert!(ask.asks() && !ask.chooses() && !ask.flags());
+        assert_eq!(ask.style(), Style::OkCancel);
+        assert_eq!(ask.told(&texts()), told);
+        let yes = Reply {
+            gain,
+            taken: guard.then_some(Fade::Pickup),
+            ..Reply::default()
+        };
+        assert_eq!(ask.yes(&tables().map.finds, &texts()), Some(yes));
+        assert_eq!(ask.no(), Some(Reply::default()));
+        assert_eq!(ask.second(), None);
+    }
+}

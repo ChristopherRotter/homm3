@@ -386,6 +386,19 @@ pub struct Reply {
     pub boat: Option<crate::live::LiveBoat>,
 }
 
+/// A quest's completion's question ([`Ask::Quest`]; E24 L9b): what `crate::quest_visit` tells of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QuestAsk {
+    /// Its text and its reward's picture (a guard's none).
+    pub told: Told,
+    /// What its OK shows the panels (a recording's: the reward less what the quest takes; play's
+    /// the engine's record's instead).
+    pub gain: Gain,
+    /// A Quest Guard's: visited from beside, its OK takes it off the map (`artifact_pickup_remove`
+    /// 0x49E170, a pickup's sound).
+    pub guard: bool,
+}
+
 /// What an answer reveals to the viewer (E24 M5 T4c, design §5.29, *provisional*): a recording's
 /// terrains (test tooling's: a Cartographer's kind's by the tables, [`Ask::of`]) or play's tiles
 /// (the record's: those its answer's `GameReveal` explored, since E24 M5 T8 with what it shows of
@@ -564,6 +577,9 @@ pub enum Ask {
     /// A Border Guard's passage, its colour's key held (part A2; `visit_object` 0x4A8734:
     /// ADVEVENT 17).
     Pass,
+    /// A Seer's Hut's or a Quest Guard's quest the hero can complete (`seer_hut_visit` 0x573670,
+    /// `quest_guard_visit` 0x572B60; E24 L9b, E24-design-last.md §9.96).
+    Quest(Box<QuestAsk>),
     /// A Cartographer's map (part A2; `visit_object` 0x4A8A14: ADVEVENT 25 + its kind): its kind
     /// (0 sea, 1 land, 2 underground); since E24 M5 T4c (design §5.29) its price and what it
     /// reveals, facts of their own (a recording's the tables', [`Ask::of`]; play's the engine's
@@ -893,6 +909,7 @@ impl Ask {
                 | Self::Tomb { .. }
                 | Self::Monster { .. }
                 | Self::Pass
+                | Self::Quest(_)
                 | Self::Maps { .. }
                 | Self::OpenBox { .. }
                 | Self::Notice(_)
@@ -905,16 +922,17 @@ impl Ask {
     /// it from beside. A notice's by its tile (E24 M5 T4c: `crate::engine::visits::lay`), none
     /// here.
     #[must_use]
-    pub const fn beside(&self) -> bool {
-        matches!(
-            self,
-            Self::Text(_)
-                | Self::Artifact(_)
-                | Self::Monster { .. }
-                | Self::Pass
-                | Self::OpenBox { .. }
-                | Self::Chest { .. }
-        )
+    pub fn beside(&self) -> bool {
+        matches!(self, Self::Quest(quest) if quest.guard)
+            || matches!(
+                self,
+                Self::Text(_)
+                    | Self::Artifact(_)
+                    | Self::Monster { .. }
+                    | Self::Pass
+                    | Self::OpenBox { .. }
+                    | Self::Chest { .. }
+            )
     }
 
     /// Whether the visit makes the object the visitor's before it asks (E24 M4 T2d1, design §5.6:
@@ -1086,6 +1104,7 @@ impl Ask {
                 }
             }
             Self::Pass => plain("map.ask.pass"),
+            Self::Quest(quest) => quest.told.clone(),
             Self::Maps { kind, .. } => plain(match *kind {
                 0 => "map.ask.maps-sea",
                 1 => "map.ask.maps-land",
@@ -1232,6 +1251,12 @@ impl Ask {
             }
             Self::Pass => Some(Reply {
                 taken: Some(Fade::Pickup),
+                ..Reply::default()
+            }),
+            // E24 L9b: what it takes and gives, with no box; a guard gone.
+            Self::Quest(quest) => Some(Reply {
+                gain: quest.gain,
+                taken: quest.guard.then_some(Fade::Pickup),
                 ..Reply::default()
             }),
             Self::Maps {

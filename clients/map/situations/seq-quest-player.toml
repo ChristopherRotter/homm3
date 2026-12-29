@@ -1,0 +1,11 @@
+# A quest object's visit (E24 L9b; clients/map/sequences.toml `quest-player`; E24-design-last.md §9.97):
+# to belong to another colour: named, no picture
+# Red's hero on (5, 5) steps up onto its entrance (5, 4); Red's town out of the way, Blue's hero far off in the fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
+quest_checks = true
+objects = [{ def = "AVXseer0.def", at = [6, 4], quest = { player = 1 } }]

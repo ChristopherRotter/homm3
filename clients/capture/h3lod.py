@@ -321,6 +321,40 @@ def by_pieces(text, fold=False, hall=False):
                    else f"[other: {len(part.strip()) or len(part)} characters]" for part in out)
 
 
+# SeerHut.txt's record of the days left (E24 L9b): appended to a quest's text after a space (0x56D040).
+QUEST_DAYS = 47
+
+
+@lru_cache(maxsize=None)
+def quest_formats():
+    """Every cell of SEERHUT.TXT's variants (its fields 1 to 6) with a conversion or a text (E24
+    L9b): (label, record, literal length, expression)."""
+    out = []
+    for n, record in enumerate(table("SEERHUT.TXT")[:QUEST_DAYS + 1]):
+        for column, cell in enumerate(record[1:7], 1):
+            literal_length = len(re.sub(rf"{CONVERSION}|\s", "", cell))
+            if literal_length > 9:
+                out.append((f"SEERHUT:{n}.{column}", n, literal_length, groups_pattern(cell)))
+    return out
+
+
+def quest_label(text, own=()):
+    """A Seer's Hut's or a Quest Guard's text (E24 L9b): the most literal cell of SEERHUT.TXT that
+    formats it whole, or that (or one of the situation's `own`) before the days left's; none for
+    another text."""
+    for lab, n, _, p in quest_formats():
+        for at in (m.start() for m in re.finditer(" ", text) if n == QUEST_DAYS):
+            if p.fullmatch(text[at + 1:].strip()):
+                plain = " ".join(text[:at].split())
+                if any(plain == " ".join(o.split()) for o in own):
+                    return f"[the map's text] [{lab}]"
+                before = quest_label(text[:at]) if plain else None
+                return f"{before} [{lab}]" if before else None
+    found = [(length, lab) for lab, n, length, p in quest_formats()
+             if n != QUEST_DAYS and p.fullmatch(text.strip())]
+    return f"[{max(found)[1]}]" if found else None
+
+
 def label(text, own=(), hall=False):
     """A kept text by the records it was made of (above): "" for none; `text` itself when it is
     numbers and punctuation, or labels already (LABELLED: a kept file labelled again stays as it
@@ -334,6 +368,9 @@ def label(text, own=(), hall=False):
     plain = " ".join(text.split())
     if any(plain == " ".join(o.split()) for o in own):
         return "[the map's text]"
+    quest = quest_label(text, own)
+    if quest:
+        return quest
     found = []
     for lab, length, p in formats(hall):
         m = p.fullmatch(text.strip())

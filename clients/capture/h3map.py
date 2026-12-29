@@ -1233,6 +1233,8 @@ def live_part(mem, sit, turn, k, k_rivers, kingdom=None):
     # The game's facts the mouse-over reads (E24 M3 T6a1; design §4.10), a table of its own last.
     hover = mem.hover(mem.current_player(), ids_from("HOTRAITS.TXT", 2),
                       ids_from("TownName.txt", 0), sit["view"][2], getattr(mem, "reach", None))
+    if sit.get("quest_checks"):  # E24 L9b: a quest object's visit's facts.
+        hover["quest_checks"] = mem.quest_checks(mem.current_player(), hover["words"])
     # What choosing each hero and town shows (E24 M3 T6b1), a table before the last.
     chosen = chosen_toml(mem, heroes) if getattr(mem, "chosen", None) else ""
     return ("".join(f"{key} = {value}\n" for key, value in live.items()) + chosen
@@ -1566,6 +1568,7 @@ def own_texts(sit):
     if isinstance(sit, dict):
         return [t for k, v in sit.items()
                 for t in ([v] if k in ("text", "message") and isinstance(v, str)
+                          else [w for w in v if w] if k == "texts"  # A quest's three (E24 L9b).
                           else own_texts(v))]
     if isinstance(sit, list):
         return [t for v in sit for t in own_texts(v)]

@@ -430,14 +430,9 @@ fn a_quest_s_question_tells_what_its_experience_gives_the_visiting_hero() {
     // No gold asked: the question at once, its picture's number with the hero's Learning.
     let mut state = quest_at(&rules, "t:seer", 1, Some(reward(1000)));
     play(&mut state, &rules, RED, move_hero(0, &[AT])).unwrap();
-    let told = match decision(&state, &rules, RED) {
-        Some(DecisionView::Offer { experience, .. }) => experience,
-        other => unreachable!("{other:?}"),
-    };
     let details = state.hero(HERO).unwrap();
-    assert_eq!(
-        told,
-        h3_heroes::gained_experience(details, rules.core(), 1000)
-    );
-    assert!(told >= 1000);
+    let gained = h3_heroes::gained_experience(details, rules.core(), 1000);
+    let told = decision(&state, &rules, RED);
+    assert!(matches!(told, Some(DecisionView::Offer { experience, .. }) if experience == gained));
+    assert!(gained >= 1000);
 }
