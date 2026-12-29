@@ -716,6 +716,12 @@ impl Replay {
         }
     }
 
+    /// The host has the others' turns before the viewer's that begins after the view's first `turns`
+    /// (E24 L8b, [`Loop::host_replays`]).
+    pub fn host_replays(&mut self, turns: usize) {
+        self.each(|l| l.host_replays(turns));
+    }
+
     /// The quest log asked of the host as far as the loop ran (E24 L9, [`Loop::quests_asked`]).
     #[must_use]
     pub const fn quests_asked(&self) -> Option<u32> {

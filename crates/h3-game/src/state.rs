@@ -1383,7 +1383,8 @@ impl GameState {
     /// any other's refusal is told to the player alone (ADV-VIS-001: the original's message).
     /// Since E12 T15a a quest's question with a price (a resources mission's, E12 decision 52):
     /// the adventure tells its visit's text once the game knows whether the treasury pays
-    /// ([`AdventureState::quest_priced`]); unpaid, it does not open and no refusal is told.
+    /// ([`AdventureState::quest_priced`]); unpaid, or with a reward the hero could not be given, it
+    /// does not open and no refusal of the game's is told.
     /// Returns the monster's answer, for the caller to apply.
     // rule: GAM-DEC-001, ADV-VIS-001, ADV-VIS-004, ADV-MON-008, ADV-QST-004
     pub(crate) fn open<S: Sink>(
@@ -1401,8 +1402,9 @@ impl GameState {
             // unpaid, the question does not open and no refusal is told.
             let sink = &mut AdventureSink(sink);
             let missing = self.treasuries.missing(player, offer.price());
-            self.adventure.quest_priced(player, &offer, missing, sink);
-            if !paid {
+            let facts = (rules.core(), self.heroes.as_slice());
+            let opens = (self.adventure).quest_priced(facts, player, (&offer, missing), sink);
+            if !opens {
                 return None;
             }
         }

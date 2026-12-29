@@ -20,8 +20,9 @@ use h3_protocol::wire::ServerMessage;
 use h3_protocol::wire::game::{
     AdventureCommand, AdventureEvent, Answer, ArmyStack, Consent, Decision, GameCommand, GameEvent,
     GameObservation, Known, KnownObject, LevelUp, Offer, OfferKind, Pos as WirePos, PrimarySkill,
-    QuestLogEntry, QuestMission, QuestText, Reward,
+    QuestLogEntry, QuestMission, QuestRefusal, QuestText, Reward,
 };
+use h3_render::Bugs;
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 
@@ -166,7 +167,7 @@ fn texts() -> Catalogue {
 /// The boxes of a visit's errand.
 fn boxes(visit: &engine::Visit) -> Vec<String> {
     let errand = visit.errand.as_ref().unwrap();
-    let told = errand.boxes(&visit.events, &texts(), 0);
+    let told = errand.boxes(&visit.events, &texts(), (0, Bugs::Fixed));
     told.into_iter().map(|(told, _)| told.text).collect()
 }
 
@@ -396,7 +397,7 @@ fn an_errand_is_what_the_view_knows_as_it_is_told() {
     let first = [shown(QuestText::Proposal, None)];
     let mut errand = told(&first, &view).unwrap();
     assert_eq!((&errand.asked, errand.seer), (&None, None));
-    assert_eq!(errand.boxes(&first, &texts(), 0), []);
+    assert_eq!(errand.boxes(&first, &texts(), (0, Bugs::Fixed)), []);
     let handle = (0..).find(|&h| creatures.number(h) == 13).unwrap();
     let mut reward = played_reward();
     reward.creatures = vec![ArmyStack {
@@ -556,11 +557,38 @@ fn a_quest_gone_in_another_s_turn_is_the_next_walk_s() {
 }
 
 #[test]
+fn a_refused_quest_tells_why_after_its_proposal() {
+    // MCL-Q567 (b): a first visit's proposal, then the client's own words in a box of their own.
+    let creatures = Creatures::new(rules());
+    let mut view = view();
+    view.quests = vec![entry(None)];
+    let events = [
+        shown(QuestText::Proposal, None),
+        shown(
+            QuestText::Refused {
+                why: QuestRefusal::LastCreature,
+            },
+            None,
+        ),
+    ];
+    let errand = Errand::told(&events, &view, &creatures).unwrap();
+    let mut texts = texts();
+    let own = r#"{ "map": { "quest-refused": { "creature": "none left" } } }"#;
+    texts.packs.push(Pack::from_json("en", own).unwrap());
+    let told = errand.boxes(&events, &texts, (0, Bugs::Fixed));
+    let said: Vec<_> = (told.iter())
+        .map(|(t, list)| (t.text.as_str(), *list))
+        .collect();
+    assert_eq!(said[1..], [("none left", false)]);
+    assert!(said[0].0.starts_with("ask 1") && told[1].0.pictures.is_empty());
+}
+
+#[test]
 fn an_expired_guard_tells_its_variant() {
     let creatures = Creatures::new(rules());
     let events = [shown(QuestText::Expired { variant: 2 }, None)];
     let errand = Errand::told(&events, &view(), &creatures).unwrap();
-    let told = errand.boxes(&events, &texts(), 0);
+    let told = errand.boxes(&events, &texts(), (0, Bugs::Fixed));
     assert_eq!(told[0].0.text, "late");
 }
 

@@ -718,7 +718,8 @@ E12 T12, accepted at ADV-Q73; built by T13b to T19 and audited by T20 (as built 
   map gives it a look of its own, which every player knows) and a monster by its creature and
   anchor, with its text's variant and its seer's name (ADV-QST-014; E24 L9, protocol v171); since
   protocol v172 (E24 L9b) the progress text tells what of the list the hero does not bring, which
-  only its own hero and treasury decide, the map's own text comes with the visit's event or the
+  only its own hero and treasury decide, and a refusal which of the engine's own rules it is (its own army or
+  its own hero's room for a reward its log tells it already; MCL-Q567 (b)), the map's own text comes with the visit's event or the
   question alone, and the seer of a hut the player visited stays in its view's `known` once the quest is gone; a quest object's view shows its type alone. Another player's visits, the visited
   bits and the defeat records are in no view (a property over the views, E12 T17).
 - **The question, the take and the reward** are the visitor's owner's: a resources mission's

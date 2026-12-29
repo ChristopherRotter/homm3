@@ -5,16 +5,15 @@ Pre-refined tasks of the wog lane, in order, then the inbox of discovered work. 
 ## Tasks
 
 Epic: `docs/epics/E35-wog.md` (increment 2, the pack, in progress; 3 to 14 cut). Each task's scope in full is in the epic's "Increment 2". T2b onwards is released (decision 23, 2026-12-28). Done: T2a (2026-12-04), T2b and T2c1 (2026-12-29: `packs/wog/`, 25 creatures, `h3-harvest --wog`), T2c2 (2026-12-29: 18 artifacts), T2c3 and T2c4 (2026-12-29: `wog.toml`, the Commanders and the stack
-experience).
+experience), T2c5 (2026-12-29: the map's dwellings, banks and objects).
 
-- **T2c5 — The map's tables** (the banks, the objects' templates, the 8th level's dwellings, the specialties). Status: `ready`.
 - **T2d — SoD's content changed**, what is left: Resurrection's chance in Necropolis' guild (10 → 0; needs a guild weights' patch, with the town lane), the object names. Status: `ready`.
 - **T2e — The options' table** (the 213 rule options and ERA's toggles with their keys, kinds, defaults, dependencies and increments; each declared in `options.toml` by the increment that builds it). Status: `ready`.
 - **T2f — The harness under ERA** (ERA 2.304 under Wine with the mod list cut; a battle and a day recorded). Status: `ready`.
 
 The map import's table (increment 8, format 0x33): HotA's pack has it as `packs/hota/numbers.toml`, written by `h3_harvest::hota::numbers` from the packs' `# original id` (E34 T2b); make WoG's `numbers.toml` the same way, `wog::pack::numbers` then folding into that module (with the hota lane).
 
-After them increment 2's checkpoint with the user: decisions 23 to 25, WOG-Q10, the switch for ERA's
+After them increment 2's checkpoint with the user: decisions 23 to 26, WOG-Q10, the switch for ERA's
 regeneration (survey §5.2), the ADR draft's acceptance (decision 21).
 
 ## Inbox
@@ -34,6 +33,9 @@ regeneration (survey §5.2), the ADR draft's acceptance (decision 21).
   *(E35 T2b, 2026-12-29: WoG's 8th-level creatures are of level 7 in every table (survey
   `E35-wog.md` §5.4), so the appended line is a second line of level 7, as HotA's Factory has, not one
   of level 8.)*
+  *(E35 T2c5, 2026-12-29: no line is appended at all: WoG's town builds nothing for the 8th level. Its
+  upgraded dwelling of level 7 offers a third creature, one a week for each such dwelling its player holds
+  on the map (survey `E35-wog.md` §5.8): increment 6 needs that from the town lane instead.)*
 
 - 2026-12-06 (the adventure lane, E12 T4b, `adventure/e12-t4b`; **the answer to your WOG-Q5 (2),
   for E35's increment 3's ERA columns**): ERA's five SoD adventure fixes, each checked (E12

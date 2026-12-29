@@ -595,8 +595,9 @@ E18):
   a8ead262f (coverage, replays, gates, bench; no engine code after it). Locally, since GitHub skips what needs the installation:
   play's tests of the quest log, the popups and an ally's town (10 of 10); `exe.py check`, `cited` and `sounds --check`; the
   harness's `test_h3map` and `test_h3quests`.
-- **Questions:** MCL-Q566 (a quest for skills counts the days of a deadline it does not have), MCL-Q567 (what a seer says when
-  the engine's own fix refuses the hero).
+- **Questions:** MCL-Q566 and MCL-Q567, both answered (b) by the user the same day, 23:11, "as recommended", and built: the days of a quest
+  for skills with a deadline alone in play (`MCL-QUIRK-141`), the engine's own refusals named in our words (`QuestText::Refused`).
+  MCL-Q331's second case stays as built.
 - **Left:** no stub. With the joined build: `quest-empty` and `quest-expired` compared again (ours showed the first of the three
   messages, the recordings' seed drew the second: `drew`) and `quest-guard-done`'s third sample (its 14 frames are exact);
   `drawn.txt`'s digests of the 35; both window games once more.
@@ -763,7 +764,7 @@ its nine expected lines met. The same at a server's seat is written, not run (`b
 
 **Sounds:** none: no box here plays a sample of its own; no row of the ledger changes.
 
-**Checks:** `ci-run clients` 52598168342 green on 83128808b (coverage of the pure crates 100 %), `ci-run engine` 52594694344 green
+**Checks:** `ci-run clients` 52623199318 green on 7f73a801c, the review's findings in it (coverage of the pure crates 100 %), `ci-run engine` 52594694344 green
 on f8f497fec (no code of the engine since). Locally: play's tests of the popups 4 of 4, of the hosted windows, the town, the quest log,
 the overview, the screens and the grafts 83 of 86, the other three, mended above, passed after it (8 of 8 with the popups'); `check-docs`,
 `check-stubs`, `check-exe-map`, `exe.py check`, `cited`, `sounds --check`, the harness's Python tests.
@@ -773,6 +774,7 @@ the overview, the screens and the grafts 83 of 86, the other three, mended above
 - `seat-defend-town` recorded a second time, both compared (0 expected at 11 910 to 12 010), its frames kept; the integrator's
   `seat-defend-garrison`, `-level` and `-hero` compared again with `--reuse`;
 - `drawn --record --only` for `game-asks` and `seat-defend-*`: their digests in `drawn.txt` are the old ones;
+- `seat-event-loss` and the other sequences with a timed event drawn again (their box is built anew since R-l12-3; the same expected);
 - both window games of the boxes' pictures.
 
 ## The first pull request (2026-12-29)

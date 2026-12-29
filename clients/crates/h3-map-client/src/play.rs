@@ -1894,7 +1894,7 @@ where
     }
 
     fn others(&self) -> Option<(GameRecord, Live)> {
-        self.hot.others(self.player)
+        self.hot.others(self.player, self.from.as_ref())
     }
 
     fn informs(&self) -> bool {
@@ -3281,7 +3281,9 @@ pub(crate) fn online_viewed(
     // Whether the view begins where the seat stands: every view but the first of a seat in its
     // game's opening, which its whole record sets up (E24 M8 T7e). Read before a command of the
     // seat's own.
-    let mut stands = !online.opening(player);
+    // A game loaded from a save goes on where it stood too (E24 L8b: its record holds the round
+    // before the save).
+    let mut stands = shown.loaded || !online.opening(player);
     // What its artifact bonus completed, asked in its first turn (E24 M6, design-m6 §6.70).
     kept.asks = start_gain::of_seat(online, rules, shown.loaded);
     // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,

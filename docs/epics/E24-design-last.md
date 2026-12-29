@@ -461,8 +461,8 @@ in; an artifact's skill once its object is gone. A hero met by a guard inside it
 town; with a town chosen already the one after it (`next_town_find` 0x4BAB40). A monster's or guards' battle chooses twice
 (`monster_battle` 0x4AC917 after 0x4AE8F3), so of two towns the second is chosen (`after-lost`); after a draw the second hero's own
 leaving chooses before its sound (`hero_leave_game` 0x4D9FD9), so its dissolve runs in the view already moved, where it rarely shows
-(`after-draw` 1830 to 2350; MCL-Q525). The visit's end lights sleep's button by the hero gone (0x4AAB3F), a town chosen or not
-(`Buttons::sleep`; MCL-Q524).
+(`after-draw` 1830 to 2350; MCL-Q525 (a), as the original's). The visit's end lights sleep's button by the hero gone (0x4AAB3F), a
+town chosen or not: the original's slip, drawn for the recordings alone (`Buttons::sleep`; MCL-Q524 (b), MCL-QUIRK-116).
 
 `Aftermath` walks these stages (`Stage::{Levels, Defender, Wait, Raised, Outcome}`), one `After::Battle` of the loop: the same for
 a battle shown and hidden, begun by a walk or an answer, in play and from a record, and for the attacker's view of a hot seat.
@@ -1127,7 +1127,8 @@ trade's meeting (MCL-Q565).
 - **The days left** ("deadline less today", record 47 after a space) follow every proposal but resources' (0x571B42) and the
   progress texts of a level, a hero, a monster, "be a hero" and "be a colour's"; not those of artifacts, creatures and
   resources (0x56FADA, 0x570ABF, 0x571A2E); the skills' own text with a deadline, their **default without any test**
-  (0x56DC82): without a deadline to the day -1 (recorded; built so, MCL-Q566).
+  (0x56DC82): without a deadline to the day -1 (recorded; play says it with a deadline alone, MCL-Q566 (b),
+  `MCL-QUIRK-141`; the comparison the original's).
 - **Pictures** (`message_box_picture` 0x4F4EB0's types): a level 17; skills 31 to 34 with the value and bit 16 (value and
   name, no "+"); a monster 21 without a count; artifacts 8, creatures 21, resources their own, eight to a box, the text on the
   first alone (`message_box_pictures` 0x4F7690, its 0x4F782E); none for a hero or a colour. The question's by the reward's kind
@@ -1180,6 +1181,10 @@ second and third text (the same box by another draw).
   out (asked over the map, asked again after a refused answer, after another question's answer) is worded by the seat's view
   (`errands::worded`), or no box asks it: a yes without its words would give the goods away unread. The OK shows no box: the bar, the
   hero's panel, the level-ups, the army dialog and a combination's question are the reply's, as any visit's.
+- **What the engine's own rules refuse** (MCL-Q567 (b)): a hero that brings all the quest asks, where the original would take its last
+  creature or lose the reward, is told so in the client's own words (`quest_visit::refused`, `clients/text/map/`: a creature left, the
+  backpack full, no skill free, the spell not learnt), in a box after a first visit's proposal and in the progress text's place later;
+  the engine tells which of the two rules (`QuestText::Refused`), the log's reward the rest.
 - **After a guard** (a monster beside the entrance fought, joined or let go): the visit that goes on is one of its own (L4, §9.41) and
   its errand is told in it, a tent's key too.
 - **A border** (`visits::border`): the tent by `KeyGained`; a closed guard or gate by the engine's walk ending beside it with

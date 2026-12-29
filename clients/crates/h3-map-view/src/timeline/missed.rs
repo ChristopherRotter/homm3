@@ -341,7 +341,11 @@ impl Loop {
         (self.hero, self.index, self.selected_id) = (back.hero, back.index, back.id);
         self.player = back.player;
         self.blackout = back.blackout;
-        self.turn_again(t);
+        // A loop of them alone is over with it (E24 L8b): the view under it shows the turn as it
+        // stood ([`super::screens::Shut::Replay`]).
+        if self.host.as_ref().is_none_or(|h| !h.again) {
+            self.turn_again(t);
+        }
     }
 
     /// The viewer's turn shown as it stood after the others' turns shown again, what the adventure

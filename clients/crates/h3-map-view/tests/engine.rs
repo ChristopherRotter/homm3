@@ -3724,8 +3724,8 @@ fn a_computer_s_turn_is_read_with_what_this_machine_s_host_shows_of_it() {
         others.remove(0).walks
     };
     let tile = |x, y| h3_map::model::Pos { x, y, z: 0 };
-    let end = |after, taken: &[_], removed: &[_]| OtherEnd {
-        after,
+    let end = |message, taken: &[_], removed: &[_]| OtherEnd {
+        message: Some(message),
         taken: taken.iter().map(|&at| (at, Fade::Pickup)).collect(),
         removed: removed.to_vec(),
         ..OtherEnd::default()
@@ -3767,7 +3767,7 @@ fn a_computer_s_turn_is_read_with_what_this_machine_s_host_shows_of_it() {
     assert_eq!(before.glass, [(0, 3)]);
     let expected = OtherWalk {
         hero: blue,
-        ends: vec![end(0, &[tile(13, 12)], &[]), end(0, &[], &[tile(14, 10)])],
+        ends: vec![end(60, &[tile(13, 12)], &[]), end(61, &[], &[tile(14, 10)])],
         chosen: true,
         glass: vec![(0, 4)],
         ..OtherWalk::default()
@@ -3907,9 +3907,9 @@ fn a_computer_s_turn_is_read_with_what_this_machine_s_host_shows_of_it() {
     assert_eq!(
         ends.collect::<Vec<_>>(),
         [
-            end(0, &[tile(13, 12)], &[]),
-            end(0, &[], &[tile(14, 10)]),
-            end(0, &[tile(13, 12)], &[]),
+            end(60, &[tile(13, 12)], &[]),
+            end(61, &[], &[tile(14, 10)]),
+            end(62, &[tile(13, 12)], &[]),
         ]
     );
 }
