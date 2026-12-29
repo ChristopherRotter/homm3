@@ -474,7 +474,6 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
             town_list: Vec::new(),
             adventure,
             towns: Vec::new(),
-            town_list: Vec::new(),
             garrisons: Vec::new(),
             tavern: [None, None],
             battle,

@@ -313,7 +313,9 @@ pub(crate) fn asked(
 ) -> Result<Arc<MessageBox>, String> {
     let record = s.whole_record()?;
     let fought = battle_of(&record.header, &record.messages, battle);
-    question(painter, (asked, fought.as_ref()), catalogue, (0, None)).map(|ask| ask.dialog)
+    // A server's seat alone ([`crate::window::unseen`]), so in the viewer's own colours.
+    let asked = (asked, fought.as_ref(), None);
+    question(painter, asked, catalogue, (0, None)).map(|ask| ask.dialog)
 }
 
 /// The result window of that battle over (its slot bare); none where the record tells no end of it.
@@ -330,7 +332,7 @@ pub(crate) fn ended(
     let Some(fought) = battle_of(&record.header, &record.messages, battle) else {
         return Ok(None);
     };
-    let result = result(painter, sources, (&fought, Some(s.rules())), 0)?;
+    let result = result(painter, sources, (&fought, Some(s.rules())), (0, None))?;
     Ok(result.map(|result| result.dialog))
 }
 
