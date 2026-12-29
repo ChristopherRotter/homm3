@@ -85,7 +85,7 @@ extra_large = [14_000_000, 38_000_000]
 # made again from the towns on, then draws of some guards' counts. As many as leave a whole run, all
 # attempts, at two times what the original's took before step 13 got cheaper (the user, 2026-12-22,
 # decisions 20 and 21; docs/epics/E30-log-fairest.md, "The price"), by the same flag as the work; small on
-# one level with it off at 2.15 times, for 25 recounts where two times leave 10 (decision 27). What the
+# one level with it off at 2.15 times, where two times leave none of the recounts (decision 27). What the
 # passages and the moves below take is counted (docs/epics/E30-log-thicket.md, "The final table"). First
 # as many maps as there is time for, then recounts, 50 at most: judged by other armies than those below
 # more win next to nothing. None are made again where one alone is over the two times: a recount wins more
@@ -111,7 +111,7 @@ large = [30, 40]
 extra_large = [30, 50]
 
 [preset.recounts.partition_units_off]
-small = [25, 20]
+small = [10, 13]
 medium = [30, 30]
 large = [30, 47]
 extra_large = [45, 40]
