@@ -113,7 +113,23 @@ An ally's quests (MCL-Q331 (b)) are L5's: `AllySeen::Held::quests`, laid into th
 
 ### 9.94 The recordings
 
-RECORDED
+`clients/map/quest-log/set.toml`: **32 recordings, each exact twice** (`h3map.py quest-log`, 2026-12-29),
+six situations: twelve quests of the types 1 to 8, the huts' before the guards' (`few`, by the button and by
+Q, from the hero screen); every deadline passed (`few-expired`: the same picture); forty and seventeen
+quests under the bar (its arrows, its track, its thumb dragged, let go, let run off); rows wider than
+their 285 pixels (`long`: cut at the row's end, the rest wrapped out of its height); no quest (`none`);
+two huts from the meeting (`meeting`); the OK held and left, closed by a click and by Enter onto the map,
+the hero screen and the meeting; a row clicked, the right button on a row and on the OK, Escape and Q:
+nothing. The type 9 quests of `few` are in no row, as read.
+
+The original draws its own variants and seers' names, so the harness writes the engine's into its game
+(`h3quests.py`, `write_words`), and the visited bits of all but the first object (its `visits`); the
+first is visited by a step in the game, whose end lights the button. Compared inside the window's box, but
+where its picture is clear (9 627 pixels of the torn edge): what lies under shows there in both.
+
+**Not recorded:** an ally's garrison hero's (its log is the same window; the owner's quests are the
+engine's test); a turn's time running out over it (the base procedure's, as every dialog's); a network
+trade's meeting (MCL-Q565).
 
 ## L10 — The Kingdom Overview (§9.100 to §9.109)
 

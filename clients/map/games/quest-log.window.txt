@@ -27,6 +27,10 @@ shot dark
 # up onto the hut and back down
 key Up
 wait 1.5
+shot told
+# Red has no town: the engine's check after the turn's first command (GENRLTXT 7); its OK
+key Return
+wait 1
 shot visited
 key Down
 wait 1.5

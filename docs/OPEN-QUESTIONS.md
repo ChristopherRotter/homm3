@@ -609,8 +609,6 @@ original's, the visitor's quests told to him while the trade is open (the server
 tells a garrison hero's). Built: (a), since no fact tells him another's quests. **Recommended (a):** a
 slip of the original's, and another player's hidden facts stay hidden.
 
-(no open questions)
-
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 Closed with M7 (2026-12-23): no question left open, its numbers retired.

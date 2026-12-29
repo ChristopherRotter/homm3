@@ -1224,8 +1224,8 @@ impl Open {
                 ))
             }
             EXIT => Answer::Exit,
-            QUESTS => Answer::Open(Opening::Quests),
-            _ => Answer::Nothing,
+            // The Quest Log ([`QUESTS`]), the last button.
+            _ => Answer::Open(Opening::Quests),
         }
     }
 
