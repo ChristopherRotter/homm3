@@ -14,7 +14,8 @@
 //!
 //! Layouts: `docs/formats/installation.md`; pack format: `packs/README.md`.
 //!
-//! HotA's archives (`HotA.dat`, `HotA.lod`) are read by [`hota`], the hota lane's module (E34 M2).
+//! HotA's archives (`HotA.dat`, `HotA.lod`) are read by [`hota`], the hota lane's module (E34 M2);
+//! WoG's by [`wog`], the wog lane's, which also writes the pack `wog` (E35 increment 2).
 
 pub mod artifacts;
 pub mod battlefields;
@@ -273,8 +274,8 @@ pub struct Row {
     pub damage: [u16; 2],
     /// Shots.
     pub shots: u16,
-    /// Spell casts.
-    pub casts: u8,
+    /// Spell casts (WoG's Santa Gremlin has 1000).
+    pub casts: u16,
     /// Adventure-map count low/high.
     pub adventure_count: [u16; 2],
     /// Ability text (flavor; never written to packs, compared only to report changes).
@@ -298,7 +299,15 @@ fn number<T: std::str::FromStr>(row: &[String], col: usize, line: usize) -> Resu
 /// # Errors
 /// Wrong field or row counts, non-numeric values.
 pub fn creature_rows(table: &TextTable) -> Result<Vec<Row>, String> {
-    let mut rows = Vec::with_capacity(CREATURE_COUNT);
+    creature_rows_of(table, CREATURE_COUNT)
+}
+
+/// Like [`creature_rows`] for a table of `count` creatures (WoG's `ZCrTrait.txt` has 197).
+///
+/// # Errors
+/// As [`creature_rows`].
+pub fn creature_rows_of(table: &TextTable, count: usize) -> Result<Vec<Row>, String> {
+    let mut rows = Vec::with_capacity(count);
     for (i, record) in table.records.iter().enumerate().skip(2) {
         if TextTable::is_blank(record) {
             continue;
@@ -334,9 +343,9 @@ pub fn creature_rows(table: &TextTable) -> Result<Vec<Row>, String> {
             attributes: record[24].clone(),
         });
     }
-    if rows.len() != CREATURE_COUNT {
+    if rows.len() != count {
         return Err(format!(
-            "CRTRAITS: {} creature rows, expected {CREATURE_COUNT}",
+            "CRTRAITS: {} creature rows, expected {count}",
             rows.len()
         ));
     }

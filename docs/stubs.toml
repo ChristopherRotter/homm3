@@ -486,6 +486,14 @@ epic   = "E13"
 
 # --- rmg (RMG-STUB-<n>) ---
 
+# --- wog (WOG-STUB-<n>) ---
+
+[[stub]]
+id     = "WOG-STUB-1"
+where  = "crates/h3-harvest/src/wog/creatures.rs::harvest"
+reason = "The `wog` pack's 25 creatures have WoG's numbers, town, level and flags, but none of the abilities that are WoG's code (the Ghost's gains from its kills, the Werewolf's full moon, the Santa Gremlin's gift behind its 1000 casts, the immunities and spells of the 8th-level creatures, ...), only the two SoD's code gives by a flag alone (every neighbour struck, the fire school's immunity). The flag of an area shot is left out of the Arctic and Lava Sharpshooters and the Dracolich, whose shot's kind is not read. The four Emissaries (160 to 163) are in no pack: they do no damage, which the battle part refuses for a creature that is no war machine. No creature of WoG's is another's upgrade yet. Lifted by E35 increment 6 (the new creatures)"
+epic   = "E35"
+
 # --- hota (HTA-STUB-<n>) ---
 
 [[stub]]
