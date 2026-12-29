@@ -2264,6 +2264,95 @@ fn an_override_s_appends_are_checked_as_the_record_s() {
 }
 
 #[test]
+fn an_override_changes_a_building_of_the_record() {
+    // E34 M2 T2d3: a name, a cost in the overriding pack's closure and the direct requirements,
+    // each whole; the other fields stay.
+    let changed = |changes: Vec<BuildingChange>| {
+        let mut packs = packs();
+        packs[1].overrides[0].patch.building_changes = changes;
+        TownRuleset::compile(&core(), &packs)
+    };
+    let change = |k: &str| BuildingChange {
+        key: k.into(),
+        ..BuildingChange::default()
+    };
+    let (core, plain) = compiled();
+    let part = changed(vec![
+        BuildingChange {
+            name: Some("Nest".into()),
+            cost: Some(vec![(key("u:gem"), 5)]),
+            ..change("dwelling_2")
+        },
+        BuildingChange {
+            requires: Some(vec!["tavern".into()]),
+            ..change("dwelling_1")
+        },
+    ])
+    .unwrap();
+    let (keep, before) = (&part.towns()[0], &plain.towns()[0]);
+    let of = |record: &TownRecord, k: &str| {
+        let id = record.building_by_key(k).unwrap();
+        record.building(id).unwrap().clone()
+    };
+    let (new, old) = (of(keep, "dwelling_2"), of(before, "dwelling_2"));
+    let gem = core.resources().iter().position(|r| r.key == key("u:gem"));
+    assert_eq!(new.name, "Nest");
+    assert_eq!(
+        new.cost,
+        [(ResourceId::from_index(gem.unwrap()).unwrap(), 5)]
+    );
+    assert_eq!((new.slot, &new.roles), (old.slot, &old.roles));
+    let first = of(keep, "dwelling_1");
+    assert!(
+        first
+            .requires
+            .contains(keep.building_by_key("tavern").unwrap())
+    );
+    assert_eq!(first.cost, of(before, "dwelling_1").cost);
+    assert_eq!(keep.buildings.len(), before.buildings.len());
+    assert_ne!(part.content_hash(), plain.content_hash());
+    // A change of nothing changes nothing.
+    let same = changed(vec![change("tavern")]).unwrap();
+    assert_eq!(same.content_hash(), plain.content_hash());
+
+    let missing = town_error(
+        "t:keep",
+        "an override changes a building twice or one the record has not",
+    );
+    assert_eq!(changed(vec![change("moat")]).unwrap_err(), missing);
+    let twice = vec![change("tavern"), change("tavern")];
+    assert_eq!(changed(twice).unwrap_err(), missing);
+    // The record is checked again.
+    let lacking = BuildingChange {
+        requires: Some(vec!["nothing".into()]),
+        ..change("tavern")
+    };
+    assert_eq!(
+        changed(vec![lacking]).unwrap_err(),
+        building_error("tavern", "it requires a building the faction lacks")
+    );
+    // The cost in the overriding pack's closure: `w` (depends on `t` alone) has not `u`'s resource.
+    let mut packs = packs();
+    packs[3].overrides.push(TownOverride {
+        faction: key("t:keep"),
+        patch: TownPatch {
+            building_changes: vec![BuildingChange {
+                cost: Some(vec![(key("u:gem"), 1)]),
+                ..change("tavern")
+            }],
+            ..TownPatch::default()
+        },
+    });
+    assert_eq!(
+        TownRuleset::compile(&core, &packs).unwrap_err(),
+        TownCompileError::ReferenceOutsideDependencies {
+            key: "u:gem".into(),
+            pack: "w".into()
+        }
+    );
+}
+
+#[test]
 fn the_roles_across_a_record_are_checked() {
     let reason = |change: fn(&mut TownDef)| refused(|p| change(keep(p)));
     let halls = town_error("t:keep", "needs one building of each hall level 1 to 4");

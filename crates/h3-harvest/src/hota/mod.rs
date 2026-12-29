@@ -25,6 +25,7 @@ pub mod names;
 pub mod numbers;
 pub mod objects;
 pub mod pack;
+pub mod parts;
 pub mod sources;
 pub mod towns;
 

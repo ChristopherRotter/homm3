@@ -625,6 +625,62 @@ ref = "HotA.lod, movement.txt: the item bonuses; the Ring of the Wayfarer is the
 url = "docs/rules/surveys/E34-hota.md"
 retrieved = "2026-12-29"
 
+[[source]]
+id = "dll-requirements"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, the start-up routine 0x10161160, 0x1016BA17 to 0x1016BC6C: bits taken from and added to the masks of what the game's buildings require (pointer 0x1064624C, 44 masks a town, every building behind one)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[requirement]]
+faction = "base:rampart"
+buildings = [36, 43]
+without = [35, 33]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "base:tower"
+buildings = [34, 36, 43]
+without = [33, 0]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "base:tower"
+buildings = [35, 42]
+without = [33, 0]
+with = [34]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "base:tower"
+buildings = [41]
+without = [33]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "base:inferno"
+buildings = [41]
+without = [1]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "base:dungeon"
+buildings = [36, 43]
+without = [35, 34]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "ab:conflux"
+buildings = [37]
+with = [18, 0]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "ab:conflux"
+buildings = [19]
+with = [0]
+sources = ["dll-requirements"]
+
 [skill_change]
 from = "base:resistance"
 to = "interference"

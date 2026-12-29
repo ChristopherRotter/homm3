@@ -45,12 +45,13 @@ pub use banks::{
 };
 pub use objects::{
     BONUS_DAYS, KEY_COLOURS, MAX_GAIN, MAX_PICKUP_AMOUNT, MarkLifetime, MonolithWay, ObjectKind,
-    ObjectKindDef, ObjectType, ObjectTypeDef, ObjectTypeId, Pickup, PickupDef, Visit,
+    ObjectKindDef, ObjectType, ObjectTypeDef, ObjectTypeId, ObjectTypeOverride, Pickup, PickupDef,
+    Visit,
 };
 pub(crate) use objects::{Effect, MAX_DWELLING_CREATURES};
 use objects::{
     ObjectTables, Scope, check_obelisks, check_object_types, compile_object_types,
-    compile_random_dwelling, derive_dwelling_guards, random_monsters,
+    compile_random_dwelling, derive_dwelling_guards, override_object_types, random_monsters,
 };
 pub(crate) use rewards::Resources;
 pub use rewards::{
@@ -516,6 +517,8 @@ pub struct AdventurePack {
     pub rivers: Vec<RiverDef>,
     /// Object types (E08 T12a).
     pub object_types: Vec<ObjectTypeDef>,
+    /// Changes to object types of the pack's dependency closure (E34 M2 T2d3).
+    pub object_type_overrides: Vec<ObjectTypeOverride>,
     /// The adventure parameters, if this pack provides them.
     pub params: Option<AdventureParamsDef>,
     /// The starting resources by difficulty, from 0 (easy), if this pack provides them (E08
@@ -592,6 +595,7 @@ impl AdventurePack {
             roads: Vec::new(),
             rivers: Vec::new(),
             object_types: Vec::new(),
+            object_type_overrides: Vec::new(),
             params: None,
             starting_resources: Vec::new(),
             not_random_monsters: Vec::new(),
@@ -1873,6 +1877,8 @@ fn compile_pack(
         }
     }
     compile_object_types(core, id, closure, &pack.object_types, &mut tables.objects)?;
+    let overrides = &pack.object_type_overrides;
+    override_object_types(core, id, closure, overrides, &mut tables.objects)?;
     let scope = Scope {
         core,
         pack: id,

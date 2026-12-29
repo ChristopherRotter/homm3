@@ -2,6 +2,26 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M2 T2d3 — SoD's towns and map objects (2026-12-29, `hota/e34-t2d3`, on `hota/e34-t2d2`; cross-lane: adventure, town)
+
+- **The formats:** the adventure part's `[[object_type_override]]` (a new `name`, or a new kind, whole,
+  as an `[[object_type]]` has one; how the object is visited stays, and the new kind is checked against
+  it) and the town part's `[[town_override.building_change]]` (a building of the record: `name`, `cost`,
+  `requires`; the record compiled and checked again). No compiled field is new, so SoD's part hashes
+  stay.
+- **`hota::parts`:** 14 costs (`HotA.lod`'s `building.txt`) and two names in seven towns; the requirements
+  that code changes, the gap-fill file's `[[requirement]]` rows as the game's masks (every building
+  behind one) and written as the direct ones: eight buildings name another list, the other five of the
+  thirteen changed masks follow from them; six dwellings' names; the Naga Bank's gems and the Dragon Fly
+  Hive's upgrade; the Stables' 300.
+- **Corrected:** the start-up routine's array 0x10646250 is the town screen's drawing order (44 bytes a
+  town), not the map's slots; 0x106462EC the map's sounds. Both are the clients'.
+- **Not here:** `ballist.txt`'s Expert row (every wall shot hits) is the skill Ballistics', with the other
+  skills' numbers at M4 (HT-40); names only the clients show.
+- **Checks:** the changes counted in the committed pack, a game with `hota` has the Stables' 300 and the
+  Halfling Hut (`h3-files`' `tests/hota.rs`), the pack against the installation; 100 % coverage of the
+  two parts' changed compile code.
+
 ## M2 T2d2 — SoD's heroes, classes, spells and artifacts (2026-12-29, `hota/e34-t2d2`; the format in `shared/e34-t2d2`, #1871)
 
 - **The format (pack format v57, a pull request of its own):** `[[hero_override]]` takes `name` and

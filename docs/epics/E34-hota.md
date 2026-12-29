@@ -129,7 +129,7 @@ Scope, tasks and exit verbatim in `E34-archive.md`; each task's record in `E34-l
 ## M2 — The `hota` pack (refined)
 
 Refined 2026-11-30 at M1's checkpoint (HTA-Q2). E18 is done (2026-12-01, ADR-0031): its shape
-is in. **T2a done** 2026-12-05 (decision 10), **T2b done** 2026-12-29 (decision 11), T2c, T2d1 and T2d2 done; T2d3 next.
+is in. **T2a done** 2026-12-05 (decision 10), **T2b done** 2026-12-29 (decision 11), T2c and T2d done; T2e next.
 
 Scope: HotA 1.8.1's gameplay data, harvested by the hota lane (decision 9) from the user's
 installation into `packs/hota/`, a pack on `sod` (decision 2): the new content (the survey's D
@@ -182,7 +182,7 @@ built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers
     - **T2c3c — done** 2026-12-29 (`E34-log.md`, `## M2 T2c3c`): 29 other objects, ten in the
       game's terms and nineteen named (HTA-STUB-9), the monoliths' channels to 11 and 24, the largest
       map 252 (HT-22, HT-25, HT-31; the data of HT-23).
-- **T2d — SoD's content changed.** The overrides from `HotA_lng.lod`'s 35 changed tables and
+- **T2d — SoD's content changed** (done 2026-12-29)**.** The overrides from `HotA_lng.lod`'s 35 changed tables and
   `HotA.dat`: creatures' numbers (HT-35), spells' numbers (HT-37), artifacts (HT-41), starting
   armies (HT-42), banks (HT-45), renames (HT-48), fight and AI values (HT-50). Split by what the
   pack format has:
@@ -191,7 +191,8 @@ built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers
   - **T2d2 — done** 2026-12-29 (`E34-log.md`, `## M2 T2d2`): pack format v57's overrides (#1871); 8
     spells (HT-37), 147 heroes' armies (HT-42), ten classes' weights, four artifacts (HT-41); what
     three spells do beyond their numbers is HTA-STUB-11.
-  - T2d3 (the map's and the towns'): the lane's `QUEUE.md`.
+  - **T2d3 — done** 2026-12-29 (`E34-log.md`, `## M2 T2d3`): the parts' overrides; seven towns' costs and
+    requirements (HT-46's data), two banks (HT-45), dwelling names (HT-48), the Stables.
 - **T2e — The edition switched on, the inboxes filled.** The pack sets each R item's switch to
   HotA's value (E18's shape), HotA's column of E35's switch table confirmed or corrected
   (`docs/rules/surveys/E35-wog.md` §5.2; the survey's HT-42, -47, -52, -54, -60, -61, -62); the items of M3 to M7 go to their lanes' inboxes (battle, adventure,
