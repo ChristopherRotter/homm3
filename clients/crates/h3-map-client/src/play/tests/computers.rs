@@ -64,11 +64,12 @@ fn seats(red: &str, tan: &str) -> String {
     )
 }
 
-/// [`seats`]': Red's hero with fifteen Angels and two parts of the Wizard's Well (138), Tan's with
-/// thirteen and its third part, the Mystic Orb of Mana (75): it attacks them, a human's army worth less to it
-/// than it is, and loses. (Mana alone: no part that its estimate of the battle reads.)
-fn parts() -> String {
-    seats("OWN", "THEIRS")
+/// [`seats`]' or, `alone`, [`attack`]'s: Red's hero with fifteen Angels and two parts of the Wizard's Well
+/// (138), the computer's with thirteen and its third part, the Mystic Orb of Mana (75): it attacks
+/// them and loses. (Tried on GitHub, 2026-12-29: on [`seats`]' with one human Tan's stays away.)
+fn parts(alone: bool) -> String {
+    let map = if alone { attack } else { seats };
+    map("OWN", "THEIRS")
         .replace(
             "map_army = OWN",
             "map_army = [[12, 15]], worn = [[9, 73], [10, 74]]",
@@ -388,7 +389,7 @@ fn a_combination_agreed_to_in_a_computer_s_turn_is_assembled_as_its_player_s_beg
         assert!(worn.contains(&138) && !worn.contains(&75), "{lines:?}");
     };
     for alone in [true, false] {
-        let file = MapFile::with("view-spoils", &parts(), &[CASTLE]);
+        let file = MapFile::with("view-spoils", &parts(alone), &[CASTLE]);
         let humans: &[u8] = if alone { &[0] } else { &[0, 1] };
         hosted(&file, humans, |hot, game, rules| {
             let (own, _) = hero(hot, RED);
