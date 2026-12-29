@@ -541,7 +541,8 @@ turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an al
   (`h3-map-client`'s `host/table.rs`: a single game, a hot seat), handed to the view beside the record (`engine::Live`) by the
   number of the viewer's message they go with. The original's other machines show neither (§9.60), so a server has nothing to
   send: no wire, no protocol version for them. The level is reckoned by `h3_game::computer::Hourglass` from the policy's points, after
-  each step too; a hero is given only where the viewer's own view holds him. A record written to a file has neither: its glass
+  each step too; a hero is given only where the viewer's own view holds him. A step's level goes with its tile only where the
+  viewer's own message tells that tile; after a last step it does not tell, the level comes with the next message, without a tile. A record written to a file has neither: its glass
   rises a frame a step as before, and no hero that stands still is shown (a listed difference).
 - **Who took an object from beside, and who attacks without a step,** follow from the hero whose turn it is; in a record without
   that, from a turn told in the same command (`HeroTurned`, ADV-MOV-017).
