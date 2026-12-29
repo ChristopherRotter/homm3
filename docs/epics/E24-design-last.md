@@ -284,7 +284,8 @@ heard in play; a hot seat's attack plays the cover's `NewWeek.wav` (0x4CA8D7, bu
 | a flyer or a water-walker stands where `hero_flight_tile_test` 0x4E5CE0 refuses (0x407F22 to 0x407F7E) | the ring stays unread, the walk goes on to the next node; a message waits until a tile he may stand on |
 | else | the ring is read up to its first message of kind 1 (a key down), 8 (left button down), 0x20 (right button down) or 0x200 (0x407FA7); those before it are dropped, **it is taken** and ends the walk (`hero_walk_end` 0x408002); those behind it (its own release among them) stay |
 
-So any key and either button stops it, and does nothing else: no box of the right button's, no click on the map, no
+So any key and either button stops it, and does nothing else (in the window a key without a command of the map's too, and Escape,
+which else leaves play: `Action::Down`, the review's R-l7-1; Alt is a system key, which the original queues no message for): no box of the right button's, no click on the map, no
 hotkey's screen. Then the path is made again from where the hero stands to the same destination (`make_hero_path` 0x4080C9), so
 that a click on the destination or M goes on; with Show Route off (0x698774) path and destination are cleared instead
 (0x408040 to 0x4080AE). The cursor is set by the mouse (0x40812F), hidden during the walk, shown after it (0x40813C); the terrain's
@@ -319,8 +320,9 @@ millisecond) so that a message can come between two.
   then, `due` gives the system's `Step` after every other thing due at that moment. Each step is a journaled command of the
   system's, told as any: its owner the step with its points and its reveal, another player what it sees of it at that moment, and
   one who sees nothing of it **nothing, not even an empty message** (that a hero walks somewhere is not his to know).
-- **What ends it:** its last step; the owner's `Stop`, at once, the hero where he stands; the turn's time (the server's clock runs
-  on, ADR-0017 point 13: the walk is stopped, then the turn ended); a hand-over or a resignation. A stop that comes after the end is
+- **What ends it:** its last step; the owner's `Stop`, at once, the hero where he stands; a hand-over or a resignation, by that stop.
+  The server's clock runs on through it (ADR-0017 point 13); when **the turn's time runs out in a walk** the hero is walked to its
+  end by the system's steps at once, then the turn ends, as the original's (the review's R-l7-4). A stop that comes after the end is
   refused (`NoDecision`) and changes nothing, as is one from another seat. A lost connection stops nothing: the walk is its
   player's order and is walked out; with nobody in the game its clock stands and so does the walk. A restore goes on from the
   journal's last step with the default pace.
@@ -383,6 +385,8 @@ A walk of 19 tiles at Walk Speed 2 (150 ms a tile) over a local `h3-server`, and
 
 On an XL map of two levels (`War of the Mighty`, 144 × 144) a walk of five tiles through the fog takes its 750 ms; its replies are laid out
 in 15 ms (the first) and 48 ms (the end), the steps between in 83 ms at most.
+**Late in a game** (the review's R-l7-7): the same walk on that map's day 29 against seven computers (5 552 commands, the seat's
+record 416 KB): 24 ms, 37 ms and 32 ms at most, so the readings do not grow with the game so far; the soak measures a player's own.
 
 ### 9.76 Played
 
