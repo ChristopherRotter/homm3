@@ -7923,6 +7923,13 @@ fn a_live_visit_s_notice_of_a_decision_the_view_does_not_ask() {
     else {
         panic!("the meeting's notice");
     };
+    // One on a teleporter's exit (R-l1-3) where its entrance's walk ended, not from beside; a hero met
+    // on an object's entrance from beside it.
+    for beside in [false, true] {
+        let here = [(0, meeting.clone())];
+        let laid = lay(&[visit(0, Vec::new())], Some(&here), beside);
+        assert_eq!((laid[0].object, laid[0].blocks), (3, beside));
+    }
     assert!(lay(&met, Some(&[(0, meeting)]), false).is_empty());
     assert!(lay(&met, None, false).is_empty());
     // A town entered (live, nothing else told): the town screen's notice; a record's, nothing.
@@ -9579,6 +9586,17 @@ fn a_battle_against_another_player_s_hero_or_town_is_its_fight() {
     // Ended: the defending hero beaten, or the visitor lost.
     let beaten = visit(vec![won.clone(), removed(1), gained.clone()]);
     assert_eq!(told(&beaten, None, hero), fight(0, false, true, None));
+    // On a teleporter's exit (R-l1-8), a record's too: where the walk ended, on its entrance.
+    let mut exit = beaten.clone();
+    exit.battle.as_mut().unwrap().tile = Some(h3_map::model::Pos { x: 2, ..at });
+    let laid = visits::lay(
+        &[exit],
+        None,
+        |v| Some(placed(v, NO_OBJECT, [HERO, 0], false)),
+        &tables.map.finds,
+        |_| String::new(),
+    );
+    assert!(!laid[0].blocks);
     let lost = GameEvent::BattleEnded {
         heroes: [Some(0), Some(1)],
         result: Outcome::Victory {

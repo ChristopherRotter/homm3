@@ -20,6 +20,7 @@ pub mod gapfill;
 pub mod lod;
 pub mod names;
 pub mod numbers;
+pub mod objects;
 pub mod pack;
 pub mod sources;
 pub mod towns;

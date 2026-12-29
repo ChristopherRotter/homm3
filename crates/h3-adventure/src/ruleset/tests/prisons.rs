@@ -39,26 +39,15 @@ fn the_prison_is_visited_from_a_neighbour_and_the_empty_kind_entered() {
         assert_eq!(ty.kind.dwelling_footprint(), None);
         assert_eq!(ty.kind.reveal_terrain(), None);
     }
-    // The other way of visiting each is refused.
-    let refused = |visit, kind, reason| {
-        assert_eq!(
-            compile_err(&cell_packs(visit, kind)),
-            AdventureCompileError::InvalidObjectType {
-                key: "t:cell".into(),
-                reason,
-            }
-        );
-    };
-    refused(
-        Visit::Enter,
-        ObjectKindDef::Prison,
-        "a prison is not visited from a neighbour",
+    // A Prison entered is refused; an object without an effect is visited either way (E34 M2 T2c3c).
+    assert_eq!(
+        compile_err(&cell_packs(Visit::Enter, ObjectKindDef::Prison)),
+        AdventureCompileError::InvalidObjectType {
+            key: "t:cell".into(),
+            reason: "a prison is not visited from a neighbour",
+        }
     );
-    refused(
-        Visit::Neighbour,
-        ObjectKindDef::Empty,
-        "an empty object is not entered",
-    );
+    assert!(compile(&cell_packs(Visit::Neighbour, ObjectKindDef::Empty)).is_ok());
 }
 
 // covers: ADV-PRI-001, ADV-OBJ-008
@@ -68,6 +57,7 @@ fn the_prison_and_the_empty_kind_are_in_the_hash() {
     let hashes = [
         hash(Visit::Neighbour, ObjectKindDef::Prison),
         hash(Visit::Enter, ObjectKindDef::Empty),
+        hash(Visit::Neighbour, ObjectKindDef::Empty),
         hash(Visit::Neighbour, ObjectKindDef::Tavern),
         hash(Visit::Enter, ObjectKindDef::DenOfThieves),
     ];

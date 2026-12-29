@@ -201,8 +201,20 @@ From `dat` (names and kinds; effects from `log`, to read at M4):
 **Harvested at M2 T2c3a:** the 27 dwellings (class 17, subclasses 91 to 117), the 12 banks (class 16,
 21 to 32) and the 7 warehouses (class 142). **Classes of the others** (`HotA.lod` `objects.txt`):
 144 by subclass is `actobj000` to `-012` (Temple of Loyalty to Trapper Lodge), 145 `picobj000` to
-`-003`, 146 `impobj001` to `-004`; boats 8 with the Airship 100; one-way monoliths 43 and 44 up to 11,
-two-way 45 up to 20; border gates 212 with the Quest Gate 1000 and the Grave 1001.
+`-003`, 146 `impobj000` to `-004`; boats 8 with the Airship 100; one-way monoliths 43 and 44 up to 11,
+two-way 45 up to 24 (8, 21 to 24 at sea); border gates 212 with the Quest Gate 1000 and the Grave 1001;
+a second Hill Fort (35, 1), Hero Camp (62, 1), Seer's Huts 83 to 7. All stand on HotA's own 69 maps.
+
+**Harvested at M2 T2c3c:** these objects but the Quest Gate and the vehicles; ten are the game's kinds,
+the rest `empty` (HTA-STUB-9). `mapeddescr0` (string 7) says in a line what each does. Where M4 reads
+(`HotA.dll`; set-up, week's start, visit): Temple of Loyalty 0x1016F920; Skeleton Transformer
+0x1016F890; Watering Place 0x1016C480, 0x1016C580, 0x1016FE90; Hermit's Shack 0x1016C0B0, –, 0x1016EE60;
+Junkman 0x1016F240; Warlock's Lab 0x1016FE40; Prospector 0x1016C100, 0x1016C500, 0x1016F4C0;
+Trailblazer –, 0x1016C540, 0x1016FA70; Trapper Lodge 0x1016C340, –, 0x1016FAF0; Ancient Lamp 0x1016C000,
+–, 0x1016EA00; Vial of Mana 0x1016C440, –, 0x1016FD20; Seafaring Academy 0x1016C1D0, –, 0x1016F610;
+Observatory –, 0x1016C4C0, 0x1016F390; Altar of Mana 0x1016E5D0; Town Gate 0x1016F9A0; Ancient Altar
+0x1016BFE0, –, 0x1016E6C0; Airship Yard 0x1016E240; Hill Fort (35, 1) 0x101990B0, 0x101142D0; Grave
+0x10195DEF (set-up; its digging not read); Quest Gate 0x101954DA.
 
 ### 1.7 Terrains and battlefields
 
@@ -220,8 +232,9 @@ two-way 45 up to 20; border gates 212 with the Quest Gate 1000 and the Grave 100
 
 ### 1.8 Map, campaigns and setup
 
-- **Map sizes H, XH and G** (`dat` `mapsize0`, `log`): the map dimensions are parameters (**D**);
-  the generator's support is the rmg lane's.
+- **Map sizes H, XH and G** (180, 216, 252; `dat` `mapsize0`, `log`, `dll` 0x1017FE20): the map
+  dimensions are parameters (**D**; the pack's `largest_map` since M2 T2c3c); the generator's support
+  is the rmg lane's.
 - **The event system** (`dat` `event_system0`, `eventsys_extra0`): map-scripted events with
   counters and loops (`log`). Adventure; **P** (E18: the largest new primitive set after the
   creatures').

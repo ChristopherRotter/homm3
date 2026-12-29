@@ -41,6 +41,7 @@ fn rules() -> Rules {
             };
             types.push(ty("t:prison", Visit::Neighbour, ObjectKindDef::Prison));
             types.push(ty("t:market_of_time", Visit::Enter, ObjectKindDef::Empty));
+            types.push(ty("t:idle", Visit::Neighbour, ObjectKindDef::Empty));
         },
     )
 }
@@ -388,6 +389,26 @@ fn the_market_of_time_is_entered_and_nothing_happens() {
         &mut Vec::new(),
     );
     assert_eq!(refused, Err(AdventureCommandError::NothingToRevisit));
+}
+
+// covers: ADV-OBJ-008
+#[test]
+fn an_object_without_an_effect_is_visited_from_a_neighbour_and_nothing_happens() {
+    // E34 M2 T2c3c: the hero turns to it from its place, the object stays, no event of a visit.
+    let rules = rules();
+    let idle = object(&rules, 2, "t:idle", Holds::Nothing);
+    let mut state = started(&rules, &setup_of(vec![idle], vec![])).unwrap();
+    let before = state.hero(HERO).unwrap().pos;
+    let (outcome, events) = step(&rules, &mut state, &heroes());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
+    assert_eq!(state.hero(HERO).unwrap().pos, before);
+    assert!(
+        events
+            .iter()
+            .all(|e| matches!(e.kind, AdventureEventKind::HeroTurned { .. })),
+        "{events:?}"
+    );
+    assert_eq!(state.revisitable(&rules.1, RED).count(), 0);
 }
 
 // covers: GAM-HER-003

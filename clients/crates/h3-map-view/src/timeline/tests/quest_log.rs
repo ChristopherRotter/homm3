@@ -133,6 +133,20 @@ fn a_visit_s_end_lights_the_button_by_the_engine_s_log() {
     assert!(!shown(&[(0, true), (1, false)]));
     assert!(!shown(&[(0, false), (5_000, true)]));
     assert!(!shown(&[]));
+    // A visit from beside that tells nothing (a Quest Guard's first: `Loop::pass_by`; R-l1-6).
+    let mut start = record_start();
+    let walks = start.moves.as_mut().unwrap();
+    walks[0].stops = Some(walks[0].tiles.len() - 1);
+    let bar = [4, 0, 0, 0, 0, 0, 0];
+    start.host = Some(Hosted {
+        log_lit: vec![(0, false), (1, true)],
+        treasury: vec![(0, [0; 7]), (1, bar)],
+        ..Hosted::default()
+    });
+    let l = run(&start, &walk, 1_000).unwrap();
+    assert_ne!(l.hero.map(|h| h.at), Some(EAST));
+    assert!(l.drawn().kingdom.quests);
+    assert_eq!(l.drawn().kingdom.resources, bar);
     // Told as the loop ran on, from its question's millisecond.
     let start = record_start();
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();

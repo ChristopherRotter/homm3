@@ -163,7 +163,8 @@ pub struct AdventureParamsDef {
     pub land_points: Vec<u32>,
     /// A hero's scouting radius without bonuses (ADV-FOG-001).
     pub scouting_radius: u8,
-    /// The widest and highest map in tiles (a setup bound, ADR-0015 point 6).
+    /// The widest and highest map in tiles (a setup bound, ADR-0015 point 6); a pack with larger
+    /// ones raises it ([`AdventurePack::largest_map`]).
     pub max_map_size: NonZeroU16,
     /// The most levels of a map (surface and underground).
     pub max_levels: NonZeroU8,
@@ -551,6 +552,10 @@ pub struct AdventurePack {
     /// ADV-INF-010: the original's flat templates, `view_world_flat_pass` 0x5F9ED0), each named by
     /// one pack at most.
     pub flat: Vec<ContentKey>,
+    /// The widest and highest map this pack allows, if it has larger ones than the parameters'
+    /// [`AdventureParamsDef::max_map_size`] (`largest_map`; E34 M2 T2c3c, HT-31: HotA's 252): the
+    /// largest of the enabled packs' is the bound.
+    pub largest_map: Option<NonZeroU16>,
 }
 
 /// A terrain walker in a pack (E08 T40, ADV-MOV-003): an army with a stack of `creature` counts
@@ -599,6 +604,7 @@ impl AdventurePack {
             class_aggression: Vec::new(),
             scenery: Vec::new(),
             flat: Vec::new(),
+            largest_map: None,
         }
     }
 }
@@ -1169,7 +1175,10 @@ impl AdventureRuleset {
             })
             .collect::<Result<Vec<_>, _>>()?;
         check_terrain_walkers(core, &terrains, &tables.terrain_walkers)?;
-        let resolved = tables.params.ok_or(AdventureCompileError::MissingParams)?;
+        let mut resolved = tables.params.ok_or(AdventureCompileError::MissingParams)?;
+        let largest = packs.iter().filter_map(|pack| pack.largest_map).max();
+        let bound = &mut resolved.def.max_map_size;
+        *bound = largest.map_or(*bound, |largest| largest.max(*bound));
         let month_monster = resolved
             .def
             .months

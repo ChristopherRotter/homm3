@@ -184,6 +184,34 @@ fn a_teleporter_s_jump_comes_after_a_guard_that_joins_or_is_let_go() {
 }
 
 #[test]
+fn a_visit_by_space_that_goes_on_is_no_revisit_of_its_own() {
+    // The next visit by Space keeps its own count: the record player finds it by that key.
+    let space = |hero| {
+        let command = AdventureCommand::Revisit { hero };
+        accepted(GameCommand::Adventure { command })
+    };
+    let (played, _) = red_walks(|hero| {
+        let met = GameEvent::OfferOpened {
+            player: 0,
+            hero,
+            object_type: 54,
+            anchor: ENTRANCE,
+        };
+        vec![
+            events(Vec::new()),
+            space(hero),
+            events(vec![met, resumed(hero, VisitRest::Object), jump(hero)]),
+            space(hero),
+            events(Vec::new()),
+        ]
+    });
+    let keys: Vec<_> = played.visits.iter().map(|v| v.walk).collect();
+    assert_eq!(keys, [0, REVISIT, follow(REVISIT), REVISIT + 1]);
+    assert_eq!(played.leaps[0].0, follow(REVISIT));
+    assert_eq!((played.sent.len(), &played.ends[..]), (1, &[None][..]));
+}
+
+#[test]
 fn a_guard_s_battle_and_an_exit_s_in_one_visit_are_two() {
     // R-l1-9: a monster on a teleporter's entrance fought, then the hero on its exit: two battles in
     // one walk, each its own visit's; the jump after the second (`VisitRest::Jump`: no visit).

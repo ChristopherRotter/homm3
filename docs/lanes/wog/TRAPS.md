@@ -28,9 +28,11 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 
 ## The pack (`packs/wog/`)
 
-- `core.toml` and `battle.toml` are generated: `cargo run -p h3-harvest -- --install original-data/install --wog original-data/wog/era-2.304 --out packs` (all four LODs of `install/Data/` and `Heroes3.exe` staged; it writes SoD's packs too: `git status` must show only `packs/wog/`). `adventure.toml` is hand-written; every new creature goes into its `not_random_monsters` (a test holds the two together).
-- **The engine draws from whole lists:** a creature of a faction and level, an artifact of a class added to the pack is at once in every such draw. Read what WoG's draws take before adding content.
+- `core.toml` and `battle.toml` are generated: `cargo run -p h3-harvest -- --install original-data/install --wog original-data/wog/era-2.304 --out packs` (all four LODs of `install/Data/` and `Heroes3.exe` staged; it writes SoD's packs too: `git status` must show only `packs/wog/`). `adventure.toml` is hand-written; every new creature goes into its `not_random_monsters` (a test holds the two together; WOG-Q10).
+- **The engine draws from whole lists:** a creature of a faction and level, an artifact of a class added to the pack is at once in every such draw. For the artifacts that is wanted (decision 24, a difference from ERA): an artifact needs a class that fits and a cost, or the merchants stock what nobody can buy.
 - A new file in `packs/wog/` stays out of the server's download by `LEFT_OUT` in `packaging/archive_files.py`; the entry goes when WoG is played.
+
+- **WoG's own tables are in `.data` past the file's end** (0x7B5000 on): they are empty in the file and filled at the start by the copy table (0x78BFA8 on: source, target, length), the patch table (0x789080 on) and code. Look for a write to an address inside a table too (the Crimson Shield's +2 Defense is one `mov`).
 
 ## The readers (`h3-harvest`'s `wog` module)
 
