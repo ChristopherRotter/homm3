@@ -212,8 +212,13 @@ fn another_human_s_level_up_after_a_computer_s_attack_is_asked_in_the_view_shown
         let mut asked = 0;
         while let Some((_, colour)) = blues.held_level() {
             assert_eq!(colour, 0);
-            // The computer waits for it.
-            assert_eq!(blues.waited(500).unwrap(), Ended::Waits);
+            // The computer waits for it, the battle's end told meanwhile.
+            for _ in 0..20 {
+                let ended = blues.waited(500).unwrap();
+                assert!(matches!(ended, Ended::Waits | Ended::Grew), "{ended:?}");
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+            assert!(blues.held_level().is_some());
             let offer = Answer::LevelUp {
                 offer: h3_protocol::wire::game::SkillOffer::First,
             };
