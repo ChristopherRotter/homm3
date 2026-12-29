@@ -1,10 +1,10 @@
 # A quest object's visit (E24 L9b; clients/map/sequences.toml `quest-guard-expired`; E24-design-last.md §9.97):
 # a Quest Guard past its quest's deadline: its own text
 # Red's hero on (5, 5) steps up to it, on (5, 4); Red's town out of the way, Blue's hero far off in the fog.
-# The date is written before a hero is chosen (h3map.py `lists`), so the one that steps is Red's second.
+# The date is written before a hero is chosen (h3map.py `lists`), so a second hero of Red's, first in his list, stands far off.
 size = 36
 terrain = "grass"
-heroes = [{ at = [9, 12], class = 5 }, { at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
+heroes = [{ at = [12, 2], class = 5 }, { at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
 towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
 view = [0, 0, 0]
 hidden = [[20, 16, 35, 35]]

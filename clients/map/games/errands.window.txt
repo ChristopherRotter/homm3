@@ -11,9 +11,6 @@ wait 1.6
 shot hut-asks
 key Return
 wait 1.2
-# the mouse-over beside the hut's entrance: the seer and the quest
-move 344 280
-wait 0.4
 shot button-lit
 # the guard's own words: not level 3
 key Left
@@ -35,6 +32,10 @@ wait 1.6
 shot gate-closed
 key Return
 wait 1.2
+# the mouse over the hut's entrance above the hero: the seer and the quest
+move 312 248
+wait 0.4
+shot hint-quest
 key Right
 wait 1.6
 shot axe
@@ -69,10 +70,6 @@ wait 1.6
 shot hut-done
 key Return
 wait 1.2
-# its mouse-over: the seer alone
-move 345 280
-wait 0.4
-shot hint-done
 # the guard passed: taken off the map
 key Left
 wait 1.6
@@ -90,6 +87,10 @@ shot gold-question
 key Return
 wait 1.5
 shot gold-paid
+# the first hut's entrance beside: its quest done, the seer alone
+move 280 280
+wait 0.4
+shot hint-done
 # the hut without a quest
 key Right
 wait 1.6

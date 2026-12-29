@@ -945,6 +945,26 @@ A situation's quest takes a `deadline`, three `texts` and a `reward`; with `ques
 meets of each quest (`[hover]`'s `quest_checks`, `Mem.quest_checks`: the check read type by type), the map file gives the
 rest (`paint::errands`). Kept texts are named by their record (`h3lod.quest_label`).
 
+**35 recordings, each exact twice, ours 0 pixels from them** (`clients/map/sequences.toml`, `quest-*` and `border-*`):
+
+- each of the nine types at the first visit and at a later one that does not meet it (`quest-level` with its sounds, `-skills`,
+  `-hero`, `-monster`, `-artifacts`, `-creatures`, `-resources`, `-be-hero`, `-player`), nine artifacts in two boxes
+  (`-nine`), a deadline that shows its days and one that does not (`-deadline`, `-deadline-list`), the map's own texts (`-own`);
+- the question accepted with each reward's picture (`quest-done-experience`, `-mana`, `-morale`, `-luck`, `-resource` with its sounds,
+  `-primary`, `-secondary`, `-artifact`, `-spell`, `-creatures`, `-nothing`) and in the map's own words (`-own`), refused by Escape
+  (`quest-refused`), asked at the first visit (`quest-at-once`);
+- a hut without a quest (`quest-empty`) and past the deadline (`quest-expired`); a Quest Guard asked twice, passed with its sound
+  and past its deadline (`quest-guard`, `-guard-done`, `-guard-expired`);
+- the tent twice, a closed Border Guard and a closed Border Gate (`border-tent`, `border-guard`, `border-gate`).
+
+What the recordings corrected in the reading: the text stands on a list's first box alone; the skills' days without a deadline;
+the spell points of a reward stand in the status window at once and on the hero list's bar at its next show.
+
+**Not recorded:** a quest for creatures accepted (the harness's recording has no fact for stacks that leave the army; the game of
+§9.98 pays gold and gives up an artifact, the engine's tests the stacks); creatures without room and levels after a reward
+(both dialogs have recordings of their own, `clients/map/army` and the sequences `level-up-*`; the game shows both after a quest); the empty messages'
+second and third text (the same box by another draw).
+
 ### 9.98 In play
 
 - **The facts.** `engine::errands::Errand` goes with the visit (`Visit::errand`): the object the events tell of

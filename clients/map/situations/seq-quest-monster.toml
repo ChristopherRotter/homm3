@@ -1,11 +1,14 @@
 # A quest object's visit (E24 L9b; clients/map/sequences.toml `quest-monster`; E24-design-last.md §9.97):
 # a monster to defeat: its creature's plural and the map's third it stands in, its picture without a count
 # Red's hero on (5, 5) steps up onto its entrance (5, 4); Red's town out of the way, Blue's hero far off in the fog.
+# The treasury written, since the turn's start draws its bonus anew at each recording, before the hero is chosen: a second one, first in his list, stands far off.
 size = 36
 terrain = "grass"
-heroes = [{ at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
+heroes = [{ at = [12, 2], class = 5 }, { at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
 towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
 view = [0, 0, 0]
 hidden = [[20, 16, 35, 35]]
 quest_checks = true
+resources = [20, 10, 20, 10, 10, 10, 20500]
+select = { hero = [5, 5] }
 objects = [{ def = "AVXseer0.def", at = [6, 4], quest = { monster = [30, 8] } }, { def = "AVWpikx0.def", at = [30, 8] }]

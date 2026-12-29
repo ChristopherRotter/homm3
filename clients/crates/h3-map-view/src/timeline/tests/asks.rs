@@ -6,6 +6,7 @@ use super::*;
 
 use h3_ui::message::{Key, NO, OK, Style, TEXT, YES};
 
+use super::hosted::hero_status;
 use super::turns::{laid, started};
 
 /// E24 M4 T2b1's sequences this part plays: their situations, timelines and kept live parts.
@@ -385,10 +386,14 @@ fn a_question_s_spell_points_show_at_the_list_s_next_show_in_the_original() {
 #[test]
 fn a_gain_after_a_cast_shows_in_the_window_s_own_spell_points() {
     // A cast leaves the window's own number (`Loop::spend_mana`); a later visit's points too.
-    let mut l = Loop::start(rules(Bugs::Fixed), &hovering_start(true)).unwrap();
-    let window = |l: &Loop| match &l.kingdom.status {
-        Some(Status::Hero(hero)) => hero.mana,
-        _ => panic!("a hero's window"),
+    let mut start = hovering_start(true);
+    start.kingdom.status = Some(Status::Hero(hero_status(0, false, 10)));
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    let window = |l: &Loop| {
+        let Some(Status::Hero(hero)) = &l.kingdom.status else {
+            panic!("a hero's window");
+        };
+        hero.mana
     };
     let gain = Gain {
         mana: 4,
