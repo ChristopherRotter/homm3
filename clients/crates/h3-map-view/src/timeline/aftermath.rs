@@ -238,8 +238,8 @@ impl Loop {
         }
     }
 
-    /// The pickup's sound taken of `turn` (a recording's, a record's in turn, from the one it drew
-    /// first), in play the client's own pick (E24 M5 T4b).
+    /// The pickup's sound taken of `turn` (a recording's from the one the original drew, a record's in
+    /// turn), in play the client's own pick (E24 M5 T4b).
     pub(super) fn pickup_pick(&mut self, turn: usize) -> usize {
         match &mut self.picks {
             Some(picks) => picks.below(self.rules.finds.pickups.len()),

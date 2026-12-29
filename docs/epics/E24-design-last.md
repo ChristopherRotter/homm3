@@ -1162,11 +1162,15 @@ second and third text (the same box by another draw).
   own text and experience. The session tells the log after the events (`GameQuests`), so the errand is filled then
   (`Errand::log`) and keeps a quest its completion takes out of the log.
 - **The telling** (§9.14's way): `Told::Errand` is boxes alone, `Ask::Quest` the question after the same boxes. Each visit asks
-  again until the quest is gone; the answer is the player's, never the engine's default. The OK shows no box: the bar, the
+  again until the quest is gone; the answer is the player's, never the engine's default. A question no walk's visit lays
+  out (asked over the map, asked again after a refused answer, after another question's answer) is worded by the seat's view
+  (`errands::worded`), or no box asks it: a yes without its words would give the goods away unread. The OK shows no box: the bar, the
   hero's panel, the level-ups, the army dialog and a combination's question are the reply's, as any visit's.
+- **After a guard** (a monster beside the entrance fought, joined or let go): the visit that goes on is one of its own (L4, §9.41) and
+  its errand is told in it, a tent's key too.
 - **A border** (`visits::border`): the tent by `KeyGained`; a closed guard or gate by the engine's walk ending beside it with
   nothing asked, since the engine tells no event for it.
-- **The Quest Log's button** without a host (R-l9-2): a record's by the log its session told with each visit's walk, a
+- **The Quest Log's button** without a host (R-l9-2): a record's by the log its session told with each visit's walk (told in another player's turn, the next walk's), a
   recording's by its `[[quest_log]]` rows (`timeline::Took::logs`, `lit`; `Loop::logged`).
 - **The mouse-over and the right press** name a visited hut's quest by the viewer's log (L3, §9.32); a hut's whose quest
   is done, or that never held one, its seer alone (`seer_hut_hint` 0x5741B0 reads the bit and the name) by `Known::Seer`

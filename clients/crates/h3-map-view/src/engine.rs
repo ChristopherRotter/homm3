@@ -105,7 +105,7 @@ pub use panels::{portal_towns, town_at, viewer_towns};
 
 pub use played::{
     Battled, Command, Defended, Held, Leveled, OPENED, OtherEnd, OtherStep, OtherTurn, OtherWalk,
-    Played, REVISIT, Taught, Visit, cut, fade, follow, follows, leveled, played, played_drawn,
+    Played, REVISIT, Taught, Visit, cut, fade, follow, follows, leveled, played, played_drawn, rank,
     told_level,
 };
 

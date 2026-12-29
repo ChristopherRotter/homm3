@@ -990,17 +990,24 @@ pub fn live_told(
 /// after an answer, a monster's flight after its offer declined): `decision`'s question about the
 /// object visited from the tile `at` (the view's mouse-over `hover`), laid out by `painter` with
 /// every answer the host's, the visit's `nth`; none where the decision asks no question there.
-/// Since E24 M5 T4c (design §5.28) a decision the view does not ask its notice, on no object.
+/// Since E24 M5 T4c (design §5.28) a decision the view does not ask its notice, on no object. Its
+/// creatures are numbered here (`creatures`), a quest's completion worded by the seat's `view`
+/// ([`engine::errands::worded`]; E24 L9b, R-l9b-1): none where the view cannot word it.
 ///
 /// # Errors
 /// Its box does not lay out.
 pub fn live_question(
     painter: &mut Painter<'_>,
-    decision: &Decision,
+    (decision, view, creatures): (&Decision, &GameObservation, &engine::Creatures),
     (hover, at): (&Hover, Pos),
     nth: u8,
 ) -> Result<Option<Question>, String> {
-    let Some((o, ask)) = asked_at(decision, (hover, at)) else {
+    let decision = creatures.decision(decision);
+    let Some((o, ask)) = asked_at(&decision, (hover, at)) else {
+        return Ok(None);
+    };
+    let texts = &painter.assets.tables.texts;
+    let Some(ask) = engine::errands::worded(ask, (&decision, view, creatures), texts) else {
         return Ok(None);
     };
     let mut question = painter.question(&ask, o)?;

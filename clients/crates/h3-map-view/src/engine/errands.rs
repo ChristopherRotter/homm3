@@ -3,6 +3,7 @@
 //! what the viewer's own view knows of the object, its log's quest and its seer ([`Errand`]), told by
 //! [`crate::quest_visit`].
 
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -12,8 +13,28 @@ use h3_protocol::wire::game::{
 use h3_ui::text::Catalogue;
 
 use super::Creatures;
+use crate::asks::{Ask, QuestAsk};
 use crate::finds::Told;
 use crate::quest_visit::{self, Asked, Place, Says};
+
+/// The question `ask` of the `decision` the engine holds open where no visit of a walk lays it out
+/// (over the map, or after another question's answer): a quest's completion with the words and the
+/// picture of its errand as `view` knows it, its creatures by `creatures`; none where the view
+/// does not hold the quest, since a yes without its words gives away what the seer asks for unread.
+/// Every other question as it is.
+#[must_use]
+pub fn worded(
+    ask: Ask,
+    (decision, view, creatures): (&Decision, &GameObservation, &Creatures),
+    texts: &Catalogue,
+) -> Option<Ask> {
+    let Ask::Quest(quest) = ask else {
+        return Some(ask);
+    };
+    let errand = Errand::asking(decision, view, creatures);
+    let told = errand.and_then(|errand| errand.question(texts));
+    told.map(|told| Ask::Quest(Box::new(QuestAsk { told, ..*quest })))
+}
 
 /// A quest object's visit's facts ([`super::Visit::errand`]).
 #[derive(Debug, Clone, PartialEq, Eq)]

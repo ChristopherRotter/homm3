@@ -5,16 +5,18 @@ use h3_contracts::PlayerId;
 use h3_map::Limits;
 use h3_map::model::Pos;
 use h3_map::writer::{self, ObjectTemplate};
-use h3_map_view::asks::Ask;
-use h3_map_view::engine::errands::Errand;
+use h3_map_view::asks::{Ask, QuestAsk};
+use h3_map_view::engine::errands::{Errand, worded};
 use h3_map_view::engine::visits::{self, Answered, Laid, Placed, Told};
 use h3_map_view::engine::{self, Art, Creatures, Played};
 use h3_map_view::finds::plain::Plain;
-use h3_map_view::finds::{Find, Told as Said};
+use h3_map_view::finds::{Find, Gain, Told as Said};
 use h3_map_view::hover::contents::Mission;
 use h3_map_view::situation::Situation;
 use h3_map_view::tables;
+use h3_protocol::codec;
 use h3_protocol::session::game::{Clock, CommandBounds, GameOptions, GameSession, Spectators};
+use h3_protocol::wire::ServerMessage;
 use h3_protocol::wire::game::{
     AdventureCommand, AdventureEvent, Answer, ArmyStack, Consent, Decision, GameCommand, GameEvent,
     GameObservation, Known, KnownObject, LevelUp, Offer, OfferKind, Pos as WirePos, PrimarySkill,
@@ -23,7 +25,7 @@ use h3_protocol::wire::game::{
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 
-use super::{Game, game_on, header_on, rules};
+use super::{Game, events, game_on, header_on, rules};
 
 /// Red's hero at (10, 10) amid a hut asking level 9 of him by a deadline (its entrance (10, 9)), a
 /// guard of a quest he meets (11, 10), a hut without one (its entrance (9, 10)) and a Border Guard
@@ -61,8 +63,8 @@ fn pos(x: u16, y: u16) -> WirePos {
     WirePos { x, y, level: 0 }
 }
 
-/// Red's game on [`MAP`] with `commands` played, as its record tells it.
-fn played(commands: &[GameCommand]) -> (Game, Played) {
+/// [`MAP`]'s file.
+fn file() -> Vec<u8> {
     let (map, extras) = {
         let situation = Situation::parse(MAP).unwrap();
         let (map, extras) = situation.build(&[].into(), &templates()).unwrap();
@@ -71,7 +73,17 @@ fn played(commands: &[GameCommand]) -> (Game, Played) {
     let (extras, situation) = extras;
     let layout = situation.layout(&extras);
     let bytes = writer::write_laid_out(&map, &extras, &layout, situation.format()).unwrap();
-    let g = game_on(writer::gzip(&bytes));
+    writer::gzip(&bytes)
+}
+
+/// Red's game on [`MAP`] with `commands` played, as its record tells it.
+fn played(commands: &[GameCommand]) -> (Game, Played) {
+    played_on(commands, &[])
+}
+
+/// [`played`]'s with `messages` told after the commands'.
+fn played_on(commands: &[GameCommand], messages: &[ServerMessage]) -> (Game, Played) {
+    let g = game_on(file());
     let raw = h3_map::read(&g.bytes, &Limits::default()).unwrap();
     let setup = h3_map::import(&raw, rules()).unwrap();
     let options = GameOptions {
@@ -92,8 +104,9 @@ fn played(commands: &[GameCommand]) -> (Game, Played) {
     for (seq, command) in (1..).zip(commands) {
         session.play(red, seq, command.clone(), &mut out).unwrap();
     }
-    let text = session.record(red).unwrap();
-    let loaded = engine::load(&text, &g.bytes, rules()).unwrap();
+    let mut lines = vec![session.record(red).unwrap().trim_end().to_owned()];
+    lines.extend(messages.iter().map(codec::encode_text));
+    let loaded = engine::load(&lines.join("\n"), &g.bytes, rules()).unwrap();
     let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
     (g, played)
 }
@@ -468,6 +481,78 @@ fn a_quest_s_question_open_as_the_view_begins_is_its_errand_s() {
     assert_eq!(Errand::asking(&level, &view, &creatures), None);
     errand.offered(&level);
     assert_eq!(errand, before);
+}
+
+#[test]
+fn a_quest_s_question_outside_its_walk_has_its_errand_s_words() {
+    // R-l9b-1: over the map, or after another question's answer.
+    let creatures = Creatures::new(rules());
+    let mut view = view();
+    let reward = Reward {
+        experience: 100,
+        ..played_reward()
+    };
+    let quest = offer(OfferKind::Quest {
+        text: None,
+        experience: 110,
+        reward: Some(reward.clone()),
+        price: Vec::new(),
+    });
+    let empty = || {
+        let ask = visits::opened(&quest, [83, 0], None, "").unwrap();
+        assert!(matches!(&ask, Ask::Quest(ask) if ask.told.text.is_empty()));
+        ask
+    };
+    // The view holds no quest there: no box, never one without its words.
+    let said = |ask, view: &GameObservation, decision: &Decision| {
+        worded(ask, (decision, view, &creatures), &texts())
+    };
+    assert_eq!(said(empty(), &view, &quest), None);
+    view.quests = vec![entry(Some(reward))];
+    let question = Errand::asking(&quest, &view, &creatures)
+        .and_then(|errand| errand.question(&texts()))
+        .unwrap();
+    assert!(!question.text.is_empty());
+    assert_eq!(question.pictures, [(17, 110)]);
+    let Some(Ask::Quest(asked)) = said(empty(), &view, &quest) else {
+        panic!("the quest's question");
+    };
+    assert_eq!(
+        *asked,
+        QuestAsk {
+            told: question,
+            gain: Gain::default(),
+            guard: false,
+        }
+    );
+    // Another decision's is as it is.
+    let pass = offer(OfferKind::Pass {});
+    assert_eq!(said(Ask::Pass, &view, &pass), Some(Ask::Pass));
+}
+
+fn quests(quests: Vec<QuestLogEntry>) -> ServerMessage {
+    ServerMessage::GameQuests { n: 52, quests }
+}
+
+#[test]
+fn a_quest_gone_in_another_s_turn_is_the_next_walk_s() {
+    // R-l9b-5: Red's last visit of his turn lit the button; Blue completes that quest in its turn.
+    let turn = |player| {
+        events(vec![
+            GameEvent::TurnEnded { player: 1 - player },
+            GameEvent::TurnStarted { player },
+        ])
+    };
+    let (g, _) = played(&[]);
+    let logs = |messages: &[ServerMessage]| {
+        let (_, played) = played_on(&[walk(&g, &[(10, 9)])], messages);
+        played.logs
+    };
+    let lit = logs(&[]);
+    assert_eq!(lit.last(), Some(&(0, true)));
+    let after = |key| [&lit[..], &[(key, false)]].concat();
+    assert_eq!(logs(&[quests(Vec::new())]), after(0));
+    assert_eq!(logs(&[turn(1), quests(Vec::new())]), after(1));
 }
 
 #[test]

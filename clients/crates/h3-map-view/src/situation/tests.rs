@@ -1716,10 +1716,20 @@ fn objects_with_their_bodies() {
     );
     assert_eq!(
         refused(
-            r#"objects = [{ def = "pile.def", at = [5, 4], amount = 7 }, { def = "plain.def", at = [7, 7], quest = { level = 2 } }]"#
+            r#"objects = [{ def = "pile.def", at = [5, 4], amount = 7, quest = { level = 2 } }]"#
         ),
-        "a situation with both objects' bodies and quests"
+        "pile.def at [5, 4]: a body and a quest"
     );
+    // A quest beside an object with a body: counted among the others alone (E24 L9b).
+    let (map, extras) = Situation::parse(&text(
+        r#"objects = [{ def = "pile.def", at = [5, 4], amount = 7 }, { def = "plain.def", at = [7, 7], quest = { level = 2 }, deadline = 3 }]"#,
+    ))
+    .unwrap()
+    .build(&BTreeMap::new(), &templates)
+    .unwrap();
+    assert_eq!((map.objects.len(), extras.objects.len()), (3, 1));
+    assert_eq!(extras.quests[&0], Mission::Level(2));
+    assert_eq!(extras.quest_texts[&0].deadline, Some(3));
 }
 
 /// E24 M4 T2b1 (design §5.4): a monster's body, a pile's and an artifact's guards with their

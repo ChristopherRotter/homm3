@@ -79,6 +79,14 @@ the goals' environment, T1 to T4 done (`E13-log.md`); each task's scope is in th
   gifts' transfers, `GameEvent::ResourceAsked` to the asked player alone. Nothing moves and no choice changes, but the
   policy's commands do, so it goes into the same `POLICY_VERSION` 46; `MEMORY_ENCODING_VERSION` 27 (`Step::Ask`).
 
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, L9b, `cross-lane` with the user's consent; **changed in your paths, for your
+  review**): a player's world keeps every Seer's Hut the player visited as visited, also once its quest is gone or the tile hidden again,
+  since its view now names the seer (ADV-VIS-006, ADV-QST-014). So a fair computer values a hut it completed or found empty at 0
+  (CPU-OBJ-015's visited branch, as the original's and the faithful one) where the next week made it worth at least 20 again and a hero went back.
+  It stands in the `POLICY_VERSION` 46 entry with L5b's changes. **For you:** `goal::VISITED` of such a hut is now 1 in the goal observation where
+  it was 0 (`h3-sim`'s `goals/observation.rs`: the hut is in the view's `known`); the column's meaning ("the viewer knows or marked it") is
+  as it was, so `GOAL_OBSERVATION_VERSION` stays 1; raise it if you count this as another meaning.
+
 - 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in your
   paths, for your review**): `POLICY_VERSION` **45**: a fair computer's world names the artifact a random one on the map became, so it is worth its value
   (it was worth the least, 10); one the map places since v46, the task's second pull request (R-l5-1: the entry above). **For you:** the scores measured

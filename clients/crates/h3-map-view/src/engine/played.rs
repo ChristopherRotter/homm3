@@ -145,7 +145,8 @@ pub struct Played {
     /// walk ([`crate::timeline::Took::leaps`]).
     pub leaps: Vec<(usize, Leap)>,
     /// Whether the viewer's quest log lists a quest, each time its session told the log, with the last
-    /// visit's walk (E24 L9b, R-l9-2; [`crate::timeline::Took::logs`]).
+    /// visit's walk, in another player's turn the next walk's place (E24 L9b, R-l9-2, R-l9b-5;
+    /// [`crate::timeline::Took::logs`]).
     pub logs: Vec<(usize, bool)>,
     /// Where Space's visits put the viewer's heroes (E24 L1): the walks before each, its hero (the
     /// record's id) and the exit, where its next walk starts.
@@ -574,6 +575,18 @@ pub const fn follows(walk: usize) -> bool {
         OPENED => false,
         _ if walk >= OPENED - 3 && walk < OPENED => true,
         _ => walk % REVISIT >= FOLLOWS,
+    }
+}
+
+/// The visit of the walk key `walk`: the key of the one it goes on after, itself where it goes on after
+/// none, and how many go on between them ([`follow`]).
+#[must_use]
+pub const fn rank(walk: usize) -> (usize, usize) {
+    let base = walk / REVISIT * REVISIT;
+    if walk >= OPENED - 3 && walk <= OPENED {
+        (OPENED, OPENED - walk)
+    } else {
+        (base + walk % FOLLOWS, (walk - base) / FOLLOWS)
     }
 }
 
@@ -1719,12 +1732,18 @@ pub fn played_drawn(
             // E12 T17 (v136): its quest log as the session told it, whole.
             ServerMessage::GameQuests { quests, .. } => {
                 observation.quests_told(quests);
-                // The last visit's (E24 L9b): its quest, its log's button after it.
-                logs.extend(visits.last_mut().map(|visit| {
-                    let told = |errand: &mut Errand| errand.log(&observation, &loaded.creatures);
-                    visit.errand.iter_mut().for_each(told);
-                    (visit.walk, crate::quest_log::lists(&observation.quests))
-                }));
+                // The last visit's (E24 L9b): its quest, its log's button after it. In another
+                // player's turn (a quest of the log completed there) the walk's to come: the last
+                // visit left the button as it was.
+                let key = match (&other, visits.last_mut()) {
+                    (Some(_), _) => Some(moves.len()),
+                    (None, visit) => visit.map(|visit| {
+                        let log = |errand: &mut Errand| errand.log(&observation, &loaded.creatures);
+                        visit.errand.iter_mut().for_each(log);
+                        visit.walk
+                    }),
+                };
+                logs.extend(key.map(|key| (key, crate::quest_log::lists(&observation.quests))));
             }
             // The game's start's events (E24 M7 T8b, `MCL-STUB-8` lifted): told, not folded (the
             // snapshot shows what they made).
