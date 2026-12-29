@@ -1526,6 +1526,36 @@ fn space_on_an_entrance_asks_the_host_its_revisit() {
 }
 
 #[test]
+fn a_record_s_space_tells_its_own_visits_one_after_another() {
+    // R-l1-8 (`MCL-STUB-156` lifted): a record shown without a host: each Space the record's next
+    // revisit, told by its key; one that told nothing, nothing.
+    let mut l = hovering(true, Bugs::Fixed);
+    l.index = Some(0);
+    l.moves = Some(Arc::new(Vec::new()));
+    l.live = false;
+    l.hero.as_mut().unwrap().at = at(5, 4);
+    let found = |k: usize, text: &str| Found {
+        first: vec![(laid(text, Style::Ok), Gain::default())],
+        walk: Some(crate::engine::REVISIT + k),
+        ..Found::bare(at(5, 4))
+    };
+    l.finds = Arc::new(vec![found(2, "THIRD."), found(0, "FIRST.")]);
+    let mut shown = Vec::new();
+    for t in [1, 10, 20] {
+        l.run(t, &[Action::Visit]).unwrap();
+        shown.push(l.drawn().message.clone());
+        l.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
+        l.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    }
+    let told = |text: &str| Some(laid(text, Style::Ok));
+    assert_eq!(shown, [told("FIRST."), None, told("THIRD.")]);
+    // Without a hero it is taken all the same.
+    l.hero = None;
+    l.run(30, &[Action::Visit]).unwrap();
+    assert_eq!(l.revisits, 4);
+}
+
+#[test]
 fn a_replay_passes_a_revisit_to_its_loops() {
     // E24 M5 T4b: the replay's revisit is its loops' (the loop's own test: Space through the
     // host), the loop run again from before it.

@@ -131,6 +131,9 @@ pub struct Played {
     /// Where each teleporter's visit put the viewer's hero (E24 L1, design §9.17), with its visit's
     /// walk ([`crate::timeline::Took::leaps`]).
     pub leaps: Vec<(usize, Leap)>,
+    /// Where Space's visits put the viewer's heroes (E24 L1): the walks before each, its hero (the
+    /// record's id) and the exit, where its next walk starts.
+    pub sent: Vec<(usize, u16, Pos)>,
     /// The viewer's heroes' level-ups (E24 M4 T4b1), in order: each visit's its own
     /// ([`Visit::levels`]; since E24 M4 T6, the reviewer's R2-3, the record's start's experience
     /// is no longer followed through the tables' thresholds).
@@ -199,6 +202,11 @@ pub enum Command {
         hero: u16,
         /// The path's last tile.
         to: Pos,
+    },
+    /// Space's visit again of the object the hero stands on (`Revisit`; E24 L1).
+    Visit {
+        /// The record's hero id.
+        hero: u16,
     },
     /// End Turn.
     EndTurn,
@@ -760,7 +768,10 @@ pub fn played_drawn(
     let mut visits: Vec<Visit> = Vec::new();
     let mut took = Vec::new();
     let mut freed = Vec::new();
-    let mut leaps = Vec::new();
+    let mut leaps: Vec<(usize, Leap)> = Vec::new();
+    let mut sent = Vec::new();
+    // Whether the last message told a jump with no walk under way: the reveal after it is the exit's.
+    let mut leaping = false;
     // The visit the next events belong to (the last one, from its walk to another command), and
     // whether its army dialog is open (E24 M4 T6, R2-4).
     let mut visiting = false;
@@ -985,6 +996,7 @@ pub fn played_drawn(
                 }
             }
             ServerMessage::GameEvents { n, events } => {
+                leaping = false;
                 // A visit's events, their creatures by the original's numbers (E24 M5 T4c).
                 if let Some(visit) = visits.last_mut().filter(|_| visiting) {
                     let numbered = events.iter().map(|e| loaded.creatures.event(e));
@@ -1336,13 +1348,19 @@ pub fn played_drawn(
                 if let Some(visit) = owner.and_then(|k| visits.get(k))
                     && let Some(to) = leap(visit.hero, events)
                 {
-                    let revealed = Vec::new();
-                    let army = [None; 7];
-                    leaps.push((visit.walk, Leap { to, revealed, army }));
+                    let leap = Leap {
+                        to,
+                        revealed: Vec::new(),
+                        sighted: Sighted::default(),
+                        army: [None; 7],
+                    };
+                    leaps.push((visit.walk, leap));
+                    leaping = open.is_none();
                     // Where its walk leaves it (a record's next one starts there): the one under
-                    // way, else (Space's visit, a battle's end) its last.
+                    // way, else (a battle's end) its last; Space's visit has none.
                     let last = walkers.iter().rposition(|&hero| hero == visit.hero);
                     match (open.as_mut(), last.and_then(|k| ends.get_mut(k))) {
+                        _ if visit.walk >= REVISIT => sent.push((moves.len(), visit.hero, to)),
                         (Some(walk), _) => walk.end = Some(to),
                         (None, Some(end)) => *end = Some(to),
                         (None, None) => {}
@@ -1453,6 +1471,10 @@ pub fn played_drawn(
                         if let Some((kept, shown)) = answered.and_then(|v| v.revealed.last_mut()) {
                             kept.extend(&tiles);
                             shown.add(sighted.clone());
+                        }
+                        if let Some((_, leap)) = leaps.last_mut().filter(|_| leaping) {
+                            leap.revealed.extend(&tiles);
+                            leap.sighted.add(sighted.clone());
                         }
                         sighted.explored = tiles;
                         sighted.boats.extend(boats);
@@ -1597,6 +1619,7 @@ pub fn played_drawn(
         took,
         freed,
         leaps,
+        sent,
         levels,
         walkers,
         commands,
@@ -1714,9 +1737,11 @@ fn command_of(command: &GameCommand) -> Command {
             .last()
             .and_then(|p| tile(p.x, p.y, p.level))
             .map_or(Command::Other, |to| Command::Walk { hero: *hero, to }),
+        GameCommand::Adventure {
+            command: AdventureCommand::Revisit { hero },
+        } => Command::Visit { hero: *hero },
         GameCommand::EndTurn {} => Command::EndTurn,
         GameCommand::Answer { answer } => Command::Answer(*answer),
-        // stub: MCL-STUB-156 (Space's visit not shown by the record player)
         _ => Command::Other,
     }
 }

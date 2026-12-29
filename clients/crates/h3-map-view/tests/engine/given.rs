@@ -10,7 +10,7 @@ use h3_protocol::wire::game::{
 };
 use h3_protocol::wire::{ServerMessage, WireU64};
 
-use super::changes::{MAP, first, read};
+use super::changes::{MAP, first, read, reveal, revealed};
 use super::{accepted, events, game_on, map_file, rules};
 
 fn pos(x: u16, y: u16) -> WirePos {
@@ -95,22 +95,60 @@ fn a_teleporter_s_visit_tells_where_its_hero_stands() {
     // The record's next walk starts there.
     let told = leaps(vec![jump(red.id, Some(pos(20, 4)))]);
     assert_eq!(told, (vec![(0, exit)], Some(exit)));
-    // Space's visit on the entrance (its last walk's hero stands on the exit then); a hero with no walk
-    // yet has none to end.
+    // Space's visit on the entrance: before the walk after it, its walks' ends their own.
     let space = |mut before: Vec<ServerMessage>| {
         let command = AdventureCommand::Revisit { hero: red.id };
         before.push(accepted(GameCommand::Adventure { command }));
         before.push(events(vec![jump(red.id, Some(pos(20, 4)))]));
         let (played, _) = read(&g, &view, before);
+        let last = played.commands.last().copied();
+        assert_eq!(last, Some(engine::Command::Visit { hero: red.id }));
         let leaps = played.leaps.into_iter().map(|(_, leap)| leap.to);
-        (leaps.collect::<Vec<_>>(), played.ends)
+        (leaps.collect::<Vec<_>>(), played.ends, played.sent)
     };
     let walked = walk(red.id, pos(11, 10), Vec::new());
-    assert_eq!(space(walked), (vec![exit], vec![Some(exit)]));
-    assert_eq!(space(Vec::new()), (vec![exit], vec![]));
+    let sent = |before| vec![(before, red.id, exit)];
+    assert_eq!(space(walked), (vec![exit], vec![None], sent(1)));
+    assert_eq!(space(Vec::new()), (vec![exit], vec![], sent(0)));
     assert_eq!(leaps(vec![jump(red.id, None)]).0, []);
     assert_eq!(leaps(vec![jump(red.id + 1, Some(pos(20, 4)))]).0, []);
     assert_eq!(leaps(Vec::new()).0, []);
+}
+
+#[test]
+fn a_jump_with_no_walk_under_way_shows_the_exit_s_tiles_itself() {
+    // R-l1-4: the reveal after a `HeroTeleported` that no walk is open for (a battle's command closed
+    // it, Space opens none) is the jump's, told apart as before too; the walk's own reply's is the
+    // walk's; one after other events is not the jump's.
+    let g = game_on(map_file(MAP));
+    let view = first(&g);
+    let red = (view.adventure.heroes.iter().find(|h| h.owner == 0)).unwrap();
+    let jump = GameEvent::Adventure {
+        event: AdventureEvent::HeroTeleported {
+            hero: red.id,
+            from: Some(pos(11, 10)),
+            to: Some(pos(20, 4)),
+        },
+    };
+    let shown = || revealed(reveal((20, 20), (2, 1), true));
+    let tiles = [Pos { x: 20, y: 20, z: 0 }, Pos { x: 21, y: 20, z: 0 }];
+    let space = |after: Vec<ServerMessage>| {
+        let command = AdventureCommand::Revisit { hero: red.id };
+        let mut all = vec![accepted(GameCommand::Adventure { command })];
+        all.push(events(vec![jump.clone()]));
+        all.extend(after);
+        read(&g, &view, all).0
+    };
+    let played = space(vec![shown()]);
+    assert_eq!(played.leaps[0].1.revealed, tiles);
+    assert_eq!(played.loose[0].explored, tiles);
+    let played = space(vec![events(Vec::new()), shown()]);
+    assert_eq!(played.leaps[0].1.revealed, []);
+    let mut walked = walk(red.id, pos(11, 10), vec![jump.clone()]);
+    walked.push(shown());
+    let (played, _) = read(&g, &view, walked);
+    assert_eq!(played.leaps[0].1.revealed, []);
+    assert!(played.moves[0].revealed.concat().contains(&tiles[0]));
 }
 
 /// An object of the type handle `object_type` anchored at (11, 10), visited from its own tile and the

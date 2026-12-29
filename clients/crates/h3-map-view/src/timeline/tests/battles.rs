@@ -614,6 +614,7 @@ fn a_hero_beaten_on_a_teleporter_s_exit_leaves_and_the_hero_comes_out_there() {
     let leap = Leap {
         to: exit,
         revealed: Vec::new(),
+        sighted: Sighted::default(),
         army: [None; 7],
     };
     start.took = Arc::new(Took {
@@ -1251,6 +1252,7 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
     let leap = Leap {
         to: exit,
         revealed: Vec::new(),
+        sighted: Sighted::default(),
         army: [None; 7],
     };
     let mut guarded = start.clone();

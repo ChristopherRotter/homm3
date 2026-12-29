@@ -8,6 +8,8 @@
 //! - **A walk** ([`Command::Walk`]): its hero chosen ([`Action::Choose`], its place in the
 //!   kingdom's list as the map holds it, `Loop::slot_of`), then after a wait its path walked
 //!   ([`Action::Walk`]).
+//! - **Space's visit** ([`Command::Visit`], E24 L1): its hero chosen, then after a wait Space; the
+//!   loop tells the record's find of it (`Loop::visit`).
 //! - **End Turn**: its hotkey pressed and released.
 //! - **A box** (a find, a question, End Turn's question, the week's message, a level-up): its
 //!   answer when the record's next command is one (an offer's yes Enter, its no Escape, a level-up
@@ -209,15 +211,19 @@ pub fn direct(
             };
         };
         next += 1;
+        let slot = |hero: u16, at: [i32; 3]| {
+            let known = heroes.iter().find(|(id, _)| *id == hero);
+            let slot = known.and_then(|&(_, index)| map.slot_of(index));
+            slot.ok_or((t, Unplayable::Record(at)))
+        };
         match command {
             Command::Walk { hero, to } => {
-                let slot = heroes
-                    .iter()
-                    .find(|(id, _)| *id == hero)
-                    .and_then(|&(_, index)| map.slot_of(index))
-                    .ok_or((t, Unplayable::Record(at_of(to))))?;
-                give(at, Action::Choose(slot));
+                give(at, Action::Choose(slot(hero, at_of(to))?));
                 give(at.saturating_add(pace.wait), Action::Walk(to));
+            }
+            Command::Visit { hero } => {
+                give(at, Action::Choose(slot(hero, [-1, -1, -1])?));
+                give(at.saturating_add(pace.wait), Action::Visit);
             }
             Command::EndTurn => {
                 give(at, Action::Key(Hotkey::EndTurn));
