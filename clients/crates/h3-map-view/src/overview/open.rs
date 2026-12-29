@@ -42,7 +42,7 @@ use h3_ui::press::Samples;
 use h3_ui::scrollbar::Scrollbar;
 use h3_ui::stats::{Memory as Stats, StatsLayout};
 use h3_ui::text::{Args, Catalogue};
-use h3_ui::ui::{Dialog, Draw, Item, Shown, State};
+use h3_ui::ui::{Dialog, Draw, Item, Shown};
 
 use super::laid::{Shows, bar_set, carried_at, frame, page, row_id, worn_at};
 use super::{
@@ -345,8 +345,9 @@ impl<'a> Open<'a> {
     /// items.
     fn turned(&mut self) {
         let rows = self.rows();
-        self.set_top(within(self.top(), rows));
-        bar_set(&mut self.bar, rows, self.top());
+        let top = within(self.top(), rows);
+        self.set_top(top);
+        bar_set(&mut self.bar, rows, top);
         self.built();
     }
 
@@ -384,7 +385,8 @@ impl<'a> Open<'a> {
         self.resources.1 = resources;
         self.tabs.resize(self.kingdom.heroes.len(), Tab::default());
         self.places.resize(self.kingdom.heroes.len(), 0);
-        self.set_top(within(self.top(), self.rows()));
+        let top = within(self.top(), self.rows());
+        self.set_top(top);
         self.built();
         self.hover_again();
         Answer::Changed
@@ -422,20 +424,24 @@ impl<'a> Open<'a> {
         self.kingdom.heroes.get(at)
     }
 
-    /// The artifact shown at the item `item` of the hero's row at `at`: none for no such place,
-    /// `Some(None)` for a position without one.
-    fn artifact_at(&self, at: usize, item: u16) -> Option<(Option<u32>, Option<u16>)> {
-        let hero = self.hero_at(at)?;
+    /// The artifact shown at the item `item` of the row of `hero` at `at` with its scroll's spell:
+    /// none for no such place, `Some(None)` for a position without one.
+    fn artifact_at(
+        &self,
+        (at, hero): (usize, &HeroRow),
+        item: u16,
+    ) -> Option<(Option<u32>, Option<u16>)> {
         if let Some(k) = place(id::WORN, item, WORN_SHOWN) {
             let first = match self.tabs.get(at) {
                 Some(Tab::Misc) => WORN_SHOWN,
                 _ => 0,
             };
-            return worn_at(hero, first, k);
+            return Some(worn_at(hero, first, k));
         }
-        let k = place(id::CARRIED, item, CARRIED_SHOWN)?;
         let from = self.places.get(at).copied().unwrap_or(0);
-        carried_at(hero, from, k).map(|&(artifact, spell)| (Some(artifact), spell))
+        (place(id::CARRIED, item, CARRIED_SHOWN))
+            .and_then(|k| carried_at(hero, from, k))
+            .map(|&(artifact, spell)| (Some(artifact), spell))
     }
 
     /// What the status line says of item `item` (0x520E30).
@@ -458,10 +464,7 @@ impl<'a> Open<'a> {
         Hint::Text(match item {
             id::INCOME_AREA => plain("map.town.daily-income"),
             id::MINES..id::STATUS_BACK => (self.texts)
-                .known(
-                    &alloc::format!("mine.{}", item - id::MINES),
-                    &Args::new(),
-                )
+                .known(&alloc::format!("mine.{}", item - id::MINES), &Args::new())
                 .unwrap_or_default(),
             id::HEROES => of("heroes"),
             id::TOWNS => of("towns"),
@@ -494,14 +497,12 @@ impl<'a> Open<'a> {
                 let plural = hero.screen.plurals.get(slot).cloned().flatten();
                 plural.map_or_else(String::new, |name| self.view(&name))
             }
-            id::WORN..id::ARTIFACTS => (self.artifact_at(at, item))
+            id::WORN..id::ARTIFACTS => (self.artifact_at((at, hero), item))
                 .map_or_else(String::new, |(artifact, _)| {
                     hero::artifact_hint(self.texts, artifact)
                 }),
-            id::SKILLS..id::PRIMARY_ICONS => {
-                place(id::SKILLS, item, hero::SKILL_PLACES)
-                    .map_or_else(String::new, |k| screen(place_id(hero::SKILLS, k)))
-            }
+            id::SKILLS..id::PRIMARY_ICONS => place(id::SKILLS, item, hero::SKILL_PLACES)
+                .map_or_else(String::new, |k| screen(place_id(hero::SKILLS, k))),
             _ => shown_by_the_screen(item).map_or_else(String::new, screen),
         }
     }
@@ -616,7 +617,7 @@ impl<'a> Open<'a> {
                     dismiss: !right && stacks > 1,
                 })
             }
-            id::WORN..id::ARTIFACTS => match self.artifact_at(at, item) {
+            id::WORN..id::ARTIFACTS => match self.artifact_at((at, row), item) {
                 Some((Some(0), _)) => Answer::Book(screen.hero),
                 Some((Some(artifact), spell)) => told(Some(Told {
                     top: Some(hero::BOX_TOP),
@@ -973,7 +974,7 @@ impl<'a> Open<'a> {
                 self.turned();
                 return Answer::Changed;
             }
-            id::FLAG_FIRST..=id::FLAG_ON => {
+            id::FLAG_FIRST | id::FLAG_LAST | id::FLAG_BACK | id::FLAG_ON => {
                 self.flags = flags_moved(button, self.flags, self.kingdom.flags.len());
                 self.built();
                 return Answer::Changed;
@@ -1039,7 +1040,8 @@ impl<'a> Open<'a> {
             }
             Child::Dwelling(dialog, _) => of(dialog),
         });
-        over.or_else(|| of(&self.dialog)).or_else(|| of(self.resources.0))
+        over.or_else(|| of(&self.dialog))
+            .or_else(|| of(self.resources.0))
     }
 
     /// The id of item `item` of the shown row `row`.
@@ -1072,8 +1074,10 @@ fn place_id(first: u16, k: usize) -> u16 {
 /// The hero screen's item whose text and box a hero's row's `item` has: a primary skill's, luck's,
 /// morale's, the experience's, the spell points' and the specialty's pictures.
 fn shown_by_the_screen(item: u16) -> Option<u16> {
+    if let Some(skill) = place(id::PRIMARY_ICONS, item, 4) {
+        return Some(place_id(hero::PRIMARY_ICONS, skill));
+    }
     Some(match item {
-        id::PRIMARY_ICONS..id::NAME => hero::PRIMARY_ICONS + (item - id::PRIMARY_ICONS),
         id::LUCK => hero::LUCK,
         id::MORALE => hero::MORALE,
         id::EXPERIENCE => hero::EXPERIENCE_ICON,
@@ -1221,8 +1225,8 @@ pub fn child(
         }
         Opening::Dwelling { town, building } => {
             let town = open.kingdom.towns.get(*town)?;
-            let dwelling = (town.dwellings.iter().chain(&town.portal))
-                .find(|d| d.building == *building)?;
+            let dwelling =
+                (town.dwellings.iter().chain(&town.portal)).find(|d| d.building == *building)?;
             let sold = &dwelling.sold;
             let creature =
                 dwelling::numbered(kit.sources.rules, kit.sources.tables, sold.creature)?;
@@ -1232,17 +1236,5 @@ pub fn child(
                 dwelling::popup(kit.dwelling, &creature, count, kit.player, texts);
             Some(Child::Dwelling(dialog, shown))
         }
-    }
-}
-
-/// Every state a test reads of the window's item.
-#[cfg(test)]
-impl Open<'_> {
-    pub(super) fn state(&self, id: u16) -> State {
-        self.shown.state(id)
-    }
-
-    pub(super) const fn parts(&self) -> (&Dialog, &Shown, &Scrollbar, i32) {
-        (&self.dialog, &self.shown, &self.bar, self.flags)
     }
 }

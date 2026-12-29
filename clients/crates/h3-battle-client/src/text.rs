@@ -540,7 +540,8 @@ mod tests {
             "ADVEVENT", "ARRAYTXT", "ARTRAITS", "BLDGNEUT", "BLDGSPEC", "CASTINFO", "CREDITS",
             "CRTRAITS", "DWELLING", "EXE", "GENRLTXT", "HALLINFO", "HCTRAITS", "HELP", "HEROSCRN",
             "HEROSPEC", "HOTRAITS", "JKTEXT", "LCDESC", "MINENAME", "OVERVIEW", "PRISKILL",
-            "SEERHUT", "SKILLLEV", "SPTRAITS", "TCOMMAND", "TURNDUR", "TVRNINFO", "VCDESC", "WALLS",
+            "SEERHUT", "SKILLLEV", "SPTRAITS", "TCOMMAND", "TURNDUR", "TVRNINFO", "VCDESC",
+            "WALLS",
         ];
         assert_eq!(names, BTreeSet::from(tables));
     }

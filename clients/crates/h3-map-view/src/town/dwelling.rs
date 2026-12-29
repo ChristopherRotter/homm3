@@ -161,12 +161,8 @@ fn creature(rules: &GameRuleset, tables: &Tables, handle: CreatureTypeId) -> Opt
 /// rows hold the numbers), as [`TownCreatures::of`] gives a town's; none for no creature's number.
 #[must_use]
 pub fn numbered(rules: &GameRuleset, tables: &Tables, number: u16) -> Option<Creature> {
-    let of = |key: &str| tables.creatures.get(key).is_some_and(|e| e.original == number);
-    let core = rules.core();
-    let handle = (0..core.creatures().len())
-        .filter_map(|k| u16::try_from(k).ok().map(CreatureTypeId::from_raw))
-        .find(|&handle| core.creature_key(handle).is_some_and(|key| of(key.as_str())))?;
-    creature(rules, tables, handle)
+    let (key, _) = (tables.creatures.iter()).find(|(_, entry)| entry.original == number)?;
+    creature(rules, tables, rules.core().creature_by_key(key)?)
 }
 
 impl TownCreatures {

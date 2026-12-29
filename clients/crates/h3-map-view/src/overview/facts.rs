@@ -178,9 +178,10 @@ fn kind_of(sources: &Sources<'_>, object: &Object) -> Option<Kind> {
         ObjectKind::AbandonedMine { .. } => flag(0, ABANDONED),
         ObjectKind::Lighthouse { .. } => flag(0, LIGHTHOUSE),
         ObjectKind::Dwelling { .. } => {
-            let (class, subclass) = dwelling_class(of_type.key.as_str())?;
-            let first = if class == DWELLING { 0 } else { FOUR };
-            flag(1, subclass.saturating_add(first))
+            dwelling_class(of_type.key.as_str()).and_then(|(class, subclass)| {
+                let first = if class == DWELLING { 0 } else { FOUR };
+                flag(1, subclass.saturating_add(first))
+            })
         }
         ObjectKind::Garrison { anti_magic } => {
             flag(2, if *anti_magic { ANTI_MAGIC } else { GARRISON })
@@ -199,13 +200,14 @@ fn flag_name(sources: &Sources<'_>, frame: u32, object: &Object) -> String {
         0..FOUR => {
             let part = sources.game.rules.adventure();
             let of_type = part.object_type(ObjectTypeId::from_raw(object.object_type));
-            let first = of_type.and_then(|t| match &t.kind {
-                ObjectKind::Dwelling { creatures, .. } => creatures.first().copied(),
-                _ => None,
-            });
-            first
-                .and_then(|creature| number(sources, creature.raw()))
-                .map_or_else(String::new, |n| creature::plural(texts, n))
+            let mut name = String::new();
+            if let Some(ObjectKind::Dwelling { creatures, .. }) = of_type.map(|t| &t.kind)
+                && let Some(first) = creatures.first()
+                && let Some(n) = number(sources, first.raw())
+            {
+                name = creature::plural(texts, n);
+            }
+            name
         }
         FOUR => plain(super::KEY_ELEMENTALS),
         81 => plain(super::KEY_GOLEMS),
@@ -218,8 +220,9 @@ fn flag_name(sources: &Sources<'_>, frame: u32, object: &Object) -> String {
 
 /// The original number of the creature `handle`.
 fn number(sources: &Sources<'_>, handle: u16) -> Option<u16> {
-    let key = (sources.game.manifest.keys.creatures).get(usize::from(handle))?;
-    Some(sources.game.tables.creatures.get(key)?.original)
+    (sources.game.manifest.keys.creatures.get(usize::from(handle)))
+        .and_then(|key| sources.game.tables.creatures.get(key))
+        .map(|entry| entry.original)
 }
 
 /// The place of `object` in the map's list (the order the executable's records stand in): the
@@ -229,7 +232,10 @@ fn place(map: &MapArt, object: &Object) -> usize {
     let a = object.anchor;
     let at = |shift: u16| {
         map.objects.iter().position(|o| {
-            (u16::from(o.anchor.x).saturating_add(shift), u16::from(o.anchor.y)) == (a.x, a.y)
+            (
+                u16::from(o.anchor.x).saturating_add(shift),
+                u16::from(o.anchor.y),
+            ) == (a.x, a.y)
                 && o.anchor.z == a.level
         })
     };
@@ -237,10 +243,7 @@ fn place(map: &MapArt, object: &Object) -> usize {
 }
 
 /// The viewer's mines by resource and its other flagged objects by kind.
-fn flagged(
-    sources: &Sources<'_>,
-    view: &GameObservation,
-) -> ([u32; RESOURCES], Vec<Flag>) {
+fn flagged(sources: &Sources<'_>, view: &GameObservation) -> ([u32; RESOURCES], Vec<Flag>) {
     let mut own: Vec<(u8, usize, u32, &Object)> = Vec::new();
     let mut mines = [0_u32; RESOURCES];
     for object in &view.adventure.objects {
@@ -295,7 +298,9 @@ fn town_hero(sources: &Sources<'_>, view: &GameObservation, hero: u16) -> Option
     let info: &HeroInfo = view.heroes.iter().find(|h| h.id == hero)?;
     let texts: &Catalogue = sources.game.catalogue;
     let look = view.hero_looks.of(info.id, info.hero_type);
-    let face = look.portrait.map_or(usize::from(info.hero_type), usize::from);
+    let face = look
+        .portrait
+        .map_or(usize::from(info.hero_type), usize::from);
     let core = sources.game.rules.core();
     let class = (core.hero_type(h3_kernel::Handle::from_raw(info.hero_type)))?
         .class
@@ -303,8 +308,7 @@ fn town_hero(sources: &Sources<'_>, view: &GameObservation, hero: u16) -> Option
     let named = |key: String| texts.known(&key, &Args::new()).unwrap_or_default();
     let garrisoned = view.adventure.garrison_heroes.iter().any(|g| g.id == hero);
     let own = garrisoned
-        || (view.adventure.heroes.iter())
-            .any(|h| h.id == hero && h.owner == view.adventure.viewer);
+        || (view.adventure.heroes.iter()).any(|h| h.id == hero && h.owner == view.adventure.viewer);
     Some(TownHero {
         hero,
         own,
@@ -316,14 +320,10 @@ fn town_hero(sources: &Sources<'_>, view: &GameObservation, hero: u16) -> Option
 
 /// The row of the town `listed` with its answer `screen`; none for a town whose buildings or
 /// owner's facts the view does not show (never the viewer's own).
-fn town_row(
-    sources: &Sources<'_>,
-    view: &GameObservation,
-    listed: &Listed,
-) -> Option<TownRow> {
+fn town_row(sources: &Sources<'_>, view: &GameObservation, listed: &Listed) -> Option<TownRow> {
     let screens = sources.towns.screens;
-    let town = view.towns.iter().find(|t| t.town == listed.town)?;
-    let facts = town.owner_facts.as_ref()?;
+    let of_id = view.towns.iter().find(|t| t.town == listed.town);
+    let (town, facts) = of_id.and_then(|t| t.owner_facts.as_ref().map(|facts| (t, facts)))?;
     let screen = screens.iter().find(|(t, _)| *t == listed.town);
     let answer = screen.map(|(_, answer)| answer);
     let of = (sources.game.rules, sources.game.tables);
@@ -373,7 +373,10 @@ fn town_row(
         },
         income: facts.income.iter().find(gold).map_or(0, |a| a.amount),
         heroes: [held, visitor].map(|h| h.and_then(|hero| town_hero(sources, view, hero))),
-        armies: [army(sources, garrison), army(sources, visiting.unwrap_or_default())],
+        armies: [
+            army(sources, garrison),
+            army(sources, visiting.unwrap_or_default()),
+        ],
         dwellings,
         portal,
     })
@@ -392,14 +395,17 @@ pub fn of(
         large: &sources.towns.art.status.portraits,
         small: &sources.towns.art.lists.portraits,
     };
+    // An ally's hero visiting a town of the viewer's shows with its army (0x51C6DA to 0x51C953:
+    // whoever stands on the entrance).
+    let view = &*played::with_allies(view, sources.towns.screens);
     let core = sources.game.rules.core();
     let heroes = (0..usize::MAX)
         .map_while(|k| hero::listed(view, k))
         .filter_map(|id| {
             let shown = (sources.hero, portraits, false);
             let screen = hero::of(&sources.game, view, id, shown)?;
-            let details = crate::gained::details(view, id)?;
-            let backpack = (details.backpack.iter())
+            let details = crate::gained::details(view, id);
+            let backpack = (details.iter().flat_map(|d| &d.backpack))
                 .map(|a| (u32::from(a.artifact), hero::scroll(core, Some(*a))))
                 .collect();
             Some(HeroRow { screen, backpack })

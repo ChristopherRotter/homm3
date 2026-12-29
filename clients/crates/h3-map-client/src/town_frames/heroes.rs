@@ -60,7 +60,7 @@ pub(super) struct Fixed<'a> {
 /// entrance and its visitor on the tile below ([`Staged::place`]), then Red's own commands bring
 /// them in ([`Staged::commands`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Staged {
+pub(crate) struct Staged {
     /// The town's anchor.
     pub town: [u8; 2],
     /// The garrison hero's tile in the map.
@@ -74,7 +74,7 @@ pub(super) struct Staged {
 }
 
 /// The towns of `situation` with a garrison hero, in its order.
-pub(super) fn staged(situation: &Situation) -> Vec<Staged> {
+pub(crate) fn staged(situation: &Situation) -> Vec<Staged> {
     let mut out = Vec::new();
     for town in &situation.towns {
         let entrance = [town.at[0].saturating_sub(2), town.at[1]];
@@ -199,7 +199,7 @@ impl Staged {
 
     /// Its heroes placed in an engine game's `setup`: the garrison hero on the entrance, the
     /// visitor below it.
-    pub(super) fn place(self, setup: &mut GameSetup) {
+    pub(crate) fn place(self, setup: &mut GameSetup) {
         for hero in setup.heroes.iter_mut().filter(|h| h.pos.level == 0) {
             let on = |[x, y]: [u8; 2]| (hero.pos.x, hero.pos.y) == (u16::from(x), u16::from(y));
             let to = if on(self.garrison) {
@@ -215,7 +215,7 @@ impl Staged {
 
     /// Red's commands that bring them in, `view` the game's as placed, `town` the town's id: the
     /// hero on the entrance into the garrison (TWN-ROW-002), then the visitor's step onto it.
-    pub(super) fn commands(self, view: &GameObservation, town: u16) -> Vec<GameCommand> {
+    pub(crate) fn commands(self, view: &GameObservation, town: u16) -> Vec<GameCommand> {
         let enter = GameCommand::Town {
             command: TownCommand::Heroes {
                 town,

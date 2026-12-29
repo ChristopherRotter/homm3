@@ -2676,6 +2676,9 @@ pub struct Loop {
     book_asked: Option<BookAsked>,
     /// The plain view of the world asked of the host, by its millisecond (E24 M6 T9).
     world_asked: Option<u32>,
+    /// The Kingdom Overview asked of the host (E24 L10: [`Hosted::kingdoms`]); none since
+    /// [`Loop::close_kingdom`].
+    kingdom_asked: Option<KingdomAsked>,
     /// The Thieves' Guild's window asked of the host (E24 M7 T6b4: [`Hosted::thieves`]); none
     /// since [`Loop::close_thieves`].
     thieves_asked: Option<ThievesAsked>,
@@ -3723,6 +3726,7 @@ impl Loop {
             hero_asked: None,
             book_asked: None,
             world_asked: None,
+            kingdom_asked: None,
             thieves_asked: None,
             ally_asked: None,
             entered: None,
@@ -4221,6 +4225,7 @@ impl Loop {
             || self.book_asked.is_some_and(|a| a.at < t)
             || self.thieves_asked.as_ref().is_some_and(|a| a.at < t)
             || self.world_asked.is_some_and(|at| at < t)
+            || self.kingdom_asked.is_some_and(|a| a.at < t)
             || self.window_open
             || self.host.as_ref().is_some_and(|h| {
                 h.closes
@@ -4380,6 +4385,7 @@ impl Loop {
         if let Some(told) = told {
             self.open_box(told, Told::Hosted);
         }
+        self.opened_from_kingdom(t)?;
         // A hero's entry's visit ended after its town screen (E24 M7 T3a2): its rest, as after a
         // find's last box ([`Loop::found_done`]).
         if let Some((_, i)) = self.entered.filter(|(at, _)| *at == asked) {
@@ -5813,8 +5819,8 @@ impl Loop {
                 self.walk_path(t);
                 Ok(())
             }
+            panels::id::KINGDOM => self.kingdom_screen(t),
             // stub: MCL-STUB-7 (the screens of M6 and M7 a notice in play)
-            panels::id::KINGDOM => self.screen(Unplayable::Command(id), Notice::Kingdom),
             panels::id::QUESTS => self.screen(Unplayable::Command(id), Notice::Quests),
             panels::id::ADVENTURE => self.screen(Unplayable::Command(id), Notice::Adventure),
             panels::id::SYSTEM => self.system_options(t),
@@ -13155,6 +13161,8 @@ use goals::{Goals, Led};
 mod hand;
 mod hidden;
 mod hold;
+mod kingdom;
+pub use kingdom::KingdomAsked;
 mod minimap;
 mod missed;
 mod notices;

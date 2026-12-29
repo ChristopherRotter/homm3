@@ -242,6 +242,12 @@ impl<'a> Recruit<'a> {
         Ok(hosted)
     }
 
+    /// Its first card's creature drawn at `shown`, its group and frame (the original's as captured),
+    /// the Kingdom Overview's recordings' viewer's (E24 L10).
+    pub(crate) fn show(&mut self, shown: [u32; 2]) {
+        self.open.dialog.show(0, shown);
+    }
+
     /// Each card's creature's steps from its DEF's groups (decoded), a war machine's by the
     /// `rules`' flag (their own weights; E24 M6 T8, R1-9), the viewer's own generator seeded by
     /// `now` and the card.

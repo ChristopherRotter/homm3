@@ -38,10 +38,8 @@ use alloc::string::String;
 use h3_ui::scrollbar::Look;
 use serde::Deserialize;
 
-pub use facts::{
-    Dwelling, Flag, HeroRow, Kingdom, Sources, Stack, TownHero, TownRow, of, upgrade,
-};
-pub use laid::{frame, page};
+pub use facts::{Dwelling, Flag, HeroRow, Kingdom, Sources, Stack, TownHero, TownRow, of, upgrade};
+pub use laid::{Shows, frame, page};
 pub use open::{Answer, Child, Kit, Memory, Open, Opening, child};
 
 /// The catalogue's keys the window shows beside its families', the hero screen's, the meeting's and
@@ -98,9 +96,6 @@ pub const WORN_SHOWN: usize = 9;
 pub const CARRIED_SHOWN: usize = 8;
 /// The worn positions the two pages go round (0x51DF6B: 18; the nineteenth never shown).
 pub const WORN_ROUND: usize = 18;
-/// The heroes a kingdom has on the map at most (the window's pages and places are bytes by row).
-pub const HEROES: usize = 8;
-
 /// The window's page (0x69CC54).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Page {
@@ -216,7 +211,9 @@ impl OverviewLayout {
             &self.halls,
             &self.forts,
         ];
-        let of = |kind: &'static str| move |name: &String| (name.as_str(), kind);
+        fn of<'n>(kind: &'static str) -> impl Fn(&'n String) -> (&'n str, &'static str) {
+            move |name| (name.as_str(), kind)
+        }
         (pictures.into_iter().map(of(".PCX")))
             .chain(fonts.into_iter().map(of(".FNT")))
             .chain(defs.into_iter().chain(&self.arrows).map(of(".DEF")))
@@ -363,6 +360,3 @@ pub mod id {
     /// See [`PORTAL`].
     pub const PORTAL_COUNT: u16 = 102;
 }
-
-#[cfg(test)]
-mod tests;

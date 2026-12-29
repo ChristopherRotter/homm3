@@ -81,7 +81,6 @@ mod after;
 mod changes;
 mod creatures;
 mod dwellings;
-pub(crate) use dwellings::class_of as dwelling_class;
 mod gains;
 mod hover;
 mod panels;

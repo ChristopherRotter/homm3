@@ -1,0 +1,18 @@
+# A small kingdom in the Kingdom Overview (E24 L10; docs/epics/E24-design-last.md §9.106): Red's one
+# town, a Dungeon with its Portal of Summoning (Red's one dwelling on the map, the Pikemen's, the
+# Portal's only draw), its garrison empty; two heroes, one of them without an artifact; one kind of
+# flagged object, no mine.
+size = 36
+terrain = "grass"
+explored = "start"
+heroes = [
+    { at = [3, 11], class = 10, experience = 440, map_army = [[72, 10], [70, 20]], map_primary = [2, 2, 1, 1], worn = [], backpack = [7, 13, 19] },
+    { at = [6, 11], class = 11, experience = 40, map_army = [[70, 9]], map_primary = [0, 0, 4, 3], worn = [] },
+    { at = [33, 33], owner = 1, class = 9 },
+]
+towns = [{ at = [6, 6], faction = 5, owner = 0, buildings = "castle", name = "Gloomsby", bits = [20, 22, 25] }]
+objects = [{ def = "AVGpike0.def", at = [14, 16], owner = 0 }]
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [3, 11] }
+bonus = "gold"
+view = [0, 0, 0]

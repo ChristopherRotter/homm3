@@ -356,7 +356,12 @@ impl Laid<'_> {
         let (layout, screen) = (self.layout, &hero.screen);
         let frame = if tab == Tab::Backpack { 5 } else { 4 };
         let (rid, at) = (row.id, |p: [i32; 2]| row.at(p));
-        self.def(rid + id::SLOT, &layout.slot, (at([22, 24]), [701, 113]), frame);
+        self.def(
+            rid + id::SLOT,
+            &layout.slot,
+            (at([22, 24]), [701, 113]),
+            frame,
+        );
         let name = screen.name.clone();
         self.small(rid + id::NAME, (at([97, 31]), [185, 20]), LEFT, name);
         let portrait = (at([27, 30]), [58, 64]);
@@ -373,7 +378,12 @@ impl Laid<'_> {
         let size = [30, 20];
         let (luck, morale) = (signed(screen.luck), signed(screen.morale));
         self.def(rid + id::LUCK, &layout.luck, (at([246, 52]), size), luck);
-        self.def(rid + id::MORALE, &layout.morale, (at([246, 77]), size), morale);
+        self.def(
+            rid + id::MORALE,
+            &layout.morale,
+            (at([246, 77]), size),
+            morale,
+        );
         // Its stacks side by side: the place steps with a filled slot alone (0x51D7BF).
         let stacks = (screen.army.iter().enumerate()).filter_map(|(slot, s)| Some((slot, (*s)?)));
         for (k, (slot, (creature, count))) in stacks.enumerate() {
@@ -385,8 +395,18 @@ impl Laid<'_> {
         }
         let icon = [32, 32];
         let specialty = (at([398, 30]), icon);
-        self.def(rid + id::SPECIALTY, &layout.specialty, specialty, screen.specialty);
-        self.def(rid + id::EXPERIENCE, &layout.primary, (at([352, 29]), icon), 4);
+        self.def(
+            rid + id::SPECIALTY,
+            &layout.specialty,
+            specialty,
+            screen.specialty,
+        );
+        self.def(
+            rid + id::EXPERIENCE,
+            &layout.primary,
+            (at([352, 29]), icon),
+            4,
+        );
         let experience = if screen.experience < THOUSANDS {
             self.number("map.hero.number", "number", i64::from(screen.experience))
         } else {
@@ -404,7 +424,12 @@ impl Laid<'_> {
         self.label(text, (at([294, 49]), [48, 20]), tiny, points);
         for (k, skill) in screen.skills.iter().enumerate() {
             let rect = (at([433 + STEP * px(k), 29]), icon);
-            self.def(of(rid + id::SKILLS, k), &layout.secondary, rect, skill.frame);
+            self.def(
+                of(rid + id::SKILLS, k),
+                &layout.secondary,
+                rect,
+                skill.frame,
+            );
         }
         let label = self.text(KEY_ARTIFACTS);
         let rect = (at([294, 71]), [93, 20]);
@@ -445,10 +470,9 @@ impl Laid<'_> {
             Tab::Misc => WORN_SHOWN,
             Tab::Backpack => {
                 let carried = hero.backpack.len();
-                for k in 0..CARRIED_SHOWN.min(carried) {
-                    let Some(&(artifact, _)) = carried_at(hero, place, k) else {
-                        continue;
-                    };
+                let shown = (0..CARRIED_SHOWN.min(carried))
+                    .filter_map(|k| carried_at(hero, place, k).map(|&(artifact, _)| (k, artifact)));
+                for (k, artifact) in shown {
                     let rect = (row.at([316 + ARTIFACT_STEP * px(k), 90]), size);
                     let item = of(rid + id::CARRIED, k);
                     self.def(item, &layout.artifacts, rect, artifact);
@@ -462,7 +486,7 @@ impl Laid<'_> {
             }
         };
         for k in 0..WORN_SHOWN {
-            let artifact = worn_at(hero, first, k).and_then(|(artifact, _)| artifact);
+            let (artifact, _) = worn_at(hero, first, k);
             let rect = (row.at([292 + ARTIFACT_STEP * px(k), 90]), size);
             let item = of(rid + id::WORN, k);
             self.def(item, &layout.artifacts, rect, artifact.unwrap_or(0));
@@ -482,8 +506,18 @@ impl Laid<'_> {
         let picture = (at([27, 30]), [58, 64]);
         self.def(rid + id::TOWN, &layout.towns, picture, town.picture);
         let size = [38, 38];
-        self.def(rid + id::HALL, &layout.halls, (at([91, 55]), size), town.hall);
-        self.def(rid + id::FORT, &layout.forts, (at([133, 55]), size), town.fort);
+        self.def(
+            rid + id::HALL,
+            &layout.halls,
+            (at([91, 55]), size),
+            town.hall,
+        );
+        self.def(
+            rid + id::FORT,
+            &layout.forts,
+            (at([133, 55]), size),
+            town.fort,
+        );
         let income = self.number("map.town.income", "income", i64::from(town.income));
         let rect = (at([180, 77]), [62, 20]);
         self.small(rid + id::TOWN_INCOME, rect, CENTRED, income);
@@ -545,7 +579,10 @@ impl Laid<'_> {
     fn sold(&mut self, row: Row, (ids, k): ([u16; 4], usize), sold: &Stack, growth: String) {
         let x = TOWN_STEP * px(k);
         let count = self.number("map.hero.number", "number", i64::from(sold.count));
-        for (left, pair, text) in [(78, [ids[0], ids[1]], growth), (431, [ids[2], ids[3]], count)] {
+        for (left, pair, text) in [
+            (78, [ids[0], ids[1]], growth),
+            (431, [ids[2], ids[3]], count),
+        ] {
             self.creature(pair[0], sold.creature, row.at([left + x, 102]));
             let rect = (row.at([left + 3 + x, 123]), [28, 11]);
             self.count(pair[1], rect, text);
@@ -554,25 +591,17 @@ impl Laid<'_> {
 }
 
 /// The artifact worn at the place `k` of a page whose first position is `first` (0x51DF5F to
-/// 0x51DF82: round 18) with its scroll's spell; none past the hero's positions.
-pub(super) fn worn_at(
-    hero: &HeroRow,
-    first: usize,
-    k: usize,
-) -> Option<(Option<u32>, Option<u16>)> {
+/// 0x51DF82: round 18) with its scroll's spell.
+pub(super) fn worn_at(hero: &HeroRow, first: usize, k: usize) -> (Option<u32>, Option<u16>) {
     let position = first.saturating_add(k) % WORN_ROUND;
-    let artifact = hero.screen.artifacts.get(position)?;
-    Some((*artifact, hero.screen.scrolls.get(position).copied().flatten()))
+    let screen = &hero.screen;
+    (screen.artifacts[position], screen.scrolls[position])
 }
 
 /// The backpack's artifact at the place `k` shown from the hero's `place` in it, round.
-pub(super) fn carried_at(
-    hero: &HeroRow,
-    place: usize,
-    k: usize,
-) -> Option<&(u32, Option<u16>)> {
-    let at = place.saturating_add(k).checked_rem(hero.backpack.len())?;
-    hero.backpack.get(at)
+pub(super) fn carried_at(hero: &HeroRow, place: usize, k: usize) -> Option<&(u32, Option<u16>)> {
+    let at = place.saturating_add(k).checked_rem(hero.backpack.len());
+    at.and_then(|at| hero.backpack.get(at))
 }
 
 /// The scroll bar's ticks for a page of `rows` rows (0x51E3B7: the rows less three past four,
