@@ -76,19 +76,19 @@ key Return
 wait 1.2
 key Down
 wait 1.6
-key Down
+key End
+wait 1.6
+key Right
 wait 1.6
 shot hut
 key Return
 wait 1.2
-key Up
-wait 1.6
-key Up
-wait 1.6
-# the Prison and its Knight
+# the Prison from the south-east, and its Knight
 key Left
 wait 1.6
-key Left
+key Up
+wait 1.6
+key Home
 wait 1.6
 shot prison
 key Return

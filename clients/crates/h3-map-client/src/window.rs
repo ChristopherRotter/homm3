@@ -3388,7 +3388,7 @@ pub(crate) fn reported(
         // What the bar shows at rest after each treasury told, for the report (E24 L1).
         let map = replay.map();
         let rest = map.idle() && replay.asked_at().is_none();
-        let bar = purse.rest(rest, map.drawn().kingdom.resources);
+        let bar = purse.rest(rest, replay.ran(), map.drawn().kingdom.resources);
         lines.extend(bar.map(|said| format!("{} ms: {said}", replay.ran())));
         // The treasury as the last reply left it (E24 L1): what the visits' ends show on the bar.
         if let Some(s) = session.as_deref_mut()
