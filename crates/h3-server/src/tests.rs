@@ -52,6 +52,7 @@ mod whole_computers;
 mod whole_empty;
 mod whole_end;
 mod whole_leave;
+mod whole_walks;
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")

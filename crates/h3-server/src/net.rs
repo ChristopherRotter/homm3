@@ -1472,6 +1472,7 @@ fn unbound(message: &ClientMessage) -> Frame {
         // no number: as a game answers a connection without a seat.
         ClientMessage::Say { .. }
         | ClientMessage::TurnBegun { .. }
+        | ClientMessage::ScreenBegun { .. }
         | ClientMessage::TradeHeld { .. } => {
             return text(codec::encode_text(&ServerMessage::GameRejected {
                 n: 0,

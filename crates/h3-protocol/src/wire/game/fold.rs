@@ -659,7 +659,7 @@ impl GameObservation {
                 points: _,
                 unseen,
             } => {
-                // Out of the viewer's sight: held no longer, its tile told all the same (v170).
+                // Out of the viewer's sight: held no longer, its tile told all the same (v171).
                 self.hero_at(hero, to.filter(|_| unseen != Some(StepEnd::To)));
                 let facing = from.zip(to).and_then(|(from, to)| step_facing(from, to));
                 if let Some((seen, facing)) = self.adventure.hero_mut(hero).zip(facing) {
@@ -773,7 +773,7 @@ impl GameObservation {
             // command's `GameArmies` (E24 M8 T3d, [`GameObservation::armies_told`]).
             AdventureEvent::CreaturesJoined { .. } => {}
             // Messages: nothing the view holds changes. What a visit teaches is told after them
-            // (`ObjectKnown`, `HeroMarked`; SRV-Q26 (d), `SRV-STUB-4` lifted at E24 L5, v170).
+            // (`ObjectKnown`, `HeroMarked`; SRV-Q26 (d), `SRV-STUB-4` lifted at E24 L5, v171).
             AdventureEvent::EventFired { .. }
             | AdventureEvent::MessageRead { .. }
             | AdventureEvent::QuestShown { .. }
@@ -852,7 +852,7 @@ impl GameObservation {
             // It left with its hero (`HeroRemoved` before).
             AdventureEvent::BoatRemoved { .. } => {}
             // What its new owner's team sees (a mine's production, a Shipyard's boat tile;
-            // ADV-OWN-003) comes just after (`ObjectOwned`, `SRV-STUB-10` lifted at E24 L5, v170);
+            // ADV-OWN-003) comes just after (`ObjectOwned`, `SRV-STUB-10` lifted at E24 L5, v171);
             // what a team it left saw of it goes.
             AdventureEvent::ObjectFlagged {
                 object_type,
@@ -889,7 +889,7 @@ impl GameObservation {
                     (object.production, object.boat_tile) = (production, boat_tile);
                 }
             }
-            // E24 L5 (v170): a once-per-hero mark an own hero took.
+            // E24 L5 (v171): a once-per-hero mark an own hero took.
             AdventureEvent::HeroMarked {
                 hero,
                 object_type,

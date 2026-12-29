@@ -208,6 +208,28 @@ pub struct SpellDef {
     pub granted_by_name_only: bool,
 }
 
+/// A partial change to a spell's data row, of the overriding pack's dependency closure (pack
+/// format v57, E34 M2 T2d2: HotA's numbers of the game's spells). What the spell does in battle
+/// keeps its battle row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpellOverride {
+    /// Key of the spell to change (`pack:name`).
+    pub target: ContentKey,
+    /// The fields to change.
+    pub patch: SpellPatch,
+}
+
+/// The changed fields of a [`SpellOverride`]. `None` fields stay as they are.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SpellPatch {
+    /// New mana cost by mastery.
+    pub cost: Option<[u16; 4]>,
+    /// New power factor.
+    pub power: Option<u16>,
+    /// New base effect value by mastery.
+    pub effect: Option<[u16; 4]>,
+}
+
 /// A secondary skill with the effects of its three levels (E04a T3).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SecondarySkillDef {
@@ -255,11 +277,15 @@ pub struct HeroClassOverride {
     pub patch: HeroClassPatch,
 }
 
-/// The changed fields of a [`HeroClassOverride`]. `None` fields stay as they are.
+/// The changed fields of a [`HeroClassOverride`]. `None` fields stay as they are; list fields
+/// replace the whole list.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct HeroClassPatch {
     /// New offer intervals.
     pub offer_intervals: Option<[u8; 2]>,
+    /// New weights of the secondary skills offered on level-ups (replaces the whole list; pack
+    /// format v57, E34 M2 T2d2: an extension's own skills).
+    pub skill_weights: Option<Vec<(ContentKey, u8)>>,
 }
 
 /// One stack of a hero type's starting army.
@@ -292,6 +318,10 @@ pub struct HeroPatch {
     /// New starting secondary skills with their levels (replaces the whole list; pack format
     /// v55, E12 T4c: Uland's Wisdom, ADV-QUIRK-76).
     pub skills: Option<Vec<(ContentKey, u8)>>,
+    /// New display name (pack format v57, E34 M2 T2d2).
+    pub name: Option<String>,
+    /// New starting army (replaces the whole list; pack format v57, E34 M2 T2d2).
+    pub army: Option<Vec<StartingStackDef>>,
 }
 
 /// A hero type (E04a T3): who a hero is when it enters the game. Level, experience, artifacts and
@@ -367,6 +397,29 @@ pub struct ArtifactDef {
     /// The Grail (pack format v54, E09 T76; HER-ART-004): the artifact the dig finds and the
     /// Grail's building takes, never captured; at most one in a ruleset.
     pub grail: bool,
+}
+
+/// A partial change to an artifact type of the overriding pack's dependency closure (pack format
+/// v57, E34 M2 T2d2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArtifactOverride {
+    /// Key of the artifact to change (`pack:name`).
+    pub target: ContentKey,
+    /// The fields to change.
+    pub patch: ArtifactPatch,
+}
+
+/// The changed fields of an [`ArtifactOverride`]. `None` fields stay as they are; list fields
+/// replace the whole list.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ArtifactPatch {
+    /// New display name.
+    pub name: Option<String>,
+    /// New value by resource; never a combination part's, whose combination's value may be the
+    /// sum of its parts' (HER-ART-008).
+    pub cost: Option<Vec<(ContentKey, u32)>>,
+    /// New own effects.
+    pub effects: Option<Vec<HeroEffectDef>>,
 }
 
 /// Hero parameters (Tier 2, E04a T4a): the limits of a hero's details; since pack format v44
@@ -446,6 +499,8 @@ pub struct ContentPack {
     pub spell_schools: Vec<SpellSchoolDef>,
     /// Spells (data rows).
     pub spells: Vec<SpellDef>,
+    /// Changes to spells' data rows of the closure (E34 M2 T2d2).
+    pub spell_overrides: Vec<SpellOverride>,
     /// Secondary skills.
     pub skills: Vec<SecondarySkillDef>,
     /// Hero classes.
@@ -462,6 +517,8 @@ pub struct ContentPack {
     pub artifact_slot_overrides: Vec<ArtifactSlotOverride>,
     /// Artifact types (E04a T3b).
     pub artifacts: Vec<ArtifactDef>,
+    /// Changes to artifact types of the closure (E34 M2 T2d2).
+    pub artifact_overrides: Vec<ArtifactOverride>,
     /// Profiles.
     pub profiles: Vec<ProfileDef>,
     /// Hero parameters, if this pack provides them (E04a T4a).
@@ -484,6 +541,7 @@ impl ContentPack {
             creature_overrides: Vec::new(),
             spell_schools: Vec::new(),
             spells: Vec::new(),
+            spell_overrides: Vec::new(),
             skills: Vec::new(),
             hero_classes: Vec::new(),
             heroes: Vec::new(),
@@ -492,6 +550,7 @@ impl ContentPack {
             artifact_slots: Vec::new(),
             artifact_slot_overrides: Vec::new(),
             artifacts: Vec::new(),
+            artifact_overrides: Vec::new(),
             profiles: Vec::new(),
             hero_params: None,
             options: Vec::new(),

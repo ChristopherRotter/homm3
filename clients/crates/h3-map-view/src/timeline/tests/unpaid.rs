@@ -65,6 +65,62 @@ fn the_points_left_go_with_the_step_not_paid_in_the_last_step_s_millisecond() {
 }
 
 #[test]
+fn a_streamed_walk_asks_for_the_step_not_paid_and_a_key_before_it_keeps_the_points() {
+    // L7: the walk's one paid step told, its end asked as the step's frames are over: the points go
+    // with the host's answer, in that millisecond; a key in the step stops it before.
+    let paid = |points: i32, stream: Streamed| {
+        let mut walk = day_s_walk(points);
+        (walk.stops, walk.halt) = (None, None);
+        let last = walk.points.len() - 1;
+        walk.points[last] = None;
+        walk.stream = Some(stream);
+        walk
+    };
+    let open = Streamed {
+        told: 1,
+        open: true,
+        ..Streamed::default()
+    };
+    for (points, key) in [(80, false), (80, true), (0, false)] {
+        let walk = paid(points, open.clone());
+        let mut l = looped(&start(180, (*reach(4, &[3])).clone(), Some(walk)));
+        tell(&mut l, given(1, 0, FAR, way(4, 1, 2)));
+        tell(&mut l, given(2, 1, FAR, way(3, 0, 2)));
+        l.run(1, &[CLICK]).unwrap();
+        l.run(2, &[CLICK]).unwrap();
+        let mut t = 3;
+        l.run(t, if key { &[Action::Down] } else { &[] }).unwrap();
+        while l.step_asked().is_none() {
+            t += 1;
+            l.run(t, &[]).unwrap();
+        }
+        let asked = l.step_asked().unwrap();
+        assert_eq!((asked.taken, asked.stop, bar(&l)), (1, key, points));
+        let mut told = Streamed {
+            told: 1,
+            ..Streamed::default()
+        };
+        let mut walk = paid(points, told.clone());
+        walk.stops = Some(1);
+        if key {
+            told.halted = true;
+            walk.stream = Some(told);
+        } else {
+            walk.halt = Some(Halt::Unpaid);
+            walk.points[1] = Some(0);
+        }
+        l.tell_walk(&Arc::new(vec![walk]), &[]);
+        run(&mut l, t + 1, t + 2);
+        assert_eq!(l.hero.map(|h| h.at), Some(at(3, 3)));
+        assert_eq!(
+            (bar(&l), l.moving.is_none()),
+            (if key { points } else { 0 }, true)
+        );
+        assert_eq!(l.goals(), [(A, FAR)]);
+    }
+}
+
+#[test]
 fn a_first_step_not_paid_leaves_the_hero_where_it_stands() {
     // 80 points on a road and the path off it: the second click's walk (0x40A986: the hero can
     // move) tries its step.

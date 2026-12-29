@@ -37,6 +37,7 @@ pub(super) fn east_walk() -> Move {
         halt: None,
         sighted: Sighted::default(),
         flying: false,
+        stream: None,
     }
 }
 

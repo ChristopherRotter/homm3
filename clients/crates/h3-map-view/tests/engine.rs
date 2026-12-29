@@ -42,6 +42,8 @@ mod changes;
 mod given;
 #[path = "engine/popups.rs"]
 mod popups;
+#[path = "engine/steps.rs"]
+mod steps;
 
 /// The map: Red's hero beside the objects, Blue's in its sight, Purple's far off; a water tile with
 /// an empty boat; a random resource, monster, artifact and dwelling, Red's sawmill and a pile of
@@ -2507,7 +2509,7 @@ fn a_visit_s_creatures_by_the_original_s_numbers() {
     assert_eq!((gain.emptied, gain.slotted), (0, false));
 }
 
-/// The step `event` with its end `unseen` where the viewer does not see the hero (protocol v170).
+/// The step `event` with its end `unseen` where the viewer does not see the hero (protocol v171).
 fn half_seen(
     mut event: h3_protocol::wire::game::GameEvent,
     end: StepEnd,

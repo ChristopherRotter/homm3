@@ -47,7 +47,6 @@ impl<'a> View<'a> {
         start.move_reminder = false;
         start.host = Some(Hosted {
             others: true,
-            battle_ms: viewed.battle_limit(),
             ..Hosted::default()
         });
         let rules = Rules::new(assets.tables, assets.layout, assets.bugs);

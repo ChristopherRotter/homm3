@@ -1030,7 +1030,7 @@ fn a_players_quest_log_is_told_when_it_changes() {
             resources: vec![],
             creatures: vec![],
         }),
-        // v170 (E24 L9, ADV-QST-014): the game's own draw, as its state's log tells it.
+        // v171 (E24 L9, ADV-QST-014): the game's own draw, as its state's log tells it.
         variant: words.variant,
         seer: words.seer,
         hero: None,

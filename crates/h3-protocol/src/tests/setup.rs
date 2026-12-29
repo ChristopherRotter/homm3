@@ -1451,6 +1451,9 @@ fn a_games_messages_are_answered_as_in_no_game() {
     assert_eq!(send(&mut s, BOB, held), [(BOB, game(0))]);
     let word = ClientMessage::TurnBegun { day: 1 };
     assert_eq!(send(&mut s, BOB, word), [(BOB, game(0))]);
+    let screen = crate::wire::game::BegunScreen::LevelUp { hero: 0, level: 2 };
+    let word = ClientMessage::ScreenBegun { screen };
+    assert_eq!(send(&mut s, BOB, word), [(BOB, game(0))]);
     let battle = |seq| ServerMessage::Rejected {
         n: 0,
         seq,

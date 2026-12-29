@@ -157,16 +157,13 @@ fn a_key_or_a_button_down_ends_the_walks_at_the_battle() {
 
 #[test]
 fn a_battle_with_no_walk_to_show_before_it_opens_at_once() {
-    // Out of the viewer's sight; under Blackout Computer ("don't show"); in a battle's time of which
-    // a tenth shows no step.
+    // Out of the viewer's sight; under Blackout Computer ("don't show").
     let (seen, actions, _) = attacked();
     let mut unseen = seen.clone();
     unseen.turns[0].walks[0].unseen = (0..15).collect();
-    let mut dark = seen.clone();
+    let mut dark = seen;
     dark.computer.blackout = true;
-    let mut short = seen;
-    short.host.as_mut().unwrap().battle_ms = Some(999);
-    for start in [unseen, dark, short] {
+    for start in [unseen, dark] {
         let l = to(&start, &actions, 160);
         assert!(l.switching.is_some() && !l.drawn().replaying);
         assert_eq!(l.called(), Some((160, 9)));
@@ -175,25 +172,18 @@ fn a_battle_with_no_walk_to_show_before_it_opens_at_once() {
 }
 
 #[test]
-fn in_a_battle_of_limited_time_the_last_steps_show() {
-    // 3 of the 5 steps in a tenth of 3.5 s; the first two taken at once, the hero then in the view's
-    // middle as chosen. At Computer Walk Speed 4 a step's one draw takes 20 ms.
+fn every_step_missed_shows_before_the_battle_however_many() {
+    // The 5 steps to the battle at Computer Walk Speed 4, one draw of 20 ms each.
     let (mut start, actions, _) = attacked();
-    start.host.as_mut().unwrap().battle_ms = Some(3_500);
-    let mut l = to(&start, &actions, 160);
-    assert!(l.drawn().replaying && l.lifted && l.drawn().minimap.hero.is_none());
-    assert_eq!(l.view, l.centred(after(&start, 3)));
-    on(&mut l, &actions, 161, 459);
-    assert!(l.drawn().replaying);
-    on(&mut l, &actions, 460, 460);
-    assert!(l.switching.is_some());
     start.computer.speed = 4;
-    start.host.as_mut().unwrap().battle_ms = Some(600);
-    let l = to(&start, &actions, 219);
+    let l = to(&start, &actions, 160);
+    assert!(l.drawn().replaying && l.lifted && l.drawn().minimap.hero.is_none());
+    let l = to(&start, &actions, 259);
     assert!(l.drawn().replaying);
-    let l = to(&start, &actions, 220);
+    let l = to(&start, &actions, 260);
     assert!(l.switching.is_some());
-    // A walk before the attacker's goes first.
+    // Two hundred walks before the attacker's, two steps each: 40 s of them, longer than any wait of
+    // the server's.
     let (mut start, actions, _) = attacked();
     let walk = start.turns[0].walks[0].clone();
     let first = Steps {
@@ -202,11 +192,11 @@ fn in_a_battle_of_limited_time_the_last_steps_show() {
         defends: Vec::new(),
         ..walk
     };
-    start.turns[0].walks.insert(0, first);
-    start.host.as_mut().unwrap().battle_ms = Some(5_000);
-    let l = to(&start, &actions, 659);
+    let many = vec![first; 200];
+    start.turns[0].walks.splice(0..0, many);
+    let l = to(&start, &actions, 40_659);
     assert!(l.drawn().replaying);
-    let l = to(&start, &actions, 660);
+    let l = to(&start, &actions, 40_660);
     assert!(l.switching.is_some());
 }
 
@@ -414,4 +404,250 @@ fn the_parts_of_a_turn_s_walks() {
         panic!();
     };
     assert!(over.bare() && over.ends.is_empty());
+}
+
+/// `attacked`'s walk with no attack in it, still open: an ally's hero that came to the viewer's own
+/// after five steps, then goes on.
+fn met() -> (Start, BTreeMap<u32, Vec<Action>>, Attacked) {
+    let (mut start, actions, _) = attacked();
+    let walk = &mut start.turns[0].walks[0];
+    let on = walk.defends[0].at.unwrap();
+    walk.defends.clear();
+    (start, actions, on)
+}
+
+/// `start` with its first turn open, its walk told to its fifth step.
+fn half(start: &Start) -> Start {
+    let mut open = start.clone();
+    open.turns.truncate(1);
+    open.turns[0].open = true;
+    let walk = &mut open.turns[0].walks[0];
+    walk.steps.truncate(5);
+    walk.ends.truncate(1);
+    open
+}
+
+/// What a host tells a live view at its milliseconds: turns grafted on, its words to show the walks.
+type Told<'a> = (&'a [(u32, Vec<NextTurn>)], &'a [(u32, Option<Attacked>)]);
+
+/// `start`'s view live from 0 to `until`: `turns` grafted on and the host's words to show the walks at
+/// their milliseconds; each millisecond's change and the start with the host's facts.
+fn live(
+    start: &Start,
+    actions: &BTreeMap<u32, Vec<Action>>,
+    (grafts, words): Told<'_>,
+    until: u32,
+) -> (Vec<Change>, Start, crate::replay::Replay) {
+    let mut given = start.clone();
+    let mut replay =
+        crate::replay::Replay::new(rules(Bugs::Original), start, actions.clone()).unwrap();
+    let mut shown = Vec::new();
+    for t in 0..=until {
+        for (at, turns) in grafts.iter().filter(|(at, _)| *at == t) {
+            let known = given.turns.len() - 1;
+            replay.grow_turns(*at, &turns[known..]);
+            given.turns.truncate(known);
+            given.turns.extend_from_slice(&turns[known..]);
+            given.host.as_mut().unwrap().grafts = replay.grafts().clone();
+        }
+        for &(at, on) in words.iter().filter(|(at, _)| *at == t) {
+            let walks = replay.show_walks(at, on);
+            given.host.as_mut().unwrap().walks.push(walks);
+        }
+        shown.push(replay.at(t).unwrap());
+    }
+    (shown, given, replay)
+}
+
+#[test]
+fn the_walks_missed_show_before_an_ally_s_exchange_and_only_the_later_ones_after_it() {
+    // The ally's hero's five steps told at End Turn (160), its meeting at 400; the rest of its turn told
+    // while the walk shows, or once the exchange is over: the map settled once they are shown, the
+    // viewer's hero selected and in the middle, on the map as the meeting found it.
+    let (start, actions, on) = met();
+    for told in [600, 1200] {
+        let grafts = [(told, start.turns.clone())];
+        let (shown, given, mut replay) =
+            live(&half(&start), &actions, (&grafts, &[(400, Some(on))]), 5000);
+        assert!(as_headless(&shown, &given, &actions), "{told}");
+        let spans = spans(&shown);
+        // (The later ones at the viewer's own turn, told whole: right after the map stood.)
+        let from = told.max(901);
+        let ms: Vec<[u32; 2]> = spans.iter().map(|(ms, _)| *ms).collect();
+        assert_eq!(ms, [[400, 899], [from, from + 999]]);
+        let at = [spans[0].1[0], spans[1].1[0]];
+        let stood = to(&start, &actions, 159).heroes[WALKER].at;
+        assert_eq!(at, [stood, after(&start, 5)]);
+        assert_eq!(replay.settled(899), Ok(false));
+        let met = &shown[900].drawn;
+        assert!(met.waiting && !met.replaying);
+        assert_eq!(met.kingdom.selected, Selected::Hero(0));
+        if told == 1200 {
+            let mut l = to(&given, &actions, 900);
+            assert_eq!(l.view, l.centred(l.heroes[0].at));
+            assert_eq!((l.player, l.heroes[WALKER].at), (1, after(&start, 5)));
+            assert_eq!(l.state(900).other.map(|o| o[0]), Some(1));
+            // The map's track under the walk, no tone; no window called.
+            let cues = l.take_cues();
+            let tone = Cue::effect("sysmsg.wav");
+            assert!(cues.iter().all(|(_, c)| *c != tone));
+            assert!(l.called().is_none());
+        }
+        let last = to(&given, &actions, 5000);
+        assert!(last.next_turn == 2 && last.missed.is_none() && !last.drawn().waiting);
+        assert_eq!(last.heroes[WALKER].at, after(&start, 15));
+    }
+}
+
+#[test]
+fn a_key_ends_the_walks_at_the_exchange_and_none_to_show_opens_it_at_once() {
+    let (start, actions, on) = met();
+    let mut open = half(&start);
+    let word = |start: &Start| {
+        let mut l = to(start, &actions, 399);
+        l.show_walks(HostWalks {
+            at: 400,
+            after: 2,
+            on: Some(on),
+        });
+        assert!(!l.settled(400));
+        l
+    };
+    let mut l = word(&open);
+    on_to(&mut l, &actions, 500);
+    assert!(l.drawn().replaying && !l.settled(500));
+    l.run(501, &[Action::Down, Action::Key(Hotkey::EndTurn)])
+        .unwrap();
+    assert!(!l.drawn().replaying && l.settled(501) && l.turns_asked().is_none());
+    assert_eq!(l.kingdom.selected, Selected::Hero(0));
+    // Told once more (the exchange opened again): nothing left to show.
+    l.show_walks(HostWalks {
+        at: 510,
+        after: 2,
+        on: Some(on),
+    });
+    on_to(&mut l, &actions, 510);
+    assert!(!l.drawn().replaying && l.settled(510));
+    // Under Blackout Computer at once, the hero selected all the same.
+    open.computer.blackout = true;
+    let mut l = word(&open);
+    on_to(&mut l, &actions, 400);
+    assert!(!l.drawn().replaying && l.settled(400));
+    assert_eq!(l.kingdom.selected, Selected::Hero(0));
+}
+
+/// `l` run on from the millisecond after its last to `until`.
+fn on_to(l: &mut Loop, actions: &BTreeMap<u32, Vec<Action>>, until: u32) {
+    on(l, actions, l.now + 1, until);
+}
+
+#[test]
+fn a_battle_told_while_the_walks_before_an_exchange_show_comes_after_them_and_its_own() {
+    // The exchange over before its walks are, the other's turn goes on to an attack on the viewer: its
+    // walk from the meeting on, then the battle.
+    let (start, actions, on) = met();
+    let mut attack = start.clone();
+    let walk = &mut attack.turns[0].walks[0];
+    walk.defends = vec![Defend {
+        moves: Some(2),
+        ..attacked().0.turns[0].walks[0].defends[0].clone()
+    }];
+    let grafts = [(600, attack.turns.clone())];
+    let (shown, given, replay) = live(&half(&start), &actions, (&grafts, &[(400, Some(on))]), 2200);
+    assert!(as_headless(&shown, &given, &actions));
+    let at: Vec<[u32; 2]> = spans(&shown).iter().map(|(ms, _)| *ms).collect();
+    assert_eq!(at, [[400, 899], [901, 1900]]);
+    assert_eq!(replay.called(), Some((901, 9)));
+}
+
+#[test]
+fn the_walks_missed_show_before_a_box_told_with_them() {
+    // The viewer's end by another's move: the walk, the map as it stands where it led, the box.
+    let (start, actions, _) = met();
+    let open = half(&start);
+    let mut l = to(&open, &actions, 399);
+    l.show_walks(HostWalks {
+        at: 400,
+        after: 2,
+        on: None,
+    });
+    l.say_box(HostBox {
+        at: 400,
+        after: 2,
+        dialog: laid("You are out.", Style::Ok),
+        ms: None,
+        adds: [0; 7],
+    });
+    on_to(&mut l, &actions, 899);
+    assert!(l.drawn().replaying && !l.boxed());
+    let view = l.view;
+    on_to(&mut l, &actions, 901);
+    assert!(l.boxed() && !l.drawn().replaying && !l.settled(901));
+    assert_eq!((l.view, l.heroes[WALKER].at), (view, after(&start, 5)));
+    assert_eq!(l.drawn().minimap.view, l.view);
+}
+
+#[test]
+fn the_map_stands_still_under_the_exchange_screen() {
+    // The host's own dialog, which no input asked: the objects and the other's turn wait for its
+    // close, live as in the window's check; told before the dialog, nothing is held.
+    let (start, actions, on) = met();
+    let open = half(&start);
+    let mut given = open.clone();
+    let mut replay =
+        crate::replay::Replay::new(rules(Bugs::Original), &open, actions.clone()).unwrap();
+    let mut shown: Vec<Change> = (0..400).map(|t| replay.at(t).unwrap()).collect();
+    let walks = replay.show_walks(400, Some(on));
+    given.host.as_mut().unwrap().walks.push(walks);
+    shown.extend((400..1000).map(|t| replay.at(t).unwrap()));
+    assert_eq!(replay.settled(999), Ok(true));
+    replay.open_dialog(1000);
+    assert_eq!(
+        (replay.settled(999), replay.settled(1000)),
+        (Ok(true), Ok(false))
+    );
+    assert_eq!(replay.dialog_asked(), Some(1000));
+    shown.extend((1000..2000).map(|t| replay.at(t).unwrap()));
+    let frames = |c: &Change| c.drawn.frames;
+    assert_eq!(frames(&shown[1001]), frames(&shown[1999]));
+    let closing = Closing {
+        at: 2000,
+        point: [400, 300],
+        told: None,
+        select: None,
+        after: None,
+        music: None,
+    };
+    let host = given.host.as_mut().unwrap();
+    host.closed.push(1000);
+    host.closes.push((1000, closing.clone()));
+    replay.close_dialog(1000, Some(closing));
+    shown.extend((2000..2500).map(|t| replay.at(t).unwrap()));
+    assert!(frames(&shown[2499]) > frames(&shown[1999]));
+    assert!(replay.dialog_asked().is_none() && replay.settled(2499) == Ok(true));
+    assert!(as_headless(&shown, &given, &actions));
+}
+
+#[test]
+fn a_walk_that_comes_into_sight_shows_from_there() {
+    // The hero is chosen out of the viewer's sight, his first two steps not seen: nothing of him until
+    // the third, before which the view and the minimap come to where he stands.
+    let (mut start, actions, on) = met();
+    let walk = &mut start.turns[0].walks[0];
+    walk.seen = Some(false);
+    walk.unseen = vec![0, 1];
+    let mut l = to(&half(&start), &actions, 399);
+    l.show_walks(HostWalks {
+        at: 400,
+        after: 2,
+        on: Some(on),
+    });
+    on_to(&mut l, &actions, 400);
+    let [second, third] = [2, 3].map(|n| l.centred(after(&start, n)));
+    assert!(l.drawn().replaying && l.lifted && l.drawn().minimap.hero.is_none());
+    assert_eq!((l.view, l.drawn().minimap.view), (third, second));
+    on_to(&mut l, &actions, 699);
+    assert!(l.drawn().replaying);
+    on_to(&mut l, &actions, 700);
+    assert!(!l.drawn().replaying && l.settled(700));
 }

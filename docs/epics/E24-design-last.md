@@ -360,7 +360,7 @@ none, one and two Taverns and under Expert Visions, the lists' rows among them.
 - The loop asks the host at the press (`Loop::popup_asked`), `h3_map_client::popup_play` lays it out from **the view as it
   stands then**: a town's and a garrison's level and army as the view shows them; an object's hint built again from its view
   (`engine::popups::hint`, the mouse-over's facts are a turn's start's), with the lore of the hero selected now.
-- **One query is new:** `GameQuery::Tile { at }` → `TileGlance { diggable, guards, seer }` (ADV-INF-009, protocol v170), because the
+- **One query is new:** `GameQuery::Tile { at }` → `TileGlance { diggable, guards, seer }` (ADV-INF-009, protocol v171), because the
   view held neither whether ground can be dug nor the guards' kinds (the hint alone tells one creature or none). It
   answers for explored tiles alone, every failure alike; a kind's word, never a count; a guarded pile's guards not at all
   (they are in no hint); a Seer's Hut's seer to the player whose hero visited it. Over a server the box shows once the
@@ -415,7 +415,7 @@ type by the picture's DEF and frame, its text), held as a level-up's offer's (§
 
 ## L5 — What the engine must tell: texts and lists (§9.50 to §9.59)
 
-### 9.50 What the engine tells now, and to whom (protocol v170)
+### 9.50 What the engine tells now, and to whom (protocol v171)
 
 Each fact below is the original's own, read from its records; the rules carry the readings and the sources. Told means: to
 the player the original's screen tells it to, by an event, by the view or by an answer to its question. No new fact is in a
@@ -575,7 +575,131 @@ turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an al
 
 ## L7 — A click or a key stops a walk (§9.70 to §9.79)
 
-*Nothing yet.*
+### 9.70 What the original does, and the timeline's walk (`MCL-STUB-24` lifted)
+
+`hero_move_loop` 0x407B80, one pass a tile (read whole for this task from 0x407E60 to 0x4081CE; the recordings `walk-queue`,
+`walk-stop-key`, `-press` and `-space` are its windows, exact since M3):
+
+| After a step (`hero_move_step` 0x4805E0, its frames waited out, the hero's slot drawn 0x407EEF) | What the loop does |
+|---|---|
+| it returned an object, a refusal, a guard's or an event's code (0x407EF9 to 0x407F1C) | the walk ends; the input ring stays **unread**: a click or a key pressed in that step is the map's (or the box's) next |
+| a flyer or a water-walker stands where `hero_flight_tile_test` 0x4E5CE0 refuses (0x407F22 to 0x407F7E) | the ring stays unread, the walk goes on to the next node; a message waits until a tile he may stand on |
+| else | the ring is read up to its first message of kind 1 (a key down), 8 (left button down), 0x20 (right button down) or 0x200 (0x407FA7); those before it are dropped, **it is taken** and ends the walk (`hero_walk_end` 0x408002); those behind it (its own release among them) stay |
+
+So any key and either button stops it, and does nothing else (in the window a key without a command of the map's too, and Escape,
+which else leaves play: `Action::Down`, the review's R-l7-1; Alt is a system key, which the original queues no message for): no box of the right button's, no click on the map, no
+hotkey's screen. Then the path is made again from where the hero stands to the same destination (`make_hero_path` 0x4080C9), so
+that a click on the destination or M goes on; with Show Route off (0x698774) path and destination are cleared instead
+(0x408040 to 0x4080AE). The cursor is set by the mouse (0x40812F), hidden during the walk, shown after it (0x40813C); the terrain's
+music goes on (0x408153); a stop has no sound of its own, the step's end's sounds are the last tile's. No clock is read in the
+loop: a turn's time that runs out in a walk ends the turn after it. **The path's last node visited from beside** (a pile, a
+monster) is a `hero_move_step` of its own, so the ring is read before it: a stop beside the pile leaves it lying.
+
+`h3_map_view::timeline` has done this for recordings since M3; for the engine's walks it kept the message, as the engine had taken
+the whole walk before the first frame. Now a walk may be **streamed** (`Move::stream`, `timeline::Streamed`; `timeline/streamed.rs`):
+its host tells one step after the other. At a step's end `Loop::goes` says how it goes on:
+
+| The host | The walk |
+|---|---|
+| told the next step | takes it, whatever waits: the game took it |
+| told no more, the walk open | asks (`Loop::step_asked`: the next step, or the stop where a message waits) and stands until it is answered (`Loop::tell_walk`) |
+| told its end | ends: by its owner's stop (`Streamed::halted`, the message taken, the path made again), or as the walk's last step ends one: the messages wait where it returned something to visit |
+
+A step told late begins when it came (`Streamed::came`), kept in the walk so that the view's headless check runs the same. At Walk
+Speed 4, whose step is one draw with no wait, a streamed step takes `DRAW_MS` (20 ms, what the window holds each draw of one
+millisecond) so that a message can come between two.
+
+### 9.71 The engine and the session (`cross-lane`; protocol v171)
+
+- **The visit from beside is a step of its own** (ADV-MOV-013, GAM-DEC-014): `Walk` along a path whose last tile is visited from
+  beside stays open once the hero stands beside it; the next `Step` makes the visit, a `Stop` leaves it. So is **the step the points left
+  do not pay** (MCL-Q189 (a), design-m8 §8.62; `WalkPlan::ends_by_a_step`): the original tries it in a pass of its own, so a key before
+  it leaves the hero his points. `FlyTo` (a whole walk with its stop, a computer's) is unchanged. The whole of a walk stepped to
+  its end leaves what `MoveHero` leaves, bit for bit (tests in `h3-game`, `h3-map` and `h3-protocol`): no state hash moved.
+- **`Walk` names its pace** (`step_ms`, the walker's Walk Speed: 200, 150, 100 or 20 ms; 10 to 1000 taken, none 150). One command
+  for a walk rather than one credit a step: the client sends a server at most ten messages a second, and a step waiting for its
+  credit would wait the way there and back each time.
+- **`session::game::walking::Walks`** keeps each open walk's next step on the session's clock: `GameSession::deadline` wakes the host
+  then, `due` gives the system's `Step` after every other thing due at that moment. Each step is a journaled command of the
+  system's, told as any: its owner the step with its points and its reveal, another player what it sees of it at that moment, and
+  one who sees nothing of it **nothing, not even an empty message** (that a hero walks somewhere is not his to know).
+- **What ends it:** its last step; the owner's `Stop`, at once, the hero where he stands; a hand-over or a resignation, by that stop.
+  The server's clock runs on through it (ADR-0017 point 13); when **the turn's time runs out in a walk** the hero is walked to its
+  end by the system's steps at once, then the turn ends, as the original's (the review's R-l7-4). A stop that comes after the end is
+  refused (`NoDecision`) and changes nothing, as is one from another seat. A lost connection stops nothing: the walk is its
+  player's order and is walked out; with nobody in the game its clock stands and so does the walk. A restore goes on from the
+  journal's last step with the default pace.
+- **The replay and the record:** `<p> walk <hero> <path>`, `system for <p> step`, `<p> answer stop` (format 36's words): a journal of
+  such a game re-runs to the same state; the pace is no part of it.
+
+### 9.72 The view reads a walk in progress
+
+`h3_map_view::engine::steps`: `Stream` lays one `Walk` with its `Step`s (and `Stop`) into one `Move`, for the whole record
+(`engine::played`) and for the live view step by step (`Walker`, kept by the painter between two steps: a step reads its own few
+messages, not the record again). Another player's walk is told as single steps to a viewer in whose sight it comes: they go on one
+after the other as they did for `MoveHero`'s, each when it is told, so a waiting view (a server's) sees the walk as it happens and
+its halt where its owner stopped. Shown again later (the walks missed, a hot seat's cover's) a stopped walk that went on is one
+walk: an end that changed nothing (`End::quiet`) halts nothing there.
+
+### 9.73 The hosts and the window's loop
+
+- **On this machine** (`host::table::Table::step_walk`, a hot seat or a single game): the window asks for a step when the one
+  before has shown, in the same pass, and gets it. Nothing of the walk is ahead of the screen, so a click ends it after the very
+  step it came in, as the original; the host's clock stands meanwhile (§9.70: the turn ends after the walk) and counts the walk's
+  time with its next reading. An own command of one tile stays `MoveHero` (nothing to stop).
+- **A server** steps on its clock. The window **never waits** for a step: at each pass it looks for what came (`Session::stride`),
+  sends `Stop` in the pass that reads the click, not at the step's end, and goes on drawing. The walk's own answer is waited for as
+  any command's (design-m8 §8.33); where that took longer than a frame of the walk's (50 ms, `GRACE_MS`) the hero sets out as it comes
+  (`strides::answered`, `Streamed::came` of the first step), for each later step is as long on its way and so comes as the one before
+  ends. What the way or the server took longer once: a step due and not there is looked for every 2 ms; for 50 ms no frame past the
+  step's end is shown, then the step is shown as if it had come in time, its first frame shorter, the walk no longer. After that the
+  hero stands between two tiles' steps, everything else of the map moving, and walks on when it comes; the later ones are then in time
+  again.
+- **A stop that comes late** at the server (the step taken before it came): the step is walked, then the hero stands. No rubber band:
+  the view never takes a step back.
+- **The cues** (sounds) are taken up to the end of the step whose next is asked, so the next step's come in order.
+- **A view opens on a standing hero:** a seat taken again in mid-walk (a new window, another machine) is waited for until the server
+  walked it out (`play::view_opens`). A connection lost and taken again under the same window reads on: the steps are among what it
+  missed.
+
+
+### 9.74 What a step costs the window
+
+- **The viewer's own walk:** its record is read whole twice (as the first step is told and at the walk's end), a step between from its
+  own messages (`Walker`, §9.72), its reveal's pictures and the walk's rest laid out. Measured in §9.75.
+- **Another player's walk** is a reading of the whole record for each step told in sight (`paint::live_turns`, design-m8 §8.20), and the
+  map's clock stands meanwhile (design-m8 §8.54). `window::grafts` bounds it: the next reading waits four times as long as the last
+  took, so of a long game's record several steps come at once and at most a fifth of the time is spent reading.
+- **Where the timeline waits** for a step nothing may change on the map: the window looks half a second ahead, not ten minutes
+  (`window::ahead`, L2's for another player's turn).
+
+### 9.75 Measured
+
+A walk of 19 tiles at Walk Speed 2 (150 ms a tile) over a local `h3-server`, and on a wire of 60 ms each way (`slow_wire.py`'s new
+`<way>`); a sandbox of two CPUs under other builds' load:
+
+| | From the click to the last step's start (18 steps, 2 700 ms) | A step looked for after it was due, at most |
+|---|---|---|
+| Before (`MoveHero`, L2's branch), local | 2 700 ms (the whole reply laid out in 5 ms) | — |
+| `Walk`, local, `GRACE_MS` 15 | 2 748 ms | 48 ms |
+| `Walk`, local, `GRACE_MS` 50 | 2 700 ms (twice) | 127 and 55 ms (the loop's own pass; the step was there) |
+| `Walk`, 60 ms each way, begun at the click | 2 832 ms, the hero standing 132 ms after his first tile | 132 ms |
+| `Walk`, 60 ms each way, setting out as its answer comes | 2 835 ms, of them 135 before he sets out | 59 ms |
+
+On an XL map of two levels (`War of the Mighty`, 144 × 144) a walk of five tiles through the fog takes its 750 ms; its replies are laid out
+in 15 ms (the first) and 48 ms (the end), the steps between in 83 ms at most.
+**Late in a game** (the review's R-l7-7): the same walk on that map's day 29 against seven computers (5 552 commands, the seat's
+record 416 KB): 24 ms, 37 ms and 32 ms at most, so the readings do not grow with the game so far; the soak measures a player's own.
+
+### 9.76 Played
+
+- **`walk-stop.window.txt`** (hot seat, on `walk-stop.toml`'s map): Red walks to a pile eight tiles off, stopped by the right button's
+  press, on by M, the pile taken from beside; eight tiles on, stopped by Space, on by M; Blue sees both walks again at his turn's start.
+- **`walk-stop.online.window.sh`** (two windows over a server; `WAY=` the wire's milliseconds): the same of Red's, Blue's window
+  waiting and seeing each step as it is told.
+- The games played by hand before (`judgement-day.window.txt` and the others) name their replay the script's byte for byte: since L7
+  a window's walk of two tiles and more is `walk` with its `step`s, so the commands are more and **the final hash the script's**.
+- **Sounds:** none new (§9.70).
 
 ## L8 — The adventure options, the dig, the puzzle map (§9.80 to §9.89)
 
@@ -649,7 +773,7 @@ are 0).
   wide, not 32 from its left (recorded); the covered tiles' centres of the original's computer (0x52C8B0) lie 8 pixels right
   of theirs.
 
-**What the session tells** (protocol v170, `cross-lane`): the original draws the map under every pixel no covered piece's
+**What the session tells** (protocol v171, `cross-lane`): the original draws the map under every pixel no covered piece's
 picture draws, so a tile at an opening's edge shows in part. The engine told the pictures of those tiles alone whose
 centre shows, which would leave holes along every edge. Since L8 each piece's *touched* tiles are harvested beside its
 covered ones (`touches`, the pack's `[town.puzzle]`, on the tiles as they are drawn) and the pictures are told of every tile
@@ -738,7 +862,7 @@ Built: the keys `map.quest-log.1` to `.9` (`clients/text/keys.toml`), `h3_map_vi
 `rows` of the engine's log, `lists` the button's state), `hover::contents::quest_list` split out of the
 hint's text.
 
-### 9.92 What the engine tells (protocol v170, `cross-lane`)
+### 9.92 What the engine tells (protocol v171, `cross-lane`)
 
 The view's `quests` (ADV-QST-011) had every fact but three, each now told with the entry
 (`QuestLogEntry`):
@@ -851,7 +975,7 @@ its growths, its stacks' upgrades). The mines count by the engine's object kinds
 flagged objects** stand by kind where a kind is first met in the executable's records: the mines' and Lighthouses' (85,
 82), the dwellings' (a dwelling of one creature its class 17 subclass, the two of four 80 and 81), the garrisons' (83, 84 the
 anti-magic one), the player's Shipyards (87); within a record list the map's order (`facts::place`). **The day's gold** is
-the engine's `day_income` (GAM-RES-003), told by the new `GameQuery::Income` (protocol v170, the asking player's alone).
+the engine's `day_income` (GAM-RES-003), told by the new `GameQuery::Income` (protocol v171, the asking player's alone).
 *(The original writes 17 into the class byte of every owned dwelling of four creatures as it builds the list, 0x5208E0: a
 write into the game with no effect found; not ours.)*
 
@@ -867,10 +991,10 @@ for the right:
   (y 28), the Spell Book `spell_book_dialog`'s kind 2 (to look at).
 - A town's: its picture answers 2, the window closes and `adventure_command` opens that town's screen; both portraits their
   hero screens, **an ally's visitor's too** (0x51F523 tests no owner; the town's own screen opens none): so the engine tells
-  the town's owner what it shows (`AllySeen::Visitor`'s `AllyScreen`, protocol v170; TWN-VEW-009), read-only as an ally's
+  the town's owner what it shows (`AllySeen::Visitor`'s `AllyScreen`, protocol v171; TWN-VEW-009), read-only as an ally's
   garrison hero's (MCL-QUIRK-200); **a garrison hero's with Dismiss** (0x51F55B passes the town under him as the screen's
   no-dismiss, `hero_town_under` 0x4D7490, none for a hero on no tile; recorded), so the engine takes his dismissal
-  (GAM-MAN-003, protocol v170), the town's own screen never offering it; a garrison's stack the creature dialog with the town (its Upgrade the town's alone, never the garrison
+  (GAM-MAN-003, protocol v171), the town's own screen never offering it; a garrison's stack the creature dialog with the town (its Upgrade the town's alone, never the garrison
   hero's specialty: `overview::upgrade`), dismissed when no garrison hero leads it or it is not his last; **the visitor's with
   its Dismiss always, his last stack's too** (0x51F683: ADV-QUIRK-73; the engine refuses it, the fixed profile offers none);
   what a dwelling or the Portal has: the left the hire (`recruit_dialog_init_town`), the right its popup; a growth nothing.

@@ -36,13 +36,13 @@ pub enum GameEvent {
     WeekStarted {
         week: u32,
         kind: Week,
-        /// A normal week's name (v170, E24 L5; [`super::GameObservation::week_name`]).
+        /// A normal week's name (v171, E24 L5; [`super::GameObservation::week_name`]).
         name: Option<u8>,
     },
     MonthStarted {
         month: u32,
         kind: Month,
-        /// A normal month's name (v170).
+        /// A normal month's name (v171).
         name: Option<u8>,
     },
     TurnStarted {
@@ -468,7 +468,7 @@ pub enum StepEnd {
 #[serde(deny_unknown_fields)]
 pub enum AdventureEvent {
     /// A step: the tile left and the tile entered; since v112 (F5, MCL-Q39 (a)) the hero's points
-    /// left after it, its owner's alone (`None` for another viewer). Since v170 (E24 L6, MCL-Q44
+    /// left after it, its owner's alone (`None` for another viewer). Since v171 (E24 L6, MCL-Q44
     /// (a)) both tiles to every viewer told it, `unseen` the end where it does not see the hero, if
     /// one: the view holds it no longer after a step out of its sight ([`StepEnd::To`]). `from` is
     /// `None` for a hero come out of a garrison.
@@ -698,21 +698,21 @@ pub enum AdventureEvent {
         tile: Pos,
         boat: u8,
     },
-    // E10 T3b2 (v91): a part of what an ally's visit taught the viewer of an object; since v170
+    // E10 T3b2 (v91): a part of what an ally's visit taught the viewer of an object; since v171
     // (E24 L5) of what its own did, told after the command, and that a find it knew is emptied.
     ObjectKnown {
         object_type: u16,
         anchor: Pos,
         part: KnownPart,
     },
-    /// E24 L5 (v170; ADV-TCH-001 to -003, TWN-ONC-001): a hero of the viewer's took an object's
+    /// E24 L5 (v171; ADV-TCH-001 to -003, TWN-ONC-001): a hero of the viewer's took an object's
     /// once-per-hero mark ([`super::OwnMapHero::marks`]).
     HeroMarked {
         hero: u16,
         object_type: u16,
         anchor: Pos,
     },
-    /// E24 L5 (v170; ADV-OWN-003, MCL-Q48 (a)): what the viewer's team sees of an object it just
+    /// E24 L5 (v171; ADV-OWN-003, MCL-Q48 (a)): what the viewer's team sees of an object it just
     /// flagged: a mine's production (a freed abandoned mine's drawn resource), a Shipyard's boat
     /// tile.
     ObjectOwned {
@@ -791,14 +791,14 @@ pub enum KnownPart {
     },
     /// That the viewer's team visited it, nothing more.
     Visited,
-    /// A skill a University offers, in its draw's order (v170): its visitor's owner's alone.
+    /// A skill a University offers, in its draw's order (v171): its visitor's owner's alone.
     Offered {
         /// The skill's handle.
         skill: u16,
     },
 }
 
-/// Why a visit gave nothing (`h3_adventure::NothingWhy`): a bonus visitable's, since v170 a
+/// Why a visit gave nothing (`h3_adventure::NothingWhy`): a bonus visitable's, since v171 a
 /// once-per-hero gift's (MCL-Q42 (a)).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum NothingWhy {
@@ -808,7 +808,7 @@ pub enum NothingWhy {
     Full,
     /// The Magic Spring's entrance is emptied this week.
     Emptied,
-    /// The Library of Enlightenment does not admit the hero (its level; v170).
+    /// The Library of Enlightenment does not admit the hero (its level; v171).
     Refused,
 }
 
