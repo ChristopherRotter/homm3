@@ -295,7 +295,9 @@ turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an al
   (value - left) x 9 / value. Each step of the panel, at most one in 50 ms, raises it by one frame while below, never down.
   It is stepped at a hero's turn and **all through the planning** (0x42E301, 0x42EAB6, 0x42EF6F, 0x42F649, 0x42F86D: in the search, a
   candidate at a time), so the frame trails the target by the time the machine takes to think. A hero the turn is done with has 0
-  points (CPU-WLK-011).
+  points (CPU-WLK-011). Nothing else steps it (`status_panel_update` 0x402B90's callers: the planning, the date's window built
+  again, an open message box), and the planning runs where the computers are played: on another machine of a network game the
+  glass stands.
 - **A visit from beside** goes through `hero_move_step` too: `view_shown` by both tiles (0x4806EA, 0x48070D), the hero lifted
   and centred if he was not (`mobilize_hero` 0, 0, 1), **turned** (0x480946), then what stands there. So the view is on
   the visitor, and where it shows the visit draws as the viewer's own: a pile's dissolve and sound.
@@ -311,12 +313,14 @@ turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an al
 - **A step** (`HeroStepped`): both its tiles to every viewer that sees the hero on either, and which it does not see. The view
   folded (and the observation) holds the hero only where it sees his tile. A jump as before: each end to who sees it. To
   every viewer, a server's too: the original draws the step on every machine that plays it.
-- **The hourglass's level**, 0 to 9, to every viewer, whenever it changes: before the command that finds it changed, and after
-  each step within one. Reckoned by who drives the computer (`h3_game::computer`: the memory's points), put in by the session;
-  no state, no hash.
-- **The hero whose turn it is**, in front of the events of his first command, or of the turn's next command where he gives none;
-  to the players that see him; **only by a host of one machine** (`h3-map-client`'s `host/table.rs`), never by a server. Who took an
-  object from beside, and who attacks without a step, follow from it: no fact of their own.
+- **The hourglass's level and the hero whose turn it is** are told by nobody: they are facts of the host inside the client
+  (`h3-map-client`'s `host/table.rs`: a single game, a hot seat), handed to the view beside the record (`engine::Live`) by the
+  number of the viewer's message they go with. The original's other machines show neither (§9.60), so a server has nothing to
+  send: no wire, no protocol version for them. The level is reckoned by `h3_game::computer::Hourglass` from the policy's points, after
+  each step too; a hero is given only where the viewer's own view holds him. A record written to a file has neither: its glass
+  rises a frame a step as before, and no hero that stands still is shown (a listed difference).
+- **Who took an object from beside, and who attacks without a step,** follow from the hero whose turn it is; in a record without
+  that, from a turn told in the same command (`HeroTurned`, ADV-MOV-017).
 
 ### 9.62 What the view shows
 
