@@ -206,8 +206,8 @@ fn every_right_press_tells_the_same_in_the_hot_seat_and_over_a_server() {
         assert!(matches!(here[9].0, PopupOf::Help(Help::Item(_))));
         assert_eq!(here[11].0, PopupOf::Help(Help::StatusWindow));
 
-        // Blue's seat, whose turn it is not: its own town whole, Red's garrison, which it does
-        // not see, nothing.
+        // Blue's seat, whose turn it is not: its own town whole; Red's garrison, which its town sees,
+        // without a number; Red's town, which it never saw, is not even on its map.
         let mut blue = blue.seated();
         seen(&mut blue);
         let mut kept_blue = kept_of(&blue);
@@ -222,14 +222,18 @@ fn every_right_press_tells_the_same_in_the_hot_seat_and_over_a_server() {
         };
         let laid = pressed.laid(&mut other, fixed, &own).0.unwrap();
         assert!(numbered(&laid));
-        let PopupOf::Garrison(red_s) = here[6].0 else {
-            panic!("{:?}", here[6].0);
+        // By the places in its own map: each seat's holds what that seat was told of alone.
+        let object = |pressed: &Pressed<'_>, at: [u8; 2]| {
+            let mut objects = pressed.painter.art().objects.iter();
+            objects.position(|o| [o.anchor.x, o.anchor.y] == at)
         };
         let red_s = PopupAsked {
-            of: PopupOf::Garrison(red_s),
+            of: PopupOf::Garrison(object(&pressed, [13, 10]).unwrap()),
             ..own
         };
-        assert!(pressed.laid(&mut other, fixed, &red_s).0.is_err());
+        let laid = pressed.laid(&mut other, fixed, &red_s).0.unwrap();
+        assert!(!numbered(&laid), "{laid:?}");
+        assert_eq!(object(&pressed, [8, 20]), None);
     });
 }
 
