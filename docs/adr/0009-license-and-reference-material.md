@@ -105,6 +105,18 @@ On 2026-09-30 the user chose option (a): **GPL-2.0-or-later for the whole projec
     a licence to any patent of the author's that the program needs, may not sue over one, and gives
     up the right to forbid getting around a technical lock.
 
+## Amendment 6 — the player's own copy of the game's files (2026-12-28, asked for by the user, E22 M4 T8)
+
+- **The client may copy the original's files, unchanged, from the player's installation into the program's
+  own folder on the player's machine, when the player says so.** The user's reason: nothing done later
+  can then change or delete the installation. It is offered, never needed: "Read in place" stays.
+- **Point 4 stands:** nothing of it is committed, packed or passed on. A package holds none of these
+  files, and none of its lists may name their folder.
+- The installation is only read, during the copy too (`h3_battle_client::writes`).
+- **Who passes a used install on passes the original's files on too.** What to pass on is the download;
+  the package's `README.txt` says so.
+- Detail: `clients/README.md`, "The player's program, its folders and its package".
+
 ## Revision history
 
 - 2026-09-30: Proposed (recommended permissive option (b), interim rule "do not copy or translate VCMI code").
@@ -114,3 +126,4 @@ On 2026-09-30 the user chose option (a): **GPL-2.0-or-later for the whole projec
 - 2026-10-08: Amendment 3 (`shared/exe-map`): code reading and H3API (Q29, Q57).
 - 2026-11-30: Amendment 4 (`shared/e35-t1e`): WoG's and ERA's sources read for facts only (WOG-Q2, E35 decision 7).
 - 2026-12-22: Amendment 5 (`e22-gpl3`): the programs are passed on under GPL version 3, the source stays GPL-2.0-or-later (SRV-Q43).
+- 2026-12-28: Amendment 6 (`e22-first-start`): the client may copy the original's files into its own folder on the player's machine, when the player says so (the user, E22 M4 T8).

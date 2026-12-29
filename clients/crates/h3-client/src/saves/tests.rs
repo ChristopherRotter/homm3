@@ -317,6 +317,17 @@ fn a_hot_seat_save_holds_its_players_choices_and_duration() {
     let _ = fs::remove_dir_all(&install);
 }
 
+/// E22 M4 T8: an install holds this machine's saves, and never a server's game's file, whose key is
+/// a secret.
+#[test]
+fn an_install_has_the_saves_but_not_the_keys_to_servers_games() {
+    let (here, own) = (Path::new("/games/hommage"), Path::new("/home/a/own"));
+    let both = folders(Some(here), own).unwrap();
+    assert_eq!(both.games, here.join("saves"));
+    assert_eq!(both.servers, own.join("games"));
+    assert_eq!(folders(None, own), Ok(Folders::one(own.join("games"))));
+}
+
 /// E27 M5 T5a (decision 82; CLT-Q160 (a), CLT-Q170 (a)): a load is played when its humans are the
 /// save's (a hot seat's names on the save's colours, their names then the game's; a single save
 /// loaded single), refused for play when it changes them (`CLT-STUB-13`, narrowed: a hot-seat
@@ -523,6 +534,7 @@ fn a_games_folder_here_counts_with_a_save_of_the_client_s_in_it() {
     crate::save::write_file(&games.join("d.GM1"), &save).unwrap();
     assert!(holds_a_save(&games));
     // None in this package's folder: the player's.
-    assert_eq!(folder(), Ok(folder::own().unwrap().join(GAMES)));
+    let own = folder::own().unwrap();
+    assert_eq!(folder(), Ok(Folders::one(own.join(GAMES))));
     let _ = fs::remove_dir_all(&install);
 }

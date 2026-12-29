@@ -154,7 +154,7 @@ fn manifest(backup: &Path) -> Result<Manifest, Error> {
                  {BACKUP_FORMAT_VERSION}",
                 head.format,
                 shown(&head.program, NAME),
-                crate::server_name()
+                crate::version::build()
             ),
         ));
     }

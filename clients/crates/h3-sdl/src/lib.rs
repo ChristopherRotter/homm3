@@ -17,7 +17,8 @@
 //! map client's) runs in it as in a window, so the shell's recipes are replayed on into play.
 //!
 //! Where the user's own files are ([`user_folder`], E22 M4) is asked of SDL too, by programs
-//! without a window as well.
+//! without a window as well; and the system's own dialogs ([`dialogs`], E22 M4), shown before the
+//! window is open.
 //!
 //! Not covered by the coverage gate (`clients/scripts/check.sh`: an adapter, as `src/bin/`); the
 //! viewer's `h3-view window --check` exercises it.
@@ -27,6 +28,8 @@ use std::ffi::{CStr, CString, c_int};
 use std::ptr::{null, null_mut};
 
 use sdl3_sys::everything::*;
+
+pub mod dialogs;
 
 /// What the window shows when it opens.
 #[derive(Debug, Clone, PartialEq, Eq)]

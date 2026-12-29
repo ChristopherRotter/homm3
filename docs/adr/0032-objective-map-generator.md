@@ -35,7 +35,10 @@ enters, what configures it and what its maps depend on. The original's maps must
    finish. The original's maps keep every step.
    **Phase 2 works on the finished map** (the user, 2026-12-22, E30 decisions 18, 19, 21, 22): its balance
    and its look are measured, steps 4 to 15 are run again on the same layout (*redraws*) and the kept map's guards
-   are counted again (*recounts*) where that is fairer (point 3).
+   are counted again (*recounts*) where that is fairer (point 3). **The passages hold and obstacles move** (the user,
+   2026-12-22, E30 decision 24): the obstacles are planned so that nobody walks round a guard between two zones,
+   except where the map leaves no other way (RMG-AIM-060), and some near guards are moved where that makes the starts fairer
+   (RMG-AIM-061), each as the preset says.
 3. **Tries.** A run makes `tries` layouts. Each goes through steps 2 to 6 from the same state of the
    original's stream and is measured there by `LayoutMeasure`; the run goes on with the best one's
    state, so nothing runs twice. The best has the least excess over the bounds, then the least cost,
@@ -123,3 +126,5 @@ enters, what configures it and what its maps depend on. The original's maps must
 - 2026-12-22: Points 2 to 4 and 7 as increment 2's checkpoint decided (RMG-Q6, E30 decisions 14 to 16).
 - 2026-12-28: Phase 2 in points 2, 3, 7 and 9: attempts, redraws, recounts, the seas by size and ruleset, what the
   budget is measured against (the user, 2026-12-22 and 2026-12-23, E30 decisions 18 to 23, 25 to 27).
+- 2026-12-29: Increment 5 in point 2: the passages between zones, the obstacles' moves (the user, 2026-12-22, E30
+  decision 24).
