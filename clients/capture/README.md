@@ -1678,6 +1678,16 @@ M3 T6a2a (design §4.11) `[hover]` holds `visits` too, per object what the viewe
 (`Mem.visit` by `h3mem.VISIT_RULES`, the reading's rules; for the hero selected as read), and a
 situation's `visits` (per object anchored on `at`: `known`, `visited`) are written after the view
 is set (`Mem.write_visit`: the rules inverted, on the object's first entrance tile).
+Since E24 L1 (`docs/epics/E24-design-last.md` §9.13) a `visits` entry may give the entrance's whole
+`word` in place of them (what a Wheel, a Wagon, a chest or a Scholar holds; the handlers' bits), a
+`[[objects]]` Spell Scroll its `spell`, an object without a body its `level` (1 the underground), and
+`prisons` places a Prison with the next hero of a `class`; `[hover]` holds `refused` (`[[object,
+reason], ...]`: 1 a Shrine without a Spell Book worn, 2 one above the hero's Wisdom, 3 a Witch Hut with
+eight skills known) and `full_backpack` (1). Two tables follow the live part where they happen in a
+sequence: `[[leap]]` when the selected hero stands more than a step away a millisecond later with no
+spell cast (`at`, `to`, its `army` there, the tiles `revealed` since 0: a teleporter's jump) and
+`[[freed]]` when a situation with `prisons` puts one more hero in the player's list (`at`, its row
+`hero`, its `id`, `own_name`, the `kingdom` with it).
 
 **Options and inputs** (E24 M2 T1a2, design §3.4): a sequence's `scroll_speed` (0 to 2) and
 `hero_speed` (1 to 4), the values the original holds, are written into its settings once the

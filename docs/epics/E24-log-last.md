@@ -36,7 +36,13 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
 
 ## L1 — The visits that tell nothing
 
-*Nothing yet.*
+2026-12-29, builder `l1`, branch `map-client/e24-last-l1`. Design: `E24-design-last.md` §9.10 to §9.18.
+
+- **Read** (`docs/exe/map.toml`, the ADVEVENT ids added to the summaries): the handlers of classes 12, 22, 29, 39, 49, 55, 62,
+  81, 82, 86, 88 to 90, 93, 101, 103, 105, 109, 111, 113, the monoliths, `visit_and_update`, `hero_relocate`'s callers.
+- **Found:** the viewer's own hero's jump through a monolith, a gate or a Whirlpool was shown nowhere in play: the hero stayed on
+  the entrance and its next walk was refused (`NotNeighbour { step: 0 }`), checked with the base's client on a two-monolith map.
+- *In progress.*
 
 ## L2 — The computers play in a local game
 

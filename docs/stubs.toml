@@ -202,13 +202,6 @@ epic   = "E16"
 # reason = "A guarded pile, scroll or artifact whose guards fight at once from the walk (ADV-PIK-004: no message text) shows no rest in play or in the record player (E24 M5 T8, F3, R3-4, design section 5.40): its battle is hosted, but `fighting` and `shown` tell no find for those classes, so the resources, the object taken and its removal show only at the view's next start. Lifted with such a walk's battle told as an answer's fight with its rest (`Spoils` by class through `switch_out`, `fought_after` and `add_rest`: M to L)"
 # epic   = "E24"
 
-# MCL-STUB-23, a comment for the same reason; its marker `// stub: MCL-STUB-23` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-23"
-# where  = "clients/crates/h3-map-view/src/hover.rs::Hover::mark"
-# reason = "The mouse-over's visited marks follow a find's visit in the view since E24 M5 T10d (`Hover::mark`, the `[hover]` table's scopes), but a once-mark a battle in the view drops (`OnceMarkChanged` held false at its end) stays marked, an asked object's mark (the Arena's, a School's: its answer sets it) is not followed, nor a Keymaster's Tent's key (scope none): until the next view. Lifted with the battle's end's dropped marks and the key's scope (M)"
-# epic   = "E24"
-
 # MCL-STUB-24, a comment for the same reason; its marker `// stub: MCL-STUB-24` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-24"
@@ -216,11 +209,18 @@ epic   = "E16"
 # reason = "A key or a click during a hero's walk does not stop it (E24 M5 T8's checkpoint, the user's hand test): the original stops the walk after the current step and reveals only the tiles walked; the view keeps the message that would stop it, and those behind it, for after the walk (since the checkpoint: before it, a click or a key just after a walk's click stopped the view's walk short of the engine's and ended play), because the engine applied the whole walk before the view draws a step (`MoveHero`). Lifted by MCL-Q87 (b): the walk one command streamed step by step by the server, its rest cancelled by the player (the adventure and server lanes' inboxes, 2026-12-02)"
 # epic   = "E24"
 
-# MCL-STUB-25, a comment for the same reason; its marker `// stub: MCL-STUB-25` is in the code.
+# MCL-STUB-154, a comment for the same reason; its marker `// stub: MCL-STUB-154` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-25"
-# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::visit_sound"
-# reason = "A mine's visit's sound reads its guards as the view's start's facts give them (E24 M5 T9b, design section 5.42): a mine whose guards the hero beat in the view sounds `mystery.wav` again at a revisit in that view, where the original's `visit_sound` 0x4AB410 tests the army then (`flagmine.wav`). Lifted with the facts' contents brought up to the battle's end (a won guards' battle clearing the mine's `Content::Mine` guards, `Hover::take`'s way: S)"
+# id     = "MCL-STUB-154"
+# where  = "clients/crates/h3-map-view/src/engine/visits.rs::shown"
+# reason = "A Seer's Hut's (83) and a Quest Guard's (215) visit tells its text nowhere in play (E24 L1, design-last section 9.18, read): `QuestShown` and `QuestCompleted` have no reading in `visits::shown`, so the quest's proposal, its progress, its expiry and the completion's box with the reward's picture are missing; the completed quest's offer is asked as before and its reward reaches the resource bar (the visit's end shows the engine's treasury) and the hero's panel. Lifted with the quests' texts read (the map's own by the session, the originals' defaults of SEERHUT.TXT by the catalogue) as the quest log needs them (L9: M)"
+# epic   = "E24"
+
+# MCL-STUB-155, a comment for the same reason; its marker `// stub: MCL-STUB-155` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-155"
+# where  = "clients/crates/h3-map-view/src/engine/played.rs::leap"
+# reason = "A teleporter whose exit another hero stands on (E24 L1, design-last section 9.17, read: `visit_hero` 0x4A2800 from the entrance, then `hero_relocate` where the mover still stands) shows its meeting or its battle as a walk's own, but not the jump after it, nor the beaten hero's going: the engine tells both in the battle's end's or the meeting's close's batch, which the visit's `timeline::Took::leaps` does not take, so the mover stays drawn on the entrance until the view's next start. Lifted with a visit's rest after a battle (L4's way of telling: `Loop::visited` asking `Loop::leaps`, S to M)"
 # epic   = "E24"
 
 # MCL-STUB-26, a comment for the same reason; its marker `// stub: MCL-STUB-26` is in the code.

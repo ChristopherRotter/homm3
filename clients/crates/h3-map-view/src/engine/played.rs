@@ -1332,14 +1332,14 @@ pub fn played_drawn(
                         town.and_then(|t| panels::town_listed(t, art, picks, &loaded.creatures));
                     took.extend(town.map(|town| (visit.walk, town)));
                 }
-                if let Some(visit) = visits.last().filter(|_| visiting) {
-                    if let Some(to) = leap(visit.hero, events) {
-                        let revealed = Vec::new();
-                        let army = [None; 7];
-                        leaps.push((visit.walk, Leap { to, revealed, army }));
-                        // Where its walk leaves it (a record's next one starts there).
-                        (open.iter_mut()).for_each(|walk| walk.end = Some(to));
-                    }
+                if let Some(visit) = visits.last().filter(|_| visiting)
+                    && let Some(to) = leap(visit.hero, events)
+                {
+                    let revealed = Vec::new();
+                    let army = [None; 7];
+                    leaps.push((visit.walk, Leap { to, revealed, army }));
+                    // Where its walk leaves it (a record's next one starts there).
+                    (open.iter_mut()).for_each(|walk| walk.end = Some(to));
                 }
                 if let (Some(jailed), Some(visit)) = (jailed, visits.last()) {
                     let art = told.as_ref().map_or(file_art, |t| &t.art);
@@ -1999,6 +1999,7 @@ fn slots(observation: &GameObservation, viewer: u8) -> Vec<(u16, usize)> {
 
 /// Where `events` put the viewer's hero `hero` on another tile at once (E24 L1: a teleporter's
 /// visit's `HeroTeleported`).
+// stub: MCL-STUB-155 (the jump after a battle or a meeting on the exit)
 fn leap(hero: u16, events: &[GameEvent]) -> Option<Pos> {
     events.iter().find_map(|e| match e {
         GameEvent::Adventure {

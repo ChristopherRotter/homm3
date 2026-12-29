@@ -912,6 +912,7 @@ fn slots_after(visit: &Visit, events: &[GameEvent]) -> [Option<Stack>; 7] {
 }
 
 /// What [`told`] builds of `visit` beyond its flag alone.
+// stub: MCL-STUB-154 (a Seer's Hut's and a Quest Guard's text and reward's box)
 fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told> {
     let events = &visit.events;
     // Whether a battle's end took the hero off the map (`HeroRemoved`).
