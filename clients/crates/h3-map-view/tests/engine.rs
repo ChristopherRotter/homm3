@@ -10333,6 +10333,7 @@ fn a_record_tells_a_last_step_not_paid_from_a_visit_from_beside() {
             from: Some(from),
             to: Some(to),
             points: Some(left),
+            unseen: None,
         })
     };
     let points = |movement| {
