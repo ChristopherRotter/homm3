@@ -60,9 +60,10 @@ impl GameState {
 
     /// `SystemCommand::Step` (GAM-SYS-004): the next step of `player`'s walk in progress
     /// (`h3_adventure::AdventureState::walk_step`), a visit from beside the one after its last
-    /// (`WalkPlan::visits_from_beside`); after it the decision closes, told to the owner (`DecisionClosed`), and the walk's end follows (`walk_end`: the visit, the guard,
-    /// the boarding, the landing, the meeting, the battle, an event's stop), its outcome settled
-    /// as a move's.
+    /// (`WalkPlan::visits_from_beside`); after it the decision closes, told to the owner
+    /// (`DecisionClosed`), and the walk's end follows (`walk_end`: the visit, the guard, the
+    /// boarding, the landing, the meeting, the battle, an event's stop), its outcome settled as a
+    /// move's.
     ///
     /// # Errors
     ///

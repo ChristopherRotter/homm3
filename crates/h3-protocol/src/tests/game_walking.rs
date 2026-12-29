@@ -53,10 +53,10 @@ fn hosted(clock: Clock) -> (GameSession<'static>, PlayerId, PlayerId) {
     (s, acting, waiting)
 }
 
-/// `actor`'s `command` applied to `state`.
-fn apply(state: &mut GameState, rules: &GameRuleset, actor: Actor, command: GameCommand) {
+/// Whether `state` takes `actor`'s `command`.
+fn applies(state: &mut GameState, rules: &GameRuleset, actor: Actor, command: GameCommand) -> bool {
     let command = crate::map::game::command_to_engine(command).unwrap();
-    h3_game::apply(state, rules, actor, command, &mut NoopSink).unwrap();
+    h3_game::apply(state, rules, actor, command, &mut NoopSink).is_ok()
 }
 
 /// The hero of `player`'s and a path of its of `len` steps, a longer way's first, so that nothing is
@@ -83,7 +83,10 @@ fn path(s: &GameSession<'_>, player: PlayerId, len: usize) -> (u16, Vec<Pos>, Ga
                 path: path.clone(),
             };
             let command = GameCommand::Adventure { command };
-            apply(&mut moved, rules, Actor::Player(player), command);
+            // (Not one that ends where no hero may stand, over water or an object.)
+            if !applies(&mut moved, rules, Actor::Player(player), command) {
+                continue;
+            }
             let at = |state: &GameState| {
                 let hero = state.adventure().hero(h3_contracts::HeroId::new(hero));
                 hero.map(|h| crate::map::game::pos(h.pos))
@@ -213,6 +216,8 @@ fn a_seat_s_walk_is_stepped_at_its_pace_and_leaves_what_the_whole_move_leaves() 
     // A host that comes late takes each step due, each a command of its own.
     let out = elapse(&mut s, 850);
     assert_eq!(steps(&to(&out, conn(acting))).len(), 3);
+    let theirs = to(&out, conn(waiting));
+    assert!(theirs.is_empty(), "{theirs:?}");
     assert_eq!(
         (s.deadline(), s.state().state_hash()),
         (None, moved.state_hash())
@@ -396,7 +401,9 @@ fn the_in_process_host_steps_its_walks_itself() {
         s.system(step.clone(), &mut out).unwrap();
         assert_eq!(at(&s, hero), *tile);
         // Its frames are its owner's alone where nobody else sees the hero.
-        assert!(!out.is_empty() && out.iter().all(|f| f.to == acting));
+        assert!(!out.is_empty());
+        let others: Vec<_> = out.iter().filter(|f| f.to != acting).collect();
+        assert!(others.is_empty(), "{tile:?}: {others:?}");
     }
     assert_eq!(s.state().state_hash(), moved.state_hash());
     assert_eq!(s.system(step, &mut out), Err(GameReject::NoDecision {}));

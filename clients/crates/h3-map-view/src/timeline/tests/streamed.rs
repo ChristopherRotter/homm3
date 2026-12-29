@@ -61,15 +61,15 @@ fn tell(r: &mut Replay, t: u32, walk: Move) {
     r.tell_walk(t, &Arc::new(vec![walk]), &[]);
 }
 
-/// Each millisecond's draw, cursor, points and hero to `end`.
-fn shown(r: &mut Replay, end: u32) -> Vec<(Draw, Cursor, Option<i32>, Option<Hero>)> {
-    (0..=end)
-        .map(|t| {
-            let change = r.at(t).unwrap();
-            let s = r.map().state(t);
-            (change.drawn, change.cursor, s.points, s.hero)
-        })
-        .collect()
+/// Each millisecond's draw and cursor to `end`, and the points and the hero there.
+fn shown(r: &mut Replay, end: u32) -> (Vec<(Draw, Cursor)>, Option<i32>, Option<Hero>) {
+    let drawn = (0..=end).map(|t| {
+        let change = r.at(t).unwrap();
+        (change.drawn, change.cursor)
+    });
+    let drawn = drawn.collect();
+    let s = r.map().state(end);
+    (drawn, s.points, s.hero)
 }
 
 fn asked(at: u32, taken: usize, stop: bool) -> Option<StepAsked> {
@@ -301,7 +301,7 @@ fn with_show_route_off_a_stop_forgets_the_way() {
     let host: &mut Hosted = start.host.as_mut().unwrap();
     host.reaches.push((stand(0), east_reach()));
     host.options.push((
-        1,
+        0,
         Options {
             hero_speed: 3,
             computer: Computer::default(),

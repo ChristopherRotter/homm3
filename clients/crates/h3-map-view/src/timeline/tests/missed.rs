@@ -133,15 +133,24 @@ fn a_walk_told_step_by_step_shows_again_as_one() {
         ..End::default()
     });
     walk.ends = ends.chain(walk.ends.pop()).collect();
-    let (mut ours, mut theirs) = (to(&told, &actions, 160), to(&whole, &actions, 160));
-    let mut again = 0;
-    for t in 161..4000 {
-        on(&mut ours, &actions, t, t);
-        on(&mut theirs, &actions, t, t);
+    // Seen as it was told, then waited through, the viewer's day told at 1000.
+    let again = |start: &Start| {
+        let mut open = start.clone();
+        open.turns.truncate(1);
+        open.turns[0].open = true;
+        let turns = [(1000, start.turns.clone())];
+        let (_, given, actions) = played_live(open, actions.clone(), (&[], &turns), 4000);
+        (to(&given, &actions, 999), actions)
+    };
+    let ((mut ours, given), (mut theirs, _)) = (again(&told), again(&whole));
+    for t in 1000..1000 + WALK_MS {
+        on(&mut ours, &given, t, t);
+        on(&mut theirs, &given, t, t);
         assert_eq!(walk_drawn(&ours), walk_drawn(&theirs), "at {t}");
-        again += u32::from(ours.drawn().replaying);
+        assert!(ours.drawn().replaying);
     }
-    assert!(again >= WALK_MS);
+    on(&mut ours, &given, 2500, 2500);
+    assert!(!ours.drawn().replaying);
 }
 
 #[test]
