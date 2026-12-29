@@ -1562,8 +1562,11 @@ fn a_record_s_space_tells_its_own_visits_one_after_another() {
     for t in [1, 10, 20] {
         l.run(t, &[Action::Visit]).unwrap();
         shown.push(l.drawn().message.clone());
-        l.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
-        l.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+        // (With no box open Enter is the map's own: E24 L11.)
+        if l.drawn().message.is_some() {
+            l.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
+            l.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+        }
     }
     let told = |text: &str| Some(laid(text, Style::Ok));
     assert_eq!(shown, [told("FIRST."), None, told("THIRD.")]);
