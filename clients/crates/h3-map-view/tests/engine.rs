@@ -9573,7 +9573,8 @@ fn a_battle_against_another_player_s_hero_or_town_is_its_fight() {
         experience: if winner == 0 { 506 } else { 0 },
         beaten,
         captured,
-        army: None,
+        // A lost hero's army is gone before it leaves (E24 L4).
+        army: lost.then_some([None; 7]),
         hidden: false,
     };
     // Live before the battle's end: its fight with no result.
