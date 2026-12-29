@@ -195,11 +195,13 @@ impl Folders {
     }
 }
 
-/// How play ended: back to the main menu, to the load menu, the scenario begun again, the
+/// How play ended: back to the main menu, to the new game's or the load menu, the scenario begun again, the
 /// program's end, or the game over.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum End {
     MainMenu,
+    /// To New Game's menu (E24 L11, `cross-lane`: the map's key N).
+    NewGame,
     Load,
     /// The scenario begun again (CLT-Q97 (a), CLT-Q178 (a); E27 M5 T1a): the setup to begin it
     /// from, the game's with each player's Random town and drawn starting hero fixed as the engine

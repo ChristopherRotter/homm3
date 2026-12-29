@@ -46,6 +46,19 @@ pub enum Shortcut {
     Scenario,
     /// D (0x4092D4): the selected hero digs where it stands, on the viewer's own turn.
     Dig,
+    /// N and L (E24 L11): the game left for another after a question, whosever turn it is.
+    Leave(Leave),
+}
+
+/// What a key of the map's leaves the game for once its question's OK is pressed (a box of style 2;
+/// `screen_request` 0x6976D8, as the system options' ends); neither in a multiplayer game
+/// (`game_is_multiplayer` 0x4CEC90: a network game or a hot seat).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Leave {
+    /// N (0x409359, GENRLTXT 68): New Game's menu (101).
+    New,
+    /// L (0x4093C9, GENRLTXT 69): Load Game's (102).
+    Load,
 }
 
 impl Shortcut {
@@ -55,6 +68,8 @@ impl Shortcut {
             Self::Puzzle => 'p',
             Self::Scenario => 'i',
             Self::Dig => 'd',
+            Self::Leave(Leave::New) => 'n',
+            Self::Leave(Leave::Load) => 'l',
         }
     }
 }
@@ -149,6 +164,9 @@ pub struct ScreensHost {
     /// It shows the others' last turns again where the view began inside its own turn after them
     /// (a loaded game, a seat taken again) and they told the viewer something of the map.
     pub replays: bool,
+    /// The questions of N and L, by [`Leave`]'s order; none in a multiplayer game, where the keys do
+    /// nothing.
+    pub leaves: Option<[Arc<MessageBox>; 2]>,
     /// The windows it closed, each by the millisecond it was asked at.
     pub shut: Vec<(u32, Shut)>,
     /// The digs it answered, likewise.
@@ -165,6 +183,8 @@ pub(super) struct Screens {
     digging: Option<DigAsked>,
     /// The dig whose boxes show or whose sound is waited for.
     pub(super) dug: Option<Arc<Dig>>,
+    /// What the game is left for, and when its question's OK closed ([`Loop::left_for`]).
+    pub(super) left: Option<(u32, Leave)>,
     /// The others' last turns, for Replay Opponent Turn.
     pub(super) others: Option<Box<super::missed::Kept>>,
     /// Whether the hero was lifted as the adventure options opened: lifted again once what they
@@ -251,7 +271,29 @@ impl Loop {
             Shortcut::Puzzle => self.puzzle_open(t),
             Shortcut::Scenario => self.scenario_open(t),
             Shortcut::Dig => self.dig(t),
+            Shortcut::Leave(leave) => self.ask_leave(leave),
         }
+    }
+
+    /// N's or L's question opened over the map; nothing where the host has none.
+    fn ask_leave(&mut self, leave: Leave) -> Result<(), Unplayable> {
+        let laid = self.host.as_ref().and_then(|h| h.screens.leaves.as_ref());
+        let Some([new, load]) = laid else {
+            return self.unbuilt(Unplayable::Command(panels::id::ADVENTURE));
+        };
+        let question = Arc::clone(match leave {
+            Leave::New => new,
+            Leave::Load => load,
+        });
+        self.open_box(question, Told::Leave(leave));
+        Ok(())
+    }
+
+    /// What the player left the game for by N or L, and the millisecond of the OK: the view ends
+    /// there.
+    #[must_use]
+    pub const fn left_for(&self) -> Option<(u32, Leave)> {
+        self.screens.left
     }
 
     /// The selected hero put back on its tile where it was lifted, the view drawn with it and

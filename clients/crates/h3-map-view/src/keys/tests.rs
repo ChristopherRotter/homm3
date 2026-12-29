@@ -77,11 +77,13 @@ fn the_defaults_are_the_originals_keys_and_the_windows() {
         );
         assert_eq!(keys.command(Context::Map, false, key), None, "{key}");
     }
-    // The adventure options' own on the map (E24 L8): P, I and D.
+    // The adventure options' own on the map (E24 L8): P, I and D; the game left (E24 L11): N and L.
     for (key, shortcut) in [
         ("P", Shortcut::Puzzle),
         ("I", Shortcut::Scenario),
         ("D", Shortcut::Dig),
+        ("N", Shortcut::Leave(Leave::New)),
+        ("L", Shortcut::Leave(Leave::Load)),
     ] {
         assert_eq!(
             keys.command(Context::Map, false, key),
@@ -270,6 +272,7 @@ fn every_command_has_a_name_and_the_maps_its_action() {
     );
     // P, I and D (E24 L8), likewise.
     assert_eq!(names[30..33], ["puzzle-map", "scenario-information", "dig"]);
+    assert_eq!(names[33..35], ["new-game", "load-game"]);
     let dig = Command::from_name("dig").unwrap();
     assert_eq!(
         (dig.action(), dig.release()),
@@ -278,10 +281,10 @@ fn every_command_has_a_name_and_the_maps_its_action() {
     // Enter, the selected hero's or town's screen (E24 L11): a box's OK's key, the map's own with
     // no box open.
     let open = Command::from_name("open-selected").unwrap();
-    assert_eq!((names[34].as_str(), open), ("open-selected", Command::Open));
+    assert_eq!((names[36].as_str(), open), ("open-selected", Command::Open));
     // T, the next town, at its key down.
     let town = Command::from_name("next-town").unwrap();
-    assert_eq!((names[33].as_str(), town), ("next-town", Command::NextTown));
+    assert_eq!((names[35].as_str(), town), ("next-town", Command::NextTown));
     assert_eq!(
         (town.action(), town.release()),
         (Some(Action::NextTown), Some(Action::Up))

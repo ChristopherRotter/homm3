@@ -3735,6 +3735,22 @@ impl<'a> Painter<'a> {
         })
     }
 
+    /// The questions of N and L on the map (E24 L11: [`turn::leaves`]), style 2 (OK and Cancel) framed
+    /// in the viewer's colours.
+    ///
+    /// # Errors
+    /// The box's fonts are not decoded.
+    pub(crate) fn leaves(&mut self) -> Result<[Arc<MessageBox>; 2], String> {
+        let [new, load] = turn::leaves(&self.assets.tables.texts).map(|text| Told {
+            text,
+            pictures: Vec::new(),
+        });
+        Ok([
+            self.told_in(&new, Style::OkCancel)?,
+            self.told_in(&load, Style::OkCancel)?,
+        ])
+    }
+
     /// A right press's `text` in a box of style 4 framed in the viewer's colours, centred (E24 L3).
     ///
     /// # Errors

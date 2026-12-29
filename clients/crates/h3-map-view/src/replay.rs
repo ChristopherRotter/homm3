@@ -41,7 +41,7 @@ use crate::reach::{
     WalkAsked, WayAsked, WayGiven,
 };
 use crate::sound::Cue;
-use crate::timeline::screens::{Dig, DigAsked, ScreenAsked, Shut};
+use crate::timeline::screens::{Dig, DigAsked, Leave, ScreenAsked, Shut};
 use crate::timeline::{
     Action, Answer, Attacked, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
     HostClose, HostWalks, KingdomAsked, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted,
@@ -704,6 +704,12 @@ impl Replay {
     #[must_use]
     pub const fn screen_asked(&self) -> Option<ScreenAsked> {
         self.l.screen_asked()
+    }
+
+    /// What the player left the game for by N or L, as far as the loop ran ([`Loop::left_for`]).
+    #[must_use]
+    pub const fn left_for(&self) -> Option<(u32, Leave)> {
+        self.l.left_for()
     }
 
     /// The window asked at `t` closed by the host as `shut` says ([`Loop::close_screen`]), the loop

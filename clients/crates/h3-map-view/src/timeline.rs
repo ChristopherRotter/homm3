@@ -3719,6 +3719,8 @@ fn joined(army: &mut [Option<Stack>; 7], stack: Stack) {
 enum Told {
     /// End Turn's question: its OK ends the turn.
     Question,
+    /// N's or L's question (E24 L11): its OK leaves the game ([`Loop::left_for`]).
+    Leave(screens::Leave),
     /// The week's or the month's message: the date's window steps behind it (the dialog's +0x6C).
     Week,
     /// The scenario's warning at the turn's end (GENRLTXT 7): its close goes on with the turn's
@@ -8186,6 +8188,10 @@ impl Loop {
         }
         match (boxed.told, id) {
             (Told::Question, boxes::YES) => self.turn_change(t),
+            (Told::Leave(leave), boxes::YES) => {
+                self.screens.left = Some((t, leave));
+                Ok(())
+            }
             (Told::Warning, _) => self.turn_proceed(t),
             (Told::Hosted, _) => {
                 self.look_again();
