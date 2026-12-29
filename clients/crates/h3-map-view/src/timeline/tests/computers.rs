@@ -547,6 +547,7 @@ fn a_turns_heroes_and_walks_from_its_facts() {
             slot: 0,
             steps: vec![east(6), east(7)],
             unseen: Vec::new(),
+            out: Vec::new(),
             sea: Vec::new(),
             ends: Vec::new(),
             seen: None,
@@ -961,6 +962,7 @@ fn a_computers_next_hero_steps_the_objects() {
     start.turns[0].walks.push(Steps {
         steps: Vec::new(),
         unseen: Vec::new(),
+        out: Vec::new(),
         sea: Vec::new(),
         ends: Vec::new(),
         ..first

@@ -14,12 +14,12 @@ use h3_protocol::wire::game::{
     AdventureCommand, AdventureEvent, AdventureReveal, Answer, Boat as WireBoat, Consent, Decision,
     GameCommand, GameEvent, GameObservation, GameReveal, HeroInfo, LevelUp, LostView, MapHero,
     Object, Offer, OfferKind, Pos as WirePos, PrimarySkill, RevealedArea, RevealedView, SkillOffer,
-    Tile,
+    StepEnd, Tile,
 };
 
 use super::{
-    Game, accepted, events, game_on, handle, hosted_records, map_file, records, rules, snapshot,
-    templates, text, town_art,
+    Game, accepted, events, game_on, half_seen, handle, hosted_records, map_file, records, rules,
+    snapshot, templates, text, town_art,
 };
 
 /// Red's hero beside its sawmill and a guarded pile's monster, Blue's town in its sight, Blue's and
@@ -191,6 +191,7 @@ fn another_s_turn_tells_its_captures_hires_and_reveals_at_their_place() {
             from,
             to: Some(to),
             points: None,
+            unseen: None,
         })
     };
     let mut messages = blue_s_turn();
@@ -539,16 +540,20 @@ fn a_hero_comes_into_sight_in_the_boat_it_is_told_in() {
             from,
             to,
             points: None,
+            unseen: None,
         })
     };
     let mut messages = blue_s_turn();
     messages.extend([
         events(vec![
             sighted(None, 6),
-            step(None, Some(pos(12, 9))),
-            step(Some(pos(12, 9)), None),
+            half_seen(step(Some(pos(12, 10)), Some(pos(12, 9))), StepEnd::From),
+            half_seen(step(Some(pos(12, 9)), Some(pos(12, 10))), StepEnd::To),
         ]),
-        events(vec![sighted(Some(2), 3), step(None, Some(pos(12, 9)))]),
+        events(vec![
+            sighted(Some(2), 3),
+            half_seen(step(Some(pos(12, 10)), Some(pos(12, 9))), StepEnd::From),
+        ]),
         // It turns where it stands (E24 M8 T10): its look told again.
         events(vec![event(AdventureEvent::HeroTurned {
             hero: 90,

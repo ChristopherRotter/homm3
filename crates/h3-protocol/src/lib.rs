@@ -818,6 +818,9 @@ pub mod wire;
 ///   lays open in part or whole, no longer those alone whose centre shows, and `edges`, the map's
 ///   edge's picture on each such tile off the map (`PuzzleEdge`); never the view's place on the map
 ///   nor the Grail's tile, as before.
+/// - L6 (§9.61): `AdventureEvent::HeroStepped` tells both its tiles to every viewer told the step, and
+///   by `unseen` (`wire::game::StepEnd`) the one where it does not see the hero (ADV-FOG-004,
+///   ADR-0016 point 6, MCL-Q44 (a)); a jump's ends as before.
 pub const PROTOCOL_VERSION: u32 = 170;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when

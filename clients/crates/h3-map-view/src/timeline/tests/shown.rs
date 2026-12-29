@@ -89,6 +89,7 @@ fn a_hero_whose_turn_comes_is_shown_whether_he_walks_or_not() {
     let still = |seen| Steps {
         steps: Vec::new(),
         unseen: Vec::new(),
+        out: Vec::new(),
         sea: Vec::new(),
         ends: Vec::new(),
         seen: Some(seen),
@@ -162,4 +163,39 @@ fn what_a_computer_s_move_takes_off_the_map_dissolves_one_after_another() {
         assert!(l.dissolving.is_none() && l.ai.is_none());
         assert_eq!((l.drawn.left.as_slice(), l.drawn.gone.len()), (&[0][..], 1));
     }
+}
+
+#[test]
+fn a_hero_gone_into_the_fog_is_not_where_he_was_once_that_is_explored() {
+    // MCL-Q44 (a): the computer's hero steps out of the viewer's sight with its walk's last step and
+    // stands there, under the shroud. What it does after is not told: once a tile it stands on or
+    // beside is explored it is off the map (one still there comes with what was explored).
+    let (mut start, actions) = seen();
+    let walk = &mut start.turns[0].walks[0];
+    let (hero, last) = (walk.hero, walk.steps.len() - 1);
+    walk.out = vec![last];
+    let mut l = run(&start, &actions, 1_700);
+    let at = l.heroes[hero].at;
+    assert_eq!((l.strayed.as_slice(), l.ai.is_none()), (&[hero][..], true));
+    let near: Vec<Pos> = (0..9)
+        .map(|i| Pos {
+            x: at.x + i % 3 - 1,
+            y: at.y + i / 3 - 1,
+            z: at.z,
+        })
+        .collect();
+    assert!(l.hide(&near));
+    // Far from it nothing changes; the hero walking now is never taken off.
+    let far = Pos { x: 0, y: 0, z: 0 };
+    l.hide(&[far]);
+    assert!(l.explore(&[far]));
+    l.index = Some(hero);
+    assert!(l.explore(&near[..1]));
+    assert_eq!((l.strayed.as_slice(), l.left.len()), (&[hero][..], 0));
+    l.index = None;
+    assert!(l.explore(&near[1..2]));
+    assert_eq!((l.strayed.len(), l.left.as_slice()), (0, &[hero][..]));
+    // A step back into the viewer's sight ends it.
+    start.turns[0].walks[0].out = vec![last - 1];
+    assert!(run(&start, &actions, 1_700).strayed.is_empty());
 }

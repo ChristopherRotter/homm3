@@ -446,6 +446,15 @@ pub enum GameEvent {
     },
 }
 
+/// An end of a step ([`AdventureEvent::HeroStepped`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum StepEnd {
+    /// The tile left.
+    From,
+    /// The tile entered.
+    To,
+}
+
 /// Something that happened on the adventure map, projected for its viewer
 /// (`h3_adventure::AdventureEventKind`). Not `Copy` since v126 (E24 M8 T3b): a sign's and an
 /// event's message ride with their events. The texts (`text`, MCL-Q62 (a)) are the session's: the
@@ -455,14 +464,17 @@ pub enum GameEvent {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum AdventureEvent {
-    /// A step: the tile left and the tile entered, each `None` where the viewer does not see
-    /// the hero; since v112 (F5, MCL-Q39 (a)) the hero's points left after it, its owner's alone
-    /// (`None` for another viewer).
+    /// A step: the tile left and the tile entered; since v112 (F5, MCL-Q39 (a)) the hero's points
+    /// left after it, its owner's alone (`None` for another viewer). Since v170 (E24 L6, MCL-Q44
+    /// (a)) both tiles to every viewer told it, `unseen` the end where it does not see the hero, if
+    /// one: the view holds it no longer after a step out of its sight ([`StepEnd::To`]). `from` is
+    /// `None` for a hero come out of a garrison.
     HeroStepped {
         hero: u16,
         from: Option<Pos>,
         to: Option<Pos>,
         points: Option<u32>,
+        unseen: Option<StepEnd>,
     },
     ObjectRemoved {
         object_type: u16,

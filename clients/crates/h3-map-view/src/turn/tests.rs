@@ -1,5 +1,6 @@
 use super::*;
 use crate::asks::Fade;
+use h3_protocol::wire::game::StepEnd;
 
 use alloc::string::ToString;
 use alloc::vec;
@@ -161,8 +162,9 @@ fn the_tables_section_reads_from_toml() {
 }
 
 /// A record's other player's turn (E24 M4 T4c): Blue's hero 7 seen from (5, 5) walking east,
-/// then a step out of sight, then one back into sight; hero 9 not shown at the start. Its boats
-/// (E24 M4 T4c2): a boarding kept by its step's place, one out of sight's left out, a landing.
+/// then a step out of sight, then one back into sight, each told whole (E24 L6, MCL-Q44 (a)); hero 9
+/// not shown at the start. Its boats (E24 M4 T4c2): two boardings kept by their steps' places, a
+/// landing.
 #[test]
 fn a_record_s_other_turn_as_walks() {
     use crate::engine::{OtherEnd, OtherStep, OtherTurn, OtherWalk};
@@ -182,6 +184,7 @@ fn a_record_s_other_turn_as_walks() {
     let step = |from: Option<Pos>, to: Option<Pos>| OtherStep {
         from,
         to,
+        unseen: None,
         sea: None,
         facing: None,
     };
@@ -206,8 +209,14 @@ fn a_record_s_other_turn_as_walks() {
                 vec![
                     step(Some(at(5, 5)), Some(at(6, 5))),
                     step(Some(at(6, 5)), Some(at(7, 6))),
-                    step(Some(at(7, 6)), None),
-                    step(None, Some(at(9, 6))),
+                    OtherStep {
+                        unseen: Some(StepEnd::To),
+                        ..step(Some(at(7, 6)), Some(at(8, 6)))
+                    },
+                    OtherStep {
+                        unseen: Some(StepEnd::From),
+                        ..step(Some(at(8, 6)), Some(at(9, 6)))
+                    },
                 ],
             ),
             walk(7, vec![step(Some(at(9, 6)), Some(at(9, 5)))]),
@@ -242,11 +251,13 @@ fn a_record_s_other_turn_as_walks() {
                 steps: vec![
                     to(6, 5, Direction::East),
                     to(7, 6, Direction::SouthEast),
-                    to(9, 6, Direction::SouthEast),
+                    to(8, 6, Direction::East),
+                    to(9, 6, Direction::East),
                 ],
-                unseen: vec![2],
-                sea: vec![(1, Sea::Board(1))],
-                ends: vec![taken(3)],
+                unseen: Vec::new(),
+                out: vec![2],
+                sea: vec![(1, Sea::Board(1)), (2, Sea::Board(2))],
+                ends: vec![taken(4)],
                 seen: Some(true),
                 defends: Vec::new(),
                 glass: Vec::new(),
@@ -257,6 +268,7 @@ fn a_record_s_other_turn_as_walks() {
                 slot: 0,
                 steps: vec![to(9, 5, Direction::North)],
                 unseen: Vec::new(),
+                out: Vec::new(),
                 sea: vec![(0, Sea::Land(boat))],
                 ends: vec![taken(1)],
                 seen: Some(true),
@@ -276,16 +288,31 @@ fn a_record_s_other_turn_as_walks() {
         ..other.clone()
     };
     assert!(record_walks(&apart, &ids, &map, &|_| None).is_err());
-    // A first step into sight faces as the map hero did.
+    // Out of a garrison (no tile it left): taken unseen, facing as the map hero did.
     let into = OtherTurn {
         walks: vec![walk(7, vec![step(None, Some(at(6, 5)))])],
-        ..other
+        ..other.clone()
     };
     let facing = hero_of(&map[1]).facing;
+    let walks = record_walks(&into, &ids, &map, &|_| None).unwrap();
+    assert_eq!(walks[0].steps, vec![to(6, 5, facing)]);
     assert_eq!(
-        record_walks(&into, &ids, &map, &|_| None).unwrap()[0].steps,
-        vec![to(6, 5, facing)]
+        (walks[0].unseen.clone(), walks[0].seen),
+        (vec![0], Some(false))
     );
+    // A first step out of the fog: a step like any other, its hero not seen as it was chosen.
+    let first = OtherStep {
+        unseen: Some(StepEnd::From),
+        ..step(Some(at(6, 6)), Some(at(6, 5)))
+    };
+    let into = OtherTurn {
+        walks: vec![walk(7, vec![first])],
+        ..other
+    };
+    let walks = record_walks(&into, &ids, &map, &|_| None).unwrap();
+    assert_eq!(walks[0].steps, vec![to(6, 5, Direction::North)]);
+    assert_eq!((walks[0].unseen.len(), walks[0].seen), (0, Some(false)));
+    assert!(walks[0].ends[0].seen);
 }
 
 #[test]
@@ -315,6 +342,7 @@ fn a_record_s_hero_come_into_sight_walks_by_its_look() {
     let into = |x, facing| OtherStep {
         from: None,
         to: Some(at(x, 5)),
+        unseen: None,
         sea: None,
         facing,
     };
@@ -355,11 +383,10 @@ fn a_record_s_hero_come_into_sight_walks_by_its_look() {
 
 #[test]
 fn a_record_s_moves_ends_by_the_steps_kept() {
-    // E24 M4 T6 (the reviewer's R1-2, R1-3, R1-5): each move's end by the steps kept (one out of
-    // sight left out), what it takes, removes and flags by the objects' indexes and the heroes
+    // E24 M4 T6 (the reviewer's R1-2, R1-3, R1-5): each move's end by the steps kept, what it takes, removes and flags by the objects' indexes and the heroes
     // it takes off the map by the map's (one the start does not show left out); the record's
-    // judgement of the hero's tile at its choice (its first step's start told) and at each end
-    // (its last step's end told).
+    // judgement of the hero's tile at its choice (its first step's start seen) and at each end
+    // (seen with its step, out of sight too: E24 L6).
     use crate::engine::{OtherEnd, OtherStep, OtherTurn, OtherWalk};
     use crate::live::Facing;
     let at = |x, y| Pos { x, y, z: 0 };
@@ -374,6 +401,7 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
     let step = |from: Option<Pos>, to: Option<Pos>| OtherStep {
         from,
         to,
+        unseen: None,
         sea: None,
         facing: None,
     };
@@ -385,8 +413,14 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
             hero: 7,
             steps: vec![
                 step(Some(at(5, 5)), Some(at(6, 5))),
-                step(Some(at(6, 5)), None),
-                step(None, Some(at(8, 5))),
+                OtherStep {
+                    unseen: Some(StepEnd::To),
+                    ..step(Some(at(6, 5)), Some(at(7, 5)))
+                },
+                OtherStep {
+                    unseen: Some(StepEnd::From),
+                    ..step(Some(at(7, 5)), Some(at(8, 5)))
+                },
                 step(Some(at(8, 5)), Some(at(9, 5))),
             ],
             ends: vec![
@@ -403,7 +437,7 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
                     ..OtherEnd::default()
                 },
             ],
-            // The hourglass's levels by the record's steps (E24 L6), here by those kept.
+            // The hourglass's levels by the record's steps (E24 L6).
             glass: vec![(0, 1), (2, 4), (4, 6)],
             ..OtherWalk::default()
         }],
@@ -412,20 +446,20 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
     let [walk] = &record_walks(&other, &ids, &map, &index).unwrap()[..] else {
         panic!("one walk");
     };
-    assert_eq!(walk.steps.len(), 3);
-    assert_eq!((walk.unseen.clone(), walk.seen), (vec![1], Some(true)));
-    assert_eq!(walk.glass, [(0, 1), (1, 4), (3, 6)]);
+    assert_eq!(walk.steps.len(), 4);
+    assert_eq!((walk.out.clone(), walk.seen), (vec![1], Some(true)));
+    assert_eq!(walk.glass, [(0, 1), (2, 4), (4, 6)]);
     assert_eq!(
         walk.ends,
         [
             End {
-                after: 1,
+                after: 2,
                 taken: vec![(at(7, 4), 7, Fade::Killfade)],
-                seen: false,
+                seen: true,
                 ..End::default()
             },
             End {
-                after: 3,
+                after: 4,
                 removed: vec![10],
                 flags: vec![(11, 3)],
                 lost: vec![0],

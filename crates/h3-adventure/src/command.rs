@@ -1551,15 +1551,15 @@ pub enum AdventureEventKind {
     /// hero on the tile it leaves or on the tile it enters: its owner, every player that has
     /// explored the tile, and under `ADV-QUIRK-1` every player with the tile on its fringe
     /// (ADV-FOG-004, ADV-FOG-005). A player that sees the hero on one of the two tiles only is
-    /// told that one only: the other is `None` in its projection (the hero comes into sight, or
-    /// goes out of it).
+    /// told both, and by `seen_from` and `seen_to` which it sees (the hero comes into sight, or goes
+    /// out of it; ADR-0016 point 6 as amended 2026-12-29): the other's place, nothing else of it.
     HeroStepped {
         /// The hero.
         hero: HeroId,
-        /// The tile it left (always given when emitted; `None` in a projection for a viewer that
-        /// does not see the hero there).
+        /// The tile it left (always given when emitted; `None` only in the projection of a garrison
+        /// exit, [`Self::GarrisonLeft`]'s to a viewer not told it by name).
         from: Option<Pos>,
-        /// The tile it entered (likewise).
+        /// The tile it entered (always given).
         to: Option<Pos>,
         /// The players that see the hero on the tile it left (the viewer alone, or none, in a
         /// projection).

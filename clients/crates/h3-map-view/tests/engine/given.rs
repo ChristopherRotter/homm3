@@ -162,6 +162,7 @@ fn a_visit_knows_what_its_object_teaches_as_the_view_holds_it_after() {
             from: None,
             to: Some(to),
             points: Some(900),
+            unseen: None,
         },
     };
     let taught = |known, to: WirePos| {

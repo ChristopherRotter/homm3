@@ -37,9 +37,10 @@
 //!   `step_seen`), each hero's run of steps an [`OtherWalk`]; a turn with any is a computer's turn
 //!   in sight, a `[[turn]]` table of kind 5 (the computer's colour, the sand and the glass at 0)
 //!   among the viewer's ([`OtherTurn::turn`]). The record tells neither the computer's heroes'
-//!   points nor kind 5's value (MCL-Q43: the value 1 000, no points left) nor a step's end the
-//!   viewer does not see (MCL-Q44: none of its tiles), nor which of its heroes take a turn
-//!   without a step in sight (MCL-Q45). Since E24 M4 T6 (the reviewer's R1-1, R1-3, R1-5): a turn
+//!   points nor kind 5's value (the value 1 000, no points left) nor which of its heroes take a turn
+//!   without a step in sight; since E24 L6 (MCL-Q43 (a), MCL-Q45 (a)) a game played on this machine
+//!   has its host tell the glass's level and those heroes ([`HostTurn`]), and a step the viewer sees
+//!   at one end is told whole (MCL-Q44 (a)). Since E24 M4 T6 (the reviewer's R1-1, R1-3, R1-5): a turn
 //!   under way at the record's start or at its end is read too ([`Played::waits`],
 //!   [`OtherTurn::open`]); each command's steps a move of their own ([`OtherEnd`]), with what the
 //!   command then takes, removes or flags. Since E24 M8 T5b3 (design-m8 §8.21, MCL-Q53 (a)) a
@@ -64,8 +65,8 @@ use h3_map::model::Pos;
 use h3_map::writer::ObjectTemplate;
 use h3_protocol::wire::game::{
     AdventureCommand, AdventureEvent, Answer, Boat as WireBoat, Decision, GameCommand, GameEvent,
-    GameObservation, Known, MapHero, Month, Object, Pos as WirePos, PrimarySkill, SystemCommand,
-    Week,
+    GameObservation, Known, MapHero, Month, Object, Pos as WirePos, PrimarySkill, StepEnd,
+    SystemCommand, Week,
 };
 use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
 use toml::{Table, Value};
@@ -322,18 +323,20 @@ impl OtherWalk {
     }
 }
 
-/// One step of another player's hero (`HeroStepped`): its two tiles, each none where the viewer
-/// does not see it (MCL-Q44), and what it does with a boat (`Boarded`, `Landed`).
+/// One step of another player's hero (`HeroStepped`): its two tiles, since E24 L6 (MCL-Q44 (a),
+/// protocol v170) both told wherever the viewer sees the hero on one, and what it does with a boat
+/// (`Boarded`, `Landed`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OtherStep {
-    /// The tile it left.
+    /// The tile it left; none out of a garrison.
     pub from: Option<Pos>,
     /// The tile it entered.
     pub to: Option<Pos>,
+    /// The end where the viewer does not see it, if one.
+    pub unseen: Option<StepEnd>,
     /// A boat boarded or left there.
     pub sea: Option<Sea>,
-    /// The way it faces as it comes into sight, its step's (E24 M8 T10, `HeroSighted`): the tile it
-    /// left is not told then.
+    /// The way it faces as it comes into sight, its step's (E24 M8 T10, `HeroSighted`).
     pub facing: Option<Facing>,
 }
 
@@ -1810,7 +1813,13 @@ fn other_event(other: &mut OtherOpen, event: &AdventureEvent, seen: &Seen<'_>) {
             .map(|&(_, l)| l)
     };
     match event {
-        AdventureEvent::HeroStepped { hero, from, to, .. } => {
+        AdventureEvent::HeroStepped {
+            hero,
+            from,
+            to,
+            unseen,
+            ..
+        } => {
             let came = came(hero);
             // stub: MCL-Q53 (c) (a hero the start does not show, its type not told)
             if came.is_none() && !seen.known.contains(hero) {
@@ -1823,6 +1832,7 @@ fn other_event(other: &mut OtherOpen, event: &AdventureEvent, seen: &Seen<'_>) {
             let step = OtherStep {
                 from: from.and_then(|p| tile(p.x, p.y, p.level)),
                 to: to.and_then(|p| tile(p.x, p.y, p.level)),
+                unseen: *unseen,
                 sea: sighted.map(|(_, boat, _)| Sea::Seen(boat)),
                 facing: sighted.and_then(|(.., facing)| facing),
             };
@@ -2509,7 +2519,8 @@ fn computer_turn(
     panels::insert(&mut table, observation, picks, art, numbered);
     table.remove("realm");
     table.remove("chosen");
-    // stub: MCL-Q43 (the computer's heroes' points and kind 5's value: none told)
+    // The computer's heroes' points and kind 5's value are told by nobody: the glass rises by its
+    // host's level where there is one (E24 L6, [`HostTurn::glass`]).
     let mut kingdom = table
         .remove("kingdom")
         .and_then(|k| k.as_table().cloned())

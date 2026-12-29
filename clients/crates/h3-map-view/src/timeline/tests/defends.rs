@@ -730,6 +730,7 @@ fn a_network_game_s_attack_without_a_walk_switches_from_the_view() {
         hero: usize::MAX,
         steps: Vec::new(),
         unseen: Vec::new(),
+        out: Vec::new(),
         sea: Vec::new(),
         ends: Vec::new(),
         seen: Some(false),

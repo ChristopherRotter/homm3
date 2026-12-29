@@ -43,7 +43,8 @@ use super::{
     Guards, HeroChange, HeroDetails, HeroInfo, HeroQuickView, HiredPart, Known, KnownObject,
     KnownPart, LevelUp, LostView, MapGarrison, MapHero, MeetingPart, Monster, Object, ObjectRef,
     OfferLevels, OwnMapHero, Pictures, Pos, PrimarySkill, QuestLogEntry, RevealedArea,
-    RevealedView, SkillLevel, TavernHero, TavernPart, Tile, TilePicture, Town, TownOwnerFacts,
+    RevealedView, SkillLevel, StepEnd, TavernHero, TavernPart, Tile, TilePicture, Town,
+    TownOwnerFacts,
 };
 use crate::wire::WireU64;
 
@@ -655,8 +656,10 @@ impl GameObservation {
                 from,
                 to,
                 points: _,
+                unseen,
             } => {
-                self.hero_at(hero, to);
+                // Out of the viewer's sight: held no longer, its tile told all the same (v170).
+                self.hero_at(hero, to.filter(|_| unseen != Some(StepEnd::To)));
                 let facing = from.zip(to).and_then(|(from, to)| step_facing(from, to));
                 if let Some((seen, facing)) = self.adventure.hero_mut(hero).zip(facing) {
                     seen.facing = facing;

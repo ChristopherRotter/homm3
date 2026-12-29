@@ -2131,9 +2131,12 @@ pub struct Steps {
     pub slot: usize,
     /// Its steps' destinations and facings, in order.
     pub steps: Vec<Hero>,
-    /// The steps taken unseen whatever the viewer sees (E24 M4 T4c: a record's step into sight,
-    /// whose start it does not give, MCL-Q44), by their places among [`Steps::steps`].
+    /// The steps taken unseen whatever the viewer sees (E24 M4 T4c; since E24 L6 a record's hero
+    /// out of a garrison alone, whose step has no start), by their places among [`Steps::steps`].
     pub unseen: Vec<usize>,
+    /// Those of its steps whose end the viewer does not see (E24 L6, MCL-Q44 (a): a hero stepping
+    /// into the fog, drawn on his way there), by their places among [`Steps::steps`].
+    pub out: Vec<usize>,
     /// The steps that board an empty boat or land from one (E24 M4 T4c2: a record's `Boarded`,
     /// `Landed`), each by its place among [`Steps::steps`].
     pub sea: Vec<(usize, Sea)>,
@@ -2758,6 +2761,9 @@ pub struct Loop {
     /// The heroes off the map (E24 M4 T5b2: a battle lost; since E24 M4 T6, R1-5, another
     /// player's hero lost in sight), by their indexes among the map's heroes.
     left: Vec<usize>,
+    /// The other players' heroes standing where their last step went out of the viewer's sight (E24
+    /// L6, MCL-Q44 (a)), by the same indexes ([`Loop::found`]).
+    strayed: Vec<usize>,
     /// The heroes of [`Loop::left`] that went into a garrison asleep (E24 M7 T8b: the hero's
     /// +0x11C, which no garrison move writes; [`Loop::town_after`]), by the same indexes.
     slept: Vec<usize>,
@@ -3008,7 +3014,7 @@ struct AiTurn {
     /// the timeline's `points`) and its steps left, each with whether it is taken unseen and
     /// what it does with a boat (E24 M4 T4c2).
     slot: usize,
-    steps: VecDeque<(Hero, bool, Option<Sea>)>,
+    steps: VecDeque<AiStep>,
     /// The steps of the walk under way taken so far, its moves' ends left (E24 M4 T6, R1-3: each
     /// command's move; since T4c the objects it takes at its end) and the record's judgement of
     /// what the viewer sees of it (R1-2, [`Steps::seen`]).
@@ -3142,13 +3148,30 @@ impl Mark {
     }
 }
 
-/// The steps of `walk` from its `from`th on as a computer's turn takes them: each with whether it
-/// is taken unseen and what it does with a boat.
-fn steps_from(walk: &Steps, from: usize) -> impl Iterator<Item = (Hero, bool, Option<Sea>)> + '_ {
-    walk.steps.iter().enumerate().skip(from).map(|(i, &h)| {
-        let sea = walk.sea.iter().find(|(s, _)| *s == i).map(|&(_, sea)| sea);
-        (h, walk.unseen.contains(&i), sea)
-    })
+/// A step of a computer's walk as its turn takes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct AiStep {
+    to: Hero,
+    /// Taken unseen ([`Steps::unseen`]).
+    unseen: bool,
+    /// Its end out of the viewer's sight ([`Steps::out`]).
+    out: bool,
+    /// What it does with a boat.
+    sea: Option<Sea>,
+}
+
+/// The steps of `walk` from its `from`th on as a computer's turn takes them.
+fn steps_from(walk: &Steps, from: usize) -> impl Iterator<Item = AiStep> + '_ {
+    walk.steps
+        .iter()
+        .enumerate()
+        .skip(from)
+        .map(|(i, &to)| AiStep {
+            to,
+            unseen: walk.unseen.contains(&i),
+            out: walk.out.contains(&i),
+            sea: walk.sea.iter().find(|(s, _)| *s == i).map(|&(_, sea)| sea),
+        })
 }
 
 /// Whether `grown` is the open turn `known` grown (E24 M8 T5b1, design-m8 §8.20: a server's
@@ -3171,6 +3194,7 @@ pub fn grows(known: &NextTurn, grown: &NextTurn) -> bool {
     let cut = Steps {
         steps: new.steps.iter().take(n).copied().collect(),
         unseen: new.unseen.iter().filter(|&&i| i < n).copied().collect(),
+        out: new.out.iter().filter(|&&i| i < n).copied().collect(),
         sea: new.sea.iter().filter(|(i, _)| *i < n).copied().collect(),
         ends: new.ends.iter().take(old.ends.len()).cloned().collect(),
         glass: new.glass.iter().take(old.glass.len()).copied().collect(),
@@ -3823,6 +3847,7 @@ impl Loop {
             by: By::Walk,
             due: Due::None,
             left: Vec::new(),
+            strayed: Vec::new(),
             slept: Vec::new(),
             slots_left: Vec::new(),
             flush: false,
@@ -6859,9 +6884,10 @@ impl Loop {
                 self.defend_start(t, defend);
                 return Ok(Some(false));
             }
-            if let Some((to, unseen, sea)) = ai.steps.pop_front() {
+            if let Some(step) = ai.steps.pop_front() {
                 ai.done += 1;
-                if self.computer_step(t, to, unseen, sea) {
+                self.stray(step.out);
+                if self.computer_step(t, (step.to, step.unseen), step.sea) {
                     return Ok(Some(false));
                 }
                 continue;
@@ -6987,7 +7013,7 @@ impl Loop {
     /// does not see moves the hero and takes no time, its boat's visit made at once
     /// ([`Loop::sea_unseen`]: `view_shown` 0, so nothing is drawn). Whether the step holds the
     /// turn (the boarding's dissolve).
-    fn computer_step(&mut self, t: u32, to: Hero, unseen: bool, sea: Option<Sea>) -> bool {
+    fn computer_step(&mut self, t: u32, (to, unseen): (Hero, bool), sea: Option<Sea>) -> bool {
         self.ai_status_step(t);
         let number = usize::try_from(to.facing.number()).unwrap_or(0);
         let back = Direction::ALL[number.saturating_add(4) % Direction::ALL.len()];
@@ -7002,7 +7028,8 @@ impl Loop {
             && !self.blackout
             && (judged || self.sees(from) || self.sees(to.at));
         if !seen {
-            // One into sight faces as the hero did (E24 M4 T6, R1-8: MCL-Q44, its way not told).
+            // One onto the map in sight faces as the hero did (E24 M4 T6, R1-8; since E24 L6 out of a
+            // garrison alone).
             let facing = self.hero.map_or(to.facing, |h| h.facing);
             self.hero = Some(Hero {
                 facing: if unseen { facing } else { to.facing },
@@ -12706,7 +12733,31 @@ impl Loop {
         if let Some(hover) = &mut self.hover {
             Arc::make_mut(hover).explore(&new);
         }
+        self.found();
         true
+    }
+
+    /// The computer's hero whose step is taken goes out of the viewer's sight with it (`out`,
+    /// [`Steps::out`]) or is in it again.
+    fn stray(&mut self, out: bool) {
+        let index = self.index;
+        self.strayed.retain(|&i| Some(i) != index);
+        self.strayed.extend(index.filter(|_| out));
+    }
+
+    /// The heroes that went out of the viewer's sight and stand on a tile it sees since are off the
+    /// map (E24 L6): what they did after was not told, and one that stands there still comes with what
+    /// was explored ([`Sighted::heroes`]). Never the one walking now.
+    fn found(&mut self) {
+        let sees = |&i: &usize| self.heroes.get(i).is_some_and(|h| self.sees(h.at));
+        let strayed = self.strayed.iter().copied();
+        let found: Vec<usize> = strayed
+            .filter(|i| Some(*i) != self.index && sees(i))
+            .collect();
+        self.strayed.retain(|i| !found.contains(i));
+        for index in found {
+            self.gone_hero(index);
+        }
     }
 
     /// The tiles `tiles` hidden again (E24 M8 T9, R3-1: a Cover of Darkness's), as [`Loop::explore`]
