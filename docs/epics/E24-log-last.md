@@ -255,7 +255,12 @@ TWN-VEW-009.
   `find-tree-dear-gems`), each twice the same to the pixel and ours exact against both, 7 of 7 frames.
 - **A computer ally's request** (§9.117, `MCL-STUB-152` lifted, the ai lane's inbox item): `MarketAnswer::Ask`,
   `GameEvent::ResourceAsked` (ADV-MKT-009; protocol, memory encoding v27, replay format 47: every golden's header), the
-  box after the gift's; the gift's box itself shows up to eight resources, not three. @PLAY152@
+  box after the gift's; the gift's box itself shows up to eight resources, not three. Not recorded (no
+  computer ally with a surplus is staged under Wine). When the boxes come: `MCL-STUB-167`.
+- **Played:** `ally.window.txt` on `ally.toml`, a single game with a computer ally, once with the fair and once with the
+  faithful player: the five boxes of what is too dear, Blue's 202 mercury and 202 gems in one box, its request for wood and gold
+  in the next, the maps bought, then "bought already" by Space: 294 and 295 frames read back exact, every one the headless
+  loop's, both expected lines met.
 - **Checks:** @CHECKS5B@
 
 ## L6 — A computer's turn as the original shows it

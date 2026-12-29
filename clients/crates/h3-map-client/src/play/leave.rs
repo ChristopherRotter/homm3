@@ -80,6 +80,7 @@ where
     /// `ended` as its End Turn was just played: in a hot seat what came after the turn passed on
     /// is the next view's. Nothing while the view does not show what was told: over a server what
     /// its walks were not given yet, a turn passed on whose End Turn was not asked yet.
+    // stub: MCL-STUB-167 (a computer's gift and request in the middle of its turn, not after it)
     pub(super) fn told_facts(&mut self, ended: bool) -> Vec<Fact> {
         let now = self.told_now();
         let upto = if self.waits {

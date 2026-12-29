@@ -181,6 +181,13 @@ epic   = "E16"
 # reason = "A Seer's Hut's (83) and a Quest Guard's (215) visit tells its text nowhere in play (E24 L1, design-last section 9.18, read): `QuestShown` and `QuestCompleted` have no reading in `visits::shown`, so the quest's proposal, its progress, its expiry and the completion's box with the reward's picture are missing; the completed quest's offer is asked as before and its reward reaches the resource bar (the visit's end shows the engine's treasury) and the hero's panel. Lifted with the quests' texts read (the map's own by the session, the originals' defaults of SEERHUT.TXT by the catalogue) as the quest log needs them (L9: M)"
 # epic   = "E24"
 
+# MCL-STUB-167, a comment for the same reason; its marker `// stub: MCL-STUB-167` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-167"
+# where  = "clients/crates/h3-map-client/src/play/leave.rs::Viewed::told_facts"
+# reason = "On one machine a computer ally's gift and its request (E24 M6 T9, E24 L5b; design-last section 9.117) are told when the viewer's next turn shows, so after the boxes of that day's start (the map's and the towns' events): the original shows both in the middle of the giver's turn (`ai_ally_resource_share` 0x4294E8, 0x42976A, from `ai_turn_middle` 0x428DD0), before the day changes, and the giver's turn waits for their OK. The boxes themselves are the original's. Lifted with boxes told while a computer's turn is shown (beside E24 L6's view of it; S to M)"
+# epic   = "E24"
+
 # MCL-STUB-155, a comment for the same reason; its marker `// stub: MCL-STUB-155` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-155"
