@@ -23,7 +23,7 @@ fn hosted(file: &MapFile, humans: &[u8], then: impl FnOnce(&mut HotSeat<'_>, &Ga
         let threads: Threads<'_> = Box::new(move |job| {
             scope.spawn(job);
         });
-        let mut hot = HotSeat::start_on(&game, &rules, Some(threads)).unwrap();
+        let mut hot = HotSeat::start_on(&game, &rules, (Some(threads), None)).unwrap();
         then(&mut hot, &game, &rules);
     });
 }

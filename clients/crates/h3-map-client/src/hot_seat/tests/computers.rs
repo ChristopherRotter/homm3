@@ -34,7 +34,7 @@ fn days(game: &Game, rules: &GameRuleset, days: u32, threaded: bool, pauses: boo
         let threads: Threads<'_> = Box::new(move |job| {
             scope.spawn(job);
         });
-        let mut hot = HotSeat::start_on(game, rules, threaded.then_some(threads)).unwrap();
+        let mut hot = HotSeat::start_on(game, rules, (threaded.then_some(threads), None)).unwrap();
         let mut away = false;
         for _ in 0..days {
             hot.end_turn().unwrap();
@@ -85,6 +85,53 @@ fn the_computers_play_their_turns_the_same_on_a_thread_and_in_the_call() {
 }
 
 #[test]
+fn quick_combat_at_the_start_comes_before_a_computer_that_plays_first() {
+    // The review's R-l2-1: Red's computer plays before the humans Blue and Tan (the engine's colour
+    // order, GAM-TRN-001). The machine's Quick Combat comes first of all, whenever the computers'
+    // thread runs: at once and to its end as it is begun, on its own, or in the call.
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let map = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [31, 12] }, { at = [5, 5], owner = 1 }, { at = [5, 30], owner = 2 }]\n\
+        towns = [{ at = [31, 14], faction = 0, owner = 0, buildings = \"castle\" }, \
+        { at = [5, 9], faction = 0, owner = 1, buildings = \"fort\" }, \
+        { at = [5, 34], faction = 0, owner = 2, buildings = \"fort\" }]\n\
+        view = [0, 0, 0]\n";
+    let file = MapFile::with("computers-first", map, &[CASTLE]);
+    let game = game(&file, &[1, 2], Variant::Fair, &rules);
+    let begun = |threads: Option<Threads<'_>>| {
+        let mut hot = HotSeat::start_on(&game, &rules, (threads, Some(true))).unwrap();
+        while hot.turn().is_none() {
+            hot.listen().unwrap();
+            std::thread::yield_now();
+        }
+        assert_eq!(hot.turn(), Some(BLUE));
+        // Nothing is left to send as play begins.
+        assert_eq!(hot.quick_combat(true), Ok((0, None)));
+        hot.here().unwrap();
+        hot.replay(&game).unwrap()
+    };
+    let called = begun(None);
+    let on = h3_game::GameCommand::QuickCombat { on: true };
+    for (n, player) in [BLUE, PlayerId::new(2)].into_iter().enumerate() {
+        let first = (h3_game::Actor::Player(player), on.clone());
+        assert_eq!(called.commands[n], first);
+    }
+    let reds = &called.commands[2..];
+    assert!(reds.len() > 1, "Red's computer has work: {reds:?}");
+    assert!((reds.iter()).all(|(actor, _)| *actor == h3_game::Actor::Player(RED)));
+    let at_once = begun(Some(Box::new(|job| job())));
+    let threaded = std::thread::scope(|scope| {
+        begun(Some(Box::new(move |job| {
+            scope.spawn(job);
+        })))
+    });
+    for replay in [at_once, threaded] {
+        assert_eq!(replay.commands, called.commands);
+        assert_eq!(replay.final_hash, called.final_hash);
+    }
+}
+
+#[test]
 fn a_game_saved_in_a_human_s_turn_goes_on_as_it_would_have() {
     let rules = h3_battle_client::maps::rules().unwrap();
     let file = MapFile::with("computers-saved", APART, &[CASTLE]);
@@ -121,7 +168,7 @@ fn a_query_asked_while_the_computers_think_is_answered_after_them() {
         let threads: Threads<'_> = Box::new(move |job| {
             scope.spawn(job);
         });
-        let mut hot = HotSeat::start_on(&game, &rules, Some(threads)).unwrap();
+        let mut hot = HotSeat::start_on(&game, &rules, (Some(threads), None)).unwrap();
         let (ours, _) = hero(&hot, RED);
         let moves = GameQuery::Moves { hero: ours };
         let before = hot.ask(RED, moves.clone()).unwrap();
@@ -164,7 +211,7 @@ fn a_computer_s_attack_waits_for_the_human_it_attacks() {
                 scope.spawn(job);
             });
             let threads = threaded.then_some(threads);
-            let mut hot = HotSeat::start_on(&game, &rules, threads).unwrap();
+            let mut hot = HotSeat::start_on(&game, &rules, (threads, None)).unwrap();
             assert_eq!(hot.end_turn().unwrap(), None);
             // (Its frames come before the game is back from the thread.)
             while hot.fighting().is_none() || hot.host.away() {

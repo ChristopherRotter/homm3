@@ -697,18 +697,22 @@ impl<'r> HotSeat<'r> {
     /// starts no game of the setup, or rejects a command played already (or the re-run differs);
     /// a frame does not read or fold; a computer may not end its turn.
     pub fn start(game: &Game, rules: &'r GameRuleset) -> Result<Self, String> {
-        Self::start_on(game, rules, None)
+        Self::start_on(game, rules, (None, None))
     }
 
     /// [`HotSeat::start`], the computers' turns on threads `threads` starts (E24 L2,
-    /// [`Local::threaded`]): the first human's turn may then not run yet ([`Seats::listen`]).
+    /// [`Local::threaded`]): the first human's turn may then not run yet ([`Seats::listen`]). The
+    /// machine's Quick Combat setting `quick`, if it has one, is given for every human
+    /// ([`Seats::quick_combat`]) before a computer moves: given later, it came between two commands of
+    /// a computer that plays first, which two the clock decided, and the same seed gave different
+    /// games (the review's R-l2-1).
     ///
     /// # Errors
     /// [`HotSeat::start`]'s.
     pub fn start_on(
         game: &Game,
         rules: &'r GameRuleset,
-        threads: Option<Threads<'r>>,
+        (threads, quick): (Option<Threads<'r>>, Option<bool>),
     ) -> Result<Self, String> {
         let mut told = Vec::new();
         let mut host = Local::start(game, rules, &mut told)?;
@@ -743,6 +747,9 @@ impl<'r> HotSeat<'r> {
             attacks: Vec::new(),
         };
         hot.deliver(told)?;
+        if let Some(on) = quick {
+            hot.quick_combat(on)?;
+        }
         hot.settle()?;
         Ok(hot)
     }
