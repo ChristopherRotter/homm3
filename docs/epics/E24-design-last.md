@@ -122,7 +122,9 @@ for the right:
 - A town's: its picture answers 2, the window closes and `adventure_command` opens that town's screen; both portraits their
   hero screens, **an ally's visitor's too** (0x51F523 tests no owner; the town's own screen opens none): so the engine tells
   the town's owner what it shows (`AllySeen::Visitor`'s `AllyScreen`, protocol v169; TWN-VEW-009), read-only as an ally's
-  garrison hero's (MCL-QUIRK-200); a garrison's stack the creature dialog with the town (its Upgrade the town's alone, never the garrison
+  garrison hero's (MCL-QUIRK-200); **a garrison hero's with Dismiss** (0x51F55B passes the town under him as the screen's
+  no-dismiss, `hero_town_under` 0x4D7490, none for a hero on no tile; recorded), so the engine takes his dismissal
+  (GAM-MAN-003, protocol v169), the town's own screen never offering it; a garrison's stack the creature dialog with the town (its Upgrade the town's alone, never the garrison
   hero's specialty: `overview::upgrade`), dismissed when no garrison hero leads it or it is not his last; **the visitor's with
   its Dismiss always, his last stack's too** (0x51F683: ADV-QUIRK-73; the engine refuses it, the fixed profile offers none);
   what a dwelling or the Portal has: the left the hire (`recruit_dialog_init_town`), the right its popup; a growth nothing.
@@ -143,8 +145,10 @@ kinds "last" begins above the first, the flags at the column's foot, and "one on
 whose thumb stays where it was drawn though its value is set (a press on it draws it again), and **not the background**, so
 that what the old rows' slots cover beyond the empty ones stays under the new rows (frame 6 is a pixel short of 4 at the
 right top, 4 of 6 at the left foot; a whole line at a row the new page has none of). The flags' moves (0x51E7E4) and a hero's
-screen's close (0x51EFD9, 0x51F58D) draw the window whole; a creature dialog's and a hire's close the rows, a hire's the
-resource bar too; a box's nothing (recorded: `scroll/towns`; **MCL-Q579**). `Open`'s `drawn_bar` and `under` hold it.
+screen's close (0x51EFD9, 0x51F58D) draw the window whole; a creature dialog's and a hire's close the rows, **a hire's alone
+the resource bar too** (0x51F714), so an Upgrade's gold stays unpaid on it; a box's nothing. While a hire runs the exit's
+button shows disabled (its Recruit has the exit's id, 0x7800). Recorded: `scroll/towns`, `creatures/upgraded`, `hire/hire`;
+**MCL-Q579**. `Open`'s `drawn_bar`, `under`, `hiring` and `After` hold it.
 
 **Kept** from one opening to the next (0x69CC54, 0x69CC58, whoever opens it): the page and both top rows; the artifacts'
 pages and the backpacks' places begin anew (**MCL-Q577**: a hot seat's players share them).

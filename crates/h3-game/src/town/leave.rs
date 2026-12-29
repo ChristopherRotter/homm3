@@ -204,12 +204,12 @@ pub(crate) fn dismiss<S: Sink>(
     let held = state.adventure().garrisoned(hero).map(|(town, _)| town);
     let (adventure, _) = state.adventure_with_heroes();
     let sink = &mut AdventureSink(&mut *sink);
+    // The check found it in one of the two.
     let removed = match held {
         Some(town) => adventure.release_town_hero(town, sink),
         None => adventure.remove_hero(rules.core(), (player, hero), sink),
-    }
-    .ok_or(ManageError::NotYourHero(hero))?;
-    leave(state, rules, &removed, Leave::Gone);
+    };
+    (removed.iter()).for_each(|removed| leave(state, rules, removed, Leave::Gone));
     Ok(())
 }
 

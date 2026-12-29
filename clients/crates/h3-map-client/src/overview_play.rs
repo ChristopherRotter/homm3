@@ -126,6 +126,8 @@ pub(crate) struct Overview<'a> {
     /// What shows over it opened at a button's press, whose release is not its (recorded,
     /// `town-heroes/visitor`: no hover until the mouse moves).
     pressed: bool,
+    /// Where the left button went down last.
+    down: [i32; 2],
     creature: Clock,
     hands: Hands,
     /// The host's milliseconds it opened at, ended at, and last passed at.
@@ -329,6 +331,7 @@ impl<'a> Overview<'a> {
             asked: Vec::new(),
             over: None,
             pressed: false,
+            down: [0, 0],
             creature: Clock::default(),
             hands: Hands::default(),
             began: now,
@@ -667,9 +670,13 @@ impl<'a> Overview<'a> {
         let answer = match *input {
             Input::Event(Event::Pointer(Some((x, y))), _) => self.open.moved([x, y]),
             Input::Event(Event::Click { down, at: (x, y) }, _) => {
-                let hovered = self.open.moved([x, y]);
-                self.changed |= hovered == Answer::Changed;
+                // A release where the button went down is no move: what opened at the press hovers
+                // nothing until the mouse moves (recorded, `town-creatures/garrison`).
+                if down || self.down != [x, y] {
+                    self.changed |= self.open.moved([x, y]) == Answer::Changed;
+                }
                 if down {
+                    self.down = [x, y];
                     self.open.press([x, y])
                 } else {
                     self.open.release()

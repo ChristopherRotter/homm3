@@ -4385,7 +4385,6 @@ impl Loop {
         if let Some(told) = told {
             self.open_box(told, Told::Hosted);
         }
-        self.opened_from_kingdom(t)?;
         // A hero's entry's visit ended after its town screen (E24 M7 T3a2): its rest, as after a
         // find's last box ([`Loop::found_done`]).
         if let Some((_, i)) = self.entered.filter(|(at, _)| *at == asked) {
@@ -4395,7 +4394,7 @@ impl Loop {
                 .get(i)
                 .map_or(Ok(()), |found| self.found_done(t, i, found));
         }
-        Ok(())
+        self.opened_from_kingdom(t)
     }
 
     /// The walk asked of the host (E24 M5 T4a, [`Start::host`]): a path's walk or a key's step

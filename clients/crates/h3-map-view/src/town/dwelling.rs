@@ -141,19 +141,20 @@ fn creature(rules: &GameRuleset, tables: &Tables, handle: CreatureTypeId) -> Opt
             .get(r.index())
             .map_or("", |i| i.key.as_str())
     };
-    let entry = (core.creature_key(handle)).and_then(|key| tables.creatures.get(key.as_str()))?;
-    let info = core.creature(handle)?;
-    let cost = RESOURCE_KEYS.map(|k| {
-        info.cost
-            .iter()
-            .find(|&&(r, _)| key_of(r) == k)
-            .map_or(0, |&(_, amount)| amount)
-    });
-    Some(Creature {
-        number: entry.original,
-        def: entry.def.clone(),
-        town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),
-        cost,
+    let entry = (core.creature_key(handle)).and_then(|key| tables.creatures.get(key.as_str()));
+    entry.zip(core.creature(handle)).map(|(entry, info)| {
+        let cost = RESOURCE_KEYS.map(|k| {
+            info.cost
+                .iter()
+                .find(|&&(r, _)| key_of(r) == k)
+                .map_or(0, |&(_, amount)| amount)
+        });
+        Creature {
+            number: entry.original,
+            def: entry.def.clone(),
+            town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),
+            cost,
+        }
     })
 }
 
@@ -161,8 +162,9 @@ fn creature(rules: &GameRuleset, tables: &Tables, handle: CreatureTypeId) -> Opt
 /// rows hold the numbers), as [`TownCreatures::of`] gives a town's; none for no creature's number.
 #[must_use]
 pub fn numbered(rules: &GameRuleset, tables: &Tables, number: u16) -> Option<Creature> {
-    let (key, _) = (tables.creatures.iter()).find(|(_, entry)| entry.original == number)?;
-    creature(rules, tables, rules.core().creature_by_key(key)?)
+    let found = (tables.creatures.iter()).find(|(_, entry)| entry.original == number);
+    (found.and_then(|(key, _)| rules.core().creature_by_key(key)))
+        .and_then(|handle| creature(rules, tables, handle))
 }
 
 impl TownCreatures {

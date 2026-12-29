@@ -323,3 +323,19 @@ portal = "What it sells."
 held = "Its popup."
 hire = "Its hire."
 cancelled = "Cancelled."
+
+[[run]]
+id = "ally"
+situation = "overview-ally"
+steps = [
+    "click:towns", "shot:open", "hover:0:visitor", "shot:visitor", "hover:0:visiting:1",
+    "shot:stack", "rpress:0:visiting:0", "shot:held", "rrelease", "click:0:visiting:0",
+    "shot:dialog", "click:ok", "click:0:visitor", "key:Return", "shot:back",
+]
+[run.why]
+open = "A town whose visitor is an ally's hero: its portrait and its army shown."
+visitor = "Its name and class."
+stack = "Its stack."
+held = "Its stack's dialog by the right button."
+dialog = "By the left one: its Dismiss offered (the original tests no owner)."
+back = "Its hero screen opened (the original tests no owner either; seen once the same but for its Tactics button, MCL-QUIRK-200, and the experience each game draws) and closed: the window again."

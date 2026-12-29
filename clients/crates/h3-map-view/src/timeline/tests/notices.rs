@@ -279,6 +279,16 @@ fn the_kingdom_overview_hosted_asked_by_its_button_and_closed_for_a_town_s_scree
     l.close_kingdom(4, Some(closing.clone()), Some(0));
     l.run(20, &[]).unwrap();
     assert!(shows(&l, 20, Notice::Town));
+    // Closed at its asking already (a run again from the start): not asked again.
+    let mut again = play.clone();
+    again.host = Some(Hosted {
+        closed: vec![4],
+        closes: vec![(4, closing.clone())],
+        ..host.clone()
+    });
+    let mut l = Loop::start(r.clone(), &again).unwrap();
+    l.command(4, panels::id::KINGDOM).unwrap();
+    assert_eq!(l.kingdom_asked(), None);
     // Through the replay, its closes given at the start: asked once, the town's screen at the close.
     let button = [695, 212];
     let given = |replay: &mut Replay| {

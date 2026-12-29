@@ -265,9 +265,8 @@ fn flagged(sources: &Sources<'_>, view: &GameObservation) -> ([u32; RESOURCES], 
         }
         match kind_of(sources, object) {
             Some(Kind::Mine(resource)) => {
-                if let Some(count) = mines.get_mut(resource) {
-                    *count = count.saturating_add(1);
-                }
+                let count = mines.get_mut(resource).into_iter();
+                count.for_each(|count| *count = count.saturating_add(1));
             }
             Some(Kind::Flag { group, frame }) => {
                 own.push((group, place(sources.towns.map, object), frame, object));
@@ -299,9 +298,8 @@ fn army(sources: &Sources<'_>, stacks: &[ArmyStack]) -> [Option<Stack>; SLOTS] {
             count: stack.count,
             name: creature::plural(sources.game.catalogue, creature),
         });
-        if let Some(slot) = army.get_mut(usize::from(stack.slot)) {
-            *slot = of;
-        }
+        let slot = army.get_mut(usize::from(stack.slot)).into_iter();
+        slot.for_each(|slot| slot.clone_from(&of));
     }
     army
 }
@@ -458,7 +456,7 @@ pub fn upgrade(
     answer: Option<&TownScreen>,
 ) -> Option<Upgrade> {
     let special = match at.whose {
-        Whose::InTown(hero, _) | Whose::Unled(hero, _) => {
+        Whose::Unled(hero, _) => {
             creature::specialty(rules, view, (hero, at.slot).into()).map(|u| u.target)
         }
         _ => None,

@@ -625,9 +625,11 @@ The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lane
 - **MCL-Q579 (L10, a recording): what a page's turn leaves on the Kingdom Overview.** The turn draws the items 100 to 999
   alone (0x51E657), so the scroll bar's thumb stays where the other page had it though its value is set, and the pixels the
   old rows' slots cover beyond the empty ones stay (a point at a row's corner; a line along the top and the left of a row
-  the new page has none of), until a click on the bar, on the flags' buttons or a hero's screen draws them again. Options:
-  (a) the original's in both profiles; (b) the fixed profile draws the window whole at each turn. **Recommended (b)**: a
-  scroll bar that shows a wrong place misleads (CLT-Q198). Built as MCL-Q573.
+  the new page has none of), until a click on the bar, on the flags' buttons or a hero's screen draws them again. Of the same
+  kind: the resource bar keeps its gold after a stack's Upgrade (a hire alone writes it, 0x51F714), and the exit's button
+  shows disabled while a hire runs (its Recruit has the same id). Options:
+  (a) the original's in both profiles; (b) the fixed profile draws the window whole, and right, at each change.
+  **Recommended (b)**: a scroll bar at a wrong place and gold already spent mislead (CLT-Q198). Built as MCL-Q573.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

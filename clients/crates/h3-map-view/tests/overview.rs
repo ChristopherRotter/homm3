@@ -31,9 +31,9 @@ use h3_map_view::town::{Table, played};
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    AllyHero, AllySeen, Amount, ArmyStack, GameCommand, GameManifest, GameObservation,
-    GarrisonHero, HeroLook, Manage, MapIdentity, Object, OwnLook, Pos, Summoned, TownArmy,
-    TownCommand, TownScreen, UpgradeOffer,
+    AllyHero, AllySeen, Amount, ArmyCommand, ArmyRef, ArmyStack, GameCommand, GameManifest,
+    GameObservation, GarrisonHero, HeroLook, Manage, MapIdentity, Object, OwnLook, Pos, Summoned,
+    TownArmy, TownCommand, TownScreen, UpgradeOffer,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN};
@@ -738,6 +738,10 @@ fn the_mines_count_by_resource_and_the_other_flags_by_kind_in_the_original_s_ord
     assert!(flags.iter().all(|f| f.frame != 80 && f.frame != 81));
     assert_eq!(of(1).name, names(1));
     assert_eq!(of(0).name, names(0));
+    // A creature the manifest lacks: no name.
+    game.manifest.keys.creatures.clear();
+    let flags = game.kingdom().flags;
+    assert_eq!(flags.iter().find(|f| f.frame == 0).unwrap().name, "");
 }
 
 /// The window over the resource bar, opened on the kingdom at `memory`.
@@ -1071,6 +1075,24 @@ fn the_keys_the_bar_and_the_wheel_move_the_rows() {
     open.wheel(9);
     assert_eq!(top(&open), 0);
     assert_eq!(open.wheel(0), Answer::Nothing);
+    // A button held, by the mouse or a key, stays pressed as the rows are read again; a press
+    // meanwhile takes nothing.
+    let kingdom = open.kingdom().clone();
+    let towns = open.centre(id::TOWNS).unwrap();
+    let pressed = |open: &Open<'_>| frames(open, &layout().overview.towns_button)[0].0;
+    assert_eq!(pressed(&open), 0);
+    open.moved(towns);
+    open.press(towns);
+    open.again(kingdom.clone(), resources(), After::Told);
+    assert_eq!(pressed(&open), 1);
+    open.moved([400, 300]);
+    open.release();
+    open.key(0x14, "t");
+    open.again(kingdom, resources(), After::Told);
+    assert_eq!(pressed(&open), 1);
+    assert_eq!(open.press(towns), Answer::Nothing);
+    assert_eq!(open.key_up("t"), Answer::Changed);
+    click(&mut open, id::HEROES);
     // The buttons' keys: T, H (the page's own disabled), Enter.
     assert_eq!(key(&mut open, 0x23), [Answer::Nothing, Answer::Nothing]);
     assert_eq!(key(&mut open, 0x14), [Answer::Changed, Answer::Changed]);
@@ -1386,7 +1408,9 @@ fn a_press_tells_the_hero_s_things_in_boxes() {
     assert_eq!(open.key_up("Home"), Answer::Nothing);
     let ok = open.centre(message::OK).unwrap();
     open.moved(ok);
+    open.sounds();
     assert_eq!(open.press(ok), Answer::Changed);
+    assert_eq!(open.sounds().len(), 1);
     assert_eq!(open.right_release(), Answer::Changed);
     assert!(open.child().is_none());
     assert!(give(&game, &mut open, screens, &told("text", false)));
@@ -1466,6 +1490,16 @@ fn a_hero_s_stack_opens_its_dialog_with_what_the_engine_takes() {
         panic!("no dialog");
     };
     assert_eq!(dialog.modal.open.message.dialog.place, CREATURE_AT);
+    let drawn = open.draws("players").len();
+    // The question's No by the mouse: the dialog's again, the mouse over what lies under it there.
+    click(&mut open, stats::DISMISS);
+    assert!(open.draws("players").len() > drawn);
+    let answers = click(&mut open, message::NO);
+    assert_eq!(answers, [Answer::Changed, Answer::Changed]);
+    let Some(Child::Creature(dialog)) = open.child() else {
+        panic!("no dialog");
+    };
+    assert!(dialog.asked.is_none());
     assert_eq!(open.key(0x47, "Home"), Answer::Nothing);
     let morale = open.centre(stats::MORALE).unwrap();
     assert_eq!(open.moved(morale), Answer::Changed);
@@ -1585,6 +1619,22 @@ fn a_town_s_stack_opens_its_dialog_with_the_town_s_upgrade() {
             })
         );
     }
+    // The visitor's stack's Dismiss: its hero's army's.
+    assert!(give(&game, &mut open, (&screens, true), &visiting));
+    click(&mut open, stats::DISMISS);
+    open.key(RETURN, "r");
+    let dismissed = open.key_up("r");
+    let Answer::Command(GameCommand::Manage {
+        manage: Manage::Army { command },
+    }) = &dismissed
+    else {
+        panic!("{dismissed:?}");
+    };
+    let of_visitor = ArmyRef::Hero { hero: visitor };
+    assert!(
+        matches!(command, ArmyCommand::Dismiss { at } if at.army == of_visitor && at.slot == 0),
+        "{command:?}"
+    );
     // Without the town's answer, or held: no Upgrade.
     assert!(give(&game, &mut open, (&[], true), &garrison));
     assert!(!has(&open, stats::UPGRADE));

@@ -644,11 +644,10 @@ impl<'a> Open<'a> {
     /// What the press of either button on `item` shows (0x51EE50).
     fn pressed(&self, item: u16, right: bool) -> Answer {
         let told = |told: Told| Answer::Open(Opening::Told { told, held: right });
-        let help = |context: &str| match right {
-            true => told(Told::plain(
-                self.texts.text(KEY_HELP, &Args::new().context(context)),
-            )),
-            false => Answer::Nothing,
+        // The buttons' own, by the right one alone: the left one's press is the button's.
+        let help = |context: &str| {
+            let text = self.texts.text(KEY_HELP, &Args::new().context(context));
+            told(Told::plain(text))
         };
         if let Some((at, own)) = self.row_of(item) {
             return match (self.memory.page, own) {
@@ -685,9 +684,6 @@ impl<'a> Open<'a> {
             id::PORTRAIT => Answer::Hero(screen.hero),
             id::ARMY..id::WORN => {
                 let slot = usize::from(item - id::ARMY) % SLOTS;
-                if screen.army.get(slot).copied().flatten().is_none() {
-                    return Answer::Nothing;
-                }
                 let stacks = screen.army.iter().flatten().count();
                 let slot = u8::try_from(slot).unwrap_or(u8::MAX);
                 Answer::Open(Opening::Creature {
@@ -728,9 +724,6 @@ impl<'a> Open<'a> {
             id::GARRISON_HERO => hero(0),
             id::GARRISON..id::SOLD | id::VISITING..id::TOWN_INCOME => {
                 let (bar, slot) = stack_of(item);
-                if town.armies[bar][slot].is_none() {
-                    return Answer::Nothing;
-                }
                 let led = town.heroes[bar].as_ref();
                 let stacks = town.armies[bar].iter().flatten().count();
                 // The visitor's Dismiss is always offered in the original, its last stack's too
@@ -1085,35 +1078,29 @@ impl<'a> Open<'a> {
             }
             _ => {}
         }
-        if let Some((at, own)) = self.row_of(button) {
-            self.row_clicked(at, own);
-        }
+        let (at, own) = self.row_of(button).unwrap_or_default();
+        self.row_clicked(at, own);
         Answer::Changed
     }
 
     /// A hero's row's button `own` clicked: a page of its artifacts, or a place on or back in its
     /// backpack.
     fn row_clicked(&mut self, at: usize, own: u16) {
-        let Some(carried) = self.kingdom.heroes.get(at).map(|h| h.backpack.len()) else {
-            return;
-        };
-        let (Some(tab), Some(from)) = (self.tabs.get_mut(at), self.places.get_mut(at)) else {
-            return;
-        };
-        match own {
+        let carried = (self.kingdom.heroes.get(at)).map_or(0, |h| h.backpack.len());
+        let round = self.oddities == Bugs::Fixed && carried > CARRIED_SHOWN;
+        let row = self.tabs.get_mut(at).zip(self.places.get_mut(at));
+        row.into_iter().for_each(|(tab, from)| match own {
             id::EQUIPPED => *tab = Tab::Equipped,
             id::MISC => *tab = Tab::Misc,
             id::BACKPACK => *tab = Tab::Backpack,
             id::CARRIED_ON if carried > CARRIED_SHOWN => *from = (*from + 1) % carried,
-            id::CARRIED_BACK if self.oddities == Bugs::Fixed && carried > CARRIED_SHOWN => {
-                *from = (*from + carried - 1) % carried;
-            }
+            id::CARRIED_BACK if round => *from = (*from + carried - 1) % carried,
             // The last place taken for the count (0x521BE2).
             id::CARRIED_BACK if carried > CARRIED_SHOWN + 1 => {
                 *from = (*from + carried - 2) % (carried - 1);
             }
             _ => {}
-        }
+        });
         self.built();
     }
 
@@ -1134,9 +1121,9 @@ impl<'a> Open<'a> {
     #[must_use]
     pub fn centre(&self, item: u16) -> Option<[i32; 2]> {
         let of = |dialog: &Dialog| {
-            let ([x, y], [w, h]) = dialog.item(item)?.area()?;
             let [px, py] = dialog.place;
-            Some([px + x + w / 2, py + y + h / 2])
+            (dialog.item(item).and_then(Item::area))
+                .map(|([x, y], [w, h])| [px + x + w / 2, py + y + h / 2])
         };
         let over = self.child.as_ref().and_then(|child| match child {
             Child::Box(open) => of(&open.message.dialog),
@@ -1319,13 +1306,8 @@ pub fn child(
                     let offered = (modal.then_some(answer).flatten()).and_then(|answer| {
                         super::upgrade(kit.sources.rules, view, (*at, *army), Some(answer))
                     });
-                    let offer = match offered {
-                        Some(upgrade) => {
-                            let asked = (kit.asks)(&upgrade)?;
-                            Some((upgrade, asked))
-                        }
-                        None => None,
-                    };
+                    let offer = offered
+                        .and_then(|upgrade| (kit.asks)(&upgrade).map(|asked| (upgrade, asked)));
                     let offers = (*at, *modal, (*dismiss, offer));
                     creature::open(kit.sources, view, offers, laid, question, memory)?
                 }
