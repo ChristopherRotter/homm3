@@ -8,6 +8,11 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-29 (the map client lane, E24 M8, `map-client/e24-loaded-level`, `cross-lane` with the user's consent; **changed in
+  your paths, for your review; nothing to do**): `h3-game`'s `apply` takes `SystemCommand::HandOver` and `TakeOver` while
+  another player's level-up holds the game (`command::passes_hold`; GAM-END-008, -009, GAM-DEC-002, GAM-SYS-002): the
+  level-up stays open, its owner's to answer. `h3-map`'s `tests/end.rs` follows. No hash, no replay changed.
+
 - 2026-12-28 (the map client lane, E24 M8, MCL-Q189 (a), `cross-lane` with the user's consent; **changed in your
   paths, for your review; nothing to do**): **`MoveHero` and `Walk` take a path whose last step alone the points left
   do not pay** (ADV-MOV-006): the hero walks the steps before it and his points are 0, as the original's walk

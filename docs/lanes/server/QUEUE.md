@@ -17,6 +17,13 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-29 (the map client lane, E24 M8, `map-client/e24-loaded-level`, `cross-lane` with the user's consent;
+  **changed in your paths, for your review, nothing to do**): a level-up is never answered for its player because another
+  colour changes hands. The engine takes `HandOver` and `TakeOver` under another player's level-up, so
+  `GameSession::loaded` answers none before them, a `Resign` is no longer refused `WaitingForLevelUp`, `due` hands over
+  any seat past its grace while one is open, and a hand-over does not restart its time. No wire change; journals that hold
+  the old default's answer re-run. design-m8 §8.63 "As built".
+
 - 2026-12-28 (the town lane, `town/inbox-2026-12-28`, `cross-lane`; **changed in your paths, for your
   review, nothing to do**): protocol v169, `wire::game::GameObservation::town_list` (the viewer's own
   list of towns, TWN-LST-001), kept by the fold (`keep_towns`) as `hero_list` is.
