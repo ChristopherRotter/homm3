@@ -11,6 +11,9 @@ wait 1.6
 shot hut-asks
 key Return
 wait 1.2
+# the mouse-over beside the hut's entrance: the seer and the quest
+move 344 280
+wait 0.4
 shot button-lit
 # the guard's own words: not level 3
 key Left
@@ -66,6 +69,10 @@ wait 1.6
 shot hut-done
 key Return
 wait 1.2
+# its mouse-over: the seer alone
+move 345 280
+wait 0.4
+shot hint-done
 # the guard passed: taken off the map
 key Left
 wait 1.6
