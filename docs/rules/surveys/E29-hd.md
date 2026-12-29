@@ -186,7 +186,7 @@ W × H is the resolution. Formulas *read* in `_HD3_.dll` 0x1000FE80 to 0x10010C0
 
 | What | Rule | 1024 × 768 |
 |---|---|---|
-| The adventure view | (W − 192) × (H − 56) pixels at the original's place, the side panel at W − 192 | 832 × 712 |
+| The adventure view | drawn (W − 192) × (H − 56) pixels from (0, 8), shown between the frame's sides: (W − 208) × (H − 56) at (8, 8) (the original's 608 × 544 and 592 × 544); the side panel at W − 192 | 832 × 712, shown 816 × 712 |
 | Its tiles | ⌈(W − 192) / 32⌉ columns, ⌈(H − 56) / 32⌉ + 1 rows | 26 × 24 |
 | The tile under the hero | column ⌈c / 2⌉ − 1 of the c columns above; row ⌈r / 2⌉ − 1 of the r = ⌊(H − 56) / 32⌋ whole rows (the original's 9 and 8) | 12, 10 |
 | Centred windows | ((W − 800) / 2, (H − 600) / 2) added to the original's place; a frame line 3 pixels outside | (112, 84) |
@@ -206,7 +206,7 @@ W × H is the resolution. Formulas *read* in `_HD3_.dll` 0x1000FE80 to 0x10010C0
 
 ## 4. The rules HD+ changes
 
-With HD+ on only, but for HR-18 (the user plays with it off; E29's decision 8 takes that as the reference); read from the
+With HD+ on only, but for HR-15, HR-17 and HR-18, which plain HD has whatever HD+ is (the user plays with it off; E29's decision 8 takes that as the reference); read from the
 handlers and patches. **Most confirm what the ledger already holds**: a second
 source for those entries. E33's (the timers' part, simultaneous turns) are left out.
 
@@ -214,9 +214,9 @@ source for those entries. E33's (the timers' part, simultaneous turns) are left 
 |---|---|---|---|---|
 | HR-1 | A clone's place never counts the original's hexes free | 0x5A6C70 | BAT-QUIRK-7 (flag), -8 (fixed) | nothing |
 | HR-2 | A berserk stack's walk ends beside any hex of its target | 0x4222C0 | BAT-QUIRK-24 (flag) | nothing |
-| HR-3 | A berserk shooter's target: the distance to the nearer hex of a two-hex stack, both ways | 0x445490 | the front hexes (BAT-Q73) | a third reading for BAT-Q73: battle lane |
+| HR-3 | A berserk shooter's target: the distance to the nearer hex of a two-hex stack, both ways; which of the two is then shot at: the nearer, a draw between equal ones | 0x445490, 0x4457DD | the front hexes (BAT-Q73) | a third reading for BAT-Q73: battle lane |
 | HR-4 | A winner whose raised creatures are all that is left keeps one (site, 5.2 R76) | 0x4774E2 | BAT-QUIRK-6 (fixed) | nothing |
-| HR-5 | A Pit Lord's raise with no record free (site, 5.2 R86) | 0x5A7390 | BAT-QUIRK-12 (fixed) | nothing |
+| HR-5 | A Pit Lord's raise with no record free: refused (site, 5.2 R86; not found in the code, whose hook at 0x5A7390 stops the sounds only) | *open* | BAT-QUIRK-12 (fixed) | nothing |
 | HR-6 | No split window where the army is one creature | 0x449E90 | ADV-QUIRK-73 (fixed), ADV-QUIRK-20 (the bounds kept) | nothing |
 | HR-7 | The Artifact Merchants' price is the shown artifact's | 0x5ECDE7 | TWN-QUIRK-18, -20 (fixed) | nothing |
 | HR-8 | An RoE map's Witch Hut and a generated one offer every skill but Navigation, Leadership and Necromancy | 0x5034BD, 0x534141 | ADV-QUIRK-21, RMG-QUIRK-16 (flags) | HD+ leaves out Navigation too, the flags' fixed side does not: a difference to know, no new flag |
@@ -225,10 +225,10 @@ source for those entries. E33's (the timers' part, simultaneous turns) are left 
 | HR-11 | The computer's values: no cap of 3 on a gain of luck or morale, no negative stack value, a split of 0 is 1 | 0x5285B5, 0x527D97, 0x42C830, 0x42DDA1 | AI-QUIRK-1, -4 (one flag for every slip) | nothing |
 | HR-12 | A new game forgets which kinds of objects were visited; the hint's mark of a University is the building's own | 0x4BF1A0, 0x4AA5BC | the state is new, the marks per object (ADV-QUIRK-27) | nothing |
 | HR-13 | **Quick combat replayed:** its result window has Cancel, and the battle is then fought on the screen; without limit in a single game | 0x4AD470, 0x477924, 0x4702D0 | no such choice | **a toggle:** adventure lane (the battle's start held until the result is taken), server, map-client |
-| HR-14 | **Quick combat equals Auto Combat without spells;** its rolls follow from the battle's state, cosmetic draws apart | 0x50B230, 0x478EE3, 0x462A20 | both sides by the policy, streams of its own; whether the two agree is not tested | **a check**, then perhaps a toggle: battle and ai lanes |
-| HR-15 | **A hero invited in the Tavern** (single game): the next offer is the chosen one | `UI.Tavern.InviteHero` 0; 0x4C86F1 | no such choice | **a toggle:** town lane |
-| HR-16 | **The Castle Gate reaches allied Infernos** (site, 5.0 RC16); own hero led in an ally's town | the same | TWN-QUIRK-29, -39 speak of the visitor; the target towns are the owner's | **a toggle:** town lane; the battle's side to check |
-| HR-17 | **Templates from a folder** (59 come with HD) and the roads' kinds chosen | 0x537FF0 | `h3-rmg` reads the pack's templates; the roads by the template | **a toggle:** rmg lane |
+| HR-14 | **Quick combat equals Auto Combat without spells** (site, page "hd"): with the replay on, a human's hero is not cast for (read). In a network game only (0x69954C), the rolls follow from the battle's state, cosmetic draws apart (read) | 0x422DA0; 0x50B230, 0x478EE3, 0x462A20 | both sides by the policy, streams of its own; whether the two agree is not tested | **a check**, then perhaps a toggle: battle and ai lanes |
+| HR-15 | **A hero invited in the Tavern** (single game): the next offer is the chosen one | `UI.Tavern.InviteHero` 0, HD+ or not; 0x4C86F1 | no such choice | **a toggle:** town lane |
+| HR-16 | **The Castle Gate reaches allied Infernos** that have the building (read: the list of 0x0103D500, with HD+ on; site, 5.0 RC16); one's own hero in an ally's town is led by oneself when it is attacked (site, the same) | 0x5D84A0 | TWN-QUIRK-29, -39 speak of the visitor; the target towns are the owner's | **a toggle:** town lane; the battle's side to check |
+| HR-17 | **Templates from a folder** (59 come with HD) and the roads' kinds chosen, HD+ or not: the chosen folder's `rmg.txt` read for the original's | 0x579CE0 (the setup, 0x010EB260), 0x010DCD80; the hooks in 0x537FF0 are the tournament module's | `h3-rmg` reads the pack's templates; the roads by the template | **a toggle:** rmg lane |
 | HR-18 | The generator's prison never holds a player's starting hero (always on) | 0x54B100 | to check against `h3-rmg` | rmg lane |
 
 *Open* (read, effect not settled, none in a rule's path we know): the adventure pathfinder skips its Summon Boat branch
@@ -255,6 +255,7 @@ an HD installation configured the client reads them from there; without one it d
 | **to build (L, X, A)** | **21** | **42** | **8** | **71** |
 | all | 25 | 45 | 10 | 80 |
 
+- HD-70 counts as to build for its place in the options alone; its behaviour is built (`wait_for_sounds`).
 - **The shares are not equal by number, nearly by weight:** the map-client lane has twice the entries, but the client lane has the foundation
   (HD-1, HD-12, the origins), the battle's second panel and the shell's rebuilt scenario and random map screens.
 - **Rules:** 18 entries, 11 of them settled in the engine; seven leave work or a check: battle (HR-3, HR-14), adventure (HR-13),

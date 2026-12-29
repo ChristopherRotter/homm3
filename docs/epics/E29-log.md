@@ -27,3 +27,12 @@ One entry per task, the newest last. The epic: `E29-hd-mod.md`; closed milestone
 ## M1 T3 — The checkpoint (2026-12-29, CLT-Q200)
 
 Four questions, the user's answers decisions 8 to 11 of the epic. After it the group `hd` was recorded again with HD+ off.
+
+**The fresh review** (the same day; the survey's rules, layouts, ten features and counts against HD's code and the shots): ten findings,
+each read again in the code before it was taken. Corrected: the adventure view's shown width (W − 208, not W − 192), what plain HD
+has without HD+ (HR-15, HR-17), HR-14's label (the equality is HD's page's; the settled rolls are a network game's), HR-16 read in the code,
+HR-5's address (does not carry the claim), HR-3's second half (which hex is shot), HD-57 split between M3 and M4, T2's start. Not taken:
+HR-14's and HR-16's wording "has no source" (HD's pages "hd" and "changelog" have both). Verified as right: the other formulas, §6's counts,
+the epic against the survey and the user's answers.
+
+*A slip:* `git status` and `git log` were run in the user's repo folder at the start, before the sandbox skill was read; no lock was left.

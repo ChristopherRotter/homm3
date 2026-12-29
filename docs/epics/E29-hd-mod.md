@@ -88,7 +88,7 @@ layout option is the client's own setting, never a game's. *Sounds:* none new; a
 - **T2 — Ours beside HD's** (client; harness). `h3shell.py drawn` for the group `hd` (a recipe's `size` given to the viewer), the
   sizes 1180 × 664 (the user's) and 1920 × 1080 recorded beside 1024 × 768; the new game's draws made the engine's, or
   masked, as the shell's "Into play" recipes do. *Mind:* `h3mem.py` does not know SoD 3.2's data addresses.
-  *Depends on:* nothing (can start before T1, on the harness alone).
+  *Depends on:* no task (the harness alone); starts with M2 (decision 10).
 - **T3 — The full-screen class** (client): HD-2, the frame and the leather behind the menus, the scenario screen, campaign,
   loading, scores, credits, clips; the windows' frame line and shadow (HD-7's look, a piece both lanes use) and the darkened map
   behind a screen (HD-8, HD-10's look). *Depends on:* T1, T2.
@@ -112,7 +112,8 @@ unchanged.
   HD-25, HD-78 to HD-80), army and artifacts (HD-26 to HD-31, HD-44), town and dialogs (HD-32 to HD-42), the corrected assets
   (HD-43, HD-65, HD-66). The place in the options for `wait_for_sounds` (HD-70).
 - **M4 — The rules as options** (decision 11), built by the engine's lanes from their inboxes (adventure HR-13, town HR-15 and
-  HR-16, rmg HR-17), then offered by the client: a game's setup, the Tavern's button, the random map's setup (HD-57).
+  HR-16, rmg HR-17), then offered by the client: a game's setup, the Tavern's button, the templates and
+  roads of the random map's setup (HD-57, whose screen is M3's).
 
 ## Later (other epics)
 

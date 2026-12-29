@@ -7,7 +7,7 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 **E27, the game shell: done** (2026-12-04, M5 T7; `docs/epics/E27-game-shell.md`, its open
 threads in "Placed at the closure"). **Next: E28 M1** (from T2 or T3 on), **E32 M1** beside it or after
 it, and what remains of **E22 M4**; E29 M2 (below; M1 closed
-2026-12-29) after E24's last task, its T2 before. The original files: stage them from the user's `original-data/` (one large
+2026-12-29) after E24's last task. The original files: stage them from the user's `original-data/` (one large
 file per staging call; the user's computer must be online; the HANDOFF's list); never from the
 installation. The client's gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p
 h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/capture/README.md`.
@@ -44,7 +44,7 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 facts: `docs/rules/surveys/E29-hd.md` §3; no new sounds):
 
 - **T1 — The size a value.** Status: `waiting` (for E24's last task, `map-client-sub1`; E29 decision 10).
-- **T2 — Ours beside HD's** (the harness alone). Needs the user's files, `original-data/hd/` among them. Status: `ready`.
+- **T2 — Ours beside HD's** (the harness alone). Needs the user's files, `original-data/hd/` among them. Status: `waiting` (as T1).
 - **T3 — The full-screen class**, **T4 — The battle**, **T7 — HD's art**, **T8 — The closure.** Depend on: T1, T2. The
   map-client lane's T5 and T6 (its inbox) after T3.
 

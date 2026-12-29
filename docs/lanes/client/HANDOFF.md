@@ -6,8 +6,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 - **Next: E28 M1** (ranked play in the native client, CLT-Q188: `docs/epics/E28-ranked-play.md`; T1 is done,
   T2 and T3 are ready), beside it **E32 M1** (the modern shadow in battle, CLT-Q189:
-  `docs/epics/E32-graphics-options.md`), which can start at any time. **E29** (HD's layouts and extras): M1 closed 2026-12-29 (CLT-Q200); M2's T2 (the
-  harness alone) is ready, the rest after E24's last task. Small
+  `docs/epics/E32-graphics-options.md`), which can start at any time. **E29** (HD's layouts and extras): M1 closed 2026-12-29 (CLT-Q200); M2 (the layouts)
+  after E24's last task. Small
   tasks ready in the queue: CLT-S2, CLT-S3 (the shell's loads), CLT-S4 (the Ballista's question,
   cross-lane); CLT-S1 (the random map at Begin) waits for the user. **E34's batch C** (HotA; the inbox) is released too: its C1 early.
 - **Built:** E17, the battle client (`E17-archive.md`, `E17-log.md`; its open threads: the queue's "E17's
@@ -23,7 +23,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `hommage://` links, the folder `hommage`, the package's program `hommage` (cargo's stays `h3-client`; E22,
   decision 16). **The first public release waits for** the user's hand test of the client on a server (SRV-Q47). A pull
   request that changes `packaging/` or a workflow waits for the user's approval (SRV-Q44).
-- **Pull requests of the lane:** E29 M1's two, below ("Recent sessions"): the `shared/` one merges first.
+- **Pull requests of the lane:** E29 M1's (`client/e29-m1`; its `shared/` part, #1879, is merged).
   `shared/clients-windows-net` (CI's Windows job) waits for the user's approval.
 - Workspace `clients/` (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
   ADR-0024; the harness `clients/capture/README.md`.
@@ -62,7 +62,7 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 - **2026-12-29, E29 M1 whole (`client/e29-m1`; docs and the harness, no client code; `E29-log.md`).** Plain HD 5.8 read,
   run under Wine and surveyed: 80 features, the layouts' formulas, 18 rules (`docs/rules/surveys/E29-hd.md`); HD's instance of
   the harness (`hd-setup.sh`, the group `hd`: 23 shots, each twice the same); the checkpoint (CLT-Q200: E29's decisions 8 to
-  11), M2 refined. **PRNUMBERS** On the user's computer: `original-data/hd/` (`hd-5.8.0.tar`, `patches.txt`).
+  11), M2 refined. A fresh reviewer's ten findings settled in the survey. The `shared/` part is merged (#1879). On the user's computer: `original-data/hd/` (`hd-5.8.0.tar`, `patches.txt`).
 - **2026-12-28, the inbox sweep (three sessions, `client/inbox-2026-12-28`, `cross-lane`; no original data, so
   nothing of it was seen with the game).** *Shell:* the scenario list's mouse wheel; a save replayed by the engine's
   `Replay::play`; CLT-Q198 answered (c) and built (the scroll bars' lost report), Q199 answered (a). *Battle:* a battle's rules from its manifest's ranking and options,
