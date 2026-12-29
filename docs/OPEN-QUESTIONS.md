@@ -537,20 +537,6 @@ original keeps the frame's picture loaded (0x4071C8) and every message box gives
 file's own blue. Options: (a) as built: the viewing player's colours always; (b) blue until a box was shown. Recommended: (a);
 only a map without a message on its first day shows the difference, and only until any box. Blocks nothing.
 
-**MCL-Q566** (2026-12-29, E24 L9b, a slip of the original's, recorded: `quest-skills`) **A quest for primary
-skills counts the days to a deadline it does not have.** Where the hero comes back without the skills, the game's
-own progress text ends with "You must return in %d days" even when the map sets no deadline (0x56DC82 tests none:
-the days to day -1, so a negative number); every other text of the visits says it with a deadline alone. Options:
-(a) as the original; (b) the sentence with a deadline alone, as the other texts. Built: (a), as the rule asks until
-your answer. **Recommended (b)**, the recordings going on with the original's.
-
-**MCL-Q567** (2026-12-29, E24 L9b, a design choice) **What a seer says when the engine's own fix refuses the hero.**
-The original lets a hero hand over its last creatures (A-68) and loses a reward the hero cannot take (ADV-QUIRK-81);
-our engine refuses both, so the quest is not completed though the hero brings all it asks. The original has no words
-for that. Built: the progress text with the whole list and its pictures, as if he brought nothing. Options: (a) as
-built; (b) words of our own that name the reason (no creature would be left; no room for the reward).
-**Recommended (b)** with the client's own texts, as other fixed exploits' refusals; small.
-
 - **MCL-Q524 (L4, a reading and recordings): sleep's button lit with a town chosen.** A visit in which the selected hero is
   lost ends by drawing sleep's button for that hero (`visit_and_update` 0x4AAB3F: any hero given; cast a spell's test 0x403BF0 also
   asks for its owner, which it no longer has), after the next choice. With no hero left a town is chosen and the button stays lit

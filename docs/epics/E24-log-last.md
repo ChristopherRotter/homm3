@@ -595,8 +595,9 @@ E18):
   a8ead262f (coverage, replays, gates, bench; no engine code after it). Locally, since GitHub skips what needs the installation:
   play's tests of the quest log, the popups and an ally's town (10 of 10); `exe.py check`, `cited` and `sounds --check`; the
   harness's `test_h3map` and `test_h3quests`.
-- **Questions:** MCL-Q566 (a quest for skills counts the days of a deadline it does not have), MCL-Q567 (what a seer says when
-  the engine's own fix refuses the hero).
+- **Questions:** MCL-Q566 and MCL-Q567, both answered (b) by the user the same day, 23:11, "as recommended", and built: the days of a quest
+  for skills with a deadline alone in play (`MCL-QUIRK-141`), the engine's own refusals named in our words (`QuestText::Refused`).
+  MCL-Q331's second case stays as built.
 - **Left:** no stub. With the joined build: `quest-empty` and `quest-expired` compared again (ours showed the first of the three
   messages, the recordings' seed drew the second: `drew`) and `quest-guard-done`'s third sample (its 14 frames are exact);
   `drawn.txt`'s digests of the 35; both window games once more.

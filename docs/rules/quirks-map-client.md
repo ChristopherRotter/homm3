@@ -30,6 +30,19 @@ Known differences between the original's screens and ours that the user's word k
 - Regression test: `quick_combat_at_the_start_comes_before_a_computer_that_plays_first` (`clients/crates/h3-map-client/src/hot_seat/tests/computers.rs`: Red's computer before the humans Blue and Tan)
 - Decided by / date: the user, 2026-12-29
 
+### MCL-QUIRK-141 — A quest for primary skills counts the days to a deadline it does not have
+- Class: fix, no flag in play (the user, 2026-12-29, MCL-Q566 (b), as recommended); the recordings' comparison keeps the original's
+- Context / rules affected: adventure, ADV-QST-004 and ADV-QST-006 (a visit's texts and the deadline: the engine tells the text's kind alone, the words are the client's); the map client's quest visits (`docs/epics/E24-design-last.md` §9.96)
+- Original behavior: the default progress text of a primary skills quest is given the days left without a test of the deadline (0x56DC82), so a quest without one ends with the days to day -1, a negative number; the map's own text and every other type's test it first (0x56D240, 0x56D310).
+- Intended/expected behavior: the days with a deadline alone, as every other text of the visits.
+- Impact: cosmetic: a sentence with a number that means nothing.
+- Community status: not documented.
+- Sources: code reading and a recording, exact twice (E24 L9b, `clients/map/timelines/quest-skills.txt`).
+- Flag: none in play (`Bugs::Original` words the recordings')
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `the_primary_skills_default_progress_counts_the_days_without_a_deadline_too` (`clients/crates/h3-map-view/src/quest_visit/tests.rs`: both sides)
+- Decided by / date: the user, 2026-12-29
+
 ### MCL-QUIRK-146 — The Kingdom Overview shows a dwelling of four creatures as one of one creature
 - Class: display slip, fixed in play (the user, 2026-12-29, MCL-Q578 (b)); `Bugs::Original` draws the recordings'
 - Context / rules affected: the map client's Kingdom Overview (design-last §9.101); no rule of an engine lane

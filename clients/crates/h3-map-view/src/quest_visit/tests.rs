@@ -81,7 +81,8 @@ fn hut(mission: &Mission, says: Says) -> (String, Vec<(u32, i32)>) {
 }
 
 fn told_of(mission: &Mission, says: Says, deadline: Option<u32>) -> (String, Vec<(u32, i32)>) {
-    let told = told(&texts(), &asked(mission, deadline), says, None, PLACE);
+    let place = (PLACE, Bugs::Original);
+    let told = told(&texts(), &asked(mission, deadline), says, None, place);
     (told.text, told.pictures)
 }
 
@@ -189,7 +190,7 @@ fn a_hero_or_a_monster_the_map_does_not_name_has_no_text_but_the_days() {
         monster: None,
         ..asked(&Mission::DefeatMonster(u32::MAX), None)
     };
-    let told = told(&texts(), &quest, Says::Proposal, None, PLACE);
+    let told = told(&texts(), &quest, Says::Proposal, None, (PLACE, Bugs::Fixed));
     assert_eq!((told.text.as_str(), told.pictures), ("", vec![]));
 }
 
@@ -239,6 +240,52 @@ fn the_primary_skills_default_progress_counts_the_days_without_a_deadline_too() 
     assert_eq!(text(Says::Proposal, None), "ask Attack 5");
     // The other missions' never.
     assert_eq!(told_of(&Mission::Level(3), PROGRESS, None).0, "wait 3");
+    // The client's with a deadline alone (MCL-Q566 (b)).
+    let ours = |deadline| {
+        let place = (PLACE, Bugs::Fixed);
+        told(&texts(), &asked(&skills, deadline), PROGRESS, None, place).text
+    };
+    assert_eq!(ours(None), "wait Attack 5");
+    assert_eq!(ours(Some(9)), "wait Attack 5 (4 days)");
+}
+
+#[test]
+fn the_engine_s_own_refusal_has_the_client_s_own_words() {
+    // MCL-Q567 (b): the last creature kept; the reward's part that finds no room or cannot be learnt.
+    let words = OWN_KEYS.map(|id| format!(r#""{id}": "{id}""#)).join(", ");
+    let pack = Pack::from_json("en", &format!("{{ {words} }}")).unwrap();
+    let texts = Catalogue { packs: vec![pack] };
+    let none = Reward {
+        experience: 0,
+        primary: [0; 4],
+        skills: vec![],
+        mana: 0,
+        morale: 0,
+        luck: 0,
+        artifacts: vec![],
+        spells: vec![],
+        resources: vec![],
+        creatures: vec![],
+    };
+    let artifact = Reward {
+        artifacts: vec![7],
+        ..none.clone()
+    };
+    let skill = Reward {
+        skills: vec![SkillLevel { skill: 3, level: 1 }],
+        ..none.clone()
+    };
+    let spell = Reward {
+        spells: vec![15],
+        ..none
+    };
+    let said = |why, reward: &Reward| refused(&texts, why, Some(reward));
+    let [creature, full, taught, unlearnt] = OWN_KEYS;
+    assert_eq!(said(QuestRefusal::LastCreature, &artifact), creature);
+    assert_eq!(said(QuestRefusal::Reward, &artifact), full);
+    assert_eq!(said(QuestRefusal::Reward, &skill), taught);
+    assert_eq!(said(QuestRefusal::Reward, &spell), unlearnt);
+    assert_eq!(refused(&texts, QuestRefusal::LastCreature, None), creature);
 }
 
 #[test]
@@ -253,7 +300,7 @@ fn the_map_s_own_text_stands_in_the_default_s_place_with_the_days() {
     let own = |mission, says, deadline| {
         let mut asked = asked(&mission, deadline);
         (asked.seer, asked.quest.variant) = (None, 0);
-        told(&texts, &asked, says, Some("Halt!"), PLACE).text
+        told(&texts, &asked, says, Some("Halt!"), (PLACE, Bugs::Original)).text
     };
     let skills = Mission::Skills([1, 0, 0, 0]);
     let last = Some(6);

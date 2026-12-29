@@ -6,8 +6,9 @@
 //! in the column of its variant ([`FIRST`], [`NEXT`], [`DONE`]): a level by its number, else the
 //! quest's list ([`contents::quest_list`]; a monster's with the region it stands in, 0x56EF20). The
 //! progress text's list and pictures name what the hero does not bring alone, as the engine tells
-//! it (`missing`); where nothing is missing (the engine's own limit: the last creature kept, a reward
-//! the hero could not be given) the whole list. The days left follow a proposal's (`0x56D310`) and a
+//! it (`missing`), none where it names none. Where the engine's own rule alone refuses a quest (the last
+//! creature kept, a reward the hero could not be given) the client's own words name it ([`refused`],
+//! MCL-Q567 (b); the original has none). The days left follow a proposal's (`0x56D310`) and a
 //! progress text's without a list (0x56D240), after a space.
 //!
 //! The pictures by the type (`message_box_picture` 0x4F4EB0's types): a level's experience, the
@@ -20,7 +21,8 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use h3_protocol::wire::game::{HeroLooks, QuestLogEntry, QuestMission, Reward};
+use h3_protocol::wire::game::{HeroLooks, QuestLogEntry, QuestMission, QuestRefusal, Reward};
+use h3_render::Bugs;
 use h3_ui::text::{Args, Catalogue};
 
 use crate::engine::Creatures;
@@ -62,6 +64,15 @@ pub const KEYS: [&str; 31] = [
     "map.quest.expired",
     "map.quest.days",
     "map.quest.underground",
+];
+
+/// The client's own keys of [`refused`]'s texts (`clients/text/map/keys.toml`): the last creature kept, an
+/// artifact, a secondary skill and a spell the hero could not be given.
+pub const OWN_KEYS: [&str; 4] = [
+    "map.quest-refused.creature",
+    "map.quest-refused.artifact",
+    "map.quest-refused.skill",
+    "map.quest-refused.spell",
 ];
 
 /// The records' keys, the quest's type after them: the proposal's, the progress text's and the
@@ -160,10 +171,16 @@ pub struct Place {
     pub day: u32,
 }
 
-/// The box of `says` for the quest `asked`, `own` the map's own text. The question without its
-/// reward's picture ([`reward`]).
+/// The box of `says` for the quest `asked`, `own` the map's own text, the original's slip in the days
+/// left by `bugs`. The question without its reward's picture ([`reward`]).
 #[must_use]
-pub fn told(texts: &Catalogue, asked: &Asked, says: Says, own: Option<&str>, place: Place) -> Told {
+pub fn told(
+    texts: &Catalogue,
+    asked: &Asked,
+    says: Says,
+    own: Option<&str>,
+    (place, bugs): (Place, Bugs),
+) -> Told {
     let mission = &asked.quest.mission;
     let shown = match says {
         Says::Progress { missing } if missing != 0 => lacking(mission, missing),
@@ -178,7 +195,8 @@ pub fn told(texts: &Catalogue, asked: &Asked, says: Says, own: Option<&str>, pla
         || default_text(texts, key, (asked, &shown), place.size),
         String::from,
     );
-    if let Some(last) = last_day(says, &shown, asked.deadline, own.is_none()) {
+    let slip = own.is_none() && bugs == Bugs::Original;
+    if let Some(last) = last_day(says, &shown, asked.deadline, slip) {
         let days = last - i64::from(place.day);
         let args = Args::new().context(&asked.context()).number("days", days);
         text.push(' ');
@@ -193,14 +211,14 @@ pub fn told(texts: &Catalogue, asked: &Asked, says: Says, own: Option<&str>, pla
 
 /// The last day the days left are counted to where the box of `says` names them: a proposal's but of
 /// resources (0x571B42), a progress text's but of artifacts, creatures and resources (0x56FADA, 0x570ABF,
-/// 0x571A2E: the text alone), never the question's. Without a deadline none; but
-/// the `default` progress text of the primary skills counts them all the same (0x56DC82 tests no
-/// deadline: to the day -1; the original's slip, MCL-Q566).
-fn last_day(says: Says, shown: &Mission, deadline: Option<u32>, default: bool) -> Option<i64> {
+/// 0x571A2E: the text alone), never the question's. Without a deadline none; but with the `slip` of
+/// the original the default progress text of the primary skills counts them all the same (0x56DC82
+/// tests no deadline: to the day -1; MCL-QUIRK-141, mended in the client: MCL-Q566 (b)).
+fn last_day(says: Says, shown: &Mission, deadline: Option<u32>, slip: bool) -> Option<i64> {
     let named = match (says, shown) {
         (Says::Proposal, Mission::Resources(_)) | (Says::Question, _) => false,
         (Says::Proposal, _) => true,
-        (Says::Progress { .. }, Mission::Skills(_)) if default => {
+        (Says::Progress { .. }, Mission::Skills(_)) if slip => {
             return Some(deadline.map_or(-1, i64::from));
         }
         (Says::Progress { .. }, shown) => !lists(shown) || matches!(shown, Mission::Skills(_)),
@@ -233,6 +251,21 @@ pub fn empty(texts: &Catalogue, seer: Option<u8>, n: usize) -> String {
 pub fn expired(texts: &Catalogue, variant: u8) -> String {
     let context = format!("guard-{}", variant.saturating_add(1));
     texts.text("map.quest.expired", &Args::new().context(&context))
+}
+
+/// Why the engine refuses a quest whose mission the hero brings (`why`), in the client's own words: the
+/// last creature it would take, else what the hero has no room for or cannot learn of its `reward`.
+#[must_use]
+pub fn refused(texts: &Catalogue, why: QuestRefusal, reward: Option<&Reward>) -> String {
+    let [creature, artifact, skill, spell] = OWN_KEYS;
+    let holds = |of: fn(&Reward) -> bool| reward.is_some_and(of);
+    let key = match why {
+        QuestRefusal::LastCreature => creature,
+        QuestRefusal::Reward if holds(|reward| !reward.artifacts.is_empty()) => artifact,
+        QuestRefusal::Reward if holds(|reward| !reward.skills.is_empty()) => skill,
+        QuestRefusal::Reward => spell,
+    };
+    texts.text(key, &Args::new())
 }
 
 /// SeerHut.txt's text of `key` for the quest, its list `shown`: nothing for a hero or a monster the
