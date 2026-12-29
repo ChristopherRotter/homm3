@@ -1,11 +1,11 @@
 # E30 — The custom map generator
 
-Status: **refined** (2026-12-03, with the user, RMG-Q4). Three phases: phase 1 the layout
-(increments 1 to 3, **closed 2026-12-22**), phase 2 obstacles and objects (increment 4 **closed
-2026-12-23**, 6 and 5 being built, in this order), then the verdict by simulated games (increment 7,
-refined; after increment 5). · Lane: **rmg** · Builds on E14 (`h3-rmg`, ADR-0029) · Input: the user's generator
-project, read into `E30-design.md` · Consumers: E13 (generated maps for adventure training), the
-server and the shell (a random map, through E14's paths)
+Status: **refined** (2026-12-03, with the user, RMG-Q4). Three phases: phase 1 the layout (increments 1
+to 3, **closed 2026-12-22**), phase 2 obstacles and objects (increments 4, 6 and 5, **closed
+2026-12-29**), then the verdict by simulated games (increment 7, refined; its games are being played). ·
+Lane: **rmg** · Builds on E14 (`h3-rmg`, ADR-0029) · Input: the user's generator project, read into
+`E30-design.md` · Consumers: E13 (generated maps for adventure training), the server and the shell (a
+random map, through E14's paths)
 
 ## Goal
 
@@ -196,18 +196,23 @@ fair), three to eight 26 for 35 and 20. The islands' seas follow the original's 
 and "Dragons" on L by `strict-fixed` with a wide sea have now and then no map; how far apart the starts are is the
 layout's, no redraw moves it.
 
-### Increment 5 — obstacles (being built)
+### Increment 5 — obstacles (closed 2026-12-29)
 
-Decision 24; started 2026-12-22 on `e30/thicket`: the obstacles near guards opened and closed by a search under the balance,
-the guards between zones held against ways round them. On top of increment 6 the search wins about 0.9 points, by any
-armies; its setting by map size is proposed. Its research: reaction–diffusion did not pay (`E30-log-obstacles.md`,
-on its branch).
+T5a to T5e; its scope in `E30-archive.md`, its record `E30-log-thicket.md`. The guards between zones hold: the obstacles are
+settled so that nobody walks round them, but where a place has no other way (RMG-AIM-060; two players about 1 map in 900,
+seven on "Meeting" with a sea up to 1 in 3, all but one proved forced). A search opens and closes obstacles near guards
+under the balance (RMG-AIM-061). **At the default's two times it wins no more than the recounts it takes the time from:** the custom
+maps are as fair as after increment 6 (two players −0.1 ± 0.1 of 12.6); in `sod:fair` it adds a little. By `strict-fixed` L with two
+levels and XL with one search the layout less and are 2 and 7 points fairer, layouts 0.2 and 0.5 points dearer, the census at
+3.99 % of decision 17's 4. The price by callgrind: 1.92 to 2.04 times by both rules, S by `strict-fixed` 2.15 (decision 27).
+Open for later: the same trade for `faithful`'s large sizes, which would change the maps the verdict plays.
 
 ## The verdict (refined 2026-12-28)
 
 - **7 — Simulated games:** generated maps played by E31's fair computer player on every side (decision 7) with
-  `h3 rmg games`, judged by decision 28's goals. The tool and its pilots are there (`E30-log-verdict.md`); the games
-  wait for increment 5.
+  `h3 rmg games`, judged by decision 28's goals. The tool and its pilots are there (`E30-log-verdict.md`). The games
+  have been running since 2026-12-29 with the build of 8739810a2, increment 5 before its last mends; that the merged one makes the
+  same maps on every seed played is checked before the judgement.
 
 How the goals are read (agent's, fixed on 2026-12-28 **before** any of the verdict's games; `sod:default` and `sod:fair`
 are judged each on its own):
