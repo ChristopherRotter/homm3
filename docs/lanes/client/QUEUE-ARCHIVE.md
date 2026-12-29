@@ -2,6 +2,23 @@
 
 Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24, verbatim, so that the queue holds only what is open. Nothing here is a task. Grep it when a doc, a decision or a commit cites an entry (`git grep -n 'T21b' docs/lanes/client/QUEUE-ARCHIVE.md`). New finished items are appended at the top of their section.
 
+## 2026-12-29, E29 M1 (closed)
+
+- Taken by E29 M1 T1: the survey leaves E33's features out and says which DLL holds what (`E29-hd.md` §0, §2.5):
+
+- 2026-12-29 (E33's refinement, ADV-Q82; **for E29's M1 T1**): E33 surveys its features itself, now
+  (`docs/epics/E33-simultaneous-turns.md`, M1): simultaneous turns, the timers, the Tournament Rules, the PvP start
+  options. E29's survey leaves them out, and its epic's words for them change when M1 starts: decision 1 (they come
+  from E29's survey) and "What differs by mode" (HD+ under plain HD only). By the names in the 5.8 files the
+  competitive timer and the contact checks of simultaneous turns are in `HD_HOTA.dll` alone, most tournament options
+  in `HW_SOD.dll`, a few of them in `HW_HOTA.dll` too; the casual timer is in both.
+
+- E29 M1 T1 done (the epic's M2 is in the queue):
+
+- **E29** (refined 2026-11-30,
+  `docs/epics/E29-hd-mod.md`): the HD mod's content, after E27, split with the map-client lane by
+  screen at its M1 checkpoint; M1 T1 (the survey) first.
+
 ## Notices from other lanes and finished items, newest first
 
 ### The sweep of 2026-12-28 (`client/inbox-2026-12-28-shell`): each entry verbatim, how it was closed first

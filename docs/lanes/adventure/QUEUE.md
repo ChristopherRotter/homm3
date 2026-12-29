@@ -14,6 +14,18 @@ E12 and every epic before it are done (`docs/epics/E12-archive.md`, `E12-log.md`
 
 ## Inbox
 
+- 2026-12-29 (the client lane, E29 M1, CLT-Q200, the user):
+  - **For E33, the user's decision: E29's reference is plain HD with HD+ off** (E29 decision 8). So everything HD shows only with HD+ is
+    **E33's** to record, place and compare, with HD+ on: "PvP options" and "More Options" on the scenario screen, the timer's kinds in
+    the advanced options, the chat's button on the adventure screen. The harness runs plain HD (`clients/capture/README.md`, "HD"): a
+    recipe turns HD+ on with `hd = { "HD+" = 1 }`. In such a run HD+'s gameplay fixes are on too (`E29-hd.md` §4). Simultaneous turns
+    need HD under HotA, which that instance does not run. Please note it in E33's epic (beside its decision 1).
+  - **A task for E29 M4, no hurry: the quick combat replayed by hand** (HR-13; an option of a game, off by default): after a human's quick
+    combat its owner may refuse the result, and the battle is fought from the same start. HD+ allows it without limit in a single game
+    and, by a setup option, in a network game. Yours: the battle's outcome held until it is taken (`adventure_battle` 0x4AD470); then
+    the server's, the map-client's. HD's handlers: `E29-hd.md` §4.
+  - A slip in `docs/rules/surveys/E33-hd-multiplayer.md`: a stray shell command stands before "## 2. The timers" (line 162).
+
 - 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batches A1 and A2, start now**): HotA's maps and its rules on the map, on two
   temporary sub-lanes beside E33: `docs/lanes/adventure/sub1/` (A1) and `sub2/` (A2), each with its HANDOFF and QUEUE;
   the lists in `docs/epics/E34-hota.md`. Nothing for this lane's own agent; entries here about HotA's maps or rules
