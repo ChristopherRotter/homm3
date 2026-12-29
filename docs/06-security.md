@@ -165,7 +165,9 @@ nobody's team.
   players that see the town and to its new owner; the capture's reveal to the new owner alone
   (`TilesRevealed`). A siege is told as any battle, to its sides' owners; others learn its
   effects where they see the town. The day's income is told to its owner alone, in its
-  `ResourceGained` with the mines' and the heroes'.
+  `ResourceGained` with the mines' and the heroes', and as the answer to `GameQuery::Income` (E24
+  L10, protocol v171, GAM-RES-003): the asking player's own, what an ordinary day gives it as
+  things stand, on any player's turn, never another's; the question names nobody, changes nothing and draws nothing.
 - **A town's `TownId`** (ADR-0028 point 3: its index among the map's towns in object order) names
   it in the views and events, so a seen town's id tells how many towns come before it in object
   order, seen or not. Kept, as ADR-0028 point 3 names a town by it in the commands, events and
@@ -279,15 +281,17 @@ heroes, hires, leaves and the guild.
   price; the command names neither price nor hero nor tile. The map Tavern's hire is an answer of
   the actor's own open tavern decision, checked the same way without the visitor test (a hero on the
   Tavern's visited tile refuses it). A refused hire changes nothing.
-- **The dismissal is the owner's** (`Manage::Dismiss { hero }`): the actor's own hero on the map or in
-  the garrison of a town of its own (GAM-MAN-003; `HeroRemoved` then to the owner alone), in its turn with no open decision, not a town's visitor, not its last hero on the map while it owns
-  no town; a refusal changes nothing.
+- **The dismissal is the owner's** (`Manage::Dismiss { hero }`): the actor's own hero on the map or,
+  since E24 L10, in its own town's garrison, in its turn with no open decision, not a town's
+  visitor, not the hero the scenario's loss names, not its last hero on the map while it owns no
+  town; a refusal changes nothing.
 - **A hired hero** is seen as any hero on the map: `HeroHired` (the hero, its type, owner and tile)
   to the owner and every player that sees the tile, its slot to the owner alone; the owner's view of
   it is the tavern slot's it held, with its own details the slot did not show told to it alone
   (`HiredPartSeen`: the levels last offered, the backpack past its first five places, the learned
   spells). A dismissal is told as a removal (`HeroRemoved`) to the owner and
-  the players that see its tile.
+  the players that see its tile; a garrison hero's to its owner alone, and the town's emptied bar
+  (`TownChanged`) to each player whose view of the garrison it changes, at that view's level.
 - **The Thieves' Guild** shows, at the viewer's level (its towns with a Tavern counted to 5, as the
   original's window), the places of every player in the game in each row it shows, equal values
   sharing a place, **never the values**; by level, each player's best hero's type, then its four
@@ -505,13 +509,15 @@ T87 to T91 implement it, each with its view tests.
   prices and that hero's own artifacts' sale prices; never to the owner for an ally's visitor, nor
   to anyone else. Its allies' heroes (E24 M7 T9, TWN-VEW-009), as the original's town screen shows
   them: of an ally's visitor of the asking player's own town its army by slot, its stacks' numbers
-  with the hero and the town and whether the guild offers it a spell book, and what its hero screen
-  shows, as next (E24 L10, protocol v171: the window opens it from the portrait, whoever's the hero;
-  0x51F523 tests no owner), to the town's owner alone and while it stands there; of an ally's
-  garrison hero, while a hero of the asking player's visits its town, what its hero screen shows: its level, experience, secondary skills, artifacts
-  worn and carried, spell points, facts, army, formation and tactics flag, its owner's quest log
-  (ADV-QST-011; E24 L5, protocol v171, MCL-Q331: that screen's Quest Log opens it), and its spells
-  as the answer to `GameQuery::Book`; never the levels last offered nor the base primary skills. Nothing of
+  with the hero and the town, whether the guild offers it a spell book and, since E24 L10 (protocol
+  v171, `AllyScreen`), what its hero screen shows: the town's own screen opens none for it, but the
+  Kingdom Overview's row of the town does, whoever the hero's owner is (0x51F523); of an ally's
+  garrison hero, while a hero of the asking player's visits its town, the same. What a hero screen
+  shows: its level, experience, secondary skills, artifacts worn and carried, spell points, facts,
+  army, formation and tactics flag, its owner's quest log (ADV-QST-011; protocol v171: E24 L5,
+  MCL-Q331; a visitor's L10: that screen's Quest Log opens it), and its spells as the answer to
+  `GameQuery::Book`; never the levels last offered nor the base primary skills. The town's owner alone
+  is told a visitor's, the visiting hero's player alone a garrison hero's, at the ask. Nothing of
   a hero of another team, and nothing once the hero or the asking player's right to the screen is
   gone. No event follows it, and no command changes it (`AllyHero`, `NotYourHero`). A query changes
   nothing and draws nothing.
@@ -575,9 +581,10 @@ checks that every change is told.
   sees the visitor so too, each change of either hero as it is made, and which of the two acts,
   until the trade closes; no third player learns of it. Not shared, each player's own: its treasury, the border gates' keys, its
   turn, its decisions, its days without a town, the Corpse's, the Lean To's, the Spring's and the
-  University's visits, its quest log (ADV-QST-011) but for two cases, both with an ally's hero's
-  screen in a town (TWN-VEW-009): while a hero of the player's visits an ally's town with a garrison
-  hero, that ally's (MCL-Q331), and while an ally's hero visits the player's own town, its owner's.
+  University's visits, its quest log (ADV-QST-011) but for two cases, each with a hero's screen
+  (TWN-VEW-009): while a hero of the player's visits an ally's town with a garrison hero, that
+  ally's (MCL-Q331); while an ally's hero visits the player's own town, that ally's (E24 L10, the
+  Kingdom Overview's portrait of the visitor).
 - **An ally's things are validated against the trusted actor:** at an ally's hero the meeting
   allows gifts only (the visitor's stack into an empty slot, its artifact into an empty place;
   nothing taken, but by the original computer's meeting, below; none of the ally's settings

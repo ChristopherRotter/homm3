@@ -11,6 +11,11 @@ every task in `E09-log.md`). Next: E34's batch T (the inbox).
 
 (The entries before 2026-12-28 are in `QUEUE-ARCHIVE.md`, "archived at the inbox sweep".)
 
+- 2026-12-29 (the client lane, E29 M1, CLT-Q200, the user; **for E29 M4, no hurry**): two rules of HD's as options of a game, off by
+  default (`docs/rules/surveys/E29-hd.md` §4): **a hero invited in the Tavern** (HR-15; single games only: after a hire the offer in its
+  place is the hero the player chose; `tavern_slot_replace` 0x4C86F1) and **the Castle Gate to allied Infernos** (HR-16: the
+  allies' towns with the building join the list, `town_castle_gate` 0x5D84A0; beside TWN-QUIRK-29, which is about whose visitor goes).
+
 - 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in your
   paths, for your review; nothing to do**): your town list (TWN-LST-001) stays, the one we built the same night is gone. The packs' `touches` and
   TWN-PUZ-002 as amended: which tiles an uncovered puzzle piece opens (`TWN-STUB-26` lifted, MCL-Q557). TWN-VEW-009: an ally's visitor of the

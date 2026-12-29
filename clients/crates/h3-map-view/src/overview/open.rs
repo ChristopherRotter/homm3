@@ -6,22 +6,23 @@
 //!   at its remembered top row; a hero's artifacts' its page of them; an arrow of the backpack a
 //!   place on or back, round, only past eight: *on* from nine artifacts, *back* from ten and round
 //!   one fewer, so that back from the first place skips the last (0x521BE2 to 0x521C6C: the last
-//!   place taken for the count; MCL-Q573: `oddities` fixed, back as on); the exit closes.
+//!   place taken for the count; MCL-Q573: `bugs` fixed, back as on); the exit closes.
 //! - **The flags** ([`flags_moved`], 0x51E7F0, compared without a sign): to the first, to the last
 //!   seven, one back while above the first, one on. With fewer than seven the last seven begin
 //!   above the first, the flags at the column's foot, and one on leaves the first out (MCL-Q574:
-//!   `oddities` fixed, the list stands while every kind shows).
+//!   `bugs` fixed, the list stands while every kind shows).
 //! - **The keys** (0x522177, at the key's going down): Home and End the first and the last rows,
-//!   Page Up and Page Down four; the scroll bar keeps its thumb (MCL-Q575: `oddities` fixed, it
-//!   follows). With fewer than four
+//!   Page Up and Page Down four; the scroll bar keeps its thumb and its value until a page's or an
+//!   artifacts' button sets the value (MCL-Q575: `bugs` fixed, it follows). With fewer than four
 //!   rows End and Page Down begin above the first, where the executable reads past its lists
 //!   (MCL-Q576): here the first. H, T and Enter are the buttons'.
 //! - **What a change draws** (recorded): a page's turn and a row's change the items 100 to 999 alone
 //!   (0x51E657, `kingdom_overview_draw`), so the scroll bar's thumb stays where it was drawn, its value
 //!   set all the same, and what the old rows' slots cover beyond the empty ones stays under the new
-//!   ones (a line of the rows the new page has none of); drawn whole again with the flags' list
-//!   (0x51E7E4) and after a hero's screen (0x51EFD9, 0x51F58D). MCL-Q579: `oddities` fixed, whole
-//!   each time.
+//!   ones (a line of the rows the new page has none of); drawn whole again after a hero's screen
+//!   (0x51EFD9, 0x51F58D). The flags' buttons draw it whole too (0x51E7E4, 0x51E89E) but show their
+//!   column alone (0x51E8A1, 0x521A38): the rest comes to the screen with the next change that
+//!   shows the window. MCL-Q579: `bugs` fixed, whole each time.
 //! - **The page and both top rows** are kept from one opening to the next ([`Memory`], 0x69CC54 and
 //!   0x69CC58), whoever opens it; the artifacts' pages and places begin anew.
 //! - **The hover** (0x520E30): the status line at a move onto another item than the last; over the
@@ -230,6 +231,9 @@ pub struct Open<'a> {
     /// drawn whole, the last on top (the module's "What a change draws").
     drawn_bar: Scrollbar,
     under: [Vec<u32>; ROWS],
+    /// The bar as the flags' buttons drew it with the whole window, which the screen shows with the
+    /// next whole show ([`Open::flagged`]); none once it did.
+    unshown: Option<Scrollbar>,
     hiring: bool,
     input: Input,
     samples: Samples,
@@ -242,10 +246,9 @@ pub struct Open<'a> {
     mouse: [i32; 2],
     /// Whether the last input was a key's: its close or answer writes no hover ([`Open::again`]).
     keyed: bool,
-    bugs: Bugs,
-    /// The profile of its display's slips (the module's documentation; `MCL-QUIRK-146`'s is
+    /// The profile, of its display's slips too (the module's documentation; `MCL-QUIRK-146`'s is
     /// [`super::Sources::bugs`]).
-    oddities: Bugs,
+    bugs: Bugs,
 }
 
 /// The flags' list moved by its button `button` from its place `top` over `count` kinds
@@ -272,14 +275,14 @@ fn within(top: usize, rows: usize) -> usize {
 impl<'a> Open<'a> {
     /// The window of `kingdom` opened with `layout` and `texts` over the resource bar `bar` (the
     /// town layout's, `[kingdom_bar]`) showing `resources`, at the page and rows `memory` keeps, in
-    /// the profile `bugs`, its display's slips in the profile `oddities`.
+    /// the profile `bugs`.
     #[must_use]
     pub fn new(
         (layout, texts): (&'a OverviewLayout, &'a Catalogue),
         kingdom: Kingdom,
         (bar, resources): (&'a Dialog, Shown),
         memory: Memory,
-        (bugs, oddities): (Bugs, Bugs),
+        bugs: Bugs,
     ) -> Self {
         let mut open = Self {
             layout,
@@ -299,6 +302,7 @@ impl<'a> Open<'a> {
             bar: Scrollbar::new(layout.bar.clone(), bugs),
             drawn_bar: Scrollbar::new(layout.bar.clone(), bugs),
             under: Default::default(),
+            unshown: None,
             hiring: false,
             input: Input::new(bugs),
             samples: Samples::default(),
@@ -309,7 +313,6 @@ impl<'a> Open<'a> {
             mouse: [0, 0],
             keyed: false,
             bugs,
-            oddities,
         };
         open.turned();
         open.whole();
@@ -388,12 +391,17 @@ impl<'a> Open<'a> {
         self.built();
     }
 
-    /// The rows' items built again and drawn over what the window shows.
+    /// The rows' items built again and drawn over what the window shows: the whole of it, what the
+    /// flags' buttons drew and did not show with it ([`Self::flagged`]).
     fn built(&mut self) {
-        if self.oddities == Bugs::Fixed {
+        if self.bugs == Bugs::Fixed {
             self.whole();
             return;
         }
+        self.unshown.take().into_iter().for_each(|bar| {
+            self.drawn_bar = bar;
+            self.under = Default::default();
+        });
         for (k, under) in self.under.iter_mut().enumerate() {
             if let Some(Item::Def(slot)) = self.dialog.item(row_id(k, id::SLOT)) {
                 under.retain(|&frame| frame != slot.frame);
@@ -403,8 +411,21 @@ impl<'a> Open<'a> {
         self.laid();
     }
 
-    /// The window drawn whole: as it opens, with its flags' list, after a hero's screen over it.
+    /// The flags' list moved: the window drawn whole (0x51E7E4, 0x51E89E) and its flags' column shown
+    /// alone (0x51E8A1, 0x521A38), so the bar's thumb and the slots' leftovers stay on the screen
+    /// until the window is next shown whole.
+    fn flagged(&mut self) {
+        if self.bugs == Bugs::Fixed {
+            self.whole();
+            return;
+        }
+        self.unshown = Some(self.bar.clone());
+        self.laid();
+    }
+
+    /// The window drawn and shown whole: as it opens, after a hero's screen over it.
     pub fn whole(&mut self) {
+        self.unshown = None;
         self.drawn_bar = self.bar.clone();
         self.under = Default::default();
         self.laid();
@@ -445,7 +466,7 @@ impl<'a> Open<'a> {
     /// MCL-Q579).
     pub fn again(&mut self, kingdom: Kingdom, resources: Shown, after: After) -> Answer {
         self.kingdom = kingdom;
-        if after == After::Hire || self.oddities == Bugs::Fixed {
+        if after == After::Hire || self.bugs == Bugs::Fixed {
             self.resources.1 = resources;
         }
         self.tabs.resize(self.kingdom.heroes.len(), Tab::default());
@@ -463,7 +484,7 @@ impl<'a> Open<'a> {
     /// The hire of what a town sells runs over the window or not: the original shows the exit's
     /// button disabled meanwhile (recorded, `hire/hire`: the hire's Recruit has its id; MCL-Q579).
     pub fn hiring(&mut self, hiring: bool) {
-        self.hiring = hiring && self.oddities == Bugs::Original;
+        self.hiring = hiring && self.bugs == Bugs::Original;
         self.laid();
     }
 
@@ -865,6 +886,7 @@ impl<'a> Open<'a> {
             self.built();
         }
         self.drawn_bar = self.bar.clone();
+        (self.unshown.iter_mut()).for_each(|bar| bar.clone_from(&self.bar));
         Answer::Changed
     }
 
@@ -999,7 +1021,7 @@ impl<'a> Open<'a> {
             _ => return Answer::Nothing,
         };
         self.set_top(to);
-        if self.oddities == Bugs::Fixed {
+        if self.bugs == Bugs::Fixed {
             let rows = self.rows();
             bar_set(&mut self.bar, rows, to);
         }
@@ -1070,10 +1092,10 @@ impl<'a> Open<'a> {
             }
             id::FLAG_FIRST | id::FLAG_LAST | id::FLAG_BACK | id::FLAG_ON => {
                 let kinds = self.kingdom.flags.len();
-                if self.oddities == Bugs::Original || kinds > FLAGS_SHOWN {
+                if self.bugs == Bugs::Original || kinds > FLAGS_SHOWN {
                     self.flags = flags_moved(button, self.flags, kinds);
                 }
-                self.whole();
+                self.flagged();
                 return Answer::Changed;
             }
             _ => {}
@@ -1083,11 +1105,12 @@ impl<'a> Open<'a> {
         Answer::Changed
     }
 
-    /// A hero's row's button `own` clicked: a page of its artifacts, or a place on or back in its
-    /// backpack.
+    /// A hero's row's button `own` clicked: a page of its artifacts, the window's page run anew with
+    /// it (0x521B09, 0x521B33, 0x521B5F), so the bar's value set though not drawn; or a place on or
+    /// back in its backpack, the rows alone.
     fn row_clicked(&mut self, at: usize, own: u16) {
         let carried = (self.kingdom.heroes.get(at)).map_or(0, |h| h.backpack.len());
-        let round = self.oddities == Bugs::Fixed && carried > CARRIED_SHOWN;
+        let round = self.bugs == Bugs::Fixed && carried > CARRIED_SHOWN;
         let row = self.tabs.get_mut(at).zip(self.places.get_mut(at));
         row.into_iter().for_each(|(tab, from)| match own {
             id::EQUIPPED => *tab = Tab::Equipped,
@@ -1101,7 +1124,10 @@ impl<'a> Open<'a> {
             }
             _ => {}
         });
-        self.built();
+        match own {
+            id::EQUIPPED | id::MISC | id::BACKPACK => self.turned(),
+            _ => self.built(),
+        }
     }
 
     /// The window's draws: its items, the bar, the resource bar, then what shows over it; a

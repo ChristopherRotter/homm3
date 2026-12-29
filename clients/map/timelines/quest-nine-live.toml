@@ -1,6 +1,6 @@
 # The original's live part at the sequence's 0 (h3map.py frames).
 view = [0, 0, 0]
-cycles = 11
+cycles = 10
 river_cycles = 10
 frames = 0
 viewer = 0

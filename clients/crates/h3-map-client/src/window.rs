@@ -71,7 +71,6 @@ use h3_map_view::timeline::{
     self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, Hero, LevelBox, NextTurn, Rules,
     SeenHero, Start, Typed, Unplayable,
 };
-use h3_map_view::town::played;
 use h3_map_view::town::sequence::BUILD_SAMPLE;
 use h3_protocol::wire::game::{
     Amount, Answer as WireAnswer, ArenaChoice, ArmyStack, ArtifactPlace, BookSpell, CastReject,
@@ -4549,6 +4548,10 @@ pub(crate) fn reported(
                 let halls = town_play::Halls::of(&facts, s.rules(), &mut kit)?;
                 Ok((facts, kit, halls))
             });
+            // From the Kingdom Overview over the black its close left (E24 L10); no screen opened, the
+            // map faded in below as at the overview's own close.
+            let black = std::mem::take(&mut town_from_black);
+            let mut unopened = false;
             match hosting {
                 Ok((facts, kit, halls)) => {
                     // E24 M7 T3b: the facts after each move kept beside the opening's, the map's
@@ -4582,8 +4585,6 @@ pub(crate) fn reported(
                         (outlines, options.bugs),
                         &events,
                     );
-                    // From the Kingdom Overview over the black its close left (E24 L10).
-                    let black = std::mem::take(&mut town_from_black);
                     let opened = opened.map(|dialog| match black {
                         true => dialog.over_black(),
                         false => dialog,
@@ -4736,6 +4737,7 @@ pub(crate) fn reported(
                             after_battle = true;
                         }
                         Err(why) => {
+                            unopened = true;
                             lines.push(format!("{t} ms: the town screen did not open: {why}"));
                             hosted(&mut start).closed.push(t);
                             replay.close_town(t, None);
@@ -4743,10 +4745,24 @@ pub(crate) fn reported(
                     }
                 }
                 Err(why) => {
+                    unopened = true;
                     lines.push(format!("{t} ms: the town screen did not open: {why}"));
                     hosted(&mut start).closed.push(t);
                     replay.close_town(t, None);
                 }
+            }
+            if black && unopened {
+                let back = replay.at(clock.ms(win.ticks_ns())).map_err(unplayable)?;
+                let waited = fade_in(win, &mut painter, &back, look, (&mut maker, &mut texture))?;
+                if waited.contains(&Event::Quit) {
+                    end = End::Quit;
+                    break 'run;
+                }
+                mouse_again = true;
+                maker.recycle(next.take());
+                texture.held = None;
+                hw = None;
+                after_battle = true;
             }
             continue;
         }
@@ -4770,13 +4786,8 @@ pub(crate) fn reported(
             });
             // The viewer's heroes on a town's entrance (their Dismiss off): the screen's moves
             // move none on the map.
-            let visitors: Vec<u16> = before.as_ref().map_or_else(Vec::new, |view| {
-                (view.adventure.heroes.iter())
-                    .filter(|h| h.owner == view.adventure.viewer)
-                    .filter(|h| played::visiting(view, painter.art(), h.id))
-                    .map(|h| h.id)
-                    .collect()
-            });
+            let visitors = (before.as_ref())
+                .map_or_else(Vec::new, |view| hero_play::visitors(view, painter.art()));
             let fixed = hero_play::Fixed {
                 layout: &layout,
                 archives: &archives,
@@ -4918,7 +4929,11 @@ pub(crate) fn reported(
             let t = asked.at;
             let before = s.view().filter(|_| !asked.waiting);
             let map_art = painter.art().clone();
+            // The heroes on a town's entrance, whose Dismiss a garrison hero's screen shows off too.
+            let visitors =
+                (before.as_ref()).map_or_else(Vec::new, |view| hero_play::visitors(view, &map_art));
             let fixed = overview_play::Fixed {
+                visitors: &visitors,
                 layout: &layout,
                 town: town_tables,
                 archives: &archives,
@@ -5022,14 +5037,14 @@ pub(crate) fn reported(
                         music: None,
                     };
                     let town = match left {
-                        Some(overview_play::Left::Town(place)) => Some(place),
+                        Some(overview_play::Left::Town(town)) => Some(town),
                         _ => None,
                     };
                     let host = hosted(&mut start);
                     host.closed.push(t);
                     host.closes.push((t, closing.clone()));
                     host.kingdom_opens
-                        .extend(town.map(|place| (closing.at, place)));
+                        .extend(town.map(|town| (closing.at, town)));
                     replay.close_kingdom(t, Some(closing.clone()), town);
                     let back = replay.at(closing.at).map_err(unplayable)?;
                     town_from_black = town.is_some();

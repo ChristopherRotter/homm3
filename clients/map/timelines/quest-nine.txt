@@ -20,7 +20,6 @@
 760 objects 2
 760 cursor 1 0 700 300
 760 screen 272,172,709,436
-761 screen 276,241,295,249
 800 cycles 4 4
 940 objects 3
 940 screen 276,241,296,249

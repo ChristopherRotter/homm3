@@ -19,7 +19,7 @@
 460 screen 240,140,709,468
 600 cycles 3 3
 640 objects 3
-640 screen 276,241,296,249
+640 screen 276,177,531,249
 700 view -4 -3 0
 700 buttons 0 1
 700 points 1500
@@ -44,5 +44,5 @@
 1360 screen 240,140,709,468
 1400 cycles 7 7
 1540 objects 8
-1540 screen 277,240,296,249
+1540 screen 277,176,531,249
 1600 cycles 8 8

@@ -311,6 +311,13 @@ epic   = "E16"
 # reason = "A beaten hero's artifacts that complete a combination of the winner's ask nothing where the battle is hidden (Quick Combat, E24 M8 T6c) or played from a record (E24 M6 T6h, design-m6 section 6.48): the original gives each of them (`battle_capture_artifacts` 0x46A070, from `battle_end` 0x477782) through `hero_give_artifact` 0x4E3070 with its question's flag, so in SoD the viewing winner is asked the assembly before the result window (GENRLTXT 733, once per player and combination). A battle shown in play asks since 2026-12-28 (`crate::gain_play::Spoils`). The hero keeps the parts and the player's memory is not set, so a later gain asks and the hero screen's right press assembles them. Lifted when the hidden battle's boxes over the map (`crate::hidden`, the timeline's `Hidden`) take the question before the result window, and a record's battle the answer of the `Assemble` after it"
 # epic   = "E24"
 
+# MCL-STUB-187, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-187` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-187"
+# where  = "clients/crates/h3-battle-client/src/battle.rs::Battle::list_before_first_turn"
+# reason = "When the first stack becomes active in a map battle's fade in (found 2026-12-29, as the original's own obstacles, BAT-GEO-004, no longer hid it): the original fades the battle in as built and activates the first stack at the fade's end. Against monsters ours shows the first activation in the fade's two frames already (the stack's outline, the panel's dark buttons and book, the flags' step: 3 882 and 4 116 pixels of `battle-won`'s frames at 250 and 300 ms; `list_before_first_turn` gives none for a neutral defender, whose panel as built is not read); against a player's garrison ours keeps the battle as built one frame past the fade (7 865 pixels of `battle-garrison`'s at 350 ms, with the defender's panel). Both last a frame or two of 50 ms and hide nothing. To lift: the panel as built for a neutral's battle read (`battle_start` 0x462D24), then both compared with the recordings"
+# epic   = "E24"
+
 # MCL-STUB-161, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-161` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-161"
