@@ -480,9 +480,11 @@ fn the_town_game_plays_to_day_9_each_view_the_engine_s_and_is_the_engine_s_repla
     // pinned from the script's replay.
     // 2026-12-28: moved by the adventure state hash v37 (each town's place in its owner's list)
     // alone, the commands and the day the same.
+    // E24's last task, the join with `master` (2026-12-29): moved by the game state hash v52 (the week's and the
+    // month's names) alone, the commands and the day the same.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (103, 9, 0x1d53_fdd0_e160_37f1)
+        (103, 9, 0x95aa_d32b_2859_7289)
     );
     let bytes = std::fs::read(&file.0).unwrap();
     for k in 0..2 {
