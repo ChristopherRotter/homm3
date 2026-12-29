@@ -515,7 +515,7 @@ its nine expected lines met. The same at a server's seat is written, not run (`b
 
 **Sounds:** none: no box here plays a sample of its own; no row of the ledger changes.
 
-**Checks:** `ci-run clients` 52598168342 green on 83128808b (coverage of the pure crates 100 %), `ci-run engine` 52594694344 green
+**Checks:** `ci-run clients` 52623199318 green on 7f73a801c, the review's findings in it (coverage of the pure crates 100 %), `ci-run engine` 52594694344 green
 on f8f497fec (no code of the engine since). Locally: play's tests of the popups 4 of 4, of the hosted windows, the town, the quest log,
 the overview, the screens and the grafts 83 of 86, the other three, mended above, passed after it (8 of 8 with the popups'); `check-docs`,
 `check-stubs`, `check-exe-map`, `exe.py check`, `cited`, `sounds --check`, the harness's Python tests.
@@ -525,4 +525,5 @@ the overview, the screens and the grafts 83 of 86, the other three, mended above
 - `seat-defend-town` recorded a second time, both compared (0 expected at 11 910 to 12 010), its frames kept; the integrator's
   `seat-defend-garrison`, `-level` and `-hero` compared again with `--reuse`;
 - `drawn --record --only` for `game-asks` and `seat-defend-*`: their digests in `drawn.txt` are the old ones;
+- `seat-event-loss` and the other sequences with a timed event drawn again (their box is built anew since R-l12-3; the same expected);
 - both window games of the boxes' pictures.
