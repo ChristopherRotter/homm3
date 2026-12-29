@@ -560,3 +560,9 @@ id     = "HTA-STUB-11"
 where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
 reason = "What HotA changes of three of the game's spells beyond their numbers (HT-38). Forgetfulness takes every enemy at Expert only and one stack at Advanced (its flags, 0x1016BC77): the battle row's `mass`, which no override changes yet; in the faithful profile it is the game's from Advanced on, in strict-fixed HotA's (S-10). Fire and Earth Elemental summon 2.5 creatures a point of spell power at Advanced: their table says 2, which the pack has, and the half is code. packs/hota/core.toml names each. Without the hota pack nothing differs. With the battle lane at M4."
 epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-12"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[rule_change]])"
+reason = "The rules of the game HotA changes (survey E34-hota.md section 3: luck, the Shackles of War, starting armies and dwellings, map dwellings, shooters in a melee, movement, skills, objects, the default bans, the generator and more) are not built: a game with the hota pack plays SoD's. packs/hota/core.toml lists each by the switch proposed for it; the lane that builds one adds its [[switch]] row there and takes it from the list (E34 M4, M7). Without the hota pack nothing differs."
+epic   = "E34"

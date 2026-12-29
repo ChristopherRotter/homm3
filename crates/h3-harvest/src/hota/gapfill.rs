@@ -51,9 +51,27 @@ pub struct GapFill {
     /// What the engine cannot express yet.
     #[serde(default)]
     pub unbuilt: Vec<Unbuilt>,
+    /// The rules of the game HotA changes, each a switch its lane builds.
+    #[serde(default)]
+    pub rule_change: Vec<RuleChange>,
     /// The map's objects that no table of HotA's lists with what they do ([`super::objects`]).
     #[serde(default)]
     pub object: Vec<Object>,
+}
+
+/// A rule of the game HotA changes: the switch proposed for it (ADR-0031 point 4) and HotA's
+/// variant, for the lane that builds it (E34's M4 and M7).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuleChange {
+    /// The switch's name, `<context>.<aspect>`.
+    pub switch: String,
+    /// The survey's items (`E34-hota.md` §6).
+    pub items: Vec<String>,
+    /// HotA's variant.
+    pub what: String,
+    /// The sources.
+    pub sources: Vec<String>,
 }
 
 /// A map object: what its visit does, read in code (HT-22).
@@ -368,6 +386,7 @@ impl GapFill {
             .chain(gap.requirement.iter().flat_map(|r| &r.sources))
             .chain(&gap.magic_classes.sources)
             .chain(gap.unbuilt.iter().flat_map(|u| &u.sources))
+            .chain(gap.rule_change.iter().flat_map(|r| &r.sources))
             .chain(gap.object.iter().flat_map(|o| &o.sources));
         for id in cited {
             if !known.contains(id.as_str()) {
@@ -379,6 +398,27 @@ impl GapFill {
             Some(id) => Err(format!("hota gapfill: source `{id}` is not used")),
             None => Ok(gap),
         }
+    }
+
+    /// The pack's list of the rules HotA changes, by switch, as comments: a `[[switch]]` row of a
+    /// switch the engine has not is an error (ADR-0031 point 4), so it comes with the rule.
+    ///
+    /// # Errors
+    /// A switch named twice.
+    // stub: HTA-STUB-12 the rules HotA changes
+    pub fn rule_changes(&self) -> Result<String, String> {
+        let mut out = "\n# The rules of the game HotA changes (E34 M2 T2e), each by the switch proposed for it and its\n\
+             # items in the survey's section 6. None is built yet (HTA-STUB-12): the lane that builds one\n\
+             # adds its `[[switch]]` row, variant `hota`, here.\n"
+            .to_owned();
+        let mut seen = BTreeSet::new();
+        for r in &self.rule_change {
+            if !seen.insert(r.switch.as_str()) {
+                return Err(format!("hota gapfill: rule change `{}` twice", r.switch));
+            }
+            out += &format!("#   {} ({}): {}\n", r.switch, r.items.join(", "), r.what);
+        }
+        Ok(out)
     }
 
     /// The comment lines naming what the engine cannot express of `name` yet, by stub, noted in
@@ -459,6 +499,21 @@ mod tests {
 
     fn err(text: &str) -> String {
         GapFill::parse(text).unwrap_err()
+    }
+
+    #[test]
+    fn the_rule_changes_are_listed_by_switch_once() {
+        let row = "[[rule_change]]\nswitch = \"battle.luck\"\nitems = [\"HT-1\", \"HT-2\"]\n\
+                   what = \"w\"\nsources = [\"a\"]\n";
+        let gap = |rows: &str| GapFill::parse(&format!("{SOURCE}{}{rows}", faction("a"))).unwrap();
+        let text = gap(row).rule_changes().unwrap();
+        assert!(
+            text.ends_with("\n#   battle.luck (HT-1, HT-2): w\n"),
+            "{text}"
+        );
+        assert!(text.lines().all(|l| l.is_empty() || l.starts_with('#')));
+        let twice = gap(&format!("{row}{row}")).rule_changes().unwrap_err();
+        assert!(twice.contains("`battle.luck` twice"), "{twice}");
     }
 
     #[test]

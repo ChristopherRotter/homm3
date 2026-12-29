@@ -1240,3 +1240,149 @@ table = "object_type"
 names = ["Two Way Sea Portal"]
 what = "it stands on water, where a game's build refuses a teleporter (ADV-QUIRK-44)"
 sources = ["dat-objects"]
+
+# ---------------------------------------------------------------------------------------------
+# The rules of the game HotA changes, by the switch proposed for each (ADR-0031 point 4; the first
+# six are E35's, `docs/rules/surveys/E35-wog.md` section 5.2): listed in the pack, built in E34's
+# M4 and M7. `dll-rules` is read; the rest are leads its lane reads first.
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dll-rules"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, survey E34-hota.md section 3, `Read at M2 T2e`: luck 0x10142AF0, 0x10137150, 0x101479C0; Shackles of War 0x1014C8E0, 0x1014C910, 0x1014C940; the starting army's draws left out 0x101613CC to 0x101613FA; the second dwelling's 0x100F5184; a dwelling's week 0x10124D80"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "log-rules"
+kind = "wiki"
+ref = "The wiki's changelog of Horn of the Abyss and its topic pages, as the survey E34-hota.md sections 2 and 3 summarise them: leads, each read against the code before it is built"
+url = "https://heroes.thelazy.net/index.php/Horn_of_the_Abyss"
+retrieved = "2026-11-30"
+
+[[rule_change]]
+switch = "battle.luck"
+items = ["HT-52"]
+what = "negative luck l: 1 to 12 <= -l halves the damage; positive luck doubles the whole damage of stage 1, on every target of the attack; both without a hero too; a Leprechaun's side doubles its chance"
+sources = ["dll-rules"]
+
+[[rule_change]]
+switch = "battle.shackles"
+items = ["HT-54"]
+what = "the Shackles of War forbid retreat and surrender only between two heroes"
+sources = ["dll-rules"]
+
+[[rule_change]]
+switch = "game.starting_army"
+items = ["HT-42"]
+what = "every hero starts with every stack and war machine of the record"
+sources = ["dll-rules"]
+
+[[rule_change]]
+switch = "town.starting_dwellings"
+items = ["HT-61"]
+what = "the level 2 dwelling that a standard town gets by a draw beside the level 1 one is always there"
+sources = ["dll-rules"]
+
+[[rule_change]]
+switch = "adventure.dwelling_growth"
+items = ["HT-60"]
+what = "a week adds its growth to an owned map dwelling's recruits; an unowned one is set to its growth"
+sources = ["dll-rules"]
+
+[[rule_change]]
+switch = "rmg.generator"
+items = ["HT-62", "HT-66"]
+what = "HotA's own generator: its limits per zone, its templates, maps to 252"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "battle.shooter_melee"
+items = ["HT-51"]
+what = "a shooter may be told to strike a neighbour, or to step up to a stack and strike it"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "battle.arrow_tower"
+items = ["HT-53"]
+what = "an arrow tower's shot ignores Defense"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "battle.hit_and_run"
+items = ["HT-54"]
+what = "between two heroes no retreat in the first round after a spell"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "battle.gate"
+items = ["HT-54"]
+what = "Cyclopes attack the gate with a stack of its own side on it"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "battle.war_machine_protection"
+items = ["HT-55"]
+what = "a war machine whose skill its hero has loses at most 40 % of its hit points to one hit"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "battle.spells"
+items = ["HT-38"]
+what = "Slow at Advanced and Expert is half the speed and 1, different elementals may be summoned in one battle, Armageddon's own sum"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.movement"
+items = ["HT-56"]
+what = "Logistics and Pathfinding by HotA's tables, over its two terrains too"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.guarded_objects"
+items = ["HT-39", "HT-57"]
+what = "no Fly and no Dimension Door past a guard to what it guards"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.new_month"
+items = ["HT-34", "HT-58"]
+what = "a month's new creatures never stand two tiles from others; weeks, months and the plague are the setup's options"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.taverns"
+items = ["HT-59"]
+what = "two heroes who fell in one battle come to no tavern while others are left"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.offered_skill"
+items = ["HT-59"]
+what = "a Witch Hut's and a Scholar's skill may be refused"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.skills"
+items = ["HT-40", "HT-44"]
+what = "sixteen skills' numbers and the specialties' that grow with them"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.objects"
+items = ["HT-47"]
+what = "what the Mineral Spring, the Cartographer and other objects of the game give or cost"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "game.default_bans"
+items = ["HT-12", "HT-64"]
+what = "Resistance, the Orb of Inhibition, the Recanter's Cloak and the Cloak of the Undead King's assembly are off unless a map allows them; which heroes a new game offers"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "town.buildings"
+items = ["HT-46"]
+what = "the special buildings' changed effects"
+sources = ["log-rules"]

@@ -338,7 +338,7 @@ Leads from `log` (summarised; each re-read against `wiki`, `obs` or `dll` when i
 **Battle** (`dll`: 305 functions, 1 818 patches):
 - shooters choose melee or ranged attacks (a button or Alt); Monk/Zealot and the rest (`wiki`);
 - negative luck (−1/−2/−3: 1/12, 1/6, 1/4 halved damage) and luck for creatures without a hero
-  (`wiki` Luck); a lucky strike doubles damage on every target hit;
+  (`wiki` Luck); a lucky strike doubles damage on every target hit (read: below);
 - the Arrow Tower ignores Defense; Accurate Shot has a distance penalty and no shots behind walls;
 - a hit-and-run ban (no retreat in round one after casting, two heroes);
 - Shackles of War only between two heroes; Cyclopes attack the gate with allies on it;
@@ -370,6 +370,35 @@ the new content's valuation, fixes of its loops (M6, on E31's port).
 
 **Setup and end** (`dll` "other" and screens): the default bans (§1.3–1.5), a town's allowed
 types, the turn timer as SoD, the gosolo command as a cheat (online only).
+
+**Read at M2 T2e** (`dll`; H: addresses are `h3hota.exe`'s): the rules E35's switch table (§5.2 there)
+shares with HotA. The pack lists every rule change by the switch proposed for it (`packs/hota/core.toml`'s
+end, HTA-STUB-12); what is not below is a lead still.
+
+- **Luck** (HT-52, confirmed): HotA's own draw (0x10142AF0, called for `melee_strike`'s at H:44151D
+  before the test for a hero, so a side without one has luck too). Luck l above 0, at most 3: lucky when
+  random(1, 24) <= l, or <= 2 l when the side has a Leprechaun (169). Below 0, at least -3: unlucky when
+  random(1, 12) <= -l. A lucky strike no longer adds the base damage (H:4430A3 is skipped) but doubles
+  stage 1's whole sum, base and bonuses (0x10137150); an unlucky one halves stage 2's factor
+  (0x101479C0, 0.5). The result stands for **every target**: the game's six resets after the first
+  one (`stack_shot`, `melee_strike`, `strike_all_adjacent`) are skipped; it is cleared after the strike
+  (0x10138210).
+- **Double damage** (the Ballista's, the Dread Knight's): the game's, the base damage added; a lucky
+  strike doubles that sum too. In an estimate a Ballista whose chance is 100 % counts double. The
+  Cannon at Advanced always adds the base once, at Expert twice (0x1014B4E0).
+- **Shackles of War** (HT-54, confirmed): with only one hero in the battle the tests for the artifact
+  are skipped, for a retreat, a surrender and the computer's retreat (0x1014C910, 0x1014C940,
+  0x1014C8E0). The hit-and-run ban was not found yet.
+- **Starting armies** (HT-42, confirmed): both draws (88 %, 25 %) are left out (0x101613CC to
+  0x101613FA): the second and third entries are always given, a war machine among them.
+- **Starting dwellings** (HT-61, confirmed): the draw (30 %) of `town_buildings_setup` is left out
+  (0x100F5184): a player's standard town has the second dwelling whenever it has the first, as an
+  unowned one has in the game.
+- **Map dwellings** (HT-60, confirmed): at a week's refill an owned dwelling's recruits grow by the
+  creature's growth without a limit, an unowned one's are set to it (0x10124D80); its guards stay
+  three times the growth.
+- **Hill Fort** (HT-47): the game's (35, 0) keeps its prices. The second (35, 1) takes twice the
+  upgrade's whole price and refuses levels 6 and 7 (0x101990B0, 0x101142D0; HTA-STUB-9).
 
 ## 4. The map format, the generator and the computer player
 

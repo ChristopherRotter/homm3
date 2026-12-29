@@ -2,6 +2,27 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M2 T2e — The rules listed, the inboxes filled (2026-12-29, `hota/e34-t2e`, on `hota/e34-t2d3`; cross-lane: seven inboxes, `docs/exe/hota-map.toml`)
+
+- **The switches cannot be set yet:** a `[[switch]]` row of a switch the engine has not is an error, and no
+  context has one that HotA changes. So the pack lists them: the gap-fill file's `[[rule_change]]` rows (21, by
+  the switch proposed, with the survey's items and a source) become the last lines of
+  `packs/hota/core.toml`; HTA-STUB-12. A lane that builds one adds the row there.
+- **HotA's column of E35's switch table (§5.2) read in `HotA.dll`:** luck (all four parts), the Shackles
+  of War, the starting armies and dwellings, the map dwellings confirmed; the double damage and the
+  game's Hill Fort are SoD's; the creature specialist's test not found. Survey §3, "Read at M2 T2e".
+- **The hook reader missed a kind of patch:** 42 stretches of the game's code left out by an installer that is
+  called without the patcher object (0x10049850). The first reading of the luck went wrong by it (a lucky
+  strike seemed to reach only the first target). `sweep.py` finds them now (`skip`), `hota-map.toml` is
+  written anew with them and with `map.toml`'s names of today: 8 108 patches in 1 693 functions.
+- **The inboxes:** M3 (adventure), M4 (battle, adventure, town), M5 (client, map-client), M6 (ai), M7 (rmg),
+  each with its items, its stubs, where the data and the code are, and what it waits for. The town lane's
+  item of 2026-12-15 in this lane's inbox went to the town's and the adventure's.
+- **M2's exit** (the epic): a game with `hota` loads its content and overrides (`h3-files`'
+  `tests/hota.rs`) and the pack names HotA's rules; SoD's games unchanged (no task of E34 changed a
+  file of `base`, `ab` or `sod` or moved a replay); each harvested value has its source (the gap-fill
+  file's, the installation's check); M3 to M7 in the inboxes.
+
 ## M2 T2d3 — SoD's towns and map objects (2026-12-29, `hota/e34-t2d3`, on `hota/e34-t2d2`; cross-lane: adventure, town)
 
 - **The formats:** the adventure part's `[[object_type_override]]` (a new `name`, or a new kind, whole,

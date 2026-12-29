@@ -80,6 +80,15 @@ that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 lea
 
 ## Inbox
 
+- 2026-12-29 (the hota lane, E34 M2 T2e; **M5, HotA on the map**; **not to start before the user releases it at M2's checkpoint**):
+  HT-69: the boats and the airship, the new objects, the minimap of maps to 252, two terrains with their
+  roads and shores; the art's decoders are the client lane's first (HT-67).
+  - The map's ambient sounds by dwelling are a table of HotA's (0x106462EC, dwellings 59 to 67 and 73 to 79;
+    read by `tile_ambient_sound`'s hook 0x101951F0; survey §2, "Read at M2 T2d1").
+  - The words that only clients show: `ObjNames`, `TERRNAME` (Sand, Two Way Monolith) and `xtrainfo` from the
+    user's `HotA_lng.lod`; `HotA.dat`'s `mapeddescr0` says what every object does.
+  - **Before it:** M3 (nothing reads a HotA map yet).
+  - Each item is one of the survey's (`docs/rules/surveys/E34-hota.md` §6 names them, §1 to §3 hold what is known, "Read at …" what was read in code); the data are in `packs/hota/`, `docs/exe/hota-map.toml` names what `HotA.dll` changes in each function, and `docs/lanes/hota/TRAPS.md` says how to read it.
 - 2026-12-28 (the client lane's inbox sweep, `cross-lane`; **a change in behaviour in the common `h3-ui`, for your
   review; nothing to do**): the scroll bars take their profile (`Scrollbar::new(look, bugs)`, and with it the split,
   hire and town list dialogs' `new` and your `split::open`, `town_play::gate::Gate::lay`): in the client's a drag
