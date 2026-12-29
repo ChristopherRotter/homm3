@@ -219,6 +219,10 @@ fn what_is_not_built_is_a_stub_and_named_in_the_pack() {
     let core = read_text(&packs().join(ID).join("core.toml")).unwrap();
     for u in &gap.unbuilt {
         assert!(stubs.contains(&format!("\"{}\"", u.stub)), "{}", u.stub);
-        assert!(core.contains(&format!("({}): {}\n", u.stub, u.what)), "{}", u.what);
+        assert!(
+            core.contains(&format!("({}): {}\n", u.stub, u.what)),
+            "{}",
+            u.what
+        );
     }
 }
