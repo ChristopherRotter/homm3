@@ -18,7 +18,8 @@ pub struct Overlap {
     pub key: ContentKey,
     /// The field's name in the pack format (`cost`, `abilities_outside_battle`, `specialty`…).
     pub field: &'static str,
-    /// The entity's kind: `creature`, `hero type`, `hero class` or `artifact slot`.
+    /// The entity's kind: `creature`, `hero type`, `hero class`, `spell`, `artifact` or
+    /// `artifact slot`.
     pub kind: &'static str,
     /// The packs whose overrides set the field, in load order (each once).
     pub packs: Vec<String>,
@@ -74,6 +75,8 @@ impl FieldSetters {
                 let fields = [
                     ("specialty", o.patch.specialty.is_some()),
                     ("skills", o.patch.skills.is_some()),
+                    ("name", o.patch.name.is_some()),
+                    ("army", o.patch.army.is_some()),
                 ];
                 for (field, _) in fields.into_iter().filter(|(_, s)| *s) {
                     self.set("hero type", &o.target, field, id);
@@ -81,8 +84,34 @@ impl FieldSetters {
             }
         }
         for o in &pack.hero_class_overrides {
-            if applies(o.fixes.as_deref()) && o.patch.offer_intervals.is_some() {
-                self.set("hero class", &o.target, "offer_intervals", id);
+            if applies(o.fixes.as_deref()) {
+                let fields = [
+                    ("offer_intervals", o.patch.offer_intervals.is_some()),
+                    ("skill_weights", o.patch.skill_weights.is_some()),
+                ];
+                for (field, _) in fields.into_iter().filter(|(_, s)| *s) {
+                    self.set("hero class", &o.target, field, id);
+                }
+            }
+        }
+        for o in &pack.spell_overrides {
+            let fields = [
+                ("cost", o.patch.cost.is_some()),
+                ("power", o.patch.power.is_some()),
+                ("effect", o.patch.effect.is_some()),
+            ];
+            for (field, _) in fields.into_iter().filter(|(_, s)| *s) {
+                self.set("spell", &o.target, field, id);
+            }
+        }
+        for o in &pack.artifact_overrides {
+            let fields = [
+                ("name", o.patch.name.is_some()),
+                ("cost", o.patch.cost.is_some()),
+                ("effects", o.patch.effects.is_some()),
+            ];
+            for (field, _) in fields.into_iter().filter(|(_, s)| *s) {
+                self.set("artifact", &o.target, field, id);
             }
         }
         for o in &pack.artifact_slot_overrides {
