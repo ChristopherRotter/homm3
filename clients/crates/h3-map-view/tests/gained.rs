@@ -267,13 +267,14 @@ fn a_reward_s_question_comes_at_its_part_s_gift() {
         ..Gain::default()
     };
     let fight = Fight {
-        attacker: 0,
+        attacker: Some(0),
         battle: 3,
         winner: 0,
         after: h3_map_view::timeline::AfterBattle::of_guards(0, false),
         experience: 0,
         object: None,
         army: None,
+        mana: None,
         defender: None,
         defender_levels: Vec::new(),
         defender_wait: None,

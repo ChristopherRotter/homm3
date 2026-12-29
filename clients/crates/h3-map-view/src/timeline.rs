@@ -1558,7 +1558,7 @@ pub struct Fight {
     /// The monster's picture's frame in the attack DEF (as [`Question::attacker`]: twice its
     /// creature; plus 1 with the hero left of it, added at the visit; since E24 M5 T6a a fight
     /// told where the walk stopped has it added already, [`Fight::object`]).
-    pub attacker: u32,
+    pub attacker: Option<u32>,
     /// The battle: the record's number of the `GameEvents` whose `BattleStarted` began it.
     pub battle: u32,
     /// The winner: 0 the attacker, 1 the defender (an attacker's retreat too).
@@ -1577,6 +1577,9 @@ pub struct Fight {
     /// host's; a record's since E24 M8 T3d its `GameArmies` after the battle, `SRV-STUB-9`
     /// lifted). None: as it was (no army told: unchanged, or a record before protocol v129).
     pub army: Option<[Option<Stack>; 7]>,
+    /// The hero's spell points after it, shown with its army (E24 L4: play's, the engine's view after
+    /// the battle). None: as they were (a record's).
+    pub mana: Option<i32>,
     /// Another player's side the battle is fought against (E24 M5 T6c, design §5.34): no attack
     /// drawn before it, [`AfterBattle::Beaten`] and [`AfterBattle::Captured`] after it. None: a
     /// monster's, a guards'.
@@ -2436,6 +2439,9 @@ pub struct Draw {
     pub shipyard: Option<Arc<ShipyardOpen>>,
     /// The clip over a hidden battle's result window (E24 M8, design-m8 §8.54); none without one.
     pub clip: Option<ClipFrame>,
+    /// A hidden battle's result window standing under a box after it, its clip still (E24 L4: recorded,
+    /// `after-hidden` at 860); none else.
+    pub under: Option<Arc<MessageBox>>,
 }
 
 /// What a battle's switch shows (E24 M4 T5b2, design §5.21, *provisional*: the host draws it,
@@ -3431,8 +3437,7 @@ enum Due {
 /// entered (`after_step_guard_check`, 0x48169D: its fight or its offer told where the walk
 /// stopped); every other visit comes after the step.
 fn in_step(found: &Found) -> bool {
-    let monster = || found.ask.as_ref().is_some_and(|q| q.attacker.is_some());
-    found.blocks.is_none() && (found.event || found.fight.is_some() || monster())
+    found.blocks.is_none() && (found.event || found.guards())
 }
 
 /// What a path's last node takes in place of a step (E24 M4 T6, [`Loop::last_node`]).
@@ -3688,6 +3693,7 @@ impl Loop {
                 gate: None,
                 shipyard: None,
                 clip: None,
+                under: None,
             },
             hero: start.hero,
             lifted: false,
@@ -7689,7 +7695,7 @@ impl Loop {
                 return Ok(());
             }
             Told::HiddenResult => {
-                self.clip_close();
+                self.hidden_result_left();
                 return self.hidden_told(t, 0);
             }
             Told::HiddenBox(k) => return self.hidden_told(t, k + 1),
@@ -7789,8 +7795,6 @@ impl Loop {
                 self.gain(found.gain);
                 self.visiting(i);
             }
-            self.draw(t);
-            self.step_objects(t);
             self.battle_stop(t);
             self.switch_out(t, i, fight.clone(), None);
             return Ok(());
@@ -8094,10 +8098,8 @@ impl Loop {
         // view drawn and shown, the hero put back on its tile, then the battle's switch, as a
         // fight from beside ([`Loop::visit_beside`]).
         if let (Some(fight), None, true) = (&found.fight, found.blocks, found.first.is_empty()) {
-            self.drawn.attacking = fight.object.map(|object| Attacking {
-                object,
-                frame: fight.attacker,
-            });
+            let attack = fight.object.zip(fight.attacker);
+            self.drawn.attacking = attack.map(|(object, frame)| Attacking { object, frame });
             self.draw(t);
             self.step_objects(t);
             self.battle_stop(t);
@@ -8439,7 +8441,9 @@ impl Loop {
         }
     }
 
-    /// Whether the selected hero stands on an event not told yet (E24 M4 T2a2 part B).
+    /// Whether the visit where the selected hero's step ended runs inside it ([`in_step`]) and is not told
+    /// yet: an event (E24 M4 T2a2 part B) or since E24 L4 a guard met there (recorded, `after-mine`'s
+    /// movement bar at 100).
     fn event_due(&self) -> bool {
         let at = self.hero.map(|h| h.at);
         self.finds.iter().enumerate().any(|(i, f)| {
@@ -8447,7 +8451,7 @@ impl Loop {
             let walk = f
                 .walk
                 .is_none_or(|w| self.walking.is_some_and(|(m, _)| m == w));
-            f.event && walk && Some(f.at) == at && !self.told.contains(&i)
+            in_step(f) && walk && Some(f.at) == at && !self.told.contains(&i)
         })
     }
 
@@ -8514,9 +8518,10 @@ impl Loop {
             // T1a, design §5.22), then the battle's switch. Since E24 M5 T6c another player's
             // hero or town the same, nothing drawn attacking (design §5.34).
             let left = u32::from(hero.at.x < found.at.x);
-            self.drawn.attacking = fight.defender.is_none().then_some(Attacking {
+            let attacker = fight.attacker.filter(|_| fight.defender.is_none());
+            self.drawn.attacking = attacker.map(|frame| Attacking {
                 object,
-                frame: fight.attacker + left,
+                frame: frame + left,
             });
             // A click's walk made its path again before a guarded object's or a monster's visit
             // (`hero_move_loop` 0x4080C9, the visit at 0x4080E9): with none left move hero off
@@ -9246,6 +9251,12 @@ impl Loop {
             self.set_cursor(CURSOR_TYPE, self.rules.arrow);
         }
         self.cursor.shown = false;
+        // The hero with what the battle left it (E24 L4: recorded, `after-order`'s raised Skeletons at
+        // 710, before the fade in).
+        let left = self.switching.as_ref().filter(|_| !defended);
+        if let Some((army, mana)) = left.map(|s| (s.fight.army, s.fight.mana)) {
+            self.army_left(army, mana);
+        }
         // Every item drawn (`adventure_full_update`): the lists, the chat's edit over the hint
         // (E24 M5 T6c: `seat-human-hero`'s hint from its click gone by the lists' draw at 1 830);
         // in a server's view the minimap (E24 M8 T10).
@@ -9260,6 +9271,16 @@ impl Loop {
             ended: false,
         });
         self.rephase(t, Phase::Map);
+    }
+
+    /// The selected hero back from a battle with the `army` and the `mana` it left it, each where told.
+    pub(super) fn army_left(&mut self, army: Option<[Option<Stack>; 7]>, mana: Option<i32>) {
+        if let Some(army) = army {
+            self.army_now(army);
+        }
+        if let Some(mana) = mana {
+            self.spend_mana(mana);
+        }
     }
 
     /// The selected hero's army now `army`, by slot (E24 M5 T6a: after a battle, the engine's), in

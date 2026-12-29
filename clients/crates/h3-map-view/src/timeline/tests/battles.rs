@@ -54,13 +54,14 @@ pub(super) const BATTLE: u32 = 4;
 /// A fight's facts.
 pub(super) fn fight(winner: i32, after: AfterBattle) -> Fight {
     Fight {
-        attacker: 278,
+        attacker: Some(278),
         battle: BATTLE,
         winner,
         after,
         experience: 15,
         object: None,
         army: None,
+        mana: None,
         defender: None,
         defender_levels: Vec::new(),
         defender_wait: None,

@@ -2344,6 +2344,18 @@ fn fight_of(battle: &Battled, hero: u16, faction: u32) -> Told {
             _ => false,
         })
     };
+    // Its hero's whole army fallen (E24 L4: `battle_end` leaves no stack, recorded, `after-draw` at
+    // 1210); one that retreated or surrendered keeps it until it leaves the game.
+    let fallen = match ended.first() {
+        Some(GameEvent::BattleEnded { result, .. }) => matches!(
+            result,
+            Outcome::Draw { .. }
+                | Outcome::Victory {
+                    side: Side::Defender
+                }
+        ),
+        _ => false,
+    };
     Told::Fight {
         battle: battle.started,
         winner,
@@ -2352,7 +2364,7 @@ fn fight_of(battle: &Battled, hero: u16, faction: u32) -> Told {
         experience: gain(ended).experience,
         beaten: removes(Some(false)),
         captured: captured(ended, faction),
-        army: battle.army,
+        army: battle.army.or(fallen.then_some([None; 7])),
         hidden: battle.hidden,
     }
 }

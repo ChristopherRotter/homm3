@@ -220,13 +220,14 @@ impl Loop {
         }
         let hidden = (self.defending.as_ref()).and_then(|d| d.defend.hidden.clone());
         let fight = Fight {
-            attacker: 0,
+            attacker: None,
             battle,
             winner,
             after: AfterBattle::Defended,
             experience: 0,
             object: None,
             army: None,
+            mana: None,
             defender: None,
             defender_levels: Vec::new(),
             defender_wait: None,

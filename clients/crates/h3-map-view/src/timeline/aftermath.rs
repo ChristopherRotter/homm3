@@ -123,9 +123,9 @@ impl Loop {
         self.cursor.shown = true;
         self.lifted = true;
         self.stand();
-        // Live, its army as the engine projects it (E24 M5 T6a: its losses).
-        if let Some(army) = fight.army {
-            self.army_now(army);
+        // A hidden battle's: its army as the engine projects it (E24 M5 T6a: its losses).
+        if fight.hidden.is_some() {
+            self.army_left(fight.army, fight.mana);
         }
         self.draw(t);
         // The rest its handler goes on with: the answer that began it, else its own.
@@ -484,6 +484,11 @@ impl Loop {
         if let Some(defender) = fallen.defender {
             self.beaten(t, defender);
             self.next_choice(t)?;
+            // Its dot stands on the minimap that choice drew (it leaves its owner's list after:
+            // `hero_leave_game` 0x4DA101; recorded, `after-draw` 1830 to 2350).
+            self.left.pop();
+            self.draw_minimap();
+            self.left.push(defender);
             let fallen = Fallen {
                 defender: None,
                 ..fallen

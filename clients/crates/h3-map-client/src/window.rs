@@ -6112,7 +6112,7 @@ pub(crate) fn reported(
             // MCL-Q65), shown with the answer's gain; an answer that begins a battle's after the
             // battle's rest (`fought_after`'s).
             if shown.fight.is_none() {
-                shown.gain.shown = status_of(s, visitor);
+                paint::shown_late(&mut shown, status_of(s, visitor), None);
             }
             // What the answer gave completes a combination (E24 M6 T6h); a hosted window's own
             // gains are its own (the market's purchases, the meeting's drops).
@@ -6232,11 +6232,13 @@ pub(crate) fn reported(
             {
                 let mut asks_next = false;
                 if answered
-                    && let Some(mut answer) =
-                        fought_after(&mut painter, s, (&start, &mut opened), battle)?
-                            .and_then(|f| f.answer.or(f.fight.wake.rest.map(|rest| *rest)))
+                    && let Some((after, Some(mut answer))) =
+                        fought_after(&mut painter, s, (&start, &mut opened), battle)?.map(|f| {
+                            let own = f.fight.wake.rest.map(|rest| *rest);
+                            (f.fight.after, f.answer.or(own))
+                        })
                 {
-                    answer.gain.shown = status_of(s, visitor);
+                    paint::shown_late(&mut answer, status_of(s, visitor), Some(after));
                     lines.push(format!(
                         "{t} ms: the battle's rest laid out after its level-ups"
                     ));
@@ -6878,12 +6880,19 @@ pub(crate) fn reported(
                 .and_then(|hero| s.army(hero))
                 .map(|stacks| by_slot(&stacks, &creatures));
             if let Some(fought) = &mut fought {
-                fought.fight.army = army;
+                fought.fight.army = army.or(fought.fight.army);
+                let view = s.view();
+                let own = (view.as_ref().zip(fighter))
+                    .and_then(|(v, hero)| v.heroes.iter().find(|h| h.id == hero));
+                fought.fight.mana = own
+                    .and_then(|h| h.details.as_ref())
+                    .and_then(|d| i32::try_from(d.mana).ok());
                 // The visitor's status after the battle's rest (E24 M6 T3a: a guarded artifact's
                 // skills), shown with the rest's gain.
                 let own = fought.fight.wake.rest.as_deref_mut();
                 if let Some(answer) = fought.answer.as_mut().or(own) {
-                    answer.gain.shown = status_of(s, visitor);
+                    let after = fought.fight.after;
+                    paint::shown_late(answer, status_of(s, visitor), Some(after));
                     // What the guards' reward completes (E24 M6 T6h).
                     let granted = gain_play::of_battle(&start, asked.battle, &painter);
                     gains.pose(&mut painter, s, Shown::Answer(answer, granted))?;

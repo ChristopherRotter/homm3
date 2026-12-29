@@ -32,7 +32,7 @@ use h3_map_view::compose::{self, ComposeError, Composer, FORMAT};
 use h3_map_view::damage::{Held, History, drop_held};
 use h3_map_view::director::{self, Pace};
 use h3_map_view::finds::plain::{self, Plain};
-use h3_map_view::finds::{self, Find, Gain, Lists, Told};
+use h3_map_view::finds::{self, Find, FindArt, Gain, HeroShown, Lists, Told};
 use h3_map_view::hover::{self, Facts, Hover, Learnt, Marks, Tile};
 use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
@@ -1136,7 +1136,7 @@ pub(crate) fn answer_fight(
         AfterBattle::of_guards(winner, lost)
     };
     Some(Fight {
-        attacker: 0,
+        attacker: None,
         battle,
         winner,
         after,
@@ -1144,6 +1144,7 @@ pub(crate) fn answer_fight(
         object: (object != engine::visits::NO_OBJECT).then_some(object),
         // The hero's army after it as its frames told it (E24 M8 T3d, `GameArmies`).
         army,
+        mana: None,
         defender: None,
         defender_levels: Vec::new(),
         defender_wait: None,
@@ -1151,6 +1152,36 @@ pub(crate) fn answer_fight(
         hidden: hidden.then(Hidden::default),
         wake: Wake::default(),
     })
+}
+
+/// What the hero's skills gain by the `artifact` a record's battle gave it, by the tables (the test
+/// tooling's: play shows the engine's facts, [`shown_late`]); nothing without one.
+fn worn(art: &FindArt, artifact: Option<u16>) -> Gain {
+    Gain {
+        skills: artifact.map_or([0; 4], |artifact| art.skills_of(artifact)),
+        ..Gain::default()
+    }
+}
+
+/// The visitor's status `shown` after `answer` in play: with its gain, or where it takes an object off
+/// the map after a battle or a monster's treasure (E24 L4, recorded: `after-order` at 3880), once that
+/// is gone.
+pub(crate) fn shown_late(
+    answer: &mut Answer,
+    shown: Option<HeroShown>,
+    fought: Option<AfterBattle>,
+) {
+    let boxed = !answer.boxes.is_empty();
+    let late = match (fought, answer.taken) {
+        (Some(AfterBattle::Taken), _) | (None, Some((_, Fade::Killfade))) => boxed,
+        (Some(_), taken) => taken.is_some(),
+        (None, _) => false,
+    };
+    if late {
+        answer.after.shown = shown;
+    } else {
+        answer.gain.shown = shown;
+    }
 }
 
 /// A wandering monster's class.
@@ -4162,6 +4193,10 @@ impl<'a> Painter<'a> {
                         }
                         _ => subclass.saturating_mul(2),
                     };
+                    // (Other guards show no attack: recorded, `after-pile` at 100.)
+                    let attacker = (!guards).then_some(attacker);
+                    // An event's fired inside the step ([`Found::event`]).
+                    found.event = placed_on[0] == EVENT_CLASS;
                     found.fight = Some(Fight {
                         attacker,
                         battle,
@@ -4171,6 +4206,7 @@ impl<'a> Painter<'a> {
                         object,
                         // The hero's army after it as the frames told it (E24 M8 T3d).
                         army,
+                        mana: None,
                         defender,
                         defender_levels: Vec::new(),
                         defender_wait: None,
@@ -4221,7 +4257,7 @@ impl<'a> Painter<'a> {
                         reveal: Reveal::None,
                         marks: false,
                         fight: Some(Fight {
-                            attacker: 0,
+                            attacker: None,
                             battle,
                             winner,
                             after,
@@ -4229,6 +4265,7 @@ impl<'a> Painter<'a> {
                             object: None,
                             // The hero's army after it as the frames told it (E24 M8 T3d).
                             army,
+                            mana: None,
                             defender: None,
                             defender_levels: Vec::new(),
                             defender_wait: None,
@@ -4553,6 +4590,8 @@ impl<'a> Painter<'a> {
             .map(|(k, (told, shows))| Ok((self.told(told)?, if k == 0 { own } else { *shows })))
             .collect::<Result<_, String>>()?;
         reply.gain = last;
+        let art = &self.assets.tables.map.finds;
+        reply.after = worn(art, treasure.artifact.filter(|_| !live));
         Ok(())
     }
 
@@ -4580,11 +4619,9 @@ impl<'a> Painter<'a> {
             // E24 L4 (design-last §9.42): the prize's box (ADVEVENT 8), a monster's treasure before
             // it is taken, an event's rewards without the map's text.
             Spoils::Prize(prize, gain) => {
+                // What it raises shows once its object is gone (recorded, `after-artifact` at 2280).
                 yes.gain = *gain;
-                let skills = (yes.gain.skills.iter_mut()).zip(art.skills_of(prize.0));
-                skills
-                    .filter(|_| !live)
-                    .for_each(|(skill, more)| *skill = skill.saturating_add(more));
+                yes.after = worn(art, (!live).then_some(prize.0));
                 let told = finds::spoils::prize(*prize, texts);
                 yes.boxes = vec![(self.told(&told)?, Gain::default())];
                 yes.taken = Some((o, Fade::Pickup));
@@ -4595,6 +4632,7 @@ impl<'a> Painter<'a> {
                     .map(|(told, shows)| Ok((self.told(told)?, *shows)))
                     .collect::<Result<_, String>>()?;
                 yes.gain = gain;
+                yes.after = worn(art, treasure.artifact.filter(|_| !live));
             }
             Spoils::Event(rewards) => {
                 let hero = self.name_of(visit.hero_type);
@@ -5363,6 +5401,22 @@ impl<'a> Painter<'a> {
             assets.bugs,
         )
         .map_err(|e| e.to_string())?;
+        // The clip in a hidden battle's result window's slot (E24 M8, design-m8 §8.54); under a box
+        // after it with its window (E24 L4).
+        let clip = (draw.clip.as_ref())
+            .filter(|clip| self.clips.show(clip, &mut self.batch))
+            .map(|clip| scene::Draw::Dialog(clip.draw()));
+        let (under, clip) = match &draw.under {
+            Some(under) => {
+                let draws = (under.dialog).draws(&under.shown, &assets.layout.player_palette);
+                scene
+                    .draws
+                    .extend(draws.into_iter().map(scene::Draw::Dialog));
+                (clip, None)
+            }
+            None => (None, clip),
+        };
+        scene.draws.extend(under);
         // The message box over everything (E24 M4 T1a): its shadow and its items.
         if let Some(message) = &draw.message {
             let draws = message
@@ -5379,12 +5433,7 @@ impl<'a> Painter<'a> {
                 .draws
                 .extend(frames.into_iter().chain(offers).map(scene::Draw::Dialog));
         }
-        // The clip in a hidden battle's result window's slot (E24 M8, design-m8 §8.54).
-        if let Some(clip) = &draw.clip
-            && self.clips.show(clip, &mut self.batch)
-        {
-            scene.draws.push(scene::Draw::Dialog(clip.draw()));
-        }
+        scene.draws.extend(clip);
         // Town Portal's town list (E24 M6 T5e part B, design-m6 §6.28): its shadow, its items and
         // its bar.
         if let Some(gate) = &draw.gate {

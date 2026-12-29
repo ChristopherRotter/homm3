@@ -334,6 +334,9 @@ fn a_hidden_battle_s_boxes_come_after_its_window() {
     assert_eq!(at(310), Some("Victory.".into()));
     assert_eq!(at(410), Some("Learned.".into()));
     assert_eq!(at(510), Some("Taken.".into()));
+    // The result window stands under them.
+    let under = |t| run_start(&start, &actions, t).drawn().under.is_some();
+    assert_eq!([310, 410, 510, 610].map(under), [false, true, true, false]);
     let mut l = run_start(&start, &actions, 610);
     assert!(l.drawn().gone.contains(&OBJECT));
     let pickups = &rules(Bugs::Original).finds.pickups;
