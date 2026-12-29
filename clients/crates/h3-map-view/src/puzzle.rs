@@ -278,7 +278,7 @@ impl Facts {
     /// being told.
     pub fn phases(&mut self, of: impl Fn([i32; 2], &str) -> Option<u8>) {
         let [left, top] = MARGIN.map(i32::from);
-        if let Some(ground) = &mut self.ground {
+        for ground in self.ground.iter_mut() {
             let art = &ground.art;
             for (index, object) in art.objects.iter().enumerate() {
                 let (a, def) = (object.anchor, objects::template(art, index).map(|t| &t.def));

@@ -390,9 +390,8 @@ impl TileIndex {
     /// The phase of the listed object `index` as told after the build (a puzzle's recording's,
     /// `crate::puzzle::Facts::phases`).
     pub(crate) fn set_phase(&mut self, index: usize, phase: u8) {
-        if let Some(Some(look)) = self.looks.get_mut(index) {
-            look.phase = phase;
-        }
+        let look = self.looks.iter_mut().skip(index).take(1).flatten();
+        look.for_each(|look| look.phase = phase);
     }
 
     /// Its minimap built again for `live`'s objects (E24 M4 T2d1, design §5.6: the minimap a
