@@ -370,8 +370,8 @@ fn host_opens_a_game_under_the_server_s_first_rules() {
 
 #[test]
 fn a_game_not_opened_says_so_and_stage_2_stays() {
-    // MCL-Q127 (b): refused, or a server that takes no host's map: Join's box, on a server Search
-    // found the reason's too; the server's network open again behind them.
+    // MCL-Q127 (b): refused, or a server that takes no host's map: Join's box and the reason's, on
+    // the configured server and on one Search found; the server's network open again behind them.
     let refused = || Event::Refused {
         request: Some(Request::Open),
         reason: Refusal::TooManyGames,
@@ -386,11 +386,11 @@ fn a_game_not_opened_says_so_and_stage_2_stays() {
     assert_eq!(host(&mut n, &mut m, 20), None);
     a.comes([refused()]);
     assert_eq!(n.serve(&mut m, 30).ended, None);
-    assert_eq!(boxes(&mut m), 1);
+    assert_eq!(boxes(&mut m), 2);
     assert_eq!(buttons(&m), [true, true, true]);
     bare(&a);
     assert_eq!(host(&mut n, &mut m, 40), None);
-    assert_eq!(boxes(&mut m), 1);
+    assert_eq!(boxes(&mut m), 2);
     assert_eq!(buttons(&m), [true, true, true]);
     let b = all.borrow().0["ws://b:7878"].clone();
     search(&mut m, "b");
@@ -451,7 +451,7 @@ fn host_of_load_game_opens_a_load_and_a_server_without_saves_says_so() {
     lobby(Vec::new());
     assert_eq!(host(&mut n, &mut m, 50).ended, None);
     assert_eq!(text(&m), "refused");
-    assert_eq!((boxes(&mut m), buttons(&m)), (1, [true, true, true]));
+    assert_eq!((boxes(&mut m), buttons(&m)), (2, [true, true, true]));
 }
 
 #[test]

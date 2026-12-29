@@ -26,9 +26,9 @@
 //!   (the third look, §8.70; while nobody is in it and a lobby loads a save of it the server does
 //!   not list it), and Join takes the seat by its token, dialed beside the window; its place is then play's loading screen
 //!   ([`Network::take_again`]), as `--online`'s.
-//! - **The failures**: the dialog's boxes; why goes to standard error, and for a join or a game
-//!   refused by a server Search found into a second box ([`reason_of`]), as the original's Search
-//!   names its error.
+//! - **The failures**: the dialog's boxes; why goes to standard error, and into a second box
+//!   ([`reason_of`]) for a join on a server Search found, as the original's Search names its error,
+//!   and for a game not opened on any (MCL-Q127 (b): the original says nothing there).
 //!
 //! **The hand-over** ([`Entered`]): Host and Join end the Multiplayer dialog
 //! (`h3_view::shell::Ended::Network`) with the shell on `Screen::Scenario(_,
@@ -425,9 +425,10 @@ impl<L: Lobbied> Network<L> {
         told
     }
 
-    /// A game not opened for `why`: Join's boxes (MCL-Q127 (b)), the server's network open again.
+    /// A game not opened for `why`: Join's boxes, the reason's on every server (MCL-Q127 (b)), the
+    /// server's network open again.
     fn not_hosted(&self, why: Reason) -> Vec<Told> {
-        let mut told = vec![Told::NotHosted(self.found.then_some(why))];
+        let mut told = vec![Told::NotHosted(Some(why))];
         if let Some(at) = self.link.as_ref().filter(|at| at.welcomed) {
             told.extend(opened(at, &self.seats, self.loads));
         }
@@ -543,8 +544,7 @@ impl<L: Lobbied> Network<L> {
                             told.extend(opened(at, &self.seats, self.loads));
                         }
                         Some(Request::Open) => {
-                            let why = self.found.then(|| reason_of(reason));
-                            told.push(Told::NotHosted(why));
+                            told.push(Told::NotHosted(Some(reason_of(reason))));
                             told.extend(opened(at, &self.seats, self.loads));
                         }
                         Some(Request::Join(_)) => {
