@@ -335,8 +335,9 @@ fn a_hidden_attack_on_another_human_is_laid_out_from_that_human_s_record() {
 #[test]
 fn an_attack_from_beside_sends_no_view_to_what_it_attacks_on_this_machine() {
     // E24 L2 (the review's R-l2-7): Blue's Angels stand beside Red's hero and attack with no step in
-    // sight. The record's walk of no hero has the view go to the attacked hero, which a network game's
-    // machine selects (`network_battle` 0x4ACF06); a game of this machine selects nothing.
+    // sight. A record's battle told so has the view go to the attacked hero, which a network game's
+    // machine selects (`network_battle` 0x4ACF06); a game of this machine selects nothing, the view on
+    // the attacker, chosen without a step (E24 L6).
     let map = "size = 36\nterrain = \"grass\"\n\
          heroes = [{ at = [5, 5], class = 2, map_army = [[0, 60], [0, 60]] }, \
          { at = [6, 5], owner = 1, map_army = [[12, 5]] }]\n\
@@ -364,8 +365,10 @@ fn an_attack_from_beside_sends_no_view_to_what_it_attacks_on_this_machine() {
             .unwrap();
             let laid = |turns: &[h3_map_view::timeline::NextTurn]| {
                 let walks = turns.iter().flat_map(|n| &n.walks);
-                let mut attacks = walks.filter(|w| w.bare()).flat_map(|w| w.defends.clone());
-                attacks.next().unwrap()
+                let mut attacks = walks.filter(|w| !w.defends.is_empty());
+                let attack = attacks.next().unwrap();
+                assert!(attack.steps.is_empty() && !attack.bare());
+                attack.defends[0].clone()
             };
             let told = laid(&turns);
             assert_eq!((told.battle, told.at.is_some()), (began, true));
@@ -513,9 +516,14 @@ fn the_host_shows_each_human_the_computers_turns_it_sees() {
 fn a_hot_seat_that_opens_on_a_computer_s_turn_is_covered_first() {
     // E24 L6: Red's computer plays before the humans Blue and Tan (`MCL-QUIRK-126`), its thread held
     // back here, so that Blue's view opens on its turn: "Blue's turn" over no map first, since another
-    // human may sit there; then Red's turn, Blue's own after it with no second cover.
-    let map = seats("[[0, 1]]", "[[0, 1]]");
-    let file = MapFile::with("view-covered", &map, &[CASTLE]);
+    // human may sit there; then Red's turn, Blue's own after it with no second cover. Red's hero far
+    // from theirs: a battle would hold its turn for its human.
+    let map = "size = 36\nterrain = \"grass\"\n\
+         heroes = [{ at = [31, 12] }, { at = [5, 5], owner = 1 }, { at = [5, 30], owner = 2 }]\n\
+         towns = [{ at = [31, 14], faction = 0, owner = 0, buildings = \"castle\" }, \
+         { at = [5, 9], faction = 0, owner = 1, buildings = \"fort\" }, \
+         { at = [5, 34], faction = 0, owner = 2, buildings = \"fort\" }]\nview = [0, 0, 0]\n";
+    let file = MapFile::with("view-covered", map, &[CASTLE]);
     let rules = h3_battle_client::maps::rules().unwrap();
     let mut game = begin(&file.0, Some(&[1, 2]), (4, hot_seat::UNLIMITED), &rules).unwrap();
     game.computers = Computers::of(Variant::Fair);
@@ -560,11 +568,16 @@ fn a_hot_seat_that_opens_on_a_computer_s_turn_is_covered_first() {
         let after = shown(&setup.start, 6_000);
         assert!(after.cover.is_none() && after.message.is_none());
         // Red's turn over, Blue's own told: uncovered.
-        while viewed.waits {
+        let mut last = Ended::Waits;
+        for _ in 0..1_000 {
             let jobs = held.take();
             jobs.into_iter().for_each(|job| job());
-            viewed.waited(6_000).unwrap();
+            last = viewed.waited(6_000).unwrap();
+            if last == Ended::Again {
+                break;
+            }
         }
+        assert!(last == Ended::Again && !viewed.waits, "{last:?}");
         let (record, live) = viewed.record().unwrap();
         let told = (record, &rules, live);
         let mut turns =
