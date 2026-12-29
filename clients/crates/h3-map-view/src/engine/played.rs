@@ -1358,12 +1358,12 @@ pub fn played_drawn(
                     leaping = open.is_none();
                     // Where its walk leaves it (a record's next one starts there): the one under
                     // way, else (a battle's end) its last; Space's visit has none.
-                    let last = walkers.iter().rposition(|&hero| hero == visit.hero);
-                    match (open.as_mut(), last.and_then(|k| ends.get_mut(k))) {
-                        _ if visit.walk >= REVISIT => sent.push((moves.len(), visit.hero, to)),
-                        (Some(walk), _) => walk.end = Some(to),
-                        (None, Some(end)) => *end = Some(to),
-                        (None, None) => {}
+                    if visit.walk >= REVISIT {
+                        sent.push((moves.len(), visit.hero, to));
+                    } else if let Some(walk) = &mut open {
+                        walk.end = Some(to);
+                    } else if let Some(end) = ends.get_mut(visit.walk) {
+                        *end = Some(to);
                     }
                 }
                 if let (Some(jailed), Some(visit)) = (jailed, visits.last()) {

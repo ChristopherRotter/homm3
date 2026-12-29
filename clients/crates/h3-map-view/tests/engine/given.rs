@@ -8,7 +8,7 @@ use h3_protocol::wire::game::{
     AdventureCommand, AdventureEvent, Artifact, Formation, GameCommand, GameEvent, GameObservation,
     HeroChange, Known, KnownObject, Object, Pos as WirePos, TavernHeroHead,
 };
-use h3_protocol::wire::{ServerMessage, WireU64};
+use h3_protocol::wire::{Command as BattleCommand, Outcome, ServerMessage, Side, WireU64};
 
 use super::changes::{MAP, first, read, reveal, revealed};
 use super::{accepted, events, game_on, map_file, rules};
@@ -144,6 +144,31 @@ fn a_jump_with_no_walk_under_way_shows_the_exit_s_tiles_itself() {
     assert_eq!(played.loose[0].explored, tiles);
     let played = space(vec![events(Vec::new()), shown()]);
     assert_eq!(played.leaps[0].1.revealed, []);
+    // A guard beaten on the entrance (the battle's first command closed the walk): the walk's end is
+    // the exit, where the record's next walk starts.
+    let mut fought = walk(
+        red.id,
+        pos(11, 10),
+        vec![GameEvent::BattleStarted {
+            heroes: [Some(red.id), None],
+            tile: pos(12, 10),
+            hidden: false,
+        }],
+    );
+    fought.push(accepted(GameCommand::Battle {
+        command: BattleCommand::Defend {},
+    }));
+    let ended = GameEvent::BattleEnded {
+        heroes: [Some(red.id), None],
+        result: Outcome::Victory {
+            side: Side::Attacker,
+        },
+    };
+    fought.extend([events(vec![ended, jump.clone()]), shown()]);
+    let (played, _) = read(&g, &view, fought);
+    assert_eq!(played.leaps[0].1.revealed, tiles);
+    assert_eq!(played.ends, [Some(Pos { x: 20, y: 4, z: 0 })]);
+    assert_eq!(played.sent, []);
     let mut walked = walk(red.id, pos(11, 10), vec![jump.clone()]);
     walked.push(shown());
     let (played, _) = read(&g, &view, walked);
