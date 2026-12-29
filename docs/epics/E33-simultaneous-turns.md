@@ -1,7 +1,7 @@
 # E33 — Simultaneous turns, timers and tournament rules
 
-Status: **refined** (2026-12-29, with the user, ADV-Q82); M1 refined, M2 to M6 sketched; not
-started. Lanes: **adventure** (the epic, M1, M2, M5), **server** (M3, hosting in M4),
+Status: **M1 in progress** (T1 to T3 done 2026-12-29, next T4; `E33-log.md`); refined 2026-12-29
+with the user (ADV-Q82), M2 to M6 sketched. Lanes: **adventure** (the epic, M1, M2, M5), **server** (M3, hosting in M4),
 **map-client** and **client** (what a player sees). Split from E29 (its decision 1); takes over
 the engine's simultaneous play (ADR-0017 point 7; E12 decision 3).
 
@@ -46,7 +46,8 @@ The user, 2026-12-29 (ADV-Q82):
    shown when the day is over.
 9. **Computers take their turns in colour order, by the same rule.** Not chosen: after all humans
    (recommended). With decision 6 a computer plays whole turns as today, so its player (E31) does
-   not change.
+   not change. *Open again: ADV-Q83, since the original's turn order is all humans, then all
+   computers.*
 10. **In scope:** the timers, the Tournament Rules switch, the PvP start options. **Not:** PvP
     neutral combat (the opponent plays the neutral creatures).
 11. **E33 surveys its own features, now**; it does not wait for E29's survey of plain HD, which
@@ -127,7 +128,7 @@ of contact as a wish.
 players' heroes or their owned objects meet at the day's start, guards ignored; spells and Stables
 are not counted, and what comes of them is refused.
 
-**Where HD's code sits** (the names in the installed 5.8 files; no code read yet):
+**Where HD's code sits** (the names in the installed 5.8 files; read since, the survey):
 
 | | plain HD (`HD_SOD.dll`, `HW_SOD.dll`) | under HotA (`HD_HOTA.dll`, `HW_HOTA.dll`) |
 |---|---|---|
@@ -137,15 +138,9 @@ are not counted, and what comes of them is refused.
 | Start options | all named below | coin flip, gold transfer, random against random |
 
 E29 took plain HD for the reference of all this; the table says it cannot be for simultaneous turns.
-Five text keys of the mode (`SimTurnOver` and others) are named in none of the files: how they are
-reached is T1's to find.
+The mode's text keys that no file names are stored encoded (the survey's §0).
 
-**The Tournament Rules, by their texts:** no retreat or surrender after a cast in round 1; no
-digging before month 2; objects closed; buildings, upgrades and recruits barred; adventure spells
-barred on small and medium maps; high spells from scrolls only with a Mage Guild. **The start
-options:** coin flip, gold transfer, random against random town, banned objects (Obelisks,
-Cartographers, Hill Forts, Trading Posts), always a second dwelling level and a second hero stack, a
-Mage Guild rebuilt, "Wars of Mages". The conditions and numbers are T3's.
+**The Tournament Rules and the start options:** the survey's §3, a row each.
 
 ## M1 — The survey and the measurement (refined; adventure lane)
 
@@ -153,19 +148,15 @@ No rule and no client code. The survey is `docs/rules/surveys/E33-hd-multiplayer
 HD 5.8's DLLs from the user's HotA installation, staged into `original-data/`; T4 and T5 need no
 original file but the shipped maps. T1 to T4 stand by themselves; T5 follows T4.
 
-- **T1 — HD's simultaneous turns, read.** Who can play at once (humans, computers, how many), the
-  setting's range, each place where contact is tested and what counts, the heroes' pools, gifts,
-  what the players see of each other, the early end, saves and loads. Not the merge and the replayed
-  day: decisions 5 and 7 replace them. A contact HD tests and this file does not name is the find
-  that matters most.
-- **T2 — The timers, read.** Casual and competitive: their parts, ranges and presets; when each part
-  runs and what refills it; what happens at its end on the map, in a battle with neutrals, in one
-  between players, in the tactics phase and in an open window. Set beside what the server has
-  (SRV-Q31 to SRV-Q33), with what would change. For M3.
-- **T3 — The Tournament Rules and the start options, read.** A table: each rule's condition and
-  numbers, in which adapter, whether it needs HotA's content (then E34's), its owner (adventure,
-  town, battle, the setup, a client alone) and its form (an option or a switch, ADR-0031). The rules
-  the players' communities play by are named beside it where they differ.
+- **T1 — HD's simultaneous turns, read.** *Done 2026-12-29* (the survey's §1): contact is tested in
+  one function, called from ten places; three of them this file did not name (an ally's open town, a
+  Castle Gate into one, a gate's or Monolith's exit somebody stands on). Free heroes are dealt out
+  per day. Found with it: the original plays all humans before all computers, ADV-Q83.
+- **T2 — The timers, read.** *Done 2026-12-29* (§2): what each part is, runs on and ends with, beside
+  the server's clock; what M3 has to build (§2.4).
+- **T3 — The Tournament Rules and the start options, read.** *Done 2026-12-29* (§3): thirteen rules
+  and nine options, each with condition, owner and form; none needs HotA's content. Under HotA three
+  of the rules remain.
 - **T4 — What two players can both write.** Every command kind and every step of a turn's start and
   end, from the code: what it writes that is not its player's, and where: inside the bound, at a
   distance, without a place. It replaces the inventory in `E08-archive.md`. Each row with a
