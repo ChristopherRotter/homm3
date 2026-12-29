@@ -1033,6 +1033,7 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         },
         formation: h3_content::Formation::Tight,
         tactics: true,
+        quests: super::game::every_quest(),
     });
     let visitor = hero(h3_game::AllySeen::Visitor { stacks, book: true });
     let screen = h3_game::TownScreenView {
@@ -1048,6 +1049,11 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         merchants: None,
         allies: vec![view, visitor],
     };
+    let quests = map::game::observation(&super::game::every_game_part(
+        None,
+        h3_game::MonthKind::Normal,
+    ))
+    .quests;
     let artifact = |artifact, spell| Artifact { artifact, spell };
     let stacks = vec![StackFacts {
         slot: 2,
@@ -1087,8 +1093,11 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         },
         formation: Formation::Tight,
         tactics: true,
+        quests: quests.clone(),
     });
     let visitor = hero(AllySeen::Visitor { stacks, book: true });
+    // The owner's quest log (v169, E24 L5): each entry as the viewer's own log has it.
+    assert_eq!(quests.len(), 11);
     assert_eq!(town_screen(&screen).allies, [held, visitor]);
 }
 

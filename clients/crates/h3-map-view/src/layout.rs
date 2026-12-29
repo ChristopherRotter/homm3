@@ -97,6 +97,8 @@ pub struct AdventureLayout {
     /// Town Portal's town list from Advanced (E24 M6 T5e part B, design-m6 §6.28:
     /// `town_gate_dialog_create` 0x5C1AB0, shared with the town screen's Castle Gate).
     pub town_gate: h3_ui::town_gate::GateLayout,
+    /// The quest log (E24 L9, `docs/epics/E24-design-last.md` §9.90: `quest_log_create` 0x52D8C0).
+    pub quest_log: h3_ui::quest_log::QuestLogLayout,
     /// A Shipyard's boat dialog (E24 M6 T6a, design-m6 §6.31: `shipyard_dialog_create` 0x5D1EF0,
     /// shared with the town screen's Shipyard).
     pub shipyard: h3_ui::shipyard::ShipyardLayout,
@@ -429,6 +431,16 @@ impl AdventureLayout {
             (g.bar.track.as_str(), ".PCX"),
             (g.ok.as_str(), ".DEF"),
             (g.cancel.as_str(), ".DEF"),
+        ]);
+        // The quest log (E24 L9).
+        let q = &self.quest_log;
+        out.extend([
+            (q.picture.as_str(), ".PCX"),
+            (q.font.as_str(), ".FNT"),
+            (q.font_palette.as_str(), ".PAL"),
+            (q.bar.def.as_str(), ".DEF"),
+            (q.bar.track.as_str(), ".PCX"),
+            (q.ok.as_str(), ".DEF"),
         ]);
         // A Shipyard's boat dialog (E24 M6 T6a), its boats by faction.
         let s = &self.shipyard;
