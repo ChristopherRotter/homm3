@@ -3,7 +3,10 @@
 //! on the viewer or on another human of the hot seat fought in it, left at another human's turn.
 
 use h3_battle_client::battle::Remote as _;
+use h3_map_view::replay::Replay;
+use h3_map_view::timeline::{Action, Rules, Start};
 use h3_map_view::turn::Attacked;
+use h3_ui::message::Key;
 
 use super::*;
 use crate::computers::Variant;
@@ -503,5 +506,76 @@ fn the_host_shows_each_human_the_computers_turns_it_sees() {
             assert!(live.turns[0].glass.is_some_and(|level| level > 0));
             assert!(levels.iter().all(|level| *level <= 9), "{levels:?}");
         }
+    });
+}
+
+#[test]
+fn a_hot_seat_that_opens_on_a_computer_s_turn_is_covered_first() {
+    // E24 L6: Red's computer plays before the humans Blue and Tan (`MCL-QUIRK-126`), its thread held
+    // back here, so that Blue's view opens on its turn: "Blue's turn" over no map first, since another
+    // human may sit there; then Red's turn, Blue's own after it with no second cover.
+    let map = seats("[[0, 1]]", "[[0, 1]]");
+    let file = MapFile::with("view-covered", &map, &[CASTLE]);
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let mut game = begin(&file.0, Some(&[1, 2]), (4, hot_seat::UNLIMITED), &rules).unwrap();
+    game.computers = Computers::of(Variant::Fair);
+    let held = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let jobs = std::rc::Rc::clone(&held);
+    let threads: Threads<'_> = Box::new(move |job| jobs.borrow_mut().push(job));
+    let mut hot = HotSeat::start_on(&game, &rules, (Some(threads), None)).unwrap();
+    assert!(hot.turn().is_none() && hot.computer_acts());
+    assert_eq!(hot.waiting(None), Some(BLUE));
+    let seated = Seated {
+        names: vec![(1, None), (2, None)],
+        timed: false,
+        computers: false,
+        framed: None,
+    };
+    let mut kept = Kept::default();
+    let mut viewed = viewed(&mut hot, (&game, &rules), BLUE, None, &mut kept);
+    viewed.waits = true;
+    crate::script::tests::with_assets(|assets| {
+        let (record, live) = viewed.record().unwrap();
+        let (mut setup, heroes) =
+            crate::paint::for_live(assets, (record, &rules, live), "Blue".into()).unwrap();
+        (setup.painter.play_seat(&mut setup.start, &seated)).unwrap();
+        let [cover, theirs] = &setup.start.turns[..] else {
+            panic!("the cover and Red's turn: {:?}", setup.start.turns.len());
+        };
+        assert!(cover.cover.as_ref().is_some_and(|c| c.replay));
+        assert_eq!((cover.turn.player, theirs.turn.player), (1, 0));
+        assert!(theirs.open && theirs.cover.is_none());
+        let known = setup.start.turns.len() - 1;
+        let shown = |start: &Start, t| {
+            let rules = Rules::new(assets.tables, assets.layout, assets.bugs);
+            let actions = BTreeMap::from([
+                (100, vec![Action::BoxKey(Key::Ok)]),
+                (101, vec![Action::BoxKeyUp(Key::Ok)]),
+            ]);
+            let mut replay = Replay::new(rules, start, actions).unwrap();
+            replay.at(t).unwrap().drawn
+        };
+        let opening = shown(&setup.start, 90);
+        assert!(opening.cover.is_some() && opening.message.is_some());
+        let after = shown(&setup.start, 6_000);
+        assert!(after.cover.is_none() && after.message.is_none());
+        // Red's turn over, Blue's own told: uncovered.
+        while viewed.waits {
+            let jobs = held.take();
+            jobs.into_iter().for_each(|job| job());
+            viewed.waited(6_000).unwrap();
+        }
+        let (record, live) = viewed.record().unwrap();
+        let told = (record, &rules, live);
+        let mut turns =
+            crate::paint::live_turns(&mut setup.painter, told, (&heroes, false), "Blue".into())
+                .unwrap();
+        let asked = crate::paint::covered_first(&setup.start.turns);
+        crate::paint::seat_turns(&mut turns, known - 1, (&seated, asked));
+        let own = turns.last().unwrap();
+        assert_eq!(
+            (asked, own.turn.player, own.cover.is_none()),
+            (true, 1, true)
+        );
     });
 }

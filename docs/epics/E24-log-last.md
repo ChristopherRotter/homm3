@@ -266,6 +266,8 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
   the computer thinks; what a computer's hero takes from beside, a monster he beats and a hero who loses in sight dissolve one
   after another, each with its sound; an attack leaves the view on the attacker. A hero stepping out of the fog or into it walks as
   any other; one gone into it is off the map once the tile he was last on is explored.
+- **A hot seat whose computer plays first** (`MCL-QUIRK-126`): the first human's view opened on the computer's turn without his
+  cover wherever that turn outlasted the loading, so whoever sat there saw his map; covered first now, his name asked once.
 - **Not built:** `MCL-STUB-157` (an assembly at once in another's turn): weighed with the lead, its line says why.
 - **Sounds:** none new; `killfade.82M` and the pickup's now sound for a computer's hero too (their rows stand).
 

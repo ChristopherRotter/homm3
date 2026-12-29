@@ -210,7 +210,8 @@ commands alone (tests `the_computers_play_their_turns_the_same_on_a_thread_and_i
 
 **A computer of an earlier colour than every human's plays first** (the engine's one colour order, GAM-TRN-001; the original
 plays every human before every computer: a known difference the user keeps, 2026-12-29, `MCL-QUIRK-126`). The game then opens on
-the first human's view, waiting through that turn. The machine's Quick Combat is the one command play gives at a start; it
+the first human's view, waiting through that turn; in a hot seat covered first ("<name>'s turn", `paint::play_seat`), so that no
+other human at the screen sees his map, his own turn after it uncovered (`paint::covered_first`). The machine's Quick Combat is the one command play gives at a start; it
 goes to the game before the thread is first begun (`HotSeat::start_on`): given as play begins, it fell between two commands the
 clock chose, began the streams anew there, and the same seed gave different games (the review's R-l2-1; test
 `quick_combat_at_the_start_comes_before_a_computer_that_plays_first`). What a player does during a computer's turn (Quick Combat

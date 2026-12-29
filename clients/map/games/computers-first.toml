@@ -1,0 +1,18 @@
+# E24 L6 (docs/epics/E24-design-last.md §9.21): the map of `computers-first.window.txt` (a situation's, written by
+# `h3-map-view situation`): a hot seat of Blue and Tan against Red, the computer's, whose colour plays before both
+# (`MCL-QUIRK-126`). Red's hero stands in the fog seven tiles east of Blue's, a pile of wood between them; Tan's far off.
+# Each with a town far off (one left with neither is out of the game).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [15, 8] },
+    { at = [8, 8], owner = 1, map_army = [[12, 20]] },
+    { at = [30, 30], owner = 2 },
+]
+towns = [
+    { at = [31, 12], faction = 0, owner = 0, buildings = "fort" },
+    { at = [6, 30], faction = 0, owner = 1, buildings = "fort" },
+    { at = [31, 34], faction = 0, owner = 2, buildings = "fort" },
+]
+objects = [{ def = "AVTwood0.def", at = [12, 8], amount = 5 }]
+view = [0, 0, 0]
