@@ -16,6 +16,7 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 - The check on the user's files is `cargo run -p h3-harvest --example original_data -- original-data/install` (HotA's part reads `original-data/hota/install/`, and names only when `original-data/hota/scan/` has the two lists: about 27 s, else 11 s and a "naming skipped" note); `--with-original-data` also needs the game's staging set. `hota_list` against the Python tools is the acceptance's comparison (`E34-log.md`, `## M2 T2a1`, `## M2 T2a2`).
 
 - **The pack (`hota::pack`, from T2b):** every file is generated; `adventure.toml` starts with the hand-written `crates/h3-harvest/src/hota/adventure.toml`. After a change to the module, that file, its `gapfill.toml` or a pack below: `cargo run -p h3-harvest --example hota_pack -- original-data/hota/install packs`. A new entry needs its `# original id <n>` right after its `id` (`numbers.toml` is read from the texts). A new faction needs its `[[altar_faction]]` row in that hand-written part, or no game with `hota` loads.
+- **`HotA.dat`'s `mapeddescr0` (string 7) says in a line what every map object does**, with amounts and chances (the map editor's help): compare a code reading with it first. The new objects are code objects by class and subclass (survey §1.6 has their addresses).
 - **A new file in `packs/hota/`** is covered by `packaging/archive_files.py`'s `packs/hota/*` (left out until M3); git must track it before `check-packaging` sees it.
 
 ## Reading `HotA.dll`
