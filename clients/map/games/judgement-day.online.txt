@@ -28,7 +28,7 @@
 # Red's). The script follows the computer player: when Purple plays otherwise, a battle's lines
 # are written anew from the journal (E24 M8 T8a did so).
 #
-# How it differs from the hot seat's game: there Purple's turns ended at once (MCL-STUB-5); here
+# How it differs from the hot seat's game: there Purple's turns ended at once (`--computers idle`); here
 # the computer plays them, and its heroes roam the map's middle. Its hero 2 takes the chest at
 # 21,17 on day 3, so Blue's day-4 walk stops where the hot seat's stopped to take it, at 22,18
 # (onto the empty tile, a step further, the chest at 29,20 is out of day 5's reach). Its hero 9

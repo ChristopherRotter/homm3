@@ -31,7 +31,7 @@ impl Loop {
     /// The town find `find`'s visit took ([`super::Start::took`]), by the find's walk.
     fn town_took(&self, find: usize) -> Option<TownListed> {
         let walk = self.finds.get(find).and_then(|f| f.walk)?;
-        let took = self.took.iter().find(|(w, _)| *w == walk);
+        let took = self.took.towns.iter().find(|(w, _)| *w == walk);
         took.map(|(_, town)| town.clone())
     }
 

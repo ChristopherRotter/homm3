@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use h3_map::model::{Body, Mission as Asks, Pos, Quest as Given, Reward, Rewards, Text};
 use h3_map_view::asks::{Ask, QuestAsk};
-use h3_map_view::finds::{self, FindArt, Gain, Lists, Told};
+use h3_map_view::finds::{self, FindArt, Gain, Told};
 use h3_map_view::hover::Facts;
 use h3_map_view::hover::contents::Content;
 use h3_map_view::quest_visit::{self, Asked, Place, Says};
@@ -59,7 +59,7 @@ impl Painter<'_> {
             .saturating_sub(5)
             .saturating_mul(7)
             + u32::from(date.day);
-        let mut found = bare(pos);
+        let mut found = Found::bare(pos);
         found.blocks = (!hut).then_some(o);
         let alone = |text| Told {
             text,
@@ -223,40 +223,6 @@ fn gain(art: &FindArt, texts: &Catalogue, given: &Given, rewards: &Rewards) -> G
         }
     }
     gain
-}
-
-/// A visit of the tile `at` that tells nothing.
-const fn bare(at: Pos) -> Found {
-    Found {
-        at,
-        first: Vec::new(),
-        again: None,
-        gain: Gain {
-            resources: [0; 7],
-            skills: [0; 4],
-            morale: [0; 2],
-            luck: 0,
-            mana: 0,
-            army: [None; 7],
-            experience: 0,
-            slotted: false,
-            emptied: 0,
-            shown: None,
-        },
-        found: None,
-        taken: None,
-        event: false,
-        lists: Lists::Kept,
-        blocks: None,
-        ask: None,
-        flag: None,
-        marked: None,
-        fight: None,
-        walk: None,
-        levels: Vec::new(),
-        town: None,
-        thieves: None,
-    }
 }
 
 #[cfg(test)]

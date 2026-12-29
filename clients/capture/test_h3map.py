@@ -1636,6 +1636,40 @@ class CastTables(unittest.TestCase):
                          [[1, 0, 0], [2, 1, 0], [0, 2, 1]])
         self.assertEqual(h3map.newly_explored(None, after), [])
 
+    def test_a_jump_is_more_than_a_step_of_the_same_hero(self):
+        # E24 L1 (design-last §9.17): a teleporter's, by the selected hero a millisecond apart.
+        here = (3, [5, 4, 0, 0])
+        for now, told in (((3, [6, 5, 0, 2]), False), ((3, [24, 22, 0, 0]), True),
+                          ((3, [5, 4, 1, 0]), True), ((4, [24, 22, 0, 0]), False),
+                          ((-1, []), False)):
+            self.assertEqual(h3map.leapt(here, now), told, now)
+
+    def test_a_jump_s_table_holds_the_exit_the_army_and_the_tiles_shown(self):
+        mem = mock.Mock()
+        mem.game.return_value = 0
+        mem.selected.return_value = (3, [1, 0, 0, 0])
+        mem.read.return_value = struct.pack("<14i", 0, 2, *[-1] * 5, 10, 1, *[0] * 5)
+        mem.explored_rows.return_value = ["01", "00"]
+        table = tomllib.loads(h3map.leap_toml(mem, [1, 0, 0, 2], ["00", "00"], 100))["leap"][0]
+        self.assertEqual((table["at"], table["to"], table["revealed"]),
+                         (100, [1, 0, 0], [[1, 0, 0]]))
+        self.assertEqual(table["army"][:3], [[0, 10], [2, 1], [-1, 0]])
+
+    def test_a_prisoner_freed_is_the_one_hero_come(self):
+        # E24 L1 (design-last §9.16): its row of the live part's, its id and the kingdom with it.
+        mem = mock.Mock()
+        mem.current_player.return_value = 0
+        hero = {"owner": 0, "index": 5, "tile": [5, 5, 0], "name": "Own"}
+        mem.heroes.return_value = [{**hero, "index": 1}, hero, {**hero, "owner": 1, "index": 9}]
+        mem.map_heroes.return_value = ([[6, 5, 0, 2, 2, 0, -1, -1], [5, 5, 0, 0, 2, 0, -1, -1]], [])
+        mem.kingdom.return_value = {"heroes": [], "quests": 0}
+        with mock.patch.object(h3map, "ids_from", return_value=["Type"] * 9):
+            table = tomllib.loads(h3map.freed_toml(mem, {1}, 7))["freed"][0]
+            self.assertEqual((table["at"], table["id"], table["own_name"]), (7, 5, 1))
+            self.assertEqual(table["hero"][:2], [5, 5])
+            with self.assertRaises(RuntimeError):
+                h3map.freed_toml(mem, {1, 5}, 7)
+
     def test_a_scuttled_boat_is_one_used_as_the_book_opened_and_no_more(self):
         # E24 M6 T5e (design-m6 §6.27): Scuttle Boat's `scuttled`, beside the boats moved.
         boat = {"index": 0, "used": True, "tile": [18, 13, 0], "type": 1, "facing": 2}

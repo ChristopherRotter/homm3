@@ -7,6 +7,7 @@ window (`h3-map-view connect --window`, `run --connect`).
   h3play.py run <commands> [--map <map.h3m>] [--install <dir>] [--out <dir>] [--seconds <s>]
                 [--upto <n>] [--keep] [--measure] [--drawn-cursor] [--humans <colours>]
                 [--quick-combat] [--duration <n>] [--bonus artifact|gold|resource|random]
+                [--computers idle|fair|faithful]
                 [--sound] [--frames <dir>]
                 [--seed <n>] [--bugs fixed|original]
                 [--connect "<connect's arguments>"]
@@ -27,7 +28,9 @@ window (`h3-map-view connect --window`, `run --connect`).
       else the map's own (E24 M7 T6c4). With --quick-combat play's machine has Quick Combat on
       from the start (E24 M8 T6c: the hot seat's battles hidden). With --duration play's turns are
       timed (E24 M6 T8: the turn timer's setting, 0 a minute). With --bonus every human has that
-      starting bonus (E24 M6 T9). With --sound play runs without
+      starting bonus (E24 M6 T9). --computers says who plays the
+      colours no human holds (E24 L2): nobody (idle, the default: the games kept from before the
+      computers played), or the computer player, fair or faithful. With --sound play runs without
       --mute on SDL's `dummy` audio driver (E24 M6 T9: heard by nobody, but a cast waits for its
       sound as in play). With --frames play writes each frame of its map as it shows into <dir>
       (E24 M6 T9, for `against`); --seed is the engine's (a Tavern's offers), --bugs original
@@ -290,6 +293,8 @@ def play_args(binary, opts):
             str(Path(opts.install).resolve()), "--scale", "1", run,
             str(opts.seconds), "--by-hand", "--records", str(out), "--replay",
             str(out / "game.toml")]
+    # E24 L2: who plays the colours no human holds; nobody unless the caller says so.
+    args += ["--computers", getattr(opts, "computers", None) or "idle"]
     # E24 M6 T9: SDL's `dummy` driver plays the sound (`run`'s environment).
     if not getattr(opts, "sound", False):
         args.append("--mute")
@@ -500,6 +505,7 @@ def main():
     r.add_argument("--quick-combat", action="store_true")
     r.add_argument("--duration", type=int)
     r.add_argument("--bonus", choices=("artifact", "gold", "resource", "random"))
+    r.add_argument("--computers", default="idle", choices=("idle", "fair", "faithful"))
     r.add_argument("--sound", action="store_true")
     r.add_argument("--frames")
     r.add_argument("--seed", type=int)

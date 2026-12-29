@@ -1,0 +1,145 @@
+# E24 L1 (docs/epics/E24-design-last.md §9.10 to §9.16): the visits that told nothing before, in play, on
+# `gifts.toml` (this folder): write its map with `h3-map-view situation map/games/gifts.toml --out <m>.h3m`,
+# gzip it (`gzip -c`), then `h3play.py run clients/map/games/gifts.window.txt --map <m>.gz --humans 0
+# --drawn-cursor --seconds 300` (a single game of Red's, play's seed 0). Each visit's box is shot, its OK
+# Enter; after each one that gives or takes a resource play's report holds the resource bar against the
+# engine's treasury. The Cleric along the row of entrances: the Wagon, the Shrine, the Magic Well (its
+# points full), the Lean-to, the Mystical Garden, the Water Wheel; the Ranger (H) at the Campfire, the
+# Spell Scroll, the Corpse, the Scholar, the Witch Hut and the Prison, whose Knight comes out and walks.
+# Day 2: Space on the Water Wheel, empty; back along the row, the Garden and the Lean-to empty.
+wait 4
+shot start
+# the Wagon, the Shrine, the Well
+key Up
+wait 1.6
+shot wagon
+key Return
+wait 1.2
+key Right
+wait 1.6
+shot shrine
+key Return
+wait 1.2
+key Right
+wait 1.6
+shot well
+key Return
+wait 1.2
+# the Lean-to, the Garden, the Wheel, each by the lawn below
+key Next
+wait 1.6
+key Prior
+wait 1.6
+shot lean-to
+key Return
+wait 1.2
+key Next
+wait 1.6
+key Prior
+wait 1.6
+shot garden
+key Return
+wait 1.2
+key Next
+wait 1.6
+key Right
+wait 1.6
+key Right
+wait 1.6
+key Prior
+wait 1.6
+shot wheel
+key Return
+wait 1.2
+# the Ranger
+key h
+wait 1.5
+key Up
+wait 1.6
+shot campfire
+key Return
+wait 1.2
+key Prior
+wait 1.6
+shot scroll
+key Return
+wait 1.2
+key Right
+wait 1.6
+shot corpse
+key Return
+wait 1.2
+key Next
+wait 1.6
+shot scholar
+key Return
+wait 1.2
+key Down
+wait 1.6
+key End
+wait 1.6
+key Right
+wait 1.6
+shot hut
+key Return
+wait 1.2
+# the Prison from the south-east, and its Knight
+key Left
+wait 1.6
+key Up
+wait 1.6
+key Home
+wait 1.6
+shot prison
+key Return
+wait 1.2
+wait 1
+shot freed
+key h
+wait 1.5
+shot knight
+key Down
+wait 1.6
+shot knight-walked
+# day 2: the Cleric again
+key e
+wait 1.5
+key Return
+wait 6
+key Return
+wait 1
+shot day-2
+key space
+wait 1.6
+shot wheel-again
+key Return
+wait 1.2
+key End
+wait 1.6
+key Left
+wait 1.6
+key Left
+wait 1.6
+key Home
+wait 1.6
+shot garden-again
+key Return
+wait 1.2
+key End
+wait 1.6
+key Home
+wait 1.6
+shot lean-to-again
+key Return
+wait 1.2
+quit
+# What play's report says of it (h3play.py's `expect`), in order: the resource bar the engine's treasury at
+# the start and after the Wagon, the Lean-to, the Garden, the Wheel, the Campfire and the new day (one that
+# was not would say so in its place).
+expect the resource bar at rest: the engine's treasury
+expect the resource bar at rest: the engine's treasury
+expect the resource bar at rest: the engine's treasury
+expect the resource bar at rest: the engine's treasury
+expect the resource bar at rest: the engine's treasury
+expect the resource bar at rest: the engine's treasury
+expect the resource bar at rest: the engine's treasury

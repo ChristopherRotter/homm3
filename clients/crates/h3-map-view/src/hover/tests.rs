@@ -156,6 +156,13 @@ fn the_facts_read_from_the_live_parts_table() {
     let met = checks("[[1, 1, 0], [3, 0, 5]]").unwrap().quest_checks;
     assert_eq!(met, [(1, (true, 0)), (3, (false, 5))].into());
     assert!(checks("[[1, 2, 0]]").is_none());
+    // What refuses it and its full backpack (E24 L1): none left out, else as written.
+    assert!(f.refused.is_empty() && !f.full_backpack);
+    let refused = format!("{FACTS}refused = [[3, 2]]\nfull_backpack = 1\n");
+    let refused = read(&refused, 12).unwrap();
+    assert_eq!(refused.refused.get(&3), Some(&2));
+    assert!(refused.full_backpack);
+    assert_eq!(read(&format!("{FACTS}full_backpack = 2\n"), 12), None);
     // The counts: words and armies per object, ids per hero, a row per level's row of the size.
     assert!(read(FACTS, 11).is_none());
     assert!(read(&FACTS.replace("[[16, 0], [20, 1], ", "["), 12).is_none());
@@ -331,6 +338,80 @@ fn a_visit_in_the_view_marks_what_shares_its_mark() {
         marked(&h),
         [Some(true), None, Some(false), None, Some(false)]
     );
+}
+
+#[test]
+fn the_engine_s_marks_come_with_the_hero_s_reach() {
+    // E24 L1 (`MCL-STUB-23` lifted, design §9.15): the engine's marks and contents in place of the
+    // start's and the view's own; the objects past the engine's none.
+    let facts = "visits = [[0, 0], [1, -1], [0, 0], [0, -1], [0, 1]]\n\
+                 scopes = [[1, 0], [0, 0], [2, 3], [1, 0], [3, 7]]";
+    let mut h = (*visits_fixture(facts)).clone();
+    let visited = Marks {
+        visited: true,
+        known: false,
+    };
+    h.mark(2, visited);
+    let marked = |h: &Hover| {
+        let visits = h.facts().visits.iter();
+        visits.map(|v| v.visited).collect::<Vec<_>>()
+    };
+    let shows = |visited| Visit {
+        known: true,
+        visited,
+    };
+    let mine = Content::Mine {
+        resource: 0,
+        guards: vec![(4, 5)],
+    };
+    let learnt = Learnt {
+        visits: vec![shows(Some(true)), shows(None), shows(Some(false))],
+        contents: [(1, mine)].into(),
+    };
+    h.learn(&learnt);
+    assert_eq!(marked(&h), [Some(true), None, Some(false), None, None]);
+    assert!(h.facts().visits[0].known && !h.facts().visits[4].known);
+    // A mine's guards beaten, then left; an object without guards as it is (`MCL-STUB-25`).
+    let guards = |h: &Hover| match h.facts().contents.get(&1) {
+        Some(Content::Mine { guards, .. }) => guards.clone(),
+        other => panic!("{other:?}"),
+    };
+    h.guards(1, None);
+    assert!(guards(&h).is_empty());
+    h.guards(1, Some((SEVERAL, 10)));
+    assert_eq!(guards(&h), [(SEVERAL, 10)]);
+    h.guards(0, Some((1, 1)));
+    assert_eq!(h.facts().contents.len(), 1);
+    // A creature bank's the same.
+    let bank = Content::Bank {
+        visited: true,
+        guards: vec![(1, 5), (2, 5)],
+    };
+    h.learn(&Learnt {
+        contents: [(1, bank)].into(),
+        ..Learnt::default()
+    });
+    h.guards(1, None);
+    let Some(Content::Bank { guards, .. }) = h.facts().contents.get(&1) else {
+        panic!("{:?}", h.facts().contents);
+    };
+    assert!(guards.is_empty());
+}
+
+#[test]
+fn a_hero_s_mark_shows_with_a_hero_alone() {
+    // E24 L1: no hero selected (a town chosen in the view), a mark a hero keeps not shown, its
+    // object's name alone where the bonus is not known; a player's mark as it is.
+    let visits = |class, bonus, visited| Hint::Visits {
+        class,
+        bonus,
+        visited,
+    };
+    let marked = |class, bonus| visits(class, bonus, Some(true));
+    assert_eq!(marked(14, None).unselected(), Hint::Object(14));
+    assert_eq!(marked(14, Some(1)).unselected(), visits(14, Some(1), None));
+    assert_eq!(marked(55, None).unselected(), marked(55, None));
+    assert_eq!(Hint::Object(9).unselected(), Hint::Object(9));
 }
 
 #[test]

@@ -1,0 +1,51 @@
+# E24 L2 (docs/epics/E24-design-last.md §9.22): a single game against a computer over six days, its hero in the
+# player's sight: on `computers.toml`'s map (write it with `h3-map-view situation map/games/computers.toml --out
+# <m>.h3m`, gzip it), then `h3play.py run clients/map/games/computers-days.window.txt --map <m>.gz --humans 0
+# --computers fair`. Red only ends its turns; after each the view waits through Blue's turn on its own screen
+# (the shield over the minimap, four buttons disabled, the busy cursor, the other-turn panel with Blue's crest),
+# goes to Blue's hero and follows its walk at Computer Walk Speed, the wood it takes from beside it fading; then
+# Red's next day in place. Quit (Escape: the report, the check, the records and the replay).
+
+# day 1, Red's single game: the view opens at Red's turn (no cover)
+wait 3
+shot day1
+# 0 end-turn (E, then Enter for the move reminder's question: the hero can move)
+key e
+wait 1.5
+key Return
+wait 1.5
+shot blue-walks
+await 774 584 ffffff 60
+wait 2
+shot day2
+# Day 2 to 6: the same, each day's start waited out
+key e
+wait 1.5
+key Return
+wait 8
+key e
+wait 1.5
+key Return
+wait 8
+key e
+wait 1.5
+key Return
+wait 8
+key e
+wait 1.5
+key Return
+wait 8
+key e
+wait 1.5
+key Return
+wait 8
+shot day7
+quit
+expect the view waits
+expect turns told since: colour 1
+expect the viewer's next turn came
+expect the viewer's next turn came
+expect the viewer's next turn came
+expect the viewer's next turn came
+expect the viewer's next turn came
+expect the viewer's next turn came

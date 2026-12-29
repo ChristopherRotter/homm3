@@ -736,7 +736,10 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
         computers: false,
         framed: Some(0),
     };
-    setup.painter.play_seat(&mut setup.start, &seated).unwrap();
+    setup
+        .painter
+        .play_seat(&mut setup.start, (&seated, true))
+        .unwrap();
     // The view's cover first, made of where Blue left its view (MCL-Q97 (b)), Red's turn (a
     // human's: kind 5's value 0) after it, Blue's day last.
     let turns = &setup.start.turns;
@@ -991,7 +994,10 @@ fn a_hot_seat_s_cover_takes_its_turn_s_events_boxes() {
             computers: false,
             framed: Some(1),
         };
-        setup.painter.play_seat(&mut setup.start, &seated).unwrap();
+        setup
+            .painter
+            .play_seat(&mut setup.start, (&seated, true))
+            .unwrap();
         let first = &setup.start.turns[0];
         let cover = first.cover.as_ref().unwrap();
         assert!(first.before.is_none() && !cover.opening && !cover.replay);
@@ -1049,7 +1055,10 @@ fn a_hot_seat_s_first_day_s_boxes_are_its_opening_cover_s() {
             computers: false,
             framed: Some(1),
         };
-        setup.painter.play_seat(&mut setup.start, &seated).unwrap();
+        setup
+            .painter
+            .play_seat(&mut setup.start, (&seated, true))
+            .unwrap();
         // Moved onto the opening's cover, none left for a single game's start.
         assert!(setup.start.opening.is_empty());
         let first = &setup.start.turns[0];
@@ -1178,7 +1187,10 @@ fn no_first_day_s_boxes_where_the_start_fired_none() {
                     computers: false,
                     framed: Some(1),
                 };
-                setup.painter.play_seat(&mut setup.start, &seated).unwrap();
+                setup
+                    .painter
+                    .play_seat(&mut setup.start, (&seated, true))
+                    .unwrap();
                 let cover = setup.start.turns[0].cover.as_ref().unwrap();
                 assert!(cover.opening && cover.events.is_empty());
             }
