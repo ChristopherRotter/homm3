@@ -249,19 +249,23 @@ Observatory –, 0x1016C4C0, 0x1016F390; Altar of Mana 0x1016E5D0; Town Gate 0x1
 From `lng` (the numbers in our tables' units) unless said. 35 of `HotA_lng.lod`'s 59 SoD tables
 differ (`E34-installation.md` §3); the gameplay ones:
 
-- **Creatures** (CRTRAITS, battle and adventure; **D**): growth, cost and map counts —
-  Firebird gold 1500 → 2000, growth 2 → 1; Phoenix gold 2000 → 3000, growth 2 → 1 (and 1 mercury,
-  `log`); Psychic Elemental gold 750 → 950, Magic Elemental 800 → 1200 (both −2 speed, `log`);
-  Ballista 2500 → 1500 gold. Map counts (low–high): Gorgon 12–25 → 8–16, Mighty Gorgon 12–20 →
-  8–12, Serpent Fly 10–20 → 12–25, Dragon Fly 10–16 → 12–20, Basilisk 8–16 → 10–20, Greater
-  Basilisk 8–12 → 10–16, Fire Elemental 16–25 → 10–20, Psychic 8–16 → 5–12, Magic 8–12 → 5–10,
-  Energy 12–25 → 10–16, Phoenix 4–10 → 3–8, Sharpshooter 5–12 → 10–16. Fight and AI values of
-  Monk, Naga, Efreet Sultan, Ghost Dragon, Scorpicore, Red Dragon, Cyclops King, Lizardman, Lizard
-  Warrior, Faerie Dragon, Firebird changed (the computer player's, ai lane). 86 creatures'
-  ability text changed: abilities changed in code (`dll` battle, 305 functions), each to read at
-  M4 (examples from `log`: Arch Devil −2 luck, Orcs no melee penalty, Imps +1 HP, Firebird's fire
-  immunity → 50 % fire spell reduction, Faerie Dragons may attack instead of casting, Harpies may
-  stay in place). **R** for the abilities.
+- **Creatures** (CRTRAITS, battle and adventure; **D**; harvested at M2 T2d1): growth, cost and
+  map counts — Firebird gold 1500 → 2000, growth 2 → 1; Phoenix gold 2000 → 3000, growth 2 → 1;
+  Psychic Elemental gold 750 → 950, Magic Elemental 800 → 1200; Ballista 2500 → 1500 gold. Map
+  counts (low–high): Gorgon 12–25 → 8–16, Mighty Gorgon 12–20 → 8–12, Serpent Fly 10–20 → 12–25,
+  Dragon Fly 10–16 → 12–20, Basilisk 8–16 → 10–20, Greater Basilisk 8–12 → 10–16, Fire Elemental
+  16–25 → 10–20, Psychic 8–16 → 5–12, Magic 8–12 → 5–10, Energy 12–25 → 10–16, Phoenix 4–10 →
+  3–8, Sharpshooter 5–12 → 10–16. Fight and AI values of Monk, Naga, Efreet Sultan, Ghost Dragon,
+  Scorpicore, Red Dragon, Cyclops King, Lizardman, Lizard Warrior, Faerie Dragon, Firebird changed
+  (the computer player's, ai lane). No number of the battle's changes. In code (`dll`): the levels of the Ice, Magma
+  and Energy Elementals are their base creatures' (3, 5, 4; BAT-QUIRK-19's fix), the Firebird loses
+  its immunity to fire and takes half of a fire spell's damage, the Arch Devil takes 2 luck.
+  **101 creatures' ability lines are worded anew; only the Arch Devil's and the Firebird's say
+  something else** *(T2d1: the first count, "86 creatures' abilities changed in code", was of the
+  words)*. What `log` names beside them (Harpies may stay in place, Faerie Dragons may attack
+  instead of casting, shooters may step into a melee) is in code alone, M4's to read. **R** for these.
+  **Leads that HotA itself took back** (`log`, 1.3.0 and 1.3.3; the table agrees): the Psychic and
+  Magic Elementals' −2 speed, the Imps' and Familiars' +1 hit point, the Orcs' missing melee penalty.
 - **Spells** (SPTRAITS, battle; **D** for the numbers, **R** where the formula changes): Fire
   Wall's power 10 → 15; Armageddon 50 → 40 (40 × Spell Power + 30/30/60/120, `log`); the four
   Protections 70/70/50/50 → 50/50/25/25 (damage kept, in percent); Fire and Earth Elemental
@@ -299,6 +303,25 @@ differ (`E34-installation.md` §3); the gameplay ones:
 - **Renames** (CrGen1: the four Altars, Crystal Cave, Halfling Hut; TERRNAME; ObjNames): **D**.
 - **The general and help texts** (GENRLTXT 116, ARRAYTXT 42, Help 159 changed): the clients'
   wording (**C**), read for rules they hint at.
+
+**Read at M2 T2d1** (`dll`): **one start-up routine, 0x10161160** (0x4F00 bytes of code, called once
+at 0x100F51E8, after the game's own tables are loaded) reads `HotA.dat`'s records and writes every
+change of the game's tables that is no patch. Each table is reached through HotA's own pointer, by a
+constant offset, so a search from the game's pointers (`0x6747B0` for the creatures) finds nothing.
+Its writes after the records' loader, by pointer:
+
+| Pointer | Table (bytes a row) | What it writes to the game's rows |
+|---|---|---|
+| 0x10646740 | creatures (116) | T2d1's: 0x1016B6D9 to 0x1016B829; the horde growths at 0x1016291E |
+| 0x1064673C | creatures drawn at random (1) | the game's exclusions (0x101616EF to 0x10161791) and the Cannon and the Electric Tower (0x1016B811, 0x1016B81D) |
+| 0x106463E0 | heroes (92) | **T2d2:** every Resistance but Thorgrim's becomes Interference (skill 26 → 28; 0x1016B78E to 0x1016B7C9); Uland's Wisdom and Deemer's Scouting basic (0x1016B77C, 0x1016B76D); Lord Haart, the knight, in the expansions' games (+0x39, 0x1016B73D); Thorgrim, Galthran and Sir Mullich campaign heroes only (+0x3A, 0x1016B749 to 0x1016B761) |
+| 0x106463E4 | hero specialties (40) | **T2d2:** Roland's creature the Swordsman (0x1016BC86; as `quirk.content.roland_crusader_specialty`'s fix) |
+| H:687FA8, the game's | spells (136) | **T2d2:** Forgetfulness' flags 0x1425 → 0x1445 (0x1016BC77) |
+| 0x1064624C | the buildings' requirements (44 × 8 a town) | **T2d3:** 0x1016BA3F to 0x1016BC6C (`E34-log.md`, `## M2 T2c2`) |
+| 0x10646250 | the map's building slots (41 a town) | **T2d3:** Castle's 10 → 21 and 23 → 15, Inferno's 27 to 30 → 22, 7, 8, 9 (0x1016B963 to 0x1016B9A1) |
+| 0x106462EC | by dwelling (4) | not read: 59 to 67 and 73 to 79 (0x1016BC95 to 0x1016BD7B) |
+| 0x67DCE8, the game's | heroes (92) | +4, a number no rule reads: heroes 128 to 155 (0x1016BDA7 on) |
+| 0x10646204 | the town screens' places (6) | the clients' |
 
 ## 3. Rules changed
 
@@ -420,7 +443,7 @@ By room: D 26, R 24, P 14, F 1, C 7.
 | HT-33 | A | adventure | D | Five campaigns (with E20) | 1.8 |
 | HT-34 | A | adventure | R | Setup options: no creature weeks, months or plague; a town's allowed types | 1.8 |
 | HT-35 | B | battle | D | Creatures' costs, growths, map counts, values | 2 |
-| HT-36 | B | battle | R | 86 creatures' changed abilities (in code) | 2 |
+| HT-36 | B | battle | R | Changed abilities: the Firebird's, the Arch Devil's (T2d1: their data; HTA-STUB-10), and what the code changes without a word in the texts | 2 |
 | HT-37 | B | battle | D | Spells' numbers (Fire Wall, Armageddon, Protections, elemental summons) | 2 |
 | HT-38 | B | battle | R | Spells' changed formulas (Slow, elementals, Armageddon) | 2 |
 | HT-39 | B | adventure | R | Adventure spells: Dimension Door, Fly, Town Portal research | 2 |

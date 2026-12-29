@@ -27,6 +27,9 @@ pub struct GapFill {
     /// What the creatures do beyond their numbers and flags, in the packs' terms.
     #[serde(default)]
     pub creature_abilities: Vec<Given>,
+    /// What HotA's code changes of the game's creatures ([`super::creatures`]).
+    #[serde(default)]
+    pub creature_change: Vec<CreatureChange>,
     /// What the artifacts do beyond their primary skills, in the packs' terms.
     #[serde(default)]
     pub artifact_effects: Vec<Given>,
@@ -60,6 +63,23 @@ pub struct Object {
     /// Its kind table as the pack writes it; none for one an `[[unbuilt]]` row names.
     pub kind: Option<String>,
     /// Where it is read.
+    pub sources: Vec<String>,
+}
+
+/// A change of the game's creatures that no table of HotA's holds, the same for each name.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreatureChange {
+    /// The creatures' names, as `CRTRAITS.TXT` has them.
+    pub names: Vec<String>,
+    /// The new level, from 1.
+    pub level: Option<u8>,
+    /// The flags it loses, by their pack names.
+    #[serde(default)]
+    pub clear_flags: Vec<String>,
+    /// All its abilities in battle, in the packs' terms; none for the ones it has.
+    pub abilities: Option<Vec<AbilitySpec>>,
+    /// Source ids.
     pub sources: Vec<String>,
 }
 
@@ -269,6 +289,7 @@ impl GapFill {
         let cited = (gap.faction.iter().flat_map(|f| &f.sources))
             .chain(gap.towns.iter().flat_map(Towns::sources))
             .chain(given.flat_map(|g| &g.sources))
+            .chain(gap.creature_change.iter().flat_map(|c| &c.sources))
             .chain(&gap.magic_classes.sources)
             .chain(gap.unbuilt.iter().flat_map(|u| &u.sources))
             .chain(gap.object.iter().flat_map(|o| &o.sources));
@@ -294,6 +315,7 @@ impl GapFill {
     // stub: HTA-STUB-6 the towns' own buildings
     // stub: HTA-STUB-7 the banks' places and the Churchyard
     // stub: HTA-STUB-9 the map objects' visits
+    // stub: HTA-STUB-10 the game's creatures' changed abilities
     pub fn unbuilt_of(&self, table: &'static str, name: &str, used: &mut Used) -> Vec<String> {
         let mut out = Vec::new();
         for u in &self.unbuilt {
@@ -318,9 +340,13 @@ impl GapFill {
             .creature_abilities
             .iter()
             .map(|g| ("creature", &g.names));
+        let changes = self
+            .creature_change
+            .iter()
+            .map(|c| ("creature_change", &c.names));
         let artifacts = self.artifact_effects.iter().map(|g| ("artifact", &g.names));
         let classes = std::iter::once(("hero_class", &self.magic_classes.names));
-        for (table, names) in creatures.chain(artifacts).chain(classes) {
+        for (table, names) in creatures.chain(changes).chain(artifacts).chain(classes) {
             if let Some(name) = named(table, names) {
                 return Err(format!("hota gapfill: no {table} `{name}`"));
             }

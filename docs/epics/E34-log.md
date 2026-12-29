@@ -2,6 +2,30 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M2 T2d1 — SoD's creatures as HotA changes them (2026-12-29, `hota/e34-t2d1`)
+
+- **`h3_harvest::hota::creatures`** compares `HotA_lng.lod`'s `CRTRAITS.TXT` with what the packs below
+  give (their `core.toml` and `battle.toml` with the overrides no profile gates) and writes the
+  differences as `[[creature_override]]` rows: 24 creatures in cost, growth, map count, fight and AI
+  value. The gap-fill file's new `[[creature_change]]` rows hold what code changes: three levels, the
+  Firebird's flag and its school immunity, the Arch Devil's luck. 27 creatures in all; a change that
+  changes nothing is an error.
+- **Read in `HotA.dll`:** the start-up routine 0x10161160 writes the game's tables through HotA's own
+  pointers (survey §2, "Read at M2 T2d1": the whole list, T2d2's and T2d3's among it). The first
+  search had looked from the game's pointer. `h3hota.exe`'s creature table is `Heroes3.exe`'s, field for
+  field.
+- **The survey corrected:** the elementals' speed and the Imps' hit points are SoD's (HotA's changelog
+  takes both back, 1.3.0 and 1.3.3; the tables and the wiki's creature pages agree); of 101 changed
+  ability lines two say something new.
+- **Two terms the battle lacks (HTA-STUB-10):** a share of one school's spell damage (the Firebird
+  takes the whole until then), and that a Devil and an Arch Devil in one army do not add up
+  (0x1014B0A0 hooks the head of the game's walk over the slots, H:44AFFF).
+- **The random draw** (0x1064673C) needs nothing: the engine leaves out war machines and the packs'
+  `not_random_monsters`, HotA's list the same.
+- **Checks:** the ruleset with `hota` compared with SoD's creature by creature
+  (`the_committed_pack_changes_the_game_s_creatures`); the pack against the installation; the game of
+  `h3-files`' `tests/hota.rs`. No file of `base`, `ab` or `sod` and no engine code changed.
+
 ## M2 T2c3c — The other objects, the monoliths, the map sizes (2026-12-29, `hota/e34-t2c3c`, #1865; cross-lane: adventure)
 
 - **`h3_harvest::hota::objects`** writes 54 more object types into `packs/hota/adventure.toml`: 29
