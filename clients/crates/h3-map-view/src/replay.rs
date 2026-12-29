@@ -768,10 +768,12 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
-    /// The ways asked of the host as far as the loop ran (E24 M8, [`Loop::ways_asked`]).
+    /// The ways asked of the host as far as the loop ran (E24 M8, [`Loop::ways_asked`]), once a
+    /// stand: a loop that runs again to before they came asks for them again.
     #[must_use]
-    pub const fn ways_asked(&self) -> Option<WaysAsked> {
-        self.l.ways_asked()
+    pub fn ways_asked(&self) -> Option<WaysAsked> {
+        let asked = self.l.ways_asked();
+        asked.filter(|asked| !self.l.ways().told(asked.stand))
     }
 
     /// A stand's ways the host gives (E24 M8), known from their millisecond on, the loop run again

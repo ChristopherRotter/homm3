@@ -158,6 +158,11 @@ fn a_stand_s_ways_are_known_from_their_millisecond_on() {
     assert_eq!(days(&ways, 7, 2), Some(Some(2)));
     assert_eq!(days(&ways, 9, 3), None);
     assert!(ways.came(7) && !ways.came(8));
+    // Told again: as it was, nothing of it forgotten.
+    let before = ways.clone();
+    ways.give(given(12, 0, Some(5)), &mut looks);
+    assert_eq!(ways, before);
+    assert!(ways.told(stand(1)) && !ways.told(stand(3)));
 }
 
 #[test]

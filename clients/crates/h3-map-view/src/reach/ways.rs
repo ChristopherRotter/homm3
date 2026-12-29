@@ -195,9 +195,13 @@ impl Looks {
 pub struct Ways(Vec<WaysGiven>);
 
 impl Ways {
-    /// `given` told: of the hero's stands before a trace of what `looks` saw stays.
+    /// `given` told: of the hero's stands before a trace of what `looks` saw stays. Nothing where the
+    /// stand's were told before: they are the same.
     pub fn give(&mut self, given: WaysGiven, looks: &mut Looks) {
         let stand = given.asked.stand;
+        if self.told(stand) {
+            return;
+        }
         for before in &mut self.0 {
             let old = before.asked.stand;
             if old.hero == stand.hero
@@ -218,6 +222,12 @@ impl Ways {
         let until = self.0.partition_point(|w| w.asked.at <= now);
         let mut given = self.0[..until].iter().rev();
         (given.find(|w| w.asked.stand == stand)).map(|w| w.ways.as_ref())
+    }
+
+    /// Whether the ways from `stand` were told, known yet or not.
+    #[must_use]
+    pub fn told(&self, stand: Stand) -> bool {
+        self.0.iter().any(|w| w.asked.stand == stand)
     }
 
     /// Whether what is kept of the ways from `stand` is a trace.

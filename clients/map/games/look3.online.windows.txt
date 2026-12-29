@@ -39,42 +39,38 @@ red await 396 356 f7df84 30
 red key Return
 red wait 2
 # The mouse over near and far tiles, a walk to the last one, and over them again.
-red move 260 240
+red move 400 300
 red wait 0.3
-red move 420 240
+red move 370 440
 red wait 0.3
-red move 420 120
+red move 290 425
 red wait 0.3
-red move 560 300
+red move 450 210
 red wait 0.3
-red move 100 100
+red move 240 330
 red wait 0.3
-red move 60 420
+red move 210 120
 red wait 0.3
-red move 300 400
-red wait 0.3
-red move 500 480
+red move 340 380
 red wait 0.3
 red shot red-01-far
-red click 300 240
+red click 340 380
 red wait 1
-red click 300 240
+red click 340 380
 red wait 3
-red move 260 240
+red move 400 300
 red wait 0.3
-red move 420 240
+red move 370 440
 red wait 0.3
-red move 420 120
+red move 290 425
 red wait 0.3
-red move 560 300
+red move 450 210
 red wait 0.3
-red move 100 100
+red move 240 330
 red wait 0.3
-red move 60 420
+red move 210 120
 red wait 0.3
-red move 300 400
-red wait 0.3
-red move 500 480
+red move 340 380
 red wait 0.3
 red shot red-02-after-the-walk
 # Ann saves by the key S: her box, and in both chats the system's line.

@@ -808,7 +808,12 @@ fn the_replay_gives_each_loop_the_way_from_its_millisecond_on() {
     assert_eq!(arrows(&mut replay, 60), 0);
     assert_eq!(replay.ways_asked().map(|a| a.at), Some(1));
     let told = given(40, 0, FAR, way(4, 1, 2));
-    replay.add_ways(told);
+    replay.add_ways(told.clone());
+    // Asked for once: the loop back before the answer asks again, the host is not.
+    assert_eq!(replay.ways_asked(), None);
+    let ways = replay.ways().clone();
+    replay.add_ways(given(41, 0, FAR, None));
+    assert_eq!(replay.ways(), &ways);
     assert_eq!((arrows(&mut replay, 39), arrows(&mut replay, 60)), (0, 4));
     assert_eq!(replay.goals(), [(A, FAR)]);
     // The window's headless check plays the same.
