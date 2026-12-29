@@ -809,7 +809,8 @@ impl GameState {
 
     /// Checks that the game waits for no level-up but `actor`'s own (ADR-0017 point 6,
     /// GAM-DEC-002; E08 T30): an open level-up holds the game, as the original's modal dialog,
-    /// so until its owner answers no other actor's command is accepted.
+    /// so until its owner answers no other actor's command is accepted but those that pass it
+    /// (`command::passes_hold`: a setting, a colour's change of hands).
     // rule: GAM-DEC-002
     pub(crate) fn check_held(&self, actor: Actor) -> Result<(), GameCommandError> {
         match self.waiting_for() {

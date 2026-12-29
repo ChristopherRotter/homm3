@@ -55,3 +55,16 @@ Known differences between the original's screens and ours that the user's word k
 - Defaults: fixed in every profile
 - Regression test: `a_screen_offers_each_bar_s_upgrades_with_their_price_payable_or_not` (`crates/h3-game/src/town/tests/upgrade/offered.rs`: on another player's turn too)
 - Decided by / date: the user, 2026-12-23 (MCL-Q335)
+
+### MCL-QUIRK-203 — The panel's crest leaves out a computer without a hero
+- Class: exploit-fix, no flag (hidden information, `docs/06-security.md`, as `Q-0002`; the user, 2026-12-29, MCL-Q339 (a), as recommended)
+- Context / rules affected: the map's bottom right panel under the boxes a turn starts with (no rule of the engine's; its views tell no such fact)
+- Original behavior: the crest changes at a computer's hero's turn (`status_other_turn_step` 0x4536F0 from 0x5262A6 and the planning), so the crest of a computer without a hero never shows and the one before it stays: a player sees which computers have none left.
+- Intended/expected behavior: the crest of the last computer that played, with a hero or without.
+- Impact: small: a crest under a box, one hidden fact.
+- Community status: not documented.
+- Sources: code reading (E24 M7, `docs/epics/E24-design-m7.md` §7.107).
+- Flag: none (always fixed)
+- Defaults: fixed in every profile
+- Regression test: `the_last_computer_s_window_stands_under_a_start_s_boxes_in_play` (`clients/crates/h3-map-view/src/timeline/tests/turns.rs`: the window shown is the last player's whose turn began, no hero asked for)
+- Decided by / date: the user, 2026-12-29 (MCL-Q339)

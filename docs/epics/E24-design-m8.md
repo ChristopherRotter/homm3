@@ -4335,7 +4335,8 @@ drains it) after Red's second command, whose number shows that the drop is over.
   in our words over play's last frame, whatever it showed (the map, a battle, a town: the frame
   alone is needed), then `End::MainMenu`.
 - **The chat**: `Linked::Left` (GENRLTXT 470), `Asked`, `Held` beside T8a's `Lost` and `Back`: they
-  reach a hosted battle's log by T8a's `link_said` without a change there.
+  reach a hosted battle's log by T8a's `link_said` without a change there. (`Held`, the leaving refused under another
+  player's level-up, is gone since 2026-12-29: he leaves at once, the level-up stays its owner's, §8.63 "As built".)
 - **Sounds:** `playexit.wav` for a leaving (the ledger's 0x553C02 built, `[map.clock] exit`); the
   boxes none of their own; their buttons `h3-ui`'s.
 - **What T7e calls** (b6): after its join `leaving::keep`, play by `play::online_viewed`'s path with
@@ -5799,10 +5800,12 @@ the load lobby of host and guest with the list and with the options shown, the m
 - **Room:** a named save beyond a bound is refused. A stopped game must be kept, so room is made of the oldest
   automatic saves of the same address, and if that is not enough it is over, as without saves.
 - **The load** re-runs the journal once for the check and once more as the new game's own; a year's game is far under a
-  second. A computer's colour is taken over before a human's is handed over, or the last hand-over would end the game;
-  a level-up that holds the game when a colour changes hands is answered by its default first, as the engine lets
-  nobody else act then. A defender whose player is missing is fought on for by the computer, no retreat: he did not
-  leave.
+  second. A computer's colour is taken over before a human's is handed over, or the last hand-over would end the game.
+  A level-up open at the save stays its player's to answer, whoever changes hands (the user, 2026-12-29: "Players should
+  always get their rightful choice"): the engine takes a hand-over and a take-over under another player's level-up
+  (GAM-END-008, -009). Back in his seat he is asked, for the whole of its time; only a player who is missing himself has
+  his answered, by the computer that has his colour. (Until then its default was given first.) A defender whose player is
+  missing is fought on for by the computer, no retreat: he did not leave.
 - **Nobody there:** no timer and no grace counts, and no hand-over is done, before a seat is held again. A stopped
   game's spectators hear `Goodbye { Abandoned }`. A game under `saves = false` is ended by the hand-over of its humans
   (GAM-END-005) and archived. The `lock` file's time is not in a backup: a restored server's games have their two

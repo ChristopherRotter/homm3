@@ -1746,8 +1746,8 @@ pub enum ClientMessage {
     /// closes the connection with `Goodbye { HandedOver }`: the seat is no one's any more
     /// (`Refused { HandedOver }` to a join). The message names no player: only the seat's own is
     /// handed over. `GameRejected` as a command's (`NotSeated`, `NotStarted`, the engine's:
-    /// `GameOver`, `Defeated`, `WaitingForLevelUp` while another player's level-up holds the
-    /// game), the seat kept.
+    /// `GameOver`, `Defeated`), the seat kept. Taken while another player's level-up holds the game,
+    /// which stays that player's to answer (E24 M8; `WaitingForLevelUp` before).
     Resign {
         /// The client's sequence number.
         seq: u32,

@@ -15,8 +15,8 @@
 //!   the system actor's command (`h3_game::SystemCommand`), journaled.
 //! - **The level-up's time** ([`Clock::level_up_ms`]): while a level-up holds the game
 //!   (`h3_game::GameState::waiting_for`), every other timer stops and the owner's time runs,
-//!   started afresh at each command the hold admits (each answers a level-up); at its end the
-//!   system answers it by its default.
+//!   started afresh at each command the hold admits (each answers a level-up; not at what passes
+//!   it, a setting or a colour's change of hands); at its end the system answers it by its default.
 //! - **The chess clocks** of a battle between two players' sides (both sides owned: two heroes,
 //!   or a hero and a player's garrison without one, E16 M5 T19), only where the offer sets them
 //!   ([`Clock::battle`]; the user, 2026-12-22, E24 M8: such a battle has no limit by default, the
@@ -204,10 +204,10 @@ impl Timers {
 
     /// Follows the game after a change (its build, an accepted command): a turn started afresh
     /// for each player whose turn began, the level-up's time afresh (each command the hold
-    /// admits answers a level-up, but a `setting`, which passes it and answers nothing: E24 M8
-    /// T9, R6-3), a duel's clocks for each battle between players opened, closed ones dropped, and
-    /// the increment of the side `commanded` (the side of a battle command, before it) unless its
-    /// clock ran out. A command of the player `by` but a `setting` begins its turn's timer (E24 M8
+    /// admits answers a level-up, but a `setting` or a colour's change of hands, which pass it and
+    /// answer nothing: E24 M8 T9, R6-3), a duel's clocks for each battle between players opened,
+    /// closed ones dropped, and the increment of the side `commanded` (the side of a battle command,
+    /// before it) unless its clock ran out. A command of the player `by` but a `setting` begins its turn's timer (E24 M8
     /// T10): its screen shows the turn, whatever it said; not that of a turn it began itself (the
     /// next day's, after an End Turn). So does one of an asked ally in its trade and the side's
     /// `commanded` in its battle (v170), and each wait starts with what it waits for.
