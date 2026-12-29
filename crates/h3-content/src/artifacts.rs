@@ -145,7 +145,8 @@ fn cost(
 }
 
 impl HeroContent {
-    /// Compiles the slots, slot overrides and artifacts of one pack (after its skills).
+    /// Compiles the slots, slot overrides, artifacts and artifact overrides of one pack (after its
+    /// skills).
     pub(crate) fn add_artifacts(
         &mut self,
         pack: &ContentPack,
@@ -225,6 +226,47 @@ impl HeroContent {
         for (a, (l, c)) in self.artifacts.items.iter_mut().skip(first).zip(derived) {
             a.locks = l;
             a.cost = c;
+        }
+        self.override_artifacts(pack, refs)
+    }
+
+    /// Applies the pack's artifact overrides to artifacts of its closure (E34 M2 T2d2). A
+    /// combination's part keeps its cost: the combination's may be its parts' sum
+    /// ([`Self::combination_cost`]), already compiled.
+    fn override_artifacts(
+        &mut self,
+        pack: &ContentPack,
+        refs: &Refs<'_>,
+    ) -> Result<(), CompileError> {
+        for o in &pack.artifact_overrides {
+            let id = refs.resolve(&o.target, &self.artifacts.index, "artifact")?;
+            let new_cost = o.patch.cost.as_ref();
+            let new_cost = new_cost.map(|list| cost(refs, list)).transpose()?;
+            let effects = o.patch.effects.as_ref();
+            let effects = effects.map(|list| self.effects(refs, list)).transpose()?;
+            if new_cost.is_some() && self.artifacts.items.iter().any(|a| a.parts.contains(&id)) {
+                return Err(invalid(
+                    "artifact",
+                    &o.target,
+                    "an override cannot change the cost of a combination's part",
+                ));
+            }
+            // Handles come from the index, which only holds pushed positions.
+            self.artifacts
+                .items
+                .get_mut(id.index())
+                .into_iter()
+                .for_each(|a| {
+                    if let Some(name) = &o.patch.name {
+                        a.name.clone_from(name);
+                    }
+                    if let Some(list) = &new_cost {
+                        a.cost.clone_from(list);
+                    }
+                    if let Some(list) = &effects {
+                        a.effects.clone_from(list);
+                    }
+                });
         }
         Ok(())
     }

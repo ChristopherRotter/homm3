@@ -234,7 +234,13 @@ harvester compiles its packs in both profiles). The flag must be a registered `q
 pack's own included: `target` (a full key), optional `fixes`, `specialty` (replaces the whole
 list) and, since v55 (E12 T4c), `skills` (the starting skills as a hero's, replacing the whole
 list). Since v44 (E08 T26b) `[[hero_class_override]]` changes a hero class of the closure the same
-way: `target`, optional `fixes`, and `offer_intervals`. The harvested `ab` pack fixes Roland's
+way: `target`, optional `fixes`, and `offer_intervals`. **Since v57** (E34 M2 T2d2, an extension's
+changes; no gate needed) a hero override also takes `name` and `army` (the starting army, replacing
+the whole list), a class override `skill_weights` (the whole list), and there are two new kinds:
+`[[spell_override]]` (`target`, and of the spell's data row `cost`, `power`, `effect`; its battle
+row stays) and `[[artifact_override]]` (`target`, `name`, `cost`, `effects`; the cost of a
+combination's part cannot change, since the combination's may be its parts' sum, HER-ART-008).
+The harvested `ab` pack fixes Roland's
 specialty (Q-0006), the Ice, Magma and Energy Elementals' levels (BAT-QUIRK-19) and the
 Elementalist's intervals (ADV-QUIRK-10), the `base` pack Uland's Wisdom (ADV-QUIRK-76), so:
 
@@ -258,6 +264,20 @@ offer_intervals = [3, 3]
 target = "base:uland"
 fixes = "quirk.content.uland_advanced_wisdom"
 skills = [{ skill = "wisdom", level = 1 }, { skill = "ballistics", level = 1 }]
+```
+
+```toml
+[[hero_override]]
+target = "base:orrin"
+army = [{ creature = "base:pikeman", count = [10, 20] }]
+
+[[spell_override]]
+target = "base:fire_wall"
+power = 15
+
+[[artifact_override]]
+target = "base:ballista"
+cost = { "base:gold" = 1500 }
 ```
 
 **Creature flags** (`h3_content::CreatureFlag`, mirroring the executable's flag bits,
