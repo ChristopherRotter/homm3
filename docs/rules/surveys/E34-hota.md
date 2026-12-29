@@ -56,6 +56,11 @@ HT-28). The starting bonus Resource (`new_game_heroes`' switch, rebuilt at 0x101
 Dungeon (sulfur), Factory as Rampart (crystal), Bulwark as Castle (wood and ore). The Altar of
 Sacrifice: HotA leaves `altar_dialog_create`'s faction tests alone, so the three have both screens.
 
+**Harvested at M2 T2c2** (`dat`, `dll`, `site`): the three records whole, the Vault of Ashes, the
+Taverns. The Sea Dog is the Corsair's upgrade (a chain, E18's L3). Bulwark's walls: `casbattle12` has
+2 hit points a part as every town's, 0x1010C160 adds one to each that stands, so 3, 4 with a Castle.
+The new towns' moats do Castle's 70. Eight buildings' own effects have no term yet (HTA-STUB-6).
+
 | Item | Room | Note |
 |---|---|---|
 | 3 towns, their trees, costs, hordes, guilds | D | the town count 9 → 12 is a parameter (guardrail); two level-7 dwellings and a second upgrade are a **P** for the town model unless E09's tree already holds them |

@@ -10,7 +10,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use super::gapfill::GapFill;
+use super::gapfill::{GapFill, Used};
 use super::numbers::Numbers;
 use super::pack::ID;
 use super::sources::{Dat, Lng, fit, number};
@@ -87,7 +87,20 @@ pub struct Build<'a> {
     /// Every pack's content by number, HotA's included ([`Build::register`]).
     pub numbers: Numbers,
     /// The names the gap-fill file gave that an entry took.
-    used: BTreeSet<(&'static str, String)>,
+    used: Used,
+}
+
+/// What the content's writer gives.
+#[derive(Debug)]
+pub struct Written {
+    /// Core and battle fields as one text ([`crate::split::split`] parts them).
+    pub text: String,
+    /// The numbers its references were made with.
+    pub numbers: Numbers,
+    /// The gap-fill names it took.
+    pub used: Used,
+    /// The hero classes' names, by number.
+    pub classes: BTreeMap<usize, String>,
 }
 
 /// A reference in quotes.
@@ -168,29 +181,17 @@ impl<'a> Build<'a> {
         })
     }
 
-    /// The comment lines naming what the engine cannot express of `name` yet, by stub:
-    // stub: HTA-STUB-1 the creatures' own abilities
-    // stub: HTA-STUB-2 the Cannon's shots at walls
-    // stub: HTA-STUB-3 Interference, Runes and Freezing
-    // stub: HTA-STUB-4 the artifacts' own effects
-    // stub: HTA-STUB-5 Frederick's specialty
+    /// The comment lines naming what the engine cannot express of `name` yet.
     fn unbuilt(&mut self, table: &'static str, name: &str) -> String {
-        let mut out = String::new();
-        for u in &self.gap.unbuilt {
-            if u.table == table && u.names.iter().any(|n| n == name) {
-                let _ = writeln!(out, "# not built yet ({}): {}", u.stub, u.what);
-                self.used.insert((table, name.to_owned()));
-            }
-        }
-        out
+        let lines = self.gap.unbuilt_of(table, name, &mut self.used);
+        lines.into_iter().map(|line| line + "\n").collect()
     }
 
     /// The new content as one text of core and battle fields ([`crate::split::split`] parts them).
     ///
     /// # Errors
-    /// A record or table not as expected, a reference to a number without content, or a gap-fill
-    /// name that no entry has.
-    pub fn write(mut self) -> Result<(String, Numbers), String> {
+    /// A record or table not as expected, or a reference to a number without content.
+    pub fn write(mut self) -> Result<Written, String> {
         let range = |(first, count): Block| first..first + count;
         let creatures = self.register("creature", "monst", 3, range(CREATURES))?;
         let skills = self.register("secondary_skill", "secskill", 1, range(SKILLS))?;
@@ -221,8 +222,12 @@ impl<'a> Build<'a> {
         for (number, name) in &artifacts {
             self.artifact(&mut out, *number, name, &parts)?;
         }
-        self.gap.check_used(&self.used)?;
-        Ok((out, self.numbers))
+        Ok(Written {
+            text: out,
+            numbers: self.numbers,
+            used: self.used,
+            classes,
+        })
     }
 
     /// A creature from its 116-byte record (§5: town, level, two names, the flag word, three texts,

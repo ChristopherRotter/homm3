@@ -171,7 +171,13 @@ fn run(entries: &[Entry], classes: &str, gap: &str) -> Result<String, String> {
     let gap = GapFill::parse(gap)?;
     let game = crate::gapfill::GapFill::parse(crate::gapfill::GAPFILL)?;
     let numbers = Numbers::of(&[("base", &below())])?;
-    let (text, numbers) = Build::new(&dat, &lng, &gap, &game, numbers).write()?;
+    let Written {
+        text,
+        numbers,
+        used,
+        ..
+    } = Build::new(&dat, &lng, &gap, &game, numbers).write()?;
+    gap.check_used(&used)?;
     assert_eq!(numbers.list("hero").len(), 215);
     Ok(text)
 }

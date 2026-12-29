@@ -432,7 +432,7 @@ epic   = "E34"
 [[stub]]
 id     = "TWN-STUB-29"
 where  = "crates/h3-towns/src/growth.rs::growing"
-reason = "A creature line's steps past the first upgrade are a chain (E09 T91d2a, design note E09-design.md section 169, E18's L3): each step an upgrade of the one before and above it, so a line grows and sells at its highest ever-built step, its higher step's dwelling takes the lower steps' counts and the upgrade goes into it; the garrison week (TWN-GRO-006) draws and lowers the line's base and step 1 alone and its 5 % turns a base into step 1, and a map's random garrison stack 'upgraded' is step 1 (TWN-SET-004). HotA's Sea Dog may be a branch beside the Corsair rather than its chain's next step, which needs a supersede relation of its own: E34 decides (its survey's L3)"
+reason = "A creature line's steps past the first upgrade are a chain (E09 T91d2a, design note E09-design.md section 169, E18's L3): each step an upgrade of the one before and above it, so a line grows and sells at its highest ever-built step, its higher step's dwelling takes the lower steps' counts and the upgrade goes into it; the garrison week (TWN-GRO-006) draws and lowers the line's base and step 1 alone and its 5 % turns a base into step 1, and a map's random garrison stack 'upgraded' is step 1 (TWN-SET-004). HotA's Sea Dog is such a chain's step (E34 T2c2: HotA.dat gives it as the Corsair's upgrade, and the Gunpowder Warehouse sells and upgrades to all three); open is what HotA's garrison week and its maps' 'upgraded' stacks take of that line: E34 M3 and M4 (its survey's L3)"
 epic   = "E34"
 
 # --- ai (AI-STUB-<n>) ---
@@ -516,4 +516,10 @@ epic   = "E34"
 id     = "HTA-STUB-5"
 where  = "crates/h3-harvest/src/hota/content.rs::specialty"
 reason = "Frederick's specialty is of a kind the game has not (kind 8 of the hero record, HT-11): he has none in the hota pack."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-6"
+where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
+reason = "Eight of the new towns' own buildings do what the town part has no role for (HT-2): Cove's Thieves' Guild, Grotto and Lodestar, Factory's Bank and Lightning Rod, Bulwark's Fair, Sieidi of the Runes and Altar of the Runes. packs/hota/towns.toml names each; built, they cost and count as buildings (the two Grails' with their gold and growth) and do nothing else."
 epic   = "E34"
