@@ -1,5 +1,5 @@
-# E24 L4 (docs/epics/E24-design-last.md §9.40 to §9.44): the map of `after.window.txt`, `after-quick.window.txt`
-# and `after.online.window.sh`: what follows a battle, one kind after another on Red's way. Red's
+# E24 L4 (docs/epics/E24-design-last.md §9.40 to §9.44): the map of `after.window.txt` (over a server too,
+# `visits.online.window.sh after`) and `after-quick.window.txt`: what follows a battle, one kind after another on Red's way. Red's
 # Necromancer at (5, 5) with 10 Titans (no loss; each shot takes a stack) and a Skeleton, Basic
 # Necromancy, 600 experience, wearing the Ring of Vitality (94) and the Vial of Lifeblood (96) of
 # the Elixir of Life (131):

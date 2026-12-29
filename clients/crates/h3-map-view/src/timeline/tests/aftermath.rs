@@ -203,6 +203,9 @@ fn a_draw_takes_the_selected_hero_then_the_defending_one() {
     }
     assert_eq!(l.left[..1], first[..]);
     assert!(l.left.len() == 2 && l.dissolving.is_some());
+    // The second stands on the minimap until its dissolve's end.
+    let before = l.dissolving.as_ref().map(|d| d.before.left.clone());
+    assert_eq!(before, Some(first));
     assert_eq!(l.kingdom.selected, Selected::Town(0));
     assert!(!l.buttons().sleep && !l.cursor().shown);
     for t in 1_831..=2_350 {

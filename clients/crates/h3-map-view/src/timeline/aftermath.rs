@@ -484,18 +484,17 @@ impl Loop {
     ) -> Result<(), Unplayable> {
         self.draw_lists();
         self.draw_minimap();
-        if let Some(defender) = fallen.defender {
-            self.beaten(t, defender);
+        if fallen.defender.is_some() {
+            self.step_objects(t);
+            self.draw(t);
         }
         // Once, after a monster's or an object's guards' battle twice.
         for _ in 0..=usize::from(fallen.again) {
             self.next_choice(t)?;
         }
         if let Some(defender) = fallen.defender {
-            // Its dot stands on the minimap that choice drew (it leaves its owner's list after:
-            // `hero_leave_game` 0x4DA101; recorded, `after-draw` 1830 to 2350).
-            self.left.pop();
-            self.draw_minimap();
+            // It stands on the view and the minimap that choice drew (it leaves its owner's list
+            // after: `hero_leave_game` 0x4DA101; recorded, `after-draw` 1830 to 2350).
             self.left.push(defender);
             let fallen = Fallen {
                 defender: None,

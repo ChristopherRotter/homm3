@@ -529,7 +529,7 @@ pub fn for_sequence<'a>(
         Some(_) => Vec::new(),
         None => painter.level_ups(hover.as_deref())?,
     };
-    let start = Start {
+    let mut start = Start {
         view,
         size: i32::from(situation.size),
         scroll_speed: sequence.scroll_speed()?,
@@ -598,6 +598,10 @@ pub fn for_sequence<'a>(
         clock,
         chat,
     };
+    // A record's hidden battles' boxes (E24 L4: `after-hidden`), as [`for_played`]'s.
+    if let Some(record) = record {
+        crate::hidden::record(&mut painter, &mut start, (record.path, install))?;
+    }
     let start = Start {
         popups: painter.popups(&start)?,
         ..start
