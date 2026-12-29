@@ -1151,7 +1151,6 @@ def look_over_view(game, mem, sit, points):
     column and row forgotten (the manager's +0xEC and +0xF0 -1, as after a walk), so that a
     sequence's first move over the view looks at its tile. With `points` the clock is left
     stepped (its `step 0`), else as it was."""
-    before = status_bar_text(mem)
     vx, vy, vz = sit["view"]
     reach = {}
     for x, y in points:
@@ -1165,18 +1164,19 @@ def look_over_view(game, mem, sit, points):
             reach[tile] = cost
     mem.reach = reach
     # Each looked at before the next (E24 M6 T9: a busy machine lost the second): the bar names
-    # another item than before the move. The parking's own hint is `before`'s but where the stage
-    # ended before the game looked at it (the minimap's hint standing): then the parking's now,
-    # which the live part takes.
-    seen = {status_bar_text(mem)} - {before}
+    # another item than right before the move. It may name the point's already: the minimap's hint
+    # still standing where the stage ended before the game looked at the parking, or the parking's
+    # come late, at the first point's (E24 L1: either order was met); so three seconds with no
+    # other hint are an answer too.
     for point in ((690, 212), h3adv.PARK):
+        shown = status_bar_text(mem)
         game.move(*point)
         if points:
             game.clock("step 0", settle_reads=500)
-        h3adv.wait_for(lambda: status_bar_text(mem) not in seen,
-                       lambda: f"the status bar's hint at {point} ({before!r} before, now "
-                               f"{status_bar_text(mem)!r})", 10)
-        seen |= {status_bar_text(mem)} - {before}
+        try:
+            h3adv.wait_for(lambda: status_bar_text(mem) != shown, "another hint", 3)
+        except TimeoutError:
+            pass
     manager = mem.u32(h3mem.ADVENTURE_MANAGER_POINTER)
     mem.write_u32(manager + 0xEC, 0xFFFFFFFF)
     mem.write_u32(manager + 0xF0, 0xFFFFFFFF)
