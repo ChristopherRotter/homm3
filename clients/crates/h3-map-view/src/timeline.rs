@@ -8425,9 +8425,11 @@ impl Loop {
         let mana = self.mana_shown();
         self.gain(answer.gain);
         // The original's visit's end draws the lists and shows none of them: the spell points a
-        // question gave stand on the mana bar at its next show (E24 L9b, recorded,
-        // `quest-done-mana`); the client's bar at once, as a cast's (MCL-Q14).
+        // question gave stand on the mana bar at its next show, in the status window at once (E24
+        // L9b, recorded, `quest-done-mana`); the client's bar at once, as a cast's (MCL-Q14).
         if self.rules.bugs == Bugs::Original && answer.gain.mana != 0 {
+            let has = self.mana_shown();
+            self.window_mana(|_| has);
             self.show_mana(mana);
         }
         // Its boat (E24 M6 T6a, design-m6 §6.31: a Shipyard's Build, `create_boat` 0x4BB250's
@@ -9906,6 +9908,8 @@ impl Loop {
             if let Some(drawn) = Arc::make_mut(&mut self.drawn.kingdom).heroes.get_mut(i) {
                 drawn.mana = mana;
             }
+            // A window with its own (a cast's, [`Loop::spend_mana`]) has them too.
+            self.window_mana(|own| own.map(|_| mana));
         }
         let morale = gain.morale[usize::from(self.kingdom.date.day == 7)];
         let army = gain.army.iter().flatten().count() > 0 || gain.emptied != 0;
@@ -10712,17 +10716,23 @@ impl Loop {
             hero.mana = mana;
         }
         self.draw_slot();
+        self.window_mana(|_| Some(mana));
+    }
+
+    /// The selected hero's status windows' own spell points ([`HeroStatus::mana`]) as `set` makes
+    /// them of what they are (none: the window shows the list's).
+    fn window_mana(&mut self, set: impl Fn(Option<i32>) -> Option<i32>) {
         let kingdom = &mut self.kingdom;
         for status in [&mut kingdom.status, &mut kingdom.selection] {
             if let Some(Status::Hero(hero)) = status {
-                hero.mana = Some(mana);
+                hero.mana = set(hero.mana);
             }
         }
         if let Some(Some(chosen)) = self
             .selected_hero()
             .and_then(|i| self.chosen.heroes.get_mut(i))
         {
-            chosen.status.mana = Some(mana);
+            chosen.status.mana = set(chosen.status.mana);
         }
     }
 

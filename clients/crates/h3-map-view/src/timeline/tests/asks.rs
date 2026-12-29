@@ -374,5 +374,30 @@ fn a_question_s_spell_points_show_at_the_list_s_next_show_in_the_original() {
             (before + 7, before + shown),
             "{bugs:?}"
         );
+        // The status window's number in both: the original's its own, the client's the kingdom's.
+        let Some(Status::Hero(window)) = &l.drawn().kingdom.status else {
+            panic!("a hero's window");
+        };
+        assert_eq!(window.mana.unwrap_or(drawn), before + 7, "{bugs:?}");
     }
+}
+
+#[test]
+fn a_gain_after_a_cast_shows_in_the_window_s_own_spell_points() {
+    // A cast leaves the window's own number (`Loop::spend_mana`); a later visit's points too.
+    let mut l = Loop::start(rules(Bugs::Fixed), &hovering_start(true)).unwrap();
+    let window = |l: &Loop| match &l.kingdom.status {
+        Some(Status::Hero(hero)) => hero.mana,
+        _ => panic!("a hero's window"),
+    };
+    let gain = Gain {
+        mana: 4,
+        ..Gain::default()
+    };
+    l.gain(gain);
+    assert_eq!(window(&l), None);
+    l.spend_mana(3);
+    assert_eq!(window(&l), Some(3));
+    l.gain(gain);
+    assert_eq!((window(&l), l.kingdom.heroes[0].mana), (Some(7), 7));
 }
