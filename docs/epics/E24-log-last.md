@@ -420,14 +420,15 @@ view with cells that draw nothing is not told, so that it cannot shape the order
 - **Sounds:** none of their own: the step's and the boxes' `button.wav` as recorded (`quest-level`, `quest-done-resource`); a Quest Guard
   passed goes with a pickup's sound and its dissolve (`artifact_pickup_remove` 0x49E170, recorded in `quest-guard-done`); no row of
   `docs/exe/sounds.toml` changes.
-- **Checks:** `ci-run clients` and `engine` on GitHub (the runs are in the final report until the joined build's); `exe.py check`,
-  `cited` and `sounds --check`; the harness's `test_h3map` and `test_h3quests`.
+- **Checks:** `ci-run clients` 52607413548 green on d8ddfa0e2 (coverage of the pure crates 100 %), `ci-run engine` 52606476436 green on
+  a8ead262f (coverage, replays, gates, bench; no engine code after it). Locally, since GitHub skips what needs the installation:
+  play's tests of the quest log, the popups and an ally's town (10 of 10); `exe.py check`, `cited` and `sounds --check`; the
+  harness's `test_h3map` and `test_h3quests`.
 - **Questions:** MCL-Q566 (a quest for skills counts the days of a deadline it does not have), MCL-Q567 (what a seer says when
   the engine's own fix refuses the hero).
 - **Left:** no stub. With the joined build: `quest-empty` and `quest-expired` compared again (ours showed the first of the three
   messages, the recordings' seed drew the second: `drew`) and `quest-guard-done`'s third sample (its 14 frames are exact);
-  `drawn.txt`'s digests of the 35; both window games once more; play's installation tests of the quest log, the popups and an
-  ally's town.
+  `drawn.txt`'s digests of the 35; both window games once more.
 
 ## L10 — The Kingdom Overview
 
