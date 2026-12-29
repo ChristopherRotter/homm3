@@ -426,7 +426,9 @@ fn a_hot_seat_s_ally_s_gifts_of_a_town_event_s_building_are_lent_to_the_turn_s_s
         let mut hot = HotSeat::start(&game, drawn.rules).unwrap();
         let blue_s = PlayerId::new(1);
         assert_eq!(hot.end_turn().unwrap(), Some(blue_s));
-        assert_eq!(hot.end_turn().unwrap(), Some(PlayerId::new(0)));
+        // Red's turn runs, and Red's view shows it, though Blue alone may act.
+        assert_eq!(hot.end_turn().unwrap(), Some(blue_s));
+        assert_eq!(hot.viewer(), Some(PlayerId::new(0)));
         let mut kept = Kept::default();
         let mut viewed = red_view(&mut hot, (&file.0, drawn.rules), &mut kept);
         let hero = blue(&viewed);

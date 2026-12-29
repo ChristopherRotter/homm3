@@ -103,7 +103,12 @@ window full "$display" "$port" all
 expect full "refused: TooManyGames"
 kill "${pids[-1]}" "${pids[-2]}" 2> /dev/null || true
 sleep 1
-serve none $((port + 1)) < <(server $((port + 1)))
+# (A server must offer something: a battle of the invented packs.)
+offer="
+[[offer]]
+id = \"duel\"
+scenario = \"$root/packs/synthetic/scenarios/duel.toml\""
+serve none $((port + 1)) < <(server $((port + 1)); echo "$offer")
 window none "$display" $((port + 1)) all
 expect none "takes no host's map"
 echo "== both refusals said in the window, the dialog as it was"

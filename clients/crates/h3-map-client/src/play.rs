@@ -412,7 +412,7 @@ fn played(
         // A computer's turn with no human's view waiting through it (E24 L2): the game's start
         // where a computer plays first; the view of the human it attacks, or the first one's.
         let waits = hot.turn().is_none() && hot.result().is_none() && hot.computer_acts();
-        let next = hot.turn().or_else(|| waits.then(|| hot.waiting(last))?);
+        let next = hot.viewer().or_else(|| waits.then(|| hot.waiting(last))?);
         let Some(player) = next else {
             let (line, end) = without_turn(hot, last);
             lines.push(line);
@@ -1097,7 +1097,7 @@ where
                 return Ok(Ended::Refused(why.text()));
             }
             self.shown = self.turns();
-        } else if self.alone() && self.hot.turn() == Some(self.player) {
+        } else if self.alone() && self.hot.viewer() == Some(self.player) {
             self.shown = self.turns();
             self.ran_out = None;
         }
@@ -1229,7 +1229,7 @@ where
         // More of the others' turns told since (E24 M8 T5b1): their walks grafted on as they come.
         let told = self.told_now();
         let grew = core::mem::replace(&mut self.told, told) != told;
-        if self.hot.turn() == Some(self.player) && self.turns() > self.shown {
+        if self.hot.viewer() == Some(self.player) && self.turns() > self.shown {
             self.waits = false;
             self.shown = self.turns();
             return Ok(Ended::Again);
@@ -2099,7 +2099,7 @@ fn kept_in<H: GameHost>(
     shown: u32,
     humans: &[bool],
 ) -> Option<KeptMessage> {
-    let turn = hot.turn();
+    let turn = hot.viewer();
     kept_of(
         player,
         (
@@ -2182,7 +2182,7 @@ where
         stamp(self.hot, self.clock, self.player, at);
         // A re-join any read may bring (E24 M8 T8a), before anything reads the seat's record.
         self.follows();
-        if !shows(self.hot) && self.hot.turn() == Some(self.player) {
+        if !shows(self.hot) && self.hot.viewer() == Some(self.player) {
             *self.ran_out = self.ran_out.take().or(before);
         }
         Ok(())
@@ -2391,7 +2391,7 @@ where
     // the turn told after a command of the server's own in the viewer's turn (the system's
     // default answer of its level-up) not come yet.
     let held = hot.held_over(player).is_some() || level_waits(hot, player);
-    let runs = hot.turn() == Some(player) || hot.owes(player);
+    let runs = hot.viewer() == Some(player) || hot.owes(player);
     (held || runs) && hot.seat(player).map_or(0, hot_seat::Seat::turns) == shown
 }
 
@@ -2519,7 +2519,7 @@ where
             (view.and_then(|v| v.players.get(player.index()))).is_some_and(|p| p.acting)
         };
         !self.hot.online()
-            && (self.hot.turn()).is_some_and(|player| player != self.player && acts(player))
+            && (self.hot.viewer()).is_some_and(|player| player != self.player && acts(player))
     }
 
     /// The number of the last message the viewer's seat was told (E24 M8 T5b1).

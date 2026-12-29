@@ -229,7 +229,21 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
 
 ## L11 — Sounds and small ones
 
-*Nothing yet.*
+(2026-12-29, builder `l10` as L11; design-last §9.110 to §9.119; client alone, no version. Without `MCL-STUB-152` and
+MCL-Q49, another builder's.)
+
+- **Read:** `battle_start`'s two draws, `adventure_key_down` whole (Enter, T and the keys ours lacks), the end of
+  `visit_and_update` with the sound manager's +0x8C, `music_thread`'s opening, every setter of the walker's pose
+  (+0x1EC, +0x1FC), `hero_relocate`'s choice.
+- **Built:** each battle's own start sound and track (MCL-Q96 (a)); Enter's screens and the hero chosen again, T's next
+  town, play's view opened with its hero lifted (MCL-Q108 (a)); the music begun at the pass that asks it, decoded as it
+  plays (`h3_battle_client::tracks`; the map's, the battle's and the shell's); the music asked again at a visit's end
+  (0x4AAB70); a road's step sound as an option, `road_step_sounds` in `settings.toml`, off by default (MCL-Q11 (c)); a
+  game the server does not host said in a box (MCL-Q127 (b)); a Castle Gate's arrows (`MCL-STUB-212` lifted); an ally's
+  visitor's boxes at a town event's building in a hot seat (`MCL-STUB-219` lifted), and its level-up, which stood the
+  game still; the minimap's drag, which looked ten minutes ahead at every move. The walker's pose (MCL-Q82): read, no
+  frame shows it, nothing to build.
+@@REST@@
 
 ## L12 — Records, and what was never recorded
 

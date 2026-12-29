@@ -869,6 +869,20 @@ impl<H: Host> Seats<H> {
         })
     }
 
+    /// The human here whose view shows the game: whose turn runs, though another human's level-up
+    /// holds the game in it (asked in that view, [`Seats::held_over`]; E24 L11: one a town
+    /// event's building gave an ally's hero at the turn's start, whose view had stayed), else who
+    /// may act ([`HotSeat::turn`]).
+    #[must_use]
+    pub fn viewer(&self) -> Option<PlayerId> {
+        let held = self.held().filter(|_| self.host.whole());
+        let other = |held| {
+            let mut humans = self.seats.iter().filter(|s| s.human && s.player != held);
+            humans.find(|s| s.acting()).map(|s| s.player)
+        };
+        held.and_then(other).or_else(|| self.turn())
+    }
+
     /// The player whose level-up holds the game (GAM-DEC-002), if one does (E24 M5 T8, F1,
     /// R1-2): since E24 M8 T1b the first whose view holds a level-up open (`GameState::waiting_for`
     /// read from the seats' frames).

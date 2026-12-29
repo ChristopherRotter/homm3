@@ -588,8 +588,11 @@ town's screen and back to the map, the button: the towns' page where it was left
 - **Built:** `timeline/enter.rs` (`Loop::enter`, a box's OK's key with no box open), the key table's
   `open-selected` (Enter; `Command::Open`), Space's first half shared (`Loop::stand_up`). The keypad's Enter is
   Enter everywhere (`h3-sdl`: one scan code, as the original reads it).
+- **Play's view opens with its hero lifted** (`Hosted::lifted`), as the turn's start leaves it (`hero_select`
+  from 0x40778C and 0x4CCAB4): the first Enter of a game opens the hero's screen, where ours chose the hero
+  again. A recording's view, set through the minimap, has the hero put back.
 - **Recorded:** `key-enter` (the hero chosen again twice, the second time with a path shown) and
-  `key-enter-hero` (the screen opened by the key, closed by Escape).
+  `key-enter-hero` (the hero chosen again, then its screen opened by the key, closed by Escape).
 - **T, read on the way and built too** (scan code 20, 0x40953D): the player's next town chosen
   (`next_town_find` 0x4BAB40: the first with none selected, else the one after it, round to the first; an
   ally's, in no list of the player's, nothing), with what a click on its slot does: Move Hero disabled, a
@@ -696,9 +699,11 @@ town's screen and back to the map, the button: the towns' page where it was left
   message's number); `town::fired::of` gives each building the gifts of its own kind (the Stables' mark, a
   primary skill, the experience: another seat's record tells no build, and a town has one of each kind).
   Nothing is lent over a server, whose client holds its own seat's frames alone (`docs/06-security.md`).
-- **The level-up** the Academy gave an ally's hero held the game with no box asking it: every command of the
-  viewer's refused, its End Turn too. It now opens over the map as the view opens, in its owner's colours, and
-  is answered through its seat (`window/opened.rs`, `held`), as a decision of the viewer's own is.
+- **The level-up** the Academy gave an ally's hero stood a hot seat still: its owner alone may act
+  (GAM-DEC-002), so the owner's view stayed after its End Turn, waiting for a turn that was the other's, and in
+  the other's view no box asked the level-up. The view shown is now that of whose turn runs (`Seats::viewer`),
+  and the level-up opens over its map as it opens, in its owner's colours, answered through its seat
+  (`window/opened.rs`, `held`), as a decision of the viewer's own is.
 - **Sounds:** the boxes' and the level-up's own (`nwherolv`).
 
 ### 9.119 The harness
