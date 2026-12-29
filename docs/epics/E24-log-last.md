@@ -272,11 +272,16 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
 - **Compared** (`h3map.py drawn --only`): `game-ai`, `ai-walk`, `-fog`, `-fast`, `-slow`, `-blackout`, `seat-defend-town`,
   `seat-new-day-ai` the same; `game-ai-boat`'s record had no day 3 (a pile taken from beside): its gaps 74 before, 29 now, that turn
   the original's but one step of the objects' animation at its end (*provisional*, `game-ai-boat-gaps.txt`).
+  Against the original's frames, recorded twice more: day 3 differs in 250 to 635 pixels a frame, 321 000 before (each run caught one
+  other frame half drawn, 1480 or 4980; the list takes each from the run that drew it whole).
 - **Played** (`h3play.py run`, every frame read back exact, every change the headless loop's): the attack, the six days (twice the same 97
   commands and hash), the hot seat attacked, the replay of an opponent's turn, new `computers-first.window.txt` (twice the same
   31 commands and hash); `computers-saved.window.sh` (saved, loaded: 874 commands each, the same hash and memories; the window's title
   in it was the program's old name); `War of the Mighty.h3m` four days twice the same hash, its computers' CPU time as before L6 (1.2 s).
 - **Sounds:** none new; `killfade.82M` and the pickup's now sound for a computer's hero too (their rows stand).
+- **Left:** `play::tests::computers`' covered opening on a held thread, `paint::running` and `play::tests::graft` read the
+  original's files and have not run on this code yet (GitHub skips them); one step of the objects' animation as a computer's turn
+  without a walk ends; how long a hero that stands still is shown (one frame, *provisional*).
 
 ## L7 — A click or a key stops a walk
 
