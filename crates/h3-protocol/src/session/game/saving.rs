@@ -9,8 +9,8 @@
 //! - **A loaded game** ([`GameSession::loaded`]) is a new one that begins with the lines of another
 //!   up to a save: re-run, then made the humans' that hold a colour now (the engine's take-over and
 //!   hand-over, GAM-END-009 and -008, as the original's Load sets the human flags from its records
-//!   alone, `scenario_dialog_begin` 0x588330), then its seats freed, taken and the game started as a
-//!   new one's. Its journal is an ordinary one: a restore needs nothing of its own for it.
+//!   alone, `scenario_dialog_begin` 0x588330), a level-up open then still its player's to answer,
+//!   then its seats freed, taken and the game started as a new one's. Its journal is an ordinary one: a restore needs nothing of its own for it.
 
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -81,8 +81,9 @@ impl GameSession<'_> {
     /// ([`GameEntry::Loaded`]). It starts once those seats are held. Who had lost stays out, no seat
     /// of anyone's.
     ///
-    /// A level-up that holds the game for its owner's answer lets no other colour change hands: its
-    /// default is answered first where one does.
+    /// A level-up open at the save stays open whoever changes hands: its player, back in its seat, is
+    /// asked and answers (the user, 2026-12-29); where that player is the one missing, the computer
+    /// answers with its colour.
     ///
     /// # Errors
     ///
@@ -111,18 +112,10 @@ impl GameSession<'_> {
         })
     }
 
-    /// The system's `command` that gives a colour to another, the level-ups that hold the game
-    /// answered by their defaults before.
+    /// The system's `command` that gives a colour to another.
     fn hands(&mut self, command: SystemCommand) -> Result<(), GameCommandError> {
-        let mut system = |command| {
-            let command = h3_game::GameCommand::System(command);
-            self.execute(Origin::Host(Actor::System), command, &mut NoopSink)
-        };
-        let mut done = system(command);
-        while let Err(GameCommandError::WaitingForLevelUp(player)) = done {
-            done = system(SystemCommand::Answer { player }).and_then(|()| system(command));
-        }
-        done
+        let command = h3_game::GameCommand::System(command);
+        self.execute(Origin::Host(Actor::System), command, &mut NoopSink)
     }
 
     /// [`GameEntry::Loaded`]: the game waits for its humans' seats, each no one's yet, whatever the

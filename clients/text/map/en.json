@@ -36,7 +36,6 @@
       "lost": "The game may not be saved: the connection to the server was lost.  Save it again."
     },
     "gone": {
-      "held": "Another player's hero gains a level.  Leave when the game goes on.",
       "handed": "You were away too long.  The computer plays your colour now.",
       "stopped": "Nobody was left in this game, so it stopped.  Go on from your last saved game: AUTOSAVE.",
       "replaced": "Your seat was taken on another connection.",

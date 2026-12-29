@@ -14,6 +14,13 @@ E12 and every epic before it are done (`docs/epics/E12-archive.md`, `E12-log.md`
 
 ## Inbox
 
+- 2026-12-29 (the map client lane, E24 M8, `map-client/e24-loaded-level`, `cross-lane` with the user's consent; **changed in
+  your paths, for your review; nothing to do**): `h3-game`'s `apply` takes `SystemCommand::HandOver` and `TakeOver` while
+  another player's level-up holds the game (`command::passes_hold`; GAM-END-008, -009, GAM-DEC-002, GAM-SYS-002): the
+  level-up stays open, its owner's to answer. `h3-map`'s `tests/end.rs` follows. No hash, no replay changed. **For E33:**
+  once turns run at once, a defender handed over in his battle while a third player's level-up is open would lose his
+  retreat (`h3-protocol`'s `GameSession::left` is cleared by the next command); it cannot happen while turns follow one another.
+
 - 2026-12-29 (the hota lane, #1852's CI): `h3-map`'s `every_step_keeps_the_commands_invariants` fails
   on plain `master` (cc63c9947) with the seed
   `cc 4f350f9e39a1893631ebb889bc3cd3570dea1be680cbb10dca2a93df76ca7495`: "a battle at (3, 5, 0)"
