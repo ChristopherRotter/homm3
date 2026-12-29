@@ -187,8 +187,8 @@ impl Painter<'_> {
         Ok(Some(found))
     }
 
-    /// `told` in its boxes: a `list`'s up to eight pictures each with the text on every one
-    /// (`message_box_pictures` 0x4F7690), another's one.
+    /// `told` in its boxes: a `list`'s up to eight pictures each, the text on the first alone
+    /// (`message_box_pictures` 0x4F7690, its 0x4F782E; recorded, `quest-nine`), another's one.
     pub(super) fn listed(
         &mut self,
         told: &Told,
@@ -197,10 +197,13 @@ impl Painter<'_> {
         if !list {
             return Ok(vec![(self.told(told)?, Gain::default())]);
         }
-        (told.pictures.chunks(PICTURES))
-            .map(|pictures| {
+        (told.pictures.chunks(PICTURES).enumerate())
+            .map(|(k, pictures)| {
                 let part = Told {
-                    text: told.text.clone(),
+                    text: Some(&told.text)
+                        .filter(|_| k == 0)
+                        .cloned()
+                        .unwrap_or_default(),
                     pictures: pictures.to_vec(),
                 };
                 Ok((self.pictured(&part)?, Gain::default()))

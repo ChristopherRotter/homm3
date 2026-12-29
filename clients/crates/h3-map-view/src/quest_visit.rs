@@ -208,7 +208,7 @@ fn last_day(says: Says, shown: &Mission, deadline: Option<u32>, default: bool) -
 }
 
 /// Whether the original shows `mission`'s boxes as a list's (`message_box_pictures` 0x4F7690: up to eight
-/// pictures a box, the text on each), not as a single picture's.
+/// pictures a box, the text on the first), not as a single picture's.
 #[must_use]
 pub const fn lists(mission: &Mission) -> bool {
     matches!(

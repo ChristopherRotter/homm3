@@ -352,3 +352,26 @@ fn a_question_after_the_first_boxes_and_a_visit_from_beside_without_one() {
     );
     assert!(l.cursor().shown);
 }
+
+#[test]
+fn a_question_s_spell_points_show_at_the_list_s_next_show_in_the_original() {
+    // `quest-done-mana`: the visit's end shows no list; the client's bar at once (MCL-Q14).
+    let (mut start, actions, _, _) = asking("ask-tomb");
+    let yes = start.finds[0].ask.as_mut().unwrap().yes.as_mut().unwrap();
+    yes.gain.mana = 7;
+    for (bugs, shown) in [(Bugs::Original, 0), (Bugs::Fixed, 7)] {
+        let mut l = Loop::start(rules(bugs), &start).unwrap();
+        let before = l.kingdom.heroes[0].mana;
+        for t in 1..=1_700 {
+            l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+                .unwrap();
+        }
+        assert!(l.boxed.is_none());
+        let drawn = l.drawn().kingdom.heroes[0].mana;
+        assert_eq!(
+            (l.kingdom.heroes[0].mana, drawn),
+            (before + 7, before + shown),
+            "{bugs:?}"
+        );
+    }
+}

@@ -399,8 +399,8 @@ trade's meeting (MCL-Q565).
   resources (0x56FADA, 0x570ABF, 0x571A2E); the skills' own text with a deadline, their **default without any test**
   (0x56DC82): without a deadline to the day -1 (recorded; built so, MCL-Q566).
 - **Pictures** (`message_box_picture` 0x4F4EB0's types): a level 17; skills 31 to 34 with the value and bit 16 (value and
-  name, no "+"); a monster 21 without a count; artifacts 8, creatures 21, resources their own, eight to a box with the text on
-  each (`message_box_pictures` 0x4F7690); none for a hero or a colour. The question's by the reward's kind
+  name, no "+"); a monster 21 without a count; artifacts 8, creatures 21, resources their own, eight to a box, the text on the
+  first alone (`message_box_pictures` 0x4F7690, its 0x4F782E); none for a hero or a colour. The question's by the reward's kind
   (`seer_reward_picture_value` 0x573F10): experience 17 (with Learning), spell points 35, morale 14, luck 11, a resource,
   a primary skill 31 to 34, a secondary 20, an artifact 8, a spell 9, creatures 21.
 - **The borders** (`visit_object`): a Border Guard without the key ADVEVENT 18, with it 17's question (§5.4); a Border Gate (212)

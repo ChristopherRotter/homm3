@@ -8237,7 +8237,14 @@ impl Loop {
             self.open_box(next, Told::Answer(i, k, Box::new(answer)));
             return Ok(());
         }
+        let mana = self.mana_shown();
         self.gain(answer.gain);
+        // The original's visit's end draws the lists and shows none of them: the spell points a
+        // question gave stand on the mana bar at its next show (E24 L9b, recorded,
+        // `quest-done-mana`); the client's bar at once, as a cast's (MCL-Q14).
+        if self.rules.bugs == Bugs::Original && answer.gain.mana != 0 {
+            self.show_mana(mana);
+        }
         // Its boat (E24 M6 T6a, design-m6 §6.31: a Shipyard's Build, `create_boat` 0x4BB250's
         // `hero_show`): drawn at the view's next draw (recorded, `shipyard-build`'s at 680), in
         // place of a boat a record tells there too.
@@ -8255,6 +8262,23 @@ impl Loop {
             return self.answer_end(t, i, *answer);
         }
         Ok(())
+    }
+
+    /// The selected hero's spell points as the hero list last showed them.
+    fn mana_shown(&self) -> Option<i32> {
+        let hero = self.selected_hero();
+        let shown = hero.and_then(|hero| self.drawn.kingdom.heroes.get(hero));
+        shown.map(|hero| hero.mana)
+    }
+
+    /// The selected hero's spell points shown as `mana` on the hero list, memory's as they are.
+    fn show_mana(&mut self, mana: Option<i32>) {
+        let hero = self.selected_hero();
+        let drawn = Arc::make_mut(&mut self.drawn.kingdom);
+        let slot = hero.and_then(|hero| drawn.heroes.get_mut(hero));
+        for (slot, mana) in slot.into_iter().zip(mana) {
+            slot.mana = mana;
+        }
     }
 
     /// Find `i`'s guards' battle's rest after the winner's level-ups (E24 M5 T6e2, design §5.37,

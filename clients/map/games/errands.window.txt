@@ -126,3 +126,14 @@ key Return
 wait 1.5
 shot no-room-closed
 quit
+# What play's report says of it (h3play.py's `expect`), in order: the hut's quest refused, asked again by
+# Space, taken with its two levels; the guard passed; the gold paid and the gems on the bar at the engine's
+# treasury; the Archangels' army dialog.
+expect the answer No taken: 0 boxes, 0 level-ups
+expect Space's visit taken, its find told
+expect the answer Yes taken: 0 boxes, 1 level-ups
+expect the level-up to level 2 taken, 1 more
+expect the level-up to level 3 taken, 0 more
+expect the answer Yes taken: 0 boxes, 0 level-ups
+expect the resource bar at rest: the engine's treasury [20, 10, 20, 10, 10, 20, 19000]
+expect the army dialog hosted
