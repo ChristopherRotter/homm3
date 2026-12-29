@@ -258,10 +258,14 @@ TWN-VEW-009.
   box after the gift's; the gift's box itself shows up to eight resources, not three. Not recorded (no
   computer ally with a surplus is staged under Wine). When the boxes come: `MCL-STUB-167`.
 - **Played:** `ally.window.txt` on `ally.toml`, a single game with a computer ally, once with the fair and once with the
-  faithful player: the five boxes of what is too dear, Blue's 202 mercury and 202 gems in one box, its request for wood and gold
+  faithful player: the four boxes of what is too dear, Blue's 202 mercury and 202 gems in one box, its request for wood and gold
   in the next, the maps bought, then "bought already" by Space: 294 and 295 frames read back exact, every one the headless
   loop's, both expected lines met.
-- **Checks:** @CHECKS5B@
+- **Checks:** on 610198560: `ci-run clients` green, run 52606197860; `ci-run engine` green, run 52606197740 (coverage, replays, bench;
+  the gates at the second try: `h3-server`'s `a_side_that_never_begins_its_battle_…` compares a running timer to the millisecond,
+  mended on `map-client/e24-last`). No golden's hash moved, only the header's format line. `exe.py check`, `cited`, `sounds --check`
+  ok; `test_h3map` and `test_h3adv` pass (174).
+- **Left:** `MCL-STUB-167` (when the two boxes show). The request over a server is tested in the view alone (`tests/ending.rs`), not played.
 
 ## L6 — A computer's turn as the original shows it
 
