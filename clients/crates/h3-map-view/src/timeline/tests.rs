@@ -3339,6 +3339,7 @@ mod options;
 mod played;
 mod played_targets;
 mod popups;
+mod quest_log;
 mod replies;
 mod run_outs;
 mod screens;

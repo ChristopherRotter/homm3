@@ -33,8 +33,8 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold,
-    Formation, HeldStep, HeroDetails, HeroFacts, Pos, SkillLevel, StackFacts, StockEntry,
-    TemplatePicture, ThievesGuild, TilePicture, TownArmy,
+    Formation, HeldStep, HeroDetails, HeroFacts, Pos, QuestLogEntry, SkillLevel, StackFacts,
+    StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
 };
 use crate::wire::{Query, Target, WireU64};
 
@@ -498,7 +498,7 @@ pub struct Puzzle {
 /// decoration standing there, never a river, a road, a flat object, a hero, a boat nor any other
 /// object (a town, a mine, a monster). The session reads them at the view's place on the map,
 /// which it never tells (`h3_game::puzzle_origin`, decision 284): each tile and object by its
-/// place in the view, only on the tiles the uncovered pieces lay open (v169: in part or whole,
+/// place in the view, only on the tiles the uncovered pieces lay open (v171: in part or whole,
 /// `h3_game::puzzle_opened`; [`Puzzle::tiles`] tells those alone whose centre shows, so a tile
 /// at an opening's edge is covered there and has its picture here).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -512,7 +512,7 @@ pub struct PuzzlePictures {
     /// [`Self::palette`] from 1: 0 for a tile covered whole or off the map; the trailing 0s left
     /// out.
     pub tiles: Vec<u32>,
-    /// The tiles open but off the map (v169), each `[place, frame]`: its place in
+    /// The tiles open but off the map (v171), each `[place, frame]`: its place in
     /// [`Puzzle::tiles`] and the original's picture of the map's edge drawn there
     /// ([`PuzzleEdge`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -528,7 +528,7 @@ pub struct PuzzlePictures {
     pub objects: Vec<PuzzleObject>,
 }
 
-/// A tile of a puzzle's view off the map ([`PuzzlePictures::edges`], v169): on the wire the array
+/// A tile of a puzzle's view off the map ([`PuzzlePictures::edges`], v171): on the wire the array
 /// `[place, frame]`, its place in the view, row by row, and the frame of the original's picture of
 /// the map's edge there (0 to 35: 0x412900, the corners 16 to 19, the sides four frames each by
 /// the tile's place along them, further out by both).
@@ -873,6 +873,9 @@ pub enum AllySeen {
         formation: Formation,
         /// Its tactics flag.
         tactics: bool,
+        /// Its owner's quest log (v169, E24 L5; ADV-QST-011, MCL-Q331 (b)): what the screen's Quest
+        /// Log opens, as [`super::GameObservation::quests`] tells the viewer its own.
+        quests: Vec<QuestLogEntry>,
     },
 }
 

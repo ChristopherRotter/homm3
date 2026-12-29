@@ -950,6 +950,7 @@ mod quest_guards;
 mod quest_log;
 mod quest_records;
 mod quest_visits;
+mod quest_words;
 mod quests;
 mod records;
 mod revisits;

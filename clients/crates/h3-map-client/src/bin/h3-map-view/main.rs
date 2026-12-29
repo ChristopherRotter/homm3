@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use h3_map_client::{
     altar, army, book, connect, creature, gate, hall, hero, hill_fort, market, meeting, play,
-    records, recruit, render, screens, sequences, situation, split, start_gain, tavern,
+    quest_log, records, recruit, render, screens, sequences, situation, split, start_gain, tavern,
     thieves_window, town, town_frames, town_window, university, window, world,
 };
 
@@ -147,6 +147,14 @@ commands:
           icon:<i>, background, box, or <x>,<y>), key:<enter|escape>; the engine's four skills
           first. Open: alone on a black screen, the original's profile, its boxes, page and
           status line printed; closed: the hero's skills and the treasury.
+  quest-log <situation.toml> --out <png> [--input <input>]... [--install <dir>] [--map <dir>]
+          [--packs <dir>]
+          draws the quest log (E24 L9) of Red's view after its heroes visited, in the engine, the
+          quest objects the situation's visits name, after the inputs in their order:
+          hover:<spot>, click:<spot>, press:<spot>, rpress:<spot>, release, rrelease (a spot ok,
+          row:<0 to 15>, or <x>,<y>), key:<enter|escape|q>; each quest's anchor, variant and seer
+          first. Open: alone on a black screen, the original's profile, its box and the first quest
+          shown printed; closed: `answer closed`.
   altar <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
           [--input <input>]... [--level-up <facts>]... [--shown <group>,<frame>] [--before-sod]
           [--install <dir>] [--map <dir>] [--packs <dir>]
@@ -522,6 +530,13 @@ fn main() -> ExitCode {
                 }
             }
         }
+        Some((command, rest)) if command == "quest-log" => match quest_log::Options::parse(rest) {
+            Ok(options) => quest_log::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
         Some((command, rest)) if command == "split" => match split::Options::parse(rest) {
             Ok(options) => split::run(&options),
             Err(message) => {

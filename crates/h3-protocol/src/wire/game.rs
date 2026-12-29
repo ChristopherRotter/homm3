@@ -1537,7 +1537,8 @@ pub struct ResourceChange {
 
 /// A quest in the viewer's quest log (ADV-QST-011; v136, E12 T17; `h3_adventure::QuestLogEntry`):
 /// its object by type and anchor, with the quest's facts as the player's first visit told them.
-/// The quest's texts are the client's (by the object's type and anchor), not sent here.
+/// The quest's texts are the client's (by the object's type and anchor), not sent here; which of
+/// them it speaks with is told since v170 (ADV-QST-014).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct QuestLogEntry {
@@ -1553,6 +1554,16 @@ pub struct QuestLogEntry {
     /// A Seer's Hut's reward, a record of one part (ADV-QST-005); none for a reward of nothing and
     /// for a Quest Guard.
     pub reward: Option<Reward>,
+    /// The variant of the quest's texts, below 3 (v170, E24 L9; ADV-QST-014): the original's three
+    /// columns of a seer's and of a guard's.
+    pub variant: u8,
+    /// A Seer's Hut's seer (v170, E24 L9; ADV-QST-014), by its place among the original's 48 names;
+    /// none for a Quest Guard.
+    pub seer: Option<u8>,
+    /// The id of the hero the mission names, only where it has a look of its own in the game's looks
+    /// ([`HeroLooks::heroes`]), so that its own name is shown; none for any other hero (v170, E24 L9;
+    /// as [`GuildHero::hero`]).
+    pub hero: Option<u16>,
 }
 
 /// A quest's mission as the quest log tells it (ADV-QST-011; v136, E12 T17;

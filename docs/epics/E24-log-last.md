@@ -84,7 +84,7 @@ in-play mode of it, M8 T11's walks shown again.
   faction. Never the view's place, never the Grail's mark (decision 284).
 - **Replay Opponent Turn** on M8 T11's `timeline/missed.rs`: the map as the others' turns found it kept for the whole turn,
   in a single game's view too.
-- **The session** (protocol v169): the puzzle's pictures of every tile an uncovered piece touches (`touches`, harvested), a
+- **The session** (protocol v171): the puzzle's pictures of every tile an uncovered piece touches (`touches`, harvested), a
   frame of the map's edge for one off the map (MCL-Q557); the scenery told by the cells its picture draws
   (`h3_map::pictures`' table, `clients/capture/h3cells.py`; `TWN-STUB-26` lifted, for the regular view too).
 
@@ -110,7 +110,49 @@ view with cells that draw nothing is not told, so that it cannot shape the order
 
 ## L9 — The quest log
 
-*Nothing yet.*
+(2026-12-28 and -29, builder `l9`; design-last §9.90 to §9.94; protocol v170, `cross-lane`.)
+
+- **Read:** `quest_log_open` 0x52E430 and all it calls, its three callers, the nine quest types' lists and
+  the texts' records, `quest_init` and `seer_hut_load`'s draws (13 new entries and 4 amended in
+  `docs/exe/map.toml`). The window is the picture, sixteen centred rows, the bar and the OK: no quest's
+  picture, no title item, no hint, no right press, no deadline, no reward.
+- **Built, the engine** (`cross-lane`): **ADV-QST-014**, the quest's text variant and the seer's name drawn
+  as the game is built (`AdventureState::draw_quest_words`, the setup stream's last draws; ADV-QUIRK-79:
+  the original divides by zero at the 49th hut), told with the log's entries beside the hero a mission
+  names where the map gives it a look of its own (`QuestLogEntry`'s `variant`, `seer`, `hero`); a player's
+  world keeps them for its own log's quests alone. Three quest goldens' final hashes moved
+  (`quests-guard-s1`, `quests-hut-s1`, `quests-monster-s1`: commands and checkpoints unchanged); no other
+  draw or hash.
+- **Built, the client:** `h3_ui::quest_log` (the window), `h3_map_view::quest_log` (the rows' texts, the
+  button's state), `crate::quest_play` (hosted over the map, on another player's turn too), the hero
+  screen's and the meeting's child (`hero::Child::Quests`), an ally's garrison hero's its owner's quests
+  (L5's `AllySeen::Held::quests`); the button lit or put out by every visit's end as the engine's log
+  stands (`Hosted::log_lit`, over L1's feed `crate::purse`). `MCL-STUB-103` and `MCL-STUB-220` lifted.
+- **Recorded:** 32 recordings of six situations (`clients/map/quest-log/`, `h3quests.py`), every one exact in
+  two runs under Wine: twelve quests of the types 1 to 8, seventeen, forty, long rows, none, two in the
+  meeting; the bar, the OK, the keys, the right button, an expired deadline; opened by the button, by Q,
+  from the hero screen and from the meeting. The visits lie where the engine lets a hero step: a Seer's
+  Hut is not entered from above, so none of the situations' visited huts lies below its hero.
+- **Played:** `quest-log.window.txt` (hot seat, `quests-pair`): dark before the first visit, lit at its
+  end, the log by the button and by Q, from the hero screen, from both heroes of the meeting: 121 of 121
+  frames exact, every expected line met. `quest-log.online.window.sh` (Red's seat in its window against a
+  local server, the same map): the log on day 1 by the button and from the hero screen, on day 2 by Q,
+  121 of 121 frames exact, nothing of the log sent (Red's four commands in the journal: two steps, two End
+  Turns), each seat's record the server's.
+- **Sounds:** the OK's `button.wav` as it goes down (`button_press` 0x4568B8, its ledger row set); the
+  opening, the rows and the bar have none in the original. The button that opens it presses through the
+  panel's and the screens' own.
+- **Checks:** `ci-run clients` 52444112233 green on fe98521ed (the last commit of code; coverage of the pure
+  crates 100 %), `ci-run engine` 52437686679 green on 9c34dfcb6 (coverage, replays, gates, bench; no
+  engine code after it). Locally, since GitHub skips what needs the installation: play's tests of the
+  hosted windows, the quest log, the ally's town, the hero screen and the meeting; the three quest goldens and the three shipped maps' verified; `exe.py check`, `cited`
+  and `sounds --check`; the harness's `test_h3quests`; ours drawn again and the same: `quest-log` 32,
+  `hero` 185, `meeting` 165, the sequence `hover-quests` (44 frames), whose hint shares its lists.
+- **Questions:** MCL-Q564 (who draws a seer's name and a quest's text: the engine, as built), MCL-Q565
+  (the meeting's Quest Log in a network trade: his own quests, as built).
+- **Left:** nothing of the window. Beside it, seen in play and not of this package: a Seer's Hut's and a
+  Quest Guard's visit still tells none of its texts (its question a notice the engine's default
+  declines).
 
 ## L10 — The Kingdom Overview
 

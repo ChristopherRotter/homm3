@@ -789,11 +789,20 @@ pub mod wire;
 /// `GameReject::AlreadyAsked` an older record's; one nobody is in stops, its spectators told
 /// `GoodbyeReason::Abandoned`.
 ///
-/// v169 (E24 L8, the map client lane, `cross-lane`; design-last §9.82): a puzzle's pictures
+/// v169 (E24 L5, the map client lane's sub-lane 1, `cross-lane`): what the engine tells of an
+/// ally's garrison hero at a visit of its town has its owner's quest log
+/// (`wire::game::AllySeen::Held`'s `quests`; TWN-VEW-009, ADV-QST-011, MCL-Q331 (b)).
+///
+/// v170 (E24 L9, the map client lane's sub-lane 1, `cross-lane`): a quest log's entry tells which of
+/// its texts' variants the quest speaks with, a Seer's Hut's seer and the hero its mission names
+/// where the map gives that hero a look of its own (`wire::game::QuestLogEntry`'s `variant`,
+/// `seer` and `hero`; ADV-QST-011, ADV-QST-014, MCL-Q564).
+///
+/// v171 (E24 L8, the map client lane, `cross-lane`; design-last §9.82): a puzzle's pictures
 /// (`wire::game::PuzzlePictures`) of every tile an uncovered piece lays open in part or whole, no
 /// longer those alone whose centre shows, and `edges`, the map's edge's picture on each such tile
 /// off the map (`PuzzleEdge`); never the view's place on the map nor the Grail's tile, as before.
-pub const PROTOCOL_VERSION: u32 = 169;
+pub const PROTOCOL_VERSION: u32 = 171;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

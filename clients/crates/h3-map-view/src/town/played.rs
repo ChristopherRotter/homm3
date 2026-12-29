@@ -903,7 +903,11 @@ pub fn lay_in(view: &mut GameObservation, town: u16, ally: &AllyHero) {
             facts,
             formation,
             tactics,
+            quests,
+            ..
         } => {
+            // Its screen's Quest Log opens its owner's (E24 L9, MCL-Q331 (b)).
+            view.quests.clone_from(quests);
             // What no screen shows is told by none: the levels last offered, the base primary
             // skills (the facts' hold what shows), the spells (the book's own question).
             let details = HeroDetails {

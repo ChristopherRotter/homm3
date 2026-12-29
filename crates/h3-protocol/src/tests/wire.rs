@@ -1540,7 +1540,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     pictures: game::PuzzlePictures {
                         palette: vec![game::TilePicture([4, 21, 0, 0, 0, 0, 2])],
                         tiles: vec![0, 1],
-                        // E24 L8 (v169): a tile open off the map, its edge's picture.
+                        // E24 L8 (v171): a tile open off the map, its edge's picture.
                         edges: vec![game::PuzzleEdge(0, 33)],
                         templates: vec![game::TemplatePicture {
                             def: "AVLtree0.def".into(),
@@ -1685,6 +1685,22 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                 },
                                 formation: game::Formation::Tight,
                                 tactics: true,
+                                // v169 (E24 L5): its owner's quest log.
+                                quests: vec![game::QuestLogEntry {
+                                    object_type: 83,
+                                    anchor: game::Pos {
+                                        x: 3,
+                                        y: 4,
+                                        level: 0,
+                                    },
+                                    mission: game::QuestMission::Level { level: 12 },
+                                    deadline: Some(28),
+                                    reward: None,
+                                    // v170 (E24 L9): its variant and its seer.
+                                    variant: 2,
+                                    seer: Some(47),
+                                    hero: None,
+                                }],
                             },
                         },
                         game::AllyHero {
@@ -2631,7 +2647,7 @@ fn the_json_is_serdes_default_enum_form() {
         serde_json::to_string(&puzzle).unwrap(),
         r#"{"palette":[[4,21,0,0,0,0,2]],"tiles":[0,1,1],"templates":[],"objects":[[20,3,0]]}"#
     );
-    // E24 L8 (v169): the tiles open but off the map, `[place, frame]`, left out where none is.
+    // E24 L8 (v171): the tiles open but off the map, `[place, frame]`, left out where none is.
     let edged = game::PuzzlePictures {
         edges: vec![game::PuzzleEdge(19, 16)],
         ..puzzle.clone()

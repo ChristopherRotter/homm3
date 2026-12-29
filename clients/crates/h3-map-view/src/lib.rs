@@ -92,6 +92,7 @@ pub mod panels;
 pub mod picks;
 pub mod popup;
 pub mod puzzle;
+pub mod quest_log;
 pub mod reach;
 pub mod record;
 pub mod recruit;

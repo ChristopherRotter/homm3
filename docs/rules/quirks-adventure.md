@@ -980,9 +980,9 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 
 ### ADV-QUIRK-79 — The 49th Seer's Hut divides by zero at the load
 - Class: **exploit-fix** (E12's increment 2 design note §25, §31; E31 §5.5 #54), always fixed
-- Context / rules affected: adventure, ADV-QST-012 (the import of the Seer's Huts)
+- Context / rules affected: adventure, ADV-QST-012 (the import of the Seer's Huts), ADV-QST-014 (the seers' names)
 - Original behavior: `seer_hut_load` 0x574610 draws each hut's Seer's name at `seer_name_draw` 0x574A1D, the r-th of the 48 names (`seer_names_pointer` 0x69FAB8) no hut loaded before holds, r = `crt_rand()` % (the names less the huts loaded), unsigned: a map's 49th hut divides by zero and the game stops.
-- Intended/expected behavior: the engine keeps no Seer's name (the names are the client's, E12's increment 2 design note §25), so a map of any number of huts imports and builds.
+- Intended/expected behavior: a map of any number of huts imports and builds; once the 48 names are given they start again, so a 49th hut's seer has a name another has too (ADV-QST-014, E24 L9; until then the engine kept no name: E12's increment 2 design note §25).
 - Impact: a crash on a map no shipped map is (the most huts on one shipped map are far below 48); the editor does not stop a 49th.
 - Community status: not documented.
 - Sources: code reading (`seer_name_draw` 0x574A1D, E31 T1a4b; survey `docs/rules/surveys/E31-computer-player.md` §4.2); design note `E12-design.md` §25.
