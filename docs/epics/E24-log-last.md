@@ -444,9 +444,35 @@ view with cells that draw nothing is not told, so that it cannot shape the order
   ally's town and the quest log (48 passed); `exe.py check`, `cited` (0 uncovered) and `sounds --check` (156 call
   sites); the overview's 150 shots drawn again after the merge and the same. The harness's Python tests: all but
   `test_h3altar`'s count of its set (35 written, 38 there: the shared branch's own, not of this package).
-- **Questions:** MCL-Q572 to MCL-Q579. `overview_play::ODDITIES` turns Q573 to Q575, Q578 and Q579 to the fixed
-  profile in one line; until the user answers, play shows the original's.
+- **Questions:** MCL-Q572 to MCL-Q579, answered by the user on 2026-12-29 (12:08), each as recommended: Q573 to Q575,
+  Q578 and Q579 (b), fixed in play, the original's behind `Bugs::Original` for the recordings; Q572, Q576 and Q577 (a).
 - **Left:** nothing of the window.
+
+**The review's fixes** (2026-12-29, branch `map-client/e24-last-l10fix`; ten findings, R-l10-8 with L9's):
+
+- **R-l10-1** (`cross-lane`: game): a garrison hero's dismissal tells the town's emptied bar (`TownChanged`) to each of its
+  viewers; `a_garrison_hero_s_dismissal_folds_as_observe_shows_it` holds the fold equal to the view, an ally's too.
+- **R-l10-2:** `docs/06-security.md` says what v171 tells of an ally's visitor, its owner's quest log the second case of
+  MCL-Q331's, the day's income asked, a garrison hero's dismissal; GAM-SPL-002 and GAM-MAN-003 likewise.
+- **R-l10-3:** the window closed for a town asks that town by its entrance (`reach::OverviewTown`), a town or hero lost on
+  another's turn leaves the rows at the next pass, and where no town's screen opens the map fades in.
+- **R-l10-4:** over a garrison hero's screen a hero of its list on a town's entrance has no Dismiss (`hero_play::visitors`).
+- **R-l10-5:** the Daily Income is the opening's in every host (0x51ECA2).
+- **R-l10-6, -7:** an artifacts' button sets the bar's value; the flags' buttons show their column alone. Recorded: the run
+  `stale`, five shots, exact twice at the first try: 17 runs, 155 shots now.
+- **R-l10-9, -10:** the hire's gold falls in its test, a garrison hero dismissed from the window in a hot seat and over a
+  server; the stale texts.
+- **Found by R-l10-4's test:** over a garrison hero's screen the hidden frame of the list took the click of the list's first
+  row; the original's takes no mouse there (0x4E1BC5 removes its states 2 and 4). Mended in `hero::layout`, the town
+  screen's garrison hero's with it.
+- **The user's answers built** (MCL-Q573 to Q575, Q578, Q579: (b)): the window goes by its host's one profile, play's the
+  fixed one; `play_shows_the_kingdom_without_the_original_s_slips` and the model's tests of both.
+- **Checks:** on b5f69d756, the merge of 5eba1bb48 (the last commit of code): `ci-run clients` 52566861299 green (coverage of
+  the pure crates 100 %), `ci-run engine` 52566886622 every job but `bench`,
+  whose one finding is a drop, not a rise (`month-start-xl-144` -2.41 %: a baseline, the integrator's); play's tests of the overview (7, on the installation);
+  `exe.py check`, `cited` and `sounds --check`. On the merge of b58113fef before it (fc090e499): drawn again and the same, the
+  overview's 155 shots and the hero screen's 187; `overview.window.txt`, 68 of 68 frames exact, every expected line met. Not
+  under a test: the map's fade in where no town's screen opens after the overview (the window's loop).
 
 ## L11 — Sounds and small ones
 

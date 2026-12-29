@@ -19,6 +19,18 @@ E12 and every epic before it are done (`docs/epics/E12-archive.md`, `E12-log.md`
   difference." That is ADV-Q83's option (c). Recorded in GAM-TRN-001 and as `MCL-QUIRK-126`; the engine is unchanged. He was
   asked about turn order alone, not about simultaneous turns: T5 needs one order now, whether T6 asks him again is yours.
   ADV-Q83 itself is not touched here (it is on `master`, not on this branch): close it.
+- 2026-12-29 (the client lane, E29 M1, CLT-Q200, the user):
+  - **For E33, the user's decision: E29's reference is plain HD with HD+ off** (E29 decision 8). So everything HD shows only with HD+ is
+    **E33's** to record, place and compare, with HD+ on: "PvP options" and "More Options" on the scenario screen, the timer's kinds in
+    the advanced options, the chat's button on the adventure screen. The harness runs plain HD (`clients/capture/README.md`, "HD"): a
+    recipe turns HD+ on with `hd = { "HD+" = 1 }`. In such a run HD+'s gameplay fixes are on too (`E29-hd.md` §4). Simultaneous turns
+    need HD under HotA, which that instance does not run. Please note it in E33's epic (beside its decision 1).
+  - **A task for E29 M4, no hurry: the quick combat replayed by hand** (HR-13; an option of a game, off by default): after a human's quick
+    combat its owner may refuse the result, and the battle is fought from the same start. HD+ allows it without limit in a single game
+    and, by a setup option, in a network game. Yours: the battle's outcome held until it is taken (`adventure_battle` 0x4AD470); then
+    the server's, the map-client's. HD's handlers: `E29-hd.md` §4.
+  - A slip in `docs/rules/surveys/E33-hd-multiplayer.md`: a stray shell command stands before "## 2. The timers" (line 162).
+
 - 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in
   your paths, for your review; nothing to do**): a held `Walk`'s visit from beside and its unpaid last step are steps of their own (GAM-DEC-014,
   `WalkPlan::ends_by_a_step`); an artifact on the map is told (ADV-PIK-007; **one the map places is still told as none**, the review's R-l5-1, mended in

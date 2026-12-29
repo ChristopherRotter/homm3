@@ -106,6 +106,13 @@ GAME_DIR = (Path(os.environ.get("H3_RUN") or ROOT / "original-data" / "wine") / 
 # The executable the run starts (E34 M1 T1c): HotA's `h3hota.exe` in its own instance
 # (`hota-setup.sh`; the runbook, "HotA"); the GOG `Heroes3.exe` otherwise.
 EXE = os.environ.get("H3_EXE", "Heroes3.exe")
+# Plain HD (E29 M1 T2, *provisional*; `hd-setup.sh`; the runbook, "HD"): HD's launcher starts, in
+# place of the GOG executable, HD's own copy of SoD 3.2 with the pack's name as its argument
+# (HD reads its settings file by it). Without the network: HD's crash window sends a report home.
+HD_EXE = "_HD3_Data\\Heroes3.exe"
+HD_PACK = "<#com_en>"
+HD = EXE.lower() == HD_EXE.lower()
+COMMAND = ["unshare", "-n", "wine", EXE, HD_PACK] if HD else ["wine", EXE]
 SCREENS = HERE / "screens.toml"
 DISPLAY = os.environ.get("H3_DISPLAY", ":99")
 # The game's own environment (E14 T3a, *provisional*; docs/lanes/rmg/ORACLE.md, "The memory
@@ -121,7 +128,8 @@ CLOCK_LINK = GAME_DIR.parent / "clock"
 # (E22 M4, `h3_battle_client::folder`): never the settings, keys or saves of whoever runs it, but
 # this empty one. The original gets it not (`env`): its environment stays as recorded.
 os.environ.setdefault("H3_PLAYER_DIR", str(ROOT / "clients" / "out" / "player"))
-WIDTH, HEIGHT = 800, 600
+# The display's size: the original's, or H3_SIZE's (E29 M1 T2: HD's resolutions, `1024x768`).
+WIDTH, HEIGHT = (int(v) for v in os.environ.get("H3_SIZE", "800x600").split("x"))
 # Where the battle's recipes park the mouse: the game draws its own cursor, so in the panel, off
 # the battlefield, beside the log's item (the layout's [log], compared since M3 T4b-2b-1) and
 # below its scroll arrows, more than 50 px from the probes; hovering nothing that shows a hint.
@@ -481,7 +489,8 @@ class Game:
                                f"{GAME_DIR}: run setup.sh with the same H3_RUN and WINEPREFIX")
         # The game's disk check before anything runs (E24 M4 T6, the reviewer's R6-6): a run it
         # would end fails here, saying why, not at the main menu's wait.
-        fault = disk_check_fault()
+        # HD switches that check off (E29 M1 T1: its `free_disk_space` hook).
+        fault = None if HD else disk_check_fault()
         if fault:
             raise RuntimeError(fault)
         # The display's own Xvfb, its number matched whole (E17 M5 T8b1, R7-4: `:9` matched
@@ -546,7 +555,7 @@ class Game:
         if os.environ.get("H3_FIXED_ENV"):
             e = dict(sorted(e.items()))
         self.proc = subprocess.Popen(
-            ["wine", EXE], cwd=GAME_DIR, env=e, stdout=log, stderr=log
+            COMMAND, cwd=GAME_DIR, env=e, stdout=log, stderr=log
         )
 
     def stop(self):

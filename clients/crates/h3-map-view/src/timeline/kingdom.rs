@@ -2,15 +2,17 @@
 //! panel's button 3 and its key K (`adventure_command` 0x409E51) ask it with a host that takes it
 //! ([`crate::reach::Hosted::kingdoms`]), else its notice; the map under it runs the tick alone until
 //! its close, the map's whole update as after the town screen's. Closed by a town's picture
-//! (0x409E63: the overview's answer 2) the town's screen is asked at the close
-//! ([`crate::reach::Hosted::kingdom_opens`]), over a screen left black.
+//! (0x409E63: the overview's answer 2) that town's screen is asked at the close
+//! ([`crate::reach::Hosted::kingdom_opens`]), over a screen left black: the town itself, by its
+//! entrance (the original keeps its number, 0x51F508), whatever the map's list, which a town lost on
+//! another player's turn leaves behind the host's view, has at its row's place.
 
 use alloc::sync::Arc;
 
 use super::{Loop, TownOpened, Unplayable};
 use crate::notice::Notice;
 use crate::panels;
-use crate::reach::Closing;
+use crate::reach::{Closing, OverviewTown};
 
 /// The Kingdom Overview asked of the host.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,11 +30,11 @@ impl Loop {
         self.kingdom_asked
     }
 
-    /// The Kingdom Overview asked at `t` closed by the host, `town` the place in the viewer's list
-    /// of the town whose screen it closed for.
-    pub fn close_kingdom(&mut self, t: u32, closing: Option<Closing>, town: Option<usize>) {
-        if let (Some(host), Some(closing), Some(place)) = (&mut self.host, &closing, town) {
-            Arc::make_mut(host).kingdom_opens.push((closing.at, place));
+    /// The Kingdom Overview asked at `t` closed by the host, `town` the town whose screen it closed
+    /// for.
+    pub fn close_kingdom(&mut self, t: u32, closing: Option<Closing>, town: Option<OverviewTown>) {
+        if let (Some(host), Some(closing), Some(town)) = (&mut self.host, &closing, town) {
+            Arc::make_mut(host).kingdom_opens.push((closing.at, town));
         }
         self.hosted_closed(t, closing);
         if self.kingdom_asked.is_some_and(|a| a.at == t) {
@@ -62,10 +64,10 @@ impl Loop {
             .host
             .as_ref()
             .map_or(&[][..], |h| h.kingdom_opens.as_slice());
-        let Some(&(_, place)) = opens.iter().find(|(at, _)| *at == t) else {
+        let Some(&(_, town)) = opens.iter().find(|(at, _)| *at == t) else {
             return Ok(());
         };
         let why = Unplayable::Command(panels::id::KINGDOM);
-        self.town_screen(t, TownOpened::Listed(place), why)
+        self.town_by(t, (TownOpened::Listed(town.place), town.door), why)
     }
 }

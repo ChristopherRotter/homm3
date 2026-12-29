@@ -96,6 +96,8 @@ pub struct Dwelling {
 pub struct TownRow {
     /// The town.
     pub town: u16,
+    /// Its entrance's tile, by which its screen is asked; none where the map's art does not know it.
+    pub entrance: Option<[i32; 3]>,
     /// Its faction (the original's code).
     pub faction: u8,
     /// Its name.
@@ -373,6 +375,7 @@ fn town_row(sources: &Sources<'_>, view: &GameObservation, listed: &Listed) -> O
     let town_list = sources.towns.art.status.town_list;
     Some(TownRow {
         town: listed.town,
+        entrance: listed.entrance,
         faction: fort.faction,
         name: listed.name.clone(),
         picture: listed.frame.saturating_sub(town_list),
