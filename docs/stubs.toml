@@ -220,7 +220,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-155"
 # where  = "clients/crates/h3-map-view/src/engine/played.rs::leap"
-# reason = "A teleporter whose exit another hero stands on (E24 L1, design-last section 9.17, read: `visit_hero` 0x4A2800 from the entrance, then `hero_relocate` where the mover still stands) shows its meeting or its battle as a walk's own, but not the jump after it, nor the beaten hero's going: the engine tells both in the battle's end's or the meeting's close's batch, which the visit's `timeline::Took::leaps` does not take, so the mover stays drawn on the entrance until the view's next start. Lifted with a visit's rest after a battle (L4's way of telling: `Loop::visited` asking `Loop::leaps`, S to M)"
+# reason = "A Whirlpool that takes creatures and whose exit another player's hero stands on (E24 L1, design-last section 9.17): the visit is told as its battle (`visits::Told::Fight`), without ADVEVENT 168's box before it; the losses show with the hero's army after the battle, the jump after it. Lifted with a fight that has boxes before it (S)"
 # epic   = "E24"
 
 # MCL-STUB-26, a comment for the same reason; its marker `// stub: MCL-STUB-26` is in the code.

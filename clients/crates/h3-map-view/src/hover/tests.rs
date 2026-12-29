@@ -376,6 +376,20 @@ fn the_engine_s_marks_come_with_the_hero_s_reach() {
     assert_eq!(guards(&h), [(SEVERAL, 10)]);
     h.guards(0, Some((1, 1)));
     assert_eq!(h.facts().contents.len(), 1);
+    // A creature bank's the same.
+    let bank = Content::Bank {
+        visited: true,
+        guards: vec![(1, 5), (2, 5)],
+    };
+    h.learn(&Learnt {
+        contents: [(1, bank)].into(),
+        ..Learnt::default()
+    });
+    h.guards(1, None);
+    let Some(Content::Bank { guards, .. }) = h.facts().contents.get(&1) else {
+        panic!("{:?}", h.facts().contents);
+    };
+    assert!(guards.is_empty());
 }
 
 #[test]

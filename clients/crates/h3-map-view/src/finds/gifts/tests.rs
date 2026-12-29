@@ -260,6 +260,10 @@ fn a_box_of_its_text_alone() {
     // `finds::plain` (design-last §9.16): a recording's Prison with room for its prisoner or none, a
     // one-way exit; each box its text, the Prisons left empty taken off the map.
     let of = |class| Find::of([class, 0], None, None, None, (None, 0)).unwrap();
+    // A Scholar without its word or of no lesson is none.
+    for word in [None, Some(5)] {
+        assert_eq!(Find::of([SCHOLAR, 0], word, None, None, (None, 0)), None);
+    }
     let prison = of(plain::PRISON);
     assert_eq!(prison, Find::Plain(Plain::Freed));
     assert_eq!(prison.clone().crowded(7), prison);

@@ -1270,10 +1270,12 @@ fn placed(
     // end tells).
     let tile = tile_of(visit.at);
     let gate = tile.is_some_and(|t| t.entrance && t.class == h3_map_view::live::TOWN_CLASS);
+    // Since E24 L1 one on a teleporter's exit too, fought from its entrance.
+    let leaps = tile.is_some_and(|t| t.entrance && TELEPORTERS.contains(&t.class));
     let hero = visit
         .battle
         .as_ref()
-        .is_some_and(|b| b.tile == Some(visit.at) && b.defender.is_some());
+        .is_some_and(|b| (b.tile == Some(visit.at) || leaps) && b.defender.is_some());
     if let Some(tile) = tile.filter(|_| !hero || gate)
         && let Some(o) = tile.object.filter(|_| tile.entrance)
     {

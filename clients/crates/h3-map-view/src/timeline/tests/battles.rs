@@ -605,6 +605,33 @@ fn a_beaten_defender_on_an_object_s_entrance_leaves_and_the_object_stays() {
 }
 
 #[test]
+fn a_hero_beaten_on_a_teleporter_s_exit_leaves_and_the_hero_comes_out_there() {
+    // E24 L1 (`visit_hero` 0x4A2800 from the entrance, then `hero_relocate`): `seat-human-hero` as a
+    // fight on a teleporter's exit, told where the walk stopped: Blue's hero dissolved off the exit,
+    // then the jump onto it, its own dissolve and the visit's end.
+    let exit = Pos { x: 11, y: 12, z: 0 };
+    let (mut start, actions, ..) = humans("seat-human-hero");
+    let leap = Leap {
+        to: exit,
+        revealed: Vec::new(),
+        army: [None; 7],
+    };
+    start.took = Arc::new(Took {
+        leaps: vec![(usize::MAX, leap)],
+        ..Took::default()
+    });
+    let l = run_start(&start, &actions, 1829);
+    assert_eq!(l.drawn().left, [1]);
+    assert_ne!(l.hero.map(|h| h.at), Some(exit));
+    let l = run_start(&start, &actions, 1830);
+    assert_eq!(l.hero.map(|h| h.at), Some(exit));
+    assert!(l.dissolving.is_some());
+    let end = 1830 + l.rules.cast.dissolve_ms * DISSOLVE_STEPS;
+    let l = run_start(&start, &actions, end + 1);
+    assert!(l.dissolving.is_none() && l.cursor().shown && l.idle());
+}
+
+#[test]
 fn a_town_s_beaten_visitor_leaves_before_the_town_is_taken() {
     // E24 M5 T8, F5, R5-1 (*provisional*: read, `adventure_battle` 0x4AE80F before `town_visit`'s
     // change of owner): `seat-human-town` with Blue's hero in the town's gate. At the fade in's end

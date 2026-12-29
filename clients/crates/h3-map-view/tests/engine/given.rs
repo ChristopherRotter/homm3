@@ -5,8 +5,8 @@ use h3_map::model::Pos;
 use h3_map_view::engine::{self, Creatures, Taught};
 use h3_map_view::hover::{Content, SEVERAL, Visit};
 use h3_protocol::wire::game::{
-    AdventureCommand, AdventureEvent, Formation, GameCommand, GameEvent, GameObservation, Known,
-    KnownObject, Object, Pos as WirePos, TavernHeroHead,
+    AdventureCommand, AdventureEvent, Artifact, Formation, GameCommand, GameEvent, GameObservation,
+    HeroChange, Known, KnownObject, Object, Pos as WirePos, TavernHeroHead,
 };
 use h3_protocol::wire::{ServerMessage, WireU64};
 
@@ -95,6 +95,19 @@ fn a_teleporter_s_visit_tells_where_its_hero_stands() {
     // The record's next walk starts there.
     let told = leaps(vec![jump(red.id, Some(pos(20, 4)))]);
     assert_eq!(told, (vec![(0, exit)], Some(exit)));
+    // Space's visit on the entrance (its last walk's hero stands on the exit then); a hero with no walk
+    // yet has none to end.
+    let space = |mut before: Vec<ServerMessage>| {
+        let command = AdventureCommand::Revisit { hero: red.id };
+        before.push(accepted(GameCommand::Adventure { command }));
+        before.push(events(vec![jump(red.id, Some(pos(20, 4)))]));
+        let (played, _) = read(&g, &view, before);
+        let leaps = played.leaps.into_iter().map(|(_, leap)| leap.to);
+        (leaps.collect::<Vec<_>>(), played.ends)
+    };
+    let walked = walk(red.id, pos(11, 10), Vec::new());
+    assert_eq!(space(walked), (vec![exit], vec![Some(exit)]));
+    assert_eq!(space(Vec::new()), (vec![exit], vec![]));
     assert_eq!(leaps(vec![jump(red.id, None)]).0, []);
     assert_eq!(leaps(vec![jump(red.id + 1, Some(pos(20, 4)))]).0, []);
     assert_eq!(leaps(Vec::new()).0, []);
@@ -302,4 +315,23 @@ fn a_mine_s_guards_are_told_as_they_stand() {
     let several = guards(mine.anchor, None, Some(2));
     assert_eq!(several[0].map(|g| g.0), Some(SEVERAL));
     assert_eq!(guards(pos(1, 1), None, None), []);
+}
+
+#[test]
+fn a_scroll_s_spell_is_told_by_the_original_s_number() {
+    let g = game_on(map_file(MAP));
+    let view = first(&g);
+    let red = (view.adventure.heroes.iter().find(|h| h.owner == 0)).unwrap();
+    let creatures = Creatures::new(rules());
+    let given = |spell| GameEvent::HeroChanged {
+        player: 0,
+        hero: red.id,
+        change: HeroChange::AddArtifact {
+            artifact: Artifact { artifact: 1, spell },
+        },
+    };
+    let told = walk(red.id, pos(11, 10), vec![given(Some(3)), given(None)]);
+    let (played, _) = read(&g, &view, told);
+    let spell = Some(creatures.spell(3));
+    assert_eq!(played.visits[0].events, [given(spell), given(None)]);
 }

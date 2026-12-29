@@ -4515,9 +4515,8 @@ impl Loop {
     /// What the hints read with the hero of `stand` given by the host with its reach (E24 L1,
     /// [`Hosted::hints`]).
     pub fn add_hints(&mut self, stand: Stand, learnt: &Arc<hover::Learnt>) {
-        if let Some(host) = &mut self.host {
-            Arc::make_mut(host).hints.push((stand, Arc::clone(learnt)));
-        }
+        let host = self.host.get_or_insert_with(Arc::default);
+        Arc::make_mut(host).hints.push((stand, Arc::clone(learnt)));
     }
 
     /// The reach of `stand` given by the host (E24 M5 T4a); the question cleared.
@@ -8262,6 +8261,12 @@ impl Loop {
             return;
         }
         self.drawn.attacking = None;
+        // The jump after a battle or a meeting on a teleporter's exit (E24 L1; `visit_hero`
+        // 0x4A2800, then `hero_relocate` where the mover still stands).
+        if let Some(leap) = self.leaps(i) {
+            self.leap(t, i, &leap);
+            return;
+        }
         if self.settle(t) {
             self.draw_slot();
         }
@@ -8780,7 +8785,7 @@ impl Loop {
             }
             Then::Leapt(find) => {
                 self.drawn.dissolve = Some(Dissolve::ended(before, from, rect));
-                self.wait_sample(t, queued, Sounded::Leapt(find))?;
+                return self.wait_sample(t, queued, Sounded::Leapt(find));
             }
         }
         Ok(())
@@ -9334,10 +9339,11 @@ impl Loop {
     }
 
     /// The other player's hero find `find`'s battle was fought against (E24 M5 T6c): the map's
-    /// hero standing on the find's tile, not the selected one nor one gone; none where none
-    /// stands there (a town's garrison's).
+    /// hero standing on the find's tile (since E24 L1 on its teleporter's exit), not the selected
+    /// one nor one gone; none where none stands there (a town's garrison's).
     fn defender_hero(&self, find: usize) -> Option<usize> {
-        let at = self.finds.get(find).map(|f| f.at);
+        let exit = self.leaps(find).map(|leap| leap.to);
+        let at = exit.or_else(|| self.finds.get(find).map(|f| f.at));
         (0..self.heroes.len()).find(|&i| {
             Some(self.heroes[i].at) == at && Some(i) != self.index && !self.left.contains(&i)
         })
@@ -11080,14 +11086,14 @@ impl Loop {
     /// mouse-over with them, none where it gave none.
     fn learn_marks(&mut self) -> Option<Arc<Hover>> {
         let host = self.host.as_ref()?;
-        let learnt = Arc::clone(host.hints_at(self.stand_of(self.index?, host))?);
+        let stand = self.index.map(|index| self.stand_of(index, host));
+        let learnt = Arc::clone(stand.and_then(|stand| host.hints_at(stand))?);
         let held = (self.hints.as_ref()).is_some_and(|held| Arc::ptr_eq(held, &learnt));
-        let hover = self.hover.as_mut()?;
-        if !held {
+        if let Some(hover) = self.hover.as_mut().filter(|_| !held) {
             Arc::make_mut(hover).learn(&learnt);
             self.hints = Some(learnt);
         }
-        Some(Arc::clone(hover))
+        self.hover.clone()
     }
 
     /// The panel's hint (`adventure_panel_hint` 0x403010): the item under the mouse, when it is

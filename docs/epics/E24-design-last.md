@@ -111,8 +111,10 @@ the view drawn again and dissolved between the two with a pickup's sound; then t
   Door and the jump share: the view on the hero, the path cancelled, the hero and the view on the exit (the level's button
   with it), the tiles shown there, the view's rectangle dissolved in, the wait for the sound (`Hosted::leaps`), the landing's
   tail, then the visit's end. A Whirlpool's box and its losses (`visits::whirlpool`) come first.
-- Not built: an exit another hero stands on (`visit_hero` 0x4A2800 from the entrance: a meeting or a battle before the jump),
-  `MCL-STUB-155`.
+- **An exit another hero stands on** (`visit_hero` 0x4A2800 from the entrance, then `hero_relocate` where the mover still
+  stands): the meeting's window or the battle first (`paint::placed` on the exit's hero), the beaten hero dissolved off the
+  exit, then the jump (`Loop::visited`, `defender_hero`). A Whirlpool's box before such a battle is missing (`MCL-STUB-155`).
+- **Checked** on the eleven golden replays of the teleporters as records (`h3-server record`, `h3-map-view record`).
 
 ### §9.18 Sounds, and what is left
 

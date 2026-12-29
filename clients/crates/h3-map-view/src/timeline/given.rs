@@ -182,19 +182,19 @@ impl Loop {
 
     /// What the Prison's visit of find `find` changed.
     pub(super) fn freed(&self, find: usize) -> Option<Arc<TownAfter>> {
-        let walk = self.told_at(find)?;
+        let walk = self.told_at(find);
         let mut freed = self.took.freed.iter();
         freed
-            .find(|(w, _)| *w == walk)
+            .find(|(w, _)| Some(*w) == walk)
             .map(|(_, after)| Arc::clone(after))
     }
 
     /// The jump at the end of find `find`'s visit.
     pub(super) fn leaps(&self, find: usize) -> Option<Leap> {
-        let walk = self.told_at(find)?;
+        let walk = self.told_at(find);
         let mut leaps = self.took.leaps.iter();
         leaps
-            .find(|(w, _)| *w == walk)
+            .find(|(w, _)| Some(*w) == walk)
             .map(|(_, leap)| leap.clone())
     }
 

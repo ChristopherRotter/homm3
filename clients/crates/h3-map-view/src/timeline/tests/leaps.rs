@@ -177,6 +177,10 @@ fn a_monolith_puts_the_hero_on_its_exit_with_its_sound() {
     let l = run(&start, &[], end + 1);
     assert!(l.dissolving.is_none() && l.sounding.is_none() && l.idle());
     assert_eq!(l.kingdom.heroes[0].points, 60);
+    // A map without sound jumps too.
+    let mut silent = start.clone();
+    silent.sound = None;
+    assert_eq!(run(&silent, &[], 1).hero.map(|h| h.at), Some(exit));
     // A gate, a Whirlpool: no sound; a find of another walk: no jump.
     assert_eq!(effects(&mut run(&leaping(103), &[], 1)), [""; 0]);
     let mut other = leaping(45);

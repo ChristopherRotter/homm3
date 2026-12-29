@@ -290,7 +290,10 @@ fn a_shrine_and_a_witch_hut_tell_what_they_teach_and_why_not() {
     let told = |class, events, held| found(class, events, held).map(|f| f.0);
     let learned = change(HeroChange::LearnSpell { spell: 53 });
     let spell = Taught::Spell(Some(53));
-    assert_eq!(told(88, vec![learned], book(spell)), shrine(1, None));
+    assert_eq!(
+        told(88, vec![resource(6, 1), learned], book(spell)),
+        shrine(1, None)
+    );
     for (class, held, level, refusal) in [
         (89, knows(spell), 2, Refusal::Known),
         (90, book(spell), 3, Refusal::Wisdom),
@@ -304,7 +307,7 @@ fn a_shrine_and_a_witch_hut_tell_what_they_teach_and_why_not() {
     let raised = change(HeroChange::RaiseSkill { skill: 5, level: 1 });
     let skill = Taught::Skill(Some(5));
     assert_eq!(
-        told(113, vec![raised], book(skill)),
+        told(113, vec![resource(6, 1), raised], book(skill)),
         hut(Some(5), false, false)
     );
     assert_eq!(
@@ -419,7 +422,7 @@ fn a_prison_a_dead_end_and_a_whirlpool_tell_their_text_alone() {
         anchor: ANCHOR,
     });
     for (class, plain) in [(plain::EXIT, Plain::Exit), (plain::GATE, Plain::Gate)] {
-        let told = found(class, vec![nowhere.clone()], held);
+        let told = found(class, vec![resource(6, 1), nowhere.clone()], held);
         assert_eq!(told.map(|f| f.0), Some(Find::Plain(plain)));
         assert_eq!(found(class, Vec::new(), held), None);
     }

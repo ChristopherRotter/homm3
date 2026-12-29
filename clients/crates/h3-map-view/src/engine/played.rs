@@ -1332,14 +1332,21 @@ pub fn played_drawn(
                         town.and_then(|t| panels::town_listed(t, art, picks, &loaded.creatures));
                     took.extend(town.map(|town| (visit.walk, town)));
                 }
-                if let Some(visit) = visits.last().filter(|_| visiting)
+                // The visit's own batch's, or its battle's end's (a hero beaten on the exit).
+                if let Some(visit) = owner.and_then(|k| visits.get(k))
                     && let Some(to) = leap(visit.hero, events)
                 {
                     let revealed = Vec::new();
                     let army = [None; 7];
                     leaps.push((visit.walk, Leap { to, revealed, army }));
-                    // Where its walk leaves it (a record's next one starts there).
-                    (open.iter_mut()).for_each(|walk| walk.end = Some(to));
+                    // Where its walk leaves it (a record's next one starts there): the one under
+                    // way, else (Space's visit, a battle's end) its last.
+                    let last = walkers.iter().rposition(|&hero| hero == visit.hero);
+                    match (open.as_mut(), last.and_then(|k| ends.get_mut(k))) {
+                        (Some(walk), _) => walk.end = Some(to),
+                        (None, Some(end)) => *end = Some(to),
+                        (None, None) => {}
+                    }
                 }
                 if let (Some(jailed), Some(visit)) = (jailed, visits.last()) {
                     let art = told.as_ref().map_or(file_art, |t| &t.art);
@@ -1999,7 +2006,7 @@ fn slots(observation: &GameObservation, viewer: u8) -> Vec<(u16, usize)> {
 
 /// Where `events` put the viewer's hero `hero` on another tile at once (E24 L1: a teleporter's
 /// visit's `HeroTeleported`).
-// stub: MCL-STUB-155 (the jump after a battle or a meeting on the exit)
+// stub: MCL-STUB-155 (a Whirlpool's box before a battle on its exit)
 fn leap(hero: u16, events: &[GameEvent]) -> Option<Pos> {
     events.iter().find_map(|e| match e {
         GameEvent::Adventure {

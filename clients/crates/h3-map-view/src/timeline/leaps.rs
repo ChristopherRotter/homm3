@@ -88,8 +88,8 @@ impl Loop {
         queued: Vec<Action>,
     ) -> Result<(), Unplayable> {
         self.alighted(t);
-        self.found_end(t, find)?;
-        self.resume(t, queued)
+        let ended = self.found_end(t, find);
+        ended.and_then(|()| self.resume(t, queued))
     }
 
     /// The hero off for the tile `to` at `t`: `path_cancel` (move hero disabled, a shown path

@@ -1344,10 +1344,9 @@ fn lesson(events: &[GameEvent]) -> Option<Lesson> {
     events.iter().find_map(|e| match e {
         GameEvent::HeroChanged { change, .. } => match *change {
             HeroChange::GainPrimary { primary } => {
-                let skill = primary.iter().position(|&more| more > 0)?;
-                Some(Lesson::Primary {
-                    skill: u8::try_from(skill).ok()?,
-                })
+                let mut raised = (0_u8..).zip(primary);
+                let raised = raised.find(|&(_, more)| more > 0);
+                raised.map(|(skill, _)| Lesson::Primary { skill })
             }
             HeroChange::RaiseSkill { skill, level } => Some(Lesson::Secondary { skill, level }),
             HeroChange::LearnSpell { spell } => Some(Lesson::Spell { spell }),
