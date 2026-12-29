@@ -487,6 +487,12 @@ where  = "crates/h3-harvest/src/wog/creatures.rs::harvest"
 reason = "The `wog` pack's 25 creatures have WoG's numbers, town, level and flags, but none of the abilities that are WoG's code (the Ghost's gains from its kills, the Werewolf's full moon, the Santa Gremlin's gift behind its 1000 casts, the immunities and spells of the 8th-level creatures, ...), only the two SoD's code gives by a flag alone (every neighbour struck, the fire school's immunity). The flag of an area shot is left out of the Arctic and Lava Sharpshooters and the Dracolich, whose shot's kind is not read. The four Emissaries (160 to 163) are in no pack: they do no damage, which the battle part refuses for a creature that is no war machine. No creature of WoG's is another's upgrade yet. Lifted by E35 increment 6 (the new creatures)"
 epic   = "E35"
 
+[[stub]]
+id     = "WOG-STUB-2"
+where  = "crates/h3-harvest/src/wog/artifacts.rs::harvest"
+reason = "The `wog` pack's 18 artifacts have their names, classes, slots and costs, the Crimson Shield's +2 Defense and the parts of the Barbarian Lord's Axe, and nothing of what WoG's code and scripts do with them (the Magic Wand's daily changes, the Gold Tower Arrow, Monster's Power, the shield's and the Axe's strikes, Dragonheart's dragons, the Gate Key's lock, ...). The ten artifacts of the Commanders and the Warlord's Banner have no slot: a hero carries them and has nobody to give them to. Lifted by E35 increments 4 (the Banner, with the stack experience), 5 (the Commanders') and 7 (the rest)"
+epic   = "E35"
+
 # --- hota (HTA-STUB-<n>) ---
 
 [[stub]]
