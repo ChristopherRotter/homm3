@@ -185,6 +185,12 @@ fn a_price_to_join_opens_when_the_treasury_can_pay_and_else_counts_as_declined()
         price: vec![(GOLD, 400)],
     };
     assert_eq!(state.decision(RED), Some(&offer(&rules, at, price)));
+    // E24 L5 (MCL-Q63 (a)): the question names the monsters and their exact count.
+    let asking = |state: &GameState| match observe(state, &rules, Viewer::Player(RED)).decision {
+        Some(DecisionView::Offer { asking, .. }) => asking,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(asking(&state), Some((GOG, 4)));
     // E31 T6e4b1 (row 27): red's world keeps the count its price tells, not its word's middle.
     world::holds(&state, &rules);
     let world = state.world(&rules, RED, world::WORLD_SEED);
@@ -211,6 +217,8 @@ fn a_price_to_join_opens_when_the_treasury_can_pay_and_else_counts_as_declined()
         state.decision(RED),
         Some(&offer(&rules, at, OfferKind::Pursue))
     );
+    // A flight's names the creature alone.
+    assert_eq!(asking(&state), None);
 }
 
 // covers: ADV-MON-006, GAM-DEC-001, GAM-DEC-007

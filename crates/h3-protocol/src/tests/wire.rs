@@ -433,6 +433,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 46,
             query: game::GameQuery::Rumour,
         },
+        // E24 L5 (v170).
+        ClientMessage::GameQuery {
+            seq: 146,
+            query: game::GameQuery::Biography { hero: 3 },
+        },
         // E24 M6 T9 (v161).
         ClientMessage::GameQuery {
             seq: 47,
@@ -443,7 +448,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
                 steps: held_steps(),
             },
         },
-        // E24 L10 (v171).
+        // E24 L10 (v170).
         ClientMessage::GameQuery {
             seq: 48,
             query: game::GameQuery::Income,
@@ -1688,7 +1693,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                 },
                                 formation: game::Formation::Tight,
                                 tactics: true,
-                                // v169 (E24 L5): its owner's quest log.
+                                // v170 (E24 L5): its owner's quest log.
                                 quests: vec![game::QuestLogEntry {
                                     object_type: 83,
                                     anchor: game::Pos {
@@ -1836,7 +1841,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 }),
             },
         },
-        // E24 L10 (v171): the day's income, and none.
+        // E24 L10 (v170): the day's income, and none.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 55,
@@ -1857,6 +1862,23 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 9,
             seq: 51,
             answer: game::GameAnswer::Rumour { rumour: None },
+        },
+        // E24 L5 (v170): a hero's biography of the map's, and none.
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 146,
+            answer: game::GameAnswer::Biography {
+                hero: 3,
+                text: Some("A life.".into()),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 147,
+            answer: game::GameAnswer::Biography {
+                hero: 4,
+                text: None,
+            },
         },
         // E24 M6 T9 (v161; its lifts v162): a held artifact, none, and each refusal.
         ServerMessage::GameAnswer {
@@ -2194,6 +2216,12 @@ pub(super) fn moves() -> game::Moves {
         steps: vec![2, 8 + 3, 0, 3 * 8 + 2],
         left: vec![1401, 1201, 0, 1301],
         guarded: vec![2],
+        // v170 (E24 L5): a town another team's army defends.
+        defended: vec![game::Pos {
+            x: 9,
+            y: 4,
+            level: 0,
+        }],
     }
 }
 
@@ -2461,7 +2489,8 @@ fn the_json_is_serdes_default_enum_form() {
         concat!(
             r#"{"GameAnswer":{"n":5,"seq":3,"answer":{"Moves":{"hero":2,"moves":{"#,
             r#""origin":{"x":5,"y":5,"level":0},"points":1500,"steps":[2,11,0,26],"#,
-            r#""left":[1401,1201,0,1301],"guarded":[2]}}}}}"#
+            r#""left":[1401,1201,0,1301],"guarded":[2],"#,
+            r#""defended":[{"x":9,"y":4,"level":0}]}}}}}"#
         )
     );
     // A creation that does not say takes spectators (E16 M2 T4c).

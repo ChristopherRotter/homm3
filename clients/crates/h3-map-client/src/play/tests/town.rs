@@ -335,6 +335,13 @@ impl Session for Late<'_, '_> {
         self.inner.income()
     }
 
+    fn biography(&mut self, hero: u16) -> Result<Option<Option<String>>, String> {
+        if late(&self.plan.queries) {
+            return Ok(None);
+        }
+        self.inner.biography(hero)
+    }
+
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
         if late(&self.plan.queries) {
             return Ok(None);

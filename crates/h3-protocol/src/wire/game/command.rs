@@ -1193,7 +1193,7 @@ pub enum ManageReject {
     /// More steps of a held artifact than are taken in one command (v167).
     TooManySteps {},
     /// The hero to dismiss is the actor's garrison hero, not on the map: given by no command since
-    /// v171 (GAM-MAN-003).
+    /// v170 (GAM-MAN-003).
     NotOnMap {},
     /// The hero to dismiss visits a town (GAM-MAN-003).
     InTown {},

@@ -476,6 +476,21 @@ differing = 0
 why = "The portrait clicked: the type's biography (HeroBios) in an OK box, centred, no picture."
 
 [[screen]]
+id = "box-biography-map"
+situation = "hero-biography"
+inputs = ["click:48,51"]
+differing = 0
+why = "The portrait clicked of a hero the map gives a biography (E24 L5, GAM-HER-008): the map's text, before the type's."
+
+[[screen]]
+id = "box-biography-empty"
+situation = "hero-biography"
+hero = 1
+inputs = ["rpress:48,51"]
+differing = 0
+why = "The portrait of a hero whose map biography is empty, held: an empty box."
+
+[[screen]]
 id = "box-biography-held"
 situation = "hero-magic"
 inputs = ["rpress:48,51"]

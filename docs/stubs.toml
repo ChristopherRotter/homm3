@@ -60,21 +60,9 @@ epic   = "E26"
 # --- server (SRV-STUB-<n>) ---
 
 [[stub]]
-id     = "SRV-STUB-4"
-where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold_adventure"
-reason = "What a visit tells the viewer: the objects it knows by its own visits (Adventure::known, ADV-VIS-006; what an ally's visit teaches it comes since v91 as ObjectKnown, E10 T3b2, but the entries' order is the map's and a known find's later emptying is told to nobody) and a once-per-hero visit's mark (OwnMapHero::marks) come with no event, nor does a visit that changes only those and the hero's points (SRV-Q26 (d): rewards-s162-d28 command 35, viewer 1). The adventure lane's inbox (2026-11-09)"
-epic   = "E16"
-
-[[stub]]
 id     = "SRV-STUB-6"
 where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold"
 reason = "The spell points a new day restores to a tavern's heroes (SRV-Q27 (2)): no SetSpellPoints is told at the day's start, so the fold keeps a tavern view's hero's mana as it was; an own hero's come with the session's GameDetails since E24 M8 T3e1 (protocol v130). Only a pool's hero below its maximum regains (one back from the map, E09 T38b: a fill sets the maximum), which no golden replay holds, so the fold test's tavern part meets no difference. No view reads a tavern hero's spell points yet (the user at T3e1's start, 2026-12-09). The adventure lane's inbox (2026-11-09)"
-epic   = "E16"
-
-[[stub]]
-id     = "SRV-STUB-10"
-where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold_adventure"
-reason = "What an object's new owner's team sees (ADV-OWN-003): ObjectFlagged gives the owner, not a mine's production or a Shipyard's boat tile, so the fold keeps those as they were. The adventure lane's inbox (2026-11-09)"
 epic   = "E16"
 
 [[stub]]
@@ -131,13 +119,8 @@ epic   = "E16"
 
 # --- map-client (MCL-STUB-<n>) ---
 
-# MCL-STUB-1 is kept as a comment, as the client lane's CLT-STUB-1, until `cargo xtask
-# check-stubs` also scans `clients/crates/`; its marker `// stub: MCL-STUB-1` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-1"
-# where  = "clients/crates/h3-map-view/src/engine.rs::became"
-# reason = "A record's random artifact keeps its random template (E24 M4 T3a, design section 5.9): the original draws it as what it became (its ava%04d.def of its id; design section 2.7), but the view names no drawn artifact (asked of the adventure lane, its inbox 2026-11-19). A random dwelling is drawn, named and visited as the dwelling it became since E24 M6 T8 (R1-1, design-m6 section 6.53), in play its cells still its random template's (2 by 1, both its entrance) until its art's template can be the game's. A random town is drawn as a town of its faction since E24 M4 T3b2 (design section 5.11). Lifted by the adventure lane's answer"
-# epic   = "E24"
+# The map-client lanes' stubs are comments ("a comment as MCL-STUB-1", the first, lifted at E24 L5), as the client
+# lane's CLT-STUB-1, until `cargo xtask check-stubs` also scans `clients/crates/`; their markers are in the code.
 
 # MCL-STUB-4, a comment for the same reason; its marker `// stub: MCL-STUB-4` is in the code.
 # [[stub]]
@@ -221,6 +204,13 @@ epic   = "E16"
 # id     = "MCL-STUB-156"
 # where  = "clients/crates/h3-map-view/src/engine/played.rs::command_of"
 # reason = "Space's visit in a record shown without its host (the record player `h3-map-view record`, `director`; E24 L1, design-last section 9.17): a `Revisit` is passed over (`Command::Other`), its box, question and gains not shown; one that puts the hero elsewhere (a monolith, a Subterranean Gate, a Whirlpool) leaves the shown hero on its entrance, and the hero's next walk stops the player with `no path given from the selected hero`. Play, hot seat and over a server, shows it (`Loop::hosted_revisit`). Lifted with the director giving Space and the loop telling the record's find keyed `REVISIT` plus the revisits before it (M)"
+# epic   = "E24"
+
+# MCL-STUB-166, a comment for the same reason; its marker `// stub: MCL-STUB-166` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-166"
+# where  = "clients/crates/h3-map-view/src/engine/visits.rs::shown"
+# reason = "A School of Magic (ADVEVENT 73) or of War (160) too dear for its visitor, and a Cartographer too dear or bought already, show no box in play (E24 L5, design-last section 9.51): the original says so with a box of style 1 (visit_school_of_magic 0x4A33E0, visit_school_of_war 0x4A7A40, visit_object's case 13 at 0x4A8A14). The engine tells the first ones (`GameEvent::OfferRefused`). Lifted with their finds beside `Find::asked`'s and a recording of each"
 # epic   = "E24"
 
 # MCL-STUB-26, a comment for the same reason; its marker `// stub: MCL-STUB-26` is in the code.
@@ -337,11 +327,6 @@ epic   = "E16"
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
 # M6 closed 2026-12-28; the sub-lane goes on with the epic's "The last task", which holds what is left below. Next: MCL-STUB-154.
 
-# MCL-STUB-102, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-102` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-102"
-# where  = "clients/crates/h3-map-view/src/hero.rs::of"
-# reason = "A map's own biography of a hero (the hero's +0x3D9 and +0x3DE; `h3_map`'s `biography`, read by the map parser) is not in the engine's view (E24 M6 T3b2b2, design section 6.9): the hero screen's portrait box shows the type's biography (HeroBios) when the hero's name is its type's, else the hero's name, as the original does without a biography of the map's. Lifted when the view's looks carry a map's biography (`HeroLook`, the adventure and server lanes), or when a recording needs one"
 # epic   = "E24"
 
 # MCL-STUB-125, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-125` is in the code.
@@ -380,13 +365,6 @@ epic   = "E16"
 # id     = "MCL-STUB-212"
 # where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::sent"
 # reason = "The map after a town's Castle Gate sent the selected hero while its path was shown (the town opened again by Space on its entrance) and no visitor stands in the town shown last (E24 M7 T9, design-m7 section 7.98): the original's `hero_select` with its last flag clear leaves the manager's path flag (+0x4C) and arrows, so the arrows laid from the old entrance stay on the map until the next choice; ours clears them (the loop knows a path by its steps from the hero's tile: one kept from another tile would walk it from there). Every other case is built: the path laid again to its destination from the new entrance, Sleep and Cast a Spell as they were drawn. Lifted when the loop can draw arrows that are no path of the hero's"
-# epic   = "E24"
-
-# MCL-STUB-216, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-216` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-216"
-# where  = "clients/crates/h3-map-view/src/engine/panels.rs::viewer_towns"
-# reason = "The viewer's town list after the new game (E24 M7 T9, design-m7 section 7.92; MCL-Q38): the original's list (the player record's +0x40) takes a town taken later last (`town_change_owner` 0x4C61E0) and closes over one lost (`town_remove_from_owner` 0x5BE2D0); ours is ordered by the towns' tiles, the new game's order, so a town taken stands last until the next view, then by its tile. The view tells no order of the towns (it does of the heroes: `hero_list`, GAM-HER-003). Lifted when the engine keeps each player's town list and the view tells it (the town lane)"
 # epic   = "E24"
 
 # MCL-STUB-219, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-219` is in the code.

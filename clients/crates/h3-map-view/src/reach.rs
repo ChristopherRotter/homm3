@@ -12,7 +12,8 @@
 //!   arrow green: a step the points pay today, `timeline::arrows`) and what the path costs (the
 //!   cursor's, `Hover::cursor`). Only today's: a tile beyond it has its way. Since E24 M5
 //!   T11d (protocol v109, MCL-Q37 (a) for them) the tiles it reaches that a monster guards
-//!   (`Moves::guarded`): the cursor's attack there, as the original's guard bit gives it.
+//!   (`Moves::guarded`): the cursor's attack there, as the original's guard bit gives it. Since
+//!   E24 L5 (v170) the towns and garrisons an army defends (`Moves::defended`): the attack too.
 //! - **The way** ([`Way`], E24 M8, design-m8 §8.62): the selected hero's path to one tile past
 //!   today's reach, its later days' arrows red, with the days the cursor shows
 //!   (`GameQuery::Route`).
@@ -103,6 +104,10 @@ pub struct Reach {
     /// T11d, `Moves::guarded` since protocol v109; MCL-Q37 (a) for them): the cursor's attack
     /// there (`Hover::cursor_in`).
     pub guarded: BTreeSet<(i32, i32)>,
+    /// The entrances on the hero's level of the towns and garrisons an army defends against it
+    /// (E24 L5, `Moves::defended` since protocol v170; MCL-Q37 (a), the rest), reached today or
+    /// not: the cursor's attack there too.
+    pub defended: BTreeSet<(i32, i32)>,
 }
 
 impl Reach {
@@ -133,6 +138,8 @@ impl Reach {
         }
         let guarded = moves.guarded_tiles().into_iter();
         reach.guarded = guarded.map(|t| (i32::from(t.x), i32::from(t.y))).collect();
+        let defended = (moves.defended.iter()).filter(|t| t.level == moves.origin.level);
+        reach.defended = defended.map(|t| (i32::from(t.x), i32::from(t.y))).collect();
         Some(reach)
     }
 }

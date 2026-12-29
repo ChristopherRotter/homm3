@@ -14,7 +14,7 @@
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
 //! the tavern's rumour (`h3_game::rumour`, [`Rumour`]); since v161 what a screen shows while its
 //! player holds an artifact (`h3_game::held_artifact`, [`Held`]); since v163 (E24 M8 T10, MCL-Q171
-//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]); since v171 (E24 L10) the
+//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]); since v170 (E24 L10) the
 //! player's day's income (`h3_game::GameState::day_income`, [`GameQuery::Income`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
@@ -91,6 +91,13 @@ pub enum GameQuery {
         /// Its artifacts elsewhere than the game has them, each once; empty: none.
         moved: Vec<MovedArtifact>,
     },
+    /// The biography the map's author gave the player's hero `hero` (`h3_game::biography`;
+    /// GAM-HER-008, v170; E24 L5), its own or an ally's garrison hero's whose screen it may open
+    /// ([`AllySeen::Held`]): asked as the hero screen opens, whose portrait's box shows it.
+    Biography {
+        /// The hero.
+        hero: u16,
+    },
     /// What the screen of the player's town `town` shows beside its view (`h3_game::town_screen`;
     /// TWN-VEW-008, v139): the ship, the growth box's parts and since v158 the bars' stacks'
     /// upgrades (E24 M7 R6), asked at each load of the screen
@@ -142,7 +149,7 @@ pub enum GameQuery {
     },
     /// What the player's kingdom gains a day as it stands now (`h3_game::GameState::day_income`
     /// of a day that begins no week; GAM-RES-003, GAM-RES-004, TWN-INC-001, -002, GAM-HCP-002,
-    /// v171; E24 L10): asked as the Kingdom Overview opens, whose "Daily Income" is its gold, and
+    /// v170; E24 L10): asked as the Kingdom Overview opens, whose "Daily Income" is its gold, and
     /// at any time.
     Income,
 }
@@ -213,6 +220,15 @@ pub enum GameAnswer {
         /// artifacts it does not have so (`h3_game::book_with`).
         spells: Option<Vec<BookSpell>>,
     },
+    /// A hero's biography of the map's (v170).
+    Biography {
+        /// The hero asked about.
+        hero: u16,
+        /// The map's text, decoded as Windows-1252, an empty one too; none where the map gives
+        /// none (the client's own then, as the original's) and, every failure alike, for a hero
+        /// whose screen the player may not open.
+        text: Option<String>,
+    },
     /// A town screen's facts (v139).
     TownScreen {
         /// The town asked about.
@@ -272,7 +288,7 @@ pub enum GameAnswer {
         /// (`h3_game::held_artifact`).
         held: Option<Held>,
     },
-    /// The player's day's income (v171).
+    /// The player's day's income (v170).
     Income {
         /// Each resource it gains with its amount, in the core's order, none at 0; none for a
         /// player not in the game.
@@ -669,6 +685,11 @@ pub struct Moves {
     pub left: Vec<u32>,
     /// The nodes (from 1, ascending) of the reachable tiles a monster guards (v109).
     pub guarded: Vec<u32>,
+    /// The entrances the player has explored of the towns and map garrisons not of its team that
+    /// an army defends (v170, E24 L5; MCL-Q37 (a), TWN-VEW-010, `h3_game::defended`), reached
+    /// today or not: the original's cursor shows the attack there whatever the player knows of
+    /// their garrisons.
+    pub defended: Vec<Pos>,
 }
 
 impl Moves {
@@ -819,7 +840,7 @@ pub enum AllySeen {
         /// Whether the town's Mage Guild offers it a spell book for the player's gold
         /// (TWN-GLD-007).
         book: bool,
-        /// What its hero screen shows (v171, E24 L10: the Kingdom Overview's portrait opens it).
+        /// What its hero screen shows (v170, E24 L10: the Kingdom Overview's portrait opens it).
         screen: AllyScreen,
     },
     /// The garrison hero of the ally's town that a hero of the player's visits, whose portrait
@@ -844,13 +865,13 @@ pub enum AllySeen {
         formation: Formation,
         /// Its tactics flag.
         tactics: bool,
-        /// Its owner's quest log (v169, E24 L5; ADV-QST-011, MCL-Q331 (b)): what the screen's Quest
+        /// Its owner's quest log (v170, E24 L5; ADV-QST-011, MCL-Q331 (b)): what the screen's Quest
         /// Log opens, as [`super::GameObservation::quests`] tells the viewer its own.
         quests: Vec<QuestLogEntry>,
     },
 }
 
-/// What an ally's visitor's hero screen shows ([`AllySeen::Visitor`], v171; `h3_game::AllyScreen`): the
+/// What an ally's visitor's hero screen shows ([`AllySeen::Visitor`], v170; `h3_game::AllyScreen`): the
 /// same as [`AllySeen::Held`] tells of a garrison hero.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

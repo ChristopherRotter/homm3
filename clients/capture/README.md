@@ -1841,7 +1841,8 @@ marks): a monster's `aggression` (−16 to 15), a chest's `gold` (500 to 7 500 i
 and a Tree of Knowledge's `price` (0 free, 1 gold, 2 gems), since E24 M5 T9c2 a Fountain of
 Fortune's `fortune` (its luck, −8 to 7; the load draws −1 to 3; a hero on the tile left of the
 object is anchored on the object's tile, so the word written finds two objects: put the hero
-elsewhere); a hero its `diplomacy` (0 to 3, the
+elsewhere), and since E24 L5 the `resource` an abandoned mine drew (its record's, `Mem.write_visit`: the
+engine's under its seed, so that both boxes name one); a hero its `diplomacy` (0 to 3, the
 level alone, `Mem.write_diplomacy`: a monster's offer to join for gold). T2b1's sequences
 (`ask-*`, `choose-*`) waited in `map/to-record.toml` until T2b2 moved them into `sequences.toml`
 (the file removed).

@@ -28,18 +28,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 36
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e10-goal-mines-36.h3m"
 hash = "0x15ce174865194ffb"
-import_version = 43
+import_version = 44
 
 [result]
 day = 1
-final_hash = "0xfd260b5a4bb93074"
+final_hash = "0xe199ba2be87180cc"
 
 [[players]]
 colour = 0

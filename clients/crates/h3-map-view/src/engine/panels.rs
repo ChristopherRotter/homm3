@@ -228,23 +228,14 @@ pub(super) fn listed(observation: &GameObservation, id: u16) -> usize {
         .unwrap_or(usize::MAX)
 }
 
-/// The viewer's towns in its town list's order (the player record's +0x40): at a new game by the
-/// tile, the surface first, row by row, each from the left (E24 M7 T9, design-m7 §7.92, MCL-Q38
-/// (a): `setup_towns` 0x4CAA70 walks the map so and each town joins its owner's list as its
-/// entrance is met, `town_change_owner` 0x4C61E0), whatever the map's order: Hoard's Red has its
-/// Fortress before its Castle. Their anchors in place of their entrances, which lie the same two
-/// tiles beside every town's.
-// stub: MCL-STUB-216 (a town taken later stands by its tile, the original's last)
+/// The viewer's towns in its town list's order (the player record's +0x40; `GameObservation::
+/// town_list`, TWN-CAP-004, since E24 L5): at a new game by the tile, a town taken later last
+/// (`town_change_owner` 0x4C61E0), the list closing over one lost (E24 M7 T9, design-m7 §7.92,
+/// MCL-Q38 (a)).
 #[must_use]
 pub fn viewer_towns(observation: &GameObservation) -> Vec<&Town> {
-    let viewer = observation.adventure.viewer;
-    let mut towns: Vec<&Town> = observation
-        .towns
-        .iter()
-        .filter(|t| t.owner == Some(viewer))
-        .collect();
-    towns.sort_by_key(|t| (t.anchor.level, t.anchor.y, t.anchor.x, t.town));
-    towns
+    let town = |&id: &u16| observation.towns.iter().find(|t| t.town == id);
+    observation.town_list.iter().filter_map(town).collect()
 }
 
 /// A hero's portrait: its own as the view's looks give it (E24 M6 T3a, MCL-Q61: the map's body's

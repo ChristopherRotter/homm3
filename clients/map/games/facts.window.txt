@@ -1,0 +1,148 @@
+# E24 L5 (docs/epics/E24-design-last.md §9.50 to §9.58): what the engine tells the client since protocol v170, in play,
+# on `clients/map/games/facts.toml`'s map: write it with `h3-map-view situation map/games/facts.toml --out <m>.h3m`,
+# gzip it (`gzip -c`), then `h3play.py run clients/map/games/facts.window.txt --map <m>.gz --humans 0 --quick-combat
+# --drawn-cursor --seed 7` (a single game of Red's). The random artifact in its own picture. The Knight's screen: a click on
+# his portrait shows the map's biography. Up: the Library refuses him. West to the Arena: the choice, then Space: its
+# visited box. The Ranger: the abandoned mine's Troglodytes beaten by Quick Combat, its box with the resource the game
+# drew. Day 2, east under the nearer neutral town: taken, the town list with it last. The pointer on the
+# farther town's entrance: the swords. Then the days to the second week: its box with the name the game drew. Points at
+# scale 1: the view centred on the hero, its tile at (304, 280); the hero list's rows (641, 228) and (641, 260); the
+# hero screen's portrait (112, 58).
+
+# day 1, Red's single game: the view opens at Red's turn (no cover)
+wait 3
+shot start
+# the Knight's screen, the map's biography
+click 641 228
+wait 1
+click 641 228
+wait 1.5
+click 112 58
+wait 1
+shot biography
+key Return
+wait 1
+key Escape
+wait 1.5
+# the Library's refusal
+key Up
+wait 2
+shot library
+key Return
+wait 1
+# west, up into the Arena: its choice (the first picture, the OK), then Space: visited
+key Down
+wait 1
+key Left
+wait 1
+key Left
+wait 1
+key Left
+wait 1
+key Left
+wait 1
+key Up
+wait 2
+shot arena
+click 337 376
+wait 0.7
+key Return
+wait 1.5
+key space
+wait 1.5
+shot arena-visited
+key Return
+wait 1
+# the Ranger: the abandoned mine's guards (their question, Enter; Quick Combat's result), its box
+click 641 260
+wait 1.5
+key Up
+wait 2
+shot mine-asks
+key Return
+await 582 542 e7cb6b 60
+wait 1
+key Return
+wait 2
+shot mine-freed
+key Return
+wait 1.5
+shot mine
+key Return
+wait 1.5
+# the day's end
+key e
+wait 2
+key Return
+wait 7
+# day 2: the Knight (the turn's start selected him) east, up onto the neutral town (its few Dwarves beaten by Quick Combat), then under the defended one
+key Down
+wait 1
+key Right
+wait 1
+key Right
+wait 1
+key Right
+wait 1
+key Right
+wait 1
+key Right
+wait 1
+key Right
+wait 1
+key Right
+wait 1
+key Right
+wait 1
+key Up
+wait 3
+shot town-fought
+await 582 542 e7cb6b 60
+wait 1
+key Return
+wait 5
+shot town-last
+key Down
+wait 1
+key Right
+wait 1
+key Right
+wait 1.5
+move 440 216
+wait 0.7
+shot swords
+move 700 540
+# to the second week: its box
+key e
+wait 2
+key Return
+wait 7
+key e
+wait 2
+key Return
+wait 7
+key e
+wait 2
+key Return
+wait 7
+key e
+wait 2
+key Return
+wait 7
+key e
+wait 2
+key Return
+wait 7
+key e
+wait 2
+key Return
+wait 7
+shot week
+key Return
+wait 1.5
+quit
+# what play tells of it
+expect the hero screen opened Told(Told { text: "Born in a tower by the sea
+expect Space's visit taken, its find told
+expect the battle's result laid out: won by 0, Boxes
+expect the battle's result laid out: won by 0, Captured

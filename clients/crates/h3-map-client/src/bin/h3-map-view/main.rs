@@ -59,8 +59,7 @@ commands:
           start is refused): its start's live part (the map's view, the panels, the mouse-over),
           built on the map's own objects, applied over --live's; the record's rules are read
           from --packs (default the repository's packs/). Keys the start does not write stay
-          --live's, and so does a random artifact's picture (the start's is its random
-          template's, MCL-STUB-1). --check (it needs --record and --live) draws nothing and
+          --live's. --check (it needs --record and --live) draws nothing and
           compares the record's start with --live's capture: the viewer, the explored tiles,
           the objects in sight, the heroes and boats on explored tiles, the panels, what
           choosing each hero and town shows (when the capture chose them) and the mouse-over

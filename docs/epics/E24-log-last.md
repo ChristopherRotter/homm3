@@ -131,7 +131,52 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
 
 ## L5 — What the engine must tell: texts and lists
 
-*Nothing yet.*
+**2026-12-29, sub-lane map-client-sub1, `cross-lane` (engine, wire, map import and writer, the client's use).** Design:
+[`E24-design-last.md`](E24-design-last.md) §9.50 to §9.58. Protocol **v170** (the branch's one number since its joins), game state hash **v52**, town state hash **v7**,
+map import **v44**. Lifted: `MCL-STUB-1`, `MCL-STUB-102`, `MCL-STUB-216`, `SRV-STUB-4`, `SRV-STUB-10`. New rules GAM-CAL-005,
+GAM-HER-008, TWN-CAP-004, TWN-VEW-010; amended ADV-TCH-001, ADV-VIS-006, ADV-OWN-003, ADV-MON-008, ADV-PIK-007, ADV-QST-011,
+TWN-VEW-009.
+
+- **Read:** the four visits' first tests (0x49E7D0, 0x4A33E0, 0x4A7A40, 0x4A6710; the Library's 0x4A3280), the names' draws
+  (0x4C87A6, 0x4C8FCC) and their one reader 0x4CC7D0, the gold offer 0x4A7250, the cursor's swords (0x40EA1F on,
+  `town_defended` 0x5BDFE0), the portrait's box 0x4DD660, the random artifact's picture 0x4C9990, the towns' lists (0x4C61E0,
+  0x5BE2D0). Each compared with VCMI where it has the thing; the names are the original's alone.
+- **Built, engine and wire:** a gift's refusal told (`NothingWhy::Refused` new); what a visit teaches its own player and marks on
+  its hero told after the command by the written bits (`OwnHeroes::tell_taught`, `BitGrid::added_since`); `ObjectOwned` after a
+  flag; the names from a generator of their own, no stream moved, kept in one byte (`Names`; the RoE flag moved to the cold
+  `Progression`, so a fork costs what it did); `JoinForGold::asking`; `h3_game::defended` in `Moves`; `Object::artifact`;
+  `GameQuery::Biography`; `h3_towns::Town::taken` and `h3_game::town_list`. An ally's quests at the visit
+  (`AllySeen::Held::quests`), whose use is L9's. The fold keeps all of it: over every golden replay it equals the view.
+- **Built, client:** `Find::Asked` and the Library's refusal; the drawn names on the weeks' and months' boxes; the exact number
+  asking gold; a freed mine's resource (`visits::mined`); `Reach::defended`; a visited bank's guards; `engine::became` for
+  artifacts; the map's biography on the hero screen; the lists by `town_list`. The situations write a biography
+  (`HeroSpec::biography`, the map writer's `Extras::biographies`).
+- **The goldens** (189) rehashed from their own commands: only the hash lines and the two versions moved. `h3-server`'s and the
+  scripts' pinned hashes with them.
+- **Recorded** (each twice, exact): `find-arena-visited`, `find-school-visited`, `find-war-visited`, `find-tree-visited` (every
+  frame 0 differing); the hero screen's `box-biography-map` and `box-biography-empty` (0 differing). **Again, with the original's
+  draw forced to ours:** `game-week` (`rolls.week_name = 12`, the engine's drawn name under seed 1): its nine frames of the week's
+  box, 361 pixels each until now, 0 differing; `battle-mine` (`resource = 6`, a new key of a situation's `visits`: the resource the
+  engine drew, written on the original's mine): its two frames of the freed mine's box, 16 007 pixels each until now, 0
+  differing (the battle's three stay, `battle-mine-frames.txt`), with `battle-mine-retreat` of the same map (exact once; three
+  more runs under a loaded machine began the battle 1 ms late, the pictures the same). Not recorded: the gold
+  offer (`ask-join-gold` has it), the swords and a visited bank's hint (`hover-owners`, `hover-banks` have them).
+- **Played:** `clients/map/games/facts.window.txt` on `facts.toml`'s map in play's window (a single game, seed 7,
+  day 8): the biography's box over the hero screen; the Library's refusal; the Arena's choice, then its visited box by Space;
+  the freed mine's Ore, the drawn resource, in its box; the random artifact in its own picture; the town taken last in the
+  list; the swords with the day over the farther town's entrance; the second week "of the Raven", the engine's name. 678 of 678
+  frames read back exact, 801 of 801 as composed afresh, 678 of 678 as the headless loop's, 0 lines amiss.
+- **Sounds:** none new: a visit's sound is its class's (`visit_sound` 0x4AB410, `Sounds::visit_sound`), the same at a visited object;
+  the boxes' OK the standard button's.
+- **Speed:** `month-start-xl-144` rose 5.9 % at first: `event_at` went out of line in the month's walk when the crate's units moved;
+  `#[inline]` on it, now -1.12 % against its baseline. The forks as before (+0 instructions).
+- **Checks:** on 7877cdd3c, L9 and L1 merged in: `ci-run engine` green, run 52479932344 (gates with `check-docs`, `check-stubs` and
+  `check-arch`, coverage 100 %, bench, replays); `ci-run clients` green, run 52479851118. `facts.window.txt` and L1's `gifts.window.txt` played on
+  that merge, exit 0: on day 2 the empty Lean-to tells its box now (the event L1 waited for). `exe.py check`, `cited` (0 uncovered),
+  `sounds --check` (156) ok; the harness's `test_h3map` (116) and `test_h3adv` (54) pass. `start-jared` and `start-good-witch`,
+  whose random artifacts the engine's draw pictures now, as expected (126 and 90 pixels).
+- **Left:** `MCL-STUB-166` (new): a School or a Cartographer too dear, and a Cartographer visited, still show no box in play; the
+  engine tells the first as `OfferRefused`.
 
 ## L6 — A computer's turn as the original shows it
 
@@ -193,7 +238,7 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
 
 ## L10 — The Kingdom Overview
 
-(2026-12-28 and -29, builder `l10`; design-last §9.100 to §9.107; protocol v171, `cross-lane`.)
+(2026-12-28 and -29, builder `l10`; design-last §9.100 to §9.107; protocol v170, `cross-lane`.)
 
 - **Read:** the window whole: its opener, page, constructor, drawing, presses, hover, procedure, bar and flags (14
   functions, 3 strings and the globals in `docs/exe/map.toml`). No artifact or creature moves between heroes in it.

@@ -1029,7 +1029,8 @@ def stage(situation_path, out, seed=None, sound=False, sequence=False, hot_seat=
                 mem.write_fields(*visit["at"], fields)
             if set(visit) - {"at", *fields}:
                 mem.write_visit(mem.current_player(), *visit["at"], visit.get("known", False),
-                                visit.get("visited"), visit.get("hero"), visit.get("guards"))
+                                visit.get("visited"), visit.get("hero"), visit.get("guards"),
+                                visit.get("resource"))
         if "status" in sit:
             ask_status(mem, sit["status"], max(mem.map_due()) + STATUS_LONG)
             h3adv.wait_for(lambda: mem.status_shown() == sit["status"],

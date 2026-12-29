@@ -764,6 +764,17 @@ pub(crate) trait Session {
     ) -> Result<Option<Option<Vec<BookSpell>>>, String> {
         Ok(Some(None))
     }
+    /// The biography the map gives the hero `hero` (`GameQuery::Biography`, protocol v170,
+    /// GAM-HER-008; E24 L5: asked as its hero screen opens): none where the map gives it none, for
+    /// a hero whose screen the viewer may not open, and without a host (each source but play's).
+    /// Asked without waiting, as [`Session::book`]: none outside while its answer has not come; a
+    /// look, so on any player's turn.
+    ///
+    /// # Errors
+    /// The session's.
+    fn biography(&mut self, _hero: u16) -> Result<Option<Option<String>>, String> {
+        Ok(Some(None))
+    }
     /// The viewer's hero `hero` casts the spell `spell` at `target` (`GameCommand::Cast`, E24 M6
     /// T5f1, design-m6 §6.29: the hosted book's close on Fly, Water Walk, Summon Boat, Town Portal
     /// below Advanced, Visions, Disguise, no target; since E24 M6 T5f2, design-m6 §6.30, the
@@ -819,7 +830,7 @@ pub(crate) trait Session {
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
         Ok(Some(None))
     }
-    /// The viewer's day's income (`GameQuery::Income`, protocol v171, GAM-RES-003; E24 L10: asked as
+    /// The viewer's day's income (`GameQuery::Income`, protocol v170, GAM-RES-003; E24 L10: asked as
     /// the Kingdom Overview opens and after what changes it): none for a player not in the game, and
     /// none without a host (each source but play's). Asked without waiting, as [`Session::rumour`].
     ///
@@ -7677,6 +7688,7 @@ mod tests {
             steps: Vec::new(),
             left: Vec::new(),
             guarded: Vec::new(),
+            defended: Vec::new(),
         };
         let (reach, line) = reach_of(3, Some(&moves), &table).unwrap();
         assert_eq!(reach, Reach::default());

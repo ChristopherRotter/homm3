@@ -2,9 +2,9 @@
 # §5.21: the engine guards a neutral mine only so): a neutral mine's guards fought after their
 # question and beaten, then the mine's boxes and Red's flag (§5.6's, after a battle).
 # Red's hero on (5, 5) with 150 Marksmen in three stacks steps up onto the abandoned mine's
-# entrance (5, 4); its 100 Troglodytes (the engine's draw under its seed 5, written for the
-# original; few enough that the experience reaches no level: the two stacks the battle splits
-# them into) are shot in two rounds, never reaching the Marksmen. Red's
+# entrance (5, 4); its 100 Troglodytes and its gold (the engine's draws under its seed 5, written for
+# the original, the gold since E24 L5; the Troglodytes few enough that the experience reaches no
+# level: the two stacks the battle splits them into) are shot in two rounds, never reaching the Marksmen. Red's
 # town out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off.
 size = 36
 terrain = "grass"
@@ -21,4 +21,4 @@ resources = [20, 10, 20, 10, 10, 10, 20000]
 select = { hero = [30, 5] }
 reselect = [5, 5]
 objects = [{ def = "AvMAbMG.def", at = [6, 4] }]
-visits = [{ at = [6, 4], guards = [[70, 100]] }]
+visits = [{ at = [6, 4], guards = [[70, 100]], resource = 6 }]
