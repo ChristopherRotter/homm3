@@ -475,12 +475,15 @@ MCL-Q49, another builder's.)
 - **Sounds:** the ledger's 0x4AAB70 `built`; all 156 call sites covered. No sound of its own in the rest.
 - **Checks:** `ci-run clients` 52585864254 green on 8a64efc1e, the last commit of code (coverage of the pure crates 100 %);
   `exe.py check`, `cited` (0 uncovered), `sounds --check`, `check-docs`, `check-stubs` and the harness's 263 Python tests.
+  With the installation, which GitHub lacks (`h3-map-client`'s `play`, `audio`, `sounds`, `battles` and `window` tests): 272
+  passed, 4 failed, none in code of this package: three held-popup tests on L8's windows (`play::tests::hosted`; they fail
+  on the joined branch too) and `world_play::tests::the_window_over_a_map` (two sounds at the puzzle map's opening where
+  the test counts one; its files are the joined branch's, not run there).
 - **Left, for the joined binary:** (1) `key-enter`'s frames against the viewer's, its `-frames.txt` and `drawn.txt` row;
   `gate-arrows` and `key-enter-hero` against play's frames (`h3play.py against`); (2) `enter.window.txt` and
   `ally-events.window.txt` played: the second showed that the owner of the level-up kept the view, mended since
   (`Seats::viewer`), not played again; (3) the drag measured anew; (4) a walk on a road with `road_step_sounds` heard in
-  play's cues; (5) the tests that need the installation and GitHub skips (`play::tests::town::ally`,
-  `each_battle_draws_its_start_sound_and_its_track`, the music's gate).
+  play's cues.
 - **Open:** `MCL-STUB-184` (the map's keys L and N). For the epic: a kept window game that presses Enter where no box is
   open now opens the hero's or the town's screen, as the original.
 
