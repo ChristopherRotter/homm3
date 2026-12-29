@@ -402,9 +402,11 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // block, their own stream: the same game), pinned from the script's replay.
     // The original's obstacles for a tile (2026-12-28, MCL-Q49, GAM-BAT-001): the script's battle
     // of day 8 is another, pinned from the script's replay; the window file's run is not repeated.
+    // E24's last task, the join with `master` (2026-12-29): moved by the game state hash v52 (the week's and the
+    // month's names) alone, the commands and the day the same; the window file's run is not repeated.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (129, 8, 0x335b_3cf8_5bda_324e)
+        (129, 8, 0xee02_5602_cf8b_cbe6)
     );
     let bytes = std::fs::read(&map).unwrap();
     for k in 0..2 {
