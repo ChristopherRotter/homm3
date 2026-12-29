@@ -39,6 +39,10 @@ use toml::Value;
 mod changes;
 #[path = "engine/given.rs"]
 mod given;
+#[path = "engine/resumed.rs"]
+mod resumed;
+#[path = "engine/spoiled.rs"]
+mod spoiled;
 
 /// The map: Red's hero beside the objects, Blue's in its sight, Purple's far off; a water tile with
 /// an empty boat; a random resource, monster, artifact and dwelling, Red's sawmill and a pile of

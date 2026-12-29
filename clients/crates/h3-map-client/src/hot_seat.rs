@@ -4137,7 +4137,7 @@ pub(crate) mod tests {
                 format!("{{ def = \"AVA0007.def\", at = [5, 4], {guards} }}"),
                 axe,
                 [5, 7],
-                |s| matches!(s, Spoils::Find(Find::Artifact { artifact: 7 }, _)),
+                |s| matches!(s, Spoils::Prize((7, None), _)),
             ),
             (
                 "pandora",

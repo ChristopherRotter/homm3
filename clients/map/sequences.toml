@@ -27,6 +27,8 @@
 # at 0; capture/README.md, "A computer player's turn"). Since E24 M4 T2c the keys `1` and `2` (a
 # level-up's offers). Since E24 M7 T6c2 `drawn = false` for a sequence recorded before the viewer
 # draws what it shows (`h3map.py drawn` passes it by).
+# Since E24 L4 `battle_seed`: the generator seeded again at each battle's
+# result window (the clock frozen), for what is drawn after a battle (a level-up's offers).
 
 [[sequence]]
 id = "idle-cycles"
@@ -3199,6 +3201,178 @@ inputs = [
 ]
 engine_seed = 5
 script = ["0 move 0 5,4,0", "0 answer offer accept", "0 battle retreat"]
+
+# What follows a battle (E24 L4; E24-design-last.md, "L4"): the original's one order, a won
+# battle's level-up, raised creatures, treasure and removal in one recording, then each object
+# whose guards were fought, a monster beside a mine and a monolith, and a draw of two humans'
+# heroes. `battle_seed` seeds the generator again at the result window (the clock frozen), so what
+# is drawn after the battle is the same however many draws the battle took.
+
+[[sequence]]
+id = "after-order"
+situation = "seq-after-order"
+ms = 4000
+hero_speed = 4
+sound = true
+seed = 7
+battle = "auto"
+battle_seed = 7
+why = "a savage monster with a treasure beaten by a Necromancer: the result's Enter, level 2's dialog (its key 1, the OK by Enter), the raised Skeletons' sound and box, the treasure's artifact, wood and gold, a box each, then the monster taken off the map"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+    { at = 1100, keydown = "1" }, { at = 1160, keyup = "1" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
+    { at = 1800, keydown = "Return" }, { at = 1860, keyup = "Return" },
+    { at = 2300, keydown = "Return" }, { at = 2360, keyup = "Return" },
+    { at = 2800, keydown = "Return" }, { at = 2860, keyup = "Return" },
+    { at = 3300, keydown = "Return" }, { at = 3360, keyup = "Return" },
+]
+
+[[sequence]]
+id = "after-raised"
+situation = "seq-after-raised"
+ms = 1800
+hero_speed = 4
+sound = true
+seed = 7
+battle = "auto"
+battle_seed = 7
+why = "one Skeleton raised after 15 Troglodytes: its box and its sound, then the monster taken off the map"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+    { at = 1100, keydown = "Return" }, { at = 1160, keyup = "Return" },
+]
+
+[[sequence]]
+id = "after-pile"
+situation = "seq-after-pile"
+ms = 1800
+hero_speed = 4
+sound = true
+seed = 7
+battle = "auto"
+battle_seed = 7
+why = "a guarded pile's Troglodytes fought at once and beaten: the pile's gold and its removal"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
+[[sequence]]
+id = "after-scroll"
+situation = "seq-after-scroll"
+ms = 1800
+hero_speed = 4
+sound = true
+seed = 7
+battle = "auto"
+battle_seed = 7
+why = "a guarded Spell Scroll's Troglodytes fought at once and beaten: what it gives, then its removal"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+    { at = 1100, keydown = "Return" }, { at = 1160, keyup = "Return" },
+]
+
+[[sequence]]
+id = "after-artifact"
+situation = "seq-after-artifact"
+ms = 2400
+hero_speed = 4
+sound = true
+seed = 7
+battle = "auto"
+battle_seed = 7
+why = "a guarded artifact's question (Enter), its Troglodytes beaten: what it gives, then its removal"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 600, keydown = "Return" }, { at = 660, keyup = "Return" },
+    { at = 1100, keydown = "Return" }, { at = 1160, keyup = "Return" },
+    { at = 1700, keydown = "Return" }, { at = 1760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "after-event"
+situation = "seq-after-event"
+ms = 2400
+hero_speed = 4
+sound = true
+seed = 7
+battle = "auto"
+battle_seed = 7
+why = "a guarded map event: its text's box, the battle, then its rewards' box"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 600, keydown = "Return" }, { at = 660, keyup = "Return" },
+    { at = 1100, keydown = "Return" }, { at = 1160, keyup = "Return" },
+    { at = 1700, keydown = "Return" }, { at = 1760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "after-event-bare"
+situation = "seq-after-event-bare"
+ms = 2400
+hero_speed = 4
+sound = true
+seed = 7
+battle = "auto"
+battle_seed = 7
+why = "a guarded map event without a text: the game's own box, the battle, then its reward's box"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 600, keydown = "Return" }, { at = 660, keyup = "Return" },
+    { at = 1100, keydown = "Return" }, { at = 1160, keyup = "Return" },
+    { at = 1700, keydown = "Return" }, { at = 1760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "after-mine"
+situation = "seq-after-mine"
+ms = 2000
+hero_speed = 4
+sound = true
+seed = 7
+battle = "auto"
+battle_seed = 7
+why = "a monster beside a Sawmill fought on its entrance: the monster taken off the map, then the mine's own box and Red's flag"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
+]
+
+[[sequence]]
+id = "after-monolith"
+situation = "seq-after-monolith"
+ms = 1700
+hero_speed = 4
+sound = true
+seed = 7
+battle = "auto"
+battle_seed = 7
+why = "a monster beside a two-way monolith fought on its entrance, then the hero's jump to its other"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
+[[sequence]]
+id = "after-draw"
+situation = "seq-after-draw"
+ms = 2800
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+hero_speed = 3
+battle = { book = "Armageddon", then = "auto" }
+why = "Red's hero attacks Blue's in a hot seat and its Armageddon burns both armies: a draw; the result window's Enter, the return to Red's view, then both heroes off the map"
+inputs = [
+    { at = 100, click = [312, 280] }, { at = 100, pointer = [700, 300] },
+    { at = 300, click = [312, 280] }, { at = 300, pointer = [700, 300] },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
 
 # A hot seat's hand-over (E24 M5 T5, design §5.31; recorded in part two, played since part three):
 # sound runs on the virtual clock (`sound = true`: the cover's `NewWeek.wav`, the start's wait for

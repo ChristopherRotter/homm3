@@ -1,0 +1,27 @@
+# What follows a won battle, in the order the original shows it (E24 L4;
+# clients/map/sequences.toml `after-order`; E24-design-last.md, "L4"): a savage monster with a
+# treasure beaten by a Necromancer. Red's hero on (5, 5) with 10 Titans (no loss, one outcome
+# however the battle's clock runs: each shot takes a stack, and Troglodytes never fell a Titan),
+# Basic Necromancy, no Spell Book and no war machine, 600 experience: the 100 Troglodytes' 500
+# take it to level 2. The level-up, the raised creatures, the treasure's artifact and its
+# resources, then the monster's removal. Red's town out of the way, so that no visit's scenario
+# test warns of a town lost; Blue's hero far off; the scripted games' start as `seq-battle-won`'s.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 9, experience = 600, map_army = [[41, 10]], map_secondary = [[12, 1]], worn = [] },
+    { at = [30, 5], class = 5, map_army = [[28, 20]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+explored = "start"
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [30, 5] }
+reselect = [5, 5]
+
+[[objects]]
+def = "AVWtrog0.def"
+at = [5, 4]
+monster = { count = 100, disposition = 4, never_flees = true, treasure = { artifact = 7, resources = [5, 0, 0, 0, 0, 0, 500] } }

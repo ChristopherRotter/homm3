@@ -1,0 +1,24 @@
+# A guarded map event with a text (E24 L4; `after-event`; `event_fire` 0x4A0F28): the text's box,
+# the battle against its 20 Troglodytes, then its rewards. Red's town out of the way, so that no
+# visit's scenario test warns of a town lost; Blue's hero far off; the scripted games' start as
+# `seq-battle-won`'s.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, experience = 0, map_army = [[41, 10]], map_secondary = [], worn = [] },
+    { at = [30, 5], class = 5, map_army = [[28, 20]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+explored = "start"
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [30, 5] }
+reselect = [5, 5]
+
+[[objects]]
+def = "AVZevnt0.def"
+at = [5, 4]
+rewards = { luck = 1, resources = [0, 0, 0, 0, 0, 0, 500] }
+guards = { army = [[70, 20]], text = "The road is watched. Someone has been waiting for you here." }
