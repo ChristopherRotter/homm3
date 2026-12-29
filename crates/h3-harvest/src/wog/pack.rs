@@ -8,6 +8,7 @@ use std::path::Path;
 use h3_formats::exe::creature_table;
 use h3_formats::text::TextTable;
 
+use super::artifacts;
 use super::creatures::{self, Tables};
 use super::{Resources, edition, parse_table};
 use crate::split::split;
@@ -26,6 +27,8 @@ pub const BELOW: [(&str, (&str, &str)); 3] = [
 pub struct Inputs {
     /// The creatures' tables.
     pub creatures: Tables,
+    /// The artifacts' tables.
+    pub artifacts: artifacts::Tables,
     /// `RESTYPES.TXT` of SoD: the tables' resource columns.
     pub resources: TextTable,
 }
@@ -63,6 +66,10 @@ impl Inputs {
                 sod_records: creature_table(&read(&sod_install.join("Heroes3.exe"))?)
                     .map_err(|e| format!("Heroes3.exe: {e}"))?,
             },
+            artifacts: artifacts::Tables {
+                wog: table(artifacts::TABLE)?,
+                sod: sod_table("ARTRAITS.TXT")?,
+            },
             resources: sod_table("RESTYPES.TXT")?,
         })
     }
@@ -93,7 +100,8 @@ pub fn harvest(inputs: &Inputs) -> Result<Pack, String> {
         .map(|name| name.trim().to_owned())
         .collect();
     let creatures = creatures::harvest(&inputs.creatures, &sod_numbers("creature"), &resources)?;
-    let text = format!("{}{}", header(), creatures.text);
+    let artifacts = artifacts::harvest(&inputs.artifacts, &sod_numbers("artifact"))?;
+    let text = format!("{}{}{}", header(), creatures.text, artifacts.text);
     let (core, battle) = split(&text);
     let pack = (core.as_str(), battle.as_str());
     for profile in ["base:faithful", "base:strict-fixed"] {
@@ -104,7 +112,7 @@ pub fn harvest(inputs: &Inputs) -> Result<Pack, String> {
     Ok(Pack {
         core,
         battle,
-        report: creatures.report,
+        report: [creatures.report, artifacts.report].concat(),
     })
 }
 
@@ -117,8 +125,8 @@ fn header() -> String {
          # h3-harvest -- --install original-data/install --wog original-data/wog/era-2.304 --out packs`).\n\
          # Gameplay data and names only (OPEN-QUESTIONS Q13). The edition is pinned by its files'\n\
          # hashes (crates/h3-harvest/src/wog/edition.rs); sources: docs/rules/surveys/E35-wog.md\n\
-         # sections 3.1 and 5.4. Being built: no rule of WoG's is played yet, and its creatures lack\n\
-         # the abilities that are WoG's code (WOG-STUB-1).\n\n\
+         # sections 3.1, 5.4 and 5.5. Being built: no rule of WoG's is played yet, its creatures lack\n\
+         # the abilities that are WoG's code (WOG-STUB-1) and its artifacts their effects (WOG-STUB-2).\n\n\
          [pack]\nid = \"{ID}\"\nversion = \"{version}\"\ndepends = [\"sod\"]\n",
         name = edition::NAME,
         version = edition::VERSION,

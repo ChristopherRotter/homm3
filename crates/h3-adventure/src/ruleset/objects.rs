@@ -452,6 +452,7 @@ pub enum ObjectKind {
     /// An object entered and never visited (ADV-OBJ-008; E08 T141a, increment 15's design note
     /// §2; the Market of Time, the original's class 50): a step onto its entrance ends the move
     /// there at the step's price, as every entrance's, and nothing happens: no mark, no event.
+    /// Since E34 M2 T2c3c also visited from a neighbour (HotA's objects whose visits are not built).
     Empty,
     /// An Obelisk (TWN-OBL-001; E09 T77b, the town epic's design note §142, §146; the original's
     /// class 57): entered (on neither of the original's class lists), owned by nobody, no
@@ -1231,7 +1232,7 @@ pub enum ObjectKindDef {
     WarMachineFactory(WarMachineFactoryDef),
     /// [`ObjectKind::Prison`] (E08 T141a): its type visited from a neighbour.
     Prison,
-    /// [`ObjectKind::Empty`] (E08 T141a): its type entered.
+    /// [`ObjectKind::Empty`] (E08 T141a).
     Empty,
     /// [`ObjectKind::Obelisk`] (E09 T77b): its type entered.
     Obelisk,
@@ -1479,15 +1480,13 @@ pub(super) fn compile_object_types(
             return Err(invalid("a trade or service is not entered"));
         }
         // A Prison is visited from a neighbour (class 62 is on the original's
-        // `object_classes_not_entered` 0x63AA58: the prisoner stands on the entrance), the Market
-        // of Time entered (class 50 is on neither list; E08 T141a, increment 15's design note §1,
-        // §2; batch E15's E15-1, E15-3).
-        // rule: ADV-PRI-001, ADV-OBJ-008
+        // `object_classes_not_entered` 0x63AA58: the prisoner stands on the entrance; E08 T141a,
+        // increment 15's design note §1; batch E15's E15-1). An object without an effect is
+        // entered (the Market of Time) or, since E34 M2 T2c3c, visited from a neighbour (objects of
+        // HotA's whose visits are not built).
+        // rule: ADV-PRI-001
         if matches!(kind, ObjectKind::Prison) && def.visit != Visit::Neighbour {
             return Err(invalid("a prison is not visited from a neighbour"));
-        }
-        if matches!(kind, ObjectKind::Empty) && def.visit != Visit::Enter {
-            return Err(invalid("an empty object is not entered"));
         }
         // An Obelisk is entered (class 57 is on neither of the original's lists; survey
         // `E09-travel-grail.md` §4, the town epic's design note §146).

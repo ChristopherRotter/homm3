@@ -2141,7 +2141,9 @@ impl<'r> GameSession<'r> {
     /// whether it played any. In order, while the game runs, until none is due:
     ///
     /// 1. While a level-up holds the game, its default answer when the owner's time or turn ran
-    ///    out; nothing else moves then.
+    ///    out, else the hand-over of a seat away its grace, the owner's or another's: the level-up
+    ///    is never answered for want of another player (the user, 2026-12-29). Nothing else moves
+    ///    then.
     ///    Else the retreat of a defender handed over in its battle (E24 M8 T10, GAM-END-010;
     ///    MCL-Q152), then the hand-over of a seat away its grace.
     /// 2. An unowned battle side to act, by the host's computer (none without one: the
@@ -2209,11 +2211,10 @@ impl<'r> GameSession<'r> {
                 let answer = system(SystemCommand::Answer { player: owner });
                 return Some(chosen.into_iter().chain([answer]).collect());
             }
-            // An owner away its grace is handed over while its level-up holds the game (M7's
-            // review): the engine takes the hold's owner's hand-over, then its default answer.
-            return self
-                .overdue_seat(owner)
-                .then(|| vec![system(SystemCommand::HandOver { player: owner })]);
+            // A seat away its grace is handed over while a level-up holds the game: its owner (M7's
+            // review), whose computer answers it then, or another, the owner still asked.
+            let overdue = self.overdue();
+            return overdue.map(|player| vec![system(SystemCommand::HandOver { player })]);
         }
         // A defender who left the game in its battle retreats (E24 M8 T10, GAM-END-010).
         let left = self.left.take();
@@ -2511,20 +2512,13 @@ impl<'r> GameSession<'r> {
         self.state.human(player) == Some(true) && self.state.defeated(player).is_none()
     }
 
-    /// The first player whose seat stayed away its grace (E16 M7 T3): the host hands it over.
+    /// The first player whose seat stayed away its grace (E16 M7 T3), a human still in the game,
+    /// with somebody there to go on without it: the host hands it over.
     fn overdue(&self) -> Option<PlayerId> {
-        players()
-            .take(self.taken().len())
-            .find(|player| self.overdue_seat(*player))
-    }
-
-    /// Whether `player`'s seat stayed away its grace and its player is a human still in the game,
-    /// with somebody there to go on without it.
-    fn overdue_seat(&self, player: PlayerId) -> bool {
-        let away = self.taken().get(player.index()).map(|seat| seat.away);
-        matches!((self.grace, away), (Some(grace), Some(away)) if away >= grace)
-            && self.seated()
-            && self.in_play(player)
+        let grace = self.grace.filter(|_| self.seated())?;
+        let mut seats = players().zip(self.taken());
+        let overdue = seats.find(|(player, seat)| seat.away >= grace && self.in_play(*player));
+        overdue.map(|(player, _)| player)
     }
 
     /// Whether the host's computer plays `player`'s colour (E16 M7 T3): a game of connections'
@@ -2676,7 +2670,14 @@ impl<'r> GameSession<'r> {
             .and_then(|player| own_battle(&self.state, player))
             .map(|own| (BattleKey::of(own), own.1));
         let counted = bounds::Counts::of(&self.state, actor, &command);
-        let setting = matches!(command, h3_game::GameCommand::QuickCombat { .. });
+        // What passes a level-up's hold and answers nothing: its time goes on.
+        let setting = matches!(
+            command,
+            h3_game::GameCommand::QuickCombat { .. }
+                | h3_game::GameCommand::System(
+                    SystemCommand::HandOver { .. } | SystemCommand::TakeOver { .. }
+                )
+        );
         h3_game::apply(&mut self.state, self.rules, actor, command.clone(), sink)?;
         // The time counted so far precedes the command, which may change what runs; it counted
         // in the state before it.

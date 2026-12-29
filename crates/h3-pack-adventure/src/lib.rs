@@ -122,6 +122,9 @@
 //!                                  # from low to high inclusive, that a map's object may have
 //!                                  # without a type (a blocker); each pack's added, a class
 //!                                  # named twice in the enabled packs an error
+//! largest_map = 252                # top-level (E34 M2 T2c3c, HT-31): the widest and highest map,
+//!                                  # in a pack with larger ones than [params]' max_map_size; the
+//!                                  # largest of the enabled packs' is the bound
 //!
 //! [[terrain]]                      # every core terrain needs one entry, from any pack of
 //! terrain = "grass"                # its closure; `name` means `<own pack>:name`
@@ -265,7 +268,7 @@
 //! # den_of_thieves = {}            # visit = "enter"; its visit shows the Thieves' Guild
 //! # E08 T141a, increment 15's Prison and Market of Time (ADV-PRI-001, ADV-OBJ-008), no parameters:
 //! # prison = {}                    # visit = "neighbour"; holds its prisoner, the game frees it
-//! # empty = {}                     # visit = "enter"; nothing happens (the Market of Time)
+//! # empty = {}                     # nothing happens (the Market of Time, entered)
 //! # E08 T132a2, increment 14's trades and services, each visit = "enter":
 //! # market = { screens = ["trade", "transfer"], count = 5 } # ADV-MKT-001: screens from "trade",
 //! #                                # "transfer", "sell", "buy" (distinct, one at least); count
@@ -419,6 +422,7 @@ struct AdventureFile {
     not_random_monsters: Vec<String>,
     #[serde(default)]
     scenery: Vec<ClassRange>,
+    largest_map: Option<NonZeroU16>,
     params: Option<ParamsDto>,
     #[serde(default)]
     terrain: Vec<TerrainDto>,
@@ -1884,6 +1888,7 @@ pub fn parse_adventure(
         terrain_walkers,
         scenery: file.scenery.into_iter().map(|range| range.0).collect(),
         flat,
+        largest_map: file.largest_map,
         params: file
             .params
             .map(|p| {

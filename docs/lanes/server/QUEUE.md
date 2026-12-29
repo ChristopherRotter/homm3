@@ -16,10 +16,24 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-29 (the hota lane, E34 M2 T2c3c; found in `master`'s CI at 831617e2f): `h3-server`'s
+  `tests/commands.rs`, `the_program_calls_itself_as_its_file` (from #1855) failed there with
+  `ExecutableFileBusy` ("Text file busy"): it copies the program and starts the copy at once, while a
+  test beside it that starts a program of its own can still hold the copy open for writing. A retry on
+  that error, or the copy made before the tests run side by side, ends it.
+
+- 2026-12-29 (the map client lane, E24 M8, `map-client/e24-loaded-level`, `cross-lane` with the user's consent;
+  **changed in your paths, for your review, nothing to do**): a level-up is never answered for its player because another
+  colour changes hands. The engine takes `HandOver` and `TakeOver` under another player's level-up, so
+  `GameSession::loaded` answers none before them, a `Resign` is no longer refused `WaitingForLevelUp`, `due` hands over
+  any seat past its grace while one is open, and a hand-over does not restart its time. No wire change; journals that hold
+  the old default's answer re-run. design-m8 §8.63 "As built".
+
 - 2026-12-29 (the adventure lane, E33's refinement, ADV-Q82; **M3 is yours, after E33 M1 T2 and its checkpoint**): HD's
   casual and competitive timers as an offer's choice beside the original's turn duration
   (`docs/epics/E33-simultaneous-turns.md`, M3), beside the engine's simultaneous turns (M2). What SRV-Q31 to SRV-Q33
-  settled stays until the survey sets HD's timers beside it. For M4 (hosting): several players' turns run at once, so
+  settled stays until the survey sets HD's timers beside it: **done 2026-12-29** (`docs/rules/surveys/E33-hd-multiplayer.md`
+  §2; what M3 has to build and the two questions for the checkpoint: §2.4). M3 still waits for that checkpoint. For M4 (hosting): several players' turns run at once, so
   several turn timers do, and the server plays computers while people play; nothing to build before M2.
 - 2026-12-28 (the town lane, `town/inbox-2026-12-28`, `cross-lane`; **changed in your paths, for your
   review, nothing to do**): protocol v169, `wire::game::GameObservation::town_list` (the viewer's own

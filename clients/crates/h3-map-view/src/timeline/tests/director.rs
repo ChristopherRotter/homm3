@@ -249,6 +249,17 @@ fn a_records_commands_as_input() {
         [(803, Action::Choose(0)), (1203, Action::Walk(at(21, 17)))]
     );
     assert_eq!(end, 2005);
+    // Space's visit (R-l1-8, `MCL-STUB-156` lifted): its hero chosen, then Space.
+    let space = Command::Visit { hero: 4 };
+    let directed = director::direct(r.clone(), &start, &[walk, space], &[(4, 0)], pace, 5000);
+    let given: Vec<Action> = (directed.unwrap().actions.into_values().flatten())
+        .skip(2)
+        .collect();
+    assert_eq!(given, [Action::Choose(0), Action::Visit]);
+    assert_eq!(
+        director::direct(r.clone(), &start, &[space], &[], pace, 5000),
+        Err((401, Unplayable::Record([-1, -1, -1])))
+    );
     // A walk's hero not listed; a walk not taken; the limit.
     assert_eq!(
         director::direct(r.clone(), &start, &[walk], &[], pace, 5000),
@@ -318,7 +329,7 @@ fn a_records_answers_in_its_boxes() {
             Some(Answer::LevelUp {
                 offer: SkillOffer::Second,
             }),
-            [Action::Offer(1), Action::Up],
+            [Action::Offer(1), Action::BoxKey(Key::Ok)],
         ),
         (None, [Action::BoxKey(Key::Ok), Action::BoxKeyUp(Key::Ok)]),
     ] {

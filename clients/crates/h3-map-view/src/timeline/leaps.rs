@@ -9,8 +9,9 @@
 //!   for the other two. So the drawing is the spell's: [`Loop::depart`], [`Loop::alight`],
 //!   [`Loop::alighted`].
 //! - **Where the hero comes out** is the engine's telling (`HeroTeleported`,
-//!   [`super::Took::leaps`]), with the tiles its scouting shows there: the visit's own reveal
-//!   ([`super::Move::revealed`]'s last).
+//!   [`super::Took::leaps`]), with the tiles its scouting shows there, shown before the dissolve (0x41DBE7
+//!   before 0x41DC37): the visit's own reveal ([`super::Move::revealed`]'s last), else the jump's
+//!   ([`Leap::revealed`]).
 //! - **The wait for the sound** (`wait_for_sample` at 0x41DC66) stands on the length the host tells
 //!   ([`crate::reach::Hosted::leaps`]).
 
@@ -59,6 +60,7 @@ impl Loop {
         let tiles = self.owed_tiles();
         self.explore(&tiles);
         self.explore(&leap.revealed);
+        self.sight(&leap.sighted);
         self.alight(t, departed, Then::Leapt(find));
     }
 
