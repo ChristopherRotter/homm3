@@ -3680,12 +3680,15 @@ fn a_computer_s_turn_is_read_with_what_this_machine_s_host_shows_of_it() {
         hero: stranger,
         facing: 2,
     });
-    let walks = played(vec![vec![unknown, takes(13, 12)]], None);
-    assert!(
-        walks
-            .iter()
-            .all(|w| !w.chosen && w.ends.iter().all(|e| e.taken.is_empty()))
-    );
+    let commands = vec![
+        vec![unknown, takes(13, 12)],
+        vec![step(pos(12, 10), pos(12, 9))],
+    ];
+    let walks = played(commands, None);
+    assert!(walks[0].bare() && walks.iter().all(|w| !w.chosen));
+    let mut ends = walks.iter().flat_map(|w| &w.ends);
+    assert!(ends.all(|end| end.taken.is_empty()));
+    assert_eq!(walks[0].ends[0].removed, [tile(13, 12)]);
     // Each turn comes with the hero's look, facing what it takes (E24 M8 T10).
     let looks = |end: &OtherEnd| -> Vec<_> {
         let heroes = end.told.heroes.iter();
