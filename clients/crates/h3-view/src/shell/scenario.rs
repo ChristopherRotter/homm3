@@ -2766,7 +2766,7 @@ impl Scenario {
         }
         let inside = self.inside(point);
         let on_bar = self.showing && !self.guest() && self.bar.contains(inside);
-        let on_duration = self.advanced.as_ref().is_some_and(|a| a.on_bar(inside));
+        let on_duration = self.advanced.as_ref().is_some_and(|a| a.bar_helps(inside));
         // The item there, shown and enabled (a single player's handicap is not, E27 M3 T3c2: the
         // panel under it has no hint; the item's own press sends it, `dialog_proc_default`
         // 0x5FF820: the random map's count above its cap, disabled, too, T5b), the bars' own.

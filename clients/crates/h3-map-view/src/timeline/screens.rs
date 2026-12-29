@@ -339,9 +339,8 @@ impl Loop {
             Shut::Replay => {
                 // Their walks chose the music and the surroundings.
                 let (middle, standing) = (self.middle(), self.standing());
-                if let Some(sound) = &mut self.sound {
-                    sound.own_turn(t, middle, standing);
-                }
+                let mut sound = self.sound.iter_mut();
+                sound.for_each(|sound| sound.own_turn(t, middle, standing));
                 self.turn_again(t);
                 Ok(())
             }

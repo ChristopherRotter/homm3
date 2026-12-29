@@ -1070,8 +1070,8 @@ impl<'r> GameSession<'r> {
 
     /// [`Self::reopened`], its players' records from the last round on as [`Self::restored_told`]'s
     /// (E24 L8): a seat taken again, or one of a game going on from a save, reads there what the
-    /// others did since its last turn. A seat that
-    /// heard its player's end before the restart is not told it again.
+    /// others did since its last turn. A seat that heard its player's end before the restart is not
+    /// told it again.
     ///
     /// # Errors
     ///

@@ -1146,6 +1146,13 @@ impl Advanced {
         self.showing && !self.load && !self.guest() && self.bar.contains(point)
     }
 
+    /// Whether a right press at `point` is on the duration's bar and shows its help: where a press
+    /// is ([`Self::on_bar`]), and on a game's under way, disabled as it is (recorded, `info-pair`; a
+    /// load's shows none, `adv-load`).
+    pub(super) fn bar_helps(&self, point: [i32; 2]) -> bool {
+        self.on_bar(point) || (self.fixed.is_some() && self.bar.contains(point))
+    }
+
     /// Whether the mouse holds the duration's bar (its own loop runs: no hover, key or right
     /// press reaches the screen).
     pub(super) const fn bar_held(&self) -> bool {

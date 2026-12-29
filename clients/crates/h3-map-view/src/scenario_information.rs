@@ -214,11 +214,14 @@ impl Sources<'_> {
     pub fn rows(&self, name: &dyn Fn(u8) -> String) -> [Option<Row>; 8] {
         let mut rows = [const { None }; 8];
         for (player, begun) in self.view.players.iter().zip(&self.told.players) {
-            let hero = begun.hero.and_then(|first| {
-                let hero_type = u8::try_from(first.hero_type).ok()?;
+            let first = begun.hero.and_then(|first| {
+                let hero_type = u8::try_from(first.hero_type).ok();
+                hero_type.map(|hero_type| (first, hero_type))
+            });
+            let hero = first.map(|(first, hero_type)| {
                 let look = self.view.hero_looks.of(first.hero, first.hero_type);
                 let own = look.name.unwrap_or_else(|| self.name(&hero_key(hero_type)));
-                Some((look.portrait.unwrap_or(hero_type), hero_type, own))
+                (look.portrait.unwrap_or(hero_type), hero_type, own)
             });
             let row = Row {
                 name: player.human.then(|| name(player.colour)),

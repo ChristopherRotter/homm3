@@ -1,6 +1,7 @@
 //! The scenario information's words and rows (E24 L8b): each condition with what it names, each
 //! player as the game was begun.
 
+#[cfg(test)]
 extern crate std;
 
 use alloc::collections::BTreeMap;

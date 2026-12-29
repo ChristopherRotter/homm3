@@ -218,7 +218,14 @@ fn it_takes_nothing_but_back_and_the_right_presses() {
             assert_eq!(s.draws(""), whole, "{point:?}");
         }
         // A town's popup, a hero's, a bonus's, the teams' dialog and an item's help, while held.
-        for point in [[200, 140], [275, 140], [350, 140], [480, 410], [500, 40]] {
+        for point in [
+            [200, 140],
+            [275, 140],
+            [350, 140],
+            [480, 410],
+            [740, 34],
+            [120, 565],
+        ] {
             assert!(s.right(point).changed, "{point:?}");
             assert_ne!(s.box_draws(""), [], "{point:?}");
             assert!(s.right_release().changed);

@@ -121,6 +121,33 @@ players' rows, lent through `play::Dialogs`, in a campaign's game the campaign's
 view with cells that draw nothing is not told, so that it cannot shape the order of the others there as in the original
 (as MCL-Q99 for the regular view; none in the recordings). Questions MCL-Q556 (when Replay is enabled) and MCL-Q557.
 
+### L8b — The review's findings, and the scenario information in play
+
+2026-12-29, `map-client/e24-last-l8b`, `cross-lane` (the engine's and the wire's parts the town and server lanes', the
+screen the client lane's: consented). Design: `E24-design-last.md` §9.84 to §9.87.
+
+**The review** (R-l8-1 to -8, no must-fix):
+- **R-l8-1, Replay after a load:** the original's save keeps the others' turn records (0x49DC60, 0x49DAC0). A loaded game's
+  re-run now tells its players from the last round on as it told them then (`GameSession::restored_told`; a server's restarted
+  or loaded game `reopened_told`), and the view shows those turns from a loop of their own (`others_play`,
+  `Screen::Replay`); a loaded hot seat's next human begins with all it missed.
+- **R-l8-2, -3:** `docs/06-security.md` and MCL-Q557 say all the puzzle tells: whole objects beside the opened tiles too. The
+  same sentence of ADR-0016 goes to `master` by the lead.
+- **R-l8-4:** `DrawLists::without` and the gate's count of what an unseen object orders (MCL-Q558, §9.85).
+- **R-l8-5 to -8:** the fog counts for Replay; a world view closed by the turn's end under its puzzle map tells the map's loop,
+  so its music comes back; a key file that binds P to another command goes on working, the client's own binding giving way
+  with a line in the report (`Keys::yielded`); an object told far past the puzzle's view is refused before its map is made.
+
+**The scenario information** (`MCL-STUB-175` lifted; `MCL-STUB-176` the campaign's own screen, which nothing reaches before
+E18):
+- **Read whole:** 0x567290, its rows 0x5693A0, its flags 0x5698C0, its procedure 0x5699C0, the victory's and the loss's
+  words 0x5139E0, 0x513800.
+- **The engine** (GAM-SCN-001, `h3_game::scenario`): each player's faction and first hero as begun (kept from the build, not
+  hashed), the towns and the monster the conditions name. **The wire:** v172, `GameQuery::Scenario` with the map's header.
+- **The client:** `h3_view::shell::scenario`'s in-play mode (`informing`), its facts and words
+  (`h3_map_view::scenario_information`), lent by the shell as Save's screen (`Dialogs::information`).
+- @@RECORDED@@
+
 ## L9 — The quest log
 
 (2026-12-28 and -29, builder `l9`; design-last §9.90 to §9.94; protocol v170, `cross-lane`.)
