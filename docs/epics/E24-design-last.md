@@ -458,8 +458,11 @@ in; an artifact's skill once its object is gone. A hero met by a guard inside it
 (`event_due`). Only a monster is drawn attacking.
 
 **The hero that is lost** (`Loop::left_map`, `next_choice`; `mobilize_hero` 0x4175E0): the first hero awake that can move, else the first
-town; with a town chosen already the one after it (`next_town_find` 0x4BAB40). A monster's or guards' battle chooses twice
-(`monster_battle` 0x4AC917 after 0x4AE8F3), so of two towns the second is chosen (`after-lost`); after a draw the second hero's own
+town; with a town chosen already the one after it (`next_town_find` 0x4BAB40). A monster's battle, a
+Pyramid's, a neutral mine's and a bank's choose twice (`monster_battle` 0x4AC917, `bank_battle_reward` 0x4ABEEA, after 0x4AE8F3), so of
+two towns the second is chosen (`after-lost`); every other object's guards' (a pile's, an artifact's, a scroll's, Pandora's Box's, an
+event's, a dwelling's) is `adventure_battle` itself, one choice (`timeline::chooses_twice`; the review's R-l4-2). A draw's garrison hero
+chooses as it leaves, too. The quest log's button and the resource bar come with that visit's end as with any (a surrender's gold); after a draw the second hero's own
 leaving chooses before its sound (`hero_leave_game` 0x4D9FD9), so its dissolve runs in the view already moved, where it rarely shows
 (`after-draw` 1830 to 2350; MCL-Q525 (a), as the original's). The visit's end lights sleep's button by the hero gone (0x4AAB3F), a
 town chosen or not: the original's slip, drawn for the recordings alone (`Buttons::sleep`; MCL-Q524 (b), MCL-QUIRK-116).
@@ -494,7 +497,9 @@ A defended battle's return (`timeline/defend.rs`) uses its outcome alone: each l
 | a monster's treasure, beaten or joined: its artifact | none; ADVEVENT 2 with a full backpack | artifact (8) | none |
 | its resources, each | none | the resource | none |
 
-A resource of a treasure is given as its own box closes: the bar follows. The group of a monster that joins and what its artifact raises
+A resource of a treasure is given as its own box closes: the bar follows. With no slot free for a group
+that joins, the army dialog comes first (0x4A7116), then the treasure's boxes, though the engine tells both with the acceptance. A
+monster pursued after its offer to join was declined leaves what any other does. The group of a monster that joins and what its artifact raises
 show as its removal begins (recorded, `after-join` at 1860), a beaten one's artifact once it is gone (`after-order` at 3880). The engine tells a treasure's artifact with no room for it
 (`NothingGained { why: Full }`, to its owner; it told nothing before). A guarded pile's take is its plain visit's (kind 6).
 
@@ -953,19 +958,34 @@ record up beside it (`Seats::others`, `others_play::Kept`) and, asked by the but
 alone over the map (`reach::Hosted::again`), a key or a button its end. The other humans of a loaded hot seat begin their next
 turn with all they missed since their own last one, before the save too.
 
-A view that begins with its own turn's cover alone, a loaded hot seat's, was told no other's turn either (`others_play::untold`): the
-host is asked there as well. **No wait lies between the click and the replay:** measured in play twice (2026-12-29, each input's time
-beside the loop's), the walks begin with the button's release and their first frame shows within 10 ms, then one each 50 ms. The
-stretch without a frame before it is the options' window standing open, unchanged, until the click.
+**Which views ask the host** (L8b's review, R-l8b-2, -5). The original drops at a turn's start the records of that turn's player
+alone (0x49D6C0), so its button always shows all since the viewer's last turn. A view of ours keeps what it was told itself, which
+is less wherever it began after that turn's end: a loaded game's; a seat's taken again while another plays; a hot seat's human with
+a computer's turn before the next human's, whose view waits through the computer's turn and is left as that human's begins. For
+each the session gives the turns since the seat's last turn's end, or none where the view began before anything was told after it
+(`Seats::others`), and the loop is told before which of its turns they are the host's (`ScreensHost::replays`): the view's later turns
+are its own again. A view that waits through another's turn asks as the viewer's own turn joins it (`others_play::before`). The
+round reaches a seat in every way it takes its place: joined, taken again, and seated by the setup's Load, whose client fetches the
+record its server had filled before it came (`remote::missed`).
 
-### §9.85 The order of an unseen object (MCL-Q558)
+**What stands beside the walks** (R-l8b-4, -6). 0x49D7A0 undoes the records and draws the view: the date, the amounts, the lists and
+the buttons beside it stay today's. So the host's loop begins from the kingdom, the buttons and the view the map shows
+(`Kept::over`), and ends without showing the turn again: the map under it does. The sounds are one stream for both loops: the
+second begins by stopping what the first left playing, its step and the four surroundings (`Sound::handed`), and the map's does the
+same as it takes them back.
+
+**No wait lies between the click and the replay:** measured in play twice (2026-12-29, each input's time beside the loop's), the walks
+begin with the button's release and their first frame shows within 10 ms, then one each 50 ms. The stretch without a frame before it
+is the options' window standing open, unchanged, until the click.
+
+### §9.85 The order of an unseen object (MCL-Q558 (a), `MCL-QUIRK-136`)
 
 `place_object_tiles` 0x505B20 puts an entry on every tile of a picture's rectangle, also where the picture is empty, and
 `tile_draw_insert` 0x505230 compares a new object at an equal layer with the one it walks past alone. So an object between two
 others can decide which of them lies on top, on a tile where it draws nothing itself. A view is told an object by the cells it
 draws (L8), so one that reaches a seen tile with empty cells alone is unknown to it, and it orders the two without it. The
 real-asset gate (`h3-map-view check-assets`, `orders_by_unseen`) counts where that changes what shows on the shipped maps: see
-MCL-Q558 for the count and the choice.
+MCL-Q558 for the count and the choice: the two stay ordered without it (the user, 2026-12-29).
 
 ## L8b — The scenario information in play (§9.86 to §9.89)
 
@@ -988,7 +1008,11 @@ screen (E27, `h3_view::shell::scenario`) in a mode, `Scenario::informing`, its c
 - **The boxes' frame:** the popups and the teams' dialog give theirs no colour. Play keeps `dialgbox.def` loaded to its end
   (`play_preload_names` 0x65F4C4) and every message box gives that one copy the viewing player's colours (0x4F6B49), so they come
   in them, as the helps do; before a game they come in the file's blue. Ours: `informing::framed`, always the viewing player's
-  (before the first box of a game the original's are blue still: MCL-Q560).
+  (before the first box of a game the original's are blue still: MCL-Q560 (a), `MCL-QUIRK-137`).
+- **The marks** (R-l8b-1): the victory's and the loss's pictures by the conditions the game plays by, as their words. The build
+  drops a goal or a loss that cannot count (GAM-VIC-002), and the original's start writes the standard one over the map's
+  (`victory_standard_set` 0x4BF780) before the window reads it for both.
+- **The name:** the map's own string, also an empty one; "Unnamed" is the scenario list's word (R-l8b-8).
 
 Lent to play as Save's screen is (`Dialogs::information`, `in_play::informing`), on another player's turn too; a host without
 the shell's dialogs (the map client's own window) keeps the notice.
@@ -1004,7 +1028,7 @@ the shell's dialogs (the map client's own window) keeps the notice.
 - **The facts** are the view's (names, handicaps, bonuses, conditions, the heroes' looks) and one answer of the game's,
   `GameQuery::Scenario` (protocol v172, GAM-SCN-001): the map's header, the difficulty, each player's faction and first hero as
   begun, the towns, the heroes and the monster the conditions name. The original shows all of it to every player, a Random choice of
-  another as it was drawn; an observation still keeps another's faction to itself (MCL-Q559).
+  another as it was drawn; an observation still keeps another's faction to itself (MCL-Q559 (a), the user, 2026-12-29).
 - **A hero a condition names** goes by its own record's name (0x5139E0, 0x513800), met or not: the answer has its id
   (`victory_hero`, `loss_hero`), its look is every player's (GAM-HER-006). The view's goal has the type alone.
 - **The duration's** record from the turn's limit; a server's limit that is none of the eleven shows as unlimited.

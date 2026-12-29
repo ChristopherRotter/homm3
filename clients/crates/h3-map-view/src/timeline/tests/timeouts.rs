@@ -24,7 +24,7 @@ pub(super) fn clock(hosted: bool) -> TurnClock {
 }
 
 /// `start` run with `actions` up to `t` (not in it), then the host's expiry told at `t` and run.
-fn expired_at(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, t: u32) -> [Loop; 2] {
+pub(super) fn expired_at(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, t: u32) -> [Loop; 2] {
     let mut l = Loop::start(rules(Bugs::Original), start).unwrap();
     let run = |l: &mut Loop, t: u32| {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
