@@ -112,16 +112,16 @@ impl Loop {
     fn tile_popup(&self, point: [i32; 2]) -> Option<PopupOf> {
         let hover = self.hover.as_ref()?;
         let tile = self.rules.tile_at(self.view, point);
-        hover.base(tile)?;
+        let selected = self.selection();
+        let now = hover.current(tile, selected)?;
         if !hover.explored(tile) {
             return Some(PopupOf::Tile(TileOf::Unexplored));
         }
-        let selected = self.selection();
         let middle = self.rules.column_at(point) == self.rules.middle;
         if let Some(s) = selected.filter(|s| s.lifted && middle && !self.drawn.waiting) {
             return Some(PopupOf::Hero(s.id));
         }
-        match hover.current(tile, selected)? {
+        match now {
             Tile {
                 class: HERO_CLASS,
                 hero,
@@ -169,8 +169,8 @@ impl Loop {
         let item = panels.at(point, |item| self.takes_right(item))?;
         // A row's popup stands beside its middle (its item's top and half its height).
         let row = |item| {
-            let [_, top, _, bottom] = panels.area(item)?;
-            Some(Stand::Row(top + (bottom - top) / 2))
+            let area = panels.area(item);
+            area.map(|[_, top, _, bottom]| Stand::Row(top + (bottom - top) / 2))
         };
         let [heroes_top, towns_top] = self.kingdom.tops;
         let place = |first: u16, top: usize| top.saturating_add(usize::from(item - first));

@@ -240,6 +240,8 @@ fn the_replay_runs_again_with_the_popup_given() {
     let shown = replay.at(20).unwrap();
     assert_eq!(shown.drawn.message.as_deref(), Some(&*popup));
     assert!(replay.popup_asked().is_none());
+    // The mouse-over's facts, which play's host lays a tile's text out of.
+    assert!(replay.hover().is_some());
 }
 
 #[test]
@@ -418,6 +420,9 @@ fn a_level_ups_offer_holds_its_description_over_the_dialog() {
     l.run(1270, &right([448, 413])).unwrap();
     l.close_box(1271, boxes::OK).unwrap();
     assert!(l.popup_asked().is_none() && l.describing.is_none() && l.cursor.shown);
+    // A recording's press without its popup is refused.
+    let mut l = run_start(&start, &actions, 1200);
+    assert_eq!(l.run(1220, &right(left)), Err(Unplayable::OverView(left)));
     // Without a host that takes popups nothing holds.
     let mut l = run_start(&start, &actions, 1200);
     takes_popups(&mut l, false);
@@ -450,4 +455,11 @@ fn a_boxes_pictures_hold_their_texts_over_it() {
     l.run(940, &[Action::Click([338, 380])]).unwrap();
     assert!(l.drawn().described.is_none() && l.cursor.shown);
     assert_eq!(l.drawn().message.as_deref(), Some(&*shown));
+    // The gold chosen and the OK held by the mouse: its own loop drops the right press.
+    let ok = shown.dialog.item(boxes::OK).unwrap().area().unwrap();
+    let [x, y] = [0, 1].map(|i| shown.dialog.place[i] + ok.0[i] + ok.1[i] / 2);
+    l.run(950, &[Action::Click([462, 380])]).unwrap();
+    l.run(960, &[Action::Press([x, y])]).unwrap();
+    l.run(970, &right([462, 380])).unwrap();
+    assert!(l.popup_asked().is_none() && l.cursor.shown);
 }

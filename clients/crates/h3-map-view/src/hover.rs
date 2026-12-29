@@ -1924,9 +1924,11 @@ impl PanelItems {
         let [bx, by] = layout.resource_bar.place;
         let bar = (layout.resource_bar.items.iter())
             .filter_map(|item| {
-                let ([x, y], [w, h]) = item.area()?;
-                let (x, y) = (bx.saturating_add(x), by.saturating_add(y));
-                Some((bar_pair(item.id())?, [x, y, x + w, y + h]))
+                let told = bar_pair(item.id()).zip(item.area());
+                told.map(|(pair, ([x, y], [w, h]))| {
+                    let (x, y) = (bx.saturating_add(x), by.saturating_add(y));
+                    (pair, [x, y, x + w, y + h])
+                })
             })
             .collect();
         Self { items, status, bar }
