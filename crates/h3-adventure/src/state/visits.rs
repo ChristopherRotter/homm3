@@ -70,6 +70,9 @@ pub struct Visits {
     known: Vec<ObjectBits>,
     /// The objects a visit emptied: a find searched, a Pyramid looted.
     emptied: ObjectBits,
+    /// The finds and Pyramids each player knows emptied, by player id: as its team's own last
+    /// visit left them (ADV-VIS-006; R-l5-3): one another team emptied since is none of them.
+    seen_emptied: Vec<ObjectBits>,
     /// The Black Markets' sold entries (E08 T133a1; increment 14's design note §8): by object
     /// index a bit per entry of its stock ([`crate::MAX_STOCK`] at most); none for a market
     /// nothing was bought at. *Agent's call:* here, not a block of its own (a few markets per
@@ -86,6 +89,7 @@ impl Visits {
             marks: BTreeMap::new(),
             known: (0..players).map(|_| ObjectBits::new(objects)).collect(),
             emptied: ObjectBits::new(objects),
+            seen_emptied: (0..players).map(|_| ObjectBits::new(objects)).collect(),
             sold: BTreeMap::new(),
         }
     }
@@ -149,6 +153,19 @@ impl Visits {
         self.emptied.set(index);
     }
 
+    /// Whether `player` knows the object at `index` emptied, as its team's own last visit left it
+    /// (a player not in the game: no).
+    pub fn saw_emptied(&self, player: PlayerId, index: usize) -> bool {
+        (self.seen_emptied.get(usize::from(player.raw()))).is_some_and(|seen| seen.get(index))
+    }
+
+    /// `player` sees the object at `index` emptied (a player not in the game: nothing).
+    pub fn see_emptied(&mut self, player: PlayerId, index: usize) {
+        if let Some(seen) = self.seen_emptied.get_mut(usize::from(player.raw())) {
+            seen.set(index);
+        }
+    }
+
     /// The objects `player` knows now and did not in `was`, the block as it was before (none: no
     /// visit had written one), in index order (E24 L5, `taught.rs`).
     pub(super) fn learned_since(&self, was: Option<&Self>, player: PlayerId) -> Vec<usize> {
@@ -158,10 +175,26 @@ impl Visits {
         now.flat_map(|now| now.added_since(before)).collect()
     }
 
-    /// The objects emptied now and not in `was` ([`Self::learned_since`]).
-    pub(super) fn emptied_since(&self, was: Option<&Self>) -> Vec<usize> {
-        let before = was.map(|was| &was.emptied);
-        self.emptied.added_since(before).collect()
+    /// The emptied objects a player knows and did not see emptied, another team having done so
+    /// since its team's last visit, in index order, then the players': where what each player saw
+    /// emptied is not what it knows of the emptied ones.
+    fn unseen(&self) -> Vec<(usize, usize)> {
+        let players = || self.known.iter().zip(&self.seen_emptied).enumerate();
+        (self.emptied.added_since(None))
+            .flat_map(|index| {
+                players()
+                    .filter(move |(_, (known, seen))| known.get(index) && !seen.get(index))
+                    .map(move |(player, _)| (index, player))
+            })
+            .collect()
+    }
+
+    /// The objects `player` saw emptied since `was` ([`Self::learned_since`]).
+    pub(super) fn emptied_since(&self, was: Option<&Self>, player: PlayerId) -> Vec<usize> {
+        let player = usize::from(player.raw());
+        let before = was.and_then(|was| was.seen_emptied.get(player));
+        let now = self.seen_emptied.get(player).into_iter();
+        now.flat_map(|now| now.added_since(before)).collect()
     }
 
     /// The objects `hero` marked since `was` ([`Self::learned_since`]).
@@ -195,13 +228,14 @@ impl Visits {
     /// The block in a player's world (E31 T6e1, `world.rs`): for a world of `objects` objects,
     /// each of which `old_of` gives the old index of (none for a town's placeholder), the marks of
     /// the heroes `kept` holds, `viewer`'s knowledge alone, moved with their objects; since E31
-    /// T6e2 (rows 35, 36) the emptied objects `viewer` knows (`ADV-VIS-006`: what its visits
-    /// showed) and the sold entries of the Black Market whose window is open to it (`window`, by
-    /// old index) alone; none when nothing is left.
+    /// T6e2 (rows 35, 36) the emptied objects `viewer` knows emptied (`ADV-VIS-006`: what its
+    /// team's visits showed, `emptied` by old index) and the sold entries of the Black Market whose
+    /// window is open to it (`window`, by old index) alone; none when nothing is left.
     pub(super) fn world(
         &self,
         (objects, old_of): (usize, &[Option<usize>]),
         (viewer, window): (PlayerId, Option<usize>),
+        emptied: impl Fn(usize) -> bool,
         kept: impl Fn(HeroId) -> bool,
     ) -> Option<Self> {
         let moved_by = |set: &dyn Fn(usize) -> bool| {
@@ -214,8 +248,19 @@ impl Visits {
             moved
         };
         let moved = |bits: &ObjectBits| moved_by(&|old| bits.get(old));
-        let known = |old| self.knows(viewer, old);
         let none = ObjectBits::new(objects);
+        // The viewer's own bits of each player's, no other's.
+        let own = |bits: &[ObjectBits]| -> Vec<ObjectBits> {
+            (bits.iter().enumerate())
+                .map(|(player, bits)| {
+                    if player == viewer.index() {
+                        moved(bits)
+                    } else {
+                        none.clone()
+                    }
+                })
+                .collect()
+        };
         let world = Self {
             objects,
             marks: (self.marks.iter())
@@ -223,16 +268,9 @@ impl Visits {
                 .map(|(&hero, marks)| (hero, moved(marks)))
                 .filter(|(_, marks)| *marks != none)
                 .collect(),
-            known: (self.known.iter().enumerate())
-                .map(|(player, known)| {
-                    if player == viewer.index() {
-                        moved(known)
-                    } else {
-                        none.clone()
-                    }
-                })
-                .collect(),
-            emptied: moved_by(&|old| self.emptied.get(old) && known(old)),
+            known: own(&self.known),
+            emptied: moved_by(&emptied),
+            seen_emptied: own(&self.seen_emptied),
             sold: (self.sold.iter())
                 .filter(|&(&old, _)| window.is_some_and(|open| open == old as usize))
                 .filter_map(|(&old, &bits)| {
@@ -250,7 +288,10 @@ impl CanonicalHash for Visits {
     /// The marks as their number and, in hero id order, the hero's id and its grid; each player's
     /// knowledge as their number and grids in player order; the emptied objects' grid
     /// ([`BitGrid`]'s encoding); since adventure state hash v27 (E08 T133a1) the sold entries as
-    /// their number and, in object order, the index and its bits. The number of objects follows
+    /// their number and, in object order, the index and its bits; since R-l5-3, last and only when
+    /// there are any ([`Self::unseen`]), the emptied objects a player knows not emptied, as their
+    /// number and each one's index and player: every other game's encoding is v36's, so no
+    /// version. The number of objects follows
     /// from the static map.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_len(self.marks.len());
@@ -267,6 +308,14 @@ impl CanonicalHash for Visits {
         for (&index, &bits) in &self.sold {
             h.write_u32(index);
             h.write_u8(bits);
+        }
+        let unseen = self.unseen();
+        if !unseen.is_empty() {
+            h.write_len(unseen.len());
+            for (index, player) in unseen {
+                h.write_len(index);
+                h.write_len(player);
+            }
         }
     }
 }

@@ -121,3 +121,29 @@ fn a_town_is_defended_by_its_army_or_its_visitor_and_told_to_every_other_team_th
     assert_eq!(defended(&allied, RED), []);
     assert_eq!(defended(&game, PlayerId::new(7)), []);
 }
+
+// covers: TWN-VEW-010
+#[test]
+fn a_defended_town_under_the_fog_is_told_once_its_entrance_is_explored() {
+    // R-l5-5: blue's town far from red's hero and towns.
+    let rules = towns_rules();
+    let mut setup = four(&rules);
+    setup.map.width = 48;
+    setup.map.height = 48;
+    setup.map.tiles = vec![setup.map.tiles[0]; 48 * 48];
+    let far = Pos::new(40, 40, 0);
+    setup.map.objects[1].anchor = far;
+    setup.towns[1].garrison = Some(vec![h3_towns::GarrisonStack {
+        slot: 0,
+        creature: h3_towns::GarrisonCreature::Creature(CreatureTypeId::from_raw(0)),
+        count: 1,
+    }]);
+    let game = GameState::new(&rules, &setup, 7).unwrap();
+    assert!(!game.adventure().is_explored(RED, far));
+    assert_eq!(defended(&game, RED), []);
+    // The same town in red's sight.
+    let mut near = setup.clone();
+    near.heroes[0].pos = Pos::new(38, 40, 0);
+    let game = GameState::new(&rules, &near, 7).unwrap();
+    assert_eq!(defended(&game, RED), [far]);
+}

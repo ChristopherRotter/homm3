@@ -1769,6 +1769,26 @@ fn take(state: &mut GameState, rules: &GameRuleset, pos: Pos) {
     fight_out(state, rules);
 }
 
+// covers: ADV-PIK-007, CPU-OBJ-003
+#[test]
+fn an_artifact_the_player_sees_is_worth_its_value_in_its_world_too() {
+    // R-l5-1, R-l5-2: the fair variant's world holds what the map shows, a placed artifact as a
+    // random one's draw; the ring's value above the least.
+    let rules = rules_edited("t:faithful", strong_ring);
+    for (k, holds) in [
+        ("t:artifact", Holds::Artifact(RING.into())),
+        ("t:random_art", Holds::Nothing),
+    ] {
+        let mut lying = object(&rules, k, AT);
+        lying.holds = holds;
+        let state = game(&rules, vec![lying], |_| {});
+        let world = state.world(&rules, RED, 0);
+        let value = |state| Case::new(state, &rules).value(AT, 0).0;
+        assert_eq!(value(&world), value(&state), "{k}");
+        assert!(k != "t:artifact" || value(&state) > 10, "{k}");
+    }
+}
+
 // covers: CPU-OBJ-003
 #[test]
 fn a_guarded_pickup_adds_its_guards_fight() {

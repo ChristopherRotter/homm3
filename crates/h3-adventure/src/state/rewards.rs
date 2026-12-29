@@ -35,7 +35,7 @@ type Rules<'a> = (&'a Ruleset, &'a AdventureRuleset, &'a [Arc<HeroDetails>]);
 /// The artifact an artifact or a Spell Scroll on the map carries (ADV-PIK-006, ADV-PIK-008): the
 /// map's placed one or scroll, else a random artifact's draw (ADV-OBJ-006); none for a random
 /// artifact whose draw found none, and for every object that is neither (a resource pile).
-pub(super) fn carried(object: &MapObject) -> Option<ArtifactInstance> {
+pub(crate) fn carried(object: &MapObject) -> Option<ArtifactInstance> {
     match (&object.holds, &object.resolved) {
         (Holds::Artifact(item), _) => Some(*item),
         (_, Resolved::Artifact(artifact)) => Some(ArtifactInstance::from(*artifact)),
@@ -90,11 +90,20 @@ impl AdventureState {
             .is_some_and(|visits| visits.is_emptied(index))
     }
 
-    /// `player` learns what a visit left on the object at `index` (ADV-VIS-006): the block is
-    /// written only when the player did not know it yet.
+    /// Whether `player` knows the find or the Pyramid at `index` emptied: as its team's own last
+    /// visit left it (ADV-VIS-006; R-l5-3), so not one another team emptied since.
+    pub fn saw_emptied(&self, player: PlayerId, index: usize) -> bool {
+        (self.visits.as_ref()).is_some_and(|visits| visits.saw_emptied(player, index))
+    }
+
+    /// `player` learns what a visit left on the object at `index` (ADV-VIS-006), emptied or not:
+    /// the block is written only when the player did not know it so yet.
     pub(super) fn learn(&mut self, player: PlayerId, index: usize) {
         if !self.knows(player, index) {
             self.visits_mut().learn(player, index);
+        }
+        if self.is_emptied(index) && !self.saw_emptied(player, index) {
+            self.visits_mut().see_emptied(player, index);
         }
     }
 
@@ -102,7 +111,8 @@ impl AdventureState {
     /// (ADV-VIS-006, E10 T3b2; E10's increment 1's design note §6: the original's tile bits,
     /// `tile_mark_visited_by_team` 0x4FBF90, set for every player of the visitor's team, as a
     /// bank's marks, [`Self::mark_bank`]): `player` learns it ([`Self::learn`]), then each of its
-    /// allies that did not know it, each told it as it stands now, part by part
+    /// allies that did not know it, or not that it is emptied, each told it as it stands now, part
+    /// by part
     /// ([`AdventureEventKind::ObjectKnown`]; the visitor's owner is told after its command,
     /// `taught.rs`). A game without allies does the visitor's part alone.
     // rule: ADV-VIS-006
@@ -119,7 +129,11 @@ impl AdventureState {
         }
         let told = (0..self.players)
             .map(PlayerId::new)
-            .filter(|&p| self.allied(p, player) && !self.knows(p, index))
+            .filter(|&p| self.allied(p, player))
+            .filter(|&p| {
+                let emptied = self.is_emptied(index) && !self.saw_emptied(p, index);
+                !self.knows(p, index) || emptied
+            })
             .fold(Viewers::NONE, Viewers::with);
         let Some(ty) = part
             .object_type(object_type)
@@ -132,7 +146,7 @@ impl AdventureState {
                 self.learn(p, index);
             }
         }
-        self.tell_known((index, object_type, &ty.kind), told, sink);
+        self.tell_known((index, object_type, &ty.kind), (player, told), sink);
     }
 
     /// The object of the type and anchor an offer or a choice names, if it is still on the map:

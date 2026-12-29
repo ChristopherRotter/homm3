@@ -173,8 +173,9 @@ TWN-VEW-009.
 - **Checks:** on 7877cdd3c, L9 and L1 merged in: `ci-run engine` green, run 52479932344 (gates with `check-docs`, `check-stubs` and
   `check-arch`, coverage 100 %, bench, replays); `ci-run clients` green, run 52479851118. `facts.window.txt` and L1's `gifts.window.txt` played on
   that merge, exit 0: on day 2 the empty Lean-to tells its box now (the event L1 waited for). `exe.py check`, `cited` (0 uncovered),
-  `sounds --check` (156) ok; the harness's `test_h3map` (116) and `test_h3adv` (54) pass. `start-jared` and `start-good-witch`,
-  whose random artifacts the engine's draw pictures now, as expected (126 and 90 pixels).
+  `sounds --check` (156) ok; the harness's `test_h3map` (116) and `test_h3adv` (54) pass. `start-jared` and `start-good-witch`
+  as expected, 126 and 90 pixels as before (the level-ups' skills and the bonus; no random artifact of either is in sight, so
+  neither shows the engine's draw: `facts.window.txt` does).
 - **Left:** `MCL-STUB-166` (new): a School or a Cartographer too dear, and a Cartographer visited, still show no box in play; the
   engine tells the first as `OfferRefused`.
 

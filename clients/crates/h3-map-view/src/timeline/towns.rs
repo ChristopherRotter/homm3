@@ -13,8 +13,9 @@
 //!   it at none of the list's places: 0), on the viewer's own turn its status window. What it shows
 //!   is asked of the host at the click ([`Loop::ally_asked`]), the view's then. Clicked again its
 //!   town screen, as the selected town's (`hero_move_loop`'s mode 3).
-//! - **A town screen's facts** come by the towns' entrances: the engine's view lists the viewer's
-//!   towns by their tiles (`crate::engine::viewer_towns`), the running list a taken one last.
+//! - **A town screen's facts** come by the towns' entrances, not by the list's places: the engine's
+//!   view gives the viewer's list in its order (`crate::engine::viewer_towns`; a taken one last since
+//!   E24 L5), the running list moves with the walks before the next view tells it.
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;

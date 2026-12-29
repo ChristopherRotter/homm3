@@ -202,6 +202,7 @@ pub(crate) use pool::{ArtifactMarks, ArtifactPool};
 pub use quest_log::{MissionView, QuestLogEntry};
 pub use quest_words::{QUEST_VARIANTS, QuestWords, SEER_NAMES};
 pub use quests::{QuestRecord, QuestState, QuestVisitor};
+pub(crate) use rewards::carried;
 pub use spells::{Cast, CastError, CastFailure, DaySpells};
 pub(crate) use spells::{DaySpellBook, spells_in};
 pub use visits::Visits;

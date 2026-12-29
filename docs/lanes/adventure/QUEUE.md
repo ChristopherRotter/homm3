@@ -8,6 +8,16 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-29 (`map-client-sub1`, E24 L5b, `cross-lane`; **changed in your paths, for your review; nothing to do**):
+  what a player knows of a find or the Pyramid is now **as its team's own last visit left it** (ADV-VIS-006;
+  `Visits::saw_emptied`, `AdventureState::saw_emptied`): one that another team empties since stays "not
+  emptied" in its observation until its next visit, and nobody is told of it at that moment, where the live
+  state told a seat that a hero it cannot see stood there. The original's hint reads the visit's bit alone
+  (E24-design.md §4.11). A bank's looting stays live, as its hint's guards. The state's hash has it only where a
+  player knows an emptied object it did not see emptied, so no version and no replay moved. With it: a
+  Cartographer bought tells its visitor so (`NothingGained`, ADV-VIS-001), and an artifact the map places is
+  named in the observation as a random one's draw is (ADV-PIK-007).
+
 - 2026-12-23 (the ai lane, E31 T7f6, `cross-lane` with the user's consent, AI-Q104; **changed in your
   paths, for your review; nothing to do**): **a computer's kind is the map's where the map sets one**
   (GAM-SET-005, `ADV-QUIRK-95`: the original's bug, fixed in every profile). `h3-game`'s

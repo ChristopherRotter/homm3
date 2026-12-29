@@ -244,8 +244,15 @@ fn slips(rules: &GameRuleset) -> bool {
 /// (CPU-TRN-007, CPU-WLK-012); the faithful one's choices unchanged; v43 (E31 T7f5): the
 /// Necromancy artifacts valued by the hero's share without its cap (CPU-ART-005), so one a hero
 /// over 100 % wears by what the share would lose without it, and a level-up before its first turn
-/// answered on the original's start-up record (CPU-SKL-004).
-pub const POLICY_VERSION: u32 = 43;
+/// answered on the original's start-up record (CPU-SKL-004); v44 (E24 L5, the map client's
+/// sub-lane, `cross-lane`; R-l5-2): the fair variant's world holds which artifact lies on a tile
+/// its player sees, a placed one's and a random one's draw, as the picture on the map tells it
+/// (ADV-PIK-007), so such an artifact is worth its value to the player (CPU-OBJ-003), before it
+/// the least, 10: its candidates, walks and its answer to a guarded one's question; a guarded one
+/// shows no guards until that question, as before; and a find or the Pyramid it knows that
+/// another team empties stays not emptied in its world until its own next visit (ADV-VIS-006,
+/// R-l5-3). The faithful one's choices unchanged.
+pub const POLICY_VERSION: u32 = 44;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

@@ -864,3 +864,30 @@ fn a_garrison_battle_s_end_and_its_capture_tell_each_viewer_its_changed_view() {
         .rposition(|e| matches!(e, GameEvent::GarrisonChanged { .. }));
     assert!(last < opened);
 }
+
+// covers: TWN-VEW-010
+#[test]
+fn a_map_garrison_is_defended_by_its_army_where_the_player_has_explored_it() {
+    // R-l5-5: another team's and a neutral one with an army, told while its entrance is explored;
+    // an empty one, the player's own and one under the fog not.
+    let rules = rules();
+    let at = |x, y| Pos::new(x, y, 0);
+    let held = || vec![imp(0, 3)];
+    let mut setup = setup();
+    setup.map.width = 48;
+    setup.map.height = 48;
+    setup.map.tiles = vec![setup.map.tiles[0]; 48 * 48];
+    setup.map.objects = vec![
+        garrison(&rules, "t:garrison", at(1, 0), None, held()),
+        garrison(&rules, "t:anti_garrison", at(3, 0), Some(BLUE), held()),
+        garrison(&rules, "t:garrison", at(0, 3), None, vec![]),
+        garrison(&rules, "t:garrison", at(3, 3), Some(RED), held()),
+        garrison(&rules, "t:garrison", at(40, 40), None, held()),
+    ];
+    setup.heroes[1].pos = at(44, 40);
+    let game = GameState::new(&rules, &setup, 7).unwrap();
+    let sees = |player, pos| game.adventure().is_explored(player, pos);
+    assert!(!sees(RED, at(40, 40)) && !sees(BLUE, at(1, 0)));
+    assert_eq!(defended(&game, RED), [at(1, 0), at(3, 0)]);
+    assert_eq!(defended(&game, BLUE), [at(40, 40)]);
+}

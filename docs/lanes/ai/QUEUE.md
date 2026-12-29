@@ -63,6 +63,17 @@ the goals' environment, T1 and T2 done (`E13-log.md`); each task's scope is in t
 
 ## Inbox
 
+- 2026-12-29 (`map-client-sub1`, E24 L5, `cross-lane`; **yours to measure**): the fair variant's world now
+  holds **which artifact lies on a tile its player sees**, a placed one and a random one's draw (the
+  observation names both, `ObjectView::artifact`: the original draws their pictures; ADV-PIK-007,
+  MCL-Q3, `MCL-STUB-1` lifted). So each is worth its value to the player, no
+  more the least, 10: **`POLICY_VERSION` 44**; the faithful variant is unchanged. In the same version a
+  find it knows that another team empties stays not emptied in its world until its next visit (row 36). A guarded one still
+  shows no guards until its question (row 9), so a strongly guarded relic looks free. Your T7c
+  measurements (0.541, 0.412) and the agents E13 trained on the fair player stand for v43; you tried a
+  placed artifact at the mean value once and it gained nothing (`E31-design.md`). Survey rows 32 and 45
+  are updated.
+
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-chat`; **asked, no hurry**): the original's computer
   also **asks** a human ally for resources (`MCL-STUB-152`; `ai_ally_resource_share` 0x4294FB, a share below 0:
   design-m6 §6.60). Your computer computes the shares it gives alone (CPU-TWN-015). Needed: an event beside
