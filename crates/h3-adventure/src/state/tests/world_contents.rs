@@ -260,6 +260,19 @@ fn what_a_pickup_gives_is_its_least_and_its_guards_none_in_a_world() {
     assert_eq!(world.army_left(0), None);
 }
 
+// covers: ADV-FOG-006, ADV-PIK-007
+#[test]
+fn which_artifact_lies_on_the_map_is_a_world_s_too() {
+    let rules = rewards::rules(false);
+    for artifact in [rewards::RING, rewards::CHARM] {
+        let object = draws::object(&rules, 0, "t:artifact", Holds::Nothing);
+        let mut state = rewards::map_of(&rules, vec![object]);
+        rewards::draw(&mut state, 0, Resolved::Artifact(artifact), &[]);
+        let world = one_world(&rules, &[state], &SHOWN);
+        assert_eq!(at(&world, 0).resolved, Resolved::Artifact(artifact));
+    }
+}
+
 /// [`rewards::map_of`] with a Shrine, a Witch Hut, a University, a Tree of Knowledge, a Scholar,
 /// the Pyramid and a Wagon on the top row from column 0 (objects 0 to 6), each seen by red,
 /// holding `holds` and drawn `drawn`.

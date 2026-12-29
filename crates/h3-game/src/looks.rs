@@ -168,6 +168,6 @@ pub fn biography(state: &GameState, player: PlayerId, hero: HeroId) -> Option<&s
     let on = (adventure.heroes().iter().chain(held))
         .find(|on| on.id == hero && on.owner == player)
         .or_else(|| crate::town::screen::shown_ally(state, player, hero))?;
-    let details = state.hero(on.id)?;
-    state.biographies().of(hero, details.hero_type)
+    let details = state.hero(on.id);
+    details.and_then(|details| state.biographies().of(hero, details.hero_type))
 }
