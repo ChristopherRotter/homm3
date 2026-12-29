@@ -157,16 +157,13 @@ fn a_key_or_a_button_down_ends_the_walks_at_the_battle() {
 
 #[test]
 fn a_battle_with_no_walk_to_show_before_it_opens_at_once() {
-    // Out of the viewer's sight; under Blackout Computer ("don't show"); in a battle's time of which
-    // a tenth shows no step.
+    // Out of the viewer's sight; under Blackout Computer ("don't show").
     let (seen, actions, _) = attacked();
     let mut unseen = seen.clone();
     unseen.turns[0].walks[0].unseen = (0..15).collect();
-    let mut dark = seen.clone();
+    let mut dark = seen;
     dark.computer.blackout = true;
-    let mut short = seen;
-    short.host.as_mut().unwrap().battle_ms = Some(999);
-    for start in [unseen, dark, short] {
+    for start in [unseen, dark] {
         let l = to(&start, &actions, 160);
         assert!(l.switching.is_some() && !l.drawn().replaying);
         assert_eq!(l.called(), Some((160, 9)));
@@ -175,25 +172,18 @@ fn a_battle_with_no_walk_to_show_before_it_opens_at_once() {
 }
 
 #[test]
-fn in_a_battle_of_limited_time_the_last_steps_show() {
-    // 3 of the 5 steps in a tenth of 3.5 s; the first two taken at once, the hero then in the view's
-    // middle as chosen. At Computer Walk Speed 4 a step's one draw takes 20 ms.
+fn every_step_missed_shows_before_the_battle_however_many() {
+    // The 5 steps to the battle at Computer Walk Speed 4, one draw of 20 ms each.
     let (mut start, actions, _) = attacked();
-    start.host.as_mut().unwrap().battle_ms = Some(3_500);
-    let mut l = to(&start, &actions, 160);
-    assert!(l.drawn().replaying && l.lifted && l.drawn().minimap.hero.is_none());
-    assert_eq!(l.view, l.centred(after(&start, 3)));
-    on(&mut l, &actions, 161, 459);
-    assert!(l.drawn().replaying);
-    on(&mut l, &actions, 460, 460);
-    assert!(l.switching.is_some());
     start.computer.speed = 4;
-    start.host.as_mut().unwrap().battle_ms = Some(600);
-    let l = to(&start, &actions, 219);
+    let l = to(&start, &actions, 160);
+    assert!(l.drawn().replaying && l.lifted && l.drawn().minimap.hero.is_none());
+    let l = to(&start, &actions, 259);
     assert!(l.drawn().replaying);
-    let l = to(&start, &actions, 220);
+    let l = to(&start, &actions, 260);
     assert!(l.switching.is_some());
-    // A walk before the attacker's goes first.
+    // Two hundred walks before the attacker's, two steps each: 40 s of them, longer than any wait of
+    // the server's.
     let (mut start, actions, _) = attacked();
     let walk = start.turns[0].walks[0].clone();
     let first = Steps {
@@ -202,11 +192,11 @@ fn in_a_battle_of_limited_time_the_last_steps_show() {
         defends: Vec::new(),
         ..walk
     };
-    start.turns[0].walks.insert(0, first);
-    start.host.as_mut().unwrap().battle_ms = Some(5_000);
-    let l = to(&start, &actions, 659);
+    let many = vec![first; 200];
+    start.turns[0].walks.splice(0..0, many);
+    let l = to(&start, &actions, 40_659);
     assert!(l.drawn().replaying);
-    let l = to(&start, &actions, 660);
+    let l = to(&start, &actions, 40_660);
     assert!(l.switching.is_some());
 }
 

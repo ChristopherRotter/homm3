@@ -6797,12 +6797,8 @@ impl Loop {
         self.ai_spend(t);
         // A record's step is one the viewer sees (E24 M4 T6, R1-2: the engine's `step_seen`).
         let judged = self.ai.as_ref().is_some_and(|ai| ai.judged.is_some());
-        let once = self.at_once();
         let seen = !unseen && !self.blackout && (judged || self.sees(from) || self.sees(to.at));
-        if seen && once {
-            self.step_skipped();
-        }
-        if once || !seen {
+        if self.at_once() || !seen {
             // One into sight faces as the hero did (E24 M4 T6, R1-8: MCL-Q44, its way not told).
             let facing = self.hero.map_or(to.facing, |h| h.facing);
             self.hero = Some(Hero {

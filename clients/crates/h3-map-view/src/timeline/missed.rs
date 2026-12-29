@@ -93,9 +93,6 @@ enum Stage {
 struct Again {
     /// The next turn to show, from where.
     next: Place,
-    /// The steps the viewer saw that are taken at once first, for they would take too long
-    /// ([`Loop::walks_due`]).
-    skip: usize,
     /// The map as it stands now.
     after: Arc<Ground>,
     then: Next,
@@ -192,24 +189,14 @@ impl Loop {
     }
 
     /// Whether another's turn under way is taken at once, nothing of it shown as it goes; what it
-    /// changes is drawn as it rests ([`Loop::draw_told`]). So too the first of the walks shown again
-    /// where not all of them fit ([`Again::skip`]).
+    /// changes is drawn as it rests ([`Loop::draw_told`]).
     pub(super) fn at_once(&mut self) -> bool {
         match self.missed.as_deref_mut().map(|m| &mut m.stage) {
             Some(Stage::Told { undrawn }) => {
                 *undrawn = true;
                 true
             }
-            Some(Stage::Again(again)) => again.skip > 0,
             _ => false,
-        }
-    }
-
-    /// A step the viewer sees taken at once ([`Loop::at_once`]): one less of the walks shown again to
-    /// take so.
-    pub(super) fn step_skipped(&mut self) {
-        if let Some(Stage::Again(again)) = self.missed.as_deref_mut().map(|m| &mut m.stage) {
-            again.skip = again.skip.saturating_sub(1);
         }
     }
 
@@ -279,21 +266,19 @@ impl Loop {
         if self.seen_since(None) == 0 {
             return self.others_shown(t, ended);
         }
-        self.show_again(Next::Own(ended), 0);
+        self.show_again(Next::Own(ended));
         self.own_begins(t);
         self.own_sound(t);
         None
     }
 
-    /// The map put back for the others' walks to show again ([`Loop::again_on`]), the first `skip`
-    /// steps of them taken at once, `then` after them.
-    pub(super) fn show_again(&mut self, then: Next, skip: usize) {
+    /// The map put back for the others' walks to show again ([`Loop::again_on`]), `then` after them.
+    pub(super) fn show_again(&mut self, then: Next) {
         let after = self.ground();
         let now = after.clone();
         let before = self.missed.as_deref_mut().map_or(now, |missed| {
             missed.stage = Stage::Again(Again {
                 next: missed.from,
-                skip,
                 after: Arc::new(after),
                 then,
             });

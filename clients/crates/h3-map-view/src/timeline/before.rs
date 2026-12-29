@@ -10,20 +10,17 @@
 //! while the cover's sound plays; only where its view missed the turns ([`super::Cover::replay`]): one
 //! that watched the computer's turn has the battle at once, as recorded.
 //!
-//! **Their time** (*provisional*): the other player waits for them. Where the server limits a
-//! battle's time ([`Hosted::battle_ms`](crate::reach::Hosted::battle_ms)) it runs from the battle's
-//! start, so they take at most a tenth of it, the earliest steps left out.
+//! **Their time**: every step shows, however many (the user, 2026-12-29). The other player waits for
+//! them; where the server limits a battle's time, the viewer's side's stands until the battle's screen
+//! begins, 15 s at most, then it runs under them (§8.68).
 
 use alloc::boxed::Box;
 use alloc::sync::Arc;
 
 use super::defend::Defending;
-use super::missed::{Next, SHOWN_MS};
+use super::missed::Next;
 use super::parts::Place;
 use super::{AiTurn, CURSOR_TYPE, Hero, Loop, Status, Unplayable};
-
-/// The part of a side's time in a battle the walks before it may take: one in so many.
-const SHARE: u32 = 10;
 
 /// A battle against the viewer that waits for the walks before it: the attack, and what of the
 /// other's turn it came in goes on after it.
@@ -45,7 +42,7 @@ impl Loop {
     /// The attack `attack` on the viewer whose battle is due at `t`: the walks it missed first, the
     /// map's sounds with them as before its own turn; the battle at once without any.
     pub(super) fn attack_on(&mut self, t: u32, attack: Defending) -> Result<(), Unplayable> {
-        if let Some((at, skip)) = self.walks_due()
+        if let Some(at) = self.walks_due()
             && let Some(turn) = self.ai.take()
         {
             let status = [&self.kingdom, &*self.drawn.kingdom].map(|k| k.status.clone());
@@ -60,7 +57,7 @@ impl Loop {
             };
             self.covered = None;
             self.set_cursor(CURSOR_TYPE, self.rules.arrow);
-            self.show_again(Next::Battle(Box::new(delayed)), skip);
+            self.show_again(Next::Battle(Box::new(delayed)));
             self.own_sound(t);
             return self.again_on(t, false).map(|_| ());
         }
@@ -68,29 +65,9 @@ impl Loop {
         Ok(())
     }
 
-    /// The walks the viewer missed up to the turn under way's place: that place, and how many of
-    /// their steps go at once first, for the rest to fit; none without a step to show.
-    fn walks_due(&self) -> Option<(Place, usize)> {
-        let fit = self.steps_fit();
-        self.under_way().and_then(|at| {
-            let seen = self.seen_since(Some(at));
-            let shown = seen.min(fit);
-            (shown > 0).then(|| (at, seen.saturating_sub(shown)))
-        })
-    }
-
-    /// How many steps shown again fit before a battle: a [`SHARE`] of its time where the server
-    /// limits it.
-    fn steps_fit(&self) -> usize {
-        let frames = self.rules.computer_pixels(self.computer_speed).len();
-        let step = match u32::try_from(frames).unwrap_or(1) {
-            0 => SHOWN_MS,
-            frames => frames.saturating_mul(self.rules.walk.frame_ms).max(1),
-        };
-        let limit = self.host.as_ref().and_then(|h| h.battle_ms);
-        limit.map_or(usize::MAX, |ms| {
-            usize::try_from(ms / SHARE / step).unwrap_or(usize::MAX)
-        })
+    /// The turn under way's place, up to which the viewer missed walks; none without a step to show.
+    fn walks_due(&self) -> Option<Place> {
+        self.under_way().filter(|&at| self.seen_since(Some(at)) > 0)
     }
 
     /// The walks before the attack's battle over at `t`, the map as it stands laid: the other's

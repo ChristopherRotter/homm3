@@ -908,12 +908,6 @@ pub(crate) trait Session {
     fn side_clock(&mut self, _now: u64, _attacker: bool) -> Option<SideClock> {
         None
     }
-    /// Each side's time in a battle against another player's side where the server limits it (E24
-    /// M8, MCL-Q193, [`Hosted::battle_ms`]): of it the walks shown before such a battle take a part
-    /// at most. None without a limit and without a server.
-    fn battle_limit(&self) -> Option<u32> {
-        None
-    }
     /// The viewer's own level-up's time at the host's `now` (ms) while it holds the game (E24 M8
     /// T6b3, design-m8 §8.38: the server's `GameClock::level_up`): its base (the listed level-up
     /// time), the time left (as told, less what ran since it was read), whether it runs; the
@@ -2530,7 +2524,6 @@ pub(crate) fn reported(
             thieves: town_tables.is_some() && army_sources.is_some(),
             // A server's view takes the input on the others' turns (E24 M8 T5b2c1).
             others: session.as_deref().is_some_and(|s| s.online()),
-            battle_ms: session.as_deref().and_then(Session::battle_limit),
             ..Hosted::default()
         });
         // The host's system options (E24 M8 T10, design-m8 §8.60).
