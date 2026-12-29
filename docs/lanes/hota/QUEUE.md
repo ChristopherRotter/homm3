@@ -4,10 +4,11 @@ Pre-refined tasks of the hota lane, in order, then the inbox of discovered work.
 
 ## Tasks
 
-Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each task's scope in full is in the epic's "M2". Released by the user 2026-12-29 (decision 11, HTA-Q4), in order, a pull request each, `cross-lane` as decision 12 allows. T2a and T2b are done.
+Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each task's scope in full is in the epic's "M2". Released by the user 2026-12-29 (decision 11, HTA-Q4), in order, a pull request each, `cross-lane` as decision 12 allows. T2a, T2b and T2c1 are done.
 
-- **T2c — The new content** (§1's D items and the P items' data). Depends on: T2b (done). Status: `ready`.
-- **T2d — SoD's content changed** (§2's D items, the overrides). Depends on: T2b (done). Status: `ready` after T2c.
+- **T2c2 — The three towns** (HT-1 to HT-5; the epic's T2c). Depends on: T2c1 (done). Status: `ready`.
+- **T2c3 — The map's content** (HT-9, HT-20 to -22, HT-25, HT-29, HT-31). Depends on: T2c2 (the towns' dwellings). Status: `ready` after T2c2.
+- **T2d — SoD's content changed** (§2's D items, the overrides). Depends on: T2b (done). Status: `ready` after T2c3.
 - **T2e — The edition's switches and options handed to the lanes, the inboxes filled** (M3 to M7 to their lanes). Depends on: T2c, T2d. Status: `waiting`.
 
 ## Inbox

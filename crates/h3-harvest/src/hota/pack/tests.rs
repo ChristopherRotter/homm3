@@ -59,23 +59,15 @@ const GAP: &str = "[[source]]\nid = \"a\"\nkind = \"wiki\"\nref = \"r\"\nurl = \
                    [[faction]]\nname = \"Bay\"\nnative_terrain = \"terrain4\"\nsources = [\"a\"]\n\
                    [[faction]]\nname = \"Mill\"\nnative_terrain = \"waste\"\nsources = [\"a\"]\n";
 
-fn run(dat: &[u8], gap: &str) -> Result<Vec<(&'static str, String)>, String> {
+fn run(dat: &[u8], gap: &str) -> Result<String, String> {
     let below = below();
-    let inputs = Inputs {
-        dat,
-        below: &[("base", &below)],
-    };
-    harvest(inputs, &GapFill::parse(gap)?)
+    frame(&Dat::read(dat)?, &GapFill::parse(gap)?, &[("base", &below)])
 }
 
 #[test]
-fn harvests_terrains_factions_and_numbers() {
-    let files = run(&dat(), GAP).unwrap();
-    let names: Vec<&str> = files.iter().map(|(f, _)| *f).collect();
-    assert_eq!(names, ["core.toml", "numbers.toml"]);
-    let core = &files[0].1;
+fn the_frame_has_the_terrains_and_the_factions() {
+    let core = run(&dat(), GAP).unwrap();
     assert!(core.contains("depends = [\"sod\"]"));
-    assert!(core.contains(edition::DAT.sha256));
     assert!(
         core.contains("[[terrain]]\nid = \"waste\"  # original id 11\nname = \"Waste\"\n"),
         "{core}"
@@ -85,19 +77,17 @@ fn harvests_terrains_factions_and_numbers() {
          native_terrain = \"base:terrain4\"\n"
     ));
     assert!(core.contains("name = \"Mill\"\nnative_terrain = \"waste\"\n"));
-    let numbers: toml::Table = files[1].1.parse().unwrap();
-    let last = |kind: &str| numbers[kind].as_array().unwrap().last().unwrap().clone();
-    assert_eq!(last("terrains").as_str(), Some("hota:waste"));
-    assert_eq!(last("factions").as_str(), Some("hota:mill"));
+    let header = header("What.");
+    for file in edition::FILES {
+        assert!(header.contains(file.sha256), "{}", file.path);
+    }
 }
 
 #[test]
 fn refuses_a_file_that_is_not_as_expected() {
     let err = |dat: &[u8], gap: &str| run(dat, gap).unwrap_err();
     assert!(err(b"nonsense", GAP).starts_with("HotA.dat: "));
-    assert_eq!(err(&build(&[]), GAP), "HotA.dat: no text 7 of `terrain10`");
-    let empty = build(&[("terrain10", "", &[""; 9], None, &[])]);
-    assert_eq!(err(&empty, GAP), "HotA.dat: `terrain10` has no name");
+    assert_eq!(err(&build(&[]), GAP), "HotA.dat: no entry `terrain10`");
     assert_eq!(
         err(&dat(), &GAP.replace("\"Mill\"", "\"Forge\"")),
         "town 10 is `Mill` in HotA.dat, `Forge` in the gap-fill file"
@@ -106,6 +96,18 @@ fn refuses_a_file_that_is_not_as_expected() {
         err(&dat(), &GAP.replace("terrain4", "sea")),
         "`Bay`: unknown native terrain `sea`"
     );
+    let base = below();
+    let below = [("base", base.as_str())];
+    let inputs = |lng| Inputs {
+        dat: b"HDAT\x02\0\0\0\0\0\0\0",
+        lng,
+        below: &below,
+    };
+    let gap = GapFill::parse(GAP).unwrap();
+    let err = |lng| harvest(inputs(lng), &gap).unwrap_err();
+    assert!(err(b"nonsense").starts_with("Data/HotA_lng.lod: "));
+    let lod = h3_formats::lod::build(200, &[]);
+    assert_eq!(err(&lod), "HotA.dat: no entry `terrain10`");
 }
 
 #[test]
@@ -133,7 +135,7 @@ fn packs() -> PathBuf {
 }
 
 /// The committed pack on the committed packs below: its core and battle parts compile under both
-/// profiles with 12 towns and 12 terrains, and `numbers.toml` holds every number of the packs'
+/// profiles with HotA's counts (survey `E34-hota.md` §6), and `numbers.toml` holds every number of the packs'
 /// texts, each key resolved by the core ruleset (ADR-0031 points 7 and 9).
 #[test]
 fn the_committed_pack_compiles_and_its_numbers_resolve() {
@@ -159,6 +161,13 @@ fn the_committed_pack_compiles_and_its_numbers_resolve() {
         let core = battle.core();
         assert_eq!(core.factions().len(), 12);
         assert_eq!(core.terrains().len(), 12);
+        // Without the game's four unused creatures and its three unused artifacts' places.
+        assert_eq!(core.creature_count(), 196);
+        assert_eq!(core.hero_classes().len(), 24);
+        assert_eq!(core.hero_types().len(), 215);
+        assert_eq!(core.skills().len(), 30);
+        assert_eq!(core.spells().len(), 82);
+        assert_eq!(core.artifacts().len(), 164);
         for (name, table) in KINDS {
             let keys: Vec<&str> = numbers[name]
                 .as_array()
@@ -174,6 +183,7 @@ fn the_committed_pack_compiles_and_its_numbers_resolve() {
             assert_eq!(keys, expected, "{name}");
             for key in keys.into_iter().filter(|k| !k.is_empty()) {
                 let known = match table {
+                    "resource" => core.resources().iter().any(|r| r.key.as_str() == key),
                     "terrain" => core.terrain_by_key(key).is_some(),
                     "faction" => core.faction_by_key(key).is_some(),
                     "creature" => core.creature_by_key(key).is_some(),
@@ -199,6 +209,20 @@ fn the_check_names_every_difference() {
     let err = check(&dir, &packs()).unwrap_err();
     assert!(err.contains("bytes, 1.8.1's has 394985"), "{err}");
     std::fs::remove_dir_all(&dir).unwrap();
-    // The shipped gap-fill file fits the shipped pack.
-    assert_eq!(GapFill::parse(GAPFILL).unwrap().faction.len(), 3);
+}
+
+/// What the pack leaves out is registered (`docs/stubs.toml`), and each comment is in the pack.
+#[test]
+fn what_is_not_built_is_a_stub_and_named_in_the_pack() {
+    let gap = GapFill::parse(GAPFILL).unwrap();
+    let stubs = read_text(&packs().join("../docs/stubs.toml")).unwrap();
+    let core = read_text(&packs().join(ID).join("core.toml")).unwrap();
+    for u in &gap.unbuilt {
+        assert!(stubs.contains(&format!("\"{}\"", u.stub)), "{}", u.stub);
+        assert!(
+            core.contains(&format!("({}): {}\n", u.stub, u.what)),
+            "{}",
+            u.what
+        );
+    }
 }

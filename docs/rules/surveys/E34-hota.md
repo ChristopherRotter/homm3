@@ -113,6 +113,13 @@ adjacent, recovery from effects, runes, freezing shot, a defensive-stance bonus,
 allies, an aura on fliers' speed, cast after a shot, accurate shot, the Cannon (a fourth war
 machine). Room for 50 more ids, and towers of other kinds (Electric Tower), are counts (**D**).
 
+**Harvested at M2 T2c1:** every record; the abilities the game has (teleportation, spell immunities,
+poison, a creature's cast, unlimited retaliations, a spell damage share, least luck) in
+`h3_harvest::hota`'s gap-fill, the others there as `[[unbuilt]]` with their numbers (HTA-STUB-1 and
+-2). **`site`**, HotA's own feature list (`https://h3hota.com/`, in characters 0 to 200 000 the
+units, artifacts, banks, objects and skills; no version named), gives chances, durations and counts
+the game's texts leave out: M4's first source beside the `dll`.
+
 ### 1.3 Heroes and classes (adventure lane, `h3-heroes`; town for the Tavern)
 
 6 classes, ids 18 to 23 (`dat`, 64-byte class records): **Captain**, **Navigator** (Cove),
@@ -131,6 +138,11 @@ form renamed, `lng`); `HeroSpec` a row.
 | Frederick's specialty (kind 8) | P |
 | Default bans and replacements (Sir Mullich out for Lord Haart; the four above) | R |
 
+**Read at M2 T2c1** (`dll`): `hero_secondary_offer` puts classes 17, 19, 21 and 23 (the
+Elementalist, Navigator, Artificer and Elder) on the magic classes' intervals of 3 and 3 levels
+(0x10129C90), which mends the game's Elementalist (ADV-QUIRK-10); Learning (skill 21) is left out of
+its draws unless the byte 0x1025F7F4 is set (0x101E6DE0, 0x101E6E10; what sets it: M4, HT-40).
+
 ### 1.4 Artifacts (adventure lane; battle for their battle effects)
 
 23 ids (`dat` `art141`–`143`, `art146`–`165`): Diplomat's Cloak, Pendant of Reflection, Ironfist
@@ -142,9 +154,9 @@ Goose, Horn of the Abyss, Charm of Eclipse, Seal of Sunset, Plate of Dying Light
 More artifact data are in `dat` `artsinfo0` (not yet read).
 
 Room: **D** for the slots, costs and the bonuses SoD's artifacts already grant; **P** for the
-effects SoD has no artifact for (to be listed at M4 from `artsinfo0` and the `dll`'s artifact
-hooks: e.g. Ironfist's spells cast at the battle's start (`log`), Ring of Oblivion's ban on
-raising the dead (`log`)).
+effects SoD has no artifact for. **Harvested at M2 T2c1:** fifteen of the 23 whole in terms the
+engine has (primary skills, the enemy's morale and luck, resistance, mind immunity, spells at the
+battle's start, daily gold); eight not (HTA-STUB-4, named in the pack).
 
 ### 1.5 Spells and secondary skills
 

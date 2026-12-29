@@ -13,6 +13,16 @@
 format = 0x20
 sub_versions = [10]
 
+resources = [
+    "base:wood",  # 0
+    "base:mercury",  # 1
+    "base:ore",  # 2
+    "base:sulfur",  # 3
+    "base:crystal",  # 4
+    "base:gems",  # 5
+    "base:gold",  # 6
+]
+
 terrains = [
     "base:dirt",  # 0
     "base:desert",  # 1
@@ -194,6 +204,56 @@ creatures = [
     "base:first_aid_tent",  # 147
     "base:ammo_cart",  # 148
     "base:arrow_tower",  # 149
+    "hota:cannon",  # 150
+    "hota:sea_dog",  # 151
+    "hota:electric_tower",  # 152
+    "hota:nymph",  # 153
+    "hota:oceanid",  # 154
+    "hota:crew_mate",  # 155
+    "hota:seaman",  # 156
+    "hota:pirate",  # 157
+    "hota:corsair",  # 158
+    "hota:stormbird",  # 159
+    "hota:ayssid",  # 160
+    "hota:sea_witch",  # 161
+    "hota:sorceress",  # 162
+    "hota:nix",  # 163
+    "hota:nix_warrior",  # 164
+    "hota:sea_serpent",  # 165
+    "hota:haspid",  # 166
+    "hota:satyr",  # 167
+    "hota:fangarm",  # 168
+    "hota:leprechaun",  # 169
+    "hota:steel_golem",  # 170
+    "hota:halfling_grenadier",  # 171
+    "hota:mechanic",  # 172
+    "hota:engineer",  # 173
+    "hota:armadillo",  # 174
+    "hota:bellwether_armadillo",  # 175
+    "hota:automaton",  # 176
+    "hota:sentinel_automaton",  # 177
+    "hota:sandworm",  # 178
+    "hota:olgoi_khorkhoi",  # 179
+    "hota:gunslinger",  # 180
+    "hota:bounty_hunter",  # 181
+    "hota:couatl",  # 182
+    "hota:crimson_couatl",  # 183
+    "hota:dreadnought",  # 184
+    "hota:juggernaut",  # 185
+    "hota:kobold",  # 186
+    "hota:kobold_foreman",  # 187
+    "hota:mountain_ram",  # 188
+    "hota:argali",  # 189
+    "hota:snow_elf",  # 190
+    "hota:steel_elf",  # 191
+    "hota:yeti",  # 192
+    "hota:yeti_runemaster",  # 193
+    "hota:shaman",  # 194
+    "hota:great_shaman",  # 195
+    "hota:mammoth",  # 196
+    "hota:war_mammoth",  # 197
+    "hota:jotunn",  # 198
+    "hota:jotunn_warlord",  # 199
 ]
 
 hero_classes = [
@@ -215,6 +275,12 @@ hero_classes = [
     "base:witch",  # 15
     "ab:planeswalker",  # 16
     "ab:elementalist",  # 17
+    "hota:captain",  # 18
+    "hota:navigator",  # 19
+    "hota:mercenary",  # 20
+    "hota:artificer",  # 21
+    "hota:chieftain",  # 22
+    "hota:elder",  # 23
 ]
 
 heroes = [
@@ -374,6 +440,65 @@ heroes = [
     "ab:mutare_drake",  # 153
     "ab:boragus",  # 154
     "ab:xeron",  # 155
+    "hota:corkes",  # 156
+    "hota:jeremy",  # 157
+    "hota:illor",  # 158
+    "hota:derek",  # 159
+    "hota:leena",  # 160
+    "hota:anabel",  # 161
+    "hota:cassiopeia",  # 162
+    "hota:miriam",  # 163
+    "hota:casmetra",  # 164
+    "hota:eovacius",  # 165
+    "hota:spint",  # 166
+    "hota:andal",  # 167
+    "hota:manfred",  # 168
+    "hota:zilare",  # 169
+    "hota:astra",  # 170
+    "hota:dargem",  # 171
+    "hota:bidley",  # 172
+    "hota:tark",  # 173
+    "hota:elmore",  # 174
+    "hota:beatrice",  # 175
+    "hota:kinkeria",  # 176
+    "hota:ranloo",  # 177
+    "hota:giselle",  # 178
+    "hota:henrietta",  # 179
+    "hota:sam",  # 180
+    "hota:tancred",  # 181
+    "hota:melchior",  # 182
+    "hota:floribert",  # 183
+    "hota:wynona",  # 184
+    "hota:dury",  # 185
+    "hota:morton",  # 186
+    "hota:celestine",  # 187
+    "hota:todd",  # 188
+    "hota:agar",  # 189
+    "hota:bertram",  # 190
+    "hota:wrathmont",  # 191
+    "hota:ziph",  # 192
+    "hota:victoria",  # 193
+    "hota:eanswythe",  # 194
+    "hota:frederick",  # 195
+    "hota:tavin",  # 196
+    "hota:murdoch",  # 197
+    "hota:dhuin",  # 198
+    "hota:oidana",  # 199
+    "hota:neia",  # 200
+    "hota:eikthurn",  # 201
+    "hota:creyle",  # 202
+    "hota:spadum",  # 203
+    "hota:kynr",  # 204
+    "hota:ergon",  # 205
+    "hota:kriv",  # 206
+    "hota:glacius",  # 207
+    "hota:sial",  # 208
+    "hota:dalton",  # 209
+    "hota:biarma",  # 210
+    "hota:akka",  # 211
+    "hota:vehr",  # 212
+    "hota:allora",  # 213
+    "hota:haugir",  # 214
 ]
 
 secondary_skills = [
@@ -405,6 +530,8 @@ secondary_skills = [
     "base:sorcery",  # 25
     "base:resistance",  # 26
     "base:first_aid",  # 27
+    "hota:interference",  # 28
+    "hota:runes",  # 29
 ]
 
 spells = [
@@ -489,6 +616,7 @@ spells = [
     "base:dispel_helpful_spells",  # 78
     "base:death_stare",  # 79
     "base:acid_breath",  # 80
+    "hota:freezing",  # 81
 ]
 
 artifacts = [
@@ -633,4 +761,29 @@ artifacts = [
     "sod:wizards_well",  # 138
     "sod:ring_of_the_magi",  # 139
     "sod:cornucopia",  # 140
+    "hota:diplomats_cloak",  # 141
+    "hota:pendant_of_reflection",  # 142
+    "hota:ironfist_of_the_ogre",  # 143
+    "",  # 144
+    "",  # 145
+    "hota:cannon",  # 146
+    "hota:trident_of_dominion",  # 147
+    "hota:shield_of_naval_glory",  # 148
+    "hota:royal_armor_of_nix",  # 149
+    "hota:crown_of_the_five_seas",  # 150
+    "hota:wayfarers_boots",  # 151
+    "hota:runes_of_imminency",  # 152
+    "hota:demons_horseshoe",  # 153
+    "hota:shamans_puppet",  # 154
+    "hota:hideous_mask",  # 155
+    "hota:ring_of_suppression",  # 156
+    "hota:pendant_of_downfall",  # 157
+    "hota:ring_of_oblivion",  # 158
+    "hota:cape_of_silence",  # 159
+    "hota:golden_goose",  # 160
+    "hota:horn_of_the_abyss",  # 161
+    "hota:charm_of_eclipse",  # 162
+    "hota:seal_of_sunset",  # 163
+    "hota:plate_of_dying_light",  # 164
+    "hota:sleepkeeper",  # 165
 ]

@@ -129,7 +129,7 @@ Scope, tasks and exit verbatim in `E34-archive.md`; each task's record in `E34-l
 ## M2 — The `hota` pack (refined)
 
 Refined 2026-11-30 at M1's checkpoint (HTA-Q2). E18 is done (2026-12-01, ADR-0031): its shape
-is in. **T2a done** 2026-12-05 (decision 10), **T2b done** 2026-12-29 (decision 11); T2c next.
+is in. **T2a done** 2026-12-05 (decision 10), **T2b done** 2026-12-29 (decision 11), T2c1 done; T2c2 next.
 
 Scope: HotA 1.8.1's gameplay data, harvested by the hota lane (decision 9) from the user's
 installation into `packs/hota/`, a pack on `sod` (decision 2): the new content (the survey's D
@@ -163,7 +163,15 @@ built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers
   (HT-27, HT-29), map sizes (HT-31); the P items' data parts with them. The Cannon (L1) a
   `[[war_machine]]` row of the pack's `battle.toml` (`creature`, `position`; pack format v54;
   the battle lane's E18 note). Each table with its source label and a check against the
-  installation. May split by lane.
+  installation. Split by content:
+  - **T2c1 — done** 2026-12-29 (`E34-log.md`, `## M2 T2c1`): creatures 150 to 199, skills 28 and
+    29, spell 81, classes 18 to 23, heroes 156 to 214, artifacts 141 to 165 (HT-6, HT-10, HT-13,
+    HT-19; the data of HT-7, HT-8, HT-11, HT-14 to HT-17), what the engine has no term for named in
+    the pack (HTA-STUB-1 to -5).
+  - **T2c2 — The three towns** (HT-1 to HT-5): trees, costs, hordes, guilds, names, Taverns, sieges
+    (Cove's, Factory's, Bulwark's walls and the Electric Tower), Conflux's Vault of Ashes.
+  - **T2c3 — The map's content** (HT-9, HT-20 to HT-22, HT-25, HT-29, HT-31): dwellings, banks,
+    warehouses, objects, battlefields and obstacles, map sizes.
 - **T2d — SoD's content changed.** The overrides from `HotA_lng.lod`'s 35 changed tables and
   `HotA.dat`: creatures' numbers (HT-35), spells' numbers (HT-37), artifacts (HT-41), starting
   armies (HT-42), banks (HT-45), renames (HT-48), fight and AI values (HT-50).
