@@ -578,9 +578,9 @@ fn popup(window: &mut dyn Attended) -> Option<(i32, i32)> {
     })
 }
 
-/// The windows whose situations give a right press nothing to hold (a Trading Post's screens and
-/// the view of the world have no popup).
-const NO_POPUP: [&str; 2] = ["market", "world"];
+/// The windows whose situations give a right press nothing to hold (a Trading Post's screens, the
+/// view of the world and the quest log have no popup).
+const NO_POPUP: [&str; 3] = ["market", "world", "quests"];
 
 #[test]
 fn a_held_popup_hides_the_cursor_until_the_right_button_s_release_or_the_left_button() {

@@ -223,7 +223,7 @@ fn an_ally_s_garrison_hero_s_quest_log_opens_its_owner_s_quests() {
     // Quest Log lists Blue's quest as the town's answer tells it, Red's own none.
     let hut = r#"
 objects = [
-    { def = "AVXseer0.def", at = [20, 21], quest = { level = 30 } },
+    { def = "AVXseer0.def", at = [21, 21], quest = { level = 30 } },
 ]
 "#;
     let text = format!("{ALLY_GARRISON}{hut}");
@@ -239,11 +239,8 @@ objects = [
             .find(|h| h.id == cleric)
             .unwrap()
             .pos;
-        let seer = WirePos {
-            x: 19,
-            y: 21,
-            ..home
-        };
+        // The hut's entrance beside the tile right below the town's (it is not entered from above).
+        let [below, seer] = [19, 20].map(|x| WirePos { x, y: 21, ..home });
         let walk = |to: WirePos| GameCommand::Adventure {
             command: AdventureCommand::MoveHero {
                 hero: cleric,
@@ -256,7 +253,8 @@ objects = [
                 change: TownHeroChange::Enter {},
             },
         };
-        for command in [walk(seer), walk(home), enter, GameCommand::EndTurn {}] {
+        let walks = [below, seer, below, home].map(walk);
+        for command in walks.into_iter().chain([enter, GameCommand::EndTurn {}]) {
             assert_eq!(hot.play(blue, command).unwrap(), None);
         }
         let mut kept = Kept::default();
