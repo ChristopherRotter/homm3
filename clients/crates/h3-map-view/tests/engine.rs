@@ -8149,6 +8149,7 @@ fn an_obelisk_tells_whether_it_is_the_player_s_first_visit() {
             battle: None,
             flag: None,
             scholar: None,
+            errand: None,
         };
         let told = visits::told(&visit, [57, 0], "Rion");
         assert_eq!(told, Some(Told::Obelisk { first }));

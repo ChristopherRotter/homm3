@@ -338,9 +338,26 @@ view with cells that draw nothing is not told, so that it cannot shape the order
   `hero` 185, `meeting` 165, the sequence `hover-quests` (44 frames), whose hint shares its lists.
 - **Questions:** MCL-Q564 (who draws a seer's name and a quest's text: the engine, as built), MCL-Q565
   (the meeting's Quest Log in a network trade: his own quests, as built).
-- **Left:** nothing of the window. Beside it, seen in play and not of this package: a Seer's Hut's and a
-  Quest Guard's visit still tells none of its texts (its question a notice the engine's default
-  declines).
+- **Left:** nothing.
+
+### L9b — The visits of the quest objects and the borders
+
+(2026-12-29, builder `l9`; design-last §9.96 to §9.98; protocol v170, `cross-lane`.)
+
+- **Read:** `seer_hut_visit` 0x573670 and `quest_guard_visit` 0x572B60 with all they call: the nine quest types' five
+  methods, their texts and pictures, the rewards' pictures and gifts, `message_box_pictures` 0x4F7690, the borders' branches of
+  `visit_object` (23 new entries of `docs/exe/map.toml`).
+- **Built, the engine** (`cross-lane`): what the client cannot know is told: the map's own quest texts at the moment they are
+  shown (`QuestShown`'s `text`, the offer's), which entries of its list the hero lacks (`QuestText::Progress`), the reward's
+  experience with Learning (`DecisionView::Offer`'s `experience`), an expired guard's variant, a visited hut's seer
+  (`Known::Seer`, ADV-VIS-006). The map writer writes a quest's deadline and texts (`Extras::quest_texts`), for the
+  recordings' and the games' maps.
+- **Built, the client:** `h3_map_view::quest_visit` (the texts, the pictures, the days left, the reward's picture),
+  `engine::errands` (a visit's errand from the events, the view and the quest log), `Told::Errand` and `Ask::Quest` in the visits,
+  the borders' boxes; the Quest Log's button without a host; `[[quest_log]]`, `quest_checks`, `deadline`, `texts` and `reward` of a
+  situation, in the harness too. Lifted: `MCL-STUB-154` (these visits told nothing) and `MCL-STUB-160` (the hint of a hut whose
+  quest is done names its seer).
+@@REC@@
 
 ## L10 — The Kingdom Overview
 
