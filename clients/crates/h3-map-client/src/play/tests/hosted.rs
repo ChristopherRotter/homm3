@@ -19,8 +19,8 @@ use crate::window::before::close_open;
 use crate::window::{Session, settled};
 use crate::{
     altar, altar_play, army_play, book_play, files, hero_play, hill_fort_play, market_play,
-    meeting_play, popup_play, recruit_play, tavern_play, thieves_play, town_play, university_play,
-    world_play,
+    meeting_play, overview_play, popup_play, recruit_play, tavern_play, thieves_play, town_play,
+    university_play, world_play,
 };
 use h3_map_view::popup::{PopupAsked, PopupOf};
 use h3_render::Bugs;
@@ -37,6 +37,7 @@ const FORT: &str = include_str!("../../../../../map/hill-fort/fort-mixed.toml");
 const ALTAR: &str = include_str!("../../../../../map/altar/altar-both.toml");
 const CASTER: &str = include_str!("../../../../../map/book/book-caster.toml");
 const CARRIED: &str = include_str!("../../../../../map/hero/hero-carried-part.toml");
+const KINGDOM: &str = include_str!("../../../../../map/overview/overview-few.toml");
 const POPUPS: &str = include_str!("../../../../../map/situations/game-popup.toml");
 
 /// The timer's index of one-minute turns, and the host's milliseconds of its first reading and of
@@ -62,7 +63,7 @@ pub(super) struct Hosts {
 pub(super) const UP: Option<[i32; 2]> = Some([0, -1]);
 pub(super) const EAST: Option<[i32; 2]> = Some([1, 0]);
 
-pub(super) const WINDOWS: [Hosts; 13] = [
+pub(super) const WINDOWS: [Hosts; 14] = [
     Hosts {
         name: "army",
         text: GARRISON,
@@ -140,6 +141,12 @@ pub(super) const WINDOWS: [Hosts; 13] = [
         text: CASTER,
         step: None,
         opens: world,
+    },
+    Hosts {
+        name: "overview",
+        text: KINGDOM,
+        step: None,
+        opens: overview,
     },
 ];
 
@@ -335,6 +342,36 @@ fn sacrifices<'s>(
         bugs: Bugs::Fixed,
     };
     altar_play::Hosted::open(s, laying, (true, drawn.keys))
+        .map(|d| Box::new(d) as Box<dyn Attended + 's>)
+}
+
+/// What the Kingdom Overview is laid out with (E24 L10).
+pub(super) fn kingdom<'a>(drawn: &'a Drawn<'a>) -> overview_play::Fixed<'a> {
+    overview_play::Fixed {
+        layout: drawn.layout,
+        town: drawn.town,
+        archives: drawn.archives,
+        tables: drawn.battle,
+        art: drawn.tables,
+        map: drawn.map,
+        catalogue: drawn.texts,
+        manifest: drawn.manifest,
+        picks: None,
+        sod: true,
+        player: 0,
+        bugs: Bugs::Fixed,
+        waiting: false,
+        keys: drawn.keys,
+    }
+}
+
+fn overview<'s>(
+    drawn: &'s Drawn<'s>,
+    s: &'s mut dyn Session,
+    _hero: u16,
+) -> Result<Box<dyn Attended + 's>, String> {
+    let memory = h3_map_view::overview::Memory::default();
+    overview_play::Hosted::open(s, kingdom(drawn), memory, BEGAN)
         .map(|d| Box::new(d) as Box<dyn Attended + 's>)
 }
 

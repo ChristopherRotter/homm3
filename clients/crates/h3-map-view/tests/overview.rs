@@ -191,6 +191,7 @@ struct Game {
     map: MapArt,
     manifest: GameManifest,
     view: GameObservation,
+    bugs: Bugs,
 }
 
 fn game() -> Game {
@@ -223,6 +224,7 @@ fn game() -> Game {
         map: map.clone(),
         manifest: manifest.clone(),
         view: view.clone(),
+        bugs: Bugs::Fixed,
     }
 }
 
@@ -259,6 +261,7 @@ impl Game {
                 screens,
             },
             hero: &layout().hero,
+            bugs: self.bugs,
         };
         overview::of(&sources, &self.view, income, ([1, 2, 3, 4, 5, 6, 7], DATE))
     }
@@ -475,6 +478,7 @@ fn what_the_view_does_not_tell_shows_nothing() {
             map: game.map.clone(),
             manifest: game.manifest.clone(),
             view: game.view.clone(),
+            bugs: game.bugs,
         };
         change(&mut other.view);
         other.kingdom()
@@ -691,6 +695,23 @@ fn the_mines_count_by_resource_and_the_other_flags_by_kind_in_the_original_s_ord
             (87, 3, "Shipyard"),
         ]
     );
+    // The original's: the two of four creatures stand as the first and the second of one.
+    game.bugs = Bugs::Original;
+    let names = |frame: u32| {
+        let types = rules().adventure().object_types();
+        let one = Some((17, frame));
+        let kind = (types.iter()).find(|t| engine::dwelling_class(t.key.as_str()) == one);
+        let Of::Dwelling { creatures, .. } = &kind.unwrap().kind else {
+            panic!("no dwelling of {frame}");
+        };
+        let key = &game.manifest.keys.creatures[usize::from(creatures[0].raw())];
+        format!("many {}", battle().creatures[key].original)
+    };
+    let flags = game.kingdom().flags;
+    let of = |frame: u32| flags.iter().find(|f| f.frame == frame).cloned().unwrap();
+    assert!(flags.iter().all(|f| f.frame != 80 && f.frame != 81));
+    assert_eq!(of(1).name, names(1));
+    assert_eq!(of(0).name, names(0));
 }
 
 /// The window over the resource bar, opened on the kingdom at `memory`.
@@ -1512,8 +1533,7 @@ fn a_town_s_stack_opens_its_dialog_with_the_town_s_upgrade() {
     let answer_of = opening(pressed(&mut fixed, row(0, id::VISITING), false));
     assert_eq!(answer_of, of_visitor(false));
     let has = |open: &Open<'_>, id: u16| match open.child() {
-        Some(Child::Creature(c)) => c.modal.open.message.dialog.item(id).is_some(),
-        Some(Child::Held(c)) => c.dialog.item(id).is_some(),
+        Some(Child::Creature(c) | Child::Held(c)) => c.modal.open.message.dialog.item(id).is_some(),
         other => panic!("{other:?}"),
     };
     for (opening, slot, army) in [(&garrison, 1, upper), (&visiting, 0, lower)] {

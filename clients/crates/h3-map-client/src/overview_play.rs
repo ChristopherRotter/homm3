@@ -123,6 +123,8 @@ pub(crate) struct Overview<'a> {
     /// The host's milliseconds it opened at, ended at, and last passed at.
     began: u64,
     ended: Option<(u64, Left)>,
+    /// Closed by an error or by what the session told: without its fade out.
+    shut: bool,
     passed: u64,
     /// The fade last drawn, the window's picture last drawn (the close's fades').
     drawn: Option<Fade>,
@@ -210,6 +212,7 @@ impl<'a> Fixed<'a> {
                 screens,
             },
             hero: &self.layout.hero,
+            bugs: self.bugs,
         };
         let (amounts, date) = town_play::kingdom_bar(&view, s.rules());
         let kingdom = overview::of(&sources, &view, income, (amounts, date));
@@ -300,6 +303,7 @@ impl<'a> Overview<'a> {
             hands: Hands::default(),
             began: now,
             ended: None,
+            shut: false,
             passed: now,
             drawn: None,
             last: None,
@@ -706,7 +710,7 @@ impl<'a> Overview<'a> {
         if self.ended.is_none() {
             self.ended = Some((now, Left::Map));
         }
-        self.changed = true;
+        (self.shut, self.changed) = (true, true);
     }
 
     /// What a frame at the host's last pass shows.
@@ -729,10 +733,10 @@ impl<'a> Overview<'a> {
         }
     }
 
-    /// How it closed, once its fade out ended.
+    /// How it closed, once its fade out ended (at once when it was shut).
     pub(crate) fn left(&self) -> Option<Left> {
         let (end, left) = self.ended?;
-        (self.passed.saturating_sub(end) >= BLACK).then_some(left)
+        (self.shut || self.passed.saturating_sub(end) >= BLACK).then_some(left)
     }
 
     /// The host's next millisecond it changes by itself: a fade's step, a creature's, a clip's.

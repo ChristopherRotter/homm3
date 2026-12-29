@@ -21,6 +21,7 @@ use h3_adventure::{ObjectKind, ObjectTypeId};
 use h3_protocol::wire::game::{
     Amount, ArmyStack, GameObservation, HeroInfo, Object, TownArmy, TownScreen, UpgradeOffer,
 };
+use h3_render::Bugs;
 use h3_ui::text::{Args, Catalogue};
 
 use super::{GOLD, RESOURCES, SLOTS};
@@ -40,6 +41,8 @@ pub struct Sources<'a> {
     pub towns: played::Sources<'a>,
     /// The hero screen's layout (its worn positions).
     pub hero: &'a HeroLayout,
+    /// The profile: the original's shows a flagged dwelling of four creatures as one's ([`kind_of`]).
+    pub bugs: Bugs,
 }
 
 /// A hero's row.
@@ -168,7 +171,10 @@ enum Kind {
     Flag { group: u8, frame: u32 },
 }
 
-/// What `object` is to the window by the rules' kind of its type; none for any other object.
+/// What `object` is to the window by the rules' kind of its type; none for any other object. In the
+/// original's profile a dwelling of four creatures is the one's of its subclass (0x5208E0: the
+/// record's class written 17 where it was to be compared with it, so that an Elemental Conflux and
+/// a Golem Factory stand as the first and the second dwelling of one creature; MCL-QUIRK-146).
 fn kind_of(sources: &Sources<'_>, object: &Object) -> Option<Kind> {
     let part = sources.game.rules.adventure();
     let of_type = part.object_type(ObjectTypeId::from_raw(object.object_type))?;
@@ -179,7 +185,8 @@ fn kind_of(sources: &Sources<'_>, object: &Object) -> Option<Kind> {
         ObjectKind::Lighthouse { .. } => flag(0, LIGHTHOUSE),
         ObjectKind::Dwelling { .. } => {
             dwelling_class(of_type.key.as_str()).and_then(|(class, subclass)| {
-                let first = if class == DWELLING { 0 } else { FOUR };
+                let one = class == DWELLING || sources.bugs == Bugs::Original;
+                let first = if one { 0 } else { FOUR };
                 flag(1, subclass.saturating_add(first))
             })
         }
@@ -191,17 +198,18 @@ fn kind_of(sources: &Sources<'_>, object: &Object) -> Option<Kind> {
     }
 }
 
-/// The name of the flag `frame` of `object` (0x5215BA to 0x5216A5): a dwelling of one creature its
-/// creature's plural, the two of four the executable's own words, a kind its object's name.
-fn flag_name(sources: &Sources<'_>, frame: u32, object: &Object) -> String {
+/// The name of the flag `frame` (0x5215BA to 0x5216A5): a dwelling of one creature its creature's
+/// plural, the two of four the executable's own words, a kind its object's name.
+fn flag_name(sources: &Sources<'_>, frame: u32) -> String {
     let texts = sources.game.catalogue;
     let plain = |key: &str| texts.text(key, &Args::new());
     match frame {
         0..FOUR => {
-            let part = sources.game.rules.adventure();
-            let of_type = part.object_type(ObjectTypeId::from_raw(object.object_type));
+            let types = sources.game.rules.adventure().object_types();
+            let one = Some((DWELLING, frame));
+            let kind = (types.iter()).find(|t| dwelling_class(t.key.as_str()) == one);
             let mut name = String::new();
-            if let Some(ObjectKind::Dwelling { creatures, .. }) = of_type.map(|t| &t.kind)
+            if let Some(ObjectKind::Dwelling { creatures, .. }) = kind.map(|t| &t.kind)
                 && let Some(first) = creatures.first()
                 && let Some(n) = number(sources, first.raw())
             {
@@ -220,9 +228,14 @@ fn flag_name(sources: &Sources<'_>, frame: u32, object: &Object) -> String {
 
 /// The original number of the creature `handle`.
 fn number(sources: &Sources<'_>, handle: u16) -> Option<u16> {
-    (sources.game.manifest.keys.creatures.get(usize::from(handle)))
-        .and_then(|key| sources.game.tables.creatures.get(key))
-        .map(|entry| entry.original)
+    (sources
+        .game
+        .manifest
+        .keys
+        .creatures
+        .get(usize::from(handle)))
+    .and_then(|key| sources.game.tables.creatures.get(key))
+    .map(|entry| entry.original)
 }
 
 /// The place of `object` in the map's list (the order the executable's records stand in): the
@@ -264,13 +277,13 @@ fn flagged(sources: &Sources<'_>, view: &GameObservation) -> ([u32; RESOURCES], 
     }
     own.sort_by_key(|&(group, place, frame, object)| (group, place, frame, object.place()));
     let mut flags: Vec<Flag> = Vec::new();
-    for (_, _, frame, object) in own {
+    for (_, _, frame, _) in own {
         match flags.iter_mut().find(|f| f.frame == frame) {
             Some(flag) => flag.count = flag.count.saturating_add(1),
             None => flags.push(Flag {
                 frame,
                 count: 1,
-                name: flag_name(sources, frame, object),
+                name: flag_name(sources, frame),
             }),
         }
     }
