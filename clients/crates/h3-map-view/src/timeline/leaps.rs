@@ -62,7 +62,7 @@ impl Loop {
         self.alight(t, departed, Then::Leapt(find));
     }
 
-    /// A monolith's sound played at `t` (0x67775C's name, the landing spells' own), its end kept for
+    /// A monolith's sound played at `t` (the landing spells' own), its end kept for
     /// the wait where the host tells its length.
     fn leap_sound(&mut self, t: u32) {
         let name = sound(&self.rules.cast, TOWN_PORTAL).map(String::from);
@@ -88,6 +88,8 @@ impl Loop {
         queued: Vec<Action>,
     ) -> Result<(), Unplayable> {
         self.alighted(t);
+        // After a battle on the exit the visit from beside left it hidden.
+        self.cursor.shown = true;
         let ended = self.found_end(t, find);
         ended.and_then(|()| self.resume(t, queued))
     }

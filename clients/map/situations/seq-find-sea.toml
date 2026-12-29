@@ -30,5 +30,7 @@ visits = [
     { at = [8, 6], word = 58 },
     { at = [9, 6], word = 13 },
 ]
+select = { town = [16, 12] }
+reselect = [8, 8]
 view = [0, 0, 0]
 hidden = [[20, 16, 35, 35]]

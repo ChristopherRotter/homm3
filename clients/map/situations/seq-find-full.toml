@@ -14,5 +14,7 @@ objects = [
     { def = "AVA0007.def", at = [9, 8], class = 5 },
 ]
 visits = [{ at = [8, 7], word = 66368 }]
+select = { town = [16, 12] }
+reselect = [8, 8]
 view = [0, 0, 0]
 hidden = [[20, 16, 35, 35]]

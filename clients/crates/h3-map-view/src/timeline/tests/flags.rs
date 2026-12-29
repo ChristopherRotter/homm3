@@ -281,6 +281,8 @@ fn the_host_s_hints_come_with_the_reach_where_the_hero_stands() {
     // E24 L1 (`MCL-STUB-23` lifted, design-last §9.15): what the engine's view holds of the objects
     // laid over the start's at the mouse's next look, once for a stand; another stand's not.
     let mut start = hovering_start(true);
+    let facts = "visits = [[0, 0], [0, -1]]";
+    hovering(&mut start, 23, false, facts);
     start.index = Some(0);
     start.moves = Some(Vec::new());
     let shown = |visited| hover::Visit {
