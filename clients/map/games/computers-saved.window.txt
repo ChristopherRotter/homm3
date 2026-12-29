@@ -1,0 +1,105 @@
+# E24 L2 (docs/epics/E24-design-last.md §9.24): the lines of `computers-saved.window.sh` (`h3play.py`'s commands), in
+# its two parts: `== begun`, the game begun, saved twice; `== loaded`, the first save loaded and played on as far.
+# Red never acts but by End Turn (E, then Enter for the move reminder's question).
+
+== begun
+await 548 190 ffffb5 90
+shot 01-main-menu
+click 643 70
+wait 1
+click 649 70
+wait 4
+shot 02-scenario
+click 497 561
+await 5 5 ad9252 90
+await 712 377 c6beb5 60
+wait 3
+shot 03-day1
+key e
+wait 1.5
+key Return
+wait 8
+key e
+wait 1.5
+key Return
+wait 8
+shot 04-day3
+key s
+wait 2
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+type middle
+wait 1
+key Return
+wait 4
+shot 05-saved
+key Return
+wait 1
+key e
+wait 1.5
+key Return
+wait 8
+key e
+wait 1.5
+key Return
+wait 8
+shot 06-day5
+key s
+wait 2
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+type whole
+wait 1
+key Return
+wait 4
+key Return
+wait 1
+quit
+
+== loaded
+await 548 190 ffffb5 90
+click 645 192
+wait 1
+click 649 70
+wait 4
+shot 11-load
+click 497 561
+await 5 5 ad9252 90
+await 712 377 c6beb5 60
+wait 3
+shot 12-day3
+key e
+wait 1.5
+key Return
+wait 8
+key e
+wait 1.5
+key Return
+wait 8
+shot 13-day5
+key s
+wait 2
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+type loaded
+wait 1
+key Return
+wait 4
+key Return
+wait 1
+quit
