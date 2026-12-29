@@ -160,9 +160,12 @@ moved.
   server (19 tiles, 2 850 ms; §9.75).
 - **Sounds:** none new: a stop has none, the steps' and their end's are the walk's own (`step_end`); taken in order up to the step
   under way.
-- **Checks:** `ci-run clients` green on 83bbcfb56 (run 52473911809: clippy, every client test, `h3-map-view`, `h3-ui` and `h3-view`
-  at 100 % of regions), `ci-run engine` green on the same (run 52474589112); the installation's test of another player's view of a stepped walk by hand
-  (`play::tests::walks`, 4 of 4); `test_h3play` (13); `exe.py check`, `cited`, `sounds --check` clean.
+- **Checks:** `ci-run clients` green on bf7118239 (run 52489460369: clippy, every client test, `h3-map-view`, `h3-ui` and `h3-view` at
+  100 % of regions), `ci-run engine` green on 83bbcfb56 (run 52474589112; nothing outside `clients/` and the docs changed since); the
+  installation's test of another player's view of a stepped walk by hand (`play::tests::walks`, 4 of 4); `test_h3play` (13);
+  `exe.py check`, `cited`, `sounds --check` clean. *Found with it, older than L7* (M8's `Loop::way_asked`): a late pass showed the
+  arrow for a frame where the mouse lies on a tile more than a day off as a walk ends (three runs of four on a loaded machine); the way is
+  now answered before that change is shown, where the host answers at once.
 - **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
   point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 
