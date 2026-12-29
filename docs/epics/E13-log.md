@@ -109,7 +109,7 @@ Grep the task id (`## T1`); never read whole.
   state, on the five committed maps and on random towns at every difficulty, with the learner on either
   seat, both and none; a fork at a question plays on alike and leaves its env alone; random rows never
   fault; refusals change nothing; the outcomes.
-- **Measured** on generated 1v1 S maps, release build, a throwaway program, four threads at once; one
+- **Measured** (policy version 43) on generated 1v1 S maps, release build, a throwaway program, four threads at once; one
   seat the learner's, by the seed's parity, but in the last column both:
 
   | | first row, Hard | first row, Expert | the same maps, `strict-fixed` | random rows, all five | first row on both seats, all five, `strict-fixed` |

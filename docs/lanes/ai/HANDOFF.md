@@ -18,12 +18,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** none (2026-12-28; E13 T1 and T2 merged as #1839). E13 T3 and T4 are on
-  `claude/kind-lovelace-kl98gw`, restarted from `master`, without a pull request yet.
+- **Open pull requests:** E13 T3 and T4, from `claude/kind-lovelace-kl98gw` (2026-12-29; T1 and T2 merged as #1839).
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 43 (39 the
-  batch of 2026-12-22, 40 AI-Q101, 41 AI-Q102, 42 AI-Q98, 43 T7f5) and memory encoding v26 (`MEMORY_ENCODING_VERSION`; E13 T2); the goal observation v1
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 44 (39 the
+  batch of 2026-12-22, 40 AI-Q101, 41 AI-Q102, 42 AI-Q98, 43 T7f5, 44 AI-STUB-30 and -41 lifted) and memory encoding v26 (`MEMORY_ENCODING_VERSION`; E13 T2); the goal observation v1
   (`GOAL_OBSERVATION_VERSION`; E13 T4)
   (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q107, AI-QUIRK-8
   (AI-QUIRK-1 reserved for the slips), AI-STUB-46; CPU-SIM-015, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-016,
@@ -35,7 +34,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **ADR-0030**). `h3_game::computer` plays whole games in two variants (`Variant`): **the fair one is
   the default** (AI-Q100), so name `--variant faithful` where the original is meant. The score
   (`h3 ai duel`, T7c8): 0.541 ± 0.038 on 200 generated maps (0.5 is parity), 0.412 ± 0.049 on the six
-  shipped ones; both variants inside the turn budget on every shipped map (T7c9). Its eight open stubs
+  shipped ones; both variants inside the turn budget on every shipped map (T7c9). Its open stubs
   are E13's now; its small leftovers: `QUEUE.md`, "Left over from E31".
 - **E13 in progress** (the adventure agent, `docs/epics/E13-adventure-ai.md`, record `E13-log.md`; the
   user, AI-Q105): the policy chooses each hero's goal, E31's fair player carries it out and does the
