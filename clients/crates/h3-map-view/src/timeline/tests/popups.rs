@@ -508,6 +508,7 @@ fn an_input_after_a_long_still_box_runs_the_loop_from_just_before_it() {
         still = change.t;
     }
     assert_eq!(replay.after(still, 60_000).unwrap(), None);
+    assert_eq!(replay.behind(), None);
     let at = still + 59_700;
     let press = Action::Press([351, 413]);
     replay.give(at, press);
