@@ -56,8 +56,9 @@ key Right
 wait 1.5
 key Right
 wait 4
+shot monster-battle
 click 179 578
-await 582 542 e7cb6b 120
+await 582 542 e7cb6b 240
 wait 1
 key Return
 wait 2.5

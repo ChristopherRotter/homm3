@@ -107,12 +107,104 @@ pub(super) fn rest(fought: &Fought) -> Option<&Answer> {
     fought.answer.as_ref().or(own)
 }
 
-/// Every level-up the visit of `found` opens: its own, then its battle's rest's or its question's
-/// replies'.
-pub(super) fn levels(found: &Found) -> Vec<LevelBox> {
+/// The level-ups the visit of `found` opens, by what shows them one after another: its own, then its
+/// question's replies' and its battle's rest's (a reward's, after its boxes).
+pub(super) fn groups(found: &Found) -> Vec<Vec<LevelBox>> {
     let replies = (found.ask.iter()).flat_map(|q| [&q.yes, &q.second, &q.no]);
     let rest = found.fight.as_ref().and_then(|f| f.wake.rest.as_deref());
     let rests = replies.flatten().chain(rest);
-    let later = rests.flat_map(|a: &Answer| &a.levels);
-    found.levels.iter().chain(later).cloned().collect()
+    let later = rests.map(|a: &Answer| a.levels.clone());
+    core::iter::once(found.levels.clone())
+        .chain(later)
+        .collect()
+}
+
+/// Every level-up the visit of `found` opens ([`groups`]).
+pub(super) fn levels(found: &Found) -> Vec<LevelBox> {
+    groups(found).concat()
+}
+
+/// Whether the view asks what the game holds open after a battle or an answer: a question or a
+/// level-up of its rest `rest`, or of the visits `gone` that go on.
+pub(super) fn asks_on(rest: Option<&Answer>, gone: &[Found]) -> bool {
+    let holds = |levels: &[LevelBox]| levels.iter().any(|l| l.hosted);
+    rest.is_some_and(|a| a.then.is_some() || holds(&a.levels))
+        || gone.iter().any(|f| f.ask.is_some() || holds(&levels(f)))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use h3_map_view::timeline::{AfterBattle, Wake};
+    use h3_ui::message::MessageBox;
+    use h3_ui::ui::{Dialog, Shown};
+
+    use super::*;
+
+    fn level(level: u8, hosted: bool) -> LevelBox {
+        let dialog = Dialog {
+            place: [0, 0],
+            shadow: None,
+            items: Vec::new(),
+        };
+        let shown = Shown::default();
+        LevelBox {
+            level,
+            dialog: Arc::new(MessageBox { dialog, shown }),
+            offers: Vec::new(),
+            primary: 0,
+            chosen: None,
+            hosted,
+        }
+    }
+
+    fn battle(after: AfterBattle) -> Fight {
+        Fight {
+            attacker: None,
+            battle: 4,
+            winner: 0,
+            after,
+            experience: 0,
+            object: None,
+            army: None,
+            mana: None,
+            defender: None,
+            defender_levels: Vec::new(),
+            defender_wait: None,
+            hidden: None,
+            wake: Wake::default(),
+        }
+    }
+
+    #[test]
+    fn a_reward_s_level_up_is_asked_after_its_boxes_not_after_the_winner_s() {
+        // The window game `after`: an event's guards beaten (level 2), its reward's experience (level
+        // 3, held open): the reward's follows no level of the winner's, and is asked by the rest.
+        let rest = Answer {
+            levels: vec![level(3, true)],
+            ..Answer::default()
+        };
+        let found = Found {
+            levels: vec![level(2, true)],
+            fight: Some(Fight {
+                wake: Wake {
+                    rest: Some(Box::new(rest.clone())),
+                    ..Wake::default()
+                },
+                ..battle(AfterBattle::Boxes)
+            }),
+            ..super::super::opened::found_of(None, Vec::new())
+        };
+        let of = |levels: &[LevelBox]| levels.iter().map(|l| l.level).collect::<Vec<_>>();
+        let groups: Vec<_> = groups(&found).iter().map(|g| of(g)).collect();
+        assert_eq!(groups, [vec![2], vec![3]]);
+        assert_eq!(of(&levels(&found)), [2, 3]);
+        assert!(asks_on(Some(&rest), &[]) && asks_on(None, &[found]));
+        let taken = Answer {
+            levels: vec![level(3, false)],
+            ..Answer::default()
+        };
+        assert!(!asks_on(Some(&taken), &[]) && !asks_on(None, &[]));
+    }
 }

@@ -385,15 +385,16 @@ pub(crate) fn spoils(s: &dyn Session, battle: u32) -> Result<Option<(u16, Vec<u1
 
 /// A whole game's record's hidden battles' boxes laid into `start` (E24 M8 T6c, the record
 /// player's): each hidden fight's (a find's, an answer's, a defended walk's) questions and result
-/// window from the record at `path` ([`record_boxes`]), at once.
+/// window from the record's `file` ([`record_boxes`]), at once.
 ///
 /// # Errors
 /// The record or the battle client's sources do not read; a box does not lay out.
 pub(crate) fn record(
     painter: &mut Painter<'_>,
     start: &mut Start,
-    (path, install): (&Path, &Path),
+    file: crate::paint::Record<'_>,
 ) -> Result<(), String> {
+    let path = file.path;
     // The colours a hot seat's defended ones show in (E24 L2, R-l2-4: [`Start::viewing`]).
     let walks = start.turns.iter().flat_map(|t| &t.walks);
     let defended = walks.flat_map(|w| &w.defends).map(|d| d.battle);
@@ -424,17 +425,23 @@ pub(crate) fn record(
         h3_battle_client::assets::ALL,
     )?;
     let layout = layout()?;
-    let texts = catalogue(&tables, install)?;
-    let videos = Videos::open(install);
+    let texts = catalogue(&tables, file.install)?;
+    let videos = Videos::open(file.install);
     let sources = (&tables, &layout, &texts, &videos);
+    // The creatures' values, for the winner's experience in the window (E24 L4).
+    let manifest = &record.header.manifest;
+    let ids: Vec<String> = manifest.packs.iter().map(|p| p.id.clone()).collect();
+    let rules = h3_files::adventure::load_rules(file.packs, &ids, &manifest.profile)
+        .map_err(|e| format!("{}: {e}", file.packs.display()))?;
+    let record = (&record, &rules);
     for fight in fights {
         let battle = (fight.battle, None);
-        fight.hidden = Some(record_boxes(painter, sources, &record, battle)?);
+        fight.hidden = Some(record_boxes(painter, sources, record, battle)?);
     }
     for defend in &mut defends {
         let viewing = viewed.iter().find(|(n, _)| *n == defend.battle);
         let battle = (defend.battle, viewing.map(|&(_, colour)| colour));
-        defend.hidden = Some(record_boxes(painter, sources, &record, battle)?);
+        defend.hidden = Some(record_boxes(painter, sources, record, battle)?);
     }
     Ok(())
 }
@@ -498,7 +505,7 @@ pub(crate) fn asked_in(
 fn record_boxes(
     painter: &mut Painter<'_>,
     sources: Sources<'_>,
-    record: &GameRecord,
+    (record, rules): (&GameRecord, &GameRuleset),
     (n, framed): (u32, Option<u8>),
 ) -> Result<Hidden, String> {
     let fought = battle_of(&record.header, &record.messages, n);
@@ -525,7 +532,7 @@ fn record_boxes(
         )?);
     }
     let result = match &fought {
-        Some(fought) => result(painter, sources, (fought, None), (0, framed))?,
+        Some(fought) => result(painter, sources, (fought, Some(rules)), (0, framed))?,
         None => Hidden::default(),
     };
     Ok(Hidden { asks, ..result })

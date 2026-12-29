@@ -604,7 +604,7 @@ pub fn for_sequence<'a>(
     };
     // A record's hidden battles' boxes (E24 L4: `after-hidden`), as [`for_played`]'s.
     if let Some(record) = record {
-        crate::hidden::record(&mut painter, &mut start, (record.path, install))?;
+        crate::hidden::record(&mut painter, &mut start, record)?;
     }
     let start = Start {
         popups: painter.popups(&start)?,
@@ -688,9 +688,8 @@ pub fn for_record<'a>(
     limit: u32,
 ) -> Result<(Setup<'a>, u32), String> {
     let (bytes, raw) = read_map(record.map)?;
-    let (path, install) = (record.path, record.install);
     let played = played(assets, &raw, &bytes, record)?;
-    for_played(assets, &raw, &played, (limit, (path, install)))
+    for_played(assets, &raw, &played, (limit, record))
 }
 
 /// A live start (E24 M5 T3b, the hot seat's view of a human: `engine::live`; T2b's start a record
@@ -1435,7 +1434,7 @@ fn for_played<'a>(
     assets: &'a Assets<'a>,
     raw: &RawMap,
     played: &Played,
-    (limit, record): (u32, (&Path, &Path)),
+    (limit, record): (u32, Record<'_>),
 ) -> Result<(Setup<'a>, u32), String> {
     let (mut painter, mut start) = played_start(assets, Drawing::File(raw), played)?;
     // Its hidden battles' boxes from the record (E24 M8 T6c, design-m8 §8.39), before the record
@@ -4431,6 +4430,7 @@ impl<'a> Painter<'a> {
                     let attacker = (!guards).then_some(attacker);
                     // An event's fired inside the step ([`Found::event`]).
                     found.event = placed_on[0] == EVENT_CLASS;
+                    let beats = matches!(defender, Some(Defender::Hero | Defender::Town(..)));
                     found.fight = Some(Fight {
                         attacker,
                         battle,
@@ -4447,7 +4447,7 @@ impl<'a> Painter<'a> {
                         // Its boxes over the map (E24 M8 T6c, design-m8 §8.39): live the host's,
                         // a record's laid out from it (`crate::hidden::record`).
                         hidden: hidden.then(Hidden::default),
-                        wake: self.wake(visit)?,
+                        wake: self.wake(visit, open.is_none() && beats)?,
                     });
                     self.fought(&mut found, (visit, leveled), (o, placed_on, open.is_some()))?;
                 }
@@ -4504,7 +4504,7 @@ impl<'a> Painter<'a> {
                             defender_levels: Vec::new(),
                             defender_wait: None,
                             hidden: hidden.then(Hidden::default),
-                            wake: self.wake(visit)?,
+                            wake: self.wake(visit, false)?,
                         }),
                         flag: flag.map(|colour| (o, colour)),
                         found: None,
@@ -4731,13 +4731,17 @@ impl<'a> Painter<'a> {
     }
 
     /// What a battle of `visit`'s tells right after it (E24 L4, design-last §9.42): Necromancy's
-    /// raised creatures' box; none without one.
-    fn wake(&mut self, visit: Option<&engine::Visit>) -> Result<Wake, String> {
+    /// raised creatures' box; none without one. In a record's (`captures`) what the artifacts of the
+    /// hero it beat raise.
+    fn wake(&mut self, visit: Option<&engine::Visit>, captures: bool) -> Result<Wake, String> {
         let raised = visit.and_then(engine::visits::raised);
         let told = raised.map(|r| finds::spoils::raised(r, &self.assets.tables.texts));
         Ok(Wake {
             raised: told.map(|told| self.told(&told)).transpose()?,
             rest: None,
+            gain: (visit.filter(|_| captures))
+                .map(|v| engine::visits::captured(v, &self.assets.tables.map.finds))
+                .unwrap_or_default(),
         })
     }
 

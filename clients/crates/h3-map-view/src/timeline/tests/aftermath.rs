@@ -100,6 +100,7 @@ fn a_won_battle_tells_its_levels_its_raised_and_its_treasure_before_the_monster_
             wake: Wake {
                 raised: Some(laid("Raised.", Style::Ok)),
                 rest: Some(Box::new(rest)),
+                ..Wake::default()
             },
             ..fight(0, AfterBattle::Taken)
         },
@@ -145,8 +146,8 @@ fn an_event_warns_before_its_guards_battle_and_rewards_after_it() {
         blocks: None,
         fight: Some(Fight {
             wake: Wake {
-                raised: None,
                 rest: Some(Box::new(rest)),
+                ..Wake::default()
             },
             ..fight(0, AfterBattle::Boxes)
         }),
@@ -345,6 +346,13 @@ fn a_hidden_battle_s_boxes_come_after_its_window() {
             hidden: Some(boxes.clone()),
             army: Some(army),
             mana: Some(3),
+            wake: Wake {
+                gain: Gain {
+                    skills: [2, 0, 0, 0],
+                    ..Gain::default()
+                },
+                ..Wake::default()
+            },
             ..fight(0, AfterBattle::Taken)
         },
         Vec::new(),
@@ -359,12 +367,26 @@ fn a_hidden_battle_s_boxes_come_after_its_window() {
     assert_eq!([310, 410, 510, 610].map(under), [false, true, true, false]);
     // The hero with what the battle left it at the map's return, not before.
     let left = |l: &Loop| match &l.kingdom.status {
-        Some(Status::Hero(hero)) => (hero.army == army, hero.mana == Some(3)),
+        Some(Status::Hero(hero)) => (hero.army == army, hero.mana == Some(3), hero.skills[0]),
         other => panic!("the hero's window: {other:?}"),
     };
-    assert_eq!(left(&run_start(&start, &actions, 510)), (false, false));
+    let attack = left(&run_start(&start, &actions, 1)).2;
+    let before = (false, false, attack);
+    assert_eq!(left(&run_start(&start, &actions, 510)), before);
     let mut l = run_start(&start, &actions, 610);
-    assert_eq!(left(&l), (true, true));
+    assert_eq!(left(&l), (true, true, attack + 2));
+    // The mouse: the busy cursor at a question, the battle's pointer over the result, a box's own.
+    let set = rules(Bugs::Original);
+    let cursor = |t| {
+        let l = run_start(&start, &actions, t);
+        [l.cursor().kind, l.cursor().frame]
+    };
+    assert_eq!(cursor(290), [DEFAULT_CURSOR, set.busy]);
+    assert_eq!(cursor(310), [BATTLE_CURSOR, set.battle_cursor]);
+    assert_eq!(cursor(410), [DEFAULT_CURSOR, 0]);
+    // The palettes' period under them.
+    let cycled = |t| run_start(&start, &actions, t).ticks;
+    assert_eq!([290, 310, 420, 530].map(cycled), [2, 3, 4, 5]);
     assert!(l.drawn().gone.contains(&OBJECT));
     let pickups = &rules(Bugs::Original).finds.pickups;
     let heard = sounds(&mut l);
@@ -421,8 +443,8 @@ fn a_walk_s_fight_s_rest_is_given_again_after_the_levels() {
     };
     let hosting = |answer: &Answer| Fight {
         wake: Wake {
-            raised: None,
             rest: Some(Box::new(answer.clone())),
+            ..Wake::default()
         },
         ..fight(0, AfterBattle::Boxes)
     };

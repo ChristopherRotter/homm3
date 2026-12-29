@@ -2216,6 +2216,28 @@ pub fn fought_at_once(visit: &Visit) -> bool {
     visit.battle.is_some() && !answered(visit)
 }
 
+/// What the artifacts the hero of `visit` took of the one it beat raise in the status window, by the
+/// tables (a record's, as its pickups'; play's status takes the engine's facts: E24 L4).
+#[must_use]
+pub fn captured(visit: &Visit, art: &FindArt) -> Gain {
+    let mut gain = Gain::default();
+    for event in visit.battle.iter().flat_map(|b| &b.ended) {
+        if let GameEvent::HeroChanged {
+            hero,
+            change: HeroChange::AddArtifact { artifact },
+            ..
+        } = event
+            && *hero == visit.hero
+        {
+            let skills = art.skills_of(artifact.artifact);
+            for (skill, more) in gain.skills.iter_mut().zip(skills) {
+                *skill = skill.saturating_add(more);
+            }
+        }
+    }
+    gain
+}
+
 /// Whether an answer of `visit`'s is a question's own, not a level-up's.
 fn answered(visit: &Visit) -> bool {
     let level = |answer: &Answer| matches!(answer, Answer::LevelUp { .. });

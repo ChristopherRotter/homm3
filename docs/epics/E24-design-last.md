@@ -480,7 +480,10 @@ A resource of a treasure is given as its own box closes: the bar follows. The en
 `Hidden` carries what a shown battle's screen shows: `asks` (the retreat's, and since L4 the combination's question before the result
 window), `result`, and `after` (Eagle Eye's box, the captured artifacts'), laid out by `hidden.rs` from the battle's own
 telling (`h3_battle_client::results`), with the map's pictures. The result window stands under the boxes after it, its clip still
-(`Draw::under`; recorded, `after-hidden`, `after-hidden-whole`). The answer to the combination goes to `Gains::spoil`; a yes is
+(`Draw::under`; recorded, `after-hidden`, `after-hidden-whole`). The mouse is the busy cursor through the questions, the
+battle's pointer over the result, a box's own after it; the palettes step every 110 ms meanwhile (as recorded, the writer not read). The
+hero is shown with the army, the spell points and the skills of the captured artifacts at the map's return (`Wake::gain`: a record's by
+the tables, play's the engine's facts). A sequence played from its record lays them too, the experience by the record's packs. The answer to the combination goes to `Gains::spoil`; a yes is
 played once no decision is open, as a gain's.
 
 ### 9.44 Play's questions after a battle (`window/after.rs`)
@@ -488,7 +491,10 @@ played once no decision is open, as a gain's.
 At a walk's reply, an answer's, a level-up's and a battle's return the window asks the session for its open decision once: it is the
 visit's next question (`next_question`, `Answer::then`), or the question of the visit that goes on (`gone_on`), whose find is given with
 the battle's result. `MCL-STUB-20`'s army dialog is one. What none of them asks M7's review opens over the map (`window/opened.rs`,
-§7.106): no choice is made for a player. **Another human's level** (`held_levels`): from the events told its seat since the last
+§7.106): no choice is made for a player. Two things the games
+found: under Quick Combat the battle is over as the walk's reply comes, so a decision open then is the battle's return's, not the walk's
+question (`visits::fought_at_once`); and a reward's level-up, or one of the visit that goes on, counts as asked (`after::asks_on`), or its
+dialog came twice. **Another human's level** (`held_levels`): from the events told its seat since the last
 command, so a level with one offer or none, which the engine takes at once, has its dialog too (`MCL-STUB-26`).
 
 ## L5 — What the engine must tell: texts and lists (§9.50 to §9.59)

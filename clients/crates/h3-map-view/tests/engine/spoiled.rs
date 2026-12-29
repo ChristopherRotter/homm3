@@ -270,6 +270,35 @@ fn an_event_s_and_a_pile_s_guards_leave_their_own() {
 }
 
 #[test]
+fn a_beaten_hero_s_artifacts_raise_the_winner_s_skills() {
+    // By the tables, each one taken; what another hero gets and a visit without a battle none.
+    let art = finds();
+    let of = |end: Vec<GameEvent>| visits::captured(&visit(Vec::new(), end), &art).skills;
+    let axe = art.skills_of(7);
+    assert_ne!(axe, [0; 4]);
+    let won = || ended(Side::Attacker);
+    assert_eq!(of(vec![won(), removed(), artifact(7, None)]), axe);
+    let twice = of(vec![won(), artifact(7, None), artifact(7, None)]);
+    assert_eq!(twice, axe.map(|skill| skill.saturating_mul(2)));
+    let another = GameEvent::HeroChanged {
+        player: 0,
+        hero: 1,
+        change: HeroChange::AddArtifact {
+            artifact: Artifact {
+                artifact: 7,
+                spell: None,
+            },
+        },
+    };
+    assert_eq!(of(vec![won(), another]), [0; 4]);
+    let peaceful = Visit {
+        battle: None,
+        ..visit(Vec::new(), Vec::new())
+    };
+    assert_eq!(visits::captured(&peaceful, &art), Gain::default());
+}
+
+#[test]
 fn a_reward_s_level_ups_come_after_the_winner_s() {
     let levels = |end: Vec<GameEvent>, count| {
         let mut visit = visit(Vec::new(), end);

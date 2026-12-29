@@ -40,6 +40,9 @@ pub struct Wake {
     /// answer's is the answer itself): a monster's treasure, a guarded pile's, artifact's or
     /// scroll's take, an event's rewards, a garrison's flag.
     pub rest: Option<Box<Answer>>,
+    /// What the battle alone gave its winner that the status window shows (the artifacts of the hero
+    /// it beat), as it is chosen again (recorded, `after-hidden` at 1460).
+    pub gain: Gain,
 }
 
 /// A battle's end under way: its find, its fight and what comes next.
@@ -125,7 +128,7 @@ impl Loop {
         // The rest its handler goes on with: the answer that began it, else its own.
         let rest = rest.or_else(|| fight.wake.rest.take());
         self.rest = rest.map(|answer| (fight.battle, answer));
-        self.chosen_again = Some(Gain::default());
+        self.chosen_again = Some(Vec::from([fight.wake.gain]));
         if !leaves(fight.after) {
             self.gain(Gain {
                 experience: fight.experience,
@@ -194,7 +197,7 @@ impl Loop {
     /// `leaves` shows lifted in the draw before (0x4AE6BB: recorded, `battle-retreat` at 810, by a
     /// lift not read), its path gone with it (`path_cancel` 0x4D9FE7).
     ///
-    /// One that stays: what its level-ups raised is shown (the status window built again), the
+    /// One that stays: what the battle and its level-ups raised is shown (the status window built again), the
     /// ambient sounds around the view's middle are restarted (E24 M5 T1c, MCL-Q52 (a), design §5.24;
     /// 0x4180FF: each slot stopped and emptied, then found again), so the loops the hand-over's
     /// `effects_stop_all` ended play again, and the terrain's music is asked for only where it
@@ -208,7 +211,9 @@ impl Loop {
         self.lifted = true;
         self.stand();
         if !leaves {
-            self.gain(raised);
+            for gain in raised {
+                self.gain(gain);
+            }
             let middle = self.middle();
             if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
                 sound.select(t, middle, hero.at, true);

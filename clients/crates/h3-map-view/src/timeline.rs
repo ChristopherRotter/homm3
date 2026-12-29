@@ -216,6 +216,10 @@ pub const FADE_BLACK: u8 = u8::MAX;
 /// pending step back across the battle, design §5.19).
 const BACK_CYCLE_MS: u32 = 20;
 
+/// The palettes' period while a hidden battle's boxes stand over the map, ms (E24 L4, *provisional*:
+/// recorded, `after-hidden` 200 to 1520 and `after-hidden-whole` 200 to 1960; its writer not read).
+const HIDDEN_CYCLE_MS: u32 = 110;
+
 /// The last green arrow (1 to 25 green, a step the hero pays today; 26 to 50 red: design §2.10).
 pub use crate::live::GREEN;
 pub use before::HostWalks;
@@ -2885,7 +2889,7 @@ pub struct Loop {
     raised_sound: Option<String>,
     /// The hero that came back from a battle not chosen again yet (E24 L4, [`Loop::choose_again`]):
     /// what its level-ups raised.
-    chosen_again: Option<Gain>,
+    chosen_again: Option<Vec<Gain>>,
     /// The boats in memory and the map's water ([`Start::boats`], [`Start::water`]), and the boat's
     /// visit the step under way ends with (E24 M4 T2d2).
     boats: Boats,
@@ -5229,7 +5233,14 @@ impl Loop {
             if !self.dissolving.as_ref().is_some_and(|d| d.holds) && !battle {
                 self.ticks = self.ticks.saturating_add(1);
             }
-            self.palette_at = t.saturating_add(self.rules.cycle_ms);
+            // Over a hidden battle's boxes sooner (E24 L4, [`HIDDEN_CYCLE_MS`]).
+            let hidden = self.switching.as_ref().map(|s| s.phase) == Some(Phase::Hidden);
+            let cycle = if hidden {
+                HIDDEN_CYCLE_MS
+            } else {
+                self.rules.cycle_ms
+            };
+            self.palette_at = t.saturating_add(cycle);
         }
         if t >= self.poll_at {
             self.cursor.at = self.rules.drawn_at(self.pointer);
@@ -8190,7 +8201,7 @@ impl Loop {
         if leveling.after != After::Defended && leveling.hero.is_none() {
             // After a battle shown as the hero is chosen again (E24 L4: [`Loop::choose_again`]).
             match &mut self.chosen_again {
-                Some(owed) => *owed = leveling.raised,
+                Some(owed) => owed.push(leveling.raised),
                 None => self.gain(leveling.raised),
             }
             self.column = None;
@@ -9362,7 +9373,14 @@ impl Loop {
         if let (Some(sound), Some(track)) = (&mut self.sound, &track) {
             sound.tune(t, track);
         }
+        // The mouse as the battle sets it (E24 L4, recorded: `after-hidden` at 100, `-whole` at 100
+        // and 860): the busy cursor through its questions, the battle's pointer over the result.
+        let (kind, frame) = match told {
+            Told::HiddenResult => (BATTLE_CURSOR, self.rules.battle_cursor),
+            _ => (DEFAULT_CURSOR, self.rules.busy),
+        };
         self.open_box(dialog, told);
+        self.set_cursor(kind, frame);
         self.clip_open(t, clip);
     }
 

@@ -1444,7 +1444,7 @@ fn laid_after(
             let over = opened::levels(start, (hero, level));
             let found = (finds.iter().rev())
                 .filter(|f| (f.walk == Some(OPENED)) == over)
-                .map(after::levels)
+                .flat_map(after::groups)
                 .find(|levels| levels.iter().any(|l| l.level == level));
             match found {
                 Some(levels) => levels,
@@ -1507,8 +1507,8 @@ fn spoiled(
 /// The rest of the guards' battle `battle` laid out again from the record of `s` once the last of its
 /// winner's level-ups is answered, by its player or by the server at its time's run-out (E24 M5 T6e2,
 /// design §5.37: the engine gives the reward then, GAM-DEC-007), given to the replay and kept with
-/// `start`'s facts, the status its hero `visitor`'s: whether it asks a next question; none where the
-/// record tells no rest of it.
+/// `start`'s facts, the status its hero `visitor`'s: whether it asks more (a question, a reward's
+/// level-up); none where the record tells no rest of it.
 ///
 /// # Errors
 /// The record or a box of it does not lay out.
@@ -1537,7 +1537,7 @@ fn rested(
         replay.tell(&grown);
     }
     replay.add_rest(battle, &answer);
-    Ok(Some(answer.then.is_some()))
+    Ok(Some(after::asks_on(Some(&answer), &[])))
 }
 
 /// How long the map and the town wait for the sound `name` in play, ms (E24 M6 T9, design-m6 §6.58
@@ -6774,7 +6774,7 @@ pub(crate) fn reported(
                 // The visit that goes on after the guard's battle (E24 L4).
                 let walk = after::fought_by(&start, battle);
                 let gone = after::gone_on(&mut painter, &*s, (&start, &mut opened), walk)?;
-                asks_next |= gone.iter().any(|f| f.ask.is_some());
+                asks_next |= after::asks_on(None, &gone);
                 let status = status_of(s, visitor);
                 let gone = gains.told(&mut painter, s, (gone, status))?;
                 start.finds.extend_from_slice(&gone);
@@ -7450,6 +7450,9 @@ pub(crate) fn reported(
                     // What the guards' reward completes (E24 M6 T6h).
                     let granted = gain_play::of_battle(&start, asked.battle, &painter);
                     gains.pose(&mut painter, s, Shown::Answer(answer, granted))?;
+                } else {
+                    // Without one (another player's hero beaten) what the battle gave alone.
+                    fought.fight.wake.gain.shown = status_of(s, visitor);
                 }
             }
             let status = status_of(s, visitor);
@@ -7483,11 +7486,8 @@ pub(crate) fn reported(
             // What the battle left open that no box of the view asks (a plain cut's levels, a won
             // garrison's exchange, a reward's army dialog): due once the map is back
             // (`opened::over`; E24 M7's review, item 3).
-            let asks = follows.iter().any(|f| f.ask.is_some())
-                || fought.as_ref().is_some_and(|f| {
-                    !f.fight.defender_levels.is_empty()
-                        || after::rest(f).is_some_and(|a| a.then.is_some())
-                });
+            let asks = after::asks_on(fought.as_ref().and_then(after::rest), &follows)
+                || (fought.as_ref()).is_some_and(|f| !f.fight.defender_levels.is_empty());
             if resting.is_none() && !asks && !defended {
                 let view = (&mut start, &mut replay, &ids[..]);
                 let over = opened::over(&*s, &mut painter, view, &mut opened, (t, waits))?;
