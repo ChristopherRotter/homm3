@@ -1522,9 +1522,8 @@ pub fn played_drawn(
                 observation.quests_told(quests);
                 // The last visit's (E24 L9b): its quest, its log's button after it.
                 logs.extend(visits.last_mut().map(|visit| {
-                    if let Some(errand) = &mut visit.errand {
-                        errand.log(&observation, &loaded.creatures);
-                    }
+                    let told = |errand: &mut Errand| errand.log(&observation, &loaded.creatures);
+                    visit.errand.iter_mut().for_each(told);
                     (visit.walk, crate::quest_log::lists(&observation.quests))
                 }));
             }
