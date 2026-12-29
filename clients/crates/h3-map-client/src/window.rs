@@ -4082,7 +4082,7 @@ pub(crate) fn reported(
                     // From the Kingdom Overview over the black its close left (E24 L10).
                     let black = std::mem::take(&mut town_from_black);
                     let opened = opened.map(|dialog| match black {
-                        true => dialog.from_black(),
+                        true => dialog.over_black(),
                         false => dialog,
                     });
                     match opened {

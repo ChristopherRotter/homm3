@@ -3884,7 +3884,7 @@ impl<'f, 's> Hosted<'f, 's> {
 
     /// The screen opened over one already black (E24 L10: the Kingdom Overview's town picture,
     /// `town_screen_load`'s fade out of the black its close left).
-    pub(crate) const fn from_black(mut self) -> Self {
+    pub(crate) const fn over_black(mut self) -> Self {
         self.black = true;
         self
     }
