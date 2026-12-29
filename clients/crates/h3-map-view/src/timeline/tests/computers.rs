@@ -1416,7 +1416,7 @@ fn a_start_s_grafts_hold_its_grown_turns_as_the_live_view() {
     // with its message at 20 ms).
     // (One host's in both, as in play: this machine's, whose hourglass runs while it waits, E24 L6.)
     let (mut open, whole) = grown_from(usize::MAX);
-    open.host = Some(crate::reach::Hosted::default());
+    open.host = Some(Hosted::default());
     let (_, actions, _, _) = computing("ai-walk");
     let mut replay = Replay::new(rules(Bugs::Original), &open, actions.clone()).unwrap();
     let mut shown = Vec::new();
