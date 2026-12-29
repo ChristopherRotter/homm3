@@ -852,10 +852,12 @@ fn the_scenario_information_is_the_engines_for_every_player_of_the_game() {
         let monster = (setup.map.objects.iter()).position(|object| object.monster.is_some());
         let monster = monster.and_then(|index| u32::try_from(index).ok());
         let town = (!setup.towns.is_empty()).then(|| TownId::new(0));
-        let goals = [
-            monster.map(|m| Goal::Monster(Some(m))),
-            town.map(Goal::Capture),
-        ];
+        let upgrade = |town| Goal::Upgrade {
+            town,
+            hall: 2,
+            fort: 2,
+        };
+        let goals = [monster.map(|m| Goal::Monster(Some(m))), town.map(upgrade)];
         let special = goals.into_iter().flatten().filter_map(|goal| {
             let setup = GameSetup {
                 victory: Victory::Special {

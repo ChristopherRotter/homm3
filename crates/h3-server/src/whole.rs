@@ -896,7 +896,8 @@ impl Prepared {
         if session.state().state_hash() != restored.started {
             return Err(String::from("its start is not the one its journal says"));
         }
-        session.reopened(&restored.entries).map_err(why)
+        // Its players' records with the last round, for Replay Opponent Turn (E24 L8).
+        session.reopened_told(&restored.entries).map_err(why)
     }
 
     /// Re-runs a restored game's journal (E16 M5 T9b, as a battle's `game::resume`) and appends

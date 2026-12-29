@@ -14,6 +14,7 @@
 
 use h3_map_view::ending::{Fact, Notice};
 use h3_map_view::finds::Gain;
+use h3_map_view::sound::Cue;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::message::{self, Key as BoxKey, MessageBox, Outcome};

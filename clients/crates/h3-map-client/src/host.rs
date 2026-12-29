@@ -340,22 +340,6 @@ pub struct Local<'r> {
     pub(crate) yes: bool,
 }
 
-/// Where the last round of the commands `played` in a game of `players` begins: the last turn's end
-/// of the player whose turn runs, or of the one that ended its last the longest ago (E24 L8: from
-/// there on each player is told again what the others did since its own last turn, as the original's
-/// save keeps its turn records); the game's beginning before each had one.
-fn last_round(played: &[(h3_game::Actor, h3_game::GameCommand)], players: usize) -> usize {
-    use h3_game::{GameCommand, SystemCommand};
-    let ends = (played.iter().enumerate().rev()).filter(|(_, (_, command))| {
-        matches!(
-            command,
-            GameCommand::EndTurn | GameCommand::System(SystemCommand::EndTurn { .. })
-        )
-    });
-    let first = ends.map(|(at, _)| at).nth(players.saturating_sub(1));
-    first.unwrap_or(0)
-}
-
 impl std::fmt::Debug for Local<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Local")
@@ -372,7 +356,7 @@ impl<'r> Local<'r> {
     /// instead (`GameSession::restore`: the game built as `start` builds it, its commands re-run
     /// through the engine, each as its actor's, every player told the game afresh as it stood at
     /// each player's last turn's end and what the commands since told it, its record beginning
-    /// there: E24 L8, [`last_round`]). *Provisional* (E24 M5 T1a, an agent decision): a timed game's
+    /// there: E24 L8, `GameSession::restored_told`). *Provisional* (E24 M5 T1a, an agent decision): a timed game's
     /// turn starts its whole time again at the load (the journal's elapsed time is not saved).
     ///
     /// # Errors
@@ -432,8 +416,7 @@ impl<'r> Local<'r> {
             let entries: Vec<GameEntry> = (game.played.iter().cloned())
                 .map(|(actor, command)| GameEntry::Command(actor, command))
                 .collect();
-            let since = last_round(&game.played, game.setup.players.len());
-            (prepared.restored_since(&entries, since, &mut out))
+            (prepared.restored_told(&entries, &mut out))
                 .map_err(|e| failed(&format_args!("the loaded game does not restore: {e:?}")))?
         };
         let mut local = Self {

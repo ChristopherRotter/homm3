@@ -88,7 +88,7 @@
 //! open battle the seat only sees gets none: its messages then go on as before at the next
 //! `GameEvents` or the call's end); a seat's turn, level-up and battle read from its own view.
 
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use h3_battle_client::battle::Remote as _;
 use h3_battle_client::game_seat::{GameSeat, ToHost, TurnTargets};

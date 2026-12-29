@@ -556,6 +556,14 @@ load_begin = "scnrlod.def"
 # Save on Begin's place in the save mode (E27 M5 T4a; design §3.2: 0x57C277).
 save_begin = "scnrsav.def"
 
+# The scenario information during a game (E24 L8b; scenario_info_players_create 0x567290): a dialog of 763 x 585 at
+# (18, 7) with no shadow, whose every item stands at its place on this screen less (3, 6); its title (GENRLTXT 662)
+# at (55, 18) in place of the options' two lines, its flags pictures.
+[scenario.informed]
+place = [15, 1]
+flag = "adopflg{}.pcx"
+title = { id = 1030, at = [58, 24], size = [334, 59], font = "bigfont.fnt", font_palette = "game.pal", colour = 8, align = 5 }
+
 [scenario.dialog]
 place = [0, 0]
 

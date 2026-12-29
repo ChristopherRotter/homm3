@@ -597,6 +597,23 @@ pub(super) struct Advanced {
     kept: Option<u8>,
     /// A network game's (E24 M8 T7d): the records the server's, whose rows this player may change.
     net: Option<Net>,
+    /// The rows of a game under way (E24 L8b, the scenario information: [`Advanced::fix`]).
+    fixed: Option<Box<Fixed>>,
+}
+
+/// The rows of a game under way, which only tell (E24 L8b; `super::informing`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Fixed {
+    /// Each colour's name.
+    pub names: [String; 8],
+    /// Each colour's choices.
+    pub records: [Record; 8],
+    /// The turn's duration.
+    pub duration: u8,
+    /// A colour's flag (`{}` its letter): a picture, no button.
+    pub flag: String,
+    /// Whether the handicaps are named.
+    pub handicaps: bool,
 }
 
 /// Why Begin is refused over a map (`scenario_begin_tail` 0x58BFC0, E27 M3 T4b).
@@ -635,7 +652,16 @@ impl Advanced {
             pressed: None,
             kept: None,
             net: None,
+            fixed: None,
         }
+    }
+
+    /// The rows of a game under way, `fixed`'s (E24 L8b): as a load's, no arrow and the bar
+    /// disabled; no human record of the screen's, the flags pictures, the handicaps' names texts.
+    pub(super) fn fix(&mut self, fixed: Fixed) {
+        self.humans.clear();
+        self.fixed = Some(Box::new(fixed));
+        self.set_load();
     }
 
     /// The options of the hot seat's `names` (E27 M3 T4a; `scenario_slots_new` 0x57F740): a human
@@ -675,7 +701,10 @@ impl Advanced {
             Some(net) => net.host && !self.load,
             None => self.hot_seat && !self.load,
         };
-        enabled || !(HANDICAP..HANDICAP + 8).contains(&id)
+        // A game's under way: its flags and its kinds are no items of the original's.
+        let mut own = [FLAG, KIND].iter().filter(|_| self.fixed.is_some());
+        (enabled || !(HANDICAP..HANDICAP + 8).contains(&id))
+            && !own.any(|&first| (first..first + 8).contains(&id))
     }
 
     /// The human record holding colour `c`, if one does.
@@ -796,6 +825,30 @@ impl Advanced {
                 }
             }
         }
+        // A game's under way (`scenario_info_row_draw` 0x5693A0): the flag's picture, the
+        // handicap's name.
+        for fixed in &self.fixed {
+            for item in &mut items {
+                let (id, at) = (item.id(), item.area().map_or([0, 0], |(at, _)| at));
+                if id == FLAG + u16::from(c) {
+                    let flag = fixed.flag.replace("{}", &letter(look, c));
+                    *item = Picture::Named(flag).item(id, at);
+                } else if id == HANDICAP + u16::from(c) {
+                    let caption = look.handicap_caption.clone();
+                    *item = Item::Label(Label {
+                        id,
+                        at,
+                        size: look.handicap.size,
+                        font: caption.font,
+                        font_palette: caption.font_palette,
+                        colour: caption.colour,
+                        align: caption.align,
+                        hint: None,
+                        repeat: None,
+                    });
+                }
+            }
+        }
         items
     }
 
@@ -855,6 +908,7 @@ impl Advanced {
         let duration = text_at(&self.texts.durations, usize::from(self.duration));
         shown.texts.insert(DURATION, duration);
         let mut row = 0;
+        let told = self.fixed.is_some();
         for c in 0..8u8 {
             let seat = seats[usize::from(c)];
             let ids = ROW_IDS.map(|id| id + u16::from(c));
@@ -875,7 +929,7 @@ impl Advanced {
             // highlight (0x10) as the mouse left it.
             set(shown, FLAG + u16::from(c), |s| {
                 *s = State {
-                    hidden: !seat.human,
+                    hidden: !seat.human && !told,
                     selected: s.selected,
                     ..State::default()
                 };
@@ -891,6 +945,10 @@ impl Advanced {
             // no press ([`Advanced::takes`]).
             set(shown, HANDICAP + u16::from(c), |s| *s = State::default());
             set(shown, EDIT + u16::from(c), |s| s.hidden = true);
+            if self.fixed.as_ref().is_some_and(|fixed| fixed.handicaps) {
+                let caption = self.handicap_caption(c);
+                shown.texts.insert(HANDICAP + u16::from(c), caption);
+            }
             if self.hot_seat {
                 let first = self.texts.handicaps[0].clone();
                 shown.texts.entry(HANDICAP + u16::from(c)).or_insert(first);
@@ -919,6 +977,12 @@ impl Advanced {
     fn remake(&mut self, map: &Map) {
         // A network game's are the server's (E24 M8 T7d: [`Advanced::told`]).
         if self.net.is_some() {
+            return;
+        }
+        if let Some(fixed) = &self.fixed {
+            self.computers = fixed.records;
+            self.duration = fixed.duration.min(UNLIMITED);
+            self.bar.set_value(i32::from(self.duration));
             return;
         }
         let humans = self.humans.iter_mut().map(|h| &mut h.record);
@@ -1036,9 +1100,12 @@ impl Advanced {
     /// holds the colour, else a computer's (GENRLTXT 469).
     fn set_names(&self, shown: &mut Shown) {
         for c in (0..8u8).filter(|&c| self.rows[usize::from(c)].is_some()) {
-            let name = self
-                .human_of(c)
-                .map_or_else(|| self.texts.computer.clone(), |h| h.name.clone());
+            let name = match &self.fixed {
+                Some(fixed) => fixed.names[usize::from(c)].clone(),
+                None => self
+                    .human_of(c)
+                    .map_or_else(|| self.texts.computer.clone(), |h| h.name.clone()),
+            };
             shown.texts.insert(PLAYER + u16::from(c), name);
         }
     }
@@ -1122,7 +1189,8 @@ impl Advanced {
     /// flag than the one hovered, that one's highlight (0x10) cleared and the new one's set, each
     /// one's row drawn again; off the flags the one hovered cleared. Whether anything changed.
     pub(super) fn hover(&mut self, id: Option<u16>, shown: &mut Shown) -> bool {
-        let flag = id.filter(|_| !self.guest()).and_then(flag_of);
+        let still = self.guest() || self.fixed.is_some();
+        let flag = id.filter(|_| !still).and_then(flag_of);
         if flag == self.hovered {
             return false;
         }

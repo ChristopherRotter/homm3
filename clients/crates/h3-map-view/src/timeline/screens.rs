@@ -360,7 +360,7 @@ impl Loop {
 
     /// Whether Replay Opponent Turn is the host's: the view was told no other's turn since its
     /// beginning, and the host has those before it.
-    fn replay_hosted(&self) -> bool {
+    pub(super) fn replay_hosted(&self) -> bool {
         let host = self.host.as_ref();
         self.screens.others.is_none() && host.is_some_and(|h| h.screens.replays)
     }

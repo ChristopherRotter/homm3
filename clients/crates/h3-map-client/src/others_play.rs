@@ -6,7 +6,7 @@
 //!
 //! - **What the host has of them** ([`Kept`]): the seat's record from its last turn's end to its own
 //!   turn's start (`crate::hot_seat::Seats::others`; a loaded game's re-run tells it,
-//!   `GameSession::restored_since`), set up beside the view as any record is, with a painter and a
+//!   `GameSession::restored_told`), set up beside the view as any record is, with a painter and a
 //!   start of its own; none where it told the viewer nothing of the map (the button disabled then,
 //!   as over a view's own turns).
 //! - **Shown** ([`Hosted`], by `crate::dialogs::host`): a loop of those turns alone

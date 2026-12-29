@@ -704,7 +704,7 @@ fn orders_by_unseen(
             let (body, shadow) = (shape.body(e.dx, e.dy), shape.shadow(e.dx, e.dy));
             Some((body, shadow, template.flat()))
         };
-        for z in 0..art.levels {
+        for z in (0..=u8::MAX).take(art.levels) {
             let lists = objects::DrawLists::build(&art, &live, &known, z)
                 .map_err(|e| format!("{}: {e}", path.display()))?;
             for (x, y) in (0..side).flat_map(|y| (0..side).map(move |x| (x, y))) {

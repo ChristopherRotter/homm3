@@ -58,6 +58,8 @@ fn the_conditions_name_their_town_or_their_monster() {
     let rules = towns_rules();
     let mut setup = with_monster(&rules);
     setup.towns[1].name = Some("Steadwick".into());
+    // Blue a computer: the build drops the capture of a human's town (GAM-VIC-002).
+    setup.players[1].human = false;
     let (red, blue) = (TownId::new(0), TownId::new(1));
     let named = |goal| {
         let view = told(&rules, &setup, goal, Loss::Standard);

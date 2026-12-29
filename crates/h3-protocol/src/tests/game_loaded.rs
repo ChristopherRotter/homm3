@@ -175,6 +175,54 @@ fn a_loaded_game_waits_for_its_humans_and_goes_on_where_it_was_saved() {
 }
 
 #[test]
+fn a_game_hosted_again_tells_the_last_round_into_its_records() {
+    // E24 L8 (the review's R-l8-1): a server's restarted game, and one going on from a save, keep
+    // for each player what the others did since its last turn, as the original's save keeps its turn
+    // records; the game the same as re-run without a word.
+    let (rules, setup) = duel();
+    let mut s = hosted((rules, &setup), OPTIONS, None, &[0, 1]);
+    let new = || {
+        let s = GameSession::new(rules, &setup, 1, manifest(rules, MAP), OPTIONS, token);
+        s.unwrap()
+    };
+    let lines = |s: &GameSession<'_>, player| {
+        let record = s.record(player).unwrap();
+        let ends = record.matches("TurnEnded").count();
+        let first = record.lines().nth(1).map(|l| l.contains("GameSnapshot"));
+        (first, ends)
+    };
+    // Never started, or its first turn running: the game as it stands.
+    let mut journal: Vec<GameEntry> = s.drain_entries().collect();
+    let waiting = new().reopened_told(&journal[..1]).unwrap();
+    assert_eq!(
+        (waiting.phase(), lines(&waiting, P0)),
+        (Phase::Waiting, (None, 0))
+    );
+    let begun = new().reopened_told(&journal).unwrap();
+    assert_eq!(
+        (begun.phase(), lines(&begun, P1)),
+        (Phase::Running, (Some(true), 0))
+    );
+    for (n, seq) in [(0, 1), (1, 1), (0, 2), (1, 2), (0, 3)] {
+        send(&mut s, conn(n), end_turn(seq));
+        journal.extend(s.drain_entries());
+        for entries in [journal.clone(), carried(&journal)] {
+            let silent = new().reopened(&entries).unwrap();
+            let told = new().reopened_told(&entries).unwrap();
+            let hash = s.state().state_hash();
+            assert_eq!([&silent, &told].map(|s| s.state().state_hash()), [hash; 2]);
+            assert_eq!(told.open_seats(), silent.open_seats());
+            // Both players' last turns' ends, the first turn's one alone.
+            let ends = if (n, seq) == (0, 1) { 1 } else { 2 };
+            for player in [P0, P1] {
+                assert_eq!(lines(&told, player), (Some(true), ends), "{n} {seq}");
+                assert_eq!(lines(&silent, player).1, 0);
+            }
+        }
+    }
+}
+
+#[test]
 fn a_colour_nobody_took_is_the_computers_and_a_computers_can_be_taken() {
     let (rules, setup) = duel();
     let mut s = hosted((rules, &setup), OPTIONS, None, &[0, 1]);

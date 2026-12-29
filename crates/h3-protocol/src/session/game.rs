@@ -399,6 +399,25 @@ pub enum GameEntry {
     Loaded,
 }
 
+/// Where the last round of `entries` in a game of `players` begins (E24 L8): the last turn's end
+/// of the player whose turn runs, or of the one that ended its last the longest ago; the game's
+/// start before each had one.
+fn last_round(entries: &[GameEntry], players: usize) -> usize {
+    let ends = |entry: &GameEntry| match entry {
+        GameEntry::Command(_, command) | GameEntry::Numbered(_, _, command) => matches!(
+            command,
+            h3_game::GameCommand::EndTurn
+                | h3_game::GameCommand::System(SystemCommand::EndTurn { .. })
+        ),
+        _ => false,
+    };
+    let places = entries.iter().enumerate().rev();
+    let first =
+        (places.filter(|(_, entry)| ends(entry)).map(|(at, _)| at)).nth(players.saturating_sub(1));
+    let started = entries.iter().position(|e| *e == GameEntry::Started);
+    first.unwrap_or_else(|| started.map_or(0, |at| at + 1))
+}
+
 /// Why a journal does not restore its game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GameRestoreError {
@@ -958,17 +977,27 @@ impl<'r> GameSession<'r> {
         Ok(self)
     }
 
-    /// [`Self::restored`], every player told the game as it stood before the entry `since` and
+    /// [`Self::restored`], every player told the game as it stood when the last round began and
     /// from there on what each command told it as it was played (E24 L8): so that its record holds
-    /// the others' last turns, as the original's save does (`turn_records_write` 0x49DC60 writes
-    /// the turn records with every save, `turn_records_read` 0x49DAC0 reads them back). A `since`
-    /// past the entries tells the game as it stands alone. No `GameAccepted`: the commands are
-    /// nobody's of now.
+    /// what the others did since its own last turn, as the original's save does
+    /// (`turn_records_write` 0x49DC60 writes the turn records with every save, `turn_records_read`
+    /// 0x49DAC0 reads them back). No `GameAccepted`: the commands are nobody's of now.
     ///
     /// # Errors
     ///
     /// As [`GameSession::restore`].
-    pub fn restored_since(
+    pub fn restored_told(
+        self,
+        entries: &[GameEntry],
+        out: &mut Vec<GameOutbound>,
+    ) -> Result<Self, GameRestoreError> {
+        let since = last_round(entries, self.viewers.len());
+        self.restored_since(entries, since, out)
+    }
+
+    /// [`Self::restored_told`] from the entry `since` on; past the entries, the game as it stands
+    /// alone.
+    pub(crate) fn restored_since(
         mut self,
         entries: &[GameEntry],
         since: usize,
@@ -1035,6 +1064,25 @@ impl<'r> GameSession<'r> {
         self.rerun(entries, None)?;
         if self.started {
             self.open(&mut Vec::new());
+        }
+        Ok(self)
+    }
+
+    /// [`Self::reopened`], its players' records from the last round on as [`Self::restored_told`]'s
+    /// (E24 L8): a seat taken again reads there what the others did since its last turn. A seat that
+    /// heard its player's end before the restart is not told it again.
+    ///
+    /// # Errors
+    ///
+    /// As [`GameSession::reopen`].
+    pub fn reopened_told(mut self, entries: &[GameEntry]) -> Result<Self, GameRestoreError> {
+        let since = last_round(entries, self.viewers.len());
+        if since >= entries.len() || !entries.contains(&GameEntry::Started) {
+            return self.reopened(entries);
+        }
+        self.rerun(entries, Some((since, &mut Vec::new())))?;
+        for seat in self.taken_mut() {
+            seat.missed = false;
         }
         Ok(self)
     }
