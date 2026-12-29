@@ -119,7 +119,7 @@ impl AdventureState {
         weekday: Weekday,
     ) -> Option<Route> {
         let on = self.hero(hero)?;
-        let found = self.mouse_search(core, part, heroes, (hero, to))?;
+        let found = self.mouse_search(core, part, heroes, (on, to))?;
         let (origin, points) = (on.pos, on.movement);
         let maxima = self.route_maxima(core, part, heroes, on, weekday);
         // The chain from the destination's place back to the start, the one node whose source is
@@ -179,17 +179,16 @@ impl AdventureState {
         }
     }
 
-    /// The mouse's search of [`Self::route`] (mode [`SearchMode::Mouse`]) as it ends: every node it
-    /// reached; none when the hero is not on the map, or `to` is its tile or off the map.
+    /// The mouse's search of [`Self::route`] (mode [`SearchMode::Mouse`]) for the hero `on` as it
+    /// ends: every node it reached; none when `to` is its tile or off the map.
     // rule: ADV-MOV-012
     pub(super) fn mouse_search(
         &self,
         core: &Ruleset,
         part: &AdventureRuleset,
         heroes: &[Arc<HeroDetails>],
-        (hero, to): (HeroId, Pos),
+        (on, to): (&HeroOnMap, Pos),
     ) -> Option<ComputerSearch> {
-        let on = self.hero(hero)?;
         let map = self.map();
         if to == on.pos || to.x >= map.width() || to.y >= map.height() || to.level >= map.levels() {
             return None;

@@ -422,8 +422,8 @@ impl Loop {
         let selection = self.selection();
         let reach = match self.hosted_reach(t) {
             Reached::Given(reach) => Some(reach),
-            Reached::Asked if self.routed() => None,
-            Reached::Asked => return,
+            // Of a host that tells ways alone: without them the mouse's move waits (`over_map`).
+            Reached::Asked => None,
             Reached::Unhosted => {
                 let cursor = hover.cursor(tile, selection, !self.walked);
                 return self.point_with(cursor);
