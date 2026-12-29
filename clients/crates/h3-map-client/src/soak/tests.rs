@@ -20,3 +20,29 @@ fn the_options_read() {
     assert!(parse(&["--days"]).unwrap_err().contains("no value"));
     assert!(parse(&["--such"]).unwrap_err().contains("no option"));
 }
+
+#[test]
+fn a_short_game_plays_itself_and_finds_nothing() {
+    // With the installation alone (its assets draw the map): a small map of its own for two days, the
+    // same game twice.
+    use crate::play::tests::MapFile;
+    let install = crate::files::default_install();
+    if !install.join("Data").exists() {
+        return;
+    }
+    let file = MapFile::new(
+        "soak",
+        "size = 36\nterrain = \"grass\"\n\
+         heroes = [{ at = [5, 5], class = 2 }, { at = [30, 30], owner = 1 }]\n\
+         view = [0, 0, 0]\n",
+    );
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let play = || {
+        let of = (2, Some(true), &Computers::nobody());
+        played((&file.0, 1, 7), of, &install, &rules).unwrap()
+    };
+    let (first, again) = (play(), play());
+    assert_eq!(first.found, []);
+    assert!(first.checks > 5 && first.ended.0 >= 2, "{:?}", first.ended);
+    assert_eq!((&first.steps, first.ended), (&again.steps, again.ended));
+}

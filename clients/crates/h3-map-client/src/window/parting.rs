@@ -1,5 +1,5 @@
 //! Escape over play's map (the lead's word of 2026-12-29 on the soak's finding: in play the key does
-//! what the original's does; `docs/epics/E24-design-last.md` §9.78). The viewers' quit key ended play
+//! what the original's does; `docs/epics/E24-design-last.md` §9.77). The viewers' quit key ended play
 //! there at once, unsaved.
 //!
 //! The original (`adventure_key_down` 0x408C40, its scan code 1's case 0x40943A) asks: GENRLTXT 70 in a
@@ -9,7 +9,7 @@
 //! Combat as any key: [`crate::battles`] takes the viewers' quit off its keys. The window's close button
 //! ends the program as before, and a record's or a still's viewer its view.
 
-use h3_map_view::hero::Told;
+use h3_map_view::finds::Told;
 use h3_ui::message::YES;
 use h3_ui::text::Args;
 
@@ -42,10 +42,8 @@ impl Parting {
             return Ok(false);
         }
         let text = (view.0.assets().tables.texts).text(TEXT, &Args::new());
-        let dialog = view.0.told_box(&Told {
-            asks: true,
-            ..Told::plain(text)
-        })?;
+        let pictures = Vec::new();
+        let dialog = view.0.asked_box(&Told { text, pictures })?;
         self.0 = Some(say(view, t, dialog));
         Ok(true)
     }
@@ -58,7 +56,11 @@ impl Parting {
     ) -> Option<(u32, Answer)> {
         let (at, id) = closed(self.0?)?;
         self.0 = None;
-        let answer = if id == YES { Answer::Parts } else { Answer::Stays };
+        let answer = if id == YES {
+            Answer::Parts
+        } else {
+            Answer::Stays
+        };
         Some((at, answer))
     }
 }

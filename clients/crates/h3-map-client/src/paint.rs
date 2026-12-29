@@ -3570,6 +3570,14 @@ impl<'a> Painter<'a> {
         self.told(told)
     }
 
+    /// As [`Self::told_box`], a question with OK and Cancel (`crate::window`'s `parting`).
+    ///
+    /// # Errors
+    /// As [`Self::told_box`].
+    pub(crate) fn asked_box(&mut self, told: &Told) -> Result<Arc<MessageBox>, String> {
+        self.told_in(told, Style::OkCancel)
+    }
+
     /// What another player's machine or a computer told ([`ending::Notice`]) laid out by its own call
     /// (E24 L5b, design-last §9.117): a gift's and a request's up to eight pictures.
     ///

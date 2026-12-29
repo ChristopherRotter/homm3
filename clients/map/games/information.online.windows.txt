@@ -2,7 +2,7 @@
 # the lines of its two windows (`h3-client shell --online`) in turn, as `leave.online.windows.txt`'s. Day 1: the
 # scenario information by I on Red's turn in both windows, Red's and Blue's that waits; Red's again from the
 # adventure options (304, 329), a row's town pressed. Blue's hero steps twice in Red's sight; on Red's day 2
-# both leave the running game (Escape): the main menu; both quit (643, 520).
+# both leave the running game (Escape, its question's OK): the main menu; both quit (643, 520).
 #
 # What is awaited: as in `leave.online.windows.txt`.
 
@@ -51,6 +51,8 @@ red wait 5
 red shot red-04-day2
 red key Escape
 blue key Escape
+red key Return
+blue key Return
 red report ^main-menu
 blue report ^main-menu
 red await 548 190 ffffb5 60

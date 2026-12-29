@@ -39,7 +39,7 @@ window (`h3-map-view connect --window`, `run --connect`).
       --install <dir> --mute --scale 1 --check <s>` (the arguments shell-split: the server's
       address and the seat's, its --drop and --record among them; --map and --humans are play's),
       its window open once the seat's game runs (the other humans joined), its report the same
-      <out>/play.txt, Escape (`quit`) its end with the report and the record's check.
+      <out>/play.txt, Escape and Enter (`quit`) its end with the report and the record's check.
   h3play.py do <command> [--append <commands>]
       One command's line played in the running play's window (the next step found by looking at
       it), and with --append written at the end of the command file.
@@ -91,7 +91,7 @@ A command file's line (`#` starts a comment to the line's end; blank lines skipp
                    until the window's point shows that colour, at most <s> seconds (an end the
                    file cannot time: Auto Combat's button enabled, a battle's result window)
   shot <name>      the screen as <out>/<name>.png
-  quit             Escape held 0.3 s: play's quit (MainMenu) with no box open
+  quit             Escape, then Enter, each held 0.3 s: play's quit (MainMenu) with no box open
   over             nothing: the last line of a game that ends in its lines, its view left by itself
                    (E24 M8 T8b)
   expect <text>    checked once play ended (E24 M6 T8): a line of play's report holds the text (the
@@ -285,14 +285,15 @@ def command(line, out):
         xdo("mouseup", "3")
         time.sleep(0.2)
     elif verb in ("key", "quit"):
-        name = args[0] if verb == "key" else "Escape"
         w = window()
-        xdo("keydown", "--window", w, name)
-        time.sleep(0.3)
-        # Quit's window is gone by its release: the release goes to the display.
-        if xdo("keyup", "--window", w, name, check=False).returncode != 0:
-            xdo("keyup", name, check=False)
-        time.sleep(0.2)
+        # Quit's Escape asks (the original's question, play's since E24's last task); Enter is its OK.
+        for name in args[:1] if verb == "key" else ("Escape", "Return"):
+            xdo("keydown", "--window", w, name)
+            time.sleep(0.3)
+            # Quit's window is gone by its release: the release goes to the display.
+            if xdo("keyup", "--window", w, name, check=False).returncode != 0:
+                xdo("keyup", name, check=False)
+            time.sleep(0.2)
     elif verb == "type":
         # E24 M8 T5c3: SDL's text input (the chat's edit) takes the typed text only with the
         # window focused, the keys then sent to the display (TRAPS "Driving the window").

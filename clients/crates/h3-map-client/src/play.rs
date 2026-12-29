@@ -3647,6 +3647,7 @@ pub(crate) mod tests {
     mod opened;
     mod over;
     mod overview;
+    mod parting;
     mod popups;
     mod quest_log;
     mod rejoin;

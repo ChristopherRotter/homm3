@@ -535,3 +535,17 @@ fn a_shadowing_context_shares_a_chord_with_an_everywhere_command() {
     );
     assert!(!Test::shadows(Over::Dialog));
 }
+
+#[test]
+fn a_command_taken_out_leaves_its_chord_to_the_next() {
+    // E24's last task: play's battles without the viewers' quit.
+    let keys = Keys::<Test>::original().without(Test::Quit);
+    assert_eq!(keys.command(Over::Nothing, false, "Escape"), None);
+    assert_eq!(
+        keys.command(Over::Dialog, false, "Escape"),
+        Some(Test::Close)
+    );
+    assert!(keys.chords().iter().all(|(c, _)| *c != Test::Quit));
+    let pause = keys.command(Over::Nothing, false, "F5");
+    assert_eq!(pause, Some(Test::Pause));
+}

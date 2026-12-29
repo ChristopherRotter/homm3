@@ -2138,7 +2138,7 @@ seat, `--drop`, `--record`, `--pins`, `--packs`; `--humans` is play's alone), th
 file's lines, its report `<out>/play.txt`. Its window opens once the seat's game runs (the other
 humans joined) and shows black until then: await the view's frame first (`await 5 5 ad9252
 300`). `type <word>` types a word into the focused window (the chat's text after `key Tab`).
-`quit` (Escape) ends the window with the report, its check and the record's against the
+`quit` (Escape, then Enter: the original's quit question and its OK) ends the window with the report, its check and the record's against the
 server's. The kept run: `clients/map/games/judgement-day.online.window.sh [--keep]` (a local
 `h3-server` in 1-minute turns, Red's seat by `judgement-day.online.window.txt`, Blue's headless,
 its expectations checked; the days awaited by the status bar's date). Its battles are played by

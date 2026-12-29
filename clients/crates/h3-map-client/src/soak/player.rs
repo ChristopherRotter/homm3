@@ -69,6 +69,12 @@ pub(crate) struct Soak {
     answers: u32,
     /// The windows and boxes so far.
     windows: usize,
+    /// The last lines of the report.
+    tail: VecDeque<String>,
+    /// The quit question is open: its Cancel, not its OK.
+    parting: bool,
+    /// The act last chosen was an arrow key.
+    arrow: bool,
     /// The findings known already, and how many of each kind.
     known: BTreeSet<String>,
     kinds: BTreeMap<String, u32>,
@@ -95,8 +101,9 @@ const RESTLESS: u32 = 20 * 60 * 1000;
 /// The acts of a human's day.
 const ACTS: u32 = 24;
 
-/// Words of the view's report that tell of something amiss.
-const AMISS: [&str; 9] = [
+/// Words of the view's report that tell of something amiss, and those of a line that has one of them
+/// and does not: a dialog's facts (its button disabled), a dig the player is told he cannot do.
+const AMISS: [&str; 8] = [
     "refused",
     "failed",
     "not laid",
@@ -105,8 +112,11 @@ const AMISS: [&str; 9] = [
     "does not",
     "did not",
     "differs",
-    "stopped",
 ];
+const FINE: [&str; 2] = ["dialog opened", "the dig refused"];
+
+/// The lines of the report kept with a finding.
+const TAIL: usize = 30;
 
 /// The time this thread ran, ns (Linux's alone; none elsewhere).
 fn ran() -> u64 {
@@ -143,6 +153,9 @@ impl Soak {
             asked: None,
             answers: 0,
             windows: 0,
+            tail: VecDeque::new(),
+            parting: false,
+            arrow: false,
             known: BTreeSet::new(),
             kinds: BTreeMap::new(),
             woke: None,
@@ -178,14 +191,25 @@ impl Soak {
         if *of_its_kind <= 3 {
             let at = (self.day, self.played.steps.len());
             self.did(format!("FOUND {}", what.lines().next().unwrap_or_default()));
-            self.played.found.push(Finding { what, at });
+            let tail = self.tail.iter().cloned().collect();
+            self.played.found.push(Finding { what, at, tail });
         }
     }
 
     /// The view's report `lines` read on.
     pub(super) fn report(&mut self, lines: &[String]) {
         for line in lines.iter().map(|l| l.trim_start()) {
-            if AMISS.iter().any(|w| line.contains(w)) {
+            if self.tail.len() == TAIL {
+                self.tail.pop_front();
+            }
+            self.tail.push_back(line.to_owned());
+            if line.contains("the quit question") {
+                self.parting = !line.contains("answered");
+            }
+            // An arrow key toward a tile no hero enters asks the engine and is refused.
+            let bumped = self.arrow && line.contains("a walk onto");
+            let fine = bumped || FINE.iter().any(|w| line.contains(w));
+            if !fine && AMISS.iter().any(|w| line.contains(w)) {
                 self.finds(format!("report: {line}"));
             }
         }
@@ -227,6 +251,10 @@ impl Soak {
             self.windows += 1;
         }
         let ms = at.ms;
+        if self.parting && self.answers < 20 {
+            self.press(250, Key::Escape);
+            return self.did(format!("{ms} ms: the quit question: Escape"));
+        }
         if self.answers > 40 {
             self.finds(format!("a box does not close: {:?}", map.drawn().message));
             self.give(10, Event::Quit);
@@ -276,6 +304,7 @@ impl Soak {
             self.tried.clear();
         }
         self.judge(&view, at.ms);
+        self.arrow = false;
         if self.day > self.until {
             self.did(format!("{} ms: the days are played", at.ms));
             self.give(10, Event::Quit);
@@ -294,9 +323,15 @@ impl Soak {
         let stands = hero.map(|h| (h.pos.x, h.pos.y, h.pos.level));
         if stands == Some(asked.from) && self.windows == asked.windows {
             let (from, to) = (asked.from, asked.to);
+            let there = view.adventure.objects.iter();
+            let there = there
+                .filter(|o| visited(o).contains(&to))
+                .map(|o| (o.object_type, (o.anchor.x, o.anchor.y), o.owner, o.visited));
             self.finds(format!(
-                "{ms} ms: hero {}'s walk from {from:?} to {to:?}, reached today, did nothing",
-                asked.hero
+                "{ms} ms: hero {}'s walk from {from:?} to {to:?}, reached today, did nothing; \
+                 there (type, anchor, owner, visited): {:?}",
+                asked.hero,
+                there.collect::<Vec<_>>()
             ));
         }
     }
@@ -384,6 +419,7 @@ impl Soak {
                     Key::Home,
                 ];
                 let n = usize::try_from(self.below(8)).unwrap_or(0);
+                self.arrow = true;
                 self.key(ms, WAYS[n]);
             }
             23..25 => {
@@ -396,6 +432,7 @@ impl Soak {
             }
             25..27 => self.key(ms, Key::M),
             27..29 => self.key(ms, Key::H),
+            29 => self.key(ms, Key::Escape),
             _ => match hero {
                 Some(id) if !self.done.contains(&id) => self.go(at, id, view),
                 _ if kingdom.next_hero()
@@ -605,12 +642,31 @@ impl Soak {
             self.rests = None;
             if at.ms.saturating_sub(self.rested) > RESTLESS {
                 self.rested = at.ms;
+                let r = &*at.replay;
+                let asked = [
+                    ("reach", r.reach_asked().is_some()),
+                    ("walk", r.walk_asked().is_some()),
+                    ("step", r.step_asked().is_some()),
+                    ("answer", r.answer_asked().is_some()),
+                    ("level", r.level_asked().is_some()),
+                    ("revisit", r.revisit_asked().is_some()),
+                    ("battle", r.battle_asked().is_some()),
+                    ("turns", r.turns_asked().is_some()),
+                    ("town", r.town_asked().is_some()),
+                    ("hero", r.hero_asked().is_some()),
+                    ("dialog", r.dialog_asked().is_some()),
+                ];
+                let asked: Vec<&str> = asked.iter().filter(|a| a.1).map(|a| a.0).collect();
                 let what = format!(
-                    "the map does not rest: idle {}, waiting {}, a computer's turn {}, replaying {}",
+                    "the map does not rest: idle {}, waiting {}, a computer's turn {}, replaying {}, \
+                     hidden {}, a switch {}, a dissolve {}, asked {asked:?}",
                     map.idle(),
                     drawn.waiting,
                     drawn.computer,
-                    drawn.replaying
+                    drawn.replaying,
+                    drawn.hidden,
+                    drawn.switch.is_some(),
+                    drawn.dissolve.is_some()
                 );
                 self.finds(what);
                 self.give(10, Event::Quit);

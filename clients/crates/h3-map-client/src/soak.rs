@@ -132,6 +132,8 @@ pub(crate) struct Finding {
     pub(crate) what: String,
     /// The day, and how many steps the player had done.
     pub(crate) at: (u32, usize),
+    /// The last lines of play's report by then.
+    pub(crate) tail: Vec<String>,
 }
 
 /// A game played by the seeded player.
@@ -352,11 +354,12 @@ fn told(o: &Options, map: &Path, seed: u64, played: &Played) -> String {
         }
     );
     for finding in &played.found {
-        let _ = writeln!(
-            text,
-            "day {}, step {}: {}",
-            finding.at.0, finding.at.1, finding.what
-        );
+        let (day, step) = finding.at;
+        let _ = writeln!(text, "day {day}, step {step}: {}", finding.what);
+        for line in &finding.tail {
+            let line: String = line.chars().take(300).collect();
+            let _ = writeln!(text, "      | {line}");
+        }
     }
     text.push('\n');
     for (n, step) in played.steps.iter().enumerate() {
