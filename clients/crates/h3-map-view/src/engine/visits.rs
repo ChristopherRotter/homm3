@@ -1043,6 +1043,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
     }
     // The Arena, a School or the Tree of Knowledge the hero visited already (E24 L5, MCL-Q42 (a)):
     // its box alone, no question.
+    // stub: MCL-STUB-166 (a School's or a Cartographer's price too dear: no box)
     if visited && let Some(asked) = Find::asked(class) {
         return find(asked);
     }

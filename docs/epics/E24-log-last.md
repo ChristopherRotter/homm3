@@ -126,9 +126,12 @@ TWN-VEW-009.
   the boxes' OK the standard button's.
 - **Speed:** `month-start-xl-144` rose 5.9 % at first: `event_at` went out of line in the month's walk when the crate's units moved;
   `#[inline]` on it, now -1.12 % against its baseline. The forks as before (+0 instructions).
-- **Checks:** @CHECKS@
-- **Left:** L9's use of the quests (`MCL-STUB-220`). A School too dear for its visitor (ADVEVENT 73) is told as `OfferRefused`; its
-  box is L1's.
+- **Checks:** on 4eec5c856, L9 and L1 merged in: `ci-run engine` green, run 52476182571 (gates with `check-docs`, `check-stubs` and
+  `check-arch`, coverage 100 %, bench, replays); `ci-run clients` green, run 52476278298. `exe.py check`, `cited` (0 uncovered),
+  `sounds --check` (156) ok; the harness's `test_h3map` (113) and `test_h3adv` (54) pass. `start-jared` and `start-good-witch`,
+  whose random artifacts the engine's draw pictures now, as expected (126 and 90 pixels).
+- **Left:** `MCL-STUB-166` (new): a School or a Cartographer too dear, and a Cartographer visited, still show no box in play; the
+  engine tells the first as `OfferRefused`.
 
 ## L6 — A computer's turn as the original shows it
 
