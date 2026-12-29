@@ -19,7 +19,7 @@ click 104 305
 wait 1
 shot hero-box
 rdown 399 346
-wait 1
+await 284 304 fff3de 2
 shot hero-held
 rup
 wait 0.5
@@ -38,7 +38,7 @@ click 45 103
 wait 1
 shot meeting-box
 rdown 399 346
-wait 1
+await 284 304 fff3de 2
 shot meeting-held
 rup
 wait 0.5
@@ -55,7 +55,7 @@ click 246 123
 wait 1
 shot book-box
 rdown 399 395
-wait 1
+await 272 304 fff3de 2
 shot book-held
 rup
 wait 0.5
@@ -71,7 +71,7 @@ click 450 47
 wait 1
 shot overview-box
 rdown 399 346
-wait 1
+await 284 304 fff3de 2
 shot overview-held
 rup
 wait 0.5

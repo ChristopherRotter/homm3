@@ -448,7 +448,18 @@ view with cells that draw nothing is not told, so that it cannot shape the order
 - MCL-Q83 (a): `h3 adventure run --humans`, and the harness's scripted games name their humans.
 - `MCL-STUB-4`, `-16`, `-70` lifted (design §9.124).
 
-RECORDED_HERE
+**Recorded** under Wine, each at least twice, ours against the original's screens:
+- Town Portal to an ally's town, by the nearest and by the list (`cast-portal-ally` 14 frames, `cast-portal-list-ally` 18),
+  Dimension Door from a boat to water and to land (`cast-door-afloat` 20, `cast-door-afloat-land` 10), a timed event's loss at
+  a hot seat's cover (`seat-event-loss` 16): every frame exact, nothing to mend.
+- The pictures' held texts: three over the hero screen (`box-skill-`, `box-morale-`, `box-assemble-picture-held`), one over the
+  meeting (`skill-picture`), the book (`combat-text-picture`) and the overview (`box-pictures`): exact.
+- The town screen's (`dungeon-box-help`) corrected ours twice: the Academy's one picture had another id than the boxes of
+  several, so its text never showed, and a right press beside it reached the town under the box. TOWN_EXACT
+- `game-asks`: the chest's box with both amounts, 43 frames exact (three differed before by 136 pixels).
+- `seat-defend-town`, `-garrison`: Auto Combat enabled as the original's (479 pixels before). DEFEND_EXACT
+
+PLAYED_HERE
 
 **Sounds:** none: no box here plays a sample of its own; no row of the ledger changes.
 

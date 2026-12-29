@@ -759,8 +759,11 @@ fn a_kept_message_ends_the_screen_with_what_is_over_it() {
     play(&mut s, 300, Input::Click(ON[1])).unwrap();
     s.tell("told".to_string());
     assert!(s.window_open().is_some() && s.popup.is_some());
-    // A right press over the box is refused, told, the box and the window kept.
-    assert!(play(&mut s, 301, Input::RightPress(ON[1])).is_err());
+    // The right button over the box does nothing (E24 L12); a key that is none of its own is
+    // refused, told; the box and the window kept.
+    play(&mut s, 301, Input::RightPress(ON[1])).unwrap();
+    play(&mut s, 301, Input::RightRelease(ON[1])).unwrap();
+    assert!(play(&mut s, 301, Input::KeyDown(Key::Up)).is_err());
     assert!(s.window_open().is_some() && s.popup.is_some());
     s.cancel();
     assert_eq!(s.closed, Some(302));

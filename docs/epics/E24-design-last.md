@@ -1120,6 +1120,10 @@ button its own loop drops the press. The texts are `popup::pictures`'.
 
 The Altar's, the University's and the Hill Fort's boxes show no picture.
 
+**The town's recording corrected ours twice** (`dungeon-box-help`): a box of one picture is laid out by `message::layout`,
+whose picture has the executable's id 0xFFFF and not a slot's, so its frame was not found; and a right press beside the
+picture is the box's too, no longer the town's under it (it opened a dwelling's popup over the box).
+
 ### 9.121 A timed event that takes more than there is (MCL-Q86)
 
 Read already (E24-design-m7 §7.45): `apply_timed_event` 0x4CD710 adds each amount, sets the player's to 0 where it falls below, and
