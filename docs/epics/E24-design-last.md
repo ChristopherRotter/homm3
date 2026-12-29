@@ -269,7 +269,56 @@ heard in play; a hot seat's attack plays the cover's `NewWeek.wav` (0x4CA8D7, bu
 
 ## L6 — A computer's turn as the original shows it (§9.60 to §9.69)
 
-*Nothing yet.*
+### 9.60 What a computer's turn draws (read 2026-12-29)
+
+`ai_hero_turn` 0x5261F0 again for its calls that draw, `hero_move_step` 0x4805E0 from its sight test to its end (0x4806BA to
+0x481264), `status_other_turn_step` 0x4536F0 whole, the five planning sites that step it, `monster_fight` 0x4A6C60 whole,
+`sim_apply_losses` 0x424880 to its call of `battle_aftermath`, `adventure_battle` 0x4AD470's branch without a human
+(0x4AD54E to 0x4AD690). With `ai_player_turn`, `ai_hero_walk`, `ai_hero_step` (§5.2 of `E24-design.md`) that is the whole
+turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an ally's question for resources
+(0x4290CC: `MCL-STUB-152`, L5's).
+
+- **A hero's turn:** with points left (0x5262B0), `view_shown` is whether the viewer sees his tile or a neighbour; never under
+  Blackout Computer (0x5262B6), **never in a network game** (0x5262C4). A hero not the selected one is selected
+  (`hero_select` 1, 0, 1), the view on him where shown. One already selected (he walked last) moves no view. So the view goes to
+  every hero with points whose turn comes in sight, also one that then stands still.
+- **The hourglass:** its value is 1 000 and the heroes' maximum movement (`hero_max_movement`) as the turn starts; what is
+  left the points of the heroes in the player's list (on the map, none in a garrison), at most the value; its target
+  (value - left) x 9 / value. Each step of the panel, at most one in 50 ms, raises it by one frame while below, never down.
+  It is stepped at a hero's turn and **all through the planning** (0x42E301, 0x42EAB6, 0x42EF6F, 0x42F649, 0x42F86D: in the search, a
+  candidate at a time), so the frame trails the target by the time the machine takes to think. A hero the turn is done with has 0
+  points (CPU-WLK-011).
+- **A visit from beside** goes through `hero_move_step` too: `view_shown` by both tiles (0x4806EA, 0x48070D), the hero lifted
+  and centred if he was not (`mobilize_hero` 0, 0, 1), **turned** (0x480946), then what stands there. So the view is on
+  the visitor, and where it shows the visit draws as the viewer's own: a pile's dissolve and sound.
+- **An attack** is the same: the view is on the **attacker**; nothing selects or centres what he attacks. (In a network game
+  `network_battle` 0x4ACEF4 does, on the attacked player's machine: design-m8 §8.57, which stands.) An attacker beside
+  a hero of the viewer's is always in sight.
+- **A battle no human fights** (0x4AD5EE) is reckoned at once. Then, where the view shows: a hero who lost leaves by
+  `battle_aftermath` with 0: the view drawn, `killfade.82M`, the middle 224 x 224 dissolved in eight steps of 65 ms, whoever
+  he fought (`sim_apply_losses` 0x4248C5); a **monster beaten** the same way (`monster_fight` 0x4A6D2B, no test of a human).
+
+### 9.61 What is told, and to whom (ADR-0016 point 6 as amended 2026-12-29)
+
+- **A step** (`HeroStepped`): both its tiles to every viewer that sees the hero on either, and which it does not see. The view
+  folded (and the observation) holds the hero only where it sees his tile. A jump as before: each end to who sees it. To
+  every viewer, a server's too: the original draws the step on every machine that plays it.
+- **The hourglass's level**, 0 to 9, to every viewer, whenever it changes: before the command that finds it changed, and after
+  each step within one. Reckoned by who drives the computer (`h3_game::computer`: the memory's points), put in by the session;
+  no state, no hash.
+- **The hero whose turn it is**, in front of the events of his first command, or of the turn's next command where he gives none;
+  to the players that see him; **only by a host of one machine** (`h3-map-client`'s `host/table.rs`), never by a server. Who took an
+  object from beside, and who attacks without a step, follow from it: no fact of their own.
+
+### 9.62 What the view shows
+
+- A step out of the fog or into it is a step like any other: the hero drawn on his way, the view on his new tile, under the fog too
+  (MCL-Q31). He then stands where he went, under the shroud, until a step brings him back.
+- A hero chosen: the panel's step, the view on him, drawn. The original shows it for as long as it thinks; ours holds the draw as
+  a step's at speed 4 (one frame of the window, 20 ms, *provisional*), so that a hero standing still is seen.
+- A pickup from beside, a monster beaten, a hero lost: turned, dissolved, with their sounds; in a server's view as before (T11,
+  the user's design: at once while waiting, no dissolve in the walks shown again, as the original's records).
+- An attack in a game on one machine: the view stays on the attacker.
 
 ## L7 — A click or a key stops a walk (§9.70 to §9.79)
 
