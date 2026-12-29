@@ -1008,7 +1008,7 @@ fn the_commands_json_is_serdes_default_form() {
         text(&path),
         r#"{"Adventure":{"command":{"MoveHero":{"hero":1,"path":[{"x":3,"y":1,"level":0}]}}}}"#
     );
-    // F5 (v112): a walk, its stop and the host's step; since v170 the pace of its seat's client,
+    // F5 (v112): a walk, its stop and the host's step; since v171 the pace of its seat's client,
     // none in an echo.
     let walk = w::GameCommand::Adventure {
         command: w::AdventureCommand::Walk {
@@ -1019,7 +1019,7 @@ fn the_commands_json_is_serdes_default_form() {
     };
     let told = r#"{"Adventure":{"command":{"Walk":{"hero":1,"path":[{"x":3,"y":1,"level":0}],"step_ms":null}}}}"#;
     assert_eq!(text(&walk), told);
-    // One of before v170 reads as it was.
+    // One of before v171 reads as it was.
     let before = told.replace(r#","step_ms":null"#, "");
     assert_eq!(
         serde_json::from_str::<w::GameCommand>(&before).unwrap(),

@@ -352,7 +352,7 @@ none, one and two Taverns and under Expert Visions, the lists' rows among them.
 - The loop asks the host at the press (`Loop::popup_asked`), `h3_map_client::popup_play` lays it out from **the view as it
   stands then**: a town's and a garrison's level and army as the view shows them; an object's hint built again from its view
   (`engine::popups::hint`, the mouse-over's facts are a turn's start's), with the lore of the hero selected now.
-- **One query is new:** `GameQuery::Tile { at }` → `TileGlance { diggable, guards, seer }` (ADV-INF-009, protocol v170), because the
+- **One query is new:** `GameQuery::Tile { at }` → `TileGlance { diggable, guards, seer }` (ADV-INF-009, protocol v171), because the
   view held neither whether ground can be dug nor the guards' kinds (the hint alone tells one creature or none). It
   answers for explored tiles alone, every failure alike; a kind's word, never a count; a guarded pile's guards not at all
   (they are in no hint); a Seer's Hut's seer to the player whose hero visited it. Over a server the box shows once the
@@ -407,7 +407,7 @@ type by the picture's DEF and frame, its text), held as a level-up's offer's (§
 
 ## L5 — What the engine must tell: texts and lists (§9.50 to §9.59)
 
-### 9.50 What the engine tells now, and to whom (protocol v170)
+### 9.50 What the engine tells now, and to whom (protocol v171)
 
 Each fact below is the original's own, read from its records; the rules carry the readings and the sources. Told means: to
 the player the original's screen tells it to, by an event, by the view or by an answer to its question. No new fact is in a
@@ -600,7 +600,7 @@ A step told late begins when it came (`Streamed::came`), kept in the walk so tha
 Speed 4, whose step is one draw with no wait, a streamed step takes `DRAW_MS` (20 ms, what the window holds each draw of one
 millisecond) so that a message can come between two.
 
-### 9.71 The engine and the session (`cross-lane`; protocol v170)
+### 9.71 The engine and the session (`cross-lane`; protocol v171)
 
 - **The visit from beside is a step of its own** (ADV-MOV-013, GAM-DEC-014): `Walk` along a path whose last tile is visited from
   beside stays open once the hero stands beside it; the next `Step` makes the visit, a `Stop` leaves it. So is **the step the points left
@@ -764,7 +764,7 @@ are 0).
   wide, not 32 from its left (recorded); the covered tiles' centres of the original's computer (0x52C8B0) lie 8 pixels right
   of theirs.
 
-**What the session tells** (protocol v170, `cross-lane`): the original draws the map under every pixel no covered piece's
+**What the session tells** (protocol v171, `cross-lane`): the original draws the map under every pixel no covered piece's
 picture draws, so a tile at an opening's edge shows in part. The engine told the pictures of those tiles alone whose
 centre shows, which would leave holes along every edge. Since L8 each piece's *touched* tiles are harvested beside its
 covered ones (`touches`, the pack's `[town.puzzle]`, on the tiles as they are drawn) and the pictures are told of every tile
@@ -853,7 +853,7 @@ Built: the keys `map.quest-log.1` to `.9` (`clients/text/keys.toml`), `h3_map_vi
 `rows` of the engine's log, `lists` the button's state), `hover::contents::quest_list` split out of the
 hint's text.
 
-### 9.92 What the engine tells (protocol v170, `cross-lane`)
+### 9.92 What the engine tells (protocol v171, `cross-lane`)
 
 The view's `quests` (ADV-QST-011) had every fact but three, each now told with the entry
 (`QuestLogEntry`):
@@ -966,7 +966,7 @@ its growths, its stacks' upgrades). The mines count by the engine's object kinds
 flagged objects** stand by kind where a kind is first met in the executable's records: the mines' and Lighthouses' (85,
 82), the dwellings' (a dwelling of one creature its class 17 subclass, the two of four 80 and 81), the garrisons' (83, 84 the
 anti-magic one), the player's Shipyards (87); within a record list the map's order (`facts::place`). **The day's gold** is
-the engine's `day_income` (GAM-RES-003), told by the new `GameQuery::Income` (protocol v170, the asking player's alone).
+the engine's `day_income` (GAM-RES-003), told by the new `GameQuery::Income` (protocol v171, the asking player's alone).
 *(The original writes 17 into the class byte of every owned dwelling of four creatures as it builds the list, 0x5208E0: a
 write into the game with no effect found; not ours.)*
 
@@ -982,10 +982,10 @@ for the right:
   (y 28), the Spell Book `spell_book_dialog`'s kind 2 (to look at).
 - A town's: its picture answers 2, the window closes and `adventure_command` opens that town's screen; both portraits their
   hero screens, **an ally's visitor's too** (0x51F523 tests no owner; the town's own screen opens none): so the engine tells
-  the town's owner what it shows (`AllySeen::Visitor`'s `AllyScreen`, protocol v170; TWN-VEW-009), read-only as an ally's
+  the town's owner what it shows (`AllySeen::Visitor`'s `AllyScreen`, protocol v171; TWN-VEW-009), read-only as an ally's
   garrison hero's (MCL-QUIRK-200); **a garrison hero's with Dismiss** (0x51F55B passes the town under him as the screen's
   no-dismiss, `hero_town_under` 0x4D7490, none for a hero on no tile; recorded), so the engine takes his dismissal
-  (GAM-MAN-003, protocol v170), the town's own screen never offering it; a garrison's stack the creature dialog with the town (its Upgrade the town's alone, never the garrison
+  (GAM-MAN-003, protocol v171), the town's own screen never offering it; a garrison's stack the creature dialog with the town (its Upgrade the town's alone, never the garrison
   hero's specialty: `overview::upgrade`), dismissed when no garrison hero leads it or it is not his last; **the visitor's with
   its Dismiss always, his last stack's too** (0x51F683: ADV-QUIRK-73; the engine refuses it, the fixed profile offers none);
   what a dwelling or the Portal has: the left the hire (`recruit_dialog_init_town`), the right its popup; a growth nothing.

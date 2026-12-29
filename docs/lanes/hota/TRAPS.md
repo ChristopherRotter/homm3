@@ -27,6 +27,16 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 - The DLL's patch targets and handlers are encoded at each installer's call site and decoded only when applied: a target read straight off a `push` is wrong. Use `hota-map.toml` or rerun the hook reader (unicorn, `pip install capstone pefile unicorn`); the reader also rewrites `docs/exe/hota-map.toml` with `map.toml`'s newer names, a shared file: `git checkout` it unless you mean to.
 - **A game table HotA enlarges** (per town, class, creature, …) lives behind a pointer in the DLL's data, filled at start-up: the patched operand decodes to a meaningless number (`WriteDword` of a run-time value). Find the pointer at the installer's site (`mov [0x1064…], esi`, the game's own table pushed for the copy), then its other references: they write the new rows (`E34-hota.md` §1.1, "Read at M2 T2b").
 
+- **A stretch of the game's code left out** is the kind `skip` of `hota-map.toml` (since M2 T2e; before, 42
+  such patches were missing: their installer 0x10049850 is called without the patcher object). A function
+  without a hook may still be changed: look at its `kinds` before concluding "HotA leaves this alone".
+- **Where HotA changes the game's tables:** the start-up routine 0x10161160, listed by table in the
+  survey's §2 ("Read at M2 T2d1"). Its writes go through HotA's pointers (0x10646200 to 0x106467F0),
+  never the game's. A linear search for a pointer must try the two-byte opcode first (`8B 0D`, `89 35`:
+  read one byte late they decode as `or eax, …`).
+- **A line of the wiki's changelog may be taken back by a later one** (the elementals' speed, the Imps'
+  hit points): before building on `log`, look for "returning to" and "restored", and compare the tables.
+
 ## The art (for the client lanes at M5)
 
 - `HotA.lod` has 265 `P32F` pictures and 25 `D32F` DEFs (32-bit formats SoD has not), and 30 classic DEFs whose frame `size` counts the 32-byte frame header (SoD's does not): `h3-assets` reads none of them yet (`E34-installation.md` §4).

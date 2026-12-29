@@ -793,7 +793,12 @@ pub mod wire;
 /// `wire::game::GameObservation::town_list`, the viewer's own list of towns in the original's
 /// order, which the fold keeps as it keeps `hero_list`.
 ///
-/// v170 (E24's last task, the map client lane's sub-lane 1, `cross-lane` adventure, town and server;
+/// v170 (E24 M8, the map client lane, `cross-lane` server; design-m8 §8.68; the user, 2026-12-29):
+/// every timer waits for its player's screen, 15 s at most: `ClientMessage::ScreenBegun`
+/// (`wire::game::BegunScreen`: a battle between players, a trade another player began, a
+/// level-up), `wire::game::Duel::begins`; `TurnBegun` said again after a battle between players.
+///
+/// v171 (E24's last task, the map client lane's sub-lane 1, `cross-lane` adventure, town and server;
 /// design-last), its packages' additions together:
 /// - L5 (§9.50): what the engine tells of an ally's garrison hero at a visit of its town has its
 ///   owner's quest log (`wire::game::AllySeen::Held`'s `quests`; TWN-VEW-009, ADV-QST-011, MCL-Q331
@@ -833,7 +838,7 @@ pub mod wire;
 ///   an echo; a host's `SystemCommand::Step` is told to who sees something of it alone (no empty
 ///   `GameEvents` to the others). A visit from beside and a last step not paid are steps of their own;
 ///   a turn whose time runs out in a walk walks it out.
-pub const PROTOCOL_VERSION: u32 = 170;
+pub const PROTOCOL_VERSION: u32 = 171;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -2,7 +2,8 @@
 //! user's installation into `packs/hota/`, a pack on `sod`. T2b is its frame: the edition's
 //! identity ([`edition`]), the factions and terrains, the numbers' table ([`super::numbers`]); T2c1
 //! the creatures, skills, classes, heroes and artifacts ([`super::content`]); T2c2 the towns
-//! ([`super::towns`]).
+//! ([`super::towns`]); T2d what HotA changes of the game's
+//! content ([`super::changes`]).
 //!
 //! Every file of the pack is generated and never edited by hand; `adventure.toml` starts with a
 //! hand-written part ([`adventure::HAND`]), whose numbers are checked here against HotA's
@@ -16,11 +17,14 @@ use std::path::Path;
 
 use super::adventure;
 use super::battlefields;
+use super::changes;
 use super::content::Build;
 use super::edition;
+use super::game::Game;
 use super::gapfill::GapFill;
 use super::lod::HashedLod;
 use super::numbers::Numbers;
+use super::parts;
 use super::sources::{Dat, Lng};
 use super::towns;
 use crate::split::split;
@@ -49,10 +53,14 @@ pub struct Inputs<'a> {
     pub lng: &'a [u8],
     /// `HotA.lod`'s bytes.
     pub lod: &'a [u8],
-    /// The `base` pack's `towns.toml`.
-    pub base_towns: &'a str,
+    /// The `towns.toml` texts of [`BELOW`], as (id, text) in load order.
+    pub towns: &'a [(&'a str, &'a str)],
+    /// Their `adventure.toml` texts.
+    pub adventure: &'a [(&'a str, &'a str)],
     /// The `core.toml` texts of [`BELOW`], as (id, text) in load order.
     pub below: &'a [(&'a str, &'a str)],
+    /// Their `battle.toml` texts, in the same order.
+    pub battle: &'a [&'a str],
 }
 
 /// The generated files' header: what they are, the edition's files and how to make them again.
@@ -95,7 +103,7 @@ pub fn harvest(inputs: Inputs<'_>, gap: &GapFill) -> Result<Files, String> {
         gap,
         puzzle: &town_part.puzzle,
         numbers: &written.numbers,
-        base: inputs.base_towns,
+        base: inputs.towns.first().map_or("", |(_, text)| text),
         classes: &written.classes,
     };
     let town_texts = towns::write(&sources, &mut used)?;
@@ -109,9 +117,35 @@ pub fn harvest(inputs: Inputs<'_>, gap: &GapFill) -> Result<Files, String> {
         lines: &town_texts.lines,
     };
     let map = adventure::write(&sources, &mut used)?;
+    let below: Vec<[&str; 3]> = (inputs.below.iter().zip(inputs.battle))
+        .map(|(&(id, core), &battle)| [id, core, battle])
+        .collect();
+    let sources = changes::Sources {
+        lng: &lng,
+        lod: &lod,
+        gap,
+        numbers: &written.numbers,
+        game: &Game::read(&below)?,
+        short_intervals: game.heroes.offer_intervals.short,
+    };
+    let changed = changes::write(&sources, &mut used)?;
+    let sources = parts::Sources {
+        lng: &lng,
+        lod: &lod,
+        gap,
+        numbers: &written.numbers,
+        towns: inputs.towns,
+        adventure: inputs.adventure,
+    };
+    let changed_towns = parts::towns(&sources)?;
+    let changed_objects = parts::objects(&sources)?;
     check_adventure(inputs.dat, adventure::HAND)?;
     gap.check_used(&used)?;
-    let text = header("HotA's new content on top of SoD.") + &frame + &written.text;
+    let text = header("HotA's new content\n# on top of SoD, and what it changes of SoD's.")
+        + &frame
+        + &written.text
+        + &changed
+        + &gap.rule_changes()?;
     let fields = battlefields::write(&dat, &written.numbers)?;
     let text = text + &town_texts.content + &fields.battle;
     let (core, battle) = split(&text);
@@ -128,7 +162,9 @@ pub fn harvest(inputs: Inputs<'_>, gap: &GapFill) -> Result<Files, String> {
     let towns = header(
         "The new towns' records, their\n# classes in the game's Taverns and Conflux's Vault of Ashes; \
          format: crates/h3-pack-towns.",
-    ) + &town_texts.towns;
+    ) + &town_texts.towns
+        + "\n# What HotA changes of the game's buildings (E34 M2 T2d3; HT-46, HT-48).\n"
+        + &changed_towns;
     let map = header(
         "The adventure map's data: first the\n# hand-written part \
          (crates/h3-harvest/src/hota/adventure.toml), then the harvested; format:\n\
@@ -136,7 +172,9 @@ pub fn harvest(inputs: Inputs<'_>, gap: &GapFill) -> Result<Files, String> {
     ) + "\n"
         + adventure::HAND
         + &map
-        + &fields.grounds;
+        + &fields.grounds
+        + "\n# What HotA changes of the game's objects (E34 M2 T2d3; HT-45, HT-48).\n"
+        + &changed_objects;
     Ok(vec![
         ("core.toml", core),
         ("battle.toml", battle),
@@ -289,20 +327,33 @@ pub fn harvest_from(dir: &Path, packs: &Path) -> Result<Files, String> {
     let dat = edition::DAT.read(dir)?;
     let lng = edition::LNG.read(dir)?;
     let lod = edition::LOD.read(dir)?;
-    let base_towns = read_text(&packs.join(BELOW[0]).join("towns.toml"))?;
-    let below = BELOW
-        .iter()
-        .map(|id| Ok((*id, read_text(&packs.join(id).join("core.toml"))?)))
-        .collect::<Result<Vec<_>, String>>()?;
-    let below: Vec<(&str, &str)> = below.iter().map(|(id, t)| (*id, t.as_str())).collect();
+    let texts = |file: &str| -> Result<Vec<(&str, String)>, String> {
+        let text = |id: &'static str| Ok((id, read_text(&packs.join(id).join(file))?));
+        BELOW.into_iter().map(text).collect()
+    };
+    let (cores, battles) = (texts("core.toml")?, texts("battle.toml")?);
+    let (towns, adventure) = (texts("towns.toml")?, texts("adventure.toml")?);
+    let below = borrowed(&cores);
+    let (towns, adventure) = (borrowed(&towns), borrowed(&adventure));
+    let battle: Vec<&str> = battles.iter().map(|(_, text)| text.as_str()).collect();
     let inputs = Inputs {
         dat: &dat,
         lng: &lng,
         lod: &lod,
-        base_towns: &base_towns,
+        towns: &towns,
+        adventure: &adventure,
         below: &below,
+        battle: &battle,
     };
     harvest(inputs, &GapFill::parse(super::gapfill::GAPFILL)?)
+}
+
+/// The texts of the packs below, borrowed.
+fn borrowed<'a>(texts: &'a [(&'a str, String)]) -> Vec<(&'a str, &'a str)> {
+    texts
+        .iter()
+        .map(|(id, text)| (*id, text.as_str()))
+        .collect()
 }
 
 /// Compares the committed pack in `packs/hota/` with a fresh harvest from HotA's folder `dir`.

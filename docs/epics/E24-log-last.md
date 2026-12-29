@@ -156,7 +156,7 @@ nothing (the text's own case for it is never reached), and an empty list slot, i
   `MessageBox::picture_at`.
 - A level-up's descriptions over the map, the town screen and the Altar.
 - Engine and wire (`cross-lane`): `h3_adventure`'s `AdventureState::tile_glance`, `h3_game::tile_glance`,
-  `GameQuery::Tile` and `GameAnswer::Tile`, protocol v170, rule ADV-INF-009, `docs/06-security.md`'s projections.
+  `GameQuery::Tile` and `GameAnswer::Tile`, protocol v171, rule ADV-INF-009, `docs/06-security.md`'s projections.
 - Harness: a held text, a town's and a garrison's quick view, a box's pictures' frames in the `[[popup]]` tables.
 - With L9 joined: a visited hut's and guard's seer and quest in the hint and the popup, from the viewer's quest log
   (`engine::hover::quest_row`); a done hut's seer in the popup (`TileGlance::seer`).
@@ -196,7 +196,7 @@ earlier recordings the same. `h3map.py drawn` in full and the scoped verify are 
 ## L5 — What the engine must tell: texts and lists
 
 **2026-12-29, sub-lane map-client-sub1, `cross-lane` (engine, wire, map import and writer, the client's use).** Design:
-[`E24-design-last.md`](E24-design-last.md) §9.50 to §9.58. Protocol **v170** (the branch's one number since its joins), game state hash **v52**,
+[`E24-design-last.md`](E24-design-last.md) §9.50 to §9.58. Protocol **v171** (the branch's one number since its joins), game state hash **v52**,
 map import **v45** (as built v44; `master` took that one). Lifted: `MCL-STUB-1`, `MCL-STUB-102`, `SRV-STUB-4`, `SRV-STUB-10`. New rules GAM-CAL-005,
 GAM-HER-008, TWN-VEW-010; amended ADV-TCH-001, ADV-VIS-006, ADV-OWN-003, ADV-MON-008, ADV-PIK-007, ADV-QST-011,
 TWN-VEW-009.
@@ -250,7 +250,7 @@ TWN-VEW-009.
 
 **2026-12-29, L7** (one builder, `map-client/e24-last-l7`, from L2's branch; design §9.70 to §9.76). `MCL-STUB-24` lifted (MCL-Q87
 (b), MCL-Q39 (a)); `cross-lane`: `h3-adventure`, `h3-game` (a visit from beside a step of its own), `h3-protocol` (the session steps a
-walk; **protocol v170**), `h3-server` (a test alone). No state hash, replay format or map-import version changed; no golden replay
+walk; **protocol v171**), `h3-server` (a test alone). No state hash, replay format or map-import version changed; no golden replay
 moved.
 
 - **Read:** `hero_move_loop` 0x407B80 whole from 0x407E60 to 0x4081CE (§9.70's table: what leaves the input ring unread, which kinds
@@ -304,7 +304,7 @@ in-play mode of it, M8 T11's walks shown again.
   faction. Never the view's place, never the Grail's mark (decision 284).
 - **Replay Opponent Turn** on M8 T11's `timeline/missed.rs`: the map as the others' turns found it kept for the whole turn,
   in a single game's view too.
-- **The session** (protocol v170): the puzzle's pictures of every tile an uncovered
+- **The session** (protocol v171): the puzzle's pictures of every tile an uncovered
   piece touches (`touches`, harvested), a frame of the map's edge for one off the map (MCL-Q557); the scenery told by the
   cells its picture draws (`h3_map::pictures`' table, `clients/capture/h3cells.py`; `TWN-STUB-26` lifted, for the regular
   view too).
@@ -343,7 +343,7 @@ view with cells that draw nothing is not told, so that it cannot shape the order
 
 ## L9 — The quest log
 
-(2026-12-28 and -29, builder `l9`; design-last §9.90 to §9.94; protocol v170, `cross-lane`.)
+(2026-12-28 and -29, builder `l9`; design-last §9.90 to §9.94; protocol v171, `cross-lane`.)
 
 - **Read:** `quest_log_open` 0x52E430 and all it calls, its three callers, the nine quest types' lists and
   the texts' records, `quest_init` and `seer_hut_load`'s draws (13 new entries and 4 amended in
@@ -389,7 +389,7 @@ view with cells that draw nothing is not told, so that it cannot shape the order
 
 ## L10 — The Kingdom Overview
 
-(2026-12-28 and -29, builder `l10`; design-last §9.100 to §9.107; protocol v170, `cross-lane`.)
+(2026-12-28 and -29, builder `l10`; design-last §9.100 to §9.107; protocol v171, `cross-lane`.)
 
 - **Read:** the window whole: its opener, page, constructor, drawing, presses, hover, procedure, bar and flags (14
   functions, 3 strings and the globals in `docs/exe/map.toml`). No artifact or creature moves between heroes in it.

@@ -218,6 +218,7 @@ const BACK_CYCLE_MS: u32 = 20;
 
 /// The last green arrow (1 to 25 green, a step the hero pays today; 26 to 50 red: design §2.10).
 pub use crate::live::GREEN;
+pub use before::HostWalks;
 pub use clip::{ClipFrame, ResultClip, picture as clip_picture};
 pub use given::{Leap, Took};
 pub use notices::{HostBox, HostClose};
@@ -3011,6 +3012,8 @@ pub struct Loop {
     chat_anew: bool,
     /// How many of the host's boxes opened ([`Loop::say_box`]; E24 M8 T8b) and those closed.
     boxes_next: usize,
+    /// How many of the host's words to show the walks missed were taken ([`Hosted::walks`]).
+    walks_next: usize,
     /// The clip of the result window open and when it opened (E24 M8: [`Loop::clip_open`]).
     clip: Option<(u32, Arc<ResultClip>)>,
     boxes_closed: Vec<HostClose>,
@@ -3115,6 +3118,12 @@ impl AiTurn {
             ends: self.taken,
             defended: self.defended,
         }
+    }
+
+    /// Whether what comes next of it was grafted on later than `t` (E24 M8 T5b1): not known yet.
+    fn held(&self, t: u32) -> bool {
+        let next = self.grafts.front();
+        next.is_some_and(|&(g, mark)| t < g && self.at() >= mark)
     }
 
     /// The turn grown at `g` by a server's host (E24 M8 T5b1, [`Loop::grow_turns`]): `known` its
@@ -3969,6 +3978,7 @@ impl Loop {
             chat_lefts: start.chat.left.clone(),
             chat_anew: false,
             boxes_next: 0,
+            walks_next: 0,
             clip: None,
             boxes_closed: Vec::new(),
             opens_next: 0,
@@ -4136,6 +4146,9 @@ impl Loop {
     /// no earlier than `g`, the turn under way grown too. The turns after it follow the known
     /// ones (each reached only after the open one closed).
     pub fn grow_turns(&mut self, g: u32, turns: &[NextTurn]) {
+        // Nothing of it before the walks the host asked for until now (E24 M8, `before`).
+        let asked = (self.host.as_ref()).and_then(|h| h.walks.last());
+        let g = asked.map_or(g, |w| g.max(w.at.saturating_add(1)));
         let all = Arc::make_mut(&mut self.turns);
         let open = all.len().checked_sub(1).filter(|&i| all[i].open);
         // The turn under way (its place the last begun).
@@ -4180,6 +4193,13 @@ impl Loop {
     #[must_use]
     pub fn dialog_asked(&self) -> Option<u32> {
         self.dialog_asked
+    }
+
+    /// A dialog that no input of the map's asked opened over it by the host at `t` (E24 M8: an ally's
+    /// exchange screen on its player's turn), as one asked there: the map under it runs the tick alone
+    /// until [`Loop::close_dialog`].
+    pub fn open_dialog(&mut self, t: u32) {
+        self.dialog_asked = Some(t);
     }
 
     /// Whether what [`Loop::dialog_asked`] tells of is Save's screen, asked by the key S without the
@@ -5109,6 +5129,11 @@ impl Loop {
         // A held popup a server's answer laid out (E24 M6 T9).
         if self.popup_step(t) {
             return self.close_box(t, 0);
+        }
+        // The walks missed before what the host is about to open (E24 M8, MCL-Q193).
+        match self.host_walks(t) {
+            Ok(false) => {}
+            done => return done.map(|_| ()),
         }
         // A decision open as the view opened (E24 M8 T10), then a box the host tells over the map,
         // once nothing holds it (E24 M8 T8b).
@@ -6802,11 +6827,7 @@ impl Loop {
                 let end = end.filter(|e| e.after == ai.done && !(through && e.quiet()));
                 // Steps a server's host grafted on later (E24 M8 T5b1) are not known yet: the
                 // hero stands at the last one known.
-                let held = ai
-                    .grafts
-                    .front()
-                    .is_some_and(|&(g, mark)| t < g && ai.at() >= mark);
-                let last = ai.steps.is_empty() || end.is_some() || held;
+                let last = ai.steps.is_empty() || end.is_some() || ai.held(t);
                 // A move that ends taking an object from beside: the object's node is the move's
                 // last, not this step (E24 M4 T4c2: `game-ai` at 660, its draw at 1180).
                 let beside = end.is_some_and(|e| !e.taken.is_empty());
@@ -7026,12 +7047,8 @@ impl Loop {
         self.ai_spend(t);
         // A record's step is one the viewer sees (E24 M4 T6, R1-2: the engine's `step_seen`).
         let judged = self.ai.as_ref().is_some_and(|ai| ai.judged.is_some());
-        let once = self.at_once();
         let seen = !unseen && !self.blackout && (judged || self.sees(from) || self.sees(to.at));
-        if seen && once {
-            self.step_skipped();
-        }
-        if once || !seen {
+        if self.at_once() || !seen {
             // One into sight faces as the hero did (E24 M4 T6, R1-8: MCL-Q44, its way not told).
             let facing = self.hero.map_or(to.facing, |h| h.facing);
             self.hero = Some(Hero {

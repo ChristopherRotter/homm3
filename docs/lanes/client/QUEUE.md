@@ -85,6 +85,11 @@ Other lanes add entries here, the newest first. The client lane turns each into 
 [`NOTES.md`](NOTES.md) and keeps one line here while the work waits. The sweep of 2026-12-28 closed the rest
 (`QUEUE-ARCHIVE.md`, its first block).
 
+- 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batch C, start now or after E28 M1, as the user says**): HotA's art and battle, C1 to C5 of
+  `docs/epics/E34-hota.md`, one checkpoint at its end. **C1 first and merged early** (the map-client lane waits for it). C5
+  waits for the battle lane's B2. The three town screens are **not** yours (the entry of T2e said so by mistake): the
+  map-client lane's. Known already: bad luck's sound and animation 0x10142C06; `HotA.dll` skips parts of the game's music
+  and volume code (`skip` in `docs/exe/hota-map.toml`). Before it: the epic's "Working side by side", `docs/lanes/hota/TRAPS.md` (reading `HotA.dll`), HotA's staging set (`docs/rules/surveys/E34-installation.md` §7).
 - 2026-12-29 (E33's refinement, ADV-Q82; **for E29's M1 T1**): E33 surveys its features itself, now
   (`docs/epics/E33-simultaneous-turns.md`, M1): simultaneous turns, the timers, the Tournament Rules, the PvP start
   options. E29's survey leaves them out, and its epic's words for them change when M1 starts: decision 1 (they come

@@ -43,9 +43,9 @@ use crate::reach::{
 use crate::sound::Cue;
 use crate::timeline::screens::{Dig, DigAsked, ScreenAsked, Shut};
 use crate::timeline::{
-    Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
-    HostClose, KingdomAsked, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start,
-    StepAsked, Typed, Unplayable,
+    Action, Answer, Attacked, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
+    HostClose, HostWalks, KingdomAsked, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted,
+    Start, StepAsked, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -340,6 +340,18 @@ impl Replay {
         self.l.level_open()
     }
 
+    /// Whether a battle of the viewer's is under way as far as the loop ran ([`Loop::fights`]).
+    #[must_use]
+    pub const fn fights(&self) -> bool {
+        self.l.fights()
+    }
+
+    /// Whether a hidden battle's question is open as far as the loop ran ([`Loop::hidden_open`]).
+    #[must_use]
+    pub fn hidden_open(&self) -> bool {
+        self.l.hidden_open()
+    }
+
     /// The battle whose wait shows as far as the loop ran (E24 M8 T6b3, [`Loop::wait_open`]).
     #[must_use]
     pub fn wait_open(&self) -> Option<u32> {
@@ -509,6 +521,19 @@ impl Replay {
         said
     }
 
+    /// The walks the waiting viewer missed shown from `t` on, after the turns told so far, before what
+    /// the host then opens over the map, its hero there selected with `on` (E24 M8, MCL-Q193,
+    /// [`Loop::show_walks`]): known to the loop from 0 on, it runs again from the latest change kept
+    /// before `t`; over once the map is settled ([`Replay::settled`]). The word as told, for the
+    /// headless check.
+    pub fn show_walks(&mut self, t: u32, on: Option<Attacked>) -> HostWalks {
+        let after = self.l.told_turns();
+        let walks = HostWalks { at: t, after, on };
+        self.each(|l| l.show_walks(walks));
+        self.again_from(t.max(1));
+        walks
+    }
+
     /// The last town's warning `dialog` of the End Turn whose change asked the host at `t` (E24 M8
     /// T8b, [`Loop::warn_turns`]), the loop run again from before it.
     pub fn warn_turns(&mut self, t: u32, dialog: &Arc<MessageBox>) {
@@ -544,6 +569,13 @@ impl Replay {
     #[must_use]
     pub fn dialog_asked(&self) -> Option<u32> {
         self.l.dialog_asked()
+    }
+
+    /// The host's own dialog opened over the map at `t` (E24 M8, [`Loop::open_dialog`]), known to the
+    /// loop until [`Replay::close_dialog`].
+    pub fn open_dialog(&mut self, t: u32) {
+        self.each(|l| l.open_dialog(t));
+        self.again_from(t.max(1));
     }
 
     /// Whether that dialog is Save's screen, by its key ([`Loop::save_asked`]; E24 M8).

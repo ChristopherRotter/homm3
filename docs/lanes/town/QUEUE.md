@@ -5,8 +5,12 @@ Pre-refined tasks of the town lane, in order, then the inbox of discovered work.
 ## Tasks
 
 E09 is **done** (2026-12-15, T92; `docs/epics/E09-towns.md`, its increments in `E09-archive.md`,
-every task in `E09-log.md`). No task is queued: the town lane's next work is the user's to name.
+every task in `E09-log.md`). Next: E34's batch T (the inbox).
 
 ## Inbox
 
-(empty since 2026-12-28; its entries are in `QUEUE-ARCHIVE.md`, "archived at the inbox sweep")
+(The entries before 2026-12-28 are in `QUEUE-ARCHIVE.md`, "archived at the inbox sweep".)
+
+- 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batch T, start now**): HotA's rules in towns, T1 to T5 of
+  `docs/epics/E34-hota.md`, in that order, one checkpoint at its end. T5 waits for the battle lane's B6. The
+  `TownFormat` row of HotA's maps is the sub-lane A1's (`import/town.rs`; it will ask you about the slots). Before it: the epic's "Working side by side", `docs/lanes/hota/TRAPS.md` (reading `HotA.dll`), HotA's staging set (`docs/rules/surveys/E34-installation.md` §7).

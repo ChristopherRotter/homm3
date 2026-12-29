@@ -26,6 +26,16 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-29 (the wog lane, E35 T2c3; **yours: a SoD detail of BAT-TRN-005**): a Troll's or Wight's own
+  regeneration is capped at 50 hit points as the Elixir's is: `stack_turn_start` jumps for the creatures 60, 61
+  and 144 to the same code (`Heroes3.exe` 0x446F0B to 0x446F1C: the smaller of what is lost and 50). The rule
+  gives them all of it back; the two differ only for a Troll above 50 hit points (the Elixir's 54) that has lost
+  more than 50. ERA's own amount (20 %, or 40 % of the level-7 average) is a switch's, at E35 increment 3.
+
+- 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batch B, start now**): HotA's rules and content in battle, B1 to B8 of
+  `docs/epics/E34-hota.md`, in that order, one checkpoint at its end. This restarts the lane. **Merge early:** B2 (the
+  client lane's button), B6 (the town lane's Runes buildings), B7 (the adventure sub-lane 2's battles on ships). B8 waits for the hota lane's H1. Before it: the epic's "Working side by side", `docs/lanes/hota/TRAPS.md` (reading `HotA.dll`), HotA's staging set (`docs/rules/surveys/E34-installation.md` §7).
+
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD battle bugs ERA fixes, a check for
   `faithful`**): the Ballista's and the Dread Knight's double damage; the damage against a low
   Defense (Q-0005's staging); a counter-strike's active side; a two-hex creature's step back;

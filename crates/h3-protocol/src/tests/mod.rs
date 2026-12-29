@@ -29,6 +29,7 @@ mod game_presence;
 mod game_query;
 mod game_resume;
 mod game_saving;
+mod game_screens;
 mod game_seats;
 mod game_session;
 mod game_texts;

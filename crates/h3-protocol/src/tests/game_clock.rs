@@ -34,6 +34,7 @@ const P1: PlayerId = PlayerId::new(1);
 const CLOCK: Clock = Clock {
     turn_ms: Some(60_000),
     begin_ms: None,
+    screen_ms: None,
     level_up_ms: Some(20_000),
     battle: Some(Allowance {
         base_ms: 30_000,
@@ -519,7 +520,13 @@ fn a_battle_between_players_runs_their_chess_clocks() {
     let (mut s, out) = replayed(&rules, &setup, &replay, 0);
     let battle = s.state().battle(P0).unwrap();
     assert_eq!(battle.owners(), [Some(P0), Some(P1)]);
-    let both = |attacker, defender| Some(Duel { attacker, defender });
+    let both = |attacker, defender| {
+        Some(Duel {
+            attacker,
+            defender,
+            begins: false,
+        })
+    };
     let to_act = battle.state().side_to_act().unwrap();
     let side = |side| {
         if to_act == side {

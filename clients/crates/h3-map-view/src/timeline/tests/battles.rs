@@ -2251,8 +2251,10 @@ fn a_live_hidden_battle_shows_the_host_s_question_and_result_over_the_map() {
     start.add_hidden_ask(BATTLE, &ask);
     shown.push(replay.at(199).unwrap());
     assert_eq!(shown[1].drawn.message, None);
+    assert!(replay.fights() && !replay.hidden_open());
     shown.push(replay.at(250).unwrap());
     assert_eq!(shown[2].drawn.message, Some(ask.dialog.clone()));
+    assert!(replay.fights() && replay.hidden_open());
     replay.give(300, Action::BoxKey(Key::Ok));
     replay.give(360, Action::BoxKeyUp(Key::Ok));
     shown.push(replay.at(400).unwrap());
@@ -2286,9 +2288,11 @@ fn a_live_hidden_battle_shows_the_host_s_question_and_result_over_the_map() {
     shown.push(replay.at(550).unwrap());
     let result = boxes.result.as_ref().unwrap().dialog.clone();
     assert_eq!(shown[5].drawn.message, Some(result));
+    assert!(replay.fights() && !replay.hidden_open());
     replay.give(600, Action::BoxKey(Key::Ok));
     replay.give(660, Action::BoxKeyUp(Key::Ok));
     shown.push(replay.at(1_600).unwrap());
+    assert!(!replay.fights());
     let actions = replay.actions().clone();
     assert!(as_headless(&shown, &start, &actions));
     let l = run_start(&start, &actions, 1_600);

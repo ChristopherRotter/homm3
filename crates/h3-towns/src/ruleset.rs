@@ -570,7 +570,8 @@ pub struct TownOverride {
 /// The changed fields of a [`TownOverride`]. `None` fields stay as they are; the silo replaces
 /// the whole list, the tavern weights only the classes they list; the lines and buildings join
 /// the record's after them (E18's CT-75, E09 T91f: an extension's appended level, as WoG's
-/// eighth on SoD's records).
+/// eighth on SoD's records), and the record's own buildings change field by field (E34 M2 T2d3:
+/// HotA's costs and requirements).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TownPatch {
     /// New moat.
@@ -591,6 +592,23 @@ pub struct TownPatch {
     /// building ([`TownDef::buildings`]; its references may name the record's buildings and the
     /// other appended ones), the roles checked again over the whole record.
     pub buildings: Vec<BuildingDef>,
+    /// Changes to buildings the record has before this override, each once; the whole record is
+    /// checked again after them.
+    pub building_changes: Vec<BuildingChange>,
+}
+
+/// A change to a building of a town record ([`TownPatch::building_changes`]). `None` fields stay as
+/// they are; a list replaces the building's.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BuildingChange {
+    /// The building's key in the record.
+    pub key: String,
+    /// New display name.
+    pub name: Option<String>,
+    /// New cost ([`BuildingDef::cost`]).
+    pub cost: Option<Vec<(ContentKey, u32)>>,
+    /// New direct requirements ([`BuildingDef::requires`]).
+    pub requires: Option<Vec<String>>,
 }
 
 /// Why the town packs could not be compiled into a [`TownRuleset`].
