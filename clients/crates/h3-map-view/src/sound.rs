@@ -991,10 +991,9 @@ impl Sound {
             return Some(self.rules.flying.clone());
         }
         let terrain = self.tiles.terrain(at(hero))?;
-        let road = Some(&self.rules.roads)
-            .filter(|_| self.on_roads && self.tiles.road(at(hero)))
-            .and_then(|roads| roads.get(&terrain));
-        road.or_else(|| self.rules.steps.get(&terrain)).cloned()
+        let road = self.on_roads && self.tiles.road(at(hero));
+        let faster = road.then(|| self.rules.roads.get(&terrain)).flatten();
+        faster.or_else(|| self.rules.steps.get(&terrain)).cloned()
     }
 
     /// Whether the step sound playing (the one queued, if any) turns to `sound` on the same terrain:

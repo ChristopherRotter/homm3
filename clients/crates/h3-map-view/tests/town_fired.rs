@@ -242,7 +242,7 @@ fn an_ally_s_visitor_s_gifts_are_the_ones_its_own_seat_was_told() {
     // same command both, each the box of its own building.
     for (faction, bits, building, gift) in [
         (0, "[6, 20, 22]", 21, Visited::Stables),
-        (5, "[6, 21, 22]", 23, Visited::Scholars(1000)),
+        (5, "[6, 20, 22]", 23, Visited::Scholars(1000)),
     ] {
         let (art, mut state) = game(&ally_s(faction, bits));
         let _ = end_turn(&mut state, 0);
