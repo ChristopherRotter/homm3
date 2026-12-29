@@ -268,5 +268,32 @@ class Kept(unittest.TestCase):
                     self.assertEqual(len(entry["probes"]), 12, f"{path.name}: {name}")
 
 
+class HdSettings(unittest.TestCase):
+    """HD's settings file of a run (E29 M1 T2)."""
+
+    DEFAULTS = "\r\n".join(["<Version> = 1", "<HD+> = 1", "<HD+.Settings>", "<Quick Combat>",
+                            "<UI.Battle.Queue> = 1  {0, 1}", ""])
+
+    def test_each_value_takes_its_own_line(self):
+        out = h3shell.hd_settings(self.DEFAULTS, {"HD+": 0, "Quick Combat": 1, "UI.Battle.Queue": 0})
+        self.assertEqual(out.split("\r\n"), [
+            "<Version> = 1", "<HD+> = 0", "<HD+.Settings>", "<Quick Combat> = 1",
+            "<UI.Battle.Queue> = 0", "", "<HD.QuickCombat>"])
+
+    def test_hd_plus_s_own_switch_is_added(self):
+        out = h3shell.hd_settings(self.DEFAULTS, {"HD.QuickCombat": 0})
+        self.assertTrue(out.endswith("\r\n<HD.QuickCombat> = 0"))
+
+    def test_a_key_hd_does_not_know_is_refused(self):
+        with self.assertRaisesRegex(RuntimeError, "0 lines of <Quick Combt>"):
+            h3shell.hd_settings(self.DEFAULTS, {"Quick Combt": 1})
+
+    def test_the_hd_recipes_name_their_instance(self):
+        for recipe in h3shell.load_group("hd"):
+            with self.subTest(recipe["id"]):
+                self.assertEqual(recipe["exe"], h3drive.HD_EXE)
+                self.assertEqual(recipe["size"], "1024x768")
+                self.assertNotEqual("maps" in recipe, "situation" in recipe)
+
 if __name__ == "__main__":
     unittest.main()
