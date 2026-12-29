@@ -1441,7 +1441,7 @@ fn the_start_tells_each_player_its_day_1_start_events_whole_once() {
 // covers: GAM-HER-008, TWN-VEW-010
 #[test]
 fn a_hero_s_biography_and_the_defended_towns_are_answered_to_the_hero_s_owner() {
-    // E24 L5 (v169): over the golden replays' starts, each player's own heroes' answers are the
+    // E24 L5 (v171): over the golden replays' starts, each player's own heroes' answers are the
     // engine's, another player's none; a hero's moves name the towns and garrisons an army
     // defends as the engine tells its owner.
     let (mut told, mut withheld, mut defended) = (0, 0, 0);

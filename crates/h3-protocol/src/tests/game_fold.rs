@@ -155,13 +155,13 @@ const PARTS: &[Part] = &[
         stubs: &[],
         agree: |a, b| (a.day, &a.week, a.month) == (b.day, &b.week, b.month),
     },
-    // E24 L5 (v169, GAM-CAL-005).
+    // E24 L5 (v171, GAM-CAL-005).
     Part {
         name: "the week's and the month's names",
         stubs: &[],
         agree: |a, b| (a.week_name, a.month_name) == (b.week_name, b.month_name),
     },
-    // E24 L5 (v169, TWN-CAP-004): the order of a town taken, the fold's own.
+    // E24 L5 (v171, TWN-CAP-004): the order of a town taken, the fold's own.
     Part {
         name: "the list of towns",
         stubs: &[],
@@ -306,7 +306,7 @@ const PARTS: &[Part] = &[
         agree: |a, b| own(a, b, |o| (o.bonuses.clone(), o.timed.clone())),
     },
     Part {
-        // E24 L5 (v169): `SRV-STUB-4` lifted, told by `HeroMarked`; in the order they came, not
+        // E24 L5 (v171): `SRV-STUB-4` lifted, told by `HeroMarked`; in the order they came, not
         // the map's.
         name: "once-marks",
         stubs: &[],
@@ -362,7 +362,7 @@ const PARTS: &[Part] = &[
         agree: |a, b| objects(a, b, |o| o.owner),
     },
     Part {
-        // E24 L5 (v169): `SRV-STUB-10` lifted, told by `ObjectOwned`; the Shipyards' tiles too.
+        // E24 L5 (v171): `SRV-STUB-10` lifted, told by `ObjectOwned`; the Shipyards' tiles too.
         name: "mine production",
         stubs: &[],
         agree: |a, b| objects(a, b, |o| o.production),
@@ -383,7 +383,7 @@ const PARTS: &[Part] = &[
         agree: |a, b| objects(a, b, |o| o.boat_tile),
     },
     Part {
-        // E24 L5 (v169): `SRV-STUB-4` lifted, told by `ObjectKnown` to the visitor's owner too;
+        // E24 L5 (v171): `SRV-STUB-4` lifted, told by `ObjectKnown` to the visitor's owner too;
         // in the order they were learned, not the map's.
         name: "known objects",
         stubs: &[],
@@ -4253,7 +4253,7 @@ fn a_trade_shows_the_visited_hero_s_owner_the_visitor_until_it_closes() {
     assert_eq!(known(&own), (false, false));
 }
 
-/// E24 L5 (v169): the week's and month's names, the list of towns by what the view owns, the
+/// E24 L5 (v171): the week's and month's names, the list of towns by what the view owns, the
 /// once-per-hero marks, a University's skills and what a flagged object's owner's team sees.
 #[test]
 fn the_fold_keeps_the_names_the_town_list_the_marks_and_a_flagged_object_s_facts() {

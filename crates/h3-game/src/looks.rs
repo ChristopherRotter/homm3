@@ -14,8 +14,10 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use h3_adventure::Mission;
 use h3_content::HeroTypeId;
 use h3_contracts::{HeroId, PlayerId};
+use h3_heroes::HeroDetails;
 use h3_kernel::{CanonicalHash, StateHasher};
 
 use crate::GameState;
@@ -87,6 +89,23 @@ impl HeroLooks {
     #[must_use]
     pub const fn is_empty(&self) -> bool {
         self.types.is_empty() && self.heroes.is_empty()
+    }
+
+    /// The hero a quest's `mission` names (a hero to defeat, or to be by its type), where the map
+    /// gives it a look of its own (ADV-QST-011, E24 L9: the original's texts name it by its
+    /// record's name, `quest_hero_text` 0x56E240 and `quest_be_hero_text` 0x572060, the map's own
+    /// where it has one); `heroes` the game's by id as built. No other hero is told: its type is
+    /// all its name needs.
+    #[must_use]
+    pub fn named(&self, heroes: &[HeroDetails], mission: &Mission) -> Option<HeroId> {
+        let hero = match mission {
+            Mission::DefeatHero(target) => *target,
+            Mission::Hero(hero_type) => (heroes.iter().zip(0..=u16::MAX))
+                .find(|(details, _)| details.hero_type == *hero_type)
+                .map(|(_, id)| HeroId::new(id)),
+            _ => None,
+        };
+        hero.filter(|hero| self.heroes.iter().any(|(own, _)| own == hero))
     }
 
     /// The look of `hero`, of type `hero_type` (GAM-HER-006): its own over its type's, field by

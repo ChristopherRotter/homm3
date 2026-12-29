@@ -39,7 +39,7 @@ use crate::wire::{Query, WireU64};
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
 /// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145), the tavern's rumour
 /// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v161), the
-/// map's biography of its hero (`h3_game::biography`, v169).
+/// map's biography of its hero (`h3_game::biography`, v171).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,

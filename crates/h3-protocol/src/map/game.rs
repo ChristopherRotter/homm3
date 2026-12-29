@@ -348,6 +348,9 @@ fn quest_entry(e: &EngineQuestEntry) -> QuestLogEntry {
         mission,
         deadline,
         reward: r,
+        variant,
+        seer,
+        hero,
     } = e;
     QuestLogEntry {
         object_type: object_type.raw(),
@@ -355,6 +358,9 @@ fn quest_entry(e: &EngineQuestEntry) -> QuestLogEntry {
         mission: quest_mission(mission),
         deadline: *deadline,
         reward: r.as_ref().map(reward),
+        variant: *variant,
+        seer: *seer,
+        hero: hero.map(HeroId::raw),
     }
 }
 

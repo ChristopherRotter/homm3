@@ -433,7 +433,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 46,
             query: game::GameQuery::Rumour,
         },
-        // E24 L5 (v169).
+        // E24 L5 (v171).
         ClientMessage::GameQuery {
             seq: 146,
             query: game::GameQuery::Biography { hero: 3 },
@@ -1699,6 +1699,10 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                     mission: game::QuestMission::Level { level: 12 },
                                     deadline: Some(28),
                                     reward: None,
+                                    // v170 (E24 L9): its variant and its seer.
+                                    variant: 2,
+                                    seer: Some(47),
+                                    hero: None,
                                 }],
                             },
                         },
@@ -1818,7 +1822,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 51,
             answer: game::GameAnswer::Rumour { rumour: None },
         },
-        // E24 L5 (v169): a hero's biography of the map's, and none.
+        // E24 L5 (v171): a hero's biography of the map's, and none.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 146,
@@ -2171,7 +2175,7 @@ pub(super) fn moves() -> game::Moves {
         steps: vec![2, 8 + 3, 0, 3 * 8 + 2],
         left: vec![1401, 1201, 0, 1301],
         guarded: vec![2],
-        // v169 (E24 L5): a town another team's army defends.
+        // v171 (E24 L5): a town another team's army defends.
         defended: vec![game::Pos {
             x: 9,
             y: 4,

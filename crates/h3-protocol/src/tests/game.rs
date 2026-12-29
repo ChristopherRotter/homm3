@@ -502,7 +502,7 @@ fn every_part() -> AdventureObservation {
         }),
         visited: town,
         boat_tile: town.then_some(p(4, 2, 0)),
-        // E24 L5 (v169): an artifact lying on the map.
+        // E24 L5 (v171): an artifact lying on the map.
         artifact: (!town).then_some(Handle::from_raw(55)),
         town: town.then_some(TownId::new(3)),
     };
@@ -1534,6 +1534,9 @@ fn quest_back(q: &QuestLogEntry) -> h3_adventure::QuestLogEntry {
         mission: mission_back(&q.mission),
         deadline: q.deadline,
         reward: q.reward.as_ref().map(reward_back),
+        variant: q.variant,
+        seer: q.seer,
+        hero: q.hero.map(HeroId::new),
     }
 }
 
@@ -1595,6 +1598,11 @@ pub(super) fn every_quest() -> Vec<h3_adventure::QuestLogEntry> {
             mission,
             deadline: (i % 2 == 0).then_some(u32::from(i) + 28),
             reward: (i % 3 == 0 && i < 9).then(|| reward.clone()),
+            // v170 (E24 L9): the three variants, a hut's seer and none.
+            variant: u8::try_from(i % 3).unwrap(),
+            seer: (i < 9).then(|| u8::try_from(i + 39).unwrap()),
+            // The first hero mission's, whose hero has a look of its own.
+            hero: (i == 2).then_some(HeroId::new(4)),
         })
         .collect()
 }
@@ -1795,7 +1803,7 @@ fn every_decision() -> Vec<DecisionView> {
             asking: None,
         })
         .collect();
-    // E24 L5 (v169): the monsters that ask gold, named exactly.
+    // E24 L5 (v171): the monsters that ask gold, named exactly.
     out.push(DecisionView::Offer {
         offer: h3_adventure::Offer {
             hero,
@@ -2341,7 +2349,7 @@ pub(super) fn every_game_part(
         month,
         // A building's week of a level without an upgrade (E09 T26a2).
         week: WeekKind::of([Handle::from_raw(42)], 15),
-        // E24 L5 (v169): the month's name kept beside it.
+        // E24 L5 (v171): the month's name kept beside it.
         month_name: Some(9),
         week_name: None,
         players: vec![
@@ -2432,7 +2440,7 @@ pub(super) fn every_game_part(
         ],
         // E08 T114b: in object order, not the wire's: an own one by slot with its removable
         // flag, another's at a tavern level, a neutral one at level 0.
-        // E24 L5 (v169): the viewer's own, in its list's order.
+        // E24 L5 (v171): the viewer's own, in its list's order.
         town_list: vec![TownId::new(3), TownId::new(1)],
         garrisons: vec![
             garrison(p(9, 4, 0), Some(1), 3),

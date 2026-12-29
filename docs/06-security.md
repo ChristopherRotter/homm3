@@ -65,7 +65,7 @@ Increment 3 (battles on the map; ADR-0013 point 9, ADR-0016 point 6, ADR-0017 po
 
 Increment 7 (rewards on the map; `docs/epics/E08-design.md` §13, survey `rules/surveys/E08-rewards.md`) adds:
 
-- **Its own:** what its heroes' visits learned of an object (ADV-VIS-006, E08 T62a): what the game's build drew for it (a Shrine's spell, a Witch Hut's skill, a gift's drawn price, a University's skills) and whether a find is emptied, kept while the object is on the map; and its heroes' once-per-hero marks; both told to it alone after the command that taught them (`ObjectKnown`, `HeroMarked`; E24 L5, protocol v169). No other player learns it but its team's (below). Which artifact an artifact lying on the map is, a random one's drawn one too, every player that sees it sees (E24 L5: `ObjectView::artifact`, as the original draws it by its own picture). What a chest, a box or the Pyramid holds, a guarded artifact's guards and what the build drew for them are hidden from every player; a visit tells the visitor's owner what it gives.
+- **Its own:** what its heroes' visits learned of an object (ADV-VIS-006, E08 T62a): what the game's build drew for it (a Shrine's spell, a Witch Hut's skill, a gift's drawn price, a University's skills) and whether a find is emptied, kept while the object is on the map; and its heroes' once-per-hero marks; both told to it alone after the command that taught them (`ObjectKnown`, `HeroMarked`; E24 L5, protocol v171). No other player learns it but its team's (below). Which artifact an artifact lying on the map is, a random one's drawn one too, every player that sees it sees (E24 L5: `ObjectView::artifact`, as the original draws it by its own picture). What a chest, a box or the Pyramid holds, a guarded artifact's guards and what the build drew for them are hidden from every player; a visit tells the visitor's owner what it gives.
 - **Events** (ADV-FOG-007, E08 T62b2): an event is never observed, whatever the player explored, and nothing tells of one before it fires (paths are blind to it, ADV-MOV-011) but two refusals the original makes on its tile: a landing onto its coastal tile (ADV-SEA-003) and, since E09 T82, a dig on it (`TWN-QUIRK-35`, below); its firing is told to the mover's owner alone, then what its guards' battle or its record gives as any visit's.
 
 Increment 8 (boats and the sea; ADR-0016 points 1 and 6, ADR-0017 point 8; `docs/epics/E08-design.md` §12, survey `rules/surveys/E08-sea.md` §9) adds:
@@ -77,7 +77,7 @@ Increment 8 (boats and the sea; ADR-0016 points 1 and 6, ADR-0017 point 8; `docs
 Increment 9 (mines, the week and owned objects; ADR-0016 points 5 and 6; `docs/epics/E08-design.md` §12, survey `rules/surveys/E08-economy.md` §2.7, §9.4) adds (E08 T83b2b; teams come with E10: until then a player's team is the player alone):
 
 - **Owners:** every viewer sees an ownable object's owner where it sees the object (ADV-OWN-003: the original draws its flag in the owner's colour).
-- **A mine's production** (its resource and daily amount) is its owner's team's knowledge only, so an abandoned mine's drawn resource is hidden from every other player, before its flagging and after; a neutral abandoned mine's is no player's. Its new owner's team is told it with the flag (`ObjectOwned`, E24 L5, protocol v169), as a Shipyard's boat tile.
+- **A mine's production** (its resource and daily amount) is its owner's team's knowledge only, so an abandoned mine's drawn resource is hidden from every other player, before its flagging and after; a neutral abandoned mine's is no player's. Its new owner's team is told it with the flag (`ObjectOwned`, E24 L5, protocol v171), as a Shipyard's boat tile.
 - **A mine's guards** are seen by every viewer as the original's hint shows them (`mine_hint_text` 0x40D670, `army_description_text` 0x40ABE0): the size word of their total count, every stack counted (an upgraded one too), and their creature only when all stacks are of one; never their stacks, counts or how many stacks. The owner's team sees their stacks and counts. A guarded pile's guards stay hidden from every player (increment 3).
 - **A Shipyard's boat tile** is static, and shown only to a viewer of the Shipyard's owner's team (E08 decision 229, ADV-Q40), which has explored every offset the build tried (a flag's reveal, an owned object's at the start); shown to anyone else, the tile would tell which earlier offsets were land or held an object on tiles that viewer may not have explored. A neutral Shipyard's boat tile is no viewer's.
 - **A weekly object** (Windmill, Water Wheel, Mystical Garden) shows the viewer its own visited mark (set for the visitor's team, a Garden's too: E08 decision 222, `ADV-QUIRK-35`), kept through the weeks: it says "visited once", never "emptied". Its resource and amount are never shown, before a visit or after.
@@ -216,7 +216,7 @@ TWN-VEW-001, -004). The build tasks (E09 T25 to T28) implement it; `h3-game`'s v
 hygiene and told-views properties check it with growth, recruits and garrison heroes.
 
 - **Public:** the week's kind (`WeekStarted`, the observation's calendar), as the month's; since E24
-  L5 (protocol v169) a normal one's name with it (GAM-CAL-005), drawn from a generator of its own whose
+  L5 (protocol v171) a normal one's name with it (GAM-CAL-005), drawn from a generator of its own whose
   few bits tell nothing of a stream or the seed.
 - **The owner's team's:** a town's available creatures and its Portal of Summoning (its creature
   and count), beside its buildings in the town view (since E24 M8, MCL-Q195: the ally's screen's
@@ -488,9 +488,9 @@ ADR-0028 points 2, 5, 6 and 9, ADR-0017 points 1, 4, 6, 8 and 9, ADR-0015 point 
 TWN-BLD-004, TWN-MKT-006, TWN-CGT-002, TWN-ROW-006, TWN-VEW-008, GAM-DEC-008). The build tasks E09
 T87 to T91 implement it, each with its view tests.
 
-- **A player's list of towns** (TWN-CAP-004; E24 L5, protocol v169) is its own: its towns in the
+- **A player's list of towns** (TWN-CAP-004; E24 L5, protocol v171) is its own: its towns in the
   order it took them; no other player's order shows, nor when a town was last taken.
-- **The defended towns and map garrisons** (TWN-VEW-010; E24 L5, protocol v169; the user, MCL-Q37 (a):
+- **The defended towns and map garrisons** (TWN-VEW-010; E24 L5, protocol v171; the user, MCL-Q37 (a):
   known play, no leak) are told with a hero's moves (`Moves::defended`), to the hero's owner: each
   one's entrance the player has explored, not of its team, that any army defends; never of what or
   how many, and in no view, so that a level-0 garrison's view stays as it is.
@@ -520,7 +520,7 @@ T87 to T91 implement it, each with its view tests.
   nothing before it is left). The hero is checked as in every such question; each place holds an artifact and is named
   once, no more places than the hero has artifacts, each position takes what is put on it: else no answer, every failure
   alike. The answer tells only what the player could see by making the moves; nothing changes and nothing is drawn.
-- **A hero's biography is asked** (`GameQuery::Biography { hero }`, E24 L5, protocol v169; GAM-HER-008): the text the map's
+- **A hero's biography is asked** (`GameQuery::Biography { hero }`, E24 L5, protocol v171; GAM-HER-008): the text the map's
   author gave the asking player's own hero, or an ally's garrison hero's whose screen it may open (TWN-VEW-009);
   for any other hero no text, as for a hero the map gives none (a refusal and a none look alike). Map text, in no view: the
   public table of the heroes' looks names no hero that has one.
@@ -692,8 +692,9 @@ E12 T12, accepted at ADV-Q73; built by T13b to T19 and audited by T20 (as built 
   with its own hero's visit and in its own quest log after that: the visit's `QuestShown` names the
   text shown and no fact, the question (`OfferKind::Quest`) its reward and price, the log
   (`GameObservation::quests`, sent as `GameQuests` after a command that changed it) the facts of
-  the held quests its player visited, a hero target by its type and a monster by its creature
-  and anchor; a quest object's view shows its type alone. Another player's visits, the visited
+  the held quests its player visited, a hero target by its type (and by its id where the
+  map gives it a look of its own, which every player knows) and a monster by its creature and
+  anchor, with its text's variant and its seer's name (ADV-QST-014; E24 L9, protocol v170); a quest object's view shows its type alone. Another player's visits, the visited
   bits and the defeat records are in no view (a property over the views, E12 T17).
 - **The question, the take and the reward** are the visitor's owner's: a resources mission's
   amounts are the question's price, checked by the game before the question opens and paid from

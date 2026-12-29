@@ -4212,7 +4212,11 @@ impl<'a> Painter<'a> {
                 // the flag at the walk's end.
                 Visited::Flagged { flag } => found.flag = Some((o, flag)),
                 // An object taken and nothing else built (E24 M4 T6): taken from beside, no box.
-                Visited::Taken => found.taken = Some(o),
+                // Since E24 L1 with what its events give.
+                Visited::Taken { gain } => {
+                    found.taken = Some(o);
+                    found.gain = gain;
+                }
                 // Live, level-ups and nothing else built (E24 M5 T4b, design §5.27: the Tree of
                 // Knowledge's free level): no box, the levels after what the panels show.
                 Visited::Levels { gain } => found.gain = gain,

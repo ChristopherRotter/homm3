@@ -91,7 +91,7 @@ pub enum GameQuery {
         moved: Vec<MovedArtifact>,
     },
     /// The biography the map's author gave the player's hero `hero` (`h3_game::biography`;
-    /// GAM-HER-008, v169; E24 L5), its own or an ally's garrison hero's whose screen it may open
+    /// GAM-HER-008, v171; E24 L5), its own or an ally's garrison hero's whose screen it may open
     /// ([`AllySeen::Held`]): asked as the hero screen opens, whose portrait's box shows it.
     Biography {
         /// The hero.
@@ -214,7 +214,7 @@ pub enum GameAnswer {
         /// artifacts it does not have so (`h3_game::book_with`).
         spells: Option<Vec<BookSpell>>,
     },
-    /// A hero's biography of the map's (v169).
+    /// A hero's biography of the map's (v171).
     Biography {
         /// The hero asked about.
         hero: u16,
@@ -674,7 +674,7 @@ pub struct Moves {
     /// The nodes (from 1, ascending) of the reachable tiles a monster guards (v109).
     pub guarded: Vec<u32>,
     /// The entrances the player has explored of the towns and map garrisons not of its team that
-    /// an army defends (v169, E24 L5; MCL-Q37 (a), TWN-VEW-010, `h3_game::defended`), reached
+    /// an army defends (v171, E24 L5; MCL-Q37 (a), TWN-VEW-010, `h3_game::defended`), reached
     /// today or not: the original's cursor shows the attack there whatever the player knows of
     /// their garrisons.
     pub defended: Vec<Pos>,

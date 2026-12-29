@@ -37,7 +37,8 @@
 //!   mine's; its set that one resource. **A Shipyard's** boat tile its owner's team's, else none.
 //! - **A Black Market's stock** (row 35) while its window is open to the viewer, else empty.
 //! - **A quest** (rows 15, 37): a quest of the viewer's log whole (its target monster renumbered),
-//!   held and visited by the viewer alone, its defeat record empty; any other none.
+//!   held and visited by the viewer alone, its defeat record empty, with what it speaks with
+//!   (ADV-QST-014, E24 L9: the log tells it); any other none.
 //! - **An open question** (row 27, E31 T6e4b1; the caller's [`WorldShown::offer`]): what it tells
 //!   the viewer kept at its object: a guarded artifact's or scroll's guards' first stack
 //!   (ADV-PIK-007) standing alone at the middle count of its word; a monster's price to join

@@ -341,7 +341,7 @@ pub struct Object {
     pub visited: bool,
     /// A Shipyard's boat tile, for a player of its owner's team only (ADV-SHY-001, ADV-OWN-003).
     pub boat_tile: Option<Pos>,
-    /// The artifact it is, by handle (v169, E24 L5; ADV-PIK-007): one lying on the map, a random
+    /// The artifact it is, by handle (v171, E24 L5; ADV-PIK-007): one lying on the map, a random
     /// one as what it became, for every player that sees it; none for every other object.
     pub artifact: Option<u16>,
     /// The town it is (ADR-0028 point 3), whose view is the game's under that id.
@@ -660,7 +660,7 @@ pub struct GameObservation {
     pub month: Month,
     /// The week's kind (TWN-GRO-002): public, as the original's week's message.
     pub week: Week,
-    /// A normal month's name, its place among the original's ten from 0 (v169, E24 L5;
+    /// A normal month's name, its place among the original's ten from 0 (v171, E24 L5;
     /// GAM-CAL-005, MCL-Q40 (a)): drawn by the engine, the same for every player; none for another
     /// kind and in the first month.
     pub month_name: Option<u8>,
@@ -699,7 +699,7 @@ pub struct GameObservation {
     /// The towns the viewer sees, by town id (TWN-VEW-001 to -003): each town a tile of which
     /// it has explored, its object among [`Self::adventure`]'s ([`Object::town`]).
     pub towns: Vec<Town>,
-    /// The viewer's list of towns in the original's order (v169, E24 L5; TWN-CAP-004,
+    /// The viewer's list of towns in the original's order (v171, E24 L5; TWN-CAP-004,
     /// `h3_game::town_list`): its own among [`Self::towns`], a town taken since the start last.
     pub town_list: Vec<u16>,
     /// The map garrisons the viewer sees, in their places' order ([`MapGarrison::place`];
@@ -1450,7 +1450,7 @@ pub enum OfferKind {
         /// The price, by resource.
         price: Vec<Amount>,
         /// The monsters that ask it, their creature and exact count, which the question names
-        /// (v169, E24 L5; MCL-Q63 (a), `h3_game::DecisionView::Offer`'s `asking`); none once they
+        /// (v171, E24 L5; MCL-Q63 (a), `h3_game::DecisionView::Offer`'s `asking`); none once they
         /// left the map.
         asking: Option<CreatureCount>,
     },
@@ -1552,7 +1552,8 @@ pub struct ResourceChange {
 
 /// A quest in the viewer's quest log (ADV-QST-011; v136, E12 T17; `h3_adventure::QuestLogEntry`):
 /// its object by type and anchor, with the quest's facts as the player's first visit told them.
-/// The quest's texts are the client's (by the object's type and anchor), not sent here.
+/// The quest's texts are the client's (by the object's type and anchor), not sent here; which of
+/// them it speaks with is told since v170 (ADV-QST-014).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct QuestLogEntry {
@@ -1568,6 +1569,16 @@ pub struct QuestLogEntry {
     /// A Seer's Hut's reward, a record of one part (ADV-QST-005); none for a reward of nothing and
     /// for a Quest Guard.
     pub reward: Option<Reward>,
+    /// The variant of the quest's texts, below 3 (v170, E24 L9; ADV-QST-014): the original's three
+    /// columns of a seer's and of a guard's.
+    pub variant: u8,
+    /// A Seer's Hut's seer (v170, E24 L9; ADV-QST-014), by its place among the original's 48 names;
+    /// none for a Quest Guard.
+    pub seer: Option<u8>,
+    /// The id of the hero the mission names, only where it has a look of its own in the game's looks
+    /// ([`HeroLooks::heroes`]), so that its own name is shown; none for any other hero (v170, E24 L9;
+    /// as [`GuildHero::hero`]).
+    pub hero: Option<u16>,
 }
 
 /// A quest's mission as the quest log tells it (ADV-QST-011; v136, E12 T17;

@@ -514,12 +514,14 @@ impl<'s, 'a> Hosted<'s, 'a> {
                         question: &self.question,
                         upgrade: &asks,
                         split: &fixed.layout.split,
+                        quests: &fixed.layout.quest_log,
                         quick: (&fixed.layout.hero_quick_view, &fixed.art.status),
                         told: &told,
                         player: fixed.player,
                     };
                     let named = format!("{opening:?}");
                     let child = meeting::child(&mut self.open, &kit, &view, opening);
+                    let named = crate::hero_play::quests_named(named, child.as_ref());
                     self.lines.push(format!(
                         "the meeting opened {named}{}",
                         if child.is_some() {
