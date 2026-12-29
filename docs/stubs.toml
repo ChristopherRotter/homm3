@@ -136,7 +136,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-167"
 # where  = "clients/crates/h3-map-client/src/play/leave.rs::Viewed::told_facts"
-# reason = "On one machine a computer ally's gift and its request (E24 M6 T9, E24 L5b; design-last section 9.117) are told when the viewer's next turn shows, so after the boxes of that day's start (the map's and the towns' events): the original shows both in the middle of the giver's turn (`ai_ally_resource_share` 0x4294E8, 0x42976A, from `ai_turn_middle` 0x428DD0), before the day changes, and the giver's turn waits for their OK. The boxes themselves are the original's. Lifted with boxes told while a computer's turn is shown (beside E24 L6's view of it; S to M)"
+# reason = "On one machine a computer ally's gift and its request (E24 M6 T9, E24 L5b; design-last section 9.117) are told when the viewer's next turn shows, so after the boxes of that day's start (the map's and the towns' events): the original shows both in the middle of the giver's turn (`ai_ally_resource_share` 0x4294E8, 0x42976A, from `ai_turn_middle` 0x428DD0), before the day changes, and the giver's turn waits for their OK. Over a server the same where the giver's turn and the viewer's next arrive together, as a server's computers' do (`ally.online.window.txt`). The boxes themselves are the original's. Lifted with boxes told while a computer's turn is shown (beside E24 L6's view of it; S to M)"
 # epic   = "E24"
 
 # MCL-STUB-163, a comment for the same reason; its marker `// stub: MCL-STUB-163` is in the code.
