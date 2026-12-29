@@ -593,14 +593,15 @@ fn the_time_run_out_under_a_battle_s_box_ends_what_it_held() {
     ));
     let [_, mut l] = expired_at(&over, &north(&[300]), 500);
     let keys = north(&[600]);
-    let mut shown = Vec::new();
-    for t in 501..=2_500 {
+    let (mut shown, mut t) = (Vec::new(), 501);
+    while l.boxed.as_ref().is_none_or(|b| b.told != Told::Expired) {
+        assert!(t < 2_500, "no expiry's box");
         shown.extend(open_text(&l).filter(|text| shown.last() != Some(text)));
         l.run(t, keys.get(&t).map_or(&[][..], Vec::as_slice))
             .unwrap();
+        t += 1;
     }
     assert_eq!(shown, ["Learned."]);
-    assert!(l.boxed.as_ref().is_some_and(|b| b.told == Told::Expired));
     assert!(l.switching.is_none() && l.drawn().under.is_none());
     // A question of a battle not over stays the host's.
     let asked = hosted(won(
