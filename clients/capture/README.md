@@ -1690,7 +1690,7 @@ Since E24 L1 (`docs/epics/E24-design-last.md` §9.13) a `visits` entry may give 
 `[[objects]]` Spell Scroll its `spell`, an object without a body its `level` (1 the underground), and
 `prisons` places a Prison with the next hero of a `class`; `[hover]` holds `refused` (`[[object,
 reason], ...]`: 1 a Shrine without a Spell Book worn, 2 one above the hero's Wisdom, 3 a Witch Hut with
-eight skills known) and `full_backpack` (1). Two tables follow the live part where they happen in a
+eight skills known; since E24 L5b 4 a Cartographer whose kind the player bought, written by its `visited`) and `full_backpack` (1). Two tables follow the live part where they happen in a
 sequence: `[[leap]]` when the selected hero stands more than a step away a millisecond later with no
 spell cast (`at`, `to`, its `army` there, the tiles `revealed` since 0: a teleporter's jump) and
 `[[freed]]` when a situation with `prisons` puts one more hero in the player's list (`at`, its row

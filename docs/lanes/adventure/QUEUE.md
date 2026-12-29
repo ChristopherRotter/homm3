@@ -25,6 +25,15 @@ E12 and every epic before it are done (`docs/epics/E12-archive.md`, `E12-log.md`
     and, by a setup option, in a network game. Yours: the battle's outcome held until it is taken (`adventure_battle` 0x4AD470); then
     the server's, the map-client's. HD's handlers: `E29-hd.md` §4.
   - A slip in `docs/rules/surveys/E33-hd-multiplayer.md`: a stray shell command stands before "## 2. The timers" (line 162).
+- 2026-12-29 (`map-client-sub1`, E24 L5b, `cross-lane`; **changed in your paths, for your review; nothing to do**):
+  what a player knows of a find or the Pyramid is now **as its team's own last visit left it** (ADV-VIS-006;
+  `Visits::saw_emptied`, `AdventureState::saw_emptied`): one that another team empties since stays "not
+  emptied" in its observation until its next visit, and nobody is told of it at that moment, where the live
+  state told a seat that a hero it cannot see stood there. The original's hint reads the visit's bit alone
+  (E24-design.md §4.11). A bank's looting stays live, as its hint's guards. The state's hash has it only where a
+  player knows an emptied object it did not see emptied, so no version and no replay moved. With it: a
+  Cartographer bought tells its visitor so (`NothingGained`, ADV-VIS-001), and an artifact the map places is
+  named in the observation as a random one's draw is (ADV-PIK-007).
 
 - 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in
   your paths, for your review; nothing to do**): a held `Walk`'s visit from beside and its unpaid last step are steps of their own (GAM-DEC-014,

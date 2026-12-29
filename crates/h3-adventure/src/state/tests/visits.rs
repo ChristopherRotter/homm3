@@ -39,6 +39,12 @@ fn visits_keep_each_heros_marks_each_players_knowledge_and_the_emptied_objects()
     assert!(!visits.knows(PlayerId::new(2), 1));
     visits.empty(7);
     assert!(visits.is_emptied(7) && !visits.is_emptied(8));
+    // Which players saw it emptied is each one's own (R-l5-3); a player not in the game none.
+    assert!(!visits.saw_emptied(RED, 7));
+    visits.see_emptied(RED, 7);
+    visits.see_emptied(PlayerId::new(2), 7);
+    let saw = [RED, BLUE, PlayerId::new(2)].map(|p| visits.saw_emptied(p, 7));
+    assert_eq!(saw, [true, false, false]);
 }
 
 #[test]
@@ -63,8 +69,18 @@ fn the_hash_sees_every_part_of_the_visits() {
     sold_other.sell(6, 0);
     let mut sold_entry = base.clone();
     sold_entry.sell(5, 1);
+    // R-l5-3: an emptied object known to both, seen emptied by both, by one of them or by none.
+    let mut both = emptied.clone();
+    both.learn(RED, 5);
+    both.learn(BLUE, 5);
+    let (mut by_red, mut by_blue) = (both.clone(), both.clone());
+    by_red.see_emptied(RED, 5);
+    by_blue.see_emptied(BLUE, 5);
+    let mut seen = by_red.clone();
+    seen.see_emptied(BLUE, 5);
     for visits in [
-        marked, other_hero, known, known_blue, emptied, sold, sold_other, sold_entry,
+        marked, other_hero, known, known_blue, emptied, sold, sold_other, sold_entry, both, by_red,
+        by_blue, seen,
     ] {
         assert!(hashes.insert(hash_of(&visits)));
     }

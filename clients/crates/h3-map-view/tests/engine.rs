@@ -4199,6 +4199,7 @@ fn what_a_record_s_visits_tell() {
         (47, "map.find.school-visited"),
         (102, "map.ask.tree-visited"),
         (107, "map.find.war-visited"),
+        (13, "map.find.maps-bought"),
     ] {
         assert_eq!(
             find(found(class, vec![visited.clone()])).map(|f| f.0),
@@ -4206,6 +4207,45 @@ fn what_a_record_s_visits_tell() {
         );
         assert_eq!(found(class, vec![refused.clone()]), None);
     }
+    // E24 L5b (`MCL-STUB-166` lifted): a price the treasury does not hold, its box alone; the
+    // Tree's by the price the visit taught; no other class's.
+    let too_dear = |class, taught| {
+        let mut visit = visit(vec![GameEvent::OfferRefused {
+            player: 0,
+            hero: 0,
+            object_type: 1,
+            anchor,
+        }]);
+        visit.held.taught = taught;
+        visits::told(&visit, [class, 0], "Rion")
+    };
+    let told = |ask| {
+        Some(Told::Ask {
+            ask,
+            answered: Answered::Yes,
+            flag: None,
+        })
+    };
+    for (class, key) in [
+        (13, "map.ask.maps-dear"),
+        (47, "map.ask.school-dear"),
+        (107, "map.ask.war-dear"),
+    ] {
+        assert_eq!(too_dear(class, None), told(Ask::Dear(key)));
+    }
+    for (taught, gems) in [
+        (Some(engine::Taught::Price { gems: true }), true),
+        (Some(engine::Taught::Price { gems: false }), false),
+        (None, false),
+    ] {
+        let tree = Ask::Tree {
+            gems,
+            visited: false,
+            poor: true,
+        };
+        assert_eq!(too_dear(102, taught), told(tree));
+    }
+    assert_eq!(too_dear(4, None), None);
     let idol = |morale, luck| {
         adventure(AdventureEvent::OnceMarkChanged {
             hero: 0,

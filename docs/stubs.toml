@@ -181,18 +181,18 @@ epic   = "E16"
 # reason = "A Seer's Hut's (83) and a Quest Guard's (215) visit tells its text nowhere in play (E24 L1, design-last section 9.18, read): `QuestShown` and `QuestCompleted` have no reading in `visits::shown`, so the quest's proposal, its progress, its expiry and the completion's box with the reward's picture are missing; the completed quest's offer is asked as before and its reward reaches the resource bar (the visit's end shows the engine's treasury) and the hero's panel. Lifted with the quests' texts read (the map's own by the session, the originals' defaults of SEERHUT.TXT by the catalogue) as the quest log needs them (L9: M)"
 # epic   = "E24"
 
+# MCL-STUB-167, a comment for the same reason; its marker `// stub: MCL-STUB-167` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-167"
+# where  = "clients/crates/h3-map-client/src/play/leave.rs::Viewed::told_facts"
+# reason = "On one machine a computer ally's gift and its request (E24 M6 T9, E24 L5b; design-last section 9.117) are told when the viewer's next turn shows, so after the boxes of that day's start (the map's and the towns' events): the original shows both in the middle of the giver's turn (`ai_ally_resource_share` 0x4294E8, 0x42976A, from `ai_turn_middle` 0x428DD0), before the day changes, and the giver's turn waits for their OK. The boxes themselves are the original's. Lifted with boxes told while a computer's turn is shown (beside E24 L6's view of it; S to M)"
+# epic   = "E24"
+
 # MCL-STUB-155, a comment for the same reason; its marker `// stub: MCL-STUB-155` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-155"
 # where  = "clients/crates/h3-map-view/src/engine/played.rs::leap"
 # reason = "A Whirlpool that takes creatures and whose exit another player's hero stands on (E24 L1, design-last section 9.17): the visit is told as its battle (`visits::Told::Fight`), without ADVEVENT 168's box before it; the losses show with the hero's army after the battle, the jump after it. Lifted with a fight that has boxes before it (S)"
-# epic   = "E24"
-
-# MCL-STUB-166, a comment for the same reason; its marker `// stub: MCL-STUB-166` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-166"
-# where  = "clients/crates/h3-map-view/src/engine/visits.rs::shown"
-# reason = "A School of Magic (ADVEVENT 73) or of War (160) too dear for its visitor, and a Cartographer too dear or bought already, show no box in play (E24 L5, design-last section 9.51): the original says so with a box of style 1 (visit_school_of_magic 0x4A33E0, visit_school_of_war 0x4A7A40, visit_object's case 13 at 0x4A8A14). The engine tells the first ones (`GameEvent::OfferRefused`). Lifted with their finds beside `Find::asked`'s and a recording of each"
 # epic   = "E24"
 
 # MCL-STUB-26, a comment for the same reason; its marker `// stub: MCL-STUB-26` is in the code.
@@ -337,13 +337,6 @@ epic   = "E16"
 # id     = "MCL-STUB-161"
 # where  = "clients/crates/h3-map-view/src/popup/pictures.rs"
 # reason = "A right press on a picture of a message box holds its text (`choice_frame_popup` 0x4F0B20; E24 L3, design-last section 9.34) in the boxes over the map alone. The same boxes over the town screen (a visit's Academy box with its experience, the events' resources), over the hero screen (a combination's picture) and over the meeting (the Scholar's skill and spells) take no right press: each window's host lays its boxes out itself. `h3_ui`'s `MessageBox::picture_at` and `popup::pictures` serve them as they are; lifted when those hosts ask them. The Altar's and the town's level-up dialogs hold their offers' texts already"
-# epic   = "E24"
-
-# MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-152"
-# where  = "clients/crates/h3-map-view/src/ending.rs::Fact"
-# reason = "A computer ally's requests for resources (ai_ally_resource_share 0x4294FB, a share below 0: GENRLTXT 360 with one resource, 361 with several, 15 s where a turn timer runs, a network game's message 1075) are not told: the engine's computer computes the shares it gives alone (CPU-TWN-015) and tells no request (E24 M6 T9, design-m6 section 6.60). Lifted by an event of the ai lane's beside ResourceSent and a Fact of ending's"
 # epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---

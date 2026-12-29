@@ -65,7 +65,7 @@ Increment 3 (battles on the map; ADR-0013 point 9, ADR-0016 point 6, ADR-0017 po
 
 Increment 7 (rewards on the map; `docs/epics/E08-design.md` §13, survey `rules/surveys/E08-rewards.md`) adds:
 
-- **Its own:** what its heroes' visits learned of an object (ADV-VIS-006, E08 T62a): what the game's build drew for it (a Shrine's spell, a Witch Hut's skill, a gift's drawn price, a University's skills) and whether a find is emptied, kept while the object is on the map; and its heroes' once-per-hero marks; both told to it alone after the command that taught them (`ObjectKnown`, `HeroMarked`; E24 L5, protocol v171). No other player learns it but its team's (below). Which artifact an artifact lying on the map is, a random one's drawn one too, every player that sees it sees (E24 L5: `ObjectView::artifact`, as the original draws it by its own picture). What a chest, a box or the Pyramid holds, a guarded artifact's guards and what the build drew for them are hidden from every player; a visit tells the visitor's owner what it gives.
+- **Its own:** what its heroes' visits learned of an object (ADV-VIS-006, E08 T62a): what the game's build drew for it (a Shrine's spell, a Witch Hut's skill, a gift's drawn price, a University's skills) and whether a find or the Pyramid is emptied **as its team's own last visit left it** (one another team empties since stays as it was in its knowledge, and nothing tells of it: the original's hint reads the visit's mark alone), kept while the object is on the map; and its heroes' once-per-hero marks; both told to it alone after the command that taught them (`ObjectKnown`, `HeroMarked`; E24 L5, protocol v171). No other player learns it but its team's (below). Which artifact an artifact lying on the map is, one the map places as a random one's draw, every player that sees it sees (E24 L5: `ObjectView::artifact`, as the original draws it by its own picture). What a chest, a box or the Pyramid holds, a guarded artifact's guards and what the build drew for them are hidden from every player; a visit tells the visitor's owner what it gives.
 - **Events** (ADV-FOG-007, E08 T62b2): an event is never observed, whatever the player explored, and nothing tells of one before it fires (paths are blind to it, ADV-MOV-011) but two refusals the original makes on its tile: a landing onto its coastal tile (ADV-SEA-003) and, since E09 T82, a dig on it (`TWN-QUIRK-35`, below), which the tile query tells before the dig (E24 L3, below); its firing is told to the mover's owner alone, then what its guards' battle or its record gives as any visit's.
 
 Increment 8 (boats and the sea; ADR-0016 points 1 and 6, ADR-0017 point 8; `docs/epics/E08-design.md` §12, survey `rules/surveys/E08-sea.md` §9) adds:
@@ -396,7 +396,9 @@ gate checks that every change is told.
   every change is an existing event (`ResourcePaid`, `ResourceGained`, `StackChanged`,
   `HeroChanged`, `BoatBuilt`, `DecisionClosed`), told to whom E08 tells it: `ResourceGained` to a
   transfer's recipient alone, with who sent it since E24 M6 T9 (`ResourceSent`, ADV-MKT-004: the
-  original's message names the sender), `BoatBuilt` by the fog's rules, `StackChanged` and `HeroChanged` to
+  original's message names the sender); a computer's request of a human ally to that ally alone
+  (`ResourceAsked`, ADV-MKT-009, E24 L5b), who asks and for which resource, as the original's box
+  tells (so what the asker is short of), never an amount; `BoatBuilt` by the fog's rules, `StackChanged` and `HeroChanged` to
   the owner and to the viewers who see the army or the hero. The fold gate covers each.
 
 ### The buildings for heroes and the map, the creature upgrade (E09 increment 7)

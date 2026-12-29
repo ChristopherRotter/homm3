@@ -28,9 +28,9 @@
 //!   removable flag its owner's team's, else removable.
 //! - **What it gives**: a pile's or a campfire's least amount of its first resource (row 32); a
 //!   chest's least gold; a find's nothing; Pandora's Box empty (row 12); a scroll's
-//!   nothing (row 45), an artifact on the map itself (row 32; since E24 L5 the observation names
-//!   it, `ObjectView::artifact`); a Prison's
-//!   prisoner none (row 14); a Shrine's spell and a University's skills (row 41), a Witch Hut's
+//!   nothing (row 32), an artifact lying on the map itself, a placed one (row 45) as a random
+//!   one's draw (row 32; since E24 L5 the observation names both, `ObjectView::artifact`); a
+//!   Prison's prisoner none (row 14); a Shrine's spell and a University's skills (row 41), a Witch Hut's
 //!   skill and a gift's price its viewer's knowledge, else none; a Scholar's gift and the
 //!   Pyramid's spell none.
 //! - **A mine** (row 34): an abandoned mine's resource its owner's team's, else the part's first
@@ -113,7 +113,7 @@ impl AdventureState {
             monster: (object.monster.as_ref())
                 .map(|monster| guessed_monster(part, monster, self.count_of(index, monster))),
             guards: None,
-            holds: self.world_holds(viewer, index, &object.holds, ours),
+            holds: self.world_holds(viewer, (index, kind), &object.holds, ours),
             resolved: world_resolved(&object.resolved, (kind, known, open, ours)),
         };
         let mut left = None;
@@ -205,13 +205,22 @@ impl AdventureState {
     /// What the object at `index` holds in the viewer's world (the module's documentation; `ours`
     /// whether the viewer's team owns it): a map garrison's army at its level (nobody's at level 0
     /// [`posted`]), a quest of its log whole, an abandoned mine's set its world resource, a town's
-    /// formation its owner's alone (another's loose), every other hidden part none.
-    fn world_holds(&self, viewer: &Viewer<'_>, index: usize, holds: &Holds, ours: bool) -> Holds {
+    /// formation its owner's alone (another's loose), an artifact lying on the map itself (`kind`; a
+    /// scroll's none), every other hidden part none.
+    fn world_holds(
+        &self,
+        viewer: &Viewer<'_>,
+        (index, kind): (usize, Option<&ObjectKind>),
+        holds: &Holds,
+        ours: bool,
+    ) -> Holds {
         match holds {
             Holds::Town { .. } if self.owner(index) != Some(viewer.player) => Holds::Town {
                 formation: Formation::Loose,
             },
-            Holds::Artifact(_) => Holds::Nothing,
+            Holds::Artifact(_) if !matches!(kind, Some(ObjectKind::Artifact { .. })) => {
+                Holds::Nothing
+            }
             Holds::Spell(_) => Holds::Spell(None),
             Holds::Skills(_) => Holds::Skills(None),
             Holds::Gift(_) => Holds::Gift(None),

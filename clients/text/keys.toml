@@ -3303,6 +3303,10 @@ id = "map.find.war-visited"
 original = [{ at = "ADVEVENT:159" }]
 
 [[key]]
+id = "map.find.maps-bought"
+original = [{ at = "ADVEVENT:24" }]
+
+[[key]]
 id = "map.find.idol"
 original = [{ at = "ADVEVENT:62" }]
 
@@ -4110,6 +4114,10 @@ id = "map.ask.maps-underground"
 original = [{ at = "ADVEVENT:27" }]
 
 [[key]]
+id = "map.ask.maps-dear"
+original = [{ at = "ADVEVENT:28" }]
+
+[[key]]
 id = "map.ask.open-box"
 original = [{ at = "ADVEVENT:14" }]
 
@@ -4136,6 +4144,15 @@ original = [{ at = "ADVEVENT:71" }]
 [[key]]
 id = "map.ask.school-war"
 original = [{ at = "ADVEVENT:158" }]
+
+# A School's price the kingdom does not hold (E24 L5b, design-last §9.116).
+[[key]]
+id = "map.ask.school-dear"
+original = [{ at = "ADVEVENT:73" }]
+
+[[key]]
+id = "map.ask.war-dear"
+original = [{ at = "ADVEVENT:160" }]
 
 # A level-up's dialog (E24 M4 T2c; design §5.5: `level_up_dialog` 0x4F8880): the hero's name
 # gaining a level (2002), its name, new level and class (2003), the primary skill's name raised
@@ -4203,6 +4220,18 @@ original = [{ at = "ARRAYTXT:129", printf = ["player"] }]
 id = "map.gift.sent"
 args = { player = "text" }
 original = [{ at = "GENRLTXT:359", printf = ["player"] }]
+
+# A computer ally's request for resources (E24 L5b, E24-design-last.md §9.117:
+# `ai_ally_resource_share` 0x429521, over a network `network_gift_asked` 0x406A20): one, several.
+[[key]]
+id = "map.gift.asked"
+args = { player = "text", resource = "text" }
+original = [{ at = "GENRLTXT:360", printf = ["player", "resource"] }]
+
+[[key]]
+id = "map.gift.asked-several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:361", printf = ["player"] }]
 
 [[key]]
 id = "map.end.vanquished"

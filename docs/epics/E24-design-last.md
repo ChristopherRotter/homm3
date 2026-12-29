@@ -1100,6 +1100,45 @@ town's screen and back to the map, the button: the towns' page where it was left
 
 *Nothing yet.*
 
+### 9.116 A price too dear and a Cartographer bought (L5b, `MCL-STUB-166` lifted)
+
+- **Read:** each a box of style 1 without a picture, before the question and before the status window's change:
+  a Cartographer (`visit_object`'s case 13) whose kind the current player bought (the kind's byte at game +0x4E372,
+  0x4A8A2F) ADVEVENT 24, else with less than 1 000 gold (0x4A8A7A) 28; a School of Magic (0x4A33E0) with less 73, one of
+  War (0x4A7A40, the same code) 160, both after the hero's mark (72, 159: §9.51) and the team's kind mark; the Tree of
+  Knowledge (0x4A6710) 150 for its gold, 152 for its gems. No sound of their own but the visit's (`visit_sound`).
+- **The engine** (`cross-lane`): a bought Cartographer's visit tells its owner `NothingGained` with `Visited` (ADV-VIS-001);
+  the prices were told since E08 (`OfferRefused`).
+- **The client:** `Ask::Dear` (a question that asks nothing, as the Tree's `poor`), chosen in play by `OfferRefused`
+  (`engine::visits::shown`; the Tree's price by what its visit taught, `Taught::Price`), in a recording by the kingdom's
+  resources (`Ask::of`, the School of War's question too); the bought Cartographer `Find::asked`'s. The map's hint tells no bought
+  kind, so a recording's comes by `[hover]`'s `refused` (4) and a situation's `visits` writes it by `visited`.
+
+**Sounds:** none new.
+
+### 9.117 A computer ally's request for resources (L5b, `MCL-STUB-152` lifted)
+
+- **Read** (`ai_ally_resource_share` 0x429110, whole): the request is the gift's second half. With no share above 0 the
+  function ends (0x429273), so **who is given nothing is asked nothing**. For a human ally each resource whose means are
+  below the giver's demand (the share negative, 0x4294FB; for gold and the rest alike) is asked for, **without an
+  amount**: on this machine all in one box after the gift's own has closed, GENRLTXT 360 (the asker's colour, the
+  resource) for one, 361 (the colour) for several, each picture without a caption; it closes by itself after 15 s only
+  while the turns are timed (0x429741). To another machine message 1075 for each (0x429574), its box
+  `network_gift_asked` 0x406A20's: 360, one picture, 15 s, timed or not. No answer is read: the player gives at a
+  Marketplace, or does not.
+- **The engine** (`cross-lane`, ADV-MKT-009, CPU-TWN-015 amended): the computer's market window takes one more answer,
+  `MarketAnswer::Ask { resource, to }`, valid for a computer asking a human of its team alone; it moves nothing and tells
+  `ResourceAsked { player, from, resource }` to the asked player only (docs/06-security.md). **Both variants** ask by their
+  own record of their own needs, which holds nothing hidden from them; a human's seat the policy plays asks nobody.
+- **The client:** `h3_map_view::ending`'s `Fact::Asked`, gathered and closed as the gift's (`Words::boxes`, `Words::fact`,
+  `Words::timed`). Its name is the asker's as every box here names a player (a hot seat's typed one, else the colour's).
+- **When (`MCL-STUB-167`):** the original shows both boxes in the middle of the giver's turn, which waits for them; ours, since
+  M6 T9, when the viewer's next turn shows, so after that day's events' boxes. The same boxes, in another place.
+- **Found on the way:** the gift's box on one machine showed three resources at most, `message_box`'s; the original's is
+  `message_box_pictures` 0x4F7690's, up to eight, its text centred. Both boxes are laid out so now (`Notice::listed`).
+
+**Sounds:** none of their own (`message_box_pictures` plays none).
+
 ## L12 — Records, and what was never recorded (§9.120 to §9.129)
 
 *Nothing yet.*

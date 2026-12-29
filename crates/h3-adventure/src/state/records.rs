@@ -234,15 +234,22 @@ impl AdventureState {
     /// a Spell Book, Wisdom for the level; the change only for a spell not learned yet, since
     /// relearning changes nothing), else lost (ADVEVENT 108, 109). A Pyramid without a spell (A-20
     /// fixed) gives nothing. After the winner's levels ([`Self::give_won`], GAM-DEC-007, E08
-    /// T63b), so the spell's test reads the Wisdom they gave.
-    // rule: ADV-TCH-008
-    pub(super) fn loot_pyramid(
+    /// T63b), so the spell's test reads the Wisdom they gave. Its owner's team, marked at the
+    /// question ([`Self::win_pyramid`]), knows it looted ([`Self::teach`]).
+    // rule: ADV-TCH-008, ADV-VIS-006
+    pub(super) fn loot_pyramid<S: Sink>(
         &mut self,
-        (core, _, heroes): Rules<'_>,
+        (core, part, heroes): Rules<'_>,
         hero: HeroId,
-        index: usize,
+        object: (usize, ObjectTypeId),
+        sink: &mut S,
     ) -> AdventureOutcome {
+        let index = object.0;
         self.visits_mut().empty(index);
+        let owner = self.hero(hero).map(|hero| hero.owner);
+        owner.into_iter().for_each(|owner| {
+            self.teach(part, owner, object, sink);
+        });
         let spell = match self.object_at(index).resolved {
             Resolved::Spell(spell) => Some(spell),
             _ => None,

@@ -31,6 +31,7 @@ use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::{self, ComposeError, Composer, FORMAT};
 use h3_map_view::damage::{Held, History, drop_held};
 use h3_map_view::director::{self, Pace};
+use h3_map_view::ending;
 use h3_map_view::finds::plain::{self, Plain};
 use h3_map_view::finds::{self, Find, Gain, Lists, Told};
 use h3_map_view::hover::{self, Content, Facts, Hint, Hover, Learnt, Marks, Tile};
@@ -3343,6 +3344,22 @@ impl<'a> Painter<'a> {
         self.told(told)
     }
 
+    /// What another player's machine or a computer told ([`ending::Notice`]) laid out by its own call
+    /// (E24 L5b, design-last §9.117): a gift's and a request's up to eight pictures.
+    ///
+    /// # Errors
+    /// As [`Self::told_box`].
+    pub(crate) fn notice_box(
+        &mut self,
+        notice: &ending::Notice,
+    ) -> Result<Arc<MessageBox>, String> {
+        if notice.listed {
+            self.pictured(&notice.told)
+        } else {
+            self.told(&notice.told)
+        }
+    }
+
     /// The name of the player of the colour `colour` in a box (E24 M8 T8b): a hot seat's typed
     /// one, else the colour's own.
     pub(crate) fn named(&self, colour: u8) -> String {
@@ -4114,12 +4131,14 @@ impl<'a> Painter<'a> {
                         && (tile.word)
                             .and_then(|word| finds::gifts::Gift::of(tile.class, word))
                             .is_none();
-                    // The Arena, a School or the Tree visited asks nothing (E24 L5): its find.
+                    // The Arena, a School or the Tree visited asks nothing (E24 L5), nor a
+                    // Cartographer whose kind the player bought (E24 L5b): its find.
                     let own = match facts.contents.get(&o) {
                         Some(Content::Tree { visited, .. }) => *visited,
                         _ => facts.visits.get(o).and_then(|v| v.visited),
                     };
-                    let visited = own == Some(true) && Find::asked(tile.class).is_some();
+                    let own = own == Some(true) || facts.bought(o);
+                    let visited = own && Find::asked(tile.class).is_some();
                     if asks || chooses || !(visited || finds::CLASSES.contains(&tile.class)) {
                         // A question's find (E24 M4 T2b2 part A1).
                         if let Some(found) = self.asked((pos, o), tile, body, facts)? {
@@ -4131,10 +4150,14 @@ impl<'a> Painter<'a> {
                         Some(Body::Sign(text)) => Some(decode_windows_1252(text.as_bytes())),
                         _ => None,
                     };
+                    let mark = facts.visits.get(o).map(|&mark| hover::Visit {
+                        visited: mark.visited.or_else(|| facts.bought(o).then_some(true)),
+                        ..mark
+                    });
                     let Some(find) = Find::of(
                         [tile.class, tile.subclass],
                         tile.word,
-                        facts.visits.get(o).copied(),
+                        mark,
                         facts.contents.get(&o),
                         (text.as_deref(), i32::from(x)),
                     ) else {

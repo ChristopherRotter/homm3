@@ -280,7 +280,7 @@ fn a_trade_pays_whole_lots_of_the_given_for_the_wanted() {
     );
 }
 
-// covers: ADV-MKT-004, GAM-DEC-011
+// covers: ADV-MKT-004, ADV-MKT-009, GAM-DEC-011
 #[test]
 fn a_transfer_gives_another_player_the_amount_one_to_one() {
     let rules = market_rules();
@@ -339,6 +339,18 @@ fn a_transfer_gives_another_player_the_amount_one_to_one() {
         play(&mut guild, &rules, RED, give(GOLD, 1, BLUE)),
         refused(MarketError::Screen)
     );
+    // Nor asks there (ADV-MKT-009).
+    let ask = MarketAnswer::Ask {
+        resource: GOLD,
+        to: BLUE,
+    };
+    let asked = play(
+        &mut guild,
+        &rules,
+        RED,
+        GameCommand::Answer(Answer::Market(ask)),
+    );
+    assert_eq!(asked, refused(MarketError::Screen));
     // The game's refusal reads as the market's reason.
     let text = GameCommandError::Market(MarketError::Recipient).to_string();
     assert_eq!(text, MarketError::Recipient.to_string());

@@ -257,6 +257,10 @@ fn answer(a: EngineAnswer) -> Answer {
                     amount,
                     to: to.raw(),
                 },
+                EngineMarket::Ask { resource, to } => MarketAnswer::Ask {
+                    resource: resource.raw(),
+                    to: to.raw(),
+                },
                 EngineMarket::Sell { slot, take, lots } => MarketAnswer::Sell {
                     slot,
                     take: take.raw(),
@@ -658,6 +662,10 @@ fn answer_to_engine(a: Answer) -> EngineAnswer {
             } => EngineMarket::Transfer {
                 resource: Handle::from_raw(resource),
                 amount,
+                to: PlayerId::new(to),
+            },
+            MarketAnswer::Ask { resource, to } => EngineMarket::Ask {
+                resource: Handle::from_raw(resource),
                 to: PlayerId::new(to),
             },
             MarketAnswer::Sell { slot, take, lots } => EngineMarket::Sell {

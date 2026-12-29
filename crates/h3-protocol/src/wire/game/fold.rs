@@ -586,7 +586,7 @@ impl GameObservation {
             // An ally's hero's lesson (v166): the hero's details come with the meeting's parts.
             GameEvent::MeetingTaught { .. } => {}
             // Who sent it (v161): its gain came before it.
-            GameEvent::ResourceSent { .. } => {}
+            GameEvent::ResourceSent { .. } | GameEvent::ResourceAsked { .. } => {}
             // The new counts come as the owner's `TownChanged` after it.
             GameEvent::TownCreaturesAdded { .. } => {}
             // E10 T4 (v92, GAM-END-002): the viewer's days, told to it alone. Set to 7 by a

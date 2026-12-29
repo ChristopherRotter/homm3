@@ -241,10 +241,35 @@ TWN-VEW-009.
 - **Checks:** on 7877cdd3c, L9 and L1 merged in: `ci-run engine` green, run 52479932344 (gates with `check-docs`, `check-stubs` and
   `check-arch`, coverage 100 %, bench, replays); `ci-run clients` green, run 52479851118. `facts.window.txt` and L1's `gifts.window.txt` played on
   that merge, exit 0: on day 2 the empty Lean-to tells its box now (the event L1 waited for). `exe.py check`, `cited` (0 uncovered),
-  `sounds --check` (156) ok; the harness's `test_h3map` (116) and `test_h3adv` (54) pass. `start-jared` and `start-good-witch`,
-  whose random artifacts the engine's draw pictures now, as expected (126 and 90 pixels).
-- **Left:** `MCL-STUB-166` (new): a School or a Cartographer too dear, and a Cartographer visited, still show no box in play; the
-  engine tells the first as `OfferRefused`.
+  `sounds --check` (156) ok; the harness's `test_h3map` (116) and `test_h3adv` (54) pass. `start-jared` and `start-good-witch`
+  as expected, 126 and 90 pixels as before (the level-ups' skills and the bonus; no random artifact of either is in sight, so
+  neither shows the engine's draw: `facts.window.txt` does).
+- **Left:** `MCL-STUB-166` (a price too dear without a box), lifted by L5b below.
+
+### L5b — what L5 left, its review, two items of other lanes
+
+**2026-12-29, builder `l5`, branch `map-client/e24-last-l5b`, `cross-lane`.** Design §9.116 on.
+
+- **The review's findings** (R-l5-1 to -6): a placed artifact is told as a random one's draw is; the fair computer's world holds both,
+  `POLICY_VERSION` 46; a find or the Pyramid is known emptied as the team's own last visit left it, nobody told of another team's
+  (`Visits::saw_emptied`, hashed only where it differs: no version, no golden moved); the defended entrances tested under the fog; the ADRs'
+  amendments apart, for `master`.
+- **A price too dear** (§9.116): the Cartographer's, the Schools' and the Tree's boxes and a bought Cartographer's. Recorded under Wine
+  in six sequences (`find-maps-bought`, `find-maps-dear`, `find-school-dear`, `find-war-dear`, `find-tree-dear`,
+  `find-tree-dear-gems`), each twice the same to the pixel and ours exact against both, 7 of 7 frames.
+- **A computer ally's request** (§9.117, `MCL-STUB-152` lifted, the ai lane's inbox item): `MarketAnswer::Ask`,
+  `GameEvent::ResourceAsked` (ADV-MKT-009; protocol, memory encoding v27, replay format 47: every golden's header), the
+  box after the gift's; the gift's box itself shows up to eight resources, not three. Not recorded (no
+  computer ally with a surplus is staged under Wine). When the boxes come: `MCL-STUB-167`.
+- **Played:** `ally.window.txt` on `ally.toml`, a single game with a computer ally, once with the fair and once with the
+  faithful player: the four boxes of what is too dear, Blue's 202 mercury and 202 gems in one box, its request for wood and gold
+  in the next, the maps bought, then "bought already" by Space: 294 and 295 frames read back exact, every one the headless
+  loop's, both expected lines met.
+- **Checks:** on 610198560: `ci-run clients` green, run 52606197860; `ci-run engine` green, run 52606197740 (coverage, replays, bench;
+  the gates at the second try: `h3-server`'s `a_side_that_never_begins_its_battle_…` compares a running timer to the millisecond,
+  mended on `map-client/e24-last`). No golden's hash moved, only the header's format line. `exe.py check`, `cited`, `sounds --check`
+  ok; `test_h3map` and `test_h3adv` pass (176).
+- **Left:** `MCL-STUB-167` (when the two boxes show). The request over a server is tested in the view alone (`tests/ending.rs`), not played.
 
 ## L6 — A computer's turn as the original shows it
 

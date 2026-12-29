@@ -1,0 +1,98 @@
+# E24 L5b (docs/epics/E24-design-last.md §9.116, §9.117): what is too dear, and a computer ally's gift and request, in
+# play, on `clients/map/games/ally.toml`'s map: write it with `h3-map-view situation map/games/ally.toml --out <m>.h3m`,
+# gzip it (`gzip -c`), then `h3play.py run clients/map/games/ally.window.txt --map <m>.gz --humans 0 --quick-combat
+# --drawn-cursor --seed 7 --computers fair` (or `faithful`: the same boxes; a single game of Red's, Blue its computer
+# ally). Day 1, the treasury emptied: the Knight at the Cartographer and the School of Magic, the Ranger at the School
+# of War and the Tree of Knowledge, each too dear. The day's end: the gold found on day 2, then Blue's gift of what it
+# has too much of, one box, then its request for what it lacks, another (MCL-STUB-167: the original shows both in Blue's
+# turn, before day 2). With gold: the Knight buys the Cartographer's maps, then asks again: he has them.
+
+# day 1: the empty treasury
+wait 3
+shot start
+key Return
+wait 1.5
+# the Knight: the Cartographer, four east the School of Magic
+key Up
+wait 2
+shot maps-dear
+key Return
+wait 1
+key Down
+wait 1
+key Right
+wait 1
+key Right
+wait 1
+key Right
+wait 1
+key Right
+wait 1
+key Up
+wait 2
+shot school-dear
+key Return
+wait 1
+# the Ranger: the School of War, four east the Tree of Knowledge
+click 641 260
+wait 1.5
+key Up
+wait 2
+shot war-dear
+key Return
+wait 1
+key Down
+wait 1
+key Right
+wait 1
+key Right
+wait 1
+key Right
+wait 1
+key Right
+wait 1
+key Up
+wait 2
+shot tree-dear
+key Return
+wait 1.5
+# the day's end (the heroes can still move: Enter); day 2: the gold found, then Blue's gift and its request
+key e
+wait 1.5
+key Return
+wait 12
+shot found
+key Return
+wait 2
+shot given
+key Return
+wait 2
+shot asked
+key Return
+wait 2
+# the Knight back to the Cartographer
+key Down
+wait 1
+key Left
+wait 1
+key Left
+wait 1
+key Left
+wait 1
+key Left
+wait 1
+key Up
+wait 2
+shot maps-asked
+key Return
+wait 3
+shot maps-bought
+key space
+wait 2
+shot maps-had
+key Return
+wait 1.5
+quit
+# what play tells of it
+expect told: Sent { from: 1
+expect told: Asked { from: 1

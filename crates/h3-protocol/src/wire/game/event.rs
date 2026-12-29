@@ -83,6 +83,12 @@ pub enum GameEvent {
         resource: u16,
         amount: u32,
     },
+    // E24 L5b (v171, ADV-MKT-009): a computer ally asks for a resource, no amount.
+    ResourceAsked {
+        player: u8,
+        from: u8,
+        resource: u16,
+    },
     OfferOpened {
         player: u8,
         hero: u16,

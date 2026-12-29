@@ -839,6 +839,11 @@ pub mod wire;
 ///   an echo; a host's `SystemCommand::Step` is told to who sees something of it alone (no empty
 ///   `GameEvents` to the others). A visit from beside and a last step not paid are steps of their own;
 ///   a turn whose time runs out in a walk walks it out.
+/// - L5b (§9.116, §9.117): a computer ally asks a human player for a resource (ADV-MKT-009,
+///   `MCL-STUB-152` lifted): `GameEvent::ResourceAsked`, told to it alone after the gift beside it;
+///   `wire::game::MarketAnswer::Ask`, a computer's alone. An artifact the map places is named as a
+///   random one's draw is (`wire::game::Object::artifact`, ADV-PIK-007), and a Cartographer bought
+///   already tells its visitor so (`NothingGained`, ADV-VIS-001).
 pub const PROTOCOL_VERSION: u32 = 171;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when

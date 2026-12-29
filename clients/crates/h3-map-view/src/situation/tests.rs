@@ -100,27 +100,28 @@ fn timed_events_for_the_humans_they_name() {
     // E24 M5 T5 (design §5.31): a hot seat's start's box after the hand-over's.
     let text = format!(
         "{PLAIN}events = [{{ message = \"Found.\", resources = [0, 0, 0, 0, 0, 0, 500], \
-         players = [1], day = 1 }}, {{ message = \"Again.\", players = [0, 7], day = 3 }}]\n"
+         players = [1], day = 1 }}, {{ message = \"Again.\", players = [0, 7], day = 3, \
+         computers = true }}]\n"
     );
     let (map, _) = Situation::parse(&text)
         .unwrap()
         .build(&BTreeMap::new(), &[])
         .unwrap();
-    let event = |message: &str, resources, players, first_day| TimedEvent {
+    let event = |message: &str, resources, players, first_day, computer| TimedEvent {
         name: String::new(),
         message: message.into(),
         resources,
         players,
         human: true,
-        computer: false,
+        computer,
         first_day,
         interval: 0,
     };
     assert_eq!(
         map.events,
         [
-            event("Found.", [0, 0, 0, 0, 0, 0, 500], 0b10, 0),
-            event("Again.", [0; 7], 0b1000_0001, 2)
+            event("Found.", [0, 0, 0, 0, 0, 0, 500], 0b10, 0, false),
+            event("Again.", [0; 7], 0b1000_0001, 2, true)
         ]
     );
     for bad in [

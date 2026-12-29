@@ -39,6 +39,7 @@ use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, RiverId, RoadId
 use crate::setup::{Patrol, Pos, TileMask};
 use crate::state::{
     AdventureState, Boat, DaySpells, HeroBonuses, HeroOnMap, MapObject, Resolved, StaticTile,
+    carried,
 };
 
 mod reveal;
@@ -684,10 +685,11 @@ impl AdventureState {
             boat_tile: (ours && map.town_id(index).is_none())
                 .then(|| object.resolved.boat_tile())
                 .flatten(),
-            // rule: ADV-PIK-007
+            // The map's placed one or a random one's draw (R-l5-1). rule: ADV-PIK-007
             artifact: (part.object_type(object_type))
                 .filter(|ty| matches!(ty.kind, ObjectKind::Artifact { .. }))
-                .and_then(|_| object.resolved.artifact()),
+                .and_then(|_| carried(object))
+                .map(|item| item.artifact),
             town: map.town_id(index),
         }
     }
@@ -750,20 +752,21 @@ impl AdventureState {
                 typed.map(|(object_type, ty)| KnownObject {
                     object_type,
                     anchor: object.anchor,
-                    known: known_of(self, &ty.kind, (index, object)),
+                    known: known_of(self, viewer, &ty.kind, (index, object)),
                 })
             })
             .collect()
     }
 }
 
-/// What a player that knows `object`, at `index`, of the kind `kind`, knows of it in `state`
+/// What `player`, which knows `object`, at `index`, of the kind `kind`, knows of it in `state`
 /// (ADV-VIS-006): the observation's ([`AdventureState::known_by`]) and, part by part, the team's
 /// event's (E10 T3b2, [`AdventureEventKind::ObjectKnown`]). A function of this module, not a method
 /// of the state: the release build's codegen units place a method by the state's type, and the
 /// walking search's loop moved by +2 to +10 % with this code there (`TRAPS.md`).
 pub(crate) fn known_of(
     state: &AdventureState,
+    player: PlayerId,
     kind: &ObjectKind,
     (index, object): (usize, &MapObject),
 ) -> Known {
@@ -778,7 +781,7 @@ pub(crate) fn known_of(
             ObjectKind::FountainOfFortune { .. } | ObjectKind::MagicSpring | ObjectKind::Bank(_),
             _,
         ) => Known::Visited,
-        _ => Known::Emptied(state.is_emptied(index)),
+        _ => Known::Emptied(state.saw_emptied(player, index)),
     }
 }
 

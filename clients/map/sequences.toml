@@ -1059,6 +1059,78 @@ inputs = [
 ]
 
 [[sequence]]
+id = "find-maps-bought"
+situation = "seq-find-maps-bought"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "a land Cartographer whose maps are bought already: its visited box, no question (E24 L5b), closed by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-maps-dear"
+situation = "seq-find-maps-dear"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "a land Cartographer too dear by one gold: its box, no question (E24 L5b), closed by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-school-dear"
+situation = "seq-find-school-dear"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "a School of Magic too dear by one gold: its box, no question (E24 L5b), closed by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-war-dear"
+situation = "seq-find-war-dear"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "a School of War too dear by one gold: its box, no question (E24 L5b), closed by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-tree-dear"
+situation = "seq-find-tree-dear"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "a Tree of Knowledge too dear by one gold: its box, no question (E24 L5b), closed by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-tree-dear-gems"
+situation = "seq-find-tree-dear-gems"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "a Tree of Knowledge too dear by one gem: its box, no question (E24 L5b), closed by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
 id = "find-idol"
 situation = "seq-find-idol"
 ms = 1600
