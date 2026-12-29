@@ -23,7 +23,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `hommage://` links, the folder `hommage`, the package's program `hommage` (cargo's stays `h3-client`; E22,
   decision 16). **The first public release waits for** the user's hand test of the client on a server (SRV-Q47). A pull
   request that changes `packaging/` or a workflow waits for the user's approval (SRV-Q44).
-- **Pull requests of the lane:** E29 M1's (`client/e29-m1`; its `shared/` part, #1879, is merged).
+- **Pull requests of the lane:** E29 M1's, #1880 (its `shared/` part, #1879, is merged).
   `shared/clients-windows-net` (CI's Windows job) waits for the user's approval.
 - Workspace `clients/` (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
   ADR-0024; the harness `clients/capture/README.md`.
