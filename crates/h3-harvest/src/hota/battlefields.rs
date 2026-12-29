@@ -5,7 +5,15 @@
 //!
 //! An obstacle's two masks are the terrains and the special battlefields it appears on, by bit. The
 //! last twelve usual ones have neither: no battle starts with one (their pictures' names, `ob_ex…`
-//! by ground, suggest what a detonation leaves), so they are left out.
+//! by ground, suggest what a detonation leaves), so they are left out. So is a type of the game's
+//! own terrains (`sobst092`, on rough): there HotA's code takes every new type out of the draw
+//! (0x10186420 for the usual ones, 0x101880E0 for the absolute ones), so none ever stands on them.
+//!
+//! The draw itself is not HotA's yet: it takes a type's number among the game's 125 on the game's
+//! grounds, and among the ground's own types alone on its new ones; the engine draws among the
+//! ruleset's whole list and passes over those of another ground (`BAT-STUB-25`'s sampler). The same
+//! types stand with the same chances, but not the layout HotA gives the tile.
+// stub: HTA-STUB-8
 
 use std::fmt::Write as _;
 
@@ -19,6 +27,8 @@ use crate::{key_of, quote};
 const FIELDS: std::ops::Range<usize> = 11..14;
 /// The object class of the special grounds, by subclass from 0 in `edobjts.txt`.
 const GROUND_CLASS: u32 = 141;
+/// The bits of the game's own terrains, where no new type is drawn.
+const GAME_TERRAINS: i32 = 0x3FF;
 /// The usual obstacles.
 const USUAL: std::ops::RangeInclusive<usize> = 91..=141;
 /// The absolute obstacles.
@@ -74,6 +84,7 @@ pub fn write(dat: &Dat<'_>, numbers: &Numbers) -> Result<Texts, String> {
         if usize::try_from(count) != Ok(blocked.len()) {
             return Err(format!("{entry}: {count} hexes, not {}", blocked.len()));
         }
+        let terrains = terrains & !GAME_TERRAINS;
         if terrains == 0 && fields == 0 {
             continue;
         }
@@ -104,7 +115,7 @@ pub fn write(dat: &Dat<'_>, numbers: &Numbers) -> Result<Texts, String> {
         let _ = write!(
             battle,
             "\n[[obstacle]]\nid = \"absolute_{number}\"\n{}absolute = true\nblocked = [{}]\n",
-            places.of(&entry, terrains, fields)?,
+            places.of(&entry, terrains & !GAME_TERRAINS, fields)?,
             cells.join(", ")
         );
     }
@@ -167,8 +178,10 @@ mod tests {
         }
         for n in USUAL {
             let (terrains, fields) = match n {
-                91 => (3, 0),
+                91 => (3 << 10, 0),
                 92 => (0, 1 << 12 | 1 << 13),
+                // The game's own ground alone.
+                93 => (1 << 5, 0),
                 _ => (0, 0),
             };
             let numbers = format!("{terrains} # t\r\n{fields}\r\n2\r\n3\r\n3\r\n0\r\n");
@@ -176,7 +189,7 @@ mod tests {
             out.push((format!("sobst{n:03}"), [String::new(), numbers, shifts]));
         }
         for n in ABSOLUTE {
-            let numbers = "1\r\n0\r\n10\r\n20\r\n".to_owned();
+            let numbers = "1025\r\n0\r\n10\r\n20\r\n".to_owned();
             let hexes = "72 90\r\n91\r\n".to_owned();
             out.push((format!("lobst{n:03}"), [String::new(), numbers, hexes]));
         }
@@ -191,8 +204,10 @@ mod tests {
             .map(|((key, _), s)| (key.as_str(), "", s.as_slice(), None, &[][..]))
             .collect();
         let bytes = build(&specs);
-        let below = "[[terrain]]\nid = \"t0\"\n[[terrain]]\nid = \"t1\"\n";
-        write(&Dat::read(&bytes)?, &Numbers::of(&[("base", below)])?)
+        let below: String = (0..12)
+            .map(|t| format!("[[terrain]]\nid = \"t{t}\"\n"))
+            .collect();
+        write(&Dat::read(&bytes)?, &Numbers::of(&[("base", &below)])?)
     }
 
     #[test]
@@ -206,14 +221,14 @@ mod tests {
         assert_eq!(
             obstacles[0].to_string(),
             "{ blocked = [[1, 0], [2, 0], [1, -1]], height = 2, id = \"obstacle_91\", \
-             terrains = [\"base:t0\", \"base:t1\"], width = 3 }"
+             terrains = [\"base:t10\", \"base:t11\"], width = 3 }"
         );
         let fields = obstacles[1]["battlefields"].to_string();
         assert_eq!(fields, "[\"field_1\", \"field_2\"]");
         assert_eq!(
             obstacles[2].to_string(),
             "{ absolute = true, blocked = [[4, 4], [5, 5], [6, 5]], id = \"absolute_34\", \
-             terrains = [\"base:t0\"] }"
+             terrains = [\"base:t10\"] }"
         );
         let grounds: toml::Table = texts.grounds.parse().unwrap();
         let ground = &grounds["object_type"][1]["ground"];
@@ -234,14 +249,14 @@ mod tests {
             "sobst091: [[1], [2]], [[1, 2, -16]]"
         );
         assert_eq!(
-            error("sobst091", 1, &six("1\r\n0", 2)),
+            error("sobst091", 1, &six("1024\r\n0", 2)),
             "sobst091: 2 hexes, not 3"
         );
         assert_eq!(
             error("sobst091", 1, &six("0\r\n4", 3)),
             "sobst091: battlefield 2 is not HotA's"
         );
-        assert!(error("sobst091", 1, &six("4\r\n0", 3)).contains("terrain"));
+        assert!(error("sobst091", 1, &six("4096\r\n0", 3)).contains("terrain"));
         assert!(error("sobst091", 2, "1 2 99999\r\n").starts_with("sobst091: "));
         assert_eq!(error("lobst034", 1, "1 2\r\n"), "lobst034: [[1, 2]]");
         assert_eq!(error("lobst034", 2, "187\r\n"), "lobst034: hexes [187]");

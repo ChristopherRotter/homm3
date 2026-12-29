@@ -23,7 +23,8 @@
 //! after the battle ([`Loop::add_defended`]). An attack with no walk of its hero's in sight (E24 M8
 //! T8a, design-m8 §8.50 step 5) comes in a walk of no hero ([`super::Steps::bare`]). What is
 //! attacked is selected first ([`Defend::at`]; since E24 M8 T10 of every attack), the window told
-//! to come to the front ([`Loop::called`]).
+//! to come to the front ([`Loop::called`]). The walks a waiting viewer missed show before the
+//! battle (`super::before`, MCL-Q193), after the box's OK where one shows.
 //!
 //! [`TurnArt::wait`]: crate::turn::TurnArt::wait
 
@@ -70,16 +71,9 @@ const NO_FIND: usize = usize::MAX;
 
 impl Loop {
     /// The battle `defend` the computer's walk begins at `t` (0x4AE1B1 to 0x4AE238): the cover,
-    /// its box over it; without a box (a network game's, E24 M8 T6b1) the switch at once. Live,
-    /// its end as the host gave it ([`Loop::add_defended`]).
-    pub(super) fn defend_start(&mut self, t: u32, mut defend: Defend) {
-        if let Some(end) = self.host.as_ref().and_then(|h| h.defended(defend.battle)) {
-            defend = Defend {
-                told: defend.told,
-                at: defend.at,
-                ..end.clone()
-            };
-        }
+    /// its box over it; without a box (a network game's, E24 M8 T6b1) the switch at once, or after
+    /// the walks the viewer missed ([`Loop::attack_on`]).
+    pub(super) fn defend_start(&mut self, t: u32, defend: Defend) -> Result<(), Unplayable> {
         self.attacked = true;
         // The battle's start (`adventure_hero_stop` with 0, 1 at 0x4AD54E, before the cover): the
         // computer's walking hero, lifted off its tile by its selection out of sight, put back on
@@ -102,18 +96,13 @@ impl Loop {
         // is attacked selected first (E24 M8 T8a, T10).
         let Some(told) = defend.told.clone() else {
             self.called = Some((t, defend.battle));
-            self.attacked_selected(t, defend.at);
-            self.set_cursor(DEFAULT_CURSOR, 0);
-            self.draw(t);
-            let fight = (defend.battle, defend.winner);
-            self.defending = Some(Box::new(Defending {
+            let attack = Defending {
                 defend,
                 covered: t,
                 wait: Some((t, t)),
-                switched: true,
-            }));
-            self.defend_switch(t, fight, false);
-            return;
+                switched: false,
+            };
+            return self.attack_on(t, attack);
         };
         if let Some(sound) = &mut self.sound {
             sound.fade(t);
@@ -137,6 +126,29 @@ impl Loop {
             switched: false,
         }));
         self.open_box(told, Told::Defend);
+        Ok(())
+    }
+
+    /// The battle of the attack `attack` from `t`: what is attacked selected on the map as it
+    /// stands (a hot seat's cover left as it is), then the switch, after what is left of the cover's
+    /// sound's wait. Live, its end as the host gave it ([`Loop::add_defended`]).
+    pub(super) fn defend_now(&mut self, t: u32, mut attack: Defending) {
+        let told = (self.host.as_ref()).and_then(|h| h.defended(attack.defend.battle));
+        if let Some(end) = told {
+            attack.ended(end);
+        }
+        if self.covered.is_none() {
+            self.attacked_selected(t, attack.defend.at);
+            self.set_cursor(DEFAULT_CURSOR, 0);
+            self.draw(t);
+        }
+        attack.switched = attack.wait.is_some_and(|wait| self.wait_over(t, wait));
+        let fight = (attack.defend.battle, attack.defend.winner);
+        let (over, boxed) = (attack.switched, attack.defend.told.is_some());
+        self.defending = Some(Box::new(attack));
+        if over {
+            self.defend_switch(t, fight, boxed);
+        }
     }
 
     /// The viewer's hero or town attacked selected at `t` as it selects one itself on another's
@@ -171,20 +183,17 @@ impl Loop {
     }
 
     /// The cover's box closed by its OK at `t` (0x4CA994): the switch once the cover's sound ends,
-    /// at most the tables' wait from now; at once without a wait.
-    pub(super) fn defend_ok(&mut self, t: u32) {
+    /// at most the tables' wait from now; at once without a wait. The walks the viewer missed
+    /// first, while the sound plays ([`Loop::attack_on`]).
+    pub(super) fn defend_ok(&mut self, t: u32) -> Result<(), Unplayable> {
         let from = self.defending.as_ref().map(|d| d.covered);
         let sample = from.and_then(|from| self.cover_sample(from, t));
         let until = self.sample_until(t, sample.as_ref());
-        let Some(defending) = &mut self.defending else {
-            return;
+        let Some(mut attack) = self.defending.take() else {
+            return Ok(());
         };
-        defending.wait = Some((t, until));
-        if until <= t {
-            defending.switched = true;
-            let fight = (defending.defend.battle, defending.defend.winner);
-            self.defend_switch(t, fight, true);
-        }
+        attack.wait = Some((t, until));
+        self.attack_on(t, *attack)
     }
 
     /// The loop's turn at `t` during an attack: its boxes' own loop (the cover's, a level-up's),
@@ -297,6 +306,7 @@ impl Loop {
         let Some(beaten) = beaten else {
             self.defending = None;
             self.defended_sound(t);
+            self.misses_anew();
             return self.ai_on(t).map(|_| ());
         };
         self.step_objects(t);
@@ -360,6 +370,7 @@ impl Loop {
         self.black_out(t);
         self.defending = None;
         self.defended_sound(t);
+        self.misses_anew();
         self.ai_on(t).map(|_| ())
     }
 }

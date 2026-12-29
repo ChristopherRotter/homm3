@@ -109,6 +109,7 @@ pub(super) fn p(x: u16, y: u16) -> Pos {
 fn object(rules: &Rules, k: Option<&str>, anchor: Pos, visitable: u64) -> ObjectSetup {
     ObjectSetup {
         scenery: Scenery::default(),
+        class: 0,
         anchor,
         blocked: TileMask::from_bits(visitable),
         visitable: TileMask::from_bits(visitable),

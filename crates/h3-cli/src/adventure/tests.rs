@@ -616,10 +616,10 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
     let reach = bench(bench::Workload::Reach, false, false);
     assert_eq!(reach.steps, play.steps);
     // The duel's players start with two heroes each: two queries a step at most, fewer once a
-    // hero has left the map or while the neutral seat plays a monster's or guards' side (E08
-    // T20b3b2: the duel's monsters and guarded piles).
+    // hero has left the map and none while the neutral seat plays a monster's or guards' side
+    // (E08 T20b3b2: the duel's monsters and guarded piles), so no fixed least number a step.
     assert!(
-        (reach.steps..=2 * reach.steps).contains(&reach.operations),
+        (1..=2 * reach.steps).contains(&reach.operations),
         "{reach:?}"
     );
     // E08 T42: the duel's red starts with a flyer and a water walker, blue with two walkers

@@ -2,16 +2,21 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
-## M2 T2c3b — Battlefields and obstacles (2026-12-29, `hota/e34-t2c3b`, on `hota/e34-t2c3a`)
+## M2 T2c3b — Battlefields and obstacles (2026-12-29, `hota/e34-t2c3b`, #1852)
 
 - **`h3_harvest::hota::battlefields`:** Cracked Ice, Dunes and Fields of Glory (`subterr0` to `-2`,
   the game's fields 11 to 13) as `[[battlefield]]` rows with their own obstacles, and their grounds
   on the map (class 141, subclasses 0 to 2 in `edobjts.txt`) as the game's special terrains.
 - **Obstacles:** `sobst091` to `-141` (usual) and `lobst034` to `-042` (absolute) in the game's
   layout: a terrain mask, a field mask, then height, width and the hexes' offsets, or fixed hexes.
-  They continue the game's numbers, so the generator's order is HotA's; 091 to 129 are Highlands',
-  Wasteland's, the rough's one new and the fields'. **130 to 141 have empty masks** and pictures
+  They continue the game's numbers. 091 to 129 are Highlands', Wasteland's and the fields', but for
+  **092, whose ground is rough: left out**, since HotA takes every new type out of the draw on the
+  game's own grounds (0x10186420, 0x101880E0). **130 to 141 have empty masks** and pictures
   named `ob_ex…` by ground: likely what a detonation leaves in the battle (M4), left out.
+- **The draw** (after `master`'s #1846 made a tile's obstacles the original's, BAT-GEO-004): HotA
+  draws among the game's 125 types on the game's grounds and among a new ground's own types alone;
+  the engine draws among the whole list and passes over the others. Same types, same chances, another
+  layout for the tile: HTA-STUB-8.
 - **Not read:** whether the three battlefields have an effect beyond their obstacles (M4, with the
   other battle rules).
 

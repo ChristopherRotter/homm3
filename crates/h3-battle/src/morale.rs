@@ -370,7 +370,9 @@ pub(crate) fn materialize(state: &mut BattleState, ruleset: &BattleRuleset) {
 /// then the modifiers in `pool` of the side that controls it (a hypnotized stack's controller's:
 /// its hero, army and town, as the original's 0x469750 reads them from the record's controller,
 /// installation.md §7.32; batch 2g HM: Red's morale 4 and luck 3 on Blue's hypnotized Swordsman)
-/// and its creature's minimum.
+/// and its creature's minimum. A luck cap of 0 sets the luck to 0, a negative one too
+/// (BAT-LCK-001: the Hourglass of the Evil Hour on either hero).
+// rule: BAT-LCK-001
 fn stat(
     pool: &Modifiers,
     ruleset: &BattleRuleset,
@@ -404,7 +406,16 @@ fn stat(
             field.map_or(0, |f| Battlefield::change(&f.luck, faction)),
         ),
     };
-    evaluate(i32::from(own) + field, mods.chain(minimum))
+    let value = evaluate(i32::from(own) + field, mods.chain(minimum));
+    // A luck cap of 0 (the Hourglass of the Evil Hour) is the original's 0x43DF20: exactly 0,
+    // before any source is read. The cap already holds what is above 0; below it only this does.
+    let zeroed = |m: &Modifier<Bearer, Stat, Expiry>| {
+        m.stat == Stat::Luck && m.bearer == bearer && m.op == ModifierOp::AtMost && m.amount == 0
+    };
+    if stat == Stat::Luck && value < 0 && pool.iter().any(zeroed) {
+        return 0;
+    }
+    value
 }
 
 /// The luck of stack `id` as the original's record keeps it (+0x4EC, 0x43DF20: its base routine

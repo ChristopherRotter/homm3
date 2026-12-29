@@ -13,7 +13,8 @@
 //! Its stream is re-seeded, its hidden spell obstacles are placed again by their rule, a spell a
 //! random caster the viewer does not control drew is drawn again, its Escape Tunnel and its retreat
 //! facts are what the viewer may know of them (none). The templates of the stacks its spells would
-//! create follow the guessed hero.
+//! create follow the guessed hero, and so does the simulation that ends a hidden battle
+//! (BAT-END-004).
 //!
 //! Known gaps: the state keeps no list of the spells a hero cast, so a guessed book may lack
 //! one the hero cast before; whether its opening spells are still due follows the public turns
@@ -24,6 +25,7 @@
 //! could draw for a stack the other side controls (a hypnotized one of the viewer's) can be
 //! counted otherwise than the battle's observation counts them (BAT-MAG-050; BAT-STUB-19).
 
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use h3_content_battle::BattleRuleset;
@@ -87,6 +89,11 @@ impl BattleState {
             .guards;
             let templates = state::world_templates(&world, ruleset, other, (&hero, &guessed));
             world.created.set_templates(other, templates);
+            // rule: BAT-END-004
+            // A hidden battle's simulation fights the guessed hero, not the battle's.
+            if let Some(hidden) = &self.hidden {
+                world.hidden = Some(Arc::new(hidden.with_hero(other, hero)));
+            }
         }
         // rule: BAT-MAG-031
         // stub: AI-STUB-1

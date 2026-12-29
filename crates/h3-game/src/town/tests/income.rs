@@ -109,6 +109,7 @@ fn a_towns_income_joins_its_owners_mines_in_one_gain_per_resource() {
     // Red's gold mine (1 000 a day) on (2, 3).
     setup.map.objects.push(ObjectSetup {
         scenery: Default::default(),
+        class: 0,
         anchor: Pos::new(2, 3, 0),
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

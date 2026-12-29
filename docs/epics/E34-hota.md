@@ -177,7 +177,8 @@ built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers
       banks (HT-20), the 7 warehouses (HT-21), the towns' random dwellings, the classes' aggression;
       what is left out is HTA-STUB-7.
     - **T2c3b — done** 2026-12-29 (`E34-log.md`, `## M2 T2c3b`): the three special battlefields with
-      their grounds and 48 of the 60 obstacles (HT-29; twelve are placed by no battle's start).
+      their grounds and 47 of the 60 obstacles (HT-29; thirteen are placed by no battle's start; the
+      draw's own order is HTA-STUB-8).
     - **T2c3c — The other objects** (HT-22, HT-25, HT-31): classes 144 to 146 by subclass
       (`actobj`, `picobj`, `impobj`), the monoliths' new colours, the map sizes. `HotA.dat`'s string 8
       of each entry says what a visit does (Colosseum: +2 power or knowledge, as the Arena; Gazebo:

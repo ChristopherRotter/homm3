@@ -512,13 +512,6 @@ height = 1
 blocked = [[0, 0], [1, 0]]
 
 [[obstacle]]
-id = "obstacle_92"
-terrains = ["base:rough"]
-width = 3
-height = 2
-blocked = [[0, 0], [1, 0], [2, 0]]
-
-[[obstacle]]
 id = "obstacle_93"
 battlefields = ["fields_of_glory"]
 width = 6

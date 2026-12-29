@@ -940,6 +940,7 @@ fn map_garrison(rules: &GameRuleset, (x, y): (u16, u16), owner: Option<u8>) -> O
     });
     ObjectSetup {
         scenery: Scenery::default(),
+        class: 0,
         anchor: Pos::new(x, y, 0),
         blocked: TileMask::from_bits(1),
         visitable: TileMask::from_bits(1),

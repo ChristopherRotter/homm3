@@ -1,6 +1,6 @@
 //! A hidden battle's end by the simulation (E31 T5f1, AI-Q66; BAT-END-004): a battle no human
 //! watches (the original's Quick Combat, `battle_is_hidden` 0x46A4A0; the game marks one with no
-//! human side, GAM-BAT-016) that is still fought past its 30th round is ended as
+//! human side, GAM-BAT-016, or whose human sides' players all have Quick Combat on, GAM-BAT-017) that is still fought past its 30th round is ended as
 //! `battle_winner` 0x4762F0 ends it: `battle_sim_finish_stacks` 0x476200 fights both armies as they
 //! stood at the battle's start again by the simulated combat (`sim_battle_finish` 0x427210,
 //! [`crate::estimate`]) and writes the result into the living army stacks, before the end's test.
@@ -12,7 +12,7 @@ use alloc::vec::Vec;
 
 use h3_content::MAX_ARMY_SLOTS;
 use h3_content_battle::BattleRuleset;
-use h3_contracts::{ArmyStack, BattleHero, BattleSetup, FortLevel};
+use h3_contracts::{ArmyStack, BattleHero, BattleSetup, BattleSide, FortLevel};
 use h3_kernel::arith::{SINGLE_BITS, X87};
 use h3_kernel::{Rng, StateHasher};
 
@@ -49,6 +49,14 @@ impl Hidden {
         }
     }
 
+    /// The same battle with `hero` as `side`'s hero: a search agent's world, whose other hero is
+    /// a guess (ADR-0025 point 12a).
+    pub(crate) fn with_hero(&self, side: BattleSide, hero: BattleHero) -> Self {
+        let mut hidden = self.clone();
+        hidden.heroes[side.index()] = Some(hero);
+        hidden
+    }
+
     /// Hashes the armies and the fort; the heroes are the battle's own, hashed with its state.
     pub(crate) fn hash_into(&self, h: &mut StateHasher) {
         for army in &self.armies {
@@ -74,11 +82,11 @@ pub(crate) const fn fort_code(fort: FortLevel) -> u8 {
 }
 
 impl BattleState {
-    /// Marks the battle hidden (GAM-BAT-016; BAT-END-004): no human watches it, so once it is
+    /// Marks the battle hidden (GAM-BAT-016, GAM-BAT-017; BAT-END-004): no human watches it, so once it is
     /// still fought past round [`HIDDEN_ROUNDS`] the simulated combat ends it. `setup` is the one
     /// the battle was set up from: the simulation fights its armies and heroes. A battle is
-    /// hidden only when its caller says so (the game, for a battle with no human side), so a
-    /// battle of its own (a test, the battle env) is fought to its end as before.
+    /// hidden only when its caller says so (the game, for a battle with no human side or whose
+    /// human sides' players all have Quick Combat on), so a battle of its own (a test, the battle env) is fought to its end as before.
     pub fn hide(&mut self, setup: &BattleSetup) {
         self.hidden = Some(Arc::new(Hidden::of(setup)));
     }
