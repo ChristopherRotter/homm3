@@ -50,9 +50,8 @@ accepted the same day) in one docs pull request; T1b (kept whole by the user) do
 
 Its 19 items built the night of 2026-12-22 (the entry in `QUEUE-ARCHIVE.md`; design-m8 §8.55 to §8.60, the log's
 "M8 T10" entries), and the user's answers of 2026-12-23 after it (the task bar's flash, no shield in a server's game, an
-ally's town screen from afar). Left of it, each a stub: a town's own window open as a view opens (`MCL-STUB-93`), the
-attacker's time under the 417 box and the result window (`-90`) and the hero in an ally's
-garrison (`-86`). Never compared: the audit's
+ally's town screen from afar). Left of it, each a stub: a town's own window open as a view opens (`MCL-STUB-93`) and the hero in
+an ally's garrison (`-86`). Never compared: the audit's
 table (d) for M8; the kit `m8-net` settles most.
 
 ### E24 M8 T11 — the others' turns shown at the start of one's own (**done** 2026-12-24)

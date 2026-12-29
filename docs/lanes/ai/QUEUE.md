@@ -62,6 +62,11 @@ the goals' environment, T1 to T4 done (`E13-log.md`); each task's scope is in th
 
 ## Inbox
 
+- 2026-12-29 (the map client lane, E24 M8; **a random case that turns CI red now and then**; run 52498603500, `master` with #1860 in it):
+  `h3-sim`'s `goals::observation::tests::two_games_alike_to_a_player_are_seen_alike` failed: day 4, the first number that differs between the
+  game and its world of another seed is index 411. Either the agent sees something its player cannot, or the test's twin differs where it may.
+  Seed for `crates/h3-sim/proptest-regressions/goals/observation/tests.txt`:
+  `cc ff82d4767923966d8efee19d099475c8aa8b8b99103ae19fc8ace996e612989e` (map 1, difficulty 2, seed 1706569820862032136, 5 days, learner 0).
 - 2026-12-29 (the rmg lane, E30 T7a, T7b and T7d, `e30/verdict`; **a fault, no hurry: 13 of about 22 000 fair games**;
   `docs/epics/E30-log-verdict.md`, "T7d", 4): **the fair player's walk goes on from a Dimension Door it did not cast.**
   Its path has a Door's leg (`DOOR`) to **the other level** or **from a boat onto land**; `target` in
