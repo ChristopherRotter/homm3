@@ -7699,7 +7699,14 @@ impl Loop {
         }
         if let Some(object) = found.taken {
             let then = self.freed(i).map_or(Then::Taken, Then::Freed);
-            self.take_then(t, object, found.gain, Fade::Pickup, then);
+            let mut gain = found.gain;
+            // Its resources on the bar before it goes (`give_resource` 0x4E3600 ahead of the
+            // pickups' tail: a Campfire's, a Sea Chest's; E24 L1, recorded, `find-pickups`).
+            self.gain(Gain {
+                resources: core::mem::take(&mut gain.resources),
+                ..Gain::default()
+            });
+            self.take_then(t, object, gain, Fade::Pickup, then);
             return Ok(());
         }
         self.gain(found.gain);
@@ -8385,10 +8392,22 @@ impl Loop {
         self.beside_start(t, direction, at);
         self.before_visit(t, false);
         self.visit_sound(t, Some(at));
+        let again = self.told.contains(&i);
         self.told.push(i);
         self.visiting(i);
         let finds = Arc::clone(&self.finds);
         let found = &finds[i];
+        // An object left on the map told as its visit left it (E24 L1: a Corpse, recorded,
+        // `find-pickups`).
+        if let Some(later) = found
+            .again
+            .as_ref()
+            .filter(|_| again && found.ask.is_none())
+        {
+            self.cursor.shown = true;
+            self.open_box(Arc::clone(later), Told::Plain);
+            return;
+        }
         if let Some((first, shows)) = found.first.first() {
             self.gain(*shows);
             self.cursor.shown = true;
@@ -8503,7 +8522,7 @@ impl Loop {
     /// it and drawn) and turned `direction` but left on its tile, its standing group, frame 0 and
     /// (E24 M5 T9b, design §5.42) the step sound stopped (`visit_from_neighbour` 0x480240 does
     /// `hero_walk_end`'s work first, 0x480272 to 0x4802B3, so a path's walk to it falls silent
-    /// before its box), its points spent, its slot and the minimap drawn.
+    /// before its box), the view drawn with it, its points spent, its slot and the minimap drawn.
     fn beside_start(&mut self, t: u32, direction: Direction, at: Pos) {
         self.cursor.shown = false;
         self.walked = true;
@@ -8523,6 +8542,10 @@ impl Loop {
         if let Some(sound) = &mut self.sound {
             sound.walk_end(t);
         }
+        // Drawn so, before the visit's box (`view_draw_here`, `view_show_step`; E24 L1, recorded,
+        // `find-pickups`, `find-full`).
+        self.draw(t);
+        self.step_objects(t);
         self.spend(t);
         self.draw_minimap();
         self.draw_slot();

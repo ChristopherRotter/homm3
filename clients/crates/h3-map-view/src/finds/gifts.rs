@@ -272,7 +272,7 @@ impl Gift {
     /// The box: its text through `texts`, naming the artifact or the scroll's spell, and its
     /// pictures: the artifact's (type 8; a scroll's spell's, 9), then the resources' with their
     /// amounts (types 0 to 5), the gold last (type 6; a Sea Chest's beside its artifact type 36,
-    /// 0x4A50D4).
+    /// 0x4A50D4), a Campfire's first (0x4A1161; recorded, `find-pickups`).
     #[must_use]
     pub fn told(&self, texts: &Catalogue) -> Told {
         let named = |key: String| texts.known(&key, &Args::new()).unwrap_or_default();
@@ -299,6 +299,9 @@ impl Gift {
                 let beside = self.class == SEA_CHEST && self.item.is_some();
                 pictures.push((if beside { GOLD } else { resource }, amount));
             }
+        }
+        if self.class == CAMPFIRE {
+            pictures.reverse();
         }
         Told { text, pictures }
     }

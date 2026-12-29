@@ -1,9 +1,9 @@
 # A find told (E24 L1; clients/map/sequences.toml `find-pickups`; E24-design-last.md §9.13):
 # the finds a hero visits from beside, one after another round Red's Cleric on (8, 8), from the top
 # clockwise: a Campfire (ADVEVENT 23: five sulfur and 500 gold), a Spell Scroll (135, Haste), a treasure
-# chest's artifact (145, the Centaur's Axe), three Scholars (115: Spell Power, Navigation, Sorrow), a
-# Corpse with an artifact (37 and the Shield of the Dwarven Lords' name, then 38 again) and one without
-# (38).
+# chest's artifact (145, the Centaur's Axe), three Scholars (115: Spell Power, Navigation, Haste; a spell
+# the hero cannot learn makes its lesson the word's primary skill, 0x4A4ECF), a Corpse with an artifact
+# (37 and the Shield of the Dwarven Lords' name, then 38 again) and one without (38).
 # Red's town out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off
 # in the fog.
 size = 36
@@ -25,7 +25,7 @@ visits = [
     { at = [9, 8], word = 1031 },
     { at = [9, 9], word = 16 },
     { at = [8, 9], word = 321 },
-    { at = [7, 9], word = 409602 },
+    { at = [7, 9], word = 434178 },
     { at = [7, 8], word = 66368 },
     { at = [7, 7], word = 0 },
 ]

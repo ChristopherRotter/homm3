@@ -8,6 +8,7 @@ terrain = "grass"
 patches = [{ terrain = "water", from = [3, 0], to = [14, 8] }]
 heroes = [{ at = [8, 9], class = 2, walk = [[8, 8]], points = 2000, worn = [], backpack = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10] }, { at = [32, 32], owner = 1 }]
 towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+boats = [{ at = [8, 8], kind = 1 }]
 objects = [
     { def = "AVAsurv0.def", at = [7, 8] },
     { def = "AVXccht0.def", at = [8, 7] },

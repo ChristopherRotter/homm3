@@ -137,7 +137,7 @@ fn a_pickup_tells_what_it_gave_and_is_taken() {
     // Sea Chest's three, the gold beside its artifact type 36's; a survivor's artifact; a scroll's
     // spell; a treasure chest's artifact.
     let cases = [
-        (CAMPFIRE, 5 << 4 | 3, text("campfire", &[(3, 5), (6, 500)])),
+        (CAMPFIRE, 5 << 4 | 3, text("campfire", &[(6, 500), (3, 5)])),
         (FLOTSAM, 0, text("flotsam-empty", &[])),
         (FLOTSAM, 1, text("flotsam-wood", &[(0, 5)])),
         (FLOTSAM, 2, text("flotsam-some", &[(0, 5), (6, 200)])),
