@@ -72,7 +72,7 @@ plays() {
         [ -n "$on" ] || continue
         kill -0 "$pid" 2> /dev/null || { fail "$part: the program ended before: $line"; break; }
         # shellcheck disable=SC2086 # the command's words
-        H3PLAY_DISPLAY=$at H3PLAY_TITLE="h3-client shell" timeout 150 python3 "$root/clients/capture/h3play.py" \
+        H3PLAY_DISPLAY=$at H3PLAY_TITLE="HoMMage" timeout 150 python3 "$root/clients/capture/h3play.py" \
             do $line --out "$work/shots" > /dev/null || { fail "$part: $line"; break; }
     done < "$root/clients/map/games/computers-saved.parts.txt"
     # Back at the main menu, its lines played: closed.
