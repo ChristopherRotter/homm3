@@ -701,3 +701,25 @@ fn a_proof_ends_with_its_boats() {
     let [few, enough] = [0, 2].map(|mut boats| plan.proved(&plan, &small.starts, &mut boats));
     assert_eq!([few, enough], [false, true]);
 }
+
+// covers: RMG-AIM-060
+/// The boat's cell of a shipyard nobody gets to is closed like any other where it leads round a guard: kept free
+/// all the same, it lets a hero of another shipyard land behind him.
+#[test]
+fn the_boat_of_a_shipyard_nobody_reaches_leads_round_no_guard() {
+    let mut world = drawn(&[
+        "...#...#", //
+        ".......#", "...#...#", "..##.###", "~~~#w#.#", "##www###", "########", "########",
+    ]);
+    world.guard(1, [3, 1, 0]);
+    world.put((87, 0), [1, 3, 0]);
+    world.put((87, 0), [6, 4, 0]);
+    held(&mut world, &[], true);
+    let rows = shown(&world);
+    // Whatever is still left to chance is open: the land behind the guard is reached past him alone.
+    let pace = Passages::pace(true);
+    let mut map = Passages::new(&world.cells, &world.objects, &[0], &pace);
+    let closed = |&i: &usize| PlanMark::of(&world.cells.cells()[i]) == Some(PlanMark::Obstacle);
+    map.close(&(0..64).filter(closed).collect::<Vec<_>>(), true);
+    assert_eq!(map.flood(0)[28], 1, "{rows:#?}");
+}
