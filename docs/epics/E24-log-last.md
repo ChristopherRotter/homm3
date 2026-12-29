@@ -818,3 +818,16 @@ L1, L2, L3, L5, L7, L8, L9 and L10, each reviewed by a second agent, joined on `
 - **Tests that need the installation** (GitHub skips them), run here: `script::tests` pass, Judgement Day's pinned hash with them; three of `play::tests::hosted`
   fail (`a_button_the_left_button_holds…`, `a_held_popup_hides_the_cursor…`, `a_key_let_go_under_a_held_popup…`), on L8's options and puzzle windows, and
   `world_play::tests::the_window_over_a_map` (two sounds at the puzzle map's opening, one expected; L11's run on his branch). The three are mended on L12's branch; the fourth is open, for the second.
+
+## The second pull request (2026-12-29)
+
+L4, L6, L11, L12, the second halves of L5, L8 and L9 and the reviews' findings, joined on `map-client/e24-last-b`; an integrator's record.
+
+- **Versions:** protocol **v172**, one entry (L4, L5b, L6, L8b, L9b; the builders' texts said v170 or v171); the computer's policy v46 (L5b's requests and placed artifacts, L9b's
+  visited huts in one step), its memory v27; replay format 47 (the header line of the 189 adventure goldens, no hash moved); game state hash v52 and map import v45 unchanged.
+- **Decided at the join:** the first day's boxes wait for the own turn's start (L6), but in Replay Opponent Turn's view they open at once (L8b); the pickup's sound a recording drew
+  (L9b, `sequence::Drew`) holds for the raised creatures' box too (L4, `Loop::pickup_pick`); a visit that goes on (L4) carries L9b's errand and L12's decision; each end of a computer's
+  walk names its message (L12) beside its dissolves (L6).
+- **Found by the join:** L12's told box under a held text, L6's shown turn, both tests alone; `remote::tests::a_quiet_seat_keeps_its_connection_alive` failed at random (its second
+  drain could take the Pong the third waited 60 s for): every drain may read it now.
+
