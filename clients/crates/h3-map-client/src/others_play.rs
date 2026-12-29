@@ -316,7 +316,7 @@ mod tests {
                 computers: false,
                 framed: None,
             };
-            painter.play_seat(&mut start, (&seated, true)).unwrap();
+            painter.play_seat(&mut start, &seated).unwrap();
             assert!(!start.turns.is_empty() && untold(&start.turns));
             // A view told another's turn has its own of it.
             assert!(!untold(&kept.start.turns));

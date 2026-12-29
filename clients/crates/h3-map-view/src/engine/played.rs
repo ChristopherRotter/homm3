@@ -923,12 +923,10 @@ pub fn played_drawn(
         .iter()
         .position(|p| p.acting)
         .and_then(|p| u8::try_from(p).ok());
-    let mut other: Option<OtherOpen> = acting
-        .filter(|_| waits)
-        .map(|p| {
-            let first = loaded.record.header.first;
-            OtherOpen::new(&observation, p, first, loaded.live.is_none())
-        });
+    let mut other: Option<OtherOpen> = acting.filter(|_| waits).map(|p| {
+        let first = loaded.record.header.first;
+        OtherOpen::new(&observation, p, first, loaded.live.is_none())
+    });
     // The player whose turn began last (E24 M7, design-m7 §7.107), for the viewer's next start.
     let mut began = (other.as_ref()).map(|o| window_of(&observation, o.player));
     let mut last_began = Vec::new();

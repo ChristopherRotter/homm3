@@ -513,6 +513,7 @@ fn a_told_box_s_picture_held_right_tells_what_it_is() {
         },
         ms: Some(15_000),
         adds: [0; 7],
+        listed: false,
     };
     let event = |event| Input::Event(event, None);
     let mut under = Shut::default();
@@ -639,6 +640,7 @@ fn the_right_button_s_release_clicks_the_ok_of_a_told_box_the_left_one_holds() {
         },
         ms: Some(15_000),
         adds: [0; 7],
+        listed: false,
     };
     let event = |event| Input::Event(event, None);
     let mut under = Shut::default();
