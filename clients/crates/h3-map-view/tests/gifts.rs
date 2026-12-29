@@ -6,13 +6,14 @@ use std::path::Path;
 
 use h3_map::model::Pos;
 use h3_map_view::engine::visits::{self, Placed, Told};
-use h3_map_view::engine::{self, Held};
+use h3_map_view::engine::{self, Held, Taught};
 use h3_map_view::finds::gifts::{self, Gift, Lesson};
+use h3_map_view::finds::plain::{self, Plain};
 use h3_map_view::finds::{Find, FindArt, Gain, Refusal};
+use h3_map_view::live::Stack;
 use h3_map_view::tables;
 use h3_protocol::wire::game::{
-    AdventureEvent, Answer, Artifact, Consent, GameEvent, HeroChange, KnownPart, NothingWhy,
-    Pos as WirePos,
+    AdventureEvent, Answer, Artifact, Consent, GameEvent, HeroChange, NothingWhy, Pos as WirePos,
 };
 
 const ANCHOR: WirePos = WirePos {
@@ -54,12 +55,12 @@ fn removed() -> GameEvent {
     })
 }
 
-fn known(part: KnownPart) -> GameEvent {
-    adventure(AdventureEvent::ObjectKnown {
-        object_type: 1,
-        anchor: ANCHOR,
-        part,
-    })
+/// What a hero held whose visited object is known to hold `taught` after it.
+fn told_of(taught: Taught) -> Held {
+    Held {
+        taught: Some(taught),
+        ..Held::default()
+    }
 }
 
 fn nothing(why: NothingWhy) -> GameEvent {
@@ -147,10 +148,7 @@ fn a_gift_is_what_the_visit_s_events_gave() {
         ),
         (
             gifts::WAGON,
-            vec![
-                known(KnownPart::Emptied { emptied: true }),
-                artifact(7, None),
-            ],
+            vec![artifact(7, None)],
             gift(gifts::WAGON, Some(7), &[]),
             false,
         ),
@@ -172,7 +170,7 @@ fn a_gift_is_what_the_visit_s_events_gave() {
             gift(gifts::CHEST, Some(7), &[]),
             true,
         ),
-        // Nothing given: a weekly one empty, a find's emptying known, a pickup taken.
+        // Nothing given: a weekly one empty, a pickup taken.
         (
             gifts::MYSTICAL_GARDEN,
             vec![adventure(AdventureEvent::ObjectEmpty {
@@ -180,12 +178,6 @@ fn a_gift_is_what_the_visit_s_events_gave() {
                 anchor: ANCHOR,
             })],
             gift(gifts::MYSTICAL_GARDEN, None, &[]),
-            false,
-        ),
-        (
-            gifts::CORPSE,
-            vec![known(KnownPart::Emptied { emptied: true })],
-            gift(gifts::CORPSE, None, &[]),
             false,
         ),
         (
@@ -202,8 +194,14 @@ fn a_gift_is_what_the_visit_s_events_gave() {
     }
     // A visit that told nothing, another part known, a treasure chest's gold (its question's).
     assert_eq!(found(gifts::WAGON, Vec::new(), held), None);
-    let other = vec![known(KnownPart::Visited)];
-    assert_eq!(found(gifts::CORPSE, other, held), None);
+    let other = told_of(Taught::Nothing);
+    assert_eq!(found(gifts::CORPSE, Vec::new(), other), None);
+    // A find known to be empty after the visit.
+    let empty = found(gifts::CORPSE, Vec::new(), told_of(Taught::Emptied));
+    assert_eq!(
+        empty.map(|f| (Some(f.0), f.2)),
+        Some((gift(gifts::CORPSE, None, &[]), false))
+    );
     assert_eq!(visits::told(&visit(vec![removed()], held), [101, 0], ""), {
         let gain = Gain::default();
         Some(Told::Taken { gain })
@@ -271,18 +269,17 @@ fn a_well_gives_its_points_against_what_the_hero_held() {
 
 #[test]
 fn a_shrine_and_a_witch_hut_tell_what_they_teach_and_why_not() {
-    // The spell and the skill the visit told (`ObjectKnown`), the refusal by the hero's own details in
-    // the original's order (`visit_shrine` 0x4A5610, `visit_witch_hut` 0x4A8080).
-    let knows = Held {
+    // What the visitor's player knows of the object after the visit, the refusal by the hero's own
+    // details in the original's order (`visit_shrine` 0x4A5610, `visit_witch_hut` 0x4A8080).
+    let knows = |taught| Held {
         spells: 1 << 53,
         skills: 1 << 5,
-        ..Held::default()
+        ..told_of(taught)
     };
-    let book = Held {
+    let book = |taught| Held {
         book: true,
-        ..Held::default()
+        ..told_of(taught)
     };
-    let spell = |spell| known(KnownPart::Spell { spell });
     let shrine = |level, refusal| {
         Some(Find::Shrine {
             level,
@@ -292,40 +289,39 @@ fn a_shrine_and_a_witch_hut_tell_what_they_teach_and_why_not() {
     };
     let told = |class, events, held| found(class, events, held).map(|f| f.0);
     let learned = change(HeroChange::LearnSpell { spell: 53 });
-    assert_eq!(
-        told(88, vec![spell(Some(53)), learned], book),
-        shrine(1, None)
-    );
+    let spell = Taught::Spell(Some(53));
+    assert_eq!(told(88, vec![learned], book(spell)), shrine(1, None));
     for (class, held, level, refusal) in [
-        (89, knows, 2, Refusal::Known),
-        (90, book, 3, Refusal::Wisdom),
-        (90, Held::default(), 3, Refusal::NoBook),
+        (89, knows(spell), 2, Refusal::Known),
+        (90, book(spell), 3, Refusal::Wisdom),
+        (90, told_of(spell), 3, Refusal::NoBook),
     ] {
-        assert_eq!(
-            told(class, vec![spell(Some(53))], held),
-            shrine(level, Some(refusal))
-        );
+        assert_eq!(told(class, Vec::new(), held), shrine(level, Some(refusal)));
     }
-    assert_eq!(told(88, vec![spell(None)], book), None);
-    assert_eq!(told(88, Vec::new(), book), None);
-    let skill = |skill| known(KnownPart::Skill { skill });
+    assert_eq!(told(88, Vec::new(), book(Taught::Spell(None))), None);
+    assert_eq!(told(88, Vec::new(), Held::default()), None);
     let hut = |skill, known, full| Some(Find::WitchHut { skill, known, full });
     let raised = change(HeroChange::RaiseSkill { skill: 5, level: 1 });
+    let skill = Taught::Skill(Some(5));
     assert_eq!(
-        told(113, vec![skill(Some(5)), raised], book),
+        told(113, vec![raised], book(skill)),
         hut(Some(5), false, false)
     );
     assert_eq!(
-        told(113, vec![skill(Some(5))], knows),
+        told(113, Vec::new(), knows(skill)),
         hut(Some(5), true, false)
     );
     assert_eq!(
-        told(113, vec![skill(Some(5))], book),
+        told(113, Vec::new(), book(skill)),
         hut(Some(5), false, true)
     );
-    assert_eq!(told(113, vec![skill(None)], book), hut(None, false, false));
-    assert_eq!(told(113, vec![spell(Some(5))], book), None);
+    assert_eq!(
+        told(113, Vec::new(), book(Taught::Skill(None))),
+        hut(None, false, false)
+    );
+    assert_eq!(told(113, Vec::new(), book(spell)), None);
     // A handle past the sets is in none.
+    let knows = knows(spell);
     assert!(!knows.knows_spell(200) && !knows.knows_skill(200));
 }
 
@@ -368,10 +364,7 @@ fn a_full_backpack_leaves_an_artifact_or_a_scroll_beside_the_hero() {
 fn a_find_left_on_the_map_is_told_from_beside_too() {
     // A Corpse on an entrance the game never enters: its box from beside; a visit that changes the
     // hero alone and tells no box here (play's) the engine's status.
-    let empty = visit(
-        vec![known(KnownPart::Emptied { emptied: true })],
-        Held::default(),
-    );
+    let empty = visit(Vec::new(), told_of(Taught::Emptied));
     assert!(laid(&empty, gifts::CORPSE, true, true).unwrap().blocks);
     assert!(!laid(&empty, gifts::CORPSE, false, true).unwrap().blocks);
     let spell = visit(
@@ -386,4 +379,81 @@ fn a_find_left_on_the_map_is_told_from_beside_too() {
         }
     );
     assert_eq!(laid(&spell, 7, false, false), None);
+}
+
+#[test]
+fn a_prison_a_dead_end_and_a_whirlpool_tell_their_text_alone() {
+    // ADV-PRI-002, ADV-TEL-004 to -006: the Prison taken with its prisoner freed or gone; a one-way
+    // exit's and a lone gate's; a Whirlpool's losses by the army the hero held, one slot emptied, a
+    // lone creature's none, a slot past the army's nothing; the hero spared, its jump alone.
+    let held = Held {
+        army: core::array::from_fn(|slot| {
+            (slot < 2).then_some(Stack {
+                creature: 5,
+                count: 9,
+            })
+        }),
+        ..Held::default()
+    };
+    let prison = |events| found(plain::PRISON, events, held).map(|(find, _, taken)| (find, taken));
+    let freed = GameEvent::PrisonerFreed {
+        player: 0,
+        hero: 7,
+        hero_type: 7,
+        pos: ANCHOR,
+        view: None,
+    };
+    let full = GameEvent::PrisonFull { player: 0, hero: 0 };
+    let emptied = GameEvent::PrisonEmptied { player: 0, hero: 0 };
+    for (events, plain, taken) in [
+        (vec![removed(), freed], Plain::Freed, true),
+        (vec![full], Plain::Crowded, false),
+        (vec![removed(), emptied], Plain::Deserted, true),
+    ] {
+        assert_eq!(prison(events), Some((Find::Plain(plain), taken)));
+    }
+    assert_eq!(prison(Vec::new()), None);
+    let nowhere = adventure(AdventureEvent::LeadsNowhere {
+        hero: 0,
+        object_type: 1,
+        anchor: ANCHOR,
+    });
+    for (class, plain) in [(plain::EXIT, Plain::Exit), (plain::GATE, Plain::Gate)] {
+        let told = found(class, vec![nowhere.clone()], held);
+        assert_eq!(told.map(|f| f.0), Some(Find::Plain(plain)));
+        assert_eq!(found(class, Vec::new(), held), None);
+    }
+    let lost = |slot, count| {
+        let loss = adventure(AdventureEvent::WhirlpoolLoss {
+            hero: 0,
+            slot,
+            creature: 5,
+            count,
+        });
+        let (find, gain, taken) = found(plain::WHIRLPOOL, vec![loss], held).unwrap();
+        assert_eq!((find, taken), (Find::Plain(Plain::Whirlpool), false));
+        assert!(gain.slotted);
+        (gain.army.map(|s| s.map(|s| s.count)), gain.emptied)
+    };
+    let mut left = [None; 7];
+    left[1] = Some(5);
+    assert_eq!(lost(1, 4), (left, 0));
+    assert_eq!(lost(1, 9), ([None; 7], 2));
+    assert_eq!(lost(9, 1), ([None; 7], 0));
+    let jump = |hero| {
+        adventure(AdventureEvent::HeroTeleported {
+            hero,
+            from: None,
+            to: Some(ANCHOR),
+        })
+    };
+    let spared = visit(vec![jump(0)], held);
+    assert_eq!(
+        visits::told(&spared, [plain::WHIRLPOOL, 0], ""),
+        Some(Told::Leap)
+    );
+    let laid = laid(&spared, 45, false, true).unwrap();
+    assert_eq!((laid.told, laid.blocks), (Told::Leap, false));
+    let other = visit(vec![jump(3)], held);
+    assert_eq!(visits::told(&other, [45, 0], ""), None);
 }

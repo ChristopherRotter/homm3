@@ -1230,6 +1230,7 @@ fn where_a_handler_shows_both_lists() {
     let well = |visited| Find::Well {
         visited,
         full: false,
+        mana: 0,
     };
     assert_eq!(well(false).lists(), Lists::After);
     assert_eq!(well(true).lists(), Lists::Kept);

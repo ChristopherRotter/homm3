@@ -81,15 +81,16 @@ use alloc::vec::Vec;
 use h3_map::model::{Pos, Rewards};
 use h3_protocol::wire::game::{
     AdventureEvent, Answer, ArenaChoice, ArmyRef, ArmySlot, ChestChoice, ChoiceKind, Consent,
-    Decision, GameEvent, HeroChange, KnownPart, NothingWhy, OfferKind, PrimarySkill, SchoolChoice,
+    Decision, GameEvent, HeroChange, NothingWhy, OfferKind, PrimarySkill, SchoolChoice,
     ShipyardBlock, ThievesGuild,
 };
 use h3_protocol::wire::{Outcome, Side};
 
 use super::creatures::NONE;
-use super::played::{Battled, Held, Visit};
+use super::played::{Battled, Held, Taught, Visit};
 use crate::asks::{Ask, Offer as AskOffer, Recruit, Reveal};
 use crate::finds::gifts::{self, Gift, Lesson};
+use crate::finds::plain::{self, Plain};
 use crate::finds::{Find, FindArt, Gain, Refusal};
 use crate::hover::Marks;
 use crate::live::{KingdomTown, Stack};
@@ -305,6 +306,10 @@ pub enum Told {
         /// What the panels show.
         gain: Gain,
     },
+    /// A teleporter's visit whose jump is all it shows (E24 L1, design §9.17: a monolith's, a
+    /// Subterranean Gate's, a Whirlpool's that took nothing): no box, the jump the loop's
+    /// ([`crate::timeline::Took::leaps`]).
+    Leap,
     /// A record's meeting after what Scholar taught (E24 M6 T9, design-m6 §6.59): its box alone, the
     /// meeting's window not a record's.
     Scholar(Scholar),
@@ -365,6 +370,17 @@ pub fn told(visit: &Visit, class: [u32; 2], hero: &str) -> Option<Told> {
             (class[0] != EVENT && removes(&visit.events)).then(|| Told::Taken {
                 gain: given(visit, &visit.events),
             })
+        })
+        .or_else(|| {
+            let leaps = visit.events.iter().any(|e| {
+                matches!(
+                    e,
+                    GameEvent::Adventure {
+                        event: AdventureEvent::HeroTeleported { hero, to: Some(_), .. }
+                    } if *hero == visit.hero
+                )
+            });
+            leaps.then_some(Told::Leap)
         })
 }
 
@@ -1232,6 +1248,30 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         }
         SHRINE..=SHRINE_THIRD => shrine(visit, class).and_then(find),
         HUT => hut(visit).and_then(find),
+        // Those whose box is its text alone (E24 L1, design §9.16).
+        plain::PRISON => prison(events).map(Find::Plain).and_then(find),
+        plain::EXIT | plain::GATE => {
+            let nowhere = (events.iter()).any(|e| {
+                matches!(
+                    e,
+                    GameEvent::Adventure {
+                        event: AdventureEvent::LeadsNowhere { .. }
+                    }
+                )
+            });
+            let plain = if class == plain::EXIT {
+                Plain::Exit
+            } else {
+                Plain::Gate
+            };
+            nowhere.then_some(Find::Plain(plain)).and_then(find)
+        }
+        plain::WHIRLPOOL => whirlpool(visit).map(|gain| Told::Find {
+            find: Find::Plain(Plain::Whirlpool),
+            gain,
+            taken,
+            flag: None,
+        }),
         _ if class != CHEST && gifts::CLASSES.contains(&class) => {
             gift(visit, class, gained, taken).and_then(find)
         }
@@ -1270,21 +1310,11 @@ fn item(events: &[GameEvent]) -> Option<(u16, Option<u16>)> {
     })
 }
 
-/// What the visit taught its hero's owner of its object (`ObjectKnown`, told the visitor at every
-/// visit since E24 L1; design §9.12); none where it told none.
-fn known(events: &[GameEvent]) -> Option<KnownPart> {
-    events.iter().find_map(|e| match e {
-        GameEvent::Adventure {
-            event: AdventureEvent::ObjectKnown { part, .. },
-        } => Some(*part),
-        _ => None,
-    })
-}
-
 /// What a visit of an object of one of [`gifts::CLASSES`] gave (E24 L1, design §9.11), the panels'
 /// `gained`: the artifact added (a scroll's its spell) and the resources; nothing given, its empty
 /// box where the engine tells the visit: the object `taken`, a weekly one empty (`ObjectEmpty`), a
-/// find's emptying known. None for one that told none of these (a guarded scroll's question).
+/// find known emptied after it ([`Taught`]). None for one that told none of these (a guarded
+/// scroll's question).
 fn gift(visit: &Visit, class: u32, gained: Gain, taken: bool) -> Option<Find> {
     let item = item(&visit.events).map(|(artifact, spell)| spell.unwrap_or(artifact));
     let gift = Gift {
@@ -1297,14 +1327,11 @@ fn gift(visit: &Visit, class: u32, gained: Gain, taken: bool) -> Option<Find> {
             e,
             GameEvent::Adventure {
                 event: AdventureEvent::ObjectEmpty { .. }
-                    | AdventureEvent::ObjectKnown {
-                        part: KnownPart::Emptied { .. },
-                        ..
-                    }
             }
         )
     });
-    (!gift.nothing() || taken || empty).then_some(Find::Gift(gift))
+    let emptied = visit.held.taught == Some(Taught::Emptied);
+    (!gift.nothing() || taken || empty || emptied).then_some(Find::Gift(gift))
 }
 
 /// What a Scholar's visit taught (E24 L1, design §9.11): the first change of the hero's that is a
@@ -1327,7 +1354,7 @@ fn lesson(events: &[GameEvent]) -> Option<Lesson> {
 }
 
 /// A Shrine's visit (E24 L1, design §9.12; `visit_shrine` 0x4A5610): the spell learned, or the one
-/// its visit told with the hero's refusal, in the original's order: known, no Spell Book worn, else
+/// the viewer knows after it ([`Taught`]) with the hero's refusal, in the original's order: known, no Spell Book worn, else
 /// above its Wisdom. None for a Shrine without a spell.
 fn shrine(visit: &Visit, class: u32) -> Option<Find> {
     let level = u8::try_from(class + 1 - SHRINE).unwrap_or(1);
@@ -1338,9 +1365,9 @@ fn shrine(visit: &Visit, class: u32) -> Option<Find> {
         } => Some(*spell),
         _ => None,
     });
-    let (spell, refusal) = match (learned, known(&visit.events)) {
+    let (spell, refusal) = match (learned, visit.held.taught) {
         (Some(spell), _) => (spell, None),
-        (None, Some(KnownPart::Spell { spell: Some(spell) })) => {
+        (None, Some(Taught::Spell(Some(spell)))) => {
             let refusal = if visit.held.knows_spell(spell) {
                 Refusal::Known
             } else if visit.held.book {
@@ -1360,7 +1387,7 @@ fn shrine(visit: &Visit, class: u32) -> Option<Find> {
 }
 
 /// A Witch Hut's visit (E24 L1, design §9.12; `visit_witch_hut` 0x4A8080): the skill learned, or the
-/// one its visit told refused, known (tested first) or the hero with its most skills; none to
+/// one the viewer knows after it refused, known (tested first) or the hero with its most skills; none to
 /// teach, deserted.
 fn hut(visit: &Visit) -> Option<Find> {
     let learned = visit.events.iter().find_map(|e| match e {
@@ -1370,9 +1397,9 @@ fn hut(visit: &Visit) -> Option<Find> {
         } => Some(*skill),
         _ => None,
     });
-    let (skill, refused) = match (learned, known(&visit.events)) {
+    let (skill, refused) = match (learned, visit.held.taught) {
         (Some(skill), _) => (Some(skill), false),
-        (None, Some(KnownPart::Skill { skill })) => (skill, skill.is_some()),
+        (None, Some(Taught::Skill(skill))) => (skill, skill.is_some()),
         _ => return None,
     };
     let known = refused && skill.is_some_and(|skill| visit.held.knows_skill(skill));
@@ -1381,6 +1408,49 @@ fn hut(visit: &Visit) -> Option<Find> {
         known,
         full: refused && !known,
     })
+}
+
+/// What a Prison's visit's `events` tell (E24 L1, design §9.16; ADV-PRI-002).
+fn prison(events: &[GameEvent]) -> Option<Plain> {
+    events.iter().find_map(|e| match e {
+        GameEvent::PrisonerFreed { .. } => Some(Plain::Freed),
+        GameEvent::PrisonFull { .. } => Some(Plain::Crowded),
+        GameEvent::PrisonEmptied { .. } => Some(Plain::Deserted),
+        _ => None,
+    })
+}
+
+/// What a Whirlpool's visit took (E24 L1, design §9.16; `whirlpool_losses` 0x4ACAA0, ADV-TEL-006): the
+/// slot it told (`WhirlpoolLoss`, with nothing lost too: a lone creature) as it is after, against
+/// the army the hero held; none told, the hero spared.
+fn whirlpool(visit: &Visit) -> Option<Gain> {
+    let (slot, lost) = visit.events.iter().find_map(|e| match e {
+        GameEvent::Adventure {
+            event: AdventureEvent::WhirlpoolLoss { slot, count, .. },
+        } => Some((
+            usize::from(*slot),
+            i32::try_from(*count).unwrap_or(i32::MAX),
+        )),
+        _ => None,
+    })?;
+    let mut gain = Gain {
+        slotted: true,
+        ..Gain::default()
+    };
+    let held = visit.held.army.get(slot).copied().flatten();
+    let left = held.map(|stack| Stack {
+        count: stack.count.saturating_sub(lost),
+        ..stack
+    });
+    match (
+        left.filter(|stack| stack.count > 0),
+        gain.army.get_mut(slot),
+    ) {
+        (None, Some(_)) => gain.emptied = 1 << slot,
+        (stack, Some(now)) => *now = stack,
+        (_, None) => {}
+    }
+    Some(gain)
 }
 
 /// An artifact's or a Spell Scroll's visit that took nothing and asked nothing (E24 L1, design
@@ -1789,6 +1859,7 @@ impl Kept {
             | Told::Event { .. }
             | Told::Levels { .. }
             | Told::Scholar(_)
+            | Told::Leap
             | Told::Notice(_)
             | Told::Thieves(_) => none,
         }
@@ -1912,6 +1983,7 @@ fn laid(
         Told::Flagged { .. } | Told::Levels { .. } => beside,
         Told::Guarded { .. }
         | Told::Notice(_)
+        | Told::Leap
         | Told::Scholar(_)
         | Told::Event { .. }
         | Told::Thieves(_) => false,

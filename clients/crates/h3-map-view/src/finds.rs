@@ -55,8 +55,10 @@ use crate::hover::{Content, Visit};
 use crate::live::{FoundStatus, Stack};
 
 pub mod gifts;
+pub mod plain;
 
 use gifts::{Gift, Lesson};
+use plain::Plain;
 
 /// The pictures' DEFs by type and the finds' numbers (the tables' `[map.finds]`; design §5.3,
 /// `message_box_picture` 0x4F4EB0).
@@ -653,6 +655,8 @@ pub enum Find {
     /// An artifact or a Spell Scroll a full backpack leaves where it is (E24 L1:
     /// [`gifts::BACKPACK`]).
     Backpack,
+    /// A box of its text alone (E24 L1: [`plain`]).
+    Plain(Plain),
 }
 
 /// What a find's visit changes that the panels show (E24 M4 T2a2, *provisional*: the engine's
@@ -737,11 +741,14 @@ pub struct Told {
 /// T9c1 the Marletto Tower, the Garden of Revelation, the Idol of Fortune, the Library of
 /// Enlightenment and the Mercenary Camp; since T9c2 the luck, morale and movement objects,
 /// [`BONUSES`] and the Fountain of Fortune; since T9c3 the Magic Spring, the Sirens and the
-/// Stables; since E24 L1 [`gifts::CLASSES`] and the Scholar).
-pub const CLASSES: [u32; 41] = [
-    5, 11, 12, 14, 22, 23, 28, 29, 30, 31, 32, 38, 39, 41, 48, 49, 51, 52, 55, 56, 61, 64, 79, 81,
-    82, 86, 88, 89, 90, 91, 92, 93, 94, 96, 100, 101, 105, 109, 110, 112, 113,
+/// Stables; since E24 L1 [`gifts::CLASSES`], the Scholar, a Prison and a one-way monolith's exit).
+pub const CLASSES: [u32; 43] = [
+    5, 11, 12, 14, 22, 23, 28, 29, 30, 31, 32, 38, 39, 41, 44, 48, 49, 51, 52, 55, 56, 61, 62, 64,
+    79, 81, 82, 86, 88, 89, 90, 91, 92, 93, 94, 96, 100, 101, 105, 109, 110, 112, 113,
 ];
+
+/// The heroes a player has on the map at most (`visit_prison` 0x4A3F70).
+const MOST_HEROES: usize = 8;
 
 /// A luck, morale or movement object's box ([`Find::Bonus`], E24 M5 T9c2, design §5.44): its
 /// class, its box's key and its visited box's (ADVEVENT's), and the morale and luck its visit
@@ -985,6 +992,9 @@ impl Find {
                 army: [None; 7],
             },
             gifts::SCHOLAR => Self::Lesson(Lesson::of(word?)?),
+            // A hero with room for its prisoner ([`Find::crowded`] says otherwise).
+            plain::PRISON => Self::Plain(Plain::Freed),
+            plain::EXIT => Self::Plain(Plain::Exit),
             _ => Self::Gift(Gift::of(class, word?)?),
         })
     }
@@ -1130,6 +1140,16 @@ impl Find {
                 full: true,
             },
             (find, _) => find,
+        }
+    }
+
+    /// A Prison's find of a kingdom of `heroes` heroes on the map (E24 L1; `visit_prison` 0x4A3F70:
+    /// eight or more, the prisoner stays); any other find as it is.
+    #[must_use]
+    pub fn crowded(self, heroes: usize) -> Self {
+        match self {
+            Self::Plain(Plain::Freed) if heroes >= MOST_HEROES => Self::Plain(Plain::Crowded),
+            find => find,
         }
     }
 
@@ -1297,6 +1317,7 @@ impl Find {
             | Self::Deserted
             | Self::Lesson(_)
             | Self::Backpack
+            | Self::Plain(_)
             | Self::Library { .. } => self.clone(),
             Self::Gift(gift) => Self::Gift(gift.visited()),
         }
@@ -1310,6 +1331,7 @@ impl Find {
         match self {
             Self::Pile { .. } | Self::Artifact { .. } | Self::Lesson(_) => true,
             Self::Gift(gift) => gift.taken(),
+            Self::Plain(plain) => plain.taken(),
             _ => false,
         }
     }
@@ -1673,6 +1695,7 @@ impl Find {
             Self::Gift(gift) => gift.told(texts),
             Self::Lesson(lesson) => lesson.told(texts),
             Self::Backpack => alone(gifts::BACKPACK),
+            Self::Plain(plain) => alone(plain.key()),
             Self::Deserted => {
                 let camp = format!("object.{}", crate::asks::CAMP);
                 let name = texts.known(&camp, &Args::new()).unwrap_or_default();

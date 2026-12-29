@@ -444,6 +444,9 @@ pub struct ObjectSpec {
     /// Its anchor (the bottom-right corner of its picture), which may lie past the map's right
     /// and bottom edges (the writer's limits).
     pub at: [u8; 2],
+    /// Its level (E24 L1: 1 the underground, a gate's pair), for an object without a body.
+    #[serde(default)]
+    pub level: u8,
     /// Its owner's colour (0 Red … 7 Pink; E24 M1 T5b1), for a class whose body names one (the
     /// writer's `AnyObject`): a colour with a hero, which makes it a player. None is neutral.
     #[serde(default)]
@@ -1447,7 +1450,7 @@ impl Situation {
                 continue;
             }
             objects.push(AnyObject {
-                level: 0,
+                level: o.level,
                 tile: (o.at[0], o.at[1]),
                 template: template.clone(),
                 owner: o.owner,

@@ -15,7 +15,7 @@ use alloc::vec::Vec;
 use h3_game::GameRuleset;
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{
-    AdventureEvent, Decision, GameEvent, GuardsSeen, HeroChange, KnownPart, OfferKind,
+    AdventureEvent, Decision, GameEvent, GuardsSeen, HeroChange, OfferKind,
 };
 
 use crate::spells;
@@ -252,7 +252,7 @@ impl Creatures {
     /// `event` as a visit keeps it (`engine::Visit`'s events): the creatures its readings name
     /// (`super::visits`: a hero's stack changed, an army dialog's stack, creatures joined, refused
     /// for want of room, none to recruit; since E24 M5 T9c3 the Sirens' losses and the Stables'
-    /// upgrade) and the spell a hero learns (E24 M6 T9), a scroll's and a Shrine's told (E24 L1)
+    /// upgrade) and the spell a hero learns (E24 M6 T9), a scroll's too (E24 L1)
     /// numbered; every other event as the record's.
     #[must_use]
     pub(super) fn event(&self, event: &GameEvent) -> GameEvent {
@@ -284,18 +284,11 @@ impl Creatures {
                 change: HeroChange::LearnSpell { spell },
                 ..
             } => *spell = self.spell(*spell),
-            // E24 L1: a scroll's spell, and the one a Shrine's visit told.
+            // E24 L1: a scroll's spell.
             GameEvent::HeroChanged {
                 change: HeroChange::AddArtifact { artifact },
                 ..
             } => artifact.spell = artifact.spell.map(|spell| self.spell(spell)),
-            GameEvent::Adventure {
-                event:
-                    AdventureEvent::ObjectKnown {
-                        part: KnownPart::Spell { spell },
-                        ..
-                    },
-            } => *spell = spell.map(|spell| self.spell(spell)),
             _ => {}
         }
         event

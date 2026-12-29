@@ -24,7 +24,7 @@
 
 pub mod contents;
 
-use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -183,7 +183,7 @@ pub struct Marks {
 /// What the hints read of the viewer's game with one of its heroes selected (E24 L1,
 /// E24-design-last.md §9.15, `MCL-STUB-23` lifted): the marks and the contents the engine's view
 /// holds as the hero stands ([`crate::engine::learnt`]), which come with the host's reach
-/// ([`crate::reach::Reach::learnt`]); laid over the start's by [`Hover::learn`].
+/// ([`crate::reach::Hosted::hints`]); laid over the start's by [`Hover::learn`].
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Learnt {
     /// Per map object, as [`Facts::visits`].
@@ -633,24 +633,24 @@ pub(crate) fn monster_text(texts: &Catalogue, creature: u32, count: u32) -> Stri
     texts.text("map.hint.monster", &args)
 }
 
-/// The hint with no hero selected (E24 L1: a town chosen in the view): a mark a hero keeps not
-/// shown (design §4.11), the name alone where nothing else is known.
-#[must_use]
-pub fn unselected(self) -> Self {
-    match self {
-        Self::Visits { class, bonus, .. } if BY_HERO.contains(&class) => match bonus {
-            None => Self::Object(class),
-            bonus => Self::Visits {
-                class,
-                bonus,
-                visited: None,
-            },
-        },
-        hint => hint,
-    }
-}
-
 impl Hint {
+    /// The hint with no hero selected (E24 L1: a town chosen in the view): a mark a hero keeps not
+    /// shown (design §4.11), the name alone where nothing else is known.
+    #[must_use]
+    pub fn unselected(self) -> Self {
+        match self {
+            Self::Visits { class, bonus, .. } if BY_HERO.contains(&class) => match bonus {
+                None => Self::Object(class),
+                bonus => Self::Visits {
+                    class,
+                    bonus,
+                    visited: None,
+                },
+            },
+            hint => hint,
+        }
+    }
+
     /// The hint's text by `texts`, a hero's own names `names` (the map's, by type).
     #[must_use]
     pub fn text(&self, names: &BTreeMap<u8, String>, texts: &Catalogue) -> String {
@@ -792,10 +792,6 @@ pub struct Hover {
     gone: Vec<usize>,
     /// The objects added in play told by now ([`Hover::expect`]).
     expected: Vec<Added>,
-    /// The objects each hero of the viewer's, by its record's index, was seen to mark in the view
-    /// (E24 L1, [`Hover::mark`], [`Scope::Object`]'s alone: over a server no event tells the view a
-    /// once-per-hero mark, SRV-STUB-4).
-    marked: BTreeSet<(Option<u8>, usize)>,
 }
 
 /// The objects classes the cursor finds the owner of by the entrance tile: a garrison (33), a
@@ -902,7 +898,6 @@ impl Hover {
             owners: live.objects.iter().map(|o| o.owner).collect(),
             gone: Vec::new(),
             expected: Vec::new(),
-            marked: BTreeSet::new(),
             facts,
         }))
     }
@@ -1074,20 +1069,15 @@ impl Hover {
         }
     }
 
-    /// What the engine's view holds of the objects with the hero of record `hero` selected (E24 L1,
+    /// What the engine's view holds of the objects with the selected hero as it stands (E24 L1,
     /// E24-design-last.md §9.15: [`Learnt`]) in place of what the hints read before: an asked
     /// object's mark, a Keymaster's Tent's, one a battle dropped, another hero's, a Shrine's spell
-    /// and a mine's guards; what the hero was seen to mark kept ([`Hover::mark`]).
-    pub fn learn(&mut self, learnt: &Learnt, hero: Option<u8>) {
+    /// and a mine's guards.
+    pub fn learn(&mut self, learnt: &Learnt) {
         let held = self.facts.visits.len();
         self.facts.visits.clone_from(&learnt.visits);
         self.facts.visits.resize(held, Visit::default());
         self.facts.contents.clone_from(&learnt.contents);
-        for &(_, object) in self.marked.iter().filter(|(by, _)| *by == hero) {
-            if let Some(visit) = self.facts.visits.get_mut(object) {
-                visit.visited = Some(true);
-            }
-        }
     }
 
     /// Object `object`'s guards as they stand now (E24 L1, `MCL-STUB-25` lifted: `GuardsChanged`: a
@@ -1101,13 +1091,12 @@ impl Hover {
         }
     }
 
-    /// Object `object` visited in the view as `marks` tells by the hero of record `hero` (E24 M5
-    /// T10d: a find's visit, as its boxes close): marked, each object sharing its mark ([`Scope`])
+    /// Object `object` visited in the view as `marks` tells (E24 M5 T10d: a find's visit, as its boxes close): marked, each object sharing its mark ([`Scope`])
     /// with it; its kind known, each object of its class and subclass with it. An object whose hint
     /// shows no mark gets none; without the scopes (a recording's live part) the object alone,
     /// where its hint shows a mark. Until the hero's next reach brings the engine's own
     /// ([`Hover::learn`]).
-    pub fn mark(&mut self, object: usize, marks: Marks, hero: Option<u8>) {
+    pub fn mark(&mut self, object: usize, marks: Marks) {
         let kinds: BTreeMap<usize, (u32, u32)> = if marks.known {
             self.tiles
                 .iter()
@@ -1119,9 +1108,6 @@ impl Hover {
         let kind = kinds.get(&object);
         let scopes = &self.facts.scopes;
         let scope = scopes.get(object).copied();
-        if marks.visited && scope == Some(Scope::Object) {
-            self.marked.insert((hero, object));
-        }
         for (i, visit) in self.facts.visits.iter_mut().enumerate() {
             let shares = match scope {
                 Some(Scope::None) => false,

@@ -5,6 +5,7 @@ use alloc::vec;
 
 use h3_ui::text::pack::Pack;
 
+use crate::finds::plain::{self, Plain};
 use crate::finds::{Find, FindArt, Gain, Lists, Refusal};
 
 /// A catalogue of the boxes' keys, each its own id's last part, and two names.
@@ -252,4 +253,35 @@ fn a_scholar_s_lesson_and_a_full_backpack() {
         Some(text("backpack-full", &[]))
     );
     assert!(!Find::Backpack.taken() && Find::Backpack.visited() == Find::Backpack);
+}
+
+#[test]
+fn a_box_of_its_text_alone() {
+    // `finds::plain` (design-last §9.16): a recording's Prison with room for its prisoner or none, a
+    // one-way exit; each box its text, the Prisons left empty taken off the map.
+    let of = |class| Find::of([class, 0], None, None, None, (None, 0)).unwrap();
+    let prison = of(plain::PRISON);
+    assert_eq!(prison, Find::Plain(Plain::Freed));
+    assert_eq!(prison.clone().crowded(7), prison);
+    assert_eq!(prison.crowded(8), Find::Plain(Plain::Crowded));
+    assert_eq!(of(plain::EXIT).crowded(8), Find::Plain(Plain::Exit));
+    let every = [
+        (Plain::Freed, true),
+        (Plain::Crowded, false),
+        (Plain::Deserted, true),
+        (Plain::Whirlpool, false),
+        (Plain::Exit, false),
+        (Plain::Gate, false),
+    ];
+    for ((plain, taken), key) in every.into_iter().zip(plain::KEYS) {
+        let find = Find::Plain(plain);
+        assert_eq!((plain.key(), find.taken()), (key, taken));
+        let box_ = find.told(&art(), &texts()).unwrap();
+        assert!(box_.pictures.is_empty() && box_.text.contains(key));
+        assert_eq!(find.visited(), find);
+        assert_eq!(
+            (find.gain(&art()), find.lists()),
+            (Gain::default(), Lists::Kept)
+        );
+    }
 }

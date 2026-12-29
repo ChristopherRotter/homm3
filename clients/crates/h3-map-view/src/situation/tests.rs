@@ -635,6 +635,11 @@ view = [0, 0, 0]
         assert_eq!(raw.header.version, version);
         assert!(raw.objects.iter().any(|o| o.pos.z == 1));
     }
+    // An object below the surface (E24 L1: a Subterranean Gate's pair).
+    let object = "[[objects]]\ndef = \"avccast0.def\"\nat = [9, 9]\nlevel = 1\n";
+    let raw = written(&format!("{text}{object}"));
+    let at = |z| raw.objects.iter().filter(|o| o.pos.z == z).count();
+    assert_eq!(at(1), 2);
     let none = text.replace("faction = 0", "faction = 2");
     let refused = Situation::parse(&none).unwrap();
     assert_eq!(

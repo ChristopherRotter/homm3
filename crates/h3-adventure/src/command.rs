@@ -2121,12 +2121,10 @@ pub enum AdventureEventKind {
     /// spell, a Witch Hut's skill, the Tree of Knowledge's drawn price, whether a Wagon, a
     /// Warrior's Tomb or a Pyramid is emptied, that a Fountain of Fortune was visited
     /// ([`crate::Known`], part by part: [`crate::KnownPart`]; a price entry by entry, a free one
-    /// as one part without an entry). Seen by each of the visitor's allies that did not know it,
-    /// and since E24 L1 (`docs/epics/E24-design-last.md` §9.12; *agent's call* until then: never by
-    /// the visitor) by the visitor's owner at every visit: the original's box names a Shrine's spell
-    /// and a Witch Hut's skill to a hero it does not teach; a Corpse's and a Lean To's emptying,
-    /// which the visitor's owner alone learns, to it alone (a Magic Spring's and a University's, the
-    /// original's player record or dialog, to nobody). Told after the
+    /// as one part without an entry). Seen by each of the visitor's allies that did not know it;
+    /// never by the visitor (*agent's call*: its own visit tells it, and a game without allies
+    /// tells nothing new), nor for what the visitor's owner alone learns (a Corpse, a Lean To, a
+    /// Magic Spring, a University: the original's player record or dialog). Told after the
     /// visit's change of the object (a find's emptying), as it stands then; the observation's
     /// [`crate::AdventureObservation::known`] holds it from there.
     ObjectKnown {

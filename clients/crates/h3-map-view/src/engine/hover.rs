@@ -235,12 +235,12 @@ pub fn learnt<'a>(
     let mut contents = Contents::default();
     for (index, class, subclass, object) in objects {
         let visit = seer.visit((index, class, subclass), object, &mut contents);
-        *visits.get_mut(index)? = visit;
+        (visits.get_mut(index).into_iter()).for_each(|slot| *slot = visit);
     }
     let mut table = Table::new();
     contents.insert(&mut table);
-    let contents = hover::contents::read(table, count)?;
-    Some(Learnt { visits, contents })
+    let contents = hover::contents::read(table, count);
+    contents.map(|contents| Learnt { visits, contents })
 }
 
 /// A view's reader of what the hints show of its objects with one of its heroes selected (E24 L1:

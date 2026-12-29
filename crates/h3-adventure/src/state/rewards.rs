@@ -104,10 +104,8 @@ impl AdventureState {
     /// `tile_mark_visited_by_team` 0x4FBF90, set for every player of the visitor's team, as a
     /// bank's marks, [`Self::mark_bank`]): `player` learns it ([`Self::learn`]), then each of its
     /// allies that did not know it, each told it as it stands now, part by part
-    /// ([`AdventureEventKind::ObjectKnown`]); since E24 L1 (`docs/epics/E24-design-last.md` §9.12)
-    /// the visitor is told it too, at every visit: the original's box names a Shrine's spell and a
-    /// Witch Hut's skill to a hero it does not teach. A game without allies does the visitor's part
-    /// alone.
+    /// ([`AdventureEventKind::ObjectKnown`]; the visitor is not told, *agent's call*). A game
+    /// without allies does the visitor's part alone.
     // rule: ADV-VIS-006
     pub(super) fn teach<S: Sink>(
         &mut self,
@@ -116,31 +114,25 @@ impl AdventureState {
         (index, object_type): (usize, ObjectTypeId),
         sink: &mut S,
     ) {
-        let mut told = Viewers::NONE.with(player);
-        if self.has_allies() {
-            told = (0..self.players)
-                .map(PlayerId::new)
-                .filter(|&p| self.allied(p, player) && !self.knows(p, index))
-                .fold(told, Viewers::with);
+        self.learn(player, index);
+        if !self.has_allies() {
+            return;
         }
+        let told = (0..self.players)
+            .map(PlayerId::new)
+            .filter(|&p| self.allied(p, player) && !self.knows(p, index))
+            .fold(Viewers::NONE, Viewers::with);
+        let Some(ty) = part
+            .object_type(object_type)
+            .filter(|_| told != Viewers::NONE)
+        else {
+            return;
+        };
         for p in (0..self.players).map(PlayerId::new) {
             if told.contains(p) {
                 self.learn(p, index);
             }
         }
-        self.tell_known(part, (index, object_type), told, sink);
-    }
-
-    /// The players `told` told what they know of the object at `index` of type `object_type` as it
-    /// stands now, part by part ([`AdventureEventKind::ObjectKnown`]: [`Self::teach`]'s, and since
-    /// E24 L1 a find's its visitor's owner alone learns).
-    fn tell_known<S: Sink>(
-        &self,
-        part: &AdventureRuleset,
-        (index, object_type): (usize, ObjectTypeId),
-        told: Viewers,
-        sink: &mut S,
-    ) {
         let object = self.object_at(index);
         let anchor = object.anchor;
         let mut tell = |part| {
@@ -153,19 +145,18 @@ impl AdventureState {
                 seen_by: told,
             });
         };
-        let kind = part.object_type(object_type).map(|ty| &ty.kind);
-        match kind.map(|kind| known_of(self, kind, (index, object))) {
-            Some(Known::Price(price)) if !price.is_empty() => {
+        match known_of(self, &ty.kind, (index, object)) {
+            Known::Price(price) if !price.is_empty() => {
                 for &entry in &price {
                     tell(KnownPart::Price(Some(entry)));
                 }
             }
-            Some(Known::Price(_)) => tell(KnownPart::Price(None)),
-            Some(Known::Spell(spell)) => tell(KnownPart::Spell(spell)),
-            Some(Known::Skill(skill)) => tell(KnownPart::Skill(skill)),
-            Some(Known::Emptied(emptied)) => tell(KnownPart::Emptied(emptied)),
+            Known::Price(_) => tell(KnownPart::Price(None)),
+            Known::Spell(spell) => tell(KnownPart::Spell(spell)),
+            Known::Skill(skill) => tell(KnownPart::Skill(skill)),
+            Known::Emptied(emptied) => tell(KnownPart::Emptied(emptied)),
             // A University's skills are its visitor's owner's alone (its dialog's): never taught.
-            Some(Known::Visited | Known::Skills(_)) | None => tell(KnownPart::Visited),
+            Known::Visited | Known::Skills(_) => tell(KnownPart::Visited),
         }
     }
 
@@ -686,11 +677,7 @@ impl AdventureState {
             // E10 T3b2: told as the search left it.
             self.teach(part, player, (index, object_type), sink);
         } else {
-            // The visitor's owner's alone (the original's player record), told since E24 L1 as a
-            // team's is.
             self.learn(player, index);
-            let told = Viewers::NONE.with(player);
-            self.tell_known(part, (index, object_type), told, sink);
         }
         AdventureOutcome {
             hero: changes(hero, taken).hero,

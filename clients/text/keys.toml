@@ -3550,6 +3550,34 @@ original = [{ at = "ADVEVENT:38" }]
 id = "map.find.backpack-full"
 original = [{ at = "ADVEVENT:2" }]
 
+# The visits whose box is its text alone (E24 L1; docs/epics/E24-design-last.md §9.16): a Prison
+# (`visit_prison`: 102 freed, 103 eight heroes, 104 the prisoner gone), a Whirlpool's losses
+# (`whirlpool_losses`: 168), a one-way monolith's exit (`visit_object`'s case 44: 70), a Subterranean Gate
+# without a pair (its case 103: 153).
+[[key]]
+id = "map.find.prison"
+original = [{ at = "ADVEVENT:102" }]
+
+[[key]]
+id = "map.find.prison-crowded"
+original = [{ at = "ADVEVENT:103" }]
+
+[[key]]
+id = "map.find.prison-deserted"
+original = [{ at = "ADVEVENT:104" }]
+
+[[key]]
+id = "map.find.whirlpool"
+original = [{ at = "ADVEVENT:168" }]
+
+[[key]]
+id = "map.find.monolith-exit"
+original = [{ at = "ADVEVENT:70" }]
+
+[[key]]
+id = "map.find.gate-alone"
+original = [{ at = "ADVEVENT:153" }]
+
 # A flag raised (E24 M4 T2d1; docs/epics/E24-design.md §5.6): a Lighthouse taken (`visit_object`'s
 # case 42, 0x4A9479: ADVEVENT 69, no picture). A mine's box: the `mine-event` family.
 [[key]]

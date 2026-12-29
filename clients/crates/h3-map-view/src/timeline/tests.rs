@@ -3329,6 +3329,7 @@ mod flags;
 mod gates;
 mod goals;
 mod hosted;
+mod leaps;
 mod levels;
 mod minimap;
 mod missed;

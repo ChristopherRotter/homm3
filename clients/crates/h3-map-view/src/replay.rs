@@ -396,10 +396,10 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
-    /// What the hints read with the hero of `stand` (E24 L1, [`Loop::add_learnt`]), given just before
+    /// What the hints read with the hero of `stand` (E24 L1, [`Loop::add_hints`]), given just before
     /// its reach ([`Replay::add_reach`], from whose question the loop runs again).
-    pub fn add_learnt(&mut self, stand: Stand, learnt: &Arc<crate::hover::Learnt>) {
-        self.each(|l| l.add_learnt(stand, learnt));
+    pub fn add_hints(&mut self, stand: Stand, learnt: &Arc<crate::hover::Learnt>) {
+        self.each(|l| l.add_hints(stand, learnt));
     }
 
     /// The viewer's treasury `have` as the engine tells it from `t` on (E24 L1, [`Loop::treasury`]):
@@ -656,6 +656,13 @@ impl Replay {
     /// the loop run again from it.
     pub fn cover_heard(&mut self, t: u32, length: Option<u32>) {
         self.each(|l| l.cover_heard(t, length));
+        self.again_from(t.max(1));
+    }
+
+    /// How long a monolith's sound is heard from `t` on (E24 L1, [`Loop::leap_heard`]), the loop run
+    /// again from it.
+    pub fn leap_heard(&mut self, t: u32, length: Option<u32>) {
+        self.each(|l| l.leap_heard(t, length));
         self.again_from(t.max(1));
     }
 

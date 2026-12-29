@@ -287,14 +287,14 @@ fn a_visit_in_the_view_marks_what_shares_its_mark() {
         visited: true,
         known: false,
     };
-    h.mark(0, visited, Some(3));
+    h.mark(0, visited);
     assert_eq!(
         marked(&h),
         [Some(true), None, Some(true), None, Some(false)]
     );
     // No mark shown: none; the object's own where none showed yet.
-    h.mark(1, visited, Some(3));
-    h.mark(3, visited, Some(3));
+    h.mark(1, visited);
+    h.mark(3, visited);
     assert_eq!(
         marked(&h),
         [Some(true), None, Some(true), Some(true), Some(false)]
@@ -306,12 +306,11 @@ fn a_visit_in_the_view_marks_what_shares_its_mark() {
             visited: false,
             known: true,
         },
-        Some(3),
     );
     let known: Vec<bool> = h.facts().visits.iter().map(|v| v.known).collect();
     assert_eq!(known, [false, true, false, false, true]);
     assert_eq!(marked(&h)[4], Some(false));
-    h.mark(4, visited, Some(3));
+    h.mark(4, visited);
     assert_eq!(marked(&h)[4], Some(true));
     assert_eq!(
         h.hint(at(6, 6), false, None),
@@ -323,12 +322,12 @@ fn a_visit_in_the_view_marks_what_shares_its_mark() {
     );
     // Past the map's objects: nothing.
     let before = h.facts().clone();
-    h.mark(9, visited, Some(3));
+    h.mark(9, visited);
     assert_eq!(h.facts(), &before);
     // A recording's live part (no scopes): the object alone, where its hint shows a mark.
     let mut h = (*visits_fixture("visits = [[0, 0], [1, -1], [0, 0], [0, -1], [0, 0]]")).clone();
-    h.mark(0, visited, Some(3));
-    h.mark(3, visited, Some(3));
+    h.mark(0, visited);
+    h.mark(3, visited);
     assert_eq!(
         marked(&h),
         [Some(true), None, Some(false), None, Some(false)]
@@ -338,8 +337,7 @@ fn a_visit_in_the_view_marks_what_shares_its_mark() {
 #[test]
 fn the_engine_s_marks_come_with_the_hero_s_reach() {
     // E24 L1 (`MCL-STUB-23` lifted, design §9.15): the engine's marks and contents in place of the
-    // start's, what this hero was seen to mark of its own object kept (over a server no event tells
-    // it), another hero's not; the objects past the engine's none.
+    // start's and the view's own; the objects past the engine's none.
     let facts = "visits = [[0, 0], [1, -1], [0, 0], [0, -1], [0, 1]]\n\
                  scopes = [[1, 0], [0, 0], [2, 3], [1, 0], [3, 7]]";
     let mut h = (*visits_fixture(facts)).clone();
@@ -347,8 +345,7 @@ fn the_engine_s_marks_come_with_the_hero_s_reach() {
         visited: true,
         known: false,
     };
-    h.mark(0, visited, Some(3));
-    h.mark(2, visited, Some(3));
+    h.mark(2, visited);
     let marked = |h: &Hover| {
         let visits = h.facts().visits.iter();
         visits.map(|v| v.visited).collect::<Vec<_>>()
@@ -362,20 +359,13 @@ fn the_engine_s_marks_come_with_the_hero_s_reach() {
         guards: vec![(4, 5)],
     };
     let learnt = Learnt {
-        visits: vec![shows(Some(false)), shows(None), shows(Some(false))],
+        visits: vec![shows(Some(true)), shows(None), shows(Some(false))],
         contents: [(1, mine)].into(),
     };
-    h.learn(&learnt, Some(3));
+    h.learn(&learnt);
     assert_eq!(marked(&h), [Some(true), None, Some(false), None, None]);
-    h.learn(&learnt, Some(9));
-    assert_eq!(marked(&h), [Some(false), None, Some(false), None, None]);
     assert!(h.facts().visits[0].known && !h.facts().visits[4].known);
-    // A mark kept of an object past them changes nothing.
-    h.mark(0, visited, None);
-    h.learn(&Learnt::default(), None);
-    assert_eq!(marked(&h)[0], Some(true));
     // A mine's guards beaten, then left; an object without guards as it is (`MCL-STUB-25`).
-    h.learn(&learnt, None);
     let guards = |h: &Hover| match h.facts().contents.get(&1) {
         Some(Content::Mine { guards, .. }) => guards.clone(),
         other => panic!("{other:?}"),

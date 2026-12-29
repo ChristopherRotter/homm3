@@ -642,7 +642,10 @@ fn a_town_s_beaten_visitor_leaves_before_the_town_is_taken() {
     };
     let mut told = start.clone();
     told.finds[0].walk = Some(0);
-    told.took = Arc::new(vec![(1, took.clone()), (0, took)]);
+    told.took = Arc::new(Took {
+        towns: vec![(1, took.clone()), (0, took)],
+        ..Took::default()
+    });
     let l = run_start(&told, &actions, 1830);
     assert_eq!(l.kingdom.towns.len(), 2);
     assert_eq!(l.chosen.towns.last(), Some(&Some(chosen)));

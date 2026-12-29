@@ -147,7 +147,7 @@ pub struct Hosted {
     /// What the hints read of the viewer's game with the hero of each stand as it stands (E24 L1,
     /// E24-design-last.md §9.15: the visit marks and the contents), given with its reach; none given:
     /// the view's own.
-    pub learnt: Vec<(Stand, Arc<Learnt>)>,
+    pub hints: Vec<(Stand, Arc<Learnt>)>,
     /// The host answers ways (E24 M8, design-m8 §8.62: `GameQuery::Route`): the paths past today's
     /// reach and the cursor's days ([`crate::timeline::Loop::way_asked`]); not taken, today's reach
     /// alone, as before.
@@ -267,6 +267,9 @@ pub struct Hosted {
     /// millisecond on, in order (E24 M6 T9, design-m6 §6.62: the turn's start waits for it,
     /// [`crate::timeline::Loop::cover_heard`]).
     pub covers: Vec<(u32, Option<u32>)>,
+    /// How long a monolith's sound is heard, ms, as [`Hosted::covers`] (E24 L1, design §9.17: its
+    /// jump waits for it, [`crate::timeline::Loop::leap_heard`]).
+    pub leaps: Vec<(u32, Option<u32>)>,
     /// The player's program waits for no sound to end (E24 M6 T9, the setting `wait_for_sounds`
     /// off): what plays goes on where a wait's end would cut it.
     pub runs_on: bool,
@@ -478,10 +481,10 @@ impl Hosted {
             .map(|&(_, have)| have)
     }
 
-    /// What the hints read with the hero of `stand` (E24 L1, [`Hosted::learnt`]), given.
+    /// What the hints read with the hero of `stand` (E24 L1, [`Hosted::hints`]), given.
     #[must_use]
-    pub fn learnt_at(&self, stand: Stand) -> Option<&Arc<Learnt>> {
-        self.learnt
+    pub fn hints_at(&self, stand: Stand) -> Option<&Arc<Learnt>> {
+        self.hints
             .iter()
             .find(|(at, _)| *at == stand)
             .map(|(_, learnt)| learnt)

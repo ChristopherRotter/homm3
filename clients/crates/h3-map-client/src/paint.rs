@@ -37,7 +37,7 @@ use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
     Buttons, Calendar, ChosenTown, DateStatus, Drawn, Explored, Facing, Lifted, Live, LiveHero,
-    LiveObject, Moment, Selected, Stack, Status, TownListed, Turn, Walking,
+    LiveObject, Moment, Selected, Stack, Status, Turn, Walking,
 };
 use h3_map_view::minimap::Shown;
 use h3_map_view::notice::Notice;
@@ -52,8 +52,8 @@ use h3_map_view::timeline::{
     ARTIFACT_CURSOR, Action, AfterBattle, Answer, Attacked, BATTLE_CURSOR, Before, Boats, Boxes,
     CastSeen, ChatStart, Computer, Cover, Cursor, DEFAULT_CURSOR, Defend, Defender, Direction,
     Dissolve, Draw, Events, FADE_BLACK, Fight, Found, Grown, HandOver, Hero, Hidden, LevelBox,
-    Move, NextTurn, Owners, Pictures, Question, Rules, Start, Steps, Switch, TownBoxes, TurnClock,
-    Walked,
+    Move, NextTurn, Owners, Pictures, Question, Rules, Start, Steps, Switch, Took, TownBoxes,
+    TurnClock, Walked,
 };
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
@@ -175,8 +175,9 @@ pub struct Played {
     pub told: Option<ToldArt>,
     /// Since E24 M8 T9: what its own turns told of the map apart (`engine::Played::loose`).
     pub loose: Vec<timeline::Sighted>,
-    /// Since E24 M8 T10: the towns its visits took (`engine::Played::took`).
-    pub took: Vec<(usize, TownListed)>,
+    /// Since E24 M8 T10: what its visits took (`engine::Played::took`; since E24 L1 the heroes
+    /// they freed too, `engine::Played::freed`).
+    pub took: Took,
     /// Since E24 M7 T6c4: what each of the viewer's turns' starts fired, by its place among the
     /// turn tables (`engine::Played::fired`); play's boxes ([`Painter::played_starts`]).
     pub fired: Vec<(usize, Vec<Fired>)>,
@@ -256,7 +257,11 @@ pub fn played_of(
         names: game.names,
         told: game.told,
         loose: game.loose,
-        took: game.took,
+        took: Took {
+            towns: game.took,
+            freed: game.freed,
+            leaps: game.leaps,
+        },
         fired: game.fired,
         left: game.left,
         opening: game.opening_fired,
@@ -558,7 +563,11 @@ pub fn for_sequence<'a>(
         // The boats and the water (E24 M4 T2d2): the live part's, the map's.
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
-        took: Arc::new(played.as_ref().map_or_else(Vec::new, |p| p.took.clone())),
+        took: Arc::new(
+            played
+                .as_ref()
+                .map_or_else(Took::default, |p| p.took.clone()),
+        ),
         // The engine's walks (E24 M4 T4a2): a record's.
         moves: played.map(|p| p.moves),
         host: None,
@@ -1802,7 +1811,7 @@ pub struct Painter<'a> {
     /// (`engine::Played::loose`; E24 M8 T9): the window gives the map those it did not give yet.
     loose: Vec<timeline::Sighted>,
     /// The towns the record last read's visits took (`engine::Played::took`; E24 M8 T10).
-    took: Arc<Vec<(usize, TownListed)>>,
+    took: Arc<Took>,
     added_in_play: Vec<timeline::Added>,
     /// The objects' pictures at 0 and the random objects' pictures a reveal named that the
     /// indexes were built for (E24 M5 T9a, `MCL-STUB-18` lifted: `Draw::pictures`, the live
@@ -1933,9 +1942,9 @@ impl<'a> Painter<'a> {
 
     /// The towns the visits took by now (E24 M8 T10, design-m8 §8.57), told with what the view
     /// was told since ([`Painter::grown`]) where one is new.
-    fn take_in(&mut self, took: &[(usize, TownListed)]) {
-        self.grew |= *self.took != took;
-        self.took = Arc::new(took.to_vec());
+    fn take_in(&mut self, took: &Took) {
+        self.grew |= *self.took != *took;
+        self.took = Arc::new(took.clone());
     }
 
     /// The drawing of `art` (its map's file `raw`'s, none for play's told art), as [`Self::new`]
@@ -3832,7 +3841,8 @@ impl<'a> Painter<'a> {
                         .on_day(self.live.kingdom.date.day)
                         .standing(facts.standing)
                         .refused(facts.refused.get(&o).copied())
-                        .backpack(facts.full_backpack);
+                        .backpack(facts.full_backpack)
+                        .crowded(self.live.kingdom.heroes.len());
                     let find = if matches!(find, Find::Sirens { visited: false, .. }) {
                         let health = match &mut health {
                             Some(health) => health,
@@ -4269,6 +4279,8 @@ impl<'a> Painter<'a> {
                     found.town = (notice == Notice::Town).then_some(o);
                 }
                 // What Scholar taught before a record's meeting (E24 M6 T9, design-m6 §6.59).
+                // The jump alone, the loop's (`timeline::Took::leaps`; E24 L1).
+                Visited::Leap => {}
                 Visited::Scholar(taught) => {
                     let said = scholar::told(&taught, texts);
                     found.first = vec![(self.pictured(&said)?, Gain::default())];
