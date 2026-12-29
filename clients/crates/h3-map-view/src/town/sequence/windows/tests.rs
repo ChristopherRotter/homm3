@@ -762,15 +762,15 @@ fn a_kept_message_ends_the_screen_with_what_is_over_it() {
     // The right button over the box does nothing (E24 L12); a key that is none of its own is
     // refused, told; the box and the window kept.
     play(&mut s, 301, Input::RightPress(ON[1])).unwrap();
-    play(&mut s, 301, Input::RightRelease(ON[1])).unwrap();
-    assert!(play(&mut s, 301, Input::KeyDown(Key::Up)).is_err());
+    play(&mut s, 302, Input::RightRelease(ON[1])).unwrap();
+    assert!(play(&mut s, 303, Input::KeyDown(Key::Up)).is_err());
     assert!(s.window_open().is_some() && s.popup.is_some());
     s.cancel();
-    assert_eq!(s.closed, Some(302));
+    assert_eq!(s.closed, Some(304));
     assert!(s.window_open().is_none() && s.popup.is_none() && !s.exit_pressed);
-    assert!(at(&s, 302).contains(&"top map".to_string()));
+    assert!(at(&s, 304).contains(&"top map".to_string()));
     s.cancel();
-    assert_eq!((s.closed, s.now()), (Some(302), 302));
+    assert_eq!((s.closed, s.now()), (Some(304), 304));
 }
 
 #[test]
