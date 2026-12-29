@@ -2672,7 +2672,7 @@ pub struct Loop {
     turns: Arc<Vec<NextTurn>>,
     next_turn: usize,
     /// The turn whose record's warning was shown ([`NextTurn::warning`]).
-    warned: Option<usize>,
+    town_warned: Option<usize>,
     /// The millisecond End Turn's change found no next turn while live (E24 M5 T3b): the host's
     /// session plays the End Turn and gives the turns after it ([`Loop::add_turns`]).
     turns_asked: Option<u32>,
@@ -3748,7 +3748,7 @@ impl Loop {
             question: start.question.clone(),
             turns: Arc::new(start.turns.clone()),
             next_turn: 0,
-            warned: None,
+            town_warned: None,
             turns_asked: None,
             grafts: start
                 .host
@@ -6121,10 +6121,10 @@ impl Loop {
         let walks = (self.walking).map_or(self.next_move, |(walk, _)| walk.saturating_add(1));
         let next = self.next_turn;
         let (after, warning) = self.turns.get(next)?.warning.as_ref()?;
-        if *after > walks || self.warned == Some(next) {
+        if *after > walks || self.town_warned == Some(next) {
             return None;
         }
-        self.warned = Some(next);
+        self.town_warned = Some(next);
         Some(Arc::clone(warning))
     }
 

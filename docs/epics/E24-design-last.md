@@ -699,4 +699,61 @@ town's screen and back to the map, the button: the towns' page where it was left
 
 ## L12 — Records, and what was never recorded (§9.120 to §9.129)
 
-*Nothing yet.*
+### 9.120 A box's pictures over every window (`MCL-STUB-161` lifted)
+
+`choice_frame_popup` 0x4F0B20 (§9.34) belongs to the message box, not to the map: every window that opens one has it.
+`h3_ui::message::Open` holds it now (`with_helps`: what each picture tells, by its slot; `help`, `hold`, `describes`,
+`boxes`): the right press over a picture's hidden frame, the text over the box, the mouse hidden, no other input until the
+right button's release or a left press or release, which does nothing more (`popup_run_held` 0x602A40); while the mouse holds a
+button its own loop drops the press. The texts are `popup::pictures`'.
+
+| Over | Boxes with a picture |
+|---|---|
+| the hero screen, the meeting | a skill's, a primary skill's, luck's and morale's, a combination's question (`hero::helped`) |
+| the creature dialog | the Upgrade's price: a text for each resource, all the same (`creature::Open`) |
+| the spell book | a spell's own picture (`book::Book::press`) |
+| the Kingdom Overview | a hero's skill's, luck's and morale's (`overview::Child::Box`) |
+| the town screen | a visit's (the Academy's experience, the Mana Vortex' points), an event's resources, the guild's spell (`town::sequence::Screen::help_input`; its host lays the frame, `give_help`) |
+| any dialog a gift comes over | the resource sent (`dialogs::Over`): the box's own 15 s stand still while its text is held |
+
+The Altar's, the University's and the Hill Fort's boxes show no picture.
+
+### 9.121 A timed event that takes more than there is (MCL-Q86)
+
+Read already (E24-design-m7 §7.45): `apply_timed_event` 0x4CD710 adds each amount, sets the player's to 0 where it falls below, and
+the box pictures the change made. A hot seat's cover (`paint::timed_events`) did the sum without the floor, so the bar would
+show an amount below 0 and the box the map's own number; it takes the change as the town events' box does
+(`town_events::change_made`), event after event. An event with neither text nor resources opens no box here (the original's
+empty one is a slip, the user's word).
+
+### 9.122 Town Portal to an ally's town
+
+*Being recorded.*
+
+### 9.123 Dimension Door from a boat
+
+*Being recorded.*
+
+### 9.124 What a record tells its player
+
+- **An open decision** (MCL-Q41 (a), `MCL-STUB-15` lifted). Since protocol v123 a seat's frames carry its open decision whole
+  after a command's events (`ServerMessage::GameDecision`). The record player reads it at a visit
+  (`engine::Visit::decision`): a chest's, a school's, a Pandora's Box' question shows both parts with their amounts whichever was
+  taken, and an offer the player declined is asked and answered No (`engine::visits`' `declined`), a mine's, a bank's, a
+  dwelling's and a guarded pile's guards among them. Nothing on the wire changed. A record older than v123 shows what it
+  did.
+- **Who is a computer** (MCL-Q83 (a)). `h3 adventure run --script` takes `--humans <colours>`: every other player of the script is
+  a computer in the replay it writes, and so in `h3-server record`'s (`Player::human`), whose battle against a human then
+  greys no Auto Combat. The harness names them: a hot seat's names, else Red (`h3map.py`'s `humans_of`).
+- **The last town's boxes** (`MCL-STUB-4` lifted): the days left (`DaysLeft`, ARRAYTXT 128 and 129) at the turn's start and
+  the warning (`LastTownLost`, GENRLTXT 7) at the original's next test of the scenario after what took the town
+  (`Loop::town_test`), which the record player closes as any other box.
+- **A battle another begins against the viewer** (`MCL-STUB-16` lifted), whoever plays the attacker: the attacker's walk, the
+  switch, the battle, then what it changed; no cover and no box, since one seat watches (`Painter::played_defends`). A
+  battle the record ends before its winner stays out.
+- **An object added in play, on the map's own file** (`MCL-STUB-70` lifted; the test tooling's drawing): a creature month's
+  monster and a dug hole are numbered on after the file's objects (`engine::Grown`), found by type and anchor before the
+  file's, and the painter takes them as it takes a told one (`Painter::grow`); one the viewer sees only later comes with
+  the reveal that shows it.
+
+**Sounds:** none new: a held text plays none, the battles' and boxes' are played already.
