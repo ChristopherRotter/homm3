@@ -7,13 +7,16 @@ use super::*;
 use h3_ui::message::Style;
 
 use super::battles::as_headless;
+use super::played::closing;
 use super::computers::computing;
 use super::defends::{attacked_to, network, played_live};
 use super::turns::laid;
 use super::waiting::item;
+use crate::adventure_options::{Choice, Enabled};
 use crate::replay::{Change, Replay};
 use crate::sound::Cue;
 use crate::sound::tests::{sound, tiles};
+use crate::timeline::screens::{Screen, ScreensHost, Shut};
 
 /// `ai-walk`'s computer's hero, its walk's 15 steps from 160 to 1660 on its own machine, 100 ms
 /// each.
@@ -679,4 +682,106 @@ fn under_blackout_a_hot_seat_s_cover_stands_to_its_sound_s_end() {
     on(&mut l, &ok(), 3_000, 3_000);
     assert!(l.drawn().cover.is_none() && l.missed.is_none() && l.timer);
     assert_eq!((l.player, l.heroes[WALKER].at), (0, end));
+}
+
+/// [`server`]'s viewer in its own next turn at 2600, `others` as a server's, the adventure options
+/// the host's.
+fn own_turn(others: bool) -> (Start, Loop, BTreeMap<u32, Vec<Action>>) {
+    let (mut start, actions) = server();
+    start.host = Some(Hosted {
+        others,
+        screens: ScreensHost {
+            options: true,
+            ..ScreensHost::default()
+        },
+        ..Hosted::default()
+    });
+    let l = to(&start, &actions, 2600);
+    assert!(l.ai.is_none() && l.missed.is_none() && !l.drawn().waiting);
+    (start, l, actions)
+}
+
+/// Replay Opponent Turn chosen in the adventure options, asked at `t`, closed at the next.
+fn replay(l: &mut Loop, t: u32) {
+    let keys = [
+        Action::Key(Hotkey::Adventure),
+        Action::KeyUp(Hotkey::Adventure),
+    ];
+    l.run(t, &keys).unwrap();
+    let enabled = Enabled {
+        dig: l.selected_hero().is_some(),
+        replay: true,
+    };
+    let asked = l.screen_asked().map(|a| a.screen);
+    assert_eq!(asked, Some(Screen::Options(enabled)));
+    let shut = Shut::Options(Some(Choice::Replay));
+    l.close_screen(t, shut, Some(closing(t + 1)));
+    l.run(t + 1, &[]).unwrap();
+}
+
+#[test]
+fn the_adventure_options_show_the_others_turns_again() {
+    // E24 L8: over a server, and in a single game, whose computers' walks played as they came.
+    for others in [true, false] {
+        let (start, mut l, actions) = own_turn(others);
+        let (first, end) = {
+            let steps = steps(&start);
+            (steps[0].at, steps.last().unwrap().at)
+        };
+        assert_eq!(l.heroes[WALKER].at, end);
+        let (hero, player, kingdom) = (l.hero, l.player, l.kingdom.clone());
+        l.blackout = true;
+        replay(&mut l, 2700);
+        // The map as the turn found it, the walk under way, Blackout Computer or not.
+        assert!(l.drawn().replaying && l.missed.is_some() && !l.idle() && !l.blackout);
+        assert_ne!(l.heroes[WALKER].at, end);
+        assert_eq!(l.player, 1);
+        on(&mut l, &actions, 2702, 2701 + WALK_MS / 2);
+        assert!(l.drawn().replaying);
+        assert!(first != end);
+        on(&mut l, &actions, 2702 + WALK_MS / 2, 2701 + WALK_MS);
+        // Then the viewer's turn as it stood, its hero chosen again with the view on it.
+        assert!(!l.drawn().replaying && l.missed.is_none() && l.ai.is_none());
+        assert_eq!((l.player, l.heroes[WALKER].at), (player, end));
+        assert_eq!(l.hero.map(|h| h.at), hero.map(|h| h.at));
+        assert_eq!(l.kingdom.resources, kingdom.resources);
+        assert!(l.lifted && l.blackout && l.idle());
+        assert_eq!(l.view, l.centred(l.hero.unwrap().at));
+        assert_eq!((l.next_turn, l.turns_asked()), (2, None));
+        // Again, ended by a key: the map as it stands.
+        replay(&mut l, 5000);
+        assert!(l.drawn().replaying);
+        l.run(5100, &[Action::Down]).unwrap();
+        assert!(!l.drawn().replaying && l.missed.is_none());
+        assert_eq!(l.heroes[WALKER].at, end);
+    }
+}
+
+#[test]
+fn what_was_selected_before_the_replay_is_selected_after_it() {
+    // No hero and no town: the whole screen drawn as it stands.
+    let (_, mut l, _) = own_turn(true);
+    (l.hero, l.index, l.selected_id) = (None, None, None);
+    l.kingdom.selected = Selected::None;
+    l.lifted = false;
+    replay(&mut l, 2700);
+    l.run(2800, &[Action::Down]).unwrap();
+    assert!(!l.drawn().replaying && !l.lifted);
+    assert_eq!(l.kingdom.selected, Selected::None);
+    // A town: chosen again, the view on it; one whose facts are not known as none.
+    let (towns, ..) = choosing("choose-lists");
+    let chosen = towns.chosen.towns[0].clone().unwrap();
+    for known in [true, false] {
+        let (_, mut l, _) = own_turn(true);
+        (l.hero, l.index, l.selected_id) = (None, None, None);
+        l.kingdom.towns = towns.kingdom.towns.clone();
+        l.kingdom.selected = Selected::Town(0);
+        l.chosen.towns = vec![known.then(|| chosen.clone())];
+        l.lifted = false;
+        l.view.x += 5;
+        replay(&mut l, 2700);
+        l.run(2800, &[Action::Down]).unwrap();
+        assert_eq!(l.kingdom.selected, Selected::Town(0));
+        assert_eq!(l.view == l.centred(chosen.at), known);
+    }
 }
