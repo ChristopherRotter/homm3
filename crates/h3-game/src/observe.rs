@@ -53,6 +53,10 @@ pub struct GameObservation {
     pub month: MonthKind,
     /// The week's kind (TWN-GRO-002, E09 T26a2): public, as the original's week's message.
     pub week: WeekKind,
+    /// A normal month's name (GAM-CAL-005; E24 L5, [`GameState::month_name`]): public.
+    pub month_name: Option<u8>,
+    /// A normal week's name ([`GameState::week_name`]): public.
+    pub week_name: Option<u8>,
     /// The players, by id.
     pub players: Vec<PlayerView>,
     /// The players of the group whose turn is running.
@@ -99,6 +103,10 @@ pub struct GameObservation {
     /// ([`h3_adventure::ObjectView::town`]), with its public facts, its garrison by the viewer's
     /// level and, for its owner's team, the popup's top level's facts.
     pub towns: Vec<TownView>,
+    /// The viewer's list of towns (TWN-CAP-004; E24 L5, [`crate::town_list`]): its own among
+    /// [`Self::towns`] in the order of the original's town list, a town taken since the start last;
+    /// empty for a viewer without a town.
+    pub town_list: Vec<TownId>,
     /// The map garrisons the viewer sees, in object order (ADV-GAR-006, E08 T114b): each
     /// garrison a tile of which it has explored, its object among [`Self::adventure`]'s by type
     /// and anchor, with its owner, its army at the viewer's level (TWN-VEW-002, -003) and, for its
@@ -173,6 +181,10 @@ pub enum DecisionView {
         offer: Offer,
         /// The guards' first stack its question names.
         guards: Option<GuardsSeen>,
+        /// The wandering monsters that ask gold to join, their creature and exact count, which
+        /// their question names with the price (ADV-MON-008; E24 L5, MCL-Q63 (a),
+        /// [`h3_adventure::AdventureState::asking_monsters`]); none for every other offer.
+        asking: Option<(CreatureTypeId, u32)>,
         /// What a quest's reward's experience gives the visiting hero, its Learning counted
         /// (ADV-QST-004, HER-EXP-001; E24 L9b: the question's picture shows it, 0x573F25); 0 for
         /// every other offer.
@@ -581,6 +593,7 @@ pub fn decision(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Opt
         .decision(player)
         .map(|offer| DecisionView::Offer {
             guards: question_guards(state, rules, offer),
+            asking: state.adventure().asking_monsters(offer),
             experience: quest_experience(state, rules, offer),
             offer: offer.clone(),
         })
@@ -670,6 +683,9 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         day: state.day(),
         month: state.month(),
         week: state.week(),
+        // rule: GAM-CAL-005
+        month_name: state.month_name(),
+        week_name: state.week_name(),
         players: (0..=u8::MAX)
             .take(state.players())
             .map(PlayerId::new)
@@ -710,6 +726,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         hero_list: state.adventure().hero_list(player),
         adventure,
         towns,
+        // rule: TWN-CAP-004
+        town_list: crate::town_list(state, player),
         garrisons,
         tavern: crate::town::tavern::views(state, player),
         battle: state.battle(player).and_then(|open| {

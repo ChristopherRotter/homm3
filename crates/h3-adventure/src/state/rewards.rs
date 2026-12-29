@@ -20,11 +20,10 @@ use h3_heroes::{
 
 use super::{AdventureState, MapObject, Resolved, Visits};
 use crate::command::{
-    AdventureEvent, AdventureEventKind, AdventureOutcome, Choice, ChoiceKind, HeroGains, Offer,
-    OfferKind, Pick, Sink, UniversityPlace, UniversityVisit, Viewers,
+    AdventureOutcome, Choice, ChoiceKind, HeroGains, NothingWhy, Offer, OfferKind, Pick, Sink,
+    UniversityPlace, UniversityVisit, Viewers,
 };
 use crate::movement::details_of;
-use crate::observe::{Known, KnownPart, known_of};
 use crate::ruleset::{
     AdventureRuleset, Chest, Find, Gift, Gives, ObjectKind, ObjectTypeId, Resources, Turn,
 };
@@ -104,8 +103,8 @@ impl AdventureState {
     /// `tile_mark_visited_by_team` 0x4FBF90, set for every player of the visitor's team, as a
     /// bank's marks, [`Self::mark_bank`]): `player` learns it ([`Self::learn`]), then each of its
     /// allies that did not know it, each told it as it stands now, part by part
-    /// ([`AdventureEventKind::ObjectKnown`]; the visitor is not told, *agent's call*). A game
-    /// without allies does the visitor's part alone.
+    /// ([`AdventureEventKind::ObjectKnown`]; the visitor's owner is told after its command,
+    /// `taught.rs`). A game without allies does the visitor's part alone.
     // rule: ADV-VIS-006
     pub(super) fn teach<S: Sink>(
         &mut self,
@@ -133,31 +132,7 @@ impl AdventureState {
                 self.learn(p, index);
             }
         }
-        let object = self.object_at(index);
-        let anchor = object.anchor;
-        let mut tell = |part| {
-            sink.emit(AdventureEvent {
-                kind: AdventureEventKind::ObjectKnown {
-                    object_type,
-                    anchor,
-                    part,
-                },
-                seen_by: told,
-            });
-        };
-        match known_of(self, &ty.kind, (index, object)) {
-            Known::Price(price) if !price.is_empty() => {
-                for &entry in &price {
-                    tell(KnownPart::Price(Some(entry)));
-                }
-            }
-            Known::Price(_) => tell(KnownPart::Price(None)),
-            Known::Spell(spell) => tell(KnownPart::Spell(spell)),
-            Known::Skill(skill) => tell(KnownPart::Skill(skill)),
-            Known::Emptied(emptied) => tell(KnownPart::Emptied(emptied)),
-            // A University's skills are its visitor's owner's alone (its dialog's): never taught.
-            Known::Visited | Known::Skills(_) | Known::Seer(_) => tell(KnownPart::Visited),
-        }
+        self.tell_known((index, object_type, &ty.kind), told, sink);
     }
 
     /// The object of the type and anchor an offer or a choice names, if it is still on the map:
@@ -293,7 +268,8 @@ impl AdventureState {
 
     /// A once-per-hero gift's visit (ADV-TCH-001 to -003; survey §6.2 to §6.4): a hero holding the
     /// gift's mark is refused (the original's "already visited"), as one the Library does not
-    /// admit (`h3_heroes::library_admits`, no mark). A gift whose type draws its price (the Tree of
+    /// admit (`h3_heroes::library_admits`, no mark), its owner told which since E24 L5
+    /// ([`AdventureEventKind::NothingGained`]). A gift whose type draws its price (the Tree of
     /// Knowledge) tells the visitor's team the drawn price (ADV-VIS-006, before its price's
     /// test; its allies since E10 T3b2, [`Self::teach`]). Then a choice of two primary skills opens as the player's choice, for the gift's
     /// price (the Arena, the Schools: [`Self::choose`] gives it); another gift with a price opens
@@ -315,7 +291,16 @@ impl AdventureState {
         let admitted = gift
             .admits
             .is_none_or(|level| details.is_some_and(|d| library_admits(d, core, level)));
-        if self.is_marked(hero, index) || !admitted {
+        // The original's order: the mark first, then the Library's level (`visit_library_of_
+        // enlightenment` 0x4A3280), each its own box (E24 L5, MCL-Q42 (a)).
+        let refused = if self.is_marked(hero, index) {
+            Some(NothingWhy::Visited)
+        } else {
+            (!admitted).then_some(NothingWhy::Refused)
+        };
+        if let Some(why) = refused {
+            let anchor = self.object_at(index).anchor;
+            Self::nothing((player, hero), (index, object_type, anchor), why, sink);
             return AdventureOutcome::default();
         }
         self.mark_kind(part, player, object_type, sink);

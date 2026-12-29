@@ -132,6 +132,7 @@ fn stone() -> Found {
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     }
 }
 
@@ -182,6 +183,7 @@ fn chest(experience: i32) -> Found {
         levels: Vec::new(),
         town: None,
         thieves: None,
+        puzzle: false,
     }
 }
 

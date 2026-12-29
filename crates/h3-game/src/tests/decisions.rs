@@ -129,6 +129,7 @@ fn an_open_offer_leaves_its_owner_its_answers_only() {
         DecisionView::Offer {
             offer,
             guards: None,
+            asking: None,
             experience: 0,
         }
     );
@@ -434,6 +435,7 @@ fn a_guard_offers_its_key_s_holders_to_pass_without_a_price() {
         Some(DecisionView::Offer {
             offer,
             guards: None,
+            asking: None,
             experience: 0,
         })
     );
@@ -511,6 +513,7 @@ fn an_offer_another_player_s_acceptance_withdrew_may_only_be_declined() {
         Some(DecisionView::Offer {
             offer,
             guards: None,
+            asking: None,
             experience: 0,
         })
     );

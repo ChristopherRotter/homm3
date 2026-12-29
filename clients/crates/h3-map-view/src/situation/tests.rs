@@ -435,6 +435,32 @@ fn objects_given_by_their_templates_def() {
     );
 }
 
+#[test]
+fn a_hero_s_biography_is_its_type_s() {
+    // E24 L5 (GAM-HER-008): a text and an empty one by the heroes' types, none for the others.
+    let text = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2, biography = "Born at sea" },
+    { at = [12, 10], class = 2, biography = "" },
+    { at = [14, 10], class = 2 },
+    { at = [34, 1], owner = 1 },
+]
+view = [0, 0, 0]
+"#;
+    let (map, extras) = (Situation::parse(text).unwrap())
+        .build(&BTreeMap::new(), &[])
+        .unwrap();
+    let type_of = |i: usize| match &map.objects[i] {
+        MapObject::Hero(hero) => hero.hero_type,
+        other => panic!("{other:?}"),
+    };
+    let given = [(type_of(0), "Born at sea"), (type_of(1), "")];
+    let given = given.map(|(ty, text)| (ty, text.to_string()));
+    assert_eq!(extras.biographies, BTreeMap::from(given));
+}
+
 /// E24 M3 T6a2b: a Seer's Hut's and a Quest Guard's quests by the writer's missions, a hero's and
 /// a monster's by their identifiers (the heroes first, then the extras' objects); a hero or a
 /// monster missing.

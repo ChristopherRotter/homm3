@@ -276,6 +276,8 @@ pub(crate) struct HeroScreen<'a> {
     /// The ally's hero it was opened on (E24 M7 T9), none for the viewer's own.
     ally: Option<Ally>,
     book_asked: bool,
+    /// The biography the map gives the hero shown is asked and has not come (E24 L5).
+    biography_asked: bool,
     /// Its spell book's turns' clips (E24 M6 T9, `crate::page_turn`).
     turns: Turns,
     changed: bool,
@@ -362,6 +364,7 @@ impl<'a> HeroScreen<'a> {
             hero,
             ally,
             book_asked: false,
+            biography_asked: true,
             turns: Turns::default(),
             changed: true,
             paid: None,
@@ -501,6 +504,7 @@ impl<'a> HeroScreen<'a> {
                     let (screen, window) = shown(&self.fixed, &*s, shows, None)?;
                     self.hero = hero;
                     self.book_asked = false;
+                    self.biography_asked = true;
                     self.open.show(window, screen);
                     self.lines
                         .push(format!("the hero screen shows hero {hero}"));
@@ -539,6 +543,20 @@ impl<'a> HeroScreen<'a> {
         }
     }
 
+    /// The biography the map gives the hero shown, asked of the session (E24 L5, GAM-HER-008): the
+    /// portrait's box's text before every other from then on; nothing while it has not come
+    /// (asked again at the host's next pass, [`HeroScreen::tick`]).
+    fn ask_biography(&mut self, s: &mut dyn Session) -> Result<(), String> {
+        if !self.biography_asked {
+            return Ok(());
+        }
+        if let Some(told) = s.biography(self.hero)? {
+            self.biography_asked = false;
+            self.open.screen.map_biography = told;
+        }
+        Ok(())
+    }
+
     /// The Spell Book's book asked of the session (E24 M6 T5c2, design-m6 §6.22): opened over the
     /// screen with the engine's facts (the kind 2, the memory the screen took), its assets
     /// decoded and the mouse's point hovered; told when the engine gives no book; nothing while
@@ -575,8 +593,8 @@ impl<'a> HeroScreen<'a> {
     }
 
     /// The host's pass at its `now` through the session `s`: the creature dialog's creature stepped
-    /// (E24 M6 T8, [`Clock`]); the spell book's facts asked again while they have not come (a
-    /// server's); the session's error closes the screen (told).
+    /// (E24 M6 T8, [`Clock`]); the map's biography of the hero shown (E24 L5) and the spell book's
+    /// facts asked again while they have not come (a server's); the session's error closes the screen (told).
     pub(crate) fn tick(&mut self, s: &mut dyn Session, now: u64) {
         if self.closed {
             return;
@@ -587,10 +605,11 @@ impl<'a> HeroScreen<'a> {
         };
         self.changed |= self.creature.tick(dialog, &self.batch, now);
         self.turn_on(now);
-        if !self.book_asked {
-            return;
+        let mut asked = self.ask_biography(s);
+        if asked.is_ok() && self.book_asked {
+            asked = self.ask_book(s);
         }
-        if let Err(why) = self.ask_book(s) {
+        if let Err(why) = asked {
             self.shut(s, &why);
         }
     }
@@ -618,9 +637,9 @@ impl<'a> HeroScreen<'a> {
         }
     }
 
-    /// Whether the spell book's facts are asked and have not come.
+    /// Whether the spell book's facts or the hero's biography are asked and have not come.
     pub(crate) const fn waits(&self) -> bool {
-        self.book_asked
+        self.book_asked || self.biography_asked
     }
 
     /// Closed by the session's error or what it told ([`Attended::shut`]: a message kept on

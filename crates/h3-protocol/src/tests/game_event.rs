@@ -257,7 +257,7 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             object_type,
             anchor,
             shown,
-            // The map's own the session's alone (v171).
+            // The map's own the session's alone (v170).
             text: _,
         } => K::QuestShown {
             hero: id(hero),
@@ -483,7 +483,28 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
                 w::KnownPart::Emptied { emptied } => KnownPart::Emptied(emptied),
                 w::KnownPart::Visited => KnownPart::Visited,
                 w::KnownPart::Seer { seer } => KnownPart::Seer(seer),
+                w::KnownPart::Offered { skill } => KnownPart::Offered(Handle::from_raw(skill)),
             },
+        },
+        A::HeroMarked {
+            hero,
+            object_type,
+            anchor,
+        } => K::HeroMarked {
+            hero: id(hero),
+            object_type: ty(object_type),
+            anchor: pos_back(anchor),
+        },
+        A::ObjectOwned {
+            object_type,
+            anchor,
+            production,
+            boat_tile,
+        } => K::ObjectOwned {
+            object_type: ty(object_type),
+            anchor: pos_back(anchor),
+            production: production.map(|p| (Handle::from_raw(p.resource), p.amount)),
+            boat_tile: boat_tile.map(pos_back),
         },
         A::BonusChanged { hero, morale, luck } => K::BonusChanged {
             hero: id(hero),
@@ -521,6 +542,7 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
                 w::NothingWhy::Visited => h3_adventure::NothingWhy::Visited,
                 w::NothingWhy::Full => h3_adventure::NothingWhy::Full,
                 w::NothingWhy::Emptied => h3_adventure::NothingWhy::Emptied,
+                w::NothingWhy::Refused => h3_adventure::NothingWhy::Refused,
             },
         },
         A::SirensLoss {
@@ -730,12 +752,14 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
     match e.clone() {
         G::TurnEnded { player } => GameEvent::TurnEnded { player: p(player) },
         G::DayStarted { day } => GameEvent::DayStarted { day },
-        G::WeekStarted { week, kind } => GameEvent::WeekStarted {
+        G::WeekStarted { week, kind, name } => GameEvent::WeekStarted {
             week,
             kind: super::game::inverse_week(kind),
+            name,
         },
-        G::MonthStarted { month, kind } => GameEvent::MonthStarted {
+        G::MonthStarted { month, kind, name } => GameEvent::MonthStarted {
             month,
+            name,
             kind: match kind {
                 w::Month::Normal {} => MonthKind::Normal,
                 w::Month::Creature { creature } => MonthKind::Creature(Handle::from_raw(creature)),
@@ -1459,31 +1483,38 @@ pub(super) fn every_event() -> Vec<GameEvent> {
         GameEvent::WeekStarted {
             week: 2,
             kind: WeekKind::Normal,
+            name: Some(14),
         },
         GameEvent::WeekStarted {
             week: 3,
             kind: WeekKind::Creature(creature),
+            name: None,
         },
         GameEvent::WeekStarted {
             week: 4,
             kind: WeekKind::of([creature], 15),
+            name: None,
         },
         // E09 T91e (v141): a line of three steps lists each.
         GameEvent::WeekStarted {
             week: 5,
             kind: WeekKind::of([creature, Handle::from_raw(5), Handle::from_raw(6)], 15),
+            name: None,
         },
         GameEvent::MonthStarted {
             month: 2,
             kind: MonthKind::Normal,
+            name: Some(9),
         },
         GameEvent::MonthStarted {
             month: 3,
             kind: MonthKind::Creature(creature),
+            name: None,
         },
         GameEvent::MonthStarted {
             month: 4,
             kind: MonthKind::Plague,
+            name: None,
         },
         GameEvent::TurnStarted { player: P0 },
         GameEvent::TimedEventFired {
@@ -2510,6 +2541,12 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             anchor: at,
             why: h3_adventure::NothingWhy::Emptied,
         },
+        K::NothingGained {
+            hero,
+            object_type: ty,
+            anchor: at,
+            why: h3_adventure::NothingWhy::Refused,
+        },
         K::SirensLoss {
             hero,
             slot: 1,
@@ -2638,6 +2675,29 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             object_type: ty,
             anchor: at,
             part: KnownPart::Seer(47),
+        },
+        // E24 L5 (v170): a University's skill, a once-per-hero mark, a flagged object's facts.
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Offered(Handle::from_raw(5)),
+        },
+        K::HeroMarked {
+            hero,
+            object_type: ty,
+            anchor: at,
+        },
+        K::ObjectOwned {
+            object_type: ty,
+            anchor: at,
+            production: Some((Handle::from_raw(6), 1000)),
+            boat_tile: None,
+        },
+        K::ObjectOwned {
+            object_type: ty,
+            anchor: at,
+            production: None,
+            boat_tile: Some(at),
         },
     ];
     events.extend(adventure.map(|kind| GameEvent::Adventure(AdventureEvent { kind, seen_by })));

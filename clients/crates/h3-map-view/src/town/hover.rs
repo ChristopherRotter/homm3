@@ -462,6 +462,13 @@ pub(crate) fn resource_hint(n: u16, texts: &Catalogue) -> String {
     texts.text(KEYS[7], &Args::new().context(context))
 }
 
+/// The resource bar's box of the pair `n` (0 to 6 the resources', 7 the date's: Help.txt's long
+/// text, E24 L10: the Kingdom Overview's bar, 0x51F81B and 0x51F87B).
+pub(crate) fn resource_help(n: u16, texts: &Catalogue) -> String {
+    let context = (RESOURCE_HINTS.get(usize::from(n)).copied()).unwrap_or_default();
+    texts.text("map.town.resource-help", &Args::new().context(context))
+}
+
 /// The key of a bar's "Select %s (…)": the upper bar's "(in garrison)", the lower's "(visiting)".
 fn select_key(side: &str) -> &'static str {
     if side == "garrison" {

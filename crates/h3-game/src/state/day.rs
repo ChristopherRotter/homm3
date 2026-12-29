@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::PlayerId;
-use h3_kernel::{CanonicalHash, StateHasher};
+use h3_kernel::{CanonicalHash, Rng, StateHasher, StreamId};
 use h3_towns::WeekKind;
 
 use super::{GameState, income};
@@ -47,6 +47,61 @@ impl CanonicalHash for MonthKind {
     }
 }
 
+/// How many names a normal week has (GAM-CAL-005: ArrayTxt's records 43 to 57, `week_name_draw`
+/// 0x4C87A6 `random_between(0, 14)`).
+const WEEK_NAMES: u32 = 15;
+/// How many names a normal month has (ArrayTxt's records 32 to 41, `month_name_draw` 0x4C8FCC
+/// `random_between(0, 9)`).
+const MONTH_NAMES: u32 = 10;
+
+/// The names of a normal month and a normal week in one byte (GAM-CAL-005): the month's in its high
+/// four bits, the week's in its low ones, [`UNNAMED`] none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Names(u8);
+
+/// No name, past both lists.
+const UNNAMED: u8 = 0xF;
+
+impl Default for Names {
+    /// None: another kind, or none drawn yet.
+    fn default() -> Self {
+        Self(UNNAMED << 4 | UNNAMED)
+    }
+}
+
+impl Names {
+    /// The month's.
+    pub(super) fn month(self) -> Option<u8> {
+        Some(self.0 >> 4).filter(|&name| name != UNNAMED)
+    }
+
+    /// The week's.
+    pub(super) fn week(self) -> Option<u8> {
+        Some(self.0 & UNNAMED).filter(|&name| name != UNNAMED)
+    }
+
+    /// These with the month's `name`.
+    fn with_month(self, name: Option<u8>) -> Self {
+        Self(name.unwrap_or(UNNAMED) << 4 | self.0 & UNNAMED)
+    }
+
+    /// These with the week's `name`.
+    fn with_week(self, name: Option<u8>) -> Self {
+        Self(self.0 & !UNNAMED | name.unwrap_or(UNNAMED))
+    }
+}
+
+/// A normal week's or month's name of `names` for the first day `day` of a game of `seed`
+/// (GAM-CAL-005): its place among them from 0, each with equal chances, from a generator of its
+/// own made of the game's stream's first word, the day and the list, so that no stream of the
+/// game moves (ADR-0017 point 4) and nothing told of it tells a later draw.
+// rule: GAM-CAL-005
+fn name_of(seed: u64, day: u32, names: u32) -> Option<u8> {
+    let word = Rng::for_stream(seed, StreamId::GAME).next_u64();
+    let split = u64::from(day) << 32 | u64::from(names);
+    u8::try_from(Rng::from_seed(word ^ split).below(names)).ok()
+}
+
 impl GameState {
     /// The day advance (ADR-0017 point 3; GAM-CAL-002; survey `E08-economy.md` §7.2), once a day
     /// for the whole game after its last group's turn, in this order:
@@ -54,8 +109,9 @@ impl GameState {
     /// 1. the day + 1, [`GameEvent::DayStarted`];
     /// 2. on a week's first day (days 8, 15, …: `(day − 1) % week_days == 0`), the week's kind
     ///    drawn from the towns' stream (E09 T26a2, TWN-GRO-002: [`h3_towns::draw_week`], by the
-    ///    setup's `roe`; E09 decision 75, so the game's stream stays as it was),
-    ///    [`GameEvent::WeekStarted`] with it, then the towns' week (E09 T26a1, TWN-GRO-003: every
+    ///    setup's `roe`; E09 decision 75, so the game's stream stays as it was), since E24 L5 a
+    ///    normal one's name from no stream (GAM-CAL-005, [`name_of`]; a normal month's alike),
+    ///    [`GameEvent::WeekStarted`] with them, then the towns' week (E09 T26a1, TWN-GRO-003: every
     ///    town's counts grown with its inputs and the week's kind, `town::growth`, TWN-GRO-001),
     ///    then since E09 T49a1 every town's Mana Vortex flag set (TWN-GLD-009:
     ///    [`h3_towns::Towns::start_week`], told with the week's views), then since E09 T68b every
@@ -97,7 +153,7 @@ impl GameState {
     // rule: GAM-TRN-002, GAM-CAL-001, GAM-CAL-002, GAM-CAL-003, TWN-BLD-004, TWN-GRO-002
     // rule: TWN-GRO-003, TWN-GRO-004, TWN-GRO-006, TWN-GRO-007, TWN-VEW-004, TWN-TAV-002
     // rule: TWN-TAV-005, TWN-GLD-008, TWN-GLD-009, TWN-STK-002, TWN-PND-001, TWN-COV-001
-    // rule: GAM-RUM-001
+    // rule: GAM-RUM-001, GAM-CAL-005
     pub(super) fn advance_day<S: Sink>(&mut self, rules: &GameRuleset, sink: &mut S) {
         let (core, part) = (rules.core(), rules.adventure());
         self.day = self.day.saturating_add(1);
@@ -115,13 +171,19 @@ impl GameState {
                 &self.towns,
                 rules.towns(),
                 core,
-                self.roe,
+                self.progression.is_roe(),
                 month_start,
                 &mut self.towns_rng,
             );
+            // rule: GAM-CAL-005
+            let name = (self.week == WeekKind::Normal)
+                .then(|| name_of(self.seed, self.day, WEEK_NAMES))
+                .flatten();
+            self.names = self.names.with_week(name);
             sink.emit(GameEvent::WeekStarted {
                 week: since / week_days + 1,
                 kind: self.week,
+                name,
             });
             // E09 T26b: every viewer's views of every town before the week's growth, told with
             // the towns' day (TWN-VEW-004); none for a sink that keeps nothing.
@@ -150,9 +212,15 @@ impl GameState {
             town::portal::weekly(self, rules);
             if month_start {
                 self.month = self.draw_month(rules);
+                // rule: GAM-CAL-005
+                let name = (self.month == MonthKind::Normal)
+                    .then(|| name_of(self.seed, self.day, MONTH_NAMES))
+                    .flatten();
+                self.names = self.names.with_month(name);
                 sink.emit(GameEvent::MonthStarted {
                     month: since / month_days + 1,
                     kind: self.month,
+                    name,
                 });
                 town::growth::grow_month(self, rules, self.month, &inputs);
                 if let MonthKind::Creature(creature) = self.month {

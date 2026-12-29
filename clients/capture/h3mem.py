@@ -2780,7 +2780,8 @@ class Mem:
             rows.append([i, int(all(met)), missing])
         return rows
 
-    def write_content(self, cls, tile, word, subclass, colour, known, visited, hero, guards):
+    def write_content(self, cls, tile, word, subclass, colour, known, visited, hero, guards,
+                      resource=None):
         """Writes a situation's visit of an object of the owners' and contents' hints (E24 M3
         T6a2b; design §4.12) whose entrance word `word` lies at `tile` (the tile's, or the record's
         of a hero or boat standing there: `write_visit`) with `subclass`, for the
@@ -2788,7 +2789,8 @@ class Mem:
         Tree's, a Witch Hut's), visited or not (a Tent's colour bit, a bank's or a Shrine's, Tree's
         or Witch Hut's word bit, a Seer's Hut's or Quest Guard's visitor bit), the selected
         hero's own (`hero`: a Shrine's spell known, a Tree visited, a Witch Hut's skill at basic),
-        the guards of a mine or a bank (`guards`, [creature, count] stacks; a bank's not looted)."""
+        the guards of a mine or a bank (`guards`, [creature, count] stacks; a bank's not looted);
+        since E24 L5 the resource an abandoned mine drew (`resource`: the mine record's +0x1)."""
         game = self.game()
         state = self.visit_state(colour)
         player = game + PLAYERS + PLAYER_SIZE * colour
@@ -2810,6 +2812,8 @@ class Mem:
             raise RuntimeError(f"class {cls}: no hero's own, or no hero selected")
         if guards is not None and cls != 53 and cls not in BANK_CLASSES:
             raise RuntimeError(f"class {cls} has no guards")
+        if resource is not None and cls != 53:
+            raise RuntimeError(f"class {cls} gives no resource")
         if known:
             set_bit(game + KINDS_VISITED + kinds[cls], state["current"])
         if cls == 10 and visited is not None:
@@ -2820,8 +2824,12 @@ class Mem:
             if guards is not None:
                 self.write_army(self.u32(game + BANKS) + BANK_SIZE * (word >> 13 & 0xFFF), guards)
                 word &= ~BANK_LOOTED
-        elif cls == 53 and guards is not None:
-            self.write_army(self.u32(game + MINES) + MINE_SIZE * word + 4, guards)
+        elif cls == 53:
+            record = self.u32(game + MINES) + MINE_SIZE * word
+            if guards is not None:
+                self.write_army(record + 4, guards)
+            if resource is not None:
+                self.write_bytes(record + 1, bytes([resource]))
         elif cls in kinds:
             if visited is not None:
                 word = word_bit(word, state["current"], visited)
@@ -2874,7 +2882,7 @@ class Mem:
             word = word & ~(mask << low) | (value & mask) << low
         self.write_u32(tile, word)
 
-    def write_visit(self, colour, x, y, known, visited, hero=None, guards=None):
+    def write_visit(self, colour, x, y, known, visited, hero=None, guards=None, resource=None):
         """Writes into the game that the viewing player `colour` knows the bonus of the object
         anchored on (x, y) of the surface (`known`) and that it was visited or not (`visited`,
         None leaves it), by `VISIT_RULES` inverted (E24 M3 T6a2a; design §4.11): its kind's bit
@@ -2903,11 +2911,11 @@ class Mem:
         word = self.u32(tile)
         if cls in CONTENT_CLASSES:
             return self.write_content(cls, tile, word, classes[template][2], colour, known,
-                                      visited, hero, guards)
+                                      visited, hero, guards, resource)
         if cls not in VISIT_RULES:
             raise RuntimeError(f"the object on {(x, y)} (class {cls}) has no visit marks")
-        if hero is not None or guards is not None:
-            raise RuntimeError(f"class {cls}: no hero's own or guards")
+        if hero is not None or guards is not None or resource is not None:
+            raise RuntimeError(f"class {cls}: no hero's own, guards or resource")
         kind, rule = VISIT_RULES[cls]
         state = self.visit_state(colour)
 

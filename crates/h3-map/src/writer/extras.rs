@@ -9,8 +9,8 @@
 use std::collections::BTreeMap;
 
 use super::{
-    ARMY_SLOTS, Codes, Map, ObjectTemplate, Out, RoadKind, Terrain, Town, TownBuildings,
-    WriteError, out_of_range, write_army, write_town,
+    ARMY_SLOTS, Codes, HERO_COUNT, Map, ObjectTemplate, Out, RoadKind, Terrain, Town,
+    TownBuildings, WriteError, out_of_range, write_army, write_town,
 };
 use crate::model::{Mission, Reward};
 
@@ -91,6 +91,10 @@ pub struct Extras {
     /// What a quest of [`Extras::quests`] says besides its mission, by the same index (E24 L9b, the
     /// map client lane's additive change); no deadline and no texts without one.
     pub quest_texts: BTreeMap<usize, QuestTexts>,
+    /// The hero types the map gives a biography of its own (GAM-HER-008), by their codes (E24 L5,
+    /// the map client lane's additive change): written as SoD's customised hero types, nothing
+    /// else of theirs customised; another format has none.
+    pub biographies: BTreeMap<u8, String>,
 }
 
 /// A quest's deadline and its three texts as the map gives them (E24 L9b).
@@ -154,6 +158,12 @@ pub(super) fn validate(map: &Map, extras: &Extras, codes: &Codes) -> Result<(), 
         let seer = extras.objects.get(index);
         if seer.is_some_and(|o| o.template.class == SEER_HUT_OBJECT) {
             codes.since_ab("a Seer's Hut's texts in an RoE map (index)", index)?;
+        }
+    }
+    if let Some((&code, _)) = extras.biographies.last_key_value() {
+        codes.since_sod("a hero type's biography before SoD (type)", code)?;
+        if code >= HERO_COUNT {
+            return Err(out_of_range("a biography's hero type", code));
         }
     }
     for (&index, mission) in &extras.quests {
@@ -657,6 +667,40 @@ mod tests {
 
     fn read_back(map: &Map, extras: &Extras) -> RawMap {
         parse(&write_with(map, extras).unwrap(), &Limits::default()).unwrap()
+    }
+
+    // covers: GAM-HER-008
+    #[test]
+    fn a_hero_type_s_biography_is_sod_s_customised_type_with_nothing_else() {
+        let map = smoke_like_map();
+        let of = |code, text: &str| Extras {
+            biographies: BTreeMap::from([(code, text.to_string())]),
+            ..Extras::default()
+        };
+        let mut extras = of(3, "Born in a tower");
+        extras.biographies.insert(155, String::new());
+        let read = read_back(&map, &extras);
+        let texts: Vec<_> = (read.custom_heroes.iter())
+            .map(|c| (c.hero_type, c.biography.clone().map(|t| t.0)))
+            .collect();
+        assert_eq!(
+            texts,
+            [
+                (3, Some(b"Born in a tower".to_vec())),
+                (155, Some(Vec::new()))
+            ]
+        );
+        let first = &read.custom_heroes[0];
+        assert!(first.experience.is_none() && first.secondary_skills.is_none());
+        assert!(first.artifacts.is_none() && first.spells.is_none());
+        assert_eq!((first.sex, first.primary_skills.is_none()), (0xff, true));
+        // A text the format does not hold, a type past the game's, a format before SoD.
+        assert!(write_with(&map, &of(3, "\u{2020}")).is_err());
+        assert_eq!(
+            write_with(&map, &of(HERO_COUNT, "")),
+            Err(out_of_range("a biography's hero type", HERO_COUNT))
+        );
+        assert!(super::super::write_all(&map, &of(3, ""), super::super::Format::Ab).is_err());
     }
 
     fn with_underground() -> Map {

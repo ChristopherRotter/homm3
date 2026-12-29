@@ -4,8 +4,8 @@
 //! answers (T63a), a won guarded artifact and a beaten monster's artifact.
 
 use h3_adventure::{
-    AdventureEvent, AdventureEventKind, Guards, Holds, MonsterSetup, ObjectSetup, Offer, OfferKind,
-    TileMask, UniversityPlace, Viewers,
+    AdventureEvent, AdventureEventKind, Guards, Holds, Known, KnownPart, MonsterSetup, ObjectSetup,
+    Offer, OfferKind, TileMask, UniversityPlace, Viewers,
 };
 use h3_contracts::{Army, BattleOutcome, BattleResult, BattleSide, HeroOutcome};
 use h3_heroes::SlotState;
@@ -56,6 +56,31 @@ pub(super) fn changed(change: HeroChange) -> GameEvent {
         hero: HERO,
         change,
     }
+}
+
+/// Red's hero's once-per-hero mark of the object at [`AT`], of the type `k`, told after the command
+/// (E24 L5).
+fn marked(rules: &GameRuleset, k: &str) -> GameEvent {
+    GameEvent::Adventure(AdventureEvent {
+        kind: AdventureEventKind::HeroMarked {
+            hero: HERO,
+            object_type: rules.adventure().object_type_by_key(k).unwrap(),
+            anchor: AT,
+        },
+        seen_by: Viewers::NONE.with(RED),
+    })
+}
+
+/// What red knows of the object at [`AT`], of the type `k`, told after the command (E24 L5).
+fn known_told(rules: &GameRuleset, k: &str, part: KnownPart) -> GameEvent {
+    GameEvent::Adventure(AdventureEvent {
+        kind: AdventureEventKind::ObjectKnown {
+            object_type: rules.adventure().object_type_by_key(k).unwrap(),
+            anchor: AT,
+            part,
+        },
+        seen_by: Viewers::NONE.with(RED),
+    })
 }
 
 /// Red's gold.
@@ -195,17 +220,34 @@ fn the_arena_is_answered_with_one_of_its_skills_and_cannot_be_left() {
     let closed = GameEvent::DecisionClosed { player: RED };
     assert_eq!(
         events,
-        [closed, changed(HeroChange::GainPrimary([0, 2, 0, 0]))]
+        [
+            closed,
+            changed(HeroChange::GainPrimary([0, 2, 0, 0])),
+            marked(&rules, "t:arena")
+        ]
     );
     assert_eq!(state.hero(HERO).unwrap().primary[1], before[1] + 2);
     assert!(state.adventure().is_marked(HERO, 0));
     let events = play(&mut first, &rules, RED, answered(attack)).unwrap();
     assert_eq!(
         events,
-        [closed, changed(HeroChange::GainPrimary([2, 0, 0, 0]))]
+        [
+            closed,
+            changed(HeroChange::GainPrimary([2, 0, 0, 0])),
+            marked(&rules, "t:arena")
+        ]
     );
-    // Marked: a second visit opens nothing.
-    assert!(visit(&mut state, &rules).is_empty());
+    // Marked: a second visit opens nothing, told why (E24 L5).
+    let nothing = GameEvent::Adventure(AdventureEvent {
+        kind: AdventureEventKind::NothingGained {
+            hero: HERO,
+            object_type: rules.adventure().object_type_by_key("t:arena").unwrap(),
+            anchor: AT,
+            why: h3_adventure::NothingWhy::Visited,
+        },
+        seen_by: Viewers::NONE.with(RED),
+    });
+    assert_eq!(visit(&mut state, &rules), [nothing]);
 }
 
 // covers: ADV-TCH-002, GAM-DEC-005
@@ -251,7 +293,12 @@ fn a_school_opens_when_its_price_is_paid_and_may_be_left() {
     };
     assert_eq!(
         events,
-        [closed, paid, changed(HeroChange::GainPrimary([0, 0, 0, 1]))]
+        [
+            closed,
+            paid,
+            changed(HeroChange::GainPrimary([0, 0, 0, 1])),
+            marked(&rules, "t:school")
+        ]
     );
     assert_eq!(gold(&taken), 1000);
     assert!(taken.adventure().is_marked(HERO, 0));
@@ -289,7 +336,20 @@ fn a_university_sells_its_open_slots_until_it_is_left() {
             anchor: AT,
         },
     };
-    assert_eq!(visit(&mut state, &rules), [opened]);
+    // The skills it offers, which red's observation keeps, told its visitor alone after the
+    // command (E24 L5).
+    let events = visit(&mut state, &rules);
+    let known = observe(&state, &rules, Viewer::Player(RED)).adventure.known;
+    let Known::Skills(offered) = &known[0].known else {
+        panic!("{known:?}")
+    };
+    let offered = offered.iter().map(|&skill| {
+        let part = KnownPart::Offered(skill);
+        known_told(&rules, "t:university", part)
+    });
+    let told: Vec<GameEvent> = [opened].into_iter().chain(offered).collect();
+    assert!(told.len() > 1);
+    assert_eq!(events, told);
     assert_eq!(project(&opened, Viewer::Player(BLUE)), None);
     let visit_of = state.university(RED).unwrap().clone();
     assert_eq!(visit_of.price, [(GOLD, 2000)]);
@@ -428,9 +488,14 @@ fn the_tombs_question_opens_and_its_morale_stays_on_the_hero_until_its_battle() 
     play(&mut declined, &rules, RED, DECLINE).unwrap();
     assert_ne!(state.state_hash(), declined.state_hash());
     assert!(bonuses_of(&declined).is_empty());
-    // E08 T115a: the hero on the map's, under the Tomb's mark 0, told to its owner last.
+    // E08 T115a: the hero on the map's, under the Tomb's mark 0, told to its owner after the
+    // visit's events; last, since E24 L5, that the Tomb is empty.
     let events = play(&mut state, &rules, RED, ACCEPT).unwrap();
-    assert_eq!(events.last(), Some(&once_told(0, -3, 0, true)));
+    let last = [
+        once_told(0, -3, 0, true),
+        known_told(&rules, "t:tomb", KnownPart::Emptied(true)),
+    ];
+    assert_eq!(events[events.len() - 2..], last);
     let tomb = bonuses_of(&state);
     assert_eq!((tomb.morale, tomb.luck, tomb.has_mark(0)), (0, 0, true));
     assert_eq!(tomb.once[0].morale, -3);
@@ -518,6 +583,7 @@ fn a_won_guarded_artifact_and_a_beaten_monsters_artifact_reach_the_hero() {
                 ..
             },
             guards: Some(GuardsSeen { creature, count_word }),
+            asking: None,
             experience: 0,
         }) if creature == IMP && count_word == words.count_word(2)
     ));

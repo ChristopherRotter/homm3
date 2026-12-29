@@ -132,9 +132,11 @@ impl GameState {
             grail: grail::grail(self, rules, viewer),
         };
         let mut adventure = self.adventure.world(core, part, viewer, &shown);
-        let towns = self.towns.world(rules.towns(), &|town| {
+        let mut towns = self.towns.world(rules.towns(), &|town| {
             self.town_shown(core, (&seen, viewer), (town, &adventure))
         });
+        // rule: TWN-CAP-004
+        crate::town::list::keep(self, viewer, &mut towns);
         let known = self.known(core, viewer, &adventure);
         let count = known
             .keys()
@@ -184,7 +186,7 @@ impl GameState {
             day: self.day,
             month: self.month,
             week: self.week,
-            roe: self.roe,
+            names: self.names,
             calendar,
             rng: Rng::for_stream(seed, StreamId::GAME),
             towns_rng: Rng::for_stream(seed, StreamId::TOWNS),

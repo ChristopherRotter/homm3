@@ -17,6 +17,19 @@ Known differences between the original's screens and ours that the user's word k
 - Regression test: `clients/crates/h3-map-client/src/play/tests/start.rs` (single, hot seat), `clients/crates/h3-map-client/src/remote/tests/setups/link/seat.rs`, `each_player_of_a_begun_game_is_asked_of_its_bonus_s_combination_in_its_own_first_turn`
 - Decided by / date: the user, 2026-12-23
 
+### MCL-QUIRK-146 — The Kingdom Overview shows a dwelling of four creatures as one of one creature
+- Class: display slip, `Bugs::Original` draws the recordings'; play's question MCL-Q578
+- Context / rules affected: the map client's Kingdom Overview (design-last §9.101); no rule of an engine lane
+- Original behavior: as the window counts the flagged objects it writes 17 into the class byte of each owned dwelling's record where it was to compare it with 17 (`kingdom_overview_create` 0x5208E0: `if (class = 17)`), so a dwelling of four creatures counts as the one of one creature with its subclass: an Elemental Conflux (class 20, subclass 0) as a Basilisk Pit, a Golem Factory (1) as a Behemoth Crag, with their pictures, one count with the real ones and their creatures' names. The two pictures and the two names meant for them (`FlagPort.def` 80 and 81, "Elementals" 0x681850, "Golems" 0x681848) never show. The byte written is read by nothing after the map's load (`dwelling_record_init` 0x4B8897 alone): no other effect.
+- Intended/expected behavior: each under its own picture and name.
+- Impact: cosmetic, and wrong: a player owning an Elemental Conflux reads "Basilisks".
+- Community status: not documented.
+- Sources: code reading and a recording (E24 L10; `clients/map/overview/`, every shot of the situation `overview-full`, which holds one of each).
+- Flag: none (the client's profile: `h3_map_view::overview::Sources::bugs`)
+- Defaults: faithful = as MCL-Q578 decides (built both: play the original's until then, `overview_play::ODDITIES`), the recordings' comparison the original's
+- Regression test: `the_mines_count_by_resource_and_the_other_flags_by_kind_in_the_original_s_order` (`clients/crates/h3-map-view/tests/overview.rs`)
+- Decided by / date: open (MCL-Q578)
+
 ### MCL-QUIRK-200 — An ally's garrison hero managed from its hero screen at a visit
 - Class: exploit-fix, no flag (another player's army dismissed and its artifacts rearranged at will; the user, 2026-12-23, MCL-Q330 (a), as recommended)
 - Context / rules affected: town and game, TWN-VEW-009 (what an ally's garrison hero's screen shows), GAM-TEM-003 and GAM-MAN-001 (whose hero a player manages)

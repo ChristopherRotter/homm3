@@ -184,6 +184,8 @@ pub(crate) mod gate;
 pub(crate) mod levels;
 mod market;
 
+/// The shift that leaves nothing of a colour ([`h3_view::shell::start::faded`]).
+pub(crate) const BLACK: u8 = 8;
 /// The map's fade out at the opening (§7.13): ½ from here…
 const MAP_HALF: u32 = 50;
 /// …¼ from here to the town's load.
@@ -1528,6 +1530,9 @@ pub(crate) struct Hosted<'f, 's> {
     passed: u32,
     /// The model's millisecond last drawn, and the fade last drawn.
     drawn: Option<(u32, u8)>,
+    /// Opened over a screen already black (E24 L10: from the Kingdom Overview, whose close faded it
+    /// out): the opening's fade out shows black.
+    black: bool,
     /// The town's screen last composed (the closing's fade out shows it).
     last: Option<Pixels>,
     /// The model's lines read so far (its `music` asked for).
@@ -1728,6 +1733,7 @@ impl<'f, 's> Hosted<'f, 's> {
             began: now,
             passed: 0,
             drawn: None,
+            black: false,
             last: None,
             read: 0,
             music: None,
@@ -3876,6 +3882,13 @@ impl<'f, 's> Hosted<'f, 's> {
         self.screen.shown_place().unwrap_or(self.facts.place)
     }
 
+    /// The screen opened over one already black (E24 L10: the Kingdom Overview's town picture,
+    /// `town_screen_load`'s fade out of the black its close left).
+    pub(crate) const fn over_black(mut self) -> Self {
+        self.black = true;
+        self
+    }
+
     /// The fade the host's frame takes at the model's `t`: the map's at the opening, the town's at
     /// the closing; none else.
     /// The screen as it shows now, composed (the last composed kept for the closing's fade): the
@@ -4380,6 +4393,7 @@ impl Dialog for Hosted<'_, '_> {
         match (self.end, fade) {
             // The map faded out under the busy cursor.
             (None, Some(shift)) => {
+                let shift = if self.black { BLACK } else { shift };
                 if shift > 0 {
                     let from = screen.clone();
                     h3_view::shell::start::faded(&from, screen, shift);

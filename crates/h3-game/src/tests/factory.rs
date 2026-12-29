@@ -140,6 +140,7 @@ fn a_factorys_dialog_sells_one_of_each_machine_the_hero_lacks_as_its_artifact() 
             },
         },
         guards: None,
+        asking: None,
         experience: 0,
     };
     let decision = |state: &GameState| observe(state, &rules, Viewer::Player(RED)).decision;
