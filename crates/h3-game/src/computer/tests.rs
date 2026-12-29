@@ -37,6 +37,7 @@ use crate::{Actor, Answer, GameCommandError, GameEvent, GameSetup, HeroArmy, Man
 
 mod fair;
 mod patrol;
+mod shown;
 mod ways;
 
 /// The flag of the original computer's slips (AI-QUIRK-1, ADR-0030 point 10).
