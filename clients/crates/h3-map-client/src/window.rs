@@ -76,14 +76,15 @@ use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ArtifactPlace, BookSpell, CastReject,
     ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameManifest,
     GameObservation, HeldStep, HeroFacts, HeroInfo, HireTarget, MapHero, MonsterGlance,
-    MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour, SchoolChoice, SkillOffer,
-    ThievesGuild, TownCommand, TownOffer, TownScreen, Trade, TradeHeld,
+    MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour, Scenario, SchoolChoice,
+    SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen, Trade, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
 use h3_ui::book::Memory as BookMemory;
 use h3_ui::clock::Clock;
 use h3_ui::keys::Window as Own;
+use h3_view::shell::scenario::Informed;
 
 use crate::altar;
 use crate::altar_play;
@@ -848,15 +849,27 @@ pub(crate) trait Session {
     fn others(&self) -> Option<(GameRecord, Live)> {
         None
     }
-    /// Whether the host has the scenario information (E24 L8, `crate::dialogs::Dialogs::scenario`).
+    /// Whether the host has the scenario information (E24 L8b, `crate::dialogs::Dialogs::informs`).
     fn informs(&self) -> bool {
         false
     }
-    /// The scenario information over the map at the host's `now`.
+    /// What the scenario information tells beside the view (E24 L8b: `GameQuery::Scenario`,
+    /// GAM-SCN-001), on another player's turn too. Asked without waiting, as [`Session::puzzle`].
     ///
     /// # Errors
-    /// The host's: its files do not load; it has none.
-    fn scenario(&mut self, _now: u64) -> Result<Box<dyn Attended + '_>, String> {
+    /// The session's.
+    fn scenario(&mut self) -> Result<Option<Option<Scenario>>, String> {
+        Ok(Some(None))
+    }
+    /// The turn's duration (`turndur.txt`'s record; unlimited without a host's).
+    fn duration(&self) -> u8 {
+        crate::host::UNLIMITED
+    }
+    /// The scenario information over the map, telling `informed`.
+    ///
+    /// # Errors
+    /// The host has none.
+    fn information(&mut self, _informed: Informed) -> Result<Box<dyn Attended + '_>, String> {
         Err("the host has no scenario information".to_owned())
     }
     /// The spell book's memory as the last book on the map left it (E24 M6 T5c2, design-m6
@@ -5070,7 +5083,14 @@ pub(crate) fn reported(
                 };
                 let opened = match asked.screen {
                     Screen::Options(enabled) => Some(fixed.options(&mut *s, enabled, hovered)),
-                    Screen::Scenario => Some(s.scenario(host_ms(win)).map(Opened::Scenario)),
+                    Screen::Scenario => match s.scenario()? {
+                        None => None,
+                        Some(told) => Some(
+                            (fixed.informed(&*s, told.as_ref()))
+                                .and_then(|informed| s.information(informed))
+                                .map(Opened::Scenario),
+                        ),
+                    },
                     Screen::Replay => Some(match &mut others {
                         Some(kept) => {
                             (kept.open(&mut *s, &rules, host_ms(win))).map(Opened::Others)

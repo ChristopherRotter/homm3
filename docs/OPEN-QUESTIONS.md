@@ -594,8 +594,10 @@ The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lane
 The original enables the button where a turn record of another player's is kept (0x49DA70), also one the viewer saw nothing
 of: an enabled button whose replay shows nothing tells that somebody acted in the dark. A server never tells a view what
 it did not see (ADR-0008), so the client cannot know it. Options: (a) enabled where the others' turns told the viewer
-something of the map (built); (b) enabled after every other player's turn, whether it told something or not. Recommended:
-(a): the button then always shows something, and nothing hidden is hinted at. Blocks nothing.
+something of the map, its fog too (built); (b) enabled after every other player's turn, whether it told something or not. Recommended:
+(a): the button then always shows something, and nothing hidden is hinted at. After a load the original enables it too,
+its save keeping the turn records (0x49DC60, 0x49DAC0): built so (E24 L8b: a loaded game's players are told the last round
+again). Blocks nothing.
 
 #### MCL-Q557 — The puzzle's pictures at the openings' edges (E24 L8, `cross-lane`; touches decision 284)
 
@@ -620,6 +622,26 @@ a tile whose centre is covered only the decoration that the centres' tiles tell 
 that decision 284's own rule did not tell, and at some openings' edges a part of a mountain or a wood is missing where the
 original draws it. Recommended: (a), what a player of the original sees on an unchanged client; (d) if the widening by
 whole objects is not wanted. Blocks nothing; (b), (c) and (d) are small changes of the session.
+
+#### MCL-Q558 — An object the view was not told orders two others (E24 L8b, a difference; the regular view and the puzzle's)
+
+The original puts an object on every tile of its picture's rectangle, also where the picture is empty, and a new object is
+compared with the one it walks past alone (0x505B20, 0x505230): one between two others can decide which of them lies on top on
+a tile where it draws nothing itself. A view is told an object by the cells it draws (L8, as the original shows it), so while
+none of those is explored it orders the two without it; once it is told, the order is the original's. @@COUNT@@ Options: (a)
+as built: nothing is told of an object the player does not see; (b) such an object told with the tile its empty cell lies on,
+as the original draws it: a changed client then knows a mountain or a wood in the fog beside what it sees; (c) the session
+orders the told objects itself and tells the order on such a tile, which tells no object, for a new part of the wire's
+pictures. Recommended: (a). Blocks nothing.
+
+#### MCL-Q559 — The scenario information tells every player's town and first hero (E24 L8b, the original's; `docs/06-security.md`)
+
+The original's window during a game shows every colour's faction and first hero as the game was begun, a Random choice of
+another player as it was drawn, and calls a condition's town a castle once it has a Fort, though nobody saw it. Our views keep
+another's faction to itself (E24 M6 T9, v166). Built as the original's in this window alone (`GameQuery::Scenario`, the same
+answer for every player). Options: (a) as built; (b) another's Random town and hero shown as Random, what its options said
+before the game: one learns them by scouting; (c) (b) in a server's game alone. Recommended: (a): the choice is told in the
+original's own window, to everybody alike. Blocks nothing; (b) and (c) are small changes of the session.
 
 **MCL-Q564** (2026-12-29, E24 L9, a design choice; for the user and the adventure lane) **Who draws a
 Seer's name and a quest's text variant.** The original draws both as it reads the map (one of 48

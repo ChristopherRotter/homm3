@@ -43,6 +43,7 @@ use h3_ui::keys::Keys;
 use h3_view::batch::Batch;
 use h3_view::message::{self, MessageLayout, Open, Outcome, Style};
 use h3_view::shell::keys::{self as shell_keys, Command, Context};
+use h3_view::shell::scenario::Informed;
 use h3_view::shell::system::{self, SystemLayout};
 
 /// Why there is no Save's screen.
@@ -296,6 +297,27 @@ impl Dialogs for InPlay<'_> {
         let saves = self.saves.as_mut().ok_or(NO_SCREEN)?;
         let screen = saves.open_online(humans);
         self.save_screen(screen, save::Of::Server)
+    }
+
+    fn informs(&self) -> bool {
+        self.saves.is_some()
+    }
+
+    fn information(&mut self, informed: Informed) -> Result<Box<dyn Dialog + '_>, String> {
+        let saves = self.saves.as_ref().ok_or(NO_SCREEN)?;
+        let look = &saves.layout.scenario.informed;
+        Ok(Box::new(informing::Information {
+            screen: saves.screen.informing(look, informed),
+            batch: self.batch,
+            players: self.players,
+            keys: self.keys,
+            bugs: self.bugs,
+            pointer: [0, 0],
+            sound: &self.system.sound,
+            sounds: Vec::new(),
+            changed: true,
+            closed: false,
+        }))
     }
 
     fn keep(&mut self, kept: &Kept, asked: bool) -> Result<Written, String> {
@@ -624,6 +646,7 @@ impl Dialog for SystemOptions<'_> {
     }
 }
 
+mod informing;
 mod save;
 pub(crate) use save::{Folder, NAME, Saves, Times};
 

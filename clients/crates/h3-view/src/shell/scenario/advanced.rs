@@ -111,6 +111,7 @@
 //! Conflux is left out only by the map's mask); a portrait past the hero types' (the campaign
 //! heroes' seven: no shipped map gives one).
 
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -827,7 +828,7 @@ impl Advanced {
         }
         // A game's under way (`scenario_info_row_draw` 0x5693A0): the flag's picture, the
         // handicap's name.
-        for fixed in &self.fixed {
+        if let Some(fixed) = &self.fixed {
             for item in &mut items {
                 let (id, at) = (item.id(), item.area().map_or([0, 0], |(at, _)| at));
                 if id == FLAG + u16::from(c) {

@@ -56,6 +56,7 @@ use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key, KeyScan, Window};
 use h3_ui::clock::Clock;
+use h3_view::shell::scenario::Informed;
 
 use crate::paint::Painter;
 use crate::play::Game;
@@ -485,6 +486,20 @@ pub trait Dialogs {
         _now: u64,
     ) -> Result<Box<dyn Dialog + '_>, String> {
         Err("the host keeps no saves".to_owned())
+    }
+
+    /// Whether the host shows the scenario information. Not by default.
+    fn informs(&self) -> bool {
+        false
+    }
+
+    /// The scenario information over the map (E24 L8b, design-last §9.86), telling `informed`.
+    // stub: MCL-STUB-176 (a campaign's own screen)
+    ///
+    /// # Errors
+    /// The host has none.
+    fn information(&mut self, _informed: Informed) -> Result<Box<dyn Dialog + '_>, String> {
+        Err("the host has no scenario information".to_owned())
     }
 
     /// `save`, which the server made of the viewer's game: the one asked under the name last

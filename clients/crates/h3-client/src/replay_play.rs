@@ -906,6 +906,17 @@ impl Dialogs for Lent<'_, '_> {
         self.take_pokes();
         self.dialogs.save(game, colour, now)
     }
+
+    fn informs(&self) -> bool {
+        self.dialogs.informs()
+    }
+
+    fn information(
+        &mut self,
+        informed: h3_view::shell::scenario::Informed,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
+        self.dialogs.information(informed)
+    }
 }
 
 /// Where the replay's play starts: the recipe's clock (ms), the pointer and the input's step;

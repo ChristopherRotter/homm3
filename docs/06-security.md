@@ -461,6 +461,14 @@ T77 to T83 implement it, each with its view tests; the fold gate checks that eve
   a tile no uncovered piece touches. The pictures beyond the centres' tiles widen decision 284:
   MCL-Q557, open until the user answered. The walk's and the view's generators are local ports seeded from the colour
   and the Grail's tile, not the game's streams, and run only on the server.
+- **The scenario information** (GAM-SCN-001; E24 L8b, protocol v172, `GameQuery::Scenario`) is one
+  answer, the same for every player of the game and for nobody else, on any turn: the map's header
+  (the host's file's name, description, size, marks, seats, teams), the difficulty, **each player's
+  faction and first hero as the game was begun, a Random choice as drawn**, and of the special
+  conditions the towns they name with whether each has a Fort, Citadel or Castle now, and the
+  monster's creature, level and part of the map (thirds of its side), never its tile. The original
+  shows it to every player, so this query alone tells one another's faction: an observation still
+  keeps it to its player (v166). MCL-Q559, open.
 - **The obelisks' marks** are their team's: each player sees its own team's count (v of n) and
   puzzle, never another team's; `ObeliskVisited` goes to the visitor's team alone.
 - **Travel's checks:** Town Portal's destination, mastery, points and mana are derived on the

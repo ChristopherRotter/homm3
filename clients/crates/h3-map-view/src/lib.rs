@@ -97,6 +97,7 @@ pub mod reach;
 pub mod record;
 pub mod recruit;
 pub mod replay;
+pub mod scenario_information;
 pub mod scene;
 pub mod scholar;
 pub mod sequence;

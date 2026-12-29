@@ -27,7 +27,7 @@ fn template(bugs: Bugs) -> Scenario {
 /// town; blue and tan its allies' and its enemies' by the map's teams.
 fn informed() -> Informed {
     let row = |name: &str| Row {
-        name: name.to_string(),
+        name: Some(name.to_string()),
         town: Some(3),
         hero: None,
         bonus: Bonus::Artifact,
@@ -47,7 +47,8 @@ fn informed() -> Informed {
     rows[2] = Some(Row {
         town: None,
         bonus: Bonus::Random,
-        ..row("Computer")
+        name: None,
+        ..row("")
     });
     let mut entry = Entry {
         victory: Some(6),
@@ -62,6 +63,7 @@ fn informed() -> Informed {
     // One only a human may play stays so, whoever looks.
     entry.seats[0].computer = false;
     Informed {
+        title: "Scenario".to_string(),
         entry,
         rows,
         local: 1,
@@ -75,7 +77,7 @@ fn informed() -> Informed {
 
 fn informing(bugs: Bugs, informed: Informed) -> Scenario {
     let look = parse_layout(LAYOUT).unwrap().scenario.informed;
-    template(bugs).informing(&look, "Scenario", informed)
+    template(bugs).informing(&look, informed)
 }
 
 /// The pictures drawn, by their place.

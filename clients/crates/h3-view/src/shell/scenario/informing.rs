@@ -53,8 +53,8 @@ impl InformedLook {
 /// A player's row.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Row {
-    /// Its name.
-    pub name: String,
+    /// Its name; none for a computer's (the options' word for one).
+    pub name: Option<String>,
     /// Its town's faction as the game was begun; none for a player without one.
     pub town: Option<u8>,
     /// Its first hero's portrait, type and name; none for a player that began without one.
@@ -68,6 +68,8 @@ pub struct Row {
 /// What it shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Informed {
+    /// The title.
+    pub title: String,
     /// The map's header: its name, description, size, marks, difficulty, who may play each colour and
     /// the teams.
     pub entry: Entry,
@@ -97,10 +99,11 @@ pub(super) struct Told {
 
 impl Scenario {
     /// The scenario information of a game under way made from this screen's layout, looks and texts
-    /// (the shell's), as `look` places it, its title `title`, telling `informed`.
+    /// (the shell's), as `look` places it, telling `informed`.
     #[must_use]
-    pub fn informing(&self, look: &InformedLook, title: &str, informed: Informed) -> Self {
+    pub fn informing(&self, look: &InformedLook, informed: Informed) -> Self {
         let Informed {
+            title,
             mut entry,
             rows,
             local,
@@ -133,7 +136,8 @@ impl Scenario {
                 portrait: Some(portrait),
             });
             entry.heroes.main_names[c] = row.hero.map(|(.., name)| name).unwrap_or_default();
-            fixed.names[c] = row.name;
+            let computer = || self.texts.advanced.as_ref().map(|t| t.computer.clone());
+            fixed.names[c] = row.name.or_else(computer).unwrap_or_default();
             fixed.records[c] = Record {
                 bonus: row.bonus,
                 handicap: row.handicap,
@@ -158,9 +162,7 @@ impl Scenario {
                 });
             }
         }
-        made.shown
-            .texts
-            .insert(advanced::TITLE, String::from(title));
+        made.shown.texts.insert(advanced::TITLE, title);
         for id in DIFFICULTIES {
             let state = self.shown.state(id);
             made.shown.states.insert(

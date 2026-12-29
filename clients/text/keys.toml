@@ -3653,6 +3653,117 @@ original = [{ at = "GENRLTXT:60" }]
 id = "map.puzzle.title"
 original = [{ at = "GENRLTXT:464" }]
 
+# The scenario information during a game (E24 L8b, design-last §9.87; `scenario_info_players_create`
+# 0x567290): its title; the victory's words (`scenario_victory_text` 0x5139E0) by the goal, the
+# standard one's, what is added where it counts too; the loss's (`scenario_loss_text` 0x513800: the
+# last day by its month, week and day); the words for a town with a Fort, a Citadel or a Castle and
+# for another. A monster's place is a region of the map (`rumour-region`'s).
+
+[[key]]
+id = "map.scenario.title"
+original = [{ at = "GENRLTXT:662" }]
+
+[[key]]
+id = "map.scenario.victory.standard"
+original = [{ at = "GENRLTXT:235" }]
+
+[[key]]
+id = "map.scenario.victory.standard-also"
+original = [{ at = "GENRLTXT:234" }]
+
+[[key]]
+id = "map.scenario.victory.grail-artifact"
+original = [{ at = "GENRLTXT:231" }]
+
+[[key]]
+id = "map.scenario.victory.artifact"
+args = { artifact = "text" }
+original = [{ at = "GENRLTXT:232", printf = ["artifact"] }]
+
+[[key]]
+id = "map.scenario.victory.creatures"
+args = { amount = "number", creature = "text" }
+original = [{ at = "GENRLTXT:323", printf = ["amount", "creature"] }]
+
+[[key]]
+id = "map.scenario.victory.resources"
+args = { amount = "number", resource = "text" }
+original = [{ at = "GENRLTXT:233", printf = ["amount", "resource"] }]
+
+[[key]]
+id = "map.scenario.victory.upgrade"
+args = { town = "text" }
+original = [{ at = "GENRLTXT:319", printf = ["town"] }]
+
+[[key]]
+id = "map.scenario.victory.grail"
+original = [{ at = "GENRLTXT:321" }]
+
+[[key]]
+id = "map.scenario.victory.grail-town"
+args = { town = "text" }
+original = [{ at = "GENRLTXT:320", printf = ["town"] }]
+
+[[key]]
+id = "map.scenario.victory.hero"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:230", printf = ["hero"] }]
+
+[[key]]
+id = "map.scenario.victory.capture"
+args = { kind = "text", town = "text" }
+original = [{ at = "GENRLTXT:229", printf = ["kind", "town"] }]
+
+[[key]]
+id = "map.scenario.victory.monster"
+args = { creature = "text", place = "text" }
+original = [{ at = "GENRLTXT:322", printf = ["creature", "place"] }]
+
+[[key]]
+id = "map.scenario.victory.monster-underground"
+args = { creature = "text", place = "text" }
+original = [{ at = "GENRLTXT:669", printf = ["creature", "place"] }]
+
+[[key]]
+id = "map.scenario.victory.dwellings"
+original = [{ at = "GENRLTXT:324" }]
+
+[[key]]
+id = "map.scenario.victory.mines"
+original = [{ at = "GENRLTXT:325" }]
+
+[[key]]
+id = "map.scenario.victory.transport"
+args = { artifact = "text", town = "text" }
+original = [{ at = "GENRLTXT:326", printf = ["artifact", "town"] }]
+
+[[key]]
+id = "map.scenario.loss.standard"
+original = [{ at = "GENRLTXT:228" }]
+
+[[key]]
+id = "map.scenario.loss.town"
+args = { kind = "text", town = "text" }
+original = [{ at = "GENRLTXT:225", printf = ["kind", "town"] }]
+
+[[key]]
+id = "map.scenario.loss.hero"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:226", printf = ["hero"] }]
+
+[[key]]
+id = "map.scenario.loss.time"
+args = { month = "number", week = "number", day = "number" }
+original = [{ at = "GENRLTXT:227", printf = ["month", "week", "day"] }]
+
+[[key]]
+id = "map.scenario.castle"
+original = [{ at = "GENRLTXT:318" }]
+
+[[key]]
+id = "map.scenario.town"
+original = [{ at = "GENRLTXT:49" }]
+
 # The Adventure Options window (0x4051D0, its procedure 0x405730; E24 L8, design-last §9.80): each
 # button's hint and its help (Help.txt's records 370 to 374 and 376, their two columns).
 

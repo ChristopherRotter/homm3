@@ -383,7 +383,11 @@ impl<'r> Local<'r> {
         // E24 M8 T2b3a: the session tells each view the map's pictures as it discovers the map,
         // as a server's does (ADR-0020 point 8 as amended).
         let raw = h3_map::read(&bytes, &h3_map::Limits::default()).map_err(|e| failed(&e))?;
-        let pictures = Arc::new(map_pictures(&raw).map_err(|e| failed(&e))?);
+        let mut pictures = map_pictures(&raw).map_err(|e| failed(&e))?;
+        // The map's header for the scenario information, as a server's (E24 L8b).
+        let entry = h3_battle_client::maps::entry(name.to_owned(), &raw, rules);
+        pictures.summary = Some(crate::setup::summary(&entry));
+        let pictures = Arc::new(pictures);
         let identity = MapIdentity {
             content_hash: WireU64(map.content_hash),
             import_version: map.import_version,

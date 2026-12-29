@@ -299,7 +299,7 @@ impl Loop {
     /// The scenario information (`scenario_info_run` 0x513740) asked of a host that takes it.
     fn scenario_open(&mut self, t: u32) -> Result<(), Unplayable> {
         if !self.host.as_ref().is_some_and(|h| h.screens.scenarios) {
-            // stub: MCL-STUB-175 (the scenario information a notice)
+            // (The map client's own window, which has no shell's dialogs.)
             self.options_over(t);
             let why = Unplayable::Command(panels::id::ADVENTURE);
             return self.screen(why, Notice::Scenario);
