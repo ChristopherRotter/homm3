@@ -1008,12 +1008,11 @@ fn replay_opponent_turn_shows_what_the_turn_s_start_did_a_battle_against_the_vie
     let mut l = to(&given, &actions, 6000);
     let plain = l.clone();
     replay(&mut l, 6100);
-    for t in from..=till {
-        let now = 6101 + u32::try_from(t - from).unwrap();
+    for (now, c) in (6101..).zip(&shown[from..=till]) {
         if now > 6101 {
             l.run(now, &[]).unwrap();
         }
-        assert_eq!(map(l.drawn()), map(&shown[t].drawn), "{t} ms");
+        assert_eq!(map(l.drawn()), map(&c.drawn), "{} ms", c.t);
     }
     l.run(l.now + 1, &[]).unwrap();
     assert!(!l.drawn().replaying && l.left == [0]);
