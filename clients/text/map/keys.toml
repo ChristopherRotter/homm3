@@ -109,14 +109,10 @@ id = "map.save.failed"
 [[key]]
 id = "map.save.lost"
 
-# The seat not given up while another player's level-up holds the game (a line of the chat), and why
-# a seat of a server's game is dialed no more (a box over play's last frame, then the main menu):
+# Why a seat of a server's game is dialed no more (a box over play's last frame, then the main menu):
 # its colour the computer's, the game stopped (nobody was in it: it is loaded from a save, design-m8
 # §8.63), the seat taken by another connection, the game void,
 # the game gone from the server. Any other reason the original's GENRLTXT 329 (`map.gone.lost`).
-[[key]]
-id = "map.gone.held"
-
 [[key]]
 id = "map.gone.handed"
 

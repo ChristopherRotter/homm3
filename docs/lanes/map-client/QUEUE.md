@@ -50,9 +50,8 @@ accepted the same day) in one docs pull request; T1b (kept whole by the user) do
 
 Its 19 items built the night of 2026-12-22 (the entry in `QUEUE-ARCHIVE.md`; design-m8 §8.55 to §8.60, the log's
 "M8 T10" entries), and the user's answers of 2026-12-23 after it (the task bar's flash, no shield in a server's game, an
-ally's town screen from afar). Left of it, each a stub: a town's own window open as a view opens (`MCL-STUB-93`), the
-attacker's time under the 417 box and the result window (`-90`) and the hero in an ally's
-garrison (`-86`). Never compared: the audit's
+ally's town screen from afar). Left of it, each a stub: a town's own window open as a view opens (`MCL-STUB-93`) and the hero in
+an ally's garrison (`-86`). Never compared: the audit's
 table (d) for M8; the kit `m8-net` settles most.
 
 ### E24 M8 T11 — the others' turns shown at the start of one's own (**done** 2026-12-24)
@@ -81,6 +80,10 @@ that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 lea
 
 ## Inbox
 
+- 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batch MC, wave 2: after C1 and A1.2, best when E24 has closed**): HotA on the map and its three
+  town screens, MC1 to MC4 of `docs/epics/E34-hota.md`, one checkpoint at its end. Known already: the ambient sounds by
+  dwelling are HotA's table 0x106462EC (59 to 67, 73 to 79); the words only clients show come from the user's
+  `HotA_lng.lod`; `HotA.dat`'s `mapeddescr0` says what every object does. Before it: the epic's "Working side by side", `docs/lanes/hota/TRAPS.md` (reading `HotA.dll`), HotA's staging set (`docs/rules/surveys/E34-installation.md` §7).
 - 2026-12-28 (the client lane's inbox sweep, `cross-lane`; **a change in behaviour in the common `h3-ui`, for your
   review; nothing to do**): the scroll bars take their profile (`Scrollbar::new(look, bugs)`, and with it the split,
   hire and town list dialogs' `new` and your `split::open`, `town_play::gate::Gate::lay`): in the client's a drag

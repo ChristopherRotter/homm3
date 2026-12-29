@@ -9,12 +9,14 @@ use std::vec;
 use std::vec::Vec;
 
 use super::RulesetSetup;
+use crate::artifacts::ArtifactClass;
 use crate::effect::HeroEffect;
 use crate::error::CompileError;
 use crate::overlap::Overlap;
 use crate::pack::{
-    ArtifactSlotDef, ArtifactSlotOverride, ContentPack, CreatureOverride, CreaturePatch,
-    HeroClassOverride, HeroClassPatch, HeroOverride, HeroPatch, ProfileDef,
+    ArtifactDef, ArtifactOverride, ArtifactPatch, ArtifactSlotDef, ArtifactSlotOverride,
+    ContentPack, CreatureOverride, CreaturePatch, HeroClassOverride, HeroClassPatch, HeroOverride,
+    HeroPatch, ProfileDef, SpellOverride, SpellPatch,
 };
 use crate::quirks::QuirkRegistry;
 use crate::ruleset::Ruleset;
@@ -54,7 +56,7 @@ fn specialty(bp_per_level: u16) -> HeroPatch {
             skill: key("t:archery"),
             bp_per_level,
         }]),
-        skills: None,
+        ..HeroPatch::default()
     }
 }
 
@@ -64,6 +66,7 @@ fn intervals(target: &str, offer_intervals: [u8; 2]) -> HeroClassOverride {
         fixes: None,
         patch: HeroClassPatch {
             offer_intervals: Some(offer_intervals),
+            ..HeroClassPatch::default()
         },
     }
 }
@@ -352,6 +355,80 @@ fn the_overlaps_list_the_fields_two_packs_set() {
     // One pack alone overlaps nothing, also where it sets a field twice.
     let alone = Ruleset::compile_with(&[base(), ext_a()], "t:faithful", &REGISTRY).unwrap();
     assert!(alone.overlaps().is_empty());
+}
+
+/// E34 M2 T2d2: the fields an extension sets of heroes, classes, spells and artifacts overlap by
+/// their names, too.
+#[test]
+fn the_overlaps_list_the_extensions_other_fields() {
+    let mut t = base();
+    t.artifacts.push(ArtifactDef {
+        key: key("t:charm"),
+        name: "Charm".into(),
+        class: ArtifactClass::Treasure,
+        cost: vec![],
+        slot: None,
+        war_machine: None,
+        needs_skill: None,
+        effects: vec![],
+        parts: vec![],
+        grail: false,
+    });
+    let spell = t.spells[0].key.clone();
+    let ext = |id: &str| ContentPack {
+        hero_overrides: vec![HeroOverride {
+            target: key("t:orrin"),
+            fixes: None,
+            patch: HeroPatch {
+                name: Some("O".into()),
+                army: Some(vec![]),
+                ..HeroPatch::default()
+            },
+        }],
+        hero_class_overrides: vec![HeroClassOverride {
+            target: key("t:knight"),
+            fixes: None,
+            patch: HeroClassPatch {
+                skill_weights: Some(vec![]),
+                ..HeroClassPatch::default()
+            },
+        }],
+        spell_overrides: vec![SpellOverride {
+            target: spell.clone(),
+            patch: SpellPatch {
+                cost: Some([1; 4]),
+                power: Some(1),
+                effect: Some([1; 4]),
+            },
+        }],
+        artifact_overrides: vec![ArtifactOverride {
+            target: key("t:charm"),
+            patch: ArtifactPatch {
+                name: Some("C".into()),
+                cost: Some(vec![]),
+                effects: Some(vec![]),
+            },
+        }],
+        ..ContentPack::new(manifest(id, &["t"]))
+    };
+    let packs = [t, ext("ext-a"), ext("ext-b")];
+    let r = Ruleset::compile_with(&packs, "t:faithful", &REGISTRY).unwrap();
+    let fields: Vec<(&str, &str)> = r.overlaps().iter().map(|o| (o.kind, o.field)).collect();
+    let mut expected = vec![
+        ("artifact", "cost"),
+        ("artifact", "effects"),
+        ("artifact", "name"),
+        ("hero class", "skill_weights"),
+        ("hero type", "army"),
+        ("hero type", "name"),
+        ("spell", "cost"),
+        ("spell", "effect"),
+        ("spell", "power"),
+    ];
+    let mut listed = fields.clone();
+    listed.sort_unstable();
+    expected.sort_unstable();
+    assert_eq!(listed, expected);
 }
 
 /// A pack `t` with a profile and nothing else.

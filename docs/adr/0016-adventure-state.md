@@ -1435,11 +1435,18 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    so every management change, a meeting and an army dialog are told to the owner alone; another
    player learns of a meeting only the step it sees (a step is a step), and of the group only the
    monster's leaving where it sees the tiles. From increment 7 chests, scrolls and boxes look
-   alike; a placed artifact's picture names it; every content and every draw stays hidden until a
+   alike; an artifact lying on the map is named by its picture, one the map places and, *since E24
+   L5 (amended 2026-12-29; ADV-PIK-007, MCL-Q3)*, the one a random artifact became as the game was
+   built, whose picture the original draws (0x4C9990): its identity is public where the object is
+   seen (`ObjectView::artifact`), a player's world holds it, its guards stay hidden until its
+   question; every other content and every other draw stays hidden until a
    visit. A visit tells its visitor's owner what the original's dialog shows and records the
    owner's **knowledge** of the object (a Shrine's spell, a hut's skill, a Tree's price, a
    University's skills, a find emptied, a Pyramid looted), which that player's observation shows
-   from then on. A hero's once-per-hero marks and bonuses are its owner's. An **event is never
+   from then on, *told to it after the command since E24 L5 (`ObjectKnown`, `HeroMarked`), and as
+   its team's own last visit left the object: a find that another team empties later is told to
+   nobody else and stays as it was in this knowledge until the next visit (R-l5-3)*. A hero's
+   once-per-hero marks and bonuses are its owner's. An **event is never
    observed**, not even by its visitor's owner after it fired; its firing is told to the visitor's
    owner alone, its removal to no one. Removals of picked-up objects are seen where the tiles
    are, as a pile's. The legal moves never depend on an event (A-23 withdrawn), so they reveal
@@ -1468,7 +1475,10 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    viewer that has explored a tile of a **town** sees the town as an owned object (its type,
    tiles, `TownId`, owner) and, through the game, its **public facts**: its faction, whether it
    has a Capitol and a fort and the fort's level, its name, and whether it is defended where the
-   step tells it (the cursor). Its **garrison** another team's viewer sees by its **level**, the
+   step tells it (the cursor; *amended 2026-12-29, E24 L5, MCL-Q37 (a), TWN-VEW-010:* told with a
+   hero's moves, for its owner alone, for every town **and map garrison** of another team or none
+   whose entrance it has explored and which an army defends, at every garrison level, 0 too: the
+   attack's cursor of 0x40EAD7 and 0x40EB40, nothing of the army itself). Its **garrison** another team's viewer sees by its **level**, the
    number of its own towns with a Tavern: none at 0, the stacks' creatures at 1, with their size
    words at 2 or more. The counts, the hall, the income, the silo's resources and the garrison
    hero's mark are the **owner's team's**, or a viewer's whose hero within reach has expert
@@ -1589,10 +1599,14 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    point 4). It carries the count (the viewer's team's marks v of n, the pinned table), the
    uncovered pieces (the first c ranks of the viewer's colour's walk, through the viewer's chosen
    faction's order) and, for each **view tile whose centre lies in no covered piece's
-   rectangle**, its terrain and the pictures of the non-flat objects drawn there (no rivers,
-   roads, flat objects, heroes or shroud), **by its place in the view**: never the origin's map
+   rectangle**, its terrain, **by its place in the view**, and, for each **view tile an uncovered
+   piece touches** (amended 2026-12-29 for E24 L8, protocol v171: until then the centres' tiles
+   alone; MCL-Q557 (a), the user, the same day), its terrain's picture and the pictures of the
+   non-flat objects drawn there (no rivers, roads, flat objects, heroes or shroud), each object
+   whole by its anchor's place in the view, also where its other cells lie under covered pieces;
+   for such a tile off the map the frame of the map's edge drawn there. Never the origin's map
    coordinates and **never the Grail's tile** (no mark, even with every piece uncovered or after
-   the dig; T-41 does not arise); a view tile off the map shown as nothing; without obelisks, or
+   the dig; T-41 does not arise), never a tile no uncovered piece touches; without obelisks, or
    on a map without a Grail, the pieces and no map. The new events: **`ObeliskVisited {
    obelisk, first }`** to the visitor's team; **`Dug { hero, found }`** to the viewers that see
    the tile, `found` to the hero's team alone; the Hole's addition as an added object's. Each
@@ -2149,3 +2163,10 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
 - 2026-12-29 (E24 L6 `shared/`): point 6, a step seen at one end told with both its tiles (MCL-Q44 (a), 2026-12-22,
   with the user's consent to this amendment, 2026-12-28); the level of a computer player's hourglass (MCL-Q43 (a))
   and, in a game on one machine alone, the computer's hero whose turn it is (MCL-Q45 (a)), by his answers of 2026-12-22.
+- 2026-12-29 (E24 L5 `shared/`; MCL-Q3, MCL-Q37 (a), MCL-Q42 (a), the user's answers): point 6, which artifact a
+  random one became is public where it is seen, as a placed one; a visit's knowledge told to its visitor's
+  owner, a find's emptying as its team's own last visit left it; the defended towns and map garrisons
+  the cursor names.
+- 2026-12-29 (E24 L8 `shared/`): point 6, the puzzle map's pictures told of every view tile an uncovered piece touches,
+  each object whole, and the map's edge's frame off the map (protocol v171), by the user's answer of the same day
+  (MCL-Q557 (a)): decision 284 widened, never the Grail's place.

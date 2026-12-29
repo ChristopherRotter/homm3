@@ -4,8 +4,8 @@
 # h3-harvest -- --install original-data/install --wog original-data/wog/era-2.304 --out packs`).
 # Gameplay data and names only (OPEN-QUESTIONS Q13). The edition is pinned by its files'
 # hashes (crates/h3-harvest/src/wog/edition.rs); sources: docs/rules/surveys/E35-wog.md
-# sections 3.1 and 5.4. Being built: no rule of WoG's is played yet, and its creatures lack
-# the abilities that are WoG's code (WOG-STUB-1).
+# sections 3.1, 5.4 and 5.5. Being built: no rule of WoG's is played yet, its creatures lack
+# the abilities that are WoG's code (WOG-STUB-1) and its artifacts their effects (WOG-STUB-2).
 
 [pack]
 id = "wog"
@@ -372,3 +372,152 @@ fight_value = 40000
 ai_value = 55000
 adventure_count = [1, 3]
 flags = ["two_hex", "flying", "shooter", "breath_attack", "king_1", "mind_immune", "no_melee_penalty", "no_morale", "undead", "dragon"]
+
+[[artifact]]
+id = "magic_wand"  # original id 141
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Magic Wand"
+class = "relic"
+cost = { "base:gold" = 16000 }
+slot = "base:misc"
+
+[[artifact]]
+id = "gold_tower_arrow"  # original id 142
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Gold Tower Arrow"
+class = "relic"
+cost = { "base:gold" = 16000 }
+slot = "base:misc"
+
+[[artifact]]
+id = "monsters_power"  # original id 143
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Monster's Power"
+class = "relic"
+cost = { "base:gold" = 16000 }
+slot = "base:misc"
+
+[[artifact]]
+id = "axe_of_smashing"  # original id 146
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Axe of Smashing"
+class = "minor"
+cost = { "base:gold" = 5000 }
+
+[[artifact]]
+id = "mithril_mail"  # original id 147
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Mithril Mail"
+class = "minor"
+cost = { "base:gold" = 5000 }
+
+[[artifact]]
+id = "sword_of_sharpness"  # original id 148
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Sword of Sharpness"
+class = "minor"
+cost = { "base:gold" = 5000 }
+
+[[artifact]]
+id = "helm_of_immortality"  # original id 149
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Helm of Immortality"
+class = "minor"
+cost = { "base:gold" = 5000 }
+
+[[artifact]]
+id = "pendant_of_sorcery"  # original id 150
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Pendant of Sorcery"
+class = "minor"
+cost = { "base:gold" = 5000 }
+
+[[artifact]]
+id = "boots_of_haste"  # original id 151
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Boots of Haste"
+class = "minor"
+cost = { "base:gold" = 5000 }
+
+[[artifact]]
+id = "bow_of_seeking"  # original id 152
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Bow of Seeking"
+class = "minor"
+cost = { "base:gold" = 5000 }
+
+[[artifact]]
+id = "dragon_eye_ring"  # original id 153
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Dragon Eye Ring"
+class = "minor"
+cost = { "base:gold" = 5000 }
+
+[[artifact]]
+id = "hardened_shield"  # original id 154
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Hardened Shield"
+class = "minor"
+cost = { "base:gold" = 5000 }
+
+[[artifact]]
+id = "slavas_ring_of_power"  # original id 155
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Slava's Ring of Power"
+class = "major"
+cost = { "base:gold" = 5000 }
+
+[[artifact]]
+id = "warlords_banner"  # original id 156
+# not built yet (WOG-STUB-2): what it does beyond these lines
+# its class or cost is not the table's (E35 decision 24)
+name = "Warlord's Banner"
+class = "treasure"
+cost = { "base:gold" = 1500 }
+
+[[artifact]]
+id = "crimson_shield_of_retribution"  # original id 157
+# not built yet (WOG-STUB-2): what it does beyond these lines
+name = "Crimson Shield of Retribution"
+class = "major"
+cost = { "base:gold" = 20000 }
+slot = "base:left_hand"
+effects = [{ kind = "primary_skills", defense = 2 }]
+
+[[artifact]]
+id = "barbarian_lords_axe_of_ferocity"  # original id 158
+# not built yet (WOG-STUB-2): what it does beyond these lines
+name = "Barbarian Lord's Axe of Ferocity"
+class = "relic"
+cost = { "base:gold" = 50000 }
+slot = "base:right_hand"
+parts = ["base:ogres_club_of_havoc", "base:targ_of_the_rampaging_ogre", "base:crown_of_the_supreme_magi", "base:tunic_of_the_cyclops_king"]
+
+[[artifact]]
+id = "dragonheart"  # original id 159
+# not built yet (WOG-STUB-2): what it does beyond these lines
+name = "Dragonheart"
+class = "relic"
+cost = { "base:gold" = 20000 }
+slot = "base:misc"
+
+[[artifact]]
+id = "gate_key"  # original id 160
+# not built yet (WOG-STUB-2): what it does beyond these lines
+name = "Gate Key"
+class = "relic"
+cost = { "base:gold" = 18000 }
+slot = "base:misc"

@@ -13,7 +13,6 @@ fn texts() -> Catalogue {
         r#""unknown": "???", "turn": "It's {{name}}'s turn.", "pinging": "pinging everyone...", "#,
         r#""pinging-one": "pinging {{name}}...", "ping": "ping={{ms}}ms", "ping-word": "ping", "#,
         r#""left": "{{name}} left.", "host": "You host.", "unsaid": "Unsaid." }, "link": { "lost": "Lost.", "back": "Back." }, "#,
-        r#""gone": { "held": "Not now." }, "#,
         r#""seat": { "away": "{{name}} away, {{minutes}} min.", "waits": "{{name}} away.", "#,
         r#""back": "{{name}} here." } }, "#,
         r#""player-colour": { "1": "blue" } }"#,
@@ -255,7 +254,6 @@ fn a_chat_line_shows_its_sender_and_a_whisper_its_word() {
     assert_eq!(said(Said::Warning(Warning::Minute)), "<S>:1 minute.");
     // Another player who left, or is away, a grace in whole minutes begun (E24 M8 T8b).
     assert_eq!(said(Said::Link(Linked::Left(1))), "<S>:Blue left.");
-    assert_eq!(said(Said::Link(Linked::Held)), "<S>:Not now.");
     let away = |grace_ms| {
         let colour = 1;
         said(Said::Link(Linked::Away { colour, grace_ms }))

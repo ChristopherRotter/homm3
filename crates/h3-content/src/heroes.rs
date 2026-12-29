@@ -18,7 +18,7 @@ use crate::effect::{
 use crate::error::CompileError;
 use crate::flags::CreatureFlag;
 use crate::key::ContentKey;
-use crate::pack::{ContentPack, HeroParamsDef};
+use crate::pack::{ContentPack, HeroParamsDef, StartingStackDef};
 use crate::ruleset::{CreatureInfo, CreatureTypeId, FactionId, ResourceId};
 
 /// Highest spell level.
@@ -429,6 +429,21 @@ pub(crate) fn distinct<T>(
     Ok(ids)
 }
 
+/// Resolves a starting army's creatures.
+fn starting_army(
+    refs: &Refs<'_>,
+    army: &[StartingStackDef],
+) -> Result<Vec<StartingStack>, CompileError> {
+    army.iter()
+        .map(|s| {
+            Ok(StartingStack {
+                creature: refs.resolve(&s.creature, refs.creatures, "creature")?,
+                count: s.count,
+            })
+        })
+        .collect()
+}
+
 impl HeroContent {
     /// Resolves the references of an effect list (an effect's factions must be distinct).
     pub(crate) fn effects(
@@ -531,16 +546,7 @@ impl HeroContent {
         }
         for def in &pack.heroes {
             self.heroes.register(&def.key, refs.pack, "hero type")?;
-            let creatures: Vec<ContentKey> = def.army.iter().map(|s| s.creature.clone()).collect();
-            let army = def
-                .army
-                .iter()
-                .zip(all(refs, &creatures, refs.creatures, "creature")?)
-                .map(|(s, creature)| StartingStack {
-                    creature,
-                    count: s.count,
-                })
-                .collect();
+            let army = starting_army(refs, &def.army)?;
             let spells = distinct(refs, &def.spells, &self.spells.index, "spell")?;
             let machines = distinct(refs, &def.war_machines, refs.creatures, "creature")?;
             self.heroes.items.push(HeroType {
@@ -558,10 +564,11 @@ impl HeroContent {
         Ok(())
     }
 
-    /// Applies the pack's hero overrides to hero types of its closure (E04b T8e) and its hero
-    /// class overrides to classes of its closure (E08 T26b). A gated one's target and references
-    /// are resolved in every profile; it is applied (and then validated with its entry) only where
-    /// `applies` says so (ADR-0007, amendment E04b T8e).
+    /// Applies the pack's hero overrides to hero types of its closure (E04b T8e), its hero class
+    /// overrides to classes of its closure (E08 T26b) and its spell overrides to spells of its
+    /// closure (E34 M2 T2d2). A gated one's target and references are resolved in every profile; it
+    /// is applied (and then validated with its entry) only where `applies` says so (ADR-0007,
+    /// amendment E04b T8e).
     pub(crate) fn add_overrides(
         &mut self,
         pack: &ContentPack,
@@ -583,6 +590,8 @@ impl HeroContent {
                 .as_ref()
                 .map(|list| pairs(refs, list, &self.skills.index, "secondary skill"))
                 .transpose()?;
+            let army = o.patch.army.as_ref();
+            let army = army.map(|list| starting_army(refs, list)).transpose()?;
             if let (true, Some(hero)) = (apply, self.heroes.items.get_mut(id.index())) {
                 if let Some(list) = specialty {
                     hero.specialty = list;
@@ -590,18 +599,44 @@ impl HeroContent {
                 if let Some(list) = skills {
                     hero.skills = list;
                 }
+                if let Some(name) = &o.patch.name {
+                    hero.name.clone_from(name);
+                }
+                if let Some(list) = army {
+                    hero.army = list;
+                }
             }
         }
         for o in &pack.hero_class_overrides {
             let id = refs.resolve(&o.target, &self.classes.index, "hero class")?;
             let apply = applies(o.fixes.as_deref())?;
-            if let (true, Some(class), Some(intervals)) = (
-                apply,
-                self.classes.items.get_mut(id.index()),
-                o.patch.offer_intervals,
-            ) {
-                class.offer_intervals = intervals;
+            let weights = o
+                .patch
+                .skill_weights
+                .as_ref()
+                .map(|list| pairs(refs, list, &self.skills.index, "secondary skill"))
+                .transpose()?;
+            if let (true, Some(class)) = (apply, self.classes.items.get_mut(id.index())) {
+                if let Some(intervals) = o.patch.offer_intervals {
+                    class.offer_intervals = intervals;
+                }
+                if let Some(list) = weights {
+                    class.skill_weights = list;
+                }
             }
+        }
+        for o in &pack.spell_overrides {
+            let id = refs.resolve(&o.target, &self.spells.index, "spell")?;
+            // Handles come from the index, which only holds pushed positions.
+            self.spells
+                .items
+                .get_mut(id.index())
+                .into_iter()
+                .for_each(|spell| {
+                    spell.cost = o.patch.cost.unwrap_or(spell.cost);
+                    spell.power = o.patch.power.unwrap_or(spell.power);
+                    spell.effect = o.patch.effect.unwrap_or(spell.effect);
+                });
         }
         Ok(())
     }

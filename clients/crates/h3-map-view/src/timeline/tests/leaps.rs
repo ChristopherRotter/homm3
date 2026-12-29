@@ -53,6 +53,7 @@ fn leap(to: Pos) -> Leap {
     Leap {
         to,
         revealed: Vec::new(),
+        sighted: Sighted::default(),
         army: [None; 7],
     }
 }
@@ -177,6 +178,26 @@ fn a_monolith_puts_the_hero_on_its_exit_with_its_sound() {
     let l = run(&start, &[], end + 1);
     assert!(l.dissolving.is_none() && l.sounding.is_none() && l.idle());
     assert_eq!(l.kingdom.heroes[0].points, 60);
+    // With no walk under way (a battle's end's, Space's) its tiles and what they show come with it
+    // (R-l1-4), before the dissolve's picture.
+    let mut shown = visiting(45, bare.clone(), None, &[]);
+    shown.took = Arc::new(Took {
+        leaps: vec![(
+            0,
+            Leap {
+                revealed: vec![at(0, 6)],
+                sighted: Sighted {
+                    gone: vec![2],
+                    ..Sighted::default()
+                },
+                ..leap(exit)
+            },
+        )],
+        ..Took::default()
+    });
+    let l = run(&shown, &[], 1);
+    assert!(l.walked_tiles.contains(&at(0, 6)) && l.drawn().gone.contains(&2));
+    assert!(l.dissolving.is_some());
     // A map without sound jumps too.
     let mut silent = start.clone();
     silent.sound = None;
@@ -187,6 +208,53 @@ fn a_monolith_puts_the_hero_on_its_exit_with_its_sound() {
     other.finds[0].walk = Some(5);
     other.finds[0].at = at(1, 1);
     assert_eq!(run(&other, &[], 1).hero.map(|h| h.at), Some(DOOR));
+}
+
+#[test]
+fn a_message_in_the_last_step_onto_an_entrance_waits_for_the_visit_s_end() {
+    // L7's review, R-l7-2 (`hero_move_step` returns the entrance's object, 0x481528, so the loop
+    // leaves the input unread, 0x407EF9): the view scrolled by a key given in the walk's last step,
+    // onto an entrance that tells nothing and onto a jump's; onto bare ground it is taken by the
+    // walk's end.
+    let scrolled = |mut start: Start, end: Pos| {
+        start.hero_speed = 3;
+        let view = |given: &[(u32, Action)]| {
+            let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+            for t in 1..=3_000 {
+                let walk = (t == 1).then_some(Action::Walk(end));
+                let given = given.iter().filter(|(g, _)| *g == t).map(|&(_, a)| a);
+                let actions: Vec<Action> = walk.into_iter().chain(given).collect();
+                l.run(t, &actions).unwrap();
+            }
+            assert!(l.idle());
+            (l.drawn().view, l.hero.unwrap().at)
+        };
+        let last = 100 * u32::try_from(start.moves.as_ref().unwrap()[0].tiles.len()).unwrap();
+        let given = [(last - 30, Action::Scroll(Direction::West))];
+        let (still, moved) = (view(&[]), view(&given));
+        assert_eq!(still.1, moved.1);
+        still.0 != moved.0
+    };
+    let mut quiet = visiting(43, told(0, "", Gain::default()), None, &[]);
+    quiet.finds.clear();
+    assert!(scrolled(quiet.clone(), DOOR));
+    let bare = Found {
+        first: Vec::new(),
+        ..told(0, "", Gain::default())
+    };
+    let mut jump = visiting(43, bare, None, &[]);
+    jump.took = Arc::new(Took {
+        leaps: vec![(0, leap(at(1, 6)))],
+        ..Took::default()
+    });
+    assert!(scrolled(jump, DOOR));
+    let mut ground = quiet;
+    ground.paths = vec![ground.paths[0][..1].to_vec()];
+    let walk = &mut ground.moves.as_mut().unwrap()[0];
+    walk.tiles.truncate(1);
+    walk.points.truncate(1);
+    walk.revealed.truncate(1);
+    assert!(!scrolled(ground, at(5, 3)));
 }
 
 #[test]

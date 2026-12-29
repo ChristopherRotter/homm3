@@ -340,6 +340,104 @@ fn compiles_terrains_roads_rivers_and_parameters() {
 }
 
 #[test]
+fn a_pack_with_larger_maps_raises_the_bound() {
+    // E34 M2 T2c3c: the largest of the enabled packs' and the parameters' is the bound; one below
+    // it changes nothing, the hash included.
+    let of = |t: Option<u16>, u: Option<u16>| {
+        let packs = edit(|p| {
+            pack(p, "t").largest_map = t.map(cost);
+            pack(p, "u").largest_map = u.map(cost);
+        });
+        let part = compile(&packs).unwrap();
+        (part.params().max_map_size(), part.content_hash())
+    };
+    let plain = of(None, None);
+    assert_eq!(plain.0, 144);
+    assert_eq!(of(Some(144), Some(36)), plain);
+    assert_eq!(of(None, Some(252)).0, 252);
+    assert_ne!(of(None, Some(252)).1, plain.1);
+    assert_eq!(of(Some(252), Some(216)), of(None, Some(252)));
+}
+
+#[test]
+fn a_later_pack_changes_an_object_type_s_name_and_kind() {
+    // E34 M2 T2d3: HotA's names and numbers of the game's objects; how one is visited stays.
+    let change = |target: &str, name: Option<&str>, kind| ObjectTypeOverride {
+        target: key(target),
+        name: name.map(Into::into),
+        kind,
+    };
+    let with = |overrides: Vec<ObjectTypeOverride>| {
+        compile(&edit(|p| pack(p, "u").object_type_overrides = overrides))
+    };
+    let plain = compile(&packs()).unwrap();
+    let of = |part: &AdventureRuleset, k: &str| {
+        let ty = part.object_types().iter().find(|t| t.key.as_str() == k);
+        ty.unwrap().clone()
+    };
+    let tent = of(&plain, "t:tent");
+    let part = with(vec![
+        change("t:tent", Some("Yurt"), None),
+        change("t:guard", None, Some(ObjectKindDef::KeyGuard { key: 3 })),
+        change("t:gate", None, None),
+    ])
+    .unwrap();
+    assert_eq!(of(&part, "t:tent").name, "Yurt");
+    assert_eq!(of(&part, "t:tent").kind, tent.kind);
+    let guard = of(&part, "t:guard");
+    assert!(matches!(guard.kind, ObjectKind::KeyGuard { key: 3 }));
+    assert_eq!(guard.name, of(&plain, "t:guard").name);
+    assert_eq!(guard.visit, Visit::Neighbour);
+    assert_eq!(of(&part, "t:gate"), of(&plain, "t:gate"));
+    assert_ne!(part.content_hash(), plain.content_hash());
+    assert_eq!(
+        with(vec![change("t:gate", None, None)])
+            .unwrap()
+            .content_hash(),
+        plain.content_hash()
+    );
+
+    let err = |o| with(vec![o]).unwrap_err();
+    let invalid = |k: &str, reason| AdventureCompileError::InvalidObjectType {
+        key: k.into(),
+        reason,
+    };
+    assert_eq!(
+        err(change("t:nope", None, None)),
+        AdventureCompileError::UnknownObjectType("t:nope".into())
+    );
+    assert_eq!(
+        err(change("v:nope", None, None)),
+        AdventureCompileError::ReferenceOutsideDependencies {
+            key: "v:nope".into(),
+            pack: "u".into()
+        }
+    );
+    // The kind is checked as a type's, and against how the type is visited.
+    assert_eq!(
+        err(change(
+            "t:tent",
+            None,
+            Some(ObjectKindDef::KeyGuard { key: 1 })
+        )),
+        invalid(
+            "t:tent",
+            "a key guard or gate is not visited from a neighbour"
+        )
+    );
+    assert!(matches!(
+        err(change(
+            "t:tent",
+            None,
+            Some(ObjectKindDef::KeyTent { key: 200 })
+        )),
+        AdventureCompileError::InvalidObjectType { .. }
+    ));
+    let paired = ObjectKindDef::Pickup(PickupDef::OneOf(vec![key("t:nope")]));
+    assert!(with(vec![change("t:tent", None, Some(paired))]).is_err());
+}
+
+#[test]
 fn the_hash_is_stable_and_sees_every_part() {
     let base = compile(&packs()).unwrap();
     assert_eq!(

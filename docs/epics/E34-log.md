@@ -2,6 +2,130 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M2 T2e — The rules listed, the inboxes filled (2026-12-29, `hota/e34-t2e`, on `hota/e34-t2d3`; cross-lane: seven inboxes, `docs/exe/hota-map.toml`)
+
+- **The switches cannot be set yet:** a `[[switch]]` row of a switch the engine has not is an error, and no
+  context has one that HotA changes. So the pack lists them: the gap-fill file's `[[rule_change]]` rows (21, by
+  the switch proposed, with the survey's items and a source) become the last lines of
+  `packs/hota/core.toml`; HTA-STUB-12. A lane that builds one adds the row there.
+- **HotA's column of E35's switch table (§5.2) read in `HotA.dll`:** luck (all four parts), the Shackles
+  of War, the starting armies and dwellings, the map dwellings confirmed; the double damage and the
+  game's Hill Fort are SoD's; the creature specialist's test not found. Survey §3, "Read at M2 T2e".
+- **The hook reader missed a kind of patch:** 42 stretches of the game's code left out by an installer that is
+  called without the patcher object (0x10049850). The first reading of the luck went wrong by it (a lucky
+  strike seemed to reach only the first target). `sweep.py` finds them now (`skip`), `hota-map.toml` is
+  written anew with them and with `map.toml`'s names of today: 8 108 patches in 1 693 functions.
+- **The inboxes:** M3 (adventure), M4 (battle, adventure, town), M5 (client, map-client), M6 (ai), M7 (rmg),
+  each with its items, its stubs, where the data and the code are, and what it waits for. The town lane's
+  item of 2026-12-15 in this lane's inbox went to the town's and the adventure's.
+- **M2's exit** (the epic): a game with `hota` loads its content and overrides (`h3-files`'
+  `tests/hota.rs`) and the pack names HotA's rules; SoD's games unchanged (no task of E34 changed a
+  file of `base`, `ab` or `sod` or moved a replay); each harvested value has its source (the gap-fill
+  file's, the installation's check); M3 to M7 in the inboxes.
+
+## M2 T2d3 — SoD's towns and map objects (2026-12-29, `hota/e34-t2d3`, on `hota/e34-t2d2`; cross-lane: adventure, town)
+
+- **The formats:** the adventure part's `[[object_type_override]]` (a new `name`, or a new kind, whole,
+  as an `[[object_type]]` has one; how the object is visited stays, and the new kind is checked against
+  it) and the town part's `[[town_override.building_change]]` (a building of the record: `name`, `cost`,
+  `requires`; the record compiled and checked again). No compiled field is new, so SoD's part hashes
+  stay.
+- **`hota::parts`:** 14 costs (`HotA.lod`'s `building.txt`) and two names in seven towns; the requirements
+  that code changes, the gap-fill file's `[[requirement]]` rows as the game's masks (every building
+  behind one) and written as the direct ones: eight buildings name another list, the other five of the
+  thirteen changed masks follow from them; six dwellings' names; the Naga Bank's gems and the Dragon Fly
+  Hive's upgrade; the Stables' 300.
+- **Corrected:** the start-up routine's array 0x10646250 is the town screen's drawing order (44 bytes a
+  town), not the map's slots; 0x106462EC the map's sounds. Both are the clients'.
+- **Not here:** `ballist.txt`'s Expert row (every wall shot hits) is the skill Ballistics', with the other
+  skills' numbers at M4 (HT-40); names only the clients show.
+- **Checks:** the changes counted in the committed pack, a game with `hota` has the Stables' 300 and the
+  Halfling Hut (`h3-files`' `tests/hota.rs`), the pack against the installation; 100 % coverage of the
+  two parts' changed compile code.
+
+## M2 T2d2 — SoD's heroes, classes, spells and artifacts (2026-12-29, `hota/e34-t2d2`; the format in `shared/e34-t2d2`, #1871)
+
+- **The format (pack format v57, a pull request of its own):** `[[hero_override]]` takes `name` and
+  `army`, `[[hero_class_override]]` `skill_weights`; `[[spell_override]]` (`cost`, `power`, `effect`)
+  and `[[artifact_override]]` (`name`, `cost`, `effects`) are new; `Ruleset::overlaps` names their
+  fields. No compiled field is new, so SoD's hashes stay.
+- **`hota::game`** reads what the packs below give, field by field with the pack a field comes from;
+  **`hota::changes`** compares HotA's tables with it: 8 spells' numbers, the starting armies of 147 of
+  the 156 heroes and one name (the second Lord Haart is the Haart Lich), Interference's weight in ten
+  classes, the Ballista's cost and an artifact's name. A difference no override can express (a spell's
+  level, a class's primary skills) is an error, so another table cannot slip through.
+- **From code** (the gap-fill file; survey §2, "Read at M2 T2d1"): Interference for Resistance in every
+  hero but Thorgrim, Uland's and Deemer's skill levels, Roland's Swordsman (Q-0006's fix), the
+  Elementalist on the magic classes' offer intervals (ADV-QUIRK-10's fix). The Gloves' 200 and the
+  Boots' 400 are `movement.txt`'s, whose other lines are T2d3's.
+- **Both executables' hero and specialty tables are equal** (`h3hota.exe`, `Heroes3.exe`), so the packs'
+  armies are what HotA's counts belong to.
+- **Not in the pack (HTA-STUB-11):** Forgetfulness as a mass spell at Expert only, and 2.5 elementals a
+  point of power at Advanced. The three abilities without an effect in the table (Disease, Paralyze,
+  Acid Breath) keep the packs' value, which is the game's code.
+- **For T2e:** the heroes a random map or a new game offers (Lord Haart the Knight joins, Thorgrim,
+  Galthran and Sir Mullich leave: the generator's bans, `rmg.toml`), and what HotA bans by default
+  (Resistance, the Orb of Inhibition, the Recanter's Cloak, the Cloak of the Undead King's assembly).
+- **Checks:** the ruleset with `hota` counted against SoD's
+  (`the_committed_pack_changes_the_game_s_heroes_spells_and_artifacts`), both profiles compile, the
+  pack against the installation, `h3-files`' `tests/hota.rs`.
+
+## M2 T2d1 — SoD's creatures as HotA changes them (2026-12-29, `hota/e34-t2d1`)
+
+- **`h3_harvest::hota::creatures`** compares `HotA_lng.lod`'s `CRTRAITS.TXT` with what the packs below
+  give (their `core.toml` and `battle.toml` with the overrides no profile gates) and writes the
+  differences as `[[creature_override]]` rows: 24 creatures in cost, growth, map count, fight and AI
+  value. The gap-fill file's new `[[creature_change]]` rows hold what code changes: three levels, the
+  Firebird's flag and its school immunity, the Arch Devil's luck. 27 creatures in all; a change that
+  changes nothing is an error.
+- **Read in `HotA.dll`:** the start-up routine 0x10161160 writes the game's tables through HotA's own
+  pointers (survey §2, "Read at M2 T2d1": the whole list, T2d2's and T2d3's among it). The first
+  search had looked from the game's pointer. `h3hota.exe`'s creature table is `Heroes3.exe`'s, field for
+  field.
+- **The survey corrected:** the elementals' speed and the Imps' hit points are SoD's (HotA's changelog
+  takes both back, 1.3.0 and 1.3.3; the tables and the wiki's creature pages agree); of 101 changed
+  ability lines two say something new.
+- **Two terms the battle lacks (HTA-STUB-10):** a share of one school's spell damage (the Firebird
+  takes the whole until then), and that a Devil and an Arch Devil in one army do not add up
+  (0x1014B0A0 hooks the head of the game's walk over the slots, H:44AFFF).
+- **The random draw** (0x1064673C) needs nothing: the engine leaves out war machines and the packs'
+  `not_random_monsters`, HotA's list the same.
+- **Checks:** the ruleset with `hota` compared with SoD's creature by creature
+  (`the_committed_pack_changes_the_game_s_creatures`); the pack against the installation; the game of
+  `h3-files`' `tests/hota.rs`. No file of `base`, `ab` or `sod` and no engine code changed.
+
+## M2 T2c3c — The other objects, the monoliths, the map sizes (2026-12-29, `hota/e34-t2c3c`, #1865; cross-lane: adventure)
+
+- **`h3_harvest::hota::objects`** writes 54 more object types into `packs/hota/adventure.toml`: 29
+  objects and 25 monoliths. What a visit does is code, so the gap-fill file has an `[[object]]` row for each by class and subclass;
+  `HotA.dat` checks it: the object's own entry names it (every entry needs a row), and the numbers of
+  the **map editor's line** on it (`mapeddescr0`, string 7: amounts, chances, conditions of every
+  object, a second source for the readings) are the row's.
+- **The dispatcher:** `visit_object`'s hook (0x10195420) hands classes 144 (`actobj`), 145
+  (`picobj`), 146 (`impobj`) and 87 (`captobj`) to an object a subclass: its methods are the set-up in
+  a new game (+0x18), the week's start (+0x1C), the visit (+0x20) and the computer's value (+0x24).
+  The survey's §1.6 has each one's address, M4's start.
+- **In the game's own terms (10):** the Colosseum (an Arena for Power or Knowledge), the Mineral
+  Spring, the Gazebo, the Derrick (a Water Wheel), the Sea Barrel, the Jetsam (a Flotsam of ore), the
+  Observation Tower, the Shrine of Magic Mystery (level 4), the Cannon Yard, the Hero Camp (a Prison).
+- **Named, not built (19; HTA-STUB-9):** `empty` types; the Quest Gate has none, so that a map with one
+  is refused rather than played with an open gate.
+- **Monoliths:** one-way channels 8 to 11, two-way 8 to **24** (the epic had 20: `objects.txt` ends
+  there, the texts and HotA's maps do not). 8 and 21 to 24 are Sea Portals, on water, where a game's
+  build refuses a teleporter (ADV-QUIRK-44; HTA-STUB-9).
+- **Access:** HotA adds 145 and 146 to the classes visited from a neighbour, 145 to those visited
+  from above and to the removable ones (0x1019D09D to 0x1019D358).
+- **Map sizes:** H, XH and G are 180, 216 and 252. `largest_map` (a new top-level key of any pack's
+  `adventure.toml`) raises the parameters' `max_map_size`; the largest of the enabled packs' counts,
+  so SoD's hash stays. What else assumes 144 is M3's (E18's CT-36, CT-114, CT-115; `h3-map`'s limits).
+- **Engine (decision 12):** `largest_map`; an `empty` object may be visited from a neighbour
+  (ADV-OBJ-008).
+- **Nothing to harvest:** the decorations and puzzle pieces (classes 138 to 160 are scenery by the
+  base pack's ranges), the Border Guard's table (colours' names), the Seer's Huts 83.3 to 7 (the
+  game's type, other pictures).
+- **Checks:** each row against HotA's 1.8.1 files; the classes against the templates of its 69 maps
+  (read on the user's computer); the pack compiles and plays (`h3-files`' `tests/hota.rs`).
+
 ## M2 T2c3b — Battlefields and obstacles (2026-12-29, `hota/e34-t2c3b`, #1852)
 
 - **`h3_harvest::hota::battlefields`:** Cracked Ice, Dunes and Fields of Glory (`subterr0` to `-2`,

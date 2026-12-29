@@ -395,6 +395,7 @@ fn on_record(x: u8, sea: Option<Sea>) -> impl FnOnce(&mut Start) {
             halt: None,
             sighted: Sighted::default(),
             flying: false,
+            stream: None,
         }]);
     }
 }

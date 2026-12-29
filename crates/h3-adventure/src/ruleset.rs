@@ -45,12 +45,13 @@ pub use banks::{
 };
 pub use objects::{
     BONUS_DAYS, KEY_COLOURS, MAX_GAIN, MAX_PICKUP_AMOUNT, MarkLifetime, MonolithWay, ObjectKind,
-    ObjectKindDef, ObjectType, ObjectTypeDef, ObjectTypeId, Pickup, PickupDef, Visit,
+    ObjectKindDef, ObjectType, ObjectTypeDef, ObjectTypeId, ObjectTypeOverride, Pickup, PickupDef,
+    Visit,
 };
 pub(crate) use objects::{Effect, MAX_DWELLING_CREATURES};
 use objects::{
     ObjectTables, Scope, check_obelisks, check_object_types, compile_object_types,
-    compile_random_dwelling, derive_dwelling_guards, random_monsters,
+    compile_random_dwelling, derive_dwelling_guards, override_object_types, random_monsters,
 };
 pub(crate) use rewards::Resources;
 pub use rewards::{
@@ -163,7 +164,8 @@ pub struct AdventureParamsDef {
     pub land_points: Vec<u32>,
     /// A hero's scouting radius without bonuses (ADV-FOG-001).
     pub scouting_radius: u8,
-    /// The widest and highest map in tiles (a setup bound, ADR-0015 point 6).
+    /// The widest and highest map in tiles (a setup bound, ADR-0015 point 6); a pack with larger
+    /// ones raises it ([`AdventurePack::largest_map`]).
     pub max_map_size: NonZeroU16,
     /// The most levels of a map (surface and underground).
     pub max_levels: NonZeroU8,
@@ -515,6 +517,8 @@ pub struct AdventurePack {
     pub rivers: Vec<RiverDef>,
     /// Object types (E08 T12a).
     pub object_types: Vec<ObjectTypeDef>,
+    /// Changes to object types of the pack's dependency closure (E34 M2 T2d3).
+    pub object_type_overrides: Vec<ObjectTypeOverride>,
     /// The adventure parameters, if this pack provides them.
     pub params: Option<AdventureParamsDef>,
     /// The starting resources by difficulty, from 0 (easy), if this pack provides them (E08
@@ -551,6 +555,10 @@ pub struct AdventurePack {
     /// ADV-INF-010: the original's flat templates, `view_world_flat_pass` 0x5F9ED0), each named by
     /// one pack at most.
     pub flat: Vec<ContentKey>,
+    /// The widest and highest map this pack allows, if it has larger ones than the parameters'
+    /// [`AdventureParamsDef::max_map_size`] (`largest_map`; E34 M2 T2c3c, HT-31: HotA's 252): the
+    /// largest of the enabled packs' is the bound.
+    pub largest_map: Option<NonZeroU16>,
 }
 
 /// A terrain walker in a pack (E08 T40, ADV-MOV-003): an army with a stack of `creature` counts
@@ -587,6 +595,7 @@ impl AdventurePack {
             roads: Vec::new(),
             rivers: Vec::new(),
             object_types: Vec::new(),
+            object_type_overrides: Vec::new(),
             params: None,
             starting_resources: Vec::new(),
             not_random_monsters: Vec::new(),
@@ -599,6 +608,7 @@ impl AdventurePack {
             class_aggression: Vec::new(),
             scenery: Vec::new(),
             flat: Vec::new(),
+            largest_map: None,
         }
     }
 }
@@ -1169,7 +1179,10 @@ impl AdventureRuleset {
             })
             .collect::<Result<Vec<_>, _>>()?;
         check_terrain_walkers(core, &terrains, &tables.terrain_walkers)?;
-        let resolved = tables.params.ok_or(AdventureCompileError::MissingParams)?;
+        let mut resolved = tables.params.ok_or(AdventureCompileError::MissingParams)?;
+        let largest = packs.iter().filter_map(|pack| pack.largest_map).max();
+        let bound = &mut resolved.def.max_map_size;
+        *bound = largest.map_or(*bound, |largest| largest.max(*bound));
         let month_monster = resolved
             .def
             .months
@@ -1864,6 +1877,8 @@ fn compile_pack(
         }
     }
     compile_object_types(core, id, closure, &pack.object_types, &mut tables.objects)?;
+    let overrides = &pack.object_type_overrides;
+    override_object_types(core, id, closure, overrides, &mut tables.objects)?;
     let scope = Scope {
         core,
         pack: id,

@@ -111,7 +111,25 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-(no open questions; next ADV-Q83)
+#### ADV-Q83 — The day's turn order: humans before computers, as the original's, or all in colour order (E33 M1 T1)
+
+**Context.** The original plays **every human first, then every computer**, each group in colour order (`next_player_turn` 0x4C6FE0, read in E08 T6b and again now; VCMI 1.7.5's `TurnOrderProcessor` alike). The engine plays all players in one colour order (GAM-TRN-001). The difference was written down on 2026-10-10 and left to "the turn-group work"; no stub was registered, so nothing brought it back. E33 builds on it twice: decision 5 makes a simultaneous day give **what turn order gives**, and decision 9 (the user, ADV-Q82) has the computers "in colour order, by the same rule". The agent had put that to the user as today's order, without saying that the original's is another.
+
+*What it changes.* A game with a computer between or before the humans: Red a computer, Blue and Tan people. Today Red moves first each day; in the original Blue, Tan, then Red. With simultaneous turns a computer in colour order can make a person wait for it; with humans first no person ever waits for a computer.
+
+**Options.** (a) **Humans first, then computers, everywhere** (the original's), and in simultaneous play too: a computer waits for every human in contact with it and for earlier computers, a person only for earlier people. Golden replays with a computer before a human have to be recorded again (not counted yet). (b) Humans first in turn order, but computers in colour order under simultaneous turns: a setup's day would then no longer give what its turn order gives (against decision 5). (c) As today, all in colour order, registered as a deliberate difference from the original.
+
+**Recommendation:** (a). It is the original's (`docs/08-work-process.md`, "Faithful to the original"), it is what HD does, and it waits least: the user's first goal. It is a small task of its own before M2 (the schedule's order, GAM-TRN-001, the replays).
+
+**Blocked:** T5 measures both orders until it is answered; T6 needs it.
+
+### Adventure sub-lane 1, E34's maps (`ADV-Q200` to `ADV-Q299`)
+
+(no open questions)
+
+### Adventure sub-lane 2, E34's rules on the map (`ADV-Q300` to `ADV-Q399`)
+
+(no open questions)
 
 ### Server lane (`SRV-Q<n>`)
 
@@ -501,16 +519,6 @@ edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the 
 in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
 Blocks nothing.
 
-#### MCL-Q339 — The crest under a turn's first boxes when the last computer has no hero (E24 M7, design-m7 §7.107, a reading)
-
-While the computers play, the bottom right panel shows the crest of the one whose turn it is; a map's or a town's
-event at the start of the player's turn opens its box over the last one's. The original changes the crest at a
-computer's hero's turn (`status_other_turn_step` 0x4536F0 from 0x5262A6 and the planning), so a computer that has
-no hero left never shows its own: the crest of the computer before it stays. Options: (a) the last computer's crest
-always; (b) the original's, which needs the server to tell each player which computers have no hero.
-**Recommended (a)**: the difference is a crest under a box, and the original's gives away a hidden fact. Built: (a).
-Blocks nothing.
-
 ### Map client sub-lane 1, E24's last task (`MCL-Q200` to `MCL-Q299`, then `MCL-Q500` to `MCL-Q599`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
@@ -550,7 +558,7 @@ something of the map (built); (b) enabled after every other player's turn, wheth
 The puzzle's projection told the pictures of those view tiles alone whose centre an uncovered piece lays open ("nothing at a
 piece's tabs", TWN-PUZ-002; decision 304 fixed the half-shown column's centre). The original draws the map under every
 uncovered pixel, so its openings end along the jigsaw's edge; ours would have had holes there, a tile's part each. Built:
-the pictures of every tile an uncovered piece touches (protocol v170), and for such a tile off the map the frame of the
+the pictures of every tile an uncovered piece touches (protocol v171), and for such a tile off the map the frame of the
 map's edge drawn there. Still never told: the view's place, the Grail's tile, a tile no uncovered piece touches. What it
 adds: a changed client could show the whole of a tile the original shows in part, and an edge's frame tells its column or
 row modulo 4, which the original's player sees on the screen as well. Kept from the player as before: a few pixels that no
@@ -564,7 +572,7 @@ Seer's name and a quest's text variant.** The original draws both as it reads th
 names, no two huts alike; one of three texts) and keeps them for the game, so every player reads the
 same. E12's decision 28 left both to the client. Built since E24 L9: the engine draws them when the
 game is built, after every other draw of the setup, and tells them with the quest log's entries
-(ADV-QST-014, protocol v170), as MCL-Q40 (a) has the engine draw a week's name and TWN-NAM-001 a
+(ADV-QST-014, protocol v171), as MCL-Q40 (a) has the engine draw a week's name and TWN-NAM-001 a
 town's. Options: (a) as built; (b) each client draws its own: two players of a network game read
 other names for the same hut, and a client that knows only the huts it has seen cannot keep the
 names apart. **Recommended (a).** Only the hash of a game with such objects moved (three golden
@@ -617,7 +625,22 @@ reworked (a state-hash change anyway). Blocks nothing.
 
 ### WoG lane (`WOG-Q<n>`)
 
-(no open questions)
+#### WOG-Q10 — WoG's creatures in the random draws, and WoGify's own swaps (E35 T2c2; for increment 2's checkpoint, blocks nothing)
+
+WOG-Q9 put WoG's artifacts into the regular random draws. Two things of the same kind are still as ERA has
+them; nothing of WoG's is played yet, so both can wait for the checkpoint.
+
+1. **The creatures.** ERA draws no random monster and no Refugee Camp's creature among WoG's own; WoGify
+   (option 139) turns some monsters of the map into them. The pack follows with its
+   `not_random_monsters` list. (a) Drop the list: a random monster of a level can be one of WoG's, 11 of
+   the 25 being of level 7 (the nine of the 8th level, the Gorynych, the Dracolich), so a random level 7
+   guard is often far stronger, and a Refugee Camp can offer them. (b) Drop it for the monsters and keep it for the
+   camps (one list today: a small change in the adventure lane). (c) Keep it until the creatures'
+   abilities are built (increment 6). *Recommendation:* (b), with increment 6.
+2. **WoGify's option 143** ("new artifacts", on by default) swaps artifacts on the map for WoG's. With them
+   in the draws, building the swap too would hand them out twice. (a) The option decides whether WoG's
+   artifacts are in the draws. (b) The swap is built as well. *Recommendation:* (a), at increment 8 (off
+   needs the draws' list of artifacts left out, the adventure lane's).
 
 ### Web lane (`WEB-Q<n>`)
 

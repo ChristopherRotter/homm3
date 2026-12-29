@@ -8,7 +8,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   T2 and T3 are ready), beside it **E32 M1** (the modern shadow in battle, CLT-Q189:
   `docs/epics/E32-graphics-options.md`), which can start at any time; E29 (refined 2026-11-30) after E24. Small
   tasks ready in the queue: CLT-S2, CLT-S3 (the shell's loads), CLT-S4 (the Ballista's question,
-  cross-lane); CLT-S1 (the random map at Begin) waits for the user.
+  cross-lane); CLT-S1 (the random map at Begin) waits for the user. **E34's batch C** (HotA; the inbox) is released too: its C1 early.
 - **Built:** E17, the battle client (`E17-archive.md`, `E17-log.md`; its open threads: the queue's "E17's
   leftovers"); E27, the game shell (2026-12-04; `docs/epics/E27-game-shell.md`, "Placed at the closure"; M1 to M5
   and the decisions in `E27-archive.md`, the record `E27-log.md`, the readings `E27-design.md`): its own crate on

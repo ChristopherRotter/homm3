@@ -2578,3 +2578,61 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   of `road.window.txt`, its 192 frames read back exact and its changes the headless loop's.
 - **Sounds:** none new.
 - **Left:** a message between two steps does not stop our walk (`MCL-STUB-24`), so it does not save the points either.
+
+### M8: a level-up is its player's to answer, whoever's colour changes hands (2026-12-29)
+
+- **The start:** the user's answer of 2026-12-29, 09:09, on his rule of 2026-12-23 ("Players should always get their rightful
+  choice"); `map-client/e24-loaded-level`, `cross-lane` server and adventure.
+- **What took a choice:** only the load (`GameSession::loaded`: the default given before a colour changed hands, as the engine
+  refused every other command). In a running game none was taken: a third player's leaving for good was *refused* until the
+  level-up was answered, his grace's end *waited* for it, and nobody's turn runs out under one.
+- **Built:** the engine takes the host's hand-over and take-over of any colour under another player's level-up
+  (`command::passes_hold`; GAM-END-008, -009, GAM-DEC-002, GAM-SYS-002), which stays open with its offers; everything else still
+  waits. So the load gives no answer; a player who leaves, or whose grace ends, goes at once; the level-up's time runs on
+  (it began anew with each command the hold admits). A colour's change of hands kept back by the session was the other way:
+  a second kind of player to journal, seat and tell of; not built. A game nobody is in still ends its level-up with the
+  default. The client's line "Leave when the game goes on" (`map.gone.held`, `Linked::Held`) went with the refusal.
+- **Old journals:** one that holds the default's answer re-runs to it. No wire change: protocol v169, state hash v51.
+- **Tests:** `h3-game`'s `tests/level_ups.rs`; `h3-map`'s `tests/end.rs` (a hand-over leaves a level-up as it was); `h3-protocol`'s
+  `game_loaded.rs`, `game_leave.rs`, `game_clock.rs` (the second skill chosen in each); `h3-server`'s `tests/loads.rs` over the wire: one
+  player leaves under a level-up, the save loads without him, the server restarts, its owner chooses.
+
+### M8: every timer waits for its player's screen (2026-12-29)
+
+- **The start:** the user's word of 2026-12-29, 09:19 ("Never leave any steps out. Timers give a grace period before they
+  start."), to MCL-Q193's build; `map-client/e24-m8-grace`, `cross-lane` server.
+- **Built** (design-m8 §8.68), protocol **v170**: `ScreenBegun` (`BegunScreen`), `Duel::begins`, `Clock::screen_ms`, the
+  journal's words by `Began`; `session/game/clock.rs`'s waits of a side in a battle, a level-up, the turn after a battle and an
+  asked ally's meeting. The client says each (`GameSeat::begin`, `Session::begun`, `Host::begin`), again at a re-join;
+  `before::SHARE`, `Hosted::battle_ms`, `Session::battle_limit` and the leaving out of steps gone.
+- **Tests:** `h3-protocol`'s `tests/game_screens.rs` (8), `h3-server`'s `tests/clock.rs` (a silent side across a restart),
+  `h3-map-client`'s `play/tests/grace.rs` (3) and `before.rs` (the siege, its walks shorter and longer than the wait),
+  `h3-map-view`'s `timeline/tests/before.rs` (40 s of walks, each step shown).
+- **Stubs:** `MCL-STUB-90` lifted. **Sounds:** none new.
+- **Found with it:** a defended battle's level-up over a server closed its dialog at once and was asked again over the map
+  (since M7's choices: its key names the other's walker, whose level-up it was not); mended, `levelup` looks for it.
+- **Runs on the installation, in windows over a local server:** `duel` (a limit of 30 s; the journal's words of both
+  windows and of Red's map after the battle) and `levelup`, every frame exact and the headless loop's the same.
+- **Checks:** the tests of `h3-protocol`, `h3-battle-client`, `h3-map-view`, `h3-map-client`, `h3-server`'s of the clock, the
+  whole games, the journal and the configuration; clippy; the new modules' coverage.
+- **Left:** a client that takes its seat up inside a battle cannot name it: the 15 s begin its time.
+
+### M8: an ally's meeting while waiting, the walks before the exchange (2026-12-29)
+
+- **The start:** the user's answer of 2026-12-29, 09:19; `map-client/e24-m8-meeting-walks`, with
+  `map-client/e24-m8-grace` (every timer waits for its screen, §8.68) merged in.
+- **Built** (design-m8 §8.64, "An ally's hero meets his while he waits" and what follows it): `timeline/before.rs`
+  takes any opening, a battle or the host's (`HostWalks`, `Hosted::walks`, `Replay::show_walks`); `window/met.rs`, the
+  meeting's steps; `hot_seat::Seat::traded`, the seat's view as the meeting opened and as it closed; the walks before the
+  boxes of the viewer's own end (`leaving/view.rs`). `Session::trade_due` gives its number and whether it is open.
+- **Found with it:** the map ran on under an ally's exchange screen (its objects stepped), which the window's check, never run
+  on one before, held against the headless loop: `Loop::open_dialog` holds it as any hosted dialog. A box or the walks the
+  host asked for just before more of the same hero's walk came were late in a loop started afresh (`AiTurn::held`).
+- **Tests:** `timeline/tests/before.rs`, `play/tests/met.rs`; a runner, `meet.online.window.sh`, two windows.
+- **Runs on the installation, in windows over a local server:** `meet` (its walk before the exchange, the stack given, both
+  closed, the later step before the own turn), `defend`, `duel`: every frame exact and the headless loop's the same; stills
+  of the meeting looked at.
+- **Checks** (71f3c090c, master of that noon merged): `clients.yml` 52498571612, coverage with it; `h3-map-client`'s own 465
+  tests on the installation; `ci.yml` 52498603500 all but one property test of the ai lane's (`h3-sim`'s
+  `two_games_alike_to_a_player_are_seen_alike`, a random game; nothing of this branch is in its crates).
+- **Sounds:** none new.

@@ -116,7 +116,7 @@ fn inline(kind: &str, params: &[(&str, String)]) -> String {
 }
 
 /// A list of abilities or effects as the gap-fill file has them.
-fn specs(list: &[AbilitySpec]) -> Vec<String> {
+pub(super) fn specs(list: &[AbilitySpec]) -> Vec<String> {
     list.iter()
         .map(|spec| {
             let creature = spec.creature.iter().map(|c| ("creature", quote(c)));

@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 
 use h3_contracts::PlayerId;
 use h3_game::Actor;
-use h3_protocol::session::game::{Allowance, Clock, GameEntry};
+use h3_protocol::session::game::{Allowance, Began, Clock, GameEntry};
 use h3_protocol::wire::setup::BegunSetup;
 use serde::{Deserialize, Serialize};
 
@@ -107,6 +107,10 @@ pub(crate) struct StartClock {
     /// none, also in a journal written before: it starts with the turn, as its game's did.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub begin_ms: Option<u64>,
+    /// How long every other timer waits at most for its player's screen (E24 M8, protocol v170,
+    /// format 3 still); none, also in a journal written before: each starts at the server.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen_ms: Option<u64>,
     /// A level-up's time; none: the game waits for it.
     pub level_up_ms: Option<u64>,
     /// Each side's time at a battle's start between two players' sides; none (E24 M8, format 3
@@ -121,6 +125,7 @@ impl From<Clock> for StartClock {
         Self {
             turn_ms: clock.turn_ms,
             begin_ms: clock.begin_ms,
+            screen_ms: clock.screen_ms,
             level_up_ms: clock.level_up_ms,
             battle_ms: clock.battle.map(|battle| battle.base_ms),
             increment_ms: clock.battle.map_or(0, |battle| battle.increment_ms),
@@ -133,6 +138,7 @@ impl From<StartClock> for Clock {
         Self {
             turn_ms: clock.turn_ms,
             begin_ms: clock.begin_ms,
+            screen_ms: clock.screen_ms,
             level_up_ms: clock.level_up_ms,
             battle: clock.battle_ms.map(|base_ms| Allowance {
                 base_ms,
@@ -180,13 +186,26 @@ enum GameLine {
     Absent { player: u8, ms: u64 },
     /// [`GameEntry::Back`]: a seat's stretch away ended (E16 M7 T3; additive).
     Back { player: u8 },
-    /// [`GameEntry::Begun`]: a turn's timer began at its player's word (E24 M8 T10; additive).
-    Begun { player: u8 },
+    /// [`GameEntry::Begun`]: a turn's timer began at its player's word (E24 M8 T10; additive), or
+    /// another one's, by what its screen had begun (protocol v170; additive).
+    Begun {
+        player: u8,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        screen: Option<ScreenLine>,
+    },
     /// [`GameEntry::Memory`]: a colour's computer's memory in its canonical encoding, as hex
     /// digits (E31 T5d1; additive).
     Memory { player: u8, memory: String },
     /// [`GameEntry::Loaded`]: the game goes on here from another's save (E24 M8; additive).
     Loaded {},
+}
+
+/// What a seat's screen had begun, but its player's turn ([`Began`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+enum ScreenLine {
+    Battle,
+    Meeting,
+    LevelUp,
 }
 
 impl GameLine {
@@ -223,8 +242,14 @@ impl GameLine {
             GameEntry::Back(player) => Self::Back {
                 player: player.raw(),
             },
-            GameEntry::Begun(player) => Self::Begun {
+            GameEntry::Begun(player, began) => Self::Begun {
                 player: player.raw(),
+                screen: match began {
+                    Began::Turn => None,
+                    Began::Battle => Some(ScreenLine::Battle),
+                    Began::Meeting => Some(ScreenLine::Meeting),
+                    Began::LevelUp => Some(ScreenLine::LevelUp),
+                },
             },
             GameEntry::Memory(player, memory) => Self::Memory {
                 player: player.raw(),
@@ -265,7 +290,15 @@ impl GameLine {
             Self::Elapsed { ms } => GameEntry::Elapsed(ms),
             Self::Absent { player, ms } => GameEntry::Absent(PlayerId::new(player), ms),
             Self::Back { player } => GameEntry::Back(PlayerId::new(player)),
-            Self::Begun { player } => GameEntry::Begun(PlayerId::new(player)),
+            Self::Begun { player, screen } => {
+                let began = match screen {
+                    None => Began::Turn,
+                    Some(ScreenLine::Battle) => Began::Battle,
+                    Some(ScreenLine::Meeting) => Began::Meeting,
+                    Some(ScreenLine::LevelUp) => Began::LevelUp,
+                };
+                GameEntry::Begun(PlayerId::new(player), began)
+            }
             Self::Memory { player, memory } => {
                 GameEntry::Memory(PlayerId::new(player), hex(&memory).ok_or("bad memory")?)
             }
@@ -427,6 +460,7 @@ mod tests {
         let unlimited = Clock {
             turn_ms: Some(60_000),
             begin_ms: None,
+            screen_ms: None,
             level_up_ms: Some(60_000),
             battle: None,
         };
@@ -439,6 +473,12 @@ mod tests {
             ..unlimited
         };
         assert_eq!(read(&write(waits)), waits);
+        // v170: every other timer's wait; none before.
+        let screens = Clock {
+            screen_ms: Some(15_000),
+            ..waits
+        };
+        assert_eq!(read(&write(screens)), screens);
         let before =
             r#"{"turn_ms":60000,"level_up_ms":60000,"battle_ms":180000,"increment_ms":10000}"#;
         let limited = Allowance {

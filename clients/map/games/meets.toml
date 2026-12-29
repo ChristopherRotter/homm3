@@ -1,0 +1,17 @@
+# E24 L1 (docs/epics/E24-design-last.md §9.17, "An exit another hero stands on"): the map of
+# `meets.window.txt`, an own hero met on a Subterranean Gate's other end. Red's Knight at (10, 10) under a
+# gate's entrance (10, 9), its pair below at (10, 9); Red's Ranger at (11, 10).
+size = 36
+terrain = "grass"
+underground = { terrain = "subterranean" }
+heroes = [
+    { at = [10, 10], class = 0, map_army = [[0, 10]] },
+    { at = [11, 10], class = 2, map_army = [[14, 10]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+objects = [
+    { def = "AvTCave.def", at = [11, 9] },
+    { def = "AvTCave.def", at = [11, 9], level = 1 },
+]

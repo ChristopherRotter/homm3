@@ -1000,7 +1000,7 @@ struct Building {
 /// them (survey `E09-construction.md` §5): the neutral rows below 17, the faction's rows 17 to 25,
 /// its dwellings' rows 30 to 43; none for 26 to 29 (past the faction's nine rows; no path asks
 /// their cost).
-fn cost_row(f: usize, id: u8) -> Option<usize> {
+pub(crate) fn cost_row(f: usize, id: u8) -> Option<usize> {
     let n = usize::from(id);
     match id {
         0..FIRST_SPECIAL => Some(NEUTRAL_COSTS + n),
@@ -1016,7 +1016,7 @@ fn cost_row(f: usize, id: u8) -> Option<usize> {
 
 /// Building `id`'s cost in faction `f`'s town: each of `resources` (`RESTYPES.TXT`'s order, the
 /// file's columns) its row gives, the zero columns dropped; empty without a row.
-fn cost(
+pub(crate) fn cost(
     table: &TextTable,
     resources: &[String],
     f: usize,

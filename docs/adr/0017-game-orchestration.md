@@ -634,8 +634,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    cleared, told to every player, then the check; refused for a defeated player or a computer;
    its turn and pieces stay, the host plays the colour with its system commands (and, with E31,
    the original's computer player). *As built (E10 T6a):* `PlayerHandedOver` told to every player;
-   refused, changing nothing, after the end (`GameOver`, first), while another player's level-up
-   holds the game, for a defeated player (`Defeated`), a player not in the game (`UnknownPlayer`)
+   refused, changing nothing, after the end (`GameOver`, first), for a defeated player
+   (`Defeated`), a player not in the game (`UnknownPlayer`)
    and one that is not human (`NotHuman`: a computer's colour or one handed over already); the
    last human handed over ends a game built with humans. No player command removes a player. **Views:** each player's
    team, defeat and whether it is human are public, its days without a town its own, the result
@@ -661,9 +661,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    game's seat taken by a person: the player's `human` flag set and `PlayerTakenOver` told to
    every player, then the check; journaled as the system actor's command, so a save replays it
    (a rewritten setup would replay the daily reads of the flag differently). *As built (E12
-   T9b):* refused, changing nothing, after the end (`GameOver`, first), while another player's
-   level-up holds the game, for a defeated player (`Defeated`), a player not in the game
-   (`UnknownPlayer`) and a human one (`Human`); its turn, open decisions and pieces stay;
+   T9b):* refused, changing nothing, after the end (`GameOver`, first), for a defeated player
+   (`Defeated`), a player not in the game (`UnknownPlayer`) and a human one (`Human`); its turn,
+   open decisions and pieces stay;
    `human_at_build` stays as built. Once the game's first check has run a new human changes no
    verdict; a take-over that is the game's first command runs that first check, as any first
    command does. Every later reader of the flag (the next day's computer factors, a battle
@@ -777,8 +777,12 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    The **month's kind** is game state: normal (the first month's), a creature's month (one of the
    parameters' twelve creatures) or the Plague; drawn at each new month as the parameters' odds
    (5, 4 and 1 in 10); its and the week's effects on the towns are E09 increment 3's (below). The
-   month's and the week's names (the original draws one for its message) are not drawn: a name
-   is the client's, and no draw of ours is the original's.
+   **name** of a normal week and of a normal month (the original draws one of fifteen and one of
+   ten for its message, 0x4C87A6 and 0x4C8FCC) is game state since E24 L5 (GAM-CAL-005; MCL-Q40
+   (a), the user, 2026-12-22): its place in the original's list, the same for every player, told
+   with the week and the month (`WeekStarted`, `MonthStarted`) and kept until the next; a name has
+   no rule's effect, the words are the client's, and no draw of ours is the original's. How it is
+   drawn: point 4. *Amended 2026-12-29 (E24 L5); until then a name was the client's, not drawn.*
    **From E09 increment 3** (GAM-CAL-002 amended; E09 decisions 69 to 77): on the first day of a
    week, before `WeekStarted`, **the week's kind** is drawn (TWN-GRO-002: on a month's first day
    no creature's week; else 1 in 4 a creature's, uniform over the town records' creatures, on an
@@ -1103,6 +1107,17 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    rumour's roll, its leader's tries (one statistic each) and the Grail's roll, by the adventure
    part's `[params.rumours]`. The stream lives with the rumour in the hero pool's block (no fork
    cost), hashed with it; a world (E31) has none.
+   **E24 L5** (the map-client sub-lane's, `cross-lane`; GAM-CAL-005; design note
+   `E24-design-last.md` §9.52) draws **a normal week's and month's name** from **no stream of the
+   state**: a kernel `Rng` of its own for each, its seed the first word of a fresh game stream of
+   the game's seed (`Rng::for_stream(seed, StreamId::GAME)`, the state's own stream not touched)
+   xored with the day (its high 32 bits) and the list's length (its low ones, which keeps the
+   week's name and the month's of one day apart), and one `below` of the list's length from it. So
+   no draw of any stream moves and nothing is added to the state but the two names (one byte, in
+   the state's hash): a name follows from the seed and the day alone, replays keep their outcomes,
+   and the few bits told lead to no seed or later draw in practice. This is the one exception to
+   the named streams (the rumours' above): for a value that changes no rule and no other draw, at
+   fixed days, a stream would only add its position to every state and fork.
 5. **Seeds are server-only** (E08 decision 9). The master seed and the stream positions are
    authoritative state: in the state hash (which never reaches a client either), never in an
    observation or event, never seeded from client data; the observation-hygiene and
@@ -1135,7 +1150,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    owner; a level with two opens the decision, and its answer gives the level and draws the next.
    Unlike the other kinds, an open level-up **holds the game**, as the original's modal dialog
    does: until its owner answers, every other actor's command is rejected and lists no legal
-   command (a battle's defender that won outside its turn answers before the player whose turn
+   command, but a setting and, since E24 M8 (the user, 2026-12-29: a level-up is its owner's to
+   answer, whoever else leaves), the system's hand-over and take-over of a colour, which leave it
+   open (a battle's defender that won outside its turn answers before the player whose turn
    runs goes on), and the game names the player it waits for. The hosting layer handles the
    wait: in **hot seat** the client hands the screen to the owner, hiding everything until the
    owner confirms it is in control, then shows the dialog alone, and hands back the same way;
@@ -1393,9 +1410,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    **F5** (GAM-DEC-014, ADV-MOV-013; point 13): **the walk in progress**, a `Walk`'s plan after
    its first step, is a decision of the hero's owner (`Decision::Walk`: the plan, the steps
    taken; game state hash v46), told to it alone (`WalkOpened`), answered **`Stop`**, also the
-   system's default answer (a turn's timeout stops a walk). It blocks its owner's `EndTurn` and
-   every other command as an offer does and holds no other player; its view is the hero alone
-   (`DecisionView::Walk`). The host's `SystemCommand::Step` takes each next step (point 2); after
+   system's default answer (a turn whose time runs out does not take it: its walk is walked out,
+   point 13.8). It blocks its owner's `EndTurn` and every other command as an offer does and holds
+   no other player; its view is the hero alone (`DecisionView::Walk`). The host's `SystemCommand::Step` takes each next step (point 2); after
    the last, or at the stop, the decision closes (`DecisionClosed`, before the end's events) and
    the end follows, which may open the next decision. While it is open the game's end is not
    checked (GAM-END-006): a walk is one move's checks, after its end.
@@ -2305,23 +2322,29 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
        `MoveHero` (the same errors and plan), takes the plan's first step at once and returns the
        rest as the outcome's walk in progress (`h3_adventure::WalkPlan`: the path as given, each
        step's points left and whether the hero may stand there, the end held without the part's
-       borrow); a plan of at most one step is the whole move, nothing held.
+       borrow); a plan of at most one step is the whole move, nothing held. A visit from beside, of
+       what stands on the path's last tile, counts as a step here, as does a last step the points
+       left do not pay (ADV-MOV-006, MCL-Q189 (a); E24 L7; 3).
     2. **The walk in progress is a pending decision of the hero's owner** (point 6): its only
        answer `Answer::Stop`; it blocks the owner's other commands and holds no one else; other
        players learn only the steps they see, never the rest of the path.
     3. **The host takes each next step** (`SystemCommand::Step { player }`, point 2): the hero on
        the step's tile with the points the plan left it there, told as `MoveHero`'s step; after the
-       last the decision closes and the plan's end follows (`walk_end`). The streaming, its tick
-       rate (the hero's walking speed) and the session's clock are the server lane's; the wire's
-       walk has no tick yet (protocol v112).
+       last the decision closes and the plan's end follows (`walk_end`). **A visit from beside is a
+       step of its own, and so is a last step not paid** (E24 L7, `WalkPlan::ends_by_a_step`): once
+       the hero stands beside what the path's last tile holds, or before a tile his points do not
+       reach, the decision stays open and the next `Step` makes the visit, or takes the points left,
+       as the original's loop does each in a pass of its own behind a reading of the input
+       (`hero_move_loop` 0x407B80). When the host steps is its own affair, outside the state (8).
     4. **The stop** (`Answer::Stop`, the player's and the system's default): the walk ends on the
        hero's tile when it is a stop node; on a pass node (a flyer over water or an object, a
        water walker on water) the plan's steps up to the next stop node are taken in the same
        command (`walk_on`; the original reads the input only on a tile `hero_flight_tile_test`
        accepts, 0x407F22 to 0x407F7E), and when that is the plan's last step the walk ends there
-       as a whole walk's. Short of it (`walk_stopped`) nothing is visited, a garrison of the team
-       is crossed without its exchange (D-59), the hero keeps its last step's points and the rest
-       of the path is dropped; the guard of the tile attacks only with `ADV-QUIRK-72` off.
+       as a whole walk's. Short of it (`walk_stopped`), beside a visit not yet made or before a
+       step not paid too, nothing is visited, a garrison of the team is crossed without its
+       exchange (D-59), the hero keeps its last step's points and the rest of the path is dropped;
+       the guard of the tile attacks only with `ADV-QUIRK-72` off.
        **`FlyTo`** (E12's increment 4, point 1; E12 T39) is a flyer's `Walk`, its steps and that
        `Stop` in one command.
     5. **Each step tells its points** (MCL-Q39 (a)): `HeroStepped` gains the hero's points left
@@ -2340,6 +2363,27 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
        format v36 journals `Walk`, each `Step` and `Stop` where they came (`walk`, `system for <p>
        step`, `answer stop`). Not chosen: the walk applied whole and truncated at a stop; a flag on
        `MoveHero` or a game-wide flag; a walk sent a tile at a time (MCL-Q87 (a)).
+    8. **The server's half** (E24 L7; `h3_protocol::session::game::walking`). A seat's `Walk` is one
+       command that names how long its client shows a step (the wire's `step_ms`: the player's Walk
+       Speed; bounded, a default where it names none). The session keeps each open walk's next step
+       on its clock: `GameSession::deadline` wakes the host then, and the step is the system's
+       journaled `SystemCommand::Step`. **Who is told:** each step is a command of its own, so
+       every player is told what it may see of it as it happens, the owner its points and its
+       reveal; a player that sees nothing of a step is sent nothing at all, not an empty message,
+       so neither a hidden walk's length nor its pace shows. **What ends it:** its last step; the
+       owner's `Stop`, at once; a hand-over or a resignation, by the default answer, that stop (2).
+       **The end of its owner's turn's time walks it out**, by the system's steps at once, no pace
+       waited for, before the open decision its end may leave is answered and the turn ended: as the
+       original's, whose loop reads no clock and ends the turn once the hero stands. The seat gains no
+       time by it, and the walk ends as `MoveHero`'s would have. A stop that comes after the end is
+       refused (`NoDecision`) and changes nothing. A lost connection ends nothing: the walk is its player's
+       order and is walked out, but in a game nobody is in no time counts. The pace is presentation,
+       in no state, hash or journal: a replay takes the steps where the host did, a restored game's
+       walk goes on at the default pace. **The in-process host** (a game on one machine) asks each
+       step itself when its player's screen has shown the one before, its turn's clock standing
+       through the walk as the original's loop reads none; a server's runs on, for a client must not
+       lengthen its turn by walking. Not chosen: a command of the client's for each step (its pace is
+       ten messages a second, and each step would wait the way there and back).
 
 ## Consequences
 
@@ -2901,3 +2945,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   computer's or a neutral town's garrison without a hero; the versions.
 - 2026-12-22 (E24 M6 T9 `shared/`; MCL-Q214, MCL-Q256, MCL-Q257; the user): point 6 for a network
   game's trade and a hero managed beside a meeting, an army dialog or an exchange.
+- 2026-12-29 (E24 L5 `shared/`; MCL-Q40 (a), the user, 2026-12-22): point 3, a normal week's and month's
+  name drawn by the engine; point 4, from a generator of its own made of the seed and the day, no
+  stream moved.
+- 2026-12-29 (E24 L7 `shared/`; MCL-Q87 (b), MCL-Q39 (a), the user, 2026-12-02 and 2026-12-22): point
+  13 with the server's half (13.8), the visit from beside and the last step not paid as steps of
+  their own (13.1, 13.3, 13.4), as built. A turn's time that runs out in a walk walks it out, as the original's (13.8, point 6; F5
+  had it stopped).

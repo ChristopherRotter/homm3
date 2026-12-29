@@ -62,10 +62,11 @@ pub use options::{
 };
 pub use overlap::Overlap;
 pub use pack::{
-    ArtifactDef, ArtifactSlotDef, ArtifactSlotOverride, ContentPack, CreatureDef, CreatureInfoDef,
-    CreatureOverride, CreaturePatch, FactionDef, HeroClassDef, HeroClassOverride, HeroClassPatch,
-    HeroOverride, HeroParamsDef, HeroPatch, HeroTypeDef, PackManifest, ProfileDef, ResourceDef,
-    SecondarySkillDef, SpellDef, SpellSchoolDef, StartingStackDef, SwitchDef, TerrainDef,
+    ArtifactDef, ArtifactOverride, ArtifactPatch, ArtifactSlotDef, ArtifactSlotOverride,
+    ContentPack, CreatureDef, CreatureInfoDef, CreatureOverride, CreaturePatch, FactionDef,
+    HeroClassDef, HeroClassOverride, HeroClassPatch, HeroOverride, HeroParamsDef, HeroPatch,
+    HeroTypeDef, PackManifest, ProfileDef, ResourceDef, SecondarySkillDef, SpellDef, SpellOverride,
+    SpellPatch, SpellSchoolDef, StartingStackDef, SwitchDef, TerrainDef,
 };
 pub use quirks::{
     AURORA_IGNORES_MAP_BANS, BERSERK_WALKS_TO_POSITION_HEX, BREATH_SKIPS_SIDE_COLUMNS,

@@ -3,15 +3,18 @@
 
 use std::collections::BTreeSet;
 
-use h3_content::CreatureFlag;
+use h3_content::{ArtifactClass, CreatureFlag};
 use h3_formats::exe::CreatureRecord;
 
+use super::super::artifacts::{self, COUNT, IN_THE_DRAWS};
 use super::super::creatures::{
     COMMANDER_COPIES, COMMANDERS, FACTIONS, FLAG_ABILITIES, PLUGIN_FLAGS, RECORDS_VA,
     SOD_RECORDS_VA, records,
 };
 use super::super::edition::{PINNED, Pinned, VERSION, check, sha256};
 use super::*;
+
+mod wog_toml;
 
 /// The committed pack.
 const CORE: &str = include_str!("../../../../../packs/wog/core.toml");
@@ -51,6 +54,38 @@ fn record(id: u16, town: i32, flags: u32) -> CreatureRecord {
     }
 }
 
+/// The first `count` rows of an artifact table with four of the columns: SoD's 141 of one slot, then
+/// WoG's (157 a major one for the left hand, 158 a relic for the right).
+fn artifact_table(count: usize) -> TextTable {
+    let head = [
+        "Name",
+        "Cost",
+        "Misc 1",
+        "Left Hand",
+        "Right Hand",
+        "Class (S,T,N,J,R)",
+    ];
+    let rows = (0..count).map(|id| {
+        let cells = match id {
+            0..=140 => ["100", "x", "", "", "SNJT"].map(str::to_owned),
+            157 => ["20000", "", "x", "", "J"].map(str::to_owned),
+            158 => ["50000", " ", "", "x", "R"].map(str::to_owned),
+            159..=160 => ["500", "x", "", "", "R"].map(str::to_owned),
+            _ => ["", " ", "", "", "R"].map(str::to_owned),
+        };
+        let [cost, misc, left, right, class] = cells;
+        let class = match id {
+            0..=140 => class[id % 4..=id % 4].to_owned(),
+            _ => class,
+        };
+        vec![format!("Thing {id}"), cost, misc, left, right, class]
+    });
+    let heads = [vec![String::new()], head.map(String::from).to_vec()];
+    TextTable {
+        records: heads.into_iter().chain(rows).collect(),
+    }
+}
+
 /// 150 of SoD's creatures and WoG's 47: number 14's shots changed, 159 a Ghost immune to fire
 /// before the plugin, 160 without damage, 170 an area shooter, 173 of 1000 casts, 174 to 191 the
 /// Commanders and their copies.
@@ -82,6 +117,12 @@ fn inputs() -> Inputs {
             sod_records: (0..150).map(|id| record(id, -1, 0x10)).collect(),
             records: records.collect(),
         },
+        artifacts: artifacts::Tables {
+            wog: artifact_table(COUNT),
+            sod: artifact_table(144),
+        },
+        commanders: wog_toml::commander_tables(),
+        experience: wog_toml::experience_tables(),
         resources: TextTable {
             records: [
                 "Wood", "Mercury", "Ore", "Sulfur", "Crystal", "Gems", "Gold",
@@ -90,6 +131,40 @@ fn inputs() -> Inputs {
             .to_vec(),
         },
     }
+}
+
+#[test]
+fn the_pack_holds_wogs_artifacts() {
+    let pack = harvest(&inputs()).unwrap();
+    let keys: Vec<u16> = numbers(ID, &pack.core, "artifact").into_keys().collect();
+    let kept = (141..161).filter(|id| !(144..=145).contains(id));
+    assert_eq!(keys, kept.collect::<Vec<_>>());
+    let note = "# not built yet (WOG-STUB-2): what it does beyond these lines\n";
+    let ours = "# its class or cost is not the table's (E35 decision 24)\n";
+    for entry in [
+        // A Commander's: a minor one with a cost, worn by no hero.
+        format!(
+            "id = \"thing_146\"  # original id 146\n{note}{ours}name = \"Thing 146\"\n\
+             class = \"minor\"\ncost = {{ \"base:gold\" = 5000 }}\n\n"
+        ),
+        format!(
+            "id = \"thing_157\"  # original id 157\n{note}name = \"Thing 157\"\n\
+             class = \"major\"\ncost = {{ \"base:gold\" = 20000 }}\nslot = \"base:left_hand\"\n\
+             effects = [{{ kind = \"primary_skills\", defense = 2 }}]\n"
+        ),
+        format!(
+            "id = \"thing_158\"  # original id 158\n{note}name = \"Thing 158\"\n\
+             class = \"relic\"\ncost = {{ \"base:gold\" = 50000 }}\nslot = \"base:right_hand\"\n\
+             parts = [\"base:ogres_club_of_havoc\", \"base:targ_of_the_rampaging_ogre\", \
+             \"base:crown_of_the_supreme_magi\", \"base:tunic_of_the_cyclops_king\"]\n"
+        ),
+    ] {
+        assert!(pack.core.contains(&entry), "{entry}");
+    }
+    assert!(!pack.battle.contains("[[artifact]]"));
+    let report = pack.report.join("\n");
+    assert!(report.contains("artifact `thing_141`: its effects, not harvested (WOG-STUB-2)"));
+    assert!(report.contains("artifact 170 (Thing 170): a placeholder, not harvested"));
 }
 
 #[test]
@@ -123,7 +198,7 @@ fn the_pack_holds_wogs_creatures_and_what_it_changes() {
         "creature 160 (Beast 160): no damage, not harvested (WOG-STUB-1)",
         "creature `beast_170`: its shot's area, not harvested (WOG-STUB-1)",
         "creature `beast_173`: 1000 casts, not harvested (WOG-STUB-1)",
-        "creatures 182 and 191 (Leader 8): a Commander, not harvested (E35 increment 5)",
+        "creatures 182 and 191 (Leader 8): a Commander, in wog.toml",
     ] {
         assert!(report.contains(line), "{line}\n{report}");
     }
@@ -181,6 +256,51 @@ fn tables_and_records_unlike_the_oracles_are_refused() {
         &|i| i.creatures.wog.records[152][13] = "0".into(),
         "the wog pack does not compile (base:faithful): creature `wog:beast_150`: hit_points",
     );
+}
+
+#[test]
+fn artifact_tables_unlike_the_oracles_are_refused() {
+    let refused = |change: &dyn Fn(&mut artifacts::Tables), why: &str| {
+        let mut inputs = inputs();
+        change(&mut inputs.artifacts);
+        let err = harvest(&inputs).unwrap_err();
+        assert!(err.contains(why), "{err}");
+    };
+    let set = |t: &mut TextTable, id: usize, column: usize, cell: &str| {
+        t.records[id + 2][column] = cell.into();
+    };
+    refused(
+        &|t| t.wog.records.truncate(172),
+        "artraits.txt: 170 artifacts, expected 171",
+    );
+    refused(
+        &|t| t.sod.records.truncate(1),
+        "ARTRAITS.TXT: no cost or class column",
+    );
+    refused(
+        &|t| set(&mut t.wog, 7, 1, "200"),
+        "artifact 7 `Thing 7` is not Complete's",
+    );
+    refused(
+        &|t| set(&mut t.wog, 159, 1, "much"),
+        "artifact 159: cost `much`",
+    );
+    refused(&|t| set(&mut t.wog, 159, 5, "Q"), "artifact 159: class `Q`");
+    refused(
+        &|t| set(&mut t.wog, 157, 4, "x"),
+        "artifact 157: worn at other positions than one kind's",
+    );
+    refused(
+        &|t| set(&mut t.wog, 141, 1, "10"),
+        "artifact 141: the table has its cost",
+    );
+    refused(
+        &|t| set(&mut t.wog, 142, 0, "Thing 141"),
+        "artifact 142: the key `thing_141` is another's",
+    );
+    let tables = inputs().artifacts;
+    let err = artifacts::harvest(&tables, &BTreeMap::new()).unwrap_err();
+    assert_eq!(err, "artifact 158: its part 10 is in no pack");
 }
 
 /// A PE image whose one section holds SoD's and WoG's records at their addresses.
@@ -320,6 +440,35 @@ fn the_committed_pack_is_wogs_creatures_on_sod() {
     );
     let castle = core.faction_by_key(FACTIONS[0]);
     assert_eq!(info("wog:supreme_archangel").faction, castle);
+}
+
+/// Every artifact of WoG's can come out of the random draws and be sold (E35 decision 24); the four
+/// costs WoG names nowhere are the middle ones of SoD's artifacts of the class.
+#[test]
+fn wogs_artifacts_are_in_the_random_draws() {
+    let own = numbers(ID, CORE, "artifact");
+    assert_eq!(own.len(), 18);
+    assert_eq!(sod_numbers("artifact").len(), 141);
+    let packs = BELOW.iter().map(|(_, p)| *p).chain([(CORE, BATTLE)]);
+    let rules = h3_pack_battle::compile(&packs.collect::<Vec<_>>(), "base:faithful").unwrap();
+    let core = rules.core();
+    let (wogs, sods): (Vec<_>, Vec<_>) =
+        (core.artifacts().iter()).partition(|a| a.key.pack() == ID);
+    assert_eq!(wogs.len(), own.len());
+    for a in &wogs {
+        assert_ne!(a.class, ArtifactClass::Special, "{}", a.name);
+        assert!(matches!(a.cost[..], [(_, 1..)]), "{}", a.name);
+    }
+    let middle = |class: ArtifactClass| {
+        let single = sods
+            .iter()
+            .filter(|a| a.class == class && !a.is_combination());
+        let mut costs: Vec<u32> = single.map(|a| a.cost[0].1).collect();
+        costs.sort_unstable();
+        costs[costs.len() / 2]
+    };
+    assert_eq!(IN_THE_DRAWS[0].2, middle(ArtifactClass::Relic));
+    assert_eq!(IN_THE_DRAWS[3].2, middle(ArtifactClass::Treasure));
 }
 
 /// The hand-written file leaves every creature of the pack out of the random draws.

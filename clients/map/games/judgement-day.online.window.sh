@@ -146,10 +146,10 @@ expect "$report" "^the seat's record: the server's, messages 1 to [0-9]+\$"
 expect "$work/blue.txt" "^day 1: said: $answer\$"
 expect "$work/blue.txt" "^heard from player 0: $word\$"
 expect "$work/blue.txt" "^the seat's record: the server's, messages 1 to [0-9]+\$"
-# Red's commands as the server took them (its journal): the walk by clicks, the key's step, its End
-# Turn once (day 2's turn ended by the server's clock).
+# Red's commands as the server took them (its journal): the walk by clicks (`walk`, its later steps the
+# server's: E24 L7), the key's step, its End Turn once (day 2's turn ended by the server's clock).
 journal=$work/data/whole/1.journal
-for command in "0 move 0 3,35,0 4,35,0 5,34,0 5,33,0 5,32,0 4,31,0 3,30,0 3,29,0" \
+for command in "0 walk 0 3,35,0 4,35,0 5,34,0 5,33,0 5,32,0 4,31,0 3,30,0 3,29,0" \
     "0 move 0 2,30,0"; do
     grep -qF -- "\"command\":\"$command\"" "$journal" \
         || { echo "missing in the journal: $command" >&2; failed=1; }
