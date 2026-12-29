@@ -344,6 +344,8 @@ pub enum Action {
     World,
     /// S (E24 M8, design-m8 §8.63): Save's screen, at its key down.
     Save,
+    /// T (E24 L11, `adventure_key_down` 0x40953D): the player's next town chosen, at its key down.
+    NextTown,
     /// Another key released (a direction key's, Space's; E24 M3 T6b3): a message in the input
     /// queue (`input_key_message` 0x4EC0E0, kind 2) that does nothing on the map.
     Up,
@@ -441,6 +443,7 @@ impl Action {
                 | Self::Visit
                 | Self::World
                 | Self::Save
+                | Self::NextTown
         )
     }
 }
@@ -5204,6 +5207,7 @@ impl Loop {
             Action::Visit => self.visit(t)?,
             Action::World => self.world(t)?,
             Action::Save => self.save(t)?,
+            Action::NextTown => self.next_town(t)?,
             Action::RightPress => self.popup(t)?,
             // Enter with no box open is the map's own (E24 L11); a box's other keys nothing (Escape
             // the window's quit question's, `adventure_key_down` 0x40943A).
@@ -5281,6 +5285,7 @@ impl Loop {
             // V tests no turn (0x409340), nor does S (0x4094A3).
             Action::World => self.world(t),
             Action::Save => self.save(t),
+            Action::NextTown => self.next_town(t),
             // A right press on the map tests none either (0x40A703).
             Action::RightPress => self.popup(t),
             // Nor does Enter but for its choice of the hero (0x409606; E24 L11).
@@ -10878,6 +10883,13 @@ impl Loop {
         if self.kingdom.selected == Selected::Town(i) {
             return self.town_screen(t, TownOpened::Listed(i), Unplayable::Panel(at));
         }
+        self.take_town(t, i, at)
+    }
+
+    /// The player's town `i` chosen from its list ([`Loop::town_slot`]) or by T
+    /// ([`Loop::next_town`]): one whose choice the live part does not give is refused in a recording
+    /// (`at` the mouse).
+    pub(super) fn take_town(&mut self, t: u32, i: usize, at: [i32; 2]) -> Result<(), Unplayable> {
         let Some(chosen) = self.chosen.towns.get(i).cloned().flatten() else {
             return self.unbuilt(Unplayable::Panel(at));
         };

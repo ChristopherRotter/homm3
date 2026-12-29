@@ -590,8 +590,14 @@ town's screen and back to the map, the button: the towns' page where it was left
   Enter everywhere (`h3-sdl`: one scan code, as the original reads it).
 - **Recorded:** `key-enter` (the hero chosen again twice, the second time with a path shown) and
   `key-enter-hero` (the screen opened by the key, closed by Escape).
-- **Sounds:** the terrain's music and the surroundings at the choice, as every choice of a hero; the screens'
-  own.
+- **T, read on the way and built too** (scan code 20, 0x40953D): the player's next town chosen
+  (`next_town_find` 0x4BAB40: the first with none selected, else the one after it, round to the first; an
+  ally's, in no list of the player's, nothing), with what a click on its slot does: Move Hero disabled, a
+  shown path cleared, `town_select`. `Loop::next_town`, the key table's `next-town`; on another player's turn
+  the viewer's own, as Next Hero. The other keys the function takes and ours lacks (I, L, N) are
+  `MCL-STUB-184`.
+- **Sounds:** the terrain's music and the surroundings at the choice, as every choice of a hero or town; the
+  screens' own.
 
 ### 9.112 A visit's end asks for the music again (0x4AAB70)
 

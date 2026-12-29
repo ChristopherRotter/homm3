@@ -372,6 +372,13 @@ epic   = "E16"
 # reason = "A computer ally's requests for resources (ai_ally_resource_share 0x4294FB, a share below 0: GENRLTXT 360 with one resource, 361 with several, 15 s where a turn timer runs, a network game's message 1075) are not told: the engine's computer computes the shares it gives alone (CPU-TWN-015) and tells no request (E24 M6 T9, design-m6 section 6.60). Lifted by an event of the ai lane's beside ResourceSent and a Fact of ending's"
 # epic   = "E24"
 
+# MCL-STUB-184, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-184` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-184"
+# where  = "clients/crates/h3-map-view/src/timeline/enter.rs"
+# reason = "Three keys of the map do nothing (E24 L11, design-last section 9.111; `adventure_key_down` 0x408C40): I (scan code 23, 0x4094B6: `scenario_info_run` 0x513740, its restart asked once more), L (38, 0x4093C9) and N (49, 0x409359: a question each before a game loaded or begun anew, both refused in a multiplayer game). Their screens are the system options' and the shell's (E27, L8). P and D come with L8's puzzle map and dig. Lifted with the adventure options' screens (L8) and the shell's load and new game asked from the map"
+# epic   = "E24"
+
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # Closed 2026-12-23: what is left of M7 (the epic's "The last task", `map-client-sub1`'s); no new number.
 

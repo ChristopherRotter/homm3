@@ -3308,6 +3308,7 @@ pub(crate) fn reported(
                     | Command::Visit
                     | Command::World
                     | Command::Save
+                    | Command::NextTown
                     | Command::Open
                     | Command::Message(_)
                     | Command::Offer(_)
@@ -3397,6 +3398,7 @@ pub(crate) fn reported(
                     | Action::Visit
                     | Action::World
                     | Action::Save
+                    | Action::NextTown
                     | Action::Up
                     | Action::Choose(_)
                     | Action::Walk(_)

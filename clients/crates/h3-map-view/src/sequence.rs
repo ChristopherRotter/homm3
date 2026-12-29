@@ -433,6 +433,7 @@ impl Sequence {
                     (None, None, None) => match offer_key(name) {
                         Some(n) => Action::Offer(n),
                         None if name == SPACE => Action::Visit,
+                        None if name == NEXT_TOWN => Action::NextTown,
                         None => chat_key(name)
                             .ok_or_else(|| failed(&format!("`{name}`: no key of the map's")))?,
                     },
@@ -680,6 +681,9 @@ fn hotkey(name: &str) -> Option<Hotkey> {
 
 /// Space by xdotool's name (E24 M3 T6b3: [`Action::Visit`]).
 const SPACE: &str = "space";
+
+/// T by xdotool's name (E24 L11: [`Action::NextTown`]).
+const NEXT_TOWN: &str = "t";
 
 /// A message box's hotkeys by xdotool's names (E24 M4 T1a: Enter the OK's, Escape the Cancel's,
 /// `message_box_build` 0x4F6990; [`Action::BoxKey`]).

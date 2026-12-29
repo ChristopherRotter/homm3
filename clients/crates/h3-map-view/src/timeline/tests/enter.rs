@@ -5,6 +5,7 @@
 use super::*;
 
 use super::clicks::clicking;
+use super::hosted::town_start;
 use super::waiting::{home, waiting, waiting_start};
 use crate::live::{ChosenTown, KingdomTown};
 use crate::reach::{Hosted, TownOpened};
@@ -101,4 +102,37 @@ fn enter_on_another_s_turn_opens_the_viewer_s_own_screens() {
     let view = l.view;
     l.run(3, &ENTER).unwrap();
     assert_eq!((l.view, l.hero_asked(), l.town_asked()), (view, None, None));
+}
+
+#[test]
+fn t_chooses_the_next_town_round_the_list() {
+    let r = rules(Bugs::Fixed);
+    let press = [Action::NextTown, Action::Up];
+    // No town selected: the first, the hero's path cleared first; then the next, then round.
+    let mut start = clicking(Selected::Hero(0));
+    start.path = town_start().path;
+    let mut l = Loop::start(r.clone(), &start).unwrap();
+    assert!(!l.path.is_empty());
+    for (t, town) in [(1, 0), (2, 1), (3, 0)] {
+        l.run(t, &press).unwrap();
+        assert_eq!(l.kingdom.selected, Selected::Town(town));
+        assert_eq!((l.hero, l.town_asked()), (None, None));
+        assert!(l.path.is_empty());
+    }
+    // An ally's town is in no list of the player's; no town, nothing.
+    let ally = Selected::Ally(KingdomTown::default(), Pos { x: 3, y: 2, z: 0 });
+    let mut l = Loop::start(r.clone(), &clicking(ally)).unwrap();
+    l.run(1, &press).unwrap();
+    assert_eq!(l.kingdom.selected, ally);
+    let mut none = clicking(Selected::None);
+    (none.kingdom.towns, none.chosen.towns) = (Vec::new(), Vec::new());
+    let mut l = Loop::start(r, &none).unwrap();
+    l.run(1, &press).unwrap();
+    assert_eq!(l.kingdom.selected, Selected::None);
+    // On another's turn the viewer's own.
+    let mut l = waiting(&waiting_start());
+    let walker = l.index;
+    l.run(3, &press).unwrap();
+    assert_eq!((l.kingdom.selected, l.index), (Selected::Town(0), walker));
+    assert_eq!((l.view.x, l.view.y), (3 - 9, 2 - 8));
 }
