@@ -399,18 +399,21 @@ pub enum GameEntry {
     Loaded,
 }
 
+/// Whether `command` ends a turn, a player's word or the system's.
+fn ends_turn(command: &h3_game::GameCommand) -> bool {
+    use h3_game::GameCommand::{EndTurn, System};
+    matches!(command, EndTurn | System(SystemCommand::EndTurn { .. }))
+}
+
 /// Where the last round of `entries` in a game of `players` begins (E24 L8): the last turn's end
 /// of the player whose turn runs, or of the one that ended its last the longest ago; the game's
 /// start before each had one.
 fn last_round(entries: &[GameEntry], players: usize) -> usize {
-    use h3_game::GameCommand::{EndTurn, System};
     // A seat's own command is never the system's.
-    let ends = |entry: &GameEntry| {
-        matches!(
-            entry,
-            GameEntry::Command(_, EndTurn | System(SystemCommand::EndTurn { .. }))
-                | GameEntry::Numbered(_, _, EndTurn)
-        )
+    let ends = |entry: &GameEntry| match entry {
+        GameEntry::Command(_, command) => ends_turn(command),
+        GameEntry::Numbered(_, _, command) => *command == h3_game::GameCommand::EndTurn,
+        _ => false,
     };
     let places = entries.iter().enumerate().rev();
     let first =
