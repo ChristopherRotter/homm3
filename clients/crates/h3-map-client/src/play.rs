@@ -3270,7 +3270,7 @@ pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     mod afar;
-    mod before;
+    mod attacks;
     mod duel;
     mod end;
     mod facts;

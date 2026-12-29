@@ -1771,7 +1771,7 @@ fn a_hero_walking_aside_is_the_same_picture_on_its_own_way_over_a_view_that_stan
     }
     let mut below = aside;
     below.heroes[0].at.z = 1;
-    assert!(super::lifted(&below, 0).is_none() && super::lifted(&below, 1).is_some());
+    assert!(lifted(&below, 0).is_none() && lifted(&below, 1).is_some());
 }
 
 #[test]

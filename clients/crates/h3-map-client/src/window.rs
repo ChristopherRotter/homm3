@@ -2774,6 +2774,8 @@ pub(crate) fn reported(
     // they began, and the millisecond they last showed at.
     let mut again_shown = false;
     let mut again_at: Option<u32> = None;
+    // Whether the last pass showed one as it happens (design-m8 §8.69).
+    let mut aside_shown = false;
     // Another player's turns grafted on that the record no longer lists (E24 M8 T5b1: closed with
     // no walk the viewer saw): the view's turns past the record's.
     let mut vanished = 0_usize;
@@ -2882,6 +2884,15 @@ pub(crate) fn reported(
             lines.push(line);
             again_shown = again;
         }
+        // One shown as it happens (design-m8 §8.69), told as it begins; a key ends one that leads to what
+        // opens on the viewer's screen, as it ends those shown again.
+        let aside = (shown.as_ref()).is_some_and(|f| f.change.drawn.aside);
+        if aside && !aside_shown {
+            let ms = clock.ms(now);
+            lines.push(format!("{ms} ms: another's walk shows as it happens"));
+        }
+        aside_shown = aside;
+        let again = again || aside && replay.leads();
         if again {
             again_at = Some(clock.ms(now));
         }
@@ -3154,14 +3165,15 @@ pub(crate) fn reported(
             let ctrl = held.ctrl.contains(&true);
             let Some((repeat, command)) = held.down(&keys, key, Context::typing(boxed, chatting))
             else {
-                // (A Control key ends the others' walks shown again as any key does, below.)
+                // (A Control key ends the others' walks as any key does, below.)
                 if again && !chatting && !ctrl {
                     input.push(Action::Down);
                 }
                 continue;
             };
-            // The others' walks shown again before the viewer's turn (E24 M8 T11): a key ends them
-            // and does nothing more, one held down since before nothing.
+            // The others' walks shown again before the viewer's turn (E24 M8 T11), or one that leads to
+            // what opens on its screen: a key ends them and does nothing more, one held down since
+            // before nothing.
             if again && !chatting && !window_s(command) {
                 if !repeat {
                     input.extend(pointer.take().map(Action::Pointer));

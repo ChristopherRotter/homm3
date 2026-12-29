@@ -384,8 +384,9 @@ pub(crate) fn unlike_grown(
             .at(t)
             .map_err(|(t, why)| format!("message {n}: at {t} ms: {why}"))?;
     }
-    // The walks shown again to their end.
-    while replay.map().drawn().replaying {
+    // The walks shown, or shown again, to their end.
+    let shows = |d: &Draw| d.replaying || d.aside || d.fading.is_some();
+    while shows(replay.map().drawn()) {
         t += SETTLED;
         replay
             .at(t)

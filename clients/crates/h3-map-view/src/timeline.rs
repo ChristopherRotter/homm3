@@ -4050,6 +4050,13 @@ impl Loop {
         &self.grafts
     }
 
+    /// The millisecond of the last graft ([`Loop::grow_turns`]; 0 without one): what the host tells
+    /// after it is no earlier.
+    pub(crate) fn grafted_at(&self) -> u32 {
+        let last = self.grafts.0.values().flatten().map(|&(g, _)| g);
+        last.max().unwrap_or(0)
+    }
+
     /// The turns' starts after the known ones, given by the host (E24 M5 T3b: the hot seat's
     /// session played End Turn); the question cleared.
     pub fn add_turns(&mut self, turns: &[NextTurn]) {

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# E24 M8 (design-m8 §8.64, the user's answer of 2026-12-29): an ally's hero meets a waiting player's, in
+# E24 M8 (design-m8 §8.64, §8.69, the user's answers of 2026-12-29): an ally's hero meets a waiting player's, in
 # both windows against a local `h3-server`, unattended. Red's and Blue's seats, allies, each in a
 # window on an Xvfb display of its own (`h3-map-view connect --window --check`), driven in turn by the
 # lines below (`clients/capture/h3play.py do`: the keys and the mouse by xdotool), the server's
 # computer the third player, on the map of `meet.online.toml` (written by `h3-map-view situation`,
 # gzipped as the server takes a map); the turns untimed, the seeds pinned. Day 1: Red's End Turn. Blue's
 # hero walks east eight steps, the last onto Red's: his exchange screen at once. In Red's window his
-# walk shows first, then the map on Red's hero, then the screen. Blue gives a stack, which Red's window
-# shows, then OK closes both. Blue steps back, End Turn; the computer's turn. Day 2: that step alone
-# shows before Red's turn; both quit.
+# walk shows as it happens, then the map on Red's hero, then the screen. Blue gives a stack, which Red's
+# window shows, then OK closes both. Blue steps back, End Turn; the computer's turn. Day 2: Blue's whole
+# walk, that step too, shows again before Red's turn; both quit.
 #
 #   clients/map/games/meet.online.window.sh [--keep]
 #
@@ -18,9 +18,9 @@
 # seconds at most (`--check`, 180).
 #
 # The expectations: each window's check held (every frame read back exact, every frame made afresh the
-# same, the headless loop's check of the whole view the same); Red's report holds the meeting, its
-# walks shown before it, the screen hosted and closed with Blue's, and the later walk alone before its
-# turn, in this order; the journal the meeting's move, the stack given and its close; each seat's record
+# same, the headless loop's check of the whole view the same); Red's report holds the walk shown as it
+# happens, the meeting, the screen hosted and closed with Blue's, and the walks shown again before its
+# turn alone, in this order; the journal the meeting's move, the stack given and its close; each seat's record
 # the server's. It prints both reports and ends 0 when all came; --keep keeps the scratch directory (the
 # stills under `red/` and `blue/`, the reports, the records, the server's log and journal).
 set -euo pipefail
@@ -176,19 +176,20 @@ for name in red blue; do
     expect "$report" "headless: ([0-9]+) of \\1 changes shown as the headless loop's\$"
     expect "$report" "^the seat's record: the server's, messages 1 to [0-9]+\$"
 done
-# Red's window: the meeting, the walks before it, its screen closed with Blue's, the step after it
-# before Red's turn, nothing else shown again; in this order.
+# Red's window: the meeting, its screen closed with Blue's, the walks again before Red's turn alone; in
+# this order; the walk to the meeting shown before its screen.
 report=$work/red.txt
 order=" ms: (an ally's hero met the viewer's|the others' walks show again before .*|the others' walks are shown|the meeting closed: the trade is over|the host's meeting hosted, [0-9]+ frames shown, closed: Return)$"
 told=$(grep -oE -- "$order" "$report" | sed -E 's/[0-9]+ frames/n frames/' | uniq || true)
 want=" ms: an ally's hero met the viewer's
- ms: the others' walks show again before the exchange with an ally's hero
- ms: the others' walks are shown
  ms: the meeting closed: the trade is over
  ms: the host's meeting hosted, n frames shown, closed: Return
  ms: the others' walks show again before the viewer's turn
  ms: the others' walks are shown"
 [ "$told" = "$want" ] || { printf 'red: not in this order:\n%s\n' "$told" >&2; failed=1; }
+walk=$(grep -nE " ms: another's walk shows as it happens\$" "$report" | head -1 | cut -d: -f1 || true)
+screen=$(grep -nE " ms: the host's meeting hosted, " "$report" | head -1 | cut -d: -f1 || true)
+[ "${walk:-9999}" -lt "${screen:-0}" ] || { echo "red: no walk shown before the exchange" >&2; failed=1; }
 count "$report" "the meeting was over before it could show" 0
 count "$work/blue.txt" "an ally's hero met the viewer's" 0
 exit "$failed"

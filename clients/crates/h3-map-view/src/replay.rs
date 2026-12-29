@@ -487,7 +487,7 @@ impl Replay {
         (ms, adds): (Option<u32>, [i32; 7]),
     ) -> HostBox {
         let said = HostBox {
-            at: t,
+            at: t.max(self.l.grafted_at()),
             after: self.l.told_turns(),
             dialog,
             ms,
@@ -505,10 +505,18 @@ impl Replay {
     /// check.
     pub fn show_walks(&mut self, t: u32, on: Option<Attacked>) -> HostWalks {
         let after = self.l.told_turns();
-        let walks = HostWalks { at: t, after, on };
+        let at = t.max(self.l.grafted_at());
+        let walks = HostWalks { at, after, on };
         self.each(|l| l.show_walks(walks));
         self.again_from(t.max(1));
         walks
+    }
+
+    /// Whether a walk of another's shows that leads to what opens on the waiting viewer's screen, as far
+    /// as the loop ran: a key or a button down ends it (E24 M8, design-m8 §8.69).
+    #[must_use]
+    pub fn leads(&self) -> bool {
+        self.l.opens_next(self.t)
     }
 
     /// The last town's warning `dialog` of the End Turn whose change asked the host at `t` (E24 M8
