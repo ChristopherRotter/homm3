@@ -10,7 +10,7 @@ heroes = [
     { at = [30, 30], owner = 2, class = 9, map_army = [[0, 5]] },
 ]
 towns = [
-    { at = [25, 20], faction = 0, owner = 0, buildings = "fort" },
+    { at = [6, 24], faction = 0, owner = 0, buildings = "fort" },
     { at = [31, 12], faction = 0, owner = 1, buildings = "fort" },
     { at = [31, 24], faction = 0, owner = 2, buildings = "fort" },
 ]

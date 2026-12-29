@@ -141,7 +141,7 @@ played "1 army move"
 sleep 1
 at red shot given
 at blue key Return
-sleep 2
+played "1 answer close"
 sleep 1
 at red shot after
 # A step back, End Turn; the computer's turn; Red's day 2 after that step alone.
