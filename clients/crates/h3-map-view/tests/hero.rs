@@ -177,7 +177,7 @@ fn visitor_screen() -> h3_protocol::wire::game::AllyScreen {
             stacks: Vec::new(),
             alliance: false,
         },
-        formation: h3_protocol::wire::game::Formation::Loose,
+        formation: Formation::Loose,
         tactics: false,
     }
 }
