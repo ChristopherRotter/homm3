@@ -75,11 +75,12 @@ use h3_protocol::wire::game::{
     AdventureCommand, Amount, Answer, ArmyStack, ArtifactPlace, BegunScreen, BookSpell, Decision,
     GameAnswer, GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeldStep,
     HeroFacts, MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour,
-    ThievesGuild, TileGlance, TownCommand, TownOffer, TownScreen, TradeHeld,
+    Scenario, ThievesGuild, TileGlance, TownCommand, TownOffer, TownScreen, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
 use h3_ui::book::Memory as BookMemory;
+use h3_view::shell::scenario::Informed;
 
 use crate::computers::Computers;
 use crate::dialogs::{Attended, Telling};
@@ -374,7 +375,11 @@ fn played(
 ) -> Result<(Vec<String>, bool, End), String> {
     let (mut lines, mut ok) = (Vec::new(), true);
     // Where each human's view was left, by player.
-    let mut left: BTreeMap<usize, Left> = BTreeMap::new();
+    // Where each human's view of a loaded game begins (E24 L8).
+    let mut left: BTreeMap<usize, Left> = match game.played.is_empty() {
+        true => BTreeMap::new(),
+        false => hot.loaded(),
+    };
     // A hot seat begun with more than one human (E24 M5 T5, design §5.31): each human's turn
     // covered, its box naming it; the human whose view came last.
     let humans: Vec<(u8, Option<String>)> = hot
@@ -1871,6 +1876,40 @@ where
             Some(GameAnswer::ThievesGuild { guild }) => guild,
             _ => None,
         }))
+    }
+
+    fn others(&self) -> Option<(GameRecord, Live)> {
+        self.hot.others(self.player)
+    }
+
+    fn informs(&self) -> bool {
+        self.dialogs.as_deref().is_some_and(Dialogs::informs)
+    }
+
+    fn scenario(&mut self) -> Result<Option<Option<Scenario>>, String> {
+        // E24 L8b: the same for every player, on any turn; asked without waiting as the puzzle.
+        let asked = self.hot.ask(self.player, GameQuery::Scenario)?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Scenario { scenario }) => scenario.map(|told| *told),
+            _ => None,
+        }))
+    }
+
+    fn duration(&self) -> u8 {
+        let minutes = self.limit.map_or(0, |ms| ms / 60_000);
+        let records = (0..).zip(crate::host::TURN_MINUTES);
+        let mut found = records.filter(|(_, m)| u32::from(*m) == minutes);
+        found
+            .next()
+            .map_or(hot_seat::UNLIMITED, |(record, _)| record)
+    }
+
+    fn information(&mut self, informed: Informed) -> Result<Box<dyn Attended + '_>, String> {
+        let (dialogs, read) = self.split();
+        let dialog = dialogs
+            .ok_or("no dialogs are lent")?
+            .information(informed)?;
+        Ok(Box::new(Watched::new(dialog, read)))
     }
 
     fn puzzle(&mut self) -> Result<Option<Option<Puzzle>>, String> {

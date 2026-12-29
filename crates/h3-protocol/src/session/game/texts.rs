@@ -294,6 +294,7 @@ mod tests {
             cells: Vec::new(),
             objects: Vec::new(),
             texts,
+            summary: None,
         }));
         teller.name(anchors, types).map(|()| teller)
     }

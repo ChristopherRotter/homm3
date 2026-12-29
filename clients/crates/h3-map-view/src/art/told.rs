@@ -459,6 +459,8 @@ pub fn map_pictures(raw: &RawMap) -> Result<MapPictures, h3_map::PicturesError> 
         objects,
         // The texts refuse what the pictures refused already (an object without its template).
         texts: map_texts(h3_map::texts(raw).unwrap_or_default()),
+        // The host's to give, which reads a map as a scenario list does.
+        summary: None,
     })
 }
 

@@ -14,6 +14,7 @@
 
 use h3_map_view::ending::{Fact, Notice};
 use h3_map_view::finds::Gain;
+use h3_map_view::sound::Cue;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::message::{self, Key as BoxKey, MessageBox, Outcome};
@@ -251,6 +252,10 @@ impl Dialog for Over<'_> {
 
     fn music(&mut self) -> Option<String> {
         self.under.music()
+    }
+
+    fn cues(&mut self) -> Vec<Cue> {
+        self.under.cues()
     }
 
     fn volumes(&self) -> Option<(u8, u8)> {

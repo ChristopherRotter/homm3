@@ -155,6 +155,11 @@ impl Battles {
         })
     }
 
+    /// The battle's default keys that gave way to those of the user's file, for the report.
+    pub(crate) fn keys_yielded(&self) -> impl Iterator<Item = String> + '_ {
+        (self.keys.yielded().iter()).map(|taken| format!("the battle's keys: {taken}"))
+    }
+
     /// The combat options' settings read again (E24 M4 T6, R5-10: the options dialog of the
     /// battle before may have written them); an unreadable file noted in `lines`, the settings
     /// read last kept.

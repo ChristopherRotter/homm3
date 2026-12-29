@@ -88,7 +88,7 @@
 //! open battle the seat only sees gets none: its messages then go on as before at the next
 //! `GameEvents` or the call's end); a seat's turn, level-up and battle read from its own view.
 
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use h3_battle_client::battle::Remote as _;
 use h3_battle_client::game_seat::{GameSeat, ToHost, TurnTargets};
@@ -373,6 +373,23 @@ pub struct Left {
     pub n: u32,
     /// Its view.
     pub view: GameObservation,
+}
+
+/// The events `message` tells of a command.
+fn events(message: &ServerMessage) -> &[GameEvent] {
+    match message {
+        ServerMessage::GameEvents { events, .. } => events,
+        _ => &[],
+    }
+}
+
+/// Whether `message` is the first a command tells a player: its answer to who gave it, else its
+/// events.
+fn tells_a_command(message: &ServerMessage) -> bool {
+    matches!(
+        message,
+        ServerMessage::GameAccepted { .. } | ServerMessage::GameEvents { .. }
+    )
 }
 
 /// A frame folded before the seat of `colour` got its first snapshot.
@@ -1879,17 +1896,33 @@ impl<H: Host> Seats<H> {
             .told
             .get(player.index())
             .ok_or_else(|| format!("no record of player {}", player.index()))?;
-        let mut header = self.header(player);
         let picks = Some(self.picks);
         let Some(left) = left else {
             let mut messages = told.clone();
             self.others_attacked(player, &mut messages);
-            let record = GameRecord { header, messages };
+            let record = GameRecord {
+                header: self.header(player),
+                messages,
+            };
             return Ok((record, Live { picks }));
         };
-        let later = told
-            .iter()
-            .filter(|m| number(m).is_some_and(|n| n > left.n));
+        let later = (told.iter()).position(|m| number(m).is_some_and(|n| n > left.n));
+        self.span(player, left, &told[later.unwrap_or(told.len())..])
+    }
+
+    /// `player`'s record of the messages `later` told it after its view was left at `left`.
+    ///
+    /// # Errors
+    /// `player` is not a player of the game.
+    fn span(
+        &self,
+        player: PlayerId,
+        left: &Left,
+        later: &[ServerMessage],
+    ) -> Result<(GameRecord, Live), String> {
+        let mut header = self.header(player);
+        let picks = Some(self.picks);
+        let later = later.iter().filter(|m| number(m).is_some());
         // A hero another's turn brought into sight since (E24 M5 T11b, design §5.50,
         // *provisional*): its look as the record's `HeroSighted` tells it (protocol v104), folded
         // into the start so that the view lays it out, on the tile it first came into sight on.
@@ -1903,6 +1936,67 @@ impl<H: Host> Seats<H> {
         self.others_attacked(player, &mut messages);
         header.first = left.n;
         Ok((GameRecord { header, messages }, Live { picks }))
+    }
+
+    /// `player`'s last turn's end in its record, as its view stood once that turn's end was told
+    /// whole: the place of the message after it and the view then ([`Left`]); a record without one,
+    /// the view it began with. None before its first snapshot.
+    fn last_end(&self, player: PlayerId) -> Option<(usize, Left)> {
+        let (told, seat) = (self.told.get(player.index())?, self.seat(player)?);
+        let me = player.raw();
+        let mine = |e: &GameEvent| matches!(e, GameEvent::TurnEnded { player } if *player == me);
+        let end = told.iter().rposition(|m| events(m).iter().any(mine));
+        let next = end.unwrap_or(0) + 1;
+        let rest = told.get(next..)?.iter().position(tells_a_command);
+        let next = rest.map_or(told.len(), |k| next + k);
+        let mut then = Seat::new(player, seat.colour, seat.human, None);
+        for message in &told[..next] {
+            then.fold(message.clone()).ok()?;
+        }
+        Some((
+            next,
+            Left {
+                n: then.n,
+                view: then.view?,
+            },
+        ))
+    }
+
+    /// The others' last turns before `player`'s own that runs, as its record tells them (E24 L8,
+    /// `crate::others_play`): from its last turn's end to what its own turn's start told; none while
+    /// its own does not run, or where its record begins inside it or tells none before it.
+    #[must_use]
+    pub fn others(&self, player: PlayerId) -> Option<(GameRecord, Live)> {
+        let (from, left) = self.last_end(player)?;
+        let told = &self.told[player.index()][from..];
+        let me = player.raw();
+        let mine = |e: &GameEvent| matches!(e, GameEvent::TurnStarted { player } if *player == me);
+        let start = told.iter().position(|m| events(m).iter().any(mine))?;
+        let rest = told[start + 1..].iter().position(tells_a_command);
+        let last = rest.map_or(told.len(), |k| start + 1 + k);
+        self.span(player, &left, &told[..last]).ok()
+    }
+
+    /// Where the views of the humans of a loaded game begin (E24 L8): the one's whose turn runs as
+    /// its turn now stands, its last `GameTurn` after it; any other's where its last turn's end
+    /// left it, so that its next begins with all it missed, as in a game played on; by the player.
+    #[must_use]
+    pub fn loaded(&self) -> BTreeMap<usize, Left> {
+        let humans = self.seats.iter().filter(|s| s.human);
+        let left = |seat: &Seat| {
+            if !seat.acting() {
+                return Some(self.last_end(seat.player)?.1);
+            }
+            let told = self.told.get(seat.player.index())?;
+            let turn = (told.iter()).rposition(|m| matches!(m, ServerMessage::GameTurn { .. }))?;
+            Some(Left {
+                n: number(&told[turn])?.saturating_sub(1),
+                view: seat.view.clone()?,
+            })
+        };
+        humans
+            .filter_map(|seat| Some((seat.player.index(), left(seat)?)))
+            .collect()
     }
 
     /// The machine's Quick Combat setting `on` (play's `Settings::quick_combat`, E24 M8 T6c,
@@ -2910,6 +3004,78 @@ pub(crate) mod tests {
             e.contains("the loaded game does not restore: Rejected { at: 0"),
             "{e}"
         );
+    }
+
+    #[test]
+    fn a_loaded_game_tells_what_the_others_did_since_a_seat_s_last_turn() {
+        // E24 L8 (the review's R-l8-1): the original's save keeps the others' turn records. A loaded
+        // game's seats are told again from the last round on what each command told them: the
+        // others' last turns before the running one the same as in the game played on, each view
+        // beginning where its last turn left it.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("loaded-others", TWO);
+        let game = begin(&file.0, None, (6, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        // On the first day nobody played before Red; before Blue Red did, from the game's start.
+        assert!(hot.others(red).is_none());
+        hot.end_turn().unwrap();
+        assert!(hot.others(blue).is_some());
+        assert!(hot.others(red).is_none(), "Red's turn does not run");
+        hot.end_turn().unwrap();
+        let (ours, at) = hero(&hot, red);
+        let east = WirePos { x: at.x + 1, ..at };
+        assert_eq!(hot.play(red, walk(ours, vec![east])).unwrap(), None);
+        hot.end_turn().unwrap();
+        let loaded = hot.saved(&game).unwrap();
+        let again = HotSeat::start(&loaded, &rules).unwrap();
+        assert_eq!(again.turn(), Some(blue));
+        views_are_the_engine_s(&again, &rules);
+        let told = |hot: &HotSeat<'_>| {
+            let (record, _) = hot.others(blue).unwrap();
+            let Some(ServerMessage::GameSnapshot { observation, .. }) = record.messages.first()
+            else {
+                panic!("{:?}", record.messages.first());
+            };
+            let heroes = observation.adventure.heroes.clone();
+            let events = record.messages.iter().flat_map(events).cloned();
+            (heroes, events.collect::<Vec<_>>())
+        };
+        assert_eq!(told(&again), told(&hot));
+        let ends = |e: &GameEvent| matches!(e, GameEvent::TurnEnded { player: 0 });
+        assert!(told(&again).1.iter().any(ends));
+        // The views: Blue's as its turn stands, its `GameTurn` alone after it; Red's, whose turn is
+        // the next, from its last turn's end.
+        let left = again.loaded();
+        assert_eq!(left.len(), 2);
+        let since = |player: PlayerId| {
+            let (record, _) = again.since(player, left.get(&player.index())).unwrap();
+            record.messages
+        };
+        assert!(matches!(
+            since(blue)[..],
+            [
+                ServerMessage::GameSnapshot { .. },
+                ServerMessage::GameTurn { .. }
+            ]
+        ));
+        assert_eq!(
+            left[&1].view,
+            *again.seat(blue).unwrap().view.as_ref().unwrap()
+        );
+        assert_eq!(since(red).len(), 1);
+        assert_eq!(
+            left[&0].view,
+            *again.seat(red).unwrap().view.as_ref().unwrap()
+        );
+        // A lone human against a computer: the computer's turn before its own.
+        let game = begin(&file.0, Some(&[0]), (6, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        hot.end_turn().unwrap();
+        let again = HotSeat::start(&hot.saved(&game).unwrap(), &rules).unwrap();
+        let (record, _) = again.others(red).unwrap();
+        let ends = |e: &GameEvent| matches!(e, GameEvent::TurnEnded { player: 1 });
+        assert!(record.messages.iter().flat_map(events).any(ends));
     }
 
     #[test]

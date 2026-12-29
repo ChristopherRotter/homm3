@@ -4056,10 +4056,14 @@ impl Loop {
         l.waiting.extend(opened);
         // A record that starts in another player's turn (E24 M4 T6, the reviewer's R1-1): its
         // first turn played at once, as after End Turn.
-        if start.turns.first().is_some_and(|n| n.first) {
-            l.turn_proceed(0)?;
-        }
-        Ok(l)
+        let begun = if start.host.as_ref().is_some_and(|h| h.again) {
+            l.again_alone()
+        } else if start.turns.first().is_some_and(|n| n.first) {
+            l.turn_proceed(0)
+        } else {
+            Ok(())
+        };
+        begun.map(|()| l)
     }
 
     /// The questions among the turns' starts' boxes answered so far (E24 M6, design-m6 §6.70: a

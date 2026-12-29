@@ -361,7 +361,7 @@ fn every_command_has_a_name_and_the_maps_its_action() {
 #[test]
 fn a_users_file_overrides_command_by_command() {
     let keys = Keys::with_file(
-        "# mine\n[map]\npause = [\"Space\", \"P\", \"P\"]\npuzzle-map = []\nquit = []\nhero-north = [\"W\"]\n\
+        "# mine\n[map]\npause = [\"Space\", \"P\", \"P\"]\nquit = []\nhero-north = [\"W\"]\n\
          scroll-north = [\"Ctrl+W\", \"Ctrl+Up\"]\nwake = [\"J\"]\nvisit = []\n",
     )
     .unwrap();
@@ -374,6 +374,10 @@ fn a_users_file_overrides_command_by_command() {
         Some(Command::Window(Window::Pause))
     );
     assert_eq!(keys.command(Context::Map, true, "F5"), None);
+    // The client's own P (E24 L8, the puzzle map's) gives way to a file written before it.
+    let taken = ["P is `pause`'s, no longer `puzzle-map`'s"];
+    assert_eq!(keys.yielded(), taken);
+    assert!(keys.chords().iter().all(|&(c, _)| c.name() != "puzzle-map"));
     // Unbound.
     assert_eq!(keys.command(Context::Map, false, "Escape"), None);
     assert_eq!(keys.command(Context::Map, false, "Up"), None);
@@ -434,11 +438,11 @@ fn a_users_file_is_checked() {
             Some("[map] `pause`: `` is not a key, or Ctrl+ and a key".to_string()),
         ),
         (
-            "[map]\npause = [\"Escape\"]",
-            Some("[map] Escape is bound to both `box-cancel` and `pause`".to_string()),
+            "[map]\npause = [\"F1\"]\nquit = [\"F1\"]",
+            Some("[map] F1 is bound to both `pause` and `quit`".to_string()),
         ),
         (
-            "[map]\nhero-east = [\"Ctrl+Up\"]",
+            "[map]\nscroll-north = [\"Ctrl+Up\"]\nhero-east = [\"Ctrl+Up\"]",
             Some("[map] Ctrl+Up is bound to both `scroll-north` and `hero-east`".to_string()),
         ),
     ];

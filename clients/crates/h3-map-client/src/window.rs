@@ -76,14 +76,15 @@ use h3_protocol::wire::game::{
     Amount, Answer as WireAnswer, ArenaChoice, ArmyStack, ArtifactPlace, BookSpell, CastReject,
     ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameManifest,
     GameObservation, HeldStep, HeroFacts, HeroInfo, HireTarget, MapHero, MonsterGlance,
-    MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour, SchoolChoice, SkillOffer,
-    ThievesGuild, TileGlance, TownCommand, TownOffer, TownScreen, Trade, TradeHeld,
+    MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour, Scenario, SchoolChoice,
+    SkillOffer, ThievesGuild, TileGlance, TownCommand, TownOffer, TownScreen, Trade, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
 use h3_ui::book::Memory as BookMemory;
 use h3_ui::clock::Clock;
 use h3_ui::keys::Window as Own;
+use h3_view::shell::scenario::Informed;
 
 use crate::altar;
 use crate::altar_play;
@@ -100,6 +101,7 @@ use crate::hill_fort_play;
 use crate::leaving::{self, Leaving};
 use crate::market_play;
 use crate::meeting_play;
+use crate::others_play;
 use crate::overview_play;
 use crate::page_turn::{self, PageTurns};
 use crate::paint::{self, Assets, Painter, Setup, Widened};
@@ -125,7 +127,7 @@ mod front;
 mod grafts;
 pub(crate) mod met;
 pub(crate) mod opened;
-mod options;
+pub(crate) mod options;
 mod strides;
 pub(crate) mod talk;
 mod thinking;
@@ -941,15 +943,33 @@ pub(crate) trait Session {
     fn dig(&mut self, _now: u64, _hero: u16) -> Result<Result<Vec<GameEvent>, Undug>, String> {
         Ok(Err(Undug::Other("no host".to_owned())))
     }
-    /// Whether the host has the scenario information (E24 L8, `crate::dialogs::Dialogs::scenario`).
+    /// What the viewer was told of the others' last turns before its own that runs, as a record from
+    /// its last turn's end to its own turn's start (E24 L8, `crate::others_play`), for a view that
+    /// begins inside its own turn: a loaded game's, a seat's taken again. None else.
+    fn others(&self) -> Option<(GameRecord, Live)> {
+        None
+    }
+    /// Whether the host has the scenario information (E24 L8b, `crate::dialogs::Dialogs::informs`).
     fn informs(&self) -> bool {
         false
     }
-    /// The scenario information over the map at the host's `now`.
+    /// What the scenario information tells beside the view (E24 L8b: `GameQuery::Scenario`,
+    /// GAM-SCN-001), on another player's turn too. Asked without waiting, as [`Session::puzzle`].
     ///
     /// # Errors
-    /// The host's: its files do not load; it has none.
-    fn scenario(&mut self, _now: u64) -> Result<Box<dyn Attended + '_>, String> {
+    /// The session's.
+    fn scenario(&mut self) -> Result<Option<Option<Scenario>>, String> {
+        Ok(Some(None))
+    }
+    /// The turn's duration (`turndur.txt`'s record; unlimited without a host's).
+    fn duration(&self) -> u8 {
+        crate::host::UNLIMITED
+    }
+    /// The scenario information over the map, telling `informed`.
+    ///
+    /// # Errors
+    /// The host has none.
+    fn information(&mut self, _informed: Informed) -> Result<Box<dyn Attended + '_>, String> {
         Err("the host has no scenario information".to_owned())
     }
     /// The spell book's memory as the last book on the map left it (E24 M6 T5c2, design-m6
@@ -2054,13 +2074,14 @@ pub fn run(options: &Options) -> ExitCode {
 
 /// The table of keys: the user's file (`--keys`, else the player's `keys.toml` if there is one,
 /// `h3_battle_client::folder`; its `[map]` table) over the defaults, every key it binds one the
-/// adapter knows; and where it came from.
+/// adapter knows; and where it came from, with the default keys that gave way to it.
 fn load_keys(path: Option<&Path>) -> Result<(Keys, String), String> {
     let (keys, from) = match folder::to_read(path, folder::KEYS)? {
         Some(path) => {
             let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             let keys = Keys::with_file(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-            (keys, path.display().to_string())
+            let from = keys.told(&path.display().to_string());
+            (keys, from)
         }
         None => (Keys::original(), "the defaults".to_owned()),
     };
@@ -2659,6 +2680,7 @@ pub(crate) fn reported(
             let packs = h3_battle_client::assets::packs_dir();
             let mut live = Battles::live(&packs, &options.install, keys.as_deref())?;
             live.waits = options.sounds.wait_for_sounds;
+            lines.extend(live.keys_yielded());
             Some(live)
         }
         None => None,
@@ -2815,6 +2837,14 @@ pub(crate) fn reported(
         });
         // The host's system options (E24 M8 T10, design-m8 §8.60).
         options::begin(&mut start, session.as_deref().and_then(Session::settings));
+    }
+    // The others' last turns from before a view that begins inside its own turn (E24 L8).
+    let mut others = None;
+    if let Some(s) = session.as_deref().filter(|_| start.turns.is_empty())
+        && let Some(record) = s.others()
+    {
+        others = others_play::Kept::of(&assets, record, s.rules())?;
+        hosted(&mut start).screens.replays = others.is_some();
     }
     // A decision the game holds open for the viewer: its box at the view's start (E24 M8 T10,
     // design-m8 §8.57); one that does not lay out there once the map stands idle (`opened::over`).
@@ -5650,7 +5680,20 @@ pub(crate) fn reported(
                 };
                 let opened = match asked.screen {
                     Screen::Options(enabled) => Some(fixed.options(&mut *s, enabled, hovered)),
-                    Screen::Scenario => Some(s.scenario(host_ms(win)).map(Opened::Scenario)),
+                    Screen::Scenario => {
+                        let Some(told) = s.scenario()? else {
+                            polls = true;
+                            break 'screens;
+                        };
+                        let informed = fixed.informed(&*s, told.as_ref());
+                        let window = informed.and_then(|informed| s.information(informed));
+                        Some(window.map(Opened::Scenario))
+                    }
+                    Screen::Replay => Some(match &mut others {
+                        Some(kept) => (kept.open(&mut *s, &rules, host_ms(win)))
+                            .map(|shown| Opened::Others(Box::new(shown))),
+                        None => Err("the host has none".to_owned()),
+                    }),
                     Screen::Puzzle => match s.puzzle()? {
                         None => None,
                         Some(None) => Some(Err("the session tells none".to_owned())),
@@ -5745,6 +5788,7 @@ pub(crate) fn reported(
                             Screen::Options(_) => Shut::Options(None),
                             Screen::Puzzle => Shut::Puzzle,
                             Screen::Scenario => Shut::Scenario,
+                            Screen::Replay => Shut::Replay,
                         }
                     }
                 };

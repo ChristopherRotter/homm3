@@ -769,7 +769,7 @@ picture draws, so a tile at an opening's edge shows in part. The engine told the
 centre shows, which would leave holes along every edge. Since L8 each piece's *touched* tiles are harvested beside its
 covered ones (`touches`, the pack's `[town.puzzle]`, on the tiles as they are drawn) and the pictures are told of every tile
 an uncovered piece touches (`h3_game::puzzle_opened`); one of them off the map has the frame of the map's edge the original
-draws there (`PuzzleEdge`). The tiles' codes (`Puzzle::tiles`, the env's too) and every hash stay as they were. MCL-Q557.
+draws there (`PuzzleEdge`). The tiles' codes (`Puzzle::tiles`, the env's too) and every hash stay as they were (MCL-Q557 (a), the user, 2026-12-29).
 
 **The scenery's cells** (`TWN-STUB-26` lifted, the user's wish of 2026-12-08; `cross-lane`): the original places an object on
 every tile of its picture and draws a piece in the cells its `.msk` colours or shades (0x505B20), so a mountain whose anchor
@@ -805,7 +805,69 @@ a button down shows the rest no more. At the end the hero or town selected befor
 **Ours:** M8 T11's `timeline/missed.rs` shows the others' walks again at the start of the viewer's turn from the map as
 their turns found it. L8 keeps that map for the whole turn (`missed::Kept`, in a single game's view too) and runs the same
 stage from the button, whose end lays the present map and selects again (`Missed::back`). The button is enabled where the
-others' turns told the viewer something (MCL-Q556).
+others' turns told the viewer something of the map, its fog too (MCL-Q556).
+
+**After a load** (L8b, the review's R-l8-1): the original's save keeps the turn records (`turn_records_write` 0x49DC60 from
+`saved_game_write`, `turn_records_read` 0x49DAC0 from `saved_game_load`, whatever the save's kind), so the button shows them
+there too. Ours keeps no second store in the save: the re-run of a loaded game's commands tells its players again from the
+last round on (`GameSession::restored_told`: the game as it stood before the last turn's end of the player whose turn runs,
+then what each command since told, as it did then), so each seat's record holds the others' last turns; a server's game hosted
+again after a restart or from a save does the same into the records its seats fetch (`reopened_told`). The first view of a
+loaded game begins where its turn stands (`Seats::loaded`), so its loop has no other's turn: the host sets those of the seat's
+record up beside it (`Seats::others`, `others_play::Kept`) and, asked by the button (`Screen::Replay`), shows a loop of them
+alone over the map (`reach::Hosted::again`), a key or a button its end. The other humans of a loaded hot seat begin their next
+turn with all they missed since their own last one, before the save too.
+
+### §9.85 The order of an unseen object (MCL-Q558)
+
+`place_object_tiles` 0x505B20 puts an entry on every tile of a picture's rectangle, also where the picture is empty, and
+`tile_draw_insert` 0x505230 compares a new object at an equal layer with the one it walks past alone. So an object between two
+others can decide which of them lies on top, on a tile where it draws nothing itself. A view is told an object by the cells it
+draws (L8), so one that reaches a seen tile with empty cells alone is unknown to it, and it orders the two without it. The
+real-asset gate (`h3-map-view check-assets`, `orders_by_unseen`) counts where that changes what shows on the shipped maps: see
+MCL-Q558 for the count and the choice.
+
+## L8b — The scenario information in play (§9.86 to §9.89)
+
+### §9.86 The window
+
+`scenario_info_run` 0x513740 (the options' button 3, the key I) runs in a campaign's game the campaign's own screen
+(0x4590C0), else the dialog of `scenario_info_players_create` 0x567290: (18, 7), 763 × 585, no shadow, `GSelPop1.pcx` at
+(393, 0) and `AdvOptBk.pcx` at (0, 0). **Every item stands at its place on the scenario screen less (3, 6)**, so ours is that
+screen (E27, `h3_view::shell::scenario`) in a mode, `Scenario::informing`, its corner at (15, 1):
+
+- **Gone:** the list, Show Available Scenarios, Random Map, Show Advanced Options, Begin and the options' two title lines; in
+  their place GENRLTXT 662 (bigfont, colour 8, centred, (55, 18, 334, 59)).
+- **Disabled:** the difficulty's buttons, the game's selected; the duration's bar.
+- **The rows** (0x5693A0), one for each colour in the game that the map lets anyone play, 50 px apart: the flag a picture
+  (`adopflg*.pcx`, no button), the bar, the player's name, who may play the colour by the map, the handicap's name in a game of
+  several humans alone, the town and the first hero as the game was begun, the bonus as drawn; no arrow.
+- **The flags** (0x5698C0) by the viewing player's team.
+- **The procedure** (0x5699C0): a right press on a town, a hero or a bonus shows its popup, on the flags the teams' dialog, on
+  another item its help; Back (Escape) ends it; nothing else is taken.
+- **The boxes' frame:** the popups and the teams' dialog give theirs no colour. Play keeps `dialgbox.def` loaded to its end
+  (`play_preload_names` 0x65F4C4) and every message box gives that one copy the viewing player's colours (0x4F6B49), so they come
+  in them, as the helps do; before a game they come in the file's blue. Ours: `informing::framed`, always the viewing player's
+  (before the first box of a game the original's are blue still: MCL-Q560).
+
+Lent to play as Save's screen is (`Dialogs::information`, `in_play::informing`), on another player's turn too; a host without
+the shell's dialogs (the map client's own window) keeps the notice.
+
+### §9.87 What it tells
+
+- **The conditions in the game's own words** (`h3_map_view::scenario_information`): the victory's (0x5139E0, GENRLTXT 229 to
+  235, 319 to 326 and 669), 234 after a special one where the standard one counts too; the loss's (0x513800, 225 to 228), a
+  day limit as month, week and day. A town is a castle (318) while it has a Fort, a Citadel or a Castle, else a town (49); a
+  monster by its creature and the part of the map it stands in, by thirds of the map's side: the west and the east column's
+  three parts, and **the middle for the whole middle column**, as the original's comparisons at 0x513CF8 to 0x513E0B have it
+  (not north nor south; the rumour's own test is another, GAM-RUM-004).
+- **The facts** are the view's (names, handicaps, bonuses, conditions, the heroes' looks) and one answer of the game's,
+  `GameQuery::Scenario` (protocol v171, GAM-SCN-001): the map's header, the difficulty, each player's faction and first hero as
+  begun, the towns, the heroes and the monster the conditions name. The original shows all of it to every player, a Random choice of
+  another as it was drawn; an observation still keeps another's faction to itself (MCL-Q559).
+- **A hero a condition names** goes by its own record's name (0x5139E0, 0x513800), met or not: the answer has its id
+  (`victory_hero`, `loss_hero`), its look is every player's (GAM-HER-006). The view's goal has the type alone.
+- **The duration's** record from the turn's limit; a server's limit that is none of the eleven shows as unlimited.
 
 ## L9 — The quest log (§9.90 to §9.99)
 

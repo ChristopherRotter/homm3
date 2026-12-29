@@ -18,8 +18,8 @@ use h3_adventure::{AdventureCommand as EngineAdventure, Pos as EnginePos, Reach}
 use h3_content::{CreatureTypeId, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
-    Actor, GameCommand as EngineCommand, GameRuleset, GameState, NoopSink, apply, legal_moves,
-    legal_route, monster_glance, tile_glance,
+    Actor, GameCommand as EngineCommand, GameRuleset, GameSetup, GameState, Goal, Loss, NoopSink,
+    Victory, apply, legal_moves, legal_route, monster_glance, tile_glance,
 };
 
 use super::game_event::guild_wire;
@@ -30,7 +30,7 @@ use super::wire::moves as tree;
 use crate::map;
 use crate::map::game::{
     answer, book_spell, cast_reject, events, glance, held, manifest, moves, pos, puzzle, rumour,
-    tile_glance as tile_glance_wire, town_screen,
+    scenario, tile_glance as tile_glance_wire, town_screen,
 };
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
@@ -431,7 +431,7 @@ fn a_client_reads_the_tree_and_refuses_a_malformed_one() {
 
 /// The rules, the setup and the seed of the golden replay `builds-events-s1`: red's town events
 /// fire on day 1, inside the build.
-fn builds() -> (GameRuleset, h3_game::GameSetup, u64) {
+fn builds() -> (GameRuleset, GameSetup, u64) {
     let (rules, setup, replay) = one("builds-events-s1");
     (rules, setup, replay.seed)
 }
@@ -933,6 +933,63 @@ fn the_puzzle_is_the_engines_for_the_asking_player() {
         }
     });
     assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
+// covers: GAM-SCN-001
+#[test]
+fn the_scenario_information_is_the_engines_for_every_player_of_the_game() {
+    // E24 L8b (v171): the engine's facts on the wire by `scenario`, the same for every player and
+    // for each of the conditions' names; none for a player not in the game; no header without a
+    // session's; at the golden replays' starts and with a town, a hero, a monster and a loss named.
+    let mut named = [false; 4];
+    golden(|name, rules, setup, replay| {
+        let state = replay.new_game(rules, setup).unwrap();
+        let monster = (setup.map.objects.iter()).position(|object| object.monster.is_some());
+        let monster = monster.and_then(|index| u32::try_from(index).ok());
+        let town = (!setup.towns.is_empty()).then(|| TownId::new(0));
+        let upgrade = |town| Goal::Upgrade {
+            town,
+            hall: 2,
+            fort: 2,
+        };
+        let hero = (!setup.heroes.is_empty()).then(|| Goal::Hero(Some(HeroId::new(0))));
+        let monster = monster.map(|m| Goal::Monster(Some(m)));
+        // A hero to beat is a computer's, else the build drops the goal (GAM-VIC-002).
+        let goals = [(monster, true), (town.map(upgrade), true), (hero, false)];
+        let special = goals.into_iter().filter_map(|(goal, humans)| {
+            let mut setup = GameSetup {
+                victory: Victory::Special {
+                    goal: goal?,
+                    standard_also: true,
+                    computers_too: false,
+                },
+                loss: town.map_or(Loss::Standard, Loss::Town),
+                ..setup.clone()
+            };
+            (setup.players.iter_mut()).for_each(|player| player.human &= humans);
+            GameState::new(rules, &setup, replay.seed).ok()
+        });
+        for state in core::iter::once(state).chain(special) {
+            let engine = scenario(&h3_game::scenario(&state, rules));
+            named[0] |= engine.victory_town.is_some();
+            named[1] |= engine.loss_town.is_some();
+            named[2] |= engine.monster.is_some();
+            named[3] |= engine.victory_hero == Some(0);
+            assert_eq!(
+                (engine.players.len(), &engine.map),
+                (state.players(), &None)
+            );
+            for player in (0..=u8::MAX).take(state.players() + 1).map(PlayerId::new) {
+                let inside = player.index() < state.players();
+                let expected = GameAnswer::Scenario {
+                    scenario: inside.then(|| std::boxed::Box::new(engine.clone())),
+                };
+                let told = answer(&state, rules, player, GameQuery::Scenario);
+                assert_eq!(told, expected, "{name}");
+            }
+        }
+    });
+    assert_eq!(named, [true; 4]);
 }
 
 // covers: GAM-SPL-002

@@ -62,6 +62,7 @@ mod manage;
 mod observe;
 mod ruleset;
 mod rumour;
+mod scenario;
 mod setup;
 mod start;
 mod state;
@@ -178,6 +179,7 @@ pub use observe::{
 };
 pub use ruleset::{GameRuleset, RulesetMismatch};
 pub use rumour::{LeaderStatistic, Region, Rumour, rumour};
+pub use scenario::{BegunView, NamedMonster, NamedTown, ScenarioView, scenario};
 pub use setup::{
     Bonus, BonusArtifact, BonusChoice, ComputerKind, DEFAULT_DIFFICULTY, GameHeroSetup,
     GamePrisonerSetup, GameSetup, GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup,

@@ -175,6 +175,23 @@ fn what_the_pieces_lay_open_is_a_small_map() {
     let mut bad = puzzle(1);
     bad.pictures.objects = vec![PuzzleObject(0, 0, 9)];
     assert!(art(&bad).is_err());
+    // An object nothing of which can stand in the view (six columns by two rows, a picture's reach
+    // of 7 by 5 past them) is refused before the small map is made: the session's place that it
+    // could not write would make one of 65,536 a side.
+    for (column, row, refused) in [
+        (12, 6, false),
+        (13, 0, true),
+        (0, 7, true),
+        (u16::MAX, u16::MAX, true),
+    ] {
+        let mut far = puzzle(1);
+        far.pictures.objects = vec![PuzzleObject(0, 0, 0), PuzzleObject(column, row, 0)];
+        assert_eq!(
+            art(&far).err(),
+            refused.then_some(ArtError::Anchor(1)),
+            "({column}, {row})"
+        );
+    }
 }
 
 #[test]

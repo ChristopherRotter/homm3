@@ -545,27 +545,36 @@ In the popups every object's mark (visited or not) stands under its name after a
 the name's own line (0x414768 takes the hint's " %s" for "\n\n%s"). Options: (a) as the original's; (b) as every other
 object's. **Recommended (a)**: harmless. Built: (a). Blocks nothing.
 
-#### MCL-Q556 — When Replay Opponent Turn is enabled (E24 L8, a difference)
+#### MCL-Q558 — An object the view was not told orders two others (E24 L8b, a difference; the regular view and the puzzle's)
 
-The original enables the button where a turn record of another player's is kept (0x49DA70), also one the viewer saw nothing
-of: an enabled button whose replay shows nothing tells that somebody acted in the dark. A server never tells a view what
-it did not see (ADR-0008), so the client cannot know it. Options: (a) enabled where the others' turns told the viewer
-something of the map (built); (b) enabled after every other player's turn, whether it told something or not. Recommended:
-(a): the button then always shows something, and nothing hidden is hinted at. Blocks nothing.
+The original puts an object on every tile of its picture's rectangle, also where the picture is empty, and a new object is
+compared with the one it walks past alone (0x505B20, 0x505230): one between two others can decide which of them lies on top on
+a tile where it draws nothing itself. A view is told an object by the cells it draws (L8, as the original shows it), so while
+none of those is explored it orders the two without it; once it is told, the order is the original's. On the 159 shipped maps the
+gate finds 587 such places, 570 of them where both objects draw a pixel, of 230,989 entries that draw nothing on a tile with two
+others or more (at the game's start, all explored): it can show, where the player sees the tile and nothing yet of the third
+object. Options: (a)
+as built: nothing is told of an object the player does not see; (b) such an object told with the tile its empty cell lies on,
+as the original draws it: a changed client then knows a mountain or a wood in the fog beside what it sees; (c) the session
+orders the told objects itself and tells the order on such a tile, which tells no object, for a new part of the wire's
+pictures. Recommended: (a). Blocks nothing.
 
-#### MCL-Q557 — The puzzle's pictures at the openings' edges (E24 L8, `cross-lane`; touches decision 284)
+#### MCL-Q559 — The scenario information tells every player's town and first hero (E24 L8b, the original's; `docs/06-security.md`)
 
-The puzzle's projection told the pictures of those view tiles alone whose centre an uncovered piece lays open ("nothing at a
-piece's tabs", TWN-PUZ-002; decision 304 fixed the half-shown column's centre). The original draws the map under every
-uncovered pixel, so its openings end along the jigsaw's edge; ours would have had holes there, a tile's part each. Built:
-the pictures of every tile an uncovered piece touches (protocol v171), and for such a tile off the map the frame of the
-map's edge drawn there. Still never told: the view's place, the Grail's tile, a tile no uncovered piece touches. What it
-adds: a changed client could show the whole of a tile the original shows in part, and an edge's frame tells its column or
-row modulo 4, which the original's player sees on the screen as well. Kept from the player as before: a few pixels that no
-piece of four factions' pictures covers (Castle 2, Tower 4, Dungeon 7, Fortress 3), where the original shows the grey map
-from the start; ours shows what was under the window there until a piece beside them is gone. Options: (a) as built; (b) the pictures by the
-centres alone and the edges' parts left black; (c) as built, the edges' frames replaced by one plain frame. Recommended:
-(a), what a player of the original sees. Blocks nothing; (b) and (c) are small changes of the session.
+The original's window during a game shows every colour's faction and first hero as the game was begun, a Random choice of
+another player as it was drawn, and calls a condition's town a castle once it has a Fort, though nobody saw it. Our views keep
+another's faction to itself (E24 M6 T9, v166). Built as the original's in this window alone (`GameQuery::Scenario`, the same
+answer for every player). Options: (a) as built; (b) another's Random town and hero shown as Random, what its options said
+before the game: one learns them by scouting; (c) (b) in a server's game alone. Recommended: (a): the choice is told in the
+original's own window, to everybody alike. Blocks nothing; (b) and (c) are small changes of the session.
+
+#### MCL-Q560 — A popup's frame before the first message box of a game (E24 L8b, a slip of the original's; read, not recorded)
+
+The popups over the scenario information (a town, a hero, a bonus, the teams) give their frame no colour. During a game the
+original keeps the frame's picture loaded (0x4071C8) and every message box gives that one copy the viewing player's colours
+(0x4F6B49), so the popups come in the player's colours (recorded: red for Red), but before the first box of a game in the
+file's own blue. Options: (a) as built: the viewing player's colours always; (b) blue until a box was shown. Recommended: (a);
+only a map without a message on its first day shows the difference, and only until any box. Blocks nothing.
 
 **MCL-Q564** (2026-12-29, E24 L9, a design choice; for the user and the adventure lane) **Who draws a
 Seer's name and a quest's text variant.** The original draws both as it reads the map (one of 48

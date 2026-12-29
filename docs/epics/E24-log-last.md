@@ -365,10 +365,53 @@ the terrain's track after it); `sounds --check` covers all 156.
 `h3cells.py` as the archives have them, the harness's tests but one that failed before L8 too (`test_h3altar`: it expects
 35 recordings of a set of 38).
 
-**Left:** the scenario information in play (`MCL-STUB-175`: a notice; the shell's panel wants an in-play mode with the
-players' rows, lent through `play::Dialogs`, in a campaign's game the campaign's screen); an object that reaches into the
-view with cells that draw nothing is not told, so that it cannot shape the order of the others there as in the original
-(as MCL-Q99 for the regular view; none in the recordings). Questions MCL-Q556 (when Replay is enabled) and MCL-Q557.
+**Left:** the scenario information in play (L8b below), and an object that reaches into the view with cells that draw nothing,
+which is not told and so cannot shape the order of the others there as in the original (MCL-Q558). Questions MCL-Q556 (when Replay is enabled) and MCL-Q557, both answered (a) by the user, 2026-12-29.
+
+### L8b — The review's findings, and the scenario information in play
+
+2026-12-29, `map-client/e24-last-l8b`, `cross-lane` (the engine's and the wire's parts the town and server lanes', the
+screen the client lane's: consented). Design: `E24-design-last.md` §9.84 to §9.87.
+
+**The review** (R-l8-1 to -8, no must-fix):
+- **R-l8-1, Replay after a load:** the original's save keeps the others' turn records (0x49DC60, 0x49DAC0). A loaded game's
+  re-run now tells its players from the last round on as it told them then (`GameSession::restored_told`; a server's restarted
+  or loaded game `reopened_told`), and the view shows those turns from a loop of their own (`others_play`,
+  `Screen::Replay`); a loaded hot seat's next human begins with all it missed.
+- **R-l8-2, -3:** `docs/06-security.md` and MCL-Q557 say all the puzzle tells: whole objects beside the opened tiles too. The
+  same sentence of ADR-0016 goes to `master` by the lead.
+- **R-l8-4:** `DrawLists::without` and the gate's count of what an unseen object orders (MCL-Q558, §9.85).
+- **R-l8-5 to -8:** the fog counts for Replay; a world view closed by the turn's end under its puzzle map tells the map's loop,
+  so its music comes back; a key file that binds P to another command goes on working, the client's own binding giving way
+  with a line in the report (`Keys::yielded`); an object told far past the puzzle's view is refused before its map is made.
+
+**The scenario information** (`MCL-STUB-175` lifted; `MCL-STUB-176` the campaign's own screen, which nothing reaches before
+E18):
+- **Read whole:** 0x567290, its rows 0x5693A0, its flags 0x5698C0, its procedure 0x5699C0, the victory's and the loss's
+  words 0x5139E0, 0x513800.
+- **The engine** (GAM-SCN-001, `h3_game::scenario`): each player's faction and first hero as begun (kept from the build, not
+  hashed), the towns, the heroes and the monster the conditions name. **The wire:** protocol v171, `GameQuery::Scenario` with the map's header.
+- **The client:** `h3_view::shell::scenario`'s in-play mode (`informing`), its facts and words
+  (`h3_map_view::scenario_information`), lent by the shell as Save's screen (`Dialogs::information`).
+- **Recorded** (`clients/capture/shell/information.toml`, group `information`): the hot seat's window with its popups, its presses
+  and its second opening (`info-pair`, 15 pictures) and one shipped map for each special victory and loss, the pixels the same in
+  both runs. The first round of the single maps was worthless and looked good: eleven of thirteen showed the map's message of the
+  first day, which took the key I, twice the same. Since then a recipe closes the messages (`adventure_frame`) and checks the open
+  window before its picture (`scenario_information`); two entries of `screens.toml`.
+- **What the comparison corrected:** the popups' frame in the viewing player's colours, not the file's blue (Red's recorded; Blue's
+  helps were red in ours); a hero a condition names by the map's own name, met or not (Gulcheria, where ours said Rosic). Exact
+  before those two repairs: `info-pair` 11 of 15 (the other four the popups' frames), and of the single maps artifact, resources, grail,
+  monster, below, dwellings, mines, transport, hero-lost and standard.
+- **R-l8-4's count:** 587 places on the 159 shipped maps, 570 where both objects draw a pixel (`h3-map-view gate`): MCL-Q558.
+- **Coverage:** a `matches!` over a nested or-pattern counts as never run where a test takes one side of it alone (`last_round`): the
+  gap was a missing case, a turn the system ended.
+- **Checks:** `ci-run clients` 52603113944 green on 081cd3b22; `ci-run engine` 52603186262 green on it too (coverage, replays, gates, bench). `exe.py check`, `cited`
+  (13,111 addresses, 0 uncovered), `sounds --check` (156); the harness's 264 tests. Not run since GitHub skips them without the
+  installation: `h3-map-client` `others_play`, `h3-client` `in_play::tests::the_scenario_information…`.
+- **Left**, on the joined build: `drawn --group information` compared again after the two repairs and `drawn.txt` recorded, the other
+  shell groups' `drawn` unchanged (`scenario`, `advanced`, `options`); the two installation tests above; played: `information.window.sh` (a hot seat, saved and loaded, Replay after it) and
+  `information.online.window.sh` (two windows, the server started again), both written and never run; the time between the
+  click on Replay Opponent Turn and its first frame measured.
 
 ## L9 — The quest log
 

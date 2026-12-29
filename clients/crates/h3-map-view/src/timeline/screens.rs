@@ -68,6 +68,9 @@ pub enum Screen {
     Puzzle,
     /// The scenario information.
     Scenario,
+    /// The others' last turns shown again, which the host has from before the view's beginning
+    /// ([`ScreensHost::replays`]).
+    Replay,
 }
 
 /// A window asked of the host: which, at the millisecond.
@@ -88,6 +91,8 @@ pub enum Shut {
     Puzzle,
     /// The scenario information.
     Scenario,
+    /// The others' last turns shown again.
+    Replay,
 }
 
 /// A dig asked of the host: at the millisecond, for the selected hero's stand.
@@ -141,6 +146,9 @@ pub struct ScreensHost {
     pub scenarios: bool,
     /// It takes the digs; not taken, nothing.
     pub digs: bool,
+    /// It shows the others' last turns again where the view began inside its own turn after them
+    /// (a loaded game, a seat taken again) and they told the viewer something of the map.
+    pub replays: bool,
     /// The windows it closed, each by the millisecond it was asked at.
     pub shut: Vec<(u32, Shut)>,
     /// The digs it answered, likewise.
@@ -268,7 +276,7 @@ impl Loop {
         let own = !self.drawn.waiting;
         let enabled = Enabled {
             dig: own && self.selected_hero().is_some(),
-            replay: own && self.replayable(),
+            replay: own && (self.replayable() || self.replay_hosted()),
         };
         self.ask_screen(t, Screen::Options(enabled));
         Ok(())
@@ -291,7 +299,7 @@ impl Loop {
     /// The scenario information (`scenario_info_run` 0x513740) asked of a host that takes it.
     fn scenario_open(&mut self, t: u32) -> Result<(), Unplayable> {
         if !self.host.as_ref().is_some_and(|h| h.screens.scenarios) {
-            // stub: MCL-STUB-175 (the scenario information a notice)
+            // (The map client's own window, which has no shell's dialogs.)
             self.options_over(t);
             let why = Unplayable::Command(panels::id::ADVENTURE);
             return self.screen(why, Notice::Scenario);
@@ -323,7 +331,19 @@ impl Loop {
             Shut::Options(Some(Choice::Puzzle)) => self.puzzle_open(t),
             Shut::Options(Some(Choice::Scenario)) => self.scenario_open(t),
             Shut::Options(Some(Choice::Dig)) => self.dig(t),
+            Shut::Options(Some(Choice::Replay)) if self.replay_hosted() => {
+                self.ask_screen(t, Screen::Replay);
+                Ok(())
+            }
             Shut::Options(Some(Choice::Replay)) => self.replay_open(t),
+            Shut::Replay => {
+                // Their walks chose the music and the surroundings.
+                let (middle, standing) = (self.middle(), self.standing());
+                let sound = self.sound.iter_mut();
+                sound.for_each(|sound| sound.own_turn(t, middle, standing));
+                self.turn_again(t);
+                Ok(())
+            }
             Shut::Options(None) | Shut::Scenario => {
                 self.options_over(t);
                 Ok(())
@@ -335,6 +355,13 @@ impl Loop {
             }
         };
         then.map(|()| true)
+    }
+
+    /// Whether Replay Opponent Turn is the host's: the view was told no other's turn since its
+    /// beginning, and the host has those before it.
+    pub(super) fn replay_hosted(&self) -> bool {
+        let host = self.host.as_ref();
+        self.screens.others.is_none() && host.is_some_and(|h| h.screens.replays)
     }
 
     /// The puzzle map closed (0x41AA69 to 0x41AAC8): the whole screen updated and shown

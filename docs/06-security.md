@@ -461,11 +461,25 @@ T77 to T83 implement it, each with its view tests; the fold gate checks that eve
   to the hero's team alone, so a failed dig tells others nothing of where the Grail is not.
 - **The puzzle is masked and view-local:** a projection built per viewer from its own team's
   obelisk marks, never stored and never a draw (the state is the same whether or how often a
-  player looks; T-34 fixed). It carries the count, the uncovered pieces and only the view tiles
-  whose centre lies in no covered piece, each by its place in the view (terrain and the pictures
-  of the non-flat objects), never the view's origin in map coordinates; a tile off the map is
-  shown as nothing. The walk's and the view's generators are local ports seeded from the colour
-  and the Grail's tile, not the game's streams, and run only on the server.
+  player looks; T-34 fixed). It carries the count, the uncovered pieces and, each by its
+  place in the view, the terrain of the view tiles whose centre lies in no covered piece and, since
+  E24 L8 (protocol v171), the pictures of every tile an uncovered piece touches: its terrain's
+  picture and the non-flat objects drawn there, each whole, its template and its anchor, also where
+  its other cells lie under covered pieces; for a touched tile off the map the frame of the map's
+  edge drawn there (its column or row modulo 4). Never the view's origin in map coordinates, never
+  a tile no uncovered piece touches. The pictures beyond the centres' tiles widen decision 284 by the
+  user's answer (MCL-Q557 (a), 2026-12-29): a changed client can see a mountain or a wood partly under
+  covered pieces, never the Grail's place. The walk's and the view's generators are local ports seeded
+  from the colour and the Grail's tile, not the game's streams, and run only on the server.
+- **The scenario information** (GAM-SCN-001; E24 L8b, protocol v171, `GameQuery::Scenario`) is one
+  answer, the same for every player of the game and for nobody else, on any turn: the map's header
+  (the host's file's name, description, size, marks, seats, teams), the difficulty, **each player's
+  faction and first hero as the game was begun, a Random choice as drawn**, and of the special
+  conditions the towns they name with whether each has a Fort, Citadel or Castle now, the heroes
+  they name by id (every hero's own name is told to all, GAM-HER-006), and the
+  monster's creature, level and part of the map (thirds of its side), never its tile. The original
+  shows it to every player, so this query alone tells one another's faction: an observation still
+  keeps it to its player (v166). MCL-Q559, open.
 - **The obelisks' marks** are their team's: each player sees its own team's count (v of n) and
   puzzle, never another team's; `ObeliskVisited` goes to the visitor's team alone.
 - **Travel's checks:** Town Portal's destination, mastery, points and mana are derived on the

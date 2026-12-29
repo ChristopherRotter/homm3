@@ -44,6 +44,7 @@ use crate::wire::game::{
     Adventure, AdventureReveal, ObjectPicture, Pictures, Pos, Puzzle, PuzzleEdge, PuzzleObject,
     PuzzlePictures, TemplatePicture, Tile, TilePicture, WorldObject, WorldPictures,
 };
+use crate::wire::setup::MapSummary;
 
 /// A game's map's pictures as its host gives them to the session (`h3_map::pictures` in the
 /// protocol's terms: the server's offer's, the in-process host's map's).
@@ -65,6 +66,9 @@ pub struct MapPictures {
     /// The map's own texts (E24 M8 T3b; `h3_map::texts`), each told with the event or the
     /// question that shows it ([`super::texts`]), never with the pictures.
     pub texts: MapTexts,
+    /// The map's header as a scenario list shows it (E24 L8b; no save's part), told with the scenario
+    /// information alone (`GameQuery::Scenario`); none where the host gives none.
+    pub summary: Option<MapSummary>,
 }
 
 /// Why a game's session takes no pictures ([`super::GameSession::pictured`]).
@@ -210,6 +214,11 @@ fn puzzle_draws(template: &TemplatePicture) -> bool {
 }
 
 impl Painter {
+    /// The map's header, if the host gave it ([`MapPictures::summary`]).
+    pub(super) fn summary(&self) -> Option<MapSummary> {
+        self.pictures.summary.clone()
+    }
+
     /// The reading of `pictures` for the game `state` starts.
     ///
     /// # Errors

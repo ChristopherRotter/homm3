@@ -177,6 +177,17 @@ fn the_window_over_a_map() {
     assert_eq!(report(&mut hosted), ["the puzzle map opened over it"]);
     let shown = drawn(&mut hosted);
     assert!(shown != whole && hosted.due().is_none());
+    // The turn over while it shows: the map's loop is told that it is gone, once; not where it
+    // was never told of it.
+    hosted.shut("the turn is over");
+    assert_eq!(hosted.puzzled, Some(false));
+    hosted.puzzled = Some(true);
+    hosted.shut("the turn is over");
+    assert_eq!(
+        (hosted.puzzled.take(), hosted.closed.take()),
+        (None, Some(Closed::Return))
+    );
+    assert_eq!(report(&mut hosted).len(), 2);
     assert_eq!(sounds(&mut hosted), 1);
     for input in key(Key::Return) {
         hosted.input(&input, 2200);

@@ -21,7 +21,8 @@ use h3_map_view::asks::Traits;
 use h3_map_view::{
     adventure_options, altar, army, asks, book, casts, clock, creature, ending, finds, garrison,
     hero, hill_fort, hover, levels, market, meeting, notice, overview, panels, popup, puzzle,
-    quest_log, recruit, scholar, shipyard, split, status, tavern, town, turn, university, world,
+    quest_log, recruit, scenario_information, scholar, shipyard, split, status, tavern, town, turn,
+    university, world,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -244,6 +245,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(popup::text::KEYS)
         .chain(popup::pictures::KEYS)
         .chain(quest_log::KEYS)
+        .chain(scenario_information::KEYS)
         .chain(world::TEXTS.map(|(_, key)| key))
         .chain(
             adventure_options::TEXTS
@@ -494,6 +496,7 @@ mod tests {
                 .chain(popup::text::KEYS)
                 .chain(popup::pictures::KEYS)
                 .chain(quest_log::KEYS)
+                .chain(scenario_information::KEYS)
                 .chain(world::TEXTS.map(|(_, key)| key))
                 .chain(
                     adventure_options::TEXTS

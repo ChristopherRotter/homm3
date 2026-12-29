@@ -11,7 +11,7 @@ use alloc::collections::BTreeSet;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use h3_content::{LEVEL_UP_FROM_SEED, Ruleset, SkillId};
+use h3_content::{HeroTypeId, LEVEL_UP_FROM_SEED, Ruleset, SkillId};
 use h3_contracts::{HeroId, HeroSex, PlayerId};
 use h3_heroes::{
     ArmyWorth, Choice, HeroChange, HeroDetails, LevelUp, OfferLevels, Offers, OriginalDraws,
@@ -54,6 +54,10 @@ pub(crate) struct Progression {
     /// The artifact each player's starting bonus gave (GAM-BON-004; E24 M6 T9), its owner's alone. Not
     /// hashed: the setup and the seed draw it, the hero's details hold it, and no rule reads it.
     gifts: Vec<(PlayerId, BonusArtifact)>,
+    /// Each player's first hero as the game was begun, with its type (E24 L8: the original's game
+    /// +0x1F844, which its scenario information shows every player). Not hashed: the setup and the
+    /// seed give it, and no rule reads it.
+    first: Vec<Option<(HeroId, HeroTypeId)>>,
 }
 
 impl Progression {
@@ -85,12 +89,24 @@ impl Progression {
             looks: Arc::new(looks),
             biographies: Arc::new(biographies),
             gifts: Vec::new(),
+            first: Vec::new(),
         }
     }
 
-    /// The artifacts the players' starting bonuses gave, once the build gave them.
-    pub(crate) fn give(&mut self, gifts: Vec<(PlayerId, BonusArtifact)>) {
+    /// What the players began with, once the build gave it: the artifacts their starting bonuses
+    /// gave and their first heroes.
+    pub(crate) fn give(
+        &mut self,
+        gifts: Vec<(PlayerId, BonusArtifact)>,
+        first: Vec<Option<(HeroId, HeroTypeId)>>,
+    ) {
         self.gifts = gifts;
+        self.first = first;
+    }
+
+    /// `player`'s first hero as the game was begun.
+    pub(crate) fn first(&self, player: PlayerId) -> Option<(HeroId, HeroTypeId)> {
+        self.first.get(player.index()).copied().flatten()
     }
 
     /// The artifact `player`'s starting bonus gave.
@@ -131,6 +147,8 @@ impl Progression {
             gifts: (self.gifts.iter().copied())
                 .filter(|(owner, _)| *owner == viewer)
                 .collect(),
+            // The scenario information is asked of the game itself.
+            first: Vec::new(),
         }
     }
 

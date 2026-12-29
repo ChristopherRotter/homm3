@@ -71,6 +71,7 @@ pub(super) fn map_pictures(raw: &h3_map::RawMap) -> Arc<MapPictures> {
             })
             .collect(),
         texts: map_texts(raw),
+        summary: None,
     })
 }
 

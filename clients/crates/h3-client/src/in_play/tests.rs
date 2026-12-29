@@ -575,6 +575,105 @@ fn save_without_its_screen_is_refused() {
     assert!(in_play.save(&game, 1, 0).is_err());
     assert_eq!(in_play.kept(), None);
     assert!(in_play.times().is_none());
+    assert!(!in_play.informs() && in_play.information(informed()).is_err());
+}
+
+/// What the scenario information tells of a game of one, Red.
+fn informed() -> Informed {
+    let red = h3_view::shell::scenario::Row {
+        name: Some("Ann".to_owned()),
+        town: Some(0),
+        hero: None,
+        bonus: Bonus::Gold,
+        handicap: 0,
+    };
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let duel = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e08-duel-36.h3m");
+    let raw = h3_map::read(&fs::read(duel).unwrap(), &h3_map::Limits::default()).unwrap();
+    Informed {
+        title: "Information".to_owned(),
+        entry: h3_battle_client::maps::entry(DUEL.to_owned(), &raw, &rules),
+        rows: std::array::from_fn(|c| (c == 0).then(|| red.clone())),
+        local: 0,
+        difficulty: 1,
+        duration: 10,
+        handicaps: false,
+        victory: "Win".to_owned(),
+        loss: "Lose".to_owned(),
+    }
+}
+
+#[test]
+fn the_scenario_information_shows_over_the_map_until_back() {
+    // E24 L8b: the shell's new game's screen in its in-play mode, lent to play: drawn over the map
+    // that shows round it, Escape its end, nothing else of the screen's.
+    let Some((layout, batch)) = staged() else {
+        return;
+    };
+    let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
+    let words = words();
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let broken = broken();
+    let (install, games) = saves_install("information");
+    for bugs in [Bugs::Original, Bugs::Fixed] {
+        let look = &layout.scenario;
+        let prototype = h3_view::shell::scenario::Scenario::new(
+            look.dialog.clone(),
+            (look.list.clone(), look.description.clone()),
+            h3_view::shell::scenario::Texts::default(),
+            Vec::new(),
+            bugs,
+        );
+        let mut in_play = InPlay::new(
+            (&layout.message, &batch, &layout.player_palette),
+            (&layout.system_options, &words),
+            (&keys, bugs, true),
+            system::Settings::FIRST_RUN,
+            None,
+        )
+        .with_saves(Saves {
+            layout: &layout,
+            screen: &prototype,
+            folder: Folder {
+                games: &games,
+                servers: &games,
+                install: &install,
+                rules: &rules,
+                broken: &broken,
+            },
+            times: None,
+            backgrounds: None,
+            offset: 0,
+            table: ([Bonus::Random; 8], [0; 8]),
+            kept: String::from(h3_view::shell::scenario::KEPT_SAVE),
+            automatic: None,
+            confirmed: None,
+        });
+        assert!(in_play.informs());
+        let mut dialog = in_play.information(informed()).unwrap();
+        let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
+        screen.fill(0);
+        let map = screen.clone();
+        assert!(dialog.changed());
+        dialog.draw(&mut screen).unwrap();
+        assert!(!dialog.changed() && screen != map);
+        // The map shows round it.
+        assert_eq!(screen.pixel(10, 300), map.pixel(10, 300));
+        assert_ne!(screen.pixel(600, 300), map.pixel(600, 300));
+        for other in [Key::Return, Key::S, Key::A, Key::R] {
+            tap(&mut *dialog, other);
+            assert!(dialog.closed().is_none(), "{other:?}");
+        }
+        click(&mut *dialog, (560, 485));
+        assert!(dialog.closed().is_none());
+        dialog.input(&key(Key::Escape), 0);
+        assert!(dialog.closed().is_none() && !dialog.sounds().is_empty());
+        dialog.input(&event(Event::KeyUp(Key::Escape)), 0);
+        assert_eq!(dialog.closed(), Some(Closed::Return));
+        // Nothing once closed.
+        dialog.input(&key(Key::Escape), 0);
+        assert!(dialog.sounds().is_empty());
+    }
 }
 
 #[test]

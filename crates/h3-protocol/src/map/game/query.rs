@@ -5,6 +5,7 @@
 //! its Taverns open (every player's places and parts, as the original's window shows them), since
 //! v149 the tavern's rumour they tell, since v161 what its screens show with an artifact held.
 
+use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::string::String;
 use alloc::vec;
@@ -22,10 +23,11 @@ use super::{
 };
 use crate::map::{castable, query as battle_query};
 use crate::wire::game::{
-    Amount, ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, GuardKind, Held,
-    HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves,
-    PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour,
-    SpellTargets, TileGlance, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
+    Amount, ArtifactAt, BegunPlayer, BookSpell, FactsTold, FirstHero, GameAnswer, GameQuery,
+    GlanceAnswer, GuardKind, Held, HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants,
+    MonsterGlance, Moves, NamedMonster, NamedTown, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN,
+    Pos, Puzzle, PuzzlePictures, Route, Rumour, Scenario, SpellTargets, TileGlance, TownOffer,
+    TownScreen, TradeHeld, UpgradeOffer,
 };
 use crate::wire::{Query, WireU64};
 
@@ -89,6 +91,11 @@ pub fn answer(
         // rule: TWN-PUZ-001, TWN-PUZ-002, TWN-VEW-007
         GameQuery::Puzzle => GameAnswer::Puzzle {
             puzzle: h3_game::puzzle(state, rules, player).map(|view| puzzle(&view)),
+        },
+        // rule: GAM-SCN-001
+        GameQuery::Scenario => GameAnswer::Scenario {
+            scenario: (state.colour(player))
+                .map(|_| Box::new(scenario(&h3_game::scenario(state, rules)))),
         },
         // rule: GAM-SPL-002
         GameQuery::Book { hero, moved } => {
@@ -406,6 +413,41 @@ pub fn puzzle(view: &h3_game::PuzzleView) -> Puzzle {
             .collect(),
         // The session's to add (E09 T81b2): the engine keeps no picture.
         pictures: PuzzlePictures::default(),
+    }
+}
+
+/// The scenario information's facts on the wire ([`Scenario`], v171; E24 L8b), the map's header the
+/// session's to add.
+pub fn scenario(view: &h3_game::ScenarioView) -> Scenario {
+    let town = |town: &Option<h3_game::NamedTown>| {
+        town.as_ref().map(|t| NamedTown {
+            town: t.town.raw(),
+            name: t.name.clone(),
+            listed: t.listed.map(super::listed_name),
+            fortified: t.fortified,
+        })
+    };
+    Scenario {
+        map: None,
+        difficulty: view.difficulty,
+        players: (view.players.iter())
+            .map(|player| BegunPlayer {
+                faction: player.faction.map(|faction| faction.raw()),
+                hero: player.hero.map(|(hero, hero_type)| FirstHero {
+                    hero: hero.raw(),
+                    hero_type: hero_type.raw(),
+                }),
+            })
+            .collect(),
+        victory_town: town(&view.victory_town),
+        loss_town: town(&view.loss_town),
+        victory_hero: view.victory_hero.map(HeroId::raw),
+        loss_hero: view.loss_hero.map(HeroId::raw),
+        monster: view.monster.map(|monster| NamedMonster {
+            creature: monster.creature.raw(),
+            direction: monster.direction,
+            underground: monster.underground,
+        }),
     }
 }
 
