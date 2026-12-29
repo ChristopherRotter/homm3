@@ -587,7 +587,7 @@ E18):
   situation, in the harness too. Lifted: `MCL-STUB-154` (these visits told nothing) and `MCL-STUB-160` (the hint of a hut whose
   quest is done names its seer).
 - **Recorded:** 35 sequences (`clients/map/sequences.toml`, `quest-*` and `border-*`; §9.97 lists them), each exact in two runs
-  under Wine and ours 0 pixels from 33 of them (the other two under Left): the nine types at the first visit and at a later one, the deadline's days, the map's own
+  under Wine and ours 0 pixels from them, their digests in `drawn.txt`: the nine types at the first visit and at a later one, the deadline's days, the map's own
   texts, nine artifacts in two boxes, every reward's picture, yes and no, a hut without a quest and past the deadline, the
   guard asked, passed and past the deadline, the tent twice, a closed guard and a closed gate. Not recorded, with the
   reasons in §9.97: a quest for creatures accepted, the two dialogs after a reward, the empty message's other two texts.
@@ -596,8 +596,8 @@ E18):
 - **Played:** `clients/map/games/errands.window.txt` on `errands.toml`: a quest refused, asked again by Space, given its Axe for two
   levels; a guard with the map's own words, passed at level 3; 1 000 gold for ten gems; Archangels without room; a hut without a
   quest; a tent twice, its guard; a closed gate; the mouse over the first hut with its quest and after it. In a hot seat's
-  window 348 of 348 frames exact, its eight expected lines met; over a server (`visits.online.window.sh errands`) 348 of 348, the
-  seat's record the server's (messages 1 to 126). The record player shows both records whole (R-l9-2: the button as the
+  window 342 of 342 frames exact, its eight expected lines met; over a server (`visits.online.window.sh errands`) 342 of 342, the
+  seat's record the server's (messages 1 to 126); both on the joined build a3053a116. The record player shows both records whole (R-l9-2: the button as the
   log was told, Space's visits among the walks').
 - **Found on the way:** a cast's own number in the status window stayed after a later visit's spell points
   (`Loop::window_mana`); mended for every gain.
@@ -611,16 +611,16 @@ E18):
   visited, so one it finished is worth 0 to it in later weeks too, as to the original's: right, and named in `POLICY_VERSION` 46's entry and
   the ai lane's inbox. A log told in another player's turn is the next walk's in a record. A border's box rests on the visit having
   taken place: streamed walks have none for an unpaid last step (`border`'s words).
-- **Checks:** `ci-run clients` 52607413548 green on d8ddfa0e2 (coverage of the pure crates 100 %), `ci-run engine` 52606476436 green on
-  a8ead262f (coverage, replays, gates, bench; no engine code after it). Locally, since GitHub skips what needs the installation:
-  play's tests of the quest log, the popups and an ally's town (10 of 10); `exe.py check`, `cited` and `sounds --check`; the
-  harness's `test_h3map` and `test_h3quests`.
+- **Checks:** `ci-run clients` 52620131396 green on 783db2728 (coverage of the pure crates 100 %; the user's answers after it: the final
+  report names the run), `ci-run engine` 52626949116 green on 0ad9b1667 (coverage, replays, gates, bench). Locally, since GitHub
+  skips what needs the installation: play's tests of the quest log, the popups, an ally's town and the opened questions; the
+  harness's `test_h3map` and `test_h3quests`; `exe.py check`, `cited` and `sounds --check`.
 - **Questions:** MCL-Q566 and MCL-Q567, both answered (b) by the user the same day, 23:11, "as recommended", and built: the days of a quest
   for skills with a deadline alone in play (`MCL-QUIRK-141`), the engine's own refusals named in our words (`QuestText::Refused`).
   MCL-Q331's second case stays as built.
-- **Left:** no stub. With the joined build: `quest-empty` and `quest-expired` compared again (ours showed the first of the three
-  messages, the recordings' seed drew the second: `drew`) and `quest-guard-done`'s third sample (its 14 frames are exact);
-  `drawn.txt`'s digests of the 35; both window games once more.
+- **Left:** no stub. With the next joined build, what the user's answers changed after a3053a116: `quest-skills` drawn again (its digest
+  the same: the comparison keeps the original's), and `errands.window.txt` with its new last part (a hero whose whole army is asked
+  for, a quest for skills without a deadline), in the window and over a server.
 
 ## L10 — The Kingdom Overview
 
