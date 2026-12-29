@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # E24 L1 (docs/epics/E24-design-last.md §9.10 to §9.17): the visits' three window games over a server:
 # `gifts.window.txt` on `gifts.toml`, `leaps.window.txt` on `leaps.toml` and `meets.window.txt` on
-# `meets.toml` (this folder), each by Red's
-# seat of a local `h3-server` in a window under Xvfb (`h3play.py run --connect`: `h3-map-view connect
-# --window --check`), Blue the server's computer; the seeds pinned.
+# `meets.toml` (this folder), each by Red's seat of a local `h3-server` in a window under Xvfb (`h3play.py
+# run --connect`: `h3-map-view connect --window --check`), Blue the server's computer; the seeds pinned.
 #
 #   clients/map/games/visits.online.window.sh [gifts|leaps|meets]... [--keep]
 #
@@ -49,6 +48,9 @@ cat > "$work/server.toml" <<EOF
 bind = "127.0.0.1:$port"
 data = "$work/data"
 anonymous = true
+
+[limits]
+games_per_address = 3               # the three games, one after another
 
 [content]
 packs = "$root/packs"

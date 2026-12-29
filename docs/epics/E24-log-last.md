@@ -73,8 +73,8 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
   still cuts to the battle with nothing after it on the map (L4). Not recorded: a monolith's exit another hero stands on, a
   guarded monolith, a treasure chest's artifact with a full backpack.
 
-**The review's fixes** (`reviews/l1.md`; 2026-12-29, branch `map-client/e24-last-l1fix`; each with its test, those that compile
-without the fix red first, run 52478191690):
+**The review's fixes** (`reviews/l1.md`; 2026-12-29, branch `map-client/e24-last-l1fix`; each with its test; without the fix
+R-l1-1's and -7's were seen red, run 52478191690, which ended before the engine's, of -3 and -8):
 
 - **R-l1-1:** what is given while a guard or a beaten hero dissolves before a jump waits for the jump's end (`Loop::resume`).
 - **R-l1-3:** an own hero met on a gate's other end, from the entrance: the walk ends there (`visits::lay`); played, `meets.window.txt`.
@@ -83,8 +83,12 @@ without the fix red first, run 52478191690):
 - **R-l1-8, `MCL-STUB-156` lifted:** the record player fights a hero on an exit from the entrance and shows Space's visits. Found on the
   way: it answered two level-ups in a row in the first one's dialog and never ended (`director`). The 32 golden replays with a
   Space visit or a teleporter: all 68 views to their end.
-- **R-l1-5 (b):** PLAYED
-- **Checks:** FIXCHECKS
+- **R-l1-5 (b):** with L5's events every empty box and refusal tells in play: `gifts.window.txt`'s day 2 has the Wheel, the Garden,
+  the Lean-to, the Wagon and the Corpse empty, the Shrine's spell and the Hut's skill known and a Shrine without a Spell Book, each
+  held by a point of its own text (`await`; a wrong colour fails the run, tried once), as is the full Well.
+- **Checks:** `ci-run clients` green, run 52511749919 (9072ea331; after it games and documents alone). On the joined branch's build
+  (5eba1bb48) `gifts` and `meets` played locally and all three games over a server (`visits.online.window.sh`, whose server now
+  allows a third game of one address), exit 0; `check-docs`, `check-stubs` ok.
 
 ## L2 — The computers play in a local game
 
