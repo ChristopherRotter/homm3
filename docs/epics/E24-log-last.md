@@ -440,7 +440,7 @@ view with cells that draw nothing is not told, so that it cannot shape the order
   situation, in the harness too. Lifted: `MCL-STUB-154` (these visits told nothing) and `MCL-STUB-160` (the hint of a hut whose
   quest is done names its seer).
 - **Recorded:** 35 sequences (`clients/map/sequences.toml`, `quest-*` and `border-*`; §9.97 lists them), each exact in two runs
-  under Wine and ours 0 pixels from them: the nine types at the first visit and at a later one, the deadline's days, the map's own
+  under Wine and ours 0 pixels from 33 of them (the other two under Left): the nine types at the first visit and at a later one, the deadline's days, the map's own
   texts, nine artifacts in two boxes, every reward's picture, yes and no, a hut without a quest and past the deadline, the
   guard asked, passed and past the deadline, the tent twice, a closed guard and a closed gate. Not recorded, with the
   reasons in §9.97: a quest for creatures accepted, the two dialogs after a reward, the empty message's other two texts.
@@ -457,6 +457,13 @@ view with cells that draw nothing is not told, so that it cannot shape the order
 - **Sounds:** none of their own: the step's and the boxes' `button.wav` as recorded (`quest-level`, `quest-done-resource`); a Quest Guard
   passed goes with a pickup's sound and its dissolve (`artifact_pickup_remove` 0x49E170, recorded in `quest-guard-done`); no row of
   `docs/exe/sounds.toml` changes.
+- **The review** (R-l9b-1 to -6): a quest's question that no walk's visit lays out was a yes/no without a word, whose yes gave the goods
+  away: worded by `errands::worded` or not asked (tests: the pure one, `play::tests::opened` with a guarded hut and a refused answer).
+  A guarded hut's, guard's and tent's words after the monster beside it, on L4's visit that goes on (merged here; a hosted
+  game's test each for a beaten and a joined monster, the question, the tent). The fair player's world keeps a visited hut
+  visited, so one it finished is worth 0 to it in later weeks too, as to the original's: right, and named in `POLICY_VERSION` 46's entry and
+  the ai lane's inbox. A log told in another player's turn is the next walk's in a record. A border's box rests on the visit having
+  taken place: streamed walks have none for an unpaid last step (`border`'s words).
 - **Checks:** `ci-run clients` 52607413548 green on d8ddfa0e2 (coverage of the pure crates 100 %), `ci-run engine` 52606476436 green on
   a8ead262f (coverage, replays, gates, bench; no engine code after it). Locally, since GitHub skips what needs the installation:
   play's tests of the quest log, the popups and an ally's town (10 of 10); `exe.py check`, `cited` and `sounds --check`; the

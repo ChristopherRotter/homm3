@@ -1579,7 +1579,10 @@ fn backpack(visit: &Visit, class: u32, beside: bool) -> Option<Told> {
 
 /// A border's object's visit told by its text alone (E24 L9b, `visit_object` 0x4A84F0's cases): a
 /// Keymaster's Tent's key given (`KeyGained`) or held already, a Border Guard or a Border Gate visited
-/// from `beside` it with nothing asked: its key not held.
+/// from `beside` it with nothing asked: its key not held. No event of the engine's says so, so it
+/// rests on the visit having taken place: a streamed walk (play's and its records', E24 L7) has none
+/// for a last step the points left do not pay; an older record's walk straight at a border may be
+/// either (`super::played`'s `halted`, *provisional*), and tells the box.
 fn border(visit: &Visit, class: u32, beside: bool) -> Option<Told> {
     let gained = visit.events.iter().any(|e| {
         matches!(
