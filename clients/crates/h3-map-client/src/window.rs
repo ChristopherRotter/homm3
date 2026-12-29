@@ -5083,18 +5083,18 @@ pub(crate) fn reported(
                 };
                 let opened = match asked.screen {
                     Screen::Options(enabled) => Some(fixed.options(&mut *s, enabled, hovered)),
-                    Screen::Scenario => match s.scenario()? {
-                        None => None,
-                        Some(told) => Some(
-                            (fixed.informed(&*s, told.as_ref()))
-                                .and_then(|informed| s.information(informed))
-                                .map(Opened::Scenario),
-                        ),
-                    },
+                    Screen::Scenario => {
+                        let Some(told) = s.scenario()? else {
+                            polls = true;
+                            break 'screens;
+                        };
+                        let informed = fixed.informed(&*s, told.as_ref());
+                        let window = informed.and_then(|informed| s.information(informed));
+                        Some(window.map(Opened::Scenario))
+                    }
                     Screen::Replay => Some(match &mut others {
-                        Some(kept) => {
-                            (kept.open(&mut *s, &rules, host_ms(win))).map(Opened::Others)
-                        }
+                        Some(kept) => (kept.open(&mut *s, &rules, host_ms(win)))
+                            .map(|shown| Opened::Others(Box::new(shown))),
                         None => Err("the host has none".to_owned()),
                     }),
                     Screen::Puzzle => match s.puzzle()? {

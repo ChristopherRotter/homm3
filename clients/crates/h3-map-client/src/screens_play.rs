@@ -29,7 +29,7 @@ pub(crate) enum Opened<'s, 'a> {
     Options(options_play::Hosted<'s, 'a>),
     Puzzle(puzzle_play::Hosted<'s, 'a>),
     Scenario(Box<dyn Attended + 's>),
-    Others(others_play::Hosted<'s, 'a>),
+    Others(Box<others_play::Hosted<'s, 'a>>),
 }
 
 impl Opened<'_, '_> {
@@ -39,7 +39,7 @@ impl Opened<'_, '_> {
             Self::Options(dialog) => dialog,
             Self::Puzzle(dialog) => dialog,
             Self::Scenario(dialog) => dialog.as_mut(),
-            Self::Others(dialog) => dialog,
+            Self::Others(dialog) => dialog.as_mut(),
         }
     }
 
