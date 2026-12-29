@@ -323,3 +323,149 @@ Together about 24 hours, 12 on two threads with the processors free. Increment 5
   M 0.24 against 0.19).
 - By template: about 2 000 games each; S's 25 templates are 25 hours a generator.
 - More than two players: four on S are not measured; on M no game of eight lost even one player by day 112.
+
+## T7d — the verdict (2026-12-29)
+
+All games of decision 28's sample are played (12 000 on S and M, 240 on L and XL, 60 more of seeds left out) and judged
+by `h3 rmg games --judge`; a second program written apart from it gives the same numbers. **Both presets meet all six
+goals.** The questions below were asked after the result: they explain it and change nothing of it.
+
+### The goals
+
+± is one standard error, by the maps. 200 maps × 10 games a size and generator, seeds from 10 000.
+
+| | the original's | `sod:default` | `sod:fair` | goal | |
+|---|---:|---:|---:|---|---|
+| S, spread | 0.157 | 0.137 | 0.127 | at most 0.15 | both met |
+| S, undecided after day 112 | 2.7 ± 0.6 % | 2.4 ± 0.5 % | 2.2 ± 0.4 % | at most 5 % | both met |
+| S, over by day 14 | 22.4 ± 1.7 % | 18.0 ± 1.7 % | 17.5 ± 1.7 % | at most 25 % | both met |
+| M, spread | 0.184 | 0.170 | 0.138 | see the next line | |
+| M, its square less the original's | | -0.0051 ± 0.0061 | -0.0149 ± 0.0057 | at most + 2 errors | both met |
+| M, undecided after day 112 | 12.4 ± 1.2 % | 21.8 ± 1.7 % | 22.8 ± 1.8 % | at most 25 % | both met |
+| M, over by day 14 | 4.3 ± 0.9 % | 3.1 ± 0.6 % | 3.5 ± 0.7 % | at most 5 % | both met |
+
+**"More even than the original's"**, by the rule fixed before the games: on S of neither preset (1.0 and 1.5 errors
+below), on M of `sod:fair` alone (2.6 errors), not of `sod:default` (0.8).
+
+**The caveat, which stands wherever that is said:** on M the custom maps leave 9 to 10 games in 100 more undecided (5.8
+and 6.3 errors), and an undecided game counts as a half, which lowers the spread. Over the decided games alone M's
+spreads are 0.208, 0.209 and 0.172: `sod:fair` is then 1.7 errors below the original's and `sod:default` level with it.
+On S the shares do not differ and nothing changes (0.161, 0.140, 0.130).
+
+A third count, tried after the fact and no part of the rule: an undecided game given to the larger army of its last day.
+M is then 0.205, 0.189, 0.151, `sod:fair` 2.8 errors below. In games decided after day 85 the player whose army was half
+as large again on day 85, or larger, won 99 % (980 games). So the claim for `sod:fair` rests on how the undecided are
+counted, and two of three counts carry it.
+
+**L and XL**, reported without a goal, 20 maps × 2 games to day 224: too few to compare the generators.
+
+| | the original's | `sod:default` | `sod:fair` |
+|---|---:|---:|---:|
+| L: undecided, over by day 14, median end of the decided | 5 %, 2 %, day 120 | 8 %, 5 %, day 122 | 10 %, 8 %, day 112 |
+| XL: the same | 22 %, 0 %, day 153 | 30 %, 0 %, day 143 | 25 %, 0 %, day 158 |
+| still open on day 112: L, XL | 60 %, 72 % | 65 %, 75 % | 52 %, 80 % |
+
+### 1. Why more games stay undecided on custom M maps
+
+The maps were made again from their seeds; their balance is the stored one on all 1 326. A seed has the same template,
+levels, water and town in all three generators, so maps are compared in pairs.
+
+| M: undecided | maps | the original's | `sod:default` | `sod:fair` | more than the original's |
+|---|---:|---:|---:|---:|---|
+| one level | 100 | 8 % | 12 % | 15 % | +3.6 ± 1.6, +6.7 ± 1.9 |
+| two levels | 100 | 17 % | 32 % | 31 % | +15.1 ± 2.6, +14.0 ± 2.7 |
+| T7b (before increment 5), one level | 50 | 9 % | 10 % | 12 % | +1.4 ± 3.5, +3.5 ± 3.4 |
+| T7b, two levels | 50 | 19 % | 31 % | 34 % | +12.0 ± 3.8, +15.2 ± 4.6 |
+
+- **Mostly the maps with an underground,** and so before increment 5: obstacles are not the cause. Whether they added a
+  little cannot be told (other seeds, errors of 4 points).
+- **The way between the starts goes with it.** The days a hero walks from one start to the other with no guard in the
+  way rank with the undecided share at +0.49, +0.54 and +0.50 within the generators. On two levels it is 3.7 days on the
+  original's maps and 4.3 and 4.2 on ours. Seed against seed it takes 3.3 of the 9.3 points (`sod:default`) and 3.4 of
+  the 10.3 (`sod:fair`).
+- **More land goes with it too:** on two levels 83 % of the map is land where the original's has 68 %, with 99 treasures
+  for 70 and 9 to 10 outside dwellings for 7. With the way, the land and nine more measures in one fit 3.3 ± 2.0 and
+  4.5 ± 1.9 points stay unexplained. These go together; which of them is the cause, the data cannot tell.
+- **Not the cause as far as seen:** the guards between the zones (equal in sum), the monoliths (2.6 a map on the
+  original's, 0.3 on ours; no weight in the fit), the water (+6 to +13 points with every kind). A template of its own
+  cannot be told: 41 templates, their share of the differences is what chance gives.
+- **The games are slower, not stuck.** From day 28 on fewer end in every fortnight (between days 42 and 56 14 % of the
+  open ones by both presets, 22 % on the original's), and in the last one still 32 and 31 % (39 %). At that rate about
+  5 % would be open on day 168 (a guess past the data). In 59 and 58 % of the undecided games one player has twice the
+  other's armies (62 % on the original's).
+
+### 2. What our balance number foretells
+
+The start our measure calls better, over the 1 200 S and M maps (± and brackets here: 95 %):
+
+| unfairness between the two | maps | the better start wins | T7b |
+|---|---:|---:|---:|
+| under 5 % | 672 | 0.51 ± 0.02 | 0.51 ± 0.02 |
+| 5 to 10 % | 202 | 0.53 ± 0.03 | 0.53 ± 0.04 |
+| over 10 % | 325 | 0.58 ± 0.02 | 0.59 ± 0.03 |
+| of these over 20 % | 170 | 0.61 ± 0.03 | 0.64 ± 0.05 |
+
+- **The same as T7b, on new maps and closer:** rank correlation S +0.17 (0.08 to 0.25; T7b +0.14), M +0.19 (0.10 to
+  0.26; +0.19). By generator, S and M together: the original's +0.28 (0.18 to 0.37), `sod:default` +0.15 (0.05 to 0.25),
+  `sod:fair` +0.12 (0.02 to 0.22; its leads are small, 2.8 % on average for 15 %).
+- **By part:** treasure +0.18, mines +0.15, towns +0.15, the rush +0.11, basics +0.03 (nothing).
+- **It is a small part of what makes a start better:** a straight line through the number carries about 21 % (S) and
+  15 % (M) of the spread's square on the original's maps, 1 to 10 % on ours. The rest is in what we do not measure.
+- **New weights would not help:** fitted to these games and tested on maps left out, +0.14 on S and +0.15 on M, below
+  today's.
+
+### 3. How fast armies grow (decision 18's estimate)
+
+`Pace` says which guard an army beats at a fair loss. The results hold more than that: the value of **all** a player's
+heroes and garrisons, an upper bound for what one army beats. Medians over the games still open on that day:
+
+| day | the estimate | S | M | L | XL |
+|---|---:|---:|---:|---:|---:|
+| 8 | 6 000 | 6 700 | 7 300 | 7 000 | 7 400 |
+| 15 | 15 000 | 10 500 | 12 800 | 12 700 | 12 900 |
+| 22 | 30 000 | 15 100 | 19 100 | 20 300 | 20 100 |
+| 29 | 50 000 | 21 500 | 29 500 | 31 700 | 34 700 |
+
+- **The estimate is too high from week 2 on:** in week 4 the total is 0.43 (S) to 0.69 (XL) of it, one army less still.
+  The generators do not differ. The computer players also take far fewer places: both together hold 5.6 mines and
+  dwellings on S and 5.2 on M by day 8, where the measure has 16.5 and 18.7. How much of that is the armies and how much
+  the heroes' time cannot be told.
+- **With the measured totals the ranking hardly moves:** rank correlation of the maps' balance with today's 0.91 (S) and
+  0.87 (M); the better start stays the same on 86 and 82 % of the maps, on 98 and 97 % of those over 10 % unfair. They
+  foretell the winner no better: -0.01 (-0.05 to +0.02) and -0.01 (-0.06 to +0.04) in rank correlation.
+- **With half of them** (one army of several, a guess) it moves: 0.63 and 0.59; the better start changes on 20 and 28 %.
+  It foretells a little better, +0.04 (-0.02 to +0.09) on S and +0.07 (+0.01 to +0.14) on M: there the best of nine
+  curves tried, so weak evidence. Twice the estimate is worse on both (-0.09, -0.08, clear of 0).
+- **By every curve our maps stay fairer** than the original's (by the half: S 24 for the original's, 16 and 12; M 26, 19
+  and 15), by less than by the estimate they were chosen with (S 20, 10, 5; M 22, 12, 6).
+- **Recommendation: leave it.** The presets met their goals with it, and the measured totals change nothing that shows
+  in the games. If the balance is ever opened again, half the measured totals (S 750, 3 350, 5 250, 7 500, 10 750; M
+  750, 3 650, 6 400, 9 500, 14 750) is the first candidate, to be tested on new maps. The other way, taking it now,
+  would move every custom map and need a new verdict.
+
+### 4. The games with a refused command
+
+Ten games of 12 240 (S 1, M 6, XL 3), all played to their end. They were played again in a copy of the games' build with
+a trace; all ten came out as recorded to the last number. **One cause for all 70 refusals, and it is the computer
+player's**, neither the map's nor the generator's: its path rests on a Dimension Door which its walk then does not cast.
+
+- The path's node is a Door's leg (`DOOR`) that leads to **the other level** (17 refusals, six games) or **out of a boat
+  onto land** (53, four games). `target` in `walk/door.rs` takes only nodes on the hero's level and in its boat state,
+  finds none, and `door` says "go on"; the walk then gives `MoveHero` to a tile up to 9 away:
+  `NotNeighbour { step: 0 }`.
+- `leap` in `search/jumps.rs` tests a leg's columns and rows alone, neither level nor boat. How a leg comes to the other
+  level (through a gate on its way?) is not traced, nor what the original does there.
+- The game goes on, the hero often tries again the next day. 7 games of the goals' 12 000 cannot move a number. The note
+  is in the ai lane's inbox, with the list.
+
+### Costs
+
+Hours of one thread: S 1.8, M 11.0, L 0.7, XL 1.5, 15 together (T7c guessed 24).
+
+### Not checked in T7d
+
+- The questions' numbers are looked for after the fact, many at once; only the goals' table was fixed beforehand.
+- Medians and shares by day are over games still open: those that ended early are missing from them.
+- By template, other town types on the two sides, more than two players, another computer player or a person: not
+  played.
+- The three refused games of T7a and T7b were not traced; they look the same.
