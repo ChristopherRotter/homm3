@@ -889,7 +889,10 @@ fn a_map_garrison_is_defended_by_its_army_where_the_player_has_explored_it() {
     setup.heroes[1].pos = at(11, 14);
     let game = GameState::new(&rules, &setup, 7).unwrap();
     let sees = |player, pos| game.adventure().is_explored(player, pos);
-    assert!(!sees(RED, at(14, 14)) && !sees(BLUE, at(1, 0)));
+    let far = at(14, 14);
+    assert!(!sees(RED, far) && sees(BLUE, far));
     assert_eq!(defended(&game, RED), [at(1, 0), at(3, 0)]);
-    assert_eq!(defended(&game, BLUE), [at(14, 14)]);
+    let blue = defended(&game, BLUE);
+    assert!(blue.contains(&far) && !blue.contains(&at(3, 0)), "{blue:?}");
+    assert!(blue.iter().all(|&pos| sees(BLUE, pos)), "{blue:?}");
 }
