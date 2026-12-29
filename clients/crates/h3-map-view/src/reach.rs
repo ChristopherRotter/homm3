@@ -13,7 +13,7 @@
 //!   cursor's, `Hover::cursor`). Only today's: a tile beyond it has its way. Since E24 M5
 //!   T11d (protocol v109, MCL-Q37 (a) for them) the tiles it reaches that a monster guards
 //!   (`Moves::guarded`): the cursor's attack there, as the original's guard bit gives it. Since
-//!   E24 L5 (v170) the towns and garrisons an army defends (`Moves::defended`): the attack too.
+//!   E24 L5 (v171) the towns and garrisons an army defends (`Moves::defended`): the attack too.
 //! - **The way** ([`Way`], E24 M8, design-m8 §8.62): the selected hero's path to one tile past
 //!   today's reach, its later days' arrows red, with the days the cursor shows
 //!   (`GameQuery::Route`).
@@ -105,7 +105,7 @@ pub struct Reach {
     /// there (`Hover::cursor_in`).
     pub guarded: BTreeSet<(i32, i32)>,
     /// The entrances on the hero's level of the towns and garrisons an army defends against it
-    /// (E24 L5, `Moves::defended` since protocol v170; MCL-Q37 (a), the rest), reached today or
+    /// (E24 L5, `Moves::defended` since protocol v171; MCL-Q37 (a), the rest), reached today or
     /// not: the cursor's attack there too.
     pub defended: BTreeSet<(i32, i32)>,
     /// Whether the original cuts its hero's walks to the steps the points pay (E24 M8, MCL-Q189
@@ -273,10 +273,6 @@ pub struct Hosted {
     /// (E24 L8, `timeline::Loop::again_alone`): Replay Opponent Turn over a view that began after
     /// them.
     pub again: bool,
-    /// Each side's time in a battle against another player's side, ms, where the server limits it
-    /// (E24 M8, MCL-Q193): the walks shown before a battle against the waiting viewer take a part of
-    /// it at most (`crate::timeline`'s `before`). None: no limit.
-    pub battle_ms: Option<u32>,
     /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
     /// none is asked again. Since E24 M7 T3a the town screens too.
     pub closed: Vec<u32>,
@@ -330,6 +326,10 @@ pub struct Hosted {
     /// The boxes the host told over the map, in order (E24 M8 T8b, design-m8 §8.50:
     /// [`crate::timeline::Loop::say_box`]).
     pub boxes: Vec<timeline::HostBox>,
+    /// The host's words to show the walks the waiting viewer missed before what it is about to open
+    /// over the map, in order (E24 M8, MCL-Q193: an ally's exchange, the viewer's own end:
+    /// [`crate::timeline::Loop::show_walks`]).
+    pub walks: Vec<timeline::HostWalks>,
     /// The last town's warnings of the viewer's End Turns, each by the millisecond the turn's
     /// change asked the host at (E24 M8 T8b: [`crate::timeline::Loop::warn_turns`]).
     pub warnings: Vec<(u32, Arc<MessageBox>)>,

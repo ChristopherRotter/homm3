@@ -93,3 +93,15 @@ for s,(F,args) in results.items():
     if any(a is None or (isinstance(a,tuple) and a[0]=='stub' and (a[1] is None or a[2] is None)) for a in args): bad+=1
 print('with unknown args', bad)
 pickle.dump(results, open(paths.w('siteargs.pkl'),'wb'))
+
+# The installer of a skip (0x10049850: from, to) is called without the patcher object, so the census
+# does not see its call sites: read here, its two arguments are plain pushes (E34 M2 T2e).
+SKIP=0x10049850
+skips=[]; calls=0
+for m in re.finditer(rb'\xe8(....)', t, re.S):
+    va=b.tstart+m.start()
+    if (va+5+struct.unpack('<i',m.group(1))[0])&0xffffffff!=SKIP: continue
+    calls+=1; p=re.fullmatch(rb'\x68(....)\x68(....)', t[m.start()-10:m.start()], re.S)
+    if p: skips.append((va,struct.unpack('<I',p.group(2))[0],struct.unpack('<I',p.group(1))[0]))
+print('skips', len(skips), 'of', calls)
+pickle.dump(skips, open(paths.w('skips.pkl'),'wb'))

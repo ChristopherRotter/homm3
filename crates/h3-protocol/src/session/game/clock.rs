@@ -28,6 +28,17 @@
 //!   stops through every such battle, limited or not, and resumes after it with what it had left
 //!   (SRV-Q32).
 //!
+//! **Each of them waits for its player's screen** (E24 M8, v170, the user's rule of 2026-12-29,
+//! "timers give a grace period before they start"; `docs/epics/E24-design-m8.md` §8.68; at most
+//! [`Clock::screen_ms`], counted only while the timer it holds would else run; none in a game begun
+//! before): a side's chess clock until its player's screen has begun the battle, once per side
+//! and battle; a level-up's time until its dialog opened; the turn's timer again after a battle
+//! between players, until the map is back; and the turn's timer while an ally asked in a trade (the
+//! action passed to it, GAM-TEM-005) has no exchange screen yet, at most as long for all the
+//! meetings of a turn together, so that a team's silence buys a turn no more than one wait. The
+//! seat says it ([`Began`]), its first accepted command there too; a wait that ends without the
+//! word lets the timer run.
+//!
 //! **The journal.** The time the running timers counted is an entry
 //! ([`super::GameEntry::Elapsed`]), journaled before the next entry that may change what runs (a
 //! command), at a timer's end, and at the latest after [`ELAPSED_EVERY_MS`]: a restore
@@ -42,7 +53,7 @@
 use alloc::vec::Vec;
 
 use h3_battle::BattleSide;
-use h3_contracts::PlayerId;
+use h3_contracts::{HeroId, PlayerId};
 use h3_game::{GameState, OpenBattle};
 
 use super::{BattleKey, own_battle, players};
@@ -57,6 +68,11 @@ pub struct Clock {
     /// How long a turn's timer waits at most for its player's word that its screen begins the turn
     /// (E24 M8 T10, MCL-Q168 (b)); `None`: it starts with the turn.
     pub begin_ms: Option<u64>,
+    /// How long every other timer waits at most for its player's screen (E24 M8, v170; the
+    /// module's): a side's in a battle between two players' sides, a level-up's, the turn's after
+    /// such a battle and, in all of a turn's meetings together, for an asked ally's; `None`: each
+    /// starts at the server (an in-process host's game, one begun before).
+    pub screen_ms: Option<u64>,
     /// The time a level-up's owner has while it holds the game, an offer's setting; `None`: the
     /// game waits for it.
     pub level_up_ms: Option<u64>,
@@ -71,13 +87,15 @@ impl Clock {
     pub const UNLIMITED: Self = Self {
         turn_ms: None,
         begin_ms: None,
+        screen_ms: None,
         level_up_ms: None,
         battle: None,
     };
 
     /// How long a server's turn's timer waits for its player's word (E24 M8 T10, MCL-Q168 (b), the
     /// user's bound: the original's boxes' own 15 s): a seat that is away or never says it begins
-    /// its time then, so that keeping still wins at most this much a turn.
+    /// its time then, so that keeping still wins at most this much a turn. The other timers' waits'
+    /// too ([`Self::screen_ms`]).
     pub const BEGIN_MS: u64 = 15_000;
 
     /// A level-up's time by default (SRV-Q31; kept after T15's survey, SRV-Q33: the original's
@@ -98,20 +116,42 @@ pub struct Allowance {
 /// them back at most this much.
 pub const ELAPSED_EVERY_MS: u64 = 15_000;
 
+/// What a seat's screen has begun, for the timer that waits for it (E24 M8 T10, v170).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Began {
+    /// Its player's turn: the map, with what came before it shown (a turn's start, or again after a
+    /// battle against another player's side).
+    Turn,
+    /// Its player's open battle against another player's side.
+    Battle,
+    /// The exchange screen of the open trade another player's hero began with its own.
+    Meeting,
+    /// The dialog of its player's level-up the game waits for.
+    LevelUp,
+}
+
 /// A player's turn timer: the turn it times (by its day: a player acts once a day), the time it
 /// used, and what is left of its wait for the player's word (E24 M8 T10; none: it began).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct TurnTimer {
     day: Option<u32>,
     used: u64,
     begins: u64,
+    /// What is left of the turn's waits for allies' exchange screens (v170).
+    meets: u64,
+    /// The open trade the player's hero began: its heroes, whether the ally's screen has begun it.
+    trade: Option<([HeroId; 2], bool)>,
+    /// Whether the player fights another player's side: the timer waits again after it.
+    fights: bool,
 }
 
-/// A battle's chess clocks, by side.
+/// A battle's chess clocks, by side, each with what is left of its wait for its player's screen
+/// (v170; none: it began).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct DuelClocks {
     key: BattleKey,
     left: [u64; 2],
+    begins: [u64; 2],
 }
 
 /// The game's timers (the module's).
@@ -122,6 +162,8 @@ pub(super) struct Timers {
     turns: Vec<TurnTimer>,
     /// The time the level-up the game waits for used.
     hold: u64,
+    /// What is left of its wait for its dialog (v170).
+    hold_begins: u64,
     /// The open battles between two players' sides that have a limit.
     duels: Vec<DuelClocks>,
     /// The host's clock the timers stand at: none before its first reading.
@@ -136,8 +178,14 @@ enum Running {
     Turn(usize),
     /// A turn's timer's wait for its player's word (E24 M8 T10).
     Begins(usize),
+    /// Its wait for the exchange screen of an asked ally's (v170).
+    Meets(usize),
     Hold,
+    /// The level-up's wait for its dialog (v170).
+    HoldBegins,
     Duel(usize, BattleSide),
+    /// The side's wait for its player's screen (v170).
+    DuelBegins(usize, BattleSide),
 }
 
 impl Timers {
@@ -145,8 +193,9 @@ impl Timers {
     pub(super) fn new(clock: Clock, players: usize) -> Self {
         Self {
             clock,
-            turns: alloc::vec![TurnTimer { day: None, used: 0, begins: 0 }; players],
+            turns: alloc::vec![TurnTimer::default(); players],
             hold: 0,
+            hold_begins: 0,
             duels: Vec::new(),
             at: None,
             pending: 0,
@@ -160,7 +209,8 @@ impl Timers {
     /// closed ones dropped, and the increment of the side `commanded` (the side of a battle command,
     /// before it) unless its clock ran out. A command of the player `by` but a `setting` begins its turn's timer (E24 M8
     /// T10): its screen shows the turn, whatever it said; not that of a turn it began itself (the
-    /// next day's, after an End Turn).
+    /// next day's, after an End Turn). So does one of an asked ally in its trade and the side's
+    /// `commanded` in its battle (v170), and each wait starts with what it waits for.
     pub(super) fn sync(
         &mut self,
         state: &GameState,
@@ -168,21 +218,37 @@ impl Timers {
         (commanded, setting): (Option<(BattleKey, BattleSide)>, bool),
     ) {
         if let Some(player) = by.filter(|_| !setting) {
-            self.begin(player);
+            self.begin(state, player, Began::Turn);
+            self.begin(state, player, Began::Meeting);
         }
         let day = state.day();
+        let screen = self.clock.screen_ms.unwrap_or_default();
         for (player, timer) in players().zip(&mut self.turns) {
             if state.is_acting(player) && timer.day != Some(day) {
                 *timer = TurnTimer {
                     day: Some(day),
-                    used: 0,
                     begins: self.clock.begin_ms.unwrap_or_default(),
+                    meets: screen,
+                    ..TurnTimer::default()
                 };
             }
+            // Its own trade (v170): a new one's ally has not begun it.
+            let own = state.trade(player).filter(|t| t.players[0] == player);
+            timer.trade = own.map(|trade| {
+                let known = timer.trade.filter(|(heroes, _)| *heroes == trade.heroes);
+                known.unwrap_or((trade.heroes, false))
+            });
+            // Back from a battle against another player's side (v170): it waits for the map.
+            let fights = in_duel(state, player);
+            if timer.fights && !fights {
+                timer.begins = screen;
+            }
+            timer.fights = fights;
         }
         // After a command the hold admitted, a new level-up's (or none).
         if !setting {
             self.hold = 0;
+            self.hold_begins = screen;
         }
         let Some(allowance) = self.clock.battle.filter(|_| self.clock.turn_ms.is_some()) else {
             return;
@@ -195,15 +261,18 @@ impl Timers {
                 self.duels.push(DuelClocks {
                     key,
                     left: [allowance.base_ms; 2],
+                    begins: [screen; 2],
                 });
             }
         }
         if let Some((key, side)) = commanded
             && let Some(duel) = self.duels.iter_mut().find(|d| d.key == key)
-            && duel.left[side.index()] > 0
         {
+            duel.begins[side.index()] = 0;
             let left = &mut duel.left[side.index()];
-            *left = left.saturating_add(allowance.increment_ms);
+            if *left > 0 {
+                *left = left.saturating_add(allowance.increment_ms);
+            }
         }
     }
 
@@ -215,18 +284,66 @@ impl Timers {
         self.sync(state, None, (None, false));
     }
 
-    /// `player`'s turn's timer waits no longer for its word (E24 M8 T10); whether it has one (a
-    /// player outside the game has none).
-    pub(super) fn begin(&mut self, player: PlayerId) -> bool {
-        let timer = self.turns.get_mut(player.index());
-        timer.map(|timer| timer.begins = 0).is_some()
+    /// The timer in `state` that waits for what `player`'s screen `began` waits no longer (E24 M8
+    /// T10, v170); whether there is one (a player outside the game has none, nor one without such a
+    /// battle, trade or level-up).
+    pub(super) fn begin(&mut self, state: &GameState, player: PlayerId, began: Began) -> bool {
+        match began {
+            Began::Turn => {
+                let timer = self.turns.get_mut(player.index());
+                timer.map(|timer| timer.begins = 0).is_some()
+            }
+            Began::Battle => {
+                let own = own_battle(state, player).map(|own| (BattleKey::of(own), own.1));
+                let duel = own.and_then(|(key, side)| {
+                    let duel = self.duels.iter_mut().find(|d| d.key == key);
+                    duel.map(|duel| &mut duel.begins[side.index()])
+                });
+                duel.map(|begins| *begins = 0).is_some()
+            }
+            Began::Meeting => {
+                let asked = state.trade(player).filter(|t| t.players[1] == player);
+                let timer = asked.and_then(|t| self.turns.get_mut(t.players[0].index()));
+                let trade = timer.and_then(|timer| timer.trade.as_mut());
+                trade.map(|(_, begun)| *begun = true).is_some()
+            }
+            Began::LevelUp => {
+                let own = state.waiting_for() == Some(player);
+                if own {
+                    self.hold_begins = 0;
+                }
+                own
+            }
+        }
     }
 
-    /// Whether `player`'s running turn of `day` waits for its word (E24 M8 T10).
-    pub(super) fn begins(&self, state: &GameState, player: PlayerId, day: u32) -> bool {
-        state.day() == day
-            && self.turn_left(state, player).is_some()
-            && self.turns[player.index()].begins > 0
+    /// Whether a timer in `state` waits for `player`'s word that its screen `began` so (E24 M8 T10,
+    /// v170), running now or not yet.
+    pub(super) fn waits(&self, state: &GameState, player: PlayerId, began: Began) -> bool {
+        match began {
+            Began::Turn => {
+                self.turn_left(state, player).is_some() && self.turns[player.index()].begins > 0
+            }
+            Began::Battle => own_battle(state, player).is_some_and(|own| {
+                let duel = self.duels.iter().find(|d| d.key == BattleKey::of(own));
+                duel.is_some_and(|d| d.begins[own.1.index()] > 0)
+            }),
+            Began::Meeting => {
+                let asked = state.trade(player).filter(|t| t.players[1] == player);
+                asked.is_some_and(|t| {
+                    let timer = &self.turns[t.players[0].index()];
+                    timer.meets > 0 && timer.trade.is_some_and(|(_, begun)| !begun)
+                })
+            }
+            Began::LevelUp => state.waiting_for() == Some(player) && self.hold_begins > 0,
+        }
+    }
+
+    /// Whether `player`'s turn's timer waits for the exchange screen of the ally it asked (v170):
+    /// its trade's action passed to the ally, whose screen has not begun it.
+    fn meets(&self, state: &GameState, player: PlayerId) -> bool {
+        let own = state.trade(player).filter(|t| t.players[0] == player);
+        own.is_some_and(|t| t.visited && self.waits(state, t.players[1], Began::Meeting))
     }
 
     /// The timers that run in `state` while the game runs, each with its time left (more than
@@ -235,7 +352,10 @@ impl Timers {
         let mut running = Vec::new();
         if state.waiting_for().is_some() {
             if let Some(left) = self.hold_left().filter(|left| *left > 0) {
-                running.push((Running::Hold, left));
+                running.push(match self.hold_begins {
+                    0 => (Running::Hold, left),
+                    begins => (Running::HoldBegins, begins),
+                });
             }
             return running;
         }
@@ -244,7 +364,9 @@ impl Timers {
                 && left > 0
                 && !in_duel(state, player)
             {
-                running.push(match self.turns[index].begins {
+                let timer = &self.turns[index];
+                running.push(match timer.begins {
+                    0 if self.meets(state, player) => (Running::Meets(index), timer.meets),
                     0 => (Running::Turn(index), left),
                     begins => (Running::Begins(index), begins),
                 });
@@ -252,9 +374,13 @@ impl Timers {
         }
         let duels = self.duels.iter().enumerate().filter_map(|(index, duel)| {
             let side = battle(state, duel.key).and_then(|b| b.state().side_to_act());
-            side.map(|side| (Running::Duel(index, side), duel.left[side.index()]))
+            let side = side.filter(|side| duel.left[side.index()] > 0);
+            side.map(|side| match duel.begins[side.index()] {
+                0 => (Running::Duel(index, side), duel.left[side.index()]),
+                begins => (Running::DuelBegins(index, side), begins),
+            })
         });
-        running.extend(duels.filter(|(_, left)| *left > 0));
+        running.extend(duels);
         running
     }
 
@@ -276,10 +402,19 @@ impl Timers {
                     let begins = &mut self.turns[index].begins;
                     *begins = begins.saturating_sub(ms);
                 }
+                Running::Meets(index) => {
+                    let meets = &mut self.turns[index].meets;
+                    *meets = meets.saturating_sub(ms);
+                }
                 Running::Hold => self.hold = self.hold.saturating_add(ms),
+                Running::HoldBegins => self.hold_begins = self.hold_begins.saturating_sub(ms),
                 Running::Duel(index, side) => {
                     let left = &mut self.duels[index].left[side.index()];
                     *left = left.saturating_sub(ms);
+                }
+                Running::DuelBegins(index, side) => {
+                    let begins = &mut self.duels[index].begins[side.index()];
+                    *begins = begins.saturating_sub(ms);
                 }
             }
         }
@@ -325,26 +460,33 @@ impl Timers {
             left_ms: u32::try_from(left).unwrap_or(u32::MAX),
             running: live && running && left > 0,
         };
-        let begins = self.begins(state, player, state.day());
+        let fights = in_duel(state, player);
+        let begins = !fights && self.waits(state, player, Began::Turn);
         let turn = self.turn_left(state, player).map(|left| {
-            let runs = waiting.is_none() && !in_duel(state, player) && !begins;
+            let runs = waiting.is_none() && !fights && !begins && !self.meets(state, player);
             timer(left, runs)
         });
         let battle = own_battle(state, player).and_then(|own| {
             let key = BattleKey::of(own);
             let duel = self.duels.iter().find(|d| d.key == key)?;
             let to_act = own.0.state().side_to_act();
+            let begins = to_act
+                .is_some_and(|side| duel.begins[side.index()] > 0 && duel.left[side.index()] > 0);
             let side = |side: BattleSide| {
-                let runs = waiting.is_none() && to_act == Some(side);
+                let runs = waiting.is_none() && to_act == Some(side) && !begins;
                 timer(duel.left[side.index()], runs)
             };
             Some(Duel {
                 attacker: side(BattleSide::Attacker),
                 defender: side(BattleSide::Defender),
+                begins,
             })
         });
         let level_up = (waiting == Some(player))
-            .then(|| self.hold_left().map(|left| timer(left, true)))
+            .then(|| {
+                self.hold_left()
+                    .map(|left| timer(left, self.hold_begins == 0))
+            })
             .flatten();
         GameClock {
             turn,
@@ -374,8 +516,9 @@ pub(super) fn same(old: &GameClock, then: u64, new: &GameClock, now: u64) -> boo
     };
     let duel = |old: Option<Duel>| old.map(|d| [Some(d.attacker), Some(d.defender)]);
     let (old_duel, new_duel) = (duel(old.battle), duel(new.battle));
+    let begins = |clock: &GameClock| (clock.begins, clock.battle.map(|d| d.begins));
     old.waits == new.waits
-        && old.begins == new.begins
+        && begins(old) == begins(new)
         && timer(old.turn, new.turn)
         && timer(old.level_up, new.level_up)
         && old_duel.is_some() == new_duel.is_some()

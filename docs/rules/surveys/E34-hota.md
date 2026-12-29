@@ -249,23 +249,29 @@ Observatory –, 0x1016C4C0, 0x1016F390; Altar of Mana 0x1016E5D0; Town Gate 0x1
 From `lng` (the numbers in our tables' units) unless said. 35 of `HotA_lng.lod`'s 59 SoD tables
 differ (`E34-installation.md` §3); the gameplay ones:
 
-- **Creatures** (CRTRAITS, battle and adventure; **D**): growth, cost and map counts —
-  Firebird gold 1500 → 2000, growth 2 → 1; Phoenix gold 2000 → 3000, growth 2 → 1 (and 1 mercury,
-  `log`); Psychic Elemental gold 750 → 950, Magic Elemental 800 → 1200 (both −2 speed, `log`);
-  Ballista 2500 → 1500 gold. Map counts (low–high): Gorgon 12–25 → 8–16, Mighty Gorgon 12–20 →
-  8–12, Serpent Fly 10–20 → 12–25, Dragon Fly 10–16 → 12–20, Basilisk 8–16 → 10–20, Greater
-  Basilisk 8–12 → 10–16, Fire Elemental 16–25 → 10–20, Psychic 8–16 → 5–12, Magic 8–12 → 5–10,
-  Energy 12–25 → 10–16, Phoenix 4–10 → 3–8, Sharpshooter 5–12 → 10–16. Fight and AI values of
-  Monk, Naga, Efreet Sultan, Ghost Dragon, Scorpicore, Red Dragon, Cyclops King, Lizardman, Lizard
-  Warrior, Faerie Dragon, Firebird changed (the computer player's, ai lane). 86 creatures'
-  ability text changed: abilities changed in code (`dll` battle, 305 functions), each to read at
-  M4 (examples from `log`: Arch Devil −2 luck, Orcs no melee penalty, Imps +1 HP, Firebird's fire
-  immunity → 50 % fire spell reduction, Faerie Dragons may attack instead of casting, Harpies may
-  stay in place). **R** for the abilities.
-- **Spells** (SPTRAITS, battle; **D** for the numbers, **R** where the formula changes): Fire
+- **Creatures** (CRTRAITS, battle and adventure; **D**; harvested at M2 T2d1): growth, cost and
+  map counts — Firebird gold 1500 → 2000, growth 2 → 1; Phoenix gold 2000 → 3000, growth 2 → 1;
+  Psychic Elemental gold 750 → 950, Magic Elemental 800 → 1200; Ballista 2500 → 1500 gold. Map
+  counts (low–high): Gorgon 12–25 → 8–16, Mighty Gorgon 12–20 → 8–12, Serpent Fly 10–20 → 12–25,
+  Dragon Fly 10–16 → 12–20, Basilisk 8–16 → 10–20, Greater Basilisk 8–12 → 10–16, Fire Elemental
+  16–25 → 10–20, Psychic 8–16 → 5–12, Magic 8–12 → 5–10, Energy 12–25 → 10–16, Phoenix 4–10 →
+  3–8, Sharpshooter 5–12 → 10–16. Fight and AI values of Monk, Naga, Efreet Sultan, Ghost Dragon,
+  Scorpicore, Red Dragon, Cyclops King, Lizardman, Lizard Warrior, Faerie Dragon, Firebird changed
+  (the computer player's, ai lane). No number of the battle's changes. In code (`dll`): the levels of the Ice, Magma
+  and Energy Elementals are their base creatures' (3, 5, 4; BAT-QUIRK-19's fix), the Firebird loses
+  its immunity to fire and takes half of a fire spell's damage, the Arch Devil takes 2 luck.
+  **101 creatures' ability lines are worded anew; only the Arch Devil's and the Firebird's say
+  something else** *(T2d1: the first count, "86 creatures' abilities changed in code", was of the
+  words)*. What `log` names beside them (Harpies may stay in place, Faerie Dragons may attack
+  instead of casting, shooters may step into a melee) is in code alone, M4's to read. **R** for these.
+  **Leads that HotA itself took back** (`log`, 1.3.0 and 1.3.3; the table agrees): the Psychic and
+  Magic Elementals' −2 speed, the Imps' and Familiars' +1 hit point, the Orcs' missing melee penalty.
+- **Spells** (SPTRAITS, battle; **D** for the numbers, harvested at M2 T2d2, **R** where the formula changes): Fire
   Wall's power 10 → 15; Armageddon 50 → 40 (40 × Spell Power + 30/30/60/120, `log`); the four
   Protections 70/70/50/50 → 50/50/25/25 (damage kept, in percent); Fire and Earth Elemental
-  summons 3/4 → 2/3 at advanced and expert. In code (`log`, `wiki`): Slow at advanced and expert
+  summons 3/4 → 2/3 at advanced and expert. In code (`dll`, T2d2): Forgetfulness
+  is a mass spell at Expert, not from Advanced (HTA-STUB-11; Fire and Earth Elemental's 2.5 at
+  Advanced too). In code (`log`, `wiki`): Slow at advanced and expert
   is half speed + 1; summoning different elementals in one battle allowed; Dimension Door and Fly
   cannot pass guards; Town Portal and Dimension Door come by the third research (**R**).
 - **Secondary skills** (SSTRAITS: the texts of 16 changed: Pathfinding, Logistics, Scouting,
@@ -280,25 +286,48 @@ differ (`E34-installation.md` §3); the gameplay ones:
   Equestrian's Gloves +300 → +400 and +200; Necromancy artifacts 5/10/15/30 %; Cloak of the Undead
   King not assembled by default; Orb of Inhibition and Recanter's Cloak banned by default).
   **D**/**R**.
-- **Heroes' starting armies** (HOTRAITS: 117 of SoD's heroes have new low–high counts; `log`:
+- **Heroes' starting armies** (HOTRAITS: 147 of SoD's 156 heroes have new low–high counts, harvested at M2 T2d2; `log`:
   every stack and war machine always given). **D**, the "always" a **R**.
 - **Classes** (HCTRAITS: Rampart, Castle, Conflux, Inferno, Necropolis, Stronghold, Fortress …
-  rows changed in their skill and Tavern weights). **D**.
+  rows changed in their skill and Tavern weights). **D**. *(T2d2: the columns moved. Every old weight
+  is SoD's; new are Interference's, in ten classes, and the Elementalist on the magic classes' offer
+  intervals.)*
 - **Hero specialties** (HeroSpec: 156 rows' texts; `notes`/`log`: Luna 100 % → 25 %, Dalton,
   Ergon, Astra's spell, Jeremy's and Miriam's skills). **D** where the kind stays, **R** for new
   formulas.
 - **Banks** (CrBanks: the Naga Bank pays gems, not sulfur; the Dragon Fly Hive's guards no longer
-  upgrade; `log`: Imp Cache 5000 → 1500 value, Red Tower's and Churchyard's guards). **D**.
-- **Buildings** (BldgSpec: 22 special buildings' texts, BldgNeut 4, Dwelling 9; `log`: the
-  upgraded Magic Lantern's requirements, Elemental Conflux +1 growth to every elemental, starting
-  towns with two dwelling levels). Town; **D**/**R**.
+  upgrade: both harvested at M2 T2d3; `log`: Imp Cache 5000 → 1500 value, the generator's, M7). **D**.
+- **Buildings** (harvested at M2 T2d3: 14 costs of `building.txt`, the Behemoth Crag, the
+  requirements of the Rampart's, Tower's, Inferno's, Dungeon's and Conflux's upper dwellings in code;
+  BldgSpec: 22 special buildings' texts, BldgNeut 4, Dwelling 9; `log`: Elemental Conflux +1 growth to
+  every elemental, starting towns with two dwelling levels: M4). Town; **D**/**R**.
 - **Objects** (xtrainfo 11, advevent 42, artevent 133, SeerHut 99 → 119 rows; `log`: Mineral
   Spring, Grave, Gazebo, Temple of Loyalty, Cartographer's price 10000, a new Hill Fort beside
   SoD's (levels 1 to 5 only), external dwellings grow only while owned and accumulate, Grotto as an Altar of
   Sacrifice). Adventure; **D**/**R**.
-- **Renames** (CrGen1: the four Altars, Crystal Cave, Halfling Hut; TERRNAME; ObjNames): **D**.
+- **Renames** (CrGen1: the four Altars, Crystal Cave, Halfling Hut; harvested at M2 T2d3. TERRNAME's
+  Sand and ObjNames' Two Way Monolith are words the clients show from the user's files): **D**.
 - **The general and help texts** (GENRLTXT 116, ARRAYTXT 42, Help 159 changed): the clients'
   wording (**C**), read for rules they hint at.
+
+**Read at M2 T2d1** (`dll`): **one start-up routine, 0x10161160** (0x4F00 bytes of code, called once
+at 0x100F51E8, after the game's own tables are loaded) reads `HotA.dat`'s records and writes every
+change of the game's tables that is no patch. Each table is reached through HotA's own pointer, by a
+constant offset, so a search from the game's pointers (`0x6747B0` for the creatures) finds nothing.
+Its writes after the records' loader, by pointer:
+
+| Pointer | Table (bytes a row) | What it writes to the game's rows |
+|---|---|---|
+| 0x10646740 | creatures (116) | T2d1's: 0x1016B6D9 to 0x1016B829; the horde growths at 0x1016291E |
+| 0x1064673C | creatures drawn at random (1) | the game's exclusions (0x101616EF to 0x10161791) and the Cannon and the Electric Tower (0x1016B811, 0x1016B81D) |
+| 0x106463E0 | heroes (92) | T2d2's: every Resistance but Thorgrim's becomes Interference (skill 26 → 28; 0x1016B78E to 0x1016B7C9); Uland's Wisdom and Deemer's Scouting basic (0x1016B77C, 0x1016B76D); Lord Haart, the knight, in the expansions' games (+0x39, 0x1016B73D); Thorgrim, Galthran and Sir Mullich campaign heroes only (+0x3A, 0x1016B749 to 0x1016B761) |
+| 0x106463E4 | hero specialties (40) | T2d2's: Roland's creature the Swordsman (0x1016BC86; as `quirk.content.roland_crusader_specialty`'s fix) |
+| H:687FA8, the game's | spells (136) | HTA-STUB-11: Forgetfulness' flags 0x1425 → 0x1445 (0x1016BC77) |
+| 0x1064624C | the buildings' requirements (44 × 8 a town) | T2d3's: 0x1016BA3F to 0x1016BC6C (`E34-log.md`, `## M2 T2c2`) |
+| 0x10646250 | the town screen's drawing order (44 a town; T2d3: not the map's slots, which are 41) | the clients': Castle's, Inferno's (0x1016B963 to 0x1016B9A1), Conflux's with the Vault (0x1016288D) |
+| 0x106462EC | the map's ambient sound by dwelling (4; read by `tile_ambient_sound`'s hook, 0x101951F0) | the clients': 59 to 67 and 73 to 79 (0x1016BC95 to 0x1016BD7B) |
+| 0x67DCE8, the game's | heroes (92) | +4, a number no rule reads: heroes 128 to 155 (0x1016BDA7 on) |
+| 0x10646204 | the town screens' places (6) | the clients' |
 
 ## 3. Rules changed
 
@@ -309,7 +338,7 @@ Leads from `log` (summarised; each re-read against `wiki`, `obs` or `dll` when i
 **Battle** (`dll`: 305 functions, 1 818 patches):
 - shooters choose melee or ranged attacks (a button or Alt); Monk/Zealot and the rest (`wiki`);
 - negative luck (−1/−2/−3: 1/12, 1/6, 1/4 halved damage) and luck for creatures without a hero
-  (`wiki` Luck); a lucky strike doubles damage on every target hit;
+  (`wiki` Luck); a lucky strike doubles damage on every target hit (read: below);
 - the Arrow Tower ignores Defense; Accurate Shot has a distance penalty and no shots behind walls;
 - a hit-and-run ban (no retreat in round one after casting, two heroes);
 - Shackles of War only between two heroes; Cyclopes attack the gate with allies on it;
@@ -341,6 +370,35 @@ the new content's valuation, fixes of its loops (M6, on E31's port).
 
 **Setup and end** (`dll` "other" and screens): the default bans (§1.3–1.5), a town's allowed
 types, the turn timer as SoD, the gosolo command as a cheat (online only).
+
+**Read at M2 T2e** (`dll`; H: addresses are `h3hota.exe`'s): the rules E35's switch table (§5.2 there)
+shares with HotA. The pack lists every rule change by the switch proposed for it (`packs/hota/core.toml`'s
+end, HTA-STUB-12); what is not below is a lead still.
+
+- **Luck** (HT-52, confirmed): HotA's own draw (0x10142AF0, called for `melee_strike`'s at H:44151D
+  before the test for a hero, so a side without one has luck too). Luck l above 0, at most 3: lucky when
+  random(1, 24) <= l, or <= 2 l when the side has a Leprechaun (169). Below 0, at least -3: unlucky when
+  random(1, 12) <= -l. A lucky strike no longer adds the base damage (H:4430A3 is skipped) but doubles
+  stage 1's whole sum, base and bonuses (0x10137150); an unlucky one halves stage 2's factor
+  (0x101479C0, 0.5). The result stands for **every target**: the game's six resets after the first
+  one (`stack_shot`, `melee_strike`, `strike_all_adjacent`) are skipped; it is cleared after the strike
+  (0x10138210).
+- **Double damage** (the Ballista's, the Dread Knight's): the game's, the base damage added; a lucky
+  strike doubles that sum too. In an estimate a Ballista whose chance is 100 % counts double. The
+  Cannon at Advanced always adds the base once, at Expert twice (0x1014B4E0).
+- **Shackles of War** (HT-54, confirmed): with only one hero in the battle the tests for the artifact
+  are skipped, for a retreat, a surrender and the computer's retreat (0x1014C910, 0x1014C940,
+  0x1014C8E0). The hit-and-run ban was not found yet.
+- **Starting armies** (HT-42, confirmed): both draws (88 %, 25 %) are left out (0x101613CC to
+  0x101613FA): the second and third entries are always given, a war machine among them.
+- **Starting dwellings** (HT-61, confirmed): the draw (30 %) of `town_buildings_setup` is left out
+  (0x100F5184): a player's standard town has the second dwelling whenever it has the first, as an
+  unowned one has in the game.
+- **Map dwellings** (HT-60, confirmed): at a week's refill an owned dwelling's recruits grow by the
+  creature's growth without a limit, an unowned one's are set to it (0x10124D80); its guards stay
+  three times the growth.
+- **Hill Fort** (HT-47): the game's (35, 0) keeps its prices. The second (35, 1) takes twice the
+  upgrade's whole price and refuses levels 6 and 7 (0x101990B0, 0x101142D0; HTA-STUB-9).
 
 ## 4. The map format, the generator and the computer player
 
@@ -420,7 +478,7 @@ By room: D 26, R 24, P 14, F 1, C 7.
 | HT-33 | A | adventure | D | Five campaigns (with E20) | 1.8 |
 | HT-34 | A | adventure | R | Setup options: no creature weeks, months or plague; a town's allowed types | 1.8 |
 | HT-35 | B | battle | D | Creatures' costs, growths, map counts, values | 2 |
-| HT-36 | B | battle | R | 86 creatures' changed abilities (in code) | 2 |
+| HT-36 | B | battle | R | Changed abilities: the Firebird's, the Arch Devil's (T2d1: their data; HTA-STUB-10), and what the code changes without a word in the texts | 2 |
 | HT-37 | B | battle | D | Spells' numbers (Fire Wall, Armageddon, Protections, elemental summons) | 2 |
 | HT-38 | B | battle | R | Spells' changed formulas (Slow, elementals, Armageddon) | 2 |
 | HT-39 | B | adventure | R | Adventure spells: Dimension Door, Fly, Town Portal research | 2 |

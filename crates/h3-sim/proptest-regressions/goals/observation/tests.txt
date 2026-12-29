@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc ff82d4767923966d8efee19d099475c8aa8b8b99103ae19fc8ace996e612989e # E24 M8, met by CI: another player's hero seen with its facts, its primary skills the world's guess (ADV-INF-007's gap)
+cc 692ad8256ced46053e3f61aec3d96d917a58bc5f12de393df06dd55220eb8837 # E24 M8, met by CI: another player's hero seen with its facts, its primary skills the world's guess (ADV-INF-007's gap)

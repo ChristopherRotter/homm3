@@ -984,6 +984,7 @@ impl<'g> Prepared<'g> {
             notice_held: false,
             left_until: None,
             opening_until,
+            begun: false,
             shown: None,
             next,
             pointer: None,
@@ -1151,6 +1152,9 @@ pub struct Hosted<'g> {
     /// When the box of a player who left closes by itself, the host's time (ns; E24 M8 T10).
     left_until: Option<u64>,
     opening_until: Option<u64>,
+    /// Whether the host of a whole game was told that the screen takes its input
+    /// ([`GameSeat::begin`](crate::game_seat::GameSeat::begin)).
+    begun: bool,
     shown: Option<Frame>,
     next: Option<Frame>,
     pointer: Option<(i32, i32)>,
@@ -2341,13 +2345,19 @@ impl<'g> Hosted<'g> {
     }
 
     /// The sound at the host's time `now` (ns): the opening's end (the clock runs, the music
-    /// starts), Eagle Eye's pickup, the timeline's cues and the end's tune; the battle's time then.
+    /// starts, a whole game's host is told that the screen has begun), Eagle Eye's pickup, the timeline's cues and the end's tune; the battle's time then.
     pub fn sound(&mut self, now: u64) -> u32 {
         if self.opening_until.is_some_and(|end| now >= end) {
             self.opening_until = None;
             self.clock.toggle(now);
             if let Some(p) = self.player.as_mut() {
                 p.start_music();
+            }
+        }
+        if self.opening_until.is_none() && !self.begun {
+            self.begun = true;
+            if let Some(seat) = self.ground.game_seat() {
+                seat.borrow_mut().begin();
             }
         }
         let battle_ms = self.clock.ms(now);

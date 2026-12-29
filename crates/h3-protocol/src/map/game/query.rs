@@ -41,8 +41,8 @@ use crate::wire::{Query, WireU64};
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
 /// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145), the tavern's rumour
 /// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v161), the
-/// map's biography of its hero (`h3_game::biography`, v170), what a tile tells beside the view
-/// (`h3_game::tile_glance`, v170).
+/// map's biography of its hero (`h3_game::biography`, v171), what a tile tells beside the view
+/// (`h3_game::tile_glance`, v171).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -188,7 +188,7 @@ pub fn answer(
     }
 }
 
-/// A day's income on the wire ([`GameAnswer::Income`], v170; E24 L10): the engine's amounts by
+/// A day's income on the wire ([`GameAnswer::Income`], v171; E24 L10): the engine's amounts by
 /// resource, those of 0 left out.
 #[must_use]
 pub fn income(amounts: &[u32]) -> Vec<Amount> {
@@ -291,7 +291,7 @@ pub fn glance(glance: h3_game::MonsterGlance) -> MonsterGlance {
     }
 }
 
-/// What a tile tells beside the view on the wire ([`TileGlance`], v170; E24 L3): the engine's.
+/// What a tile tells beside the view on the wire ([`TileGlance`], v171; E24 L3): the engine's.
 #[must_use]
 pub fn tile_glance(glance: &h3_game::TileGlance) -> TileGlance {
     TileGlance {
@@ -416,7 +416,7 @@ pub fn puzzle(view: &h3_game::PuzzleView) -> Puzzle {
     }
 }
 
-/// The scenario information's facts on the wire ([`Scenario`], v170; E24 L8b), the map's header the
+/// The scenario information's facts on the wire ([`Scenario`], v171; E24 L8b), the map's header the
 /// session's to add.
 pub fn scenario(view: &h3_game::ScenarioView) -> Scenario {
     let town = |town: &Option<h3_game::NamedTown>| {

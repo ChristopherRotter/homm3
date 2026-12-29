@@ -3,7 +3,8 @@
 Status: **refined** 2026-11-30 (WOG-Q1); increment 1 closed 2026-12-01 at T1f (WOG-Q5: the
 oracle ERA 2.304, the ADR draft reviewed, the building cut); increment 2 refined, 3 to 14 cut;
 E18's shape (ADR-0031) folded in 2026-12-04; increment 2 started 2026-12-04 with T2a (WOG-Q6),
-T2b, WoG's creatures (T2c1) and artifacts (T2c2) done 2026-12-29 · Lane: **wog** (code
+T2b, WoG's creatures (T2c1), artifacts (T2c2), Commanders (T2c3) and stack experience
+(T2c4) done 2026-12-29 · Lane: **wog** (code
 `WOG`, opened at this refinement) · Builds on: the `sod` pack and every lane's rules; E12 (map
 objects) for WoG's objects; **E18** (the extension shape for HotA and WoG, HTA-Q1): this epic's
 survey writes WoG's requirements for it, as E34's writes HotA's, and the building rests on it
@@ -151,6 +152,14 @@ survey's §1 has it in full.
     price; the four that WoG prices nowhere cost the middle of SoD's class (survey §5.5). Whether the
     creatures and WoGify's own swaps follow: WOG-Q10.
 
+**At T2c3** (the user, 2026-12-29):
+
+25. **The harvest writes a third file, `wog.toml`:** the data of WoG's own context (the Commanders, the stack
+    experience), one file per context as ADR-0006 has it; what reads it comes with increments 4 and 5. *The
+    file and its shape are the agent's, to confirm at the checkpoint.* `h3-harvest`'s `main.rs` writes whatever
+    files the pack returns, and `packs/README.md` names them: `cross-lane` (the user; recommended, over an
+    example of the wog lane's own).
+
 ## Scope
 
 - Sourcing and cataloguing the WoG builds (ERA 2.304 as installed; WoG 3.58f from the user's
@@ -220,7 +229,7 @@ ledger entries and its exit. **For every increment:**
 
 Refined 2026-12-01 at T1f (WOG-Q5); E18's shape folded in 2026-12-04: the options' registry, the
 packs' ranking and the switches are built (E18 T3 to T5), the counts are ADR-0031 point 7's
-parameters, their fixes in the owning lanes' inboxes. T2a, T2b, T2c1 and T2c2 are done; the
+parameters, their fixes in the owning lanes' inboxes. T2a, T2b and T2c1 to T2c4 are done; the
 rest is released (decision 23). Owner: the wog lane (decision 15), the shared parts by `shared/` pull
 requests.
 
@@ -264,8 +273,10 @@ is committed but numbers and names (decision 6, Q13); the readers' tests use syn
     (`WOG-STUB-1`; the Commanders are T2c3's), the Centaurs' shots; survey §5.4.*
   - **T2c2 — The artifacts** 141 to 143 and 146 to 160. *Done 2026-12-29: 18 artifacts (`WOG-STUB-2`:
     their effects), in the regular random draws (decision 24); survey §5.5.*
-  - **T2c3 — The Commanders:** `znpc00`, `znpc01`, the creatures 174 to 182.
-  - **T2c4 — The experience tables:** `crexpbon`, `crexpmod`, `zcrexp`.
+  - **T2c3 — The Commanders:** `znpc00`, `znpc01`, the creatures 174 to 182. *Done 2026-12-29: `wog.toml`
+    (decision 25; `WOG-STUB-3`), the numbers from the executable; survey §5.6.*
+  - **T2c4 — The experience tables:** `crexpbon`, `crexpmod`, `zcrexp`. *Done 2026-12-29: 782 of the 918 bonuses,
+    the rest of creatures no pack has (`WOG-STUB-4`); survey §5.7.*
   - **T2c5 — The map's:** the banks, the objects' templates, the 8th level's dwellings, the specialties.
 - **T2d — SoD's content changed.** WoG's overrides of SoD's entities: creatures (`ZCrTrait.txt`
   against `crtraits.txt`), spells (`sptraits.txt`), artifacts, heroes, objects; each override
@@ -305,7 +316,7 @@ ledger's columns, flags and switches; wog (the pack's toggles, the oracle's conf
 *Builds:* `base:era-base` and `base:era-fixed` (ADR draft point 5); two more defaults in every
 ledger entry; §5.3's flags (five off, four compared, BAT-QUIRK-25 split); the new flags for the SoD
 bugs ERA fixes that no ledger holds (§5.3; the lanes check them from T1f's notes, decision 17); the
-14 switches' `era` variants (§5.2): luck, double damage, Shackles of War, poison and Dispel, a
+15 switches' `era` variants (§5.2; regeneration found at T2c3): luck, double damage, Shackles of War, poison and Dispel, a
 monster's spell power, innate resistance (battle); the starting army, the map dwellings' growth with WoG's options 7
 and 8, the Hill Fort, specialists' upgrades, the spells after Town Portal (adventure); the starting
 dwellings (town); the computer's spoils (ai); the Crypts' limit (rmg). *Options:* 7, 8. *Rules:*

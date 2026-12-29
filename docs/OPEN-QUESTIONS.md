@@ -123,6 +123,14 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 **Blocked:** T5 measures both orders until it is answered; T6 needs it.
 
+### Adventure sub-lane 1, E34's maps (`ADV-Q200` to `ADV-Q299`)
+
+(no open questions)
+
+### Adventure sub-lane 2, E34's rules on the map (`ADV-Q300` to `ADV-Q399`)
+
+(no open questions)
+
 ### Server lane (`SRV-Q<n>`)
 
 (no open questions; next SRV-Q48)
@@ -562,7 +570,7 @@ Seer's name and a quest's text variant.** The original draws both as it reads th
 names, no two huts alike; one of three texts) and keeps them for the game, so every player reads the
 same. E12's decision 28 left both to the client. Built since E24 L9: the engine draws them when the
 game is built, after every other draw of the setup, and tells them with the quest log's entries
-(ADV-QST-014, protocol v170), as MCL-Q40 (a) has the engine draw a week's name and TWN-NAM-001 a
+(ADV-QST-014, protocol v171), as MCL-Q40 (a) has the engine draw a week's name and TWN-NAM-001 a
 town's. Options: (a) as built; (b) each client draws its own: two players of a network game read
 other names for the same hut, and a client that knows only the huts it has seen cannot keep the
 names apart. **Recommended (a).** Only the hash of a game with such objects moved (three golden

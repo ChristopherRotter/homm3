@@ -223,7 +223,7 @@ fn a_monster_query_answers_each_heros_owner_by_the_engine_at_the_start_of_the_go
 // covers: ADV-INF-009
 #[test]
 fn a_tile_query_answers_the_engines_glance_at_the_start_of_the_golden_replays() {
-    // E24 L3 (v170): a player asks about every object's anchor and the tile left of it; the wire's
+    // E24 L3 (v171): a player asks about every object's anchor and the tile left of it; the wire's
     // answer is the engine's own.
     let (mut asked, mut dug, mut guarded) = (0, 0, 0);
     golden(|name, rules, setup, replay| {
@@ -675,7 +675,7 @@ fn the_rumour_is_the_engines_for_the_asking_player() {
 // covers: GAM-RES-003, GAM-RES-004, TWN-INC-001, GAM-HCP-002
 #[test]
 fn the_day_s_income_is_the_engines_for_the_asking_player() {
-    // E24 L10 (v170): each player's day's income as `GameState::day_income` gives it for a day that
+    // E24 L10 (v171): each player's day's income as `GameState::day_income` gives it for a day that
     // begins no week, the resources of no amount left out; none for a player not in the game;
     // before each of the golden replays' first 30 commands.
     let (mut shown, mut none) = (0, 0);
@@ -938,7 +938,7 @@ fn the_puzzle_is_the_engines_for_the_asking_player() {
 // covers: GAM-SCN-001
 #[test]
 fn the_scenario_information_is_the_engines_for_every_player_of_the_game() {
-    // E24 L8b (v170): the engine's facts on the wire by `scenario`, the same for every player and
+    // E24 L8b (v171): the engine's facts on the wire by `scenario`, the same for every player and
     // for each of the conditions' names; none for a player not in the game; no header without a
     // session's; at the golden replays' starts and with a town, a monster and a loss named.
     let mut named = [false; 3];
@@ -1254,7 +1254,7 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         tactics: true,
         quests: quests.clone(),
     };
-    // The owner's quest log (v170, E24 L5): each entry as the viewer's own log has it.
+    // The owner's quest log (v171, E24 L5): each entry as the viewer's own log has it.
     assert_eq!(quests.len(), 11);
     let told = screen_of.clone();
     let held = hero(AllySeen::Held {
@@ -1615,7 +1615,7 @@ fn the_start_tells_each_player_its_day_1_start_events_whole_once() {
 // covers: GAM-HER-008, TWN-VEW-010
 #[test]
 fn a_hero_s_biography_and_the_defended_towns_are_answered_to_the_hero_s_owner() {
-    // E24 L5 (v170): over the golden replays' starts, each player's own heroes' answers are the
+    // E24 L5 (v171): over the golden replays' starts, each player's own heroes' answers are the
     // engine's, another player's none; a hero's moves name the towns and garrisons an army
     // defends as the engine tells its owner.
     let (mut told, mut withheld, mut defended) = (0, 0, 0);

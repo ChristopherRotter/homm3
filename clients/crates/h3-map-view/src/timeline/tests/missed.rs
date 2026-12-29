@@ -125,6 +125,38 @@ fn the_walks_waited_through_show_again_as_the_turn_comes() {
 }
 
 #[test]
+fn a_walk_told_step_by_step_shows_again_as_one() {
+    // A server's streamed walk (E24's last task, L7): each of its steps a command's of its own.
+    let (whole, actions) = server();
+    let mut told = whole.clone();
+    let walk = &mut told.turns[0].walks[0];
+    let ends = (1..walk.steps.len()).map(|after| End {
+        after,
+        seen: true,
+        ..End::default()
+    });
+    walk.ends = ends.chain(walk.ends.pop()).collect();
+    // Seen as it was told, then waited through, the viewer's day told at 1000.
+    let again = |start: &Start| {
+        let mut open = start.clone();
+        open.turns.truncate(1);
+        open.turns[0].open = true;
+        let turns = [(1000, start.turns.clone())];
+        let (_, given, actions) = played_live(open, actions.clone(), (&[], &turns), 4000);
+        (to(&given, &actions, 999), actions)
+    };
+    let ((mut ours, given), (mut theirs, _)) = (again(&told), again(&whole));
+    for t in 1000..1000 + WALK_MS {
+        on(&mut ours, &given, t, t);
+        on(&mut theirs, &given, t, t);
+        assert_eq!(walk_drawn(&ours), walk_drawn(&theirs), "at {t}");
+        assert!(ours.drawn().replaying);
+    }
+    on(&mut ours, &given, 2500, 2500);
+    assert!(!ours.drawn().replaying);
+}
+
+#[test]
 fn a_key_or_a_button_down_ends_the_walks_at_the_map_as_it_stands() {
     let (start, actions) = server();
     let end = steps(&start).last().unwrap().at;
@@ -148,7 +180,6 @@ fn a_key_or_a_button_down_ends_the_walks_at_the_map_as_it_stands() {
             Action::Release(point),
             Action::KeyUp(Hotkey::EndTurn),
             Action::Up,
-            Action::Text('a'),
         ] {
             l.run(701, &[none]).unwrap();
             assert!(l.drawn().replaying, "{none:?}");
