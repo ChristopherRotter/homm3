@@ -9,6 +9,9 @@ blue await 5 5 ad9252 300
 red wait 2
 red key Return
 red wait 2
+# the Elementalist in the hero list's second slot
+red click 641 260
+red wait 1
 red rdown 208 208
 red wait 1
 red shot red-mine

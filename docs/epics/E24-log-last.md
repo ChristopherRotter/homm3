@@ -44,7 +44,43 @@ The user, 23:00 and 23:26: finish the whole list, the work spread over sub-agent
 
 ## L3 — The right mouse button on the adventure screen
 
-*Nothing yet.*
+2026-12-28/29, builder `l3`. Design: §9.30 to §9.34.
+
+**Read.** `panel_right_click` 0x402E70 and `object_popup_text` 0x4137C0 whole (with its two quest texts 0x5743E0,
+0x572E40), the start of `tile_click_path` 0x40A5D0, `garrison_quick_view_create` 0x5307D0's box and colours,
+`quick_view_place` 0x530CA0, `terrname_load` 0x5B92A0, `level_up_dialog_proc` 0x4F9780's right press again,
+`choice_frame_popup` 0x4F0B20 whole. Two readings the recordings corrected or settled: a press past the map's edge shows
+nothing (the text's own case for it is never reached), and an empty list slot, its bars and the status bar show nothing.
+
+**Built.**
+- `h3-map-view`: `popup::text`, `popup::towns`, `popup::pictures`, `engine::popups`; `timeline::popups` (what lies under
+  the mouse; a text held over a box). `h3-map-client`: `popup_play`, the painter's `popups`. `h3-ui`:
+  `MessageBox::picture_at`.
+- A level-up's descriptions over the map, the town screen and the Altar.
+- Engine and wire (`cross-lane`): `h3_adventure`'s `AdventureState::tile_glance`, `h3_game::tile_glance`,
+  `GameQuery::Tile` and `GameAnswer::Tile`, protocol v169, rule ADV-INF-009, `docs/06-security.md`'s projections.
+- Harness: a held text, a town's and a garrison's quick view, a box's pictures' frames in the `[[popup]]` tables.
+- `MCL-STUB-146` lifted. New: `MCL-STUB-160` (a quest's text in play waits for L9's seers), `MCL-STUB-161` (a box's
+  pictures over the other windows). Questions MCL-Q516, MCL-Q517.
+
+**Recorded** (each twice, every frame exact both times, its timeline as ours; kept with their digests): `popup-ground` (each
+terrain, special grounds, an event, a Hole, the dark, past the edge), `popup-visits-a`, `popup-visited-a`, `popup-visited-b`,
+`popup-owners`, `popup-banks`, `popup-teach`, `popup-quests` (every class of the hints), `popup-panels` (every panel item, both
+lists' rows, the empty slots and places that show nothing), `popup-towns-0` to `-3` (the levels 0 to 3 of own, ally's,
+enemy's and neutral towns and garrisons), `popup-garrison-colours`, `level-up-help`, `popup-box-chest`, `-event`, `-hut`,
+`-shrine`, `-artifact`, `-school`, `-temple`, `-fortune`; over the town screen `dungeon-level-help`. The recordings corrected
+four readings: nothing past the map's edge, the help boxes' place (their right edge at 592), the default cursor under a
+held text, a garrison's box in the last town's colours.
+
+**Played** (PLAYED)
+
+**Sounds:** none: no popup plays a sample, nor does the press; no row of the ledger changes.
+
+**Checks** (CHECKS)
+
+**Left.** `MCL-STUB-160` once L3 and L9 are joined: the `[hover]` table's `quests` rows from the view's `quests` with
+`QuestLogEntry::seer` and `variant` (`engine::hover::table`); the texts and the recording (`popup-quests`) are there.
+`MCL-STUB-161`.
 
 ## L4 — After a battle
 

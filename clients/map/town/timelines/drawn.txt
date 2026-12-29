@@ -553,10 +553,10 @@ dungeon-level-help t924 db20c79d8766b567
 dungeon-level-help t1000 d08550606c48c34c
 dungeon-level-help t1010 d1d93e8b644def14
 dungeon-level-help t1200 ba53ebe8b7fbd116
-dungeon-level-help t1210 91b0ffc3655d30eb
-dungeon-level-help t1400 6bfc9f8143ffcb6f
-dungeon-level-help t1419 37408b7f13cf5196
-dungeon-level-help t1500 f303d85dbaa02e01
+dungeon-level-help t1210 9b51a330e27df732
+dungeon-level-help t1400 431e69bd35a40838
+dungeon-level-help t1419 7c210173e646c2a0
+dungeon-level-help t1500 98044aa0ba7b462c
 dungeon-level-help t1510 77f60353d1c21667
 dungeon-level-help t1660 c017fbc9b87d03d4
 dungeon-level-help t1716 52218e88e5e4a292

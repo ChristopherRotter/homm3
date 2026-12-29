@@ -12,6 +12,9 @@
 wait 3
 key Return
 wait 3
+# the Elementalist in the hero list's second slot
+click 641 260
+wait 1
 shot start
 rdown 208 208
 wait 0.7
@@ -83,12 +86,12 @@ wait 0.7
 shot end-turn
 rup
 wait 0.5
-rdown 545 586
+rdown 545 581
 wait 0.7
 shot gold
 rup
 wait 0.5
-rdown 700 586
+rdown 700 581
 wait 0.7
 shot date
 rup
@@ -147,3 +150,24 @@ shot blue-hero-row
 rup
 wait 0.5
 quit
+expect the popup of Tile(Tile(Tile { class: 53, subclass: 7, object: Some(5), entrance: true
+expect the popup of Tile(Tile(Tile { class: 84, subclass: 0, object: Some(6), entrance: true
+expect the popup of Tile(Tile(Tile { class: 0, subclass: 0, object: None, entrance: false
+expect the popup of Tile(Unexplored) at the cell [17, 16] shown
+expect the popup of Town(Map(1)) at the cell [13, 6] shown
+expect the popup of Town(Map(0)) at the cell [3, 14] shown
+expect the popup of Garrison(2) at the cell [9, 4] shown
+expect the popup of Garrison(3) at the cell [13, 12] shown
+expect the popup of Hero(0) at the row's line 228 shown
+expect the popup of Town(Listed(0)) at the row's line 228 shown
+expect the popup of Help(Item(0)) shown
+expect the popup of Help(Item(3)) shown
+expect the popup of Help(Item(11)) shown
+expect the popup of Help(Item(18)) shown
+expect the popup of Help(Item(25)) shown
+expect the popup of Help(StatusWindow) shown
+expect the popup of Skill(Offer { skill: 7, level: 2 }) shown
+expect the popup of Skill(Offer { skill: 18, level: 1 }) shown
+expect the level-up to level 2 taken, 0 more
+expect the popup of Town(Listed(0)) at the row's line 228 shown
+expect the popup of Hero(1) at the row's line 228 shown
