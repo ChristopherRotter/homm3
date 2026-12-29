@@ -414,6 +414,26 @@ Agents usually work in a cloud sandbox cloned from GitHub.
    - The background verify tests whatever is in the clone: try ad-hoc tests in a `git worktree` with a `CARGO_TARGET_DIR` of its own under `target/` (never shared: `xtask` roots at its build), and remove it afterwards.
    - bench-check at 0 Ir: valgrind 3.22 found no symbols in the lld-linked `h3` (the gate links with `-z norelro`).
 
+### Many builders on one machine
+
+**Only by the user's word, given for that run:** several large agents at once are the exception to
+"Token efficiency beats speed" (`AGENTS.md`), for work that is urgent and cuts into packages that
+share few files. Without it a lane has one agent, or its runner and one worker. The roles:
+
+- the **lead** cuts the packages (files, id ranges, document sections), starts the agents, passes
+  reports and reviews on, asks the user, and builds nothing;
+- a **builder** per package, in its own worktree and branch; afterwards it mends its review's
+  findings and takes the next package;
+- a **reviewer** per finished package, fresh, reading only;
+- one **integrator**, who joins the packages, folds the versions and prepares the pull request
+  that the user merges.
+
+The CPUs are the limit. A sandbox of 2 CPUs and 8 GB carries six builders while they read and
+write, four or five while they build; eleven made a release build (18 minutes alone) wait over an
+hour. Tests, clippy and coverage therefore run on GitHub. The tools, their traps and the briefs:
+[`scripts/parallel/README.md`](../scripts/parallel/README.md); the lead's procedure: the skill
+`homm3-parallel-builders`.
+
 ## Stub registry
 
 Incomplete or deferred code is tracked in `docs/stubs.toml` (a common file; new ids are numbered

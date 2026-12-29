@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# gfetch [ref…]: git fetch from origin in the current worktree; one network operation of git at a time, one retry.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/par.sh"
+lock git
+git fetch -q origin "$@" 9>&- || { sleep 6; git fetch -q origin "$@" 9>&-; }

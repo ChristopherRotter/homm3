@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# await <name> <what> [seconds]
+# Waits in one call for a job that bg started (580 seconds by default, inside a tool call's 600), shows the end of its
+# log and exits with its code; 75: it still runs, 70: it died without an end (a VM restart, a kill).
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/par.sh"
+job="${1:?await <name> <what> [seconds]}-${2:?await <name> <what> [seconds]}"
+log="$PAR_ROOT/logs/$job.log"
+[ -e "$log" ] || die "no job $job"
+if ! flock -w "${3:-580}" "$PAR_ROOT/locks/job.$job" true; then
+    tail -n 3 "$log"; echo "await: $job still runs"; exit 75
+fi
+tail -n 30 "$log"
+rc="$(tail -n 1 "$log" | sed -n 's/^== ended .* rc=\([0-9]*\) .*/\1/p')"
+[ -n "$rc" ] || { echo "await: $job died without an end"; exit 70; }
+exit "$rc"

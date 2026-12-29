@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# newbase <name>
+# Lays worktree <name> over the newest layer: what it built itself goes, only what differs from the layer's commit
+# compiles again. Merge that commit first, and finish the recordings and games that need the old binaries.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/par.sh"
+n="${1:?newbase <name>}" wt="$PAR_ROOT/wt/$1"
+[ -d "$wt" ] || die "no worktree $wt"
+k="$(newest)"
+[ -n "$k" ] || die "there is no layer yet"
+c="$(cat "$layers/$k/commit")"
+git -C "$wt" merge-base --is-ancestor "$c" HEAD || die "merge layer $k's commit first: w $n git merge $c"
+lock "ns.$n"
+drop_ns "$n"
+lay "$n" "$k"
+echo "newbase: $n lies on layer $k ($(git -C "$wt" log --oneline -1 "$c"))"

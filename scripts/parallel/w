@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# w <name> <command…>   or   w <name> <<'X' … X
+# Runs a command in worktree <name>, seen at $PAR_SEEN in a mount namespace of its own, its target directories overlays
+# over the prebuilt layers. Every build, test, run and git command of a builder goes through it.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/par.sh"
+n="${1:?w <name> <command…>}"; shift
+[ $# -gt 0 ] || set -- bash -s
+wt="$PAR_ROOT/wt/$n" ov="$PAR_ROOT/ov/$n" ns="$PAR_ROOT/ns/$n"
+[ -d "$wt" ] || die "no worktree $wt (newwt makes one)"
+if [ -n "${PAR_WT:-}" ]; then # already inside: another namespace made from here would hold this one's mounts
+    [ "$PAR_WT" = "$n" ] || die "called inside $PAR_WT: call it from outside"
+    exec "$@"
+fi
+
+# bash trusts an inherited PWD that names the same directory: from inside the worktree `cd clients` would then lead out
+# of the overlay and cargo would build everything anew.
+cd /; unset OLDPWD; export PWD="$PAR_SEEN"
+export PAR_WT="$n" PATH="$bin:$HOME/.cargo/bin:$PATH" H3_PLAYER_DIR="$PAR_SEEN/clients/target/player"
+# newbase sets file times back; Python knows a changed source by its time and size only, so it writes no bytecode here.
+export PYTHONDONTWRITEBYTECODE=1
+
+lock "ns.$n"
+if [ ! -e "$ov/top" ]; then
+    k="$(newest)"
+    if [ -z "$k" ]; then # no layer yet: the files alone, in a namespace that ends with the command; cargo refuses
+        export PAR_NOBUILD=1
+        # shellcheck disable=SC2016
+        exec unshare --mount --propagation private bash -c \
+            'set -e; exec 9>&-; mount --bind "$1" "$2"; cd "$2"; shift 2; exec "$@"' _ "$wt" "$PAR_SEEN" "$@"
+    fi
+    lay "$n" "$k"
+fi
+
+if ! mountpoint -q "$ns"; then
+    touch "$ns"
+    pid="$(live "$n" | sed -n 1p)"
+    if [ -n "$pid" ]; then # its namespace lives on without its name: two mounts of one overlay would corrupt it
+        mount --bind "/proc/$pid/ns/mnt" "$ns"
+    else
+        top="$(cat "$ov/top")" low=
+        if [ "$top" = none ]; then low="empty:"; else
+            for k in $(seq "$top" -1 0); do
+                [ -e "$layers/$k/commit" ] || die "layer $k is missing under $n: no build (newbase lays it over what is there)"
+                low="$low$k/tree/@:"
+            done
+        fi
+        for s in $PAR_WORKSPACES; do mkdir -p "$ov/up/$s/target" "$ov/work/$s"; done
+        # The lower directories are relative and short: one mount option holds at most 255 characters.
+        # shellcheck disable=SC2016,SC2086
+        unshare --mount="$ns" --propagation private bash -c '
+            set -eu; exec 9>&-
+            wt=$1 seen=$2 ov=$3 layers=$4 low=$5; shift 5
+            mount --bind "$wt" "$seen"; cd "$layers"
+            for s; do
+                l=${low//@/$s/target}
+                mount -t overlay overlay -o "lowerdir=${l%:},upperdir=$ov/up/$s/target,workdir=$ov/work/$s" "$seen/$s/target"
+            done' _ "$wt" "$PAR_SEEN" "$ov" "$layers" "$low" $PAR_WORKSPACES \
+            || { umount "$ns" 2> /dev/null; die "no namespace for $n"; }
+    fi
+fi
+# The lock goes only once the command is inside: until then newbase could take the namespace away.
+# shellcheck disable=SC2016
+exec nsenter --mount="$ns" --wdns="$PAR_SEEN" bash -c 'exec 9>&-; exec "$@"' _ "$@"

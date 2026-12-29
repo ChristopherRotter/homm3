@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# cargo inside `w`: whatever compiles waits for a build slot. The shared settings are in cargo-config.toml, which cargo
+# finds above $PAR_SEEN from every directory and with every --manifest-path; never change them for one build.
+set -euo pipefail
+bin="$(dirname "$(readlink -f "$0")")"
+real="$(type -ap cargo | grep -vx "$bin/cargo" | head -n 1)"
+case "${1:-}" in
+    build | b | check | c | test | t | clippy | run | r | doc | bench | xtask | rustc | llvm-cov) ;;
+    *) exec "$real" "$@" ;;
+esac
+if [ -n "${PAR_NOBUILD:-}" ]; then
+    echo "cargo: layer 0 is not built yet; read and write meanwhile (status shows when it is there)" >&2
+    exit 3
+fi
+exec "$bin/slot" "$real" "$@"

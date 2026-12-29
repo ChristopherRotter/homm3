@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# mklayer <name>
+# Makes the finished build of worktree <name> (the integrator's, at a joined commit) the next layer: moved, not copied.
+# It lies on that layer afterwards, still warm; the builders merge the commit and follow with newbase.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/par.sh"
+n="${1:?mklayer <name>}" wt="$PAR_ROOT/wt/$1" ov="$PAR_ROOT/ov/$1"
+[ -e "$ov/top" ] || die "$n has built nothing yet"
+exec 8> "$PAR_ROOT/locks/layers"; flock 8 # one new layer at a time
+lock "ns.$n"
+k="$(newest)" top="$(cat "$ov/top")"
+[ "$top" = "${k:-none}" ] || die "$n lies on layer $top, the newest is ${k:-none}: newbase $n and build first"
+[ -z "$(git -C "$wt" status --porcelain)" ] || die "$n has uncommitted or untracked files: a layer is the build of a commit"
+[ -n "$(find "$ov/up" -type f -print -quit 2> /dev/null)" ] || die "$n has built nothing since layer $top"
+drop_ns "$n"
+new="$([ -n "$k" ] && echo $((k + 1)) || echo 0)"
+trash "$layers/$new.unfinished"
+mkdir "$layers/$new.unfinished"
+git -C "$wt" rev-parse HEAD > "$layers/$new.unfinished/commit"
+python3 "$bin/times.py" save "$wt" "$layers/$new.unfinished"
+rm "$ov/top" # interrupted from here on: `w` lays the worktree anew
+mv "$ov/up" "$layers/$new.unfinished/tree"
+mv -T "$layers/$new.unfinished" "$layers/$new"
+echo "$new" > "$ov/top"
+echo "mklayer: layer $new is $(git -C "$wt" log --oneline -1); the others: merge it, then newbase <name>"

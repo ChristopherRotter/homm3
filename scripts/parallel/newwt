@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# newwt <name> <branch> [start]
+# A builder's worktree on a branch, laid over the newest layer. An existing branch (here or at origin) is taken as it is;
+# a new one starts at [start], by default the newest layer's commit. `-` for the branch: detached at [start].
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/par.sh"
+n="${1:?newwt <name> <branch> [start]}" b="${2:?newwt <name> <branch> [start]}" start="${3:-}"
+wt="$PAR_ROOT/wt/$n"
+[ ! -e "$wt" ] || die "$wt exists (a warm worktree takes its next branch by: w $n git switch -c <branch> <start>)"
+k="$(newest)"
+[ -n "$start" ] || start="$([ -n "$k" ] && cat "$layers/$k/commit" || echo HEAD)"
+g() { git -C "$PAR_REPO" "$@"; }
+[ "$b" = - ] || (cd "$PAR_REPO" && "$bin/gfetch" "$b") 2> /dev/null || true # not at origin: a new branch
+if [ "$b" = - ]; then g worktree add -q --detach "$wt" "$start"
+elif g show-ref -q --verify "refs/heads/$b"; then g worktree add -q "$wt" "$b"
+elif g show-ref -q --verify "refs/remotes/origin/$b"; then g worktree add -q --track -b "$b" "$wt" "origin/$b"
+else g worktree add -q --no-track -b "$b" "$wt" "$start"; fi
+
+# The user's original files: hard links, one copy for everyone. Writing into one changes it for all.
+if [ -d "$PAR_REPO/original-data" ]; then
+    mkdir -p "$wt/original-data"
+    cp -al "$PAR_REPO/original-data/." "$wt/original-data/"
+    rm -rf "$wt/original-data/wine"; ln -s "$PAR_ROOT/wine/1" "$wt/original-data/wine"
+fi
+# Outside `w` the build directories are empty and immutable: a cargo call by the worktree's own path fails instead of
+# building everything there, and nobody can remove the overlays' mount points.
+for s in $PAR_WORKSPACES; do mkdir -p "$wt/$s/target"; chattr +i "$wt/$s/target"; done
+if [ -n "$k" ]; then lock "ns.$n"; lay "$n" "$k"; fi
+echo "newwt: $wt on $b at $(git -C "$wt" log --oneline -1), over layer ${k:-none yet}"
