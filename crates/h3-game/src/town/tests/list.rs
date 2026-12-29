@@ -107,7 +107,7 @@ fn a_town_is_defended_by_its_army_or_its_visitor_and_told_to_every_other_team_th
 #[test]
 fn a_defended_town_under_the_fog_is_told_once_its_entrance_is_explored() {
     // R-l5-5: blue's town far from red's hero and towns.
-    let rules = towns_rules();
+    let rules = towns_rules_on(false, 16);
     let mut setup = four(&rules);
     setup.map.width = 16;
     setup.map.height = 16;
