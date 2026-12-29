@@ -4166,16 +4166,17 @@ impl Loop {
         // first turn played at once, as after End Turn, those boxes its own turn's start's (E24 L6:
         // the original's player's, whatever plays before it: `game_main` 0x4EFE70).
         let opening = start.opening.clone();
-        if start.host.as_ref().is_some_and(|h| h.again) {
+        let begun = if start.host.as_ref().is_some_and(|h| h.again) {
             l.first_boxes(opening);
-            l.again_alone()?;
+            l.again_alone()
         } else if start.turns.first().is_some_and(|n| n.first) {
             l.opening = opening;
-            l.turn_proceed(0)?;
+            l.turn_proceed(0)
         } else {
             l.first_boxes(opening);
-        }
-        Ok(l)
+            Ok(())
+        };
+        begun.map(|()| l)
     }
 
     /// The questions among the turns' starts' boxes answered so far (E24 M6, design-m6 §6.70: a
