@@ -1716,6 +1716,7 @@ fn command_of(command: &GameCommand) -> Command {
             .map_or(Command::Other, |to| Command::Walk { hero: *hero, to }),
         GameCommand::EndTurn {} => Command::EndTurn,
         GameCommand::Answer { answer } => Command::Answer(*answer),
+        // stub: MCL-STUB-156 (Space's visit not shown by the record player)
         _ => Command::Other,
     }
 }

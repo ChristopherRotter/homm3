@@ -1237,6 +1237,22 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
     }];
     let l = run_start(&leveled, &actions, 2_000);
     assert!(l.drawn().gone.contains(&OBJECT) && l.drawn().message.is_some());
+    // E24 L1 (design-last §9.17): the zone on a teleporter's entrance: the jump at the visit's end.
+    let exit = Pos { x: 11, y: 12, z: 0 };
+    let leap = Leap {
+        to: exit,
+        revealed: Vec::new(),
+        army: [None; 7],
+    };
+    let mut guarded = start.clone();
+    guarded.took = Arc::new(Took {
+        leaps: vec![(start.finds[0].walk.unwrap_or(usize::MAX), leap)],
+        ..Took::default()
+    });
+    let l = run_start(&guarded, &actions, 2_000);
+    assert!(l.drawn().gone.contains(&OBJECT));
+    assert_eq!(l.hero.map(|h| h.at), Some(exit));
+    assert!(l.idle() && l.cursor().shown);
 }
 
 #[test]

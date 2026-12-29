@@ -1276,6 +1276,17 @@ fn placed(
         .battle
         .as_ref()
         .is_some_and(|b| (b.tile == Some(visit.at) || leaps) && b.defender.is_some());
+    // A monster's zone entered on a teleporter's entrance (E24 L1): its battle on the monster, as
+    // where the walk stopped on the lawn; the jump at the visit's end.
+    let guard = visit
+        .battle
+        .as_ref()
+        .filter(|b| leaps && b.defender.is_none());
+    if let Some(tile) = guard.and_then(|b| b.tile).and_then(tile_of)
+        && let Some(o) = tile.object.filter(|_| tile.class == MONSTER_CLASS)
+    {
+        return Some(on(visit.at, o, tile, false));
+    }
     if let Some(tile) = tile.filter(|_| !hero || gate)
         && let Some(o) = tile.object.filter(|_| tile.entrance)
     {
@@ -5981,6 +5992,7 @@ mod tests {
                 (7, 4) => (3, 107, 0, true),
                 (8, 4) => (4, 79, 6, false),
                 (9, 4) => (5, 98, 0, true),
+                (10, 4) => (6, 45, 0, true),
                 _ => return Some(Tile::default()),
             };
             Some(Tile {
@@ -6214,6 +6226,18 @@ mod tests {
                 on(&fought(1, Some(1))),
                 Some((pos(1), NO_OBJECT, hero, true))
             );
+            // E24 L1: a monster's zone on a monolith's entrance, on the monster; a hero on its exit
+            // on no object; with the battle on no monster's tile the monolith.
+            let zone = |x: u8, defender: Option<u16>| engine::Visit {
+                battle: fought(x, defender).battle,
+                ..visit(pos(10), Vec::new())
+            };
+            assert_eq!(on(&zone(6, None)), Some((pos(10), 2, [54, 139], false)));
+            assert_eq!(
+                on(&zone(1, Some(1))),
+                Some((pos(10), NO_OBJECT, hero, true))
+            );
+            assert_eq!(on(&zone(5, None)), Some((pos(10), 6, [45, 0], true)));
         }
 
         #[test]
