@@ -9,7 +9,7 @@
 # What it needs and its settings: `seats.sh`; PORT= the server's port (7994), KEEP=1 keeps the scratch directory
 # with the stills under `shots/`. The expectations: every line played; each view checked whole; the windows hosted
 # and closed as the lines open them, Blue's on Red's turn too; each seat's record the server's; the journal holds
-# Blue's steps, and nothing of what either player looked up.
+# each hero's two steps, and nothing of what either player looked up.
 . "$(dirname "$0")/seats.sh"
 games=$root/clients/map/games
 seats_begin information-window "${PORT:-7994}" --windows
@@ -44,9 +44,10 @@ for seat in red blue; do
 done
 count "$work/red.txt" " ms: the scenario information hosted, .* closed\$" 3
 count "$work/blue.txt" " ms: the scenario information hosted, .* closed\$" 1
-count "$work/red.txt" " ms: the others' last turns hosted, .* closed\$" 1
+for seat in red blue; do count "$work/$seat.txt" " ms: the others' last turns hosted, .* closed\$" 1; done
 journal=$work/data/whole/1.journal
 count "$journal" '"command":"1 move 3 ' 2
-count "$journal" '"command":"[01] end-turn"' 2
+count "$journal" '"command":"0 move 0 ' 2
+count "$journal" '"command":"[01] end-turn"' 3
 ! grep -qi scenario "$journal" || fail "the journal tells of the scenario information"
 seats_done "the scenario information and Replay Opponent Turn after a restart, in two windows"
