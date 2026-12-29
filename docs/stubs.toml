@@ -379,6 +379,13 @@ epic   = "E16"
 # reason = "In play a Seer's Hut's and a Quest Guard's hint and right press's popup show their name alone (E24 L3, design-last section 9.32), where the original adds the seer's name and, once the viewer visited it, the quest's text (`seer_hut_hint` 0x5741B0, `quest_guard_hint` 0x573040, `seer_hut_popup_text` 0x5743E0, `quest_guard_popup_text` 0x572E40; both built and compared from a recording's facts, `hover::contents::Quest`): the view told neither the seer nor the text's variant. E24 L9 tells both with the quest log (`QuestLogEntry::seer`, `variant`, protocol v170). Lifted when the `[hover]` table's `quests` rows are written from the view's quest log once L3 and L9 are joined"
 # epic   = "E24"
 
+# MCL-STUB-161, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-161` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-161"
+# where  = "clients/crates/h3-map-view/src/popup/pictures.rs"
+# reason = "A right press on a picture of a message box holds its text (`choice_frame_popup` 0x4F0B20; E24 L3, design-last section 9.34) in the boxes over the map alone. The same boxes over the town screen (a visit's Academy box with its experience, the events' resources), over the hero screen (a combination's picture) and over the meeting (the Scholar's skill and spells) take no right press: each window's host lays its boxes out itself. `h3_ui`'s `MessageBox::picture_at` and `popup::pictures` serve them as they are; lifted when those hosts ask them. The Altar's and the town's level-up dialogs hold their offers' texts already"
+# epic   = "E24"
+
 # MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-152"

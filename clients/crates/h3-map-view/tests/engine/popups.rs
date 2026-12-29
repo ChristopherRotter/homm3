@@ -130,7 +130,8 @@ fn a_tile_s_hint_is_the_view_s_at_the_press() {
     let mut live = Live::at_start(None, &g.art, 0, &town_art());
     let count = g.art.objects.len();
     live.hover = Facts::read(&begun.table["hover"], count, heroes, 36, 1);
-    let lists = [DrawLists::build(&g.art, &live, &Shapes::default(), 0).unwrap()];
+    // The tiles pressed are given below, so an empty level's lists do (no picture's shape).
+    let lists = [DrawLists::build(&g.art, &live, &Shapes::default(), 1).unwrap()];
     let hover = Hover::new(&g.art, &live, records(), &lists).unwrap();
     let creatures = Creatures::new(rules());
     let mine = object_at(&g, "hv53.def", [11, 16]);
