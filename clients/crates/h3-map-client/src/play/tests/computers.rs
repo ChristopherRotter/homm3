@@ -451,7 +451,10 @@ fn the_host_shows_each_human_the_computers_turns_it_sees() {
     let map = seats("[[12, 15]]", "[[0, 1]]");
     let file = MapFile::with("view-shown", &map, &[CASTLE]);
     hosted(&file, &[0, 1], |hot, game, rules| {
-        let (tans, _) = hero(hot, PlayerId::new(2));
+        // (A computer's seat has no view: its hero as Red sees it.)
+        let view = hot.seat(RED).unwrap().view.as_ref().unwrap();
+        let tans = view.adventure.heroes.iter().find(|h| h.owner == 2);
+        let tans = tans.unwrap().id;
         let mut kept = Kept::default();
         let mut reds = viewed(hot, (game, rules), RED, None, &mut kept);
         reds.end_turn(100).unwrap();
