@@ -172,6 +172,50 @@ fn a_stop_ends_the_walk_where_the_hero_stands() {
     }
 }
 
+// covers: GAM-DEC-014, GAM-SYS-004, ADV-MOV-013
+#[test]
+fn a_visit_from_beside_is_a_step_of_its_own_and_a_stop_leaves_it_unmade() {
+    // Red's second hero stands on (3, 0): the walk's last step is the one onto (2, 0), the
+    // meeting from there the next.
+    let rules = rules();
+    let mut setup = setup();
+    setup.heroes.push(bystander(RED, Pos::new(3, 0, 0)));
+    let path = [Pos::new(1, 0, 0), Pos::new(2, 0, 0), Pos::new(3, 0, 0)];
+    let red = Actor::Player(RED);
+    let start = GameState::new(&rules, &setup, 7).unwrap();
+    let mut moved_state = start.clone();
+    run(&mut moved_state, &rules, red, move_hero(HERO, &path)).unwrap();
+    assert!(moved_state.meeting(RED).is_some());
+    let mut state = start.clone();
+    run(&mut state, &rules, red, walk(&path)).unwrap();
+    run(&mut state, &rules, Actor::System, step(RED)).unwrap();
+    assert_eq!(hero_at(&state).0, path[1]);
+    assert!(state.walk(RED).is_some() && state.meeting(RED).is_none());
+    // Stopped there: nobody met.
+    let mut stopped = state.clone();
+    let events = run(
+        &mut stopped,
+        &rules,
+        red,
+        GameCommand::Answer(Answer::Stop),
+    )
+    .unwrap();
+    assert_eq!(moved(events), [GameEvent::DecisionClosed { player: RED }]);
+    assert_eq!(hero_at(&stopped), hero_at(&state));
+    assert!(!stopped.has_decision(RED));
+    // The host's next step makes the visit, the whole move's.
+    run(&mut state, &rules, Actor::System, step(RED)).unwrap();
+    assert!(state == moved_state);
+    // One step and the visit: held too.
+    let mut state = start;
+    let near = [Pos::new(1, 1, 0), Pos::new(2, 0, 0), Pos::new(3, 0, 0)];
+    run(&mut state, &rules, red, move_hero(HERO, &near[..1])).unwrap();
+    run(&mut state, &rules, red, walk(&near[1..])).unwrap();
+    assert_eq!(state.walk(RED).map(h3_adventure::WalkPlan::len), Some(1));
+    run(&mut state, &rules, Actor::System, step(RED)).unwrap();
+    assert!(state.meeting(RED).is_some());
+}
+
 // covers: GAM-DEC-014
 #[test]
 fn a_walk_that_ends_at_its_first_step_holds_nothing() {

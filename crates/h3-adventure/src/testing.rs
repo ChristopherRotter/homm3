@@ -76,7 +76,10 @@ pub(crate) fn walks_as_it_moved(
                 ..AdventureOutcome::default()
             };
             assert_eq!(first, held);
-            assert!(walk.len() > 1 && !walk.is_empty() && walk.stands_after(0));
+            let beside = walk.visits_from_beside();
+            assert!(walk.len() + usize::from(beside) > 1);
+            assert!(!walk.is_empty() && walk.stands_after(0));
+            assert!(!beside || walk.stands_after(walk.len()));
             assert_eq!((walk.hero(), walk.path()), (hero, path));
             // The same move asked (E12 T39): where that walk may be stopped.
             let from = before.hero(hero).unwrap().movement;
@@ -106,8 +109,9 @@ pub(crate) fn walks_as_it_moved(
 
 /// E12 T39 (ADV-MOV-016, ADV-Q78): `FlyTo` along `path` with its stop after the step `stop` from
 /// `before`, against `Walk` along it, its steps up to that one and its owner's stop, one command
-/// at a time: the same state, events and outcome, or refused, nothing changed, for a hero that
-/// does not fly and a stop not short of the path's end. `path` is one `Walk` accepts.
+/// at a time: the same state, events and outcome (but a visit from beside, which the flight makes
+/// and a stop may leave unmade), or refused, nothing changed, for a hero that does not fly and a
+/// stop not short of the path's end. `path` is one `Walk` accepts.
 fn flies_as_it_walks_and_stops(
     before: &AdventureState,
     rules @ (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),

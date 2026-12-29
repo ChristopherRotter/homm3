@@ -1008,17 +1008,27 @@ fn the_commands_json_is_serdes_default_form() {
         text(&path),
         r#"{"Adventure":{"command":{"MoveHero":{"hero":1,"path":[{"x":3,"y":1,"level":0}]}}}}"#
     );
-    // F5 (v112): a walk, its stop and the host's step; no tick rate in the walk (the server's).
+    // F5 (v112): a walk, its stop and the host's step; since v169 the pace of its seat's client,
+    // none in an echo.
     let walk = w::GameCommand::Adventure {
         command: w::AdventureCommand::Walk {
             hero: 1,
             path: vec![at],
+            step_ms: None,
         },
     };
-    assert_eq!(
-        text(&walk),
-        r#"{"Adventure":{"command":{"Walk":{"hero":1,"path":[{"x":3,"y":1,"level":0}]}}}}"#
-    );
+    let told = r#"{"Adventure":{"command":{"Walk":{"hero":1,"path":[{"x":3,"y":1,"level":0}]}}}}"#;
+    assert_eq!(text(&walk), told);
+    let paced = w::GameCommand::Adventure {
+        command: w::AdventureCommand::Walk {
+            hero: 1,
+            path: vec![at],
+            step_ms: Some(150),
+        },
+    };
+    let named = told.replace("}]}", r#"}],"step_ms":150}"#);
+    assert_eq!(text(&paced), named);
+    assert_eq!(serde_json::from_str::<w::GameCommand>(&named).unwrap(), paced);
     let stop = w::GameCommand::Answer {
         answer: w::Answer::Stop {},
     };

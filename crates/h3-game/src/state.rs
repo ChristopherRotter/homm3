@@ -249,7 +249,8 @@ enum Decision {
         owner: PlayerId,
         /// The plan, made at the walk's command.
         walk: Arc<WalkPlan>,
-        /// The steps taken (at least one, fewer than the plan's).
+        /// The steps taken (at least one; fewer than the plan's, or all with a visit from beside due,
+        /// `WalkPlan::visits_from_beside`).
         taken: usize,
     },
 }

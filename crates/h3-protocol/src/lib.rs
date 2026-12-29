@@ -788,7 +788,14 @@ pub mod wire;
 /// more: `ClientMessage::Pause` is a battle's alone, `ServerMessage::GamePauseAsked` and
 /// `GameReject::AlreadyAsked` an older record's; one nobody is in stops, its spectators told
 /// `GoodbyeReason::Abandoned`.
-pub const PROTOCOL_VERSION: u32 = 168;
+///
+/// v169 (E24's last task, L7, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// MCL-Q87 (b), MCL-Q39 (a), GAM-DEC-014, GAM-SYS-004): a server steps a seat's walk in progress on
+/// its clock (`session::game::walking`): `wire::game::AdventureCommand::Walk`'s `step_ms`, how long
+/// the seat's client shows a step, none in an echo; a host's `SystemCommand::Step` is told to who
+/// sees something of it alone (no empty `GameEvents` to the others). A visit from beside is a step
+/// of its own.
+pub const PROTOCOL_VERSION: u32 = 169;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

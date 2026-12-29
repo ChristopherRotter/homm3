@@ -4,7 +4,9 @@
 //! (`Answer::Stop`, also the system's default answer); it blocks the owner's `EndTurn` and every
 //! other command as an offer does, and holds no other player. The host takes each next step
 //! (`SystemCommand::Step`), its clock outside the state; the last step closes the decision and
-//! applies the walk's end, which may open the next decision. No other actor writes the state
+//! applies the walk's end, which may open the next decision. A visit from beside, of what stands on
+//! the path's last tile, is a step of its own (E24's last task, L7: the original reads the input
+//! before it), so a stop on the tile before leaves it unmade. No other actor writes the state
 //! while it is held (sequential play, ADR-0017 point 7's inventory), so a step taken later equals
 //! the same step taken at once: `Walk` followed by every `Step` leaves the state `MoveHero`
 //! leaves.
@@ -57,8 +59,8 @@ impl GameState {
     }
 
     /// `SystemCommand::Step` (GAM-SYS-004): the next step of `player`'s walk in progress
-    /// (`h3_adventure::AdventureState::walk_step`); after its last the decision closes, told to
-    /// the owner (`DecisionClosed`), and the walk's end follows (`walk_end`: the visit, the guard,
+    /// (`h3_adventure::AdventureState::walk_step`), a visit from beside the one after its last
+    /// (`WalkPlan::visits_from_beside`); after it the decision closes, told to the owner (`DecisionClosed`), and the walk's end follows (`walk_end`: the visit, the guard,
     /// the boarding, the landing, the meeting, the battle, an event's stop), its outcome settled
     /// as a move's.
     ///
@@ -80,29 +82,32 @@ impl GameState {
             Decision::Battle(_) => return Err(GameCommandError::BattleOpen),
             _ => return Err(GameCommandError::WrongAnswer),
         };
-        let (adventure, heroes) = self.adventure_with_heroes();
-        let context = (rules.core(), rules.adventure(), heroes);
-        adventure.walk_step(context, player, &walk, taken, &mut AdventureSink(sink));
-        let taken = taken + 1;
         if taken < walk.len() {
-            self.replace(
-                at,
-                Decision::Walk {
-                    owner: player,
-                    walk,
-                    taken,
-                },
-            );
-            return Ok(());
+            let (adventure, heroes) = self.adventure_with_heroes();
+            let context = (rules.core(), rules.adventure(), heroes);
+            adventure.walk_step(context, player, &walk, taken, &mut AdventureSink(sink));
+            let taken = taken + 1;
+            if taken < walk.len() || walk.visits_from_beside() {
+                self.replace(
+                    at,
+                    Decision::Walk {
+                        owner: player,
+                        walk,
+                        taken,
+                    },
+                );
+                return Ok(());
+            }
         }
-        self.end_walk(rules, (player, at), &walk, taken, sink);
+        self.end_walk(rules, (player, at), &walk, None, sink);
         Ok(())
     }
 
     /// `Answer::Stop` to `player`'s walk in progress at `at` after `taken` steps (GAM-DEC-014,
     /// ADV-MOV-013): the steps up to where the hero may stand taken now
     /// (`h3_adventure::AdventureState::walk_on`), then the decision closed and the walk's end
-    /// ([`Self::end_walk`]).
+    /// ([`Self::end_walk`]): short of the walk's last step, or before its visit from beside, a
+    /// stop's.
     // rule: GAM-DEC-014, ADV-MOV-013
     pub(super) fn stop_walk<S: Sink>(
         &mut self,
@@ -114,19 +119,20 @@ impl GameState {
         let (adventure, heroes) = self.adventure_with_heroes();
         let context = (rules.core(), rules.adventure(), heroes);
         let taken = adventure.walk_on(context, player, walk, taken, &mut AdventureSink(sink));
-        self.end_walk(rules, (player, at), walk, taken, sink);
+        let stopped = taken < walk.len() || walk.visits_from_beside();
+        self.end_walk(rules, (player, at), walk, stopped.then_some(taken), sink);
     }
 
-    /// Closes `player`'s walk at `at` after `taken` steps (`DecisionClosed`) and settles its end:
-    /// after its last step the plan's (`walk_end`, from the player's stream on the calendar's
-    /// day, as a move's visit), short of it a stop's (`walk_stopped`: nothing visited, the
+    /// Closes `player`'s walk at `at` (`DecisionClosed`) and settles its end: the plan's
+    /// (`walk_end`, from the player's stream on the calendar's day, as a move's visit), or where
+    /// its owner `stopped` it, after so many steps, a stop's (`walk_stopped`: nothing visited, the
     /// guard per `ADV-QUIRK-72`).
     fn end_walk<S: Sink>(
         &mut self,
         rules: &GameRuleset,
         (player, at): (PlayerId, usize),
         walk: &WalkPlan,
-        taken: usize,
+        stopped: Option<usize>,
         sink: &mut S,
     ) {
         self.close(at);
@@ -134,7 +140,7 @@ impl GameState {
         let weekday = self.weekday(rules);
         let (adventure, heroes, draws) = self.adventure_for(player);
         let context = (rules.core(), rules.adventure(), heroes);
-        let outcome = if taken < walk.len() {
+        let outcome = if let Some(taken) = stopped {
             adventure.walk_stopped(context, walk, taken)
         } else {
             let turn = (weekday, draws);
