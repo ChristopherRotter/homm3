@@ -572,7 +572,12 @@ turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an al
   a step's at speed 4 (one frame of the window, 20 ms, *provisional*), so that a hero standing still is seen.
 - A pickup from beside, a monster beaten, a hero lost: turned, dissolved, with their sounds; in a server's view as before (T11,
   the user's design: at once while waiting, no dissolve in the walks shown again, as the original's records).
-- An attack in a game on one machine: the view stays on the attacker.
+- An attack in a game on one machine: the view stays on the attacker, also one who attacks from beside without a step.
+- A hero who comes out of the fog in a boat he boarded unseen is in it from that step's first frame (`Sea::Seen`).
+- The first day's boxes of the map's events where a computer plays before the viewer (strict colour order, `MCL-QUIRK-126`): not
+  over the computer's turn, but as the viewer's own begins, over his start redrawn (`Start::opening` kept by the loop). The
+  original has no turn before his (`opt-blue`), so that the recipes' replay, whose clock is a script's, plays the computers in
+  the call: its first view is the viewer's own turn, as recorded.
 
 ## L7 — A click or a key stops a walk (§9.70 to §9.79)
 

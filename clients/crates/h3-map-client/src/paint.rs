@@ -3360,7 +3360,8 @@ impl<'a> Painter<'a> {
     /// viewer (`fired`, `engine::Played::opening_fired`: the record's `GameStartEvents`), laid
     /// out as a later start's ([`Painter::played_starts`]) and opened after the start's redraw
     /// (`game_main` 0x4EFE70, 0x4EFE7B after the first `newday.wav`): [`Start::opening`], a single
-    /// game's at 0 (*provisional*: no recording of one), a hot seat's moved onto its opening's
+    /// game's at 0 (*provisional*: no recording of one; where a computer plays before it, E24 L6, at
+    /// its own turn's start: the loop keeps them), a hot seat's moved onto its opening's
     /// cover by [`Painter::play_seat`] (recorded: `seat-town-start`, the boxes after the cover's
     /// wait and the start's redraw). The snapshot holds the treasury after them (told, not
     /// folded), so `start`'s kingdom less what they add, each adding its own as it opens.

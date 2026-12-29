@@ -1091,7 +1091,9 @@ pub struct Start {
     /// the town events' the game's start fired (`game_main` 0x4EFE70, 0x4EFE7B after the first
     /// `newday.wav`), opened at 0 after the start's redraw as a hot seat's opening opens its
     /// cover's ([`Told::Started`], recorded: `seat-town-start`), each adding its resources as it
-    /// opens. Empty: none (a hot seat's go to its opening's [`Cover::events`]).
+    /// opens. Where the view opens on another player's turn (E24 L6: a computer's of an earlier
+    /// colour) they open so as its own begins, a hot seat's too. Empty: none (a hot seat's go to its
+    /// opening's [`Cover::events`]).
     pub opening: Events,
 }
 
@@ -3010,6 +3012,9 @@ pub struct Loop {
     chat_humans: Vec<u8>,
     edit: Option<Edit>,
     typed: Vec<(u32, Typed)>,
+    /// The first day's boxes ([`Start::opening`]) a view that opens on another player's turn keeps
+    /// for its own turn's start (E24 L6).
+    opening: Events,
     /// The questions among a turn's start's boxes answered ([`Loop::start_answers`]; E24 M6).
     start_answers: Vec<(u32, bool)>,
     /// The lines from outside the loop at their milliseconds ([`Loop::hear`]) and how many of them
@@ -4030,6 +4035,7 @@ impl Loop {
             chat_humans: start.chat.humans.clone(),
             edit: None,
             typed: Vec::new(),
+            opening: Events::default(),
             start_answers: Vec::new(),
             heard: start.chat.heard.clone(),
             heard_next: 0,
@@ -4106,15 +4112,17 @@ impl Loop {
         l.tick(0);
         l.idle_message(0);
         // A single game's first day's boxes after the start's redraw (E24 M7 T8b, *provisional*).
-        let mut opened = (start.opening.iter())
-            .map(|(message, resources)| (Arc::clone(message), Told::Started(*resources)));
-        if let Some((message, told)) = opened.next() {
-            l.open_box(message, told);
-        }
-        l.waiting.extend(opened);
         // A record that starts in another player's turn (E24 M4 T6, the reviewer's R1-1): its
-        // first turn played at once, as after End Turn.
-        if start.turns.first().is_some_and(|n| n.first) {
+        // first turn played at once, as after End Turn, those boxes its own turn's start's (E24 L6:
+        // the original's player's, whatever plays before it: `game_main` 0x4EFE70).
+        let another = start.turns.first().is_some_and(|n| n.first);
+        let opening = start.opening.clone();
+        if another {
+            l.opening = opening;
+        } else {
+            l.first_boxes(opening);
+        }
+        if another {
             l.turn_proceed(0)?;
         }
         Ok(l)
@@ -6326,6 +6334,12 @@ impl Loop {
         let Some(choice) = self.day_choice(&mut next) else {
             return self.unbuilt(refused);
         };
+        // The first day's boxes kept for it (E24 L6) add theirs as they open.
+        for (_, added) in &self.opening {
+            for (have, add) in next.turn.kingdom.resources.iter_mut().zip(added) {
+                *have = have.saturating_sub(*add);
+            }
+        }
         let ended = self.turn_end(t);
         self.next_turn += 1;
         // A hot seat's human's turn (E24 M5 T5, design §5.31): its cover first.
@@ -6655,6 +6669,22 @@ impl Loop {
             self.open_box(first, told);
             self.waiting.extend(boxes);
         }
+        let opening = core::mem::take(&mut self.opening);
+        self.first_boxes(opening);
+    }
+
+    /// The boxes of the game's first day's `events` over a start redrawn (E24 M7 T6c3, design-m7
+    /// §7.47: `game_main` 0x4EFE70, 0x4EFE7B after the first `newday.wav`, before the turn's clock):
+    /// the first opened unless the start opened one, each other as the one before it closes.
+    fn first_boxes(&mut self, events: Events) {
+        let mut started =
+            (events.into_iter()).map(|(message, resources)| (message, Told::Started(resources)));
+        if self.boxed.is_none()
+            && let Some((message, told)) = started.next()
+        {
+            self.open_box(message, told);
+        }
+        self.waiting.extend(started);
     }
 
     /// The map's heroes the facts give, each on its tile and facing (E24 M4 T1b2).
