@@ -1069,7 +1069,8 @@ impl<'r> GameSession<'r> {
     }
 
     /// [`Self::reopened`], its players' records from the last round on as [`Self::restored_told`]'s
-    /// (E24 L8): a seat taken again reads there what the others did since its last turn. A seat that
+    /// (E24 L8): a seat taken again, or one of a game going on from a save, reads there what the
+    /// others did since its last turn. A seat that
     /// heard its player's end before the restart is not told it again.
     ///
     /// # Errors
@@ -1077,7 +1078,9 @@ impl<'r> GameSession<'r> {
     /// As [`GameSession::reopen`].
     pub fn reopened_told(mut self, entries: &[GameEntry]) -> Result<Self, GameRestoreError> {
         let since = last_round(entries, self.viewers.len());
-        if since >= entries.len() || !entries.contains(&GameEntry::Started) {
+        let plays = |e: &GameEntry| matches!(e, GameEntry::Command(..) | GameEntry::Numbered(..));
+        // Nothing was played yet.
+        if !entries.iter().any(plays) {
             return self.reopened(entries);
         }
         self.rerun(entries, Some((since, &mut Vec::new())))?;

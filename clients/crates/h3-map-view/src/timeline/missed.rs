@@ -405,6 +405,13 @@ impl Loop {
             return self.again_turn(t, turn, status).map(|()| true);
         }
         let (after, ended) = ((**after).clone(), core::mem::take(ended));
+        // Shown by itself, the turns leave the map as they went.
+        let after = if self.host.as_ref().is_some_and(|h| h.again) {
+            self.keep_hero();
+            self.ground()
+        } else {
+            after
+        };
         (self.ai, self.ai_step, self.aboard) = (None, None, None);
         self.drawn.replaying = false;
         self.lay(after);
