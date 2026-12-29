@@ -681,7 +681,7 @@ fn a_seat_that_leaves_under_anothers_level_up_leaves_it_its_choice() {
     let accepted = |m: &ServerMessage| matches!(m, ServerMessage::GameAccepted { seq: 7, .. });
     assert!(told.iter().any(accepted) && !told_level(&told), "{told:?}");
     assert!(to(&out, conn(0)).iter().any(handed) && !s.holds(conn(1)));
-    assert_eq!(s.drain_entries().collect::<Vec<_>>(), [hand_over.clone()]);
+    assert!(s.drain_entries().eq([hand_over.clone()]));
     assert_eq!(s.state().waiting_for(), Some(P0));
     chooses(&mut s, &rules);
     // Its grace runs out: the same, at its end.

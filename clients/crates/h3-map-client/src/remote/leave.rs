@@ -25,8 +25,8 @@ impl Remote {
 
     /// The seat's player resigned from the running game (`ClientMessage::Resign`, SRV-Q39 (a)):
     /// the colour the computer's at once, every player told, the connection closed with
-    /// [`Gone::HandedOver`]; none then. Else the game's refusal, the seat kept (another player's
-    /// level-up holds the game, the player is defeated, the game is over).
+    /// [`Gone::HandedOver`]; none then. Else the game's refusal, the seat kept (the player is
+    /// defeated, the game is over).
     ///
     /// # Errors
     /// The connection is lost (nothing resigned as far as the seat knows: the server's grace runs),
