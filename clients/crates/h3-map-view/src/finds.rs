@@ -146,6 +146,10 @@ pub fn pickup(art: &FindArt, n: usize) -> Option<&str> {
 /// §7.44): before the Thieves' Guild's window.
 pub const DEN: &str = "map.find.den";
 
+/// An Obelisk's boxes (`visit_object` 0x4A9872; E24 L8, design-last §9.82): the player's first
+/// visit's (ADVEVENT 96), before its puzzle map, and a later one's (97).
+pub const OBELISK: [&str; 2] = ["map.find.obelisk", "map.find.obelisk-visited"];
+
 /// The string catalogue's keys the finds and the turn's boxes show (`clients/text/keys.toml`);
 /// the names are the families `resource`, `artifact`, `artifact-event`, `spell`, `player-colour`,
 /// `skill-level`, `secondary-skill`, `primary-skill`, `creature`, `hero`, `sign`'s and (E24 M4
@@ -154,8 +158,9 @@ pub const DEN: &str = "map.find.den";
 /// a creature bank's win (ADVEVENT 34, 45, the word for creatures; the hints' list words and a
 /// quest's count are `crate::hover::contents`' keys); since E24 M5 T9c2 the luck, morale and
 /// movement objects' ([`BONUSES`], the Fountain of Fortune's); since E24 M5 T9c3 the Magic
-/// Spring's, the Sirens' and the Stables'; since E24 M7 T6b4 a Den of Thieves' ([`DEN`]).
-pub const KEYS: [&str; 95] = [
+/// Spring's, the Sirens' and the Stables'; since E24 M7 T6b4 a Den of Thieves' ([`DEN`]);
+/// since E24 L8 an Obelisk's ([`OBELISK`]).
+pub const KEYS: [&str; 97] = [
     "map.find.per-day",
     "map.find.level",
     "map.find.count",
@@ -247,6 +252,8 @@ pub const KEYS: [&str; 95] = [
     "map.find.bank-won",
     "map.find.bank-artifact",
     DEN,
+    OBELISK[0],
+    OBELISK[1],
     "word.creature",
     "map.turn.town-lost",
     "map.turn.days-left",

@@ -1,0 +1,218 @@
+# The Adventure Options window and the puzzle map (E24 L8; docs/epics/E24-design-last.md §9.80,
+# §9.82; the runbook's "The adventure options and the puzzle map"): each a situation of this folder
+# staged as a still, the window opened over it at the frozen clock by its key (A, P), then its
+# `inputs` in their order, the whole screen compared. A puzzle: `visited` marks of Red's on the map's
+# first Obelisks (0 by default), `faction` the one whose puzzle it is (0 Castle to 8 Conflux; 0 by
+# default), `step` of its dissolve (0 to 7; the whole by default); the original's mark of the Grail's
+# tile, which ours never draws in play (decision 284), is drawn for the comparison. Inputs:
+# `click`, `press` (held to the end without a `release`), `right` (held without a `rightup`) and
+# `move` a point (the options' `world`, `puzzle`, `dig`, `scenario`, `replay`, `back`; the puzzle's
+# `ok`; or `<x>,<y>`), `release`, `rightup`, `key` and `keydown` (`v`, `p`, `d`, `i`, `r`, `enter`,
+# `escape`). An entry whose last input closes the window compares the adventure screen after it.
+# `differing` the pixels ours draws otherwise: those no piece of the faction's covers (Castle 2,
+# Tower 4, Dungeon 7, Fortress 3), where the original shows the grey map before a piece beside them
+# is gone; ours is told nothing there (decision 284, MCL-Q557) and shows what was under the window.
+
+[[screen]]
+id = "options"
+situation = "puzzle-inland"
+window = "options"
+differing = 0
+why = "The window with Dig enabled and Replay Opponent Turn disabled, nothing entered."
+
+[[screen]]
+id = "options-hint"
+situation = "puzzle-inland"
+window = "options"
+inputs = ["move:replay"]
+differing = 0
+why = "A disabled button's hint."
+
+[[screen]]
+id = "options-held"
+situation = "puzzle-inland"
+window = "options"
+inputs = ["press:dig"]
+differing = 0
+why = "A button held down."
+
+[[screen]]
+id = "options-help"
+situation = "puzzle-inland"
+window = "options"
+inputs = ["right:replay"]
+differing = 0
+why = "The help of a disabled button, held by the right button."
+
+[[screen]]
+id = "options-closed"
+situation = "puzzle-inland"
+window = "options"
+inputs = ["key:enter"]
+differing = 0
+why = "OK by its key: the adventure screen again."
+
+[[screen]]
+id = "puzzle-covered"
+situation = "puzzle-inland"
+window = "puzzle"
+differing = 2
+why = "No Obelisk visited: Castle's 48 pieces."
+
+[[screen]]
+id = "puzzle-one"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 1
+differing = 2
+why = "One of eight."
+
+[[screen]]
+id = "puzzle-six"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 6
+differing = 0
+why = "Six of eight: most of the map."
+
+[[screen]]
+id = "puzzle-all"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 8
+differing = 0
+why = "Every Obelisk: the whole view, no piece left."
+
+[[screen]]
+id = "puzzle-step-0"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 3
+step = 0
+differing = 0
+why = "The dissolve's first step: every piece still whole."
+
+[[screen]]
+id = "puzzle-step-3"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 3
+step = 3
+differing = 2
+why = "Its fourth, three eighths of the way."
+
+[[screen]]
+id = "puzzle-held"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 3
+inputs = ["press:ok"]
+differing = 2
+why = "OK held down over the uncovered map."
+
+[[screen]]
+id = "puzzle-closed"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 3
+inputs = ["key:enter"]
+differing = 0
+why = "OK by its key: the adventure screen again, whole."
+
+[[screen]]
+id = "puzzle-corner"
+situation = "puzzle-corner"
+window = "puzzle"
+visited = 3
+differing = 0
+why = "The map's corner and its edges in the openings."
+
+[[screen]]
+id = "puzzle-corner-all"
+situation = "puzzle-corner"
+window = "puzzle"
+visited = 4
+faction = 2
+differing = 0
+why = "The same with every piece of Tower's gone."
+
+[[screen]]
+id = "puzzle-south"
+situation = "puzzle-south"
+window = "puzzle"
+visited = 3
+faction = 5
+differing = 7
+why = "The other corner, Dungeon's pieces."
+
+[[screen]]
+id = "puzzle-rampart"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 2
+faction = 1
+differing = 0
+why = "Rampart's pieces, two of eight Obelisks."
+
+[[screen]]
+id = "puzzle-tower"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 2
+faction = 2
+differing = 4
+why = "Tower's pieces, two of eight Obelisks."
+
+[[screen]]
+id = "puzzle-inferno"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 2
+faction = 3
+differing = 0
+why = "Inferno's pieces, two of eight Obelisks."
+
+[[screen]]
+id = "puzzle-necropolis"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 2
+faction = 4
+differing = 0
+why = "Necropolis's pieces, two of eight Obelisks."
+
+[[screen]]
+id = "puzzle-dungeon"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 2
+faction = 5
+differing = 7
+why = "Dungeon's pieces, two of eight Obelisks."
+
+[[screen]]
+id = "puzzle-stronghold"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 2
+faction = 6
+differing = 0
+why = "Stronghold's pieces, two of eight Obelisks."
+
+[[screen]]
+id = "puzzle-fortress"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 2
+faction = 7
+differing = 3
+why = "Fortress's pieces, two of eight Obelisks."
+
+[[screen]]
+id = "puzzle-conflux"
+situation = "puzzle-inland"
+window = "puzzle"
+visited = 2
+faction = 8
+differing = 0
+why = "Conflux's pieces, two of eight Obelisks."

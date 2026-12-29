@@ -329,18 +329,18 @@ epic   = "E16"
 
 # epic   = "E24"
 
+# MCL-STUB-175, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-175` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-175"
+# where  = "clients/crates/h3-map-view/src/timeline/screens.rs::Loop::scenario_open"
+# reason = "The scenario information (the adventure options' button 3, the key I) shows play's notice (`h3_map_view::notice::Notice::Scenario`, the client's own words; E24 L8, design-last section 9.83), where the original runs `scenario_info_run` 0x513740: the dialog 0x567290, read whole: the shell's scenario panel moved by (-3, -6) at (18, 7) with a row for each playing colour (its kind, handicap, town, hero and drawn bonus) in place of the list, the difficulty disabled, Back; a campaign's game the campaign's own screen 0x4590C0. The loop asks for it, takes its close and hosts it as the puzzle map (`ScreensHost::scenarios`, `Session::scenario`); missing is the window: a mode of `h3_view::shell::scenario` lent through `h3_map_client::play::Dialogs`, as Save's. The campaign's screen comes with the campaigns (E11)"
+# epic   = "E24"
+
 # MCL-STUB-125, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-125` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-125"
 # where  = "clients/crates/h3-map-client/src/gain_play.rs::Gains::pose"
 # reason = "A beaten hero's artifacts that complete a combination of the winner's ask nothing where the battle is hidden (Quick Combat, E24 M8 T6c) or played from a record (E24 M6 T6h, design-m6 section 6.48): the original gives each of them (`battle_capture_artifacts` 0x46A070, from `battle_end` 0x477782) through `hero_give_artifact` 0x4E3070 with its question's flag, so in SoD the viewing winner is asked the assembly before the result window (GENRLTXT 733, once per player and combination). A battle shown in play asks since 2026-12-28 (`crate::gain_play::Spoils`). The hero keeps the parts and the player's memory is not set, so a later gain asks and the hero screen's right press assembles them. Lifted when the hidden battle's boxes over the map (`crate::hidden`, the timeline's `Hidden`) take the question before the result window, and a record's battle the answer of the `Assemble` after it"
-# epic   = "E24"
-
-# MCL-STUB-121, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-121` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-121"
-# where  = "clients/crates/h3-map-client/src/world_play.rs::Hosted::play"
-# reason = "The puzzle map's button of the view of the world (item 19, its key P) shows play's notice over the window (`h3_map_view::notice::Notice::Puzzle`, the client's own words; E24 M6 T6g, design-m6 section 6.46), where the original fades out, shows the puzzle map and comes back to the window, the part drawn again (`view_world_proc` 0x5FCB10, item 0x13). Lifted with the puzzle map (the adventure options' screens without one, MCL-STUB-7)"
 # epic   = "E24"
 
 # MCL-STUB-146, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-146` is in the code.
@@ -381,12 +381,6 @@ id     = "TWN-STUB-8"
 where  = "crates/h3-game/src/town/siege.rs::siege_setup"
 reason = "A walled town whose faction's record draws natural obstacles in a siege (TWN-SIE-005, h3_towns::siege_obstacles: the base pack's Stronghold with a Citadel or a Castle, as RoE and AB play it; the SoD pack's override clears it, so the full pack set never meets it) gets none (E09 T8b1): the battle's generator (generate_setup_obstacles) places none at a town with a fort, and generate_battlefield_obstacles knows no walls, while the original's placement (0x466010) keeps every obstacle hex off a blocked hex (the walls) and, under RoE or AB rules in a Stronghold with a Citadel or a Castle, keeps the anchor plus the type's width below its row's wall hex less 2 (0x466147 to 0x466194, read 2026-11-15; docs/formats/installation.md section 7.27). Lifted by a siege-aware draw in h3-battle (the battle lane's queue, for E11). Handed on to E11 at E09's close (E09 T92, decision 335)"
 epic   = "E11"
-
-[[stub]]
-id     = "TWN-STUB-26"
-where  = "crates/h3-protocol/src/session/game/pictures.rs::Painter::puzzle"
-reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles and its anchor (E09 T81b2, decision 306: the user, for now), as the session's regular view tells its scenery once a tile is seen (Painter::scenery, E24 M8 T2b2). The original places an object on every tile of its picture's width x height (the .msk's: placement 0x505B20, E24-design.md section 2.1) and draws a body piece only in the colour mask's cells and a shadow only in the shadow mask's (section 2.2), so a tree's crown over a passable tile counts there and an empty cell does not. The user: to be made exact as the original, here and in the regular view (the map-client lane's inbox, 2026-12-08). The map's file holds no .msk: the host must give the session each template's size and two masks; a tile in sight then tells the decoration with a body or shadow cell on it. Handed on to E24 at E09's close (E09 T92, decision 335)"
-epic   = "E24"
 
 [[stub]]
 id     = "TWN-STUB-28"

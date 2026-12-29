@@ -186,7 +186,9 @@ pub use town::list::town_list;
 pub use town::market::MerchantsView;
 pub use town::offer::TownOffer;
 pub use town::pool::{HeroStatus, PlayerTavern};
-pub use town::puzzle::{ObeliskCount, PuzzleOrigin, PuzzleTile, PuzzleView, puzzle, puzzle_origin};
+pub use town::puzzle::{
+    ObeliskCount, PuzzleOrigin, PuzzleTile, PuzzleView, puzzle, puzzle_opened, puzzle_origin,
+};
 pub use town::screen::{
     AllyHeroView, AllyScreen, AllySeen, GrowthInputs, TownScreenView, town_screen,
 };

@@ -74,8 +74,8 @@ use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Amount, Answer, ArmyStack, ArtifactPlace, BookSpell, Decision, GameAnswer,
     GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeldStep, HeroFacts,
-    MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Route, Rumour, ThievesGuild, TownCommand,
-    TownOffer, TownScreen, TradeHeld,
+    MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour, ThievesGuild,
+    TownCommand, TownOffer, TownScreen, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -91,6 +91,7 @@ use crate::leaving;
 use crate::page_turn::PageTurns;
 use crate::paint::{Painter, Seated};
 use crate::saved::{NotSaved, SaveTold};
+use crate::screens_play::Undug;
 use crate::start_gain::{self, Completed};
 use crate::window::before::Before;
 use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source, Traded};
@@ -1803,6 +1804,33 @@ where
             Some(GameAnswer::ThievesGuild { guild }) => guild,
             _ => None,
         }))
+    }
+
+    fn puzzle(&mut self) -> Result<Option<Option<Puzzle>>, String> {
+        // E24 L8: the viewer's puzzle map, the engine's (`h3_game::puzzle`), on any turn; asked
+        // without waiting as the rumour.
+        let asked = self.hot.ask(self.player, GameQuery::Puzzle)?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Puzzle { puzzle }) => puzzle,
+            _ => None,
+        }))
+    }
+
+    fn dig(&mut self, now: u64, hero: u16) -> Result<Result<Vec<GameEvent>, Undug>, String> {
+        // E24 L8: a dig, the engine's; its refusal kept as the engine's, as a cast's.
+        self.elapse(self.kept.clock(now))?;
+        if let Some(why) = self.held_refusal() {
+            return Ok(Err(Undug::Other(why)));
+        }
+        if !self.shows() {
+            return Ok(Err(Undug::Other("the turn's time ran out".into())));
+        }
+        let command = AdventureCommand::Dig { hero };
+        Ok(match self.given(GameCommand::Adventure { command })? {
+            None => Ok(self.hot.last_events(self.player)),
+            Some(Refused::Game(GameReject::Adventure { error })) => Err(Undug::Game(error)),
+            Some(other) => Err(Undug::Other(other.text())),
+        })
     }
 
     fn book_memory(&self) -> Option<BookMemory> {

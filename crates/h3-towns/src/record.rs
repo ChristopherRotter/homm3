@@ -343,6 +343,7 @@ mod tests {
                 order: vec![],
                 pieces: vec![],
                 covers: vec![],
+                touches: vec![],
             },
             names: vec![],
         }

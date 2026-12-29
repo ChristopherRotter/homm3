@@ -3855,6 +3855,101 @@ original = [{ at = "ADVEVENT:45", printf = ["artifact"] }]
 id = "map.find.den"
 original = [{ at = "ADVEVENT:142" }]
 
+# An Obelisk's visit (`visit_object` 0x4A9872; E24 L8, docs/epics/E24-design-last.md §9.82): the
+# player's first there, before its puzzle map, and a later one.
+
+[[key]]
+id = "map.find.obelisk"
+original = [{ at = "ADVEVENT:96" }]
+
+[[key]]
+id = "map.find.obelisk-visited"
+original = [{ at = "ADVEVENT:97" }]
+
+# A dig (`hero_dig` 0x40EC90; E24 L8, design-last §9.81): its refusals, the empty hole's box and the
+# Grail's, whose text the artifact's name follows (0x40F01C: `%s%s`).
+
+[[key]]
+id = "map.dig.not-full-day"
+original = [{ at = "GENRLTXT:57" }]
+
+[[key]]
+id = "map.dig.backpack-full"
+original = [{ at = "GENRLTXT:248" }]
+
+[[key]]
+id = "map.dig.water"
+original = [{ at = "GENRLTXT:61" }]
+
+[[key]]
+id = "map.dig.not-diggable"
+original = [{ at = "GENRLTXT:98" }]
+
+[[key]]
+id = "map.dig.found"
+original = [{ at = "GENRLTXT:59" }]
+
+[[key]]
+id = "map.dig.nothing"
+original = [{ at = "GENRLTXT:60" }]
+
+# The puzzle map's title (0x52C1E0; E24 L8, design-last §9.82).
+
+[[key]]
+id = "map.puzzle.title"
+original = [{ at = "GENRLTXT:464" }]
+
+# The Adventure Options window (0x4051D0, its procedure 0x405730; E24 L8, design-last §9.80): each
+# button's hint and its help (Help.txt's records 370 to 374 and 376, their two columns).
+
+[[key]]
+id = "map.adventure.world.hint"
+original = [{ at = "HELP:370" }]
+
+[[key]]
+id = "map.adventure.world.help"
+original = [{ at = "HELP:370:1" }]
+
+[[key]]
+id = "map.adventure.puzzle.hint"
+original = [{ at = "HELP:371" }]
+
+[[key]]
+id = "map.adventure.puzzle.help"
+original = [{ at = "HELP:371:1" }]
+
+[[key]]
+id = "map.adventure.scenario.hint"
+original = [{ at = "HELP:372" }]
+
+[[key]]
+id = "map.adventure.scenario.help"
+original = [{ at = "HELP:372:1" }]
+
+[[key]]
+id = "map.adventure.dig.hint"
+original = [{ at = "HELP:373" }]
+
+[[key]]
+id = "map.adventure.dig.help"
+original = [{ at = "HELP:373:1" }]
+
+[[key]]
+id = "map.adventure.replay.hint"
+original = [{ at = "HELP:374" }]
+
+[[key]]
+id = "map.adventure.replay.help"
+original = [{ at = "HELP:374:1" }]
+
+[[key]]
+id = "map.adventure.ok.hint"
+original = [{ at = "HELP:376" }]
+
+[[key]]
+id = "map.adventure.ok.help"
+original = [{ at = "HELP:376:1" }]
+
 [[key]]
 id = "map.ask.bank"
 args = { bank = "text" }

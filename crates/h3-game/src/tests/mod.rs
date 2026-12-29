@@ -1629,6 +1629,7 @@ fn a_town_needs_its_siege() {
                     height: 32,
                 }],
                 covers: vec![],
+                touches: vec![],
             },
             names: vec![],
         }],

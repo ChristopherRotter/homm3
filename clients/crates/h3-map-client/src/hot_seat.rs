@@ -723,6 +723,12 @@ impl<'r> HotSeat<'r> {
 }
 
 impl<H: Host> Seats<H> {
+    /// What the game is made of ([`Host::manifest`]).
+    #[must_use]
+    pub fn manifest(&self) -> &h3_protocol::wire::game::GameManifest {
+        self.host.manifest()
+    }
+
     /// The seats, by player.
     #[must_use]
     pub fn seats(&self) -> &[Seat] {
