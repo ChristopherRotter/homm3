@@ -269,6 +269,13 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
 - **A hot seat whose computer plays first** (`MCL-QUIRK-126`): the first human's view opened on the computer's turn without his
   cover wherever that turn outlasted the loading, so whoever sat there saw his map; covered first now, his name asked once.
 - **Not built:** `MCL-STUB-157` (an assembly at once in another's turn): weighed with the lead, its line says why.
+- **Compared** (`h3map.py drawn --only`): `game-ai`, `ai-walk`, `-fog`, `-fast`, `-slow`, `-blackout`, `seat-defend-town`,
+  `seat-new-day-ai` the same; `game-ai-boat`'s record had no day 3 (a pile taken from beside): its gaps 74 before, 29 now, that turn
+  the original's but one step of the objects' animation at its end (*provisional*, `game-ai-boat-gaps.txt`).
+- **Played** (`h3play.py run`, every frame read back exact, every change the headless loop's): the attack, the six days (twice the same 97
+  commands and hash), the hot seat attacked, the replay of an opponent's turn, new `computers-first.window.txt` (twice the same
+  31 commands and hash); `computers-saved.window.sh` (saved, loaded: 874 commands each, the same hash and memories; the window's title
+  in it was the program's old name); `War of the Mighty.h3m` four days twice the same hash, its computers' CPU time as before L6 (1.2 s).
 - **Sounds:** none new; `killfade.82M` and the pickup's now sound for a computer's hero too (their rows stand).
 
 ## L7 — A click or a key stops a walk
