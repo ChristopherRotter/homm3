@@ -588,6 +588,28 @@ struct Attack {
     kind: Attacked,
 }
 
+/// What the host shows of a computer's command, `turn`, as the view of a player told `events` of it may
+/// hold it (E24 L6: only what it sees): the levels after the steps whose tile they tell; and what
+/// goes with its next message, the level after a last step they do not.
+fn seen_of(mut turn: HostTurn, events: &[GameEvent]) -> (HostTurn, Option<HostTurn>) {
+    let last = turn.steps.last().copied();
+    turn.steps.retain(|&(at, _)| {
+        let at = (u16::from(at.x), u16::from(at.y), at.z);
+        events.iter().any(|event| {
+            matches!(event, GameEvent::Adventure {
+                event: AdventureEvent::HeroStepped { to: Some(to), .. },
+            } if (to.x, to.y, to.level) == at)
+        })
+    });
+    let rest = last
+        .filter(|_| turn.steps.last().copied() != last)
+        .map(|(_, level)| HostTurn {
+            glass: Some(level),
+            ..HostTurn::default()
+        });
+    (turn, rest)
+}
+
 /// What a computer attacks with the battle `key` of the human whose view is `view` (design §5.34:
 /// `adventure_battle` 0x4AE1C5 to 0x4AE1ED): its town whoever defends it, but a visitor with a
 /// hero in the garrison behind it, which is fought alone; a hero; else a garrison or a mine.
@@ -1984,10 +2006,14 @@ impl<H: Host> Seats<H> {
                 self.renew(to);
                 begun.push(to);
             }
-            if let ServerMessage::GameEvents { n, .. } = &message {
+            if let ServerMessage::GameEvents { n, events } = &message {
                 self.batches[to.index()] += 1;
                 let (due, kept) = &mut self.turns[to.index()];
-                kept.extend(due.take().map(|turn| HostTurn { n: *n, ..turn }));
+                if let Some(turn) = due.take() {
+                    let (seen, rest) = seen_of(HostTurn { n: *n, ..turn }, events);
+                    kept.push(seen);
+                    *due = rest;
+                }
             }
             if human {
                 self.went_on(to, &message);

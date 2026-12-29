@@ -1841,7 +1841,7 @@ fn other_event(other: &mut OtherOpen, event: &AdventureEvent, seen: &Seen<'_>) {
                 }),
             }
             let level = |at: Pos| seen.levels.iter().find(|(p, _)| *p == at);
-            if let Some(&(_, level)) = step.to.or(step.from).and_then(level) {
+            if let Some(&(_, level)) = step.to.and_then(level) {
                 other.glass(level);
             }
         }

@@ -475,6 +475,22 @@ fn the_host_shows_each_human_the_computers_turns_it_sees() {
             assert_eq!(chosen.first(), Some(&seen.then_some(tans)), "{chosen:?}");
             // One hero: 1 000 of the value used up from the start, 9 once its points are.
             let steps = live.turns.iter().flat_map(|turn| &turn.steps);
+            // Only the tiles its own record tells: none to Blue, who sees no step.
+            let entered: Vec<(u16, u16)> = (record.messages.iter())
+                .filter_map(|m| match m {
+                    ServerMessage::GameEvents { events, .. } => Some(events),
+                    _ => None,
+                })
+                .flatten()
+                .filter_map(|e| match e {
+                    GameEvent::Adventure {
+                        event: AdventureEvent::HeroStepped { to: Some(to), .. },
+                    } => Some((to.x, to.y)),
+                    _ => None,
+                })
+                .collect();
+            assert!((steps.clone()).all(|&(at, _)| entered.contains(&(at.x.into(), at.y.into()))));
+            assert!(seen || steps.clone().count() == 0);
             let levels: Vec<u8> = (live.turns.iter().filter_map(|turn| turn.glass))
                 .chain(steps.map(|&(_, level)| level))
                 .collect();
