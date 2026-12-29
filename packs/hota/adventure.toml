@@ -552,3 +552,30 @@ mercenary = 110
 artificer = 100
 chieftain = 110
 elder = 100
+
+# HT-29: the grounds of HotA's special battlefields. What else they do, if anything, is not read
+# (E34 M4).
+
+# original class 141 subclass 0
+[[object_type]]
+id = "cracked_ice"
+name = "Cracked Ice"
+visit = "enter"
+from_above = true
+ground = { battlefield = "cracked_ice" }
+
+# original class 141 subclass 1
+[[object_type]]
+id = "dunes"
+name = "Dunes"
+visit = "enter"
+from_above = true
+ground = { battlefield = "dunes" }
+
+# original class 141 subclass 2
+[[object_type]]
+id = "fields_of_glory"
+name = "Fields of Glory"
+visit = "enter"
+from_above = true
+ground = { battlefield = "fields_of_glory" }

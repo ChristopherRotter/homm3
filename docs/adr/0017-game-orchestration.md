@@ -634,8 +634,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    cleared, told to every player, then the check; refused for a defeated player or a computer;
    its turn and pieces stay, the host plays the colour with its system commands (and, with E31,
    the original's computer player). *As built (E10 T6a):* `PlayerHandedOver` told to every player;
-   refused, changing nothing, after the end (`GameOver`, first), while another player's level-up
-   holds the game, for a defeated player (`Defeated`), a player not in the game (`UnknownPlayer`)
+   refused, changing nothing, after the end (`GameOver`, first), for a defeated player
+   (`Defeated`), a player not in the game (`UnknownPlayer`)
    and one that is not human (`NotHuman`: a computer's colour or one handed over already); the
    last human handed over ends a game built with humans. No player command removes a player. **Views:** each player's
    team, defeat and whether it is human are public, its days without a town its own, the result
@@ -661,9 +661,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    game's seat taken by a person: the player's `human` flag set and `PlayerTakenOver` told to
    every player, then the check; journaled as the system actor's command, so a save replays it
    (a rewritten setup would replay the daily reads of the flag differently). *As built (E12
-   T9b):* refused, changing nothing, after the end (`GameOver`, first), while another player's
-   level-up holds the game, for a defeated player (`Defeated`), a player not in the game
-   (`UnknownPlayer`) and a human one (`Human`); its turn, open decisions and pieces stay;
+   T9b):* refused, changing nothing, after the end (`GameOver`, first), for a defeated player
+   (`Defeated`), a player not in the game (`UnknownPlayer`) and a human one (`Human`); its turn,
+   open decisions and pieces stay;
    `human_at_build` stays as built. Once the game's first check has run a new human changes no
    verdict; a take-over that is the game's first command runs that first check, as any first
    command does. Every later reader of the flag (the next day's computer factors, a battle
@@ -1135,7 +1135,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    owner; a level with two opens the decision, and its answer gives the level and draws the next.
    Unlike the other kinds, an open level-up **holds the game**, as the original's modal dialog
    does: until its owner answers, every other actor's command is rejected and lists no legal
-   command (a battle's defender that won outside its turn answers before the player whose turn
+   command, but a setting and, since E24 M8 (the user, 2026-12-29: a level-up is its owner's to
+   answer, whoever else leaves), the system's hand-over and take-over of a colour, which leave it
+   open (a battle's defender that won outside its turn answers before the player whose turn
    runs goes on), and the game names the player it waits for. The hosting layer handles the
    wait: in **hot seat** the client hands the screen to the owner, hiding everything until the
    owner confirms it is in control, then shows the dialog alone, and hands back the same way;

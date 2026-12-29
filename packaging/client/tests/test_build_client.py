@@ -17,7 +17,7 @@ class Container(unittest.TestCase):
         held = tempfile.TemporaryDirectory()
         self.addCleanup(held.cleanup)
         self.work = Path(held.name).resolve()
-        self.root = self.work / "source/homm3"
+        self.root = self.work / "source/hommage"
         shutil.copytree(CLIENT, self.root / "packaging/client", ignore=shutil.ignore_patterns("tests", "__pycache__"))
         (self.root / "clients").mkdir()
         (self.work / f"sysroot/lib/rustlib/{TARGET}/lib").mkdir(parents=True)

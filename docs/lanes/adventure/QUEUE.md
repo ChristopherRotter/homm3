@@ -4,10 +4,22 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-objects.md`, `E12-archive.md`, `E12-log.md`), as E08, E10 and F1 to F5 before it (`E08-log.md`, `E10-archive.md`, `QUEUE-ARCHIVE.md`); the lane's next work is the user's to name. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+**E33 M1, the survey and the measurement** (`docs/epics/E33-simultaneous-turns.md`; its decisions 1 to 17 bind; T1 to T3, HD's reading, done 2026-12-29: `E33-log.md`; docs only but T5). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). The survey is `docs/rules/surveys/E33-hd-multiplayer.md` (T4 and T5 add their sections, §4 and §5). Neither needs a file of HD's; to look something up again: `docs/lanes/adventure/tools/hd/hd_read.py`.
+
+- **T4 — What two players can both write.** *Scope:* the epic's T4; `h3-game`'s and `h3-adventure`'s commands and turn steps. No original file. *From T1 (the survey's §1.8):* an ally's town window, Castle Gates into an ally's town and occupied exits of gates and Monoliths belong to the list; HD's daily deal of the free heroes is one answer for the taverns, weighed against turn order's draw; a gift that arrives during the other's turn is a race. *Acceptance:* a row per command kind and step, checked against the enums; each write outside the bound with a proposal. *Depends on:* nothing. *Status:* ready.
+- **T5 — The waiting, measured.** *Scope:* the epic's T5; a prototype in `h3-cli`'s `src/adventure/`, the games by `h3 ai sweep`'s runner (`ai/games.rs`, the ai lane's: used as it is, or changed `cross-lane` with the user's consent). Until ADV-Q83 is answered, both turn orders (colour order; humans before computers, one or two seats counted as human). *Acceptance:* the four variants' numbers per day, player count and map size in the survey, reproducible by one command. *Depends on:* T4. *Status:* blocked (T4).
+- **T6 — The checkpoint with the user.** *Scope and acceptance:* the epic's T6, with ADV-Q83 (if still open) and the questions of the survey's §2.4 and §3.4. *Depends on:* T1 to T5. *Status:* waiting (for the user, after T5).
+
+E12 and every epic before it are done (`docs/epics/E12-archive.md`, `E12-log.md`, `E08-log.md`, `E10-archive.md`; F1 to F5: `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-29 (the hota lane, #1852's CI): `h3-map`'s `every_step_keeps_the_commands_invariants` fails
+  on plain `master` (cc63c9947) with the seed
+  `cc 4f350f9e39a1893631ebb889bc3cd3570dea1be680cbb10dca2a93df76ca7495`: "a battle at (3, 5, 0)"
+  (`tests/play.rs`, the ADV-GAR-005 check): the battle is anti-magic, the garrison the check finds
+  under the tile before the command is not one, or none. The check or the engine: not looked into.
+  1.7 s with `PROPTEST_CASES=1` once the line is in `proptest-regressions/tests/play.txt`.
 - 2026-12-28 (the map client lane, E24 M8, MCL-Q189 (a), `cross-lane` with the user's consent; **changed in your
   paths, for your review; nothing to do**): **`MoveHero` and `Walk` take a path whose last step alone the points left
   do not pay** (ADV-MOV-006): the hero walks the steps before it and his points are 0, as the original's walk

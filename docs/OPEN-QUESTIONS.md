@@ -6,25 +6,6 @@ Since Phase 0 (2026-10-07) every lane adds its questions here with a lane id tha
 
 ## Open
 
-### Q2 — Project name and crate prefix
-
-The repo is `homm3`; crates use the provisional prefix `h3-`. "Heroes of Might and Magic" is a trademark of its owner; a public project name should probably avoid implying endorsement. Decide before first public release; renaming later is cheap but not free.
-
-**2026-10-24 (Q59):** asked before the repository goes public, the user had no preference: it goes public as `homm3` with the prefix `h3-`, and the README says the project is not affiliated. A later rename stays possible (it then also moves links and forks).
-
-**2026-12-21 (SRV-Q42):** `homm3` and `h3` stay for the 0.x releases; the name is decided before 1.0 or before clients are published. *Replaced by the next day's answer, since the first release holds the client.*
-
-**2026-12-22 (the user, with E22's questions):** **the project gets a name of its own before the first release.** The links' scheme and the player's folder follow it (CLT-Q190, answered the same day). **Open: which name.** An agent may prepare suggestions; the choice is the user's. Not chosen: the working names for every 0.x.
-
-This entry **stops the first release, the server's part too**: `packaging/release/names.sh` lets nothing be published while its heading stands here. It looks at this file only, not at the code, so **the entry moves to the answered ones only in the pull request that has renamed**:
-
-- **the links' scheme**, `h3` today: `link::SCHEME` in `clients/crates/h3-client/src/link.rs`, **letters only** (a Linux desktop that `xdg-open` does not know refuses one with a digit); beside it there the desktop entry's file and name, Windows' description (`OURS`), and the words in `h3-client`'s help and in `packaging/client/README.txt`. The links of E21 and E28 take the same scheme;
-- **the player's folder**, `homm3` today: `APP` in `clients/crates/h3-battle-client/src/folder.rs`, and where the help and the package's README name it;
-- **what a download is called**: the archives and the image (`homm3-server-…`, `homm3-client-…`, `packaging/`), the texts that call `homm3` and `h3` working names (`README.md`, `CHANGELOG.md`);
-- **the copyright line**, "the authors of homm3" today: `LEGAL_NOTICE` in `crates/h3-server/src/version.rs` and in `clients/crates/h3-battle-client/src/version.rs`, and the program's words in `packaging/notices.toml` (`test_licence.py` holds the three together).
-
-With the name the user also says whether the repository (its address stands in the downloads' check), the programs (`h3-server`, `h3-client`) and the crates' prefix `h3-` are renamed. Those can come later at a smaller price (a registered link and an installed service name the program's file); the first two cannot: a renamed folder leaves settings, saves and account keys behind, a renamed scheme every link.
-
 ### Q4 — Confirm local compute
 
 Is the CPU a Ryzen 9 3900X (12 cores/24 threads) or the non-X 3900? How much RAM? Used to set initial benchmark and self-play expectations; not blocking.
@@ -130,7 +111,17 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-(no open questions; next ADV-Q82)
+#### ADV-Q83 — The day's turn order: humans before computers, as the original's, or all in colour order (E33 M1 T1)
+
+**Context.** The original plays **every human first, then every computer**, each group in colour order (`next_player_turn` 0x4C6FE0, read in E08 T6b and again now; VCMI 1.7.5's `TurnOrderProcessor` alike). The engine plays all players in one colour order (GAM-TRN-001). The difference was written down on 2026-10-10 and left to "the turn-group work"; no stub was registered, so nothing brought it back. E33 builds on it twice: decision 5 makes a simultaneous day give **what turn order gives**, and decision 9 (the user, ADV-Q82) has the computers "in colour order, by the same rule". The agent had put that to the user as today's order, without saying that the original's is another.
+
+*What it changes.* A game with a computer between or before the humans: Red a computer, Blue and Tan people. Today Red moves first each day; in the original Blue, Tan, then Red. With simultaneous turns a computer in colour order can make a person wait for it; with humans first no person ever waits for a computer.
+
+**Options.** (a) **Humans first, then computers, everywhere** (the original's), and in simultaneous play too: a computer waits for every human in contact with it and for earlier computers, a person only for earlier people. Golden replays with a computer before a human have to be recorded again (not counted yet). (b) Humans first in turn order, but computers in colour order under simultaneous turns: a setup's day would then no longer give what its turn order gives (against decision 5). (c) As today, all in colour order, registered as a deliberate difference from the original.
+
+**Recommendation:** (a). It is the original's (`docs/08-work-process.md`, "Faithful to the original"), it is what HD does, and it waits least: the user's first goal. It is a small task of its own before M2 (the schedule's order, GAM-TRN-001, the replays).
+
+**Blocked:** T5 measures both orders until it is answered; T6 needs it.
 
 ### Server lane (`SRV-Q<n>`)
 

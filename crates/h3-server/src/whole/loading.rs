@@ -220,7 +220,7 @@ impl Prepared {
     pub(crate) fn dropped(self) {
         if let Begin::Restored(Restored { path, .. }) = &self.begin {
             if let Err(e) = std::fs::remove_file(path) {
-                eprintln!("h3-server: journal {}: {e}", path.display());
+                say!("journal {}: {e}", path.display());
             }
             self.released();
         }
@@ -231,7 +231,7 @@ impl Prepared {
 pub(crate) fn unreadable(game: u32) -> impl Fn(String) -> Refusal {
     move |why| {
         let why = crate::shown(&why, 512);
-        eprintln!("h3-server: setup {game}: its save does not load: {why}");
+        say!("setup {game}: its save does not load: {why}");
         Refusal::SaveUnreadable
     }
 }

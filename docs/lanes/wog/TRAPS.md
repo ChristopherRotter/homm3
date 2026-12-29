@@ -23,9 +23,18 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 - **The game plays `ZCrTrait.txt`, not `crtraits.txt`** (both builds, every map: survey §3.1); objects come from `ZObjcts.txt` (the generator `ZAObjts.txt`, the editor `ZEObjts.txt`).
 - WoG's tables parse with `h3_formats::text`'s rules; compare them with SoD's ignoring whitespace-only fields (WoG adds an empty field to every row of `artevent.txt` and `genrltxt.txt`). `artraits.txt`: the Bow of Seeking's description spills into three one-field records (survey §1.5).
 
+- **A creature's town, level and flags are in the executable**, not in `ZCrTrait.txt` (survey §5.4), and ERA's fixes plugin changes eight records' flags at its start: read both. The table's Attributes column is wrong for 18 of WoG's 25 creatures. **No creature is of level 8**; "8th level" is a town's dwelling.
+- A listing of patches or references is cut by `head` without a word: count the lines first (T2b nearly missed two writes of a creature's level).
+
+## The pack (`packs/wog/`)
+
+- `core.toml` and `battle.toml` are generated: `cargo run -p h3-harvest -- --install original-data/install --wog original-data/wog/era-2.304 --out packs` (all four LODs of `install/Data/` and `Heroes3.exe` staged; it writes SoD's packs too: `git status` must show only `packs/wog/`). `adventure.toml` is hand-written; every new creature goes into its `not_random_monsters` (a test holds the two together).
+- **The engine draws from whole lists:** a creature of a faction and level, an artifact of a class added to the pack is at once in every such draw. Read what WoG's draws take before adding content.
+- A new file in `packs/wog/` stays out of the server's download by `LEFT_OUT` in `packaging/archive_files.py`; the entry goes when WoG is played.
+
 ## The readers (`h3-harvest`'s `wog` module)
 
-- **The module sits in the battle lane's crate:** the lane's scoped verify builds no package, and `--scope wog --with-original-data` does not run `h3-harvest`'s `original_data` example. Run by hand: `cargo test -p h3-harvest --lib wog`, `cargo clippy -p h3-harvest --all-targets -- -D warnings`, and with ERA's copy staged `cargo run -p h3-harvest --example original_data -- original-data/install` (its WoG line needs `original-data/wog/era-2.304/` and `original-data/install/Data/H3bitmap.lod`, nothing else). A change to `lib.rs`, `Cargo.toml` or the example is the battle lane's paths: `cross-lane`.
+- **The module sits in the battle lane's crate:** the lane's scoped verify builds no package, and `--scope wog --with-original-data` does not run `h3-harvest`'s `original_data` example. Run by hand: `cargo test -p h3-harvest --lib wog`, `cargo clippy -p h3-harvest --all-targets -- -D warnings`, and with ERA's copy staged `cargo run -p h3-harvest --example original_data -- original-data/install` (its WoG line needs `original-data/wog/era-2.304/`, `original-data/install/Data/H3bitmap.lod` and `Heroes3.exe`, nothing else). A change to `lib.rs`, `Cargo.toml` or the example is the battle lane's paths: `cross-lane`.
 - **SoD's layer is `H3bitmap.lod` alone**: `H3ab_bmp.lod` holds no table name SoD's lacks. A name in two archives of one mod is refused (their order inside a mod is unknown); loose files are not resolved (the check asserts no loose table at the top of the oracle mods' `Data/`).
 
 ## The PC and staging

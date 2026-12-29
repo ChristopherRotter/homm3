@@ -479,6 +479,14 @@ epic   = "E13"
 
 # --- rmg (RMG-STUB-<n>) ---
 
+# --- wog (WOG-STUB-<n>) ---
+
+[[stub]]
+id     = "WOG-STUB-1"
+where  = "crates/h3-harvest/src/wog/creatures.rs::harvest"
+reason = "The `wog` pack's 25 creatures have WoG's numbers, town, level and flags, but none of the abilities that are WoG's code (the Ghost's gains from its kills, the Werewolf's full moon, the Santa Gremlin's gift behind its 1000 casts, the immunities and spells of the 8th-level creatures, ...), only the two SoD's code gives by a flag alone (every neighbour struck, the fire school's immunity). The flag of an area shot is left out of the Arctic and Lava Sharpshooters and the Dracolich, whose shot's kind is not read. The four Emissaries (160 to 163) are in no pack: they do no damage, which the battle part refuses for a creature that is no war machine. No creature of WoG's is another's upgrade yet. Lifted by E35 increment 6 (the new creatures)"
+epic   = "E35"
+
 # --- hota (HTA-STUB-<n>) ---
 
 [[stub]]
@@ -521,4 +529,10 @@ epic   = "E34"
 id     = "HTA-STUB-7"
 where  = "crates/h3-harvest/src/hota/gapfill.toml ([[unbuilt]])"
 reason = "What HotA's dwellings and banks do beyond the game's terms (HT-20, HT-25): half of Factory's level-7 random dwellings are Gantries (0x1010D050; the pack's table has one dwelling a level, the Serpentarium), a looted Churchyard takes a morale from a visitor once, and the Black Tower's and the Ruins' guards stand in named places (the fifth, the seventh), here in the next ones. The banks' own words are the client's."
+epic   = "E34"
+
+[[stub]]
+id     = "HTA-STUB-8"
+where  = "crates/h3-harvest/src/hota/battlefields.rs (packs/hota/battle.toml's obstacles)"
+reason = "With the hota pack a tile's battle obstacles are not the layout HotA gives it (HT-29, BAT-GEO-004, ADV-QUIRK-5). HotA's code draws a type among the game's 91 usual and 34 absolute ones on the game's grounds (every new type taken out first) and among the ground's own types alone on its new terrains and battlefields (0x10186420, 0x101880E0); generate_original_obstacles draws among the ruleset's whole list, 129 and 43, and passes over the types of another ground. The same types stand with the same chances. Without the hota pack nothing differs. Lifted by a sampler that knows each ground's list, with the battle lane (beside BAT-STUB-25)."
 epic   = "E34"
