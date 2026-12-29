@@ -91,13 +91,25 @@ fn named(m: &mut RawMap) {
 /// The hygiene's map with every random artifact a given one (E24 L5): which artifact a random one
 /// became is drawn at the game's build (ADV-OBJ-006), which the other game's seed moves, and every
 /// viewer that sees it sees which (ADV-PIK-007). So the random templates (classes 65 to 69) are
-/// five artifacts', in place: an object's kind is read by its template's number ([`kind`]).
+/// five artifacts', in place: an object's kind is read by its template's number ([`kind`]). Every
+/// placed artifact has one type, so of those that now share an anchor the first alone stays
+/// (`SetupError::SharedAnchor`, as [`lay_out`] leaves a twin out).
 fn given_artifacts(m: &mut RawMap) {
     for template in &mut m.templates {
         if (65..=69).contains(&template.class) {
             (template.class, template.subclass) = (5, template.class - 55);
         }
     }
+    let mut anchors = Vec::new();
+    let templates = &m.templates;
+    m.objects.retain(|o| {
+        if templates[o.template as usize].class != 5 {
+            return true;
+        }
+        let twin = anchors.contains(&o.pos);
+        anchors.push(o.pos);
+        !twin
+    });
 }
 
 /// The Necropolis' faction code (a town's subclass, `TOWNTYPE.TXT`'s order).
