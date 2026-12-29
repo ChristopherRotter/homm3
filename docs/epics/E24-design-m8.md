@@ -6076,3 +6076,40 @@ player and by battle. A level-up's wait holds everybody, as its hold does; E33 n
 the server) cannot name the battle: the 15 s or its first command begin it.
 
 **Sounds:** none new.
+
+### 8.69 The others' walks live, and the whole replay at one's own turn (M8, the third look, 2026-12-29)
+
+**The user, 2026-12-29 (kit 6):** "movement should show animated as it happens, too"; "if movement is animated as under
+point 3, the additional replay won't be necessary anymore. When Blue's turn starts, though, it should replay the entire
+enemy movement, including its own hero's defeat and what came before." So §8.64's "taken at once" while others play and
+its walks before a battle, an exchange and the viewer's end are gone. The client alone.
+
+**A walk beside the viewer's own input.** The original has one hero lifted at the view's middle, the map sliding under
+him. While the viewer waits nobody lifts a hero of his, so the walking one takes that place, drawn **aside**: on his own
+tile of a view that stands, less the step's offset (`Walking::aside`, `Draw::aside`), the frames, turns and cells
+`hero_walk_animation`'s. The other's turn goes on in the loop's own turn (`Loop::ai_on`) and never holds a message:
+scrolls, clicks, screens, chat and idle redraws run between and under its frames.
+
+- **What takes time:** a step the viewer sees that lies in his window (its start or its end), at Computer Walk Speed. All
+  else is laid at once at its place in the order. "Don't show" shows none.
+- **At their moment:** a flag, the fog, a teleport, a boat left or boarded with the step's draw; an object taken and a
+  beaten hero fade where they lie (`Fading`: 8 x 65 ms, drawn from the draw itself, so the view may move under it).
+- **Under a box, a hosted screen or his own battle** no time passes: what was told meanwhile is laid at once after it
+  (`Hosted::overtaken`; a walk caught in its step too).
+- **Never far behind** (*provisional*): a move that would begin more than **3 s** after it was told (`BEHIND_MS`) is laid at
+  once with everything told so far, then walks show again as they come. So at most one move and 3 s behind, and a whole
+  move or none. As his own turn is told, everything left is laid at once: the replay shows it.
+
+**What opens on his screen** (an attack, an ally's meeting, his own end): the live walks up to it first, nothing again; a
+key or a button down lays what is left of them and does nothing more (only while one of these is due); then his hero or
+town in the middle, the battle, the exchange, the box. The host's word to show them (`Loop::show_walks`) is given as the
+meeting or the end is told, no more once the map stands idle, and holds what is told after it: an order, not a replay. An
+exchange closed before never opens (§8.64); the screen's word of §8.68 is given as it opens.
+
+**At his own turn's start** the replay of §8.64 from the map as his End Turn left it, through every turn, nothing split at
+a battle (`parts::Place`, `Delayed`, `misses_anew` gone). A battle against him is no screen: at its place its flags change
+and its beaten heroes fade, his own or the attacker's, the view on it; then the later walks. So a hero beaten in another
+players' battle. An object taken goes at once, as the original's replay. No walk and no battle seen: the turn at once.
+
+**Hot seat:** the same whole replay from the box's OK; an attack's battle comes at once after its box, its walks at the
+player's own turn. A single game and every recording: as they were.
