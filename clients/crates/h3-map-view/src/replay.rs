@@ -465,6 +465,11 @@ impl Replay {
         self.again_from(g.max(1));
     }
 
+    /// What is grafted on at `g` next ([`Replay::grow_turns`]) laid at once ([`Loop::overtake`]).
+    pub fn overtake(&mut self, g: u32) {
+        self.each(|l| l.overtake(g));
+    }
+
     /// The End Turn asked at `t` refused by the engine (E24 M5 T8, F3, R3-1), the loop run again
     /// from before it: the view goes on as it was.
     pub fn refuse_turns(&mut self, t: u32) {
@@ -493,11 +498,11 @@ impl Replay {
         said
     }
 
-    /// The walks the waiting viewer missed shown from `t` on, after the turns told so far, before what
-    /// the host then opens over the map, its hero there selected with `on` (E24 M8, MCL-Q193,
+    /// The host's word at `t` that it opens something over the map, its hero there selected with
+    /// `on`, once what the turns told so far still show is over (E24 M8, MCL-Q193,
     /// [`Loop::show_walks`]): known to the loop from 0 on, it runs again from the latest change kept
-    /// before `t`; over once the map is settled ([`Replay::settled`]). The word as told, for the
-    /// headless check.
+    /// before `t`; the map is settled then ([`Replay::settled`]). The word as told, for the headless
+    /// check.
     pub fn show_walks(&mut self, t: u32, on: Option<Attacked>) -> HostWalks {
         let after = self.l.told_turns();
         let walks = HostWalks { at: t, after, on };

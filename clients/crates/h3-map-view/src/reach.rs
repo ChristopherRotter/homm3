@@ -288,10 +288,13 @@ pub struct Hosted {
     /// The boxes the host told over the map, in order (E24 M8 T8b, design-m8 §8.50:
     /// [`crate::timeline::Loop::say_box`]).
     pub boxes: Vec<timeline::HostBox>,
-    /// The host's words to show the walks the waiting viewer missed before what it is about to open
-    /// over the map, in order (E24 M8, MCL-Q193: an ally's exchange, the viewer's own end:
+    /// The host's words that it opens something over the map once the others' walks told before are
+    /// shown, in order (E24 M8, MCL-Q193: an ally's exchange, the viewer's own end:
     /// [`crate::timeline::Loop::show_walks`]).
     pub walks: Vec<timeline::HostWalks>,
+    /// The grafts ([`Hosted::grafts`]) laid at once, by their milliseconds: told while a screen of the
+    /// host's lay over the map (E24 M8, design-m8 §8.69: [`crate::timeline::Loop::overtake`]).
+    pub overtaken: Vec<u32>,
     /// The last town's warnings of the viewer's End Turns, each by the millisecond the turn's
     /// change asked the host at (E24 M8 T8b: [`crate::timeline::Loop::warn_turns`]).
     pub warnings: Vec<(u32, Arc<MessageBox>)>,

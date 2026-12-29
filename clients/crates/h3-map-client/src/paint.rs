@@ -5039,6 +5039,7 @@ impl<'a> Painter<'a> {
                 self.live.path.clone_from(&draw.path);
                 self.live.walking = Walking {
                     offset: draw.offset,
+                    aside: draw.aside,
                     lifted: None,
                     attacking: draw.attacking,
                     hidden: None,
@@ -5471,6 +5472,7 @@ impl<'a> Painter<'a> {
         live.path.clone_from(&draw.path);
         live.walking = Walking {
             offset: draw.offset,
+            aside: draw.aside,
             lifted: draw.lifted.map(|[group, frame]| Lifted {
                 hero: index,
                 group,
@@ -5489,6 +5491,8 @@ impl<'a> Painter<'a> {
         buttons: Buttons,
         cursor: Cursor,
     ) -> Result<Screen, String> {
+        let faded = drawn.faded();
+        let drawn = faded.as_ref().unwrap_or(drawn);
         let mut screen = match (&drawn.switch, &drawn.dissolve) {
             (Some(switch), _) => self.switched(drawn, *switch, buttons, false)?,
             (None, Some(dissolve)) => self.dissolved(drawn, dissolve, buttons)?,
@@ -5552,6 +5556,8 @@ impl<'a> Painter<'a> {
         buttons: Buttons,
         cursor: Cursor,
     ) -> Result<Screen, String> {
+        let faded = drawn.faded();
+        let drawn = faded.as_ref().unwrap_or(drawn);
         let mut screen = match (&drawn.switch, &drawn.dissolve) {
             (Some(switch), _) => self.switched(drawn, *switch, buttons, true)?,
             // A dissolve's (E24 M4 T2a2 part B): its draws composed afresh.
@@ -5635,7 +5641,7 @@ impl<'a> Painter<'a> {
         cursor: Cursor,
         out: &mut Widened,
     ) -> Result<(), String> {
-        if drawn.dissolve.is_some() || drawn.switch.is_some() {
+        if drawn.dissolve.is_some() || drawn.fading.is_some() || drawn.switch.is_some() {
             let screen = self.screen(drawn, buttons, cursor)?;
             self.widening.widen(&screen, &mut out.xrgb);
             out.held = None;
