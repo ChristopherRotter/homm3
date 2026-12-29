@@ -127,7 +127,30 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
 
 ## L4 — After a battle
 
-*Nothing yet.*
+**2026-12-29, L4** (one builder, `map-client/e24-last-l4`; design §9.40 to §9.45). `MCL-STUB-12`, `-14`, `-20`, `-21`, `-22`,
+`-26`, `-155` and `CLT-STUB-22` lifted, `-125` narrowed to a record's battle, `-163` new. `cross-lane`: `h3-game`
+(`GameEvent::VisitResumed`), `h3-protocol` (v172), `h3-adventure` (a treasure's artifact with no room told). No state hash, replay or
+map-import version changed.
+
+- **Read:** `battle_end` 0x477470 and `adventure_battle` 0x4AE2F8 to 0x4AE940 whole for their order (§9.40); `battle_aftermath`,
+  `hero_loss_effect` (corrected: kind -1 has neither sound nor dissolve), `monster_treasure`, `event_fire`, the guarded artifact's and
+  scroll's prize; for what the draw's recording showed `hero_leave_game`'s `mobilize_hero` (0x4D9FD9), `next_town_find` and
+  `visit_and_update`'s buttons (0x4AAB3F).
+- **Built:** `timeline/aftermath.rs`, the one order for every battle; the engine's word where a visit goes on, a visit of its own after a
+  guard's (`engine/resume.rs`); the boxes (`finds/spoils.rs`); a hidden battle's question and boxes (`hidden.rs`, `gain_play.rs`);
+  play's next question after a battle and another human's levels (`window/after.rs`, `play.rs`). R-l1-2, R-l1-5 (a) and R-l1-9
+  are this split, a test each (`tests/engine/resumed.rs`). *Found by the recordings:* the winner is chosen again only after its
+  level-ups and the raised creatures' box (move hero lit, the level's skill unshown until then); a draw's second hero leaves in the
+  view already moved to the next choice; sleep's button lit with a town chosen (MCL-Q524).
+@@REC@@
+@@PLAYED@@
+- **Sounds:** 0x4AE56B built (the pickup's sound before the raised creatures' box, ended with it); the others' rows stand.
+@@CHECKS@@
+- **Left:** `MCL-STUB-125` (a record's battle asks no combination), `MCL-STUB-163` (a map's own text on a monster, an unguarded
+  artifact, scroll or pile: the engine tells none). Not recorded, with the reason: a garrison's battle and its exchange (the
+  exchange window is the screen's own recordings'; played); a creature raised after a hidden battle, Eagle Eye's box over the map (the
+  spell learnt is the battle's draw); a defending human's level with one offer or none (the box is `level-up-one`'s and `-none`'s);
+  a reward's army dialog after guards (`gain-*`'s and the army dialog's own recordings; played).
 
 ## L5 — What the engine must tell: texts and lists
 

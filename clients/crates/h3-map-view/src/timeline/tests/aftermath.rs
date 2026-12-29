@@ -180,6 +180,11 @@ fn a_draw_takes_the_selected_hero_then_the_defending_one() {
     };
     start.finds = vec![drawn];
     start.chosen.towns = vec![Some(first_town())];
+    start.sound = Some(crate::sound::tests::sound(crate::sound::tests::tiles(
+        36,
+        |_, _| 2,
+        |_, _| None,
+    )));
     let mut l = run_start(&start, &actions, 1_310);
     assert!(l.hero.is_none() && l.left.len() == 1 && l.dissolving.is_some());
     let first = l.left.clone();
