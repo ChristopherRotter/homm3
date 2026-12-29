@@ -810,6 +810,13 @@ fn a_taken_find_is_no_walks_and_an_army_has_room() {
     l.sound = Some(crate::sound::tests::sound(tiles));
     l.take(20, OBJECT, Gain::default(), Fade::Pickup);
     assert!(l.take_cues().contains(&(20, Cue::effect("pickup01.wav"))));
+    // A recording's from the one the original drew (E24 L9b, `quest-guard-done`).
+    l.took = Arc::new(Took {
+        pickup: 4,
+        ..Took::default()
+    });
+    l.take(25, OBJECT + 1, Gain::default(), Fade::Pickup);
+    assert!(l.take_cues().contains(&(25, Cue::effect("pickup06.wav"))));
     // In play the client's own pick (E24 M5 T4b): its seeded generator's.
     l.picks = Some(Picks::new(4));
     l.take(30, OBJECT + 1, Gain::default(), Fade::Pickup);

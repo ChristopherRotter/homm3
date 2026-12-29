@@ -274,7 +274,7 @@ pub fn played_of(
             freed: game.freed,
             leaps: game.leaps,
             logs: game.logs,
-            lit: Vec::new(),
+            ..Took::default()
         },
         walker: game.walker,
         fired: game.fired,
@@ -377,8 +377,12 @@ pub fn for_sequence<'a>(
     // What the recording's visits change of its player's heroes (E24 L1), or its record's.
     painter.took = Arc::new(match &played {
         Some(played) => played.took.clone(),
-        None => recorded_took(&live_path, &painter.live)?,
+        None => Took {
+            pickup: sequence.drew.pickup,
+            ..recorded_took(&live_path, &painter.live)?
+        },
     });
+    painter.empty = sequence.drew.empty;
     // The town events' boxes at their owner's start (E24 M7 T6c3, design-m7 §7.47): the map's
     // towns with events as the engine's rules build them.
     if situation.towns.iter().any(|t| !t.events.is_empty()) {
@@ -1923,6 +1927,8 @@ pub struct Painter<'a> {
     loose: Vec<timeline::Sighted>,
     /// The towns the record last read's visits took (`engine::Played::took`; E24 M8 T10).
     took: Arc<Took>,
+    /// The empty Seer's Hut's message a recording drew (`h3_map_view::sequence::Drew::empty`).
+    empty: usize,
     added_in_play: Vec<timeline::Added>,
     /// The objects' pictures at 0 and the random objects' pictures a reveal named that the
     /// indexes were built for (E24 M5 T9a, `MCL-STUB-18` lifted: `Draw::pictures`, the live
@@ -2154,6 +2160,7 @@ impl<'a> Painter<'a> {
             stood: Arc::default(),
             loose: Vec::new(),
             took: Arc::default(),
+            empty: 0,
             added_in_play: Vec::new(),
             drawn_at_0,
             pictures: Arc::new(Vec::new()),

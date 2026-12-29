@@ -1,5 +1,5 @@
 # A quest object's visit (E24 L9b; clients/map/sequences.toml `quest-expired`; E24-design-last.md §9.97):
-# a hut past its quest's deadline: the empty message (the first, by the seed)
+# a hut past its quest's deadline: one of the three empty messages (the sequence's `drew`)
 # Red's hero on (5, 5) steps up onto its entrance (5, 4); Red's town out of the way, Blue's hero far off in the fog.
 # The date is written before a hero is chosen (h3map.py `lists`), so a second hero of Red's, first in his list by its type, stands far off.
 size = 36

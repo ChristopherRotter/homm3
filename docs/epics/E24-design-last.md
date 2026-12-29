@@ -959,6 +959,8 @@ rest (`paint::errands`). Kept texts are named by their record (`h3lod.quest_labe
 
 What the recordings corrected in the reading: the text stands on a list's first box alone; the skills' days without a deadline;
 the spell points of a reward stand in the status window at once and on the hero list's bar at its next show.
+What the original's generator drew in a recording and no fact at its start tells, its sequence says (`drew`: the empty hut's
+message, a pickup's sound); play draws its own.
 
 **Not recorded:** a quest for creatures accepted (the harness's recording has no fact for stacks that leave the army; the game of
 §9.98 pays gold and gives up an artifact, the engine's tests the stacks); creatures without room and levels after a reward

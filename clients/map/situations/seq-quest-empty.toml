@@ -1,5 +1,5 @@
 # A quest object's visit (E24 L9b; clients/map/sequences.toml `quest-empty`; E24-design-last.md §9.97):
-# a hut without a quest: one of its three empty messages (the first, by the seed)
+# a hut without a quest: one of its three empty messages (the sequence's `drew`)
 # Red's hero on (5, 5) steps up onto its entrance (5, 4); Red's town out of the way, Blue's hero far off in the fog.
 size = 36
 terrain = "grass"

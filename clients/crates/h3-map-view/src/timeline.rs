@@ -8879,7 +8879,7 @@ impl Loop {
         // (E24 M5 T4b).
         let n = match &mut self.picks {
             Some(picks) => picks.below(self.rules.finds.pickups.len()),
-            None => taken,
+            None => taken.saturating_add(self.took.pickup),
         };
         let name = match fade {
             Fade::Pickup => pickup(&self.rules.finds, n),

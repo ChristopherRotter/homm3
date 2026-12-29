@@ -32,6 +32,9 @@ pub struct Took {
     pub logs: Vec<(usize, bool)>,
     /// A recording's Quest Log's button by its millisecond (`[[quest_log]]`).
     pub lit: Vec<(u32, bool)>,
+    /// The first pickup's sound's place among the pickups' in a recording
+    /// ([`crate::sequence::Drew::pickup`]); the next in turn from it.
+    pub pickup: usize,
 }
 
 /// A hero put on another tile at once by its visit.
@@ -93,6 +96,7 @@ impl Took {
             leaps,
             logs: Vec::new(),
             lit,
+            pickup: 0,
         })
     }
 }

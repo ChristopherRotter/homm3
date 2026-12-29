@@ -74,7 +74,7 @@ impl Painter<'_> {
         let (Some(quest), Some(given), false) = (quest, given, deadline.is_some_and(|d| d < day))
         else {
             let told = match (hut, quest) {
-                (true, _) => alone(quest_visit::empty(texts, seer, 0)),
+                (true, _) => alone(quest_visit::empty(texts, seer, self.empty)),
                 (false, Some(quest)) => alone(quest_visit::expired(texts, quest.variant)),
                 (false, None) => return Ok(None),
             };

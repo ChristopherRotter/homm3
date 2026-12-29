@@ -254,6 +254,18 @@ fn a_computers_turns_options() {
 }
 
 #[test]
+fn a_sequence_tells_what_the_original_drew() {
+    // E24 L9b: the sixth pickup's sound of a guard passed, the second text of an empty hut.
+    let sequences = Sequences::parse(SEQUENCES).unwrap();
+    let drew = |id: &str| sequences.get(id).unwrap().drew;
+    let of = |pickup, empty| Drew { pickup, empty };
+    assert_eq!(
+        ["quest-guard-done", "quest-empty", "quest-guard"].map(drew),
+        [of(5, 0), of(0, 1), of(0, 0)]
+    );
+}
+
+#[test]
 fn the_selected_heroes_lines() {
     // E24 M4 T1b2: each `hero` line with its millisecond, in order; one without numbers left out.
     let recorded = "0 view 1 2 0
