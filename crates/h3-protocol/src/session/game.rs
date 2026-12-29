@@ -1863,7 +1863,8 @@ impl<'r> GameSession<'r> {
     /// the game); it changes nothing. A puzzle with a map takes the map's pictures of its tiles in
     /// sight from the session's pictures, read at the view's place on the map, which only the
     /// server knows (E09 T81b2, decision 306: `h3_game::puzzle_origin`, `Puzzle::pictures`); a
-    /// rumour of the map's own takes its text from the map's texts (E24 M6 T9).
+    /// rumour of the map's own takes its text from the map's texts (E24 M6 T9), the scenario
+    /// information the map's header the host gave (E24 L8b).
     ///
     /// # Errors
     ///
@@ -1888,6 +1889,16 @@ impl<'r> GameSession<'r> {
                 puzzle.pieces.0,
             );
             puzzle.pictures = painter.puzzle(puzzle, origin, &opened);
+        }
+        // rule: GAM-SCN-001
+        if let (
+            GameAnswer::Scenario {
+                scenario: Some(scenario),
+            },
+            Some(painter),
+        ) = (&mut answer, &self.painter)
+        {
+            scenario.map = painter.summary();
         }
         // rule: GAM-RUM-002
         if let (

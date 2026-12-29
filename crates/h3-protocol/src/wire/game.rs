@@ -49,11 +49,11 @@ pub use event::{
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    AllyHero, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held,
-    HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact,
-    Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleEdge, PuzzleObject,
-    PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets, TownOffer, TownScreen, TradeHeld,
-    UpgradeOffer,
+    AllyHero, AllySeen, BegunPlayer, BookSpell, DIRECTIONS, FirstHero, GameAnswer, GameQuery,
+    GlanceAnswer, Held, HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants,
+    MonsterGlance, MovedArtifact, Moves, NamedMonster, NamedTown, PUZZLE_COVERED, PUZZLE_OUTSIDE,
+    PUZZLE_TERRAIN, Puzzle, PuzzleEdge, PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour,
+    Scenario, SpellTargets, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
 };
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldMark, WorldObject, WorldPictures, WorldSight,

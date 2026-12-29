@@ -212,6 +212,12 @@ fn a_map_s_own_rumour_is_told_with_its_text_to_who_may_ask_it() {
             .unwrap()
             .launch(&mut Vec::new());
         for player in [0, 1].map(PlayerId::new) {
+            // The map's header its host gave, with the scenario information (E24 L8b).
+            let answer = session.query(player, GameQuery::Scenario).unwrap();
+            let GameAnswer::Scenario { scenario } = answer else {
+                panic!("{answer:?}");
+            };
+            assert_eq!(scenario.unwrap().map, pictures.summary);
             let answer = session.query(player, GameQuery::Rumour).unwrap();
             let GameAnswer::Rumour { rumour } = answer else {
                 panic!("{answer:?}");

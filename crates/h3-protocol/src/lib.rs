@@ -802,7 +802,12 @@ pub mod wire;
 /// (`wire::game::PuzzlePictures`) of every tile an uncovered piece lays open in part or whole, no
 /// longer those alone whose centre shows, and `edges`, the map's edge's picture on each such tile
 /// off the map (`PuzzleEdge`); never the view's place on the map nor the Grail's tile, as before.
-pub const PROTOCOL_VERSION: u32 = 171;
+///
+/// v172 (E24 L8b, the map client lane's sub-lane 1, `cross-lane`): `GameQuery::Scenario` answered by
+/// `GameAnswer::Scenario` (`Scenario`: the map's header, each player's faction and first hero as the
+/// game was begun, what the conditions' texts name), what the original's scenario information shows
+/// every player in play; no view tells it otherwise, as before.
+pub const PROTOCOL_VERSION: u32 = 172;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

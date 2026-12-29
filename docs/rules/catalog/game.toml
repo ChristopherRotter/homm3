@@ -3170,3 +3170,16 @@ numeric  = "integer"
   url        = "https://heroes.thelazy.net/index.php/Tavern"
   retrieved  = "2026-12-17"
   confidence = "medium"
+
+[[rule]]
+id       = "GAM-SCN-001"
+title    = "What the scenario information tells during a game"
+context  = "game"
+status   = "implemented"
+summary  = "During a game every player may read the scenario information (h3_game::scenario, protocol v172's GameQuery::Scenario): the map's header, each player's faction and first hero as the game was begun, a Random choice as drawn and whatever became of the hero since, and what the special conditions name: the victory's and the loss's town with its name, called a castle while it has a Fort, a Citadel or a Castle now, else a town; the monster by its creature, its level and the part of the map it stands in, never its tile. The part is by thirds of the map's side (0.33 and 0.66): the west column's north-west, west and south-west, the east column's north-east, east and south-east, and the middle for the whole middle column (never north nor south, the original's own words). It is the same for every player of the game, as the original's is, and none for anyone else; a player's observation still keeps another's faction to itself. A query: nothing is stored, drawn or changed, and no event tells it."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 L8b; docs/exe/map.toml): scenario_info_players_create 0x567290 and scenario_info_row_draw 0x5693A0 show every colour's town (game +0x1F6B0) and first hero (+0x1F844) to whoever opens the window; scenario_victory_text 0x5139E0 and scenario_loss_text 0x513800 word the conditions (GENRLTXT 318 for a town with a Fort, Citadel or Castle built, else 49; the monster's part of the map from direction_names 0x6A5C48)"
+  confidence = "high"

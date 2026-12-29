@@ -16,8 +16,8 @@ use h3_adventure::{AdventureCommand as EngineAdventure, Reach};
 use h3_content::SpellId;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
-    Actor, GameCommand as EngineCommand, GameRuleset, GameState, NoopSink, apply, legal_moves,
-    legal_route, monster_glance,
+    Actor, GameCommand as EngineCommand, GameRuleset, GameSetup, GameState, Goal, Loss, NoopSink,
+    Victory, apply, legal_moves, legal_route, monster_glance,
 };
 
 use super::game_event::guild_wire;
@@ -28,7 +28,7 @@ use super::wire::moves as tree;
 use crate::map;
 use crate::map::game::{
     answer, book_spell, cast_reject, events, glance, held, manifest, moves, pos, puzzle, rumour,
-    town_screen,
+    scenario, town_screen,
 };
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
@@ -838,6 +838,56 @@ fn the_puzzle_is_the_engines_for_the_asking_player() {
         }
     });
     assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
+// covers: GAM-SCN-001
+#[test]
+fn the_scenario_information_is_the_engines_for_every_player_of_the_game() {
+    // E24 L8b (v172): the engine's facts on the wire by `scenario`, the same for every player and
+    // for each of the conditions' names; none for a player not in the game; no header without a
+    // session's; at the golden replays' starts and with a town, a monster and a loss named.
+    let mut named = [false; 3];
+    golden(|name, rules, setup, replay| {
+        let state = replay.new_game(rules, setup).unwrap();
+        let monster = (setup.map.objects.iter()).position(|object| object.monster.is_some());
+        let monster = monster.and_then(|index| u32::try_from(index).ok());
+        let town = (!setup.towns.is_empty()).then(|| TownId::new(0));
+        let goals = [
+            monster.map(|m| Goal::Monster(Some(m))),
+            town.map(Goal::Capture),
+        ];
+        let special = goals.into_iter().flatten().filter_map(|goal| {
+            let setup = GameSetup {
+                victory: Victory::Special {
+                    goal,
+                    standard_also: true,
+                    computers_too: false,
+                },
+                loss: town.map_or(Loss::Standard, Loss::Town),
+                ..setup.clone()
+            };
+            GameState::new(rules, &setup, replay.seed).ok()
+        });
+        for state in core::iter::once(state).chain(special) {
+            let engine = scenario(&h3_game::scenario(&state, rules));
+            named[0] |= engine.victory_town.is_some();
+            named[1] |= engine.loss_town.is_some();
+            named[2] |= engine.monster.is_some();
+            assert_eq!(
+                (engine.players.len(), &engine.map),
+                (state.players(), &None)
+            );
+            for player in (0..=u8::MAX).take(state.players() + 1).map(PlayerId::new) {
+                let inside = player.index() < state.players();
+                let expected = GameAnswer::Scenario {
+                    scenario: inside.then(|| std::boxed::Box::new(engine.clone())),
+                };
+                let told = answer(&state, rules, player, GameQuery::Scenario);
+                assert_eq!(told, expected, "{name}");
+            }
+        }
+    });
+    assert_eq!(named, [true; 3]);
 }
 
 // covers: GAM-SPL-002

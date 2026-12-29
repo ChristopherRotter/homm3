@@ -20,12 +20,12 @@ use crate::town::tests::{towns_rules, towns_setup};
 use crate::{ConditionsView, GoalView, LossView, VictoryView};
 
 const GOLD: ResourceId = ResourceId::from_raw(0);
-const BOOK: ArtifactTypeId = ArtifactTypeId::from_raw(0);
-const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
+pub(super) const BOOK: ArtifactTypeId = ArtifactTypeId::from_raw(0);
+pub(super) const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
 
 /// [`towns_setup`] (two towns, red's hero 0 and blue's hero 1, the towns' objects 0 and 1) with a
 /// wandering monster as the static map's object 2.
-fn with_monster(rules: &GameRuleset) -> GameSetup {
+pub(super) fn with_monster(rules: &GameRuleset) -> GameSetup {
     let mut setup = towns_setup(rules);
     setup.map.objects.push(ObjectSetup {
         anchor: Pos::new(2, 3, 0),
@@ -51,7 +51,7 @@ fn with_monster(rules: &GameRuleset) -> GameSetup {
     setup
 }
 
-fn special(goal: Goal) -> Victory {
+pub(super) fn special(goal: Goal) -> Victory {
     Victory::Special {
         goal,
         standard_also: true,

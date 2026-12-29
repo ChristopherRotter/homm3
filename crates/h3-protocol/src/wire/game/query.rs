@@ -25,6 +25,7 @@
 //! The same rules as [`super`]'s. Provisional (E16 M5 T11; the epic's review list): the shapes,
 //! the tree's packing, the directions' order.
 
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -33,9 +34,10 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold,
-    Formation, HeldStep, HeroDetails, HeroFacts, Pos, QuestLogEntry, SkillLevel, StackFacts,
-    StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
+    Formation, HeldStep, HeroDetails, HeroFacts, ListedName, Pos, QuestLogEntry, SkillLevel,
+    StackFacts, StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
 };
+use crate::wire::setup::MapSummary;
 use crate::wire::{Query, Target, WireU64};
 
 /// A question about the whole game for the seat's player (E16 M5 T11, v50).
@@ -78,6 +80,9 @@ pub enum GameQuery {
     /// the original's adventure options open it in the player's turn and the projection changes
     /// nothing.
     Puzzle,
+    /// What the scenario information shows in play (`h3_game::scenario`; GAM-SCN-001, v172, E24
+    /// L8b): at any time, the same for every player.
+    Scenario,
     /// The spells in the book of the player's hero `hero`, each at its mastery and cost on the
     /// ground under the hero (`h3_game::GameState::book_spells`; GAM-SPL-002, v135): asked as the
     /// book opens on the map (E24 M6 T5b), at any time; since v165 also of an ally's garrison
@@ -196,6 +201,11 @@ pub enum GameAnswer {
         /// The player's puzzle; none for a player the game does not have or rules without a
         /// town record (`h3_game::puzzle`).
         puzzle: Option<Puzzle>,
+    },
+    /// The scenario information's facts (v172).
+    Scenario {
+        /// The facts; none for a player the game does not have.
+        scenario: Option<Box<Scenario>>,
     },
     /// A hero's spell book (v135).
     Book {
@@ -526,6 +536,77 @@ pub struct PuzzlePictures {
     /// its template not flat (priority 0), its picture drawing a body or a shadow on a tile in
     /// sight, as the session's own scenery. Such objects never leave the map.
     pub objects: Vec<PuzzleObject>,
+}
+
+/// What the scenario information shows in play beside what every view tells (the players' colours,
+/// teams, kinds, handicaps and bonuses, the conditions): v172, E24 L8b (`h3_game::scenario`,
+/// GAM-SCN-001). The original shows it every player, so this answer alone tells one of the others'
+/// factions and first heroes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scenario {
+    /// The map's header as the game's host read it (no save's part); none from a session whose
+    /// host gave none.
+    pub map: Option<MapSummary>,
+    /// The game's difficulty (0 easy to 4 impossible in the original packs).
+    pub difficulty: u8,
+    /// Each player as the game was begun, by its index.
+    pub players: Vec<BegunPlayer>,
+    /// The town the special victory names, if it names one.
+    pub victory_town: Option<NamedTown>,
+    /// The town the special loss names, if it does.
+    pub loss_town: Option<NamedTown>,
+    /// The monster the special victory names, if it does.
+    pub monster: Option<NamedMonster>,
+}
+
+/// A player as the game was begun (`h3_game::BegunView`; v172).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BegunPlayer {
+    /// Its faction's handle, a Random choice drawn; none for a player without one.
+    pub faction: Option<u16>,
+    /// Its first hero, whatever became of it since; none for a player that began without one.
+    pub hero: Option<FirstHero>,
+}
+
+/// A player's first hero (v172).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FirstHero {
+    /// The hero.
+    pub hero: u16,
+    /// Its type's handle.
+    pub hero_type: u16,
+}
+
+/// A town a condition's text names (`h3_game::NamedTown`; v172).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NamedTown {
+    /// The town's id.
+    pub town: u16,
+    /// Its name.
+    pub name: String,
+    /// The listed name's place, for a client that names it from its own catalogue; none for a
+    /// map's name.
+    pub listed: Option<ListedName>,
+    /// It has a Fort, a Citadel or a Castle now (the original's word for it: a castle, else a
+    /// town).
+    pub fortified: bool,
+}
+
+/// A monster a condition's text names (`h3_game::NamedMonster`; v172): never its tile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NamedMonster {
+    /// Its creature's handle.
+    pub creature: u16,
+    /// Where it stands: the original's direction, 0 north, then clockwise to 7 north-west, 8 the
+    /// middle.
+    pub direction: u8,
+    /// It stands underground.
+    pub underground: bool,
 }
 
 /// A tile of a puzzle's view off the map ([`PuzzlePictures::edges`], v171): on the wire the array

@@ -16,7 +16,7 @@ use h3_adventure::{
     MarketVisit, Meeting, Mission, ObjectTypeId, Offer, OfferKind, Pick, Pos, ServiceVisit,
     TavernVisit, TownReveal, UniversityPlace, UniversityVisit, WalkPlan, Weekday,
 };
-use h3_content::{ResourceId, SkillId};
+use h3_content::{HeroTypeId, ResourceId, SkillId};
 use h3_contracts::{ArmyStack, HeroId, HeroSex, PlayerId, TownId};
 use h3_heroes::{
     ArtifactInstance, ArtifactPlace, HeroChange, HeroDetails, LevelUp, OfferLevels, Offers,
@@ -593,7 +593,7 @@ impl GameState {
             },
             &mut draws,
         );
-        progression.give(started.gifts);
+        progression.give(started.gifts, started.first);
         // rule: TWN-STK-001
         // E09 T57: the Artifact Merchants' stock, the setup stream's draws after every other.
         town::merchants::at_setup(&mut adventure, rules, &mut draws);
@@ -2064,6 +2064,14 @@ impl GameState {
     #[must_use]
     pub fn bonus_artifact(&self, player: PlayerId) -> Option<BonusArtifact> {
         self.progression.gift(player)
+    }
+
+    /// `player`'s first hero as the game was begun and its type (E24 L8; survey `E10-bonus.md`
+    /// §1.2, the original's game +0x1F844): whatever became of it since; none for a player that
+    /// began without one. What the scenario information shows of every player ([`crate::scenario`]).
+    #[must_use]
+    pub fn first_hero(&self, player: PlayerId) -> Option<(HeroId, HeroTypeId)> {
+        self.progression.first(player)
     }
 
     /// The scenario's victory as the build settled it (GAM-VIC-001, -002; E10 T10a2, increment
