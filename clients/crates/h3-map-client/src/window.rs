@@ -114,6 +114,7 @@ use crate::university_play;
 use crate::world_play;
 use h3_battle_client::writes;
 
+mod ahead;
 pub(crate) mod before;
 mod front;
 pub(crate) mod opened;
@@ -2771,6 +2772,7 @@ pub(crate) fn reported(
     let mut passing = false;
     // How the loop fares while the computers think (E24 L2).
     let mut thinking = thinking::Thinking::default();
+    let mut looked = ahead::Looked::default();
     // The view's end by the game's word (E24 M8 T8b, `crate::leaving`).
     let mut ending = leaving::Ending::default();
     // The last battle against the waiting viewer the window was called to the front for (E24 M8 T10).
@@ -3408,6 +3410,10 @@ pub(crate) fn reported(
             look.hardware = false;
             renew = true;
         }
+        renew |= looked.again(
+            clock.ms(win.ticks_ns()),
+            next.is_none() && pending.is_empty(),
+        );
         if std::mem::take(&mut renew) {
             // The cursor as the look has it, the frame shown again if it changes, the next made
             // again.
@@ -3438,7 +3444,10 @@ pub(crate) fn reported(
             let change = match &shown {
                 // The held draws still to show keep the next frame (E24 M4 T1b2).
                 Some(_) if !pending.is_empty() => Ok(next.as_ref().map(|f| f.change.clone())),
-                Some(f) => replay.after(f.change.t, LOOK_AHEAD_MS),
+                Some(f) => {
+                    let now = clock.ms(win.ticks_ns());
+                    replay.after(f.change.t, looked.past(f.change.t, now, waits))
+                }
                 None => replay.at(0).map(Some),
             }
             .map_err(unplayable)?;
@@ -6803,8 +6812,9 @@ pub(crate) fn reported(
                 }
                 None => {
                     hold = None;
+                    let now = clock.ms(win.ticks_ns());
                     replay
-                        .after(t, LOOK_AHEAD_MS)
+                        .after(t, looked.past(t, now, waits))
                         .map_err(unplayable)?
                         .map(|c| Frame::of(&mut painter, c, look, (&*win, &mut maker)))
                         .transpose()?
