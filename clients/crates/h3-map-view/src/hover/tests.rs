@@ -152,9 +152,10 @@ fn the_facts_read_from_the_live_parts_table() {
     assert_eq!(standing.map(|f| f.standing), Some(Some(7)));
     // What refuses it and its full backpack (E24 L1): none left out, else as written.
     assert!(f.refused.is_empty() && !f.full_backpack);
-    let refused = format!("{FACTS}refused = [[3, 2]]\nfull_backpack = 1\n");
+    let refused = format!("{FACTS}refused = [[3, 2], [4, 4]]\nfull_backpack = 1\n");
     let refused = read(&refused, 12).unwrap();
     assert_eq!(refused.refused.get(&3), Some(&2));
+    assert_eq!([3, 4, 5].map(|o| refused.bought(o)), [false, true, false]);
     assert!(refused.full_backpack);
     assert_eq!(read(&format!("{FACTS}full_backpack = 2\n"), 12), None);
     // The counts: words and armies per object, ids per hero, a row per level's row of the size.

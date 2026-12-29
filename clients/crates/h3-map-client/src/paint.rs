@@ -3906,12 +3906,14 @@ impl<'a> Painter<'a> {
                         && (tile.word)
                             .and_then(|word| finds::gifts::Gift::of(tile.class, word))
                             .is_none();
-                    // The Arena, a School or the Tree visited asks nothing (E24 L5): its find.
+                    // The Arena, a School or the Tree visited asks nothing (E24 L5), nor a
+                    // Cartographer whose kind the player bought (E24 L5b): its find.
                     let own = match facts.contents.get(&o) {
                         Some(Content::Tree { visited, .. }) => *visited,
                         _ => facts.visits.get(o).and_then(|v| v.visited),
                     };
-                    let visited = own == Some(true) && Find::asked(tile.class).is_some();
+                    let own = own == Some(true) || facts.bought(o);
+                    let visited = own && Find::asked(tile.class).is_some();
                     if asks || chooses || !(visited || finds::CLASSES.contains(&tile.class)) {
                         // A question's find (E24 M4 T2b2 part A1).
                         if let Some(found) = self.asked((pos, o), tile, body, facts)? {
@@ -3923,10 +3925,14 @@ impl<'a> Painter<'a> {
                         Some(Body::Sign(text)) => Some(decode_windows_1252(text.as_bytes())),
                         _ => None,
                     };
+                    let mark = facts.visits.get(o).map(|&mark| hover::Visit {
+                        visited: mark.visited.or_else(|| facts.bought(o).then_some(true)),
+                        ..mark
+                    });
                     let Some(find) = Find::of(
                         [tile.class, tile.subclass],
                         tile.word,
-                        facts.visits.get(o).copied(),
+                        mark,
                         facts.contents.get(&o),
                         (text.as_deref(), i32::from(x)),
                     ) else {

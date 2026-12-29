@@ -544,6 +544,11 @@ pub enum Taught {
     Spell(Option<u16>),
     /// A Witch Hut's skill; none for one with none to teach.
     Skill(Option<u16>),
+    /// A Tree of Knowledge's price, in gems or in gold (E24 L5b); none told for a free one.
+    Price {
+        /// In gems.
+        gems: bool,
+    },
 }
 
 impl Held {
@@ -2062,6 +2067,9 @@ fn taught(observation: &GameObservation, at: Pos, creatures: &Creatures) -> Taug
         Some(Known::Emptied { emptied: true }) => Taught::Emptied,
         Some(Known::Spell { spell }) => Taught::Spell(spell.map(|s| creatures.spell(s))),
         Some(Known::Skill { skill }) => Taught::Skill(*skill),
+        Some(Known::Price { price }) if !price.is_empty() => Taught::Price {
+            gems: price.iter().any(|p| p.resource == super::visits::GEMS),
+        },
         _ => Taught::Nothing,
     }
 }

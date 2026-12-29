@@ -5,8 +5,8 @@ use h3_map::model::Pos;
 use h3_map_view::engine::{self, Creatures, Taught};
 use h3_map_view::hover::{Content, SEVERAL, Visit};
 use h3_protocol::wire::game::{
-    AdventureCommand, AdventureEvent, Artifact, Formation, GameCommand, GameEvent, GameObservation,
-    HeroChange, Known, KnownObject, Object, Pos as WirePos, TavernHeroHead,
+    AdventureCommand, AdventureEvent, Amount, Artifact, Formation, GameCommand, GameEvent,
+    GameObservation, HeroChange, Known, KnownObject, Object, Pos as WirePos, TavernHeroHead,
 };
 use h3_protocol::wire::{ServerMessage, WireU64};
 
@@ -185,6 +185,19 @@ fn a_visit_knows_what_its_object_teaches_as_the_view_holds_it_after() {
     );
     let skill = Known::Skill { skill: Some(5) };
     assert_eq!(taught(Some(skill), there), Some(Taught::Skill(Some(5))));
+    // A Tree's price (E24 L5b): in gems or in gold; free, nothing told.
+    let price = |price: &[(u16, u32)]| Known::Price {
+        price: (price.iter())
+            .map(|&(resource, amount)| Amount { resource, amount })
+            .collect(),
+    };
+    for (paid, told) in [
+        (&[(5, 10)][..], Taught::Price { gems: true }),
+        (&[(6, 2000)], Taught::Price { gems: false }),
+        (&[], Taught::Nothing),
+    ] {
+        assert_eq!(taught(Some(price(paid)), there), Some(told));
+    }
     // Its other tile (the hero's own, its walk there none), a tile it does not hold, one past its
     // anchor.
     let far = |to, told: Vec<GameEvent>| {

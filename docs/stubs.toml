@@ -206,13 +206,6 @@ epic   = "E16"
 # reason = "Space's visit in a record shown without its host (the record player `h3-map-view record`, `director`; E24 L1, design-last section 9.17): a `Revisit` is passed over (`Command::Other`), its box, question and gains not shown; one that puts the hero elsewhere (a monolith, a Subterranean Gate, a Whirlpool) leaves the shown hero on its entrance, and the hero's next walk stops the player with `no path given from the selected hero`. Play, hot seat and over a server, shows it (`Loop::hosted_revisit`). Lifted with the director giving Space and the loop telling the record's find keyed `REVISIT` plus the revisits before it (M)"
 # epic   = "E24"
 
-# MCL-STUB-166, a comment for the same reason; its marker `// stub: MCL-STUB-166` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-166"
-# where  = "clients/crates/h3-map-view/src/engine/visits.rs::shown"
-# reason = "A School of Magic (ADVEVENT 73) or of War (160) too dear for its visitor, and a Cartographer too dear or bought already, show no box in play (E24 L5, design-last section 9.51): the original says so with a box of style 1 (visit_school_of_magic 0x4A33E0, visit_school_of_war 0x4A7A40, visit_object's case 13 at 0x4A8A14). The engine tells the first ones (`GameEvent::OfferRefused`). Lifted with their finds beside `Find::asked`'s and a recording of each"
-# epic   = "E24"
-
 # MCL-STUB-26, a comment for the same reason; its marker `// stub: MCL-STUB-26` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-26"

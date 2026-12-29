@@ -4,8 +4,8 @@
 //! offer (T15a) has no price, and its acceptance checks that it still stands.
 
 use h3_adventure::{
-    AdventureCommand, AdventureEvent, AdventureEventKind, ObjectSetup, Offer, OfferKind, TileMask,
-    Viewers,
+    AdventureCommand, AdventureEvent, AdventureEventKind, NothingWhy, ObjectSetup, Offer,
+    OfferKind, TileMask, Viewers,
 };
 use h3_content::ResourceId;
 
@@ -229,10 +229,20 @@ fn an_open_offer_leaves_its_owner_its_answers_only() {
     assert!(state.adventure().has_bought(RED, chart));
     let view = observe(&state, &rules, Viewer::Player(RED));
     assert_eq!((view.decision, view.adventure.bought), (None, vec![chart]));
-    // Bought: the next visit offers nothing.
+    // Bought: the next visit offers nothing and tells its owner so (E24 L5b).
     play(&mut state, &rules, RED, move_hero(0, &[Pos::new(1, 0, 0)])).unwrap();
     let events = play(&mut state, &rules, RED, move_hero(0, &[Pos::new(2, 0, 0)])).unwrap();
-    assert_eq!(after_steps(events), []);
+    let nothing = GameEvent::Adventure(AdventureEvent {
+        kind: AdventureEventKind::NothingGained {
+            hero: HeroId::new(0),
+            object_type: chart,
+            anchor: Pos::new(2, 0, 0),
+            why: NothingWhy::Visited,
+        },
+        seen_by: Viewers::NONE.with(RED),
+    });
+    assert_eq!(after_steps(events), [nothing]);
+    assert_eq!(project(&nothing, Viewer::Player(BLUE)), None);
     play(&mut state, &rules, RED, GameCommand::EndTurn).unwrap();
 }
 

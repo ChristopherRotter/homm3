@@ -532,7 +532,11 @@ WORD_FIELDS = {"aggression": (54, 12, 5), "gold": (101, 11, 4), "price": (102, 1
 # Book worn, a spell above its Wisdom + 2 (`visit_shrine` 0x4A5610), eight secondary skills
 # (`visit_witch_hut` 0x4A8080). The spells' records: 0x88 bytes each, the level i32 +0x18; a hero's
 # Wisdom the eighth of its secondary skills' levels.
-REFUSED_BOOK, REFUSED_WISDOM, REFUSED_SKILLS = 1, 2, 3
+# Since E24 L5b a Cartographer (class 13) whose kind (the template's subclass) the current player
+# bought (`visit_object`'s case 13 at 0x4A8A2F: u8[3] game +0x4E372, a bit per player): no hint of the
+# map tells it.
+REFUSED_BOOK, REFUSED_WISDOM, REFUSED_SKILLS, REFUSED_BOUGHT = 1, 2, 3, 4
+CARTOGRAPHER, MAPS_BOUGHT, MAPS_KINDS = 13, 0x4E372, 3
 SPELL_TABLE, SPELL_RECORD, SPELL_LEVEL, WISDOM, SKILLS_MOST = 0x687F58, 0x88, 0x18, 7, 8
 CHEST_ARTIFACT_BIT = 10
 # A hero's Diplomacy level (the secondary skills' levels +0xC9, Diplomacy the fifth).
@@ -2537,7 +2541,7 @@ class Mem:
             if cls == 10:
                 colour_bits = self.read(game + KEYMASTERS + subclasses[i] % 8, 1)[0]
                 visits[i] = [0, int(0 <= colour < 8 and colour_bits >> colour & 1)]
-        refused = self.refused(marks, state["hero"])
+        refused = self.refused(marks, state["hero"], subclasses, state["current"])
         return {"words": words, "armed": armed, "towns": towns, "hero_ids": hero_ids,
                 "hero_list": hero_list, "town_list": town_list, "teams": teams,
                 "guarded": guarded, "reach": reach, "day_points": day_points, "visits": visits,
@@ -2546,9 +2550,10 @@ class Mem:
                    and state["hero"][BACKPACK_COUNT] >= BACKPACK_SLOTS else {}),
                 **self.contents(marks, state, own_name)}
 
-    def refused(self, marks, hero):
+    def refused(self, marks, hero, subclasses, current):
         """The Shrines and Witch Huts of `marks` ({object: (class, word)}) that refuse the selected
-        hero (its record `hero`, none without one) for more than knowing what they teach, as
+        hero (its record `hero`, none without one) for more than knowing what they teach, and the
+        Cartographers whose kind (`subclasses`' by object) the player `current` bought, as
         `[[object, reason], ...]` (E24 L1, `REFUSED_BOOK` and the others): the original's tests in
         its order, after the known one."""
         refused = []
@@ -2567,6 +2572,9 @@ class Mem:
                     refused.append([i, REFUSED_WISDOM])
             elif cls == 113 and struct.unpack_from("<i", hero, SKILLS_KNOWN)[0] >= SKILLS_MOST:
                 refused.append([i, REFUSED_SKILLS])
+            elif (cls == CARTOGRAPHER and subclasses[i] in range(MAPS_KINDS) and 0 <= current < 8
+                  and self.read(self.game() + MAPS_BOUGHT + subclasses[i], 1)[0] >> current & 1):
+                refused.append([i, REFUSED_BOUGHT])
         return refused
 
     def visit_state(self, colour):
@@ -2858,6 +2866,13 @@ class Mem:
         if cls in CONTENT_CLASSES:
             return self.write_content(cls, tile, word, classes[template][2], colour, known,
                                       visited, hero, guards, resource)
+        if cls == CARTOGRAPHER:  # its kind bought by the player (E24 L5b)
+            kind = classes[template][2]
+            if known or visited is None or kind not in range(MAPS_KINDS):
+                raise RuntimeError(f"a Cartographer of kind {kind}: `visited` alone")
+            bits = self.read(game + MAPS_BOUGHT + kind, 1)[0]
+            bits = bits | 1 << colour if visited else bits & ~(1 << colour)
+            return self.write_bytes(game + MAPS_BOUGHT + kind, bytes([bits]))
         if cls not in VISIT_RULES:
             raise RuntimeError(f"the object on {(x, y)} (class {cls}) has no visit marks")
         if hero is not None or guards is not None or resource is not None:

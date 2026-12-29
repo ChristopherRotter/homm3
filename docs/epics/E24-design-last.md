@@ -654,6 +654,22 @@ town's screen and back to the map, the button: the towns' page where it was left
 
 *Nothing yet.*
 
+### 9.116 A price too dear and a Cartographer bought (L5b, `MCL-STUB-166` lifted)
+
+- **Read:** each a box of style 1 without a picture, before the question and before the status window's change:
+  a Cartographer (`visit_object`'s case 13) whose kind the current player bought (the kind's byte at game +0x4E372,
+  0x4A8A2F) ADVEVENT 24, else with less than 1 000 gold (0x4A8A7A) 28; a School of Magic (0x4A33E0) with less 73, one of
+  War (0x4A7A40, the same code) 160, both after the hero's mark (72, 159: §9.51) and the team's kind mark; the Tree of
+  Knowledge (0x4A6710) 150 for its gold, 152 for its gems. No sound of their own but the visit's (`visit_sound`).
+- **The engine** (`cross-lane`): a bought Cartographer's visit tells its owner `NothingGained` with `Visited` (ADV-VIS-001);
+  the prices were told since E08 (`OfferRefused`).
+- **The client:** `Ask::Dear` (a question that asks nothing, as the Tree's `poor`), chosen in play by `OfferRefused`
+  (`engine::visits::shown`; the Tree's price by what its visit taught, `Taught::Price`), in a recording by the kingdom's
+  resources (`Ask::of`, the School of War's question too); the bought Cartographer `Find::asked`'s. The map's hint tells no bought
+  kind, so a recording's comes by `[hover]`'s `refused` (4) and a situation's `visits` writes it by `visited`.
+
+**Sounds:** none new.
+
 ## L12 — Records, and what was never recorded (§9.120 to §9.129)
 
 *Nothing yet.*

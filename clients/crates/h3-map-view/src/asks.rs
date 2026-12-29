@@ -35,13 +35,12 @@
 //! artifact's message without guards, a dwelling of class 20 (ADVEVENT 36) and the Refugee Camp
 //! (112) in a recording (play asks both since E24 M6 T2b, [`Ask::Recruit`]), a free Tree (148: its level-up at once); since part A2 a monster's message and treasure
 //! (its word's bit 31), its fight and its insult (87), a join without room (the army dialog), a
-//! Border Guard without the key, a Cartographer visited (24) or too dear (28), Pandora's Box with
+//! Border Guard without the key, Pandora's Box with
 //! a message or guards (16) or empty (15); since part B a chest's artifact (bit 10), its
 //! Learning (the experience the gold less 500 alone; the levels it reaches are T2c's, the
-//! timeline's: `crate::levels`), a School too dear
-//! (73; the Arena and a School visited are a find's box since E24 L5,
-//! [`crate::finds::Find::Asked`]), the School of War (158, its code the Magic's: not recorded; since E24 M5 T8 built in play
-//! and in a record, [`Ask::School`]'s `war`, not at a recording's 0).
+//! timeline's: `crate::levels`). The Arena, a School and a Cartographer visited are a find's box
+//! since E24 L5 ([`crate::finds::Find::Asked`]), a price too dear the ask's own ([`Ask::Dear`]);
+//! the School of War (158) is the Magic's by its code (0x4A7A40).
 //!
 //! Since E24 M4 T2d1 (design §5.6, *provisional*): a dwelling of another team without guards is
 //! the visitor's first ([`Ask::flags`]), then asks its hire as the visitor's own does.
@@ -125,7 +124,7 @@ impl AskArt {
 /// The string catalogue's keys the questions show (`clients/text/keys.toml`); the names are the
 /// families `creature`, `artifact`, `bank`, `dwelling1`, (E24 M5 T6e1) `dwelling4`'s and (E24 M6
 /// T2b) `object`'s.
-pub const KEYS: [&str; 50] = [
+pub const KEYS: [&str; 53] = [
     "map.ask.size.0",
     "map.ask.size.1",
     "map.ask.size.2",
@@ -170,12 +169,15 @@ pub const KEYS: [&str; 50] = [
     "map.ask.maps-sea",
     "map.ask.maps-land",
     "map.ask.maps-underground",
+    "map.ask.maps-dear",
     "map.ask.open-box",
     "map.ask.or",
     "map.ask.chest",
     "map.ask.arena",
     "map.ask.school",
     "map.ask.school-war",
+    "map.ask.school-dear",
+    "map.ask.war-dear",
 ];
 
 /// The classes a question is asked at (as the game holds them): an artifact, a resource pile, a
@@ -209,10 +211,11 @@ const BORDER_GUARD: u32 = 9;
 const CARTOGRAPHER: u32 = 13;
 const PANDORA: u32 = 6;
 
-/// Part B's classes: a treasure chest, the Arena, a School of Magic.
+/// Part B's classes: a treasure chest, the Arena, a School of Magic, one of War.
 const CHEST: u32 = 101;
 const ARENA: u32 = 4;
 const SCHOOL: u32 = 47;
+const SCHOOL_OF_WAR: u32 = 107;
 
 /// A chest's word (the rewards' survey §2): an artifact's bit 10, its gold's steps in bits 11 to
 /// 14.
@@ -612,6 +615,10 @@ pub enum Ask {
         /// The School of War's.
         war: bool,
     },
+    /// A Cartographer's or a School's price the kingdom does not hold (E24 L5b, design-last
+    /// §9.116; `visit_object`'s case 13 at 0x4A8A86: ADVEVENT 28, 0x4A33E0: 73, 0x4A7A40: 160): its
+    /// box alone, the text of this key ([`Ask::dear`]).
+    Dear(&'static str),
     /// Live, the notice of a decision the view does not ask (E24 M5 T4c, design §5.28,
     /// `MCL-STUB-7`; [`crate::notice`]): a box of style 1 in the client's own words, its OK the
     /// host's closing answer (no answer of the client's: [`Ask::yes`] none).
@@ -778,7 +785,7 @@ impl Ask {
                     .ok()
                     .and_then(|k| art.reveals.get(k))?;
                 if !visitor.has(art.maps_price) {
-                    return None;
+                    return Self::dear(CARTOGRAPHER);
                 }
                 Self::Maps {
                     kind: subclass,
@@ -796,14 +803,14 @@ impl Ask {
                 }
             }
             ARENA if !seen.visited => Self::Arena(art.arena),
-            SCHOOL if !seen.visited => {
+            SCHOOL | SCHOOL_OF_WAR if !seen.visited => {
                 if !visitor.has(art.school_price) {
-                    return None;
+                    return Self::dear(class);
                 }
                 Self::School {
                     gain: art.school,
                     price: art.school_price,
-                    war: false,
+                    war: class == SCHOOL_OF_WAR,
                 }
             }
             PANDORA if seen.message.is_none() => {
@@ -861,9 +868,22 @@ impl Ask {
         })
     }
 
-    /// Whether its box is a question (style 2, its OK and Cancel); a looted bank's and the Tree's
-    /// visited and too poor ones are an OK's alone (style 1), as a notice's (E24 M5 T4c), and
-    /// since E24 M6 T6a a Shipyard's that builds no boat (its dialog a question).
+    /// The box of an object of `class` whose price the kingdom does not hold ([`Ask::Dear`]); none
+    /// for another class (the Tree's by its price: [`Ask::Tree`]'s `poor`).
+    #[must_use]
+    pub const fn dear(class: u32) -> Option<Self> {
+        Some(Self::Dear(match class {
+            CARTOGRAPHER => "map.ask.maps-dear",
+            SCHOOL => "map.ask.school-dear",
+            SCHOOL_OF_WAR => "map.ask.war-dear",
+            _ => return None,
+        }))
+    }
+
+    /// Whether its box is a question (style 2, its OK and Cancel); a looted bank's, the Tree's
+    /// visited and too poor ones and since E24 L5b every price too dear are an OK's alone (style
+    /// 1), as a notice's (E24 M5 T4c), and since E24 M6 T6a a Shipyard's that builds no boat (its
+    /// dialog a question).
     #[must_use]
     pub const fn asks(&self) -> bool {
         !matches!(
@@ -871,6 +891,7 @@ impl Ask {
             Self::Bank { looted: true, .. }
                 | Self::Tree { visited: true, .. }
                 | Self::Tree { poor: true, .. }
+                | Self::Dear(_)
                 | Self::Notice(_)
                 | Self::Shipyard {
                     visit: crate::shipyard::Visit::Blocked
@@ -891,6 +912,7 @@ impl Ask {
             self,
             Self::Search(_)
                 | Self::Tree { .. }
+                | Self::Dear(_)
                 | Self::Tomb { .. }
                 | Self::Monster { .. }
                 | Self::Pass
@@ -1087,6 +1109,7 @@ impl Ask {
                 }
             }
             Self::Pass => plain("map.ask.pass"),
+            Self::Dear(key) => plain(key),
             Self::Maps { kind, .. } => plain(match *kind {
                 0 => "map.ask.maps-sea",
                 1 => "map.ask.maps-land",

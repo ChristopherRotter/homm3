@@ -3303,6 +3303,10 @@ id = "map.find.war-visited"
 original = [{ at = "ADVEVENT:159" }]
 
 [[key]]
+id = "map.find.maps-bought"
+original = [{ at = "ADVEVENT:24" }]
+
+[[key]]
 id = "map.find.idol"
 original = [{ at = "ADVEVENT:62" }]
 
@@ -4015,6 +4019,10 @@ id = "map.ask.maps-underground"
 original = [{ at = "ADVEVENT:27" }]
 
 [[key]]
+id = "map.ask.maps-dear"
+original = [{ at = "ADVEVENT:28" }]
+
+[[key]]
 id = "map.ask.open-box"
 original = [{ at = "ADVEVENT:14" }]
 
@@ -4041,6 +4049,15 @@ original = [{ at = "ADVEVENT:71" }]
 [[key]]
 id = "map.ask.school-war"
 original = [{ at = "ADVEVENT:158" }]
+
+# A School's price the kingdom does not hold (E24 L5b, design-last §9.116).
+[[key]]
+id = "map.ask.school-dear"
+original = [{ at = "ADVEVENT:73" }]
+
+[[key]]
+id = "map.ask.war-dear"
+original = [{ at = "ADVEVENT:160" }]
 
 # A level-up's dialog (E24 M4 T2c; design §5.5: `level_up_dialog` 0x4F8880): the hero's name
 # gaining a level (2002), its name, new level and class (2003), the primary skill's name raised

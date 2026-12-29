@@ -176,8 +176,18 @@ TWN-VEW-009.
   `sounds --check` (156) ok; the harness's `test_h3map` (116) and `test_h3adv` (54) pass. `start-jared` and `start-good-witch`
   as expected, 126 and 90 pixels as before (the level-ups' skills and the bonus; no random artifact of either is in sight, so
   neither shows the engine's draw: `facts.window.txt` does).
-- **Left:** `MCL-STUB-166` (new): a School or a Cartographer too dear, and a Cartographer visited, still show no box in play; the
-  engine tells the first as `OfferRefused`.
+- **Left:** `MCL-STUB-166` (a price too dear without a box), lifted by L5b below.
+
+### L5b — what L5 left, its review, two items of other lanes
+
+**2026-12-29, builder `l5`, branch `map-client/e24-last-l5b`, `cross-lane`.** Design §9.116 on.
+
+- **The review's findings** (R-l5-1 to -6): a placed artifact is told as a random one's draw is; the fair computer's world holds both,
+  `POLICY_VERSION` 44; a find or the Pyramid is known emptied as the team's own last visit left it, nobody told of another team's
+  (`Visits::saw_emptied`, hashed only where it differs: no version, no golden moved); the defended entrances tested under the fog; the ADRs'
+  amendments apart, for `master`.
+- **A price too dear** (§9.116): the Cartographer's, the Schools' and the Tree's boxes and a bought Cartographer's. @REC166@
+- **Checks:** @CHECKS5B@
 
 ## L6 — A computer's turn as the original shows it
 

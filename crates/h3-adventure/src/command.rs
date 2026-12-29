@@ -2248,13 +2248,14 @@ pub enum AdventureEventKind {
 }
 
 /// Why a visit gave nothing ([`AdventureEventKind::NothingGained`]; E08 T115b: a bonus
-/// visitable's; since E24 L5 a once-per-hero gift's, ADV-TCH-001 to -003, MCL-Q42 (a)).
+/// visitable's; since E24 L5 a once-per-hero gift's, ADV-TCH-001 to -003, MCL-Q42 (a), and a
+/// Cartographer's whose kind the player bought, ADV-VIS-001).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NothingWhy {
     /// The hero holds the kind's mark: a once-mark until its next battle, the Magic Well's day
     /// mark, the Stables' week mark with no creature to upgrade; the object's own once-per-hero
     /// mark at a gift (the Learning Stone, the Star Axis, the Library, a School, the Tree of
-    /// Knowledge).
+    /// Knowledge). At a Cartographer the player's: its kind bought.
     Visited,
     /// The hero's spell points are at or above what the object gives: the Magic Well's maximum,
     /// the Spring's twice it.

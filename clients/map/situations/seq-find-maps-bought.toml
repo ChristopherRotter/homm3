@@ -1,0 +1,13 @@
+# A find told (E24 L5b; clients/map/sequences.toml `find-maps-bought`; E24-design-last.md §9.116):
+# a land Cartographer whose maps the player bought already (ADVEVENT 24, no picture, no question).
+# Red's hero on (5, 5) steps up onto its entrance (5, 4), its kind's bit written (`visits`); Red's town
+# out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off in the
+# fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
+objects = [{ def = "AVXmaps0.def", at = [6, 4] }]
+visits = [{ at = [6, 4], visited = true }]

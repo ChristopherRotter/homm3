@@ -172,7 +172,7 @@ const GOLD: usize = 6;
 /// Gold's handle (as a price's `[resource, amount]`).
 const GOLD_HANDLE: i32 = 6;
 /// Gems' handle.
-const GEMS: u16 = 5;
+pub(super) const GEMS: u16 = 5;
 /// Wood's handle (E24 M6 T6a: a boat's price).
 const WOOD_HANDLE: i32 = 0;
 /// A Shipyard's class (E24 M6 T6a).
@@ -1041,11 +1041,20 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             flag: None,
         });
     }
-    // The Arena, a School or the Tree of Knowledge the hero visited already (E24 L5, MCL-Q42 (a)):
-    // its box alone, no question.
-    // stub: MCL-STUB-166 (a School's or a Cartographer's price too dear: no box)
+    // The Arena, a School or the Tree of Knowledge the hero visited already (E24 L5, MCL-Q42 (a)),
+    // a Cartographer whose kind the player bought (E24 L5b): its box alone, no question.
     if visited && let Some(asked) = Find::asked(class) {
         return find(asked);
+    }
+    // A price the treasury does not hold (E24 L5b, design-last §9.116: `OfferRefused` in the walk's
+    // own events, no question opened): its box alone.
+    let refused = (events.iter()).any(|e| matches!(e, GameEvent::OfferRefused { .. }));
+    if refused && let Some(ask) = dear(class, visit.held.taught) {
+        return Some(Told::Ask {
+            ask,
+            answered: Answered::Yes,
+            flag: None,
+        });
     }
     // Why a visit gave nothing (E24 M5 T9c3: a Magic Spring's emptied or full; E24 L5: the
     // Library's refusal).
@@ -1607,6 +1616,20 @@ fn joining(after: &[GameEvent]) -> Option<(Stack, bool)> {
         },
         _ => None,
     })
+}
+
+/// The box of an object of `class` whose price the visitor's treasury does not hold (E24 L5b): the
+/// Tree of Knowledge's by the price the visit taught (`taught`; ADVEVENT 150 in gold, 152 in
+/// gems), a Cartographer's or a School's ([`Ask::dear`]); none for another class.
+const fn dear(class: u32, taught: Option<Taught>) -> Option<Ask> {
+    if class == TREE {
+        return Some(Ask::Tree {
+            gems: matches!(taught, Some(Taught::Price { gems: true })),
+            visited: false,
+            poor: true,
+        });
+    }
+    Ask::dear(class)
 }
 
 /// The question of `visit` (Pandora's Box, the Arena, a treasure chest, a School of Magic or since

@@ -130,7 +130,8 @@ pub struct Facts {
     /// original's tests (E24 L1, E24-design-last.md §9.13; a recording's alone: play's refusals are
     /// the visit's own, `crate::engine::visits`): 1 a Shrine without a Spell Book worn, 2 one whose
     /// spell is above its Wisdom, 3 a Witch Hut with eight skills known
-    /// ([`crate::finds::Find::refused`]).
+    /// ([`crate::finds::Find::refused`]); since E24 L5b 4 a Cartographer whose kind the player
+    /// bought ([`Facts::bought`]).
     pub refused: BTreeMap<usize, u8>,
     /// The selected hero's backpack is full (`hero_backpack_count` 0x4D90C0 at 64; E24 L1, a
     /// recording's alone, [`crate::finds::Find::backpack`]).
@@ -242,7 +243,17 @@ enum WrittenName {
     Own(String),
 }
 
+/// A Cartographer's reason among [`Facts::refused`]: its kind bought.
+const BOUGHT: u8 = 4;
+
 impl Facts {
+    /// Whether `object` is a Cartographer whose kind the player bought ([`Facts::refused`]'s 4; a
+    /// recording's alone): no hint of the map tells it (0x4A8A2F).
+    #[must_use]
+    pub fn bought(&self, object: usize) -> bool {
+        self.refused.get(&object) == Some(&BOUGHT)
+    }
+
     /// Each town whose name is [`MAP_TOWN_NAME`] named as its map names it, `names` the map's in
     /// its order of towns (`MapArt::town_names`: the game's towns are the map's, E24 M4 T3b2);
     /// a town the map leaves unnamed keeps the mark (no text).
