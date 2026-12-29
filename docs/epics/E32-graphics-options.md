@@ -116,8 +116,8 @@ battle capture is as before; the user has accepted the look.
 - **M2 — The other shadows** (map-client lane, once E24 is closed; the dialogs' part either lane's):
   the map's objects, heroes, boats and arrows, the unexplored edge, the dialogs' shadows, under the
   same option; the map's cost per frame measured.
-- **M3 — The full-colour frame** (both lanes, after E24, before E29's M2 so that the layouts are
-  built on the final frame): first the ADR-0020 point 3 amendment draft (a second frame format of 8
+- **M3 — The full-colour frame** (both lanes, after E24; E29's M2 does not wait for it: the user,
+  2026-12-29, E29 decision 10, against this line's earlier "before E29's M2"): first the ADR-0020 point 3 amendment draft (a second frame format of 8
   bits a channel, for non-default options only), then `h3-render`, the battle, the map, the shell,
   the clips. The faithful frame stays 16-bit and bit-identical. Option: full colours; the half
   blends and the palette effects come with it.

@@ -753,7 +753,7 @@ fn opened(kingdom: Kingdom, memory: Memory, bugs: Bugs) -> Open<'static> {
         kingdom,
         (&town_layout().kingdom_bar, resources()),
         memory,
-        (bugs, bugs),
+        bugs,
     )
 }
 
@@ -1826,7 +1826,9 @@ fn what_a_town_sells_opens_its_hire_or_its_popup() {
 
 #[test]
 fn a_page_s_turn_leaves_the_bar_and_the_old_rows_slots_as_they_were_drawn() {
-    // Recorded (`scroll/towns`): the items 100 to 999 alone drawn; whole again with the flags.
+    // Recorded (`scroll/towns`, `stale`): the items 100 to 999 alone drawn; whole again with the
+    // first change that shows the window after the flags' buttons, whose own show is their column's
+    // alone (R-l10-7).
     let game = game();
     let mut kingdom = game.kingdom();
     kingdom.towns.truncate(5);
@@ -1856,7 +1858,12 @@ fn a_page_s_turn_leaves_the_bar_and_the_old_rows_slots_as_they_were_drawn() {
     assert_eq!(open.press([22, 24]), Answer::Nothing);
     open.release();
     click(&mut open, id::FLAG_FIRST);
-    assert_eq!(slots(&open), of(6).collect::<Vec<_>>());
+    assert_eq!(both(&open), of(4).chain(of(6)).collect::<Vec<_>>());
+    assert_eq!(bar(&open), stood);
+    open.key(0x51, "PageDown");
+    let mut now = both(&open);
+    now.dedup();
+    assert_eq!(now, of(6).collect::<Vec<_>>());
     assert_ne!(bar(&open), stood);
     let whole = bar(&open);
     // A backpack's slot over the others left; whole again after a hero's screen.
@@ -1906,6 +1913,66 @@ fn a_page_s_turn_leaves_the_bar_and_the_old_rows_slots_as_they_were_drawn() {
 }
 
 #[test]
+fn the_bar_pressed_after_the_flags_button_stays_as_it_was_pressed() {
+    // The lower arrow at the last rows, pressed after a flags' button drew the window unshown: the
+    // bar's own show, which the next whole show keeps.
+    let mut open = opened(game().kingdom(), Memory::default(), Bugs::Original);
+    let look = &layout().overview.bar;
+    let bar = |open: &Open<'_>| frames(open, &look.def);
+    let foot = [look.at[0] + 8, look.at[1] + look.size[1] - 8];
+    for _ in 0..2 {
+        open.press(foot);
+        open.release();
+    }
+    assert_eq!(open.memory().tops[0], 2);
+    let last = bar(&open);
+    click(&mut open, id::FLAG_FIRST);
+    open.press(foot);
+    assert_ne!(bar(&open), last);
+    open.release();
+    assert_eq!(bar(&open), last);
+    open.again(open.kingdom().clone(), resources(), After::Told);
+    assert_eq!(bar(&open), last);
+}
+
+#[test]
+fn an_artifacts_button_sets_the_bar_s_value_and_leaves_its_thumb() {
+    // R-l10-6 (0x521B09, 0x521B33, 0x521B5F: the window's page run anew, 0x51E3D1): after End the
+    // bar's value is the first row's still, so its lower arrow jumps to the second row; after a
+    // row's Misc it stays at the last rows. The backpack's arrows set nothing (0x521BE2).
+    let look = &layout().overview.bar;
+    let bar = |open: &Open<'_>| frames(open, &look.def);
+    let foot = [look.at[0] + 8, look.at[1] + look.size[1] - 8];
+    for (button, top) in [
+        (None, 1),
+        (Some(id::EQUIPPED), 2),
+        (Some(id::MISC), 2),
+        (Some(id::BACKPACK), 2),
+    ] {
+        let mut open = opened(game().kingdom(), Memory::default(), Bugs::Original);
+        let stood = bar(&open);
+        open.key(0x4F, "End");
+        if let Some(button) = button {
+            click(&mut open, row(0, button));
+        }
+        assert_eq!((open.memory().tops[0], bar(&open)), (2, stood));
+        open.press(foot);
+        open.release();
+        assert_eq!(open.memory().tops[0], top, "{button:?}");
+    }
+    let mut kingdom = game().kingdom();
+    let laden = (kingdom.heroes.iter()).position(|h| h.backpack.len() == 12);
+    kingdom.heroes.swap(2, laden.unwrap());
+    let mut open = opened(kingdom, Memory::default(), Bugs::Original);
+    click(&mut open, row(2, id::BACKPACK));
+    open.key(0x4F, "End");
+    click(&mut open, row(0, id::CARRIED_ON));
+    open.press(foot);
+    open.release();
+    assert_eq!(open.memory().tops[0], 1);
+}
+
+#[test]
 fn the_display_s_slips_are_gone_in_the_fixed_profile() {
     // MCL-Q573 to Q575: back in a backpack as on, the flags standing while every kind shows, the
     // bar's thumb with the keys' rows.
@@ -1942,6 +2009,12 @@ fn the_display_s_slips_are_gone_in_the_fixed_profile() {
     let before = bar(&open);
     open.key(0x4F, "End");
     assert_ne!(bar(&open), before);
+    // The lower arrow goes on from the thumb: at the last rows nothing.
+    let look = &layout().overview.bar;
+    let top = open.memory().tops[0];
+    open.press([look.at[0] + 8, look.at[1] + look.size[1] - 8]);
+    open.release();
+    assert_eq!((open.memory().tops[0], top), (2, 2));
     let mut original = opened(open.kingdom().clone(), Memory::default(), Bugs::Original);
     let before = bar(&original);
     original.key(0x4F, "End");

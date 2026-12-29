@@ -37,8 +37,8 @@ use crate::live::{Buttons, Cast, Stack, TownListed};
 use crate::popup::{Popup, PopupAsked};
 use crate::reach::{
     AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked,
-    Reach, RevisitAsked, ShipyardAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
-    WayAsked, WayGiven,
+    OverviewTown, Reach, RevisitAsked, ShipyardAsked, Stand, TargetAsked, ThievesAsked, TownAsked,
+    WalkAsked, WayAsked, WayGiven,
 };
 use crate::sound::Cue;
 use crate::timeline::screens::{Dig, DigAsked, ScreenAsked, Shut};
@@ -741,7 +741,7 @@ impl Replay {
 
     /// The Kingdom Overview asked at `t` closed by the host (E24 L10, [`Loop::close_kingdom`]), the
     /// loop run again from the latest change kept before the close as after a dialog's.
-    pub fn close_kingdom(&mut self, t: u32, closing: Option<Closing>, town: Option<usize>) {
+    pub fn close_kingdom(&mut self, t: u32, closing: Option<Closing>, town: Option<OverviewTown>) {
         let at = closing.as_ref().map(|c| c.at);
         self.each(|l| l.close_kingdom(t, closing.clone(), town));
         if let Some(at) = at {

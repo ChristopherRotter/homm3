@@ -3830,6 +3830,70 @@ fn a_dismissal_folds_as_observe_shows_it() {
     assert_eq!(dismissed, 3, "{dismissed} of the replays met a dismissal");
 }
 
+/// A garrison hero's dismissal (E24 L10, GAM-MAN-003; R-l10-1) folds into every viewer's view as
+/// `observe` shows it after: the hero gone for its owner, the town's bar without its army for each
+/// player that sees the garrison, an ally among them. On golden games with their players in teams of
+/// two and no end, the first state in each where a hero of the actor's enters its town's garrison.
+#[test]
+fn a_garrison_hero_s_dismissal_folds_as_observe_shows_it() {
+    use h3_game::{GameCommand, Manage, TownCommand, TownHeroChange};
+    let (mut dismissed, mut allies) = (0, 0);
+    for name in ["builds-rows-s1", "towns-visitor-s1", "towns-s173-d21"] {
+        let (rules, mut setup, replay) = one(name);
+        for (index, player) in (0_u8..).zip(&mut setup.players) {
+            player.team = index / 2;
+        }
+        let mut state = replay.new_game(&rules, &setup).unwrap().endless();
+        for (actor, command) in &replay.commands {
+            let towns = u16::try_from(state.towns().len()).unwrap();
+            let gone = (0..towns).find_map(|town| {
+                let town = h3_contracts::TownId::new(town);
+                let mut before = state.clone();
+                let change = TownHeroChange::Enter;
+                let enter = GameCommand::Town(TownCommand::Heroes { town, change });
+                apply(&mut before, &rules, *actor, enter, &mut Vec::new()).ok()?;
+                let hero = before.adventure().town_hero(town)?.id;
+                let (mut after, mut told) = (before.clone(), Vec::new());
+                let dismissal = GameCommand::Manage(Manage::Dismiss { hero });
+                apply(&mut after, &rules, *actor, dismissal, &mut told).ok()?;
+                Some((town.raw(), before, told, after))
+            });
+            if let Some((town, before, told, after)) = gone {
+                for player in (0..=u8::MAX).take(state.players()).map(PlayerId::new) {
+                    let viewer = Viewer::Player(player);
+                    let mut view = observe(&before, &rules, viewer);
+                    let army = |view: &GameObservation| {
+                        let seen = view.towns.iter().find(|t| t.town == town)?;
+                        seen.garrison.army.clone()
+                    };
+                    let stood = army(&view).is_some_and(|army| !army.is_empty());
+                    for event in &events(&told, viewer) {
+                        view.fold(event);
+                    }
+                    let was = facts(&before, &rules, viewer);
+                    view.facts_told(&facts_changed(&was, &facts(&after, &rules, viewer)));
+                    let inputs = |state| FactsInputs::of(state, &rules, player);
+                    let (was, now) = (inputs(&before), inputs(&after));
+                    view.armies_told(&armies_changed(&was, &now));
+                    assert_eq!(view, observe(&after, &rules, viewer), "{name}: {viewer:?}");
+                    if stood {
+                        assert_eq!(army(&view), Some(Vec::new()), "{name}: {viewer:?}");
+                        allies += usize::from(*actor != h3_game::Actor::Player(player));
+                    }
+                }
+                dismissed += 1;
+                break;
+            }
+            // Its own game's commands as far as they go in teams.
+            let _ = apply(&mut state, &rules, *actor, command.clone(), &mut Vec::new());
+        }
+    }
+    assert!(
+        dismissed > 0 && allies > 0,
+        "{dismissed} dismissals, {allies} told an ally"
+    );
+}
+
 /// A hire's fold by hand (E09 T38a1, TWN-TAV-003): the owner's slot view moves into its heroes, a
 /// worn artifact by its position and the backpack's first places in order, its parts completing
 /// the details (the positions to their count, the backpack's rest, the spells, the offered
