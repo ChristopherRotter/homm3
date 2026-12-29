@@ -1,0 +1,161 @@
+# E33 — HD 5.8's simultaneous turns, timers and tournament features (M1)
+
+Date: 2026-12-29. Scope: E33 M1 T1 to T3 (`docs/epics/E33-simultaneous-turns.md`): what baratorch's
+HD mod 5.8 does, read from its code; T4's list and T5's numbers follow as sections of their own.
+Input, not rules (`README.md`): a fact binds when a building task writes it into the catalog.
+
+## 0. Sources, labels and how to read this
+
+Read from the user's HotA installation (`D:\Heroes3\HoMM 3 HotA`, HotA 1.8.1, HD 5.8, read-only),
+staged into `original-data/hd/`. Nothing of HD's is committed: sizes, hashes, addresses, our names
+and findings in our own words (E33 decision 2).
+
+| File | Bytes | SHA-256 | Base |
+|---|---:|---|---|
+| `HD_HOTA.dll` | 2 311 168 | `e404b8f79bb0e313ddaa7ae4863ed260d169b1d6b06bb1ea2068d036404c7da0` | 0x01000000 |
+| `HD_SOD.dll` | 1 451 520 | `8b88e3526e1b37c8e2d92c5a549f0a683c8316caad40c270631f93618530d882` | 0x01000000 |
+| `HW_SOD.dll` | 305 664 | `91bafa1754ab053adb8ee4596c5dd4c129f09bccb375f54f45413a79b4243d3e` | 0x10000000 |
+| `HW_HOTA.dll` | 159 744 | `2ea93574bce1c381ed07b6a8e4cb7ce560f45b0b196cae3f889204dcc4ccd7eb` | 0x10000000 |
+
+- **Addresses:** eight digits are HD's (in `HD_HOTA.dll` unless a line names another file); six
+  digits the GOG `Heroes3.exe`'s (`docs/exe/map.toml`); `H:` and six digits `h3hota.exe`'s, the
+  build HD patches under HotA (`E34-installation.md` §1).
+- **Labels:** *read* (the code at the address), *inferred* (from what the code reads and passes on),
+  *open* (looked for, not found).
+- **How it was read:** Ghidra 12.1.4's pseudocode as the way in, function by function, each deciding
+  place confirmed in the disassembly (the pseudocode loses register arguments,
+  `docs/lanes/battle/exe-decompile-trial.md`). HD's calls into the game were named through the hota
+  lane's address map (`docs/lanes/hota/tools/hooks/xmap.py`).
+- **The hidden parts.** Most of HD's hooks are installed in the clear. Those of the simultaneous
+  turns are not: their target in the game is worked out at load. So a handler's address is *read*,
+  the game function it stands before *inferred* from its arguments, unless a line says otherwise.
+  The five text keys the epic missed (`SimTurnOver`, `SimTurnInterrupted`, `SimTurnSoftLanding`,
+  `SimTurnOption`, `SimTurnLoad`) are stored encoded, a small decoder each (0x01198420, 0x01198330,
+  0x011987A0, 0x01198250); `SimTurnOption` has none and is unused, the setup shows
+  `MO_SimTurnThrough` and `MO_MonthWeakDay`.
+
+## 1. Simultaneous turns (T1)
+
+### 1.1 The mode
+
+- **Under HotA only** (read): every entry asks HD's version variable for 9, HotA's (0x01177EF0,
+  0x01178710), and the merge asks HotA's own build number for more than 0x1950. Plain HD has the
+  texts and no mode.
+- **Who** (read, 0x011775A0): the **humans** of a network game, at least two, in any colours. Each
+  has a six-byte record (0x01212070): whether an earlier human exists, whether it takes part, the
+  human before it, the human after it, two flags of the day's end. The first human in colour order
+  is the **lead** (0x012120AE), and it is treated apart everywhere. A human who leaves is taken out
+  of the chain and becomes a computer (0x01182ED0).
+- **Computers play after all humans, on the merged day** (read): the last human's end of turn runs
+  the game's own `next_player_turn` 0x4C6FE0 (0x0117D1A0), which walks the humans first and the
+  computers after them. **That order is the original's, not HD's** (§1.8).
+- **The setting** (read): a check box, off by default, and a last day typed as three digits, month,
+  week, day (0x0118A8E0 to 0x0118AF50; the field holds three characters), turned into a day number
+  by 0x010A07D0 ((month − 1) × 28 + (week − 1) × 7 + day; below 1-1-1: off). The default is day 6.
+  The mode runs **through** that day. The host alone opens these options; the day goes to the
+  others as message 0x1000.
+- **The early end** (read, 0x0118C3F0): a button in the game's options, usable while the last day
+  lies ahead; **any player's click is enough**, no one is asked. It takes effect at the next day's
+  start (the flag 0x0121206A, read at 0x01178710), never in the day.
+- **Once over, it stays over:** a contact or the early end sets the last day to 0. There is no way
+  back into the mode.
+
+### 1.2 A day
+
+Each machine plays its own player on its own copy of the day's start, saved as a file at the day's
+start. The others' moves are **not shown**: the game's network messages of map moves (0x3FD, 0x3FE,
+0x41A to 0x426, 3000) are swallowed while the mode runs, and only the lead's are kept in a list
+(0x0117C090). When everyone has ended, the lead passes its game on, and each human after it merges
+its own day into what it receives (§1.5), in colour order. The last then runs the computers and the
+new day.
+
+### 1.3 Where contact is tested while playing
+
+One function, 0x0117D910 (acting player, owner of the thing touched, a reason number), called from
+ten places. Nothing happens unless both are humans of the mode and different; **team is never
+asked**, so an ally counts like an enemy, and a computer's thing never counts.
+
+| Reason | Handler | What is touched, whose owner is asked | Before (inferred) |
+|---:|---|---|---|
+| 1 | 0x0117DBF0 | a hero stepped onto: that hero's owner | `visit_hero` 0x4A2800 |
+| 2 | 0x0117DE70 | a battle or visit at a tile where a town's entrance is: the town's owner | a function given the tile, two more values and two flags |
+| 2 | 0x0117DF30 | a town entered: its owner | the town's visit |
+| 3 | 0x0117DFE0 | a mine, class 53: its owner | `visit_object`, by class |
+| 4 | 0x0117DFE0 | a garrison, class 33: its owner | the same |
+| 5 | 0x0117DD50 | an action in the open town window: the town's owner | *open*: which action |
+| 6 | 0x0117DDA0 | an Inferno's Castle Gate (building 22) that led to another player's town: the new town's owner | `town_screen_proc` 0x5D3240 |
+| 7 | 0x0117E850 | two heroes meet: the owner who is not the acting player | the exchange of two heroes |
+| 8 | 0x0117DFE0 | a Subterranean Gate, class 103, whose exit (`gate_exit` 0x4CDE40) a hero stands on: the hero's owner | `visit_object`, by class |
+| 9 | 0x0117E1E0 | a two-way Monolith whose drawn exit a hero stands on | read: `visit_monolith_two_way` 0x4A8390, left at 0x4A84DC |
+| 10 | 0x0117E170 | a one-way Monolith likewise | read: `visit_monolith_one_way` 0x4A8230, left at 0x4A837B |
+
+**What is not tested here**, though owned: the anti-magic garrison (class 219; only 33 is compared),
+the abandoned mine (220), dwellings, the Lighthouse, the Shipyard. No spell is tested either. All of
+it, and every object without an owner, is left to the merge.
+
+### 1.4 What a contact does
+
+- **The lead touches a later player** (read): the others are told (message 0x1004 with the reason),
+  the mode ends, **the lead's action goes on**.
+- **A later player touches any human** (read): the action is dropped, the others are told, and its
+  day is **taken back at once** (0x01179140): the day's start is loaded, the lead's kept messages
+  are played into it, and it plays after the lead as in turn order.
+- **Every other later player's day is taken back as well**, whoever touched whom (0x0117B250, case
+  0x1004), at the end of a battle or a window if one is open. So with three or more humans one
+  contact costs everyone but the lead the day.
+
+### 1.5 The merge, the second test
+
+At the day's end a player merges three saves: the day's start, the received game and its own
+(0x01168ED0, one copy of the routine per HotA version). Per player, town and hero the record comes
+from its owner's side. For everything else each field is compared: changed on one side, that side's
+value; **changed on both sides, a conflict** (0x01218C58), even when both wrote the same value.
+A conflict takes back the merging player's day and that of every human after it (message 0x1004 with
+reason 0); those before keep theirs.
+
+The merge stands in for a list of shared objects: any map object both players used, both hired from
+or both fought at is found this way, late, and paid for with a day played again. The fields that
+are merged without the test were not listed (*open*; decisions 5 and 7 replace the merge).
+
+### 1.6 Things without a place
+
+- **The taverns' free heroes** (read, 0x011777C0): each day the lead deals them out. Every free
+  hero that all the mode's humans may have and that stands in nobody's tavern goes into a list by
+  its class; the lists are shuffled, and the heroes of each are dealt in turn, one per human,
+  beginning with a player drawn by lot. HotA may give the list itself
+  (`HotA.HeroesEnabledForSimTurnsPools`). The deal is sent to all (0x1006), and while the mode runs
+  a player's draws see only its own pool and the heroes in no pool (0x0117D6C0 hides the rest). So
+  **the classes are shared out evenly and two players can never draw the same hero**; the price is
+  that each draws from a part of the list.
+- **Gifts** (read, 0x0117C090): `network_gift_received` 0x406BF0 is still answered at once, so
+  resources sent reach the other player in its running day. Its own record is its own side's at the
+  merge, so a gift is no conflict. *This is a race:* what a gift can still pay for depends on when
+  it arrives.
+- **The Artifact Merchants' stock:** no code of its own found; two purchases are the merge's
+  conflict (*inferred*).
+
+### 1.7 Saves and loads
+
+A game loaded inside the period plays that day in turn order and says that the mode begins the next
+day (0x01177EF0, `SimTurnLoad`), since the others' copies of a day in progress do not exist.
+
+### 1.8 What it means for E33
+
+1. **The original's turn order is humans first, then computers**, each group by colour (0x4C6FE0,
+   read again; `E08-adventure-core.md` §3; VCMI's too). **Our engine plays all in one colour
+   order** (GAM-TRN-001 says so and left it to the turn groups; no stub was registered). E33's
+   decision 9 was taken as "in colour order" with that not on the table: ADV-Q83.
+2. **HD's contact list holds three cases the epic did not name:** an ally's town window, a Castle
+   Gate into an ally's town, and a gate's or Monolith's exit somebody stands on. All three are
+   inside decision 7's wide bound if the bound follows gates, Monoliths and Castle Gates and counts
+   the tiles beyond them; T4 and T5 take them in.
+3. **HD needs both tests** because its first knows only owners. The bound replaces both: a neutral
+   object both can reach is a contact in it.
+4. **HD's pools answer T4's first open case** without waiting: a fair deal per day keeps "who hires
+   first" out of the draw. The deal changes which hero a player is offered against turn order, so
+   it is a rule of the mode, not an invisible repair. T4 weighs it.
+5. **HD's gift is the kind of race decision 5 forbids.** T4 proposes the rule.
+</content>
+</invoke>
+<invoke name="Bash">
+<parameter name="command">cd /home/claude/gh/t && python3 fn.py ../out/hota_plus.ann.c 0117f6c0 0117f7a0 0117f840 0117f8f0 0117f990 0117fa90 0117fc40 0117fd90 0117ff60 01180200 | cut -c1-180 | head -640
