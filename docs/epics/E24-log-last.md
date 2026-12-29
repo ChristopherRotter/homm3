@@ -355,7 +355,7 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
 - **Not built:** `MCL-STUB-157` (an assembly at once in another's turn): weighed with the lead, its line says why.
 - **Compared** (`h3map.py drawn --only`): `game-ai`, `ai-walk`, `-fog`, `-fast`, `-slow`, `-blackout`, `seat-defend-town`,
   `seat-new-day-ai` the same; `game-ai-boat`'s record had no day 3 (a pile taken from beside): its gaps 74 before, 29 now, that turn
-  the original's but one step of the objects' animation at its end (*provisional*, `game-ai-boat-gaps.txt`).
+  the original's (one step of the objects' animation at its end was left, built with the review's R-l6-8).
   Against the original's frames, recorded twice more: day 3 differs in 250 to 635 pixels a frame, 321 000 before (each run caught one
   other frame half drawn, 1480 or 4980; the list takes each from the run that drew it whole).
 - **Played** (`h3play.py run`, every frame read back exact, every change the headless loop's): the attack, the six days (twice the same 97
@@ -367,11 +367,22 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
   21 of 24 at first. A hero who came out of the fog in a boat was drawn on the water without it (mended, a test without the files
   beside it: `a_hero_comes_out_of_the_fog_in_the_boat_he_is_told_in`); two tests were wrong themselves (a battle nobody fought; a
   filter for a walk of no hero). These three green since.
-- **The first day's boxes** (found by the integrator, `opt-blue`): where a computer plays before a single human they opened over its
-  turn; now as his own begins. A recipe's replay plays the computers in the call, its times the same in every run.
-- **Left:** `h3shell.py drawn` (`opt-blue` first, then every recipe that goes on into play) with the joined `h3-client`;
-  `game-ai-boat`, `computers-first` and `computers-seat` once more with the joined binaries; one step of the objects' animation as a
-  computer's turn without a walk ends; how long a hero that stands still is shown (one frame, *provisional*).
+- **The first day's boxes** (found by the integrator, `opt-blue`): where computers play before the game's first human they opened over
+  the last computer's window; now over his own start redrawn, as the original's game begins (`engine::Played::first_day`).
+- **The review** (2026-12-29, `reviews/l6.md`: 2 must-fix, 6 should-fix, a note; all built, each with a test):
+  - *Must.* R-l6-1: a hero who goes into his town's garrison dissolved with the sound of a death: hidden at once now, by the host's word
+    (`HostTurn::garrison`), as are those of a player out of the game. R-l6-2: a hero of the view's start who went into the fog and was
+    found there stood on as a second one, the first invisible: each hero come into sight since carries his look
+    (`OtherWalk::came`), and his next walk is the one's who stands.
+  - *Should.* R-l6-3: the glass empty until points are used. R-l6-4: a first cover closed while the computers play shows their turn as any
+    other (Save could open in it); a hero chosen at once takes the steps told later. R-l6-5: Replay Opponent Turn enabled by what was
+    told of the map alone. R-l6-6: `MCL-STUB-224` built (one panel, its crest and glass changed by its step). R-l6-7: the host's
+    facts of a message found by halves: at 28 days' 5 500 commands 0.4 ms a graft for 82 ms, at 100 days' 2.8 for 1 000 (the search
+    alone, timed apart from the game). R-l6-8: a turn without a step seen ends without the objects' step, as recorded.
+  - *Note.* R-l6-9: a recipe's replay gives its computers to nobody, so its times never hung on a thread; said so now.
+- **Left:** `h3shell.py drawn` (`opt-blue` first, then every recipe that goes on into play), `game-ai-boat`'s gaps, `computers-first` and
+  `computers-seat` once more with the next joined binaries; a hero that stands still is shown one frame
+  (20 ms: the original shows him as long as its machine thinks, no number to reach).
 
 ## L7 — A click or a key stops a walk
 

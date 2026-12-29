@@ -688,8 +688,8 @@ turn; its town visit, its middle (0x428DD0) and its hires draw nothing but an al
   explored he is off the map, unless what is explored shows him (what he did since was told to nobody). Seen again he is added
   as he is then, in his player's colours, and his next walk is that hero's, whether the view's start showed him or not
   (`OtherWalk::came` for each hero come into sight since, by his type: the timeline's one standing).
-- A hero chosen: the panel's step, the view on him, drawn. The original shows it for as long as it thinks; ours holds the draw as
-  a step's at speed 4 (one frame of the window, 20 ms, *provisional*), so that a hero standing still is seen.
+- A hero chosen: the panel's step, the view on him, drawn. The original shows it for as long as its machine thinks, a time of no
+  number; ours holds the draw as a step's at speed 4 (one frame of the window, 20 ms), so that a hero standing still is seen.
 - A pickup from beside, a monster beaten, a hero lost: turned, dissolved, with their sounds; in a server's view as before (T11,
   the user's design: at once while waiting, no dissolve in the walks shown again, as the original's records).
 - An attack in a game on one machine: the view stays on the attacker, also one who attacks from beside without a step.
