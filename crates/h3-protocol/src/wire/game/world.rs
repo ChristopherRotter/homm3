@@ -150,8 +150,8 @@ pub struct WorldPictures {
     /// them.
     pub templates: Vec<TemplatePicture>,
     /// The objects of the map's file drawn on the ground shown, in the map's order: each
-    /// decoration (an object no view shows: a tree, a mountain) with a tile among them (its
-    /// masks' and its anchor's, as the session's scenery, `TWN-STUB-26`), and each of
+    /// decoration (an object no view shows: a tree, a mountain) whose picture draws on a tile
+    /// among them, as the session's scenery, and each of
     /// [`WorldView::flat`] that is the file's (an object added in play has no picture there).
     pub objects: Vec<WorldObject>,
 }

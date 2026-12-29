@@ -384,6 +384,10 @@ fn the_walks_frames_are_m2_t3bs() {
             "find-garden",
             "find-library",
             "find-library-refused",
+            "find-arena-visited",
+            "find-school-visited",
+            "find-war-visited",
+            "find-tree-visited",
             "find-idol",
             "find-idol-seventh",
             "find-buoy",
@@ -406,6 +410,29 @@ fn the_walks_frames_are_m2_t3bs() {
             "find-stables-both",
             "find-witch-hut",
             "find-shrine",
+            "find-wheel",
+            "find-mystical",
+            "find-lean-to",
+            "find-wagon",
+            "find-wagon-artifact",
+            "find-well",
+            "find-well-full",
+            "find-shrine-again",
+            "find-shrine-no-book",
+            "find-shrine-wisdom",
+            "find-hut-again",
+            "find-hut-full",
+            "find-hut-empty",
+            "find-pickups",
+            "find-sea",
+            "find-full",
+            "find-full-sea",
+            "find-prison",
+            "find-prison-crowded",
+            "find-nowhere",
+            "leap-monolith",
+            "leap-gate",
+            "leap-whirlpool",
             "find-sign",
             "find-pile",
             "find-artifact",
@@ -489,6 +516,22 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-boat-sound",
             "popup-map",
             "popup-visions",
+            "popup-visits-a",
+            "popup-visited-a",
+            "popup-visited-b",
+            "popup-owners",
+            "popup-banks",
+            "popup-teach",
+            "popup-quests",
+            "level-up-help",
+            "popup-box-chest",
+            "popup-box-event",
+            "popup-box-hut",
+            "popup-box-shrine",
+            "popup-box-artifact",
+            "popup-box-school",
+            "popup-box-temple",
+            "popup-box-fortune",
             "game-walk",
             "game-day",
             "game-path",
@@ -1262,6 +1305,11 @@ fn the_input_ring_keeps_the_last_63_messages() {
         Action::RightPress,
         Action::Key(Hotkey::NextHero),
         Action::Visit,
+        Action::Down,
+        Action::Tab,
+        Action::Text('a'),
+        Action::Caret(Caret::Left),
+        Action::Whisper(3),
     ] {
         assert!(a.ends_walk(), "{a:?}");
         assert_eq!(a.messages(), if a == Action::Click([0, 0]) { 2 } else { 1 });
@@ -3335,6 +3383,7 @@ mod flags;
 mod gates;
 mod goals;
 mod hosted;
+mod leaps;
 mod levels;
 mod minimap;
 mod missed;
@@ -3345,11 +3394,14 @@ mod options;
 mod played;
 mod played_targets;
 mod popups;
+mod quest_log;
 mod replies;
 mod run_outs;
+mod screens;
 mod seats;
 mod shipyards;
 mod sounding;
+mod streamed;
 mod targets;
 mod timeouts;
 mod told;

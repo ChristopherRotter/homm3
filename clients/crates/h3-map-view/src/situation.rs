@@ -25,10 +25,10 @@ use h3_map::model::{Mission, Rewards, Stack};
 use h3_map::writer::{
     ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS, AnyObject, AnyTown, EVENT_OBJECT, Event, Extras,
     Format, GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message,
-    Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player,
-    RewardBody, RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, SIGN_OBJECTS, Teams,
-    Terrain, TimedEvent, Town, TownBuildings, TownEvent, Underground, VERTICAL_GARRISON_OBJECT,
-    WITCH_HUT_OBJECT,
+    Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player, Prison,
+    RewardBody, RewardObject, RiverKind, Road, RoadKind, SCROLL_OBJECT, SHRINE_OBJECTS,
+    SIGN_OBJECTS, Teams, Terrain, TimedEvent, Town, TownBuildings, TownEvent, Underground,
+    VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
 };
 
 use serde::Deserialize;
@@ -79,6 +79,10 @@ pub struct Situation {
     /// and another colour's at least, at most eight of a colour; every colour with a hero a
     /// player.
     pub heroes: Vec<HeroSpec>,
+    /// The Prisons (E24 L1), after the heroes in the map's order: each its prisoner's class, the next
+    /// of its heroes, all else its type's.
+    #[serde(default)]
+    pub prisons: Vec<PrisonSpec>,
     /// The boats without a hero (E24 M1 T5a), the map's last objects in this order.
     #[serde(default)]
     pub boats: Vec<BoatSpec>,
@@ -224,6 +228,11 @@ pub struct VisitSpec {
     /// army's slots; none as the new game left them, empty none.
     #[serde(default)]
     pub guards: Option<Vec<[u32; 2]>>,
+    /// The resource an abandoned mine drew at the new game (class 53: its record's +0x1, 0 to 6;
+    /// E24 L5: the engine's under its seed, so that the box of its freeing is the same); none as
+    /// drawn.
+    #[serde(default)]
+    pub resource: Option<u8>,
     /// A wandering monster's aggression (class 54: its tile word's bits 12 to 16, signed; E24 M4
     /// T2b1, design §5.4), which the map's load draws from its disposition; none as drawn.
     #[serde(default)]
@@ -241,6 +250,10 @@ pub struct VisitSpec {
     /// 0) and each week again; none as drawn.
     #[serde(default)]
     pub fortune: Option<i8>,
+    /// The whole word of its entrance's tile, whatever its class (E24 L1, E24-design-last.md §9.13:
+    /// what a Campfire, a Sea Chest, a Scholar, ... holds, which the load draws); none as drawn.
+    #[serde(default)]
+    pub word: Option<u32>,
 }
 
 /// A Seer's Hut's or a Quest Guard's quest (E24 M3 T6a2b, design §4.12), the writer's mission
@@ -364,6 +377,16 @@ pub enum MapKind {
     Ab,
 }
 
+/// A Prison (E24 L1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrisonSpec {
+    /// Its entrance.
+    pub at: [u8; 2],
+    /// The prisoner's class (0 to 17).
+    pub class: u8,
+}
+
 /// The underground level of a situation (E24 M3 T6b2): a base terrain and rectangles of others,
 /// since E24 M6 T9 (Town Portal to the other level) its towns.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -440,6 +463,9 @@ pub struct ObjectSpec {
     /// Its anchor (the bottom-right corner of its picture), which may lie past the map's right
     /// and bottom edges (the writer's limits).
     pub at: [u8; 2],
+    /// Its level (E24 L1: 1 the underground, a gate's pair), for an object without a body.
+    #[serde(default)]
+    pub level: u8,
     /// Its owner's colour (0 Red … 7 Pink; E24 M1 T5b1), for a class whose body names one (the
     /// writer's `AnyObject`): a colour with a hero, which makes it a player. None is neutral.
     #[serde(default)]
@@ -451,7 +477,7 @@ pub struct ObjectSpec {
     /// writer's `Pile`); none the game's draw.
     #[serde(default)]
     pub amount: Option<u32>,
-    /// A Shrine's spell (88 to 90; T2a1); none the game's draw.
+    /// A Shrine's spell (88 to 90; T2a1); none the game's draw. Since E24 L1 a Spell Scroll's (93).
     #[serde(default)]
     pub spell: Option<u8>,
     /// The skills a Witch Hut may teach (113; T2a1): one of them drawn; none the editor's.
@@ -659,6 +685,12 @@ impl ObjectSpec {
                 if SHRINE_OBJECTS.contains(&class) && guards.is_none() =>
             {
                 reward(RewardBody::Shrine(Some(*spell)))
+            }
+            (None, Some(spell), None, None, None) if class == SCROLL_OBJECT && guards.is_none() => {
+                reward(RewardBody::Scroll {
+                    message: None,
+                    spell: *spell,
+                })
             }
             (None, None, Some(skills), None, None)
                 if class == WITCH_HUT_OBJECT && guards.is_none() =>
@@ -1073,6 +1105,10 @@ pub struct HeroSpec {
     /// takes none of its class's.
     #[serde(default, rename = "type")]
     pub hero_type: Option<u8>,
+    /// The biography the map gives its hero type (GAM-HER-008; E24 L5: SoD's customised hero
+    /// types), an empty one too.
+    #[serde(default)]
+    pub biography: Option<String>,
     /// The tiles the harness walks it to in turn before the still, by play (Red's heroes only:
     /// the human player's; a hero boards a boat by walking onto it, design §2.8).
     #[serde(default)]
@@ -1437,7 +1473,7 @@ impl Situation {
                 continue;
             }
             objects.push(AnyObject {
-                level: 0,
+                level: o.level,
                 tile: (o.at[0], o.at[1]),
                 template: template.clone(),
                 owner: o.owner,
@@ -1457,6 +1493,12 @@ impl Situation {
         }
         objects.extend(self.boats(templates)?);
         let (players, mut heroes) = self.heroes()?;
+        let biographies = (self.heroes.iter().zip(&heroes))
+            .filter_map(|(spec, placed)| match (placed, &spec.biography) {
+                (MapObject::Hero(hero), Some(text)) => Some((hero.hero_type, text.clone())),
+                _ => None,
+            })
+            .collect();
         self.selection()?;
         for t in &self.towns {
             heroes.push(t.placed(templates)?);
@@ -1509,6 +1551,7 @@ impl Situation {
             tiles: given.into_values().collect(),
             objects,
             quests,
+            biographies,
         };
         Ok((map, extras))
     }
@@ -1606,6 +1649,35 @@ impl Situation {
                 spells: h.spell_bits()?,
                 primary: h.map_primary,
             }));
+        }
+        for p in &self.prisons {
+            let nth = of_class.get_mut(usize::from(p.class));
+            let hero_type = nth.and_then(|nth| {
+                *nth += 1;
+                hero_type(p.class, *nth - 1)
+            });
+            let Some(hero_type) = hero_type else {
+                return Err(format!(
+                    "prison at {:?}: no hero of class {}",
+                    p.at, p.class
+                ));
+            };
+            let tile = (p.at[0], p.at[1]);
+            let prisoner = Hero {
+                tile,
+                owner: 0,
+                hero_type,
+                class: p.class,
+                name: None,
+                experience: None,
+                skills: None,
+                army: None,
+                tight_formation: false,
+                artifacts: None,
+                spells: None,
+                primary: None,
+            };
+            heroes.push(MapObject::Prison(Prison { tile, prisoner }));
         }
         if of_owner[0] == 0 || of_owner[1..].iter().all(|&n| n == 0) {
             return Err("a situation needs a hero of Red's and of another colour".into());

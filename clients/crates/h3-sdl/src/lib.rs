@@ -94,6 +94,8 @@ pub enum Key {
     F,
     /// H.
     H,
+    /// I (E24 L8: the adventure map's scenario information).
+    I,
     /// K (E24 M3 T6b1: the adventure map's hotkeys).
     K,
     /// L (E27 M2 T6b1: the main menu's Load Game).
@@ -206,6 +208,9 @@ pub enum Key {
     /// Any other key (E17 M5 T8b2, R5c-5: a key down stops the battle's Auto Combat, whatever
     /// key it is); no table names it ([`Key::ALL`] leaves it out), so it gives no command.
     Other,
+    /// Either Alt key (E24's last task, L7's review): a system key (WM_SYSKEYDOWN), which the original's
+    /// window procedure queues no message for (0x4F7ED7), so nothing takes it for a key pressed.
+    Alt,
 }
 
 impl Key {
@@ -225,6 +230,7 @@ impl Key {
             SDLK_E => Self::E,
             SDLK_F => Self::F,
             SDLK_H => Self::H,
+            SDLK_I => Self::I,
             SDLK_K => Self::K,
             SDLK_L => Self::L,
             SDLK_M => Self::M,
@@ -249,6 +255,7 @@ impl Key {
             SDLK_DELETE => Self::Delete,
             SDLK_LCTRL => Self::LeftCtrl,
             SDLK_RCTRL => Self::RightCtrl,
+            SDLK_LALT | SDLK_RALT => Self::Alt,
             SDLK_LSHIFT => Self::LeftShift,
             SDLK_RSHIFT => Self::RightShift,
             SDLK_F1 => Self::F1,
@@ -299,6 +306,7 @@ impl Key {
             Self::E => "E",
             Self::F => "F",
             Self::H => "H",
+            Self::I => "I",
             Self::K => "K",
             Self::L => "L",
             Self::M => "M",
@@ -354,11 +362,12 @@ impl Key {
             Self::Keypad9 => "Keypad9",
             Self::RightButton => "RightButton",
             Self::Other => "Other",
+            Self::Alt => "Alt",
         }
     }
 
     /// Every key a table may name, in the enum's order: all but [`Key::Other`].
-    pub const ALL: [Self; 67] = [
+    pub const ALL: [Self; 68] = [
         Self::Escape,
         Self::Space,
         Self::Right,
@@ -372,6 +381,7 @@ impl Key {
         Self::E,
         Self::F,
         Self::H,
+        Self::I,
         Self::K,
         Self::L,
         Self::M,
@@ -2164,6 +2174,7 @@ mod tests {
         assert_eq!(Key::from_name("PageUp"), Some(Key::PageUp));
         assert_eq!(Key::from_name("Ctrl"), None);
         assert_eq!(Key::of(SDLK_LCTRL), Some(Key::LeftCtrl));
+        assert_eq!(Key::of(SDLK_RALT), Some(Key::Alt));
         // E27 M2 T6b1: the main menu's N and L.
         assert_eq!(Key::of(SDLK_N).map(Key::name), Some("N"));
         assert_eq!(Key::of(SDLK_L).map(Key::name), Some("L"));

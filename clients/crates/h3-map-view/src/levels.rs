@@ -142,6 +142,17 @@ impl Offer {
         3 * u32::from(self.skill) + 2 + u32::from(self.level.clamp(1, 3))
     }
 
+    /// Its skill's description at the level it reaches (SSTRAITS.TXT's columns, the
+    /// `secondary-skill-text` family; empty past them): what a right press on it holds (E24 L3).
+    #[must_use]
+    pub fn description(self, texts: &Catalogue) -> String {
+        let level = ["basic", "advanced", "expert"][usize::from(self.level.clamp(1, 3) - 1)];
+        let key = alloc::format!("secondary-skill-text.{}", self.skill);
+        texts
+            .known(&key, &Args::new().context(level))
+            .unwrap_or_default()
+    }
+
     /// Its level's name and its skill's (the `skill-level` and `secondary-skill` families; empty
     /// past them).
     fn names(self, texts: &Catalogue) -> (String, String) {

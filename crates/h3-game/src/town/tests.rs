@@ -276,6 +276,7 @@ pub(crate) fn town_pack(elf: bool) -> TownPack {
                 height: 32,
             }],
             covers: vec![],
+            touches: vec![],
         },
         names: vec![],
     };
@@ -1118,6 +1119,7 @@ mod hire;
 mod income;
 mod learn;
 mod lighthouse;
+mod list;
 mod lookout;
 mod mana;
 mod market;

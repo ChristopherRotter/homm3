@@ -14,7 +14,7 @@ commands = [
     "0 end-turn",
     "1 end-turn",
 ]
-checkpoints = ["0x6806a894718d7ff3"]
+checkpoints = ["0x74ce9ccf1a6441ba"]
 
 [replay]
 format = 46
@@ -43,18 +43,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 37
 checkpoint_every = 10
 
 [map]
 path = "original-data/install/Maps/Knee Deep in the Dead.h3m"
 hash = "0xd2be778b50e478cd"
-import_version = 44
+import_version = 45
 
 [result]
 day = 7
-final_hash = "0xab4b54caba317337"
+final_hash = "0xc2139b544c4cbac6"
 
 [[players]]
 colour = 0

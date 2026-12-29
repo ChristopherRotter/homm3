@@ -16,7 +16,7 @@ use core::ops::RangeInclusive;
 
 use h3_adventure::{
     AdventureCommand, ArmyCommand, ArmyRef, ArmySlot, Beside, ChoiceKind, MonsterGlance, Pos,
-    Reach, Route,
+    Reach, Route, TileGlance,
 };
 use h3_battle::LegalCommands;
 use h3_content::{CreatureTypeId, Formation, SpellId};
@@ -407,6 +407,26 @@ pub fn monster_glance(
     )
 }
 
+/// What a right press on the tile `at` tells `actor` beside its view (E24 L3, ADV-INF-009; the
+/// original's `object_popup_text` 0x4137C0): whether the ground can be dug and the kinds of the
+/// guards its hint shows, each with the word of its count
+/// ([`h3_adventure::AdventureState::tile_glance`]). `None`, every failure alike, for an actor that
+/// is no player and a tile it has not explored that belongs to no object it sees. A look, as
+/// [`monster_glance`]: at any time, outside the actor's turn and with a decision open too; it
+/// changes nothing.
+// rule: ADV-INF-009
+pub fn tile_glance(
+    state: &GameState,
+    rules: &GameRuleset,
+    actor: Actor,
+    at: Pos,
+) -> Option<TileGlance> {
+    let Actor::Player(player) = actor else {
+        return None;
+    };
+    state.adventure().tile_glance(rules.adventure(), player, at)
+}
+
 /// Where `actor` may cast `spell`, Scuttle Boat or Dimension Door, by its hero `hero` now
 /// (GAM-SPL-001; E08 T144a1, E08 decision 422): the targets of the spell's window, in row order,
 /// each a `GameCommand::Cast { hero, spell, target: Some(target) }` that `apply` accepts (a
@@ -585,14 +605,11 @@ pub fn legal_management(
     let disassemblies = positions
         .filter(|&at| check_disassemble(details, core, at).is_ok())
         .map(|at| Manage::Disassemble { hero, at });
-    // E09 T38b2 (GAM-MAN-003): outside a decision, a hero on the map that may be dismissed;
-    // since E10 T10b2 not the loss's hero (decision 40).
-    let critical = state.critical_hero();
-    let dismissal = (together == Together::Alone)
-        .then(|| adventure.hero(hero))
-        .flatten()
-        .filter(|on| crate::town::leave::check_dismissal(adventure, player, on, critical).is_ok())
-        .map(|_| Manage::Dismiss { hero });
+    // E09 T38b2 (GAM-MAN-003): outside a decision, a hero that may be dismissed; since E10 T10b2
+    // not the loss's hero (decision 40), since E24 L10 a garrison hero too.
+    let dismissal = (together == Together::Alone
+        && crate::town::leave::check_dismissal(state, player, hero).is_ok())
+    .then_some(Manage::Dismiss { hero });
     // E12 T46 (GAM-MAN-004): a specialist's upgrades at a price its player holds.
     let upgrades = state.specialty_upgrades(rules, player, (hero, details));
     let mut listed: Vec<Manage> = army
@@ -692,8 +709,9 @@ fn town_partner(state: &GameState, player: PlayerId, hero: HeroId) -> Option<Arm
 /// The management commands `actor` may give on the upper bar of its town `town` now but the
 /// splits (GAM-MAN-002 amended, TWN-ROW-001; E09 T28a, design §52), each as `apply` accepts it:
 /// with a garrison hero its whole management ([`legal_management`] with that hero: its army's
-/// moves within it and onto its town's visitor's, its dismissals, formation, flag and
-/// artifacts); without one the town's garrison's moves onto its other slots and onto the
+/// moves within it and onto its town's visitor's, its stacks' dismissals, formation, flag and
+/// artifacts, and since E24 L10 its own dismissal, GAM-MAN-003, which the original offers on the
+/// hero screen the Kingdom Overview opens and never on the town's); without one the town's garrison's moves onto its other slots and onto the
 /// visitor's army, if the player's hero visits, then its dismissals
 /// ([`h3_adventure::AdventureState::army_commands`], the one owner rule included). Empty when the
 /// actor's turn is not running, it has an open decision, the game waits for another player's

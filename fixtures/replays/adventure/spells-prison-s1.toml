@@ -33,18 +33,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e08-spells-36.h3m"
 hash = "0x438f8dcfa05d7cc7"
-import_version = 44
+import_version = 45
 
 [result]
 day = 1
-final_hash = "0x4bec9094c9d775d0"
+final_hash = "0xf3f3c424bfd75217"
 
 [[players]]
 colour = 0

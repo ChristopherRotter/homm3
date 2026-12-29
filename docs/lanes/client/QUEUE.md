@@ -6,7 +6,7 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 
 **E27, the game shell: done** (2026-12-04, M5 T7; `docs/epics/E27-game-shell.md`, its open
 threads in "Placed at the closure"). **Next: E28 M1** (from T2 or T3 on), **E32 M1** beside it or after
-it, and what remains of **E22 M4**; E29 M2 (below; M1 closed
+it, and what remains of **E22 M4**; E29 M2 (below; T2 done
 2026-12-29) after E24's last task. The original files: stage them from the user's `original-data/` (one large
 file per staging call; the user's computer must be online; the HANDOFF's list); never from the
 installation. The client's gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p
@@ -43,9 +43,12 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 **E29 M2 — The layouts at HD's sizes** (`docs/epics/E29-hd-mod.md`, "M2": each task's scope, dependencies and acceptance; the
 facts: `docs/rules/surveys/E29-hd.md` §3; no new sounds):
 
-- **T1 — The size a value.** Status: `waiting` (for E24's last task, `map-client-sub1`; E29 decision 10).
-- **T2 — Ours beside HD's** (the harness alone). Needs the user's files, `original-data/hd/` among them. Status: `waiting` (as T1).
-- **T3 — The full-screen class**, **T4 — The battle**, **T7 — HD's art**, **T8 — The closure.** Depend on: T1, T2. The
+- **T0 — `drawn`'s in-play recipes recorded again:** the inbox's entry of 2026-12-29 (the map client's integrator: 20 recipes, each with its cause; T2 found
+  the same 20). *Acceptance:* as recorded, and exact where it was: the base of T1's acceptance. Needs the user's files. Status: `waiting` (what is
+  left of E24's last task moves play again).
+- **T1 — The size a value.** Status: `waiting` (for E24's last task, `map-client-sub1`; E29 decision 10), then after T0. Its `--size` ends
+  `h3shell.py`'s leaving out of the larger sizes (`drawn_command`).
+- **T3 — The full-screen class**, **T4 — The battle**, **T7 — HD's art**, **T8 — The closure.** Depend on: T1. The
   map-client lane's T5 and T6 (its inbox) after T3.
 
 **From the inbox sweep of 2026-12-28** (each stands alone; the entries they come from are in the archive's first
@@ -92,6 +95,20 @@ block):
 Other lanes add entries here, the newest first. The client lane turns each into a task, or moves its detail into
 [`NOTES.md`](NOTES.md) and keeps one line here while the work waits. The sweep of 2026-12-28 closed the rest
 (`QUEUE-ARCHIVE.md`, its first block).
+
+- 2026-12-29 (the map client's integrator, E24's last task): **`h3shell.py drawn` has 20 recipes not as recorded, 19 of them by `master` since your record of
+  2026-12-04** (`opt-first`, `-rows`, `-bars`, `-questions`, `-load`, `-restart`, `-restart-hot`, `-quit`; `scn-begin-filter`, `-load`, `-save`, `-save-none`; `adv-begin`,
+  `-hotseat-begin`; `end-conquest`, `-eleventh`, `-lost-skip`, `-lost-week`, `-score-press`). Nine recorded once more under Wine, the original's as kept, and compared: (1) outside
+  the masks 34 pixels, the wood's and ore's digits, 0 elsewhere: the replays' seed draws another town now (a computer's kind is drawn first since 2026-12-10, GAM-SET-005),
+  whose bonus is wood and ore; your masks cover only the old one's sulfur. Mask the whole resource bar, then record. (2) The first day's box shows in play since E24 M7
+  T6c4: in `opt-restart`, `-restart-hot` and `scn-begin-filter` the object under the pointer keeps its hint in the status bar below the box, the original's is empty (222 to 231
+  pixels). (3) `scn-load`'s `map`: a save made before any command shows that box again when loaded, the original's does not. (4) The 20th, `opt-blue`, is E24 L6's (the
+  epic's log, "The first pull request"). The whole family writes 13 GB of frames: run it by `--group`, delete between.
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in your
+  crates; for `CLT-S2`, which can begin**): `MCL-STUB-5` is lifted, so "idle until `MCL-STUB-5`" no longer holds. The save keeps the computers and their
+  memories (`Save::computers`, `play::Game::computers`; an older save loads): where a human takes a computer's colour, drop that colour's memory. Load
+  still runs the commands twice. The computer variant is `settings.toml`'s `[game] computer`, edited by hand. A key file that binds P, I or D on the map
+  now conflicts with the puzzle map, the options and the dig.
 
 - 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batch C, start now or after E28 M1, as the user says**): HotA's art and battle, C1 to C5 of
   `docs/epics/E34-hota.md`, one checkpoint at its end. **C1 first and merged early** (the map-client lane waits for it). C5

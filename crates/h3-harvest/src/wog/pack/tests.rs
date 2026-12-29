@@ -14,6 +14,7 @@ use super::super::creatures::{
 use super::super::edition::{PINNED, Pinned, VERSION, check, sha256};
 use super::*;
 
+mod objects;
 mod wog_toml;
 
 /// The committed pack.
@@ -123,6 +124,7 @@ fn inputs() -> Inputs {
         },
         commanders: wog_toml::commander_tables(),
         experience: wog_toml::experience_tables(),
+        objects: objects::tables(),
         resources: TextTable {
             records: [
                 "Wood", "Mercury", "Ore", "Sulfur", "Crystal", "Gems", "Gold",
@@ -471,18 +473,25 @@ fn wogs_artifacts_are_in_the_random_draws() {
     assert_eq!(IN_THE_DRAWS[3].2, middle(ArtifactClass::Treasure));
 }
 
-/// The hand-written file leaves every creature of the pack out of the random draws.
+/// No creature of the pack is left out of the random monsters and the Refugee Camps (E35 decision
+/// 27), and each has what those need: a level, the counts of a group on the map, a week's growth, a
+/// price.
 #[test]
-fn no_creature_of_wogs_is_a_random_monster() {
+fn wogs_creatures_are_in_the_random_draws() {
     let adventure: toml::Table = toml::from_str(ADVENTURE).unwrap();
-    let left_out: BTreeSet<String> = adventure["not_random_monsters"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|key| format!("wog:{}", key.as_str().unwrap()))
-        .collect();
-    let own: BTreeSet<String> = numbers(ID, CORE, "creature").into_values().collect();
-    assert_eq!(left_out, own);
+    assert!(!adventure.contains_key("not_random_monsters"));
+    let packs = BELOW.iter().map(|(_, p)| *p).chain([(CORE, BATTLE)]);
+    let rules = h3_pack_battle::compile(&packs.collect::<Vec<_>>(), "base:faithful").unwrap();
+    let core = rules.core();
+    let own = numbers(ID, CORE, "creature");
+    assert_eq!(own.len(), 25);
+    for key in own.values() {
+        let c = core.creature(core.creature_by_key(key).unwrap()).unwrap();
+        let [low, high] = c.adventure_count;
+        assert!((1..=7).contains(&c.level), "{key}");
+        assert!(0 < low && low <= high && c.growth > 0, "{key}");
+        assert!(c.cost.iter().any(|(_, n)| *n > 0), "{key}");
+    }
 }
 
 #[test]

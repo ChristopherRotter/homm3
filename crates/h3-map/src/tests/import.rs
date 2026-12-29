@@ -1878,7 +1878,7 @@ fn the_map_wide_entries_that_set_a_field_are_the_setups_customised_types() {
             sex: 0xFF,
             ..CustomHero::default()
         },
-        // A biography alone: nothing the game keeps, left out.
+        // A biography alone: nothing of the entry (its text goes with the biographies), left out.
         CustomHero {
             hero_type: 113,
             biography: Some(Text(b"A life".to_vec())),
@@ -1904,6 +1904,8 @@ fn the_map_wide_entries_that_set_a_field_are_the_setups_customised_types() {
         setup.custom_types,
         vec![(id(112), experience), (id(26), female)]
     );
+    // covers: GAM-HER-008
+    assert_eq!(setup.biographies, [(id(113), "A life".to_string())]);
     // The placed hero's own type is not customised: its details stay the body's.
     assert_eq!(setup.heroes[0].details, HeroDetailsSetup::default());
     // An entry's field the import refuses as a placed hero's: a skill code past the table.

@@ -1,0 +1,30 @@
+# E29 M2 T2: the HD recipes' map (h3shell.py, `map_situation`), written by `h3-map-view situation`:
+# every hero, town and army given and every treasure artifact banned but one, so that the Artifact
+# bonus the recipes choose is that one: the same screens show in HD's copy of SoD 3.2, in the
+# original and in our play, whatever each draws at the start. No water, river or animated object,
+# whose phases differ. Red's Castle Ashford (its fort and Tavern) with its Knight three tiles south
+# of the gate and its Ranger beside him (the exchange screen), a Redwood Observatory west of them
+# (the grown view explored, 20 tiles around). The heroes stand 20 tiles from the west edge, so that
+# 1920 x 1080 shows the map's border and 1024 x 768 does not. Blue far off.
+size = 72
+terrain = "grass"
+patches = [
+    { terrain = "dirt", from = [26, 14], to = [33, 21] },
+    { terrain = "snow", from = [10, 28], to = [19, 35] },
+]
+explored = "start"
+view = [0, 0, 0]
+heroes = [
+    { at = [20, 24], class = 0, experience = 500, map_army = [[0, 20], [2, 10], [4, 5]], map_primary = [2, 2, 1, 1], map_secondary = [[6, 2]], worn = [[3, 7]], backpack = [49, 20], spells = [15, 27, 41, 53] },
+    { at = [21, 24], class = 2, experience = 500, map_army = [[14, 8], [18, 6]] },
+    { at = [66, 66], owner = 1, class = 1 },
+]
+towns = [
+    { at = [22, 21], faction = 0, owner = 0, buildings = "fort", name = "Ashford" },
+    { at = [68, 60], faction = 0, owner = 1, buildings = "fort", name = "Oldgate" },
+]
+objects = [{ def = "AvXRedW.def", at = [17, 24] }]
+banned_artifacts = [
+    7, 13, 19, 20, 25, 37, 41, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 60,
+    63, 64, 73, 74, 75, 76, 77, 78, 84, 85, 97, 100, 102, 103, 104, 105, 107, 118,
+]

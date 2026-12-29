@@ -127,6 +127,28 @@ impl<'d> InPlay<'d> {
         self.saves.as_ref().map(|s| s.kept.as_str())
     }
 
+    /// Save's screen over the map of play's game `game` recorded so (`recorded`, or why not), in
+    /// `colour`'s colours: its extension counts the humans still playing there, and Save writes it.
+    ///
+    /// # Errors
+    /// The box's fonts do not load; no screen is made here.
+    fn save_recorded(
+        &mut self,
+        game: &Game,
+        recorded: Result<crate::save::Recorded, String>,
+        colour: u8,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
+        // The box's fonts checked at the opening (the overwrite question's).
+        self.message(&self.words.saved, colour)?;
+        let saves = self.saves.as_mut().ok_or(NO_SCREEN)?;
+        let screen = saves.open(game, recorded.as_ref().ok());
+        let own = save::Own {
+            game: game.clone(),
+            recorded,
+        };
+        self.save_screen(screen, save::Of::Own(Box::new(own)))
+    }
+
     /// Save's screen `screen` over the map, of the game `of`.
     ///
     /// # Errors
@@ -272,18 +294,23 @@ impl Dialogs for InPlay<'_> {
     }
 
     fn save(&mut self, game: &Game, colour: u8, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
-        // The box's fonts checked at the opening (the overwrite question's).
-        self.message(&self.words.saved, colour)?;
-        let saves = self.saves.as_mut().ok_or(NO_SCREEN)?;
-        // Play's game recorded as it stands (its commands replayed by the engine): the original's
-        // extension counts the humans still playing, and Save writes it.
+        let saves = self.saves.as_ref().ok_or(NO_SCREEN)?;
+        // Play's game recorded as it stands, its commands replayed by the engine.
         let recorded = crate::save::recorded(game, saves.folder.install, saves.folder.rules);
-        let screen = saves.open(game, recorded.as_ref().ok());
-        let own = save::Own {
-            game: game.clone(),
-            recorded,
-        };
-        self.save_screen(screen, save::Of::Own(Box::new(own)))
+        self.save_recorded(game, recorded, colour)
+    }
+
+    // As its host holds it (E24 L2): no command replayed.
+    fn save_standing(
+        &mut self,
+        game: &Game,
+        standing: h3_map_client::play::Standing,
+        colour: u8,
+        _now: u64,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
+        let saves = self.saves.as_ref().ok_or(NO_SCREEN)?;
+        let recorded = crate::save::standing(game, standing, saves.folder.install);
+        self.save_recorded(game, recorded, colour)
     }
 
     fn save_online(

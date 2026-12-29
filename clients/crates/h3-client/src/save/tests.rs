@@ -102,7 +102,8 @@ fn a_loaded_game_is_play_s_to_restore() {
     use h3_map_client::hot_seat::HotSeat;
     let rules = h3_battle_client::maps::rules().unwrap();
     let install = install("played");
-    let game = begun(&install, &rules);
+    let mut game = begun(&install, &rules);
+    game.computers = Computers::nobody();
     let first = game.for_play(&install, 11);
     let mut hot = HotSeat::start(&first, &rules).unwrap();
     let human = hot.turn();
@@ -137,7 +138,8 @@ fn play_s_game_at_save_is_recorded_written_and_loads_as_it_stood() {
     use h3_map_client::hot_seat::HotSeat;
     let rules = h3_battle_client::maps::rules().unwrap();
     let install = install("recorded");
-    let game = begun(&install, &rules);
+    let mut game = begun(&install, &rules);
+    game.computers = Computers::nobody();
     let first = game.for_play(&install, 11);
     let mut hot = HotSeat::start(&first, &rules).unwrap();
     for _ in 0..2 {
@@ -332,6 +334,21 @@ fn a_save_s_table_is_read_strictly() {
         "[save]",
     );
     // The destinations (E24 M8): each whole, at most one for each hero's number.
+    // E24 L2: a save without the computers' keys has the fair player's, no memories.
+    let old = text.replace("computer = \"fair\"\n", "");
+    assert_ne!(old, text);
+    assert_eq!(Save::read(&old).unwrap().computers, Computers::default());
+    let odd = text.replace("computer = \"fair\"", "computer = \"clever\"");
+    refused(&odd, "no computers `clever`");
+    let computer =
+        |memory: &str| format!("\n[[save.computers]]\ncolour = 1\nmemory = \"{memory}\"\n");
+    let read = Save::read(&format!("{text}{}", computer("00ff1a"))).unwrap();
+    assert_eq!(read.computers.memories, [(1, vec![0, 255, 26])]);
+    assert_eq!(Save::read(&read.write().unwrap()).unwrap(), read);
+    for bad in ["0", "0g", "+1"] {
+        refused(&format!("{text}{}", computer(bad)), "colour 1: its memory");
+    }
+    refused(&format!("{text}{}", computer("").repeat(9)), "9 computers");
     let goal = "\n[[save.goals]]\ncolour = 1\nhero = 2\nto = [3, 4, 0]\n";
     let read = Save::read(&format!("{text}{goal}")).unwrap();
     assert_eq!(read.goals[0].to, [3, 4, 0]);
@@ -501,5 +518,65 @@ fn a_load_refuses_a_save_that_does_not_fit() {
         },
         "makes colour 1 human, which the map gives the computer alone",
     );
+    fs::remove_dir_all(install).unwrap();
+}
+
+/// E24 L2: a game against computers saved in the human's turn and loaded goes on as the one it was
+/// saved from, both variants: the save keeps the variant and each computer's memory; a restart
+/// keeps the variant alone.
+#[test]
+fn a_loaded_game_s_computers_go_on_as_the_saved_one_s() {
+    use h3_map_client::computers::{By, Variant};
+    use h3_map_client::hot_seat::HotSeat;
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let install = install("computers");
+    for variant in [Variant::Fair, Variant::Faithful] {
+        let mut game = begun(&install, &rules);
+        game.computers = Computers::of(variant);
+        let first = game.for_play(&install, 11);
+        let mut hot = HotSeat::start(&first, &rules).unwrap();
+        for _ in 0..4 {
+            hot.end_turn().unwrap();
+        }
+        let at_save = hot.saved(&first).unwrap();
+        assert!(at_save.played.len() > 12, "the computer plays its turns");
+        assert_eq!(at_save.computers.memories.len(), 1);
+        let recorded = recorded(&at_save, &install, &rules).unwrap();
+        // As play's Save has it (the host's own journal and state, no command run again): the same.
+        let held = hot.standing(&at_save).unwrap();
+        let held = standing(&at_save, held, &install).unwrap();
+        assert_eq!(
+            (
+                &held.replay.commands,
+                held.replay.final_hash,
+                &held.replay.map
+            ),
+            (
+                &recorded.replay.commands,
+                recorded.replay.final_hash,
+                &recorded.replay.map
+            )
+        );
+        assert_eq!((held.file, held.state), (recorded.file, recorded.state));
+        let recorded = Recorded {
+            replay: held.replay,
+            state: hot.standing(&at_save).unwrap().state,
+            file: DUEL.to_owned(),
+        };
+        let save = recorded.save("Day five", &at_save, (game.bonuses, game.handicaps));
+        let save = Save::read(&save.write().unwrap()).unwrap();
+        assert_eq!(save.computers, at_save.computers);
+        let loaded = load(&save, &install, &rules).unwrap();
+        assert_eq!(loaded.game.computers, Computers::of(variant));
+        let played = loaded.for_play(&install);
+        assert_eq!(played.computers.by, By::Computer(variant));
+        let mut again = HotSeat::start(&played, &rules).unwrap();
+        for _ in 0..3 {
+            assert_eq!(hot.end_turn().unwrap(), again.end_turn().unwrap());
+        }
+        let (whole, restored) = (hot.replay(&first).unwrap(), again.replay(&played).unwrap());
+        assert_eq!(whole.commands, restored.commands);
+        assert_eq!(whole.final_hash, restored.final_hash);
+    }
     fs::remove_dir_all(install).unwrap();
 }

@@ -57,20 +57,20 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x554f8cb385bd2a16",
-    "0x7944caf0428e7585",
-    "0xcbfdb5cd8f72eb1a",
-    "0x8e45e9412a748548",
-    "0xbfaf919c9ee674cf",
-    "0xba2e5e2a759191fe",
-    "0xbd7a61f3a4722639",
-    "0x0092e6416b8c1b58",
-    "0x9d69aeb811924fe3",
-    "0x201332c047e7e553",
-    "0xd699db47d8340e24",
-    "0x674ce92e9fd663a7",
-    "0x8d5ad8e0d8e3b4ff",
-    "0x6474c6266e657e16",
+    "0x0c54c33c6bc140c3",
+    "0xbbc2ba70a1db53d8",
+    "0x2aa075709c627b17",
+    "0x9e93bd0767b0d8de",
+    "0x02a8a7508506005d",
+    "0x85444bc507f57218",
+    "0x2514f5d739258270",
+    "0x7a38e8e9b78836e9",
+    "0xa971f14fde5a2cda",
+    "0x8834c2415438a75a",
+    "0x47020ce5c1859019",
+    "0x46181a637dfd217a",
+    "0xf6e17232bb2ce952",
+    "0x7459a406c9eafdca",
 ]
 
 [replay]
@@ -100,18 +100,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 37
 checkpoint_every = 4
 
 [map]
 path = "fixtures/maps/e09-taverns-36.h3m"
 hash = "0x5857a6118d8c8733"
-import_version = 44
+import_version = 45
 
 [result]
 day = 29
-final_hash = "0x6474c6266e657e16"
+final_hash = "0x7459a406c9eafdca"
 
 [[players]]
 colour = 0

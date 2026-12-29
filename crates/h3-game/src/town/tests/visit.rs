@@ -180,7 +180,18 @@ fn day_1_s_event_s_stables_are_told_to_the_visitor_s_owner_at_the_start() {
         },
         seen_by: h3_adventure::Viewers::NONE.with(RED),
     });
-    assert_eq!(start.last(), Some(&mark));
+    // Last, since E24 L5, the mark of the town's building it visited once.
+    let [.., told, last] = start else {
+        panic!("{start:?}");
+    };
+    assert_eq!(told, &mark);
+    assert!(matches!(
+        last,
+        GameEvent::Adventure(h3_adventure::AdventureEvent {
+            kind: AdventureEventKind::HeroMarked { hero: RED_HERO, .. },
+            ..
+        })
+    ));
     // Day 2's of the same event: its turn start's events are the same.
     let mut later = game(&rules, &on(2));
     assert!(later.start_events().is_empty());

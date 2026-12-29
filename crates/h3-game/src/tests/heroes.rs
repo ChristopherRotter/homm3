@@ -2,6 +2,7 @@
 //! customisations, the war machines a starting army gives, full spell points, validation by the
 //! hero model, the hash and the observation.
 
+use std::string::String;
 use std::sync::Arc;
 
 use h3_content::SkillId;
@@ -9,7 +10,7 @@ use h3_heroes::{ArtifactInstance, DetailsError, HeroDetails, PrimarySkill, weari
 use h3_kernel::hash::hash_of;
 
 use super::*;
-use crate::{HeroLook, HeroLooks};
+use crate::{HeroLook, HeroLooks, biography};
 
 const GUNNER: HeroTypeId = HeroTypeId::from_raw(3);
 const SAGE: HeroTypeId = HeroTypeId::from_raw(4);
@@ -183,6 +184,7 @@ fn the_setups_customisations_replace_the_defaults() {
             spells: Some(vec![]),
             sex: None,
             look: HeroLook::default(),
+            biography: None,
         };
     });
     assert_eq!(custom.experience, 999);
@@ -277,7 +279,7 @@ fn every_viewer_sees_the_maps_looks_each_hero_its_own_over_its_types() {
     let rules = rules();
     let mut setup = setup();
     let look = |name: Option<&str>, portrait| HeroLook {
-        name: name.map(std::string::String::from),
+        name: name.map(String::from),
         portrait,
     };
     // Blue's Sage named on its body, its portrait its disposed type's; the Gunner's type a name
@@ -333,6 +335,39 @@ fn every_viewer_sees_the_maps_looks_each_hero_its_own_over_its_types() {
     let bare = GameState::new(&rules, &bare, 3).unwrap();
     assert_ne!(bare.state_hash(), state.state_hash());
     assert_eq!(state.state_hash(), hash_of(&state));
+}
+
+// covers: GAM-HER-008
+#[test]
+fn a_hero_s_biography_of_the_map_s_is_told_to_its_owner_alone_its_own_over_its_type_s() {
+    let rules = rules();
+    let mut setup = setup();
+    // Red's Orrin an empty text of its own over its type's; blue's Sage its type's.
+    setup.heroes[0].details.biography = Some(String::new());
+    setup.heroes[1].hero_type = Some(SAGE);
+    setup.biographies = vec![
+        (ORRIN, "A knight.".to_string()),
+        (SAGE, "A sage.".to_string()),
+        (SAGE, "Another.".to_string()),
+    ];
+    let state = GameState::new(&rules, &setup, 3).unwrap();
+    let zero = HeroId::new(0);
+    assert_eq!(biography(&state, RED, zero), Some(""));
+    assert_eq!(biography(&state, BLUE, ONE), Some("A sage."));
+    // Another player's hero, one the game has not: nothing, nor in the observation's looks.
+    assert_eq!(biography(&state, BLUE, zero), None);
+    assert_eq!(biography(&state, RED, ONE), None);
+    assert_eq!(biography(&state, RED, HeroId::new(9)), None);
+    assert!(state.hero_looks().is_empty());
+    // A map that gives none: the client's own text. The state is the same game (no rule reads
+    // one, so the hash holds none), a player's world keeps none.
+    let mut bare = setup.clone();
+    bare.heroes[0].details.biography = None;
+    bare.biographies.clear();
+    let bare = GameState::new(&rules, &bare, 3).unwrap();
+    assert_eq!(biography(&bare, RED, zero), None);
+    assert_eq!(bare.state_hash(), state.state_hash());
+    assert_eq!(biography(&state.world(&rules, RED, 5), RED, zero), None);
 }
 
 // covers: GAM-HER-001

@@ -523,7 +523,69 @@ Blocks nothing.
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
 
-(no open questions)
+#### MCL-Q516 — A right press betrays a buried event (E24 L3, design-last §9.32, an oddity of the original)
+
+A right press on ground names it and adds a line where it can be dug. Over a hidden event it cannot, so the line is missing
+and a careful player finds every event by it (`tile_diggable` 0x4FCCF0 reads the event's class; recorded, `popup-ground`).
+The dig itself betrays the event the same way since E09 T82 (`TWN-QUIRK-35`). Options: (a) as the original's; (b) the line
+shown over an event too, the dig's refusal alone telling it. **Recommended (a)**: it is the original's, for every player
+alike, and the dig tells it already. Built: (a). Blocks nothing.
+
+#### MCL-Q518 — A garrison's popup in the last town's colours (E24 L3, design-last §9.31, a slip of the original)
+
+A map garrison's quick view uses the towns' background picture without colouring it for anybody, so it shows as the last
+town's quick view left it: blue as in its file at first, then the colours of whatever town was looked at last (recorded,
+`popup-garrison-colours`). They say nothing of the garrison's owner. Options: (a) as the original's; (b) the owner's
+colours, a neutral one's the viewer's, as a town's. **Recommended (a)**: it is the original's look; (b) would be the clearer
+one if you want it as a fix. Built: (a). Blocks nothing.
+
+#### MCL-Q517 — The Lean To's mark on its name's line (E24 L3, design-last §9.30, a slip of the original)
+
+In the popups every object's mark (visited or not) stands under its name after a blank line; the Lean To's alone follows on
+the name's own line (0x414768 takes the hint's " %s" for "\n\n%s"). Options: (a) as the original's; (b) as every other
+object's. **Recommended (a)**: harmless. Built: (a). Blocks nothing.
+
+#### MCL-Q556 — When Replay Opponent Turn is enabled (E24 L8, a difference)
+
+The original enables the button where a turn record of another player's is kept (0x49DA70), also one the viewer saw nothing
+of: an enabled button whose replay shows nothing tells that somebody acted in the dark. A server never tells a view what
+it did not see (ADR-0008), so the client cannot know it. Options: (a) enabled where the others' turns told the viewer
+something of the map (built); (b) enabled after every other player's turn, whether it told something or not. Recommended:
+(a): the button then always shows something, and nothing hidden is hinted at. Blocks nothing.
+
+#### MCL-Q557 — The puzzle's pictures at the openings' edges (E24 L8, `cross-lane`; touches decision 284)
+
+The puzzle's projection told the pictures of those view tiles alone whose centre an uncovered piece lays open ("nothing at a
+piece's tabs", TWN-PUZ-002; decision 304 fixed the half-shown column's centre). The original draws the map under every
+uncovered pixel, so its openings end along the jigsaw's edge; ours would have had holes there, a tile's part each. Built:
+the pictures of every tile an uncovered piece touches (protocol v171), and for such a tile off the map the frame of the
+map's edge drawn there. Still never told: the view's place, the Grail's tile, a tile no uncovered piece touches. What it
+adds: a changed client could show the whole of a tile the original shows in part, and an edge's frame tells its column or
+row modulo 4, which the original's player sees on the screen as well. Kept from the player as before: a few pixels that no
+piece of four factions' pictures covers (Castle 2, Tower 4, Dungeon 7, Fortress 3), where the original shows the grey map
+from the start; ours shows what was under the window there until a piece beside them is gone. Options: (a) as built; (b) the pictures by the
+centres alone and the edges' parts left black; (c) as built, the edges' frames replaced by one plain frame. Recommended:
+(a), what a player of the original sees. Blocks nothing; (b) and (c) are small changes of the session.
+
+**MCL-Q564** (2026-12-29, E24 L9, a design choice; for the user and the adventure lane) **Who draws a
+Seer's name and a quest's text variant.** The original draws both as it reads the map (one of 48
+names, no two huts alike; one of three texts) and keeps them for the game, so every player reads the
+same. E12's decision 28 left both to the client. Built since E24 L9: the engine draws them when the
+game is built, after every other draw of the setup, and tells them with the quest log's entries
+(ADV-QST-014, protocol v171), as MCL-Q40 (a) has the engine draw a week's name and TWN-NAM-001 a
+town's. Options: (a) as built; (b) each client draws its own: two players of a network game read
+other names for the same hut, and a client that knows only the huts it has seen cannot keep the
+names apart. **Recommended (a).** Only the hash of a game with such objects moved (three golden
+replays).
+
+**MCL-Q565** (2026-12-29, E24 L9, a reading) **The meeting's Quest Log in a network trade.** The button
+of the viewing player's own hero opens the log of the **current player** (`swap_button_click`
+0x5B116A), not of the hero's owner as the hero screen's does. In a single game and a hot seat both are
+the same. In a network game's trade the player whose hero is visited is not the current one: his own
+Quest Log would show him the quests of the ally who visits him. Options: (a) his own quests; (b) the
+original's, the visitor's quests told to him while the trade is open (the server's, as TWN-VEW-009
+tells a garrison hero's). Built: (a), since no fact tells him another's quests. **Recommended (a):** a
+slip of the original's, and another player's hidden facts stay hidden.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
@@ -563,22 +625,15 @@ reworked (a state-hash change anyway). Blocks nothing.
 
 ### WoG lane (`WOG-Q<n>`)
 
-#### WOG-Q10 — WoG's creatures in the random draws, and WoGify's own swaps (E35 T2c2; for increment 2's checkpoint, blocks nothing)
+#### WOG-Q10 — WoGify's own swap of artifacts (E35 T2c2; for increment 2's checkpoint, blocks nothing)
 
-WOG-Q9 put WoG's artifacts into the regular random draws. Two things of the same kind are still as ERA has
-them; nothing of WoG's is played yet, so both can wait for the checkpoint.
+WOG-Q9 put WoG's artifacts into the regular random draws. The question's first half, the creatures, is answered
+(2026-12-29: in the draws too, E35 decision 27, `lanes/wog/QUESTIONS-ANSWERED.md`).
 
-1. **The creatures.** ERA draws no random monster and no Refugee Camp's creature among WoG's own; WoGify
-   (option 139) turns some monsters of the map into them. The pack follows with its
-   `not_random_monsters` list. (a) Drop the list: a random monster of a level can be one of WoG's, 11 of
-   the 25 being of level 7 (the nine of the 8th level, the Gorynych, the Dracolich), so a random level 7
-   guard is often far stronger, and a Refugee Camp can offer them. (b) Drop it for the monsters and keep it for the
-   camps (one list today: a small change in the adventure lane). (c) Keep it until the creatures'
-   abilities are built (increment 6). *Recommendation:* (b), with increment 6.
-2. **WoGify's option 143** ("new artifacts", on by default) swaps artifacts on the map for WoG's. With them
-   in the draws, building the swap too would hand them out twice. (a) The option decides whether WoG's
-   artifacts are in the draws. (b) The swap is built as well. *Recommendation:* (a), at increment 8 (off
-   needs the draws' list of artifacts left out, the adventure lane's).
+**WoGify's option 143** ("new artifacts", on by default) swaps artifacts on the map for WoG's. With them
+in the draws, building the swap too would hand them out twice. (a) The option decides whether WoG's
+artifacts are in the draws, as option 139 does for the creatures (decision 27). (b) The swap is built as well.
+*Recommendation:* (a), at increment 8 (off needs the draws' list of artifacts left out, the adventure lane's).
 
 ### Web lane (`WEB-Q<n>`)
 

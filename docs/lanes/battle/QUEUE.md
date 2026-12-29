@@ -36,6 +36,10 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
     5.6). The two are the same source and no result is known to depend on it; the notes in the catalog and `experiments/` name the wrong build.
   - Any lane: `E29-hd-places.tsv` says whether HD touches a function.
 
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **nothing to do**):
+  your map battles' own obstacles (BAT-GEO-004, #1846) show in the client: the recorded battle sequences are compared with them again (the task's
+  log, "The first pull request").
+
 - 2026-12-29 (the wog lane, E35 T2c3; **yours: a SoD detail of BAT-TRN-005**): a Troll's or Wight's own
   regeneration is capped at 50 hit points as the Elixir's is: `stack_turn_start` jumps for the creatures 60, 61
   and 144 to the same code (`Heroes3.exe` 0x446F0B to 0x446F1C: the smaller of what is lost and 50). The rule

@@ -1,0 +1,19 @@
+# The puzzle map at the map's north-west corner (E24 L8; docs/epics/E24-design-last.md §9.82;
+# clients/map/screens/set.toml): the Grail two tiles from it, so most of the view lies off the map
+# (the edge's corner, its sides and the pieces further out), on ground copied from The Mandate of
+# Heaven; Red's hero among four Obelisks far from it.
+size = 36
+terrain = "dirt"
+copy = [{ map = "The Mandate of Heaven.h3m", from = [30, 28], to = [45, 40], at = [0, 0], objects = true }]
+heroes = [
+    { at = [20, 28], class = 0 },
+    { at = [33, 33], owner = 1, class = 4 },
+]
+objects = [
+    { def = "AVZgrail.def", at = [2, 1] },
+    { def = "AvXOblG.def", at = [19, 26] },
+    { def = "AvXOblG.def", at = [21, 26] },
+    { def = "AvXOblG.def", at = [19, 30] },
+    { def = "AvXOblG.def", at = [21, 30] },
+]
+view = [11, 20, 0]

@@ -233,6 +233,13 @@ impl Written {
     }
 }
 
+/// The contents of the lists `table` holds as [`Written`] (E24 L1: the engine's, told in play), each
+/// object's index below `objects`; none when one is wrong.
+pub(crate) fn read(table: toml::Table, objects: usize) -> Option<BTreeMap<usize, Content>> {
+    let written = toml::Value::Table(table).try_into::<Written>().ok();
+    written.and_then(|written| written.contents(objects))
+}
+
 /// A quest's mission of type `kind` from its row's `values` and `pairs`.
 fn mission(kind: u8, values: &[i64], pairs: Vec<(u32, u32)>) -> Option<Mission> {
     let one = |values: &[i64]| match values {
@@ -379,7 +386,7 @@ const COLOURS: u32 = 8;
 const RESOURCES: u32 = 8;
 
 /// A family's text of entry `n`, empty past its `count` (the original reads past its tables).
-fn entry(texts: &Catalogue, family: &str, n: u32, count: u32) -> String {
+pub(crate) fn entry(texts: &Catalogue, family: &str, n: u32, count: u32) -> String {
     if n < count {
         texts.text(&alloc::format!("{family}.{n}"), &Args::new())
     } else {
@@ -395,7 +402,7 @@ fn more(texts: &Catalogue, text: &str) -> String {
 
 /// A creature's name: its plural, or its singular for one (`count`); empty past the last named
 /// or past the catalogue's family (T7b2, F3-3).
-fn creature(texts: &Catalogue, id: u32, count: u32) -> String {
+pub(crate) fn creature(texts: &Catalogue, id: u32, count: u32) -> String {
     if id <= LAST_CREATURE {
         let args = Args::new().count(i64::from(count));
         texts
@@ -408,12 +415,17 @@ fn creature(texts: &Catalogue, id: u32, count: u32) -> String {
 
 /// A family's entry named by data (a hero, an artifact, a spell, a skill): empty when the
 /// catalogue has none (MCL-Q21 (a); T7b2, F3-3).
-fn named(texts: &Catalogue, key: &str) -> String {
+pub(crate) fn named(texts: &Catalogue, key: &str) -> String {
     texts.known(key, &Args::new()).unwrap_or_default()
 }
 
 /// A hero's name: the map's own when it has one, else its type's.
-fn hero_name(names: &BTreeMap<u8, String>, texts: &Catalogue, id: u8, own: bool) -> String {
+pub(crate) fn hero_name(
+    names: &BTreeMap<u8, String>,
+    texts: &Catalogue,
+    id: u8,
+    own: bool,
+) -> String {
     match names.get(&id) {
         Some(name) if own => name.clone(),
         _ => named(texts, &hero_key(id)),
@@ -452,27 +464,30 @@ fn joined(texts: &Catalogue, items: &[String]) -> String {
     text
 }
 
-/// A quest's text in its hint (the quest's vtable +0x1C): SeerHut.txt's row 5 x its type in the
-/// column of the seer's (`seer`) or the guard's variant, with what its mission names.
+/// The context of a quest's texts: the seer's (`seer`) or the guard's column by its variant.
 #[must_use]
-pub fn quest_text(
-    names: &BTreeMap<u8, String>,
-    texts: &Catalogue,
-    quest: &Quest,
-    seer: bool,
-) -> String {
+pub fn quest_context(quest: &Quest, seer: bool) -> String {
     let side = if seer { "seer" } else { "guard" };
-    let context = alloc::format!("{side}-{}", quest.variant + 1);
-    let key = alloc::format!("map.quest.{}", quest.mission.kind());
+    alloc::format!("{side}-{}", quest.variant + 1)
+}
+
+/// A seer's name by its place among the 48 (SeerHut.txt's records 50 on), empty past them.
+#[must_use]
+pub fn seer_name(texts: &Catalogue, seer: u8) -> String {
+    entry(texts, "seer-name", u32::from(seer), SEER_NAMES)
+}
+
+/// A quest's list, what its texts name (the quest's vtable +0x18): a level's number, the primary
+/// skills, artifacts, creatures and resources joined, a hero's or a monster's name; nothing for
+/// belonging to a player (0x572650 gives an empty string: its hint names the colour itself).
+#[must_use]
+pub fn quest_list(names: &BTreeMap<u8, String>, texts: &Catalogue, mission: &Mission) -> String {
     let count = |n: i64, name: &str| {
         let args = Args::new().number("amount", n).text("name", name);
         texts.text("map.quest.count", &args)
     };
-    let what = match &quest.mission {
-        Mission::Level(n) => {
-            let args = Args::new().context(&context).number("level", i64::from(*n));
-            return texts.text(&key, &args);
-        }
+    match mission {
+        Mission::Level(n) => alloc::format!("{n}"),
         Mission::Skills(s) => {
             let items: Vec<String> = (0u32..)
                 .zip(s)
@@ -489,7 +504,7 @@ pub fn quest_text(
         Mission::DefeatHero(Some((id, own))) | Mission::BeHero(Some((id, own))) => {
             hero_name(names, texts, *id, *own)
         }
-        Mission::DefeatHero(None) | Mission::BeHero(None) => String::new(),
+        Mission::DefeatHero(None) | Mission::BeHero(None) | Mission::BePlayer(_) => String::new(),
         Mission::DefeatMonster(c) => creature(texts, *c, 2),
         Mission::Artifacts(a) => {
             let items: Vec<String> = a
@@ -513,11 +528,28 @@ pub fn quest_text(
                 .collect();
             joined(texts, &items)
         }
+    }
+}
+
+/// A quest's text in its hint (the quest's vtable +0x1C): SeerHut.txt's row 5 x its type in the
+/// column of the seer's (`seer`) or the guard's variant, with what its mission names.
+#[must_use]
+pub fn quest_text(
+    names: &BTreeMap<u8, String>,
+    texts: &Catalogue,
+    quest: &Quest,
+    seer: bool,
+) -> String {
+    let args = Args::new().context(&quest_context(quest, seer));
+    let key = alloc::format!("map.quest.{}", quest.mission.kind());
+    let what = match &quest.mission {
+        Mission::Level(n) => return texts.text(&key, &args.number("level", i64::from(*n))),
         Mission::BePlayer(c) => {
             entry(texts, "player-colour", u32::from(*c), COLOURS).to_ascii_lowercase()
         }
+        mission => quest_list(names, texts, mission),
     };
-    texts.text(&key, &Args::new().context(&context).text("what", &what))
+    texts.text(&key, &args.text("what", &what))
 }
 
 /// The text of a contents' hint (E24 M3 T6a2b, design §4.12); the other hints' texts are
@@ -656,7 +688,7 @@ pub fn text(hint: &Hint, names: &BTreeMap<u8, String>, texts: &Catalogue) -> Str
         Hint::Quest { class, seer, quest } => {
             let mut text = match seer {
                 Some(n) => {
-                    let name = entry(texts, "seer-name", u32::from(*n), SEER_NAMES);
+                    let name = seer_name(texts, *n);
                     texts.text("map.hint.seer", &Args::new().text("name", &name))
                 }
                 None => object(*class),

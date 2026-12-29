@@ -17,7 +17,7 @@ use alloc::vec::Vec;
 
 use h3_map::model::Pos;
 
-use super::{By, DESTINATION, Direction, GREEN, Halt, Loop};
+use super::{By, DESTINATION, Direction, GREEN, Halt, Loop, Move};
 use crate::live::Arrow;
 use crate::reach::Stand;
 
@@ -65,8 +65,17 @@ impl Loop {
             .is_some_and(|w| w.halt == Some(Halt::Unpaid))
     }
 
+    /// Whether the step just taken, `left` of the path's nodes after it, was the last by its points:
+    /// none are left (0x481198) and the walk still tries the one node after it. Of a walk whose host
+    /// has not told its end yet (L7) too: a visit from beside would be paid, so no points are left
+    /// for it.
+    pub(super) fn spent_out(&self, left: usize) -> bool {
+        let tries = self.last_unpaid() || self.record_walk().is_some_and(Move::open);
+        left == 1 && tries && !self.points_left()
+    }
+
     /// Whether the selected hero has points left.
-    pub(super) fn points_left(&self) -> bool {
+    fn points_left(&self) -> bool {
         self.selected_hero()
             .and_then(|i| self.kingdom.heroes.get(i))
             .is_some_and(|h| h.points > 0)

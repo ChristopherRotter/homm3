@@ -992,7 +992,8 @@ fn level(offers: usize, asks: bool) -> LevelBox {
         offers: vec![Offer { skill: 1, level: 1 }; offers],
     };
     let dialog = levels::dialog(&layout().level_up, &up, BTreeMap::new(), "x.pcx", 0);
-    LevelBox::new(dialog, offers, asks)
+    let described = (0..offers).map(|n| format!("offer {n}")).collect();
+    LevelBox::new(dialog, described, asks)
 }
 
 #[test]
@@ -1034,6 +1035,16 @@ fn a_sacrifice_s_level_ups_show_over_the_window() {
         .area()
         .unwrap();
     let second = [x + at[0] + size[0] / 2, y + at[1] + size[1] / 2];
+    // A right press on an offer holds its skill's description, elsewhere nothing (E24 L3).
+    let popup = Answer::Open(Opening::Popup("offer 1".into()));
+    assert_eq!(open.right_press(second), popup);
+    let held = open.level().unwrap().message().clone();
+    open.give(Some(Child::Held(held)));
+    assert_eq!(open.right_press(second), Answer::Nothing);
+    assert_eq!(open.boxes().len(), 3);
+    assert_eq!(open.right_release(rules().core()), Answer::Changed);
+    assert!(open.child().is_none() && open.level().is_some());
+    assert_eq!(open.right_press([x + 5, y + 5]), Answer::Nothing);
     assert_eq!(open.press(rules().core(), second), Answer::Changed);
     assert_eq!(open.press(rules().core(), [x + 5, y + 5]), Answer::Nothing);
     assert!(!open.moved(rules().core(), second));

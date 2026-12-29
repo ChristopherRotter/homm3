@@ -318,18 +318,18 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xd414446069f7c074",
-    "0xa8dbb52146ac2229",
-    "0x6fe23774cf0f9d73",
-    "0xc3f9d94a482b7db2",
-    "0x28073f6210226ed1",
-    "0x26c7f9adc2add8e6",
-    "0x776679113e14b245",
-    "0x87885bec420c779d",
-    "0x80671c7c02a64b38",
-    "0xa00e97c418c43d7a",
-    "0x6c957da8a82b1526",
-    "0x94b4c7f70332e280",
+    "0x34381441fdad2de3",
+    "0x7f10b6ee819962d6",
+    "0x0bfd63159739cf48",
+    "0x25c135f5bb0f05d5",
+    "0xaf5d7dd4cecd4986",
+    "0xc412840261f53fe5",
+    "0x4458f9cb3a3c0952",
+    "0x02900a541fd02f46",
+    "0x3bc24a60f1f1fd9b",
+    "0xbcfeabca1d2c4f2d",
+    "0x160d54172950c769",
+    "0x74c8d51c47dea543",
 ]
 
 [replay]
@@ -360,18 +360,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e08-duel-36.h3m"
 hash = "0x5918efa3271a85e0"
-import_version = 44
+import_version = 45
 
 [result]
 day = 8
-final_hash = "0x0a528bbd4991fab1"
+final_hash = "0x44a599420cacfc60"
 
 [[players]]
 colour = 0

@@ -44,7 +44,7 @@ use h3_view::tables::Tables;
 
 use crate::hot_seat::question_of;
 use crate::paint::Painter;
-use crate::window::Session;
+use crate::window::{Session, viewing};
 
 /// What the result window is laid out with besides the battle (the battle client's): its asset
 /// tables, its layout and its catalogue ([`catalogue`]), and the archives its clip is read from.
@@ -78,7 +78,11 @@ pub(crate) fn layout() -> Result<BattleLayout, String> {
 /// The battle of the whole game's record (`header`, `messages`) the `GameEvents` numbered `n`
 /// began: the first to open after it; or the one its own snapshot `n` did (a seat's that came into
 /// it).
-fn battle_of(header: &GameRecordHeader, messages: &[ServerMessage], n: u32) -> Option<GameBattle> {
+pub(crate) fn battle_of(
+    header: &GameRecordHeader,
+    messages: &[ServerMessage],
+    n: u32,
+) -> Option<GameBattle> {
     let game = h3_view::game_record::GameRecord {
         header: header.clone(),
         messages: messages.to_vec(),
@@ -97,16 +101,36 @@ fn end_of(battle: &GameBattle) -> Option<&Observation> {
     })
 }
 
+/// The battle `s`'s record numbers `battle` with its snapshots, from the record of whoever fights it
+/// (E24 L2, R-l2-2, `Session::fought`: another human's of a hot seat, whom a computer attacks while
+/// the viewer's view waits); none where that record opens none after it.
+///
+/// # Errors
+/// The record does not read.
+pub(crate) fn fought_in(s: &dyn Session, battle: u32) -> Result<Option<GameBattle>, String> {
+    let (record, n) = s.fought(battle)?;
+    Ok(battle_of(&record.header, &record.messages, n))
+}
+
+/// The end of the hidden battle whose boxes are `boxes` given with them at the map's `ms` (E24 M8
+/// T6c): its result window as `given` lays it out, else that it has none (E24 L2, R-l2-2: the map
+/// goes on all the same).
+pub(crate) fn end(boxes: &mut Option<Hidden>, given: Option<&Hidden>, ms: u32) {
+    if let Some(boxes) = boxes {
+        boxes.result = given.and_then(|given| given.result.clone());
+        boxes.over = boxes.result.is_none().then_some(ms);
+    }
+}
+
 /// `question`'s box over the map (E24 M8 T6c): its text the battle client's (the hero its side's
 /// in `battle`'s first snapshot, its name through the battle client's `catalogue`), laid out by
-/// `painter`, at `at`;
-/// `answer` the record's.
+/// `painter` in `framed`'s colours (none: the viewer's), at `at`; `answer` the record's.
 ///
 /// # Errors
 /// The box's fonts or the gold's DEF are not decoded.
 fn question(
     painter: &mut Painter<'_>,
-    (question, battle): (Question, Option<&GameBattle>),
+    (question, battle, framed): (Question, Option<&GameBattle>, Option<u8>),
     catalogue: &Catalogue,
     (at, answer): (u32, Option<bool>),
 ) -> Result<HiddenAsk, String> {
@@ -123,7 +147,7 @@ fn question(
     };
     Ok(HiddenAsk {
         at,
-        dialog: painter.hidden_question(&text, price)?,
+        dialog: painter.hidden_question(&text, price, framed)?,
         answer,
     })
 }
@@ -159,7 +183,7 @@ fn clip(
 
 /// `battle`'s result window over the map at `at` (E24 M8 T6c): the battle client's, laid out from
 /// its first and last snapshot and its result, the creatures' values by `rules`' (none: not
-/// known here), in the viewer's colours, its files decoded, its clip opened ([`clip`]; one that
+/// known here), in `framed`'s colours (none: the viewer's), its files decoded, its clip opened ([`clip`]; one that
 /// fails warned of, the slot bare, as the battle client's); none before its end.
 ///
 /// # Errors
@@ -168,7 +192,7 @@ fn result(
     painter: &mut Painter<'_>,
     (tables, layout, catalogue, videos): Sources<'_>,
     (battle, rules): (&GameBattle, Option<&GameRuleset>),
-    at: u32,
+    (at, framed): (u32, Option<u8>),
 ) -> Result<Option<HiddenResult>, String> {
     let (Some(opening), Some(end), Some((_, outcome))) = (
         battle.record.first_snapshot(),
@@ -187,7 +211,8 @@ fn result(
         layout,
         bugs: assets.bugs,
     };
-    let (window, tune) = results::window(&laid, opening, &outcome, painter.viewer());
+    let framed = framed.unwrap_or_else(|| painter.viewer());
+    let (window, tune) = results::window(&laid, opening, &outcome, framed);
     painter.decode_dialog(&window)?;
     let clip = clip(painter, (videos, layout), tune).unwrap_or_else(|e| {
         eprintln!(
@@ -238,9 +263,10 @@ pub(crate) fn pass(
     if told == answered
         && let Some(asked_now) = s.hidden_question()
     {
-        let (record, _) = s.record()?;
-        let fought = battle_of(&record.header, &record.messages, battle);
-        let ask = question(painter, (asked_now, fought.as_ref()), catalogue, (ms, None))?;
+        let fought = fought_in(s, battle)?;
+        let framed = viewing(s, battle);
+        let asked = (asked_now, fought.as_ref(), framed);
+        let ask = question(painter, asked, catalogue, (ms, None))?;
         replay.hidden_ask(battle, &ask);
         start.add_hidden_ask(battle, &ask);
         lines.push(format!(
@@ -263,14 +289,14 @@ pub(crate) fn fought(
     battle: u32,
     ms: u32,
 ) -> Result<Option<Hidden>, String> {
-    let (record, _) = s.record()?;
-    let Some(fought) = battle_of(&record.header, &record.messages, battle) else {
+    let Some(fought) = fought_in(s, battle)? else {
         return Ok(None);
     };
-    let result = result(painter, sources, (&fought, Some(s.rules())), ms)?;
+    let framed = viewing(s, battle);
+    let result = result(painter, sources, (&fought, Some(s.rules())), (ms, framed))?;
     Ok(Some(Hidden {
-        asks: Vec::new(),
         result,
+        ..Hidden::default()
     }))
 }
 
@@ -287,7 +313,9 @@ pub(crate) fn asked(
 ) -> Result<Arc<MessageBox>, String> {
     let record = s.whole_record()?;
     let fought = battle_of(&record.header, &record.messages, battle);
-    question(painter, (asked, fought.as_ref()), catalogue, (0, None)).map(|ask| ask.dialog)
+    // A server's seat alone ([`crate::window::unseen`]), so in the viewer's own colours.
+    let asked = (asked, fought.as_ref(), None);
+    question(painter, asked, catalogue, (0, None)).map(|ask| ask.dialog)
 }
 
 /// The result window of that battle over (its slot bare); none where the record tells no end of it.
@@ -304,7 +332,7 @@ pub(crate) fn ended(
     let Some(fought) = battle_of(&record.header, &record.messages, battle) else {
         return Ok(None);
     };
-    let result = result(painter, sources, (&fought, Some(s.rules())), 0)?;
+    let result = result(painter, sources, (&fought, Some(s.rules())), (0, None))?;
     Ok(result.map(|result| result.dialog))
 }
 
@@ -319,6 +347,12 @@ pub(crate) fn record(
     start: &mut Start,
     (path, install): (&Path, &Path),
 ) -> Result<(), String> {
+    // The colours a hot seat's defended ones show in (E24 L2, R-l2-4: [`Start::viewing`]).
+    let walks = start.turns.iter().flat_map(|t| &t.walks);
+    let defended = walks.flat_map(|w| &w.defends).map(|d| d.battle);
+    let viewed: Vec<(u32, u8)> = defended
+        .filter_map(|n| start.viewing(n).map(|colour| (n, colour)))
+        .collect();
     let mut fights: Vec<&mut Fight> = Vec::new();
     for found in &mut start.finds {
         fights.extend(found.fight.as_mut());
@@ -347,10 +381,13 @@ pub(crate) fn record(
     let videos = Videos::open(install);
     let sources = (&tables, &layout, &texts, &videos);
     for fight in fights {
-        fight.hidden = Some(record_boxes(painter, sources, &record, fight.battle)?);
+        let battle = (fight.battle, None);
+        fight.hidden = Some(record_boxes(painter, sources, &record, battle)?);
     }
     for defend in &mut defends {
-        defend.hidden = Some(record_boxes(painter, sources, &record, defend.battle)?);
+        let viewing = viewed.iter().find(|(n, _)| *n == defend.battle);
+        let battle = (defend.battle, viewing.map(|&(_, colour)| colour));
+        defend.hidden = Some(record_boxes(painter, sources, &record, battle)?);
     }
     Ok(())
 }
@@ -415,7 +452,7 @@ fn record_boxes(
     painter: &mut Painter<'_>,
     sources: Sources<'_>,
     record: &GameRecord,
-    n: u32,
+    (n, framed): (u32, Option<u8>),
 ) -> Result<Hidden, String> {
     let fought = battle_of(&record.header, &record.messages, n);
     let ended = fought.as_ref().and_then(|b| b.at.ended);
@@ -435,14 +472,18 @@ fn record_boxes(
     for (q, answer) in asked_in(&record.messages, (n, until), &left) {
         asks.push(question(
             painter,
-            (q, fought.as_ref()),
+            (q, fought.as_ref(), framed),
             catalogue,
             (0, Some(answer)),
         )?);
     }
     let result = match &fought {
-        Some(fought) => result(painter, sources, (fought, None), 0)?,
+        Some(fought) => result(painter, sources, (fought, None), (0, framed))?,
         None => None,
     };
-    Ok(Hidden { asks, result })
+    Ok(Hidden {
+        asks,
+        result,
+        over: None,
+    })
 }
