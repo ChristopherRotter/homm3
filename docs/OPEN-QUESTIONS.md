@@ -551,19 +551,6 @@ for that. Built: the progress text with the whole list and its pictures, as if h
 built; (b) words of our own that name the reason (no creature would be left; no room for the reward).
 **Recommended (b)** with the client's own texts, as other fixed exploits' refusals; small.
 
-- **MCL-Q524 (L4, a reading and recordings): sleep's button lit with a town chosen.** A visit in which the selected hero is
-  lost ends by drawing sleep's button for that hero (`visit_and_update` 0x4AAB3F: any hero given; cast a spell's test 0x403BF0 also
-  asks for its owner, which it no longer has), after the next choice. With no hero left a town is chosen and the button stays lit
-  until the next choice; pressing it does nothing (recorded, `after-lost`, `after-draw`). Options: (a) the original's in both
-  profiles; (b) the fixed profile draws it disabled. **Recommended (b)**: a lit button that does nothing misleads. Built (a)
-  (`Buttons::sleep`), one line to change.
-- **MCL-Q525 (L4, a reading and recordings): which town is shown after a lost battle, and a draw's second hero.** The player's next
-  choice is made more than once: after a battle against a monster or an object's guards twice (0x4AE8F3, then 0x4AC917), so with
-  two towns and no hero the second is shown (`after-lost`); after a draw between two heroes once inside the second hero's leaving
-  (0x4D9FD9), before its sound, so the second hero fades out in a view that no longer shows it (`after-draw`). Options: (a) the
-  original's in both profiles; (b) the fixed profile shows the second hero's leaving where the battle was, and the first town.
-  **Recommended (a)**: nothing misleads and no state differs. Built (a).
-
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 Closed with M7 (2026-12-23): no question left open, its numbers retired.

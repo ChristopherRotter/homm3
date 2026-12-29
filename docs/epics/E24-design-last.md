@@ -461,8 +461,8 @@ in; an artifact's skill once its object is gone. A hero met by a guard inside it
 town; with a town chosen already the one after it (`next_town_find` 0x4BAB40). A monster's or guards' battle chooses twice
 (`monster_battle` 0x4AC917 after 0x4AE8F3), so of two towns the second is chosen (`after-lost`); after a draw the second hero's own
 leaving chooses before its sound (`hero_leave_game` 0x4D9FD9), so its dissolve runs in the view already moved, where it rarely shows
-(`after-draw` 1830 to 2350; MCL-Q525). The visit's end lights sleep's button by the hero gone (0x4AAB3F), a town chosen or not
-(`Buttons::sleep`; MCL-Q524).
+(`after-draw` 1830 to 2350; MCL-Q525 (a), as the original's). The visit's end lights sleep's button by the hero gone (0x4AAB3F), a
+town chosen or not: the original's slip, drawn for the recordings alone (`Buttons::sleep`; MCL-Q524 (b), MCL-QUIRK-116).
 
 `Aftermath` walks these stages (`Stage::{Levels, Defender, Wait, Raised, Outcome}`), one `After::Battle` of the loop: the same for
 a battle shown and hidden, begun by a walk or an answer, in play and from a record, and for the attacker's view of a hot seat.

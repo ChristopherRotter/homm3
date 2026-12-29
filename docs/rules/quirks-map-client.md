@@ -17,6 +17,19 @@ Known differences between the original's screens and ours that the user's word k
 - Regression test: `clients/crates/h3-map-client/src/play/tests/start.rs` (single, hot seat), `clients/crates/h3-map-client/src/remote/tests/setups/link/seat.rs`, `each_player_of_a_begun_game_is_asked_of_its_bonus_s_combination_in_its_own_first_turn`
 - Decided by / date: the user, 2026-12-23
 
+### MCL-QUIRK-116 — Sleep's button lit with a town chosen after a hero is lost
+- Class: display slip, fixed in play (the user, 2026-12-29, MCL-Q524 (b)); `Bugs::Original` draws the recordings'
+- Context / rules affected: the map client's adventure screen (design-last §9.40); no rule of an engine lane
+- Original behavior: the visit in which the selected hero is lost ends by drawing sleep's button for that hero (`visit_and_update` 0x4AAB3F: any hero given), after the next choice was made. With no hero left a town is chosen, and the button stays lit until the next choice; pressing it does nothing. Cast a spell's (0x403BF0) also asks for the hero's owner, which it no longer has, and stays as it was.
+- Intended/expected behavior: disabled with no hero selected, as the choice of a town draws it.
+- Impact: cosmetic: a lit button that does nothing.
+- Community status: not documented.
+- Sources: code reading and recordings (E24 L4; `after-lost`, `after-draw`).
+- Flag: none (the client's profile: `h3_map_view::live::Buttons::sleep`)
+- Defaults: faithful = fixed, strict-fixed = fixed; the recordings' comparison the original's
+- Regression test: `a_draw_takes_the_selected_hero_then_the_defending_one` (`clients/crates/h3-map-view/src/timeline/tests/aftermath.rs`)
+- Decided by / date: the user, 2026-12-29 (MCL-Q524 (b), as recommended)
+
 ### MCL-QUIRK-126 — The day's turns in one colour order, computers among the humans
 - Class: known difference, kept, no flag (the user, 2026-12-29, on the review's R-l2-1: "Retain strict color order; known difference")
 - Context / rules affected: game, GAM-TRN-001 (the day's groups)
