@@ -183,7 +183,10 @@ fn the_window_over_a_map() {
     assert_eq!(hosted.puzzled, Some(false));
     hosted.puzzled = Some(true);
     hosted.shut("the turn is over");
-    assert_eq!((hosted.puzzled.take(), hosted.closed.take()), (None, Some(Closed::Return)));
+    assert_eq!(
+        (hosted.puzzled.take(), hosted.closed.take()),
+        (None, Some(Closed::Return))
+    );
     assert_eq!(report(&mut hosted).len(), 2);
     assert_eq!(sounds(&mut hosted), 1);
     for input in key(Key::Return) {
