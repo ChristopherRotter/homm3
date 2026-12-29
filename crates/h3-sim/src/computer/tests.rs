@@ -22,7 +22,7 @@ use proptest::prelude::*;
 
 use super::*;
 
-const MAPS: [&[u8]; 5] = [
+pub(crate) const MAPS: [&[u8]; 5] = [
     include_bytes!("../../../../fixtures/maps/e08-duel-36.h3m"),
     include_bytes!("../../../../fixtures/maps/e09-towns-36.h3m"),
     include_bytes!("../../../../fixtures/maps/e09-builds-36.h3m"),
@@ -52,10 +52,10 @@ fn rules(profile: &str) -> GameRuleset {
     .unwrap()
 }
 
-static FAITHFUL: LazyLock<GameRuleset> = LazyLock::new(|| rules("base:faithful"));
+pub(crate) static FAITHFUL: LazyLock<GameRuleset> = LazyLock::new(|| rules("base:faithful"));
 
 /// The setup of map `map` at `difficulty`.
-fn setup(map: usize, difficulty: u8) -> GameSetup {
+pub(crate) fn setup(map: usize, difficulty: u8) -> GameSetup {
     let raw = h3_map::read(MAPS[map], &h3_map::Limits::default()).unwrap();
     let mut setup = h3_map::import(&raw, &FAITHFUL).unwrap();
     setup.difficulty = difficulty;
@@ -184,7 +184,7 @@ fn a_garrison_hero_done_swaps_back_with_a_weaker_visitor() {
 /// level 1 to 7, its upgrade or not, a count; slots in order), and on day 1 each player's
 /// treasury moved by `gifts[p]` (a timed event for every kind of player; an amount takes, never
 /// below 0).
-fn random_towns(
+pub(crate) fn random_towns(
     map: usize,
     difficulty: u8,
     built: &[u64],
@@ -232,7 +232,7 @@ fn random_towns(
 }
 
 /// A day's resources moved (E31 T3g): wood and ore, the rare four, gold.
-fn gift() -> impl Strategy<Value = [i32; 7]> {
+pub(crate) fn gift() -> impl Strategy<Value = [i32; 7]> {
     (
         [-30_i32..40, -15..20, -30..40, -15..20, -15..20, -15..20],
         -20_000_i32..30_000,
@@ -807,7 +807,7 @@ fn asked_days(
 }
 
 /// An agent's stream of `seed` as the answers' [`asked_days`]: any row.
-fn any_row(seed: u64) -> impl FnMut(usize) -> usize {
+pub(crate) fn any_row(seed: u64) -> impl FnMut(usize) -> usize {
     let mut rng = Rng::for_stream(seed, StreamId::AGENT);
     move |rows| {
         let last = u32::try_from(rows - 1).unwrap();

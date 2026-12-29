@@ -20,15 +20,14 @@ resumes (the epic file); its tasks are cut then. It can: E31 is done.
 its tasks' history in `QUEUE-ARCHIVE.md` and `E31-archive.md`, their records in `E31-log.md`.
 
 **E13** (the adventure agent, `docs/epics/E13-adventure-ai.md`, AI-Q105) is **in progress**: increment 1,
-the goals' environment, T1 and T2 done (`E13-log.md`); each task's scope is in the epic file.
+the goals' environment, T1 to T4 done (`E13-log.md`); each task's scope is in the epic file.
 
-- **T3** — the game as an environment in `h3-sim` (ADR-0034 point 5): one game played from question to
-  question by `choose_or_ask`, the learner's seats and the computer's (`Variant::Fair` alone), the
-  learner's marked human, every battle the fair system actor's, the day limit, the result. Read:
-  ADR-0034, `E13-log.md` T2, `h3_sim::computer`'s `Host`, `TRAPS.md` "The computer player (E31)", its
-  goal question. Done when: a game of the first row is the host's game command for command, a game forked
-  at a question goes on alike, and the questions a game are counted.
-- **T4 to T8** in the epic file, in order. Then increment 2, the first training run.
+- **T5** — the reward, the potential and its weights (ADR-0034 point 7), and the batch of many
+  `h3_sim::goals::GoalEnv` (point 5): automatic reset, threads that never change play, a bench workload
+  in `benches/ai/`. Read: ADR-0034, ADR-0025 points 1 to 4, `E13-log.md` T3 and T4, `h3_sim::batch` and
+  its `pool`, `TRAPS.md` "Environment". Done when: a batch plays each game as its `GoalEnv` alone does,
+  whatever the threads, and the workload has its baseline.
+- **T6 to T8** in the epic file, in order. Then increment 2, the first training run.
 - **E25's increment 11** (expert iteration) stays paused.
 
 - **Left over from E31** (small, no order; each its own small pull request; the stubs handed on
