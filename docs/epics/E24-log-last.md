@@ -508,8 +508,18 @@ E18):
   turn came, and so left the game (the line is gone). Replay's first frame measured: §9.84.
 - **The installation tests:** `others_play` (2, a hot seat's cover in it) and `h3-client`'s `in_play::tests::the_scenario_information_shows_over_the_map_until_back` pass on 1f5954f42;
   `ci-run clients` 52616931120 green on it.
+- **Its own review** (no must-fix, six should-fix; -7, the epic's line, the integrator's):
+  - **R-l8b-1, -8:** the conditions' pictures by the game's settled conditions as their words; a map without a name shows none.
+  - **R-l8b-2, -5:** Replay Opponent Turn shows the whole round wherever a view was told a part of it: a server's save loaded in the
+    setup (its client now fetches the record), a seat taken again in another's turn, a hot seat's human with a computer's turn
+    before the next human's (`Seats::others`, `ScreensHost::replays`). The tests' stand-in server went on from a save without the
+    round told, which hid the first: it now does as `h3-server` (`saves::continued`).
+  - **R-l8b-3:** a client with its token alone sees by the events told in its own turn that it began, after a server's restart too.
+  - **R-l8b-4, -6:** the host's loop and the map's hand the sounds over to each other; it starts from today's panels and view.
+- **The user's answers** (2026-12-29, 23:11, "as recommended"): MCL-Q558 (a) (`MCL-QUIRK-136`), MCL-Q559 (a), MCL-Q560 (a)
+  (`MCL-QUIRK-137`), all as built.
 - **Left**, on the joined build: `drawn --group information` compared again after the repairs and `drawn.txt` recorded; the other shell
-  groups' `drawn` unchanged (`scenario`, `advanced`, `options`); both games played whole.
+  groups' `drawn` unchanged (`scenario`, `advanced`, `options`); both games played whole, the server's with a save loaded in its setup.
 
 ## L9 — The quest log
 
