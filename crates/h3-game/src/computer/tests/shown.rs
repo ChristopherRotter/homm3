@@ -26,6 +26,15 @@ fn frame_with(game: &GameState, spent: Vec<(HeroId, u32)>) -> Turn {
     }
 }
 
+/// Red's two heroes on the map (Blue's lies between them by its id).
+fn reds(game: &GameState) -> [HeroId; 2] {
+    let heroes = game.adventure().heroes().iter();
+    let ids: Vec<HeroId> = (heroes.filter(|hero| hero.owner == RED))
+        .map(|hero| hero.id)
+        .collect();
+    ids.try_into().unwrap()
+}
+
 // covers: CPU-WLK-010
 #[test]
 fn the_heroes_a_shown_turn_selects_are_kept_whether_they_do_anything_or_not() {
@@ -36,7 +45,7 @@ fn the_heroes_a_shown_turn_selects_are_kept_whether_they_do_anything_or_not() {
     memory.show(true);
     let mut game = start.clone();
     assert_eq!(turn(&mut game, &rules, &mut memory), [GameCommand::EndTurn]);
-    assert_eq!(memory.take_selected(), [HeroId::new(0), HeroId::new(1)]);
+    assert_eq!(memory.take_selected(), reds(&game));
     assert_eq!(memory.take_selected(), []);
     // Not shown (the default, a decoded memory's too), none is kept; the game is the same.
     let mut hidden = Memory::new();
@@ -63,7 +72,7 @@ fn the_hourglass_tells_the_share_of_the_movement_used_up() {
     let mut glass = Hourglass::new(&game, &rules, RED);
     assert_eq!(glass.level(), level(points[0] + points[1]));
     // A step as its event tells it, then another.
-    let first = HeroId::new(0);
+    let [first, second] = reds(&game);
     glass.stepped(first, points[0] - 100);
     assert_eq!(glass.level(), level(points[0] + points[1] - 100));
     glass.stepped(first, 0);
@@ -73,7 +82,7 @@ fn the_hourglass_tells_the_share_of_the_movement_used_up() {
     assert_eq!(glass.level(), level(points[1]));
     // A hero the turn is done with has no points left, whatever the state holds (CPU-WLK-011); the
     // frame of another day sets nothing aside.
-    let spent = vec![(first, ZEROED), (HeroId::new(1), 200)];
+    let spent = vec![(first, ZEROED), (second, 200)];
     let memory = holding(frame_with(&game, spent.clone()));
     glass.read(&game, RED, Some(&memory));
     assert_eq!(glass.level(), level(points[1] - 200));
@@ -85,7 +94,7 @@ fn the_hourglass_tells_the_share_of_the_movement_used_up() {
     assert_eq!(glass.level(), level(points[0] + points[1]));
     // Every point used: the highest level; without a hero the value is used up as well.
     glass.stepped(first, 0);
-    glass.stepped(HeroId::new(1), 0);
+    glass.stepped(second, 0);
     assert_eq!(glass.level(), HOURGLASS_LEVELS);
     let nobody = Hourglass::new(&game, &rules, PlayerId::new(7));
     assert_eq!(nobody.level(), HOURGLASS_LEVELS);
