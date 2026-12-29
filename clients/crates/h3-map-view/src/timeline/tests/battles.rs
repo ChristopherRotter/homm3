@@ -1225,8 +1225,8 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
     let dissolving = run_start(&start, &actions, ask.at + 500);
     assert!(dissolving.dissolving.is_some() && !dissolving.cursor().shown);
     assert!(l.cursor().shown);
-    // Its experience reaching a level: the level's dialog after the dissolve, the visit's end
-    // after its close.
+    // Its experience reaching a level: the level's dialog before the dissolve (E24 L4: 0x4AE324
+    // before the monster's removal), the visit's end after both.
     let mut leveled = start.clone();
     leveled.finds[0].levels = vec![LevelBox {
         level: 2,
@@ -1237,7 +1237,7 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
         hosted: false,
     }];
     let l = run_start(&leveled, &actions, 2_000);
-    assert!(l.drawn().gone.contains(&OBJECT) && l.drawn().message.is_some());
+    assert!(!l.drawn().gone.contains(&OBJECT) && l.drawn().message.is_some());
     // E24 L1 (design-last §9.17): the zone on a teleporter's entrance: the jump at the visit's end.
     let exit = Pos { x: 11, y: 12, z: 0 };
     let leap = Leap {

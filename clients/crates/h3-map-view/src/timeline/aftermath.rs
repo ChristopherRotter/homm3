@@ -59,12 +59,15 @@ enum Stage {
     Outcome,
 }
 
-/// Who else leaves after the selected hero, beaten or drawn: the other player's hero (its place
-/// among the map's), or the monster.
+/// What follows the selected hero's leaving, beaten or drawn: the other player's hero (its place among
+/// the map's) or the monster leaves too.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct Fallen {
     defender: Option<usize>,
     monster: Option<usize>,
+    /// The next choice made once more: a monster's or an object's guards' battle
+    /// (`monster_battle` 0x4AC917 after `adventure_battle`'s own).
+    again: bool,
 }
 
 /// The rest of the battle `battle` in the finds whose own fight it is ([`Loop::add_rest`]).
@@ -110,10 +113,6 @@ impl Loop {
         if fight.after == AfterBattle::Defended {
             return self.defended_after(t);
         }
-        // The selected hero's path made again (`mobilize_hero(0, 0, 1)`, design §5.19): none to
-        // the tile it fought for, so move hero is disabled (recorded, `battle-won` at 810).
-        self.path.clear();
-        self.buttons.move_hero = false;
         // The mouse shown after `manager_run` (0x4AE30F) and the hero lifted again, the view
         // drawn (E24 M5 T1a, design §5.22, *provisional*: recorded, every `battle-*` at the fade
         // in's end; `mobilize_hero` lifts it after a won battle, `adventure_battle`'s at its end
@@ -129,26 +128,15 @@ impl Loop {
             self.army_now(army);
         }
         self.draw(t);
-        // Its sounds when it stays on the map (E24 M5 T1c, MCL-Q52 (a), design §5.24):
-        // `adventure_battle`'s end lifts it through `mobilize_hero(0, 0, 1)` (0x4AE8F3, after
-        // every outcome), whose `hero_select` restarts the ambient sounds around the view's middle
-        // (0x4180FF: each slot stopped and emptied, then found again), so the loops the
-        // hand-over's `effects_stop_all` ended play again, and asks for the terrain's music only
-        // where it differs from the one asked for last (none on the same terrain: the walk's end
-        // asks for it again after the visit's rest, E24 M5 T6a, MCL-Q47, [`Loop::walk_end_music`]).
-        // A hero that leaves restarts none here: the next choice's lift does ([`Loop::left_map`]).
-        // *Provisional:* a level-up's dialogs come first in the original (`hero_level_up`
-        // 0x4AE324), so with one the restart waits for their close; here it comes with the lift.
-        if !leaves(fight.after) {
-            let middle = self.middle();
-            if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
-                sound.select(t, middle, hero.at, true);
-            }
-        }
         // The rest its handler goes on with: the answer that began it, else its own.
         let rest = rest.or_else(|| fight.wake.rest.take());
         self.rest = rest.map(|answer| (fight.battle, answer));
-        if !leaves(fight.after) {
+        if leaves(fight.after) {
+            // (Its path gone with it: `hero_leave_game`'s `path_cancel` 0x4D9FE7.)
+            self.path.clear();
+            self.buttons.move_hero = false;
+        } else {
+            self.chosen_again = Some(Gain::default());
             self.gain(Gain {
                 experience: fight.experience,
                 ..Gain::default()
@@ -207,6 +195,30 @@ impl Loop {
         }
     }
 
+    /// The hero that stays on the map chosen again at `t` (`mobilize_hero(0, 0, 1)`'s `hero_select`,
+    /// `adventure_battle` 0x4AE8F3: after the level-ups, the raised creatures' box and a beaten
+    /// defender's leaving; recorded, `after-order` at 1860): its path made again (design §5.19), none
+    /// to the tile it fought for, so move hero is disabled (`battle-won` at 810); what its
+    /// level-ups raised shown (the status window built again); the ambient sounds around the
+    /// view's middle restarted (E24 M5 T1c, MCL-Q52 (a), design §5.24; 0x4180FF: each slot stopped
+    /// and emptied, then found again), so the loops the hand-over's `effects_stop_all` ended play
+    /// again, the terrain's music asked for only where it differs from the one asked for last
+    /// (none on the same terrain: the walk's end asks for it again after the visit's rest, E24 M5
+    /// T6a, MCL-Q47, [`Loop::walk_end_music`]). Nothing where the battle's hero left: the next
+    /// choice's lift does all of it ([`Loop::next_choice`]).
+    pub(super) fn choose_again(&mut self, t: u32) {
+        let Some(raised) = self.chosen_again.take() else {
+            return;
+        };
+        self.path.clear();
+        self.buttons.move_hero = false;
+        self.gain(raised);
+        let middle = self.middle();
+        if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
+            sound.select(t, middle, hero.at, true);
+        }
+    }
+
     /// The raised creatures' box `raised` opened at `t` with a pickup's sound before it
     /// (`adventure_battle` 0x4AE56B), which its close ends ([`Loop::raised_closed`]); `battle` goes
     /// on after it.
@@ -249,6 +261,9 @@ impl Loop {
         // where the walk stopped or by an answer on the way, [`Fight::object`]).
         let beside = self.finds.get(find).and_then(|f| f.blocks);
         let object = beside.or(fight.object);
+        if !matches!(fight.after, AfterBattle::Beaten | AfterBattle::Captured) {
+            self.choose_again(t);
+        }
         match fight.after {
             // The rest of its handler (E24 M4 T5b2: a mine's boxes and its flag; since E24 M5 T6e2,
             // design §5.37, every object's guards', since E24 L4 a walk's fight's own).
@@ -267,7 +282,13 @@ impl Loop {
                 let defender = fight.defender.unwrap_or(Defender::Hero);
                 self.won(t, find, defender);
             }
-            AfterBattle::Lost => self.lost(t, Fallen::default()),
+            AfterBattle::Lost => self.lost(
+                t,
+                Fallen {
+                    again: fight.defender.is_none(),
+                    ..Fallen::default()
+                },
+            ),
             // A draw's monster taken off after the hero (E24 M4 T6, R5-4), another player's hero
             // leaving after it (E24 L4).
             AfterBattle::Both => self.lost(
@@ -275,6 +296,7 @@ impl Loop {
                 Fallen {
                     defender: None,
                     monster: object,
+                    again: true,
                 },
             ),
             AfterBattle::Draw => {
@@ -283,7 +305,7 @@ impl Loop {
                     t,
                     Fallen {
                         defender,
-                        monster: None,
+                        ..Fallen::default()
                     },
                 );
             }
@@ -420,7 +442,10 @@ impl Loop {
     fn won(&mut self, t: u32, find: usize, defender: Defender) {
         let beaten = self.defender_hero(find);
         match (defender, beaten) {
-            (Defender::Town(town, colour), None) => self.captured(t, find, town, colour),
+            (Defender::Town(town, colour), None) => {
+                self.choose_again(t);
+                self.captured(t, find, town, colour);
+            }
             _ => {
                 if let Some(beaten) = beaten {
                     self.beaten(t, beaten);
@@ -439,11 +464,15 @@ impl Loop {
     }
 
     /// A hero's dissolve off the map ended at `t` (E24 M4 T5b2, design §5.19): the lists and the
-    /// minimap drawn (`hero_list_update`, `minimap_redraw`), then the player's next hero or town
-    /// chosen as `mobilize_hero(0, 0, 1)` does with none selected (*provisional*: the first hero,
-    /// else the first town), the actions given meanwhile, the idle step; since E24 M4 T6 (R5-4,
+    /// minimap drawn (`hero_list_update`, `minimap_redraw`), then the player's next hero or town chosen
+    /// ([`Loop::next_choice`]), the actions given meanwhile, the idle step; since E24 M4 T6 (R5-4,
     /// a draw) its monster taken off the map first if any (`monster_fight`'s rest after
     /// `battle_aftermath`: `killfade.82M`, the actions given meanwhile after its dissolve).
+    ///
+    /// Since E24 L4 (recorded, `after-draw`) the other player's hero after a draw leaves in the view
+    /// already chosen, where it rarely stands: its own leaving chooses before its sound
+    /// (`battle_aftermath` 0x4AC962, `hero_leave_game` 0x4D9FD9), the choice made again after it
+    /// (`adventure_battle` 0x4AE8F3; `monster_battle`'s own 0x4AC917 after a monster's or guards').
     pub(super) fn left_map(
         &mut self,
         t: u32,
@@ -452,30 +481,23 @@ impl Loop {
     ) -> Result<(), Unplayable> {
         self.draw_lists();
         self.draw_minimap();
-        // After a draw the other player's hero leaves the same way (E24 L4, 0x4AE893), the view
-        // where the battle left it.
         if let Some(defender) = fallen.defender {
             self.beaten(t, defender);
-            let monster = fallen.monster;
-            self.lose(
-                t,
-                Then::Lost(Fallen {
-                    defender: None,
-                    monster,
-                }),
-            );
+            self.next_choice(t)?;
+            let fallen = Fallen {
+                defender: None,
+                ..fallen
+            };
+            self.lose(t, Then::Lost(fallen));
             self.dissolving = self.dissolving.take().map(|d| Dissolving { queued, ..d });
             return Ok(());
         }
-        // The next choice draws sleep and cast a spell again ([`Buttons::left`]).
-        (self.buttons.left, self.buttons.off) = (false, false);
-        if self.kingdom.heroes.is_empty() {
-            if let Some(chosen) = self.chosen.towns.first().cloned().flatten() {
-                self.choose_town(t, 0, chosen);
-            }
-        } else {
-            self.choose_slot(t, 0)?;
+        self.next_choice(t)?;
+        if fallen.again {
+            self.next_choice(t)?;
         }
+        // The visit's end draws sleep by the hero gone (0x4AAB3F, [`Buttons::sleep`]).
+        self.buttons.sleep = matches!(self.kingdom.selected, Selected::Town(_));
         if let Some(object) = fallen.monster {
             self.take_then(t, object, Gain::default(), Fade::Killfade, Then::Resume);
             self.dissolving = self.dissolving.take().map(|d| Dissolving { queued, ..d });
@@ -486,5 +508,29 @@ impl Loop {
         self.walk_end_music(t);
         self.cursor.shown = true;
         self.resume(t, queued)
+    }
+
+    /// The viewer's choice at `t` as `mobilize_hero(0, 0, 1)` 0x4175E0 makes it: nothing with a hero
+    /// selected (lifted already); else its first hero awake that can move (`next_hero_find` 0x4BAA40),
+    /// else its first town, with a town chosen the one after it (`next_town_find` 0x4BAB40); nothing
+    /// without any.
+    fn next_choice(&mut self, t: u32) -> Result<(), Unplayable> {
+        let next = match (self.kingdom.selected, self.kingdom.turn_selection()) {
+            (Selected::Hero(_), _) => return Ok(()),
+            (Selected::Town(i), Selected::Town(_)) => {
+                Selected::Town((i + 1) % self.kingdom.towns.len().max(1))
+            }
+            (_, next) => next,
+        };
+        match next {
+            Selected::Hero(i) => self.choose_slot(t, i)?,
+            Selected::Town(i) => {
+                if let Some(chosen) = self.chosen.towns.get(i).cloned().flatten() {
+                    self.choose_town(t, i, chosen);
+                }
+            }
+            Selected::None | Selected::Ally(..) => {}
+        }
+        Ok(())
     }
 }

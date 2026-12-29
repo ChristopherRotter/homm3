@@ -468,6 +468,7 @@ fn a_maps_start_its_kingdom_and_buttons() {
             next_hero: true,
             left: false,
             off: false,
+            sleep: false,
         }
     );
     assert!(!buttons(&red, &[arrow(26)]).move_hero);
@@ -479,6 +480,7 @@ fn a_maps_start_its_kingdom_and_buttons() {
             next_hero: false,
             left: false,
             off: false,
+            sleep: false,
         }
     );
     let tired = Kingdom {

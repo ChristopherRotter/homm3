@@ -2792,6 +2792,9 @@ pub struct Loop {
     rest: Option<(u32, Box<Answer>)>,
     /// The sound of the raised creatures' box while it is open (E24 L4, [`Told::Raised`]).
     raised_sound: Option<String>,
+    /// The hero that came back from a battle not chosen again yet (E24 L4, [`Loop::choose_again`]):
+    /// what its level-ups raised.
+    chosen_again: Option<Gain>,
     /// The boats in memory and the map's water ([`Start::boats`], [`Start::water`]), and the boat's
     /// visit the step under way ends with (E24 M4 T2d2).
     boats: Boats,
@@ -3795,6 +3798,7 @@ impl Loop {
             shown_due: None,
             rest: None,
             raised_sound: None,
+            chosen_again: None,
             boats: start.boats.clone(),
             water: Arc::clone(&start.water),
             aboard: None,
@@ -8016,7 +8020,11 @@ impl Loop {
         // M5 T9b another human's defending hero's: its hero is none of the viewer's panels'
         // (`hero_level_up` 0x4AE42C), the mouse not looked at.
         if leveling.after != After::Defended && leveling.hero.is_none() {
-            self.gain(leveling.raised);
+            // After a battle shown as the hero is chosen again (E24 L4: [`Loop::choose_again`]).
+            match &mut self.chosen_again {
+                Some(owed) => *owed = leveling.raised,
+                None => self.gain(leveling.raised),
+            }
             self.column = None;
             self.moved();
         }
@@ -8781,6 +8789,7 @@ impl Loop {
             Then::Beaten(find, defender) => {
                 self.draw_minimap();
                 self.draw_lists();
+                self.choose_again(t);
                 match defender {
                     Defender::Town(town, colour) => self.captured(t, find, town, colour),
                     Defender::Hero => self.visited(t, find),
@@ -10778,7 +10787,7 @@ impl Loop {
     fn choose_hero(&mut self, t: u32, i: usize, chosen: ChosenHero) {
         self.buttons.move_hero = false;
         // Sleep and cast a spell drawn by the choice (`hero_select`'s button states).
-        (self.buttons.left, self.buttons.off) = (false, false);
+        (self.buttons.left, self.buttons.off, self.buttons.sleep) = (false, false, false);
         self.path.clear();
         self.lifted = false;
         let hero = self.heroes.get(chosen.hero).copied();
@@ -10816,7 +10825,7 @@ impl Loop {
     fn choose_town_as(&mut self, t: u32, (selected, i): (Selected, usize), chosen: ChosenTown) {
         self.lifted = false;
         // Sleep and cast a spell drawn disabled by the choice (`town_select`'s button states).
-        (self.buttons.left, self.buttons.off) = (false, false);
+        (self.buttons.left, self.buttons.off, self.buttons.sleep) = (false, false, false);
         self.hero = None;
         self.index = None;
         self.selected_id = None;

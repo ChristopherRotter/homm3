@@ -192,6 +192,7 @@ fn the_boat_boarded_is_lifted_as_the_heros() {
             next_hero: false,
             left: false,
             off: false,
+            sleep: false,
         }
     );
     assert!(s.cursor.shown && l.aboard.is_none() && l.dissolving.is_none());
@@ -248,6 +249,7 @@ fn the_landing_puts_the_boat_back_and_dissolves_the_hero_in() {
             next_hero: false,
             left: false,
             off: false,
+            sleep: false,
         }
     );
     // Its end at 770: the redraws, Move Hero off, the mouse shown.

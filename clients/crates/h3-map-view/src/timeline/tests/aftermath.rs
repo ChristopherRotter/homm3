@@ -167,7 +167,8 @@ fn an_event_warns_before_its_guards_battle_and_rewards_after_it() {
 #[test]
 fn a_draw_takes_the_selected_hero_then_the_defending_one() {
     // `adventure_battle` 0x4AE860: `battle_aftermath` for the attacker, then for the defender, each
-    // with `killfade.82M` and its dissolve, the next choice after both.
+    // with `killfade.82M` and its dissolve; the next choice before the second (recorded,
+    // `after-draw`), made again after it, sleep's button lit by the visit's end.
     let (mut start, actions, ..) = humans("seat-human-hero");
     let drawn = Found {
         fight: Some(Fight {
@@ -185,10 +186,13 @@ fn a_draw_takes_the_selected_hero_then_the_defending_one() {
     }
     assert_eq!(l.left[..1], first[..]);
     assert!(l.left.len() == 2 && l.dissolving.is_some());
+    assert_eq!(l.kingdom.selected, Selected::Town(0));
+    assert!(!l.buttons().sleep && !l.cursor().shown);
     for t in 1_831..=2_350 {
         l.run(t, &[]).unwrap();
     }
-    assert!(l.dissolving.is_none() && l.kingdom.selected != Selected::None);
+    assert!(l.dissolving.is_none() && l.cursor().shown && l.buttons().sleep);
+    assert_eq!(l.kingdom.selected, Selected::Town(0));
     let killfade = rules(Bugs::Original).finds.killfade.clone();
     let faded: Vec<u32> = (sounds(&mut l).into_iter())
         .filter(|(_, name)| *name == killfade)

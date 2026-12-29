@@ -3228,6 +3228,7 @@ inputs = [
     { at = 2800, keydown = "Return" }, { at = 2860, keyup = "Return" },
     { at = 3300, keydown = "Return" }, { at = 3360, keyup = "Return" },
 ]
+engine_seed = 4
 script = [
     "0 move 0 5,4,0",
     "0 battle shoot 1 49",
@@ -3422,6 +3423,21 @@ script = [
     "0 move 0 5,4,0",
     "0 answer offer accept",
 ]
+
+[[sequence]]
+id = "after-lost"
+situation = "seq-after-lost"
+ms = 2300
+hero_speed = 4
+sound = true
+seed = 7
+battle = "retreat"
+why = "Red's only hero retreats from a savage monster: dissolved off the map, then one of its two towns chosen, sleep's button lit"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+script = ["0 move 0 5,4,0", "0 battle retreat"]
 
 [[sequence]]
 id = "after-draw"
