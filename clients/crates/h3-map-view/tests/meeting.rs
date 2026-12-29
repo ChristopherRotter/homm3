@@ -820,18 +820,26 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
         .map
         .unwrap()
         .status;
-    // A box laid out without its picture (none built here).
+    // A box laid out with a secondary skill's picture, none with another's (none built here).
     let told = |told: &Told, style: Style| -> Option<MessageBox> {
-        told.picture.is_none().then(|| {
-            message::told(
-                &layout.message,
-                (&font, &font),
-                &told.text,
-                style,
-                &[],
-                (0, Bugs::Fixed),
-            )
-        })
+        let picture = match told.picture {
+            None => None,
+            Some((20, _)) => Some(message::Picture {
+                def: "pskil42.def".to_owned(),
+                frame: 0,
+                size: [42, 42],
+                caption: String::new(),
+            }),
+            Some(_) => return None,
+        };
+        Some(message::told(
+            &layout.message,
+            (&font, &font),
+            &told.text,
+            style,
+            picture.as_slice(),
+            (0, Bugs::Fixed),
+        ))
     };
     let kit = Kit {
         sources: &sources,
@@ -972,6 +980,22 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
     let attack = item(&open, PRIMARY);
     let pressed = open.press(attack, (false, false), &texts);
     assert_eq!(give(&mut open, pressed), Answer::Changed);
+    assert!(open.child().is_none());
+    // E24 L12 (`choice_frame_popup` 0x4F0B20): the right button on a box's picture, a skill's,
+    // holds what it is over the box until its release.
+    let skill = item(&open, SKILLS);
+    let pressed = open.press(skill, (false, false), &texts);
+    assert_eq!(give(&mut open, pressed), Answer::Changed);
+    let laid_out = over(&open);
+    let [left, top, ..] = laid_out.frames().next().unwrap().1;
+    let described = open.press([left, top], (true, false), &texts);
+    assert!(matches!(described, Answer::Described(_, None)));
+    assert_eq!(open.describe(laid_out), Answer::Changed);
+    assert_eq!(open.boxes().len(), 3);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.boxes().len(), 2);
+    assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Changed);
+    assert_eq!(open.key_up("r"), Answer::Changed);
     assert!(open.child().is_none());
     // A portrait: its hero's screen, the host's; nothing at a point off every item; a button's
     // left press holds it down (its click at the release, T4b2b's).
@@ -2789,6 +2813,7 @@ fn a_record_s_meeting_tells_what_scholar_taught_alone() {
         battle: None,
         scholar: taught.clone(),
         errand: None,
+        decision: None,
     };
     let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml");
     let text = std::fs::read_to_string(assets).unwrap();

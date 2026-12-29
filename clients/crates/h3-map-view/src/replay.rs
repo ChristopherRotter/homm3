@@ -89,6 +89,10 @@ pub struct Replay {
     kept: VecDeque<(Change, Loop)>,
     /// The latest change, as of `t`.
     now: (Change, Loop),
+    /// The loop at the last few steps of [`STAND_MS`] it ran through with nothing changed, in time
+    /// order: under a box or a popup the map may stand still for minutes, and an action given then
+    /// runs the loop again from there, not from the change before all of it.
+    stands: VecDeque<(u32, Loop)>,
     /// The cues at 0 (the map's screen's start), given again at each restart.
     first_cues: Vec<(u32, Cue)>,
     /// The cues not taken yet, in time order.
@@ -98,6 +102,12 @@ pub struct Replay {
     /// The cues the loop gave again at the last taken millisecond since it last ran again.
     again: usize,
 }
+
+/// How often the loop is kept while nothing changes.
+const STAND_MS: u32 = 500;
+/// How many of those are kept: the oldest lies before the clock, half a second behind how far the
+/// window looks ahead in play.
+const STANDS: usize = 3;
 
 /// The change the loop shows now, with the loop.
 fn shown(l: &Loop, t: u32) -> (Change, Loop) {
@@ -132,6 +142,7 @@ impl Replay {
             actions,
             t: 0,
             kept: VecDeque::new(),
+            stands: VecDeque::new(),
             cues: first_cues.iter().cloned().collect(),
             first_cues,
             taken: None,
@@ -169,6 +180,7 @@ impl Replay {
         self.l = self.first.clone();
         self.t = 0;
         self.kept.clear();
+        self.stands.clear();
         self.now = shown(&self.first, 0);
         self.cues.clear();
         self.again = 0;
@@ -267,9 +279,10 @@ impl Replay {
                 }
             }
         }
-        self.l = self.now.1.clone();
-        self.t = self.now.0.t;
-        let from = self.t;
+        self.stands.retain(|(at, _)| *at < t);
+        let still = self.stands.back().filter(|(at, _)| *at > self.now.0.t);
+        let (from, l) = still.map_or((self.now.0.t, &self.now.1), |(at, l)| (*at, l));
+        (self.t, self.l) = (from, l.clone());
         self.cues.retain(|(c, _)| *c <= from);
         self.again = 0;
     }
@@ -788,6 +801,12 @@ impl Replay {
         self.l.popup_asked()
     }
 
+    /// How far the map is behind what its host told as far as the loop ran (E24 L3, [`Loop::behind`]).
+    #[must_use]
+    pub fn behind(&self) -> Option<u32> {
+        self.l.behind()
+    }
+
     /// The popup asked given by the host (E24 M6 T9, [`Loop::give_popup`]), the loop run again from
     /// the millisecond it shows from.
     pub fn give_popup(&mut self, popup: &Popup) {
@@ -1096,6 +1115,9 @@ impl Replay {
             f(l);
         }
         f(&mut self.now.1);
+        for (_, l) in &mut self.stands {
+            f(l);
+        }
         f(&mut self.l);
     }
 
@@ -1202,6 +1224,11 @@ impl Replay {
                 change.0.held = held;
                 self.kept
                     .push_back(core::mem::replace(&mut self.now, change));
+            } else if next.is_multiple_of(STAND_MS) {
+                self.stands.push_back((next, self.l.clone()));
+                if self.stands.len() > STANDS {
+                    self.stands.pop_front();
+                }
             }
         }
         Ok(())

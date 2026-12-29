@@ -1262,7 +1262,24 @@ fn give(
     let sources = game.creatures_sources();
     let question = boxed("dismiss?", Style::OkCancel);
     let told = |told: &hero::Told, style: Style| {
-        (told.text != "nothing").then(|| boxed(&told.text, style))
+        let picture = told.picture.map(|_| message::Picture {
+            def: "a.def".to_owned(),
+            frame: 0,
+            size: [82, 93],
+            caption: String::new(),
+        });
+        let (font, whose) = (font(), (0, Bugs::Original));
+        let (text, pictures) = (told.text.as_str(), picture.as_slice());
+        (text != "nothing").then(|| {
+            message::told(
+                &layout().message,
+                (&font, &font),
+                text,
+                style,
+                pictures,
+                whose,
+            )
+        })
     };
     let asks = |_: &creature::Upgrade| Some(boxed("upgrade?", Style::OkCancel));
     let kit = Kit {
@@ -1419,6 +1436,29 @@ fn a_press_tells_the_hero_s_things_in_boxes() {
     assert_eq!(open.key(RETURN, "r"), Answer::Changed);
     assert_eq!(open.key_up("r"), Answer::Changed);
     assert!(open.child().is_none());
+    // The right button on its picture holds what it is over it until its release (E24 L12,
+    // `choice_frame_popup` 0x4F0B20).
+    let gold = Opening::Told {
+        told: hero::Told {
+            picture: Some((6, 0)),
+            ..hero::Told::plain("gold".to_owned())
+        },
+        held: false,
+    };
+    assert!(give(&game, &mut open, screens, &gold));
+    let Some(Child::Box(shown)) = open.child() else {
+        panic!("no box");
+    };
+    let [left, top, ..] = shown.message.frames().next().unwrap().1;
+    let answer = open.right_press([left, top]);
+    assert!(matches!(answer, Answer::Described(_, None)), "{answer:?}");
+    let draws = open.draws("players").len();
+    assert_eq!(open.describe(boxed("held", Style::Popup)), Answer::Changed);
+    assert!(open.draws("players").len() > draws);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.draws("players").len(), draws);
+    assert_eq!(open.key(RETURN, "r"), Answer::Changed);
+    assert_eq!(open.key_up("r"), Answer::Changed);
     // One held by the right button: its release ends it, and the left's press.
     assert!(give(&game, &mut open, screens, &told("text", true)));
     assert!(open.child().unwrap().held());

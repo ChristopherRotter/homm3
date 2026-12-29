@@ -506,6 +506,7 @@ pub fn record_walks(
     // A move's end after `after` of the walk's steps kept, whether the viewer sees it.
     let end_of = |end: &OtherEnd, (after, seen): (usize, bool)| End {
         after,
+        message: end.message,
         taken: (end.taken.iter())
             .filter_map(|&(at, fade)| object_at(at).map(|o| (at, o, fade)))
             .collect(),

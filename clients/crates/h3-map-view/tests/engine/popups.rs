@@ -3,12 +3,14 @@
 //! kinds of a tile's guards, and a tile's hint as the view stands at the press.
 
 use h3_map_view::engine::Creatures;
-use h3_map_view::engine::popups::{garrison, garrison_of, hint, kinds, met, town, town_of};
+use h3_map_view::engine::popups::{
+    garrison, garrison_of, hint, kinds, met, town, town_listed, town_of,
+};
 use h3_map_view::hover::contents::Mission;
 use h3_map_view::hover::{Hint, Hover, Tile};
 use h3_map_view::lists::TownFrames;
 use h3_map_view::live::{Live, Stack};
-use h3_map_view::objects::{DrawLists, Shapes};
+use h3_map_view::objects::{DrawLists, Shapes, entrance};
 use h3_map_view::popup::towns::WHOLE;
 use h3_map_view::status::StatusArt;
 use h3_protocol::wire::game::{
@@ -97,6 +99,44 @@ fn a_town_s_popup_shows_the_view_s_level() {
     let mine = object_at(&g, "hv53.def", [10, 16]);
     assert!(town_of(&o, &g.art, mine).is_none());
     assert!(town_of(&o, &g.art, usize::MAX).is_none());
+}
+
+#[test]
+fn a_town_list_s_row_is_its_entrance_s_town() {
+    // R-l3-1: the list shown is behind the view, whose own is in another order, or has a town less.
+    let g = hover_game();
+    let mut o = g.observation.clone();
+    let objects = [
+        object_at(&g, "AVCramx0.def", [18, 7]),
+        object_at(&g, "AVCcasx0.def", [12, 7]),
+    ];
+    let doors = objects.map(|object| {
+        let (x, y) = entrance(&g.art, object).unwrap();
+        let [x, y] = [x, y].map(|n| u8::try_from(n).unwrap());
+        h3_map::model::Pos { x, y, z: 0 }
+    });
+    let ids = objects.map(|object| town_of(&o, &g.art, object).unwrap().town);
+    let listed = |o: &GameObservation, place, door| {
+        town_listed(o, &g.art, (place, door)).map(|town| town.town)
+    };
+    for id in ids {
+        let town = o.towns.iter_mut().find(|t| t.town == id).unwrap();
+        town.owner = Some(0);
+    }
+    o.town_list = vec![ids[1], ids[0]];
+    assert_eq!(listed(&o, 0, None), Some(ids[1]));
+    assert_eq!(listed(&o, 0, Some(doors[0])), Some(ids[0]));
+    assert_eq!(listed(&o, 1, Some(doors[1])), Some(ids[1]));
+    let lost = o.towns.iter_mut().find(|t| t.town == ids[1]).unwrap();
+    lost.owner = Some(1);
+    o.town_list = vec![ids[0]];
+    assert_eq!(listed(&o, 0, None), Some(ids[0]));
+    assert_eq!(listed(&o, 0, Some(doors[1])), Some(ids[1]));
+    assert_eq!(listed(&o, 1, Some(doors[0])), Some(ids[0]));
+    // No such row, no town there.
+    assert_eq!(listed(&o, 5, None), None);
+    let nowhere = h3_map::model::Pos { x: 0, y: 0, z: 0 };
+    assert_eq!(listed(&o, 0, Some(nowhere)), None);
 }
 
 #[test]

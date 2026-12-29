@@ -71,6 +71,7 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
 use toml::{Table, Value};
 
+use super::changes::Grown;
 use super::errands::Errand;
 use super::gains::{Gained, Gains};
 use super::steps::{Stream, Walker, revealed};
@@ -199,6 +200,14 @@ pub struct Played {
     /// The days left to take a town the viewer was told at its turns' starts (E24 M8 T8b: its
     /// `DaysLeft`), each with its place among [`Played::turns`].
     pub left: Vec<(usize, u8)>,
+    /// The last town's losses the viewer was told on its own turns (E24 L12: its `LastTownLost`), each
+    /// with the place among [`Played::turns`] of the next turn table and how many of [`Played::moves`]
+    /// came before it, the one it ended among them.
+    pub lost: Vec<(usize, usize)>,
+    /// The objects added in play to a record drawn on its map's file (E24 L12: a creature month's
+    /// monsters, dug holes), in order; none in play and for a record drawn on its told objects, whose
+    /// art holds them ([`Played::told`]).
+    pub grown: Vec<Grown>,
     /// What the game's start fired for the viewer (E24 M7 T8b, `MCL-STUB-8` lifted: the record's
     /// `GameStartEvents`, protocol v143, told, not folded: `town::fired::of`); none where the
     /// record tells none (a later view's record, a viewer the start fired nothing for).
@@ -289,6 +298,9 @@ pub struct OtherWalk {
 pub struct OtherEnd {
     /// The walk's steps up to it.
     pub after: usize,
+    /// The number of the record's message that told it (E24 L3, R-l3-5: how far the map is behind
+    /// what it was told, `crate::timeline::Loop::behind`).
+    pub message: Option<u32>,
     /// What the walk's hero takes off the map after it (`ObjectRemoved`: a pickup, since E24 L6 also a
     /// monster beaten or gone, a guard or a Prison), by their anchors, each with its dissolve's sound
     /// ([`fade`]): the hero turned to it.
@@ -367,6 +379,8 @@ pub struct OtherStep {
 struct OtherOpen {
     player: u8,
     colour: u8,
+    /// The number of the message being read.
+    message: u32,
     walks: Vec<OtherWalk>,
     /// Whether the command's events under way have a step (E24 M4 T4c2: an object removed in a
     /// command without one is taken without a walk; E24 M4 T6, R1-3: its first step a new move).
@@ -384,11 +398,13 @@ struct OtherOpen {
 }
 
 impl OtherOpen {
-    /// Player `player`'s turn started, its colour by `observation`; `recorded`: no host's facts.
-    fn new(observation: &GameObservation, player: u8, recorded: bool) -> Self {
+    /// Player `player`'s turn started, told in the message numbered `message`, its colour by
+    /// `observation`; `recorded`: no host's facts.
+    fn new(observation: &GameObservation, player: u8, message: u32, recorded: bool) -> Self {
         Self {
             player,
             colour: colour(observation, player),
+            message,
             walks: Vec::new(),
             stepped: false,
             apart: false,
@@ -399,9 +415,9 @@ impl OtherOpen {
         }
     }
 
-    /// The next message's events: a command's.
-    fn command(&mut self) {
-        (self.stepped, self.apart) = (false, false);
+    /// The next message, numbered `message`: a command's events.
+    fn command(&mut self, message: u32) {
+        (self.stepped, self.apart, self.message) = (false, false, message);
         self.acting &= !self.recorded;
     }
 
@@ -427,6 +443,15 @@ impl OtherOpen {
         self.walks.extend(walk);
     }
 
+    /// The end of a move after `after` steps, told now.
+    fn told(&self, after: usize) -> OtherEnd {
+        OtherEnd {
+            after,
+            message: Some(self.message),
+            ..OtherEnd::default()
+        }
+    }
+
     /// What the turn tells now without a step of the command's (E24 M8 T9, *provisional*): an end
     /// of its own after the last walk's steps so far, its place in the turn; before the first
     /// step in sight a walk of none ([`OtherWalk::bare`]).
@@ -435,12 +460,10 @@ impl OtherOpen {
             self.walks.push(OtherWalk::none());
         }
         let last = self.walks.len() - 1;
+        let told = self.told(self.walks[last].steps.len());
         let walk = &mut self.walks[last];
         if !core::mem::replace(&mut self.apart, true) || walk.ends.is_empty() {
-            walk.ends.push(OtherEnd {
-                after: walk.steps.len(),
-                ..OtherEnd::default()
-            });
+            walk.ends.push(told);
         }
         let end = walk.ends.len() - 1;
         &mut walk.ends[end]
@@ -580,6 +603,10 @@ pub struct Visit {
     /// The command's events, the creatures the visit's readings name by the original's numbers
     /// (E24 M5 T4c, `Creatures::event`; every other one the record's handle).
     pub events: Vec<GameEvent>,
+    /// The decision its command opened as the session told it (E24 L12: `GameDecision`, in every record
+    /// since protocol v123), numbered as [`Visit::events`]: what its question asks whole, whatever the
+    /// answer; none in an older record and for a visit that asked nothing.
+    pub decision: Option<Decision>,
     /// The answers after it, in order, each with its events (numbered as [`Visit::events`]).
     pub answers: Vec<(Answer, Vec<GameEvent>)>,
     /// The tiles each answer's `GameReveal` explored for the viewer, by the answers' order (E24
@@ -885,7 +912,10 @@ pub fn played_drawn(
         .and_then(|p| u8::try_from(p).ok());
     let mut other: Option<OtherOpen> = acting
         .filter(|_| waits)
-        .map(|p| OtherOpen::new(&observation, p, loaded.live.is_none()));
+        .map(|p| {
+            let first = loaded.record.header.first;
+            OtherOpen::new(&observation, p, first, loaded.live.is_none())
+        });
     // The player whose turn began last (E24 M7, design-m7 §7.107), for the viewer's next start.
     let mut began = (other.as_ref()).map(|o| window_of(&observation, o.player));
     let mut last_began = Vec::new();
@@ -952,6 +982,9 @@ pub fn played_drawn(
     // What each of the viewer's turns' starts fired (E24 M7 T6c4), and the game's start (T8b).
     let mut fired = Vec::new();
     let mut left = Vec::new();
+    let mut lost = Vec::new();
+    // The objects added in play to a map's file's (E24 L12).
+    let mut grown = Vec::new();
     let mut opening_fired = Vec::new();
     // The gains' combination questions (E24 M6 T6h): SoD's (`hero_give_artifact` 0x4E30AB), a
     // record's file's.
@@ -1018,6 +1051,7 @@ pub fn played_drawn(
                                 let (hero_type, held) =
                                     held(&observation, *hero, &loaded.creatures);
                                 visits.push(Visit {
+                                    decision: None,
                                     at,
                                     walk: moves.len(),
                                     hero: *hero,
@@ -1080,6 +1114,7 @@ pub fn played_drawn(
                             let own = |v: &&Visit| v.walk >= REVISIT && !follows(v.walk);
                             let before = visits.iter().filter(own).count();
                             visits.push(Visit {
+                                decision: None,
                                 at,
                                 walk: REVISIT + before,
                                 hero: *hero,
@@ -1144,7 +1179,7 @@ pub fn played_drawn(
                 let host =
                     (loaded.live.as_ref()).and_then(|live| live.turns.iter().find(|h| h.n == *n));
                 if let Some(o) = &mut other {
-                    o.command();
+                    o.command(*n);
                     if let Some(host) = host {
                         host.glass.iter().for_each(|&level| o.glass(level));
                         for hero in &host.chosen {
@@ -1303,8 +1338,14 @@ pub fn played_drawn(
                         };
                         let coloured = |player: u8| Some(colour(&observation, player));
                         let at: (changes::Find<'_>, changes::Colour<'_>) = (&find, &coloured);
-                        let told = told.as_mut();
-                        changes::object_told(event, &observation, told, at, by, &mut facts);
+                        let growing = match told.as_mut() {
+                            Some(told) => changes::Growing::Told(told),
+                            None => changes::Growing::File {
+                                art: file_art,
+                                grown: &mut grown,
+                            },
+                        };
+                        changes::object_told(event, &observation, growing, at, by, &mut facts);
                     }
                     if let Some(id) = changes::arrival(event) {
                         let heroes = observation.adventure.heroes.iter();
@@ -1429,6 +1470,12 @@ pub fn played_drawn(
                                 walk.sea = landed(*at, *boat, *facing).or(walk.sea);
                             }
                         }
+                        // Told where the player acts alone (A-55, the rule's GAM-END-002).
+                        GameEvent::LastTownLost { player }
+                            if *player == viewer && other.is_none() =>
+                        {
+                            lost.push((turns.len(), moves.len() + usize::from(open.is_some())));
+                        }
                         GameEvent::WeekStarted {
                             week: _,
                             kind,
@@ -1444,8 +1491,8 @@ pub fn played_drawn(
                             started = Some((k, observation.clone()));
                         }
                         GameEvent::TurnStarted { player } => {
-                            other =
-                                Some(OtherOpen::new(&observation, *player, loaded.live.is_none()));
+                            let recorded = loaded.live.is_none();
+                            other = Some(OtherOpen::new(&observation, *player, *n, recorded));
                             began = Some(window_of(&observation, *player));
                         }
                         GameEvent::TurnEnded { player } => {
@@ -1576,7 +1623,7 @@ pub fn played_drawn(
                     (visiting, came_back) = (false, false);
                 }
             }
-            ServerMessage::GameReveal { reveal, .. } => {
+            ServerMessage::GameReveal { n, reveal } => {
                 // An answer's reveal (E24 M5 T4c: a Cartographer's map), kept by its answer.
                 let answered = visits
                     .last_mut()
@@ -1584,7 +1631,8 @@ pub fn played_drawn(
                 let before = observation.adventure.explored.clone();
                 // What it shows of the map's objects (E24 M5 T8, R2-10): the answer's, else the
                 // open walk's, else the next walk's (as its boats).
-                let file = (loaded.file.as_ref()).map(|file| (file, file_art, &kept[..]));
+                let file =
+                    (loaded.file.as_ref()).map(|file| ((file, file_art, &kept[..]), &mut grown));
                 let mut sighted = revealed(
                     reveal,
                     &mut observation,
@@ -1620,7 +1668,7 @@ pub fn played_drawn(
                             // Another player's turn's, an end of its own: its message comes after
                             // the command's events, which a live view may have taken already.
                             (Some(o), _) => {
-                                o.command();
+                                o.command(*n);
                                 o.aside().told.add(sighted);
                             }
                             (None, Some(table)) => at_table(&mut between, table, sighted),
@@ -1639,6 +1687,12 @@ pub fn played_drawn(
                 let mut asked = visits.last_mut().and_then(|v| v.errand.as_mut());
                 if let (Some(errand), Some(decision)) = (&mut asked, decision) {
                     errand.offered(decision);
+                }
+                // The question its visit's command opened (E24 L12).
+                let asks = (visits.last_mut())
+                    .filter(|v| visiting && v.answers.is_empty() && v.decision.is_none());
+                if let Some((visit, decision)) = asks.zip(decision.as_ref()) {
+                    visit.decision = Some(loaded.creatures.decision(decision));
                 }
             }
             // E24 M8 T3c (v127): its own heroes' facts as the session told them.
@@ -1802,6 +1856,8 @@ pub fn played_drawn(
         fired,
         before: last_began,
         left,
+        lost,
+        grown,
         opening_fired,
         gains: gains.map(|g| g.found).unwrap_or_default(),
         casts,
@@ -1997,26 +2053,21 @@ fn other_event(other: &mut OtherOpen, event: &AdventureEvent, seen: &Seen<'_>) {
                 sea: sighted.map(|(_, boat, _)| Sea::Seen(boat)),
                 facing: sighted.and_then(|(.., facing)| facing),
             };
+            let told = other.told(1);
             match other.walks.last_mut().filter(|w| w.hero == *hero) {
                 Some(walk) => {
                     walk.steps.push(step);
                     let after = walk.steps.len();
                     match walk.ends.last_mut().filter(|_| !first) {
                         Some(end) => end.after = after,
-                        None => walk.ends.push(OtherEnd {
-                            after,
-                            ..OtherEnd::default()
-                        }),
+                        None => walk.ends.push(OtherEnd { after, ..told }),
                     }
                 }
                 None => other.walks.push(OtherWalk {
                     hero: *hero,
                     came,
                     steps: vec![step],
-                    ends: vec![OtherEnd {
-                        after: 1,
-                        ..OtherEnd::default()
-                    }],
+                    ends: vec![told],
                     chosen: false,
                     glass: Vec::new(),
                 }),
@@ -2376,6 +2427,7 @@ fn open_visit(
     };
     let (hero_type, held) = held(observation, hero, creatures);
     let visit = Visit {
+        decision: None,
         at,
         walk: OPENED,
         hero,

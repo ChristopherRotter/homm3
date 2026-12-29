@@ -905,6 +905,9 @@ fn a_list_slots_quick_view_held() {
         })
     );
     assert!(!screen.popup.as_ref().unwrap().message());
+    // No box with a picture to tell of (E24 L12), whatever its host gave.
+    screen.give_help([0, 0, 800, 600]);
+    assert!(!screen.helps([400, 300]));
     assert_eq!(at(&screen, 2000), ["top other"]);
     assert!(screen.changes().contains(&2000));
     screen.play(&inputs, 2300).unwrap();
@@ -1942,6 +1945,90 @@ fn the_visits_boxes_after_the_fade_in_one_after_another() {
             "counters 3 0"
         ]
     );
+}
+
+#[test]
+fn a_box_s_picture_held_right_tells_what_it_is() {
+    // E24 L12 (design-last §9.34, `choice_frame_popup` 0x4F0B20): the right press on a box's
+    // picture holds its text over the box, the mouse hidden, until the right button's release or a
+    // left button's press or release, which does nothing more; no other input meanwhile.
+    let (p, b, t) = (panel(), bar(), texts());
+    let mut screen = opened(&[9, 13], true, (&p, &b, &t));
+    screen.visit(vec![
+        Visit::Box("scholars".into(), Some(Picture::Of(17, 1000))),
+        Visit::Box("vortex".into(), None),
+    ]);
+    let (on, ok) = ([310, 210], [400, 350]);
+    screen.play(&[], 300).unwrap();
+    assert!(!screen.helps(on));
+    screen.give_box(vec![(h3_ui::message::OK, [368, 335, 432, 365])]);
+    screen.give_help([300, 200, 350, 250]);
+    assert!(screen.helps(on) && !screen.helps([299, 210]) && !screen.helps([310, 250]));
+    let what = crate::popup::pictures::told(&t, 17, 1000).unwrap().text;
+    let mut now = 300;
+    let mut give = |screen: &mut Screen<'_>, input: Input| {
+        now += 10;
+        screen.play(&[timed(now, input)], now).unwrap();
+        now
+    };
+    for end in [
+        Input::RightRelease(on),
+        Input::Press(ok),
+        Input::Release(ok),
+        Input::Click(ok),
+    ] {
+        let t = give(&mut screen, Input::RightPress(on));
+        assert_eq!(at(&screen, t), ["cursor 0 0 310 210"]);
+        let held = screen.described().map(message);
+        assert_eq!(held, Some((what.clone(), None, [-1, -1])));
+        for nothing in [
+            Input::Pointer(ok),
+            Input::RightPress(on),
+            Input::KeyDown(Key::Return),
+            Input::KeyUp(Key::Return),
+        ] {
+            give(&mut screen, nothing);
+            assert!(screen.described().is_some() && screen.helps(ok));
+        }
+        let t = give(&mut screen, end);
+        assert!(screen.described().is_none() && screen.pressed().is_none());
+        assert!(
+            at(&screen, t)
+                .iter()
+                .any(|line| line.starts_with("cursor "))
+        );
+        assert_eq!(message(screen.popup.as_ref().unwrap()).0, "scholars");
+    }
+    // Beside it the right button does nothing to the town under the box (recorded).
+    give(&mut screen, Input::RightPress([600, 300]));
+    give(&mut screen, Input::RightRelease([600, 300]));
+    assert_eq!(message(screen.popup.as_ref().unwrap()).0, "scholars");
+    // Nothing while the mouse holds the OK, for another picture's kind or a box without one, nor
+    // once no box shows.
+    give(&mut screen, Input::Press(ok));
+    assert!(!screen.helps(on));
+    give(&mut screen, Input::Release(ok));
+    assert_eq!(message(screen.popup.as_ref().unwrap()).0, "vortex");
+    assert!(!screen.helps(on));
+    screen.give_help([300, 200, 350, 250]);
+    assert!(!screen.helps(on));
+    give(&mut screen, Input::RightPress(on));
+    assert!(screen.described().is_none());
+    give(&mut screen, Input::KeyDown(Key::Return));
+    give(&mut screen, Input::KeyUp(Key::Return));
+    assert!(screen.popup.is_none() && !screen.helps(on));
+    // A question's too (the spell book's offer).
+    screen.put_box(Popup {
+        held: false,
+        shows: Shows::Ask {
+            text: "buy it?".into(),
+            picture: Some(Picture::Of(17, 0)),
+            no: false,
+        },
+        ok: false,
+    });
+    screen.give_help([300, 200, 350, 250]);
+    assert!(screen.helps(on));
 }
 
 #[test]

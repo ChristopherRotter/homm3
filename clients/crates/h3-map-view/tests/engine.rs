@@ -1454,6 +1454,130 @@ fn view_of<'a>(g: &Game, o: &'a mut GameObservation, index: usize) -> &'a mut Ob
         .unwrap()
 }
 
+/// MCL-Q41 (a), `MCL-STUB-15` (E24 L12): with the decision its session told, a record's chest shows both
+/// amounts and a School left what it offered; a guards' question declined shows as play's, its answer
+/// nothing, and a record without the decision nothing.
+fn a_record_s_decision_tells_what_was_not_taken(bare: &engine::Visit) {
+    use h3_map_view::asks::Ask;
+    use h3_map_view::engine::visits::{self, Answered, Told};
+    use h3_protocol::wire::game::{
+        Answer, ChestChoice, Choice, ChoiceKind, Consent, Decision, Offer, OfferKind, Pos,
+        PrimarySkill, SchoolChoice,
+    };
+    let anchor = Pos {
+        x: 1,
+        y: 1,
+        level: 0,
+    };
+    let told = |class, decision: Option<Decision>, answer| {
+        let mut visit = bare.clone();
+        visit.decision = decision;
+        visit.answers.push((answer, Vec::new()));
+        match visits::told(&visit, class, "Rion") {
+            Some(Told::Ask {
+                ask,
+                answered,
+                flag: None,
+            }) => Some((ask, answered)),
+            None => None,
+            other => panic!("{other:?}"),
+        }
+    };
+    let choice = |kind| {
+        Some(Decision::Choice {
+            choice: Choice {
+                hero: 0,
+                object_type: 1,
+                anchor,
+                kind,
+            },
+        })
+    };
+    let gold = |amount| Amount {
+        resource: 6,
+        amount,
+    };
+    let chest = choice(ChoiceKind::Chest {
+        gold: gold(1500),
+        experience: 1000,
+    });
+    let both = Ask::Chest {
+        gold: 1500,
+        experience: 1000,
+    };
+    for (choice, answered) in [
+        (ChestChoice::Gold, Answered::Yes),
+        (ChestChoice::Experience, Answered::Second),
+    ] {
+        let answer = Answer::Chest { choice };
+        assert_eq!(
+            told([101, 0], chest.clone(), answer),
+            Some((both.clone(), answered))
+        );
+    }
+    let school = choice(ChoiceKind::Primary {
+        skills: [PrimarySkill::Power, PrimarySkill::Knowledge],
+        amount: 1,
+        price: vec![gold(1000)],
+        leave: true,
+    });
+    let left = Answer::School {
+        choice: SchoolChoice::Leave,
+    };
+    let offered = Ask::School {
+        gain: 1,
+        price: [6, 1000],
+        war: false,
+    };
+    assert_eq!(told([47, 0], school, left), Some((offered, Answered::No)));
+    assert_eq!(told([47, 0], None, left), None);
+
+    let offer = |kind| {
+        Some(Decision::Offer {
+            offer: Offer {
+                hero: 0,
+                object_type: 1,
+                anchor,
+                kind,
+            },
+        })
+    };
+    let fight = |text: Option<&str>| {
+        offer(OfferKind::Fight {
+            text: text.map(String::from),
+            guards: None,
+        })
+    };
+    let no = Answer::Offer {
+        consent: Consent::Decline,
+    };
+    let guarded = offer(OfferKind::Guarded {
+        creature: 3,
+        count_word: 2,
+    });
+    let cases = [
+        ([53, 2], fight(None), Ask::Mine),
+        ([25, 0], fight(None), Ask::Utopia),
+        (
+            [79, 6],
+            fight(Some("Turn back")),
+            Ask::Text("Turn back".into()),
+        ),
+        ([84, 0], offer(OfferKind::Search {}), Ask::Search(84)),
+    ];
+    for (class, decision, ask) in cases {
+        assert_eq!(told(class, decision, no), Some((ask, Answered::No)));
+        assert_eq!(told(class, None, no), None);
+    }
+    assert!(matches!(
+        told([17, 5], guarded, no),
+        Some((Ask::Guarded { dwelling: 5, .. }, Answered::No))
+    ));
+    // An offer that is no guards' is told as before; a choice's answer to no choice nothing.
+    assert_eq!(told([53, 2], offer(OfferKind::Pass {}), no), None);
+    assert_eq!(told([53, 2], chest, no), None);
+}
+
 #[test]
 fn the_hover_s_facts_of_a_start() {
     let g = hover_game();
@@ -3473,6 +3597,7 @@ fn a_record_s_other_players_turns() {
             OtherEnd {
                 after: 1,
                 taken: vec![(tile(13, 12), Fade::Pickup)],
+                message: Some(51),
                 ..OtherEnd::default()
             },
             OtherEnd {
@@ -3480,11 +3605,13 @@ fn a_record_s_other_players_turns() {
                 taken: vec![(tile(10, 13), Fade::Killfade)],
                 flagged: vec![(tile(6, 10), 1)],
                 lost: vec![red],
+                message: Some(51),
                 ..OtherEnd::default()
             },
             OtherEnd {
                 after: 2,
                 removed: vec![tile(14, 10)],
+                message: Some(51),
                 ..OtherEnd::default()
             },
         ]
@@ -3493,6 +3620,7 @@ fn a_record_s_other_players_turns() {
         other.walks[0].ends,
         [OtherEnd {
             after: 2,
+            message: Some(51),
             ..OtherEnd::default()
         }]
     );
@@ -3851,11 +3979,13 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
         [
             OtherEnd {
                 after: 2,
+                message: Some(51),
                 ..OtherEnd::default()
             },
             OtherEnd {
                 after: 3,
                 gone: vec![gone],
+                message: Some(51),
                 ..OtherEnd::default()
             },
         ]
@@ -4300,6 +4430,7 @@ fn what_a_record_s_visits_tell() {
     });
     let at = h3_map::model::Pos { x: 5, y: 4, z: 0 };
     let visit = |events: Vec<GameEvent>| engine::Visit {
+        decision: None,
         at,
         walk: 0,
         hero: 0,
@@ -4768,6 +4899,8 @@ fn what_a_record_s_visits_tell() {
     assert_eq!(found(69, vec![removed.clone()]), Some(taken_alone()));
     assert_eq!(found(70, vec![removed, artifact]), Some(taken_alone()));
     assert_eq!(found(91, vec![visited]), None);
+    // The questions' facts whole where the record tells the decision (E24 L12, `Visit::decision`).
+    a_record_s_decision_tells_what_was_not_taken(&visit(Vec::new()));
     // The questions: no answer, none; the answer another class's, none.
     let asked = |class, answer, after: Vec<GameEvent>| {
         let mut v = visit(Vec::new());
@@ -4995,6 +5128,7 @@ fn what_the_record_tells_play() {
     // The Redwood Observatory's and the Pillar of Fire's visit a find by its `TilesRevealed`;
     // without one, nothing.
     let visit = |events| engine::Visit {
+        decision: None,
         at: h3_map::model::Pos { x: 5, y: 4, z: 0 },
         walk: 0,
         hero: 0,
@@ -5135,6 +5269,7 @@ fn what_a_record_s_box_tells() {
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        decision: None,
         scholar: None,
         errand: None,
     };
@@ -5244,6 +5379,7 @@ fn a_record_s_visits_laid_out_each_on_its_own() {
     let tile = |x| h3_map::model::Pos { x, y: 4, z: 0 };
     let visit = |walk: usize, x, events: Vec<GameEvent>, answers: Vec<(Answer, Vec<GameEvent>)>| {
         engine::Visit {
+            decision: None,
             at: tile(x),
             walk,
             hero: 0,
@@ -5470,6 +5606,7 @@ fn a_record_s_object_taken_alone() {
     };
     let at = h3_map::model::Pos { x: 5, y: 4, z: 0 };
     let visit = engine::Visit {
+        decision: None,
         at,
         walk: 0,
         hero: 0,
@@ -5541,6 +5678,7 @@ fn what_a_record_s_flags_tell() {
     };
     let at = h3_map::model::Pos { x: 5, y: 4, z: 0 };
     let visit = |events: Vec<GameEvent>, answers: Vec<(Answer, Vec<GameEvent>)>| engine::Visit {
+        decision: None,
         at,
         walk: 0,
         hero: 0,
@@ -6829,6 +6967,7 @@ fn what_a_record_s_battles_tell() {
         change: HeroChange::GainExperience { amount: 15 },
     };
     let visit = |ended: Vec<GameEvent>, answers: Vec<(Answer, Vec<GameEvent>)>| engine::Visit {
+        decision: None,
         at,
         walk: 0,
         hero: 0,
@@ -7369,6 +7508,7 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
     // another walk's visit, unanswered, tells nothing (the record's: no answer).
     let at = h3_map::model::Pos { x: 5, y: 4, z: 0 };
     let visit = |walk| engine::Visit {
+        decision: None,
         at,
         walk,
         hero: 0,
@@ -7858,6 +7998,7 @@ fn a_live_shipyard_s_dialog_and_its_boxes() {
         Some(asked(None))
     );
     let visit = |answers: Vec<(Answer, Vec<GameEvent>)>, events: Vec<GameEvent>| engine::Visit {
+        decision: None,
         at: h3_map::model::Pos { x: 6, y: 7, z: 0 },
         walk: 0,
         hero: 0,
@@ -8089,6 +8230,7 @@ fn a_live_visit_s_notice_of_a_decision_the_view_does_not_ask() {
     }
     let at = h3_map::model::Pos { x: 5, y: 4, z: 0 };
     let visit = |walk, answers: Vec<(Answer, Vec<GameEvent>)>| engine::Visit {
+        decision: None,
         at,
         walk,
         hero: 0,
@@ -8353,6 +8495,7 @@ fn a_den_of_thieves_tells_its_guild() {
     assert_eq!(visits::thieves(&events[..1]), None);
     let at = h3_map::model::Pos { x: 5, y: 4, z: 0 };
     let visit = |events: Vec<GameEvent>| engine::Visit {
+        decision: None,
         at,
         walk: 0,
         hero: 0,
@@ -8445,6 +8588,7 @@ fn an_obelisk_tells_whether_it_is_the_player_s_first_visit() {
             flag: None,
             scholar: None,
             errand: None,
+            decision: None,
         };
         let told = visits::told(&visit, [57, 0], "Rion");
         assert_eq!(told, Some(Told::Obelisk { first }));
@@ -8612,6 +8756,7 @@ fn a_live_visit_s_guards_question() {
     // battle the answer began its OK's (no result until hosted).
     let at = h3_map::model::Pos { x: 5, y: 4, z: 0 };
     let visit = |answers: Vec<(Answer, Vec<GameEvent>)>, battle| engine::Visit {
+        decision: None,
         at,
         walk: 0,
         hero: 0,
@@ -8741,6 +8886,7 @@ fn a_record_s_guards_question_as_play_s() {
     };
     let answer = |consent| Answer::Offer { consent };
     let visit = |answers: Vec<(Answer, Vec<GameEvent>)>, guards| engine::Visit {
+        decision: None,
         at,
         walk: 0,
         hero: 0,
@@ -8997,6 +9143,7 @@ fn a_live_hire_s_yes_shows_what_became_of_its_free_creatures() {
     };
     let answered = |consent, after: Vec<GameEvent>| {
         let visit = engine::Visit {
+            decision: None,
             at: h3_map::model::Pos { x: 5, y: 4, z: 0 },
             walk: 0,
             hero: 0,
@@ -9077,6 +9224,7 @@ fn a_deserted_refugee_camp_is_a_find() {
     use h3_map_view::finds::{Find, Gain};
     use h3_protocol::wire::game::{AdventureEvent, GameEvent, Pos as WirePos};
     let visit = |events| engine::Visit {
+        decision: None,
         at: h3_map::model::Pos { x: 5, y: 4, z: 0 },
         walk: 0,
         hero: 0,
@@ -9148,6 +9296,7 @@ fn a_live_visit_s_answer_is_the_record_s() {
         },
     };
     let visit = |answers: Vec<(Answer, Vec<GameEvent>)>| engine::Visit {
+        decision: None,
         at: h3_map::model::Pos { x: 5, y: 4, z: 0 },
         walk: 0,
         hero: 0,
@@ -9643,6 +9792,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
         hidden: false,
     };
     let visit = |ended: Vec<GameEvent>, answers: Vec<(Answer, Vec<GameEvent>)>| engine::Visit {
+        decision: None,
         at,
         walk: 0,
         hero: 0,
@@ -9838,6 +9988,7 @@ fn a_battle_against_another_player_s_hero_or_town_is_its_fight() {
         },
     };
     let visit = |ended: Vec<GameEvent>| engine::Visit {
+        decision: None,
         at,
         walk: 0,
         hero: 0,
@@ -10026,6 +10177,7 @@ fn what_a_won_guards_battle_leaves() {
         consent: Consent::Accept,
     };
     let visit = |answers: Vec<(Answer, Vec<GameEvent>)>, ended: Vec<GameEvent>| engine::Visit {
+        decision: None,
         at,
         walk: 0,
         hero: 0,

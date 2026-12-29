@@ -2719,6 +2719,63 @@ inputs = [
     { at = 400, click = [392, 280] }, { at = 500, click = [294, 482] },
 ]
 
+# To an ally's town, and Dimension Door from a boat (E24 L12; design-last §9.122, §9.123).
+
+[[sequence]]
+id = "cast-portal-ally"
+situation = "seq-cast-portal-ally"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Town Portal below Advanced with no town of Red's own, an enemy's nearer: it lands on the ally's, 300 points and the cost spent at the dissolve's end"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+]
+
+[[sequence]]
+id = "cast-portal-list-ally"
+situation = "seq-cast-portal-list-ally"
+ms = 1400
+hero_speed = 2
+seed = 7
+why = "Town Portal from Advanced: the list of Red's town and its ally's two, none of the enemy's, the third row chosen and OK'd"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 400, click = [392, 280] }, { at = 500, click = [294, 482] },
+]
+
+[[sequence]]
+id = "cast-door-afloat"
+situation = "seq-cast-door-afloat"
+ms = 1300
+hero_speed = 2
+points = 1500
+seed = 7
+why = "Dimension Door in a boat: the dialog's cursor over the lake, the shore and Luna's own tile, then a click on the lake lands her there in her boat, 300 points and the cost spent at the dissolve's end"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 400, pointer = [368, 240] }, { at = 500, pointer = [180, 272] },
+    { at = 600, pointer = [308, 276] }, { at = 700, click = [400, 208] },
+]
+
+[[sequence]]
+id = "cast-door-afloat-land"
+situation = "seq-cast-door-afloat"
+ms = 1200
+hero_speed = 2
+points = 1500
+seed = 7
+why = "Dimension Door from a boat onto the land: GENRLTXT 71, charged at the box's close (300 points, the cost, the day's door)"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 400, click = [180, 272] },
+    { at = 600, keydown = "Return" }, { at = 660, keyup = "Return" },
+]
+
 [[sequence]]
 id = "cast-portal-list-cancel"
 situation = "seq-cast-portal-list"
@@ -4381,6 +4438,20 @@ hot_seat = ["Red", "Blue"]
 sound = true
 seed = 1
 why = "a timed event for Blue on day 1 (a text and 500 gold): its box after the cover's OK and the wait, over the covered picture with the resource bar blank (MCL-Q71), closed by Enter, then Blue's start"
+inputs = [
+    { at = 100, keydown = "e" }, { at = 160, keyup = "e" },
+    { at = 600, keydown = "Return" }, { at = 660, keyup = "Return" },
+    { at = 5100, keydown = "Return" }, { at = 5160, keyup = "Return" },
+]
+
+[[sequence]]
+id = "seat-event-loss"
+situation = "seq-seat-event-loss"
+ms = 6600
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+why = "a timed event for Blue on day 1 that takes more wood and gold than it has and a little ore: its box tells what it took (MCL-Q86), closed by Enter, then Blue's start with none left"
 inputs = [
     { at = 100, keydown = "e" }, { at = 160, keyup = "e" },
     { at = 600, keydown = "Return" }, { at = 660, keyup = "Return" },

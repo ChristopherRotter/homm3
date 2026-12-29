@@ -1,0 +1,21 @@
+# Town Portal's town list with an ally's towns (E24 L12; clients/map/sequences.toml
+# `cast-portal-list-ally`; design-last §9.122): `seq-cast-portal-list`'s hero at Advanced Earth Magic;
+# Blue's, Red's ally's, two towns, Red's own and Tan's, an enemy's, in the map's order: whose towns the
+# list names and in which order.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [9, 12], class = 17, spells = [9], secondary = [[17, 2]] },
+    { at = [32, 32], owner = 1 },
+    { at = [4, 32], owner = 2 },
+]
+towns = [
+    { at = [12, 6], faction = 1, owner = 1, buildings = "fort", bits = [3] },
+    { at = [16, 15], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [30, 20], faction = 1, owner = 1, buildings = "fort", bits = [3] },
+    { at = [12, 26], faction = 6, owner = 2, buildings = "fort", bits = [3] },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+view = [0, 4, 0]
+hidden = [[20, 23, 35, 35]]

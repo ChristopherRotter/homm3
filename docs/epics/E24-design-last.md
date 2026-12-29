@@ -358,9 +358,21 @@ none, one and two Taverns and under Expert Visions, the lists' rows among them.
 
 ## 9.32 In play: what the engine tells, and what stays hidden
 
-- The loop asks the host at the press (`Loop::popup_asked`), `h3_map_client::popup_play` lays it out from **the view as it
-  stands then**: a town's and a garrison's level and army as the view shows them; an object's hint built again from its view
-  (`engine::popups::hint`, the mouse-over's facts are a turn's start's), with the lore of the hero selected now.
+- The loop asks the host at the press (`Loop::popup_asked`), `h3_map_client::popup_play` lays it out from **the view as the
+  screen shows it then**: a town's and a garrison's level and army as the view shows them; an object's hint built again from its
+  view (`engine::popups::hint`, the mouse-over's facts are a turn's start's), with the lore of the hero selected now.
+- **The original has one state.** Another machine's turn comes as messages that change it one after another, each as it is
+  shown (`network_map_message` 0x482010: a hero's step walked, `town_change_owner`, `set_mine_owner` and the others after
+  it), so a popup never tells more than the map under it. Ours is told a command whole and shows it after: at once
+  since MCL-Q336, but not while a popup or a box of the viewer's holds the others' turn, nor before a battle whose turn
+  has not come. `Loop::behind` names the first message whose changes the map does not show yet (each move's end carries
+  its message's number, `End::message`), and the popup reads the seat's view before it (`Seats::view_before`, its record
+  folded again). The engine's own answers (Visions, the dig, the guards' kinds) are the game's now: `MCL-STUB-188`.
+- **A row of the town list** is its slot's town by its entrance (`TownOf::Listed`, as the town screen's `TownAsked::door`): the
+  view's list may stand in another order (a town taken) or lack one (a town lost).
+- **A look let go before its answer** is forgotten (`Session::forget_looks`): the next press on the tile asks again.
+- **What the button holds outlasts the turn's end:** the held box's loop (`popup_run_held` 0x602A40) ends by the buttons or a
+  network message, never by the time, so the expiry's box, like any box's 15 s, waits for the release.
 - **One query is new:** `GameQuery::Tile { at }` → `TileGlance { diggable, guards, seer }` (ADV-INF-009, protocol v171), because the
   view held neither whether ground can be dug nor the guards' kinds (the hint alone tells one creature or none). It
   answers for explored tiles alone, every failure alike; a kind's word, never a count; a guarded pile's guards not at all
@@ -374,7 +386,8 @@ none, one and two Taverns and under Expert Visions, the lists' rows among them.
   ran the loop 600 s ahead: about a second in which it did nothing, so the box came late or not before the release (M6's
   popups too, and any dialog over a still map). L2 had it look a little ahead at a time on another player's turn
   (`window::ahead`); now all of play does, and `dialogs::host` alike. It wakes at once for a popup asked, makes the frame made ahead again, and gives the
-  loop the box after the millisecond shown.
+  loop the box after the millisecond shown. An input after a long still box ran all of its time again from the last change:
+  the replay keeps the loop every half second of standing still (`Replay::stands`) and goes back to the last one before it.
 - **What the original's popup gives away, built as it is** (MCL-Q516): the ground over a buried event cannot be dug, so the
   missing line betrays it. The dig itself tells the same (`TWN-QUIRK-35`).
 - **On another player's turn** a press works alike, and tells what the seat's own view tells (a hot seat's screen player's).
@@ -1571,4 +1584,70 @@ town's screen and back to the map, the button: the towns' page where it was left
 
 ## L12 — Records, and what was never recorded (§9.120 to §9.129)
 
-*Nothing yet.*
+### 9.120 A box's pictures over every window (`MCL-STUB-161` lifted)
+
+`choice_frame_popup` 0x4F0B20 (§9.34) belongs to the message box, not to the map: every window that opens one has it.
+`h3_ui::message::Open` holds it now (`with_helps`: what each picture tells, by its slot; `help`, `hold`, `describes`,
+`boxes`): the right press over a picture's hidden frame, the text over the box, the mouse hidden, no other input until the
+right button's release or a left press or release, which does nothing more (`popup_run_held` 0x602A40); while the mouse holds a
+button its own loop drops the press. The texts are `popup::pictures`'.
+
+| Over | Boxes with a picture |
+|---|---|
+| the hero screen, the meeting | a skill's, a primary skill's, luck's and morale's, a combination's question (`hero::helped`) |
+| the creature dialog | the Upgrade's price: a text for each resource, all the same (`creature::Open`) |
+| the spell book | a spell's own picture (`book::Book::press`) |
+| the Kingdom Overview | a hero's skill's, luck's and morale's (`overview::Child::Box`) |
+| the town screen | a visit's (the Academy's experience; the Mana Vortex' box shows none), an event's resources, the guild's offer of a spell book (`town::sequence::Screen::help_input`; its host lays the frame, `give_help`) |
+| any dialog a gift comes over | the resource sent (`dialogs::Over`): the box's own 15 s stand still while its text is held |
+
+The Altar's, the University's and the Hill Fort's boxes show no picture.
+
+**The town's recording corrected ours twice** (`dungeon-box-help`): a box of one picture is laid out by `message::layout`,
+whose picture has the executable's id 0xFFFF and not a slot's, so its frame was not found; and a right press beside the
+picture is the box's too, no longer the town's under it (it opened a dwelling's popup over the box).
+
+### 9.121 A timed event that takes more than there is (MCL-Q86)
+
+Read already (E24-design-m7 §7.45): `apply_timed_event` 0x4CD710 adds each amount, sets the player's to 0 where it falls below, and
+the box pictures the change made. A hot seat's cover (`paint::timed_events`) did the sum without the floor, so the bar would
+show an amount below 0 and the box the map's own number; it takes the change as the town events' box does
+(`town_events::change_made`), event after event. An event with neither text nor resources opens no box here (the original's
+empty one is a slip, the user's word).
+
+### 9.122 Town Portal to an ally's town
+
+**Recorded, nothing to mend.** Below Advanced, with no town of the caster's own and an enemy's nearer, it lands on the ally's
+(`cast-portal-ally`): as on one's own (§6.25 of E24-design-m6), the view dissolved into the new corner, the points 1760 to 1460 and the cost at the
+dissolve's end, no box, no town screen. From Advanced the list (§6.28) names the team's towns in the game's order, the ally's
+among the caster's own and none of an enemy's (`cast-portal-list-ally`). The engine's TWN-TPT-001 and -002, read at E09 T73, say the same.
+
+### 9.123 Dimension Door from a boat
+
+**Recorded, nothing to mend.** The dialog's cursor over water and over the hero's own tile is the door's, over land too; a click
+on water takes the hero there in the boat (`cast-door-afloat`), one on land is refused with GENRLTXT 71 and charged at the
+box's close, 300 points, the cost and the day's door (`cast-door-afloat-land`), as one from land onto water is (§6.27 of E24-design-m6).
+
+### 9.124 What a record tells its player
+
+- **An open decision** (MCL-Q41 (a), `MCL-STUB-15` lifted). Since protocol v123 a seat's frames carry its open decision whole
+  after a command's events (`ServerMessage::GameDecision`). The record player reads it at a visit
+  (`engine::Visit::decision`): a chest's, a school's, a Pandora's Box' question shows both parts with their amounts whichever was
+  taken, and an offer the player declined is asked and answered No (`engine::visits`' `declined`), a mine's, a bank's, a
+  dwelling's and a guarded pile's guards among them. Nothing on the wire changed. A record older than v123 shows what it
+  did.
+- **Who is a computer** (MCL-Q83 (a)). `h3 adventure run --script` takes `--humans <colours>`: every other player of the script is
+  a computer in the replay it writes, and so in `h3-server record`'s (`Player::human`), whose battle against a human then
+  greys no Auto Combat. The harness names them: a hot seat's names, else Red (`h3map.py`'s `humans_of`).
+- **The last town's boxes** (`MCL-STUB-4` lifted): the days left (`DaysLeft`, ARRAYTXT 128 and 129) at the turn's start and
+  the warning (`LastTownLost`, GENRLTXT 7) at the original's next test of the scenario after what took the town
+  (`Loop::town_test`), which the record player closes as any other box.
+- **A battle another begins against the viewer** (`MCL-STUB-16` lifted), whoever plays the attacker: the attacker's walk, the
+  switch, the battle, then what it changed; no cover and no box, since one seat watches (`Painter::played_defends`). A
+  battle the record ends before its winner stays out.
+- **An object added in play, on the map's own file** (`MCL-STUB-70` lifted; the test tooling's drawing): a creature month's
+  monster and a dug hole are numbered on after the file's objects (`engine::Grown`), found by type and anchor before the
+  file's, and the painter takes them as it takes a told one (`Painter::grow`); one the viewer sees only later comes with
+  the reveal that shows it.
+
+**Sounds:** none new: a held text plays none, the battles' and boxes' are played already.

@@ -3163,19 +3163,28 @@ def check_engine(sources=None):
               file=sys.stderr, flush=True)
 
 
-def engine_game(here, script, name, seed=1):
+def humans_of(entry):
+    """The humans of a scripted sequence `entry` by their colours' indexes, for `h3 adventure run
+    --humans` (E24 L12, MCL-Q83 (a)): its hot seat's players, else Red alone, as the original's
+    menu makes them; every other player of its map is a computer whose moves the script plays."""
+    colours = ["Red", "Blue", "Tan", "Green", "Orange", "Purple", "Teal", "Pink"]
+    return ",".join(str(colours.index(name)) for name in entry.get("hot_seat") or ["Red"])
+
+
+def engine_game(here, script, name, seed=1, humans=None):
     """The engine's whole game of `script` (its commands, one per line as `h3 adventure run
     --script` reads them) on `here/map.h3m` under the engine's `seed` (E24 M4 T4b1; 1 the
-    engine's own), recorded (`<name>.toml`) and turned into the players' records by `h3-server
-    record` (the root workspace's `target/debug`, or H3_ENGINE: `engine_dir`): returns the
-    viewer's (`<name>.player-0.jsonl`; E24 M4 T3b1, T4a2)."""
+    engine's own) with the colours `humans` its humans (`humans_of`; none: the map's), recorded
+    (`<name>.toml`) and turned into the players' records by `h3-server record` (the root
+    workspace's `target/debug`, or H3_ENGINE: `engine_dir`): returns the viewer's
+    (`<name>.player-0.jsonl`; E24 M4 T3b1, T4a2)."""
     engine = engine_dir()
     packs = CLIENTS.parent / "packs"
     (here / f"{name}.txt").write_text("".join(f"{line}\n" for line in script))
     # A replay names its map relative to its root: both run in `here`.
     for args in [[engine / "h3", "adventure", "run", "--map", "map.h3m", "--packs-dir",
                   packs, "--script", f"{name}.txt", "--record", f"{name}.toml",
-                  "--seed", str(seed)],
+                  "--seed", str(seed), *(["--humans", humans] if humans else [])],
                  [engine / "h3-server", "record", f"{name}.toml", "--packs-dir", packs,
                   "--root", ".", "--out", "."]]:
         done = subprocess.run([str(a) for a in args], capture_output=True, text=True, cwd=here)
@@ -3206,7 +3215,8 @@ def scripted(entry, here):
     shutil.rmtree(here, ignore_errors=True)
     here.mkdir(parents=True)
     engine_map(situation_path, tomllib.loads(situation_path.read_text()), here)
-    record = engine_game(here, entry["script"], "game", entry.get("engine_seed", 1))
+    record = engine_game(here, entry["script"], "game", entry.get("engine_seed", 1),
+                         humans_of(entry))
     return ["--record", str(record), "--record-map", str(here / "map.h3m")]
 
 

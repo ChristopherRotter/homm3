@@ -496,8 +496,11 @@ impl<'a> HeroScreen<'a> {
                         (text, picture),
                         (self.fixed.player, self.fixed.bugs),
                     )?;
-                    self.lines
-                        .push("the creature dialog's description held".into());
+                    let over = match self.open.child() {
+                        Some(Child::Told(_)) => "a box's picture's text held",
+                        _ => "the creature dialog's description held",
+                    };
+                    self.lines.push(over.into());
                     let answer = self.open.describe(popup);
                     self.decode_shown()?;
                     answer
@@ -864,7 +867,7 @@ impl<'a> HeroScreen<'a> {
     /// Whether a held popup hides the cursor (the spell book's held box too).
     pub(crate) fn hides_cursor(&self) -> bool {
         if let Some(book) = self.open.book() {
-            return book.turning().is_some() || matches!(book.over(), Some(Over::Held(_)));
+            return book.turning().is_some() || book.over().is_some_and(Over::holds);
         }
         self.open.child().is_some_and(Child::holds)
     }

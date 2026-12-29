@@ -82,6 +82,11 @@ pub struct ScriptOptions {
     /// script re-records it with its own human, faction, hero, bonus and handicap,
     /// [`read_script_choices`]); none: the import's.
     pub players: Vec<PlayerChoices>,
+    /// Whether each colour is a human's (`--humans`; E24 L12, MCL-Q83 (a)): every other player a
+    /// computer, whose commands the script plays as any player's, so that the game's record tells it so
+    /// (a battle against it takes Auto Combat). None: the import's and the choices' (a colour a human
+    /// may play is one).
+    pub humans: Option<[bool; 8]>,
 }
 
 /// Reads a script (E08 T52): a replay file's commands (a path ending in `.toml`), or a text file
@@ -135,6 +140,14 @@ pub fn run_script(
     let (map, mut setup) = load_map(root, &options.map, &rules)?;
     setup.difficulty = options.difficulty;
     PlayerChoices::set_over(&options.players, &mut setup).map_err(AdventureCliError::Replay)?;
+    if let Some(humans) = options.humans {
+        for player in &mut setup.players {
+            player.human = humans
+                .get(usize::from(player.colour))
+                .copied()
+                .unwrap_or(false);
+        }
+    }
     let record = if options.endless {
         Replay::record_endless_commands
     } else {

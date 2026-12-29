@@ -705,6 +705,12 @@ pub(crate) trait Session {
     fn view(&self) -> Option<GameObservation> {
         None
     }
+    /// The viewer's game as the messages before the one numbered `n` left it (E24 L3, R-l3-5: a popup's
+    /// over a map behind what it was told, `h3_map_view::timeline::Loop::behind`); none without a
+    /// host's record of them.
+    fn view_before(&self, _n: u32) -> Option<GameObservation> {
+        None
+    }
     /// The viewer's game as a window's close tells it to the map (E24 M6 T8, design-m6 §6.54): as
     /// [`Session::view`], or as the shown turn left it where its time ran out under the window with
     /// the viewer's next turn running (that day's income and movement are told as it begins, after
@@ -894,6 +900,9 @@ pub(crate) trait Session {
     fn tile_glance(&mut self, _at: WirePos) -> Result<Option<Option<TileGlance>>, String> {
         Ok(Some(None))
     }
+    /// The looks asked ([`Session::glance`], [`Session::tile_glance`]) and not taken no longer wanted:
+    /// their popup is gone, an answer still to come not the next press's.
+    fn forget_looks(&mut self) {}
     /// The colours the last town's quick view gave its picture, which a map garrison's popup shows
     /// (E24 L3, design-last §9.31, MCL-Q518): one per play session, every view's and player's, as the
     /// original's loaded picture; none before the first.
@@ -3084,6 +3093,7 @@ pub(crate) fn reported(
     // Over a server (E24 M8 T5a): a question to the host open this pass (the window wakes soon),
     // an End Turn played that waits for the viewer's next turn, and what it came to.
     let mut polls = false;
+    let mut looks = popup_play::Looks::default();
     // A seat joined in another player's turn (E24 M8 T5b2a) waits through it from 0.
     let mut waits = session.as_deref().is_some_and(|s| s.waits());
     // In play the next change is looked for a little ahead at a time (`ahead`), on the viewer's own
@@ -5621,8 +5631,12 @@ pub(crate) fn reported(
         // A right press's popup asked (E24 M6 T9, design-m6 §6.58, `crate::popup_play`): laid out
         // from the engine's view, shown from now on while the button is held; a server's answer
         // still to come, asked again at the next pass.
+        let popup_asked = replay.popup_asked();
+        if let Some(s) = session.as_deref_mut() {
+            looks.pass(s, popup_asked.as_ref());
+        }
         if let Some(s) = session.as_deref_mut()
-            && let Some(asked) = replay.popup_asked()
+            && let Some(asked) = popup_asked
             && asked.at <= clock.ms(win.ticks_ns())
             && let Some((battle_tables, manifest)) = &army_sources
         {
@@ -5634,8 +5648,9 @@ pub(crate) fn reported(
                 manifest,
                 picks,
             };
+            let behind = replay.behind();
             let texts = (&mut painter, replay.hover());
-            if let Some(laid) = popup_play::lay(&mut *s, fixed, texts, &asked)? {
+            if let Some(laid) = popup_play::lay(&mut *s, fixed, texts, &asked, behind)? {
                 lines.push(format!(
                     "{} ms: the popup of {:?}{} {}",
                     asked.at,
@@ -7662,8 +7677,8 @@ pub(crate) fn reported(
         // frame made again (R5-7: a switch's change at that millisecond, closed there by the
         // record player, is its fade out's first, the battle's last frame), the focus and the
         // mouse as the battle left them (R5-5).
-        // The next of a walk's and an answer's, the walk's first in the same millisecond.
-        // stub: MCL-STUB-16 (a battle another human began against the viewer in its turn: not handed over)
+        // The next of a walk's (one the viewer defends on its attacker's too, E24 L12) and an
+        // answer's, the walk's first in the same millisecond.
         let walk = replay.battles().get(handed.0).copied();
         let answer = answered.get(handed.1).copied();
         let due_battle = match (walk, answer) {

@@ -21,6 +21,10 @@ artifacts/seven-on ae333f0acc18e529 708,461 -
 artifacts/twelve aa49ba991934d153 664,310 -
 artifacts/twelve-back f085a1bcc3d0c578 302,345 -
 artifacts/twelve-on 511385771a1cb0cf 708,345 -
+box-pictures/closed 46f7584caa72c223 400,430 -
+box-pictures/luck-picture-held 2b3c933c40d22ff3 399,346 -
+box-pictures/skill e0817c97a3e00984 399,346 -
+box-pictures/skill-picture-held 9681e43a0c57d323 399,346 -
 boxes/closed c0f1802a754fe52f 414,46 -
 boxes/equipped-held 2857ff00576fb86d 440,78 -
 boxes/exit-held 37cc8a3ac3ca70a8 772,579 -

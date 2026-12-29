@@ -1805,8 +1805,11 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             // view. The box over the screen's buttons laid out first (E24 M7 T9).
             if !here.is_empty() && screen.box_asked() {
                 let facts = shown.get(screen.taken()).ok_or("no facts shown")?;
-                let buttons = kit.popup_buttons(&screen, facts)?;
+                let (buttons, picture) = kit.popup_buttons(&screen, facts)?;
                 screen.give_box(buttons);
+                picture
+                    .into_iter()
+                    .for_each(|frame| screen.give_help(frame));
             }
             for timed in &here {
                 if let Some(engine) = engine.as_mut()

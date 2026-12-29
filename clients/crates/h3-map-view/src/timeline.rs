@@ -2095,9 +2095,15 @@ pub struct NextTurn {
     pub before: Option<Before>,
     /// The days left to take a town the viewer is told at its turn's start in play (E24 M8 T8b:
     /// the engine's `DaysLeft`, ArrayTxt 128 or 129), before the week's message; each with its
-    /// box. None on another turn, on a record's (`MCL-STUB-4`) and on a recording's
-    /// ([`Start::town`]).
+    /// box; since E24 L12 (`MCL-STUB-4` lifted) in a record played alone too. None on another turn and
+    /// on a recording's ([`Start::town`]).
     pub days: Option<(u8, Arc<MessageBox>)>,
+    /// In a record played alone (E24 L12, `MCL-STUB-4` lifted), the last town's warning its frames told
+    /// the viewer since the table before (the engine's `LastTownLost`, GENRLTXT 7), with how many of
+    /// its walks came before it: shown at the original's next test of the scenario after them, an
+    /// event's end or this turn's change ([`Loop::town_test`]). None in play (its host's,
+    /// [`Loop::warn_turns`]) and on a recording's.
+    pub warning: Option<(usize, Arc<MessageBox>)>,
 }
 
 /// What an uncovered human's turn shows before its start's redraw (E24 M7 T6c3b, design-m7 §7.48,
@@ -2295,6 +2301,8 @@ pub struct Attacked {
 pub struct End {
     /// The walk's steps up to it.
     pub after: usize,
+    /// The number of the record's message that told it ([`Loop::behind`]); none for a recording's.
+    pub message: Option<u32>,
     /// The objects its hero takes off the map (a pickup, a monster beaten: E24 L6), each by its
     /// anchor and its index among the map's objects: the hero turned to it, its dissolve with its
     /// sound where the viewer sees it ([`Loop::ai_take`]), one after another.
@@ -2781,6 +2789,8 @@ pub struct Loop {
     /// The turns' starts ([`Start::turns`]) and the next one's place among them.
     turns: Arc<Vec<NextTurn>>,
     next_turn: usize,
+    /// The turn whose record's warning was shown ([`NextTurn::warning`]).
+    town_warned: Option<usize>,
     /// The millisecond End Turn's change found no next turn while live (E24 M5 T3b): the host's
     /// session plays the End Turn and gives the turns after it ([`Loop::add_turns`]).
     turns_asked: Option<u32>,
@@ -3925,6 +3935,7 @@ impl Loop {
             question: start.question.clone(),
             turns: Arc::new(start.turns.clone()),
             next_turn: 0,
+            town_warned: None,
             turns_asked: None,
             grafts: start
                 .host
@@ -5944,6 +5955,29 @@ impl Loop {
             })
     }
 
+    /// How far the map is behind what its host told, on another player's turn (E24 L3, R-l3-5): the
+    /// number of the first message whose changes it does not show yet, held by a popup or a box of the
+    /// viewer's, a walk shown or a battle to come; none where it shows all of it, or a walk again
+    /// (`Draw::replaying`). The original has one state, which another machine's messages change one
+    /// after another as it shows them (`network_map_message` 0x482010: a hero's step walked, then
+    /// `town_change_owner`), so a popup never tells more than the map under it.
+    #[must_use]
+    pub fn behind(&self) -> Option<u32> {
+        let told = |walk: &Steps| {
+            let ends = walk.ends.iter().filter_map(|end| end.message);
+            ends.chain(walk.defends.iter().map(|d| d.battle)).min()
+        };
+        let under_way = self.ai.iter().flat_map(|ai| {
+            let ends = ai.ends.iter().filter_map(|end| end.message);
+            ends.chain(ai.defends.iter().map(|d| d.battle))
+                .chain(ai.walks.iter().filter_map(told))
+        });
+        let later = self.turns.iter().skip(self.next_turn);
+        let later = later.flat_map(|turn| turn.walks.iter().filter_map(told));
+        let first = under_way.chain(later).min();
+        first.filter(|_| !self.drawn.replaying)
+    }
+
     /// Whether a computer's turn the record ends in has played its walks (E24 M4 T6, R1-1): the
     /// map left in its screen.
     fn ai_waits(&self) -> bool {
@@ -6329,15 +6363,18 @@ impl Loop {
     /// The scenario's test of the viewer's turn's end (`scenario_condition_met` 0x4F2CE0 from
     /// `next_player_turn`; E24 M4 T2a2, design §5.3): with heroes but no town, the days without a
     /// town not counting become the tables' count and the warning's box is given; none without
-    /// [`Start::town`], nor on a record (E24 M4 T6, *provisional*: the engine counts them; play's
-    /// are the host's, E24 M8 T8b, [`Loop::warn_turns`] and [`NextTurn::days`]; MCL-STUB-4).
+    /// [`Start::town`]. The engine counts them where it plays the game: play's are the host's (E24 M8
+    /// T8b, [`Loop::warn_turns`] and [`NextTurn::days`]), a record's told by its frames (E24 L12,
+    /// [`NextTurn::warning`]).
     ///
     /// # Errors
     /// The days down to their last (their end at the next day's start: the player's elimination,
     /// not built).
     fn town_test(&mut self) -> Result<Option<Arc<MessageBox>>, Unplayable> {
-        // stub: MCL-STUB-4 (the record player's days without a town: told, their boxes not placed)
-        let Some(town) = self.town.as_ref().filter(|_| self.moves.is_none()) else {
+        if self.moves.is_some() {
+            return Ok(self.told_warning());
+        }
+        let Some(town) = &self.town else {
             return Ok(None);
         };
         if !self.kingdom.towns.is_empty() || self.kingdom.heroes.is_empty() {
@@ -6351,6 +6388,18 @@ impl Loop {
             ..=1 => Err(Unplayable::Command(panels::id::END_TURN)),
             _ => Ok(None),
         }
+    }
+
+    /// A record's warning due now ([`NextTurn::warning`]): the next turn's, once its walks are done.
+    fn told_warning(&mut self) -> Option<Arc<MessageBox>> {
+        let walks = (self.walking).map_or(self.next_move, |(walk, _)| walk.saturating_add(1));
+        let next = self.next_turn;
+        let (after, warning) = self.turns.get(next)?.warning.as_ref()?;
+        if *after > walks || self.town_warned == Some(next) {
+            return None;
+        }
+        self.town_warned = Some(next);
+        Some(Arc::clone(warning))
     }
 
     /// The turn's change (`next_player_turn` 0x4C6FE0, `player_turn_start` 0x4CC7D0; design

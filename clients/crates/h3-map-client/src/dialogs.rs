@@ -747,6 +747,9 @@ fn compose(
     if let Some(message) = dialog.message() {
         painter.box_onto(&mut screen, message)?;
     }
+    if let Some(popup) = dialog.popup() {
+        painter.box_onto(&mut screen, popup)?;
+    }
     if let Some(cursor) = cursor {
         painter.cursor_onto(&mut screen, cursor)?;
     }

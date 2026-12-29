@@ -23,9 +23,11 @@
 //! - **A question or a choice** ([`Told::Ask`], [`crate::asks::Ask`]) with the record's answer
 //!   ([`Answered`]): the Arena (4: the skill raised by the answer's gain), Pandora's Box (6: the
 //!   answer's gains as its rewards), a treasure chest (101: the part chosen by the answer's
-//!   gain; the other is not in the record, MCL-Q41: none) and since E24 M4 T6 (R2-2) a School of
-//!   Magic (47: a skill bought, its gain and price the answer's; left, nothing, MCL-Q41), since
-//!   E24 M5 T8 (F3, R3-1) a School of War (107) the same.
+//!   gain) and since E24 M4 T6 (R2-2) a School of Magic (47: a skill bought, its gain and price the
+//!   answer's), since E24 M5 T8 (F3, R3-1) a School of War (107) the same. Since E24 L12 (MCL-Q41 (a))
+//!   a choice's parts whole and a School left, and a guards' question declined, by the decision the
+//!   session told ([`Visit::decision`]); a record before protocol v123 holds none: the part not
+//!   taken none, a School left and a declined question not shown.
 //! - **What the panels show** ([`gain`]): the resources gained, the primary skills raised, a
 //!   once-mark's morale and luck, the experience.
 //! - **A flag raised** (E24 M4 T4b2, design §5.15): a mine (53: its resource its type's) and a
@@ -387,6 +389,7 @@ pub fn told(visit: &Visit, class: [u32; 2], hero: &str) -> Option<Told> {
         .or_else(|| thieves(&visit.events).map(Told::Thieves))
         .or_else(|| obelisk(&visit.events))
         .or_else(|| shown(visit, class, hero))
+        .or_else(|| declined(visit, class, hero))
         .or_else(|| visit.flag.map(|flag| Told::Flagged { flag }))
         .or_else(|| {
             (class[0] != EVENT && removes(&visit.events)).then(|| Told::Taken {
@@ -444,7 +447,6 @@ pub fn thieves(events: &[GameEvent]) -> Option<ThievesGuild> {
 /// flag the record's. None for another answer, a battle no answer began, or a mine's (its own,
 /// [`Told::Guarded`]), Pandora's Box's (its rewards', [`asked`]), a monster's, a hero's, a
 /// town's or an event's.
-// stub: MCL-STUB-15 (a record's guards' question declined: not shown by the record player)
 fn guards_asked(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
     let (
         Answer::Offer {
@@ -486,6 +488,35 @@ fn guards_asked(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
         answered: Answered::Yes,
         flag: visit.flag,
     })
+}
+
+/// A record's guards' question declined (E24 L12, `MCL-STUB-15` lifted): play's question ([`opened`])
+/// by the decision the session told ([`Visit::decision`]): a mine's, a bank's, a dwelling's, a search
+/// kind's, a guarded pile's or artifact's; its answer nothing. None in a record that tells none.
+fn declined(visit: &Visit, class: [u32; 2], hero: &str) -> Option<Told> {
+    let (
+        Answer::Offer {
+            consent: Consent::Decline,
+        },
+        _,
+    ) = visit.answers.first()?
+    else {
+        return None;
+    };
+    let decision = visit.decision.as_ref()?;
+    let Decision::Offer { offer } = decision else {
+        return None;
+    };
+    let guards = matches!(
+        offer.kind,
+        OfferKind::Fight { .. }
+            | OfferKind::Guarded { .. }
+            | OfferKind::Search {}
+            | OfferKind::SearchPyramid {}
+    );
+    guards
+        .then(|| live(visit, decision, (class, None), hero))
+        .flatten()
 }
 
 /// The question a live visit of an object of `class` and subclass asks while the host holds
@@ -1727,6 +1758,10 @@ const fn dear(class: u32, taught: Option<Taught>) -> Option<Ask> {
 /// E24 M5 T8 of War) with its first answer (none without one).
 fn asked(visit: &Visit, class: u32, hero: &str) -> Option<Told> {
     let (answer, after) = visit.answers.first()?;
+    // A choice's parts whole, the one not taken too, as the session told them (E24 L12, MCL-Q41 (a)).
+    if let Some(decision @ Decision::Choice { .. }) = &visit.decision {
+        return live(visit, decision, ([class, 0], None), hero);
+    }
     let gained = gain(after);
     let (ask, answered) = match (class, *answer) {
         (ARENA, Answer::Arena { choice }) => {
@@ -1758,8 +1793,7 @@ fn asked(visit: &Visit, class: u32, hero: &str) -> Option<Told> {
         // The School of War's the same (E24 M5 T8, F3, R3-1).
         (SCHOOL | SCHOOL_OF_WAR, Answer::School { choice }) => {
             // A skill bought (E24 M4 T6, R2-2): its gain and price the record's; left, neither
-            // is told.
-            // stub: MCL-Q41 (a choice's parts not in the record: a School left tells nothing)
+            // is told in a record without the decision (before protocol v123).
             let answered = match choice {
                 SchoolChoice::First => Answered::Yes,
                 SchoolChoice::Second => Answered::Second,
@@ -1787,7 +1821,7 @@ fn asked(visit: &Visit, class: u32, hero: &str) -> Option<Told> {
             (quest(class, given(visit, after)), answered)
         }
         (CHEST, Answer::Chest { choice }) => {
-            // stub: MCL-Q41 (a choice's parts not in the record: the one not taken none)
+            // A record without the decision (before protocol v123): the part not taken none.
             let (answered, gold, experience) = match choice {
                 ChestChoice::Gold => (Answered::Yes, gained.resources[GOLD], 0),
                 ChestChoice::Experience => (Answered::Second, 0, gained.experience),

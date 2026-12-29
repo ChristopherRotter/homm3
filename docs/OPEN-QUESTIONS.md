@@ -421,15 +421,6 @@ mine (design §5.34). Options: (a) the original's word; (b) a mine's own word (n
 texts: a new text). **Recommended (a)** (the mine's guards are its garrison; a new text is not the
 original's). Blocks nothing.
 
-#### MCL-Q86 — A timed event's negative amount at 0 or below (E24 M5 T8, F4, R4-8; recordings)
-
-A hot seat's cover shows the map's timed events' boxes over the covered picture (MCL-Q71), each
-adding its resources as it opens (`Loop::hand_events`, `saturating_add`): an event that takes more
-than the player holds leaves a negative amount in the resource bar. `map_timed_events` 0x4CD910 is
-not read for a floor (recordings only: play shows no timed event yet, `MCL-STUB-8`). Options: (a) as
-built (no floor); (b) a floor at 0. **Recommended:** read the floor first, then (b) if it is there;
-(a) meanwhile. Blocks nothing.
-
 #### MCL-Q109 — The wait for another's level-up reseeds the game's generator from the clock (E24 M8 T6b3, a reading)
 
 A network game's attacker waiting for the defender's level-up (`adventure_battle` 0x4AE3DA, design-m8
@@ -515,42 +506,7 @@ Blocks nothing.
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
 
-#### MCL-Q516 — A right press betrays a buried event (E24 L3, design-last §9.32, an oddity of the original)
-
-A right press on ground names it and adds a line where it can be dug. Over a hidden event it cannot, so the line is missing
-and a careful player finds every event by it (`tile_diggable` 0x4FCCF0 reads the event's class; recorded, `popup-ground`).
-The dig itself betrays the event the same way since E09 T82 (`TWN-QUIRK-35`). Options: (a) as the original's; (b) the line
-shown over an event too, the dig's refusal alone telling it. **Recommended (a)**: it is the original's, for every player
-alike, and the dig tells it already. Built: (a). Blocks nothing.
-
-#### MCL-Q518 — A garrison's popup in the last town's colours (E24 L3, design-last §9.31, a slip of the original)
-
-A map garrison's quick view uses the towns' background picture without colouring it for anybody, so it shows as the last
-town's quick view left it: blue as in its file at first, then the colours of whatever town was looked at last (recorded,
-`popup-garrison-colours`). They say nothing of the garrison's owner. Options: (a) as the original's; (b) the owner's
-colours, a neutral one's the viewer's, as a town's. **Recommended (a)**: it is the original's look; (b) would be the clearer
-one if you want it as a fix. Built: (a). Blocks nothing.
-
-#### MCL-Q517 — The Lean To's mark on its name's line (E24 L3, design-last §9.30, a slip of the original)
-
-In the popups every object's mark (visited or not) stands under its name after a blank line; the Lean To's alone follows on
-the name's own line (0x414768 takes the hint's " %s" for "\n\n%s"). Options: (a) as the original's; (b) as every other
-object's. **Recommended (a)**: harmless. Built: (a). Blocks nothing.
-
 #### MCL-Q558 — An object the view was not told orders two others (E24 L8b, a difference; the regular view and the puzzle's)
-
-The original puts an object on every tile of its picture's rectangle, also where the picture is empty, and a new object is
-compared with the one it walks past alone (0x505B20, 0x505230): one between two others can decide which of them lies on top on
-a tile where it draws nothing itself. A view is told an object by the cells it draws (L8, as the original shows it), so while
-none of those is explored it orders the two without it; once it is told, the order is the original's. On the 159 shipped maps the
-gate finds 587 such places, 570 of them where both objects draw a pixel, of 230,989 entries that draw nothing on a tile with two
-others or more (at the game's start, all explored): it can show, where the player sees the tile and nothing yet of the third
-object. Options: (a)
-as built: nothing is told of an object the player does not see; (b) such an object told with the tile its empty cell lies on,
-as the original draws it: a changed client then knows a mountain or a wood in the fog beside what it sees; (c) the session
-orders the told objects itself and tells the order on such a tile, which tells no object, for a new part of the wire's
-pictures. Recommended: (a). Blocks nothing.
-
 #### MCL-Q559 — The scenario information tells every player's town and first hero (E24 L8b, the original's; `docs/06-security.md`)
 
 The original's window during a game shows every colour's faction and first hero as the game was begun, a Random choice of

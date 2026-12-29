@@ -1289,6 +1289,47 @@ inputs = [
     { at = 1700, pointer = [233, 470] },
 ]
 
+# E24 L12 (design-last §9.120): a right press on a box's picture over the town screen.
+[[sequence]]
+id = "dungeon-box-help"
+situation = "dungeon-levels"
+town = [20, 20]
+seed = 1
+ms = 2200
+why = "As dungeon-levels: over the Academy's box its experience's picture held by the right button tells what it is, let go by its release, by the left button's press, which does nothing more, and beside the picture nothing; Enter dropped meanwhile."
+visit = [
+    { kind = "vortex" },
+    { kind = "scholars", points = 1000 },
+    { kind = "level", hero = 1, level = 2 },
+    { kind = "scholars", points = 1000 },
+    { kind = "level", hero = 0, level = 2 },
+]
+engine_seed = 11156
+inputs = [
+    { at = 500, keydown = "Return" },
+    { at = 510, keyup = "Return" },
+    { at = 700, rpress = [399, 315] },
+    { at = 740, pointer = [460, 380] },
+    { at = 780, rrelease = [460, 380] },
+    { at = 820, rpress = [300, 200] },
+    { at = 840, rrelease = [300, 200] },
+    { at = 880, rpress = [399, 315] },
+    { at = 920, press = [399, 415] },
+    { at = 960, release = [399, 415] },
+    { at = 980, rrelease = [399, 415] },
+    { at = 1000, keydown = "Return" },
+    { at = 1010, keyup = "Return" },
+    { at = 1140, click = [351, 413] },
+    { at = 1300, keydown = "Return" },
+    { at = 1310, keyup = "Return" },
+    { at = 1500, keydown = "Return" },
+    { at = 1510, keyup = "Return" },
+    { at = 1700, click = [351, 413] },
+    { at = 1800, keydown = "Return" },
+    { at = 1810, keyup = "Return" },
+    { at = 2000, pointer = [233, 470] },
+]
+
 # E24 M7 T6e1 (design-m7 §7.65): the Shipyard's boat dialog and the Conflux's Magic University
 # over the town screen (M6's dialogs: `h3_ui::shipyard`, `h3_map_view::university`). The Castle's
 # Shipyard (6) at (552, 210) (its click zone with the ship (20) not standing); the boat dialog at
