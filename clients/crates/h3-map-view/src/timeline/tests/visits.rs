@@ -14,6 +14,7 @@ use h3_ui::message::Style;
 
 use super::choices::chosen;
 use super::director::{at, east_in_order, east_walk, record_start};
+use super::hosted::{asking, east_reach, stand};
 use super::turns::laid;
 use crate::director::{self, Pace};
 use crate::engine::Command;
@@ -231,6 +232,45 @@ fn a_pile_on_a_walk_s_last_node_is_taken_from_beside() {
     assert!(l.dissolving.is_none() && l.idle());
     assert!(l.drawn().gone.contains(&OBJECT));
     assert_eq!(l.kingdom.resources[6], 500);
+}
+
+#[test]
+fn a_find_left_where_it_is_ends_its_walk_from_beside() {
+    // E24 L1 (a Corpse, a Buoy; found in play): the hero stops beside it, its box, its close the
+    // walk's end, so that the next walk is the record's next; the bar the engine's treasury then, as
+    // after a taken object's dissolve.
+    let mut start = record_start();
+    let mut back = west();
+    back.0.remove(0);
+    back.1.tiles.remove(0);
+    back.1.points.remove(0);
+    back.1.revealed.remove(0);
+    start.paths = vec![east_in_order(), back.0];
+    let mut there = east_walk();
+    there.stops = Some(3);
+    start.moves = Some(vec![there, back.1]);
+    start.finds = vec![Found {
+        blocks: Some(OBJECT),
+        ..told(0, "Bones.", wood(1))
+    }];
+    start.host = Some(Hosted {
+        treasury: vec![(1, [9, 0, 0, 0, 0, 0, 0])],
+        ..Hosted::default()
+    });
+    let mut actions = vec![(1, Action::Walk(EAST))];
+    actions.extend(enter(100));
+    actions.push((300, Action::Walk(at(17, 17))));
+    let l = run(&start, &actions, 99).unwrap();
+    assert!(l.boxed() && l.hero.map(|h| h.at) == Some(at(20, 17)));
+    let l = run(&start, &actions, 200).unwrap();
+    assert!(l.idle() && l.walking.is_none());
+    assert_eq!(l.drawn().kingdom.resources[0], 9);
+    let l = run(&start, &actions, 400).unwrap();
+    assert_eq!(l.hero.map(|h| h.at), Some(at(17, 17)));
+    assert_eq!(l.walks_left(), 0);
+    start.finds[0].taken = Some(OBJECT);
+    let l = run(&start, &actions[..3], 900).unwrap();
+    assert_eq!(l.drawn().kingdom.resources[0], 9);
 }
 
 /// A level-up's dialog of `level` with no offers (the record's facts laid out).
@@ -580,4 +620,14 @@ fn the_host_s_treasury_is_told_from_its_millisecond_and_its_questions_by_the_ear
     r.give(400, Action::World);
     r.at(410).unwrap();
     assert_eq!(r.asked_at(), Some(400));
+    // A walk past those the engine gave, asked of the host at its click.
+    let mut r = Replay::new(rules(Bugs::Fixed), &asking(), BTreeMap::new()).unwrap();
+    r.give(1, Action::Click(tile(21, 17)));
+    r.at(1).unwrap();
+    assert_eq!(r.asked_at(), None);
+    r.add_reach(1, stand(0), &east_reach());
+    r.give(2, Action::Click(tile(21, 17)));
+    r.at(3).unwrap();
+    assert_eq!(r.asked_at(), Some(2));
+    assert_eq!(r.walk_asked().map(|asked| asked.at), Some(2));
 }

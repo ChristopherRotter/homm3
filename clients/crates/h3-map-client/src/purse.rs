@@ -13,6 +13,10 @@ pub(crate) struct Purse<T = [i32; 7]> {
     told: Option<T>,
     /// The millisecond of the question last seen asked, whose reply is not looked at yet.
     asked: Option<u32>,
+    /// The amounts told last are not looked at on the map at rest yet ([`Purse::rest`]): the
+    /// millisecond they were told at, before which the loop, made again from the question's, is
+    /// only on its way.
+    due: Option<u32>,
 }
 
 impl<T: Copy + PartialEq> Purse<T> {
@@ -27,7 +31,27 @@ impl<T: Copy + PartialEq> Purse<T> {
     pub(crate) fn follow(&mut self, now: Option<T>, ms: u32) -> Option<(u32, T)> {
         let at = self.asked.take().unwrap_or(ms);
         let now = now?;
-        (self.told.replace(now) != Some(now)).then_some((at, now))
+        let new = self.told.replace(now) != Some(now);
+        if new {
+            self.due = Some(ms.max(at));
+        }
+        new.then_some((at, now))
+    }
+}
+
+impl Purse {
+    /// What play's report says of the resource bar `drawn` once the map, run to `ran`, is at `rest`
+    /// (nothing under way, no question open) after a treasury told: that it is the engine's, or what
+    /// it shows in its place; none before, and once said.
+    pub(crate) fn rest(&mut self, rest: bool, ran: u32, drawn: [i32; 7]) -> Option<String> {
+        self.due.filter(|&due| rest && due <= ran)?;
+        self.due = None;
+        let told = self.told?;
+        Some(if drawn == told {
+            format!("the resource bar at rest: the engine's treasury {told:?}")
+        } else {
+            format!("the resource bar at rest: {drawn:?}, not the engine's treasury {told:?}")
+        })
     }
 }
 
@@ -60,8 +84,18 @@ mod tests {
         assert_eq!(purse.follow(Some(gold(7)), 95), Some((95, gold(7))));
         // A question whose reply changed nothing is over.
         purse.asks(Some(100));
+        // The map at rest, said once for each treasury told, not while the loop is made again up to
+        // the moment it was told at.
+        assert_eq!(purse.rest(false, 95, gold(7)), None);
+        assert_eq!(purse.rest(true, 0, gold(5)), None);
+        let said = purse.rest(true, 95, gold(7)).unwrap();
+        assert!(said.ends_with("the engine's treasury [0, 0, 0, 0, 0, 0, 7]"));
+        assert_eq!(purse.rest(true, 96, gold(7)), None);
         assert_eq!(purse.follow(Some(gold(7)), 110), None);
+        assert_eq!(purse.rest(true, 111, gold(7)), None);
         assert_eq!(purse.follow(Some(gold(8)), 120), Some((120, gold(8))));
+        let said = purse.rest(true, 120, gold(7)).unwrap();
+        assert!(said.contains(", not the engine's"));
         assert_eq!(
             amounts(&[1, 2, 3, 4, 5, 6, u32::MAX]),
             [1, 2, 3, 4, 5, 6, i32::MAX]
