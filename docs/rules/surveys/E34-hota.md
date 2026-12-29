@@ -296,15 +296,17 @@ differ (`E34-installation.md` §3); the gameplay ones:
   Ergon, Astra's spell, Jeremy's and Miriam's skills). **D** where the kind stays, **R** for new
   formulas.
 - **Banks** (CrBanks: the Naga Bank pays gems, not sulfur; the Dragon Fly Hive's guards no longer
-  upgrade; `log`: Imp Cache 5000 → 1500 value, Red Tower's and Churchyard's guards). **D**.
-- **Buildings** (BldgSpec: 22 special buildings' texts, BldgNeut 4, Dwelling 9; `log`: the
-  upgraded Magic Lantern's requirements, Elemental Conflux +1 growth to every elemental, starting
-  towns with two dwelling levels). Town; **D**/**R**.
+  upgrade: both harvested at M2 T2d3; `log`: Imp Cache 5000 → 1500 value, the generator's, M7). **D**.
+- **Buildings** (harvested at M2 T2d3: 14 costs of `building.txt`, the Behemoth Crag, the
+  requirements of the Rampart's, Tower's, Inferno's, Dungeon's and Conflux's upper dwellings in code;
+  BldgSpec: 22 special buildings' texts, BldgNeut 4, Dwelling 9; `log`: Elemental Conflux +1 growth to
+  every elemental, starting towns with two dwelling levels: M4). Town; **D**/**R**.
 - **Objects** (xtrainfo 11, advevent 42, artevent 133, SeerHut 99 → 119 rows; `log`: Mineral
   Spring, Grave, Gazebo, Temple of Loyalty, Cartographer's price 10000, a new Hill Fort beside
   SoD's (levels 1 to 5 only), external dwellings grow only while owned and accumulate, Grotto as an Altar of
   Sacrifice). Adventure; **D**/**R**.
-- **Renames** (CrGen1: the four Altars, Crystal Cave, Halfling Hut; TERRNAME; ObjNames): **D**.
+- **Renames** (CrGen1: the four Altars, Crystal Cave, Halfling Hut; harvested at M2 T2d3. TERRNAME's
+  Sand and ObjNames' Two Way Monolith are words the clients show from the user's files): **D**.
 - **The general and help texts** (GENRLTXT 116, ARRAYTXT 42, Help 159 changed): the clients'
   wording (**C**), read for rules they hint at.
 
@@ -318,12 +320,12 @@ Its writes after the records' loader, by pointer:
 |---|---|---|
 | 0x10646740 | creatures (116) | T2d1's: 0x1016B6D9 to 0x1016B829; the horde growths at 0x1016291E |
 | 0x1064673C | creatures drawn at random (1) | the game's exclusions (0x101616EF to 0x10161791) and the Cannon and the Electric Tower (0x1016B811, 0x1016B81D) |
-| 0x106463E0 | heroes (92) | **T2d2:** every Resistance but Thorgrim's becomes Interference (skill 26 → 28; 0x1016B78E to 0x1016B7C9); Uland's Wisdom and Deemer's Scouting basic (0x1016B77C, 0x1016B76D); Lord Haart, the knight, in the expansions' games (+0x39, 0x1016B73D); Thorgrim, Galthran and Sir Mullich campaign heroes only (+0x3A, 0x1016B749 to 0x1016B761) |
-| 0x106463E4 | hero specialties (40) | **T2d2:** Roland's creature the Swordsman (0x1016BC86; as `quirk.content.roland_crusader_specialty`'s fix) |
-| H:687FA8, the game's | spells (136) | **T2d2:** Forgetfulness' flags 0x1425 → 0x1445 (0x1016BC77) |
-| 0x1064624C | the buildings' requirements (44 × 8 a town) | **T2d3:** 0x1016BA3F to 0x1016BC6C (`E34-log.md`, `## M2 T2c2`) |
-| 0x10646250 | the map's building slots (41 a town) | **T2d3:** Castle's 10 → 21 and 23 → 15, Inferno's 27 to 30 → 22, 7, 8, 9 (0x1016B963 to 0x1016B9A1) |
-| 0x106462EC | by dwelling (4) | not read: 59 to 67 and 73 to 79 (0x1016BC95 to 0x1016BD7B) |
+| 0x106463E0 | heroes (92) | T2d2's: every Resistance but Thorgrim's becomes Interference (skill 26 → 28; 0x1016B78E to 0x1016B7C9); Uland's Wisdom and Deemer's Scouting basic (0x1016B77C, 0x1016B76D); Lord Haart, the knight, in the expansions' games (+0x39, 0x1016B73D); Thorgrim, Galthran and Sir Mullich campaign heroes only (+0x3A, 0x1016B749 to 0x1016B761) |
+| 0x106463E4 | hero specialties (40) | T2d2's: Roland's creature the Swordsman (0x1016BC86; as `quirk.content.roland_crusader_specialty`'s fix) |
+| H:687FA8, the game's | spells (136) | HTA-STUB-11: Forgetfulness' flags 0x1425 → 0x1445 (0x1016BC77) |
+| 0x1064624C | the buildings' requirements (44 × 8 a town) | T2d3's: 0x1016BA3F to 0x1016BC6C (`E34-log.md`, `## M2 T2c2`) |
+| 0x10646250 | the town screen's drawing order (44 a town; T2d3: not the map's slots, which are 41) | the clients': Castle's, Inferno's (0x1016B963 to 0x1016B9A1), Conflux's with the Vault (0x1016288D) |
+| 0x106462EC | the map's ambient sound by dwelling (4; read by `tile_ambient_sound`'s hook, 0x101951F0) | the clients': 59 to 67 and 73 to 79 (0x1016BC95 to 0x1016BD7B) |
 | 0x67DCE8, the game's | heroes (92) | +4, a number no rule reads: heroes 128 to 155 (0x1016BDA7 on) |
 | 0x10646204 | the town screens' places (6) | the clients' |
 

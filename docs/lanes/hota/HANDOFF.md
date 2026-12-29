@@ -4,9 +4,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Current state
 
-- **E34** (HotA's content, HotA 1.8.1 as its own edition): M1 closed 2026-11-30 (HTA-Q2; `docs/epics/E34-archive.md`). **M2 is being built**, released whole by the user 2026-12-29 (decision 11, HTA-Q4): T2a (the readers), T2b (the pack's frame), T2c (the new content), T2d1 (SoD's creatures changed) and **T2d2 (its heroes, classes, spells and artifacts) done**.
-- **Next:** **T2d3** (`QUEUE.md`): the map's and the towns' overrides, whose format they lack; then T2e.
-- **Open pull requests, in merge order:** `hota/e34-t2d1` (T2d1, on `master`), **#1870**; `shared/e34-t2d2` (pack format v57, `cross-lane`, on `master`), **#1871**; `hota/e34-t2d2` (T2d2, on both).
+- **E34** (HotA's content, HotA 1.8.1 as its own edition): M1 closed 2026-11-30 (HTA-Q2; `docs/epics/E34-archive.md`). **M2 is being built**, released whole by the user 2026-12-29 (decision 11, HTA-Q4): T2a (the readers), T2b (the pack's frame), T2c (the new content), and **T2d (SoD's content changed, T2d1 to T2d3) done**.
+- **Next:** **T2e** (`QUEUE.md`): the edition's switches handed to the lanes, the inboxes of M3 to M7 filled, M2's exit checked; then M2's checkpoint with the user.
+- **Open pull requests, in merge order:** **#1870** `hota/e34-t2d1` (T2d1, on `master`); **#1871** `shared/e34-t2d2` (pack format v57, `cross-lane`, on `master`); **#1872** `hota/e34-t2d2` (T2d2, on both); `hota/e34-t2d3` (T2d3, `cross-lane`, on #1872).
 - **Owns** (`lanes.toml`): E34's epic, surveys and experiments, this folder (with the reading tools in `tools/`), `packs/hota/`, `crates/h3-harvest/src/hota*` and `crates/h3-harvest/examples/hota*` (decision 9). HotA's rules and clients are built by the domain lanes (decision 4); `docs/exe/`'s files for `HotA.dll` are shared, the capture harness common.
 - **Versions:** the pack's `version` is `harvest-1`.
 - **Ids:** questions `HTA-Q<n>` (next 5), quirks `HTA-QUIRK-<n>` (next 1), stubs `HTA-STUB-<n>` (next 12), decisions next 13, survey items `HT-<n>` (next 73).
@@ -15,9 +15,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Recent sessions
 
-### 2026-12-29 — M2 T2d1 and T2d2: SoD's content changed (#1870, #1871, `hota/e34-t2d2`)
+### 2026-12-29 — M2 T2d: SoD's content changed (#1870 to #1872, `hota/e34-t2d3`)
 
-In a cloud clone, one session. `hota::creatures` and `hota::changes` compare HotA's tables of the game's names with what the packs below give (`hota::game`) and write the differences as overrides; what code changes is in the gap-fill file, read in the start-up routine that writes every table of the game (survey §2). Two leads of the survey were taken back by HotA itself. HTA-STUB-10, -11. Records: `E34-log.md`.
+In a cloud clone, one session. `hota::creatures` and `hota::changes` compare HotA's tables of the game's names with what the packs below give (`hota::game`) and write the differences as overrides; what code changes is in the gap-fill file, read in the start-up routine that writes every table of the game (survey §2). Two leads of the survey were taken back by HotA itself. `hota::parts` does the same for the towns and the map's objects, on two new override kinds of their parts. HTA-STUB-10, -11. Records: `E34-log.md`.
 
 ### 2026-12-29 — M2 T2b to T2c3b: the frame, the content, the towns, the map's content (#1844, #1849 to #1852)
 

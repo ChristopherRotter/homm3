@@ -104,7 +104,8 @@ fn refuses_a_file_that_is_not_as_expected() {
         dat: b"HDAT\x02\0\0\0\0\0\0\0",
         lng,
         lod: b"",
-        base_towns: "",
+        towns: &[],
+        adventure: &[],
         below: &below,
         battle: &[],
     };
@@ -384,8 +385,13 @@ fn the_committed_towns_compile() {
         .map(|i| (of(i, "creatures"), of(i, "building")))
         .collect();
     assert_eq!(counts, [(7, 38), (8, 38), (7, 36)]);
+    // The Taverns of the game's nine towns, then what HotA changes of seven's buildings (T2d3).
     let overrides = towns["town_override"].as_array().unwrap();
-    assert_eq!(overrides.len(), GAME_TOWNS);
+    assert_eq!(overrides.len(), GAME_TOWNS + 7);
+    let changes = overrides[GAME_TOWNS..].iter();
+    let changes = changes.flat_map(|o| o["building_change"].as_array().unwrap());
+    let of = |field: &str| changes.clone().filter(|c| c.get(field).is_some()).count();
+    assert_eq!((of("cost"), of("name"), of("requires")), (14, 2, 8));
     let vault = overrides[8]["building"].as_array().unwrap();
     assert_eq!(vault[0]["key"].as_str(), Some("vault_of_ashes"));
 }

@@ -327,7 +327,7 @@ fn skills(
 /// (`movement.txt`).
 fn artifacts(s: &Sources<'_>, out: &mut String) -> Result<(), String> {
     let table = s.lng.table("artraits.txt")?;
-    let entry = (s.lod.find("movement.txt")).ok_or("HotA.lod: no movement.txt")?;
+    let entry = (s.lod.find(MOVEMENT_TABLE)).ok_or("HotA.lod: no movement.txt")?;
     let movement = s
         .lod
         .read(entry)
@@ -381,6 +381,8 @@ fn artifacts(s: &Sources<'_>, out: &mut String) -> Result<(), String> {
     Ok(())
 }
 
+/// `HotA.lod`'s table of the movement that items and places give.
+pub(super) const MOVEMENT_TABLE: &str = "movement.txt";
 /// The effect of an artifact that gives land movement.
 const MOVEMENT: &str = "land_movement_points";
 

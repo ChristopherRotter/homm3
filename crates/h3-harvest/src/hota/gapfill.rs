@@ -39,6 +39,9 @@ pub struct GapFill {
     /// The game's artifacts whose land movement is in `movement.txt`.
     #[serde(default)]
     pub artifact_movement: Vec<ArtifactMovement>,
+    /// What HotA's code changes of the game's buildings' requirements ([`super::parts`]).
+    #[serde(default)]
+    pub requirement: Vec<Requirement>,
     /// What the artifacts do beyond their primary skills, in the packs' terms.
     #[serde(default)]
     pub artifact_effects: Vec<Given>,
@@ -129,6 +132,25 @@ pub struct ArtifactMovement {
     pub item: String,
     /// The artifact's full key.
     pub artifact: String,
+    /// Source ids.
+    pub sources: Vec<String>,
+}
+
+/// A change of what buildings of a game's town require, each a set of every building behind it (the
+/// game's masks); the buildings are original ids.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Requirement {
+    /// The faction's full key.
+    pub faction: String,
+    /// The buildings.
+    pub buildings: Vec<u8>,
+    /// What they no longer require.
+    #[serde(default)]
+    pub without: Vec<u8>,
+    /// What they require besides.
+    #[serde(default)]
+    pub with: Vec<u8>,
     /// Source ids.
     pub sources: Vec<String>,
 }
@@ -343,6 +365,7 @@ impl GapFill {
             .chain(gap.hero_change.iter().flat_map(|c| &c.sources))
             .chain(gap.skill_change.iter().flat_map(|c| &c.sources))
             .chain(gap.artifact_movement.iter().flat_map(|m| &m.sources))
+            .chain(gap.requirement.iter().flat_map(|r| &r.sources))
             .chain(&gap.magic_classes.sources)
             .chain(gap.unbuilt.iter().flat_map(|u| &u.sources))
             .chain(gap.object.iter().flat_map(|o| &o.sources));

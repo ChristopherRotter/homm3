@@ -1630,3 +1630,119 @@ names = [
   requires = ["sieidi_of_the_runes", "frosthome"]
   cost = { "base:wood" = 10, "base:ore" = 10, "base:gems" = 20, "base:gold" = 15000 }
   dwelling = [7, 1]
+
+# What HotA changes of the game's buildings (E34 M2 T2d3; HT-46, HT-48).
+
+[[town_override]]
+faction = "base:rampart"
+
+  [[town_override.building_change]]
+  key = "dragon_cliffs"
+  requires = ["mage_guild_level_2", "dendroid_arches"]
+
+[[town_override]]
+faction = "base:tower"
+
+  [[town_override.building_change]]
+  key = "golem_factory"
+  cost = { "base:gold" = 1500, "base:ore" = 5, "base:wood" = 5 }
+
+  [[town_override.building_change]]
+  key = "mage_tower"
+  cost = { "base:crystal" = 5, "base:gems" = 5, "base:gold" = 2000, "base:mercury" = 5, "base:ore" = 5, "base:sulfur" = 5, "base:wood" = 5 }
+
+  [[town_override.building_change]]
+  key = "altar_of_wishes"
+  cost = { "base:crystal" = 6, "base:gems" = 6, "base:gold" = 2500, "base:ore" = 5, "base:wood" = 5 }
+  requires = ["parapet", "golem_factory"]
+
+  [[town_override.building_change]]
+  key = "golden_pavilion"
+  requires = ["altar_of_wishes"]
+
+  [[town_override.building_change]]
+  key = "cloud_temple"
+  requires = ["golden_pavilion"]
+
+  [[town_override.building_change]]
+  key = "upg_golem_factory"
+  cost = { "base:gold" = 1500, "base:mercury" = 5, "base:ore" = 5, "base:wood" = 5 }
+
+  [[town_override.building_change]]
+  key = "upg_altar_of_wishes"
+  requires = ["mage_guild_level_1", "altar_of_wishes"]
+
+  [[town_override.building_change]]
+  key = "upg_cloud_temple"
+  cost = { "base:gems" = 30, "base:gold" = 20000, "base:ore" = 5, "base:wood" = 5 }
+
+[[town_override]]
+faction = "base:inferno"
+
+  [[town_override.building_change]]
+  key = "brimstone_stormclouds"
+  cost = { "base:gold" = 1000, "base:sulfur" = 4 }
+
+  [[town_override.building_change]]
+  key = "upg_hall_of_sins"
+  cost = { "base:gold" = 1000, "base:mercury" = 4 }
+
+  [[town_override.building_change]]
+  key = "upg_kennels"
+  cost = { "base:gold" = 1500, "base:sulfur" = 4 }
+
+  [[town_override.building_change]]
+  key = "upg_hell_hole"
+  requires = ["mage_guild_level_1", "hell_hole"]
+
+[[town_override]]
+faction = "base:necropolis"
+
+  [[town_override.building_change]]
+  key = "mausoleum"
+  cost = { "base:gold" = 2000, "base:ore" = 5, "base:sulfur" = 4 }
+
+  [[town_override.building_change]]
+  key = "upg_tomb_of_souls"
+  cost = { "base:gold" = 1500, "base:mercury" = 4 }
+
+  [[town_override.building_change]]
+  key = "upg_mausoleum"
+  cost = { "base:gold" = 2000, "base:ore" = 5, "base:sulfur" = 4 }
+
+[[town_override]]
+faction = "base:dungeon"
+
+  [[town_override.building_change]]
+  key = "dragon_cave"
+  requires = ["mage_guild_level_2", "chapel_of_stilled_voices"]
+
+[[town_override]]
+faction = "base:stronghold"
+
+  [[town_override.building_change]]
+  key = "cyclops_cave"
+  cost = { "base:gold" = 3500, "base:ore" = 20 }
+
+  [[town_override.building_change]]
+  key = "behemoth_lair"
+  name = "Behemoth Crag"
+
+  [[town_override.building_change]]
+  key = "upg_cyclops_cave"
+  cost = { "base:crystal" = 10, "base:gold" = 3000, "base:ore" = 5, "base:wood" = 5 }
+
+  [[town_override.building_change]]
+  key = "upg_behemoth_lair"
+  name = "Upg. Behemoth Crag"
+
+[[town_override]]
+faction = "ab:conflux"
+
+  [[town_override.building_change]]
+  key = "pyre"
+  cost = { "base:gold" = 15000, "base:mercury" = 20, "base:ore" = 10, "base:wood" = 10 }
+
+  [[town_override.building_change]]
+  key = "upg_magic_lantern"
+  requires = ["mage_guild_level_1", "garden_of_life"]

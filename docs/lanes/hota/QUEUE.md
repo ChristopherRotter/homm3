@@ -4,11 +4,9 @@ Pre-refined tasks of the hota lane, in order, then the inbox of discovered work.
 
 ## Tasks
 
-Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each task's scope in full is in the epic's "M2". Released by the user 2026-12-29 (decision 11, HTA-Q4), in order, a pull request each, `cross-lane` as decision 12 allows. T2a, T2b, T2c (T2c1 to T2c3c), T2d1 and T2d2 are done.
+Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each task's scope in full is in the epic's "M2". Released by the user 2026-12-29 (decision 11, HTA-Q4), in order, a pull request each, `cross-lane` as decision 12 allows. T2a to T2d are done.
 
-- **T2d — SoD's content changed** (§2's D items, the overrides), split by what the pack format has (2026-12-29; change freely):
-  - **T2d3 — The map and the towns** (HT-45, HT-48): an override of an object type (banks, names) and of a town record's building (costs of `building.txt`, the requirements in `E34-log.md`, `## M2 T2c2`; the map's slots, survey §2 "Read at M2 T2d1"), `movement.txt`'s other numbers (the Stables 300) and `ballist.txt`'s (Expert hits always). Status: `ready`.
-- **T2e — The edition's switches and options handed to the lanes, the inboxes filled** (M3 to M7 to their lanes). Depends on: T2c (done), T2d. Status: `waiting`. For M3 with the format: maps past 144 (E18's CT-36, CT-114, CT-115, `h3-map`'s `limits.rs`), the Quest Gate's quest, Sea Portals (ADV-QUIRK-44). The default bans and the heroes a new game offers (`E34-log.md`, `## M2 T2d2`). For M7: `rmgobjects0` and `-1`, HotA's values and densities of the objects.
+- **T2e — The edition's switches and options handed to the lanes, the inboxes filled** (M3 to M7 to their lanes). Status: `ready`. For M3 with the format: maps past 144 (E18's CT-36, CT-114, CT-115, `h3-map`'s `limits.rs`), the Quest Gate's quest, Sea Portals (ADV-QUIRK-44). The default bans and the heroes a new game offers (`E34-log.md`, `## M2 T2d2`). For the clients (M5): the town screens' drawing order and the sounds by dwelling (survey §2, "Read at M2 T2d1"). For M4: Ballistics' `ballist.txt` with HT-40. For M7: `rmgobjects0` and `-1`, HotA's values and densities of the objects.
 
 ## Inbox
 
