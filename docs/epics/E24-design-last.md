@@ -59,6 +59,17 @@ the same `Table::run` and sends what each command told. The loop takes it at its
   as before), so no computer's turn is ever cut by a turn's duration;
 - play left (the window closed) stops the thread after the command it is at.
 
+**Two stands of the loop found by measuring** (the view's report tells, since here: how long each wait was and the longest
+the loop worked in one stretch without asking for input, `window/thinking.rs`):
+
+- *The look ahead.* After each change the window looks for the map's next one up to ten minutes on, a millisecond of the
+  timeline at a time. On a computer's turn with nothing in sight the map stands still, so the look ran to its end: 0.7 s on
+  a middle map, 1.1 s on the largest, longer than the computers took. A view that waits looks half a second ahead at a
+  time (`window/ahead.rs`; a server's too).
+- *Save.* Its screen had the engine run the whole game again, twice, for a replay the host already holds. With idle computers
+  that was nothing; against seven computers a game has some 200 commands a day. Play now hands Save the host's journal and
+  state (`Dialogs::save_standing`, `play::Standing`). The load still runs them again, under its loading screen.
+
 On the thread or in the call the game is the same, however often it is had back: the streams begin anew at a human's
 commands alone (tests `the_computers_play_their_turns_the_same_on_a_thread_and_in_the_call`).
 

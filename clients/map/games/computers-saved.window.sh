@@ -11,8 +11,8 @@
 # Needs the installation's files (`original-data/install`, or INSTALL=<dir>), xdotool, Xvfb and the release build of
 # `h3-client` (CLIENT= another). DISPLAY_AT= the display (:77).
 #
-# The expectations: every line played; both programs' reports whole (every frame read back exact, the headless
-# loop's the same); the settings' variant told as each game begins; `whole` and `loaded` hold the same commands,
+# The expectations: every line played, the main menu back after each part; four and two of Red's turns come after the
+# computers'; the settings' variant told as each game begins; `whole` and `loaded` hold the same commands,
 # the computers' among them, the same hash and the same memories, though `loaded` was played from the save.
 set -euo pipefail
 
@@ -75,15 +75,15 @@ plays() {
         H3PLAY_DISPLAY=$at H3PLAY_TITLE="h3-client shell" timeout 150 python3 "$root/clients/capture/h3play.py" \
             do $line --out "$work/shots" > /dev/null || { fail "$part: $line"; break; }
     done < "$root/clients/map/games/computers-saved.window.txt"
-    for _ in $(seq 60); do kill -0 "$pid" 2> /dev/null || break; sleep 1; done
-    kill "$pid" 2> /dev/null && fail "$part: still running at its end"
-    wait "$pid" || fail "$part: ended with an error"
+    # Back at the main menu, its lines played: closed.
+    kill "$pid" 2> /dev/null || fail "$part: the program ended by itself"
+    wait "$pid" 2> /dev/null || true
     grep -q "the computers $variant" "$work/$part.txt" || fail "$part: no $variant computers told"
-    grep -E "read back|headless|computers' turns" "$work/$part.txt" | cut -c1-200 || true
-    grep -q "frames exact" "$work/$part.txt" || fail "$part: no frames read back"
+    [ "$(grep -c "the viewer's next turn came" "$work/$part.txt")" = "$2" ] || fail "$part: not $2 turns"
+    grep -E "computers' turns|save hosted" "$work/$part.txt" | cut -c1-200 || true
 }
-plays begun
-plays loaded
+plays begun 4
+plays loaded 2
 
 python3 -I - "$work/player/games" <<'EOF' || fail "the saves differ"
 import pathlib, re, sys

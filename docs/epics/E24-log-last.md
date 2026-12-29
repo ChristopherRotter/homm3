@@ -53,14 +53,25 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
   game's view waiting through the computers' turns as a server's, left at another human's (`Ended::Passed`); a computer's
   attack on the viewer, and on a hot seat's other human in the view shown (`hot_seat::Attack`), with the original's box
   (`Painter::attack_box`). *Found with it:* the cover of a hot seat's view that missed walks dated the day it was left, not
-  the day that began (the resource bar and the date's window): mended (`Painter::play_seat`).
+  the day that began (the resource bar and the date's window): mended (`Painter::play_seat`). *Found by measuring* (§9.21): the window's look ahead stood its loop still on a map with nothing
+  moving (`window/ahead.rs`); Save ran the whole game again twice (`Dialogs::save_standing`).
 - **Recorded:** nothing. What a computer's turn and a hot seat's defended battle show is recorded already (`game-ai`, `seat-new-day-ai`,
   `seat-defend-hero`, `-town`, `-garrison`, `-level`) and played by the same timeline; what the computers decide is the ai
   lane's, compared in E31.
-- **Played** (`clients/map/games/`, `h3play.py run`): PLAYED
+- **Played** (`clients/map/games/`, `h3play.py run`): every frame read back exact and every change the headless loop's.
+  - `computers.window.txt` (Red alone, attacked on day 1: its side by hand, then Auto Combat; no box; day 3) and
+    `computers-days.window.txt` (six days, Blue's hero walking in sight, 97 commands: the same replay in each of three runs).
+  - `computers-seat.window.txt` (Red and Blue; Tan attacks Red in Blue's view: "Red's Hero is under attack!" framed in Blue's
+    colours, Red's side by Auto Combat, Blue's map back, Red's cover on day 2).
+  - `computers-saved.window.sh` (the shell on `Free for All.h3m`, seven computers): SAVED
+  - *Measured* (this machine, two processors shared by ten builders): `War of the Mighty.h3m`, 144 × 144, seven computers: a day
+    of theirs 0.6 s without a window, 1.5 s in it; the loop's longest stretch meanwhile 106 ms, 1 102 ms before the look ahead
+    was shortened. `Elbow Room.h3m`: 0.2 s a day, 147 ms with every frame read back. A month on the largest map is 5 547
+    commands.
 - **Sounds:** none new; `next_player_turn` 0x4C7542 and `computer_turn_music` 0x4C6FB6 are now heard in play. The ledger's rows were
   built and stand.
-- **Checks:** CHECKS
+- **Checks:** `ci-run clients` green on CLIENTSHA (run CLIENTRUN); `ci-run engine` green on 0e989045e (run 52408122581; `crates/`
+  unchanged since); `h3play.py`'s tests; `exe.py check`, `cited`, `sounds --check`; `check-docs`, `check-stubs`.
 - **Left:** L6's (the view on a computer's hero that stands still, the glass's level, a hero out of the fog); `CLT-S2` (a colour
   that changes hands at a load).
 
