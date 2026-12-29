@@ -213,7 +213,7 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{AdventureEvent, AdventureEventKind, Pos};
+use h3_adventure::{AdventureEventKind, Pos};
 use h3_battle::{BattleSide, LegalCommands};
 use h3_contracts::{HeroId, PlayerId};
 use h3_game::computer::{Memory, Variant};
@@ -492,7 +492,7 @@ struct Viewer {
 /// The step `event` tells (E24 L6): its hero, the tile stepped onto and the points left.
 fn stepped(event: &h3_game::GameEvent) -> Option<(HeroId, Pos, u32)> {
     match event {
-        h3_game::GameEvent::Adventure(AdventureEvent {
+        h3_game::GameEvent::Adventure(h3_adventure::AdventureEvent {
             kind:
                 AdventureEventKind::HeroStepped {
                     hero,
