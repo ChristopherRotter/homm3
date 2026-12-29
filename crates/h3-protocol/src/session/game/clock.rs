@@ -296,8 +296,8 @@ impl Timers {
             Began::Battle => {
                 let own = own_battle(state, player).map(|own| (BattleKey::of(own), own.1));
                 let duel = own.and_then(|(key, side)| {
-                    let duel = self.duels.iter_mut().find(|d| d.key == key)?;
-                    Some(&mut duel.begins[side.index()])
+                    let duel = self.duels.iter_mut().find(|d| d.key == key);
+                    duel.map(|duel| &mut duel.begins[side.index()])
                 });
                 duel.map(|begins| *begins = 0).is_some()
             }
@@ -374,8 +374,8 @@ impl Timers {
         }
         let duels = self.duels.iter().enumerate().filter_map(|(index, duel)| {
             let side = battle(state, duel.key).and_then(|b| b.state().side_to_act());
-            let side = side.filter(|side| duel.left[side.index()] > 0)?;
-            Some(match duel.begins[side.index()] {
+            let side = side.filter(|side| duel.left[side.index()] > 0);
+            side.map(|side| match duel.begins[side.index()] {
                 0 => (Running::Duel(index, side), duel.left[side.index()]),
                 begins => (Running::DuelBegins(index, side), begins),
             })
