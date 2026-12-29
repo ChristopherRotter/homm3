@@ -74,7 +74,8 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
 - **Sounds:** none new; `next_player_turn` 0x4C7542 and `computer_turn_music` 0x4C6FB6 are now heard in play. The ledger's rows were
   built and stand.
 - **Checks:** `ci-run clients` green on 63e13e9af, the last code commit (run 52441226412); `ci-run engine` green on 0e989045e (run 52408122581; `crates/`
-  unchanged since); `h3play.py`'s tests; `exe.py check`, `cited`, `sounds --check`; `check-docs`, `check-stubs`.
+  unchanged since); `h3map.py drawn --only` of `seat-defend-hero`, `-town`, `-garrison`, `-level` and
+  `seat-new-day-ai`: every frame the same; `h3play.py`'s tests; `exe.py check`, `cited`, `sounds --check`; `check-docs`, `check-stubs`.
 - **Left:** L6's (the view on a computer's hero that stands still, the glass's level, a hero out of the fog); `CLT-S2` (a colour
   that changes hands at a load).
 
