@@ -5,14 +5,15 @@ use std::time::Duration;
 
 use h3_contracts::PlayerId;
 use h3_protocol::session::ConnId;
+use h3_protocol::session::game::GameEntry;
 use h3_protocol::wire::game::GameReject;
 use h3_protocol::wire::save::{AUTOSAVE, SavedGame};
 use h3_protocol::wire::setup::MapSummary;
 use h3_protocol::wire::{ClientMessage, Refusal, ServerMessage, WireU64};
 
 use super::{
-    Ask, Dial, Loopback, OFFER, Online, Remote, SILENCE, Shared, host, lock, paired_on, reply,
-    scratch,
+    Ask, Dial, Loopback, OFFER, Online, Remote, SILENCE, Shared, computer_of, host, hosted, lock,
+    paired_on, reply, scratch,
 };
 use crate::host::Host as _;
 use crate::remote::News;
@@ -97,6 +98,58 @@ pub(super) fn lobby(
 }
 
 impl Loopback {
+    /// Game 1 saved as it stands and loaded by its two humans, as `h3-server` makes the new game (the
+    /// lines its state is made of re-run, every seat free), in its place here; each joined anew, a
+    /// client of its own that kept nothing: Red's seat, the turn told it, and Blue's.
+    pub(crate) fn loaded(&self, name: &str) -> (Online, Remote) {
+        let carries = |entry: &GameEntry| {
+            matches!(
+                entry,
+                GameEntry::Command(..)
+                    | GameEntry::Numbered(..)
+                    | GameEntry::Checkpoint(_)
+                    | GameEntry::Memory(..)
+            )
+        };
+        let address = {
+            let mut shared = lock(&self.0);
+            let (bytes, setup, mut lines) = shared.played[&1].clone();
+            lines.retain(carries);
+            let session = hosted(&shared, 1, (&bytes, &setup));
+            let mut session = session.reopened(&lines).unwrap();
+            session.drain_entries().for_each(drop);
+            let mut session = session.loaded(&[0, 1].map(PlayerId::new)).unwrap();
+            lines.extend(session.drain_entries());
+            computer_of(&shared, &mut session);
+            shared.games.insert(1, session);
+            shared.played.insert(1, (bytes, setup, lines));
+            shared.seated.clear();
+            let all: Vec<u64> = shared.gates.keys().copied().collect();
+            shared.faults.cut.extend(all);
+            shared.address.clone()
+        };
+        let pins = scratch(name).join("pins.txt");
+        let join = |player| {
+            let dial = Dial {
+                address: &address,
+                ask: &Ask::Join(1),
+                player,
+                computers: &[],
+                token: None,
+                name: "tester",
+                pins: &pins,
+            };
+            Remote::join(&dial, &mut Vec::new()).unwrap()
+        };
+        let (red, blue) = (join(0), join(1));
+        let mut online = red.seated();
+        while online.turn() != Some(PlayerId::new(0)) {
+            online.host().wait(SILENCE).unwrap();
+            online.listen().unwrap();
+        }
+        (online, blue)
+    }
+
     /// The host's saves changed, or read.
     pub(crate) fn saves<T>(&self, change: impl FnOnce(&mut Saves) -> T) -> T {
         change(&mut lock(&self.0).saves)

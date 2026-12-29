@@ -29,17 +29,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 51
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e10-goal-creatures-36.h3m"
 hash = "0xde87aa25152d9a8c"
-import_version = 43
+import_version = 44
 
 [result]
 day = 1
-final_hash = "0xb3ac1dee7e9acfe6"
+final_hash = "0x5ddacc51b02775a7"
 
 [[players]]
 colour = 0

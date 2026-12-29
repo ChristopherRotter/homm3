@@ -6,8 +6,8 @@ commands = [
     "1 move 1 13,14,0 12,14,0 11,14,0 10,14,0 9,13,0",
     "1 move 1 8,12,0",
     "1 battle move 73",
-    "0 battle move 78",
-    "1 battle attack 1 76",
+    "0 battle move 62",
+    "1 battle attack 1 60",
     "1 move 1 8,12,0",
     "1 battle shoot-wall 0",
     "1 battle move 91",
@@ -19,24 +19,24 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xc33e01c18eaf39e3",
-    "0xd66f8fa8a7409c5d",
-    "0x9efffe52d7984cdd",
-    "0x3f1909529ceb6f72",
-    "0xc9023c5d6ea5afca",
-    "0x10687e1bcf8ea6b7",
-    "0x402f40bdae4a4679",
-    "0x7c95a809304d724f",
-    "0x5f251d505b2264a8",
-    "0x69132bacdee240ea",
-    "0xa36158fcc0817a6f",
-    "0x34f7a947c53117ac",
-    "0x278be1a4dfc19249",
-    "0x2c32d5811bfcfd0c",
-    "0x60eb8f9f0ed80304",
-    "0xdaf8e62c6abe062c",
-    "0xcda797619c1a67e6",
-    "0x06bec825cfe891fe",
+    "0x3c441233ef3da57c",
+    "0x4c827bf44a6cd491",
+    "0xcae2578c2c45156f",
+    "0xd2d7fb0bcebe50cc",
+    "0xc7ed18703788381b",
+    "0x0c797574123d50d7",
+    "0xf30c109adad0f67f",
+    "0xf2b47a5a0acbd7a8",
+    "0x071533862c357e62",
+    "0xf2055875bc2e2cec",
+    "0x627be7c2cf5ed921",
+    "0xb1ab56d4d432b806",
+    "0x5855bfcd36b3a803",
+    "0xf6ebd72820198726",
+    "0xcf51ecde60ce980e",
+    "0x764bb61f15130197",
+    "0xe6c01f83593c4b30",
+    "0x68b5e4bde8d4aac8",
 ]
 
 [replay]
@@ -67,17 +67,17 @@ rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
 game_state_hash_version = 51
-adventure_state_hash_version = 36
+adventure_state_hash_version = 37
 checkpoint_every = 1
 
 [map]
 path = "fixtures/maps/e09-builds-36.h3m"
 hash = "0x36e954b6f38638d8"
-import_version = 43
+import_version = 44
 
 [result]
 day = 2
-final_hash = "0x06bec825cfe891fe"
+final_hash = "0x68b5e4bde8d4aac8"
 
 [[players]]
 colour = 0

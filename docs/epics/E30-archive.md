@@ -107,3 +107,22 @@ Scope: several finished maps of one layout, the fairest kept.
 - **Step 6's seal** goes over what was painted since its last pass alone: the same maps, islands 10 to 20 % cheaper.
 - **The islands' seas** by the original's range (decision 26) and land kept for the starts (`E30-log-kinds.md`).
 - **Review: done** (2026-12-23): two medium and two small findings, two mended, two written into the rules.
+
+## Increment 5 — closed 2026-12-29 (two reviews, their findings mended)
+
+### Increment 5 — obstacles (decision 24; `e30/thicket`)
+
+Scope: the guards between zones hold, and the obstacles near guards searched under the balance.
+
+- **T5a — The passages hold: done** (`E30-log-thicket.md`): between steps 12 and 13 the plan of the obstacles is settled so that no
+  step 6 monster or Border Guard is walked round (RMG-AIM-060), a switch in the preset.
+- **T5b — The moves: done:** after the recounts obstacles near guards are opened, closed or grown anew and stay so where the map is
+  fairer (RMG-AIM-061).
+- **T5c — Merged with increment 6: done;** the moves count in the cap on a run's work.
+- **T5d — What the moves are worth: done:** by other armies, three to eight players, `strict-fixed`, `sod:fair`. About 50 recounts
+  first, then moves.
+- **T5e — The ways round that stayed, the presets' table: done:** what is left is forced; the numbers by size, levels and rules at
+  the price of decisions 21 and 27; less search for the layout on two `strict-fixed` sizes.
+- **Reaction–diffusion: tried in the lab and left out** (`E30-log-obstacles.md`, on its branch).
+- **Reviews: done** (2026-12-23 and 2026-12-29): nine failing cases in the first, one rare way round and a price too low in the
+  second, all mended with tests.

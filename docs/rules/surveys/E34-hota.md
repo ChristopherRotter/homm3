@@ -49,6 +49,18 @@ tables 10 to 12, presumably town types 9 to 11 after SoD's 0 to 8). `HotA.dat` g
 upgrades (Corsair and Sea Dog, `wiki`). Conflux gains a building, the Vault of Ashes (+1 Firebird
 growth; `dat` `firebrdhorde0`, `log`).
 
+**Read at M2 T2b** (`dll`): one function (0x1015A980) fills the game's per-town tables for the new
+towns, first a copy of Castle's row each, then each town's own values (Cove from 0x1015ACA1). Native terrain (table at 0x10646234): Cove swamp (0x1015AD94),
+Factory Wasteland (0x1015B168), Bulwark snow (0x1015B567); Conflux's becomes Highlands (0x1016BA17,
+HT-28). The starting bonus Resource (`new_game_heroes`' switch, rebuilt at 0x1015CA6E): Cove as
+Dungeon (sulfur), Factory as Rampart (crystal), Bulwark as Castle (wood and ore). The Altar of
+Sacrifice: HotA leaves `altar_dialog_create`'s faction tests alone, so the three have both screens.
+
+**Harvested at M2 T2c2** (`dat`, `dll`, `site`): the three records whole, the Vault of Ashes, the
+Taverns. The Sea Dog is the Corsair's upgrade (a chain, E18's L3). Bulwark's walls: `casbattle12` has
+2 hit points a part as every town's, 0x1010C160 adds one to each that stands, so 3, 4 with a Castle.
+The new towns' moats do Castle's 70. Eight buildings' own effects have no term yet (HTA-STUB-6).
+
 | Item | Room | Note |
 |---|---|---|
 | 3 towns, their trees, costs, hordes, guilds | D | the town count 9 → 12 is a parameter (guardrail); two level-7 dwellings and a second upgrade are a **P** for the town model unless E09's tree already holds them |
@@ -106,6 +118,13 @@ adjacent, recovery from effects, runes, freezing shot, a defensive-stance bonus,
 allies, an aura on fliers' speed, cast after a shot, accurate shot, the Cannon (a fourth war
 machine). Room for 50 more ids, and towers of other kinds (Electric Tower), are counts (**D**).
 
+**Harvested at M2 T2c1:** every record; the abilities the game has (teleportation, spell immunities,
+poison, a creature's cast, unlimited retaliations, a spell damage share, least luck) in
+`h3_harvest::hota`'s gap-fill, the others there as `[[unbuilt]]` with their numbers (HTA-STUB-1 and
+-2). **`site`**, HotA's own feature list (`https://h3hota.com/`, in characters 0 to 200 000 the
+units, artifacts, banks, objects and skills; no version named), gives chances, durations and counts
+the game's texts leave out: M4's first source beside the `dll`.
+
 ### 1.3 Heroes and classes (adventure lane, `h3-heroes`; town for the Tavern)
 
 6 classes, ids 18 to 23 (`dat`, 64-byte class records): **Captain**, **Navigator** (Cove),
@@ -124,6 +143,11 @@ form renamed, `lng`); `HeroSpec` a row.
 | Frederick's specialty (kind 8) | P |
 | Default bans and replacements (Sir Mullich out for Lord Haart; the four above) | R |
 
+**Read at M2 T2c1** (`dll`): `hero_secondary_offer` puts classes 17, 19, 21 and 23 (the
+Elementalist, Navigator, Artificer and Elder) on the magic classes' intervals of 3 and 3 levels
+(0x10129C90), which mends the game's Elementalist (ADV-QUIRK-10); Learning (skill 21) is left out of
+its draws unless the byte 0x1025F7F4 is set (0x101E6DE0, 0x101E6E10; what sets it: M4, HT-40).
+
 ### 1.4 Artifacts (adventure lane; battle for their battle effects)
 
 23 ids (`dat` `art141`–`143`, `art146`–`165`): Diplomat's Cloak, Pendant of Reflection, Ironfist
@@ -135,9 +159,9 @@ Goose, Horn of the Abyss, Charm of Eclipse, Seal of Sunset, Plate of Dying Light
 More artifact data are in `dat` `artsinfo0` (not yet read).
 
 Room: **D** for the slots, costs and the bonuses SoD's artifacts already grant; **P** for the
-effects SoD has no artifact for (to be listed at M4 from `artsinfo0` and the `dll`'s artifact
-hooks: e.g. Ironfist's spells cast at the battle's start (`log`), Ring of Oblivion's ban on
-raising the dead (`log`)).
+effects SoD has no artifact for. **Harvested at M2 T2c1:** fifteen of the 23 whole in terms the
+engine has (primary skills, the enemy's morale and luck, resistance, mind immunity, spells at the
+battle's start, daily gold); eight not (HTA-STUB-4, named in the pack).
 
 ### 1.5 Spells and secondary skills
 
@@ -173,6 +197,12 @@ From `dat` (names and kinds; effects from `log`, to read at M4):
   renamed); new dwellings (`newdwellings0`) for the new creatures; decorations (`decorobjs0`),
   puzzle pieces (`puzobjs0`), the Border Guard's objects (`borderguard0`). **D**.
 - **Prison and Tavern on water** (water heroes start in a boat, `log`): **P**.
+
+**Harvested at M2 T2c3a:** the 27 dwellings (class 17, subclasses 91 to 117), the 12 banks (class 16,
+21 to 32) and the 7 warehouses (class 142). **Classes of the others** (`HotA.lod` `objects.txt`):
+144 by subclass is `actobj000` to `-012` (Temple of Loyalty to Trapper Lodge), 145 `picobj000` to
+`-003`, 146 `impobj001` to `-004`; boats 8 with the Airship 100; one-way monoliths 43 and 44 up to 11,
+two-way 45 up to 20; border gates 212 with the Quest Gate 1000 and the Grave 1001.
 
 ### 1.7 Terrains and battlefields
 

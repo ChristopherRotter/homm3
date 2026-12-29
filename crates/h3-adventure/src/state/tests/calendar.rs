@@ -395,6 +395,7 @@ fn a_creature_month_adds_its_monsters_on_free_land_tiles_as_placed_ones() {
                 aggression: monster.aggression,
                 ..placed.monster.clone().unwrap()
             }),
+            class: 54,
             ..placed.clone()
         };
         assert_eq!(object, &expected);
