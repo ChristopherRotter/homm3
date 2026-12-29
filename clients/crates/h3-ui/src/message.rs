@@ -36,6 +36,7 @@
 //! executable's box takes the word whole, past the screen) and the box at 768 × 576, so a server's
 //! long name cannot make a box of unbounded items; none of the game's texts reaches either.
 
+use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec;
