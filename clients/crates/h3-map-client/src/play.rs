@@ -102,7 +102,9 @@ use h3_map_view::timeline::Typed;
 
 mod leave;
 mod link;
+mod walks;
 use link::Refused;
+pub use walks::Strode;
 
 /// The game's result and why it ended, as [`End::Over`] carries them (E27 M5 T1a: the host's
 /// screens after play read them).
@@ -1277,6 +1279,23 @@ where
     fn walk(&mut self, now: u64, hero: u16, path: Vec<WirePos>) -> Result<Option<String>, String> {
         let command = AdventureCommand::MoveHero { hero, path };
         self.command(now, GameCommand::Adventure { command })
+    }
+
+    fn walk_off(
+        &mut self,
+        now: u64,
+        (hero, path): (u16, Vec<WirePos>),
+        step_ms: u32,
+    ) -> Result<Option<String>, String> {
+        self.command(now, walks::command(hero, path, step_ms))
+    }
+
+    fn stride(&mut self, after: u32, ask: Option<bool>) -> Result<Strode, String> {
+        self.strode(after, ask)
+    }
+
+    fn last_told(&self) -> u32 {
+        self.told_now()
     }
 
     fn decision(&self) -> Option<Decision> {
@@ -3355,9 +3374,13 @@ pub(crate) fn view_ready(online: &mut crate::remote::Online) -> Result<bool, Str
 /// design-m8 §8.23): once the game runs (a player acting in it), in another player's turn at once
 /// (the view waits through it), in its own once its turn came (`in_turn`: its `GameTurn` told,
 /// as T5a waited for), never before the game started (a creator's seat before the others joined).
+/// A walk of the seat's under way as it is taken again is walked out first (E24 L7: the server's
+/// to finish, a moment's; the view begins with the hero standing).
 fn view_opens(view: Option<&GameObservation>, in_turn: bool, player: PlayerId) -> bool {
     let acting = view.and_then(|v| v.players.iter().position(|p| p.acting));
+    let walks = view.is_some_and(|v| matches!(v.decision, Some(Decision::Walk { .. })));
     match acting {
+        _ if walks => false,
         Some(p) if p == player.index() => in_turn,
         Some(_) => true,
         None => false,
@@ -3490,6 +3513,7 @@ pub(crate) mod tests {
     pub(crate) mod start;
     mod town;
     mod trade;
+    mod walks;
     mod ways;
     mod word;
 
@@ -5209,6 +5233,12 @@ pub(crate) mod tests {
         assert!(view_opens(Some(&view), false, blue));
         assert!(view_opens(Some(&view), true, red));
         assert!(!view_opens(Some(&view), false, red));
+        // Taken again in mid-walk: once its hero stands (E24 L7).
+        let walks = GameObservation {
+            decision: Some(Decision::Walk { hero: 0 }),
+            ..view.clone()
+        };
+        assert!(!view_opens(Some(&walks), true, red));
         let mut before = view.clone();
         before.players.iter_mut().for_each(|p| p.acting = false);
         assert!(!view_opens(Some(&before), false, blue) && !view_opens(None, true, red));

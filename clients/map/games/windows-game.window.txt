@@ -4,7 +4,8 @@
 # clients/map/games/windows-game.window.txt --map <m>.h3m.gz --drawn-cursor --seconds 1500` (about
 # nine minutes). Each `#` line below names the script's line or lines that the input under it
 # gives; the window's replay (`<out>/game.toml`) and both humans' records are byte for byte the
-# script's (`h3-map-view play <m>.h3m.gz --script clients/map/games/windows-game.txt --replay
+# script's, since E24 L7 the replay by `h3play.py same` (a window's walk of two tiles and more is a
+# `walk` with its host's `step`s, each told alone in the records) (`h3-map-view play <m>.h3m.gz --script clients/map/games/windows-game.txt --replay
 # <file> --records <dir>`, the same map's file name).
 # Points at scale 1: the hero list's slot i (641, 228 + 32 i) (a day begins with the first chosen; a
 # chosen hero's slot opens its hero screen), a tile (dx, dy) from the chosen hero (304 + 32 dx, 280 +

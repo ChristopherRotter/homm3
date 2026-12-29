@@ -912,6 +912,7 @@ fn record_walk(to: Pos, battle: Option<u32>) -> Move {
         halt: None,
         sighted: Sighted::default(),
         flying: false,
+        stream: None,
     }
 }
 

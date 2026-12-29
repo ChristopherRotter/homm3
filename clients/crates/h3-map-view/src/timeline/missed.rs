@@ -614,8 +614,7 @@ impl Loop {
         }
         self.pointer = action.point().unwrap_or(self.pointer);
         let typed = again && self.edit.is_some() && self.chat_act(t, action);
-        let down = action.ends_walk() || matches!(action, Action::Down | Action::Tab);
-        if again && !typed && down {
+        if again && !typed && action.ends_walk() {
             return self.again_on(t, true);
         }
         Ok(true)

@@ -44,8 +44,8 @@ use crate::sound::Cue;
 use crate::timeline::screens::{Dig, DigAsked, ScreenAsked, Shut};
 use crate::timeline::{
     Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
-    HostClose, KingdomAsked, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed,
-    Unplayable,
+    HostClose, KingdomAsked, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start,
+    StepAsked, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -820,6 +820,33 @@ impl Replay {
     /// change kept before `t`, as [`Replay::add_turns`] makes it.
     pub fn add_walks(&mut self, t: u32, moves: &[Move], finds: &[Found]) {
         self.each(|l| l.add_walks(moves, finds));
+        self.again_from(t.max(1));
+    }
+
+    /// The next step of the streamed walk under way, or its stop, asked of the host as far as the
+    /// loop ran (E24's last task, L7, [`Loop::step_asked`]).
+    #[must_use]
+    pub const fn step_asked(&self) -> Option<StepAsked> {
+        self.l.step_asked()
+    }
+
+    /// How long a step of the viewer's walk takes (L7, [`Loop::step_ms`]).
+    #[must_use]
+    pub fn step_ms(&self) -> u32 {
+        self.l.step_ms()
+    }
+
+    /// Whether a message that ends the streamed walk under way waits, as far as the loop ran (L7,
+    /// [`Loop::stopping`]).
+    #[must_use]
+    pub fn stopping(&self) -> bool {
+        self.l.stopping()
+    }
+
+    /// The engine's walks with what the host told of the one under way by `t`, and the finds its end
+    /// tells (L7, [`Loop::tell_walk`]), the loop run again from before `t`.
+    pub fn tell_walk(&mut self, t: u32, moves: &Arc<Vec<Move>>, finds: &[Found]) {
+        self.each(|l| l.tell_walk(moves, finds));
         self.again_from(t.max(1));
     }
 

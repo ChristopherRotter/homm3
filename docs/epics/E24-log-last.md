@@ -248,7 +248,39 @@ TWN-VEW-009.
 
 ## L7 — A click or a key stops a walk
 
-*Nothing yet.*
+**2026-12-29, L7** (one builder, `map-client/e24-last-l7`, from L2's branch; design §9.70 to §9.76). `MCL-STUB-24` lifted (MCL-Q87
+(b), MCL-Q39 (a)); `cross-lane`: `h3-adventure`, `h3-game` (a visit from beside a step of its own), `h3-protocol` (the session steps a
+walk; **protocol v170**), `h3-server` (a test alone). No state hash, replay format or map-import version changed; no golden replay
+moved.
+
+- **Read:** `hero_move_loop` 0x407B80 whole from 0x407E60 to 0x4081CE (§9.70's table: what leaves the input ring unread, which kinds
+  end the walk, that the message is taken, the path made again or cleared, no clock read, a visit from beside behind a reading of
+  its own).
+- **Built:** the session's `Walks` (`session/game/walking.rs`): `Walk` names its pace, the server steps it on the session's clock, each
+  seat told what it sees as it happens and nothing of a step it sees nothing of; the timeline's `Move::stream`
+  (`timeline/streamed.rs`), its reading (`engine/steps.rs`) and the window's `strides`; the local host's steps asked one at a time
+  (`Table::step_walk`), its clock standing in a walk; a stop sent in the click's pass, never waited for; a view that opens in a
+  walk waits for its end (`play::view_opens`); a waiting view's readings of a long record bounded (`window/grafts.rs`).
+- **Recorded:** nothing new: the original's stop is `walk-queue`, `walk-stop-key`, `-press` and `-space` (exact twice since M3). Drawn
+  again since the loop changed (`h3map.py drawn --only`), every frame the same: those four, `walk-1` to `-4`, `walk-follow`,
+  `-points`, `-sail`, `ai-walk`, `seat-walk-in-sight`, `seat-clock-walk`, `find-pile`, `find-event`, `board-walk`, `land-walk`,
+  `cast-fly`, `cast-water`, `game-walk`, `-day`, `-finds`, `-boats`, `-flags`, `battle-won` (26).
+- **Played** (`h3play.py run`, every frame read back exact, every change the headless loop's): `walk-stop.window.txt` (hot seat, 157
+  and 69 frames), `walk-stop.online.window.sh` at 0 ms (184 and 505) and at 60 ms each way (182 and 508), both seats' records the
+  server's; `judgement-day.window.txt` whole (8 days, 16 views; one game with its script by the new `h3play.py same`, 128 commands,
+  final hash 0x128a19a185a1a65c in both), `judgement-day.online.window.sh` (499). A long walk takes what it took over a local
+  server (19 tiles, 2 850 ms; §9.75).
+- **Sounds:** none new: a stop has none, the steps' and their end's are the walk's own (`step_end`); taken in order up to the step
+  under way.
+- **Checks:** `ci-run clients` green on bf7118239 (run 52489460369: clippy, every client test, `h3-map-view`, `h3-ui` and `h3-view` at
+  100 % of regions), `ci-run engine` green on 83bbcfb56 (run 52474589112; nothing outside `clients/` and the docs changed since); the
+  installation's test of another player's view of a stepped walk by hand (`play::tests::walks`, 4 of 4); `test_h3play` (13);
+  `exe.py check`, `cited`, `sounds --check` clean. *Found with it, older than L7* (M8's `Loop::way_asked`): a late pass showed the
+  arrow for a frame where the mouse lies on a tile more than a day off as a walk ends (three runs of four on a loaded machine); the way is
+  now answered before that change is shown, where the host answers at once (eight runs of eight exact since, and the four walk-stop
+  games again on that build; a clicked walk onto a monolith of L1's `leaps.toml` too, on the build before).
+- **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
+  point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 
 ## L8 — The adventure options, the dig, the puzzle map
 

@@ -827,6 +827,12 @@ pub mod wire;
 ///   (`wire::game::TileGlance`, `GuardKind`): whether the ground can be dug, the kinds of the guards
 ///   the viewer's hint shows, each with the word of its count, and the seer of a Seer's Hut its own
 ///   hero visited.
+/// - L7 (§9.71; `cross-lane` adventure and server; MCL-Q87 (b), MCL-Q39 (a), GAM-DEC-014,
+///   GAM-SYS-004): a server steps a seat's walk in progress on its clock (`session::game::walking`):
+///   `wire::game::AdventureCommand::Walk`'s `step_ms`, how long the seat's client shows a step, none in
+///   an echo; a host's `SystemCommand::Step` is told to who sees something of it alone (no empty
+///   `GameEvents` to the others). A visit from beside and a last step not paid are steps of their own;
+///   a turn whose time runs out in a walk walks it out.
 pub const PROTOCOL_VERSION: u32 = 170;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when

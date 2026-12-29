@@ -511,7 +511,7 @@ pub(super) async fn started_with(
 }
 
 /// The answer to `client`'s query `query` numbered `seq`, the messages before it skipped.
-async fn asked(client: &mut Client, seq: u32, query: GameQuery) -> GameAnswer {
+pub(super) async fn asked(client: &mut Client, seq: u32, query: GameQuery) -> GameAnswer {
     client
         .send(&ClientMessage::GameQuery { seq, query })
         .await
