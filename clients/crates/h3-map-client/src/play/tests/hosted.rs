@@ -370,9 +370,11 @@ fn overview<'s>(
     s: &'s mut dyn Session,
     _hero: u16,
 ) -> Result<Box<dyn Attended + 's>, String> {
+    // Its fade in over as the tests begin: until then it takes no input and hides the cursor.
     let memory = h3_map_view::overview::Memory::default();
-    overview_play::Hosted::open(s, kingdom(drawn), memory, BEGAN)
-        .map(|d| Box::new(d) as Box<dyn Attended + 's>)
+    let mut window = overview_play::Hosted::open(s, kingdom(drawn), memory, 0)?;
+    window.tick(BEGAN);
+    Ok(Box::new(window))
 }
 
 /// The view of the world over a map of its own (`crate::world_play::tests`), its tables the test's
@@ -595,6 +597,14 @@ fn popup(window: &mut dyn Attended) -> Option<(i32, i32)> {
     })
 }
 
+/// How `window` closed: past its fade out where it has one (the Kingdom Overview's).
+fn gone(window: &mut dyn Attended) -> Option<Closed> {
+    if window.closed().is_none() && window.hides_cursor() {
+        window.tick(BEGAN + 500);
+    }
+    window.closed()
+}
+
 /// The windows whose situations give a right press nothing to hold (a Trading Post's screens and
 /// the view of the world have no popup).
 const NO_POPUP: [&str; 2] = ["market", "world"];
@@ -660,10 +670,10 @@ fn a_key_let_go_under_a_held_popup_clicks_nothing_and_blocks_nothing() {
             assert_eq!(sent(plan), 0, "{name}: {:?}", plan.sent);
             // Its own close: Escape's, or Enter's where Escape has none.
             key(window, BEGAN + 100, Key::Escape);
-            if window.closed().is_none() {
+            if gone(window).is_none() {
                 key(window, BEGAN + 110, Key::Return);
             }
-            assert_eq!(window.closed(), Some(Closed::Return), "{name}");
+            assert_eq!(gone(window), Some(Closed::Return), "{name}");
         });
     }
 }
@@ -1237,7 +1247,7 @@ fn a_button_the_left_button_holds_clicks_at_the_right_one_s_release_in_every_win
                 if window.closed().is_none() && over {
                     key(window, BEGAN + 60, Key::Return);
                 }
-                window.closed().is_some()
+                gone(window).is_some()
             });
             assert!(closes.is_some(), "{name}: {:?}", window.report());
         });

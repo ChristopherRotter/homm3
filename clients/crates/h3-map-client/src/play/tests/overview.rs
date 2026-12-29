@@ -168,7 +168,7 @@ fn what_it_opens_shows_over_it_and_its_page_is_kept() {
         // The hero's screen over it, and back.
         click(&mut window, s, Open::row_item(0, id::PORTRAIT));
         let over = picture(&mut window);
-        assert_ne!(over, bare);
+        assert!(over != bare);
         key(&mut window, s, Key::Escape);
         window.tick(s, SHOWN);
         let [x, y] = window.model().centre(id::EXIT).unwrap();
@@ -183,12 +183,14 @@ fn what_it_opens_shows_over_it_and_its_page_is_kept() {
         key(&mut window, s, Key::End);
         let row = book - window.memory().tops[0];
         click(&mut window, s, Open::row_item(row, id::MISC));
+        let [x, y] = (window.model().centre(Open::row_item(row, id::WORN + 8))).unwrap();
+        window.input(s, &point((x, y)), SHOWN);
         let misc = picture(&mut window);
         click(&mut window, s, Open::row_item(row, id::WORN + 8));
-        assert_ne!(picture(&mut window), misc);
+        assert!(picture(&mut window) != misc);
         key(&mut window, s, Key::Escape);
         window.tick(s, SHOWN);
-        assert_eq!(picture(&mut window), misc);
+        assert!(picture(&mut window) == misc, "{:?}", window.lines);
         // The hire of the first town's first dwelling, one bought.
         key(&mut window, s, Key::T);
         let gold = window.model().kingdom().resources[6];
@@ -231,7 +233,7 @@ fn an_ally_s_visitor_s_portrait_opens_its_hero_screen_which_changes_nothing() {
             window.lines
         );
         let over = picture(&mut window);
-        assert_ne!(over, bare);
+        assert!(over != bare);
         // Its stack pressed twice: its dialog, whose Dismiss takes nothing.
         let before = s.view();
         for _ in 0..2 {

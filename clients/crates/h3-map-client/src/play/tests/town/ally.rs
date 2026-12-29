@@ -276,8 +276,9 @@ fn the_guild_offers_the_book_to_an_ally_s_visitor_for_the_viewer_s_gold() {
         let now = answer(viewed, town);
         let seen = &now[0].1.allies[0].seen;
         assert!(matches!(seen, AllySeen::Visitor { book: false, .. }));
-        // Its own book stays its player's: its hero screen does not open for Red.
-        assert_eq!(viewed.book(hero, &[]).unwrap(), Some(None));
+        // The town opens no hero screen of an ally's visitor, the Kingdom Overview does, with its
+        // book (TWN-VEW-009): read where the hero has one.
+        assert!(viewed.book(hero, &[]).unwrap().flatten().is_some());
     });
 }
 
