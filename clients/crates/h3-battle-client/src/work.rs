@@ -104,6 +104,18 @@ pub(crate) fn end(held: File) {
     let _ = held.unlock();
 }
 
+/// Whether the files `a` and `b` hold the same.
+///
+/// # Errors
+/// One of them does not read.
+pub(crate) fn alike(a: &Path, b: &Path) -> io::Result<bool> {
+    if a.metadata()?.len() != b.metadata()?.len() {
+        return Ok(false);
+    }
+    let sum = |path| through(&mut File::open(path)?, &mut |_| Ok(true));
+    Ok(sum(a)? == sum(b)?)
+}
+
 /// Copies `from`, `bytes` long, to the new file `to`: that file, still open, and whether it is the
 /// same once read back; none when `tell`, given the bytes of each piece written or read back, said
 /// to stop.

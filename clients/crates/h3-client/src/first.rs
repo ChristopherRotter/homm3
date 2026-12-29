@@ -187,13 +187,15 @@ impl Setup {
     }
 
     /// With everything settled: whether to go on though the player's files, which lie in this install,
-    /// cannot be written there any more. Asked once: a yes is kept in the user's own folder.
+    /// cannot be written there any more. Asked once: a yes is kept in the user's own folder, until the
+    /// install can be written again; what the player saved meanwhile is brought into it then.
     #[must_use]
     pub fn goes_on(&self, person: &mut dyn Person) -> bool {
         if self.apart || !package::is_set_up(&self.here) {
             return true;
         }
         let Err(why) = package::writable(&self.here) else {
+            self.written_again(person);
             return true;
         };
         if package::goes_on(&self.own, &self.here) {
@@ -207,6 +209,28 @@ impl Setup {
             person.tell(&format!("not remembered: {e}"));
         }
         true
+    }
+
+    /// After a time in which this install could not be written: what the player's own folder got since is
+    /// copied into it, told once, and the yes of [`Setup::goes_on`] is taken back.
+    fn written_again(&self, person: &mut dyn Person) {
+        if !package::goes_on(&self.own, &self.here) {
+            return;
+        }
+        let brought = self.bring(person, &self.here);
+        // Last, so that a start stopped here does it once more.
+        if let Err(e) = package::written_again(&self.own, &self.here) {
+            person.tell(&format!("not remembered: {e}"));
+        }
+        if let Some(brought) = brought {
+            let text = format!(
+                "This folder can be written again, so your settings, scores and saves are kept in it from \
+                 now on:\n{}\n\n{brought}",
+                self.here.display()
+            );
+            // No question: however it is closed, the game starts.
+            asked(person, None, &text, &[START]);
+        }
     }
 
     /// Keeps the answers: `read`, the files' folder, and that this install is set up; the line about the
@@ -349,6 +373,8 @@ impl Setup {
     /// # Errors
     /// [`Update::make`]'s.
     pub fn put(&self, person: &mut dyn Person, update: &Update) -> Result<Moved, String> {
+        // Asked first: the update may put a new one in its place.
+        let renamed = update.renamed();
         if let Some(left) = update.make()? {
             person.tell(&left);
         }
@@ -362,23 +388,29 @@ impl Setup {
             }
         }
         self.list(person, to);
+        let (renamed, strays) = renamed.unzip();
+        if let Some(renamed) = &renamed {
+            person.tell(renamed);
+        }
         let before = [
             Some(self.here.join(&update.new.program)),
             update.program_before(),
         ];
-        for from in before.iter().flatten() {
+        for from in (before.iter().flatten()).chain(strays.iter().flatten()) {
             for line in crate::link::follow(from, &update.program()) {
                 person.tell(&line);
             }
         }
         Ok(Moved {
             to: to.to_path_buf(),
+            renamed,
             brought,
         })
     }
 
     /// The program is in another folder now: is it started?
-    fn moved(&self, person: &mut dyn Person, Moved { to, brought }: Moved) -> Next {
+    fn moved(&self, person: &mut dyn Person, done: Moved) -> Next {
+        let to = done.to;
         let mut text = format!(
             "{NAME} is ready in\n{}\n\nStart it there from now on.",
             to.display()
@@ -389,8 +421,8 @@ impl Setup {
                 self.here.display()
             ));
         }
-        if let Some(brought) = brought {
-            text.push_str(&format!("\n\n{brought}"));
+        for more in [done.renamed, done.brought].into_iter().flatten() {
+            text.push_str(&format!("\n\n{more}"));
         }
         match asked(person, None, &text, &[START, QUIT]) {
             START => Next::Start(to),
@@ -523,6 +555,8 @@ enum Which {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Moved {
     pub to: PathBuf,
+    /// That the older version's program had another name ([`Update::renamed`]).
+    pub renamed: Option<String>,
     /// The line about the player's files of before that were copied there.
     pub brought: Option<String>,
 }
@@ -957,6 +991,21 @@ mod tests {
         assert!(!package::is_set_up(&new.here));
         assert_eq!(package::installs(&new.own), std::slice::from_ref(&old.here));
 
+        // The second review's E: its program under another name is still the old version.
+        package(&old.here, "0.1.0", "h3-client.exe");
+        let _ = fs::remove_file(old.here.join(PROGRAM));
+        fs::rename(old.here.join("h3-client.exe"), old.here.join("play.exe")).unwrap();
+        let mut person = Script::new([
+            ("Your last install is version 0.1.0", Press(UPDATE)),
+            ("Update version 0.1.0 to 0.2.0?", Press(UPDATE)),
+            (
+                "still the old version: from now on start hommage.exe",
+                Close,
+            ),
+        ]);
+        assert_eq!(new.ask(&mut person), Ok(Next::Quit));
+        assert!(old.here.join("play.exe").is_file() && old.here.join(PROGRAM).is_file());
+
         // The same version, then a newer one there: told and asked, and not done on a "Back".
         for (version, told) in [("0.2.0", "is 0.2.0 as well"), ("0.3.0", "NEWER: 0.3.0")] {
             package(&old.here, version, PROGRAM);
@@ -1091,6 +1140,39 @@ mod tests {
         let mut person = Script::new([("until it can be written again", Press(QUIT))]);
         assert!(!other.goes_on(&mut person));
         assert_eq!(moved.home(), moved.own);
+
+        // The second review's C: saves of that time stayed out of view once it could be written again.
+        fs::create_dir_all(moved.own.join("games")).unwrap();
+        let save = |text: &str| format!("{}\n{text}", crate::save::BEGINS);
+        fs::write(moved.own.join("games/meanwhile.GM1"), save("mine")).unwrap();
+        fs::write(moved.own.join("games/AUTOSAVE.GM1"), save("newer")).unwrap();
+        fs::create_dir(moved.here.join("saves")).unwrap();
+        fs::write(moved.here.join("saves/AUTOSAVE.GM1"), save("older")).unwrap();
+        // The other one's yes stays.
+        package::go_on(&moved.own, &other.here).unwrap();
+        let back = self::setup(&root, "back", Vec::new());
+        // As the same folder that can be written again.
+        let kept = moved.own.join(package::CLOSED);
+        let line = |setup: &Setup| setup.here.display().to_string();
+        fs::rename(&moved.here, &back.here).unwrap();
+        let lines = fs::read_to_string(&kept)
+            .unwrap()
+            .replace(&line(&moved), &line(&back));
+        fs::write(&kept, lines).unwrap();
+        let mut person = Script::new([("can be written again", Press(START))]);
+        assert!(back.goes_on(&mut person));
+        for word in ["a saved game", "are here: saves/AUTOSAVE.GM1"] {
+            assert!(person.asked.contains(word), "{word}: {}", person.asked);
+        }
+        let there = |name: &str| fs::read_to_string(back.here.join("saves").join(name)).unwrap();
+        assert_eq!(there("meanwhile.GM1"), save("mine"));
+        assert_eq!(there("AUTOSAVE.GM1"), save("older"));
+        // Once: one deleted since does not come back.
+        fs::remove_file(back.here.join("saves/meanwhile.GM1")).unwrap();
+        assert!(back.goes_on(&mut Script::default()));
+        assert!(!back.here.join("saves/meanwhile.GM1").exists());
+        assert!(!package::goes_on(&back.own, &back.here));
+        assert!(package::goes_on(&other.own, &other.here));
         fs::remove_dir_all(&root).unwrap();
     }
 
