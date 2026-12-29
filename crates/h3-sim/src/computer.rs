@@ -149,6 +149,33 @@ impl Host {
         self.computer(player).map(|computer| &computer.memory)
     }
 
+    /// Hosted player `player` given `memory` in place of its own (E24 L2, ADR-0030 point 5: a
+    /// loaded game's, as its save kept it), its variant and stream as they were; whether it is
+    /// hosted.
+    pub fn remember(&mut self, player: PlayerId, memory: Memory) -> bool {
+        let computer = self
+            .players
+            .get_mut(player.index())
+            .and_then(Option::as_mut);
+        computer.map(|computer| computer.memory = memory).is_some()
+    }
+
+    /// Every hosted seat's stream begun anew under `seed` as [`Self::seated`] begins them, the
+    /// memories and the variants kept (E24 L2). A host whose games are saved begins them anew at
+    /// points it can tell again from the save alone (with a seed of the game's and of how many
+    /// commands it accepted), so that no stream's place is saved and the computers of a loaded
+    /// game draw what the game it was saved from would have drawn.
+    pub fn reseed(&mut self, seed: u64) {
+        for (index, computer) in (0..=u8::MAX).zip(&mut self.players) {
+            if let Some(computer) = computer {
+                computer.stream = Rng::for_stream(seed, StreamId::seat(index));
+            }
+        }
+        if let Some((stream, _)) = &mut self.system {
+            *stream = Rng::for_stream(seed, StreamId::AGENT);
+        }
+    }
+
     /// The census of hosted player `player`'s fallbacks since the last call (E31 T5e1, `h3 ai
     /// sweep`: `Memory::take_census`); none for an outside seat.
     pub fn take_census(&mut self, player: PlayerId) -> Option<Census> {

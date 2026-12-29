@@ -29,7 +29,7 @@
 # cut at its edge), with the dialog closed all twelve. E27 M5 T2b2: `opt-first`'s dialog shots so
 # too; `opt-blue` (design §6.4: another colour than Red) compares the dialog alone, (159, 56) to
 # (639, 542), the map around it masked (the human Blue: the computer Red's first turn before it,
-# which play's computers do not take, MCL-STUB-5).
+# which play's computers do not take in the shell's replays).
 #
 # E27 M5 T3a: `opt-questions` and `opt-load` mask their in-play shots as `opt-rows`' (seven boxes
 # while the dialog shows, all twelve once it closed). Restart's question shows over the map with the

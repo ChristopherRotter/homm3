@@ -132,6 +132,41 @@ pub struct TownCreatures {
     pub transformer: Option<u8>,
 }
 
+/// The creature `handle` of `rules`, numbered and drawn by the battle's asset tables `tables` (its
+/// original number and DEF by its key); none for a creature either lacks.
+fn creature(rules: &GameRuleset, tables: &Tables, handle: CreatureTypeId) -> Option<Creature> {
+    let core = rules.core();
+    let key_of = |r: ResourceId| {
+        core.resources()
+            .get(r.index())
+            .map_or("", |i| i.key.as_str())
+    };
+    let entry = (core.creature_key(handle)).and_then(|key| tables.creatures.get(key.as_str()));
+    entry.zip(core.creature(handle)).map(|(entry, info)| {
+        let cost = RESOURCE_KEYS.map(|k| {
+            info.cost
+                .iter()
+                .find(|&&(r, _)| key_of(r) == k)
+                .map_or(0, |&(_, amount)| amount)
+        });
+        Creature {
+            number: entry.original,
+            def: entry.def.clone(),
+            town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),
+            cost,
+        }
+    })
+}
+
+/// The creature of the original's number `number` (E24 L10: the Kingdom Overview's popup's, whose
+/// rows hold the numbers), as [`TownCreatures::of`] gives a town's; none for no creature's number.
+#[must_use]
+pub fn numbered(rules: &GameRuleset, tables: &Tables, number: u16) -> Option<Creature> {
+    let found = (tables.creatures.iter()).find(|(_, entry)| entry.original == number);
+    (found.and_then(|(key, _)| rules.core().creature_by_key(key)))
+        .and_then(|handle| creature(rules, tables, handle))
+}
+
 impl TownCreatures {
     /// The town creatures of the faction `faction` (the original's code) in `rules`, numbered and
     /// drawn by the battle's asset tables `tables` (a creature's original number and DEF by its
@@ -143,30 +178,7 @@ impl TownCreatures {
             .get(usize::from(faction))
             .and_then(|key| core.faction_by_key(key))
             .and_then(|f| rules.towns().town(f))?;
-        let key_of = |r: ResourceId| {
-            core.resources()
-                .get(r.index())
-                .map_or("", |i| i.key.as_str())
-        };
-        let creature = |handle: CreatureTypeId| -> Option<Creature> {
-            let entry = core
-                .creature_key(handle)
-                .and_then(|key| tables.creatures.get(key.as_str()));
-            core.creature(handle).zip(entry).map(|(info, entry)| {
-                let cost = RESOURCE_KEYS.map(|k| {
-                    info.cost
-                        .iter()
-                        .find(|&&(r, _)| key_of(r) == k)
-                        .map_or(0, |&(_, amount)| amount)
-                });
-                Creature {
-                    number: entry.original,
-                    def: entry.def.clone(),
-                    town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),
-                    cost,
-                }
-            })
-        };
+        let creature = |handle: CreatureTypeId| creature(rules, tables, handle);
         let mut creatures = Vec::with_capacity(INDEXES);
         for upgraded in [false, true] {
             for level in 0..usize::from(LEVELS) {

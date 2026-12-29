@@ -248,6 +248,13 @@ pub struct Hosted {
     /// it): the Quest Log button and its key ask it ([`crate::timeline::Loop::quests_asked`]); not
     /// taken, its notice, as before.
     pub quests: bool,
+    /// The host takes the Kingdom Overview (E24 L10, design-last §9.105: play's window hosts it): the
+    /// panel's button and its key ask it ([`crate::timeline::Loop::kingdom_asked`]); not taken, its
+    /// notice, as before.
+    pub kingdoms: bool,
+    /// The towns whose screens the overviews closed for: the close's millisecond and the town's
+    /// place in the viewer's list, asked there ([`crate::timeline::Loop::close_kingdom`]).
+    pub kingdom_opens: Vec<(u32, usize)>,
     /// Whether it lays out the popups a right press on the map shows (E24 M6 T9, design-m6 §6.58):
     /// asked by the press ([`crate::timeline::Loop::popup_asked`]); not taken, it shows nothing.
     pub popups: bool,

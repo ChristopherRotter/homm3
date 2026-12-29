@@ -677,6 +677,57 @@ fn the_fair_variant_plays_the_played_maps_a_week_and_one_projection_gives_one_co
     }
 }
 
+/// `state` played on by `host` to the end of day `day`, its streams begun anew under `seed` and
+/// the commands accepted before each day (`accepted`, E24 L2: as the map client's host at each
+/// point a human may save at).
+fn days_reseeded(state: &mut GameState, host: &mut Host, (seed, accepted): (u64, &mut u64)) {
+    let day = state.day();
+    host.reseed(seed ^ *accepted);
+    while state.day() == day {
+        let (actor, command) = host.next(state, &FAITHFUL).unwrap();
+        apply(state, &FAITHFUL, actor, command, &mut NoopSink).unwrap();
+        *accepted += 1;
+    }
+}
+
+// covers: CPU-TRN-007
+#[test]
+fn a_host_remade_from_its_memories_plays_on_as_the_one_it_was_saved_from() {
+    // E24 L2: a save keeps the variant and each computer's memory; the streams begin anew at the
+    // day by the commands accepted, so nothing else is kept.
+    for variant in [Variant::Fair, Variant::Faithful] {
+        let (seed, mut accepted) = (3, 0);
+        let mut state = game(&setup(1, 1), seed);
+        let mut host = Host::every(seed, state.players(), variant);
+        for _ in 0..3 {
+            days_reseeded(&mut state, &mut host, (seed, &mut accepted));
+        }
+        let (mut loaded, mut again) = (state.clone(), accepted);
+        let mut remade = Host::every(seed, state.players(), variant);
+        for player in (0..2).map(PlayerId::new) {
+            let kept = host.memory(player).unwrap().encode();
+            assert!(remade.remember(player, Memory::decode(&kept).unwrap()));
+        }
+        // A player the game does not have, or an outside seat, remembers nothing.
+        assert!(!remade.remember(PlayerId::new(7), Memory::new()));
+        for _ in 0..3 {
+            days_reseeded(&mut state, &mut host, (seed, &mut accepted));
+            days_reseeded(&mut loaded, &mut remade, (seed, &mut again));
+        }
+        assert_eq!((state.state_hash(), accepted), (loaded.state_hash(), again));
+        assert_eq!(remade, host);
+    }
+    // An outside seat has no stream to begin anew, the neutral seat's begins with the others'.
+    let seats = [Seat::Player(PlayerId::new(1)), Seat::Neutral];
+    let mut one = Host::new(3, 2, &seats, Variant::Fair);
+    one.reseed(4);
+    assert_eq!(one, Host::new(4, 2, &seats, Variant::Fair));
+    let mut alone = Host::new(3, 2, &seats[..1], Variant::Fair);
+    alone.reseed(4);
+    assert_eq!(alone, Host::new(4, 2, &seats[..1], Variant::Fair));
+    assert!(!one.remember(PlayerId::new(0), Memory::new()));
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(12))]
 

@@ -129,13 +129,6 @@ epic   = "E16"
 # reason = "The record player's turn without a town shows no warning and no days left (E24 M4 T6, design section 5.3): the engine tells the days since E10 (`LastTownLost`, `DaysLeft`), and play shows them (E24 M8 T8b: the host's warning before the turn's change, the days' box at the turn's start), but a played record has no place for their boxes yet (the record player closes a turn's boxes at the recorded inputs' milliseconds, none given for these). Lifted when the record player lays a record's `DaysLeft` and `LastTownLost` as a turn's boxes it closes itself"
 # epic   = "E24"
 
-# MCL-STUB-5, a comment for the same reason; its marker `// stub: MCL-STUB-5` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-5"
-# where  = "clients/crates/h3-map-client/src/hot_seat.rs::HotSeat::computers"
-# reason = "A computer colour of a hot-seat game takes no turn (E24 M5 T3a; the user at M5 T0): whenever a computer may act, the host ends its turn at once with its End Turn, so any map plays with its computers idle (an open decision of its answered first with the engine's default, and its battle side against a human's attack played by the host's battle AI, since E24 M5 T8; one that may act but neither answer nor end its turn stops play with an error). Lifted by E31's increment 2 (a computer turn that ends: the host calls `h3_game::computer::choose` for each computer colour, the ai lane's entry point, its battles' sides by `h3_battle_ai::choose`). Meanwhile the computers' music (`AITheme`, `Sound::computer`) plays an instant: a single game's new day lacks the original's fall and return of the music while the computers think (E24 M5 T10a, design §5.48)"
-# epic   = "E24"
-
 # MCL-STUB-7, a comment for the same reason; its marker `// stub: MCL-STUB-7` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-7"
@@ -232,13 +225,6 @@ epic   = "E16"
 # id     = "MCL-STUB-12"
 # where  = "clients/crates/h3-map-view/src/timeline.rs::Defender::after"
 # reason = "A battle against another player's hero (two humans of a hot seat, or a human's attack on a computer's hero) that ends in a draw (E24 M5 T6c, design section 5.34: both heroes removed) returns to the map with the attacker leaving and the defender still drawn as before the battle: the map's side of a beaten hero (the KILLFADE dissolve, then the lists and minimap; since E24 M5 T8, F5, on whatever object it stands, and a town's visitor before its town's capture) and of a captured town (flags, list, minimap) is built, a draw against a player's side was not recorded. Another player's garrison attacked is no find of its own either: its battle is a plain cut, after which only the walked hero's army changes (the engine's projection), the rest of the map as before the battle until the view's next start. Lifted with a recording of such a draw and of a garrison's battle and their map's side, or another answer then"
-# epic   = "E24"
-
-# MCL-STUB-13, a comment for the same reason; its marker `// stub: MCL-STUB-13` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-13"
-# where  = "clients/crates/h3-map-client/src/hot_seat.rs::HotSeat::duels"
-# reason = "A computer colour's attack on a human of a hot seat (the defended battle) is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so none attacks, and the host refuses such a battle with an error. Narrowed by E24 M5 T8 (F1, R1-3): a human's attack on a computer's hero, town or garrison is played, the computer's side by the host's battle AI as that player's commands, its level-up answered with the engine's default. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
 # epic   = "E24"
 
 # MCL-STUB-36, a comment for the same reason; its marker `// stub: MCL-STUB-36` is in the code.

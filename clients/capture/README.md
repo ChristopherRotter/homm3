@@ -42,6 +42,7 @@ adventure).
 | `h3trace.py` | The computer player's trace (E31 T2k, the ai lane): `run` plays a trace map in hot seat with `H3AI` on (Tan the computer, Red and Blue ending their turns), makes the setup's draws the engine's (with `--noise` its noise's draws too) and parses the log into `trace.json`; `parse` the log alone; `diff` against `h3 ai trace`'s lines into `diff.md` (per search its draw count; forced, a noise-bound choice in full; since E31 T5h trace T-B's Grail rows and experiment X1). Below, "The computer's trace (E31 T2k)". |
 | `h3hillfort.py` | `h3map.py hill-fort`'s: a Hill Fort's window recorded and compared (E24 M6 T6e; below, "The Hill Fort"). |
 | `h3quests.py`, `test_h3quests.py` | `h3map.py quest-log`'s: the quest log recorded and compared, and its checks without Wine (E24 L9; below, "The quest log"). |
+| `h3overview.py` | `h3map.py overview`'s: the Kingdom Overview recorded and compared (E24 L10; below, "The Kingdom Overview"). |
 | `h3start.py` | `h3map.py start`'s: the question of the combination a new game's artifact bonus completes, over the loading screen (E24 M6 T9; below, "The start's combination"). |
 | `h3map.py` | The adventure map's stills (E24 M1 T3b2, the map client lane): `still` shows a situation of `../map/situations/` in the original (a single scenario, a writer's map or a shipped one whole, the human's explored tiles written, the view by the minimap, the clock frozen), draws ours and diffs them; `set` runs the map's capture set, keeping each live part; `drawn` (T6a) draws ours from the kept ones without the original; `frames` (E24 M2 T1a1) records the map's sequences, 1 ms at a time (T1a2: with their options and inputs); `town` (E24 M7 T1b1) the town screen's stills, `town-frames` (T1b2a) its sequences, `hall` (T4b1) the hall's and a building's dialog's stills; `creature` (E24 M6 T1b1) the map's creature dialog over the hero screen, `split` (T1b2) its split dialog, `army` (T1c1) the army dialog, `recruit` (T2a) the recruit dialog, `hero` (T3b1) the hero screen as it opens, `meeting` (T4b1) the meeting's exchange screen. Below, "The map's stills", "The map's sequences", "The town screen's stills", "The hall's stills", "The town screen's sequences", "The creature dialog", "The split dialog", "The army dialog", "The recruit dialog", "The hero screen" and "The meeting". |
 | `h3world.py` | `h3map.py world` (E24 M6 T6g): the recordings of the view of the world (`../map/world/set.toml`): below, "The view of the world". |
@@ -2683,6 +2684,28 @@ the bonus is that one) is begun as a single scenario with Red's bonus Artifact a
 the advanced options (`h3drive.choose_starts`), the clock frozen at Begin. Open: the whole screen against ours
 (`h3-map-view start`), the pointer's square masked, Enter held with `held`; with an `answer` the clock runs on
 and what the hero wears once the map shows is compared.
+
+**The Kingdom Overview** (E24 L10, `map-client-sub1`; `docs/epics/E24-design-last.md` §9.106;
+`h3overview.py`): from `clients/`, after `cargo build --release -p h3-map-client`,
+
+```
+python3 capture/h3map.py overview [--only <id>] [--out <dir>] [--record] [--drawn]   # map/overview/set.toml
+```
+
+A run (`map/overview/set.toml`: its id, a situation of that folder, `open` `button` or `key`, `steps`,
+each shot's `why`) is staged as a still, the window opened by the panel's button or K, the clock
+frozen once its fade in is over, the pointer parked (790, 595: over the resource bar, the window
+covers the screen); then each step (`hover`, `click`, `press`, `rpress` a spot: `heroes`, `towns`,
+`exit`, `flag-first` and the like, `mine:<r>`, `flag:<k>`, `resource:<r>`, a shown row's
+`<row>:<name>` or `<row>:<name>:<k>` as `h3overview.ROW_ITEMS` and `ROW_INDEXED` name them, `#<id>`,
+the topmost box's `ok`, `dismiss`, `upgrade`, `yes`, `no`, or `x,y`; `release`, `rrelease`,
+`key:<name>`, `park`, `reopen` once it closed), the frozen clock stepped after each. **A run holds many
+shots** (`shot:<name>`), one staging for all: the screen is compared whole, the cursor's square at the
+pointer masked, a creature's picture drawn at the original's group and frame (`--shown`); a closed
+window's shot compares where it left to (the map, or which town's screen). An item of a window hosted
+over it (the hero's screen, the hire) is given by its point: ours finds ids in the overview and its own
+boxes alone. `drawn.txt`: `<run>/<shot>`, the digest, the pointer, the picture's group and frame. Ours:
+`h3-map-view overview`, the window play hosts over the engine's game in-process.
 
 **The Hill Fort** (E24 M6 T6e, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.41; `h3hillfort.py`):
 from `clients/`, after `cargo build --release -p h3-map-client`,

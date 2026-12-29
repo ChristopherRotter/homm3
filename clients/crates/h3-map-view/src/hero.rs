@@ -1743,6 +1743,19 @@ pub fn hint(screen: &Screen, id: Option<u16>, texts: &Catalogue) -> String {
     hint_selected(screen, id, None, texts)
 }
 
+/// An artifact place's text (`artifact_hint_text` 0x4DB350): "Empty" without one, "View Spells"
+/// over the Spell Book, else "View %s Info" with its name.
+pub(crate) fn artifact_hint(texts: &Catalogue, artifact: Option<u32>) -> String {
+    match artifact {
+        None => texts.text(HINT_EMPTY, &Args::new()),
+        Some(0) => texts.text(HINT_SPELLS, &Args::new()),
+        Some(n) => {
+            let name = (texts.known(&format!("artifact.{n}"), &Args::new())).unwrap_or_default();
+            texts.text(HINT_ARTIFACT, &Args::new().text("artifact", &name))
+        }
+    }
+}
+
 /// [`hint`] with the stack at slot `selected.0` selected, the split mode `selected.1` (E24 M6
 /// T3c1, `hero_screen_hover` 0x4DB775): over another slot an empty one's "Split %s" in the split
 /// mode, else "Move %s", the same creature's "Combine %s", each with the selected's plural;
@@ -1758,14 +1771,7 @@ pub fn hint_selected(
     let plain = |key: &str| texts.text(key, &Args::new());
     let context = |key: &str, context: &str| texts.text(key, &Args::new().context(context));
     let named = |key: String| texts.known(&key, &Args::new()).unwrap_or_default();
-    let artifact = |artifact: Option<u32>| match artifact {
-        None => plain(HINT_EMPTY),
-        Some(0) => plain(HINT_SPELLS),
-        Some(n) => texts.text(
-            HINT_ARTIFACT,
-            &Args::new().text("artifact", &named(format!("artifact.{n}"))),
-        ),
-    };
+    let artifact = |artifact: Option<u32>| artifact_hint(texts, artifact);
     let hero = || {
         Args::new()
             .text("hero", &screen.name)

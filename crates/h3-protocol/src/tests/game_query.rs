@@ -35,11 +35,11 @@ use crate::map::game::{
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
-    AllyHero, AllySeen, Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale,
-    Formation, GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, HeldDetails, HeldLift,
-    HeldRefusal, HeldStep, HeroFacts, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact,
-    Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour, SkillLevel, SpellTargets,
-    StackFacts, StockEntry, TownArmy, TownOffer, UpgradeOffer,
+    AllyHero, AllyScreen, AllySeen, Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace,
+    ArtifactSale, Formation, GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer,
+    HeldDetails, HeldLift, HeldRefusal, HeldStep, HeroFacts, LeaderStatistic, Merchants,
+    MonsterGlance, MovedArtifact, Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour,
+    SkillLevel, SpellTargets, StackFacts, StockEntry, TownArmy, TownOffer, UpgradeOffer,
 };
 use crate::wire::{ClientMessage, Query, ServerMessage, WireU64};
 
@@ -614,6 +614,41 @@ fn the_rumour_is_the_engines_for_the_asking_player() {
     assert!(shown > 0 && none > 0, "{shown} {none}");
 }
 
+// covers: GAM-RES-003, GAM-RES-004, TWN-INC-001, GAM-HCP-002
+#[test]
+fn the_day_s_income_is_the_engines_for_the_asking_player() {
+    // E24 L10 (v171): each player's day's income as `GameState::day_income` gives it for a day that
+    // begins no week, the resources of no amount left out; none for a player not in the game;
+    // before each of the golden replays' first 30 commands.
+    let (mut shown, mut none) = (0, 0);
+    golden(|name, rules, setup, replay| {
+        let mut state = replay.new_game(rules, setup).unwrap();
+        for (actor, command) in replay.commands.iter().take(30) {
+            for player in (0..=u8::MAX).take(state.players() + 1).map(PlayerId::new) {
+                let GameAnswer::Income { income } =
+                    answer(&state, rules, player, GameQuery::Income)
+                else {
+                    panic!("{name}: no income");
+                };
+                let Some(income) = income else {
+                    assert_eq!(player.index(), state.players(), "{name}");
+                    none += 1;
+                    continue;
+                };
+                let mut by = vec![0; rules.core().resources().len()];
+                for amount in &income {
+                    assert!(amount.amount > 0, "{name}: {amount:?}");
+                    by[usize::from(amount.resource)] = amount.amount;
+                }
+                assert_eq!(by, state.day_income(rules, player, false), "{name}");
+                shown += usize::from(!income.is_empty());
+            }
+            apply(&mut state, rules, *actor, command.clone(), &mut NoopSink).unwrap();
+        }
+    });
+    assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
 // covers: GAM-HER-004, HER-ART-001
 #[test]
 fn a_held_artifact_is_the_engines_for_the_asking_player() {
@@ -1022,22 +1057,34 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         army: army.clone(),
         seen,
     };
+    let details = alloc::sync::Arc::new(details);
+    let facts = h3_game::HeroFacts {
+        primary: [3, 2, 3, 4],
+        morale: 1,
+        luck: -1,
+        mana_max: 40,
+        morale_luck: vec![],
+        stacks: stacks.clone(),
+        alliance: true,
+    };
     let view = hero(h3_game::AllySeen::Held {
-        details: alloc::sync::Arc::new(details),
-        facts: h3_game::HeroFacts {
-            primary: [3, 2, 3, 4],
-            morale: 1,
-            luck: -1,
-            mana_max: 40,
-            morale_luck: vec![],
-            stacks: stacks.clone(),
-            alliance: true,
-        },
+        details: details.clone(),
+        facts: facts.clone(),
         formation: h3_content::Formation::Tight,
         tactics: true,
         quests: super::game::every_quest(),
     });
-    let visitor = hero(h3_game::AllySeen::Visitor { stacks, book: true });
+    let visitor = hero(h3_game::AllySeen::Visitor {
+        stacks,
+        book: true,
+        screen: h3_game::AllyScreen {
+            details,
+            facts,
+            formation: h3_content::Formation::Tight,
+            tactics: true,
+            quests: super::game::every_quest(),
+        },
+    });
     let screen = h3_game::TownScreenView {
         ship: false,
         growth: h3_game::Counts::from_fn(14, |_| 0),
@@ -1077,7 +1124,7 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         }],
         seen,
     };
-    let held = hero(AllySeen::Held {
+    let screen_of = AllyScreen {
         level: 5,
         experience: 4_800,
         skills: vec![SkillLevel { skill: 7, level: 2 }],
@@ -1096,10 +1143,27 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         formation: Formation::Tight,
         tactics: true,
         quests: quests.clone(),
-    });
-    let visitor = hero(AllySeen::Visitor { stacks, book: true });
+    };
     // The owner's quest log (v169, E24 L5): each entry as the viewer's own log has it.
     assert_eq!(quests.len(), 11);
+    let told = screen_of.clone();
+    let held = hero(AllySeen::Held {
+        level: told.level,
+        experience: told.experience,
+        skills: told.skills,
+        worn: told.worn,
+        backpack: told.backpack,
+        mana: told.mana,
+        facts: told.facts,
+        formation: told.formation,
+        tactics: told.tactics,
+        quests,
+    });
+    let visitor = hero(AllySeen::Visitor {
+        stacks,
+        book: true,
+        screen: screen_of,
+    });
     assert_eq!(town_screen(&screen).allies, [held, visitor]);
 }
 

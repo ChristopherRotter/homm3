@@ -208,6 +208,14 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       from the window's corner, an item's name, `row:<i>` and the like). Open: the screen
       compared inside the boxes, the rows' states too; closed: the hero's army and the treasury
       after. `--record` and `--drawn` as recruit's. <dir> defaults to clients/out/hill-fort.
+  h3map.py overview [--only <id>] [--out <dir>] [--record] [--drawn]
+      the Kingdom Overview (E24 L10; clients/map/overview/set.toml; h3overview.py; the runbook's
+      "The Kingdom Overview"): each run's situation staged, the window opened by the panel's
+      button or its key, the clock frozen, then the run's steps (`h3-map-view overview`'s inputs,
+      an item by its name, `<row>:<name>[:<k>]` a shown row's), each `shot:<name>` compared whole
+      (the cursor's square masked); once closed, where it left to. `--record` writes the digests
+      of the shots found the same (drawn.txt); `--drawn` compares ours alone with them, without
+      Wine. <dir> defaults to clients/out/overview.
   h3map.py start [--only <id>] [--out <dir>] [--record] [--drawn]
       every recording of clients/map/start/set.toml (or one; E24 M6 T9, h3start.py; the
       runbook's "The start's combination"): a new game begun with Red's bonus an artifact that
@@ -304,6 +312,7 @@ import h3adv
 import h3cap
 import h3drive
 import h3hillfort
+import h3overview
 import h3lod
 import h3mem
 
@@ -2847,6 +2856,9 @@ def run_drawn(rest):
         ql_failed, ql_broken = h3quests.drawn(sys.modules[__name__], base / "quest-log", record)
         failed += ql_failed
         broken += ql_broken
+        ov_failed, ov_broken = h3overview.drawn(sys.modules[__name__], base / "overview", record)
+        failed += ov_failed
+        broken += ov_broken
         import h3start  # E24 M6 T9: a new game's artifact bonus (h3start.py)
         st_failed, st_broken = h3start.drawn(sys.modules[__name__], base / "start", record)
         failed += st_failed
@@ -8902,6 +8914,8 @@ def main(args):
     if args[:1] == ["quest-log"]:  # E24 L9 (h3quests.py)
         import h3quests
         return h3quests.run(sys.modules[__name__], args[1:])
+    if args[:1] == ["overview"]:  # E24 L10 (h3overview.py)
+        return h3overview.run(sys.modules[__name__], args[1:])
     if args[:1] == ["start"]:  # E24 M6 T9 (h3start.py)
         import h3start
         return h3start.run(sys.modules[__name__], args[1:])

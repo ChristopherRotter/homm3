@@ -22,10 +22,10 @@ use super::{
 };
 use crate::map::{castable, query as battle_query};
 use crate::wire::game::{
-    ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held, HeldDetails,
-    HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED,
-    PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour, SpellTargets,
-    TownOffer, TownScreen, TradeHeld, UpgradeOffer,
+    Amount, ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held,
+    HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves,
+    PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour,
+    SpellTargets, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
 };
 use crate::wire::{Query, WireU64};
 
@@ -162,7 +162,23 @@ pub fn answer(
                     .map(|view| held(&view)),
             }
         }
+        // rule: GAM-RES-003, GAM-RES-004, TWN-INC-001, TWN-INC-002, GAM-HCP-002
+        GameQuery::Income => GameAnswer::Income {
+            income: (player.index() < state.players())
+                .then(|| income(&state.day_income(rules, player, false))),
+        },
     }
+}
+
+/// A day's income on the wire ([`GameAnswer::Income`], v171; E24 L10): the engine's amounts by
+/// resource, those of 0 left out.
+#[must_use]
+pub fn income(amounts: &[u32]) -> Vec<Amount> {
+    (0..=u16::MAX)
+        .zip(amounts)
+        .filter(|&(_, &amount)| amount > 0)
+        .map(|(resource, &amount)| Amount { resource, amount })
+        .collect()
 }
 
 /// A held artifact on the wire ([`Held`], v161; E24 M6 T9): the engine's.

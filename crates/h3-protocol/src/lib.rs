@@ -798,7 +798,15 @@ pub mod wire;
 /// where the map gives that hero a look of its own (`wire::game::QuestLogEntry`'s `variant`,
 /// `seer` and `hero`; ADV-QST-011, ADV-QST-014, MCL-Q564).
 ///
-/// v171 (E24 L5's second part, the same lane, `cross-lane`): a normal week's and month's name,
+/// v171 (E24 L10, the map client lane's sub-lane 1, `cross-lane` server; design-last §9.101): the
+/// player's day's income (GAM-RES-003), the Kingdom Overview's: `wire::game::GameQuery::Income`
+/// answered by `GameAnswer::Income` (amounts by resource). TWN-VEW-009: `AllySeen::Visitor`'s
+/// `screen` (`wire::game::AllyScreen`), what an ally's hero visiting the player's own town shows on
+/// its hero screen, which that window opens from its portrait; `GameQuery::Book` answers for it.
+/// GAM-MAN-003: `Manage::Dismiss` takes a garrison hero (`HeroRemoved` to its owner alone), so
+/// `ManageReject::NotOnMap` is given no more.
+///
+/// v172 (E24 L5's second part, the same lane, `cross-lane`): a normal week's and month's name,
 /// drawn by the engine (GAM-CAL-005): `WeekStarted`'s and `MonthStarted`'s `name`,
 /// `wire::game::GameObservation::week_name` and `month_name`. The viewer's list of towns
 /// (TWN-CAP-004): `GameObservation::town_list`. A once-per-hero gift's refusals (ADV-TCH-001):
@@ -810,7 +818,7 @@ pub mod wire;
 /// (`wire::game::Object::artifact`); the defended towns and garrisons of the cursor
 /// (`wire::game::Moves::defended`, TWN-VEW-010); `GameQuery::Biography`, the map's biography of a
 /// hero (GAM-HER-008).
-pub const PROTOCOL_VERSION: u32 = 171;
+pub const PROTOCOL_VERSION: u32 = 172;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
