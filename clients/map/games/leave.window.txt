@@ -1,0 +1,20 @@
+# E24 L11 (design-last §9.111, `MCL-STUB-184` lifted): N and L on the map in play, on
+# `map/situations/game-gate-arrows.toml` (as `enter.window.txt`): New Game's question closed by Escape,
+# the game going on; Load Game's taken: play ends there.
+
+wait 3
+key n
+wait 1
+shot new
+key Escape
+wait 1
+shot map
+key l
+wait 1
+shot load
+key Return
+wait 2
+over
+
+expect the game left by its key: Load
+expect play ended: Load

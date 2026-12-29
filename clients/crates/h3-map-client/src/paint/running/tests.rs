@@ -264,6 +264,21 @@ fn a_hero_sighted_where_another_was_last_seen_is_its_own() {
 }
 
 #[test]
+fn a_hero_found_in_the_fog_he_went_into_is_the_one_who_walks_on() {
+    // R-l6-2: Blue's hero, in Red's sight from the start, goes one tile into the fog, is found there on
+    // Red's turn and walks on in its sight; then into the fog again, gone from there when Red looks, and
+    // back into sight.
+    let map = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [10, 12] }, { at = [14, 12], owner = 1 }]\n\
+        towns = [{ at = [6, 32], faction = 0, owner = 0, buildings = \"fort\" }, \
+        { at = [32, 32], faction = 0, owner = 1, buildings = \"fort\" }]\nview = [0, 0, 0]\n";
+    let script = "0 end-turn\n1 move 1 15,12,0 16,12,0\n1 end-turn\n0 to 0 13,12,0\n0 end-turn\n\
+        1 to 1 16,9,0\n1 end-turn\n0 end-turn\n1 to 1 19,9,0\n1 end-turn\n0 to 0 16,10,0\n0 end-turn\n\
+        1 to 1 26,9,0\n1 end-turn\n0 to 0 20,10,0\n0 end-turn\n1 to 1 22,9,0\n1 end-turn\n0 end-turn\n";
+    shown_as_told("running-found", (map, script), &[0, 1]);
+}
+
+#[test]
 fn a_week_s_growth_and_a_creature_month_s_monsters_show() {
     // R3-7, R3-8: a group's word after its growth, and the monsters a creature month adds in
     // sight, on the running map and in a view set up after it. The month's kind is the seed's.

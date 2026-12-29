@@ -66,7 +66,7 @@ use h3_map_view::reach::{
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
-use h3_map_view::timeline::screens::{Screen, ScreensHost, Shut};
+use h3_map_view::timeline::screens::{Leave, Screen, ScreensHost, Shut};
 use h3_map_view::timeline::{
     self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, Hero, LevelBox, NextTurn, Rules,
     SeenHero, Start, Typed, Unplayable,
@@ -2875,6 +2875,10 @@ pub(crate) fn reported(
                 puzzles: army_sources.is_some(),
                 scenarios: session.as_deref().is_some_and(Session::informs),
                 digs: true,
+                // N's and L's questions, in a game of one human on this machine alone (E24 L11).
+                leaves: (start.seat.is_none() && !session.as_deref().is_some_and(Session::online))
+                    .then(|| painter.leaves())
+                    .transpose()?,
                 ..ScreensHost::default()
             },
             // The Quest Log's button's dialog hosted (E24 L9, `crate::quest_play`).
@@ -6038,6 +6042,25 @@ pub(crate) fn reported(
                 ways::Pass::Waits => (polls, way_out) = (true, true),
                 ways::Pass::Quiet => {}
             }
+        }
+        // The game left for New Game's or Load Game's menu by N or L (E24 L11): the map as the
+        // question's close shows it, which the host fades out as at a dialog's end.
+        if let Some((t, leave)) = replay.left_for() {
+            let change = replay.at(t).map_err(unplayable)?;
+            let screen = (&mut texture, &mut maker);
+            last_frame(
+                &mut *win,
+                &mut painter,
+                change,
+                (&mut look, &mut hw),
+                screen,
+            )?;
+            end = match leave {
+                Leave::New => End::NewGame,
+                Leave::Load => End::Load,
+            };
+            lines.push(format!("{t} ms: the game left by its key: {end:?}"));
+            break 'run;
         }
         // A box of the turn's start that tells experience closed (E24 L11, R-l11-3): the level-up the
         // game holds open opens over it, before the start's other boxes; none held, they go on.

@@ -8,7 +8,7 @@ use h3_ui::text::pack::Pack;
 
 fn texts() -> Catalogue {
     let json = concat!(
-        r#"{ "map": { "turn": { "end": "End?", "hand-over": "{{player}}'s turn.", "#,
+        r#"{ "map": { "turn": { "end": "End?", "new": "New?", "load": "Load?", "hand-over": "{{player}}'s turn.", "#,
         r#""under-attack": "{{player}}'s {{kind}} is under attack!", "attacked_town": "Town", "#,
         r#""attacked_hero": "Hero", "attacked_garrison": "garrison", "#,
         r#""month": "Month of the {{name}}.", "#,
@@ -55,6 +55,7 @@ fn a_weeks_first_day_but_the_games_first() {
     assert_eq!(week_key(4), "week-name.4");
     assert_eq!(month_key(6), "month-name.6");
     assert_eq!(question(&texts()), "End?");
+    assert_eq!(leaves(&texts()), ["New?", "Load?"]);
 }
 
 #[test]

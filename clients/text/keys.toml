@@ -2194,6 +2194,16 @@ original = [{ at = "GENRLTXT:392" }]
 id = "map.turn.end"
 original = [{ at = "GENRLTXT:56" }]
 
+# The game left by N or by L on the map (E24 L11, design-last §9.111; adventure_key_down 0x409380 and
+# 0x4093F1: boxes of style 2).
+[[key]]
+id = "map.turn.new"
+original = [{ at = "GENRLTXT:68" }]
+
+[[key]]
+id = "map.turn.load"
+original = [{ at = "GENRLTXT:69" }]
+
 # A hot seat's hand-over (E24 M5 T5; docs/epics/E24-design.md §5.31): the cover's box with the
 # human's hot-seat name (`next_player_turn` 0x4C7807, `adventure_manager_start` 0x40769D).
 [[key]]

@@ -60,7 +60,8 @@ key Return
 wait 2
 quit
 
-# What play's report says of it, in order (its frames are exact out of step too)
+# What play's report says of it, in order (its frames are exact out of step too): four End Turns, one of
+# them the third team's computer's, and the level-up's answer
 expect colour 1's level-up to level 2 the game holds open: its box over the map
 expect colour 1's level-up to level 2 taken, 0 more
-expect (4 commands, day 2,
+expect (5 commands, day 2,

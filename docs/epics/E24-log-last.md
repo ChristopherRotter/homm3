@@ -323,7 +323,11 @@ TWN-VEW-009.
   ok; `test_h3map` and `test_h3adv` pass (176).
 - **L5b's review** (no must fix): the contract's texts of what is known emptied (R-l5b-1), a defeated ally and a human's request refused
   in tests (R-l5b-2), the inbox entries that still said a placed artifact is untold (R-l5b-3).
-- **Left:** `MCL-STUB-167` (when the two boxes show). The request over a server is tested in the view alone (`tests/ending.rs`), not played.
+- **On the joined build** (a3053a116, 2026-12-30): the six sequences exact against both recordings, their digests as kept;
+  `ally.window.txt` again, 306 frames exact; and the request **over a server**, `visits.online.window.sh ally`
+  (`ally.online.window.txt`): Red's seat gets Blue's mercury, its gems, its request for wood and for gold each in a box of its own,
+  65 frames exact, the seat's record the server's.
+- **Left:** `MCL-STUB-167` (when the boxes show).
 
 ## L6 — A computer's turn as the original shows it
 
@@ -351,7 +355,7 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
 - **Not built:** `MCL-STUB-157` (an assembly at once in another's turn): weighed with the lead, its line says why.
 - **Compared** (`h3map.py drawn --only`): `game-ai`, `ai-walk`, `-fog`, `-fast`, `-slow`, `-blackout`, `seat-defend-town`,
   `seat-new-day-ai` the same; `game-ai-boat`'s record had no day 3 (a pile taken from beside): its gaps 74 before, 29 now, that turn
-  the original's but one step of the objects' animation at its end (*provisional*, `game-ai-boat-gaps.txt`).
+  the original's (one step of the objects' animation at its end was left, built with the review's R-l6-8).
   Against the original's frames, recorded twice more: day 3 differs in 250 to 635 pixels a frame, 321 000 before (each run caught one
   other frame half drawn, 1480 or 4980; the list takes each from the run that drew it whole).
 - **Played** (`h3play.py run`, every frame read back exact, every change the headless loop's): the attack, the six days (twice the same 97
@@ -363,11 +367,22 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
   21 of 24 at first. A hero who came out of the fog in a boat was drawn on the water without it (mended, a test without the files
   beside it: `a_hero_comes_out_of_the_fog_in_the_boat_he_is_told_in`); two tests were wrong themselves (a battle nobody fought; a
   filter for a walk of no hero). These three green since.
-- **The first day's boxes** (found by the integrator, `opt-blue`): where a computer plays before a single human they opened over its
-  turn; now as his own begins. A recipe's replay plays the computers in the call, its times the same in every run.
-- **Left:** `h3shell.py drawn` (`opt-blue` first, then every recipe that goes on into play) with the joined `h3-client`;
-  `game-ai-boat`, `computers-first` and `computers-seat` once more with the joined binaries; one step of the objects' animation as a
-  computer's turn without a walk ends; how long a hero that stands still is shown (one frame, *provisional*).
+- **The first day's boxes** (found by the integrator, `opt-blue`): where computers play before the game's first human they opened over
+  the last computer's window; now over his own start redrawn, as the original's game begins (`engine::Played::first_day`).
+- **The review** (2026-12-29, `reviews/l6.md`: 2 must-fix, 6 should-fix, a note; all built, each with a test):
+  - *Must.* R-l6-1: a hero who goes into his town's garrison dissolved with the sound of a death: hidden at once now, by the host's word
+    (`HostTurn::garrison`), as are those of a player out of the game. R-l6-2: a hero of the view's start who went into the fog and was
+    found there stood on as a second one, the first invisible: each hero come into sight since carries his look
+    (`OtherWalk::came`), and his next walk is the one's who stands.
+  - *Should.* R-l6-3: the glass empty until points are used. R-l6-4: a first cover closed while the computers play shows their turn as any
+    other (Save could open in it); a hero chosen at once takes the steps told later. R-l6-5: Replay Opponent Turn enabled by what was
+    told of the map alone. R-l6-6: `MCL-STUB-224` built (one panel, its crest and glass changed by its step). R-l6-7: the host's
+    facts of a message found by halves: at 28 days' 5 500 commands 0.4 ms a graft for 82 ms, at 100 days' 2.8 for 1 000 (the search
+    alone, timed apart from the game). R-l6-8: a turn without a step seen ends without the objects' step, as recorded.
+  - *Note.* R-l6-9: a recipe's replay gives its computers to nobody, so its times never hung on a thread; said so now.
+- **Left:** `h3shell.py drawn` (`opt-blue` first, then every recipe that goes on into play), `game-ai-boat`'s gaps, `computers-first` and
+  `computers-seat` once more with the next joined binaries; a hero that stands still is shown one frame
+  (20 ms: the original shows him as long as its machine thinks, no number to reach).
 
 ## L7 — A click or a key stops a walk
 
@@ -519,8 +534,16 @@ E18):
   - **R-l8b-4, -6:** the host's loop and the map's hand the sounds over to each other; it starts from today's panels and view.
 - **The user's answers** (2026-12-29, 23:11, "as recommended"): MCL-Q558 (a) (`MCL-QUIRK-136`), MCL-Q559 (a), MCL-Q560 (a)
   (`MCL-QUIRK-137`), all as built.
-- **Left**, on the joined build: `drawn --group information` compared again after the repairs and `drawn.txt` recorded; the other shell
-  groups' `drawn` unchanged (`scenario`, `advanced`, `options`); both games played whole, the server's with a save loaded in its setup.
+- **On the joined build** (a3053a116, before its own review's mends): `drawn --group information` **30 of 30 pictures the original's**
+  (three of the single maps 10 ms before the recording's time, whose two runs agreed there), kept in `drawn.txt`. The other shell groups
+  against the program from before the last task (`master` d36454c53, its tree and binary drawn beside): `scenario`, `advanced` and
+  `options` 629 frames the same byte for byte, 39 changed in two places of the map alone, both meant: scenery at the fog's edge that now
+  shows as the original's (0 pixels beside the recording, 19 before: L8's cells) and the hero lifted as the view opens (L11). **Older than
+  the last task, the client lane's:** `drawn.txt`'s lines of 15 recipes are stale where the map shows, since the engine's Random
+  starting bonus for these games became wood and ore (the masks leave out the sulfur of the time), and `opt-blue` waits for a map that
+  opens on Red's computer turn.
+- **Left**, on the next build: `information` drawn again (the marks and the name have a new source); both games played whole, the hot
+  seat's Replay over today's panels and its sounds.
 
 ## L9 — The quest log
 
@@ -584,7 +607,7 @@ E18):
   situation, in the harness too. Lifted: `MCL-STUB-154` (these visits told nothing) and `MCL-STUB-160` (the hint of a hut whose
   quest is done names its seer).
 - **Recorded:** 35 sequences (`clients/map/sequences.toml`, `quest-*` and `border-*`; §9.97 lists them), each exact in two runs
-  under Wine and ours 0 pixels from 33 of them (the other two under Left): the nine types at the first visit and at a later one, the deadline's days, the map's own
+  under Wine and ours 0 pixels from them, their digests in `drawn.txt`: the nine types at the first visit and at a later one, the deadline's days, the map's own
   texts, nine artifacts in two boxes, every reward's picture, yes and no, a hut without a quest and past the deadline, the
   guard asked, passed and past the deadline, the tent twice, a closed guard and a closed gate. Not recorded, with the
   reasons in §9.97: a quest for creatures accepted, the two dialogs after a reward, the empty message's other two texts.
@@ -593,8 +616,8 @@ E18):
 - **Played:** `clients/map/games/errands.window.txt` on `errands.toml`: a quest refused, asked again by Space, given its Axe for two
   levels; a guard with the map's own words, passed at level 3; 1 000 gold for ten gems; Archangels without room; a hut without a
   quest; a tent twice, its guard; a closed gate; the mouse over the first hut with its quest and after it. In a hot seat's
-  window 348 of 348 frames exact, its eight expected lines met; over a server (`visits.online.window.sh errands`) 348 of 348, the
-  seat's record the server's (messages 1 to 126). The record player shows both records whole (R-l9-2: the button as the
+  window 342 of 342 frames exact, its eight expected lines met; over a server (`visits.online.window.sh errands`) 342 of 342, the
+  seat's record the server's (messages 1 to 126); both on the joined build a3053a116. The record player shows both records whole (R-l9-2: the button as the
   log was told, Space's visits among the walks').
 - **Found on the way:** a cast's own number in the status window stayed after a later visit's spell points
   (`Loop::window_mana`); mended for every gain.
@@ -608,16 +631,16 @@ E18):
   visited, so one it finished is worth 0 to it in later weeks too, as to the original's: right, and named in `POLICY_VERSION` 46's entry and
   the ai lane's inbox. A log told in another player's turn is the next walk's in a record. A border's box rests on the visit having
   taken place: streamed walks have none for an unpaid last step (`border`'s words).
-- **Checks:** `ci-run clients` 52607413548 green on d8ddfa0e2 (coverage of the pure crates 100 %), `ci-run engine` 52606476436 green on
-  a8ead262f (coverage, replays, gates, bench; no engine code after it). Locally, since GitHub skips what needs the installation:
-  play's tests of the quest log, the popups and an ally's town (10 of 10); `exe.py check`, `cited` and `sounds --check`; the
-  harness's `test_h3map` and `test_h3quests`.
+- **Checks:** `ci-run clients` 52620131396 green on 783db2728 (coverage of the pure crates 100 %; the user's answers after it: the final
+  report names the run), `ci-run engine` 52626949116 green on 0ad9b1667 (coverage, replays, gates, bench). Locally, since GitHub
+  skips what needs the installation: play's tests of the quest log, the popups, an ally's town and the opened questions; the
+  harness's `test_h3map` and `test_h3quests`; `exe.py check`, `cited` and `sounds --check`.
 - **Questions:** MCL-Q566 and MCL-Q567, both answered (b) by the user the same day, 23:11, "as recommended", and built: the days of a quest
   for skills with a deadline alone in play (`MCL-QUIRK-141`), the engine's own refusals named in our words (`QuestText::Refused`).
   MCL-Q331's second case stays as built.
-- **Left:** no stub. With the joined build: `quest-empty` and `quest-expired` compared again (ours showed the first of the three
-  messages, the recordings' seed drew the second: `drew`) and `quest-guard-done`'s third sample (its 14 frames are exact);
-  `drawn.txt`'s digests of the 35; both window games once more.
+- **Left:** no stub. With the next joined build, what the user's answers changed after a3053a116: `quest-skills` drawn again (its digest
+  the same: the comparison keeps the original's), and `errands.window.txt` with its new last part (a hero whose whole army is asked
+  for, a quest for skills without a deadline), in the window and over a server.
 
 ## L10 — The Kingdom Overview
 
@@ -721,7 +744,8 @@ MCL-Q49, another builder's.)
   `gate-arrows` and `key-enter-hero` against play's frames (`h3play.py against`); (2) `enter.window.txt` and
   `ally-events.window.txt` played (the second not yet played as it stands now: the lines it expects are reckoned, not
   seen); (3) the drag measured anew; (4) a walk on a road with `road_step_sounds` heard in play's cues.
-- **Open:** `MCL-STUB-184` (the map's keys L and N). For the epic: a kept window game that presses Enter where no box is
+- **After the join:** the map's keys N and L (`MCL-STUB-184` lifted, §9.111), read in the code, no recording.
+- **For the epic:** a kept window game that presses Enter where no box is
   open now opens the hero's or the town's screen, as the original.
 
 ## L12 — Records, and what was never recorded

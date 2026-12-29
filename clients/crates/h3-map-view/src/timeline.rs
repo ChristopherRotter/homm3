@@ -3732,6 +3732,8 @@ fn joined(army: &mut [Option<Stack>; 7], stack: Stack) {
 enum Told {
     /// End Turn's question: its OK ends the turn.
     Question,
+    /// N's or L's question (E24 L11): its OK leaves the game ([`Loop::left_for`]).
+    Leave(screens::Leave),
     /// The week's or the month's message: the date's window steps behind it (the dialog's +0x6C).
     Week,
     /// The scenario's warning at the turn's end (GENRLTXT 7): its close goes on with the turn's
@@ -4179,12 +4181,14 @@ impl Loop {
         l.first_boxes(start.opening.clone());
         // A record that starts in another player's turn (E24 M4 T6, the reviewer's R1-1): its
         // first turn played at once, as after End Turn.
-        if start.host.as_ref().is_some_and(|h| h.again) {
-            l.again_alone()?;
+        let begun = if start.host.as_ref().is_some_and(|h| h.again) {
+            l.again_alone()
         } else if start.turns.first().is_some_and(|n| n.first) {
-            l.turn_proceed(0)?;
-        }
-        Ok(l)
+            l.turn_proceed(0)
+        } else {
+            Ok(())
+        };
+        begun.map(|()| l)
     }
 
     /// The questions among the turns' starts' boxes answered so far (E24 M6, design-m6 §6.70: a
@@ -8220,6 +8224,10 @@ impl Loop {
         }
         match (boxed.told, id) {
             (Told::Question, boxes::YES) => self.turn_change(t),
+            (Told::Leave(leave), boxes::YES) => {
+                self.screens.left = Some((t, leave));
+                Ok(())
+            }
             (Told::Warning, _) => self.turn_proceed(t),
             (Told::Hosted, _) => {
                 self.look_again();

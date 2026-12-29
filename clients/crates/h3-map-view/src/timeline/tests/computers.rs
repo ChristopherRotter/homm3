@@ -1348,17 +1348,21 @@ fn a_first_cover_closed_while_the_computers_play_shows_their_turn_as_any_other()
         ..Cover::default()
     });
     start.turns[0].walks[0].seen = Some(true);
-    start.turns.truncate(1);
     start.turns.insert(0, cover);
+    let whole = start.turns.clone();
     for open in [true, false] {
-        start.turns[1].open = open;
+        start.turns.clone_from(&whole);
+        if open {
+            start.turns.truncate(2);
+            start.turns[1].open = true;
+        }
         let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
         l.run(1, &[]).unwrap();
         assert!(l.drawn().cover.is_some() && l.ai.is_none());
         l.run(2, &[Action::BoxKey(Key::Ok)]).unwrap();
         l.run(3, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
         assert_eq!(l.missed.is_some(), !open);
-        assert_eq!(l.ai.is_some(), open);
+        assert!(l.ai.is_some() && l.drawn().replaying != open);
         if !open {
             continue;
         }
