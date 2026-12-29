@@ -124,10 +124,12 @@ scroll/page-down 9fa1e12a65720025 12,478 -
 scroll/page-up f00174dbc9794966 12,478 -
 scroll/towns 448d9768045fb020 12,300 -
 town-creatures/dismissed d08eba0cdbbc0ce2 359,350 -
+town-creatures/garrison 68cf269de2e5aff1 388,43 2,2
 town-creatures/grown-held e1614a173bedd440 94,118 -
 town-creatures/held 1cbdec8ef28d5024 620,43 2,0
 town-creatures/sold-held 4e65c8a5a78e8b45 447,118 -
 town-creatures/sold-two b98170c041de9819 669,350 -
+town-creatures/town c4aadda815c4f82b 352,159 2,2
 town-creatures/upgrade 894728b64b72a568 217,273 2,2
 town-creatures/upgraded 7c85a3d1cfb939ba 359,446 -
 town-creatures/visiting d7817adac2ad5452 584,43 2,2
