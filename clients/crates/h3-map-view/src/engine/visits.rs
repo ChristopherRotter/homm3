@@ -2439,15 +2439,22 @@ fn treasure(events: &[GameEvent]) -> Treasure {
     }
 }
 
-/// The treasure the monster of `visit` (an object of `class`) gives with its answer `nth`, which let it
-/// join (E24 L4: `monster_join_free` 0x4A7130, `monster_join_for_gold` 0x4A749E, a group with no room
-/// after its army dialog): its boxes before its removal; none for one fought, without a treasure
-/// or another object.
+/// The treasure of the monster of `visit`, an object of `class`, that joined, shown with its answer `nth`
+/// (E24 L4: `monster_join_free` 0x4A7130), and whether that answer's own events tell it; none for one
+/// fought, let go or without one. With no slot free for its group the army dialog comes first (0x4A7116):
+/// the boxes are its close's, though the engine tells what they give with the acceptance.
 #[must_use]
-pub fn joined_treasure(visit: &Visit, class: u32, nth: usize) -> Option<Treasure> {
-    let (_, events) = visit.answers.get(nth)?;
-    let told = treasure(events);
-    (class == MONSTER && visit.battle.is_none() && told != Treasure::default()).then_some(told)
+pub fn joined_treasure(visit: &Visit, class: u32, nth: usize) -> Option<(Treasure, bool)> {
+    let of = |k: usize| visit.answers.get(k).map(|(_, events)| events.as_slice());
+    let own = of(nth)?;
+    let full = |events: &[GameEvent]| {
+        let opened = |e: &GameEvent| matches!(e, GameEvent::ArmyDialogOpened { .. });
+        events.iter().any(opened)
+    };
+    let before = (nth.checked_sub(1).and_then(of)).filter(|events| full(events));
+    let told = treasure(before.unwrap_or(own));
+    let joined = class == MONSTER && visit.battle.is_none() && !full(own);
+    (joined && told != Treasure::default()).then_some((told, before.is_none()))
 }
 
 /// Live, the fight of the battle `visit`'s answer `nth` began (E24 M5 T6a, design §5.33,

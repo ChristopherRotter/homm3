@@ -1170,17 +1170,26 @@ pub fn live_reply(
             .map(|(_, e)| e.as_slice()),
     );
     // The battle it began (E24 M5 T6a, design §5.33), on the visit's object.
-    let object =
-        placed(&tile_on(hover), visit, &played.moves, Some(&[])).map(|p| (p.object, p.class[0]));
+    let object = placed(&tile_on(hover), visit, &played.moves, Some(&[]))
+        .map(|p| (p.object, [p.class[0], p.class[1]]));
     let mut reply = Answer {
         gain: engine::visits::gain(events),
         taken,
-        fight: object.and_then(|o| answer_fight(visit, nth, o)),
+        fight: object.and_then(|(o, [class, _])| answer_fight(visit, nth, (o, class))),
         ..Answer::default()
     };
-    // A monster's that joined at its army dialog's close (E24 L4).
-    if let Some((_, class)) = object {
-        painter.treasured(&mut reply, visit, (class, nth), (true, true))?;
+    if let Some((o, class)) = object {
+        // A monster's that joined at its army dialog's close (E24 L4).
+        painter.treasured(&mut reply, visit, (class[0], nth), (true, true))?;
+        // A battle this answer began (a monster pursued after its offer to join was declined): what it
+        // leaves, as the first question's.
+        if let Some(fight) = &mut reply.fight {
+            fight.wake = painter.wake(Some(visit), false, (class[0], hover.owner(o)))?;
+            if let Some(spoils) = engine::visits::spoils(visit, class) {
+                painter.spoiled(&mut reply, &spoils, (o, visit), true)?;
+                reply.levels = painter.later_levels(visit, &played.levels, true)?;
+            }
+        }
     }
     Ok(Some(reply))
 }
@@ -3813,16 +3822,16 @@ impl<'a> Painter<'a> {
         })
     }
 
-    /// The gains `asked` of `answer` in their gifts' order, each with the count of its boxes shown
-    /// before its question (`gained::places`; `granted`: Pandora's rewards').
+    /// The gains `asked` of what shows the boxes `boxes` in their gifts' order, each with the count of
+    /// them shown before its question (`gained::places`; `granted`: Pandora's rewards', an event's).
     pub(crate) fn gifts(
         &self,
-        answer: &Answer,
+        boxes: &[(Arc<MessageBox>, Gain)],
         granted: bool,
         asked: Vec<gained::Completed>,
     ) -> Vec<(usize, gained::Completed)> {
         let def = &self.assets.tables.map.finds.artifacts;
-        gained::places(answer.boxes.iter().map(|(b, _)| &**b), def, granted, asked)
+        gained::places(boxes.iter().map(|(b, _)| &**b), def, granted, asked)
     }
 
     /// Whether `found` is Pandora's Box's visit, whose rewards' artifacts are given each before
@@ -3857,9 +3866,11 @@ impl<'a> Painter<'a> {
             // what it left.
             let alone = first.answer.is_none() && found.ask.is_none();
             let places = match (&mut found.ask, first.answer) {
-                _ if alone => self.gifts(&Answer::default(), false, asked),
+                // An event's rewards as Pandora's (E24 L4, `grant_rewards` 0x49FA90 at 0x4A0FAA).
+                _ if alone && found.event => self.gifts(&found.first, true, asked),
+                _ if alone => self.gifts(&[], false, asked),
                 (Some(question), Some(0)) => match gained::own(question) {
-                    Some(answer) => self.gifts(answer, granted, asked),
+                    Some(answer) => self.gifts(&answer.boxes, granted, asked),
                     None => continue,
                 },
                 _ => continue,
@@ -3878,7 +3889,12 @@ impl<'a> Painter<'a> {
                     question
                 };
                 if alone && nth == 0 {
-                    gained::pose_find(found, ask);
+                    if found.event {
+                        gained::pose_event(found, at, ask);
+                    } else {
+                        gained::pose_find(found, ask);
+                    }
+                    from = at;
                     continue;
                 }
                 let left = (found.ask.as_mut())
@@ -4681,7 +4697,7 @@ impl<'a> Painter<'a> {
                         // Its boxes over the map (E24 M8 T6c, design-m8 §8.39): live the host's,
                         // a record's laid out from it (`crate::hidden::record`).
                         hidden: hidden.then(Hidden::default),
-                        wake: self.wake(visit, open.is_none() && beats)?,
+                        wake: self.wake(visit, open.is_none() && beats, (placed_on[0], owner))?,
                     });
                     self.fought(&mut found, (visit, leveled), (o, placed_on, open.is_some()))?;
                 }
@@ -4738,11 +4754,12 @@ impl<'a> Painter<'a> {
                             defender_levels: Vec::new(),
                             defender_wait: None,
                             hidden: hidden.then(Hidden::default),
-                            wake: self.wake(visit, false)?,
+                            wake: self.wake(visit, false, (placed_on[0], owner))?,
                         }),
                         flag: flag.map(|colour| (o, colour)),
                         found: None,
                         boat: None,
+                        prize: None,
                         levels: Vec::new(),
                     });
                     found.ask = Some(question);
@@ -4812,7 +4829,7 @@ impl<'a> Painter<'a> {
                     // battle's).
                     let mut fight = visit.and_then(|v| answer_fight(v, 0, (o, class)));
                     if let Some(fight) = &mut fight {
-                        fight.wake = self.wake(visit, false)?;
+                        fight.wake = self.wake(visit, false, (placed_on[0], owner))?;
                     }
                     // E24 L12: a guards' question declined too, whose answer nothing.
                     let declined = answered == engine::visits::Answered::No;
@@ -4981,8 +4998,14 @@ impl<'a> Painter<'a> {
 
     /// What a battle of `visit`'s tells right after it (E24 L4, design-last §9.42): Necromancy's
     /// raised creatures' box; none without one. In a record's (`captures`) what the artifacts of the
-    /// hero it beat raise.
-    fn wake(&mut self, visit: Option<&engine::Visit>, captures: bool) -> Result<Wake, String> {
+    /// hero it beat raise. Lost to the guards of an object of `class`, its owner `owner`, whether the
+    /// player's next choice is made once more.
+    fn wake(
+        &mut self,
+        visit: Option<&engine::Visit>,
+        captures: bool,
+        (class, owner): (u32, Option<u8>),
+    ) -> Result<Wake, String> {
         let raised = visit.and_then(engine::visits::raised);
         let told = raised.map(|r| finds::spoils::raised(r, &self.assets.tables.texts));
         Ok(Wake {
@@ -4991,6 +5014,7 @@ impl<'a> Painter<'a> {
             gain: (visit.filter(|_| captures))
                 .map(|v| engine::visits::captures(v, &self.assets.tables.map.finds))
                 .unwrap_or_default(),
+            again: timeline::chooses_twice(class, owner),
         })
     }
 
@@ -5076,9 +5100,12 @@ impl<'a> Painter<'a> {
         (class, nth): (u32, usize),
         (live, held): (bool, bool),
     ) -> Result<(), String> {
-        let Some(treasure) = engine::visits::joined_treasure(visit, class, nth) else {
+        let joined = engine::visits::joined_treasure(visit, class, nth);
+        let Some((treasure, told)) = joined else {
             return Ok(());
         };
+        // (Told with the acceptance where the army dialog came first: not among this one's gains.)
+        let held = held && told;
         let (boxes, last) = treasure.told(&self.assets.tables.texts);
         // Its price is paid as the first box opens; the creatures it brought and what the artifact
         // raises show with the view's draw before its removal, the last box closed (recorded,
@@ -5130,6 +5157,7 @@ impl<'a> Painter<'a> {
                 // What it raises shows once its object is gone (recorded, `after-artifact` at 2280).
                 yes.gain = *gain;
                 yes.after = worn(art, Some(prize.0));
+                yes.prize = Some(prize.0);
                 let told = finds::spoils::prize(*prize, texts);
                 yes.boxes = vec![(self.told(&told)?, Gain::default())];
                 yes.taken = Some((o, Fade::Pickup));
@@ -5141,6 +5169,7 @@ impl<'a> Painter<'a> {
                     .collect::<Result<_, String>>()?;
                 yes.gain = gain;
                 yes.after = worn(art, treasure.artifact);
+                yes.prize = treasure.artifact;
             }
             Spoils::Event(rewards) => {
                 let hero = self.name_of(visit.hero_type);
@@ -5650,6 +5679,7 @@ impl<'a> Painter<'a> {
             found: None,
             boat: reply.boat,
             levels: Vec::new(),
+            prize: None,
         })
     }
 

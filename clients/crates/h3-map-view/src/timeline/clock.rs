@@ -189,7 +189,7 @@ impl Loop {
         if boxed.told == Told::Expired || clock.hosted {
             let hosted_out = clock.hosted && boxed.told != Told::Expired && self.expired_now(t);
             if hosted_out {
-                self.dismiss_box();
+                self.dismiss_box(t);
                 return Ok(self.expires(t));
             }
             if boxed.deadline.is_some_and(|d| t >= d) {
@@ -243,13 +243,17 @@ impl Loop {
     /// The open box and those waiting gone, nothing they do done (play: the host's session
     /// answered them at the turn's end). What a find's visit does to the map comes with the next
     /// turn told, by its record (E24 M8 T9, R5-2: a server's view lives on; `engine::played`'s
-    /// [`between`](crate::engine::Played::between)); its marks, which no record tells, here.
-    fn dismiss_box(&mut self) {
+    /// [`between`](crate::engine::Played::between)); its marks, which no record tells, here, and
+    /// what a battle's end held (E24 L4, [`Loop::aftermath_dismissed`]).
+    fn dismiss_box(&mut self, t: u32) {
         let before = [self.cursor.kind, self.cursor.frame];
         let boxed = self.boxed.take();
         [self.cursor.kind, self.cursor.frame] = boxed.as_ref().map_or(before, |b| b.cursor);
-        if let Some(Told::Found(i, _)) = boxed.map(|b| b.told) {
-            self.mark(self.finds.get(i).and_then(|f| f.marked));
+        if let Some(told) = boxed.map(|b| b.told) {
+            if let Told::Found(i, _) = &told {
+                self.mark(self.finds.get(*i).and_then(|f| f.marked));
+            }
+            self.aftermath_dismissed(t, &told);
         }
         self.drawn.message = None;
         self.waiting.clear();

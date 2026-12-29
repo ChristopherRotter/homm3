@@ -458,8 +458,11 @@ in; an artifact's skill once its object is gone. A hero met by a guard inside it
 (`event_due`). Only a monster is drawn attacking.
 
 **The hero that is lost** (`Loop::left_map`, `next_choice`; `mobilize_hero` 0x4175E0): the first hero awake that can move, else the first
-town; with a town chosen already the one after it (`next_town_find` 0x4BAB40). A monster's or guards' battle chooses twice
-(`monster_battle` 0x4AC917 after 0x4AE8F3), so of two towns the second is chosen (`after-lost`); after a draw the second hero's own
+town; with a town chosen already the one after it (`next_town_find` 0x4BAB40). A monster's battle, a
+Pyramid's, a neutral mine's and a bank's choose twice (`monster_battle` 0x4AC917, `bank_battle_reward` 0x4ABEEA, after 0x4AE8F3), so of
+two towns the second is chosen (`after-lost`); every other object's guards' (a pile's, an artifact's, a scroll's, Pandora's Box's, an
+event's, a dwelling's) is `adventure_battle` itself, one choice (`timeline::chooses_twice`; the review's R-l4-2). A draw's garrison hero
+chooses as it leaves, too. The quest log's button and the resource bar come with that visit's end as with any (a surrender's gold); after a draw the second hero's own
 leaving chooses before its sound (`hero_leave_game` 0x4D9FD9), so its dissolve runs in the view already moved, where it rarely shows
 (`after-draw` 1830 to 2350; MCL-Q525 (a), as the original's). The visit's end lights sleep's button by the hero gone (0x4AAB3F), a
 town chosen or not: the original's slip, drawn for the recordings alone (`Buttons::sleep`; MCL-Q524 (b), MCL-QUIRK-116).
@@ -494,7 +497,9 @@ A defended battle's return (`timeline/defend.rs`) uses its outcome alone: each l
 | a monster's treasure, beaten or joined: its artifact | none; ADVEVENT 2 with a full backpack | artifact (8) | none |
 | its resources, each | none | the resource | none |
 
-A resource of a treasure is given as its own box closes: the bar follows. The group of a monster that joins and what its artifact raises
+A resource of a treasure is given as its own box closes: the bar follows. With no slot free for a group
+that joins, the army dialog comes first (0x4A7116), then the treasure's boxes, though the engine tells both with the acceptance. A
+monster pursued after its offer to join was declined leaves what any other does. The group of a monster that joins and what its artifact raises
 show as its removal begins (recorded, `after-join` at 1860), a beaten one's artifact once it is gone (`after-order` at 3880). The engine tells a treasure's artifact with no room for it
 (`NothingGained { why: Full }`, to its owner; it told nothing before). A guarded pile's take is its plain visit's (kind 6).
 
