@@ -506,37 +506,7 @@ Blocks nothing.
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
 
-#### MCL-Q558 — An object the view was not told orders two others (E24 L8b, a difference; the regular view and the puzzle's)
-
-The original puts an object on every tile of its picture's rectangle, also where the picture is empty, and a new object is
-compared with the one it walks past alone (0x505B20, 0x505230): one between two others can decide which of them lies on top on
-a tile where it draws nothing itself. A view is told an object by the cells it draws (L8, as the original shows it), so while
-none of those is explored it orders the two without it; once it is told, the order is the original's. On the 159 shipped maps the
-gate finds 587 such places, 570 of them where both objects draw a pixel, of 230,989 entries that draw nothing on a tile with two
-others or more (at the game's start, all explored): it can show, where the player sees the tile and nothing yet of the third
-object. Options: (a)
-as built: nothing is told of an object the player does not see; (b) such an object told with the tile its empty cell lies on,
-as the original draws it: a changed client then knows a mountain or a wood in the fog beside what it sees; (c) the session
-orders the told objects itself and tells the order on such a tile, which tells no object, for a new part of the wire's
-pictures. Recommended: (a). Blocks nothing.
-
-#### MCL-Q559 — The scenario information tells every player's town and first hero (E24 L8b, the original's; `docs/06-security.md`)
-
-The original's window during a game shows every colour's faction and first hero as the game was begun, a Random choice of
-another player as it was drawn, and calls a condition's town a castle once it has a Fort, though nobody saw it. Our views keep
-another's faction to itself (E24 M6 T9, v166). Built as the original's in this window alone (`GameQuery::Scenario`, the same
-answer for every player). Options: (a) as built; (b) another's Random town and hero shown as Random, what its options said
-before the game: one learns them by scouting; (c) (b) in a server's game alone. Recommended: (a): the choice is told in the
-original's own window, to everybody alike. Blocks nothing; (b) and (c) are small changes of the session.
-
-#### MCL-Q560 — A popup's frame before the first message box of a game (E24 L8b, a slip of the original's; read, not recorded)
-
-The popups over the scenario information (a town, a hero, a bonus, the teams) give their frame no colour. During a game the
-original keeps the frame's picture loaded (0x4071C8) and every message box gives that one copy the viewing player's colours
-(0x4F6B49), so the popups come in the player's colours (recorded: red for Red), but before the first box of a game in the
-file's own blue. Options: (a) as built: the viewing player's colours always; (b) blue until a box was shown. Recommended: (a);
-only a map without a message on its first day shows the difference, and only until any box. Blocks nothing.
-
+None open (2026-12-29).
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

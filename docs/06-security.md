@@ -479,7 +479,7 @@ T77 to T83 implement it, each with its view tests; the fold gate checks that eve
   they name by id (every hero's own name is told to all, GAM-HER-006), and the
   monster's creature, level and part of the map (thirds of its side), never its tile. The original
   shows it to every player, so this query alone tells one another's faction: an observation still
-  keeps it to its player (v166). MCL-Q559, open.
+  keeps it to its player (v166). MCL-Q559 (a), the user, 2026-12-29: as the original's, in this window alone.
 - **The obelisks' marks** are their team's: each player sees its own team's count (v of n) and
   puzzle, never another team's; `ObeliskVisited` goes to the visitor's team alone.
 - **Travel's checks:** Town Portal's destination, mastery, points and mana are derived on the
