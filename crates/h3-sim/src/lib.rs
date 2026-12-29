@@ -13,6 +13,9 @@
 //! * [`reward`]: the batch's reward v1 (value killed, value lost, mana spent; ADR-0025 point 8).
 //! * [`adventure`]: [`adventure::AdventureEnv`] for a game on an adventure map, with its own action
 //!   encoding (the adventure lane's, ADR-0017 point 8).
+//! * [`computer`]: the computer players of a game hosted (ADR-0030).
+//! * [`goals`]: [`goals::GoalEnv`], a whole game played from goal question to goal question, the
+//!   adventure agent's (ADR-0034).
 //!
 //! The sim layer is where rewards, episode truncation and encodings live; the domain knows
 //! nothing about them. Floats appear only in encodings and rewards and never feed back into game
@@ -27,6 +30,7 @@ pub mod bots;
 pub mod computer;
 pub mod encounter;
 pub mod env;
+pub mod goals;
 pub mod observation;
 pub mod replay;
 pub mod reward;
