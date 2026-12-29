@@ -565,7 +565,8 @@ fn a_visit_s_end_shows_the_engine_s_treasury_whatever_it_told() {
 fn the_host_s_treasury_is_told_from_its_millisecond_and_its_questions_by_the_earliest() {
     // E24 L1: a loop run on with the treasury told shows what one started with it does; the earliest
     // of its open questions the one asked first.
-    let start = hosted(vec![told(0, "Wood.", wood(3))], Vec::new());
+    let mut start = hosted(vec![told(0, "Wood.", wood(3))], Vec::new());
+    start.host.as_mut().unwrap().worlds = true;
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     r.give(1, Action::Walk(EAST));
     for (t, action) in enter(200) {
@@ -575,8 +576,8 @@ fn the_host_s_treasury_is_told_from_its_millisecond_and_its_questions_by_the_ear
     assert_eq!(r.asked_at(), None);
     r.treasury(1, [7, 0, 0, 0, 0, 0, 0]);
     assert_eq!(r.at(300).unwrap().drawn.kingdom.resources[0], 7);
-    // Past the walks the engine gave: the next is asked of the host.
-    r.give(400, Action::Walk(at(17, 17)));
-    r.at(1200).unwrap();
-    assert_eq!(r.asked_at(), r.walk_asked().map(|asked| asked.at));
+    // The view of the world asked of the host.
+    r.give(400, Action::World);
+    r.at(410).unwrap();
+    assert_eq!(r.asked_at(), Some(400));
 }

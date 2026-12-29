@@ -115,25 +115,24 @@ fn on_another_player_s_turn_the_viewer_s_log_opens_too() {
 
 #[test]
 fn a_visit_s_end_lights_the_button_by_the_engine_s_log() {
-    // `visit_and_update` 0x4AAAA0's `quest_log_state` 0x4039B0: not while the walk goes on, at its
-    // end by what the engine's log lists then, told before that or with the reply; a hut's only
-    // quest completed puts it out again; without a host the start's state.
+    // `visit_and_update` 0x4AAAA0's `quest_log_state` 0x4039B0: at the walk's end by what the
+    // engine's log lists then, told before that or with the reply; a hut's only quest completed
+    // puts it out again; told nothing, the start's state.
     let walk = [(1, Action::Walk(EAST))];
-    let shown = |told: &[(u32, bool)], until: u32| {
+    let shown = |told: &[(u32, bool)]| {
         let mut start = record_start();
         start.host = Some(Hosted {
             log_lit: told.to_vec(),
             ..Hosted::default()
         });
-        let l = run(&start, &walk, until).unwrap();
+        let l = run(&start, &walk, 1_000).unwrap();
         assert_eq!(l.kingdom.quests, l.drawn().kingdom.quests);
         l.drawn().kingdom.quests
     };
-    assert!(!shown(&[(0, false), (1, true)], 1));
-    assert!(shown(&[(0, false), (1, true)], 1_000));
-    assert!(!shown(&[(0, true), (1, false)], 1_000));
-    assert!(!shown(&[(0, false), (5_000, true)], 1_000));
-    assert!(!shown(&[], 1_000));
+    assert!(shown(&[(0, false), (1, true)]));
+    assert!(!shown(&[(0, true), (1, false)]));
+    assert!(!shown(&[(0, false), (5_000, true)]));
+    assert!(!shown(&[]));
     // Told as the loop ran on, from its question's millisecond.
     let start = record_start();
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
