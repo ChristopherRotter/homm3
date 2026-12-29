@@ -106,7 +106,8 @@
 //! turn_minutes = 4                   # optional: a turn's duration (E16 M5 T17), one of the
 //!                                    # original's 1 2 4 6 8 10 15 20 25 30; unlimited by default;
 //!                                    # it starts as its player's screen begins the turn, 15 s
-//!                                    # after the turn at most (E24 M8 T10)
+//!                                    # after the turn at most (E24 M8 T10), as every timer
+//!                                    # below as its player's screen begins what it times
 //! level_up_ms = 60000                # optional: a level-up's time while it holds the game (0:
 //!                                    # the game waits for it); 60 s by default
 //! battle_ms = 180000                 # optional: each side's time in a battle between two
@@ -650,6 +651,7 @@ impl MapOffer {
         Clock {
             turn_ms: (self.turn_minutes).map(|minutes| u64::from(minutes) * 60_000),
             begin_ms: self.turn_minutes.map(|_| Clock::BEGIN_MS),
+            screen_ms: Some(Clock::BEGIN_MS),
             level_up_ms: Some(u64::from(self.level_up_ms)).filter(|&ms| ms > 0),
             battle: (self.battle_ms > 0).then(|| Allowance {
                 base_ms: u64::from(self.battle_ms),

@@ -4,6 +4,14 @@ Finished tasks moved out of `QUEUE.md`, verbatim, newest first. Nothing here is 
 
 ## Finished
 
+- *(handed on at T2e, 2026-12-29, to the town's and the adventure's inboxes)* 2026-12-15 (the town lane, E09 T91f; what is left of it after T2c2, the rest archived; **for M3 and
+  M4**): `TWN-STUB-28` (which of Factory's two level-7 lines the garrison week, a map's random
+  garrison stack and the neutral garrison mean; they read `TownRecord::first_line`) and what
+  `TWN-STUB-29` leaves open (the same three for Cove's third step); HotA's 0x20 maps get their own
+  `TownFormat` row in `h3-map`'s `import/town.rs` (12 factions, 215 heroes, the building slots,
+  whether 0x20 renumbers them, the event's and random stacks' layouts). A new building effect is a
+  role, with the town lane (HTA-STUB-6; CT-84, HT-46).
+
 - *(settled at T2c2, 2026-12-29, but the stubs' open halves and the `TownFormat` row, which stay in the inbox)* 2026-12-15 (the town lane, E09 T91f, `town/e09-t91f`; **for E34's town records, nothing now**):
   E18's town tree is built (ADR-0031 point 7; E09 design note §169; the survey's CT-66 to CT-85
   marked). A HotA pack's records are lines and steps (`creatures = [[base, upgrade, ...]]`,

@@ -508,6 +508,226 @@ what = "ignores the target's Defense"
 sources = ["dat-monabil"]
 
 # ---------------------------------------------------------------------------------------------
+# The game's creatures: what HotA's code changes of them (T2d1); their numbers are its CRTRAITS.TXT's.
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dll-creature-records"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, the start-up routine 0x10161160: after the tables' load it writes the creature records through its own pointer (0x10646740): the levels of the Ice, Magma and Energy Elementals (0x1016B7E4, 0x1016B7F3, 0x1016B802) and the Firebird's flag of immunity to fire, cleared (0x1016B7D5); the other writes are the Vault of Ashes' (0x1016291E, 0x1016292D), the Halfling's town (0x1016B829) and a sound's name (0x1016B6DE)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-arch-devil"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, 0x1014B0A0 (hook of the game's stack_base_luck 0x44B2D0, in its walk over the enemy army's slots): an Arch Devil takes 2 from the luck where the game takes 1; the walk ends at the first Devil or Arch Devil"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-firebird"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, 0x10147C90 (in place of the game's creature_spell_damage_factor 0x44B4B0): a Firebird takes half of the damage of a spell of the Fire school"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "lng-creatures"
+kind = "original-data"
+ref = "HotA_lng.lod, CRTRAITS.TXT: the ability lines of the Arch Devil and the Firebird, the only two of the game's creatures whose line says something else than the game does (T2d1)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+# The levels of their base creatures, as BAT-QUIRK-19's fix has them.
+[[creature_change]]
+names = ["Ice Elemental"]
+level = 3
+sources = ["dll-creature-records"]
+
+[[creature_change]]
+names = ["Magma Elemental"]
+level = 5
+sources = ["dll-creature-records"]
+
+[[creature_change]]
+names = ["Energy Elemental"]
+level = 4
+sources = ["dll-creature-records"]
+
+[[creature_change]]
+names = ["Firebird"]
+clear_flags = ["fire_immune"]
+abilities = []
+sources = ["dll-creature-records", "lng-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-10"
+table = "creature"
+names = ["Firebird"]
+what = "takes half of a fire spell's damage"
+sources = ["dll-firebird", "lng-creatures"]
+
+[[creature_change]]
+names = ["Arch Devil"]
+abilities = [
+    { kind = "teleports" },
+    { kind = "luck_aura", affects = "enemies", amount = -2 },
+    { kind = "hate", creature = "base:angel", percent = 50 },
+    { kind = "hate", creature = "base:archangel", percent = 50 },
+]
+sources = ["dll-arch-devil", "lng-creatures"]
+
+[[unbuilt]]
+stub = "HTA-STUB-10"
+table = "creature"
+names = ["Arch Devil"]
+what = "with a Devil in its army, the one in the lower slot alone takes the luck"
+sources = ["dll-arch-devil"]
+
+# ---------------------------------------------------------------------------------------------
+# The game's heroes, spells and artifacts: what HotA's code changes of them (T2d2); their numbers are
+# HOTRAITS.TXT's, HCTRAITS.TXT's, SPTRAITS.TXT's, artraits.txt's and movement.txt's.
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dll-hero-records"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, the start-up routine 0x10161160, its writes to the hero records (pointer 0x106463E0) and the specialties (0x106463E4): skill 26 becomes 28 in either place of every hero but number 20 (0x1016B78E to 0x1016B7C9); the first skill's level of hero 25 and the second's of hero 93 become 1 (0x1016B77C, 0x1016B76D); hero 152's creature becomes 6 (0x1016BC86)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "wiki-heroes"
+kind = "wiki"
+ref = "The Inferno's and the heroes' pages: Interference in Horn of the Abyss where the game has Resistance (Ignatius)"
+url = "https://heroes.thelazy.net/index.php/Ignatius"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-forgetfulness"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, 0x1016BC77: Forgetfulness' flags become 0x1445, the bit of a mass version at Expert for the bit of one from Advanced (docs/formats/installation.md, the spell flags)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "lng-summons"
+kind = "original-data"
+ref = "HotA_lng.lod, SPTRAITS.TXT: the Advanced texts of Fire and Earth Elemental give 2.5 a point of spell power, their numbers 2; the wiki's changelog (1.7.0) has 2, 2, 2.5 and 3"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "lod-movement"
+kind = "original-data"
+ref = "HotA.lod, movement.txt: the item bonuses; the Ring of the Wayfarer is the Boots of Speed's line, as in the game's own table"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-requirements"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, the start-up routine 0x10161160, 0x1016BA17 to 0x1016BC6C: bits taken from and added to the masks of what the game's buildings require (pointer 0x1064624C, 44 masks a town, every building behind one)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[requirement]]
+faction = "base:rampart"
+buildings = [36, 43]
+without = [35, 33]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "base:tower"
+buildings = [34, 36, 43]
+without = [33, 0]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "base:tower"
+buildings = [35, 42]
+without = [33, 0]
+with = [34]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "base:tower"
+buildings = [41]
+without = [33]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "base:inferno"
+buildings = [41]
+without = [1]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "base:dungeon"
+buildings = [36, 43]
+without = [35, 34]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "ab:conflux"
+buildings = [37]
+with = [18, 0]
+sources = ["dll-requirements"]
+
+[[requirement]]
+faction = "ab:conflux"
+buildings = [19]
+with = [0]
+sources = ["dll-requirements"]
+
+[skill_change]
+from = "base:resistance"
+to = "interference"
+except = ["Thorgrim"]
+sources = ["dll-hero-records", "wiki-heroes"]
+
+[[hero_change]]
+names = ["Uland"]
+skill_levels = { "base:wisdom" = 1 }
+sources = ["dll-hero-records"]
+
+[[hero_change]]
+names = ["Deemer"]
+skill_levels = { "base:scouting" = 1 }
+sources = ["dll-hero-records"]
+
+# As Q-0006's fix has it.
+[[hero_change]]
+names = ["Roland"]
+specialty = [{ kind = "creature_specialty", creature = "base:swordsman", bp_per_step = 500, speed = 1 }]
+sources = ["dll-hero-records"]
+
+[[unbuilt]]
+stub = "HTA-STUB-11"
+table = "spell"
+names = ["Forgetfulness"]
+what = "takes every enemy at Expert only, one stack at Advanced"
+sources = ["dll-forgetfulness"]
+
+[[unbuilt]]
+stub = "HTA-STUB-11"
+table = "spell"
+names = ["Fire Elemental", "Earth Elemental"]
+what = "at Advanced 2.5 elementals a point of spell power"
+sources = ["lng-summons"]
+
+[[artifact_movement]]
+item = "Equestrian Gloves"
+artifact = "base:equestrians_gloves"
+sources = ["lod-movement"]
+
+[[artifact_movement]]
+item = "Ring of the Wayfarer"
+artifact = "base:boots_of_speed"
+sources = ["lod-movement"]
+
+# ---------------------------------------------------------------------------------------------
 # Skills, spells, classes and heroes
 # ---------------------------------------------------------------------------------------------
 
@@ -519,7 +739,7 @@ url = "docs/rules/surveys/E34-hota.md"
 retrieved = "2026-12-29"
 
 [magic_classes]
-names = ["Navigator", "Artificer", "Elder"]
+names = ["Navigator", "Artificer", "Elder", "Elementalist"]
 sources = ["dll-offers"]
 
 [[source]]
@@ -1020,3 +1240,149 @@ table = "object_type"
 names = ["Two Way Sea Portal"]
 what = "it stands on water, where a game's build refuses a teleporter (ADV-QUIRK-44)"
 sources = ["dat-objects"]
+
+# ---------------------------------------------------------------------------------------------
+# The rules of the game HotA changes, by the switch proposed for each (ADR-0031 point 4; the first
+# six are E35's, `docs/rules/surveys/E35-wog.md` section 5.2): listed in the pack, built in E34's
+# M4 and M7. `dll-rules` is read; the rest are leads its lane reads first.
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dll-rules"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, survey E34-hota.md section 3, `Read at M2 T2e`: luck 0x10142AF0, 0x10137150, 0x101479C0; Shackles of War 0x1014C8E0, 0x1014C910, 0x1014C940; the starting army's draws left out 0x101613CC to 0x101613FA; the second dwelling's 0x100F5184; a dwelling's week 0x10124D80"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "log-rules"
+kind = "wiki"
+ref = "The wiki's changelog of Horn of the Abyss and its topic pages, as the survey E34-hota.md sections 2 and 3 summarise them: leads, each read against the code before it is built"
+url = "https://heroes.thelazy.net/index.php/Horn_of_the_Abyss"
+retrieved = "2026-11-30"
+
+[[rule_change]]
+switch = "battle.luck"
+items = ["HT-52"]
+what = "negative luck l: 1 to 12 <= -l halves the damage; positive luck doubles the whole damage of stage 1, on every target of the attack; both without a hero too; a Leprechaun's side doubles its chance"
+sources = ["dll-rules"]
+
+[[rule_change]]
+switch = "battle.shackles"
+items = ["HT-54"]
+what = "the Shackles of War forbid retreat and surrender only between two heroes"
+sources = ["dll-rules"]
+
+[[rule_change]]
+switch = "adventure.starting_army"
+items = ["HT-42"]
+what = "every hero starts with every stack and war machine of the record"
+sources = ["dll-rules"]
+
+[[rule_change]]
+switch = "town.starting_dwellings"
+items = ["HT-61"]
+what = "the level 2 dwelling that a standard town gets by a draw beside the level 1 one is always there"
+sources = ["dll-rules"]
+
+[[rule_change]]
+switch = "adventure.dwelling_growth"
+items = ["HT-60"]
+what = "a week adds its growth to an owned map dwelling's recruits; an unowned one is set to its growth"
+sources = ["dll-rules"]
+
+[[rule_change]]
+switch = "rmg.generator"
+items = ["HT-62", "HT-66"]
+what = "HotA's own generator: its limits per zone, its templates, maps to 252"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "battle.shooter_melee"
+items = ["HT-51"]
+what = "a shooter may be told to strike a neighbour, or to step up to a stack and strike it"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "battle.arrow_tower"
+items = ["HT-53"]
+what = "an arrow tower's shot ignores Defense"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "battle.hit_and_run"
+items = ["HT-54"]
+what = "between two heroes no retreat in the first round after a spell"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "battle.gate"
+items = ["HT-54"]
+what = "Cyclopes attack the gate with a stack of its own side on it"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "battle.war_machine_protection"
+items = ["HT-55"]
+what = "a war machine whose skill its hero has loses at most 40 % of its hit points to one hit"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "battle.spells"
+items = ["HT-38"]
+what = "Slow at Advanced and Expert is half the speed and 1, different elementals may be summoned in one battle, Armageddon's own sum"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.movement"
+items = ["HT-56"]
+what = "Logistics and Pathfinding by HotA's tables, over its two terrains too"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.guarded_objects"
+items = ["HT-39", "HT-57"]
+what = "no Fly and no Dimension Door past a guard to what it guards"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.new_month"
+items = ["HT-34", "HT-58"]
+what = "a month's new creatures never stand two tiles from others; weeks, months and the plague are the setup's options"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.taverns"
+items = ["HT-59"]
+what = "two heroes who fell in one battle come to no tavern while others are left"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.offered_skill"
+items = ["HT-59"]
+what = "a Witch Hut's and a Scholar's skill may be refused"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.skills"
+items = ["HT-40", "HT-44"]
+what = "sixteen skills' numbers and the specialties' that grow with them"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.objects"
+items = ["HT-47"]
+what = "what the Mineral Spring, the Cartographer and other objects of the game give or cost"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "adventure.default_bans"
+items = ["HT-12", "HT-64"]
+what = "Resistance, the Orb of Inhibition, the Recanter's Cloak and the Cloak of the Undead King's assembly are off unless a map allows them; which heroes a new game offers"
+sources = ["log-rules"]
+
+[[rule_change]]
+switch = "town.buildings"
+items = ["HT-46"]
+what = "the special buildings' changed effects"
+sources = ["log-rules"]

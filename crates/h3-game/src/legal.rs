@@ -709,8 +709,9 @@ fn town_partner(state: &GameState, player: PlayerId, hero: HeroId) -> Option<Arm
 /// The management commands `actor` may give on the upper bar of its town `town` now but the
 /// splits (GAM-MAN-002 amended, TWN-ROW-001; E09 T28a, design §52), each as `apply` accepts it:
 /// with a garrison hero its whole management ([`legal_management`] with that hero: its army's
-/// moves within it and onto its town's visitor's, its dismissals, formation, flag and
-/// artifacts); without one the town's garrison's moves onto its other slots and onto the
+/// moves within it and onto its town's visitor's, its stacks' dismissals, formation, flag and
+/// artifacts, and since E24 L10 its own dismissal, GAM-MAN-003, which the original offers on the
+/// hero screen the Kingdom Overview opens and never on the town's); without one the town's garrison's moves onto its other slots and onto the
 /// visitor's army, if the player's hero visits, then its dismissals
 /// ([`h3_adventure::AdventureState::army_commands`], the one owner rule included). Empty when the
 /// actor's turn is not running, it has an open decision, the game waits for another player's

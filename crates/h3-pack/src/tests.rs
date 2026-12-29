@@ -1309,6 +1309,83 @@ fn the_harvested_sirens_flag() {
 }
 
 #[test]
+fn an_extension_s_overrides_of_heroes_classes_spells_and_artifacts_parse() {
+    // E34 M2 T2d2 (pack format v57): each whole list or number by its field, the rest as it is;
+    // a bad target, reference or field is refused.
+    let manifest = "[pack]\nid = \"x\"\nversion = \"1\"\n";
+    let hero = "[[hero_override]]\ntarget = \"base:h\"\n";
+    let class = "[[hero_class_override]]\ntarget = \"base:c\"\n";
+    let spell = "[[spell_override]]\ntarget = \"base:s\"\n";
+    let artifact = "[[artifact_override]]\ntarget = \"base:a\"\n";
+    let pack = parse_pack(&format!(
+        "{manifest}{hero}name = \"H\"\narmy = [{{ creature = \"newt\", count = [2, 3] }}]\n\
+         {class}skill_weights = {{ \"base:luck\" = 3, runes = 2 }}\n\
+         {spell}cost = [8, 6, 6, 6]\npower = 15\neffect = [1, 2, 3, 4]\n\
+         {artifact}name = \"A\"\ncost = {{ \"base:gold\" = 7 }}\n\
+         effects = [{{ kind = \"land_movement_points\", points = 400 }}]\n"
+    ))
+    .unwrap();
+    let patch = &pack.hero_overrides[0].patch;
+    assert_eq!(patch.name.as_deref(), Some("H"));
+    let army = patch.army.as_ref().unwrap();
+    assert_eq!(
+        (army[0].creature.as_str(), army[0].count),
+        ("x:newt", [2, 3])
+    );
+    let patch = &pack.hero_class_overrides[0].patch;
+    assert_eq!(patch.offer_intervals, None);
+    let weights: Vec<(&str, u8)> = (patch.skill_weights.as_ref().unwrap().iter())
+        .map(|(k, w)| (k.as_str(), *w))
+        .collect();
+    assert_eq!(weights, [("base:luck", 3), ("x:runes", 2)]);
+    let o = &pack.spell_overrides[0];
+    assert_eq!(o.target.as_str(), "base:s");
+    assert_eq!(
+        (o.patch.cost, o.patch.power, o.patch.effect),
+        (Some([8, 6, 6, 6]), Some(15), Some([1, 2, 3, 4]))
+    );
+    let o = &pack.artifact_overrides[0];
+    assert_eq!(
+        (o.target.as_str(), o.patch.name.as_deref()),
+        ("base:a", Some("A"))
+    );
+    assert_eq!(o.patch.cost.as_ref().unwrap()[0].1, 7);
+    assert_eq!(o.patch.effects.as_ref().unwrap().len(), 1);
+    // Without a field the patch keeps the entity's.
+    let pack = parse_pack(&format!("{manifest}{hero}{class}{spell}{artifact}")).unwrap();
+    assert_eq!(pack.hero_overrides[0].patch, HeroPatch::default());
+    assert_eq!(
+        pack.hero_class_overrides[0].patch,
+        HeroClassPatch::default()
+    );
+    assert_eq!(pack.spell_overrides[0].patch, SpellPatch::default());
+    assert_eq!(pack.artifact_overrides[0].patch, ArtifactPatch::default());
+    for bad in [
+        format!("{hero}army = [{{ creature = \"N\", count = [1, 1] }}]\n"),
+        format!("{class}skill_weights = {{ W = 1 }}\n"),
+        format!("{artifact}cost = {{ G = 1 }}\n"),
+        "[[spell_override]]\ntarget = \"s\"\n".to_owned(),
+        "[[artifact_override]]\ntarget = \"a\"\n".to_owned(),
+        format!(
+            "{artifact}effects = [{{ kind = \"creature_stat\", stat = \"speed\", amount = 1, creatures = {{ creature = \"N\" }} }}]\n"
+        ),
+    ] {
+        let parsed = parse_pack(&(manifest.to_owned() + &bad));
+        assert!(
+            matches!(parsed, Err(PackError::Key(_))),
+            "{bad}: {parsed:?}"
+        );
+    }
+    for bad in [
+        format!("{spell}level = 2\n"),
+        format!("{artifact}slot = \"s\"\n"),
+    ] {
+        let parsed = parse_pack(&(manifest.to_owned() + &bad));
+        assert!(matches!(parsed, Err(PackError::Syntax(_))), "{bad}");
+    }
+}
+
+#[test]
 fn the_level_data_and_class_overrides_parse() {
     // E08 T26b (pack format v44): the experience of the first levels, the highest level, the
     // skills offered when due, the class's intervals and a gated class override.

@@ -24,7 +24,7 @@ use h3_protocol::codec;
 use h3_protocol::map::game::command as wire_of;
 use h3_protocol::record::MAX_LINE;
 use h3_protocol::session::game::{GameOutbound, GameSession};
-use h3_protocol::wire::game::{GameCommand, GameReject};
+use h3_protocol::wire::game::{GameCommand, GameReject, SystemCommand};
 use h3_protocol::wire::{Command, ServerMessage};
 use h3_sim::adventure::Seat;
 use h3_sim::computer;
@@ -376,12 +376,41 @@ impl<'r> Table<'r> {
         Ok(played)
     }
 
+    /// The next step of `player`'s walk in progress (E24's last task, L7, GAM-SYS-004), its frames to
+    /// `told`; the streams begun anew as after a command of the player's.
+    ///
+    /// # Errors
+    /// The game takes none; a frame does not read.
+    pub fn step_walk(&mut self, player: PlayerId, told: &mut Vec<Told>) -> Result<(), String> {
+        let step = GameCommand::System {
+            command: SystemCommand::Step {
+                player: player.raw(),
+            },
+        };
+        let mut out = Vec::new();
+        let stepped = self.session.system(step, &mut out);
+        stepped.map_err(|why| format!("the walk takes no step: {why:?}"))?;
+        self.reseed();
+        self.tell(out, told)
+    }
+
+    /// Whether a walk is in progress (L7): the original's walk reads no clock, so a turn whose time
+    /// runs out in it ends after it.
+    fn walks(&self) -> bool {
+        let state = self.session.state();
+        let mut players = (0..=u8::MAX).map(PlayerId::new).zip(&self.players);
+        players.any(|(player, _)| state.walk(player).is_some())
+    }
+
     /// The host's clock reads `now` (`GameSession::elapse`), the streams begun anew where it ended
-    /// a turn.
+    /// a turn; not in a walk, whose time the next reading counts.
     ///
     /// # Errors
     /// A frame does not read.
     pub fn elapse(&mut self, now: u64, told: &mut Vec<Told>) -> Result<(), String> {
+        if self.walks() {
+            return Ok(());
+        }
         let mut out = Vec::new();
         let accepted = |s: &GameSession<'_>| s.journal().commands.as_ref().map(Vec::len);
         let before = accepted(&self.session);

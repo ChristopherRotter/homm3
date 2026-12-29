@@ -386,6 +386,7 @@ fn whole_games_are_created_from_map_offers_and_listed() {
         clock: offer_clock(&Clock {
             turn_ms: Some(60_000),
             begin_ms: None,
+            screen_ms: None,
             ..Clock::UNLIMITED
         }),
         phase: Phase::Running,
@@ -506,6 +507,7 @@ fn whole_games_of_hosts_maps_are_listed_beside_the_offers_games() {
         clock: offer_clock(&Clock {
             turn_ms: Some(120_000),
             begin_ms: None,
+            screen_ms: None,
             ..Clock::UNLIMITED
         }),
         ..maps()[0].clone()

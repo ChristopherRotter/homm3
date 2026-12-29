@@ -1307,6 +1307,11 @@ fn the_input_ring_keeps_the_last_63_messages() {
         Action::RightPress,
         Action::Key(Hotkey::NextHero),
         Action::Visit,
+        Action::Down,
+        Action::Tab,
+        Action::Text('a'),
+        Action::Caret(Caret::Left),
+        Action::Whisper(3),
     ] {
         assert!(a.ends_walk(), "{a:?}");
         assert_eq!(a.messages(), if a == Action::Click([0, 0]) { 2 } else { 1 });
@@ -3399,6 +3404,7 @@ mod screens;
 mod seats;
 mod shipyards;
 mod sounding;
+mod streamed;
 mod targets;
 mod timeouts;
 mod told;

@@ -763,6 +763,7 @@ impl<'r> Session<'r> {
             // artifact (M6 T9): a battle has none, neither a number.
             ClientMessage::Say { .. }
             | ClientMessage::TurnBegun { .. }
+            | ClientMessage::ScreenBegun { .. }
             | ClientMessage::TradeHeld { .. } => {
                 out.push(game_unseated(conn, 0));
             }

@@ -1343,8 +1343,18 @@ fn uploaded_with(
 /// The seats of three humans in a game of the map file `map` Red uploads (E24 M8 T8b), untimed,
 /// in Red's first turn: Red's told it, the other two's as they joined.
 pub(crate) fn uploaded_three(name: &str, map: &Path) -> (Online, [Remote; 2], Loopback) {
+    uploaded_three_clocked(name, map, Clock::UNLIMITED)
+}
+
+/// [`uploaded_three`]'s with the host's `clock`.
+pub(crate) fn uploaded_three_clocked(
+    name: &str,
+    map: &Path,
+    clock: Clock,
+) -> (Online, [Remote; 2], Loopback) {
     let (address, shared) = host();
     lock(&shared).computer = true;
+    lock(&shared).clock = clock;
     let pins = scratch(name).join("pins.txt");
     let upload = Ask::Upload {
         map: std::fs::read(map).unwrap(),

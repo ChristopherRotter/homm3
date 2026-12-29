@@ -188,6 +188,11 @@ computed at run time):
 | jump | 57 |
 | assembled code (`CreateAsmHookVA`, `CreateAsmPatchVA`) | 31 |
 
+**42 more, found at M2 T2e** (`skip`: the code from one instruction to a later one left out): their
+installer (0x10049850) is called without the patcher object, so the first reading missed them; the
+luck's resets are among them. `hota-map.toml` has them (8 108 patches, 1 693 functions); the counts
+here are the first reading's.
+
 7 963 targets fall in the GOG build's code (7 899 at the same instruction of an identical
 function, 59 aligned inside a changed one, 5 approximate) in **1 692 functions**; 103 fall in
 data or are computed at run time (`[[data]]`, `h3hota.exe` addresses only).

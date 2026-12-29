@@ -5381,8 +5381,8 @@ Nothing recorded (no network game runs under Wine).
   frame gone, as the original's. Who waits looks, turns either backpack in his window and leaves; the
   other's change gives both backpacks unturned, as the original's record written over his.
 - **Play** (`crate::meeting_play::Hosted::follow`): the visitor's window as its decision's; the visited
-  hero's player's opens on the other's turn once the visitor's walk is shown and the map stands idle
-  (`Session::trade_due`), and closes what he had open (`KeptMessage::Trade`, as a battle's message does).
+  hero's player's opens on the other's turn once the walks he missed are shown, the visitor's last (since E24 M8,
+  design-m8 §8.64), and the map stands idle (`Session::trade_due`), and closes what he had open (`KeptMessage::Trade`, as a battle's message does).
   Each pass reads the session and lays the screen out again where the trade changed; it closes with the
   trade: the visitor's OK, his turn's time, a seat handed over, the connection's loss.
 - **OK by the visited hero's player** closes his own screen alone; with the action he passes it first

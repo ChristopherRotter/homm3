@@ -56,6 +56,12 @@ window (`h3-map-view connect --window`, `run --connect`).
       does. The flags and the animated objects step at each redraw (180 ms, eight steps a round):
       where they alone differ, their phase does; run again, or a still map from `close+180`,
       `close+360` and on.
+  h3play.py same <replay> <replay>
+      Whether two games' replays (`run`'s <out>/game.toml, a script's `--replay`) are one game (E24 L7):
+      the same map, players, rules and final hash, and the same commands once a window's walks are
+      folded: its walk of two tiles and more is a `walk` and the `step`s its host took, a script's one
+      `move`. A walk its player stopped is another game's. Exit 1 where they differ, the first
+      command that does said.
   h3play.py stop
       Play and the display stopped.
 
@@ -108,6 +114,8 @@ import shutil
 import subprocess
 import sys
 import time
+import tomllib
+from itertools import zip_longest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -420,6 +428,31 @@ def against(opts):
     return differ
 
 
+def folded(commands):
+    """A replay's `commands` with each walk its host took to its end as one `move` (see `same`)."""
+    out = []
+    for command in commands:
+        if not re.fullmatch(r"system for \d+ step", command):
+            out.append(re.sub(r"^(\d+) walk ", r"\1 move ", command))
+    return out
+
+
+def same(opts):
+    """`same`: see the module's documentation. Returns whether the two replays differ."""
+    one, other = (tomllib.loads(Path(p).read_text(encoding="utf-8")) for p in opts.replays)
+    ours, theirs = folded(one.pop("commands")), folded(other.pop("commands"))
+    for k, (a, b) in enumerate(zip_longest(ours, theirs)):
+        if a != b:
+            print(f"same: command {k + 1} differs: {a} | {b}")
+            return True
+    for part in sorted(one.keys() | other.keys()):
+        if one.get(part) != other.get(part):
+            print(f"same: [{part}] differs: {one.get(part)} | {other.get(part)}")
+            return True
+    print(f"same: {len(ours)} commands, one game")
+    return False
+
+
 def ended(play, timeout):
     """Play's exit status once it ends, or 1 once killed after `timeout` seconds (a run that
     hung is no success)."""
@@ -557,10 +590,14 @@ def main():
     a.add_argument("--at", required=True)
     a.add_argument("--ms", type=int)
     a.add_argument("--mask", action="append")
+    e = sub.add_parser("same")
+    e.add_argument("replays", nargs=2)
     sub.add_parser("stop")
     opts = parser.parse_args()
     if opts.what == "against":
         sys.exit(against(opts) > 0)
+    if opts.what == "same":
+        sys.exit(same(opts))
     if opts.what == "shot":
         command(f"shot {opts.name}", Path(opts.out))
     else:
