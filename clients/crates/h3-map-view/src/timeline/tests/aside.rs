@@ -412,6 +412,10 @@ fn a_hero_beaten_in_another_s_battle_fades_where_it_stood() {
         let fades = |d: &Draw| d.fading.as_ref().is_some_and(|f| f.heroes == [lost]);
         assert_eq!(spans(&shown, fades), [[660, 1179], [2500, 3019]], "{lost}");
         assert_eq!(shown[1500].drawn.left, [lost]);
+        // (As a dissolve: the picture before with the hero.)
+        let faded = shown[700].drawn.faded().unwrap();
+        assert_eq!(faded.left, [lost]);
+        assert!(faded.dissolve.unwrap().before.left.is_empty());
         assert!(shown[2100].drawn.left.is_empty() && shown[2100].drawn.replaying);
         assert_eq!(shown[4000].drawn.left, [lost]);
     }
@@ -562,6 +566,10 @@ fn a_key_or_a_button_down_lays_what_is_left_of_the_walks_to_an_attack() {
         on_to(&mut l, &actions, 553);
         assert_eq!(l.battles(), [(553, 9)]);
     }
+    // The window's keys know of it from its replay.
+    let mut replay = Replay::new(rules(Bugs::Original), &start, actions.clone()).unwrap();
+    replay.at(300).unwrap();
+    assert!(replay.leads());
     // A line being typed, begun before the attack was told, keeps its keys.
     let mut quiet = half(&start);
     quiet.turns[0].walks[0].defends.clear();
@@ -615,12 +623,22 @@ fn an_attack_told_in_a_later_player_s_turn_is_led_to_by_every_walk_before_it() {
     l.run(402, &[Action::Down]).unwrap();
     on_to(&mut l, &given_actions, 403);
     assert_eq!(l.called(), Some((403, 9)));
-    // Told in a graft on the second's own turn: not known before it either.
-    let mut open_second = start.clone();
-    open_second.turns[1].walks.clear();
-    let mut l = to(&open_second, &actions, 200);
-    l.grow_turns(300, &start.turns[1..]);
-    assert!(!l.opens_next(200) && l.opens_next(300));
+    // Told in a graft on the second's own turn, with its walk or after it: not known before it either.
+    for walks in [0, 1] {
+        let mut open_second = start.clone();
+        open_second.turns[1].walks.truncate(walks);
+        let own = open_second.turns[1].walks.iter_mut();
+        own.for_each(|w| w.defends.clear());
+        let mut l = to(&open_second, &actions, 200);
+        l.grow_turns(300, &start.turns[1..]);
+        assert!(!l.opens_next(200) && l.opens_next(300));
+    }
+    // Closed turns with none after them (a recording's): the walk shows, to nothing.
+    let mut last = start;
+    last.turns.truncate(1);
+    last.turns[0].open = false;
+    let l = to(&last, &actions, 200);
+    assert!(l.drawn().aside && !l.opens_next(200));
 }
 
 #[test]

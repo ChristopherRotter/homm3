@@ -167,12 +167,12 @@ impl Loop {
     /// What concerns the waiting viewer first of what is left of the others' turns told by `t` (a loop
     /// started afresh holds them all from its start: what came later is known by its graft).
     fn ahead(&self, t: u32) -> Option<Ahead> {
-        let ai = self.ai.as_ref()?;
-        let until = known_to(ai.grafts.iter(), t);
-        if ai.attacks(until) {
+        let ai = self.ai.as_ref();
+        let until = ai.and_then(|ai| known_to(ai.grafts.iter(), t));
+        if ai.is_some_and(|ai| ai.attacks(until)) {
             return Some(Ahead::Attack);
         }
-        if until.is_some() || ai.open {
+        if until.is_some() || ai.is_some_and(|ai| ai.open) {
             return None;
         }
         for (i, next) in self.turns.iter().enumerate().skip(self.next_turn) {
@@ -240,7 +240,7 @@ impl Loop {
             self.lifted = false;
             (self.hero, self.index, self.selected_id) = (None, None, None);
         }
-        let tile = |&i: &usize| Some((i, self.heroes.get(i)?.at));
+        let tile = |&i: &usize| self.heroes.get(i).map(|h| (i, h.at));
         let shows = |at: Pos| {
             let again = self.shows_again() && self.fading.is_none() && self.in_view(at);
             (again || self.fades_at(at)) && self.sees(at)
