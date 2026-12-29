@@ -1,0 +1,111 @@
+# E29 M1 T2: plain HD 5.8.0 (HD's own copy of SoD 3.2 with HD_SOD.dll) in its own instance
+# (hd-setup.sh; the runbook, "HD"), one recipe per class of screen the survey found
+# (docs/rules/surveys/E29-hd.md §3); run with H3_RUN, WINEPREFIX, H3_EXE='_HD3_Data\Heroes3.exe'
+# and H3_SIZE=1024x768. HD's settings are its defaults (HD+ on) with the harness's over them
+# (h3shell.py, HD_SETTINGS).
+#
+# The coordinates are the 1024 x 768 screen's: a centred window's are the original's plus
+# (112, 84); the side panel's buttons stand in two columns (918 and 951) at 211 + 32 k. New Game
+# and Single Scenario (755, 159), Begin (609, 637). The new game's draws are the frozen clock's
+# seed, the same in every run: Deemer (Dungeon) on Xathras' Prize, whose opening event Return
+# closes. The pointer waits at (600, 600), over the map's rock.
+
+[[recipe]]
+id = "hd-shell"
+what = "E29 T2: the full-screen class: the main menu, the scenario screen (HD's two buttons) and More Options over it"
+exe = "_HD3_Data\\Heroes3.exe"
+size = "1024x768"
+maps = ["Xathras Prize.h3m"]
+steps = [
+  "move:560,40", "step:3000:100", "shot:menu", "click:755,159", "step:500", "click:755,159", "step:1000",
+  "shot:scenario", "click:812,602", "step:300", "shot:more", "click:719,471", "step:300",
+  "click:640,174", "step:500", "shot:list", "click:640,198", "step:500", "shot:random",
+  "click:640,602", "step:500", "shot:advanced",
+]
+
+[[recipe]]
+id = "hd-map"
+what = "E29 T2: the grown adventure screen: a message box, the map, the quick menu (F5), the view of the world"
+exe = "_HD3_Data\\Heroes3.exe"
+size = "1024x768"
+maps = ["Xathras Prize.h3m"]
+steps = [
+  "move:560,40", "step:3000:100", "click:755,159", "step:500", "click:755,159", "step:1000",
+  "click-wait:609,637:3000", "move:600,600", "step:6000:100", "shot:story", "key:Return", "step:500",
+  "shot:map", "click:918,243", "step:500", "shot:world", "key:Return", "step:500",
+  "key:F5", "step:500", "shot:quick",
+]
+
+[[recipe]]
+id = "hd-windows"
+what = "E29 T2: the windows over the map: the hero screen, the kingdom overview, the doubled spell book, the system options, the puzzle"
+exe = "_HD3_Data\\Heroes3.exe"
+size = "1024x768"
+maps = ["Xathras Prize.h3m"]
+steps = [
+  "move:560,40", "step:3000:100", "click:755,159", "step:500", "click:755,159", "step:1000",
+  "click-wait:609,637:3000", "move:600,600", "step:6000:100", "key:Return", "step:500",
+  "click:865,211", "step:300", "click:865,211", "step:1000:50", "shot:hero", "key:Escape", "step:500",
+  "click:918,211", "step:1000:50", "shot:kingdom", "key:Escape", "step:500",
+  "click:951,339", "step:1500:50", "shot:book", "key:Escape", "step:1500:50",
+  "click:951,371", "step:500", "shot:system", "key:Escape", "step:500",
+  "click:918,275", "step:3000:50", "shot:puzzle",
+]
+
+[[recipe]]
+id = "hd-town"
+what = "E29 T2: the town screen over the darkened map, the Thieves' Guild (G), Recruit All (the fort's icon), the Tavern with HD's invite button"
+# Deemer walks two tiles south of the gate first, (402, 408), so that nobody visits the town.
+exe = "_HD3_Data\\Heroes3.exe"
+size = "1024x768"
+maps = ["Xathras Prize.h3m"]
+steps = [
+  "move:560,40", "step:3000:100", "click:755,159", "step:500", "click:755,159", "step:1000",
+  "click-wait:609,637:3000", "move:600,600", "step:6000:100", "key:Return", "step:500",
+  "click:402,408", "step:500", "click:402,408", "step:4000:50",
+  "click:998,227", "step:300", "click:998,227", "move:560,300", "step:2000:50", "shot:town",
+  "key:g", "step:500", "shot:guild", "key:Escape", "step:500",
+  "click:250,516", "move:560,300", "step:500", "shot:all", "key:Escape", "step:500",
+  "click:360,410", "move:560,300", "step:1000:50", "shot:tavern",
+]
+
+[[recipe]]
+id = "hd-meeting"
+what = "E29 T2: the enlarged exchange screen (the swap manager): a hero hired in the town meets Deemer"
+exe = "_HD3_Data\\Heroes3.exe"
+size = "1024x768"
+maps = ["Xathras Prize.h3m"]
+steps = [
+  "move:560,40", "step:3000:100", "click:755,159", "step:500", "click:755,159", "step:1000",
+  "click-wait:609,637:3000", "move:600,600", "step:6000:100", "key:Return", "step:500",
+  "click:402,408", "step:500", "click:402,408", "step:4000:50",
+  "click:998,227", "step:300", "click:998,227", "move:560,300", "step:2000:50",
+  "click:360,410", "step:1000:50", "click:633,513", "step:1000:50", "key:Escape", "step:1000:50",
+  "click:402,400", "move:600,600", "step:500", "shot:path",
+  "click:402,400", "move:600,600", "step:4000:50", "shot:meeting",
+]
+
+[[recipe]]
+id = "hd-quick"
+what = "E29 T2: HD+'s quick combat, its result shown with Cancel to fight the battle on the screen"
+exe = "_HD3_Data\\Heroes3.exe"
+size = "1024x768"
+situation = "grass.toml"
+hd = { "HD.QuickCombat" = 1 }
+steps = [
+  "move:560,40", "step:3000:100", "click:755,159", "step:500", "click:755,159", "step:1000",
+  "click-wait:609,637:3000", "move:600,600", "step:6000:100", "shot:map",
+  "key:Right", "move:600,740", "step:3000:50", "shot:result",
+]
+
+[[recipe]]
+id = "hd-battle"
+what = "E29 T2: the battle screen (the battle captures' grass situation): the creature queue, the heroes' and stacks' information beside the field"
+exe = "_HD3_Data\\Heroes3.exe"
+size = "1024x768"
+situation = "grass.toml"
+steps = [
+  "move:560,40", "step:3000:100", "click:755,159", "step:500", "click:755,159", "step:1000",
+  "click-wait:609,637:3000", "move:600,600", "step:6000:100",
+  "key:Right", "move:600,740", "step:3000:50", "shot:battle",
+]

@@ -70,6 +70,12 @@ A recipe (a `[[recipe]]` of shell/<group>.toml): `id`, `what` (the catalogue's s
   backgrounds  the scenario screen's background at each opening, in order, as the original drew
             it under the harness (0 `gamselb0.pcx`, 1 `gamselb1.pcx`; E27 M3 T1a): the viewer's
             (`drawn`) draws, never the game's (default 0 at every opening)
+  size      the display and HD's resolution, `1024x768` (E29 M1 T2; default the original's 800x600):
+            a recipe runs only in an instance of its size (H3_SIZE)
+  situation a battle's scenario of ../situations/ (`grass.toml`; E29 M1 T2): its map, as the
+            battle's captures use it (`h3-view situation`, the release build), is the run's only
+            one, `situation.h3m`; its set entry's key (Right by default) steps into the battle
+  hd        HD's settings over the harness's (E29 M1 T2; `hd_settings`): a table of its ini's keys
   steps     the steps, in order (`STEPS`)
 Every run starts from setup.sh's registry (the settings key removed and written again: what a
 run saved never reaches the next), no HiScore.dat, the listed maps and saves.
@@ -90,6 +96,7 @@ from pathlib import Path
 
 import numpy as np
 
+import h3cap
 import h3drive
 
 HERE = Path(__file__).resolve().parent
@@ -287,9 +294,48 @@ def registry_file(values):
     return (head + "\r\n\r\n" + "\r\n".join(lines) + "\r\n" + rest).encode("cp1252")
 
 
+# HD's settings the harness fixes for every run (E29 M1 T2): the renderer that draws through
+# DirectDraw at 16 bits (`h3drive`'s dumps), the window full screen, no update asked for, one
+# thread drawing, the screen drawn with the game's clock and not HD's own (`UI.AdvMgr.HigherFPS`).
+HD_SETTINGS = {
+    "Graphics.v2.Mode": 0, "Update.CheckAtStart": 0, "Main Game Full Screen": 1,
+    "Graphics.Threads": 1, "Graphics.AdvMap.Threads": 0, "UI.AdvMgr.HigherFPS": 0,
+    "Misc.TournamentSaver": 0, "Misc.BattleSaver": 0, "HD.QuickCombat": 0,
+}
+# HD+'s own quick combat switch, which it writes to the file itself; its defaults lack it (1 when
+# missing), and with HD+ on the game's `Quick Combat` is not read.
+HD_ADDED = ("HD.QuickCombat",)
+# The maps' file time in an HD run: 2000-01-01 12:00 UTC.
+HD_MAP_TIME = 946_728_000
+
+
+def hd_settings(text, values):
+    """HD's settings file (E29 M1 T2): its defaults' text (`#default#sod.ini`, the
+    installation's) with the given keys' values, each a line `<key> = value`; a key the defaults
+    lack is refused (HD would not read it) unless it is one of HD_ADDED."""
+    lines = text.split("\r\n") + [f"<{key}>" for key in HD_ADDED]
+    for key, value in values.items():
+        at = [i for i, line in enumerate(lines) if line.split("=")[0].strip() == f"<{key}>"]
+        if len(at) != 1:
+            raise RuntimeError(f"HD's defaults have {len(at)} lines of <{key}>, not 1")
+        lines[at[0]] = f"<{key}> = {value}"
+    return "\r\n".join(lines)
+
+
+def write_hd_settings(recipe):
+    """The run's `sod.ini`, from HD's defaults: HD keeps the game's settings there, not in the
+    registry (`Sys.WriteToIniInsteadRegistry`), so setup.sh's values go into it too."""
+    folder = h3drive.GAME_DIR / "_HD3_Data" / "Settings"
+    values = {**SETUP_SETTINGS, **BASE_SETTINGS, **recipe.get("registry", {}), **HD_SETTINGS,
+              "Graphics.Resolution": f"{h3drive.WIDTH}x{h3drive.HEIGHT}", **recipe.get("hd", {})}
+    text = (folder / "#default#sod.ini").read_bytes().decode("utf-8")
+    (folder / "sod.ini").write_bytes(hd_settings(text, values).encode("utf-8"))
+
+
 SHIPPED_MAPS = DATA / "install" / "Maps"
 # The saves maker recipes made (E27 M4 T4a, `makes`): <maker id>/<file>, local, never in git.
 MADE_GAMES = OUT / "games"
+SITUATIONS = HERE.parent / "situations"
 # A run's time zone unless its recipe gives one (E27 M4 T4a, `tz`).
 DEFAULT_TZ = "UTC"
 # A map file's formats whose header starts as `made_map` reads it (RoE, AB, SoD: h3m.md).
@@ -415,7 +461,13 @@ def prepare(recipe):
     exe = recipe.get("exe", "Heroes3.exe")
     if exe.lower() != h3drive.EXE.lower():
         raise RuntimeError(f"{recipe['id']}: runs {exe}, this instance {h3drive.EXE} (H3_EXE)")
-    maps = recipe.get("maps", "all")
+    size = recipe.get("size", "800x600")
+    if size != f"{h3drive.WIDTH}x{h3drive.HEIGHT}":
+        raise RuntimeError(f"{recipe['id']}: runs at {size}, this instance at "
+                           f"{h3drive.WIDTH}x{h3drive.HEIGHT} (H3_SIZE)")
+    if h3drive.HD:
+        write_hd_settings(recipe)
+    maps = recipe.get("maps", [] if "situation" in recipe else "all")
     shipped = DATA / recipe["maps_dir"] if "maps_dir" in recipe else SHIPPED_MAPS
     made = {m["file"] for m in recipe.get("made", [])}
     if maps == "all":
@@ -427,6 +479,18 @@ def prepare(recipe):
         raise RuntimeError(f"{recipe['id']}: maps not staged: {missing}")
     fill(game / "Maps", chosen)
     write_made(recipe, game / "Maps")
+    if "situation" in recipe:
+        # Written beside the frames, then copied (as `h3drive.Game.start` does): `h3-view` writes
+        # into no folder of an installation.
+        made_at = OUT / "situation.h3m"
+        made_at.parent.mkdir(parents=True, exist_ok=True)
+        h3drive.view([str(h3cap.H3VIEW), "situation", str(SITUATIONS / recipe["situation"]),
+                      "--out", str(made_at)])
+        shutil.copy(made_at, game / "Maps" / made_at.name)
+    if h3drive.HD:
+        # HD's scenario screen shows the file's date and time (E29 M1 T2): one date in every run.
+        for one in (game / "Maps").iterdir():
+            os.utime(one, (HD_MAP_TIME, HD_MAP_TIME))
     saves = [DATA / "games" / g for g in recipe.get("games", [])]
     missing = [str(p) for p in saves if not p.is_file()]
     if missing:

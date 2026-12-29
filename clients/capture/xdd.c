@@ -2469,7 +2469,8 @@ static BOOL WINAPI vp_fixed(void *addr, SIZE_T size, DWORD prot, DWORD *old)
     return VirtualProtectEx(GetCurrentProcess(), addr, size, prot, old);
 }
 
-/* 11.: in h3hota.exe, kernelbase's VirtualProtect jumps to vp_fixed; 1 when placed. */
+/* 11.: in h3hota.exe, and beside HD's core (E29 M1 T2), kernelbase's VirtualProtect jumps to
+   vp_fixed; 1 when placed. */
 static int hota_fix(void)
 {
     char exe[MAX_PATH];
@@ -2480,7 +2481,7 @@ static int hota_fix(void)
     if (n == 0 || n >= sizeof exe)
         return 0;
     name = strrchr(exe, '\\');
-    if (lstrcmpiA(name ? name + 1 : exe, "h3hota.exe"))
+    if (lstrcmpiA(name ? name + 1 : exe, "h3hota.exe") && !GetModuleHandleA("_hd3_.dll"))
         return 0;
     at = (BYTE *)GetProcAddress(GetModuleHandleA("kernelbase.dll"), "VirtualProtect");
     /* Only over the hot-patch prologue (mov edi, edi; push ebp; mov ebp, esp). */

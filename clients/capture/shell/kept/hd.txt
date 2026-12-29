@@ -1,0 +1,26 @@
+# E27 M1 T2: the original's shell captures of shell/hd.toml (h3shell.py run --record): per shot
+# `<id> <shot> t<ms> <digest>`, per clip `<id> <clip> clip <frames>@<first>-<last> <digest>`; numbers only.
+hd-shell menu t3100 e3b427bca1523d45
+hd-shell scenario t4800 1a9c5aaabafc38cf
+hd-shell more t5200 481152bd96151498
+hd-shell list t6200 dd408d38946458e4
+hd-shell random t6800 46d46e8297c540ec
+hd-shell advanced t7400 7bbaa6a19e0c4031
+hd-map story t11000 70ea3cec6b02016c
+hd-map map t11600 5224c6a207aca9c8
+hd-map world t12200 22cd97ca04b181ed
+hd-map quick t13400 a9c8d73bbd229008
+hd-windows hero t13100 203e0473b4d0d6e0
+hd-windows kingdom t14800 924f066c343706fb
+hd-windows book t17000 e2ac219a8699928e
+hd-windows system t19200 92aa96fc185ec1fe
+hd-windows puzzle t22900 aacd53ec587d954e
+hd-town town t18900 d88fcab29cec92c0
+hd-town guild t19500 4ac3911eade83516
+hd-town all t20800 ee8d7a02db198834
+hd-town tavern t22600 85bd3782b5af66b5
+hd-meeting path t22900 071856fcab0a83bc
+hd-meeting meeting t27100 6a87913af9e30e70
+hd-quick map t11000 21459645fcb2ef71
+hd-quick result t14200 b4a78e30ed3b7e01
+hd-battle battle t14200 9d8658d8ac1a4ac6
