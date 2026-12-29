@@ -1828,6 +1828,7 @@ fn every_decision() -> Vec<DecisionView> {
         },
         guards: None,
         asking: Some((Handle::from_raw(9), 35)),
+        experience: 0,
     });
     // E24 M8 T3b (v126): a guarded artifact's question with its guards' first stack.
     out.push(DecisionView::Offer {
