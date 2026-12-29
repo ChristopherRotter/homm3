@@ -27,6 +27,21 @@ pub struct GapFill {
     /// What the creatures do beyond their numbers and flags, in the packs' terms.
     #[serde(default)]
     pub creature_abilities: Vec<Given>,
+    /// What HotA's code changes of the game's creatures ([`super::creatures`]).
+    #[serde(default)]
+    pub creature_change: Vec<CreatureChange>,
+    /// What HotA's code changes of the game's heroes ([`super::changes`]).
+    #[serde(default)]
+    pub hero_change: Vec<HeroChange>,
+    /// The starting skill HotA's code gives the game's heroes for another.
+    #[serde(default)]
+    pub skill_change: Option<SkillChange>,
+    /// The game's artifacts whose land movement is in `movement.txt`.
+    #[serde(default)]
+    pub artifact_movement: Vec<ArtifactMovement>,
+    /// What HotA's code changes of the game's buildings' requirements ([`super::parts`]).
+    #[serde(default)]
+    pub requirement: Vec<Requirement>,
     /// What the artifacts do beyond their primary skills, in the packs' terms.
     #[serde(default)]
     pub artifact_effects: Vec<Given>,
@@ -36,6 +51,126 @@ pub struct GapFill {
     /// What the engine cannot express yet.
     #[serde(default)]
     pub unbuilt: Vec<Unbuilt>,
+    /// The rules of the game HotA changes, each a switch its lane builds.
+    #[serde(default)]
+    pub rule_change: Vec<RuleChange>,
+    /// The map's objects that no table of HotA's lists with what they do ([`super::objects`]).
+    #[serde(default)]
+    pub object: Vec<Object>,
+}
+
+/// A rule of the game HotA changes: the switch proposed for it (ADR-0031 point 4) and HotA's
+/// variant, for the lane that builds it (E34's M4 and M7).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuleChange {
+    /// The switch's name, `<context>.<aspect>`.
+    pub switch: String,
+    /// The survey's items (`E34-hota.md` §6).
+    pub items: Vec<String>,
+    /// HotA's variant.
+    pub what: String,
+    /// The sources.
+    pub sources: Vec<String>,
+}
+
+/// A map object: what its visit does, read in code (HT-22).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Object {
+    /// Its name in HotA's data.
+    pub name: String,
+    /// Its original class and subclass.
+    pub class: [u32; 2],
+    /// Its id, where it is not its name's.
+    pub id: Option<String>,
+    /// The numbers of the map editor's line on it, in order.
+    #[serde(default)]
+    pub numbers: Vec<u32>,
+    /// Whether its visit marks it for the visitor's team (`kind_mark`).
+    #[serde(default)]
+    pub kind_mark: bool,
+    /// Its kind table as the pack writes it; none for one an `[[unbuilt]]` row names.
+    pub kind: Option<String>,
+    /// Where it is read.
+    pub sources: Vec<String>,
+}
+
+/// A change of the game's creatures that no table of HotA's holds, the same for each name.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreatureChange {
+    /// The creatures' names, as `CRTRAITS.TXT` has them.
+    pub names: Vec<String>,
+    /// The new level, from 1.
+    pub level: Option<u8>,
+    /// The flags it loses, by their pack names.
+    #[serde(default)]
+    pub clear_flags: Vec<String>,
+    /// All its abilities in battle, in the packs' terms; none for the ones it has.
+    pub abilities: Option<Vec<AbilitySpec>>,
+    /// Source ids.
+    pub sources: Vec<String>,
+}
+
+/// A change of the game's heroes that no table of HotA's holds, the same for each name.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeroChange {
+    /// The heroes' names, as `HOTRAITS.TXT` has them.
+    pub names: Vec<String>,
+    /// The new levels of starting skills, by full key.
+    #[serde(default)]
+    pub skill_levels: BTreeMap<String, u8>,
+    /// The new specialty, in the packs' terms.
+    pub specialty: Option<Vec<AbilitySpec>>,
+    /// Source ids.
+    pub sources: Vec<String>,
+}
+
+/// [`GapFill::skill_change`].
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SkillChange {
+    /// The skill's full key.
+    pub from: String,
+    /// The one the heroes have for it, as the pack refers to it.
+    pub to: String,
+    /// The heroes that keep the first, by name.
+    pub except: Vec<String>,
+    /// Source ids.
+    pub sources: Vec<String>,
+}
+
+/// An artifact whose land movement is a line of `movement.txt`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArtifactMovement {
+    /// The line's item.
+    pub item: String,
+    /// The artifact's full key.
+    pub artifact: String,
+    /// Source ids.
+    pub sources: Vec<String>,
+}
+
+/// A change of what buildings of a game's town require, each a set of every building behind it (the
+/// game's masks); the buildings are original ids.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Requirement {
+    /// The faction's full key.
+    pub faction: String,
+    /// The buildings.
+    pub buildings: Vec<u8>,
+    /// What they no longer require.
+    #[serde(default)]
+    pub without: Vec<u8>,
+    /// What they require besides.
+    #[serde(default)]
+    pub with: Vec<u8>,
+    /// Source ids.
+    pub sources: Vec<String>,
 }
 
 /// The hero classes of [`GapFill::magic_classes`].
@@ -244,8 +379,15 @@ impl GapFill {
         let cited = (gap.faction.iter().flat_map(|f| &f.sources))
             .chain(gap.towns.iter().flat_map(Towns::sources))
             .chain(given.flat_map(|g| &g.sources))
+            .chain(gap.creature_change.iter().flat_map(|c| &c.sources))
+            .chain(gap.hero_change.iter().flat_map(|c| &c.sources))
+            .chain(gap.skill_change.iter().flat_map(|c| &c.sources))
+            .chain(gap.artifact_movement.iter().flat_map(|m| &m.sources))
+            .chain(gap.requirement.iter().flat_map(|r| &r.sources))
             .chain(&gap.magic_classes.sources)
-            .chain(gap.unbuilt.iter().flat_map(|u| &u.sources));
+            .chain(gap.unbuilt.iter().flat_map(|u| &u.sources))
+            .chain(gap.rule_change.iter().flat_map(|r| &r.sources))
+            .chain(gap.object.iter().flat_map(|o| &o.sources));
         for id in cited {
             if !known.contains(id.as_str()) {
                 return Err(format!("hota gapfill: unknown source `{id}`"));
@@ -258,6 +400,27 @@ impl GapFill {
         }
     }
 
+    /// The pack's list of the rules HotA changes, by switch, as comments: a `[[switch]]` row of a
+    /// switch the engine has not is an error (ADR-0031 point 4), so it comes with the rule.
+    ///
+    /// # Errors
+    /// A switch named twice.
+    // stub: HTA-STUB-12 the rules HotA changes
+    pub fn rule_changes(&self) -> Result<String, String> {
+        let mut out = "\n# The rules of the game HotA changes (E34 M2 T2e), each by the switch proposed for it and its\n\
+             # items in the survey's section 6. None is built yet (HTA-STUB-12): the lane that builds one\n\
+             # adds its `[[switch]]` row, variant `hota`, here.\n"
+            .to_owned();
+        let mut seen = BTreeSet::new();
+        for r in &self.rule_change {
+            if !seen.insert(r.switch.as_str()) {
+                return Err(format!("hota gapfill: rule change `{}` twice", r.switch));
+            }
+            out += &format!("#   {} ({}): {}\n", r.switch, r.items.join(", "), r.what);
+        }
+        Ok(out)
+    }
+
     /// The comment lines naming what the engine cannot express of `name` yet, by stub, noted in
     /// `used`:
     // stub: HTA-STUB-1 the creatures' own abilities
@@ -267,6 +430,9 @@ impl GapFill {
     // stub: HTA-STUB-5 Frederick's specialty
     // stub: HTA-STUB-6 the towns' own buildings
     // stub: HTA-STUB-7 the banks' places and the Churchyard
+    // stub: HTA-STUB-9 the map objects' visits
+    // stub: HTA-STUB-10 the game's creatures' changed abilities
+    // stub: HTA-STUB-11 the game's spells' changed reach and rounding
     pub fn unbuilt_of(&self, table: &'static str, name: &str, used: &mut Used) -> Vec<String> {
         let mut out = Vec::new();
         for u in &self.unbuilt {
@@ -291,9 +457,19 @@ impl GapFill {
             .creature_abilities
             .iter()
             .map(|g| ("creature", &g.names));
+        let changes = self
+            .creature_change
+            .iter()
+            .map(|c| ("creature_change", &c.names));
+        let heroes = self.hero_change.iter().map(|c| ("hero_change", &c.names));
+        let except = self
+            .skill_change
+            .iter()
+            .map(|c| ("skill_change", &c.except));
+        let changes = changes.chain(heroes).chain(except);
         let artifacts = self.artifact_effects.iter().map(|g| ("artifact", &g.names));
         let classes = std::iter::once(("hero_class", &self.magic_classes.names));
-        for (table, names) in creatures.chain(artifacts).chain(classes) {
+        for (table, names) in creatures.chain(changes).chain(artifacts).chain(classes) {
             if let Some(name) = named(table, names) {
                 return Err(format!("hota gapfill: no {table} `{name}`"));
             }
@@ -323,6 +499,21 @@ mod tests {
 
     fn err(text: &str) -> String {
         GapFill::parse(text).unwrap_err()
+    }
+
+    #[test]
+    fn the_rule_changes_are_listed_by_switch_once() {
+        let row = "[[rule_change]]\nswitch = \"battle.luck\"\nitems = [\"HT-1\", \"HT-2\"]\n\
+                   what = \"w\"\nsources = [\"a\"]\n";
+        let gap = |rows: &str| GapFill::parse(&format!("{SOURCE}{}{rows}", faction("a"))).unwrap();
+        let text = gap(row).rule_changes().unwrap();
+        assert!(
+            text.ends_with("\n#   battle.luck (HT-1, HT-2): w\n"),
+            "{text}"
+        );
+        assert!(text.lines().all(|l| l.is_empty() || l.starts_with('#')));
+        let twice = gap(&format!("{row}{row}")).rule_changes().unwrap_err();
+        assert!(twice.contains("`battle.luck` twice"), "{twice}");
     }
 
     #[test]

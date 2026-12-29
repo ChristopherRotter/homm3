@@ -32,7 +32,12 @@ fn hosted() -> Loop {
 
 /// [`hosted`]'s start.
 pub(super) fn asking() -> Start {
-    let mut start = walking_start(3, Vec::new());
+    hosted_start(3)
+}
+
+/// [`hosted`]'s start at hero speed `speed`.
+pub(super) fn hosted_start(speed: usize) -> Start {
+    let mut start = walking_start(speed, Vec::new());
     start.live = true;
     start.heroes = start.hero.into_iter().collect();
     start.index = Some(0);
@@ -70,7 +75,7 @@ pub(super) fn east_reach() -> Arc<Reach> {
 }
 
 /// The engine's walk of [`east`]: its points at its last step.
-fn east_walk() -> Move {
+pub(super) fn east_walk() -> Move {
     Move {
         tiles: vec![at(18, 17), at(19, 17), at(20, 17), at(21, 17)],
         points: vec![None, None, None, Some(1160)],
@@ -83,6 +88,7 @@ fn east_walk() -> Move {
         halt: None,
         sighted: Sighted::default(),
         flying: false,
+        stream: None,
     }
 }
 
@@ -1526,17 +1532,51 @@ fn space_on_an_entrance_asks_the_host_its_revisit() {
     assert_eq!(told.revisit_asked(), None);
     told.run(1, &[Action::Visit]).unwrap();
     assert!(told.boxed.is_some());
-    // Given none: nothing; Space again, a new stand, asked again.
+    // Given none: no box, its end's quest log and resource bar the engine's all the same (R-l1-7,
+    // R-l9-6); Space again, a new stand, asked again.
     let mut l = before;
     l.add_revisit(&asked, None);
+    l.log_lit(1, true);
+    l.treasury(1, [7, 0, 0, 0, 0, 0, 0]);
     l.run(1, &[Action::Visit]).unwrap();
     assert!((l.boxed.is_none(), l.revisit_asked()) == (true, None));
+    assert!(l.drawn().kingdom.quests && l.drawn().kingdom.resources[0] == 7);
     l.run(2, &[Action::Visit]).unwrap();
     let again = Stand {
         answers: 1,
         ..stand(0)
     };
     assert_eq!(l.revisit_asked().map(|a| a.stand), Some(again));
+}
+
+#[test]
+fn a_record_s_space_tells_its_own_visits_one_after_another() {
+    // R-l1-8 (`MCL-STUB-156` lifted): a record shown without a host: each Space the record's next
+    // revisit, told by its key; one that told nothing, nothing.
+    let mut l = hovering(true, Bugs::Fixed);
+    l.index = Some(0);
+    l.moves = Some(Arc::new(Vec::new()));
+    l.live = false;
+    l.hero.as_mut().unwrap().at = at(5, 4);
+    let found = |k: usize, text: &str| Found {
+        first: vec![(laid(text, Style::Ok), Gain::default())],
+        walk: Some(crate::engine::REVISIT + k),
+        ..Found::bare(at(5, 4))
+    };
+    l.finds = Arc::new(vec![found(2, "THIRD."), found(0, "FIRST.")]);
+    let mut shown = Vec::new();
+    for t in [1, 10, 20] {
+        l.run(t, &[Action::Visit]).unwrap();
+        shown.push(l.drawn().message.clone());
+        l.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
+        l.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    }
+    let told = |text: &str| Some(laid(text, Style::Ok));
+    assert_eq!(shown, [told("FIRST."), None, told("THIRD.")]);
+    // Without a hero it is taken all the same.
+    l.hero = None;
+    l.run(30, &[Action::Visit]).unwrap();
+    assert_eq!(l.revisits, 4);
 }
 
 #[test]
@@ -1560,40 +1600,30 @@ fn a_replay_passes_a_revisit_to_its_loops() {
 }
 
 #[test]
-fn a_message_during_the_engine_s_walk_waits_for_its_end() {
-    // E24 M5 T8's checkpoint (the user's hand test, MCL-STUB-24): a click or a key a millisecond
-    // after the walk's click came during the engine's walk once the host gave it; the view
-    // stopped the walk after its first step and play ended ("a step onto (19, 17, 0) the
-    // record's walks do not take"). The engine's walk is whole: the message waits for its end
-    // and is taken there.
+fn a_message_during_a_whole_walk_of_the_engine_s_waits_for_its_end() {
+    // A walk the engine took whole (a record's: E24 M5 T8's checkpoint) is walked whole, a message
+    // given on the way waiting; one its last step finds with nothing to visit there is taken and not
+    // handled, as the original's (0x407FA7; E24's last task, L7). A streamed one's: `streamed`.
     let click = Action::Click(tile(21, 17));
-    let other = Action::Click(tile(19, 19));
     let south = Action::Step(Direction::South);
-    for second in [other, south] {
-        let mut l = hosted();
-        l.add_reach(stand(0), &east_reach());
-        l.run(1, &[click]).unwrap();
-        l.add_walks(&[east_walk()], &[]);
-        l.run(2, &[click]).unwrap();
-        // Mouse moves before it are dropped, as a walk's other messages are.
-        l.run(3, &[Action::Pointer(tile(20, 20)), second]).unwrap();
-        assert_eq!(l.moving.as_ref().map(|m| m.queued.len()), Some(2));
-        for t in 4..=600 {
-            l.run(t, &[]).unwrap();
-        }
-        let s = l.state(600);
-        assert_eq!((s.hero.unwrap().at, s.points), (at(21, 17), Some(1160)));
-        // Taken at the walk's end, from the stand after it: the click asks that stand's reach,
-        // the key's step a walk of the host.
-        if second == other {
-            assert_eq!(l.reach_asked().map(|(_, s)| s), Some(stand(1)));
-        } else {
-            assert_eq!(
-                l.walk_asked().map(|a| a.tiles.clone()),
-                Some(vec![at(21, 18)])
-            );
-        }
+    let mut l = hosted();
+    l.add_reach(stand(0), &east_reach());
+    l.run(1, &[click]).unwrap();
+    l.add_walks(&[east_walk()], &[]);
+    l.run(2, &[click]).unwrap();
+    // Mouse moves before it are dropped, as a walk's other messages are.
+    l.run(3, &[Action::Pointer(tile(20, 20)), south]).unwrap();
+    assert_eq!(l.moving.as_ref().map(|m| m.queued.len()), Some(2));
+    for t in 4..=401 {
+        l.run(t, &[]).unwrap();
     }
+    assert_eq!(l.moving.as_ref().map(|m| m.queued.len()), Some(1));
+    for t in 402..=600 {
+        l.run(t, &[]).unwrap();
+    }
+    let s = l.state(600);
+    assert_eq!((s.hero.unwrap().at, s.points), (at(21, 17), Some(1160)));
+    assert_eq!((l.walk_asked(), l.step_asked()), (None, None));
 }
 
 /// A hero's status window with `count` creatures of type 0 in its first slot.

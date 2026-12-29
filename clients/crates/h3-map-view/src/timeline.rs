@@ -218,6 +218,7 @@ const BACK_CYCLE_MS: u32 = 20;
 
 /// The last green arrow (1 to 25 green, a step the hero pays today; 26 to 50 red: design §2.10).
 pub use crate::live::GREEN;
+pub use before::HostWalks;
 pub use clip::{ClipFrame, ResultClip, picture as clip_picture};
 pub use given::{Leap, Took};
 pub use notices::{HostBox, HostClose};
@@ -369,7 +370,8 @@ pub enum Action {
     /// Its release is [`Action::Up`].
     Offer(usize),
     /// Another key pressed (E24 M8 T11): a message in the input queue (kind 1) that does nothing on
-    /// the map but end the others' walks shown again at the turn's start.
+    /// the map but end the others' walks shown again at the turn's start and, since L7's review
+    /// (R-l7-1), the viewer's own path's walk.
     Down,
     /// The kingdom's hero `i` chosen as its hero list's slot's click chooses it (E24 M4 T4c, the
     /// record player's, `crate::director`: its slot need not show in the list); the selected one
@@ -424,8 +426,8 @@ impl Action {
     }
 
     /// Whether its message ends a path's walk after the step under way (`hero_move_loop`
-    /// 0x407FA7: a key down, kind 1; the left button's or the right one's down, 8 and 0x20; a
-    /// control's, 0x200).
+    /// 0x407FA7: a key down, kind 1, whichever the key, the chat edit's too, which it is taken
+    /// from; the left button's or the right one's down, 8 and 0x20; a control's, 0x200).
     #[must_use]
     pub const fn ends_walk(self) -> bool {
         matches!(
@@ -443,6 +445,11 @@ impl Action {
                 | Self::Visit
                 | Self::World
                 | Self::Save
+                | Self::Down
+                | Self::Tab
+                | Self::Text(_)
+                | Self::Caret(_)
+                | Self::Whisper(_)
                 | Self::Shortcut(_)
         )
     }
@@ -1305,13 +1312,17 @@ pub struct Move {
     /// Its hero flies (E24 M6 T8, R4-5, design-m6 §6.51: Fly cast or Angel Wings worn, on land):
     /// the flying step sound ([`Sound::fly`]).
     pub flying: bool,
+    /// Its host takes it step by step (E24's last task, L7): what it told so far; none, the whole
+    /// walk at once.
+    pub stream: Option<Streamed>,
 }
 
 impl Move {
     /// Whether its last tile is visited from beside, not stepped onto.
     #[must_use]
     pub fn beside(&self) -> bool {
-        self.halt.is_none() && self.stops.is_some_and(|n| n + 1 == self.tiles.len())
+        let ended = self.halt.is_some() || self.halted().is_some();
+        !ended && self.stops.is_some_and(|n| n + 1 == self.tiles.len())
     }
 }
 
@@ -2277,6 +2288,18 @@ pub struct End {
     pub seen: bool,
 }
 
+impl End {
+    /// Whether the move only ended there: nothing taken, changed or told after its steps.
+    fn quiet(&self) -> bool {
+        let bare = Self {
+            after: self.after,
+            seen: self.seen,
+            ..Self::default()
+        };
+        *self == bare
+    }
+}
+
 /// A status window's kind asked for a time (`status_window_set_kind` 0x415D60: the manager's
 /// +0x398 and +0x39C; E24 M3 T5b2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2597,8 +2620,19 @@ struct Moving {
     frame: usize,
     /// When the wait before that frame, or the step's end, ends.
     until: u32,
+    /// The step over, its end drawn: the next one waited for (L7, [`Streamed`]).
+    ended: bool,
+    /// The wait of a step's one draw at Walk Speed 4 given ([`streamed::DRAW_MS`]).
+    drawn: bool,
     /// The actions given meanwhile.
     queued: Vec<Action>,
+}
+
+impl Moving {
+    /// Whether an action given meanwhile ends the path's walk ([`Action::ends_walk`]).
+    fn ends(&self) -> bool {
+        !self.key && self.queued.iter().any(|a| a.ends_walk())
+    }
 }
 
 /// The original's adventure loop (§3.1, §3.4, §3.5), one millisecond at a time.
@@ -2873,6 +2907,8 @@ pub struct Loop {
     /// reach is asked (E24 M5 T4a): each kept until the host answers.
     host: Option<Arc<Hosted>>,
     walk_asked: Option<WalkAsked>,
+    /// The streamed walk's next step, or its stop, asked of the host (E24's last task, L7).
+    step_asked: Option<StepAsked>,
     /// The question's answer asked of the host (E24 M5 T4b, [`Loop::answer_asked`]).
     answer_asked: Option<AnswerAsked>,
     /// The host's window asked in place of a question's box shows over the map (E24 M6 T1c2,
@@ -2882,6 +2918,8 @@ pub struct Loop {
     level_asked: Option<LevelAsked>,
     /// Space's revisit asked of the host (E24 M5 T4b, [`Loop::revisit_asked`]).
     revisit_asked: Option<RevisitAsked>,
+    /// The visits by Space of a record shown without a host taken so far ([`Loop::visit`]).
+    revisits: usize,
     /// A Shipyard's click asked of the host (E24 M6 T9, [`Loop::shipyard_asked`]), and the find of
     /// the one under way ([`Loop::shipyard_used`]).
     shipyard_asked: Option<ShipyardAsked>,
@@ -2974,6 +3012,8 @@ pub struct Loop {
     chat_anew: bool,
     /// How many of the host's boxes opened ([`Loop::say_box`]; E24 M8 T8b) and those closed.
     boxes_next: usize,
+    /// How many of the host's words to show the walks missed were taken ([`Hosted::walks`]).
+    walks_next: usize,
     /// The clip of the result window open and when it opened (E24 M8: [`Loop::clip_open`]).
     clip: Option<(u32, Arc<ResultClip>)>,
     boxes_closed: Vec<HostClose>,
@@ -3078,6 +3118,12 @@ impl AiTurn {
             ends: self.taken,
             defended: self.defended,
         }
+    }
+
+    /// Whether what comes next of it was grafted on later than `t` (E24 M8 T5b1): not known yet.
+    fn held(&self, t: u32) -> bool {
+        let next = self.grafts.front();
+        next.is_some_and(|&(g, mark)| t < g && self.at() >= mark)
     }
 
     /// The turn grown at `g` by a server's host (E24 M8 T5b1, [`Loop::grow_turns`]): `known` its
@@ -3871,10 +3917,12 @@ impl Loop {
             moves: start.moves.clone().map(Arc::new),
             host: start.host.clone().map(Arc::new),
             walk_asked: None,
+            step_asked: None,
             answer_asked: None,
             window_open: false,
             level_asked: None,
             revisit_asked: None,
+            revisits: 0,
             shipyard_asked: None,
             shipyard: None,
             battle_asked: None,
@@ -3930,6 +3978,7 @@ impl Loop {
             chat_lefts: start.chat.left.clone(),
             chat_anew: false,
             boxes_next: 0,
+            walks_next: 0,
             clip: None,
             boxes_closed: Vec::new(),
             opens_next: 0,
@@ -4097,6 +4146,9 @@ impl Loop {
     /// no earlier than `g`, the turn under way grown too. The turns after it follow the known
     /// ones (each reached only after the open one closed).
     pub fn grow_turns(&mut self, g: u32, turns: &[NextTurn]) {
+        // Nothing of it before the walks the host asked for until now (E24 M8, `before`).
+        let asked = (self.host.as_ref()).and_then(|h| h.walks.last());
+        let g = asked.map_or(g, |w| g.max(w.at.saturating_add(1)));
         let all = Arc::make_mut(&mut self.turns);
         let open = all.len().checked_sub(1).filter(|&i| all[i].open);
         // The turn under way (its place the last begun).
@@ -4141,6 +4193,13 @@ impl Loop {
     #[must_use]
     pub fn dialog_asked(&self) -> Option<u32> {
         self.dialog_asked
+    }
+
+    /// A dialog that no input of the map's asked opened over it by the host at `t` (E24 M8: an ally's
+    /// exchange screen on its player's turn), as one asked there: the map under it runs the tick alone
+    /// until [`Loop::close_dialog`].
+    pub fn open_dialog(&mut self, t: u32) {
+        self.dialog_asked = Some(t);
     }
 
     /// Whether what [`Loop::dialog_asked`] tells of is Save's screen, asked by the key S without the
@@ -5070,6 +5129,11 @@ impl Loop {
         // A held popup a server's answer laid out (E24 M6 T9).
         if self.popup_step(t) {
             return self.close_box(t, 0);
+        }
+        // The walks missed before what the host is about to open (E24 M8, MCL-Q193).
+        match self.host_walks(t) {
+            Ok(false) => {}
+            done => return done.map(|_| ()),
         }
         // A decision open as the view opened (E24 M8 T10), then a box the host tells over the map,
         // once nothing holds it (E24 M8 T8b).
@@ -6756,14 +6820,14 @@ impl Loop {
                     return Ok(Some(false));
                 }
                 // A move's last step (E24 M4 T6, R1-3: each command's move ends at its own).
-                let end = ai.ends.front().filter(|e| e.after == ai.done);
+                // Not in a walk shown again (E24 M8 T11): its steps' animations one after the other,
+                // whichever commands took them, a streamed walk's one each (L7).
+                let through = self.drawn.replaying && !ai.steps.is_empty();
+                let end = ai.ends.front();
+                let end = end.filter(|e| e.after == ai.done && !(through && e.quiet()));
                 // Steps a server's host grafted on later (E24 M8 T5b1) are not known yet: the
                 // hero stands at the last one known.
-                let held = ai
-                    .grafts
-                    .front()
-                    .is_some_and(|&(g, mark)| t < g && ai.at() >= mark);
-                let last = ai.steps.is_empty() || end.is_some() || held;
+                let last = ai.steps.is_empty() || end.is_some() || ai.held(t);
                 // A move that ends taking an object from beside: the object's node is the move's
                 // last, not this step (E24 M4 T4c2: `game-ai` at 660, its draw at 1180).
                 let beside = end.is_some_and(|e| !e.taken.is_empty());
@@ -6983,12 +7047,8 @@ impl Loop {
         self.ai_spend(t);
         // A record's step is one the viewer sees (E24 M4 T6, R1-2: the engine's `step_seen`).
         let judged = self.ai.as_ref().is_some_and(|ai| ai.judged.is_some());
-        let once = self.at_once();
         let seen = !unseen && !self.blackout && (judged || self.sees(from) || self.sees(to.at));
-        if seen && once {
-            self.step_skipped();
-        }
-        if once || !seen {
+        if self.at_once() || !seen {
             // One into sight faces as the hero did (E24 M4 T6, R1-8: MCL-Q44, its way not told).
             let facing = self.hero.map_or(to.facing, |h| h.facing);
             self.hero = Some(Hero {
@@ -8732,6 +8792,14 @@ impl Loop {
         self.draw_slot();
     }
 
+    /// The tile `at` where the map's facts have an entrance on it, the selected hero apart.
+    fn entrance(&self, at: Option<Pos>) -> Option<hover::Tile> {
+        let lifted = self.selection().map(|s| Selection { lifted: true, ..s });
+        let (facts, at) = self.hover.as_ref().zip(at)?;
+        let place = [i32::from(at.x), i32::from(at.y), i32::from(at.z)];
+        facts.current(place, lifted).filter(|t| t.entrance)
+    }
+
     /// A human's visit of the object on `at` begun (`visit_and_update` 0x4AAAA0, before
     /// `visit_object`; E24 M5 T9b, design §5.42): its sound by the tile's class (`visit_sound`
     /// 0x4AB410: a chest's `Chest.wav` with its box, an artifact's `Treasure.wav`, a mine's by
@@ -8740,12 +8808,7 @@ impl Loop {
     /// that is no entrance, without a tile (no hero), or without the facts (*provisional*: a
     /// recording's without them).
     fn visit_sound(&mut self, t: u32, at: Option<Pos>) {
-        let lifted = self.selection().map(|s| Selection { lifted: true, ..s });
-        let (Some(facts), Some(at)) = (&self.hover, at) else {
-            return;
-        };
-        let place = [i32::from(at.x), i32::from(at.y), i32::from(at.z)];
-        let Some(tile) = facts.current(place, lifted).filter(|t| t.entrance) else {
+        let (Some(facts), Some(tile)) = (&self.hover, self.entrance(at)) else {
             return;
         };
         let guarded = tile
@@ -11070,7 +11133,14 @@ impl Loop {
     /// [`Loop::reselect`]). A hero lifted (after a step, a walk, a choice) is not. Then the
     /// object on the hero's tile is visited when the tile is an entrance (map_item +0xD bit 0x10,
     /// its class not 3: `visit_and_update` 0x4AAAA0 at 0x408E65): the engine's (M4, M5).
+    /// On a record shown without a host (E24 L1, the record player's) the visit is the record's
+    /// next by Space, its find by its key ([`crate::engine::REVISIT`]).
     fn visit(&mut self, t: u32) -> Result<(), Unplayable> {
+        let recorded = self.host.is_none() && self.moves.is_some();
+        let revisit = recorded.then(|| {
+            self.revisits += 1;
+            crate::engine::REVISIT + self.revisits - 1
+        });
         if self.hero.is_none() {
             return Ok(());
         }
@@ -11097,8 +11167,13 @@ impl Loop {
         ];
         match hover.current(at, Some(selection)) {
             Some(tile) if tile.entrance && tile.class != 3 => {
-                // Live, the engine's revisit (E24 M5 T4b, design §5.27).
+                // Live, the engine's revisit (E24 M5 T4b, design §5.27); a record's its own.
                 if self.hosted_revisit(t) {
+                    return Ok(());
+                }
+                if let Some(key) = revisit {
+                    let told = self.finds.iter().position(|f| f.walk == Some(key));
+                    self.revisited(t, told);
                     return Ok(());
                 }
                 self.unbuilt(Unplayable::Visit(at))
@@ -11119,13 +11194,7 @@ impl Loop {
         match host.revisit(stand) {
             Some(told) => {
                 self.answers_taken += 1;
-                self.by = By::Space;
-                // The visit's sound first (`visit_and_update` 0x408E65; E24 M5 T9b), whatever
-                // the engine's revisit tells.
-                self.visit_sound(t, self.hero.map(|h| h.at));
-                if let Some(i) = told {
-                    self.tell_found(t, i);
-                }
+                self.revisited(t, told);
             }
             None => {
                 self.revisit_asked
@@ -11133,6 +11202,23 @@ impl Loop {
             }
         }
         true
+    }
+
+    /// Space's visit at `t`: its sound first (`visit_and_update` 0x408E65; E24 M5 T9b), whatever it
+    /// tells, then its find `told`; with none its end's quest log and resource bar all the same
+    /// (E24 L1, L9).
+    fn revisited(&mut self, t: u32, told: Option<usize>) {
+        self.by = By::Space;
+        self.visit_sound(t, self.hero.map(|h| h.at));
+        match told {
+            Some(i) => {
+                self.tell_found(t, i);
+            }
+            None => {
+                self.log_button(t);
+                self.purse(t);
+            }
+        }
     }
 
     /// The selected hero chosen again (`hero_select` 0x417B20 with 0, 0, 1, as
@@ -11640,15 +11726,25 @@ impl Loop {
         opened: TownOpened,
         why: Unplayable,
     ) -> Result<(), Unplayable> {
+        let door = match opened {
+            TownOpened::Listed(i) => self.chosen.towns.get(i).and_then(Option::as_ref),
+            TownOpened::Map(_) | TownOpened::Entered(_) => None,
+        };
+        let door = door.map(|c| c.at);
+        self.town_by(t, (opened, door), why)
+    }
+
+    /// [`Loop::town_screen`], a list's town by its entrance `door`.
+    fn town_by(
+        &mut self,
+        t: u32,
+        (opened, door): (TownOpened, Option<Pos>),
+        why: Unplayable,
+    ) -> Result<(), Unplayable> {
         let Some(host) = self.host.as_ref().filter(|h| h.towns) else {
             return self.screen(why, Notice::Town);
         };
         if !host.closed.contains(&t) {
-            let door = match opened {
-                TownOpened::Listed(i) => self.chosen.towns.get(i).and_then(Option::as_ref),
-                TownOpened::Map(_) | TownOpened::Entered(_) => None,
-            };
-            let door = door.map(|c| c.at);
             self.town_asked.get_or_insert(TownAsked {
                 at: t,
                 opened,
@@ -11837,15 +11933,25 @@ impl Loop {
         self.walked = true;
         self.route_begins();
         self.take_move(next);
-        let moving = Moving {
+        let mut moving = Moving {
             key,
             direction,
             last: rest.is_empty(),
             rest,
             frame: 0,
             until: t,
+            ended: false,
+            drawn: false,
             queued: Vec::new(),
         };
+        // Its host's answer on its way (L7, [`Loop::sets_out`]): the hero sets out as it comes.
+        if let Some(came) = self.sets_out().filter(|&came| came > t) {
+            moving.rest.push_front((direction, next));
+            moving.frame = self.pixels.len();
+            (moving.ended, moving.drawn, moving.until) = (true, true, came);
+            self.carry_on(t, moving);
+            return;
+        }
         if let Some(moving) = self.stride(t, moving, next) {
             self.carry_on(t, moving);
         }
@@ -11895,8 +12001,10 @@ impl Loop {
 
     /// The one draw of a human's step at Walk Speed 4 kept for the window (E24 M8 T10), as a
     /// computer's at its speed 4 is ([`Loop::ai_animate`]): shown at once, with no wait after it.
+    /// Since the last task's L7 a streamed walk's draws take their time on the map's clock
+    /// ([`Loop::carry_on`]).
     fn stride_drawn(&mut self, t: u32, single: bool) {
-        if single {
+        if single && !self.streams() {
             self.held_draw(t);
         }
     }
@@ -11950,10 +12058,15 @@ impl Loop {
     /// 0x481423), the path's walk taking the actions given meanwhile (0x407F80 to 0x407FFA: up
     /// to the first key-down or button, a step, a scroll or a click, which ends it after the step;
     /// those before it dropped, those behind it waiting), the next step at once; the walk's end.
+    /// One the engine's host takes step by step waits for each ([`Loop::goes`]).
     /// The walk left under way waits; one that ended gives the actions waiting for the loop's
     /// turn.
     fn carry_on(&mut self, t: u32, mut moving: Moving) -> Option<Vec<Action>> {
         loop {
+            if self.pixels.is_empty() && !moving.drawn && self.streams() {
+                moving.until = t.saturating_add(DRAW_MS);
+            }
+            moving.drawn = true;
             if t < moving.until {
                 self.moving = Some(moving);
                 return None;
@@ -11967,48 +12080,30 @@ impl Loop {
                 moving.until = t.saturating_add(self.rules.walk.frame_ms);
                 continue;
             }
-            // The points the step left (0x48118C, after its frames); none left make it the last
-            // (0x481198), whatever the walk still tries.
-            self.spend_by(t, true);
-            moving.last |= moving.rest.len() == 1 && self.last_unpaid() && !self.points_left();
-            if moving.last {
-                self.stand();
-            }
-            // The step's end's sounds (0x481216 to 0x48141B): the view's middle is the hero's.
-            let middle = self.middle();
-            if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
-                sound.step_end(t, middle, hero.at, moving.last, self.walk.frame);
-            }
-            self.walk.offset = [0, 0];
-            // The guard's test after the step (`after_step_guard_check` 0x480090, from 0x48169D)
-            // draws the minimap first, shown at once (0x4800A5).
-            self.draw_minimap();
-            // Back from the step, its hero's slot drawn and shown (`hero_list_slot` with -1, 1, 1:
-            // the path's 0x407EEF, a key's 0x409069): after an event's boxes on the last tile
-            // (E24 M4 T2a2 part B, [`Found::event`]).
-            if !(moving.last && self.event_due()) {
-                self.draw_slot();
-            }
-            // A recording's visit's change in this millisecond: memory's before its box, the hero
-            // list's after it (MCL-Q92 (a)).
-            if self.moves.is_none() {
-                self.spend(t);
+            if !core::mem::replace(&mut moving.ended, true) {
+                moving.last = self.step_ended(t, moving.last, moving.rest.len());
             }
             if !moving.key {
                 // The messages' kinds 1, 8, 0x20 and 0x200 end the walk (0x407FA7): a key-down,
                 // Ctrl's too (M2 T6a, the reviewer's R1-1), a hotkey's and Space's (E24 M3 T6b3),
                 // and a button's down; the loop reads up to the first of them, taken and not
                 // handled, the rest stays in the queue for the main loop (R1-2): a click's up
-                // among them. A key without a binding (Ctrl alone) is no action: the adapter's
-                // keys only.
+                // among them. A key without a binding (Ctrl alone) is the window's `Down`.
                 let ends = moving.queued.iter().position(|a| a.ends_walk());
+                let goes = self.goes(t, ends.is_some(), !moving.rest.is_empty());
+                if goes == Goes::Waits {
+                    moving.until = t.saturating_add(1);
+                    self.moving = Some(moving);
+                    return None;
+                }
+                if goes == Goes::Ends {
+                    moving.rest.clear();
+                }
                 match ends {
-                    // One of the engine's walks is applied whole before the view steps it (E24 M5
-                    // T8's checkpoint, the user's hand test: a click or a key just after a walk's
-                    // click ended play, the steps left off the record): the message that would end
-                    // it waits for its end with those behind it, the ones before it dropped.
-                    // stub: MCL-STUB-24 (a key or a click during the engine's walk does not stop it)
-                    Some(i) if self.walking.is_some() => {
+                    // The engine took the next step before the message (a walk whole, a server's
+                    // step on its way: L7, [`Goes::On`]), or the last one returned what is visited:
+                    // the message waits with those behind it, the ones before it dropped.
+                    Some(i) if goes == Goes::On || goes == Goes::Ends && self.returned() => {
                         moving.queued.drain(..i);
                     }
                     Some(i) => {
@@ -12071,10 +12166,44 @@ impl Loop {
                 return self.boxed.is_some().then(Vec::new);
             }
             moving.direction = direction;
-            moving.last = moving.rest.is_empty();
+            moving.last = self.last_step(!moving.rest.is_empty());
             moving.frame = 0;
+            (moving.ended, moving.drawn) = (false, false);
             moving = self.stride(t, moving, next)?;
         }
+    }
+
+    /// A step's end at `t` once its frames are over (0x48117A on), the walk's `last` or not as it
+    /// began, `left` of the path's nodes after it; whether it was the last.
+    fn step_ended(&mut self, t: u32, last: bool, left: usize) -> bool {
+        // The points the step left (0x48118C, after its frames); none left make it the last
+        // (0x481198), whatever the walk still tries.
+        self.spend_by(t, true);
+        let last = last || self.spent_out(left);
+        if last {
+            self.stand();
+        }
+        // The step's end's sounds (0x481216 to 0x48141B): the view's middle is the hero's.
+        let middle = self.middle();
+        if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
+            sound.step_end(t, middle, hero.at, last, self.walk.frame);
+        }
+        self.walk.offset = [0, 0];
+        // The guard's test after the step (`after_step_guard_check` 0x480090, from 0x48169D)
+        // draws the minimap first, shown at once (0x4800A5).
+        self.draw_minimap();
+        // Back from the step, its hero's slot drawn and shown (`hero_list_slot` with -1, 1, 1:
+        // the path's 0x407EEF, a key's 0x409069): after an event's boxes on the last tile
+        // (E24 M4 T2a2 part B, [`Found::event`]).
+        if !(last && self.event_due()) {
+            self.draw_slot();
+        }
+        // A recording's visit's change in this millisecond: memory's before its box, the hero
+        // list's after it (MCL-Q92 (a)).
+        if self.moves.is_none() {
+            self.spend(t);
+        }
+        last
     }
 
     /// The walk's end: `hero_walk_end` 0x47F7D0 (the standing group, frame 0; for a walk a
@@ -12114,10 +12243,11 @@ impl Loop {
                 // its `GameArmies` since E24 M8 T3d).
                 army = self.host.as_deref().and_then(|h| h.army(n));
             }
-            // A walk the record stops on the way ends there (E24 M4 T6, [`Move::stops`]).
+            // A walk the record stops on the way ends there (E24 M4 T6, [`Move::stops`]), one its
+            // owner stopped too (L7).
             if let Some(&left) = moves
                 .get(m)
-                .filter(|w| w.stops != Some(k))
+                .filter(|w| w.stops != Some(k) && w.halted() != Some(k))
                 .and_then(|w| w.tiles.get(k))
             {
                 self.off(left);
@@ -12425,8 +12555,15 @@ impl Loop {
     /// The loop's turn after a walk at its last millisecond: the actions given during it and
     /// left in the queue (a key's step leaves all; the path's walk those behind the one that
     /// ended it) as their messages ([`Loop::give_queued`]), then the idle message unless one
-    /// walks again.
-    fn resume(&mut self, t: u32, queued: Vec<Action>) -> Result<(), Unplayable> {
+    /// walks again. Where the visit's end put the hero elsewhere (E24 L1: a guard beaten on a
+    /// teleporter's entrance, a hero on its exit) they wait for that dissolve's end too: the original
+    /// reads no input before `hero_relocate` 0x41D930 returns.
+    fn resume(&mut self, t: u32, mut queued: Vec<Action>) -> Result<(), Unplayable> {
+        if let Some(dissolving) = &mut self.dissolving {
+            queued.append(&mut dissolving.queued);
+            dissolving.queued = queued;
+            return Ok(());
+        }
         if !self.give_queued(t, queued)? {
             self.idle_message(t);
         }
@@ -12655,6 +12792,7 @@ impl Loop {
             self.sight(&w.sighted);
             self.learnt_since();
         }
+        self.later((m, k));
     }
 
     /// What the host told at `t` of the map in the viewer's own turn that no walk, answer or cast
@@ -13567,6 +13705,9 @@ mod popups;
 pub mod screens;
 mod shipyards;
 mod sounding;
+mod streamed;
+use streamed::Goes;
+pub use streamed::{DRAW_MS, Later, StepAsked, Streamed};
 mod towns;
 mod turned;
 mod unpaid;

@@ -1,7 +1,9 @@
 # E24 M5 T7b (design §5.39): `judgement-day.txt`'s game played by hand in play's window, as a
 # player's mouse and keys: `h3play.py run clients/map/games/judgement-day.window.txt` (the
 # harness's `clients/capture/h3play.py`: `h3-map-view play` under Xvfb with --check and
-# --by-hand; the runbook, "A game by hand in play"). Its replay is the script's, byte for byte
+# --by-hand; the runbook, "A game by hand in play"). Its replay is the script's, byte for byte until
+# E24's last task, L7, since when a window's walk of two tiles and more is a `walk` with its host's
+# `step`s: one game by `h3play.py same <out>/game.toml <the script's>`
 # (128 commands, day 8, final hash 0x128a19a185a1a65c since E24 M6 T6c1's game state hash v51,
 # `script::tests`' pin; 0x7bc83803742229d9 before: the script's, moved on `master` by E24 M8
 # T3a's time, by E12 T14a's state hash v34, by E09 T88's v49, by E12 T28b's v36 and by E24 M8

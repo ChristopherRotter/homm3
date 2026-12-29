@@ -5172,6 +5172,7 @@ calls):
 
 **A computer without a hero** (MCL-Q339): it takes no step, so the original keeps the crest of the computer before
 it. Ours shows the last computer's whether it has a hero or not; the original's would tell the player that it has none.
+The user, 2026-12-29: so (a), `MCL-QUIRK-203`.
 
 **Left** (`MCL-STUB-224`): each crest in turn while the computers think. In a single game and a hot seat their turns
 take no time yet (`MCL-STUB-5`), so there is nothing to show it in; it comes with E31's computers' turns, together with

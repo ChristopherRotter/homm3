@@ -18,7 +18,7 @@ Known differences between the original's screens and ours that the user's word k
 - Decided by / date: the user, 2026-12-23
 
 ### MCL-QUIRK-146 — The Kingdom Overview shows a dwelling of four creatures as one of one creature
-- Class: display slip, `Bugs::Original` draws the recordings'; play's question MCL-Q578
+- Class: display slip, fixed in play (the user, 2026-12-29, MCL-Q578 (b)); `Bugs::Original` draws the recordings'
 - Context / rules affected: the map client's Kingdom Overview (design-last §9.101); no rule of an engine lane
 - Original behavior: as the window counts the flagged objects it writes 17 into the class byte of each owned dwelling's record where it was to compare it with 17 (`kingdom_overview_create` 0x5208E0: `if (class = 17)`), so a dwelling of four creatures counts as the one of one creature with its subclass: an Elemental Conflux (class 20, subclass 0) as a Basilisk Pit, a Golem Factory (1) as a Behemoth Crag, with their pictures, one count with the real ones and their creatures' names. The two pictures and the two names meant for them (`FlagPort.def` 80 and 81, "Elementals" 0x681850, "Golems" 0x681848) never show. The byte written is read by nothing after the map's load (`dwelling_record_init` 0x4B8897 alone): no other effect.
 - Intended/expected behavior: each under its own picture and name.
@@ -26,9 +26,9 @@ Known differences between the original's screens and ours that the user's word k
 - Community status: not documented.
 - Sources: code reading and a recording (E24 L10; `clients/map/overview/`, every shot of the situation `overview-full`, which holds one of each).
 - Flag: none (the client's profile: `h3_map_view::overview::Sources::bugs`)
-- Defaults: faithful = as MCL-Q578 decides (built both: play the original's until then, `overview_play::ODDITIES`), the recordings' comparison the original's
-- Regression test: `the_mines_count_by_resource_and_the_other_flags_by_kind_in_the_original_s_order` (`clients/crates/h3-map-view/tests/overview.rs`)
-- Decided by / date: open (MCL-Q578)
+- Defaults: faithful = fixed, strict-fixed = fixed; the recordings' comparison the original's
+- Regression test: `the_mines_count_by_resource_and_the_other_flags_by_kind_in_the_original_s_order` (`clients/crates/h3-map-view/tests/overview.rs`), `play_shows_the_kingdom_without_the_original_s_slips` (`clients/crates/h3-map-client/src/play/tests/overview.rs`)
+- Decided by / date: the user, 2026-12-29 (MCL-Q578 (b), as recommended)
 
 ### MCL-QUIRK-200 — An ally's garrison hero managed from its hero screen at a visit
 - Class: exploit-fix, no flag (another player's army dismissed and its artifacts rearranged at will; the user, 2026-12-23, MCL-Q330 (a), as recommended)
@@ -68,3 +68,16 @@ Known differences between the original's screens and ours that the user's word k
 - Defaults: fixed in every profile
 - Regression test: `a_screen_offers_each_bar_s_upgrades_with_their_price_payable_or_not` (`crates/h3-game/src/town/tests/upgrade/offered.rs`: on another player's turn too)
 - Decided by / date: the user, 2026-12-23 (MCL-Q335)
+
+### MCL-QUIRK-203 — The panel's crest leaves out a computer without a hero
+- Class: exploit-fix, no flag (hidden information, `docs/06-security.md`, as `Q-0002`; the user, 2026-12-29, MCL-Q339 (a), as recommended)
+- Context / rules affected: the map's bottom right panel under the boxes a turn starts with (no rule of the engine's; its views tell no such fact)
+- Original behavior: the crest changes at a computer's hero's turn (`status_other_turn_step` 0x4536F0 from 0x5262A6 and the planning), so the crest of a computer without a hero never shows and the one before it stays: a player sees which computers have none left.
+- Intended/expected behavior: the crest of the last computer that played, with a hero or without.
+- Impact: small: a crest under a box, one hidden fact.
+- Community status: not documented.
+- Sources: code reading (E24 M7, `docs/epics/E24-design-m7.md` §7.107).
+- Flag: none (always fixed)
+- Defaults: fixed in every profile
+- Regression test: `the_last_computer_s_window_stands_under_a_start_s_boxes_in_play` (`clients/crates/h3-map-view/src/timeline/tests/turns.rs`: the window shown is the last player's whose turn began, no hero asked for)
+- Decided by / date: the user, 2026-12-29 (MCL-Q339)

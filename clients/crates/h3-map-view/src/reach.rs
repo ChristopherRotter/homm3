@@ -13,7 +13,7 @@
 //!   cursor's, `Hover::cursor`). Only today's: a tile beyond it has its way. Since E24 M5
 //!   T11d (protocol v109, MCL-Q37 (a) for them) the tiles it reaches that a monster guards
 //!   (`Moves::guarded`): the cursor's attack there, as the original's guard bit gives it. Since
-//!   E24 L5 (v170) the towns and garrisons an army defends (`Moves::defended`): the attack too.
+//!   E24 L5 (v171) the towns and garrisons an army defends (`Moves::defended`): the attack too.
 //! - **The way** ([`Way`], E24 M8, design-m8 §8.62): the selected hero's path to one tile past
 //!   today's reach, its later days' arrows red, with the days the cursor shows
 //!   (`GameQuery::Route`).
@@ -105,7 +105,7 @@ pub struct Reach {
     /// there (`Hover::cursor_in`).
     pub guarded: BTreeSet<(i32, i32)>,
     /// The entrances on the hero's level of the towns and garrisons an army defends against it
-    /// (E24 L5, `Moves::defended` since protocol v170; MCL-Q37 (a), the rest), reached today or
+    /// (E24 L5, `Moves::defended` since protocol v171; MCL-Q37 (a), the rest), reached today or
     /// not: the cursor's attack there too.
     pub defended: BTreeSet<(i32, i32)>,
     /// Whether the original cuts its hero's walks to the steps the points pay (E24 M8, MCL-Q189
@@ -256,9 +256,9 @@ pub struct Hosted {
     /// panel's button and its key ask it ([`crate::timeline::Loop::kingdom_asked`]); not taken, its
     /// notice, as before.
     pub kingdoms: bool,
-    /// The towns whose screens the overviews closed for: the close's millisecond and the town's
-    /// place in the viewer's list, asked there ([`crate::timeline::Loop::close_kingdom`]).
-    pub kingdom_opens: Vec<(u32, usize)>,
+    /// The towns whose screens the overviews closed for, each with the close's millisecond, asked
+    /// there ([`crate::timeline::Loop::close_kingdom`]).
+    pub kingdom_opens: Vec<(u32, OverviewTown)>,
     /// Whether it lays out the popups a right press on the map shows (E24 M6 T9, design-m6 §6.58):
     /// asked by the press ([`crate::timeline::Loop::popup_asked`]); not taken, it shows nothing.
     pub popups: bool,
@@ -269,10 +269,6 @@ pub struct Hosted {
     /// input). Not taken, the input waits through another's turn for the next human's start, as
     /// a single machine's computer turn (before).
     pub others: bool,
-    /// Each side's time in a battle against another player's side, ms, where the server limits it
-    /// (E24 M8, MCL-Q193): the walks shown before a battle against the waiting viewer take a part of
-    /// it at most (`crate::timeline`'s `before`). None: no limit.
-    pub battle_ms: Option<u32>,
     /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
     /// none is asked again. Since E24 M7 T3a the town screens too.
     pub closed: Vec<u32>,
@@ -326,6 +322,10 @@ pub struct Hosted {
     /// The boxes the host told over the map, in order (E24 M8 T8b, design-m8 §8.50:
     /// [`crate::timeline::Loop::say_box`]).
     pub boxes: Vec<timeline::HostBox>,
+    /// The host's words to show the walks the waiting viewer missed before what it is about to open
+    /// over the map, in order (E24 M8, MCL-Q193: an ally's exchange, the viewer's own end:
+    /// [`crate::timeline::Loop::show_walks`]).
+    pub walks: Vec<timeline::HostWalks>,
     /// The last town's warnings of the viewer's End Turns, each by the millisecond the turn's
     /// change asked the host at (E24 M8 T8b: [`crate::timeline::Loop::warn_turns`]).
     pub warnings: Vec<(u32, Arc<MessageBox>)>,
@@ -596,6 +596,17 @@ pub enum TownOpened {
     /// A hero's walk into a town of the viewer's (E24 M7 T3a2, its object): the visit ran its
     /// buildings and the learning, so no `Open` is sent.
     Entered(usize),
+}
+
+/// The town whose screen the Kingdom Overview closed for (E24 L10, R-l10-3), as the host's view has
+/// it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OverviewTown {
+    /// Its place in the viewer's list there.
+    pub place: usize,
+    /// Its entrance, what its screen is asked by ([`TownAsked::door`]); none where the map's art does
+    /// not know it.
+    pub door: Option<Pos>,
 }
 
 /// The hero screen asked of the host (E24 M6 T3c1b, `crate::timeline::Loop::hero_asked`): its

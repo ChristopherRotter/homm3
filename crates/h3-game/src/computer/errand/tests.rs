@@ -234,6 +234,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
         Step::Move(At(Bar::MapGarrison, 2), h),
         Step::Upgrade(T0, 3, IMP),
         Step::Assemble(HeroId::new(1), Position(7)),
+        Step::Ask(TIMBER, PlayerId::new(1)),
     ];
     let steps = Errand {
         queue,
@@ -241,7 +242,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     };
     let bytes = round_trip(&state, &steps);
     let at = start_of(&bytes, &steps);
-    refused(&bytes, at + 4, 23);
+    refused(&bytes, at + 4, 24);
     refused(&bytes, at + 7, 64);
     refused(&bytes, at + 9, 4);
     // An artifact's move: its place's kind.

@@ -4,14 +4,11 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E33 M1, the survey and the measurement** (`docs/epics/E33-simultaneous-turns.md`; its decisions 1 to 17 bind; docs only but T5). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). The survey is `docs/rules/surveys/E33-hd-multiplayer.md`; HD's DLLs are read as `HotA.dll` was (E29 decision 5, `docs/exe/README.md`), staged from `D:\Heroes3\HoMM 3 HotA` into `original-data/`, their sizes and SHA-256 written down; never a listing or a text of HD's.
+**E33 M1, the survey and the measurement** (`docs/epics/E33-simultaneous-turns.md`; its decisions 1 to 17 bind; T1 to T3, HD's reading, done 2026-12-29: `E33-log.md`; docs only but T5). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). The survey is `docs/rules/surveys/E33-hd-multiplayer.md` (T4 and T5 add their sections, §4 and §5). Neither needs a file of HD's; to look something up again: `docs/lanes/adventure/tools/hd/hd_read.py`.
 
-- **T1 — HD's simultaneous turns, read.** *Scope:* the epic's T1; start at the names of the contact checks in `HD_HOTA.dll` and the heroes' pools (`HeroesEnabledForSimTurnsPools`, also in `HotA.dll`). *Acceptance:* each place where HD tests contact, with its address and what counts; the setting's range; computers' place in the day; whatever cannot be found named as open. *Depends on:* nothing. *Status:* ready.
-- **T2 — The timers, read.** *Scope:* the epic's T2; `HD_HOTA.dll`, `HD_SOD.dll`. *Acceptance:* a table of the two timers' parts with their ends, beside `docs/epics/E16-timer-survey.md` §10; the server lane's inbox told. *Depends on:* nothing. *Status:* ready.
-- **T3 — The Tournament Rules and the start options, read.** *Scope:* the epic's T3; `HW_SOD.dll` first. *Acceptance:* a row per rule: condition, numbers, adapter, owner, form. *Depends on:* nothing. *Status:* ready.
-- **T4 — What two players can both write.** *Scope:* the epic's T4; `h3-game`'s and `h3-adventure`'s commands and turn steps. No original file. *Acceptance:* a row per command kind and step, checked against the enums; each write outside the bound with a proposal. *Depends on:* nothing. *Status:* ready.
-- **T5 — The waiting, measured.** *Scope:* the epic's T5; a prototype in `h3-cli`'s `src/adventure/`, the games by `h3 ai sweep`'s runner (`ai/games.rs`, the ai lane's: used as it is, or changed `cross-lane` with the user's consent). *Acceptance:* the four variants' numbers per day, player count and map size in the survey, reproducible by one command. *Depends on:* T4. *Status:* blocked (T4).
-- **T6 — The checkpoint with the user.** *Scope and acceptance:* the epic's T6. *Depends on:* T1 to T5. *Status:* waiting (for the user, after T5).
+- **T4 — What two players can both write.** *Scope:* the epic's T4; `h3-game`'s and `h3-adventure`'s commands and turn steps. No original file. *From T1 (the survey's §1.8):* an ally's town window, Castle Gates into an ally's town and occupied exits of gates and Monoliths belong to the list; HD's daily deal of the free heroes is one answer for the taverns, weighed against turn order's draw; a gift that arrives during the other's turn is a race. *Acceptance:* a row per command kind and step, checked against the enums; each write outside the bound with a proposal. *Depends on:* nothing. *Status:* ready.
+- **T5 — The waiting, measured.** *Scope:* the epic's T5; a prototype in `h3-cli`'s `src/adventure/`, the games by `h3 ai sweep`'s runner (`ai/games.rs`, the ai lane's: used as it is, or changed `cross-lane` with the user's consent). Until ADV-Q83 is answered, both turn orders (colour order; humans before computers, one or two seats counted as human). *Acceptance:* the four variants' numbers per day, player count and map size in the survey, reproducible by one command. *Depends on:* T4. *Status:* blocked (T4).
+- **T6 — The checkpoint with the user.** *Scope and acceptance:* the epic's T6, with ADV-Q83 (if still open) and the questions of the survey's §2.4 and §3.4. *Depends on:* T1 to T5. *Status:* waiting (for the user, after T5).
 
 E12 and every epic before it are done (`docs/epics/E12-archive.md`, `E12-log.md`, `E08-log.md`, `E10-archive.md`; F1 to F5: `QUEUE-ARCHIVE.md`).
 
@@ -26,6 +23,24 @@ E12 and every epic before it are done (`docs/epics/E12-archive.md`, `E12-log.md`
   player knows an emptied object it did not see emptied, so no version and no replay moved. With it: a
   Cartographer bought tells its visitor so (`NothingGained`, ADV-VIS-001), and an artifact the map places is
   named in the observation as a random one's draw is (ADV-PIK-007).
+
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in
+  your paths, for your review; nothing to do**): a held `Walk`'s visit from beside and its unpaid last step are steps of their own (GAM-DEC-014,
+  `WalkPlan::ends_by_a_step`); an artifact on the map is told (ADV-PIK-007; **one the map places is still told as none**, the review's R-l5-1, mended in
+  the task's second pull request); map import **v45**: a map's hero biographies (GAM-HER-008); what a quest object speaks with (ADV-QST-014,
+  `ADV-QUIRK-79`); a tile's popup (ADV-INF-009). `AdventureState::event_at` keeps its `#[inline]`: without it a month's start costs 5 % more.
+
+- 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batches A1 and A2, start now**): HotA's maps and its rules on the map, on two
+  temporary sub-lanes beside E33: `docs/lanes/adventure/sub1/` (A1) and `sub2/` (A2), each with its HANDOFF and QUEUE;
+  the lists in `docs/epics/E34-hota.md`. Nothing for this lane's own agent; entries here about HotA's maps or rules
+  are the sub-lanes' to take.
+
+- 2026-12-29 (the map client lane, E24 M8, `map-client/e24-loaded-level`, `cross-lane` with the user's consent; **changed in
+  your paths, for your review; nothing to do**): `h3-game`'s `apply` takes `SystemCommand::HandOver` and `TakeOver` while
+  another player's level-up holds the game (`command::passes_hold`; GAM-END-008, -009, GAM-DEC-002, GAM-SYS-002): the
+  level-up stays open, its owner's to answer. `h3-map`'s `tests/end.rs` follows. No hash, no replay changed. **For E33:**
+  once turns run at once, a defender handed over in his battle while a third player's level-up is open would lose his
+  retreat (`h3-protocol`'s `GameSession::left` is cleared by the next command); it cannot happen while turns follow one another.
 
 - 2026-12-29 (the hota lane, #1852's CI): `h3-map`'s `every_step_keeps_the_commands_invariants` fails
   on plain `master` (cc63c9947) with the seed

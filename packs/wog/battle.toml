@@ -4,8 +4,8 @@
 # h3-harvest -- --install original-data/install --wog original-data/wog/era-2.304 --out packs`).
 # Gameplay data and names only (OPEN-QUESTIONS Q13). The edition is pinned by its files'
 # hashes (crates/h3-harvest/src/wog/edition.rs); sources: docs/rules/surveys/E35-wog.md
-# sections 3.1 and 5.4. Being built: no rule of WoG's is played yet, and its creatures lack
-# the abilities that are WoG's code (WOG-STUB-1).
+# sections 3.1, 5.4 and 5.5. Being built: no rule of WoG's is played yet, its creatures lack
+# the abilities that are WoG's code (WOG-STUB-1) and its artifacts their effects (WOG-STUB-2).
 
 [[creature]]
 id = "supreme_archangel"  # original id 150

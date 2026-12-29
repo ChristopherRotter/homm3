@@ -594,6 +594,8 @@ pub(super) fn trade_moves(
                 let gain = gained(held(before, to, resource), u64::from(amount));
                 (vec![(resource, amount)], vec![(to, resource, gain)])
             }
+            // A computer's request moves nothing (ADV-MKT-009).
+            MarketAnswer::Ask { .. } => Default::default(),
             MarketAnswer::Sell { slot, take, lots } => {
                 let sale = view.offers.sales.iter().find(|s| s.slot == slot);
                 let lot = sale.and_then(|s| s.lots.iter().find(|&&(r, _)| r == take));
@@ -737,6 +739,16 @@ pub(super) fn check_trade_answer(
                     // The transfer's sum kept, but what saturates at the recipient.
                     let lost = u64::from(paid[0].1) - u64::from(gains[0].2);
                     prop_assert_eq!(sum(after) + lost, sum(before));
+                }
+                MarketAnswer::Ask { resource, to } => {
+                    prop_assert!(view.recipients.contains(&to), "{:?}", answer);
+                    prop_assert!(view.offers.screens.contains(&MarketScreen::Transfer));
+                    prop_assert_eq!(before, after);
+                    expected.push(GameEvent::ResourceAsked {
+                        player: to,
+                        from: actor,
+                        resource,
+                    });
                 }
                 MarketAnswer::Sell { slot, take, lots } => {
                     let hero = hero()?;

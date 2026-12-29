@@ -286,7 +286,7 @@ of the observation yet) and stay. **Guesses that change the play** (kept in the 
 measured at T6g and in increment 7's head-to-head): an empty Pandora's Box is worth 0, a town's or a
 player's garrison at level 0 looks free, an unvisited Seer's Hut is worth its floor and an unvisited
 Quest Guard never opens, a placed artifact is worth the least (its value since E24 L5,
-`POLICY_VERSION` 45, not measured yet), an unknown bank is its first level,
+`POLICY_VERSION` 46, not measured yet), an unknown bank is its first level,
 start-sized enemy armies underestimate the threats; another team's town is its standard set with
 what it shows (no Castle Gate, no dwelling past the second, no guild spells), its garrison hero
 dropped. Three of the first version's guesses were replaced at T7c, measured by ablation: a count

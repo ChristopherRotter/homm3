@@ -1092,7 +1092,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
                 EnginePart::Offered(skill) => KnownPart::Offered { skill: skill.raw() },
             },
         },
-        // E24 L5 (v170).
+        // E24 L5 (v171).
         K::HeroMarked {
             hero,
             object_type,

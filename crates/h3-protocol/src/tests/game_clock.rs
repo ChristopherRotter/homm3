@@ -34,6 +34,7 @@ const P1: PlayerId = PlayerId::new(1);
 const CLOCK: Clock = Clock {
     turn_ms: Some(60_000),
     begin_ms: None,
+    screen_ms: None,
     level_up_ms: Some(20_000),
     battle: Some(Allowance {
         base_ms: 30_000,
@@ -333,6 +334,36 @@ fn a_setting_during_a_level_up_does_not_give_its_time_again() {
     assert_eq!(s.state().waiting_for(), None);
 }
 
+// A colour handed over answers nothing either (E24 M8, the user's rule of 2026-12-29), and the turn
+// of the other player, which the level-up holds, does not run out meanwhile.
+#[test]
+fn a_hand_over_during_a_level_up_neither_answers_it_nor_gives_its_time_again() {
+    // Player 0 won as the defender in player 1's turn: two levels.
+    let (rules, setup, replay) = one("towns-s1702-d21");
+    let (mut s, _) = replayed(&rules, &setup, &replay, 397);
+    assert_eq!(s.state().waiting_for(), Some(P0));
+    assert!(s.state().is_acting(P1));
+    let mut out = Vec::new();
+    s.elapse(15_000, &mut out);
+    let hand_over = h3_game::GameCommand::System(SystemCommand::HandOver { player: P1 });
+    s.system(command(&hand_over), &mut out).unwrap();
+    assert_eq!(s.state().waiting_for(), Some(P0));
+    assert_eq!(s.deadline(), Some(20_000));
+    s.elapse(19_999, &mut out);
+    assert_eq!(s.state().waiting_for(), Some(P0));
+    // Its own time over: its default, as ever, then the next level's; player 1's turn has its whole
+    // time after them.
+    let open = s.state().level_up(P0);
+    s.elapse(20_000, &mut out);
+    assert_ne!(s.state().level_up(P0), open);
+    s.elapse(39_999, &mut out);
+    assert_eq!(s.state().waiting_for(), Some(P0));
+    s.elapse(40_000, &mut out);
+    assert_eq!(s.state().waiting_for(), None);
+    assert!(s.state().is_acting(P1));
+    assert_eq!(last(&out, P1), Some(turn(running(60_000))));
+}
+
 // E24 M8 T9 (R6-6): the level-up after a battle the turn ran out in is the system's to answer:
 // its player is told it, and no turn to answer it with.
 #[test]
@@ -489,7 +520,13 @@ fn a_battle_between_players_runs_their_chess_clocks() {
     let (mut s, out) = replayed(&rules, &setup, &replay, 0);
     let battle = s.state().battle(P0).unwrap();
     assert_eq!(battle.owners(), [Some(P0), Some(P1)]);
-    let both = |attacker, defender| Some(Duel { attacker, defender });
+    let both = |attacker, defender| {
+        Some(Duel {
+            attacker,
+            defender,
+            begins: false,
+        })
+    };
     let to_act = battle.state().side_to_act().unwrap();
     let side = |side| {
         if to_act == side {

@@ -3,7 +3,9 @@
 //! ([`Session::told`]) laid out by `h3_map_view::ending` and told over the map
 //! (`Replay::say_box`), the last town's warning at an End Turn before the turn's change
 //! (`Replay::warn_turns`); once the session's view ends ([`Session::leaving`]) and everything told
-//! before has been shown, the end's own box, then the view left.
+//! before has been shown, the end's own box, then the view left. A view that waits as its end comes
+//! by another's move shows the walks it missed before these boxes (E24 M8, design-m8 §8.64,
+//! *provisional*: it has no turn of its own left to show them at).
 
 use std::sync::Arc;
 
@@ -39,6 +41,8 @@ pub(crate) struct Ending {
     queue: Vec<Fact>,
     /// The turn's timer held.
     held: bool,
+    /// The walks the view missed asked of the map, before the boxes of its end.
+    walked: bool,
     /// The end's box told, or none to tell.
     told: bool,
     /// Why Save's screen does not open, by the key of its words, to say.
@@ -49,6 +53,11 @@ impl Ending {
     /// Save chosen in a game that keeps none: why, by the key of its words, said at the next pass.
     pub(crate) const fn saveless(&mut self, key: &'static str) {
         self.saveless = Some(key);
+    }
+
+    /// Whether the walks the view missed show before its end's boxes, or did.
+    pub(crate) const fn walked(&self) -> bool {
+        self.walked
     }
 }
 
@@ -147,6 +156,17 @@ pub(crate) fn pass(
         &mut ending.saveless,
         lines,
     )?;
+    let me = s.player().raw();
+    let out = |fact: &Fact| matches!(fact, Fact::Defeated { player, .. } if *player == me);
+    if s.waits()
+        && (s.leaving().is_some() || facts.iter().any(out))
+        && !std::mem::replace(&mut ending.walked, true)
+    {
+        let walks = replay.show_walks(t, None);
+        let host = start.host.get_or_insert_with(Default::default);
+        host.walks.push(walks);
+        did = Pass::Said;
+    }
     let boxes = words(s, painter, |w| {
         let facts = w.boxes(facts);
         let told = |fact: Fact| (w.fact(&fact), fact);

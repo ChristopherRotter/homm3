@@ -109,10 +109,10 @@ fn a_defended_town_under_the_fog_is_told_once_its_entrance_is_explored() {
     // R-l5-5: blue's town far from red's hero and towns.
     let rules = towns_rules();
     let mut setup = four(&rules);
-    setup.map.width = 48;
-    setup.map.height = 48;
-    setup.map.tiles = vec![setup.map.tiles[0]; 48 * 48];
-    let far = Pos::new(40, 40, 0);
+    setup.map.width = 36;
+    setup.map.height = 36;
+    setup.map.tiles = vec![setup.map.tiles[0]; 36 * 36];
+    let far = Pos::new(30, 30, 0);
     setup.map.objects[1].anchor = far;
     setup.towns[1].garrison = Some(vec![h3_towns::GarrisonStack {
         slot: 0,
@@ -124,7 +124,7 @@ fn a_defended_town_under_the_fog_is_told_once_its_entrance_is_explored() {
     assert_eq!(defended(&game, RED), []);
     // The same town in red's sight.
     let mut near = setup.clone();
-    near.heroes[0].pos = Pos::new(38, 40, 0);
+    near.heroes[0].pos = Pos::new(28, 30, 0);
     let game = GameState::new(&rules, &near, 7).unwrap();
     assert_eq!(defended(&game, RED), [far]);
 }

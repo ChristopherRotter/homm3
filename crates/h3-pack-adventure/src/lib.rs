@@ -122,6 +122,9 @@
 //!                                  # from low to high inclusive, that a map's object may have
 //!                                  # without a type (a blocker); each pack's added, a class
 //!                                  # named twice in the enabled packs an error
+//! largest_map = 252                # top-level (E34 M2 T2c3c, HT-31): the widest and highest map,
+//!                                  # in a pack with larger ones than [params]' max_map_size; the
+//!                                  # largest of the enabled packs' is the bound
 //!
 //! [[terrain]]                      # every core terrain needs one entry, from any pack of
 //! terrain = "grass"                # its closure; `name` means `<own pack>:name`
@@ -265,7 +268,7 @@
 //! # den_of_thieves = {}            # visit = "enter"; its visit shows the Thieves' Guild
 //! # E08 T141a, increment 15's Prison and Market of Time (ADV-PRI-001, ADV-OBJ-008), no parameters:
 //! # prison = {}                    # visit = "neighbour"; holds its prisoner, the game frees it
-//! # empty = {}                     # visit = "enter"; nothing happens (the Market of Time)
+//! # empty = {}                     # nothing happens (the Market of Time, entered)
 //! # E08 T132a2, increment 14's trades and services, each visit = "enter":
 //! # market = { screens = ["trade", "transfer"], count = 5 } # ADV-MKT-001: screens from "trade",
 //! #                                # "transfer", "sell", "buy" (distinct, one at least); count
@@ -288,6 +291,12 @@
 //! faction = "castle"               # at an Altar (once per faction in the part; with an altar
 //! artifacts = true                 # type every core faction has one); artifacts, creatures or
 //! creatures = false                # both (false if left out), one at least
+//!
+//! [[object_type_override]]         # E34 M2 T2d3: a type of the closure (the pack's own too), a
+//! target = "base:naga_bank"        # full key, gets a new `name`, or a new kind, whole, as an
+//! name = "Naga Vault"              # `[[object_type]]` has one; how it is visited stays
+//! bank = { question = "attack", levels = [{ chance = 100, guards = [
+//!     { creature = "base:naga", count = 10 }] }] }
 //!
 //! [[random_dwelling]]              # E08 T93a (ADV-DWL-005): one table per faction in the part;
 //! faction = "castle"               # a core faction; the `dwelling` types a random dwelling of
@@ -336,9 +345,10 @@ use h3_adventure::{
     BattleTerrainsDef, BonusResourceDef, CalendarParams, ChestDef, ClassAggressionDef,
     DWELLING_LEVELS, DwellingParams, FindContentDef, FindDef, GiftDef, Gives, HillFort, Market,
     MarketParamsDef, MarketScreen, MonolithWay, MonsterParamsDef, MonthParamsDef, ObjectKindDef,
-    ObjectTypeDef, OnceBonus, Passage, PickupDef, PrimarySkill, PyramidDef, RandomDwellingDef,
-    RiverDef, RoadDef, RumourParams, SpellParams, StartParamsDef, StartingResourcesDef,
-    TerrainMovementDef, TerrainWalkerDef, TurnDef, Visit, WarMachineFactoryDef,
+    ObjectTypeDef, ObjectTypeOverride, OnceBonus, Passage, PickupDef, PrimarySkill, PyramidDef,
+    RandomDwellingDef, RiverDef, RoadDef, RumourParams, SpellParams, StartParamsDef,
+    StartingResourcesDef, TerrainMovementDef, TerrainWalkerDef, TurnDef, Visit,
+    WarMachineFactoryDef,
 };
 use h3_content::{ArtifactClass, ContentKey, KeyError, PackManifest, Ruleset};
 use h3_pack::PackError;
@@ -419,6 +429,7 @@ struct AdventureFile {
     not_random_monsters: Vec<String>,
     #[serde(default)]
     scenery: Vec<ClassRange>,
+    largest_map: Option<NonZeroU16>,
     params: Option<ParamsDto>,
     #[serde(default)]
     terrain: Vec<TerrainDto>,
@@ -428,6 +439,8 @@ struct AdventureFile {
     river: Vec<RiverDto>,
     #[serde(default)]
     object_type: Vec<ObjectTypeDto>,
+    #[serde(default)]
+    object_type_override: Vec<toml::Table>,
     #[serde(default)]
     difficulty: Vec<DifficultyDto>,
     #[serde(default)]
@@ -1332,6 +1345,51 @@ struct KeyDto {
 }
 
 /// An object type's definition: its one kind table with its references resolved.
+/// An object type's change: its `target`, and optionally a `name` and one kind as an
+/// `[[object_type]]` has it (E34 M2 T2d3).
+fn object_type_override(
+    pack: &str,
+    mut fields: toml::Table,
+) -> Result<ObjectTypeOverride, AdventurePackError> {
+    let syntax = |e: toml::de::Error| AdventurePackError::Syntax(e.to_string());
+    let mut text = |field: &str| {
+        let value = fields.remove(field);
+        value.map(toml::Value::try_into::<String>).transpose()
+    };
+    let (target, name) = (
+        text("target").map_err(syntax)?,
+        text("name").map_err(syntax)?,
+    );
+    let target = target.ok_or_else(|| {
+        AdventurePackError::Syntax("object_type_override: missing field `target`".to_owned())
+    })?;
+    let kind = if fields.is_empty() {
+        None
+    } else {
+        // The kind is read as a type's; what the type has beside it is not an override's.
+        for (field, value) in [
+            ("id", toml::Value::from("kind")),
+            ("name", toml::Value::from("")),
+            ("visit", toml::Value::from("enter")),
+            ("from_above", toml::Value::from(false)),
+            ("kind_mark", toml::Value::from(false)),
+        ] {
+            if fields.insert(field.to_owned(), value).is_some() {
+                return Err(AdventurePackError::Syntax(format!(
+                    "object_type_override: `{field}` cannot change"
+                )));
+            }
+        }
+        let ty = toml::Value::Table(fields).try_into().map_err(syntax)?;
+        Some(object_type(pack, ty)?.kind)
+    };
+    Ok(ObjectTypeOverride {
+        target: ContentKey::parse(&target)?,
+        name,
+        kind,
+    })
+}
+
 fn object_type(pack: &str, t: ObjectTypeDto) -> Result<ObjectTypeDef, AdventurePackError> {
     let refs = |list: Vec<String>| {
         list.iter()
@@ -1762,6 +1820,11 @@ pub fn parse_adventure(
         .into_iter()
         .map(|t| object_type(pack, t))
         .collect::<Result<_, _>>()?;
+    let object_type_overrides = file
+        .object_type_override
+        .into_iter()
+        .map(|t| object_type_override(pack, t))
+        .collect::<Result<_, _>>()?;
     let amounts = |row: &BTreeMap<String, u32>| {
         row.iter()
             .map(|(k, &a)| Ok((reference(pack, k)?, a)))
@@ -1879,11 +1942,13 @@ pub fn parse_adventure(
         roads,
         rivers,
         object_types,
+        object_type_overrides,
         starting_resources,
         not_random_monsters,
         terrain_walkers,
         scenery: file.scenery.into_iter().map(|range| range.0).collect(),
         flat,
+        largest_map: file.largest_map,
         params: file
             .params
             .map(|p| {

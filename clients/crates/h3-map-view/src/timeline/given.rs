@@ -10,7 +10,7 @@ use alloc::vec::Vec;
 
 use h3_map::model::Pos;
 
-use super::{Found, Loop, SeenHero, TownAfter, TownListed};
+use super::{Found, Loop, SeenHero, Sighted, TownAfter, TownListed};
 use crate::finds::{Gain, Lists};
 use crate::live::{HeroStatus, Kingdom, KingdomHero, Live, LiveHero, Selected, Stack, Status};
 
@@ -33,9 +33,12 @@ pub struct Took {
 pub struct Leap {
     /// The exit's tile.
     pub to: Pos,
-    /// The tiles shown there, in a recording; the engine's come with the walk, the visit's own
-    /// ([`super::Move::revealed`]'s last).
+    /// The tiles shown there: a recording's; the engine's where no walk is under way any more (after
+    /// a battle, at Space's visit: the reveal after its `HeroTeleported`), else they come with the
+    /// walk, the visit's own ([`super::Move::revealed`]'s last).
     pub revealed: Vec<Pos>,
+    /// What else that reveal shows (the objects, heroes and boats there); none in a recording.
+    pub sighted: Sighted,
     /// A recording's hero's army there (a Whirlpool's losses, which the engine tells itself).
     pub army: [Option<Stack>; 7],
 }
@@ -58,7 +61,16 @@ impl Took {
                 let shown = shown.and_then(|tiles| tiles.iter().map(tile).collect());
                 let army = row.get("army").and_then(army);
                 let leap = to.zip(shown).zip(army);
-                leap.map(|((to, revealed), army)| (RECORDED, Leap { to, revealed, army }))
+                leap.map(|((to, revealed), army)| {
+                    let sighted = Sighted::default();
+                    let leap = Leap {
+                        to,
+                        revealed,
+                        sighted,
+                        army,
+                    };
+                    (RECORDED, leap)
+                })
             })
             .collect::<Option<_>>();
         freed.zip(leaps).map(|(freed, leaps)| Self {
