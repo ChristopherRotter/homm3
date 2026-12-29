@@ -16,7 +16,6 @@ use h3_map_view::hover::{Facts, Tile};
 use h3_map_view::quest_visit::{self, Asked, Place, Says};
 use h3_map_view::timeline::Found;
 use h3_protocol::wire::game::{self, ArmyStack, ResourceChange, SkillLevel};
-use h3_render::Bugs;
 use h3_ui::message::MessageBox;
 use h3_ui::text::Catalogue;
 
@@ -98,7 +97,6 @@ impl Painter<'_> {
         let place = Place {
             size: [size, size],
             day,
-            original: self.assets.bugs == Bugs::Original,
         };
         let own = |text: &Text| {
             let text = decode_windows_1252(text.as_bytes());
@@ -140,10 +138,9 @@ impl Painter<'_> {
         visit: Option<&Visit>,
     ) -> Result<Vec<(Arc<MessageBox>, Gain)>, String> {
         let texts = &self.assets.tables.texts;
-        let original = self.assets.bugs == Bugs::Original;
         let told = visit.and_then(|v| {
             let errand = v.errand.as_ref()?;
-            Some(errand.boxes(&v.events, texts, (v.walk, original)))
+            Some(errand.boxes(&v.events, texts, v.walk))
         });
         let mut boxes = Vec::new();
         for (told, list) in told.unwrap_or_default() {
@@ -153,13 +150,13 @@ impl Painter<'_> {
     }
 
     /// The question `quest` of a visit's completion as its errand tells it.
-    pub(super) fn errand_asks(&self, visit: Option<&Visit>, quest: Box<QuestAsk>) -> Box<QuestAsk> {
+    pub(super) fn errand_asks(&self, visit: Option<&Visit>, quest: &QuestAsk) -> QuestAsk {
         let texts = &self.assets.tables.texts;
         let told = visit.and_then(|v| v.errand.as_ref()?.question(texts));
-        Box::new(QuestAsk {
+        QuestAsk {
             told: told.unwrap_or_else(|| quest.told.clone()),
             ..*quest
-        })
+        }
     }
 
     /// A recording's visit of a Keymaster's Tent, or of a border whose key the viewer lacks, on the

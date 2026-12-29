@@ -9,4 +9,5 @@ view = [0, 0, 0]
 hidden = [[20, 16, 35, 35]]
 quest_checks = true
 date = [1, 1, 5]
+select = { hero = [5, 5] }
 objects = [{ def = "AVXseer0.def", at = [6, 4], quest = { level = 10 }, deadline = 2 }]

@@ -157,8 +157,6 @@ pub struct Place {
     pub size: [u16; 2],
     /// The day (`(month * 4 + week - 5) * 7 + day`).
     pub day: u32,
-    /// Whether the original's slips show ([`h3_render::Bugs::Original`]).
-    pub original: bool,
 }
 
 /// The box of `says` for the quest `asked`, `own` the map's own text. The question without its
@@ -176,15 +174,10 @@ pub fn told(texts: &Catalogue, asked: &Asked, says: Says, own: Option<&str>, pla
         Says::Question => DONE,
     };
     let mut text = own.map_or_else(
-        || default(texts, key, (asked, &shown), place.size),
+        || default_text(texts, key, (asked, &shown), place.size),
         String::from,
     );
-    if let Some(last) = last_day(
-        says,
-        &shown,
-        asked.deadline,
-        own.is_none() && place.original,
-    ) {
+    if let Some(last) = last_day(says, &shown, asked.deadline, own.is_none()) {
         let days = last - i64::from(place.day);
         let args = Args::new().context(&asked.context()).number("days", days);
         text.push(' ');
@@ -199,14 +192,14 @@ pub fn told(texts: &Catalogue, asked: &Asked, says: Says, own: Option<&str>, pla
 
 /// The last day the days left are counted to where the box of `says` names them: a proposal's but of
 /// resources (0x571B42), a progress text's but of artifacts, creatures and resources (0x56FADA, 0x570ABF,
-/// 0x571A2E: the text alone), never the question's. Without a deadline none; but with the original's
-/// `slip` the default progress text of the primary skills counts them all the same (0x56DC82 tests
-/// no deadline: to the day -1, `MCL-QUIRK-141`).
-fn last_day(says: Says, shown: &Mission, deadline: Option<u32>, slip: bool) -> Option<i64> {
+/// 0x571A2E: the text alone), never the question's. Without a deadline none; but
+/// the `default` progress text of the primary skills counts them all the same (0x56DC82 tests no
+/// deadline: to the day -1; the original's slip, MCL-Q566).
+fn last_day(says: Says, shown: &Mission, deadline: Option<u32>, default: bool) -> Option<i64> {
     let named = match (says, shown) {
         (Says::Proposal, Mission::Resources(_)) | (Says::Question, _) => false,
         (Says::Proposal, _) => true,
-        (Says::Progress { .. }, Mission::Skills(_)) if slip => {
+        (Says::Progress { .. }, Mission::Skills(_)) if default => {
             return Some(deadline.map_or(-1, i64::from));
         }
         (Says::Progress { .. }, shown) => !lists(shown) || matches!(shown, Mission::Skills(_)),
@@ -243,7 +236,7 @@ pub fn expired(texts: &Catalogue, variant: u8) -> String {
 
 /// SeerHut.txt's text of `key` for the quest, its list `shown`: nothing for a hero or a monster the
 /// map does not name (0x56EF5D: no text is built).
-fn default(
+fn default_text(
     texts: &Catalogue,
     key: &str,
     (asked, shown): (&Asked, &Mission),

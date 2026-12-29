@@ -1,0 +1,125 @@
+# E24 L9b (docs/epics/E24-design-last.md §9.98): quests taken, fulfilled and rewarded in play, and the
+# borders, on `errands.toml` (this folder): write its map with `h3-map-view situation
+# map/games/errands.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/errands.window.txt --map <m>.gz --humans 0 --drawn-cursor --seconds 300` (a single
+# game of Red's, play's seed 0).
+wait 4
+shot start
+# the guard's own words: not level 3
+key Home
+wait 1.6
+shot guard-asks
+key Return
+wait 1.2
+# the hut's proposal, the Axe's picture, the days left; the log's button lit
+key Up
+wait 1.6
+shot hut-asks
+key Return
+wait 1.2
+shot button-lit
+# visited again without the Axe: the progress text
+key space
+wait 1.6
+shot hut-waits
+key Return
+wait 1.2
+# the Axe, from (10, 10)
+key Down
+wait 1.6
+key Next
+wait 1.6
+shot axe
+key Return
+wait 1.5
+# back: the question; no, then asked again by Space: yes, the experience and its levels
+key Up
+wait 1.6
+shot hut-question
+key Escape
+wait 1.2
+shot refused
+key space
+wait 1.6
+shot asked-again
+key Return
+wait 1.5
+shot level-up
+key Return
+wait 1.5
+shot level-up-2
+key Return
+wait 1.5
+shot rewarded
+# the hut's quest is gone: its empty message
+key space
+wait 1.6
+shot hut-done
+key Return
+wait 1.2
+# the guard passed: taken off the map
+key Left
+wait 1.6
+shot guard-question
+key Return
+wait 2
+shot guard-gone
+# the hut that asks gold: its proposal, then its question at once
+key Right
+wait 1.6
+key Right
+wait 1.6
+shot gold-asks
+key Return
+wait 1.6
+shot gold-question
+key Return
+wait 1.5
+shot gold-paid
+# the hut without a quest
+key Right
+wait 1.6
+key Right
+wait 1.6
+shot nobody
+key Return
+wait 1.2
+# the tent's key, its Border Guard, another colour's gate
+key Right
+wait 1.6
+key Right
+wait 1.6
+shot tent
+key Return
+wait 1.2
+key space
+wait 1.6
+shot tent-again
+key Return
+wait 1.2
+key Prior
+wait 1.6
+shot border-guard
+key Return
+wait 2
+key Right
+wait 1.6
+shot gate-closed
+key Return
+wait 1.2
+# the Ranger: two Archangels and no room
+key h
+wait 1.5
+key Up
+wait 1.6
+shot archangels-asks
+key Return
+wait 1.6
+shot archangels-question
+key Return
+wait 2
+shot no-room
+key Return
+wait 1.5
+shot no-room-closed
+quit

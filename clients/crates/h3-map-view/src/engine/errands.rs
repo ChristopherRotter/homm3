@@ -138,22 +138,16 @@ impl Errand {
     }
 
     /// The boxes the visit's `events` tell before any question, in order, each with whether its
-    /// pictures are a list's ([`quest_visit::lists`]); a hut's empty message the `n`th in turn, the
-    /// original's slips shown when `original`.
+    /// pictures are a list's ([`quest_visit::lists`]); a hut's empty message the `n`th in turn.
     #[must_use]
-    pub fn boxes(
-        &self,
-        events: &[GameEvent],
-        texts: &Catalogue,
-        (n, original): (usize, bool),
-    ) -> Vec<(Told, bool)> {
+    pub fn boxes(&self, events: &[GameEvent], texts: &Catalogue, n: usize) -> Vec<(Told, bool)> {
         let alone = |text| Told {
             text,
             pictures: Vec::new(),
         };
         let told = |says, own: Option<&str>| {
             let asked = self.asked.as_ref()?;
-            let told = quest_visit::told(texts, asked, says, own, self.place(original));
+            let told = quest_visit::told(texts, asked, says, own, self.place());
             Some((told, quest_visit::lists(&asked.quest.mission)))
         };
         let shown = events.iter().filter_map(|event| match event {
@@ -183,7 +177,7 @@ impl Errand {
             asked,
             Says::Question,
             self.own.as_deref(),
-            self.place(false),
+            self.place(),
         );
         let reward = self.reward.as_ref();
         // Its creatures are the original's numbers already.
@@ -194,11 +188,10 @@ impl Errand {
     }
 
     /// Where the quest is told.
-    const fn place(&self, original: bool) -> Place {
+    const fn place(&self) -> Place {
         Place {
             size: self.size,
             day: self.day,
-            original,
         }
     }
 }

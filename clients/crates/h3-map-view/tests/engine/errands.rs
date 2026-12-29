@@ -153,7 +153,7 @@ fn texts() -> Catalogue {
 /// The boxes of a visit's errand.
 fn boxes(visit: &engine::Visit) -> Vec<String> {
     let errand = visit.errand.as_ref().unwrap();
-    let told = errand.boxes(&visit.events, &texts(), (0, false));
+    let told = errand.boxes(&visit.events, &texts(), 0);
     told.into_iter().map(|(told, _)| told.text).collect()
 }
 
@@ -383,7 +383,7 @@ fn an_errand_is_what_the_view_knows_as_it_is_told() {
     let first = [shown(QuestText::Proposal, None)];
     let mut errand = told(&first, &view).unwrap();
     assert_eq!((&errand.asked, errand.seer), (&None, None));
-    assert_eq!(errand.boxes(&first, &texts(), (0, false)), []);
+    assert_eq!(errand.boxes(&first, &texts(), 0), []);
     let handle = (0..).find(|&h| creatures.number(h) == 13).unwrap();
     let mut reward = played_reward();
     reward.creatures = vec![ArmyStack {
@@ -475,7 +475,7 @@ fn an_expired_guard_tells_its_variant() {
     let creatures = Creatures::new(rules());
     let events = [shown(QuestText::Expired { variant: 2 }, None)];
     let errand = Errand::told(&events, &view(), &creatures).unwrap();
-    let told = errand.boxes(&events, &texts(), (0, false));
+    let told = errand.boxes(&events, &texts(), 0);
     assert_eq!(told[0].0.text, "late");
 }
 

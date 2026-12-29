@@ -135,7 +135,7 @@ the view drawn again and dissolved between the two with a pickup's sound; then t
   monolith's jump (0x41DA33).
 - **Left to L5:** the "already visited" boxes of the Arena, both Schools, the Tree of Knowledge and the Library's refusal, and
   the events §9.12 and the empty Corpse, Lean-to and Wagon stand on.
-- **Left:** a Seer's Hut's and a Quest Guard's boxes in play (`MCL-STUB-154`): their texts are the session's.
+- A Seer's Hut's and a Quest Guard's boxes in play (`MCL-STUB-154`) came with L9b (§9.96 to §9.98).
 - **Left:** the box before a battle on a Whirlpool's exit (`MCL-STUB-155`), Space's visit in the record player (`MCL-STUB-156`).
 
 ## L2 — The computers play in a local game (§9.20 to §9.29)
@@ -397,7 +397,7 @@ trade's meeting (MCL-Q565).
 - **The days left** ("deadline less today", record 47 after a space) follow every proposal but resources' (0x571B42) and the
   progress texts of a level, a hero, a monster, "be a hero" and "be a colour's"; not those of artifacts, creatures and
   resources (0x56FADA, 0x570ABF, 0x571A2E); the skills' own text with a deadline, their **default without any test**
-  (0x56DC82): without a deadline to the day -1 (`MCL-QUIRK-141`; shown with the original's bugs alone).
+  (0x56DC82): without a deadline to the day -1 (recorded; built so, MCL-Q566).
 - **Pictures** (`message_box_picture` 0x4F4EB0's types): a level 17; skills 31 to 34 with the value and bit 16 (value and
   name, no "+"); a monster 21 without a count; artifacts 8, creatures 21, resources their own, eight to a box with the text on
   each (`message_box_pictures` 0x4F7690); none for a hero or a colour. The question's by the reward's kind

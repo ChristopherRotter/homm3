@@ -4094,7 +4094,7 @@ situation = "seq-quest-skills"
 ms = 3900
 hero_speed = 4
 seed = 7
-why = "the primary skills: the proposal's four pictures at most, the progress text's of the two the hero lacks, its days left without a deadline (MCL-QUIRK-141)"
+why = "the primary skills: the proposal's four pictures at most, the progress text's of the two the hero lacks, its days left without a deadline (MCL-Q566)"
 inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
     { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },

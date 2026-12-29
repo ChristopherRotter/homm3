@@ -4280,7 +4280,7 @@ impl<'a> Painter<'a> {
                     let ask = match ask {
                         Ask::Quest(quest) => {
                             found.first = self.errand_boxes(visit)?;
-                            Ask::Quest(self.errand_asks(visit, quest))
+                            Ask::Quest(Box::new(self.errand_asks(visit, &quest)))
                         }
                         ask => ask,
                     };

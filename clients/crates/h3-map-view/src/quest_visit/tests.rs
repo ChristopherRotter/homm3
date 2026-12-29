@@ -18,7 +18,6 @@ use super::*;
 const PLACE: Place = Place {
     size: [36, 36],
     day: 5,
-    original: false,
 };
 
 fn texts() -> Catalogue {
@@ -78,16 +77,11 @@ fn asked(mission: &Mission, deadline: Option<u32>) -> Asked {
 
 /// The box of a hut's `mission` with a deadline on day 9: its text and pictures.
 fn hut(mission: &Mission, says: Says) -> (String, Vec<(u32, i32)>) {
-    told_of(mission, says, Some(9), PLACE)
+    told_of(mission, says, Some(9))
 }
 
-fn told_of(
-    mission: &Mission,
-    says: Says,
-    deadline: Option<u32>,
-    place: Place,
-) -> (String, Vec<(u32, i32)>) {
-    let told = told(&texts(), &asked(mission, deadline), says, None, place);
+fn told_of(mission: &Mission, says: Says, deadline: Option<u32>) -> (String, Vec<(u32, i32)>) {
+    let told = told(&texts(), &asked(mission, deadline), says, None, PLACE);
     (told.text, told.pictures)
 }
 
@@ -236,20 +230,15 @@ fn a_progress_text_names_what_is_missing_alone_and_the_days_where_the_original_d
 }
 
 #[test]
-fn the_primary_skills_progress_counts_the_days_without_a_deadline_with_the_original_s_slips() {
+fn the_primary_skills_default_progress_counts_the_days_without_a_deadline_too() {
+    // The original's slip (MCL-Q566), recorded (`quest-skills`).
     let skills = Mission::Skills([5, 0, 0, 0]);
-    let original = Place {
-        original: true,
-        ..PLACE
-    };
-    let text = |says, deadline, place| told_of(&skills, says, deadline, place).0;
-    assert_eq!(text(PROGRESS, None, PLACE), "wait Attack 5");
-    assert_eq!(text(PROGRESS, None, original), "wait Attack 5 (-6 days)");
-    assert_eq!(text(PROGRESS, Some(9), original), "wait Attack 5 (4 days)");
-    assert_eq!(text(Says::Proposal, None, original), "ask Attack 5");
+    let text = |says, deadline| told_of(&skills, says, deadline).0;
+    assert_eq!(text(PROGRESS, None), "wait Attack 5 (-6 days)");
+    assert_eq!(text(PROGRESS, Some(9)), "wait Attack 5 (4 days)");
+    assert_eq!(text(Says::Proposal, None), "ask Attack 5");
     // The other missions' never.
-    let level = told_of(&Mission::Level(3), PROGRESS, None, original).0;
-    assert_eq!(level, "wait 3");
+    assert_eq!(told_of(&Mission::Level(3), PROGRESS, None).0, "wait 3");
 }
 
 #[test]
@@ -261,21 +250,19 @@ fn the_question_has_neither_days_nor_the_quest_s_pictures() {
 #[test]
 fn the_map_s_own_text_stands_in_the_default_s_place_with_the_days() {
     let texts = texts();
-    let own = |mission, says, place| {
-        let mut asked = asked(&mission, Some(6));
+    let own = |mission, says, deadline| {
+        let mut asked = asked(&mission, deadline);
         (asked.seer, asked.quest.variant) = (None, 0);
-        told(&texts, &asked, says, Some("Halt!"), place).text
-    };
-    let original = Place {
-        original: true,
-        ..PLACE
+        told(&texts, &asked, says, Some("Halt!"), PLACE).text
     };
     let skills = Mission::Skills([1, 0, 0, 0]);
-    assert_eq!(own(skills.clone(), Says::Proposal, PLACE), "Halt! (1 left)");
-    assert_eq!(own(skills, PROGRESS, original), "Halt! (1 left)");
+    let last = Some(6);
+    assert_eq!(own(skills.clone(), Says::Proposal, last), "Halt! (1 left)");
+    assert_eq!(own(skills.clone(), PROGRESS, last), "Halt! (1 left)");
+    assert_eq!(own(skills, PROGRESS, None), "Halt!");
     let artifacts = Mission::Artifacts(vec![7]);
-    assert_eq!(own(artifacts.clone(), PROGRESS, PLACE), "Halt!");
-    assert_eq!(own(artifacts, Says::Question, PLACE), "Halt!");
+    assert_eq!(own(artifacts.clone(), PROGRESS, last), "Halt!");
+    assert_eq!(own(artifacts, Says::Question, last), "Halt!");
 }
 
 #[test]
