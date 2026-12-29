@@ -553,6 +553,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   with into `out/win/<task>/` and pass those. A `.cmd`'s PowerShell `Media.SoundPlayer` plays PCM
   only, and the original's samples are IMA ADPCM (format 17): convert them for the kit
   (`ffmpeg -c:a pcm_s16le`).
+- **A fault only real Windows shows** (E24 M8's hand test) can be proved on GitHub's `windows-2025` runner by a scratch
+  workflow. A hand-test sheet's steps must not depend on where the user leaves a hero; his log files are read before his notes.
 - **A hand-test kit's recipe** (E24 M7, `m7b` to `m7d`): in `clients/`, `cargo build --release --target
   x86_64-pc-windows-gnu -p h3-map-client --bin h3-map-view -p h3-client --bin h3-client` (`mingw-w64`'s gcc and
   g++; about 14 minutes on two CPUs), both `.exe`s stripped (`x86_64-w64-mingw32-strip`). The zip holds `<kit>/`

@@ -2518,6 +2518,83 @@ script = [
     "0 move 0 16,12,0 15,12,0 14,12,0 13,12,0",
 ]
 
+# A step the points left do not pay (E24 M8, design-m8 §8.62; MCL-Q189 (a)): along a road with 85
+# points left at its end, a road's step 75, the grass's past it 100. The walk that goes on past the
+# road, the same step by itself, and by a key.
+[[sequence]]
+id = "game-road"
+situation = "game-road"
+ms = 5000
+seed = 1
+why = "a walk along a road whose last step, onto the grass, costs more than the points left: they go (0x480864), the hero stops on the road, the last arrow red"
+inputs = [
+    { at = 100, click = [472, 280] }, { at = 100, pointer = [700, 300] },
+    { at = 300, click = [472, 280] }, { at = 300, pointer = [700, 300] },
+    { at = 1300, click = [472, 280] }, { at = 1300, pointer = [700, 300] },
+    { at = 1500, click = [472, 280] }, { at = 1500, pointer = [700, 300] },
+    { at = 2500, click = [472, 280] }, { at = 2500, pointer = [700, 300] },
+    { at = 2700, click = [472, 280] }, { at = 2700, pointer = [700, 300] },
+    { at = 3700, click = [472, 280] }, { at = 3700, pointer = [700, 300] },
+    { at = 3900, click = [472, 280] }, { at = 3900, pointer = [700, 300] },
+]
+script = [
+    "0 move 0 13,12,0 14,12,0 15,12,0 16,12,0 17,12,0",
+    "0 move 0 18,12,0 19,12,0 20,12,0 21,12,0 22,12,0",
+    "0 move 0 23,12,0 24,12,0 25,12,0 26,12,0 27,12,0",
+    "0 move 0 28,12,0 29,12,0 30,12,0 31,12,0 32,12,0",
+]
+
+[[sequence]]
+id = "game-road-first"
+situation = "game-road"
+ms = 5400
+seed = 1
+why = "as game-road, the walk to the road's end first, then the step past it by itself: its path red, clicked again the points gone and the hero where it stood"
+inputs = [
+    { at = 100, click = [472, 280] }, { at = 100, pointer = [700, 300] },
+    { at = 300, click = [472, 280] }, { at = 300, pointer = [700, 300] },
+    { at = 1300, click = [472, 280] }, { at = 1300, pointer = [700, 300] },
+    { at = 1500, click = [472, 280] }, { at = 1500, pointer = [700, 300] },
+    { at = 2500, click = [472, 280] }, { at = 2500, pointer = [700, 300] },
+    { at = 2700, click = [472, 280] }, { at = 2700, pointer = [700, 300] },
+    { at = 3700, click = [440, 280] }, { at = 3700, pointer = [700, 300] },
+    { at = 3900, click = [440, 280] }, { at = 3900, pointer = [700, 300] },
+    { at = 4700, click = [344, 280] }, { at = 4700, pointer = [700, 300] },
+    { at = 4900, click = [344, 280] }, { at = 4900, pointer = [700, 300] },
+]
+script = [
+    "0 move 0 13,12,0 14,12,0 15,12,0 16,12,0 17,12,0",
+    "0 move 0 18,12,0 19,12,0 20,12,0 21,12,0 22,12,0",
+    "0 move 0 23,12,0 24,12,0 25,12,0 26,12,0 27,12,0",
+    "0 move 0 28,12,0 29,12,0 30,12,0 31,12,0",
+    "0 move 0 32,12,0",
+]
+
+[[sequence]]
+id = "game-road-key"
+situation = "game-road"
+ms = 5400
+seed = 1
+why = "as game-road-first, the step by a direction key: its neighbour the hero's destination, red"
+inputs = [
+    { at = 100, click = [472, 280] }, { at = 100, pointer = [700, 300] },
+    { at = 300, click = [472, 280] }, { at = 300, pointer = [700, 300] },
+    { at = 1300, click = [472, 280] }, { at = 1300, pointer = [700, 300] },
+    { at = 1500, click = [472, 280] }, { at = 1500, pointer = [700, 300] },
+    { at = 2500, click = [472, 280] }, { at = 2500, pointer = [700, 300] },
+    { at = 2700, click = [472, 280] }, { at = 2700, pointer = [700, 300] },
+    { at = 3700, click = [440, 280] }, { at = 3700, pointer = [700, 300] },
+    { at = 3900, click = [440, 280] }, { at = 3900, pointer = [700, 300] },
+    { at = 4700, keydown = "Right" }, { at = 4760, keyup = "Right" },
+]
+script = [
+    "0 move 0 13,12,0 14,12,0 15,12,0 16,12,0 17,12,0",
+    "0 move 0 18,12,0 19,12,0 20,12,0 21,12,0 22,12,0",
+    "0 move 0 23,12,0 24,12,0 25,12,0 26,12,0 27,12,0",
+    "0 move 0 28,12,0 29,12,0 30,12,0 31,12,0",
+    "0 move 0 32,12,0",
+]
+
 [[sequence]]
 id = "game-week"
 situation = "game-turns"

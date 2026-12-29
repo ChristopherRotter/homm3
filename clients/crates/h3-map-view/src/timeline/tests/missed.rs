@@ -8,16 +8,16 @@ use h3_ui::message::Style;
 
 use super::battles::as_headless;
 use super::computers::computing;
-use super::defends::{attacked_to, network, played_live};
+use super::defends::played_live;
 use super::turns::laid;
 use super::waiting::item;
-use crate::replay::{Change, Replay};
+use crate::replay::Replay;
 use crate::sound::Cue;
 use crate::sound::tests::{sound, tiles};
 
 /// `ai-walk`'s computer's hero, its walk's 15 steps from 160 to 1660 on its own machine, 100 ms
 /// each.
-const WALKER: usize = 1;
+pub(super) const WALKER: usize = 1;
 const WALK_MS: u32 = 1500;
 
 /// `ai-walk` in play over a server: End Turn at 160, the computer's turn told whole then, the
@@ -34,14 +34,14 @@ fn server() -> (Start, BTreeMap<u32, Vec<Action>>) {
 }
 
 /// `start`'s loop run to `until`, `actions` at their milliseconds.
-fn to(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, until: u32) -> Loop {
+pub(super) fn to(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, until: u32) -> Loop {
     let mut l = Loop::start(rules(Bugs::Original), start).unwrap();
     on(&mut l, actions, 1, until);
     l
 }
 
 /// `l` run from `from` to `until`, `actions` at their milliseconds.
-fn on(l: &mut Loop, actions: &BTreeMap<u32, Vec<Action>>, from: u32, until: u32) {
+pub(super) fn on(l: &mut Loop, actions: &BTreeMap<u32, Vec<Action>>, from: u32, until: u32) {
     for t in from..=until {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
             .unwrap();
@@ -49,12 +49,12 @@ fn on(l: &mut Loop, actions: &BTreeMap<u32, Vec<Action>>, from: u32, until: u32)
 }
 
 /// The steps of `start`'s first turn's walk.
-fn steps(start: &Start) -> Vec<Hero> {
+pub(super) fn steps(start: &Start) -> Vec<Hero> {
     start.turns[0].walks[0].steps.clone()
 }
 
 /// What the view of `l` draws of a walk.
-fn walk_drawn(l: &Loop) -> (ViewAt, [i32; 2], Option<Hero>, Option<[u32; 2]>) {
+pub(super) fn walk_drawn(l: &Loop) -> (ViewAt, [i32; 2], Option<Hero>, Option<[u32; 2]>) {
     let d = l.drawn();
     (d.view, d.offset, d.hero, d.lifted)
 }
@@ -335,47 +335,6 @@ fn a_boat_boarded_and_left_in_a_walk_shown_again_dissolves_nothing() {
 }
 
 #[test]
-fn a_battle_fought_while_waiting_comes_again_without_its_fight() {
-    // The attack after the first of the walk's two moves (five steps), the viewer's hero beaten;
-    // or the attacker, whose walk ends there.
-    for beaten in [0, WALKER] {
-        let (mut start, actions, mut end) = network(Some(1));
-        let moved = |after| End {
-            after,
-            ..End::default()
-        };
-        let walk = &mut start.turns[0].walks[0];
-        walk.ends = vec![moved(5), moved(15)];
-        let fought = walk.steps[4].at;
-        if beaten == WALKER {
-            walk.steps.truncate(5);
-            walk.ends.truncate(1);
-            end.lost = vec![fought];
-        }
-        // A tile told lost that no hero stands on any more changes nothing.
-        end.lost.push(Pos { x: 0, y: 0, z: 0 });
-        let (shown, given, actions) = played_live(start, actions, (&[end], &[]), 5000);
-        assert!(as_headless(&shown, &given, &actions));
-        // The changes shown by their milliseconds while the walk shows again.
-        let again: Vec<(usize, &Change)> = (shown.iter().enumerate())
-            .filter(|(_, c)| c.drawn.replaying)
-            .collect();
-        assert!(again[0].1.drawn.left.is_empty());
-        // The viewer's own gone with the draw after the fifth step's end (500), the walker on it.
-        let left = again.iter().find(|(_, c)| c.drawn.left == [beaten]);
-        let left = left.map(|(t, _)| t - again[0].0);
-        assert_eq!(left, (beaten == 0).then_some(500));
-        let turned = u32::try_from(again.last().unwrap().0 + 1).unwrap();
-        let l = attacked_to(&given, &actions, turned);
-        assert_eq!(
-            (l.battles().len(), l.next_turn, l.left.clone()),
-            (1, 2, vec![beaten])
-        );
-        assert!(l.ai.is_none() && l.switching.is_none());
-    }
-}
-
-#[test]
 fn a_walk_of_the_hero_shown_last_goes_on_and_another_s_is_chosen() {
     // The walk in two of the same hero, then one of another in a second player's turn after a third
     // with nothing to show; the crest of whose walk shows.
@@ -554,7 +513,7 @@ fn what_the_host_tells_meanwhile_is_grafted_on_the_map_before_and_after() {
 /// `ai-walk`'s Blue as another human of a hot seat whose walk Red's view missed: the view set up
 /// from before it (MCL-Q97 (b)), Red's cover and box first, its cover's sound of 3 s; the turns
 /// timed.
-fn seat() -> Start {
+pub(super) fn seat() -> Start {
     let (mut start, ..) = computing("ai-walk");
     start.live = true;
     start.sound = Some(sound(tiles(36, |_, _| 2, |_, _| None)));
@@ -579,7 +538,7 @@ fn seat() -> Start {
 }
 
 /// The box's OK at 102.
-fn ok() -> BTreeMap<u32, Vec<Action>> {
+pub(super) fn ok() -> BTreeMap<u32, Vec<Action>> {
     BTreeMap::from([
         (101, vec![Action::BoxKey(Key::Ok)]),
         (102, vec![Action::BoxKeyUp(Key::Ok)]),

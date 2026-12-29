@@ -492,6 +492,9 @@ fn the_walks_frames_are_m2_t3bs() {
             "game-walk",
             "game-day",
             "game-path",
+            "game-road",
+            "game-road-first",
+            "game-road-key",
             "game-finds",
             "game-asks",
             "game-gain-yes",
@@ -3313,6 +3316,7 @@ fn a_hotkeys_up_during_a_hold_releases_its_button_in_the_client() {
 mod after_casts;
 mod asks;
 mod battles;
+mod before;
 mod boats;
 mod casts;
 mod chat;
@@ -3352,6 +3356,7 @@ mod told;
 mod towns;
 mod turned;
 mod turns;
+mod unpaid;
 mod visits;
 mod waiting;
 mod walk_music;

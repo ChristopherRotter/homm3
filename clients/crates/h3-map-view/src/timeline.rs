@@ -1284,12 +1284,33 @@ pub struct Move {
     /// does not show: [`Loop::pass_by`]); fewer, a walk stopped on the way (an event, a guard's
     /// battle) after that many, the rest of its path left shown. None: every tile stepped onto.
     pub stops: Option<usize>,
+    /// Why it ends on the tile before its path's last though nothing there is visited from beside
+    /// (E24 M8, MCL-Q189 (a)); none: it did not, or that visit ([`Move::beside`]).
+    pub halt: Option<Halt>,
     /// What its reveal shows of the map's objects (E24 M5 T8, R2-10: in play the engine's, not
     /// the map file's), laid over the map's at its first step with its reveal.
     pub sighted: Sighted,
     /// Its hero flies (E24 M6 T8, R4-5, design-m6 §6.51: Fly cast or Angel Wings worn, on land):
     /// the flying step sound ([`Sound::fly`]).
     pub flying: bool,
+}
+
+impl Move {
+    /// Whether its last tile is visited from beside, not stepped onto.
+    #[must_use]
+    pub fn beside(&self) -> bool {
+        self.halt.is_none() && self.stops.is_some_and(|n| n + 1 == self.tiles.len())
+    }
+}
+
+/// What ends a walk on the tile before its path's last ([`Move::halt`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Halt {
+    /// An event there, its guards' battle too (`move_interrupted`, 0x407F15): its points stay.
+    Event,
+    /// The points left do not pay the last step (`hero_move_step` 0x480864 to 0x48087A, ADV-MOV-006):
+    /// tried, not made, the points gone.
+    Unpaid,
 }
 
 /// What a reveal shows of the map's objects (E24 M5 T8, the reviewer's R2-10, *provisional*;
@@ -2353,8 +2374,8 @@ pub struct Draw {
     /// ([`crate::live::Live::waiting`]). Since E24 M8 T11 through the others' walks shown again at
     /// the viewer's own turn's start too, a hot seat's among them.
     pub waiting: bool,
-    /// The others' walks shown again before the viewer's own turn (E24 M8 T11, `missed`): a key or
-    /// a button down ends them.
+    /// The others' walks shown again before the viewer's own turn (E24 M8 T11, `missed`) or a battle
+    /// against it (MCL-Q193, `before`): a key or a button down ends them.
     pub replaying: bool,
     /// An uncovered human's start shown before its redraw (E24 M7 T6c3b, [`Before`]): the
     /// computer's buttons still drawn disabled, the minimap over the shield
@@ -4024,27 +4045,29 @@ impl Loop {
     pub fn grow_turns(&mut self, g: u32, turns: &[NextTurn]) {
         let all = Arc::make_mut(&mut self.turns);
         let open = all.len().checked_sub(1).filter(|&i| all[i].open);
+        // The turn under way (its place the last begun).
+        let mut under_way = None;
         let rest = match (open, turns.split_first()) {
             (Some(i), Some((grown, rest))) => {
                 let known = &mut all[i];
-                // The turn under way (its place the last begun).
-                if self.next_turn == i + 1
-                    && let Some(ai) = &mut self.ai
-                {
-                    ai.grow(&known.walks, grown, g);
-                }
                 let mark = Mark::of(&known.walks);
                 Arc::make_mut(&mut self.grafts.0)
                     .entry(i)
                     .or_default()
                     .push((g, mark));
-                known.walks.clone_from(&grown.walks);
+                let before = core::mem::replace(&mut known.walks, grown.walks.clone());
                 known.open = grown.open;
+                under_way = (self.next_turn == i + 1).then_some((before, grown));
                 rest
             }
             _ => turns,
         };
         all.extend_from_slice(rest);
+        if let Some((known, grown)) = under_way
+            && let Some(ai) = self.turn_told()
+        {
+            ai.grow(&known, grown, g);
+        }
     }
 
     /// The End Turn whose turn's change asked the host at `t` refused by the engine (E24 M5 T8,
@@ -6644,13 +6667,7 @@ impl Loop {
                 && let Some(defend) = ai.defends.pop_front()
             {
                 ai.defended += 1;
-                // Fought already as it came (E24 M8 T11): what it changed, no battle.
-                if self.drawn.replaying {
-                    self.defended_again(&defend);
-                    continue;
-                }
-                self.defend_start(t, defend);
-                return Ok(Some(false));
+                return self.defend_start(t, defend).map(|()| Some(false));
             }
             if let Some((to, unseen, sea)) = ai.steps.pop_front() {
                 ai.done += 1;
@@ -6695,7 +6712,8 @@ impl Loop {
             let ended = core::mem::take(&mut ai.ended);
             self.ai = None;
             self.ai_end(t, ended)?;
-            return Ok(Some(true));
+            // (Over the walks shown before a battle, E24 M8: the battle.)
+            return Ok(Some(self.defending.is_none()));
         }
     }
 
@@ -6779,11 +6797,12 @@ impl Loop {
         self.ai_spend(t);
         // A record's step is one the viewer sees (E24 M4 T6, R1-2: the engine's `step_seen`).
         let judged = self.ai.as_ref().is_some_and(|ai| ai.judged.is_some());
-        let seen = !self.at_once()
-            && !unseen
-            && !self.blackout
-            && (judged || self.sees(from) || self.sees(to.at));
-        if !seen {
+        let once = self.at_once();
+        let seen = !unseen && !self.blackout && (judged || self.sees(from) || self.sees(to.at));
+        if seen && once {
+            self.step_skipped();
+        }
+        if once || !seen {
             // One into sight faces as the hero did (E24 M4 T6, R1-8: MCL-Q44, its way not told).
             let facing = self.hero.map_or(to.facing, |h| h.facing);
             self.hero = Some(Hero {
@@ -6809,6 +6828,9 @@ impl Loop {
             self.hidden = false;
             self.stand();
             self.centre();
+            if self.drawn.replaying {
+                self.draw_minimap();
+            }
             self.draw(t);
         }
         match sea {
@@ -7521,10 +7543,7 @@ impl Loop {
             // A hot seat's cover's OK and a timed event's close (E24 M5 T5, design §5.31).
             Told::Cover => return self.covered_ok(t),
             // A computer's attack's box (E24 M5 T6c, design §5.34).
-            Told::Defend => {
-                self.defend_ok(t);
-                return Ok(());
-            }
+            Told::Defend => return self.defend_ok(t),
             // The expiry's box closed (E24 M5 T5 part five, design §5.32): the timer stopped
             // (0x408835) and the turn's change (`next_player_turn` 0x408840), no question asked.
             Told::Expired => {
@@ -8407,7 +8426,7 @@ impl Loop {
             return Some(Beside::Find(found));
         }
         self.record_walk()
-            .is_some_and(|w| w.stops.is_some_and(|n| n + 1 == w.tiles.len()))
+            .is_some_and(Move::beside)
             .then_some(Beside::Unshown)
     }
 
@@ -11194,6 +11213,10 @@ impl Loop {
             self.step_objects(t);
         }
         self.aim(Some(next));
+        if self.last_unpaid() {
+            self.key_unpaid(t, direction, next);
+            return;
+        }
         // A pile or an artifact visited from beside (E24 M4 T2a2 part B); since E24 M5 T4a a
         // record's visit from beside the map does not show too ([`Loop::node`]).
         if let Some(node) = self.node(next) {
@@ -11447,10 +11470,12 @@ impl Loop {
         {
             return false;
         }
+        let tried = self.beyond_today(stand, &tiles);
         self.walk_asked.get_or_insert(WalkAsked {
             at: t,
             stand,
             tiles,
+            tried,
         });
         true
     }
@@ -11490,10 +11515,18 @@ impl Loop {
         // A record's walk stopped on the way (E24 M4 T6, [`Move::stops`]): the record's steps.
         if let Some(n) = self
             .record_walk()
+            .filter(|w| w.halt != Some(Halt::Unpaid) && !w.beside())
             .and_then(|w| w.stops)
-            .filter(|&n| n + 1 < steps.len())
+            .filter(|&n| n < steps.len())
         {
             steps.truncate(n.max(1));
+        }
+        // The first step not paid (MCL-Q189 (a)): tried all the same.
+        if steps.len() == 1 && self.last_unpaid() {
+            let tried = steps.pop_front();
+            tried
+                .into_iter()
+                .for_each(|(_, next)| self.try_in_vain(t, next));
         }
         match steps.pop_front() {
             Some((direction, next)) => self.walk_off(t, false, direction, next, steps),
@@ -11506,10 +11539,13 @@ impl Loop {
         }
     }
 
-    /// The path's steps a walk takes: onto its green arrows, in order.
+    /// The path's steps a walk takes: onto its green arrows, in order, then the one it tries
+    /// though the points left do not pay it ([`Loop::tried`]).
     fn path_steps(&self) -> VecDeque<(Direction, Pos)> {
         let green = self.path.iter().take_while(|(_, a)| a.arrow <= GREEN);
-        self.todays(green.map(|&(d, a)| (d, a.at)).collect())
+        let mut steps = self.todays(green.map(|&(d, a)| (d, a.at)).collect());
+        steps.extend(self.tried(&steps));
+        steps
     }
 
     /// A walk's start: the cursor hidden, the first step taken, its frames until the first wait (a
@@ -11666,8 +11702,10 @@ impl Loop {
                 moving.until = t.saturating_add(self.rules.walk.frame_ms);
                 continue;
             }
-            // The points the step left (0x48118C, after its frames).
+            // The points the step left (0x48118C, after its frames); none left make it the last
+            // (0x481198), whatever the walk still tries.
             self.spend_by(t, true);
+            moving.last |= moving.rest.len() == 1 && self.last_unpaid() && !self.points_left();
             if moving.last {
                 self.stand();
             }
@@ -11721,7 +11759,15 @@ impl Loop {
                     None => moving.queued.clear(),
                 }
             }
-            let Some((direction, next)) = moving.rest.pop_front() else {
+            let mut step = moving.rest.pop_front();
+            // The path's last step not paid (MCL-Q189 (a)): tried at once, then the walk's end.
+            if moving.rest.is_empty() && self.last_unpaid() {
+                let tried = step.take();
+                tried
+                    .into_iter()
+                    .for_each(|(_, next)| self.try_in_vain(t, next));
+            }
+            let Some((direction, next)) = step else {
                 self.finish(t, moving.key);
                 let inside = self.inside();
                 self.before_visit(t, inside);
@@ -11774,6 +11820,7 @@ impl Loop {
         // One of the engine's walks ends whole (E24 M4 T4a2): a step it does not take is off the
         // record (a walk a message ended).
         let mut army = None;
+        let unpaid = self.walking.is_some() && self.last_unpaid();
         self.owe();
         if let (Some(moves), Some((m, k))) = (&self.moves, self.walking.take()) {
             // The battle the walk began handed over at its end (E24 M4 T5b1, design §5.20); not
@@ -11819,7 +11866,13 @@ impl Loop {
         // the original's (`hero_can_move` 0x4E5F30 at 0x408193, a key's at 0x40913E; E24 M5 T9b,
         // design §5.42); a boat's visit has its own tail ([`Loop::board`], [`Loop::land`]).
         let engine = self.moves.is_some() && self.aboard.is_none();
-        self.walked_to(self.path.is_empty());
+        // Short of its destination after a step not paid, on a guarded start tile too: no guard
+        // attacks a hero that did not move (0x4800B8; MCL-Q189 (a)).
+        if unpaid {
+            self.path_due();
+        } else {
+            self.walked_to(self.path.is_empty());
+        }
         self.route_ends();
         if !key && self.path.is_empty() {
             // On its destination the path is cleared: move hero off (design §4.1; the walk keeps
@@ -13213,6 +13266,7 @@ pub fn changed(before: &Screen, after: &Screen, masked: &[[i32; 4]]) -> Option<[
     found
 }
 
+mod before;
 mod chat;
 pub use chat::sent;
 mod clip;
@@ -13229,11 +13283,13 @@ mod notices;
 mod options;
 pub use options::Options;
 mod opened;
+mod parts;
 mod popups;
 mod shipyards;
 mod sounding;
 mod towns;
 mod turned;
+mod unpaid;
 
 #[cfg(test)]
 pub(crate) mod tests;
