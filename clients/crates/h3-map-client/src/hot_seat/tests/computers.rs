@@ -51,6 +51,7 @@ fn days(game: &Game, rules: &GameRuleset, days: u32, threaded: bool, pauses: boo
         }
         // Where the call plays them they are over at its return.
         assert_eq!(away, threaded);
+        hot.here().unwrap();
         hot.replay(game).unwrap()
     })
 }
@@ -165,7 +166,8 @@ fn a_computer_s_attack_waits_for_the_human_it_attacks() {
             let threads = threaded.then_some(threads);
             let mut hot = HotSeat::start_on(&game, &rules, threads).unwrap();
             assert_eq!(hot.end_turn().unwrap(), None);
-            while hot.fighting().is_none() {
+            // (Its frames come before the game is back from the thread.)
+            while hot.fighting().is_none() || hot.host.away() {
                 hot.listen().unwrap();
             }
             assert_eq!(hot.fighters(), [None, Some(RED)]);
@@ -177,6 +179,7 @@ fn a_computer_s_attack_waits_for_the_human_it_attacks() {
             }
             assert_eq!(hot.turn(), Some(RED));
             assert_eq!(hot.seat(RED).unwrap().view.as_ref().unwrap().day, 2);
+            hot.here().unwrap();
             hashes.push(hot.replay(&game).unwrap().final_hash);
         });
     }
