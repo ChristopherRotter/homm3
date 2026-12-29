@@ -359,7 +359,7 @@ impl OtherWalk {
 }
 
 /// One step of another player's hero (`HeroStepped`): its two tiles, since E24 L6 (MCL-Q44 (a),
-/// protocol v171) both told wherever the viewer sees the hero on one, and what it does with a boat
+/// protocol v172) both told wherever the viewer sees the hero on one, and what it does with a boat
 /// (`Boarded`, `Landed`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OtherStep {

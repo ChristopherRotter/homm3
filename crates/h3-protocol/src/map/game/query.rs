@@ -416,7 +416,7 @@ pub fn puzzle(view: &h3_game::PuzzleView) -> Puzzle {
     }
 }
 
-/// The scenario information's facts on the wire ([`Scenario`], v171; E24 L8b), the map's header the
+/// The scenario information's facts on the wire ([`Scenario`], v172; E24 L8b), the map's header the
 /// session's to add.
 pub fn scenario(view: &h3_game::ScenarioView) -> Scenario {
     let town = |town: &Option<h3_game::NamedTown>| {

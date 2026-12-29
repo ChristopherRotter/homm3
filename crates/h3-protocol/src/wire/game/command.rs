@@ -493,7 +493,7 @@ pub enum MarketAnswer {
         /// The recipient.
         to: u8,
     },
-    /// Asks a human ally for a resource: a computer's alone (ADV-MKT-009; E24 L5b, v171).
+    /// Asks a human ally for a resource: a computer's alone (ADV-MKT-009; E24 L5b, v172).
     Ask {
         /// The resource.
         resource: u16,

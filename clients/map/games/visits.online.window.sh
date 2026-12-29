@@ -52,7 +52,7 @@ data = "$work/data"
 anonymous = true
 
 [limits]
-games_per_address = 3               # the three games, one after another
+games_per_address = 5               # the five games, one after another
 
 [content]
 packs = "$root/packs"

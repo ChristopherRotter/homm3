@@ -938,7 +938,7 @@ fn the_puzzle_is_the_engines_for_the_asking_player() {
 // covers: GAM-SCN-001
 #[test]
 fn the_scenario_information_is_the_engines_for_every_player_of_the_game() {
-    // E24 L8b (v171): the engine's facts on the wire by `scenario`, the same for every player and
+    // E24 L8b (v172): the engine's facts on the wire by `scenario`, the same for every player and
     // for each of the conditions' names; none for a player not in the game; no header without a
     // session's; at the golden replays' starts and with a town, a hero, a monster and a loss named.
     let mut named = [false; 4];

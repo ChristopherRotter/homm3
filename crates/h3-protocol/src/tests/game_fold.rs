@@ -2559,7 +2559,7 @@ fn what_an_ally_s_visit_teaches_folds_part_by_part() {
             known(5, at(0, 0), KnownPart::Price { entry: None }),
             known(6, at(1, 0), KnownPart::Visited),
             known(2, at(2, 0), KnownPart::Spell { spell: None }),
-            // v171 (E24 L9b): a hut's seer.
+            // v172 (E24 L9b): a hut's seer.
             known(7, at(3, 0), KnownPart::Seer { seer: 47 }),
         ],
     );

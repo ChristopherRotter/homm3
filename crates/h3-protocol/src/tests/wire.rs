@@ -406,7 +406,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 41,
             query: game::GameQuery::Puzzle,
         },
-        // E24 L8b (v171).
+        // E24 L8b (v172).
         ClientMessage::GameQuery {
             seq: 44,
             query: game::GameQuery::Scenario,
@@ -1256,7 +1256,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         level: 0,
                     },
                     kind: game::OfferKind::Quest {
-                        // v171: its map's own completion text.
+                        // v172: its map's own completion text.
                         text: Some("You have it?".into()),
                         experience: 1050,
                         reward: Some(game::Reward {
@@ -1608,7 +1608,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 21,
             answer: game::GameAnswer::Puzzle { puzzle: None },
         },
-        // E24 L8b (v171): the scenario information with everything it may name, and none.
+        // E24 L8b (v172): the scenario information with everything it may name, and none.
         ServerMessage::GameAnswer {
             n: 7,
             seq: 44,

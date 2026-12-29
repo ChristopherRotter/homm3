@@ -258,7 +258,7 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             object_type,
             anchor,
             shown,
-            // The map's own the session's alone (v171).
+            // The map's own the session's alone (v172).
             text: _,
         } => K::QuestShown {
             hero: id(hero),
@@ -1553,7 +1553,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             resource: Handle::from_raw(6),
             amount: 500,
         },
-        // E24 L5b (v171).
+        // E24 L5b (v172).
         GameEvent::ResourceAsked {
             player: P0,
             from: PlayerId::new(1),
@@ -2811,7 +2811,7 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
             .collect()
     };
     assert_eq!((slots(P0), slots(P1)), (vec![Some(1)], vec![None]));
-    // A step player 0 sees at one end only: both tiles on its wire, the other named unseen (v171).
+    // A step player 0 sees at one end only: both tiles on its wire, the other named unseen (v172).
     let mine = events(&all, Viewer::Player(P0));
     let steps: Vec<_> = mine
         .iter()

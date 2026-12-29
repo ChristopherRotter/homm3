@@ -3523,7 +3523,7 @@ pub(crate) mod tests {
             panic!("{} walks", walked.len());
         };
         assert_eq!(walk.hero, theirs);
-        // Its step into sight whole, its start in the fog (protocol v171, MCL-Q44 (a)).
+        // Its step into sight whole, its start in the fog (protocol v172, MCL-Q44 (a)).
         let into = walk.steps[0];
         assert_eq!(into.unseen, Some(h3_protocol::wire::game::StepEnd::From));
         let [from, to] = [into.from, into.to].map(|p| p.map(|p| (u16::from(p.x), p.y)));

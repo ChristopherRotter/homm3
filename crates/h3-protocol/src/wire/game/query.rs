@@ -82,7 +82,7 @@ pub enum GameQuery {
     /// the original's adventure options open it in the player's turn and the projection changes
     /// nothing.
     Puzzle,
-    /// What the scenario information shows in play (`h3_game::scenario`; GAM-SCN-001, v171, E24
+    /// What the scenario information shows in play (`h3_game::scenario`; GAM-SCN-001, v172, E24
     /// L8b): at any time, the same for every player.
     Scenario,
     /// The spells in the book of the player's hero `hero`, each at its mastery and cost on the
@@ -223,7 +223,7 @@ pub enum GameAnswer {
         /// town record (`h3_game::puzzle`).
         puzzle: Option<Puzzle>,
     },
-    /// The scenario information's facts (v171).
+    /// The scenario information's facts (v172).
     Scenario {
         /// The facts; none for a player the game does not have.
         scenario: Option<Box<Scenario>>,
@@ -608,7 +608,7 @@ pub struct PuzzlePictures {
 }
 
 /// What the scenario information shows in play beside what every view tells (the players' colours,
-/// teams, kinds, handicaps and bonuses, the conditions): v171, E24 L8b (`h3_game::scenario`,
+/// teams, kinds, handicaps and bonuses, the conditions): v172, E24 L8b (`h3_game::scenario`,
 /// GAM-SCN-001). The original shows it every player, so this answer alone tells one of the others'
 /// factions and first heroes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -634,7 +634,7 @@ pub struct Scenario {
     pub monster: Option<NamedMonster>,
 }
 
-/// A player as the game was begun (`h3_game::BegunView`; v171).
+/// A player as the game was begun (`h3_game::BegunView`; v172).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BegunPlayer {
@@ -644,7 +644,7 @@ pub struct BegunPlayer {
     pub hero: Option<FirstHero>,
 }
 
-/// A player's first hero (v171).
+/// A player's first hero (v172).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FirstHero {
@@ -654,7 +654,7 @@ pub struct FirstHero {
     pub hero_type: u16,
 }
 
-/// A town a condition's text names (`h3_game::NamedTown`; v171).
+/// A town a condition's text names (`h3_game::NamedTown`; v172).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NamedTown {
@@ -670,7 +670,7 @@ pub struct NamedTown {
     pub fortified: bool,
 }
 
-/// A monster a condition's text names (`h3_game::NamedMonster`; v171): never its tile.
+/// A monster a condition's text names (`h3_game::NamedMonster`; v172): never its tile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NamedMonster {
