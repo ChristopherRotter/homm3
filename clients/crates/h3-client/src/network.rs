@@ -22,8 +22,9 @@
 //!   server that keeps no saves says so in a box of the client's own.
 //! - **A seat taken again** (E24 M8 T10, §8.58, the client's own: MCL-Q196 (b)): a game begun whose
 //!   seat this machine keeps (`h3_map_client::leaving::Seats`) is open in Load Game's list alone
-//!   (under New Game closed, as any begun: the original's session), and Join takes
-//!   the seat by its token, dialed beside the window; its place is then play's loading screen
+//!   (under New Game closed, as any begun: the original's session), its row saying that it runs
+//!   (the third look, §8.70; while nobody is in it and a lobby loads a save of it the server does
+//!   not list it), and Join takes the seat by its token, dialed beside the window; its place is then play's loading screen
 //!   ([`Network::take_again`]), as `--online`'s.
 //! - **The failures**: the dialog's boxes; why goes to standard error, and for a join on a server
 //!   Search found into a second box ([`reason_of`]), as the original's Search names its error.
@@ -619,8 +620,8 @@ const fn reason_of(refusal: Refusal) -> Reason {
 }
 
 /// The list's rows: the games in setup, open while they take a player, and the games begun from
-/// one, closed but to the holder of a seat of theirs (`held`: MCL-Q196 (b), Load Game's), in the
-/// ids' order.
+/// one, closed but to the holder of a seat of theirs, whose row says that it runs (`held`:
+/// MCL-Q196 (b), Load Game's), in the ids' order.
 #[must_use]
 pub fn rows(lobby: &Lobby, held: &[u32]) -> Vec<Row> {
     let waiting = lobby.setups.iter().map(|s| Row {
@@ -629,15 +630,18 @@ pub fn rows(lobby: &Lobby, held: &[u32]) -> Vec<Row> {
         host: s.host.clone(),
         players: s.slots,
         open: !s.full,
+        running: false,
     });
     let begun = lobby.games.iter().filter_map(|g| {
         let setup = g.setup.as_ref()?;
+        let held = held.contains(&g.game);
         Some(Row {
             game: g.game,
             name: setup.name.clone(),
             host: setup.host.clone(),
             players: setup.slots,
-            open: held.contains(&g.game),
+            open: held,
+            running: held,
         })
     });
     let mut rows: Vec<Row> = waiting.chain(begun).collect();

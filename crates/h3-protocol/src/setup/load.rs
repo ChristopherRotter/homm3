@@ -18,6 +18,7 @@
 //!   nobody took is the computer's, with no word (MCL-Q199 (a)), as the state's rows show before.
 
 use alloc::boxed::Box;
+use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use super::{Bounds, Setup, is_player_name, summary_fits};
@@ -59,6 +60,13 @@ impl Setup {
     pub const fn loading(mut self) -> Self {
         self.load = true;
         self
+    }
+
+    /// The saves its host's list holds, each by its game and when it was made
+    /// ([`SavedGame::made_ms`]): the host's word, which its server compares with its own.
+    pub fn saves(&self) -> BTreeSet<(u32, u64)> {
+        let saves = self.list.iter().filter_map(|entry| entry.save.as_ref());
+        saves.map(|save| (save.game, save.made_ms.0)).collect()
     }
 
     /// Whether connection `conn` may select a save for the list's entry `entry`

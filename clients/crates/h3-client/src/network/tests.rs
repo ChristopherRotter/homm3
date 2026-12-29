@@ -164,6 +164,7 @@ fn stage2_of(game: Game, name: &str) -> Multiplayer {
         title: String::new(),
         address: pair(),
         headings: pair(),
+        running: pair(),
         host_labels: pair(),
         search_labels: pair(),
         session: "Duel".to_owned(),
@@ -544,7 +545,10 @@ fn the_rows_are_the_games_in_setup_and_those_begun_from_one() {
     };
     let shown: Vec<_> = rows(&lobby, &[2])
         .into_iter()
-        .map(|r| (r.game, r.name, r.host, r.players, r.open))
+        .map(|r| {
+            assert!(!r.running);
+            (r.game, r.name, r.host, r.players, r.open)
+        })
         .collect();
     let row = |game, name: &str, host: &str, players, open| {
         (game, name.to_owned(), host.to_owned(), players, open)
@@ -556,6 +560,12 @@ fn the_rows_are_the_games_in_setup_and_those_begun_from_one() {
             row(7, "Duel", "Cid", 4, false),
             row(9, "Game 9", "Bea", 2, false),
         ]
+    );
+    // The holder of a seat of it may come back: open, and it says that it runs.
+    let own = rows(&lobby, &[7]);
+    assert_eq!(
+        [(own[1].open, own[1].running), (own[0].open, own[0].running)],
+        [(true, true), (true, false)]
     );
 }
 
