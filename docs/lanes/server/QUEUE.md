@@ -16,6 +16,12 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-29 (the hota lane, E34 M2 T2c3c; found in `master`'s CI at 831617e2f): `h3-server`'s
+  `tests/commands.rs`, `the_program_calls_itself_as_its_file` (from #1855) failed there with
+  `ExecutableFileBusy` ("Text file busy"): it copies the program and starts the copy at once, while a
+  test beside it that starts a program of its own can still hold the copy open for writing. A retry on
+  that error, or the copy made before the tests run side by side, ends it.
+
 - 2026-12-29 (the map client lane, E24 M8, `map-client/e24-loaded-level`, `cross-lane` with the user's consent;
   **changed in your paths, for your review, nothing to do**): a level-up is never answered for its player because another
   colour changes hands. The engine takes `HandOver` and `TakeOver` under another player's level-up, so

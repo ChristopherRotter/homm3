@@ -2,6 +2,38 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M2 T2c3c — The other objects, the monoliths, the map sizes (2026-12-29, `hota/e34-t2c3c`, #1865; cross-lane: adventure)
+
+- **`h3_harvest::hota::objects`** writes 54 more object types into `packs/hota/adventure.toml`: 29
+  objects and 25 monoliths. What a visit does is code, so the gap-fill file has an `[[object]]` row for each by class and subclass;
+  `HotA.dat` checks it: the object's own entry names it (every entry needs a row), and the numbers of
+  the **map editor's line** on it (`mapeddescr0`, string 7: amounts, chances, conditions of every
+  object, a second source for the readings) are the row's.
+- **The dispatcher:** `visit_object`'s hook (0x10195420) hands classes 144 (`actobj`), 145
+  (`picobj`), 146 (`impobj`) and 87 (`captobj`) to an object a subclass: its methods are the set-up in
+  a new game (+0x18), the week's start (+0x1C), the visit (+0x20) and the computer's value (+0x24).
+  The survey's §1.6 has each one's address, M4's start.
+- **In the game's own terms (10):** the Colosseum (an Arena for Power or Knowledge), the Mineral
+  Spring, the Gazebo, the Derrick (a Water Wheel), the Sea Barrel, the Jetsam (a Flotsam of ore), the
+  Observation Tower, the Shrine of Magic Mystery (level 4), the Cannon Yard, the Hero Camp (a Prison).
+- **Named, not built (19; HTA-STUB-9):** `empty` types; the Quest Gate has none, so that a map with one
+  is refused rather than played with an open gate.
+- **Monoliths:** one-way channels 8 to 11, two-way 8 to **24** (the epic had 20: `objects.txt` ends
+  there, the texts and HotA's maps do not). 8 and 21 to 24 are Sea Portals, on water, where a game's
+  build refuses a teleporter (ADV-QUIRK-44; HTA-STUB-9).
+- **Access:** HotA adds 145 and 146 to the classes visited from a neighbour, 145 to those visited
+  from above and to the removable ones (0x1019D09D to 0x1019D358).
+- **Map sizes:** H, XH and G are 180, 216 and 252. `largest_map` (a new top-level key of any pack's
+  `adventure.toml`) raises the parameters' `max_map_size`; the largest of the enabled packs' counts,
+  so SoD's hash stays. What else assumes 144 is M3's (E18's CT-36, CT-114, CT-115; `h3-map`'s limits).
+- **Engine (decision 12):** `largest_map`; an `empty` object may be visited from a neighbour
+  (ADV-OBJ-008).
+- **Nothing to harvest:** the decorations and puzzle pieces (classes 138 to 160 are scenery by the
+  base pack's ranges), the Border Guard's table (colours' names), the Seer's Huts 83.3 to 7 (the
+  game's type, other pictures).
+- **Checks:** each row against HotA's 1.8.1 files; the classes against the templates of its 69 maps
+  (read on the user's computer); the pack compiles and plays (`h3-files`' `tests/hota.rs`).
+
 ## M2 T2c3b — Battlefields and obstacles (2026-12-29, `hota/e34-t2c3b`, #1852)
 
 - **`h3_harvest::hota::battlefields`:** Cracked Ice, Dunes and Fields of Glory (`subterr0` to `-2`,

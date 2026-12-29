@@ -671,3 +671,352 @@ table = "artifact"
 names = ["Horn of the Abyss"]
 what = "Fangarms rise from a living stack that dies, half its health and at most half its count, and stay with the army"
 sources = ["dat-artifacts", "site-artifacts"]
+
+# ---------------------------------------------------------------------------------------------
+# The map's objects (HT-22): what each visit does, in the packs' terms, by the game's class and
+# subclass; `numbers` are those of the map editor's line on it, in its order (checked). A row
+# without a `kind` is one the engine has no term for: an `[[unbuilt]]` row says what it does. Left
+# out: the Quest Gate (212, 1000), whose quest is the map's (E34 M3).
+# ---------------------------------------------------------------------------------------------
+
+[[source]]
+id = "dat-objects"
+kind = "original-data"
+ref = "HotA.dat, mapeddescr0, string 7: the map editor's line on each object, with its amounts and chances; actobj000 to -012, picobj000 to -003, impobj000 to -004, captobj001: the objects of classes 144, 145, 146 and 87 by subclass"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-objects"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading: visit_object's hook (0x10195420) hands classes 144 to 146 and 87 to an object a subclass (tables 0x14686F50 to 0x14686F68, filled at 0x10166600 to 0x10167798), whose methods are its set-up in a new game (+0x18), its week's start (+0x1C) and its visit (+0x20): the Colosseum 0x1016EB40 (2 more, once for each hero and place), the Mineral Spring 0x1016F290 (its mark cleared with the battle's bonuses, 0x10194650), the Gazebo 0x1016EC80 (its experience times Learning), the Derrick 0x1016F4C0 (1 at first and 2 a week, times 500 gold), the Sea Barrel 0x1016C140, the Jetsam 0x1016C0D0 and 0x1016F0F0, the Vial 0x1016C440, the Trapper Lodge 0x1016C340, the Prospector 0x1016C500, the Lamp 0x1016C000; 0x10170010 the team's mark of a kind"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[source]]
+id = "dll-variants"
+kind = "original-data"
+ref = "HotA.dll 1.8.1 code reading, the game's classes by subclass: the Observation Tower (58, 1) reveals the Redwood Observatory's radius 20 under a text of its own (0x10199640); the Cannon Yard (106, 1) sells creature 146 at its cost (0x10192510); the Shrine (88, 3) draws a spell of level 4 (0x10199CF0); the Hero Camp (62, 1) is a Prison with other texts (0x10194A40, 0x1018AF20); the Hill Fort (35, 1) upgrades creatures of levels 1 to 5 (0x101142D0) at twice their gold (0x101990B0); the Grave (212, 1001) holds 3 to 8 times 500 gold and a treasure or minor artifact (0x10195DEF)"
+url = "docs/rules/surveys/E34-hota.md"
+retrieved = "2026-12-29"
+
+[[object]]
+name = "Temple of Loyalty"
+class = [144, 0]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Skeleton Transformer"
+class = [144, 1]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Colosseum of the Magi"
+class = [144, 2]
+numbers = [2]
+kind_mark = true
+kind = 'gift = { gives = { choice = { skills = ["power", "knowledge"], amount = 2 } } }'
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Watering Place"
+class = [144, 3]
+numbers = [1000]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Mineral Spring"
+class = [144, 4]
+numbers = [1, 600]
+kind_mark = true
+kind = "bonus = { mark = 17, luck = 1, points = 600 }"
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Hermit's Shack"
+class = [144, 5]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Gazebo"
+class = [144, 6]
+numbers = [2000, 1000]
+kind_mark = true
+kind = 'gift = { gives = { experience = 2000 }, prices = [{ "base:gold" = 1000 }] }'
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Junkman"
+class = [144, 7]
+numbers = [7]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Derrick"
+class = [144, 8]
+numbers = [1, 500, 1000]
+kind = 'water_wheel = { resource = "base:gold", first = 500, later = 1000 }'
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Warlock's Lab"
+class = [144, 9]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Prospector"
+class = [144, 10]
+numbers = [50, 500, 50, 5, 1]
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Trailblazer"
+class = [144, 11]
+numbers = [75]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Trapper Lodge"
+class = [144, 12]
+numbers = [50, 300, 500, 25, 3, 5, 25, 3, 5]
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Ancient Lamp"
+class = [145, 0]
+numbers = [4, 6]
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Sea Barrel"
+class = [145, 1]
+numbers = [20, 80, 3, 6]
+kind = 'find = { draws = [{ chance = 20, holds = "nothing" }, { chance = 80, holds = { resources = { amount = [3, 6], resources = ["base:mercury", "base:sulfur", "base:crystal", "base:gems"] } } }], leaves = true }'
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Jetsam"
+class = [145, 2]
+numbers = [25, 25, 5, 25, 5, 200, 25, 10, 500]
+kind = 'find = { draws = [{ chance = 25, holds = "nothing" }, { chance = 25, holds = { fixed = { resources = { "base:ore" = 5 } } } }, { chance = 25, holds = { fixed = { resources = { "base:ore" = 5, "base:gold" = 200 } } } }, { chance = 25, holds = { fixed = { resources = { "base:ore" = 10, "base:gold" = 500 } } } }], leaves = true }'
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Vial of Mana"
+class = [145, 3]
+numbers = [30, 60]
+sources = ["dat-objects", "dll-objects"]
+
+[[object]]
+name = "Seafaring Academy"
+class = [146, 0]
+numbers = [2000]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Observatory"
+class = [146, 1]
+numbers = [2]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Altar of Mana"
+class = [146, 2]
+numbers = [4]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Town Gate"
+class = [146, 3]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Ancient Altar"
+class = [146, 4]
+numbers = [25]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Airship Yard"
+class = [87, 1]
+sources = ["dat-objects"]
+
+[[object]]
+name = "Hill Fort"
+id = "small_hill_fort"
+class = [35, 1]
+numbers = [1, 5]
+sources = ["dat-objects", "dll-variants"]
+
+[[object]]
+name = "Observation Tower"
+class = [58, 1]
+numbers = [20]
+kind = "reveal_area = { radius = 20 }"
+sources = ["dat-objects", "dll-variants"]
+
+[[object]]
+name = "Hero Camp"
+class = [62, 1]
+kind = "prison = {}"
+sources = ["dat-objects", "dll-variants"]
+
+[[object]]
+name = "Shrine of Magic Mystery"
+class = [88, 3]
+numbers = [4]
+kind_mark = true
+kind = "shrine = { level = 4 }"
+sources = ["dat-objects", "dll-variants"]
+
+[[object]]
+name = "Cannon Yard"
+class = [106, 1]
+kind = 'war_machine_factory = { machines = ["cannon"] }'
+sources = ["dat-objects", "dll-variants"]
+
+[[object]]
+name = "Grave"
+class = [212, 1001]
+numbers = [1500, 4000, 3]
+sources = ["dat-objects", "dll-variants"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Temple of Loyalty"]
+what = "an army of mixed factions loses no morale for it until the next day"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Skeleton Transformer"]
+what = "turns a hero's creatures into Skeletons, as Necropolis's building"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Watering Place"]
+what = "once a week the hero's points left go for 1000 more the next day"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Hermit's Shack"]
+what = "one of the hero's secondary skills, drawn, a level up, once for each hero"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Junkman"]
+what = "buys a hero's artifacts but Spell Scrolls, at seven Marketplaces"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Warlock's Lab"]
+what = "turns mercury, sulfur, crystal and gems into one another, one for one"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Prospector"]
+what = "each week 500 gold or 5 sulfur, one as likely as the other, to its first visitor"
+sources = ["dat-objects", "dll-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Trailblazer"]
+what = "a step from Wasteland costs the hero 75 until the week's end"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Trapper Lodge"]
+what = "once 300 to 500 gold in hundreds (50 %), or 3 to 5 Gremlins or Kobolds (25 % each)"
+sources = ["dat-objects", "dll-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Ancient Lamp"]
+what = "4 to 6 Master Genies for hire; gone when all are hired"
+sources = ["dat-objects", "dll-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Vial of Mana"]
+what = "30 to 60 spell points in tens, half of those past the hero's maximum; gone then"
+sources = ["dat-objects", "dll-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Seafaring Academy"]
+what = "Navigation and two drawn skills taught or a level up, 2000 gold each"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Observatory"]
+what = "the hero sees 2 tiles further until the week's end"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Altar of Mana"]
+what = "creatures given up for spell points, up to four times the hero's maximum"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Town Gate"]
+what = "takes the hero to a town of his side"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Ancient Altar"]
+what = "25 Haspids guard the Horn of the Abyss, once"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Airship Yard"]
+what = "sells an Airship, which crosses land and water"
+sources = ["dat-objects"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Hill Fort"]
+what = "upgrades creatures of levels 1 to 5 for twice their gold"
+sources = ["dat-objects", "dll-variants"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Grave"]
+what = "once 1500 to 4000 gold in steps of 500 and a treasure or minor artifact, for 3 morale until the next battle"
+sources = ["dat-objects", "dll-variants"]
+
+[[unbuilt]]
+stub = "HTA-STUB-9"
+table = "object_type"
+names = ["Two Way Sea Portal"]
+what = "it stands on water, where a game's build refuses a teleporter (ADV-QUIRK-44)"
+sources = ["dat-objects"]

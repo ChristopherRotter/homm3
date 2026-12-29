@@ -36,6 +36,31 @@ pub struct GapFill {
     /// What the engine cannot express yet.
     #[serde(default)]
     pub unbuilt: Vec<Unbuilt>,
+    /// The map's objects that no table of HotA's lists with what they do ([`super::objects`]).
+    #[serde(default)]
+    pub object: Vec<Object>,
+}
+
+/// A map object: what its visit does, read in code (HT-22).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Object {
+    /// Its name in HotA's data.
+    pub name: String,
+    /// Its original class and subclass.
+    pub class: [u32; 2],
+    /// Its id, where it is not its name's.
+    pub id: Option<String>,
+    /// The numbers of the map editor's line on it, in order.
+    #[serde(default)]
+    pub numbers: Vec<u32>,
+    /// Whether its visit marks it for the visitor's team (`kind_mark`).
+    #[serde(default)]
+    pub kind_mark: bool,
+    /// Its kind table as the pack writes it; none for one an `[[unbuilt]]` row names.
+    pub kind: Option<String>,
+    /// Where it is read.
+    pub sources: Vec<String>,
 }
 
 /// The hero classes of [`GapFill::magic_classes`].
@@ -245,7 +270,8 @@ impl GapFill {
             .chain(gap.towns.iter().flat_map(Towns::sources))
             .chain(given.flat_map(|g| &g.sources))
             .chain(&gap.magic_classes.sources)
-            .chain(gap.unbuilt.iter().flat_map(|u| &u.sources));
+            .chain(gap.unbuilt.iter().flat_map(|u| &u.sources))
+            .chain(gap.object.iter().flat_map(|o| &o.sources));
         for id in cited {
             if !known.contains(id.as_str()) {
                 return Err(format!("hota gapfill: unknown source `{id}`"));
@@ -267,6 +293,7 @@ impl GapFill {
     // stub: HTA-STUB-5 Frederick's specialty
     // stub: HTA-STUB-6 the towns' own buildings
     // stub: HTA-STUB-7 the banks' places and the Churchyard
+    // stub: HTA-STUB-9 the map objects' visits
     pub fn unbuilt_of(&self, table: &'static str, name: &str, used: &mut Used) -> Vec<String> {
         let mut out = Vec::new();
         for u in &self.unbuilt {

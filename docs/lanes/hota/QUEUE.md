@@ -4,11 +4,13 @@ Pre-refined tasks of the hota lane, in order, then the inbox of discovered work.
 
 ## Tasks
 
-Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each task's scope in full is in the epic's "M2". Released by the user 2026-12-29 (decision 11, HTA-Q4), in order, a pull request each, `cross-lane` as decision 12 allows. T2a, T2b, T2c1, T2c2, T2c3a and T2c3b are done.
+Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each task's scope in full is in the epic's "M2". Released by the user 2026-12-29 (decision 11, HTA-Q4), in order, a pull request each, `cross-lane` as decision 12 allows. T2a, T2b and T2c (T2c1 to T2c3c) are done.
 
-- **T2c3c — The other map objects, the map sizes** (HT-22, HT-25, HT-31). Depends on: T2c3a (done). Status: `ready`.
-- **T2d — SoD's content changed** (§2's D items, the overrides). Depends on: T2b (done). Status: `ready` after T2c3c.
-- **T2e — The edition's switches and options handed to the lanes, the inboxes filled** (M3 to M7 to their lanes). Depends on: T2c, T2d. Status: `waiting`.
+- **T2d — SoD's content changed** (§2's D items, the overrides), split by what the pack format has (2026-12-29; change freely):
+  - **T2d1 — Creatures** (HT-35, HT-50): every field has its override already, no format change. `CRTRAITS.TXT` differs in 24 creatures (gold, growth, map counts, fight and AI values); then the numbers `HotA.dll` writes into the creature table (the survey's `log`: Psychic and Magic Elemental's speed, Imps' hit points, the Phoenix's mercury), read from its writes and checked against the ability texts. Tried 2026-12-29: `HotA.dll` has no write at a fixed offset from the table's pointer (0x6747B0) and none to a fixed address, and no patch lands in the game's table; start at the `monst` records' loader (0x1016A545) and what runs after it. Status: `ready`.
+  - **T2d2 — The core's other kinds** (HT-37, HT-41, HT-42 and the classes' weights): an override of a hero's starting army, a class's weights, a spell's and an artifact's numbers (`h3-content`: a `shared/` pull request first). Status: `ready` after T2d1.
+  - **T2d3 — The map and the towns** (HT-45, HT-48): an override of an object type (banks, names) and of a town record's building (costs of `building.txt`, the requirements in `E34-log.md`, `## M2 T2c2`), `movement.txt`'s numbers. Status: `ready` after T2d2.
+- **T2e — The edition's switches and options handed to the lanes, the inboxes filled** (M3 to M7 to their lanes). Depends on: T2c (done), T2d. Status: `waiting`. For M3 with the format: maps past 144 (E18's CT-36, CT-114, CT-115, `h3-map`'s `limits.rs`), the Quest Gate's quest, Sea Portals (ADV-QUIRK-44). For M7: `rmgobjects0` and `-1`, HotA's values and densities of the objects.
 
 ## Inbox
 
