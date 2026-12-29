@@ -10906,8 +10906,16 @@ impl Loop {
                 // The visit's sound first (`visit_and_update` 0x408E65; E24 M5 T9b), whatever
                 // the engine's revisit tells.
                 self.visit_sound(t, self.hero.map(|h| h.at));
-                if let Some(i) = told {
-                    self.tell_found(t, i);
+                match told {
+                    Some(i) => {
+                        self.tell_found(t, i);
+                    }
+                    // Its end's button and bar all the same (R-l9-6: 0x408E65 is
+                    // `visit_and_update` too).
+                    None => {
+                        self.log_button(t);
+                        self.purse(t);
+                    }
                 }
             }
             None => {

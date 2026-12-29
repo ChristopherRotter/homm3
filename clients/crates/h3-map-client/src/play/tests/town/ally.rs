@@ -281,6 +281,40 @@ objects = [
         }
         let lines = screen.report();
         assert!(told(&lines, "opened Quests (1)"), "{lines:?}");
+        // R-l9-1: Red's own hero in the list at the right: its Quest Log is Red's, empty.
+        screen.input(
+            &mut viewed,
+            &Input::Event(Event::Key(Key::Return), None),
+            110,
+        );
+        screen.input(
+            &mut viewed,
+            &Input::Event(Event::KeyUp(Key::Return), None),
+            120,
+        );
+        let own = (699, 110);
+        for event in [
+            Event::Click {
+                down: true,
+                at: own,
+            },
+            Event::Click {
+                down: false,
+                at: own,
+            },
+        ] {
+            screen.input(&mut viewed, &point(own), 130);
+            screen.input(&mut viewed, &Input::Event(event, None), 130);
+        }
+        for event in [Event::Key(Key::Q), Event::KeyUp(Key::Q)] {
+            screen.input(&mut viewed, &Input::Event(event, None), 140);
+        }
+        let lines = screen.report();
+        assert!(
+            told(&lines, &format!("the hero screen shows hero {visitor}")),
+            "{lines:?}"
+        );
+        assert!(told(&lines, "opened Quests (0)"), "{lines:?}");
     });
 }
 

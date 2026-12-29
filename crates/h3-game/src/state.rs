@@ -499,8 +499,9 @@ impl GameState {
     /// T15a) each player's start in the setup's order: its seat's row, its starting bonus drawn
     /// and given, its handicap's cut (GAM-RES-002, GAM-BON-001 to -004, GAM-HCP-001; `start.rs`),
     /// then the Artifact Merchants' stock (TWN-STK-001, E09 T57), the Grail's place (TWN-GRL-001,
-    /// E09 T80b) and each unnamed town's name (TWN-NAM-001, E09 T88: the setup stream's last
-    /// draws, in `TownId` order), the
+    /// E09 T80b), each unnamed town's name (TWN-NAM-001, E09 T88, in `TownId` order) and the quests'
+    /// text variants with the seers' names (ADV-QST-014, E24 L9: the setup stream's last draws,
+    /// none on a map without quest objects), the
     /// adventure's start of the game
     /// after them (the towns' sea points first, TWN-LHT-001, E09 T68c; the heroes' day's points
     /// and reveals from their details, E08 T40; each owned town's reveal by its own radius,
@@ -598,12 +599,12 @@ impl GameState {
         // E09 T57: the Artifact Merchants' stock, the setup stream's draws after every other.
         town::merchants::at_setup(&mut adventure, rules, &mut draws);
         // rule: TWN-GRL-001
-        // E09 T80b (the town epic's design note §148): the Grail's place, the setup stream's last
-        // draws, so that no earlier one moves.
+        // E09 T80b (the town epic's design note §148): the Grail's place, the setup stream's draws
+        // after every earlier one, so that none moves.
         adventure.place_grail(rules.adventure(), part.map.grail, &mut draws);
         // rule: TWN-NAM-001
-        // E09 T88 (the town epic's design note §162): each unnamed town's name, the setup
-        // stream's last draws, after the Grail's place, in `TownId` order.
+        // E09 T88 (the town epic's design note §162): each unnamed town's name, after the Grail's
+        // place, in `TownId` order.
         towns.draw_names(rules.towns(), &mut draws);
         // rule: ADV-QST-014
         // E24 L9: the quests' text variants and the seers' names, the setup stream's last draws,

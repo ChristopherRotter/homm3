@@ -1,7 +1,8 @@
 //! The town's name (E09 increment 9, design note §162; survey `E09-last-rules.md` §1; ADR-0028
 //! point 2 as amended by E09 T87, decision 321): a town the map names keeps the map's text; an
 //! unnamed one draws its place in its faction's record's list at the game's build, the setup
-//! stream's last draws (ADR-0017 point 4), and keeps it for the game (TWN-NAM-001). The state holds
+//! stream's draws after the Grail's (ADR-0017 point 4; only the quests' words after them,
+//! ADV-QST-014), and keeps it for the game (TWN-NAM-001). The state holds
 //! the place, the part the text ([`crate::TownRecord::names`]), so that a client may name a listed
 //! town from its own catalogue. A pure function over the draws given; [`crate::Towns::draw_names`]
 //! applies it to the store.

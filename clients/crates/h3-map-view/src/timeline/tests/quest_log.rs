@@ -114,6 +114,31 @@ fn on_another_player_s_turn_the_viewer_s_log_opens_too() {
 }
 
 #[test]
+fn space_s_visit_that_tells_nothing_lights_the_button_too() {
+    // R-l9-6: Space's visit (0x408E65) is `visit_and_update`'s as a step's: its end by the engine's
+    // log and treasury though it told no box.
+    let mut start = hovering_start(true);
+    start.index = Some(0);
+    start.moves = Some(Vec::new());
+    start.kingdom.quests = false;
+    start.host = Some(Hosted {
+        log_lit: vec![(1, true)],
+        treasury: vec![(1, [7, 0, 0, 0, 0, 0, 0])],
+        ..Hosted::default()
+    });
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    let before = l.clone();
+    l.run(1, &[Action::Visit]).unwrap();
+    let asked = l.revisit_asked().unwrap();
+    assert!(!l.drawn().kingdom.quests);
+    let mut l = before;
+    l.add_revisit(&asked, None);
+    l.run(1, &[Action::Visit]).unwrap();
+    let shown = &l.drawn().kingdom;
+    assert_eq!((shown.quests, shown.resources[0]), (true, 7));
+}
+
+#[test]
 fn a_visit_s_end_lights_the_button_by_the_engine_s_log() {
     // `visit_and_update` 0x4AAAA0's `quest_log_state` 0x4039B0: at the walk's end by what the
     // engine's log lists then, told before that or with the reply; a hut's only quest completed
