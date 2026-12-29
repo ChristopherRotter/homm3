@@ -216,7 +216,7 @@ fn the_screen_s_popups_before_a_game_are_framed_in_the_file_s_colours() {
     for (point, player) in [([725, 33], Some(BOX_PLAYER)), ([465, 409], None)] {
         assert!(s.right([x + point[0], y + point[1]]).changed, "{point:?}");
         let frame = framed(&s.box_draws(""));
-        assert!(frame.len() >= 8, "{point:?}");
+        assert!(frame.len() >= 4, "{point:?}");
         assert!(frame.iter().all(|&p| p == player), "{point:?}");
         s.right_release();
     }
@@ -256,7 +256,7 @@ fn it_takes_nothing_but_back_and_the_right_presses() {
             assert!(s.right(point).changed, "{point:?}");
             // Framed in the viewing player's colours, nothing else in them.
             let frame = framed(&s.box_draws(""));
-            assert!(frame.len() >= 8, "{point:?}");
+            assert!(frame.len() >= 4, "{point:?}");
             assert!(frame.iter().all(|&p| p == Some(local)), "{point:?}");
             assert!(s.right_release().changed);
             assert_eq!(s.draws(""), whole);

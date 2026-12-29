@@ -15,15 +15,15 @@ info-pair difficulty-press t5700 5f5a6044a7fd13a8
 info-pair back-press t5900 459566dfce0e8e7a
 info-pair back-left t6100 a04714ee377ecfe4
 info-pair again t8000 e5fd51bdc7b03b47
-info-artifact dialog t1510 0c37a47db9349191 differs t1500 0c37a47db9349191
-info-resources dialog t1500 de77a68f57b7de1a
-info-upgrade dialog t1500 9fb4735eebc97142
-info-grail dialog t1500 0acac277f592a691
-info-hero dialog t1510 e168b0f260f7bbb3 differs t1500 e168b0f260f7bbb3
-info-capture dialog t1500 80b909f0677adb36
-info-monster dialog t1600 a95d18e477cd7b4f
-info-below dialog t1500 ab039292007b1efb
-info-dwellings dialog t1510 1f891e02920d1bb4 differs t1500 1f891e02920d1bb4
+info-artifact dialog t1610 ea72c0384449c72c differs t1600 ea72c0384449c72c
+info-resources dialog t1610 2bd84a1b7172baf7 differs t1600 2bd84a1b7172baf7
+info-upgrade dialog t1610 130ea7c8a21cd9b6
+info-grail dialog t1600 5edde8c17b59e895 differs t1610 5edde8c17b59e895
+info-hero dialog t1600 05b89effc1517c26 differs t1610 05b89effc1517c26
+info-capture dialog t1610 03ae6b4783d9270c
+info-monster dialog t1610 a95d18e477cd7b4f differs t1600 a95d18e477cd7b4f
+info-below dialog t1600 c9e22811961974fb
+info-dwellings dialog t1600 0d5b7effbe68c8bd differs t1610 0d5b7effbe68c8bd
 info-mines dialog t1500 8cb11778a3e057eb
 info-transport dialog t1500 9e15fe1716c85af5
 info-hero-lost dialog t1510 258ff480fe0722c0 differs t1500 258ff480fe0722c0
