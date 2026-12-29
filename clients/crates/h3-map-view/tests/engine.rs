@@ -9077,7 +9077,10 @@ fn an_unnamed_town_named_by_the_client_s_picks_in_play() {
                 .collect(),
         )
     };
-    let picked = engine::Live { picks: Some(5) };
+    let picked = engine::Live {
+        picks: Some(5),
+        ..engine::Live::default()
+    };
     let live =
         engine::live_on_file(engine::parse(&record).unwrap(), &g.bytes, rules(), picked).unwrap();
     let (hover, status) = names(&start_of(&live));

@@ -888,7 +888,7 @@ fn walked_off(walks: &[Steps], hover: Option<&mut Arc<Hover>>, heroes: &mut [Liv
     let ends = walks.iter().flat_map(|w| &w.ends);
     let taken: Vec<usize> = ends
         .flat_map(|e| {
-            let off = e.taken.iter().map(|&(_, o)| o).chain(e.removed.clone());
+            let off = e.taken.iter().map(|&(_, o, _)| o).chain(e.removed.clone());
             off.chain(e.told.gone.clone())
         })
         .collect();
@@ -2421,7 +2421,7 @@ impl<'a> Painter<'a> {
                     .collect();
                 let taken: Vec<usize> = between
                     .iter()
-                    .flat_map(|end| end.taken.iter().chain(&end.removed))
+                    .flat_map(|end| end.taken.iter().map(|(at, _)| at).chain(&end.removed))
                     .filter_map(|&at| object_on(hover.as_deref(), at))
                     .collect();
                 // What else was told of the map since (E24 M8 T9).

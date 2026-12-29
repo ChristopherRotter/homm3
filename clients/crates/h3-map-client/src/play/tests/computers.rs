@@ -484,7 +484,10 @@ fn the_host_shows_each_human_the_computers_turns_it_sees() {
                 .flatten()
                 .filter_map(|e| match e {
                     GameEvent::Adventure {
-                        event: AdventureEvent::HeroStepped { to: Some(to), .. },
+                        event:
+                            h3_protocol::wire::game::AdventureEvent::HeroStepped {
+                                to: Some(to), ..
+                            },
                     } => Some((to.x, to.y)),
                     _ => None,
                 })
