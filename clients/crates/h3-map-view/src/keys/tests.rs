@@ -113,7 +113,7 @@ fn the_defaults_are_the_originals_keys_and_the_windows() {
     }
     // Every command bound, in the table's order: the map's twice (the key and the keypad's).
     let chords = keys.chords();
-    assert_eq!(chords.len(), 92);
+    assert_eq!(chords.len(), 94);
     let mut commands: Vec<Command> = chords.iter().map(|&(c, _)| c).collect();
     commands.dedup();
     assert_eq!(commands, Command::all());
@@ -223,7 +223,7 @@ fn the_spell_book_takes_its_keys_in_its_own_context() {
 #[test]
 fn every_command_has_a_name_and_the_maps_its_action() {
     let all = Command::all();
-    assert_eq!(all.len(), 75);
+    assert_eq!(all.len(), 77);
     for &command in &all {
         assert_eq!(Command::from_name(&command.name()), Some(command));
     }
@@ -429,7 +429,7 @@ fn a_users_file_overrides_command_by_command() {
         Some(Command::Window(Window::Frame))
     );
     let chords = keys.chords();
-    assert_eq!(chords.len(), 90);
+    assert_eq!(chords.len(), 92);
     assert!(
         chords
             .iter()
