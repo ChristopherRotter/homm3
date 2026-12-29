@@ -6,7 +6,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 - **E34** (HotA's content, HotA 1.8.1 as its own edition): M1 closed 2026-11-30 (HTA-Q2; `docs/epics/E34-archive.md`). **M2 is being built**, released whole by the user 2026-12-29 (decision 11, HTA-Q4): T2a (the readers), T2b (the pack's frame), T2c (the new content) and **T2d1 (SoD's creatures as HotA changes them) done**.
 - **Next:** **T2d2** (`QUEUE.md`): the core's new override kinds, the format first in a `shared/` or `cross-lane` pull request; its code part is read (survey §2, "Read at M2 T2d1"). Then T2d3, T2e.
-- **Open pull request:** `hota/e34-t2d1` (T2d1, on `master`). #1865 (T2c3c) merged 2026-12-29.
+- **Open pull request:** `hota/e34-t2d1` (T2d1, on `master`), **#1870**. #1865 (T2c3c) merged 2026-12-29.
 - **Owns** (`lanes.toml`): E34's epic, surveys and experiments, this folder (with the reading tools in `tools/`), `packs/hota/`, `crates/h3-harvest/src/hota*` and `crates/h3-harvest/examples/hota*` (decision 9). HotA's rules and clients are built by the domain lanes (decision 4); `docs/exe/`'s files for `HotA.dll` are shared, the capture harness common.
 - **Versions:** the pack's `version` is `harvest-1`.
 - **Ids:** questions `HTA-Q<n>` (next 5), quirks `HTA-QUIRK-<n>` (next 1), stubs `HTA-STUB-<n>` (next 11), decisions next 13, survey items `HT-<n>` (next 73).
