@@ -9,6 +9,7 @@ use alloc::collections::BTreeMap;
 use crate::art::{MapArt, Piece, TileArt};
 use crate::live::{Boat, Calendar, Explored, Facing, Live, LiveBoat, Moment, TurnStatus, Walking};
 use crate::objects::{DrawLists, Shapes};
+use crate::reach::Hosted;
 use crate::replay::{Change, Replay};
 use crate::status::OtherArt;
 
@@ -1323,6 +1324,55 @@ fn a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start() {
     assert_eq!(l.timer_at(), Some(t));
     assert!(t >= 1_600, "{t} ms");
     assert!(s.drawn.cover.is_none() && !s.drawn.computer);
+}
+
+#[test]
+fn a_first_cover_closed_while_the_computers_play_shows_their_turn_as_any_other() {
+    // R-l6-4: a hot seat whose computers play before its first human, who closes his cover while one's
+    // turn is still open: that turn is none he missed. The shield, the busy cursor and the hourglass
+    // stand, its walk is followed step by step, and the system options stay shut (a server's view
+    // would open them: Save in a computer's turn). Once its turn is told whole before the cover closes, a missed one.
+    let (mut start, ..) = computing("ai-walk");
+    start.seat = Some(HandOver {
+        boxes: vec![(0, turns::laid("Red's turn.", h3_ui::message::Style::Ok))],
+        sample: None,
+        timed: false,
+        framed: None,
+    });
+    start.host = Some(Hosted::default());
+    let mut cover = start.turns[1].clone();
+    cover.turn.kingdom = start.kingdom.clone();
+    cover.first = true;
+    cover.cover = Some(Cover {
+        replay: true,
+        ..Cover::default()
+    });
+    start.turns[0].walks[0].seen = Some(true);
+    start.turns.truncate(1);
+    start.turns.insert(0, cover);
+    for open in [true, false] {
+        start.turns[1].open = open;
+        let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+        l.run(1, &[]).unwrap();
+        assert!(l.drawn().cover.is_some() && l.ai.is_none());
+        l.run(2, &[Action::BoxKey(Key::Ok)]).unwrap();
+        l.run(3, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+        assert_eq!(l.missed.is_some(), !open);
+        assert_eq!(l.ai.is_some(), open);
+        if !open {
+            continue;
+        }
+        assert!(l.drawn().computer && !l.drawn().waiting);
+        assert_eq!(l.cursor.frame, l.rules.busy);
+        l.run(4, &[Action::Key(Hotkey::System)]).unwrap();
+        l.run(5, &[Action::KeyUp(Hotkey::System)]).unwrap();
+        for t in 6..=2_000 {
+            l.run(t, &[]).unwrap();
+            assert!(l.dialog_asked().is_none() && l.boxed.is_none(), "{t} ms");
+        }
+        assert!(l.ai.is_some() && l.idle());
+        assert_eq!(l.hero.map(|h| h.at), Some(Pos { x: 20, y: 24, z: 0 }));
+    }
 }
 
 #[test]

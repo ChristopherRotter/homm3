@@ -190,6 +190,9 @@ pub struct Played {
     /// Since E24 M7 T6c4: what each of the viewer's turns' starts fired, by its place among the
     /// turn tables (`engine::Played::fired`); play's boxes ([`Painter::played_starts`]).
     pub fired: Vec<(usize, Vec<Fired>)>,
+    /// The viewer's first turn's place where computers played before the game's first human
+    /// (`engine::Played::first_day`).
+    pub first_day: Option<usize>,
     /// The window of the player whose turn began last before each of the viewer's, by the same
     /// places (`engine::Played::before`; design-m7 §7.107), under those boxes.
     pub before: Vec<(usize, TurnStatus)>,
@@ -283,6 +286,7 @@ pub fn played_of(
         },
         walker: game.walker,
         fired: game.fired,
+        first_day: game.first_day,
         before: game.before,
         left: game.left,
         lost: game.lost,
@@ -740,6 +744,7 @@ pub fn for_live<'a>(
     let (mut painter, mut start) = played_start(assets, drawing, &played)?;
     painter.types = types;
     // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49), and the game's first day's (T8b).
+    painter.first_day = played.first_day;
     (painter.played_starts(&mut start.turns, &played.fired, &played.before))
         .map_err(|e| format!("{}: {e}", played.label))?;
     // The days left to take a town at each (E24 M8 T8b).
@@ -814,6 +819,7 @@ pub fn live_turns(
     painter.live.turns = turns.ok_or_else(|| format!("{label}: a turn's table does not read"))?;
     let (_, mut turns) = painter.boxes(&[], Some(&played), Some(heroes))?;
     // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49).
+    painter.first_day = played.first_day;
     painter.played_starts(&mut turns, &played.fired, &played.before)?;
     painter.played_days(&mut turns, &played.left)?;
     if online {
@@ -1813,6 +1819,13 @@ pub fn covered_first(turns: &[NextTurn]) -> bool {
     (turns.iter().rposition(covered)).is_some_and(|at| turns[at + 1..].iter().all(others))
 }
 
+/// The boxes the covered turn `next` opens over its cover: those of its start ([`Before::events`]) but
+/// the game's first day's, which stay with it for the start redrawn ([`Before::opening`]).
+fn over_cover(next: &mut NextTurn) -> Events {
+    let before = next.before.take_if(|before| !before.opening);
+    before.unwrap_or_default().events
+}
+
 /// The window of the player whose turn began last before the turn at `place` among the record's turn
 /// tables (`engine::Played::before`).
 fn last_of(before: &[(usize, TurnStatus)], place: usize) -> Option<TurnStatus> {
@@ -1832,7 +1845,7 @@ pub fn cover_turns(turns: &mut [NextTurn]) {
         }
         next.cover = Some(Cover {
             computers: core::mem::take(&mut computers),
-            events: next.before.take().unwrap_or_default().events,
+            events: over_cover(next),
             ..Cover::default()
         });
     }
@@ -1987,6 +2000,9 @@ pub struct Painter<'a> {
     /// The windows under the boxes of the turns laid out last ([`Painter::played_starts`]' `before`),
     /// for that question's.
     lasts: Vec<(usize, TurnStatus)>,
+    /// The place of the viewer's first turn where computers played before it, the game's first
+    /// human's (`engine::Played::first_day`): its boxes open as the game's start's.
+    first_day: Option<usize>,
     /// The boxes laid out since asked last that tell experience ([`Painter::learning`]).
     learning: Vec<Arc<MessageBox>>,
     /// The live part's moment at 0: the draws' steps count from it.
@@ -2243,6 +2259,7 @@ impl<'a> Painter<'a> {
             names: BTreeMap::new(),
             asks: None,
             lasts: Vec::new(),
+            first_day: None,
             learning: Vec::new(),
             live: start,
             base,
@@ -3210,11 +3227,8 @@ impl<'a> Painter<'a> {
             }
             // The boxes its start fired over its cover (E24 M7 T6c4).
             Some(first) => {
-                let before = first.before.take().unwrap_or_default();
-                first.cover = Some(Cover {
-                    events: before.events,
-                    ..cover
-                });
+                let events = over_cover(first);
+                first.cover = Some(Cover { events, ..cover });
             }
             // The game's start: its first day's boxes its cover's, after the start's redraw
             // (E24 M7 T8b), the start's resources before them.
@@ -3451,6 +3465,7 @@ impl<'a> Painter<'a> {
             next.before = Some(Before {
                 last: last_of(before, *place),
                 events,
+                opening: self.first_day == Some(*place),
                 ..Before::default()
             });
         }
@@ -3495,8 +3510,10 @@ impl<'a> Painter<'a> {
         {
             let asked = self.assembly_question(whole, None)?.asked;
             let last = last_of(&self.lasts, k);
+            let opening = self.first_day == Some(k);
             let before = next.before.get_or_insert_with(|| Before {
                 last,
+                opening,
                 ..Before::default()
             });
             before.events.insert(0, (asked, [0; 7]));
@@ -3592,8 +3609,7 @@ impl<'a> Painter<'a> {
     /// viewer (`fired`, `engine::Played::opening_fired`: the record's `GameStartEvents`), laid
     /// out as a later start's ([`Painter::played_starts`]) and opened after the start's redraw
     /// (`game_main` 0x4EFE70, 0x4EFE7B after the first `newday.wav`): [`Start::opening`], a single
-    /// game's at 0 (*provisional*: no recording of one; where a computer plays before it, E24 L6, at
-    /// its own turn's start: the loop keeps them), a hot seat's moved onto its opening's
+    /// game's at 0 (*provisional*: no recording of one), a hot seat's moved onto its opening's
     /// cover by [`Painter::play_seat`] (recorded: `seat-town-start`, the boxes after the cover's
     /// wait and the start's redraw). The snapshot holds the treasury after them (told, not
     /// folded), so `start`'s kingdom less what they add, each adding its own as it opens.

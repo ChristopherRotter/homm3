@@ -346,9 +346,10 @@ pub fn play(
     // After the host's loading screen's black, a single game's map faded in (E27 M5 T2a, decision
     // 89; `played`'s first view).
     options.fade_in = true;
-    // The computers' turns on threads of play's (E24 L2), which end with it; in the call where a
-    // script's clock drives the window (a recipe's, `h3_client`'s replay): the same game at the same
-    // milliseconds each time, whatever a thread takes.
+    // The computers' turns on threads of play's (E24 L2), which end with it; none where a script's
+    // clock drives the window, so that no game's milliseconds hang on a thread. (The one such caller, the
+    // shell's replay of a recipe, gives the computers to nobody, `Computers::nobody`: their turns end at
+    // once, with or without.)
     let scripted = window.is_headless();
     let (lines, _, end) = std::thread::scope(|scope| {
         let threads: Threads<'_> = Box::new(move |job| {
