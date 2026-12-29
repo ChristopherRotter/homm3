@@ -3042,6 +3042,9 @@ pub(crate) mod tests {
             mission: QuestMission::Level { level: 4 },
             deadline: Some(9),
             reward: None,
+            variant: 1,
+            seer: Some(3),
+            hero: None,
         };
         let quests = |n, quests| ServerMessage::GameQuests { n, quests };
         let next = seat.told() + 1;

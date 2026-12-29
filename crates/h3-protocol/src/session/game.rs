@@ -172,7 +172,7 @@
 //!   player's seat says it holds is told to the trade's other player (`TradeHeld`), whenever the
 //!   host asks for it ([`GameSession::tell_held`]): unnumbered and unrecorded, nothing of the
 //!   game's.
-//! - **A walk in progress** (E24's last task, L7, v169; [`walking`]'s own text): a seat's `Walk` is
+//! - **A walk in progress** (E24's last task, L7, v171; [`walking`]'s own text): a seat's `Walk` is
 //!   stepped on the session's clock at the pace it names, each step told to who sees it as it is
 //!   taken, until its last or its owner's `Stop`; a viewer that sees nothing of a step is sent
 //!   nothing.

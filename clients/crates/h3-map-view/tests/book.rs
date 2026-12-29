@@ -577,6 +577,7 @@ fn the_hero_screen_s_spell_book_opens_the_book_over_it() {
         question: &question,
         upgrade: &|_| None,
         split: &layout.split,
+        quests: &layout.quest_log,
         quick: (&layout.hero_quick_view, &art),
         told: &told,
         player: 0,

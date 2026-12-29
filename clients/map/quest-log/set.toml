@@ -1,0 +1,296 @@
+# The quest log (E24 L9; docs/epics/E24-design-last.md §9.94; the runbook's "The quest log"): each a
+# situation of this folder, its `visits` the quest objects Red's heroes visited, opened `from` the
+# adventure screen's button (`panel`) or its key (`key`) after Red's first hero's step by `step` onto a
+# quest object (a real visit, its box closed: it lights the button), the hero screen's button (`hero`) or
+# the meeting's first hero's (`meeting`, `step` onto the other hero), then `inputs` in their order
+# (`h3-map-view quest-log`'s: `hover`, `click`, `press`, `rpress` a spot, `ok`, `row:<0 to 15>` or
+# `x,y` from the box's corner; `release`, `rrelease`; `key` enter, escape or q), the frozen clock stepped
+# after each; `pointer` "keep" leaves it at the last spot (its cursor's square masked), else parked
+# off the log. `expired`: every quest's deadline written as passed. `differing` the pixels inside the box
+# ours draws otherwise, but where the background is clear (QuestLog.pcx's index 0: what lies under
+# shows); `closed` an entry whose inputs close the log. drawn.txt holds ours' digests (`--record`).
+
+[[log]]
+id = "few"
+situation = "quests-few"
+from = "panel"
+step = "up"
+differing = 0
+why = "Twelve quests of the types 1 to 8, the huts' with their seers first, the guards' after them, the two of type 9 (belong to a player) and the unvisited hut's in no row; the bar still."
+
+[[log]]
+id = "few-key"
+situation = "quests-few"
+from = "key"
+step = "up"
+differing = 0
+why = "The same by its key Q."
+
+[[log]]
+id = "few-expired"
+situation = "quests-few"
+from = "panel"
+step = "up"
+expired = true
+differing = 0
+why = "Every deadline passed: nothing of it shown, no quest gone."
+
+[[log]]
+id = "few-bar"
+situation = "quests-few"
+from = "panel"
+step = "up"
+inputs = ["press:343,447"]
+pointer = "keep"
+differing = 0
+why = "Twelve quests' bar: its arrow pressed, held."
+
+[[log]]
+id = "few-bar-released"
+situation = "quests-few"
+from = "panel"
+step = "up"
+inputs = ["click:343,447"]
+differing = 0
+why = "Its arrow let go: nothing moves."
+
+[[log]]
+id = "press-ok"
+situation = "quests-few"
+from = "panel"
+step = "up"
+inputs = ["press:ok"]
+pointer = "keep"
+differing = 0
+why = "The OK held down."
+
+[[log]]
+id = "press-ok-off"
+situation = "quests-few"
+from = "panel"
+step = "up"
+inputs = ["press:ok", "hover:200,60"]
+pointer = "keep"
+differing = 0
+why = "The OK held and the mouse moved off it: up again."
+
+[[log]]
+id = "click-row"
+situation = "quests-few"
+from = "panel"
+step = "up"
+inputs = ["click:row:2"]
+differing = 0
+why = "A left click on a row: nothing."
+
+[[log]]
+id = "rpress-row"
+situation = "quests-few"
+from = "panel"
+step = "up"
+inputs = ["rpress:row:2"]
+pointer = "keep"
+differing = 0
+why = "A right press on a row: nothing (no text, the cursor stays)."
+
+[[log]]
+id = "rpress-ok"
+situation = "quests-few"
+from = "panel"
+step = "up"
+inputs = ["rpress:ok"]
+pointer = "keep"
+differing = 0
+why = "A right press on the OK: nothing."
+
+[[log]]
+id = "escape"
+situation = "quests-few"
+from = "panel"
+step = "up"
+inputs = ["key:escape"]
+differing = 0
+why = "Escape: nothing, the log stays."
+
+[[log]]
+id = "key-q"
+situation = "quests-few"
+from = "panel"
+step = "up"
+inputs = ["key:q"]
+differing = 0
+why = "Q over the log: nothing."
+
+[[log]]
+id = "close-ok"
+situation = "quests-few"
+from = "panel"
+step = "up"
+inputs = ["click:ok"]
+closed = true
+why = "The OK clicked: the adventure screen again."
+
+[[log]]
+id = "close-enter"
+situation = "quests-few"
+from = "panel"
+step = "up"
+inputs = ["key:enter"]
+closed = true
+why = "Enter: closed."
+
+[[log]]
+id = "many"
+situation = "quests-many"
+from = "panel"
+step = "up"
+differing = 0
+why = "Forty quests: the first sixteen, the thumb at the top."
+
+[[log]]
+id = "many-down"
+situation = "quests-many"
+from = "panel"
+step = "up"
+inputs = ["click:343,447"]
+differing = 0
+why = "The bar's lower arrow clicked: a row on."
+
+[[log]]
+id = "many-down-held"
+situation = "quests-many"
+from = "panel"
+step = "up"
+inputs = ["press:343,447"]
+pointer = "keep"
+differing = 0
+why = "The lower arrow held: drawn pressed, the rows still."
+
+[[log]]
+id = "many-up"
+situation = "quests-many"
+from = "panel"
+step = "up"
+inputs = ["click:343,447", "click:343,447", "click:343,118"]
+differing = 0
+why = "Twice down, once up: the second quest first."
+
+[[log]]
+id = "many-page"
+situation = "quests-many"
+from = "panel"
+step = "up"
+inputs = ["click:343,420"]
+differing = 0
+why = "A click in the track under the thumb: sixteen rows on."
+
+[[log]]
+id = "many-end"
+situation = "quests-many"
+from = "panel"
+step = "up"
+inputs = ["click:343,420", "click:343,420"]
+differing = 0
+why = "Two clicks in the track: the last sixteen."
+
+[[log]]
+id = "many-page-back"
+situation = "quests-many"
+from = "panel"
+step = "up"
+inputs = ["click:343,420", "click:343,420", "click:343,140"]
+differing = 0
+why = "To the end, then a click in the track over the thumb: a page back."
+
+[[log]]
+id = "many-drag"
+situation = "quests-many"
+from = "panel"
+step = "up"
+inputs = ["press:343,136", "hover:343,280"]
+pointer = "keep"
+differing = 0
+why = "The thumb dragged down with the button held: the rows follow it."
+
+[[log]]
+id = "many-dragged"
+situation = "quests-many"
+from = "panel"
+step = "up"
+inputs = ["press:343,136", "hover:343,280", "release"]
+differing = 0
+why = "The thumb dragged and let go."
+
+[[log]]
+id = "many-off"
+situation = "quests-many"
+from = "panel"
+step = "up"
+inputs = ["press:343,136", "hover:200,280"]
+pointer = "keep"
+differing = 0
+why = "The thumb dragged with the mouse far off the bar's side: it stays."
+
+[[log]]
+id = "seventeen"
+situation = "quests-seventeen"
+from = "panel"
+step = "up"
+differing = 0
+why = "Seventeen quests, one more than the rows: the bar's two ticks."
+
+[[log]]
+id = "seventeen-down"
+situation = "quests-seventeen"
+from = "panel"
+step = "up"
+inputs = ["click:343,447"]
+differing = 0
+why = "Its lower arrow: the last row the seventeenth, the thumb at the foot."
+
+[[log]]
+id = "long"
+situation = "quests-long"
+from = "panel"
+step = "up"
+differing = 0
+why = "Rows wider than their 285 pixels: wrapped, cut at the row's height."
+
+[[log]]
+id = "none"
+situation = "quests-none"
+from = "hero"
+differing = 0
+why = "No quest: the hero screen's button opens the empty log."
+
+[[log]]
+id = "hero"
+situation = "quests-few"
+from = "hero"
+differing = 0
+why = "The hero screen's Quest Log: its owner's quests."
+
+[[log]]
+id = "hero-closed"
+situation = "quests-few"
+from = "hero"
+inputs = ["click:ok"]
+closed = true
+why = "Its OK: the hero screen again."
+
+[[log]]
+id = "meeting"
+situation = "quests-pair"
+from = "meeting"
+step = "right"
+differing = 0
+why = "The meeting's first hero's Quest Log: the viewer's quests."
+
+[[log]]
+id = "meeting-closed"
+situation = "quests-pair"
+from = "meeting"
+step = "right"
+inputs = ["key:enter"]
+closed = true
+why = "Its OK: the meeting again."

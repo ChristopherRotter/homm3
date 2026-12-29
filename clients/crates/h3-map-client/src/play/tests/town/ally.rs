@@ -6,9 +6,10 @@
 
 use h3_contracts::PlayerId;
 use h3_map_view::town::played;
-use h3_protocol::wire::game::{AllySeen, Manage, SkillLevel};
+use h3_protocol::wire::game::{AdventureCommand, AllySeen, Manage, Pos as WirePos, SkillLevel};
 
 use super::*;
+use crate::hero_play::HeroScreen;
 
 /// Red's Ashford, Blue's Knight (Red's ally's) on its entrance: no spell book.
 const CASTLE_ALLY: &str = include_str!("../../../../../../map/town/situations/castle-ally.toml");
@@ -212,6 +213,74 @@ fn an_ally_s_garrison_hero_s_portrait_opens_its_hero_screen_which_changes_nothin
         assert!(told(&lines, "the hero screen closed"), "{lines:?}");
         held(&mut town, 1_100, portrait, "Quick(Upper)");
         held(&mut town, 1_200, (334, 419), "Held((Upper, 0))");
+    });
+}
+
+#[test]
+fn an_ally_s_garrison_hero_s_quest_log_opens_its_owner_s_quests() {
+    // E24 L9, MCL-Q331 (b) (`MCL-STUB-220` lifted): Blue's Cleric visits a Seer's Hut beside its town
+    // and goes into its garrison; Red's hero visits the town, opens Blue's hero's screen, and its
+    // Quest Log lists Blue's quest as the town's answer tells it, Red's own none.
+    let hut = r#"
+objects = [
+    { def = "AVXseer0.def", at = [21, 21], quest = { level = 30 } },
+]
+"#;
+    let text = format!("{ALLY_GARRISON}{hut}");
+    with_drawn(&text, "ally-quests", |drawn, file| {
+        let [red, blue] = [0, 1].map(PlayerId::new);
+        let duration = (4, hot_seat::UNLIMITED);
+        let game = begin(&file.0, Some(&[0, 1]), duration, drawn.rules).unwrap();
+        let mut hot = HotSeat::start(&game, drawn.rules).unwrap();
+        assert_eq!(hot.play(red, GameCommand::EndTurn {}).unwrap(), None);
+        let own = hot.seat(blue).unwrap().view.as_ref().unwrap();
+        let cleric = own.hero_list[0];
+        let home = (own.adventure.heroes.iter())
+            .find(|h| h.id == cleric)
+            .unwrap()
+            .pos;
+        // The hut's entrance beside the tile right below the town's (it is not entered from above).
+        let [below, seer] = [19, 20].map(|x| WirePos { x, y: 21, ..home });
+        let walk = |to: WirePos| GameCommand::Adventure {
+            command: AdventureCommand::MoveHero {
+                hero: cleric,
+                path: vec![to],
+            },
+        };
+        let enter = GameCommand::Town {
+            command: TownCommand::Heroes {
+                town: 0,
+                change: TownHeroChange::Enter {},
+            },
+        };
+        let walks = [below, seer, below, home].map(walk);
+        for command in walks.into_iter().chain([enter, GameCommand::EndTurn {}]) {
+            assert_eq!(hot.play(blue, command).unwrap(), None);
+        }
+        let mut kept = Kept::default();
+        let mut viewed = red_view(&mut hot, (&file.0, drawn.rules), &mut kept);
+        let view = viewed.view().unwrap();
+        let visitor = view.adventure.heroes.iter().find(|h| h.owner == 0).unwrap();
+        let (visitor, mut entrance) = (visitor.id, visitor.pos);
+        entrance.y -= 1;
+        assert_eq!(viewed.walk(0, visitor, vec![entrance]).unwrap(), None);
+        assert!(viewed.view().unwrap().quests.is_empty());
+        let screens = answer(&mut viewed, 0);
+        let told_hero = screens[0].1.allies[0].clone();
+        let AllySeen::Held { quests, .. } = &told_hero.seen else {
+            panic!("{told_hero:?}");
+        };
+        assert_eq!(quests.len(), 1);
+        let fixed = super::super::hosted::screen(drawn);
+        let ally = Some((0, told_hero.clone()));
+        let opened = HeroScreen::open_told(&viewed, fixed, told_hero.hero, ally);
+        let mut screen = opened.unwrap();
+        screen.report();
+        for event in [Event::Key(Key::Q), Event::KeyUp(Key::Q)] {
+            screen.input(&mut viewed, &Input::Event(event, None), 100);
+        }
+        let lines = screen.report();
+        assert!(told(&lines, "opened Quests (1)"), "{lines:?}");
     });
 }
 

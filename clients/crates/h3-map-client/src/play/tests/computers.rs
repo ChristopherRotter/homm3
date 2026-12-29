@@ -50,6 +50,33 @@ fn served(viewed: &mut Viewed<'_, Local<'_>>, seat: &mut GameSeat) -> Vec<GameRe
     Vec::new()
 }
 
+/// Red's hero with `red` and Tan's, the computer's, with `tan` three tiles east of it; Blue's far off;
+/// each with a town far off.
+fn seats(red: &str, tan: &str) -> String {
+    format!(
+        "size = 36\nterrain = \"grass\"\n\
+         heroes = [{{ at = [5, 5], class = 2, map_army = {red} }}, {{ at = [30, 30], owner = 1 }}, \
+         {{ at = [8, 5], owner = 2, map_army = {tan} }}]\n\
+         towns = [{{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }}, \
+         {{ at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }}, \
+         {{ at = [12, 20], faction = 0, owner = 2, buildings = \"fort\" }}]\nview = [0, 0, 0]\n"
+    )
+}
+
+/// The number `viewed`'s record gives the first battle in it.
+fn began(viewed: &Viewed<'_, Local<'_>>) -> u32 {
+    let (record, _) = viewed.record().unwrap();
+    let starts = |events: &[GameEvent]| {
+        let started = |e: &GameEvent| matches!(e, GameEvent::BattleStarted { .. });
+        events.iter().any(started)
+    };
+    let began = record.messages.iter().find_map(|m| match m {
+        ServerMessage::GameEvents { n, events } if starts(events) => Some(*n),
+        _ => None,
+    });
+    began.unwrap()
+}
+
 #[test]
 fn a_single_game_s_view_waits_through_the_computers_turns() {
     let file = MapFile::with(
@@ -116,12 +143,7 @@ fn a_hot_seat_s_view_shows_the_computers_after_it_and_is_left_at_the_next_human_
     // Blue's view waits through Tan's turn, whose hero attacks Red's; Red fights in Blue's view.
     let file = MapFile::with(
         "view-seats",
-        "size = 36\nterrain = \"grass\"\n\
-         heroes = [{ at = [5, 5], class = 2, map_army = [[0, 60], [0, 60]] }, { at = [30, 30], owner = 1 }, \
-         { at = [8, 5], owner = 2, map_army = [[12, 5]] }]\n\
-         towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
-         { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }, \
-         { at = [12, 20], faction = 0, owner = 2, buildings = \"fort\" }]\nview = [0, 0, 0]\n",
+        &seats("[[0, 60], [0, 60]]", "[[12, 5]]"),
         &[CASTLE],
     );
     hosted(&file, &[0, 1], |hot, game, rules| {
@@ -141,14 +163,7 @@ fn a_hot_seat_s_view_shows_the_computers_after_it_and_is_left_at_the_next_human_
         assert_eq!(waited(&mut blues, 200).0, Ended::Waits);
         assert_eq!(blues.hot.fighting(), Some(RED));
         // The box names Ann and her hero; the battle is Red's, by Blue's record's number.
-        let (record, _) = blues.record().unwrap();
-        let began = record.messages.iter().find_map(|m| match m {
-            ServerMessage::GameEvents { n, events } => (events.iter())
-                .any(|e| matches!(e, GameEvent::BattleStarted { .. }))
-                .then_some(*n),
-            _ => None,
-        });
-        let began = began.unwrap();
+        let began = began(&blues);
         let attack = blues.attacked(began).unwrap();
         assert_eq!(
             (
@@ -174,5 +189,73 @@ fn a_hot_seat_s_view_shows_the_computers_after_it_and_is_left_at_the_next_human_
         // Red's own next view reads its battle's end too.
         let reds = viewed(hot, (game, rules), RED, None, &mut kept);
         assert_eq!(reds.attacked(began), None, "a game of one human");
+    });
+}
+
+#[test]
+fn another_human_s_level_up_after_a_computer_s_attack_is_asked_in_the_view_shown() {
+    // Tan's ten Angels attack Red's fifteen on Blue's view (the computer values a human's army low):
+    // Red wins and levels up, its offers Red's to answer there, in Red's colours; then Tan's turn is
+    // over and the view is left.
+    let map = seats("[[12, 15]]", "[[12, 10]]");
+    let file = MapFile::with("view-level", &map, &[CASTLE]);
+    hosted(&file, &[0, 1], |hot, game, rules| {
+        let mut kept = Kept::default();
+        let mut reds = viewed(hot, (game, rules), RED, None, &mut kept);
+        reds.end_turn(100).unwrap();
+        let mut blues = viewed(hot, (game, rules), BLUE, None, &mut kept);
+        assert_eq!(blues.end_turn(200).unwrap(), Ended::Waits);
+        assert_eq!(waited(&mut blues, 200).0, Ended::Waits);
+        let mut seat = blues.battle(300, began(&blues)).unwrap();
+        fight(&mut seat, |s| served(&mut blues, s), strike);
+        blues.returned(400).unwrap();
+        let mut asked = 0;
+        while let Some((_, colour)) = blues.held_level() {
+            assert_eq!(colour, 0);
+            // The computer waits for it.
+            assert_eq!(blues.waited(500).unwrap(), Ended::Waits);
+            let offer = Answer::LevelUp {
+                offer: h3_protocol::wire::game::SkillOffer::First,
+            };
+            assert_eq!(blues.answer(500, offer).unwrap(), None);
+            asked += 1;
+        }
+        assert!(asked > 0, "Red's hero levels up");
+        assert_eq!(waited(&mut blues, 600).0, Ended::Passed);
+    });
+}
+
+#[test]
+fn a_computer_s_attack_under_quick_combat_is_fought_by_the_host() {
+    // Red's Quick Combat on: Blue's attack is a hidden battle, both sides the host's, its question (if
+    // it asks one) Red's; its end told, the view waits on to Red's next turn.
+    let map = attack("[[0, 60], [0, 60]]", "[[12, 5]]");
+    let file = MapFile::with("view-hidden", &map, &[CASTLE]);
+    hosted(&file, &[0], |hot, game, rules| {
+        assert_eq!(hot.quick_combat(true).unwrap(), (1, None));
+        let mut kept = Kept::default();
+        let mut viewed = viewed(hot, (game, rules), RED, None, &mut kept);
+        assert_eq!(viewed.end_turn(100).unwrap(), Ended::Waits);
+        assert_eq!(waited(&mut viewed, 100).0, Ended::Waits);
+        assert!(viewed.hot.unseen(RED));
+        for _ in 0..10_000 {
+            if viewed.fight_over() {
+                break;
+            }
+            if viewed.hidden_question().is_some() {
+                viewed.answer_hidden(false).unwrap();
+            }
+            viewed.waited(200).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        assert!(viewed.fight_over());
+        viewed.returned(300).unwrap();
+        // (The turn may have come while the battle was read.)
+        let turns = viewed.turns();
+        if viewed.waits() {
+            assert_eq!(waited(&mut viewed, 300).0, Ended::Again);
+        }
+        assert!(!viewed.waits() && viewed.turns() >= turns);
+        assert_eq!(viewed.view().unwrap().day, 2);
     });
 }

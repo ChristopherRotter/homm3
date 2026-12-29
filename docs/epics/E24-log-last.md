@@ -53,14 +53,29 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
   game's view waiting through the computers' turns as a server's, left at another human's (`Ended::Passed`); a computer's
   attack on the viewer, and on a hot seat's other human in the view shown (`hot_seat::Attack`), with the original's box
   (`Painter::attack_box`). *Found with it:* the cover of a hot seat's view that missed walks dated the day it was left, not
-  the day that began (the resource bar and the date's window): mended (`Painter::play_seat`).
+  the day that began (the resource bar and the date's window): mended (`Painter::play_seat`). *Found by
+  measuring* (§9.21): the window's look ahead stood its loop still on a map with nothing moving (`window/ahead.rs`); Save ran the whole game again twice (`Dialogs::save_standing`).
 - **Recorded:** nothing. What a computer's turn and a hot seat's defended battle show is recorded already (`game-ai`, `seat-new-day-ai`,
   `seat-defend-hero`, `-town`, `-garrison`, `-level`) and played by the same timeline; what the computers decide is the ai
   lane's, compared in E31.
-- **Played** (`clients/map/games/`, `h3play.py run`): PLAYED
+- **Played** (`clients/map/games/`; the first three by `h3play.py run`, every frame read back exact and every change the
+  headless loop's):
+  - `computers.window.txt` (Red alone, attacked on day 1: its side by hand, then Auto Combat; no box; day 3) and
+    `computers-days.window.txt` (six days, Blue's hero walking in sight, 97 commands: the same replay in each of three runs).
+  - `computers-seat.window.txt` (Red and Blue; Tan attacks Red in Blue's view: "Red's Hero is under attack!" framed in Blue's
+    colours, Red's side by Auto Combat, Blue's map back, Red's cover on day 2).
+  - `computers-saved.window.sh` (the shell on `Free for All.h3m`, seven computers): saved on day 3, played on to day 5, the
+    save loaded and played on as far: 804 commands each, all but Red's four the computers' and the neutrals', the same
+    hash and the same seven memories.
+  - *Measured* (this machine, two processors shared by ten builders): `War of the Mighty.h3m`, 144 × 144, seven computers: a day
+    of theirs 0.6 s without a window, 1.5 s in it; the loop's longest stretch meanwhile 106 ms, 1 102 ms before the look ahead
+    was shortened. `Elbow Room.h3m`: 0.2 s a day, 147 ms with every frame read back. A month on the largest map is 5 547
+    commands.
 - **Sounds:** none new; `next_player_turn` 0x4C7542 and `computer_turn_music` 0x4C6FB6 are now heard in play. The ledger's rows were
   built and stand.
-- **Checks:** CHECKS
+- **Checks:** `ci-run clients` green on 63e13e9af, the last code commit (run 52441226412); `ci-run engine` green on 0e989045e (run 52408122581; `crates/`
+  unchanged since); `h3map.py drawn --only` of `seat-defend-hero`, `-town`, `-garrison`, `-level` and
+  `seat-new-day-ai`: every frame the same; `h3play.py`'s tests; `exe.py check`, `cited`, `sounds --check`; `check-docs`, `check-stubs`.
 - **Left:** L6's (the view on a computer's hero that stands still, the glass's level, a hero out of the fog); `CLT-S2` (a colour
   that changes hands at a load).
 
@@ -84,7 +99,7 @@ lifted; `cross-lane`: `h3-sim` (`Host::reseed`, `Host::remember`), `h3-protocol`
 
 **2026-12-29, L7** (one builder, `map-client/e24-last-l7`, from L2's branch; design §9.70 to §9.76). `MCL-STUB-24` lifted (MCL-Q87
 (b), MCL-Q39 (a)); `cross-lane`: `h3-adventure`, `h3-game` (a visit from beside a step of its own), `h3-protocol` (the session steps a
-walk; **protocol v169**), `h3-server` (a test alone). No state hash, replay format or map-import version changed; no golden replay
+walk; **protocol v171**), `h3-server` (a test alone). No state hash, replay format or map-import version changed; no golden replay
 moved.
 
 - **Read:** `hero_move_loop` 0x407B80 whole from 0x407E60 to 0x4081CE (§9.70's table: what leaves the input ring unread, which kinds
@@ -109,7 +124,49 @@ moved.
 
 ## L9 — The quest log
 
-*Nothing yet.*
+(2026-12-28 and -29, builder `l9`; design-last §9.90 to §9.94; protocol v170, `cross-lane`.)
+
+- **Read:** `quest_log_open` 0x52E430 and all it calls, its three callers, the nine quest types' lists and
+  the texts' records, `quest_init` and `seer_hut_load`'s draws (13 new entries and 4 amended in
+  `docs/exe/map.toml`). The window is the picture, sixteen centred rows, the bar and the OK: no quest's
+  picture, no title item, no hint, no right press, no deadline, no reward.
+- **Built, the engine** (`cross-lane`): **ADV-QST-014**, the quest's text variant and the seer's name drawn
+  as the game is built (`AdventureState::draw_quest_words`, the setup stream's last draws; ADV-QUIRK-79:
+  the original divides by zero at the 49th hut), told with the log's entries beside the hero a mission
+  names where the map gives it a look of its own (`QuestLogEntry`'s `variant`, `seer`, `hero`); a player's
+  world keeps them for its own log's quests alone. Three quest goldens' final hashes moved
+  (`quests-guard-s1`, `quests-hut-s1`, `quests-monster-s1`: commands and checkpoints unchanged); no other
+  draw or hash.
+- **Built, the client:** `h3_ui::quest_log` (the window), `h3_map_view::quest_log` (the rows' texts, the
+  button's state), `crate::quest_play` (hosted over the map, on another player's turn too), the hero
+  screen's and the meeting's child (`hero::Child::Quests`), an ally's garrison hero's its owner's quests
+  (L5's `AllySeen::Held::quests`); the button lit or put out by every visit's end as the engine's log
+  stands (`Hosted::log_lit`, over L1's feed `crate::purse`). `MCL-STUB-103` and `MCL-STUB-220` lifted.
+- **Recorded:** 32 recordings of six situations (`clients/map/quest-log/`, `h3quests.py`), every one exact in
+  two runs under Wine: twelve quests of the types 1 to 8, seventeen, forty, long rows, none, two in the
+  meeting; the bar, the OK, the keys, the right button, an expired deadline; opened by the button, by Q,
+  from the hero screen and from the meeting. The visits lie where the engine lets a hero step: a Seer's
+  Hut is not entered from above, so none of the situations' visited huts lies below its hero.
+- **Played:** `quest-log.window.txt` (hot seat, `quests-pair`): dark before the first visit, lit at its
+  end, the log by the button and by Q, from the hero screen, from both heroes of the meeting: 121 of 121
+  frames exact, every expected line met. `quest-log.online.window.sh` (Red's seat in its window against a
+  local server, the same map): the log on day 1 by the button and from the hero screen, on day 2 by Q,
+  121 of 121 frames exact, nothing of the log sent (Red's four commands in the journal: two steps, two End
+  Turns), each seat's record the server's.
+- **Sounds:** the OK's `button.wav` as it goes down (`button_press` 0x4568B8, its ledger row set); the
+  opening, the rows and the bar have none in the original. The button that opens it presses through the
+  panel's and the screens' own.
+- **Checks:** `ci-run clients` 52444112233 green on fe98521ed (the last commit of code; coverage of the pure
+  crates 100 %), `ci-run engine` 52437686679 green on 9c34dfcb6 (coverage, replays, gates, bench; no
+  engine code after it). Locally, since GitHub skips what needs the installation: play's tests of the
+  hosted windows, the quest log, the ally's town, the hero screen and the meeting; the three quest goldens and the three shipped maps' verified; `exe.py check`, `cited`
+  and `sounds --check`; the harness's `test_h3quests`; ours drawn again and the same: `quest-log` 32,
+  `hero` 185, `meeting` 165, the sequence `hover-quests` (44 frames), whose hint shares its lists.
+- **Questions:** MCL-Q564 (who draws a seer's name and a quest's text: the engine, as built), MCL-Q565
+  (the meeting's Quest Log in a network trade: his own quests, as built).
+- **Left:** nothing of the window. Beside it, seen in play and not of this package: a Seer's Hut's and a
+  Quest Guard's visit still tells none of its texts (its question a notice the engine's default
+  declines).
 
 ## L10 — The Kingdom Overview
 

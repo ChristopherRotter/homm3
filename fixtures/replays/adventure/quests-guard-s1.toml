@@ -44,7 +44,7 @@ import_version = 43
 
 [result]
 day = 1
-final_hash = "0x03e893b21f6d4122"
+final_hash = "0x14c1b49d3f24f101"
 
 [[players]]
 colour = 0

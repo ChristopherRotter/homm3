@@ -1,0 +1,36 @@
+# Ours of each quest log recorded (h3map.py quest-log --record): the digest of the
+# pixels inside its box (the cursor's square at a kept pointer masked) or, once closed,
+# of its `answer` line; the pointer kept (`-`: parked).
+# `<id> <sha256, 16 digits> <x>,<y>|-`.
+click-row 9703399858a937a9 -
+close-enter 499fce00f787b22f -
+close-ok 499fce00f787b22f -
+escape 9703399858a937a9 -
+few 9703399858a937a9 -
+few-bar b3189a65ef8f45e4 548,479
+few-bar-released 9703399858a937a9 -
+few-expired 9703399858a937a9 -
+few-key 9703399858a937a9 -
+hero 9703399858a937a9 -
+hero-closed 499fce00f787b22f -
+key-q 9703399858a937a9 -
+long a809e97cd05b770a -
+many cf68cdc306e492f9 -
+many-down ce91705b5ee821a2 -
+many-down-held c877ada59a8e6ebf 548,479
+many-drag 219f3d8d984d4d2a 548,312
+many-dragged d81bec43a0730197 -
+many-end 83f2eee4dce9ccb1 -
+many-off c2d54586047d55bc 405,312
+many-page 8a2fdf8c6851a986 -
+many-page-back 37fd92d3c14c4069 -
+many-up ce91705b5ee821a2 -
+meeting 4528a9fc0f1ae48d -
+meeting-closed 499fce00f787b22f -
+none e8c6563249b24198 -
+press-ok ad365f78e88549df 545,518
+press-ok-off 090d8274849eb4fa 405,92
+rpress-ok 4707cca70defbaff 545,518
+rpress-row 256f83a58beee064 392,204
+seventeen 40a456e0fe9d43b9 -
+seventeen-down f70a3e125a0aefba -
