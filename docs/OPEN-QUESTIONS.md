@@ -130,7 +130,17 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-(no open questions; next ADV-Q83)
+#### ADV-Q83 — The day's turn order: humans before computers, as the original's, or all in colour order (E33 M1 T1)
+
+**Context.** The original plays **every human first, then every computer**, each group in colour order (`next_player_turn` 0x4C6FE0, read in E08 T6b and again now; VCMI 1.7.5's `TurnOrderProcessor` alike). The engine plays all players in one colour order (GAM-TRN-001). The difference was written down on 2026-10-10 and left to "the turn-group work"; no stub was registered, so nothing brought it back. E33 builds on it twice: decision 5 makes a simultaneous day give **what turn order gives**, and decision 9 (the user, ADV-Q82) has the computers "in colour order, by the same rule". The agent had put that to the user as today's order, without saying that the original's is another.
+
+*What it changes.* A game with a computer between or before the humans: Red a computer, Blue and Tan people. Today Red moves first each day; in the original Blue, Tan, then Red. With simultaneous turns a computer in colour order can make a person wait for it; with humans first no person ever waits for a computer.
+
+**Options.** (a) **Humans first, then computers, everywhere** (the original's), and in simultaneous play too: a computer waits for every human in contact with it and for earlier computers, a person only for earlier people. Golden replays with a computer before a human have to be recorded again (not counted yet). (b) Humans first in turn order, but computers in colour order under simultaneous turns: a setup's day would then no longer give what its turn order gives (against decision 5). (c) As today, all in colour order, registered as a deliberate difference from the original.
+
+**Recommendation:** (a). It is the original's (`docs/08-work-process.md`, "Faithful to the original"), it is what HD does, and it waits least: the user's first goal. It is a small task of its own before M2 (the schedule's order, GAM-TRN-001, the replays).
+
+**Blocked:** T5 measures both orders until it is answered; T6 needs it.
 
 ### Server lane (`SRV-Q<n>`)
 

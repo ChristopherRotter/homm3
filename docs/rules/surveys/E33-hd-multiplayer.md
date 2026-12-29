@@ -25,7 +25,8 @@ and findings in our own words (E33 decision 2).
 - **How it was read:** Ghidra 12.1.4's pseudocode as the way in, function by function, each deciding
   place confirmed in the disassembly (the pseudocode loses register arguments,
   `docs/lanes/battle/exe-decompile-trial.md`). HD's calls into the game were named through the hota
-  lane's address map (`docs/lanes/hota/tools/hooks/xmap.py`).
+  lane's address map (`docs/lanes/hota/tools/hooks/xmap.py`). The tools and their use:
+  `docs/lanes/adventure/tools/hd/hd_read.py`.
 - **The hidden parts.** Most of HD's hooks are installed in the clear. Those of the simultaneous
   turns are not: their target in the game is worked out at load. So a handler's address is *read*,
   the game function it stands before *inferred* from its arguments, unless a line says otherwise.
@@ -166,7 +167,8 @@ day (0x01177EF0, `SimTurnLoad`), since the others' copies of a day in progress d
 The setup's timer is **Classic** (the original's one turn duration, `docs/epics/E16-timer-survey.md`),
 **Casual** (HD's name in the code: chess timer) or **Competitive** (chess timer, second version;
 `HD_HOTA.dll` alone, so not in plain HD). The kind is 0x021BA951 (0, 1, 2), its times beside it in
-milliseconds. None runs in a campaign or against computers alone (read at each hook).
+milliseconds. Neither of HD's two runs while the game's `flagged_start` (+0x1F69D, probably the
+tutorial) or a second flag (H:69779C, a campaign's by its use, *inferred*) is set.
 
 | Part | What it is | Range (0x010A0140) |
 |---|---|---|
@@ -175,7 +177,7 @@ milliseconds. None runs in a campaign or against computers alone (read at each h
 | **battle** | added at each battle that is not against a human | 0:00 to 59:59 |
 | **creature** (Competitive) | for each creature's turn in a battle between humans | 0:10 to 5:00; 2:00 if none is given |
 
-The defaults offered, start + turn + battle / creature (0x01001000's initialisers): 12:00 + 6:00 +
+The defaults offered, start + turn + battle / creature (0x010015B1): 12:00 + 6:00 +
 2:00 / 2:00; 2:00 + 1:30 + 1:00 / 0:10; 2:00 + 1:00 + 0:15 / 0:30; 8:00 + 4:00 + 1:00 / 1:00; 16:00 +
 8:00 + 1:15 / 2:00; 16:00 + 8:00 + 2:00 / 2:00; or the player's own. The last ones used are offered
 first.
@@ -235,3 +237,78 @@ kinds with the times and their ranges. **To decide at T6:** whether a level-up u
 without an end in a hosted game (HD's does; the server's 60 s would bound it), and whether a player
 who never closes the "your turn" window may hold up the game (HD's Casual lets him; the server's 15 s
 does not).
+
+## 3. The Tournament Rules and the start options (T3)
+
+Addresses here are `HW_SOD.dll`'s, plain HD's, unless a line names `HW_HOTA.dll`. It is a mod of its
+own beside HD ("HW rules"), by its content the rules of the HeroesWorld forum's players in code. All
+its hooks are in the clear, so the game function each stands before is *read*. Everything is kept as
+one word of bits, saved with the game (0x10001DE0).
+
+**The forms** (ADR-0031): an **option** is a choice of the setup (point 5); a **switch** a rule's
+variant (point 4). Proposed: `Tournament Rules` is **one** option, as in HD, whose single rules are
+switches that it turns on together, so a setup may later name them singly. **None of them needs
+HotA's content.** "Under HotA": what `HW_HOTA.dll` keeps of a rule.
+
+### 3.1 The Tournament Rules (one check box)
+
+| Rule | Condition and numbers | Read at | Under HotA | Owner | Form |
+|---|---|---|---|---|---|
+| **No hit and run** | the attacker may not retreat or surrender in round 1 once it has cast a spell, when both sides have a hero and both players are human; the defender may | 0x10003F10, 0x10003E40; a computer's quick battle 0x10003DA0 | kept | battle | switch |
+| **Dimension Door** | one cast a hero and day at every level; at Expert two on XL with an underground and on every larger map | 0x10002810 | kept | adventure | switch |
+| **No Dimension Door, Town Portal, Fly on small maps** | size 72 (M) or less | 0x10002810, 0x10002A90, 0x10002C50 | no | adventure | switch |
+| **High spells from scrolls** | a spell of level 4 or 5 that the hero has from a worn Spell Scroll alone needs a Mage Guild of that level, built by its **team** at any time in the game or taken with a town; a worn tome of its school lifts it, for level 5 the Spellbinder's Hat too. In battle and for the three map spells | 0x10002720, 0x100031D0 | no | adventure and battle | switch |
+| **Chain Lightning and Inferno of their specialists** | on M or less, between two humans' heroes, a hero whose specialty is that spell needs the guild of its level, or two Mage Guilds of level 3 where its team's towns are Strongholds and Fortresses alone | 0x100031D0, 0x100025D0 | no | battle | switch |
+| **No digging before month 2** | the key and the button | 0x10003CF0, 0x10003B00 | no | adventure | switch |
+| **Closed objects** | Cartographers (class 13) and Hill Forts (35) are not entered | 0x10003760, 0x100037E0 | no | adventure | switch |
+| **Monsters never join** | neither free nor for gold; they flee or fight | 0x10003860 | kept, but for monsters with a mark of their own (*open*: which) | adventure | switch |
+| **Buildings barred** | Necropolis: the Necromancy Amplifier (21), the upgraded fourth dwelling (40); Conflux: the upgraded first, sixth and seventh (37, 42, 43) | 0x100043A0, 0x10004460 | no (the version test at 0x10014FE0 is never met) | town | switch |
+| **Creatures barred** | Vampire Lord (63), Sprite (119), Magic Elemental (121), Phoenix (131): not hired in a town, not upgraded to | 0x10004F10, 0x10004BA0 | no | town | switch |
+| **Necromancy raises Skeletons alone** | whatever the Cloak of the Undead King would give; without the skill the Cloak gives nothing | 0x10005700, 0x10005730 | no | `h3-heroes` | switch |
+| **Isra and Vidomina** | heroes 69 and 78 are not offered Necromancy at a level-up while their skill levels sum to less than 23 (all others Expert) | 0x100042B0 | no | `h3-heroes` | switch |
+| **The poorest start** | a human at Impossible starts with 5 ore and 2 500 gold (0 and 0 without the rules) | 0x1001BD30, 0x10020FE0 | amounts of its own (`HW.patch.start_res_*`, not read) | adventure (setup) | switch |
+| A reminder of the red rush | text alone, in a new week, on maps up to XL without an underground | 0x10003980 | no | a client | – |
+
+Off on **mirror templates** (HD's own symmetric maps; the bit 0x1004A491): the small maps' spells and
+the barred buildings and creatures.
+
+### 3.2 The start options, one check box or button each
+
+| Option | What it does | Read at | Owner | Form |
+|---|---|---|---|---|
+| **Coin flip** | a button of the host: 0 or 1 at random, told in the chat | 0x1002EE10 | server and client | a message; no rule |
+| **Gold transfer** | an amount per player, plus or minus, on its starting gold (*inferred*); meant for bids on colour or town | 0x1002C470, 0x100302D0 | adventure (setup) | option per player |
+| **Random town** | a button: a town at random among those not struck out (nine marks) | 0x1002EE10 | setup | the draw is the server's |
+| **Random against random** | the same for both players at once | 0x1002DA30 | setup | the same |
+| **Objects banned** (random maps only) | Obelisks, Cartographers, Hill Forts, Trading Posts: the generator does not make the object's kind (five patches in `rmg_object_generators_create` 0x538B10) | 0x1001BD30 | rmg | options of the generator |
+| **Always the second dwelling** | the start's chance for the second dwelling, at 100 | 0x1001BD30 | town (setup) | option |
+| **Always the second stack** | the chance for a starting hero's second stack (88) at 100; a bit for the third (25) exists without a check box | 0x1001BD30 | adventure (setup) | option |
+| **Mage Guild rebuilt** | in an own town that has not built today and has its guild at the highest level: a level is chosen, its price paid again, its spells drawn anew; it is the day's build. A second box adds the Tower's Library | 0x100312F0, 0x10030D80 | town | option |
+| **Wars of Mages** | the starting heroes are of magic classes alone; a hero of a might class stops at level 5; Orb of Inhibition (126) and Recanter's Cloak (83) are not on a random map | 0x1002B870, 0x1002B600, 0x1002B940 | adventure (setup), `h3-heroes`, rmg | option |
+
+`HW_HOTA.dll` has the coin flip, the gold transfer, both random towns and nothing else of this table.
+
+### 3.3 What the communities play by
+
+- **HotA's own rules** for its lobby (<https://h3hota.com/en/rules>, retrieved 2026-12-29)
+  keep of all this the **Dimension Door limit** and add zone rules of single templates (no passing
+  guards by spell or wings), which no code checks. **Allowed there:** hit and run, monsters joining,
+  Cartographers, Hill Forts, the Cloak, any scroll, digging, all upgrades, Necromancy of Isra and
+  Vidomina, the red rush. So `HW_HOTA.dll`'s hit-and-run bar is stricter than they are.
+- **The SoD players' rules** (HeroesWorld's forum, thread 10593; the page now redirects, seen in a
+  search's excerpt alone) name the hit-and-run bar for the attacker, Dimension Door once a day and
+  twice at Expert on XL with an underground, Cartographers and Hill Forts closed: as `HW_SOD.dll`.
+- **Simultaneous turns** in HotA's lobby run through 1-1-3 to 1-2-2 by template, may be ended early
+  or **prolonged** by agreement, and forbid the later player to save by hand. HD has no way to
+  prolong them; decision 16's "whole game" makes it needless.
+
+### 3.4 For M5 and M6
+
+1. The switches of §3.1 by lane: adventure nine (two of them in `h3-heroes`), town two, battle two
+   and the scroll rule's half. The engine refuses each, the client says why.
+2. **To decide at T6:** all of §3.1 as HD's one check box, or HotA's short list (hit and run,
+   Dimension Door) as a second choice beside it. Recommended: both, since the players of HotA and
+   of SoD play by different ones, and the switches make the second free.
+3. **Not worth building** (the agent's view, for T6): the third stack's bit, the reminder text, the
+   Tower's Library box alone. The coin flip needs no rule.
+4. `HW_HOTA.dll`'s mirror maps (`HotA.Mirror…`) are templates' business, not E33's.
