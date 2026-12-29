@@ -4830,6 +4830,9 @@ pub(crate) fn reported(
                 };
                 start.popups.push(popup.clone());
                 replay.give_popup(&popup);
+                // The next frame made again: the one made ahead knew no popup, and with nothing
+                // moving on the map the box was not shown before the button's release (E24 L3).
+                renew = true;
                 continue;
             }
         }
