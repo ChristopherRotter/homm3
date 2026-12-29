@@ -4798,6 +4798,7 @@ fn what_a_record_s_box_tells() {
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        decision: None,
         scholar: None,
     };
     let Some(Told::Ask {

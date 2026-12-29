@@ -5,7 +5,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use h3_sdl::Key;
-use h3_ui::message::MessageBox;
+use h3_ui::message::{self, MessageBox};
 
 use super::*;
 
@@ -492,18 +492,18 @@ fn a_told_box_s_picture_held_right_tells_what_it_is() {
         y_offset: 0,
         glyphs: Vec::new(),
     };
-    let gold = h3_ui::message::Picture {
+    let gold = message::Picture {
         def: "resour82.def".to_owned(),
         frame: 6,
         size: [82, 93],
         caption: String::new(),
     };
     let laid = |style, pictures: &[_]| {
-        let whose = (0, h3_render::Bugs::Fixed);
-        h3_ui::message::told(&layout.message, (&font, &font), "", style, pictures, whose)
+        let whose = (0, Bugs::Fixed);
+        message::told(&layout.message, (&font, &font), "", style, pictures, whose)
     };
-    let message = laid(h3_ui::message::Style::Ok, &[gold.clone(), gold]);
-    let text = laid(h3_ui::message::Style::Popup, &[]);
+    let message = laid(message::Style::Ok, &[gold.clone(), gold]);
+    let text = laid(message::Style::Popup, &[]);
     let frames: Vec<_> = message.frames().map(|(_, [x, y, ..])| (x, y)).collect();
     let fact = Fact::TownLost { ended: false };
     let notice = Notice {

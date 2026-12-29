@@ -881,6 +881,7 @@ fn a_sign_a_bottle_and_an_event_tell_their_texts() {
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        decision: None,
         scholar: None,
     };
     let read = |text: Option<&str>| {
