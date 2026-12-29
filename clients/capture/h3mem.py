@@ -2799,9 +2799,9 @@ class Mem:
         side = self.i32(game + MAP_SIDE)
         templates = self.template_bytes()
         classes = self.map_templates()
-        # A hero's object is anchored a column right of its tile (class 34: E24 L1).
+        # A hero's and a boat's object is anchored a column right of its tile (34, 8: E24 L1).
         found = [(t, level) for ox, oy, level, t, _ in self.map_objects()
-                 if (ox, oy, level) == (x, y, 0) and classes[t][1] != 34]
+                 if (ox, oy, level) == (x, y, 0) and classes[t][1] not in (8, 34)]
         if len(found) != 1:
             raise RuntimeError(f"no single object anchored on {(x, y)}")
         template, level = found[0]

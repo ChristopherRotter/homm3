@@ -47,6 +47,13 @@ visitor's view knowing the object emptied.
 | 81 Scholar | 0x4A4DC0 | 115 with the lesson's picture |
 | 5, 93 with a full backpack | 0x49F7E0, 0x4A5EA0 | 2, the object stays |
 
+**From the recordings** (`find-pickups`, `find-full`, `find-full-sea`): a Campfire's box shows the gold first (0x4A1161), then
+the resource; what a taken object gives stands on the resource bar at its box's close, before its dissolve (`give_resource`
+0x4E3600 draws the bar; `Loop::found_done`); a Corpse visited again from beside tells its empty box; the hero is drawn turned to
+the object before the box opens (`visit_from_neighbour` 0x480240's `view_draw_here`, `view_show_step`; `Loop::beside_start`: seen
+only where the step before left the view on the hero). A Scholar's spell or skill the hero cannot take becomes the word's primary
+skill (0x4A4ECF; the engine's in play).
+
 The full backpack in play is a visit from beside such an object with no event, no question and no battle: the engine's one
 reason to leave it.
 
