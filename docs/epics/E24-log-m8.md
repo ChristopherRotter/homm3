@@ -2591,7 +2591,12 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   `h3-map-client`'s `play/tests/grace.rs` (3) and `before.rs` (the siege, its walks shorter and longer than the wait),
   `h3-map-view`'s `timeline/tests/before.rs` (40 s of walks, each step shown).
 - **Stubs:** `MCL-STUB-90` lifted. **Sounds:** none new.
-CHECKS
+- **Found with it:** a defended battle's level-up over a server closed its dialog at once and was asked again over the map
+  (since M7's choices: its key names the other's walker, whose level-up it was not); mended, `levelup` looks for it.
+- **Runs on the installation, in windows over a local server:** `duel` (a limit of 30 s; the journal's words of both
+  windows and of Red's map after the battle) and `levelup`, every frame exact and the headless loop's the same.
+- **Checks:** the tests of `h3-protocol`, `h3-battle-client`, `h3-map-view`, `h3-map-client`, `h3-server`'s of the clock, the
+  whole games, the journal and the configuration; clippy; the new modules' coverage.
 - **Left:** a client that takes its seat up inside a battle cannot name it: the 15 s begin its time.
 
 ### M8: an ally's meeting while waiting, the walks before the exchange (2026-12-29)
