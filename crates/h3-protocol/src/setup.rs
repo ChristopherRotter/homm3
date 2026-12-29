@@ -157,9 +157,11 @@ pub fn is_name(text: &str) -> bool {
 
 /// Whether `text` is a slot's name, its player's (`OpenSetup`, `JoinSetup`): 1 to
 /// [`PLAYER_CHARS`] characters, none of them a control character (the Multiplayer dialog's name
-/// edit's room; E24 M8 T10).
+/// edit's room; E24 M8 T10); and none that reads as the system's, whose lines in the chat are the
+/// server's and the client's own (E24 M8, v171; design-m8 §8.70): `<SYSTEM>`, `System`.
 pub fn is_player_name(text: &str) -> bool {
-    named(text, PLAYER_CHARS)
+    let letters = text.chars().filter(|c| c.is_alphanumeric());
+    named(text, PLAYER_CHARS) && !letters.flat_map(char::to_lowercase).eq("system".chars())
 }
 
 /// Whether `text` is 1 to `most` characters, none of them a control character.

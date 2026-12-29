@@ -1933,6 +1933,8 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
         },
         ServerMessage::SeatBack { player: 1 },
         ServerMessage::GameHost { player: 1 },
+        // E24 M8's third look (v171): a player saved the game.
+        ServerMessage::GameSavedBy { player: 1 },
         // E24 M8 T6c (v148): Auto Combat's question in reply to a request, a hidden battle's
         // own, and the offer.
         ServerMessage::GameAsked {
@@ -2284,6 +2286,7 @@ fn the_json_is_serdes_default_enum_form() {
         },
         ServerMessage::SeatBack { player: 1 },
         ServerMessage::GameHost { player: 2 },
+        ServerMessage::GameSavedBy { player: 3 },
     ]
     .map(|message| serde_json::to_string(&message).unwrap());
     assert_eq!(
@@ -2293,6 +2296,7 @@ fn the_json_is_serdes_default_enum_form() {
             r#"{"SeatAway":{"player":1,"grace_ms":null}}"#,
             r#"{"SeatBack":{"player":1}}"#,
             r#"{"GameHost":{"player":2}}"#,
+            r#"{"GameSavedBy":{"player":3}}"#,
         ]
     );
     // E24 M8 T6c (v148): Auto Combat over the wire.

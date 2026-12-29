@@ -114,7 +114,7 @@ fn running_journal(data: &Path, game: u32) -> PathBuf {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_seat_saves_in_anyones_turn_and_it_alone_hears_it() {
+async fn a_seat_saves_in_anyones_turn_and_the_others_hear_that_it_did() {
     let config = with_saves();
     let running = start(&config).await.unwrap();
     let (mut a, mut b, game, [t0, t1]) = started_with(&running, "duel-map", None).await;
@@ -157,7 +157,16 @@ async fn a_seat_saves_in_anyones_turn_and_it_alone_hears_it() {
     let at = bytes(&config, &friday.save);
     assert!(journal::read_to(&path, Some(at)).is_ok());
     assert!(journal::read_to(&path, Some(at - 1)).is_err());
-    // Player 0 hears nothing of it: its next save is its own automatic one, at its turn's end.
+    // Both hear that it was made and by whom, nothing else of it (v171); player 0's next save is its
+    // own automatic one, at its turn's end, which nobody hears of.
+    let by = |m: ServerMessage| match m {
+        ServerMessage::GameSavedBy { player } => Some(player),
+        ServerMessage::GameSaved { seq: Some(_), .. } => panic!("told the save"),
+        _ => None,
+    };
+    for client in [&mut a, &mut b] {
+        assert_eq!(next(client, by).await, 1);
+    }
     ends_turn(&mut a, 0).await;
     let told = saved(&mut a).await;
     assert_eq!((told.seq, told.save.clone()), (None, format!("{game}-0")));
@@ -178,7 +187,8 @@ async fn a_seat_saves_in_anyones_turn_and_it_alone_hears_it() {
         ServerMessage::Record { record, .. } => Some(record),
         _ => None,
     });
-    assert!(!record.await.contains("GameSaved"));
+    let record = record.await;
+    assert!(!record.contains("GameSaved"), "{record}");
     // The same name again: the old one goes.
     asks(&mut b, 6, "Friday").await;
     let again = saved(&mut b).await;

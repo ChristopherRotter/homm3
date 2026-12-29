@@ -182,7 +182,7 @@
 //!   open question answered as its Cancel (MCL-Q110 (a)).
 //! - **Saves** (E24 M8, v168; [`saving`]'s own text). A seat's `SaveGame` is its host's to make
 //!   (`h3-server`: a mark in the game's journal); the session says whether the seat may
-//!   ([`GameSession::may_save`]).
+//!   ([`GameSession::may_save`]) and tells every seat that a named one was made (`GameSavedBy`).
 //! - **Not here:** a battle's `Pause`, `ProposePause` and `AnswerPause` (v168; no whole game is
 //!   ranked), ignored; its `Query` too (a whole game's is `GameQuery::Battle`).
 //!
@@ -208,7 +208,7 @@
 //! a spectator's (T22a).
 
 use alloc::boxed::Box;
-use alloc::collections::{BTreeMap, VecDeque};
+use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec;
@@ -484,6 +484,8 @@ struct Viewer {
     quests: Vec<QuestLogEntry>,
     /// What its connection was told of the other seats' (E24 M8 T8b).
     presence: presence::Presence,
+    /// Who saved the game under a name and it was not told yet (E24 M8, v171; [`saving`]).
+    saved: BTreeSet<PlayerId>,
     /// What it holds on its cursor in its open trade, and what it was told the other holds (E24 M6
     /// T9).
     holds: held::Holds,
@@ -1163,6 +1165,7 @@ impl<'r> GameSession<'r> {
             met: None,
             quests: Vec::new(),
             presence: presence::Presence::default(),
+            saved: BTreeSet::new(),
             holds: held::Holds::default(),
         };
         let mut clock = clock::Timers::new(options.clock, state.players());

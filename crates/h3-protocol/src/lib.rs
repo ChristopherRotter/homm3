@@ -797,7 +797,10 @@ pub mod wire;
 /// every timer waits for its player's screen, 15 s at most: `ClientMessage::ScreenBegun`
 /// (`wire::game::BegunScreen`: a battle between players, a trade another player began, a
 /// level-up), `wire::game::Duel::begins`; `TurnBegun` said again after a battle between players.
-pub const PROTOCOL_VERSION: u32 = 170;
+///
+/// v171 (E24 M8, the third look, the map client lane, `cross-lane` server; design-m8 §8.70; the user,
+/// 2026-12-29): `ServerMessage::GameSavedBy`, a named save told every seat, nothing of the save.
+pub const PROTOCOL_VERSION: u32 = 171;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

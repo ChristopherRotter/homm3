@@ -21,11 +21,12 @@ use alloc::boxed::Box;
 use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
-use super::{Bounds, Setup, is_player_name, summary_fits};
+use super::{Bounds, Setup, named, summary_fits};
 use crate::session::{ConnId, Outbound, reply};
 use crate::wire::save::{SavedGame, SavedSeat, is_save_name};
 use crate::wire::setup::{
-    DIFFICULTIES, FACTIONS, HANDICAPS, MapSummary, SLOTS, SetupCause, SetupHeroes, SetupRecord,
+    DIFFICULTIES, FACTIONS, HANDICAPS, MapSummary, PLAYER_CHARS, SLOTS, SetupCause, SetupHeroes,
+    SetupRecord,
 };
 use crate::wire::{Refusal, ServerMessage};
 
@@ -43,7 +44,7 @@ pub(super) fn entry_fits(entry: &MapSummary, (load, bounds): (bool, &Bounds)) ->
 fn saved_fits(save: &SavedGame, bounds: &Bounds) -> bool {
     let seat = |seat: &SavedSeat| {
         let record = &seat.record;
-        (seat.name.is_empty() || is_player_name(&seat.name))
+        (seat.name.is_empty() || named(&seat.name, PLAYER_CHARS))
             && record.town.is_none_or(|f| usize::from(f) < FACTIONS)
             && record.handicap <= HANDICAPS
     };

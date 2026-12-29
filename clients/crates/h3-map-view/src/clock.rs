@@ -129,6 +129,9 @@ pub enum Linked {
     /// The viewer hosts the game now (`network_message`'s 1015: GENRLTXT 471 on the new host's
     /// machine alone).
     Hosts,
+    /// The colour's player, the viewer too, saved a server's game under a name (E24 M8, design-m8
+    /// §8.70: the user's wish; the original tells nobody).
+    Saved(u8),
 }
 
 /// The connection's line ([`Linked`]): the client's own text after GENRLTXT 54, or GENRLTXT 470
@@ -155,6 +158,7 @@ pub fn link_text(texts: &Catalogue, linked: Linked, name: &dyn Fn(u8) -> String)
         Linked::Away { colour, .. } => named("map.seat.waits", colour),
         Linked::Returned(c) => named("map.seat.back", c),
         Linked::Hosts => texts.text("map.chat.host", &Args::new()),
+        Linked::Saved(c) => named("map.chat.saved", c),
     };
     system(texts, &said)
 }
@@ -491,36 +495,60 @@ pub fn said_text(texts: &Catalogue, said: &Said, name: &dyn Fn(u8) -> String) ->
         ),
         Said::Link(linked) => link_text(texts, *linked, name),
         Said::Player(line) => {
-            let from = name(line.from);
-            match line.to {
-                Some((to, human)) => {
-                    let to = if human {
-                        name(to)
-                    } else {
-                        texts.text("map.chat.unknown", &Args::new())
-                    };
-                    let word = texts.text("map.chat.whisper-to", &Args::new());
-                    let args = Args::new()
-                        .text("name", &from)
-                        .text("word", &word)
-                        .text("to", &to)
-                        .text("text", &line.text);
-                    texts.text("map.chat.to", &args)
-                }
-                None => {
-                    let said = if line.whisper {
-                        let word = texts.text("map.chat.whisper", &Args::new());
-                        let args = Args::new().text("word", &word).text("text", &line.text);
-                        texts.text("map.chat.whispered", &args)
-                    } else {
-                        line.text.clone()
-                    };
-                    let args = Args::new().text("name", &from).text("text", &said);
-                    texts.text("map.chat.line", &args)
-                }
-            }
+            let mark = texts.text("map.clock.system", &Args::new());
+            unmarked(&mark, &player_text(texts, line, name))
         }
     }
+}
+
+/// A player's line (`chat_send` 0x5547C0, `chat_received`): his name and his words, a whisper's
+/// marks around them.
+fn player_text(texts: &Catalogue, line: &Line, name: &dyn Fn(u8) -> String) -> String {
+    let from = name(line.from);
+    match line.to {
+        Some((to, human)) => {
+            let to = if human {
+                name(to)
+            } else {
+                texts.text("map.chat.unknown", &Args::new())
+            };
+            let word = texts.text("map.chat.whisper-to", &Args::new());
+            let args = Args::new()
+                .text("name", &from)
+                .text("word", &word)
+                .text("to", &to)
+                .text("text", &line.text);
+            texts.text("map.chat.to", &args)
+        }
+        None => {
+            let said = if line.whisper {
+                let word = texts.text("map.chat.whisper", &Args::new());
+                let args = Args::new().text("word", &word).text("text", &line.text);
+                texts.text("map.chat.whispered", &args)
+            } else {
+                line.text.clone()
+            };
+            let args = Args::new().text("name", &from).text("text", &said);
+            texts.text("map.chat.line", &args)
+        }
+    }
+}
+
+/// A player's `line` without the system's `mark` (GENRLTXT 54) anywhere in it, its letters alone left
+/// there, so that nothing he typed, nor his name, reads as a line of the system's wherever the chat
+/// breaks it (E24 M8, design-m8 §8.70, the client's own: a save's announcement is the server's word).
+fn unmarked(mark: &str, line: &str) -> String {
+    let (low, sought) = (line.to_ascii_lowercase(), mark.to_ascii_lowercase());
+    let letters: String = mark.chars().filter(|c| c.is_alphanumeric()).collect();
+    let mut shown = String::new();
+    let mut from = 0;
+    for (at, found) in low.match_indices(&sought).filter(|(_, m)| !m.is_empty()) {
+        shown.push_str(&line[from..at]);
+        shown.push_str(&letters);
+        from = at + found.len();
+    }
+    shown.push_str(&line[from..]);
+    shown
 }
 
 /// A line of the screen chat: what it says (a system line or a player's, +0x84) and the
