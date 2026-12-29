@@ -250,7 +250,9 @@ TWN-VEW-009.
   `POLICY_VERSION` 46; a find or the Pyramid is known emptied as the team's own last visit left it, nobody told of another team's
   (`Visits::saw_emptied`, hashed only where it differs: no version, no golden moved); the defended entrances tested under the fog; the ADRs'
   amendments apart, for `master`.
-- **A price too dear** (§9.116): the Cartographer's, the Schools' and the Tree's boxes and a bought Cartographer's. @REC166@
+- **A price too dear** (§9.116): the Cartographer's, the Schools' and the Tree's boxes and a bought Cartographer's. Recorded under Wine
+  in six sequences (`find-maps-bought`, `find-maps-dear`, `find-school-dear`, `find-war-dear`, `find-tree-dear`,
+  `find-tree-dear-gems`), each twice the same to the pixel and ours exact against both, 7 of 7 frames.
 - **A computer ally's request** (§9.117, `MCL-STUB-152` lifted, the ai lane's inbox item): `MarketAnswer::Ask`,
   `GameEvent::ResourceAsked` (ADV-MKT-009; protocol, memory encoding v27, replay format 47: every golden's header), the
   box after the gift's; the gift's box itself shows up to eight resources, not three. @PLAY152@
