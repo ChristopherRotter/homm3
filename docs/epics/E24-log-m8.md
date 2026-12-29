@@ -2662,6 +2662,7 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   the replay, 12 % standing idle; a frame made in 1.6 ms (median; p95 6.5, max 31.5); 436 MB at its highest in play, 0.3 MB more
   after three turns. *Myth and Legend* (144 x 144, two levels, eight players), three turns, none of their heroes in sight: 435 MB,
   flat.
-- **Checks:** CHECKS
+- **Checks:** `h3-map-view`'s and `h3-map-client`'s tests whole (1300 and 465 of their own; the recordings' among them, none
+  moved), clippy, fmt, the changed modules' coverage in `h3-map-view` whole, `check-arch`, `-docs`, `-stubs`, `-exe-map`, `-lane`.
 - **Sounds:** none new: a walk aside, what fades in it and the replay are silent, as the walks were.
 - **Left:** the original's own button (`MCL-STUB-7`), a computer's attack in a hot seat's play (`MCL-STUB-13`), as before.
