@@ -702,7 +702,8 @@ pub(crate) trait Session {
         None
     }
     /// The assemblies the viewer's yes asked for over its battle's screen since the last call (E24
-    /// design-m6 §6.48: hero and combination), the host's to play; none by default.
+    /// design-m6 §6.48: hero and combination), the host's to play; none while its turn does not run
+    /// (E24 L2, R-l2-6: kept for its next one's view). None by default.
     fn spoils(&mut self) -> Vec<(u16, u32)> {
         Vec::new()
     }
@@ -1622,6 +1623,30 @@ fn told_since(added: &[NextTurn], g: u32) -> Option<String> {
         })
         .collect();
     (!turns.is_empty()).then(|| format!("{g} ms: turns told since: {}", turns.join("; ")))
+}
+
+/// The assemblies the viewer's yes asked for over a battle's screen (E24 design-m6 §6.48,
+/// [`Session::spoils`]) played at the map's `t` and the host's `now`, or once the game holds nothing
+/// open (the winner's level-up), and the heroes' status with them; whether there was one.
+///
+/// # Errors
+/// The session's.
+fn assemble_spoils(
+    gains: &mut Gains,
+    s: &mut dyn Session,
+    (start, replay): (&mut Start, &mut Replay),
+    (t, now, lines): (u32, u64, &mut Vec<String>),
+) -> Result<bool, String> {
+    let asked = s.spoils();
+    for &(hero, whole) in &asked {
+        gains.start(hero, whole);
+        gains.assemble(s, (now, &mut *lines))?;
+        if let Some(equipped) = equipped(s, hero) {
+            hosted(start).equipped.push((t, equipped));
+            replay.equipped(t, equipped);
+        }
+    }
+    Ok(!asked.is_empty())
 }
 
 /// The highest human's colour of a hot seat (`viewing_player` 0x4CEA20 in a computer's turn, MCL-Q79
@@ -3649,6 +3674,15 @@ pub(crate) fn reported(
             }
         }
         polls |= waits;
+        // Those answered yes in a computer's turn, as the viewer's own begins (E24 L2, R-l2-6): in
+        // this view, or in the next one of a hot seat's human attacked in another's.
+        if !waits && let Some(s) = session.as_deref_mut() {
+            let t = clock
+                .ms(win.ticks_ns())
+                .max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let view = (&mut start, &mut replay);
+            renew |= assemble_spoils(&mut gains, s, view, (t, host_ms(win), &mut *lines))?;
+        }
         if let Some(s) = session.as_deref_mut()
             && let Some(ended) = ended_turn.take()
         {
@@ -6687,17 +6721,9 @@ pub(crate) fn reported(
                 }
                 replay.give(t, Action::BattleClosed);
             }
-            // The assemblies answered yes over the battle's screen (E24 design-m6 §6.48): played now,
-            // or once the game holds nothing open (the winner's level-up), and the hero's status
-            // with them.
-            for (hero, whole) in s.spoils() {
-                gains.start(hero, whole);
-                gains.assemble(s, (host_ms(win), &mut *lines))?;
-                if let Some(equipped) = equipped(s, hero) {
-                    hosted(&mut start).equipped.push((t, equipped));
-                    replay.equipped(t, equipped);
-                }
-            }
+            // The assemblies answered yes over the battle's screen (E24 design-m6 §6.48).
+            let view = (&mut start, &mut replay);
+            assemble_spoils(&mut gains, s, view, (t, host_ms(win), &mut *lines))?;
             maker.recycle(next.take());
             let has_focus = win.focused();
             if has_focus != focused

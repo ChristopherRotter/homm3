@@ -1855,15 +1855,19 @@ where
         dropped?;
         let refused = self.hot.serve(seat)?;
         // What a beaten hero's artifacts complete, asked over the battle (E24 design-m6 §6.48).
-        let told = (self.player, self.rules.core());
+        let told = (self.fighter(), self.rules.core());
         (self.kept.spoils).pass(&mut *self.hot, seat, told, &mut self.kept.notes);
         self.follows();
         self.kept.duel.1 |= waiting && actions(seat) > before;
         Ok(refused.iter().map(|why| format!("{why:?}")).collect())
     }
 
+    // stub: MCL-STUB-157 (in a computer's turn: the engine takes it in its player's own)
     fn spoils(&mut self) -> Vec<(u16, u32)> {
-        self.kept.spoils.take()
+        if self.waits || !self.shows() {
+            return Vec::new();
+        }
+        self.kept.spoils.take(self.player)
     }
 
     fn notes(&mut self) -> Vec<String> {

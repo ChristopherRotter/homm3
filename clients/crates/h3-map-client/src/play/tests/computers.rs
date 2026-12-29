@@ -7,7 +7,8 @@ use h3_map_view::turn::Attacked;
 
 use super::*;
 use crate::computers::Variant;
-use crate::hot_seat::tests::{fight, strike};
+use crate::gain_play::Gains;
+use crate::hot_seat::tests::{fight, hero, strike};
 use crate::window::Session as _;
 
 const RED: PlayerId = PlayerId::new(0);
@@ -61,6 +62,21 @@ fn seats(red: &str, tan: &str) -> String {
          {{ at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }}, \
          {{ at = [12, 20], faction = 0, owner = 2, buildings = \"fort\" }}]\nview = [0, 0, 0]\n"
     )
+}
+
+/// [`seats`]' or, `alone`, Red's hero and the computer Blue's three tiles east of it: Red's with fifteen
+/// Angels and two parts of the Elixir of Life (131), the computer's with ten and its third part.
+fn parts(alone: bool) -> String {
+    let own = "map_army = [[12, 15]], worn = [[6, 94], [9, 96]]";
+    let theirs = "map_army = [[12, 10]], worn = [[6, 95]]";
+    if alone {
+        return attack("OWN", "THEIRS")
+            .replace("map_army = OWN", own)
+            .replace("map_army = THEIRS", theirs);
+    }
+    seats("OWN", "THEIRS")
+        .replace("map_army = OWN", own)
+        .replace("map_army = THEIRS", theirs)
 }
 
 /// The number `viewed`'s record gives the first battle in it.
@@ -346,4 +362,68 @@ fn an_attack_from_beside_sends_no_view_to_what_it_attacks_on_this_machine() {
         fight(&mut seat, |s| served(&mut viewed, s), strike);
         viewed.returned(300).unwrap();
     });
+}
+
+#[test]
+fn a_combination_agreed_to_in_a_computer_s_turn_is_assembled_as_its_player_s_begins() {
+    // E24 L2 (the review's R-l2-6): a computer's hero attacks Red's and loses; its Ring of Life
+    // completes the Elixir of Life, asked of Red whoever's view shows the battle. The engine takes the
+    // assembly in Red's own turn alone: played as it begins, in this view or in Red's next one.
+    let rejoins = |viewed: &mut Viewed<'_, Local<'_>>, own: u16| {
+        let (mut gains, mut lines) = (Gains::default(), Vec::new());
+        assert_eq!(viewed.spoils(), [(own, 131)]);
+        assert_eq!(viewed.spoils(), []);
+        gains.start(own, 131);
+        gains.assemble(viewed, (1_000, &mut lines)).unwrap();
+        let view = viewed.view().unwrap();
+        let details = h3_map_view::gained::details(&view, own).unwrap();
+        let worn: Vec<u16> = (details.worn.iter().flatten().map(|a| a.artifact)).collect();
+        assert!(worn.contains(&131) && !worn.contains(&95), "{lines:?}");
+    };
+    for alone in [true, false] {
+        let file = MapFile::with("view-spoils", &parts(alone), &[CASTLE]);
+        let humans: &[u8] = if alone { &[0] } else { &[0, 1] };
+        hosted(&file, humans, |hot, game, rules| {
+            let (own, _) = hero(hot, RED);
+            let mut kept = Kept::default();
+            let mut viewed = viewed(hot, (game, rules), RED, None, &mut kept);
+            let first = viewed.end_turn(100).unwrap();
+            assert_eq!(first == Ended::Waits, alone);
+            if !alone {
+                viewed = super::viewed(viewed.hot, (game, rules), BLUE, None, viewed.kept);
+                assert_eq!(viewed.end_turn(200).unwrap(), Ended::Waits);
+            }
+            assert_eq!(waited(&mut viewed, 200).0, Ended::Waits);
+            let began = began(&viewed);
+            let mut seat = viewed.battle(300, began).unwrap();
+            fight(&mut seat, |s| served(&mut viewed, s), strike);
+            served(&mut viewed, &mut seat);
+            assert_eq!(seat.assembly(), Some(131), "alone: {alone}");
+            seat.assembly_answered(true);
+            served(&mut viewed, &mut seat);
+            assert!(viewed.hot.seat(RED).unwrap().combinations.contains(&131));
+            viewed.returned(400).unwrap();
+            // Red's hero levels up: asked first, in the view shown. No assembly meanwhile.
+            for _ in 0..40 {
+                let held = viewed.held_level().is_some();
+                if !held && viewed.view().unwrap().decision.is_none() {
+                    break;
+                }
+                let offer = h3_protocol::wire::game::SkillOffer::First;
+                let answer = Answer::LevelUp { offer };
+                assert_eq!(viewed.answer(500, answer).unwrap(), None);
+            }
+            assert_eq!(viewed.spoils(), []);
+            let ended = waited(&mut viewed, 600).0;
+            if alone {
+                assert_eq!(ended, Ended::Again);
+                rejoins(&mut viewed, own);
+                return;
+            }
+            assert_eq!((ended, viewed.spoils()), (Ended::Passed, Vec::new()));
+            viewed.leave();
+            let mut reds = super::viewed(viewed.hot, (game, rules), RED, None, viewed.kept);
+            rejoins(&mut reds, own);
+        });
+    }
 }
