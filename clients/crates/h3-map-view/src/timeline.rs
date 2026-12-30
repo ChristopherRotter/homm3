@@ -7271,7 +7271,7 @@ impl Loop {
                 ai.judged = walk.seen;
                 ai.fill();
                 let hero = match &walk.came {
-                    Some(came) => self.came(came, walk.hero),
+                    Some(came) => self.came(came),
                     None => walk.hero,
                 };
                 self.ai_hero(t, hero, again, walk.seen);
@@ -7569,9 +7569,8 @@ impl Loop {
             return false;
         };
         let at = self.hero.map(|h| h.at);
-        if let Some(direction) = at.and_then(|h| Direction::between(h, anchor)) {
-            self.turn_to(direction);
-        }
+        let towards = at.and_then(|h| Direction::between(h, anchor));
+        (towards.into_iter()).for_each(|direction| self.turn_to(direction));
         self.stand();
         let objects: Vec<usize> = end.taken.iter().map(|&(_, o, _)| o).collect();
         self.take_off(&objects);
@@ -13336,13 +13335,10 @@ impl Loop {
     /// design-m8 §8.21, [`Steps::came`], *provisional*): the one of its type standing on the map
     /// (an earlier walk's), else it added as a reveal's on the tile it came into sight on
     /// ([`Loop::see`]; the record's step into sight is then taken unseen onto that tile), as the
-    /// walk begins. One the start showed too (E24 L6's review, R-l6-2): its map hero `known` left the
+    /// walk begins. One the start showed too (E24 L6's review, R-l6-2): its map hero left the
     /// map where it went into the fog or a town, and stands on it again as another one, in its colours
-    /// now; `known` itself without the mouse-over's facts.
-    fn came(&mut self, came: &SeenHero, known: usize) -> usize {
-        if self.hover.is_none() && known < self.heroes.len() {
-            return known;
-        }
+    /// now (by the mouse-over's facts, which every computer's turn has: [`Loop::computer_playable`]).
+    fn came(&mut self, came: &SeenHero) -> usize {
         match self.standing_hero(came.id) {
             Some(index) => index,
             None => self.see(came),

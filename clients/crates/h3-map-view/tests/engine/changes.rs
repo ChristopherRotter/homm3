@@ -1231,6 +1231,7 @@ fn the_game_s_first_human_s_first_turn_after_computers_begins_as_the_game() {
         view.day = day;
         view.players[0].acting = !waits;
         view.players[1].acting = waits;
+        (view.players[0].human, view.players[1].human) = (true, false);
         let messages = vec![begins(0), begins(0)];
         read(&g, &view, messages).0.first_day
     };

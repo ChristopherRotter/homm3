@@ -118,7 +118,7 @@ impl<'a> Kept<'a> {
     /// They do not play.
     fn show(&mut self, rules: &Rules, now: u64) -> Result<Shown<'_, 'a>, String> {
         let replay = Replay::new(rules.clone(), &self.start, BTreeMap::new());
-        Ok(Shown {
+        let mut shown = Shown {
             replay: replay.map_err(|why| format!("the others' turns: {why}"))?,
             painter: &mut self.painter,
             since: now,
@@ -127,7 +127,11 @@ impl<'a> Kept<'a> {
             changed: true,
             closed: false,
             lines: Vec::new(),
-        })
+        };
+        // Its first change known before the host waits for it: two steps are over sooner than the
+        // host's longest wait.
+        shown.run(now)?;
+        Ok(shown)
     }
 }
 
@@ -276,6 +280,61 @@ mod tests {
     /// Red's and Blue's heroes in each other's sight.
     const NEAR: &str = "size = 36\nterrain = \"grass\"\n\
         heroes = [{ at = [5, 5] }, { at = [8, 7], owner = 1 }]\nview = [0, 0, 0]\n";
+
+    /// The heroes of `map/screens/options-play.toml`, whose game showed nothing.
+    const FAR: &str = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [8, 14] }, { at = [8, 22] }, { at = [4, 20] }, \
+        { at = [12, 12], owner = 1, class = 4 }]\nview = [0, 6, 0]\n";
+
+    #[test]
+    fn a_game_loaded_on_a_new_day_shows_the_turn_before_it_again() {
+        // The turn after Red's own: his record goes on from inside it, since its start is told with
+        // his End Turn. Played in a window it was over with its first frame: the host waited its
+        // longest for the first change, which nobody had looked for yet.
+        with_assets(|assets| {
+            let rules = h3_battle_client::maps::rules().unwrap();
+            let file = MapFile::new("others-new-day", FAR);
+            let game = begin(&file.0, None, (6, UNLIMITED), &rules).unwrap();
+            let mut hot = HotSeat::start(&game, &rules).unwrap();
+            let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+            hot.end_turn().unwrap();
+            // Two walks of a step each, as two presses of an arrow key.
+            for _ in 0..2 {
+                let (hero, at) = crate::hot_seat::tests::hero(&hot, blue);
+                let path = vec![Pos { y: at.y + 1, ..at }];
+                let command = AdventureCommand::MoveHero { hero, path };
+                let walk = GameCommand::Adventure { command };
+                assert_eq!(hot.play(blue, walk).unwrap(), None);
+            }
+            hot.end_turn().unwrap();
+            let loaded = HotSeat::start(&hot.saved(&game).unwrap(), &rules).unwrap();
+            assert_eq!(loaded.turn(), Some(red));
+            let record = loaded.others(red, loaded.loaded().get(&0)).unwrap();
+            let mut kept = Kept::of(assets, record, &rules).unwrap().unwrap();
+            options::begin(&mut kept.start, Some(crate::dialogs::Settings::default()));
+            let drawing = Rules::new(assets.tables, assets.layout, assets.bugs);
+            let frames = hosted(&mut kept.show(&drawing, 5_000).unwrap());
+            // The map as his turn found it, then two draws a step but the last, the map's own again.
+            assert_eq!(frames, 4);
+        });
+    }
+
+    /// The frames the host shows of `shown`, begun at 5 s, until it is over: its first one, then one
+    /// at each wait's end where something changed (`crate::dialogs::host`).
+    fn hosted(shown: &mut Shown<'_, '_>) -> usize {
+        let (mut now, mut frames) = (5_000, 0);
+        while !shown.closed {
+            if shown.changed {
+                frames += 1;
+                shown.draw().unwrap();
+            }
+            let due = (shown.next).map(|next| (shown.since + u64::from(next) - now) * 1_000_000);
+            now += u64::from(crate::dialogs::wait_ms(None, due, false));
+            shown.run(now).unwrap();
+            assert!(now < 60_000, "never over: {frames} frames");
+        }
+        frames
+    }
 
     #[test]
     fn a_loaded_game_shows_the_turns_before_the_save_again() {
