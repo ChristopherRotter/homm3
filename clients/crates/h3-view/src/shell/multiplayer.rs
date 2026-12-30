@@ -16,9 +16,11 @@
 //! - **Stage 2** (`multiplayer_stage_sessions` 0x50EEF0, `multiplayer_tcp_start` 0x5113F0): TCP/IP,
 //!   New Game's and since E24 M8 (design-m8 §8.63) Load Game's, function for function the same
 //!   (0x4EF03F: [`Multiplayer::loads`] says which to the network): the types and the map's picture gone, Host, Join and Search, the headings and
-//!   the server's games ([`sessions`]) shown, the address's line once the network is open. The
-//!   line's item is made once a dialog and hidden with stage 1, never shown again (*recorded*,
-//!   `net-stages`' `second`: MCL-Q123, as the original's). Cancel and Escape go back to stage 1.
+//!   the server's games ([`sessions`]) shown, the address's line once the network is open: the
+//!   server's address in the client's own words (MCL-Q122 (b)), each time (MCL-Q123 (b)). In the
+//!   original's profile its words are GENRLTXT 460's, and the item is made once a dialog and hidden
+//!   with stage 1, never shown again (*recorded*, `net-stages`' `second`). Cancel and Escape go
+//!   back to stage 1.
 //! - **What enables the buttons** (`multiplayer_session_list_draw` 0x50F0F0, at a stage's change,
 //!   at each key the name takes, at each refresh): without a name nothing but Search, Online and
 //!   Cancel, so stage 1's types (but Online) are disabled once a name was removed or after a stage
@@ -30,9 +32,9 @@
 //!   stage 2, which stays: nothing at Search's address (GENRLTXT 463), a join refused (456, on a
 //!   server Search found with a second box saying why, [`Reason`]: E24 M8 T10, §8.58), no
 //!   connection (459: the original's ends the dialog, its own machine's network missing; a server
-//!   that is down leaves Search to name another, MCL-Q128, *provisional*). A game not opened says
-//!   why in one box over stage 2 (MCL-Q127 (b), E24 L11: the original ends the dialog with no box,
-//!   *recorded*, `net-host`'s `open-refused`: the comparisons'). A game hosted or joined ends it
+//!   that is down leaves Search to name another, MCL-Q128, *provisional*), a game not opened
+//!   (Join's box and reason: MCL-Q127 (b); in the original's profile the dialog ends with no box,
+//!   *recorded*, `net-host`'s `open-refused`). A game hosted or joined ends it
 //!   ([`Ended::Network`]).
 //! - **The wait** (E24 M8 T7e, the client's: the user's hand test): while the network owes an answer
 //!   (the first connection, Host, Join, Search) longer than [`PATIENCE`] the cursor is the
@@ -187,7 +189,7 @@ pub enum Failure {
     Connection,
     /// Nothing answers at Search's address (GENRLTXT 463).
     NotFound,
-    /// A join refused (GENRLTXT 456).
+    /// A join refused, or a game not opened (GENRLTXT 456).
     Refused,
 }
 
@@ -200,8 +202,7 @@ impl Failure {
     ];
 }
 
-/// Why the server refused a join, as the second box says it, or a game opened, as its one box does,
-/// in the client's words (E24 M8 T10,
+/// Why the server refused a join or a game, as the second box says it in the client's words (E24 M8 T10,
 /// design-m8 §8.58): the original's Search shows its network library's text for the error there
 /// (`multiplayer_search` 0x511660, `dplay_error_text` 0x497C50), which no error of a server has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -220,11 +221,11 @@ pub enum Reason {
     Closed,
     /// The game stopped, nobody left in it: it is loaded from a save (E24 M8, design-m8 §8.63).
     Stopped,
-    /// The server keeps no saved games: no load is hosted there.
+    /// The server keeps no saved games ([`Told::Saveless`]).
     Saves,
-    /// The server has as many games as it takes, or as many of this player's address (E24 L11).
+    /// The server has as many games as it takes, or as many of this player's address.
     Games,
-    /// The server takes no game of a player's own (E24 L11: no rules for hosts' maps).
+    /// The server takes no game of a player's own (no rules for hosts' maps).
     Hosts,
     /// Any other.
     Other,
@@ -261,7 +262,8 @@ pub struct Texts {
     pub network: MessageBox,
     /// The hot seat's title (GENRLTXT 447).
     pub title: String,
-    /// The address's line around the address (GENRLTXT 460, two lines there).
+    /// The address's line around the address, two lines there: the client's own words (MCL-Q122
+    /// (b)), GENRLTXT 460 in the original's profile.
     pub address: [String; 2],
     /// Stage 2's headings (GENRLTXT 41, 42).
     pub headings: [String; 2],
@@ -276,7 +278,7 @@ pub struct Texts {
     pub session: String,
     /// The failures' boxes.
     pub failures: BTreeMap<Failure, MessageBox>,
-    /// Why a join was refused: the box after its failure's.
+    /// Why a join or a game was refused: the box after its failure's.
     pub reasons: BTreeMap<Reason, MessageBox>,
     /// The edits' font (`smalfont.fnt`), its metrics alone: what the dialogs' edits hold.
     pub edit_font: Font,
@@ -338,10 +340,12 @@ pub enum Told {
     Refused(Option<Reason>),
     /// No server is known to open the network at: the dialog waits for Search.
     Unnamed,
-    /// The game in setup not opened (E24 L11, MCL-Q127 (b), the user, 2026-12-28): why, its box
-    /// alone in the client's words, the network closed until it is told open again. None: the
-    /// dialog ends with no box, as the original's (the comparisons' alone).
+    /// The game in setup not opened: a join refused's boxes, the network closed until it is told
+    /// open again (MCL-Q127 (b)); in the original's profile the dialog ends with no box.
     NotHosted(Option<Reason>),
+    /// No load hosted: the server keeps no saves ([`Reason::Saves`]'s box alone; E24 M8, the
+    /// client's own), the network closed until it is told open again.
+    Saveless,
     /// A game hosted or joined: the dialog ends ([`Ended::Network`]).
     Entered,
 }
@@ -509,7 +513,8 @@ pub struct Multiplayer {
     under: Option<Box<Menu>>,
     /// Stage 2's list, while it shows.
     sessions: Option<Sessions>,
-    /// The address's line was made (item 126: once a dialog).
+    /// The address's line was made (item 126: once a stage 2; once a dialog in the original's
+    /// profile).
     line: bool,
     texts: Texts,
     over: Over,
@@ -797,6 +802,7 @@ impl Multiplayer {
     /// The dialog on stage 2 (`true`: its list empty, the network asked for) or stage 1.
     fn stage(&mut self, sessions: bool) {
         self.part.dialog = staged(&self.dialogs.multiplayer, sessions);
+        self.line &= self.bugs == Bugs::Original;
         self.sessions =
             sessions.then(|| Sessions::new(self.dialogs.sessions.clone(), self.part.bugs));
         self.asks
@@ -836,23 +842,22 @@ impl Multiplayer {
                 sessions.close();
                 self.failed(failure, None);
             }
-            Told::Refused(reason) => {
-                sessions.close();
-                self.failed(Failure::Refused, reason);
-            }
-            Told::NotHosted(Some(reason)) => {
-                sessions.close();
-                self.part.let_go();
-                let why = self.texts.reasons.get(&reason).cloned();
-                self.over = why.map_or(Over::Nothing, |why| {
-                    Over::Failed(Box::new(Open::new(why)), None)
-                });
-            }
-            Told::NotHosted(None) => {
+            Told::NotHosted(_) if self.bugs == Bugs::Original => {
                 return Did {
                     ended: Some(Ended::Multiplayer(false)),
                     ..Did::default()
                 };
+            }
+            Told::Refused(reason) | Told::NotHosted(reason) => {
+                sessions.close();
+                self.failed(Failure::Refused, reason);
+            }
+            Told::Saveless => {
+                sessions.close();
+                let why = self.texts.reasons.get(&Reason::Saves).cloned();
+                self.over = why.map_or(Over::Nothing, |why| {
+                    Over::Failed(Box::new(Open::new(why)), None)
+                });
             }
             Told::Entered => {
                 return Did {
@@ -875,8 +880,9 @@ impl Multiplayer {
         }
     }
 
-    /// The address's line (item 126): made the first time the network opens, its text the
-    /// server's after a search; hidden with stage 1 and never shown again (MCL-Q123).
+    /// The address's line (item 126): made the first time the network opens on this stage 2, its
+    /// text the server's after a search; hidden with stage 1 and made again with the next (MCL-Q123
+    /// (b)), never in the original's profile.
     fn address_line(&mut self, address: Option<String>) {
         let Some(address) = address else { return };
         let line = &self.dialogs.sessions.address;

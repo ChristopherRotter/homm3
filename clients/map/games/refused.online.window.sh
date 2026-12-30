@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # E24 L11 (design-last §9.115, MCL-Q127 (b)): a game the server does not open for its host, in the game's
-# own window (`h3-client shell --window`) against a local `h3-server`: the Multiplayer dialog says why in
-# one box and stays, its network open again (the original ends it with no word). Two servers, by the same
+# own window (`h3-client shell --window`) against a local `h3-server`: the Multiplayer dialog says that
+# and why in two boxes and stays, its network open again (the original ends it with no word). Two servers, by the same
 # lines (`refused.online.window.txt`, `h3play.py`'s commands): `full` takes one game in all, which another
 # window holds in setup; `none` takes no game of a player's own (no rules for hosts' maps).
 #
@@ -9,7 +9,7 @@
 #
 # Needs what `begin.online.window.sh` needs; PORT= the first server's port (7994, the next too).
 #
-# The expectations: every line played (the box's paper awaited by a pixel, and gone after its OK); each
+# The expectations: every line played (the first box's paper awaited by a pixel, the boxes gone after their OKs); each
 # window's report names the refusal. The windows are closed by the script. With --keep the stills under
 # `shots/` and the reports stay.
 set -euo pipefail

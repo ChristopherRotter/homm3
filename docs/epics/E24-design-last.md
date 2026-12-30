@@ -1567,6 +1567,9 @@ town's screen and back to the map, the button: the towns' page where it was left
 
 ### 9.115 A game the server does not host (MCL-Q127 (b))
 
+*Built twice in one night; M8's stays (design-m8 §8.71: Join's box, then the reason's), this one's single box went at the join. The two reasons are
+the same in both.*
+
 - **The original** ends the Multiplayer dialog with no box when a session cannot be opened (recorded,
   `net-host`'s `open-refused`), and ours did the same, the reason on standard error alone: met at once by a
   player whose two unfinished games are still held for his address (the inbox, 2026-12-22).

@@ -2826,7 +2826,8 @@ read as data), and every game path goes through its vtable `network_manager_vtab
   - **The transfer's look** (`network_game_send`, `network_game_receive` 0x4CBD40: *read for the
     dialog only*): status GENRLTXT 99 (sending) or 100 (receiving); the terrain music asked
     (the sound ledger's rows, *later*); the save written to DATA's RMT file and compared with
-    `data\orig.dat`; **1000** (the start; its +0x20 the progress kind) to the receivers; then a
+    `data\orig.dat`; **1000** (the start; its +0x20 the progress kind) to the receivers; then (*the two
+    kinds are swapped here, read again 2026-12-22: §8.71*) a
     160 × 160 window at **(622, 403)** (the screen's lower right; `progress_place` 0x557460)
     holding the **`ProgressBar` clip (63)** at frame share × 20 and, over it, GENRLTXT 99 or 100
     and the percentage on a second line (`medium_font`, colour 1, centred; `progress_step`
@@ -2922,7 +2923,8 @@ duration's bar, the flags and the handicaps disabled; the panels opened and clos
 **The waits and Begin:** the wait dialog (1045 with GENRLTXT 534, 1082 with 731): §8.38's level-up
 wait's look (a creature walking, `medium_font`), closed by the host's next message; the transfer's
 corner window (622, 403, 160, 160): `ProgressBar` (clip 63) at frame share × 20 and GENRLTXT 99
-or 100 with the percentage (`medium_font` 1, centred), over the loading screen; the terrain music
+or 100 with the percentage (`medium_font` 1, centred), over the loading screen (*no: a dialog in its
+middle, §8.71*); the terrain music
 (the ledger's *later* rows). On our server the save's transfer is the seat's `GameSnapshot`; the
 window shows its download's share.
 
@@ -3345,7 +3347,7 @@ edits shown and unused, the selection by the game's id. The rest is *provisional
 - **Recorded again, with one recipe more** (`network.toml`'s `net-stages`, 19 shots). It settles
   three readings, each a question: the types disabled once the name is empty (not Wine's
   DirectPlay, as E27 §6.2 had it: MCL-Q124), the address's line gone at the second TCP/IP
-  (MCL-Q123), Escape leaving the status line (CLT-Q101).
+  (MCL-Q123; in the original's profile alone since §8.71), Escape leaving the status line (CLT-Q101).
 - **Exact:** every shot of `net-host` (33), `net-search` (25), `net-stages` (19) and `mp-tcp` (21)
   against the original's digests, the address masked as in the recipes. The replay answers the
   dialog as the harness's Wine answers the original (`Replay::network`): open with an address, no
@@ -3372,8 +3374,8 @@ edits shown and unused, the selection by the game's id. The rest is *provisional
   - *Search* dials beside the open link: found, it is the shell's server for the run and its games
     are the list (MCL-Q126); not, GENRLTXT 463 and the old server's list again.
   - *Down or lost:* GENRLTXT 459, then stage 2 without a network (MCL-Q128). *A join refused:* 456.
-    *A game not opened:* the dialog ends with no box, as the original's (MCL-Q127; since E24 L11 a box
-    says why, design-last §9.115). The reason goes to standard error each time.
+    *A game not opened:* Join's boxes since §8.71 (MCL-Q127 (b)). The reason goes to standard error
+    each time.
   - *Host* opens under the server's first rules for hosts' maps (a choice of rules has no place in
     the original's dialog).
 - **The hand-over** (`h3_client::network::Entered`: the link, host or guest, the game, the player's
@@ -3422,7 +3424,8 @@ Names are *provisional*.
 - *The seats' colours:* `scenario_players_init` 0x584C40's network branch gives each colour a
   human may play, in order, to the next held slot at every selection. At an arrival the host's
   options decide (0x58A1AC): shown, the newcomer alone gets the first free colour; hidden, all are
-  seated anew (MCL-Q130). Both are the server's in v152 (its panel 2 is the options shown).
+  seated anew (MCL-Q130). Both were the server's in v152 (its panel 2 is the options shown); since
+  §8.71 the newcomer alone is seated, always.
 - *A guest's controls* are disabled by the item's own call (vtable +0x24 with 0): Begin, the
   difficulty, the panels, the filters, the columns, the list's bar and the duration's; its
   handicap buttons keep their picture and take no press; its flags do not highlight (0x58821D).
@@ -3545,7 +3548,8 @@ protocol change. Names, flags and the bar's steps are *provisional*.
   window behind the loading screen, then the same way. `--check <s>`: a server's game's view with
   every frame read back and its record compared with the server's (the runners').
 
-**The shares** (`MCL-STUB-54`; *since §8.52 the corner window is not drawn, the bar grows instead*): a
+**The shares** (`MCL-STUB-54`; *since §8.52 the corner window is not drawn, the bar grows instead; the
+original's here is a dialog in the middle: §8.71*): a
 guest's first view is one message whose size nothing tells before,
 so its window shows 0 % until it is there. It needs the snapshot's bytes in `GameJoined`. The host's
 counts the file's pieces (about 3 kB each) the socket took, not those the server has: the system's
@@ -4682,7 +4686,7 @@ other screen yet; the scenario list's wheel is the client lane's queue's (`docs/
 2026-12-02, (1)) and now one arm of `Scenario::wheel`.
 
 **No transfer window over the loading screen** (the user's call: "it belongs only in the adventure
-screen"). Our reading has it there: §8.40 ("the same corner window receiving", over the loading
+screen"; *right, read again the same day: §8.71*). Our reading has it there: §8.40 ("the same corner window receiving", over the loading
 screen) and §8.48's table, from `network_game_send` 0x4CAFD0 and `network_game_receive` 0x4CBD40, read
 for the dialog only. The two disagree, and no recording shows it; the hand kit `m8-net`'s shots
 `net-17` to `net-19` would settle it. Until then the loading screen stands alone and its bar tells the
@@ -5111,7 +5115,7 @@ two); the players' names are the colours' (the server keeps none after Begin, §
 **Sounds:** none new. The two buttons' press on the opponent's turn is the panel's own (`button.wav` as on one's
 turn); the chat's samples wait with their lines behind a dialog; the ledger is unchanged.
 
-**Left:** the first gap of E22's try, a refused Host says nothing (MCL-Q127, with the user). The help of the two
+**Left:** (the first gap of E22's try, a refused Host says nothing: built, §8.71.) The help of the two
 buttons by the right button on the opponent's turn (none, as the original's).
 
 ### 8.56 A turn's time at its player's word, a battle turn's targets whole, the leaving defender, computer-only colours (M8 T10, items 12 to 15, 2026-12-22)
@@ -6189,3 +6193,52 @@ The original tells nobody (§8.63); this is the user's.
 *Provisional:* the names; the three rules' edges.
 
 **Left:** nothing known.
+
+### 8.71 M8's last answers, and its closure (M8, 2026-12-30)
+
+The user's word on M8's nine open questions, 2026-12-30, 00:19: "All as recommended". Six are built here, three stay as they
+were (MCL-Q124, Q187, Q191, each (a)); all nine are in `QUESTIONS-ANSWERED.md`. `cross-lane` client and server; no wire message, no
+protocol version, no hash and no journal format changes.
+
+**The Multiplayer dialog's stage 2** (`h3-view`'s `shell/multiplayer.rs`, `sessions.rs`). Where the original's way is recorded
+(`net-host`, `net-search`, `net-stages`), it stays in the original's profile, in which the recordings are drawn; the client's has:
+
+| | the client's | the original's profile |
+|---|---|---|
+| the address's line (MCL-Q122 (b)) | "Server:" and the server's address (`shell.multiplayer.server`) | GENRLTXT 460 |
+| when it shows (MCL-Q123 (b)) | each time TCP/IP is entered, once the network is open | the first time a dialog |
+| a list longer than twelve (MCL-Q125 (b)) | scrolls to its last game | ends one before it |
+| a game not opened (MCL-Q127 (b)) | GENRLTXT 456's box, stage 2 stays, the network open again | the dialog ends without a word |
+
+A refused Host's boxes are a refused Join's (§8.58), 456 and then the reason; the second on every server, where Join's shows
+on one Search found alone (as the original's list and its Search do; of a Host the original says nothing, and a server as it
+comes refuses an address its third unfinished game). Two reasons are new: the server has no room for another game (`Reason::Games`), it takes no game of a player's own
+(`Reason::Hosts`: no rules for hosts' maps). A load on a server that keeps no saves says that alone, as before. A link lost
+since the press is 459's box.
+
+**A newcomer alone is seated** (MCL-Q130 (b); `h3_protocol::setup`, `Setup::join`): it takes the first colour a human may play
+that nobody holds, whatever panel the host shows; nobody else's colour, town, hero, bonus or handicap changes. A selection
+still gives every colour anew (`Setup::seat`), and the host's flags move anybody. *Which one is first* is as it was: in colour
+order; of a loaded save its humans' colours before the others, the order by arrival of MCL-Q198 (a), and while the host has the
+options open plain colour order (0x58A168). With a colour for everybody and nobody moved the result is the original's. *Known:* a
+player left without a colour gets none by another's arrival, where a seating anew might give one; the host's flags do.
+
+**Three winners' names** (MCL-Q174 (b); `Words::team`): "A, B, & C", in every profile (no recording shows the box).
+
+**The transfer's two windows told apart** (the inbox's note of 2026-12-22, read again for M6's T9; the caller's kind, tested at
+0x4CB398 and 0x4CBEA6). §8.40, §8.48 and §8.52 had them swapped:
+
+- *Kind 0, a game's start, a load, a guest's join* (`new_game_start` 0x58C81A, `scenario_load_begin` 0x58C540, `network_game_join`
+  0x589B64): a dialog in the middle of the loading screen, at (320, 220), its frame 192 × 192, the `ProgressBar` clip in it at
+  (335, 235), GENRLTXT 99 or 100 and the percentage over it. Ours shows none: `MCL-STUB-54`, which says so now.
+- *Kind 1, the turns' changes* (`next_player_turn` 0x4C7654 and its likes): the clip in the corner at (622, 403) over the adventure
+  screen. The user's call of his first hand test is the original's. A server sends no game at a turn's change, so ours has
+  nothing to show there.
+
+**Sounds:** none new; the boxes' buttons are `h3-ui`'s.
+
+*Not compared:* the kit `m8-net` (two originals by hand, 31 shots) **is not played**: the user agreed to do without it (2026-12-30).
+What §8.40, §8.46 to §8.48, §8.52 and §8.63 leave to it stands as read; the lane's queue keeps the way to try its shots with
+a newer Wine, if a doubt ever comes up.
+
+**Left:** nothing of the nine. M8's stubs: the epic's "The last task", L13.
