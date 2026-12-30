@@ -1048,6 +1048,12 @@ pub struct Buttons {
     /// flag clear) where none was selected as the town opened, until the next choice. Never in a
     /// still or a timeline line.
     pub off: bool,
+    /// Sleep alone drawn enabled with a town chosen (E24 L4, design-last §9.40): the visit in which the
+    /// selected hero left the game ends with its button's state (`visit_and_update` 0x4AAB3F, any hero
+    /// given; cast a spell's 0x403BF0 leaves an ownerless one's as it was; recorded,
+    /// `after-draw` at 2350), until the next choice. The original's slip alone (MCL-QUIRK-116): play
+    /// draws it disabled. Never in a still or a timeline line.
+    pub sleep: bool,
 }
 
 impl Kingdom {
@@ -1173,6 +1179,7 @@ impl Buttons {
             next_hero: kingdom.next_hero(),
             left: false,
             off: false,
+            sleep: false,
         }
     }
 }

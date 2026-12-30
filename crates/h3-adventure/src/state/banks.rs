@@ -357,6 +357,13 @@ impl AdventureState {
                 level.map(|level| bank_record(level, artifacts))
             });
         self.visits_mut().empty(index);
+        // Every player that holds its mark sees it looted: its hint reads the bank as it stands
+        // (ADV-BNK-006), unlike a find's (ADV-VIS-006).
+        for player in (0..self.players).map(PlayerId::new) {
+            if self.knows(player, index) {
+                self.learn(player, index);
+            }
+        }
         record
             .map(|record| self.give_record(rules, hero, &record, sink))
             .unwrap_or_default()

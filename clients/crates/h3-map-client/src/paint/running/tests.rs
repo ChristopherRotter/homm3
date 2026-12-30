@@ -4,7 +4,7 @@
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_protocol::wire::ServerMessage;
-use h3_protocol::wire::game::{AdventureEvent, GameEvent};
+use h3_protocol::wire::game::{AdventureEvent, GameEvent, StepEnd};
 
 use super::{unlike, unlike_grown};
 use crate::hot_seat::{HotSeat, UNLIMITED};
@@ -45,7 +45,11 @@ fn out_of_sight(messages: &[ServerMessage]) -> Vec<u8> {
                                 types.extend(hero_type.map(|t| (*hero, t)));
                                 out.retain(|o| o != hero);
                             }
-                            AdventureEvent::HeroStepped { hero, to: None, .. }
+                            AdventureEvent::HeroStepped {
+                                hero,
+                                unseen: Some(StepEnd::To),
+                                ..
+                            }
                             | AdventureEvent::HeroTeleported { hero, to: None, .. } => {
                                 out.push(*hero);
                             }
@@ -257,6 +261,21 @@ fn a_hero_sighted_where_another_was_last_seen_is_its_own() {
         1 to 2 18,15,0\n1 end-turn\n0 end-turn\n1 to 2 15,12,0\n1 to 1 18,9,0\n1 end-turn\n\
         0 end-turn\n1 to 1 14,10,0\n1 end-turn\n0 end-turn\n";
     shown_as_told("running-tile", (map, script), &[0, 1]);
+}
+
+#[test]
+fn a_hero_found_in_the_fog_he_went_into_is_the_one_who_walks_on() {
+    // R-l6-2: Blue's hero, in Red's sight from the start, goes one tile into the fog, is found there on
+    // Red's turn and walks on in its sight; then into the fog again, gone from there when Red looks, and
+    // back into sight.
+    let map = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [10, 12] }, { at = [14, 12], owner = 1 }]\n\
+        towns = [{ at = [6, 32], faction = 0, owner = 0, buildings = \"fort\" }, \
+        { at = [32, 32], faction = 0, owner = 1, buildings = \"fort\" }]\nview = [0, 0, 0]\n";
+    let script = "0 end-turn\n1 move 1 15,12,0 16,12,0\n1 end-turn\n0 to 0 13,12,0\n0 end-turn\n\
+        1 to 1 16,9,0\n1 end-turn\n0 end-turn\n1 to 1 19,9,0\n1 end-turn\n0 to 0 16,10,0\n0 end-turn\n\
+        1 to 1 24,9,0\n1 end-turn\n0 to 0 17,10,0\n0 end-turn\n1 to 1 21,9,0\n1 end-turn\n0 end-turn\n";
+    shown_as_told("running-found", (map, script), &[0, 1]);
 }
 
 #[test]

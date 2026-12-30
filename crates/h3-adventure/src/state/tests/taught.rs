@@ -1,6 +1,6 @@
 //! Tests of what a command's visits taught their players, told after it (E24 L5; ADV-VIS-006,
 //! ADV-TCH-001 to -003): the visitor's owner's knowledge with its allies told at the visit
-//! already, a find it knew emptied later, the once-per-hero marks, those of a hero that joins the
+//! already, a find it knew emptied later by its team or another, the once-per-hero marks, those of a hero that joins the
 //! map among them, and what a refused gift tells.
 
 use std::vec;
@@ -15,7 +15,7 @@ use super::rewards::{
 };
 use super::*;
 use crate::command::{NothingWhy, OwnHeroes};
-use crate::observe::KnownPart;
+use crate::observe::{Known, KnownPart};
 use crate::setup::Holds;
 use crate::state::Resolved;
 use crate::testing::{LOGISTICS, PATHFINDING, started, stream};
@@ -64,17 +64,28 @@ fn visit(rules: &Rules, state: &mut AdventureState, details: HeroDetails) -> Vec
     events
 }
 
-/// Red searches the find of type `k` at [`AT`] (its question accepted), its hero's details
-/// `details`.
-fn search(rules: &Rules, state: &mut AdventureState, k: &str, details: HeroDetails) {
+/// The hero `by` searches the find of type `k` at [`AT`] for its owner (its question accepted), hero
+/// 1's details `details`; what its search tells at once.
+fn search(
+    rules: &Rules,
+    state: &mut AdventureState,
+    (k, by): (&str, HeroId),
+    details: HeroDetails,
+) -> Vec<(AdventureEventKind, Viewers)> {
     let offer = Offer {
-        hero: HERO,
+        hero: by,
         object_type: type_of(rules, k),
         anchor: AT,
         kind: OfferKind::Search,
     };
+    let owner = state.hero(by).unwrap().owner;
     let heroes = store(details);
-    state.accept_offer((&rules.0, &rules.1, &heroes), RED, &offer, &mut Vec::new());
+    let mut events = Vec::new();
+    state.accept_offer((&rules.0, &rules.1, &heroes), owner, &offer, &mut events);
+    (events.iter())
+        .filter(|e| matches!(e.kind, AdventureEventKind::ObjectKnown { .. }))
+        .map(|e| (e.kind, e.seen_by))
+        .collect()
 }
 
 // covers: ADV-VIS-006
@@ -125,29 +136,62 @@ fn a_visit_teaches_its_visitor_s_owner_after_the_command_and_an_ally_at_it_alone
 
 // covers: ADV-VIS-006
 #[test]
-fn a_find_emptied_later_is_told_to_every_player_that_knew_it() {
+fn a_find_emptied_later_is_told_to_the_team_that_emptied_it_and_to_no_other_that_knew_it() {
     let rules = rules(true);
     let tomb = "t:tomb";
-    let emptied = AdventureEventKind::ObjectKnown {
+    let known = |part| AdventureEventKind::ObjectKnown {
         object_type: type_of(&rules, tomb),
         anchor: AT,
-        part: KnownPart::Emptied(true),
+        part,
     };
-    let mut s = game(&rules, tomb, Resolved::Artifact(CHARM), true);
-    // A full backpack leaves the Tomb's artifact: known, not emptied, to red and its ally blue.
-    let told = taught(&rules, &mut s, |s| search(&rules, s, tomb, full(hero())));
-    assert_eq!(told.len(), 1);
-    assert_ne!(told[0].0, emptied);
-    assert!(s.knows(BLUE, 0));
-    // Searched again with room, it is emptied: both are told, who knew it before.
-    let told = taught(&rules, &mut s, |s| search(&rules, s, tomb, hero()));
-    let both = Viewers::NONE.with(RED).with(BLUE);
-    assert_eq!(told, [(emptied, both)]);
-    // Nothing changes: nothing told. An object off the map teaches nobody.
-    assert_eq!(taught(&rules, &mut s, |_| {}), []);
+    let (red, blue) = (Viewers::NONE.with(RED), Viewers::NONE.with(BLUE));
+    let left = known(KnownPart::Emptied(false));
+    let emptied = known(KnownPart::Emptied(true));
+    let seen = |s: &AdventureState, player| {
+        let view = s.observe(&rules.0, &rules.1, &[], player);
+        view.known.into_iter().map(|k| k.known).collect::<Vec<_>>()
+    };
+    for team in [true, false] {
+        let mut s = game(&rules, tomb, Resolved::Artifact(CHARM), team);
+        // A full backpack leaves the Tomb's artifact: known, not emptied, to red and its ally.
+        let told = taught(&rules, &mut s, |s| {
+            let told = search(&rules, s, (tomb, HERO), full(hero()));
+            assert_eq!(told, if team { vec![(left, blue)] } else { vec![] });
+        });
+        assert_eq!(told, [(left, red)]);
+        assert_eq!(s.knows(BLUE, 0), team);
+        assert_eq!(seen(&s, RED), [Known::Emptied(false)]);
+        // Blue's hero empties it: blue's team's own knowledge; red apart learns nothing of it, its
+        // view as its own visit left it (R-l5-3: the original's hint reads the visit's bit alone).
+        let mut later = s.clone();
+        let told = search(&rules, &mut later, (tomb, HeroId::new(2)), hero());
+        assert_eq!(told, if team { vec![(emptied, red)] } else { vec![] });
+        assert_eq!(seen(&later, BLUE), [Known::Emptied(true)]);
+        assert_eq!(seen(&later, RED), [Known::Emptied(team)]);
+        assert_eq!(later.saw_emptied(RED, 0), team);
+        // Its next visit shows it, told to red alone after the command.
+        if !team {
+            let before = later.state_hash();
+            let told = taught(&rules, &mut later, |s| {
+                search(&rules, s, (tomb, HERO), hero());
+            });
+            assert_eq!(told, [(emptied, red)]);
+            assert_eq!(seen(&later, RED), [Known::Emptied(true)]);
+            assert_ne!(later.state_hash(), before, "what red knows is the state's");
+        }
+        // Searched again by red with room: its team is told.
+        let told = taught(&rules, &mut s, |s| {
+            let told = search(&rules, s, (tomb, HERO), hero());
+            assert_eq!(told, if team { vec![(emptied, blue)] } else { vec![] });
+        });
+        assert_eq!(told, [(emptied, red)]);
+        // Nothing changes: nothing told.
+        assert_eq!(taught(&rules, &mut s, |_| {}), []);
+    }
+    // An object off the map teaches nobody.
     let mut s = game(&rules, tomb, Resolved::Artifact(CHARM), false);
     let told = taught(&rules, &mut s, |s| {
-        search(&rules, s, tomb, hero());
+        search(&rules, s, (tomb, HERO), hero());
         s.remove_object(0);
     });
     assert_eq!(told, []);

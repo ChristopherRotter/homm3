@@ -54,7 +54,7 @@ use h3_ui::cursor::Cursor;
 use h3_ui::keys::Window as Own;
 use h3_view::anim::Speed;
 use h3_view::game_record::{self, GameBattle};
-use h3_view::keys::Keys;
+use h3_view::keys::{Command, Keys};
 use h3_view::options::Settings;
 
 /// The longest a live battle's pass waits for input (E24 M5 T6a, *provisional*): the host serves
@@ -74,6 +74,9 @@ pub struct Battles {
     /// Whether they wait for their sounds (E24 M6 T9: the player's `wait_for_sounds`; a record's
     /// always).
     pub(crate) waits: bool,
+    /// The seed of the battles' openings (E24 L11, MCL-Q96 (a): the client's own picks' in play),
+    /// each battle's its own by its number ([`Battles::opening`]).
+    pub(crate) draws: u64,
     /// What the spell book remembers, as each hosted battle takes it and gives it back: the
     /// session's in play (`window::Session::book_memory`; the original's 0x684B40 is one for map
     /// and battles).
@@ -146,6 +149,7 @@ impl Battles {
         };
         Ok(Self {
             list: Vec::new(),
+            draws: 0,
             source,
             keys,
             settings,
@@ -153,6 +157,11 @@ impl Battles {
             waits: true,
             book: BookMemory::default(),
         })
+    }
+
+    /// The battle's default keys that gave way to those of the user's file, for the report.
+    pub(crate) fn keys_yielded(&self) -> impl Iterator<Item = String> + '_ {
+        (self.keys.yielded().iter()).map(|taken| format!("the battle's keys: {taken}"))
     }
 
     /// The combat options' settings read again (E24 M4 T6, R5-10: the options dialog of the
@@ -167,21 +176,39 @@ impl Battles {
         self.settings
     }
 
-    /// The tracks each battle hosted here asks of the host's music: its combat music and the
-    /// end's tunes (E24 M5 T11c: decoded ahead, `audio::Player::ahead`).
-    #[must_use]
-    pub fn tracks(&self) -> Vec<String> {
-        h3_battle_client::window::battle_tracks(self.source.seed)
+    /// The seed of the opening of the battle numbered `n` (E24 L11, MCL-Q96 (a)): its start sound
+    /// of eight and its track of four (`h3_view::sound::opening`), which the original draws anew
+    /// for each battle (`battle_start` 0x462AE1, 0x46305A: `random_between` over the C library's
+    /// generator, seeded with the clock); the same battle's always the same here, so that what is
+    /// loaded ahead is what plays.
+    fn opening(&self, n: u32) -> u64 {
+        // A well-mixed step of the seed and the number (splitmix64's), its high half: the C
+        // library's first draws of neighbouring seeds are neighbours.
+        let mixed = (self.draws ^ u64::from(n)).wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mixed = (mixed ^ (mixed >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        let mixed = (mixed ^ (mixed >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        (mixed ^ (mixed >> 31)) >> 32
     }
 
-    /// What a battle in play is loaded with, without the record's battles (E24 M5's follow-up,
-    /// design §5.56: handed to the thread that loads the viewer's battle off the window's loop,
-    /// [`Loading`]).
+    /// The tracks the battle numbered `n` asks of the host's music: its combat music and the
+    /// end's tunes (E24 M5 T11c: opened ahead, `audio::Player::ahead`).
     #[must_use]
-    pub fn loader(&self) -> Self {
+    pub fn tracks(&self, n: u32) -> Vec<String> {
+        h3_battle_client::window::battle_tracks(self.opening(n))
+    }
+
+    /// What the battle in play numbered `n` is loaded with, without the record's battles (E24 M5's
+    /// follow-up, design §5.56: handed to the thread that loads the viewer's battle off the
+    /// window's loop, [`Loading`]).
+    #[must_use]
+    pub fn loader(&self, n: u32) -> Self {
         Self {
             list: Vec::new(),
-            source: self.source.clone(),
+            source: Source {
+                seed: self.opening(n),
+                ..self.source.clone()
+            },
+            draws: self.draws,
             keys: self.keys.clone(),
             settings: self.settings,
             waits: self.waits,
@@ -264,6 +291,7 @@ pub fn host(
         lines.push(format!("battle {}: not in the record", k + 1));
         return Ok((sound, Shown::default()));
     };
+    battles.source.seed = battles.opening(u32::try_from(k).unwrap_or(u32::MAX));
     let settings = battles.settings_now(lines);
     let mut ground = match Ground::load_battle(&battles.source, battle) {
         Ok(ground) => ground,
@@ -336,7 +364,8 @@ pub struct Served {
     pub left: bool,
 }
 
-/// Runs the viewer's battle in play (E24 M5 T6a, design §5.33) in `win` from the session's `seat`
+/// Runs the viewer's battle in play numbered `battle` (E24 M5 T6a, design §5.33) in `win` from the
+/// session's `seat`
 /// to its closed result window (or the window's quit, or an unattended run's end), as [`host`]
 /// runs a record's: `serve` (the session's host pass, `window::Session::serve`, at the host's
 /// time in ms, with the lines typed in the battle since) before each of its passes, the engine's
@@ -351,13 +380,14 @@ pub struct Served {
 pub fn host_game(
     win: &mut Window,
     battles: &mut Battles,
-    (seat, ahead, viewing): (GameSeat, Option<Ahead>, Option<u8>),
+    (battle, seat, ahead, viewing): (u32, GameSeat, Option<Ahead>, Option<u8>),
     serve: &mut Serve<'_>,
     (sound, run): (Option<HostSound>, Run),
     samples: &Samples,
     lines: &mut Vec<String>,
 ) -> Result<(Option<HostSound>, Shown), String> {
     let settings = battles.settings_now(lines);
+    battles.source.seed = battles.opening(battle);
     // The battle loaded ahead with its first frame (E24 M5 T12b) played from `seat`, its sound
     // decoded ahead; else loaded now.
     let (mut ground, library) = match ahead {
@@ -379,7 +409,7 @@ pub fn host_game(
     let prepared = Prepared::new(&ground).map_err(|e| format!("the battle does not load: {e}"))?;
     let setup = Setup {
         library,
-        keys: battles.keys.clone(),
+        keys: play_s(battles.keys.clone(), run.unattended && !run.by_hand),
         settings,
         settings_path: battles.settings_path.clone(),
         book_memory: battles.book,
@@ -413,6 +443,18 @@ pub fn host_game(
     shown.last = hosted.shown().map(|f| f.screen.clone());
     shown.pointer = hosted.pointer();
     Ok((sound, shown))
+}
+
+/// The battle's keys `keys` in play: without the viewers' quit (E24's last task, the soak's finding: it
+/// ended the program). Escape over the bare battle is then a key without a command, as the original's
+/// (`battle_buttons`' switch 0x4758FB has no case for it): it stops Auto Combat and does nothing else; a
+/// box's, the book's and an aim's own Escape stay. A run that plays itself (`unattended`) keeps it, the
+/// one key it takes.
+fn play_s(keys: Keys, unattended: bool) -> Keys {
+    if unattended {
+        return keys;
+    }
+    keys.without(Command::Window(Own::Quit))
 }
 
 /// The lines typed in a battle since its last host pass, and whether a dialog covers it
@@ -508,6 +550,7 @@ fn pass(
                 hosted.sample(sample);
             }
         }
+        win.tell("battle");
         let events = win.wait(timeout);
         // The window's text input, each character before the event after it.
         let mut typed = win.typed().to_vec().into_iter().peekable();
@@ -715,7 +758,7 @@ impl Loading {
         seat: GameSeat,
         tracks: Option<Vec<String>>,
     ) -> Self {
-        let loader = battles.loader();
+        let loader = battles.loader(battle);
         let handle = std::thread::spawn(move || {
             let mut lines = Vec::new();
             let kept = |name: &str| tracks.iter().flatten().any(|t| t == name);
@@ -828,7 +871,39 @@ fn present(
 
 #[cfg(test)]
 mod tests {
+    use h3_view::keys::Context;
+
     use super::*;
+
+    #[test]
+    fn escape_over_play_s_battle_is_a_key_without_a_command() {
+        // The original's switch of keys (0x4758FB) has no case for it; the viewers' quit ended play.
+        let escape = |keys: &Keys, context| keys.command(context, false, "Escape");
+        let quit = Some(Command::Window(Own::Quit));
+        let play = play_s(Keys::original(), false);
+        for context in [Context::Battle, Context::Tactics] {
+            assert_eq!(escape(&play, context), None);
+        }
+        assert_eq!(escape(&Keys::original(), Context::Battle), quit);
+        assert_eq!(
+            escape(&play_s(Keys::original(), true), Context::Battle),
+            quit
+        );
+        // What is open over it keeps its own.
+        for context in [
+            Context::Message,
+            Context::Book,
+            Context::Aim,
+            Context::Result,
+        ] {
+            let own = escape(&Keys::original(), context);
+            assert!(own.is_some() && own != quit, "{context:?}");
+            assert_eq!(escape(&play, context), own);
+        }
+        // The window's other keys stay the window's.
+        let full = play.command(Context::Battle, false, "F11");
+        assert_eq!(full, Some(Command::Window(Own::Fullscreen)));
+    }
 
     #[test]
     fn the_settings_read_again_before_a_battle() {
@@ -842,6 +917,7 @@ mod tests {
         assert_eq!(first, Settings::FIRST_RUN);
         let mut battles = Battles {
             list: Vec::new(),
+            draws: 0,
             source: Source {
                 input: dir.join("r.jsonl"),
                 seed: 0,
@@ -871,5 +947,29 @@ mod tests {
         assert_eq!(battles.settings_now(&mut lines), faster);
         assert_eq!(lines.len(), 1);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn each_battle_draws_its_start_sound_and_its_track() {
+        // E24 L11 (MCL-Q96 (a)): one of eight start sounds and one of four tracks by the battle's
+        // number and the game's seed, the same for what loads it ahead; none of them always.
+        let packs = h3_battle_client::assets::packs_dir();
+        let mut battles = Battles::live(&packs, Path::new("nowhere"), None).unwrap();
+        let mut seen = [
+            std::collections::BTreeSet::new(),
+            std::collections::BTreeSet::new(),
+        ];
+        for draws in [0, 7, u64::MAX] {
+            battles.draws = draws;
+            for n in 0..100 {
+                let seed = u32::try_from(battles.opening(n)).unwrap();
+                let opening = h3_view::sound::opening(seed);
+                seen[0].insert(opening.start_sound());
+                seen[1].insert(opening.music_file());
+                assert_eq!(battles.tracks(n)[0], opening.music_file());
+                assert_eq!(battles.loader(n).source.seed, u64::from(seed));
+            }
+        }
+        assert_eq!([seen[0].len(), seen[1].len()], [8, 4]);
     }
 }

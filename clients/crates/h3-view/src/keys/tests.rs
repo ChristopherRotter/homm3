@@ -312,14 +312,16 @@ fn a_users_file_rebinds_the_battles_keys() {
         Some(Command::Book(book::Key::Close))
     );
     assert_eq!(on(Context::Book, false, "Escape"), None);
-    // A key the book takes cannot work whatever is open, nor one the battle's buttons take twice.
+    // A key the book takes cannot work whatever is open, nor one the battle's buttons take twice:
+    // the default one gives way.
+    let taken = |file: &str| Keys::with_file(file).unwrap().yielded().to_vec();
     assert_eq!(
-        Keys::with_file("[battle]\nmusic = [\"Left\"]"),
-        Err("[battle] Left is bound to both `music` and `book-previous`".to_string())
+        taken("[battle]\nmusic = [\"Left\"]"),
+        ["Left is `music`'s, no longer `book-previous`'s"]
     );
     assert_eq!(
-        Keys::with_file("[battle]\nwait = [\"Space\"]"),
-        Err("[battle] Space is bound to both `wait` and `defend`".to_string())
+        taken("[battle]\nwait = [\"Space\"]"),
+        ["Space is `wait`'s, no longer `defend`'s"]
     );
     // A key of the battle's and the book's at once is fine.
     assert!(Keys::with_file("[battle]\nbook-next = [\"S\"]").is_ok());

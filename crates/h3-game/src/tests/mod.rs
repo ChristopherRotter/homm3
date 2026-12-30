@@ -54,6 +54,7 @@ mod records;
 mod rests;
 mod revisits;
 mod rewards;
+mod scenario;
 mod score;
 mod shipyards;
 mod specialty;

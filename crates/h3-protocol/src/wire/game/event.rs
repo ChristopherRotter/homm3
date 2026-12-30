@@ -18,7 +18,7 @@ use super::{
 };
 use super::{
     GarrisonStack, GuildPart, HiredPart, MeetingPart, OfferLevels, Pos, PrimarySkill, QuickFacts,
-    TavernHeroHead, TavernPart, TownBuildings, Trade, VisitBonus, WorldSpell, WorldView,
+    TavernHeroHead, TavernPart, TownBuildings, Trade, VisitBonus, VisitRest, WorldSpell, WorldView,
 };
 use crate::wire::{Event, Outcome};
 
@@ -83,6 +83,12 @@ pub enum GameEvent {
         resource: u16,
         amount: u32,
     },
+    // E24 L5b (v173, ADV-MKT-009): a computer ally asks for a resource, no amount.
+    ResourceAsked {
+        player: u8,
+        from: u8,
+        resource: u16,
+    },
     OfferOpened {
         player: u8,
         hero: u16,
@@ -129,6 +135,12 @@ pub enum GameEvent {
         hero: u16,
         creature: u16,
         count: u32,
+    },
+    // E24 L4 (v173, GAM-DEC-007): a visit goes on; what follows is its rest's.
+    VisitResumed {
+        player: u8,
+        hero: u16,
+        rest: VisitRest,
     },
     LevelUpOpened {
         player: u8,
@@ -449,6 +461,15 @@ pub enum GameEvent {
     },
 }
 
+/// An end of a step ([`AdventureEvent::HeroStepped`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum StepEnd {
+    /// The tile left.
+    From,
+    /// The tile entered.
+    To,
+}
+
 /// Something that happened on the adventure map, projected for its viewer
 /// (`h3_adventure::AdventureEventKind`). Not `Copy` since v126 (E24 M8 T3b): a sign's and an
 /// event's message ride with their events. The texts (`text`, MCL-Q62 (a)) are the session's: the
@@ -458,14 +479,17 @@ pub enum GameEvent {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum AdventureEvent {
-    /// A step: the tile left and the tile entered, each `None` where the viewer does not see
-    /// the hero; since v112 (F5, MCL-Q39 (a)) the hero's points left after it, its owner's alone
-    /// (`None` for another viewer).
+    /// A step: the tile left and the tile entered; since v112 (F5, MCL-Q39 (a)) the hero's points
+    /// left after it, its owner's alone (`None` for another viewer). Since v173 (E24 L6, MCL-Q44
+    /// (a)) both tiles to every viewer told it, `unseen` the end where it does not see the hero, if
+    /// one: the view holds it no longer after a step out of its sight ([`StepEnd::To`]). `from` is
+    /// `None` for a hero come out of a garrison.
     HeroStepped {
         hero: u16,
         from: Option<Pos>,
         to: Option<Pos>,
         points: Option<u32>,
+        unseen: Option<StepEnd>,
     },
     ObjectRemoved {
         object_type: u16,
@@ -532,13 +556,14 @@ pub enum AdventureEvent {
         anchor: Pos,
         text: Option<String>,
     },
-    // E12 T15a (v134): a quest object's visit, what it told (its text the client's, by type and
-    // anchor), the owner's alone.
+    // E12 T15a (v134): a quest object's visit, what it told, the owner's alone; since E24 L9b
+    // (v173) with the map's own proposal or progress text, if it writes one (else the client's).
     QuestShown {
         hero: u16,
         object_type: u16,
         anchor: Pos,
         shown: QuestText,
+        text: Option<String>,
     },
     // E12 T15a (v134): a quest completed, the owner's alone.
     QuestCompleted {
@@ -687,7 +712,8 @@ pub enum AdventureEvent {
         boat: u8,
     },
     // E10 T3b2 (v91): a part of what an ally's visit taught the viewer of an object; since v171
-    // (E24 L5) of what its own did, told after the command, and that a find it knew is emptied.
+    // (E24 L5) of what its own did, told after the command. A find's or a Pyramid's emptying is as
+    // the viewer's team's own last visit left it: another team's is never told.
     ObjectKnown {
         object_type: u16,
         anchor: Pos,
@@ -779,6 +805,11 @@ pub enum KnownPart {
     },
     /// That the viewer's team visited it, nothing more.
     Visited,
+    /// A Seer's Hut's seer (v173).
+    Seer {
+        /// Its place among the names.
+        seer: u8,
+    },
     /// A skill a University offers, in its draw's order (v171): its visitor's owner's alone.
     Offered {
         /// The skill's handle.
@@ -831,9 +862,36 @@ pub enum QuestText {
     /// The quest's first text, at the player's first visit.
     Proposal,
     /// The quest's progress text, at a later visit whose hero does not meet the mission.
-    Progress,
+    Progress {
+        /// What of the mission's list, as the quest log tells it, the hero does not bring, a bit
+        /// each entry, the first the lowest (the first 32; v173): the primary skills, the
+        /// artifacts, the creatures or the resources the original's text and pictures name; 0 for
+        /// a mission without a list.
+        missing: u32,
+    },
     /// A Quest Guard's expired text.
-    Expired,
+    Expired {
+        /// Its variant, 0 to 2 (ADV-QST-014; v173): no log lists a guard first visited past its
+        /// deadline.
+        variant: u8,
+    },
+    /// The hero brings all it asks and the engine's own rule refuses it (MCL-Q567 (b); v173); the
+    /// client's own words, the original has none.
+    Refused {
+        /// Which rule.
+        why: QuestRefusal,
+    },
+}
+
+/// Why the engine refuses a quest whose mission its visitor meets
+/// (`h3_adventure::QuestRefusal`; v173).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum QuestRefusal {
+    /// The take would leave the hero without a creature.
+    LastCreature,
+    /// The hero cannot be given the reward (the log tells it: an artifact, a secondary skill or a
+    /// spell).
+    Reward,
 }
 
 /// A change of a hero's details (`h3_heroes::HeroChange`).

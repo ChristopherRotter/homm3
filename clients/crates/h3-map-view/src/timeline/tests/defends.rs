@@ -184,6 +184,8 @@ fn the_attack_s_cover_box_wait_and_switch() {
     assert_eq!(unseated.viewing(BATTLE), None);
     let l = attacked_to(&start, &actions, 7500);
     assert!(l.boxed() && l.drawn().cover.is_some_and(|c| !c.lists));
+    // (Its loop is the attack's: no message the session kept closes it, R-join-9.)
+    assert!(l.box_told());
     assert!(matches!(l.drawn().kingdom.status, Some(Status::Turn(_))));
     // Tan's walking hero (selected out of sight, lifted) put back on its tile at the attack's
     // start (`adventure_hero_stop`): drawn nowhere but there.
@@ -580,6 +582,14 @@ fn a_network_game_s_attacker_attacks_again_in_the_same_walk() {
     walk.ends.truncate(1);
     walk.defends.truncate(1);
     assert!(grows(&open.turns[0], &whole[0]) && !grows(&whole[0], &open.turns[0]));
+    // The map is behind by the first attack to come (E24 L3, R-l3-5), then by the next: the walk up to
+    // it goes on as it happens, none is shown again before a battle (E24 M8, design-m8 §8.69).
+    let mut behind: Vec<_> = (0..=4_000)
+        .step_by(200)
+        .map(|t| attacked_to(&start, &actions, t).behind())
+        .collect();
+    behind.dedup();
+    assert_eq!(behind, [Some(NETWORK), Some(NETWORK + 1)]);
     for (start, grafts) in [(start, Vec::new()), (open, vec![(4000, whole.clone())])] {
         let (shown, given, actions) = played_live(start, actions.clone(), (&ends, &grafts), 10_000);
         assert!(as_headless(&shown, &given, &actions));
@@ -610,8 +620,12 @@ fn a_network_game_s_defender_wins_and_levels_up_for_the_host() {
     // Its answer's key its battle's own (E24 L2, R-l2-3).
     let key = (defend::defended_key(NETWORK), 2);
     assert_eq!(given.host.as_ref().unwrap().levels[0].0, key);
-    let l = attacked_to(&given, &actions, 2699);
+    let mut l = attacked_to(&given, &actions, 2690);
     assert!(l.boxed() && l.drawn().left.is_empty() && l.turn_timer.is_none());
+    // Its offer's description held by the right button (R-join-4).
+    let dialog = l.drawn().message.clone().unwrap();
+    let offer = (205..590).find(|&x| crate::levels::offer_at(&dialog, [x, 413]).is_some());
+    popups::held_late(&mut l, 2691, [offer.unwrap(), 413]);
     let l = attacked_to(&given, &actions, 2760);
     assert!(!l.boxed() && l.dissolving.is_some());
     assert_eq!((l.drawn().left.as_slice(), l.index), (&[1][..], None));
@@ -729,6 +743,7 @@ fn a_network_game_s_attack_without_a_walk_switches_from_the_view() {
         hero: usize::MAX,
         steps: Vec::new(),
         unseen: Vec::new(),
+        out: Vec::new(),
         sea: Vec::new(),
         ends: Vec::new(),
         seen: Some(false),
@@ -865,6 +880,7 @@ fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
                 track: "losecombat".into(),
                 clip: None,
             }),
+            after: Vec::new(),
             over: None,
         }),
         ..end

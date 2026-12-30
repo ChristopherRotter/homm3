@@ -6,7 +6,8 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use h3_contracts::PlayerId;
-use h3_map_view::engine::OPENED;
+use h3_map_view::engine::errands::Errand;
+use h3_map_view::engine::{Creatures, OPENED};
 use h3_map_view::notice;
 use h3_map_view::reach::Hosted;
 use h3_map_view::replay::Replay;
@@ -262,7 +263,8 @@ fn a_level_up_open_as_the_view_opens_shows_its_dialog() {
     // dialog at its view's start, the second at its close, their second offers taken; the headless
     // loop of the view's start with the host's facts shows the same (the window's check). The same
     // where the game was saved with it open (Blue's save, E24 M8's: a save may be made at any moment)
-    // and loaded: its seats' records begin there.
+    // and loaded, whose records hold the round before the save (E24 L8b): its seat's view begins
+    // where the game stands as well.
     crate::script::tests::with_assets(|assets| {
         for loaded in [false, true] {
             let name = if loaded {
@@ -304,9 +306,9 @@ fn level_up_open(assets: &Assets<'_>, name: &str, loaded: bool) {
         (retaken(online), None)
     };
     assert!(view_due(&mut online, RED).unwrap().is_none());
-    // A loaded game's seat stands at its record's start, as a new game's (`online_viewed`).
-    assert_eq!(online.opening(RED), loaded);
-    let from = (!loaded).then(|| online.leave(RED).unwrap());
+    // Neither is in its game's opening: Red walked and fought in the turn that runs (`online_viewed`).
+    assert!(!online.opening(RED));
+    let from = Some(online.leave(RED).unwrap());
     view_begins(&mut online, RED);
     let mut kept = Kept::default();
     let mut viewed = online_view(&mut online, (&path, &rules), (RED, 0), &mut kept);
@@ -846,6 +848,67 @@ fn what_a_won_battle_opens_past_its_find_is_asked() {
             });
         });
     }
+}
+
+/// The words of the box on the screen of `view` at `t`.
+fn words(view: &mut View<'_>, t: u32) -> String {
+    let shown = view.replay.at(t).unwrap();
+    let message = shown.drawn.message.as_ref().expect("a box");
+    message.shown.texts[&h3_ui::message::TEXT].clone()
+}
+
+#[test]
+fn a_quest_s_question_over_the_map_has_its_words_and_is_asked_again_when_refused() {
+    // R-l9b-1: a savage monster beside a Seer's Hut whose quest Red meets, beaten; the seer's question
+    // asked with no find of its visit, its answer refused, asked again: his own words each time, since
+    // its yes gives away what he asks.
+    let map = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [5, 5], class = 2, map_army = [[3, 50], [3, 50], [3, 50]] }, \
+        { at = [30, 5], class = 5 }, { at = [32, 32], owner = 1 }]\nview = [0, 0, 0]\n\
+        objects = [{ def = \"AVXseer0.def\", at = [6, 4], quest = { player = 0 }, \
+        reward = { luck = 1 } }, { def = \"AVWpikx0.def\", at = [4, 5], \
+        monster = { count = 10, disposition = 4, never_flees = true } }]\n";
+    crate::script::tests::with_assets(|assets| {
+        with_drawn(map, "over-quest", |drawn, file| {
+            let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), drawn.rules).unwrap();
+            let mut hot = HotSeat::start(&game, drawn.rules).unwrap();
+            let (ours, _) = hero(&hot, RED);
+            let mut kept = Kept::default();
+            let mut viewed = red_view(&mut hot, (&file.0, drawn.rules), &mut kept);
+            let mut view = View::begun(assets, &viewed, None);
+            walk_north(&mut viewed, ours);
+            let mut t = 100;
+            while matches!(viewed.decision(), Some(Decision::LevelUp { .. })) {
+                assert!(view.over(&viewed, t).unwrap().is_some());
+                view.second(&mut viewed, t + 10);
+                t += 100;
+            }
+            let decision = viewed.decision().unwrap();
+            let creatures = Creatures::new(drawn.rules);
+            let asking = Errand::asking(&decision, &viewed.view().unwrap(), &creatures);
+            let said = asking.and_then(|errand| errand.question(&assets.tables.texts));
+            let said = said.expect("the seer's question").text;
+            assert!(!said.is_empty());
+            for t in [t, t + 100] {
+                let line = view.over(&viewed, t).unwrap().unwrap();
+                assert!(line.contains("a visit's question"), "{line}");
+                assert_eq!(words(&mut view, t + 1), said);
+                view.replay.give(t + 10, Action::BoxKey(Key::Ok));
+                view.replay.give(t + 20, Action::BoxKeyUp(Key::Ok));
+                view.replay.at(t + 30).unwrap();
+                // Refused, as the window takes it: the box closed, the decision as it stands.
+                let asked = view.replay.answer_asked().unwrap();
+                view.replay.add_answer(asked, &Default::default(), &[]);
+                assert_eq!(viewed.decision().as_ref(), Some(&decision));
+            }
+            let accept = Answer::Offer {
+                consent: Consent::Accept,
+            };
+            assert_eq!(viewed.answer(BEGAN, accept), Ok(None));
+            assert_eq!(viewed.decision(), None);
+            assert_eq!(view.over(&viewed, t + 200), Ok(None));
+        });
+    });
 }
 
 const CHEST: &str = include_str!("../../../../../map/situations/seq-choose-chest.toml");

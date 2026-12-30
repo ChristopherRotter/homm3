@@ -16,12 +16,13 @@
 //! (`AdventureLayout::names`: the other player's and the resource found's status panels, the
 //! message box, the level-up's dialog among them) found and decoded by its kind.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use h3_assets::def;
 use h3_assets::fnt::decode_fnt;
 use h3_assets::palette::decode_pal;
 use h3_assets::pcx::{Pcx, decode_pcx};
@@ -30,6 +31,7 @@ use h3_map::writer::ObjectTemplate;
 use h3_map_view::art::{CELLS, Layer, MapArt, TemplateArt};
 use h3_map_view::check::{self, DefSummary};
 use h3_map_view::layout::{AdventureLayout, GEM_FRAMES};
+use h3_map_view::live::Live;
 use h3_map_view::objects::{self, Shape};
 use h3_map_view::tables::{FACTIONS, Tables};
 use h3_map_view::{panels, status};
@@ -353,6 +355,9 @@ fn gate(options: &Options) -> Result<usize, String> {
         priority: t.priority,
     }));
     entrances_outside(&visits, &shapes, &mut problems);
+    if let Some(dir) = options.maps.as_deref().filter(|dir| dir.is_dir()) {
+        orders_by_unseen(&archives, dir, &shapes, &tables)?;
+    }
     owners_and_towns(&archives, &tables, &pictures, &mut problems)?;
     crate::sounds::check(&options.install, &tables, &mut problems)?;
 
@@ -662,6 +667,142 @@ fn entrances_outside(
          .msk: {outside} of {}",
         templates.len()
     );
+}
+
+/// Where an object that draws nothing on a tile decides, on the shipped maps, how two others'
+/// bodies lie over one another there (E24 L8, MCL-Q558; `DrawLists::without`): a view that sees the
+/// tile and none of the object's own cells is not told of it, and orders the two without it.
+/// Counted, and listed with the pixels both draw there in their first frame (none: the order does
+/// not show); no problem.
+fn orders_by_unseen(
+    archives: &[h3_formats::lod::LodArchive<'_>],
+    dir: &Path,
+    shapes: &BTreeMap<String, Shape>,
+    tables: &Tables,
+) -> Result<(), String> {
+    let mut known = objects::Shapes::default();
+    for (def, shape) in shapes {
+        known.insert(def, *shape);
+    }
+    let mut paths: Vec<PathBuf> = fs::read_dir(dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("h3m")))
+        .collect();
+    paths.sort();
+    let (mut looked, mut maps, mut found) = (0_usize, 0_usize, Vec::new());
+    let (mut shown, mut pixels) = (0_usize, BTreeMap::new());
+    for path in &paths {
+        let file = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let Some(art) = (h3_map::read(&file, &Limits::default()).ok())
+            .and_then(|raw| MapArt::from_raw(&raw).ok())
+        else {
+            continue;
+        };
+        maps += 1;
+        let live = Live::at_start(None, &art, 0, &tables.map.towns);
+        let side = i32::try_from(art.size).unwrap_or(0);
+        let mask = |e: &objects::Entry| {
+            let template = objects::template(&art, e.object)?;
+            let shape = known.get(&template.def)?;
+            let (body, shadow) = (shape.body(e.dx, e.dy), shape.shadow(e.dx, e.dy));
+            Some((body, shadow, template.flat()))
+        };
+        for z in (0..=u8::MAX).take(art.levels) {
+            let lists = objects::DrawLists::build(&art, &live, &known, z)
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+            for (x, y) in (0..side).flat_map(|y| (0..side).map(move |x| (x, y))) {
+                let list = lists.at(x, y);
+                for unseen in list.iter().filter(|e| {
+                    list.len() > 2 && mask(e).is_some_and(|(body, shadow, _)| !body && !shadow)
+                }) {
+                    looked += 1;
+                    let without = lists.without(x, y, unseen.object);
+                    let bodies = |list: &[objects::Entry], flat: bool| {
+                        let drawn =
+                            |e: &&objects::Entry| mask(e).is_some_and(|m| m.0 && m.2 == flat);
+                        (list.iter().filter(drawn).map(|e| e.object)).collect::<Vec<_>>()
+                    };
+                    // The pairs the unseen one turns round, and what both draw there.
+                    let (mut turned, mut common) = (false, 0);
+                    for flat in [false, true] {
+                        let (ours, theirs) = (bodies(&without, flat), bodies(list, flat));
+                        turned |= ours != theirs;
+                        for (k, &under) in theirs.iter().enumerate() {
+                            let at = |object| ours.iter().position(|&o| o == object);
+                            for &over in (theirs.iter().skip(k + 1)).filter(|&&o| at(o) < at(under))
+                            {
+                                let mut drawn = |object: usize| {
+                                    let e = list.iter().find(|e| e.object == object)?;
+                                    let def = &objects::template(&art, object)?.def;
+                                    let cells = pixels.entry(def.to_ascii_uppercase());
+                                    let cells = cells.or_insert_with(|| body_pixels(archives, def));
+                                    cells.get(&(e.dx, e.dy)).cloned()
+                                };
+                                if let (Some(a), Some(b)) = (drawn(under), drawn(over)) {
+                                    common += a.intersection(&b).count();
+                                }
+                            }
+                        }
+                    }
+                    if turned {
+                        let map = path.file_name().unwrap_or_default().to_string_lossy();
+                        shown += usize::from(common > 0);
+                        found.push(format!(
+                            "{map}: ({x}, {y}, {z}) by object {}: {common} pixels",
+                            unseen.object
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    println!(
+        "\nthe order of two bodies on a tile by an object that draws nothing there: {} of the \
+         {looked} such entries among two others or more on {maps} maps, {shown} of them where both \
+         draw a pixel",
+        found.len()
+    );
+    for place in &found {
+        println!("  {place}");
+    }
+    Ok(())
+}
+
+/// The body's pixels of an object picture's first frame, by the cell from its anchor (columns left
+/// of it, rows above) and the place in the cell; empty for one that does not decode.
+fn body_pixels(
+    archives: &[h3_formats::lod::LodArchive<'_>],
+    name: &str,
+) -> BTreeMap<(u8, u8), BTreeSet<(i32, i32)>> {
+    let mut cells: BTreeMap<_, BTreeSet<_>> = BTreeMap::new();
+    let Some((shape, frame)) = files::load_shape(archives, name).ok().zip(
+        (files::find(archives, name).ok().flatten()).and_then(|(_, data)| {
+            let first = def::parse_def(&data)
+                .ok()?
+                .groups
+                .first()?
+                .frames
+                .first()?
+                .offset;
+            def::decode_frame(&data, first).ok()
+        }),
+    ) else {
+        return cells;
+    };
+    let width = usize::try_from(frame.width).unwrap_or(usize::MAX).max(1);
+    for (i, (&index, &run)) in frame.pixels.iter().zip(&frame.runs).enumerate() {
+        let place = |at: usize| i32::try_from(at).unwrap_or(i32::MAX);
+        let x = frame.left.saturating_add(place(i % width));
+        let y = frame.top.saturating_add(place(i / width));
+        let dx = u8::try_from(i32::from(shape.width) - 1 - x.div_euclid(32));
+        let dy = u8::try_from(i32::from(shape.height) - 1 - y.div_euclid(32));
+        if let (true, Ok(dx), Ok(dy)) = (!run || index == 5, dx, dy) {
+            let cell = cells.entry((dx, dy)).or_default();
+            cell.insert((x.rem_euclid(32), y.rem_euclid(32)));
+        }
+    }
+    cells
 }
 
 /// The objects' pictures (E24 M1 T4b): every template's DEF of `Objects.txt` and of the shipped

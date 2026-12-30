@@ -1,0 +1,18 @@
+# A path shown before a Castle Gate sent its hero (E24 L11, `MCL-STUB-212`; clients/map/sequences.toml
+# `gate-arrows`; design-last §9.118): Red's hero on Ashford's entrance (an Inferno with the gate, 22: the
+# map's bit 19), Briarwood and Elmgrave its destinations; Blue's hero far off. Its path to (9, 12) shown,
+# the town opened by Space.
+size = 36
+terrain = "grass"
+explored = "start"
+heroes = [
+    { at = [6, 8], map_army = [[0, 10]] },
+    { at = [33, 33], owner = 1, map_army = [[0, 10]] },
+]
+towns = [
+    { at = [8, 8], faction = 3, owner = 0, buildings = "fort", name = "Ashford", bits = [6, 19, 22] },
+    { at = [18, 8], faction = 3, owner = 0, buildings = "fort", name = "Briarwood", bits = [6, 19, 22] },
+    { at = [18, 18], faction = 3, owner = 0, buildings = "fort", name = "Elmgrave", bits = [6, 19, 22] },
+]
+bonus = "gold"
+view = [-3, 0, 0]

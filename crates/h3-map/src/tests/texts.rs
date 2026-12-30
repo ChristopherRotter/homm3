@@ -11,8 +11,8 @@ use super::import::SOD;
 use super::sample;
 use super::strategy::raw_map;
 use crate::model::{
-    Body, EventBody, Message, Object, Pos, RawMap, Rewards, Rumor, Template, Text, TimedEvent,
-    TownBody, TownEvent, Version,
+    Body, EventBody, Message, Mission, Object, Pos, Quest, RawMap, Reward, Rewards, Rumor,
+    SeerTask, Template, Text, TimedEvent, TownBody, TownEvent, Version,
 };
 use crate::texts::{ObjectText, TextKind};
 use crate::{Limits, PicturesError, import, import_map, pictures, read, texts};
@@ -59,11 +59,25 @@ fn text(index: u32, kind: TextKind, text: &str) -> ObjectText {
 fn each_object_s_own_text_by_its_index_in_the_static_layer() {
     let mut m = sample(Version::Sod);
     // Templates by index: 0 Pandora's Box, 1 a resource, 2 a scroll, 3 an artifact, 4 a sign,
-    // 5 an event, 6 a hero (not in the static layer), 7 a town, 8 a random town, 9 a tree.
-    m.templates = [6, 79, 93, 5, 91, 26, 34, 98, 77, 155]
+    // 5 an event, 6 a hero (not in the static layer), 7 a town, 8 a random town, 9 a tree, 10 a
+    // Seer's Hut, 11 a Quest Guard.
+    m.templates = [6, 79, 93, 5, 91, 26, 34, 98, 77, 155, 83, 215]
         .into_iter()
         .map(template)
         .collect();
+    let quest = |texts: [&[u8]; 3]| Quest {
+        mission: Mission::Level(3),
+        deadline: -1,
+        first_visit: Text(texts[0].to_vec()),
+        next_visit: Text(texts[1].to_vec()),
+        completed: Text(texts[2].to_vec()),
+    };
+    let hut = |quest| {
+        Body::SeerHut(Some(SeerTask {
+            quest,
+            reward: Reward::Nothing,
+        }))
+    };
     let town = |events: &[&[u8]]| {
         Body::Town(Box::new(TownBody {
             events: (events.iter())
@@ -126,6 +140,10 @@ fn each_object_s_own_text_by_its_index_in_the_static_layer() {
                 rewards: Rewards::default(),
             },
         ),
+        object(15, 10, hut(quest([b"First", b"Next", b"Done"]))),
+        object(16, 10, Body::SeerHut(None)),
+        object(17, 11, Body::QuestGuard(Some(quest([b"", b"\x80", b""])))),
+        object(18, 11, Body::QuestGuard(None)),
     ];
     m.events = vec![timed(b"A week"), timed(b"")];
     m.rumors = [&b"Gold \x80"[..], b""]
@@ -144,6 +162,11 @@ fn each_object_s_own_text_by_its_index_in_the_static_layer() {
             text(3, TextKind::Guards, "An axe"),
             text(6, TextKind::Sign, "Turn back"),
             text(8, TextKind::Event, "It fires"),
+            // E24 L9b: a quest's three, in the kinds' order; an empty one left out.
+            text(14, TextKind::QuestFirst, "First"),
+            text(14, TextKind::QuestNext, "Next"),
+            text(14, TextKind::QuestDone, "Done"),
+            text(16, TextKind::QuestNext, "\u{20AC}"),
         ]
     );
     assert_eq!(t.timed, vec!["A week".to_owned(), String::new()]);
@@ -172,8 +195,8 @@ fn assert_pairs(name: &str, m: &RawMap) {
     assert_eq!(p.objects.len(), layer.objects.len(), "{name}");
     let mut last = None;
     for o in &t.objects {
-        assert!(last < Some(o.index), "{name}: {o:?} out of order");
-        last = Some(o.index);
+        assert!(last < Some((o.index, o.kind)), "{name}: {o:?} out of order");
+        last = Some((o.index, o.kind));
         let picture = p.objects[usize::try_from(o.index).unwrap()];
         let class = m.templates[usize::try_from(picture.template).unwrap()].class;
         let kinds: &[u32] = match o.kind {
@@ -181,6 +204,7 @@ fn assert_pairs(name: &str, m: &RawMap) {
             TextKind::Guards => &[5, 65, 66, 67, 68, 69, 76, 79, 93],
             TextKind::Sign => &[59, 91],
             TextKind::Event => &[26],
+            TextKind::QuestFirst | TextKind::QuestNext | TextKind::QuestDone => &[83, 215],
         };
         assert!(kinds.contains(&class), "{name}: {o:?} of class {class}");
         assert!(!o.text.is_empty(), "{name}: {o:?}");

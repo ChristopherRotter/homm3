@@ -339,7 +339,7 @@ fn what_the_others_change_comes_at_its_moment() {
             ..moved(5)
         },
         End {
-            taken: vec![(Pos { x: 21, y: 24, z: 0 }, 0)],
+            taken: vec![(Pos { x: 21, y: 24, z: 0 }, 0, Fade::Pickup)],
             seen: true,
             ..moved(15)
         },
@@ -423,6 +423,38 @@ fn a_hero_beaten_in_another_s_battle_fades_where_it_stood() {
         assert!(faded.dissolve.unwrap().before.left.is_empty());
         assert!(shown[2100].drawn.left.is_empty() && shown[2100].drawn.replaying);
         assert_eq!(shown[4000].drawn.left, [lost]);
+    }
+}
+
+#[test]
+fn the_host_s_replay_fades_a_beaten_hero_in_a_game_of_several_humans_alone() {
+    // E24 L8b: the loop of the others' turns alone, over a view that began after them, shows them as
+    // the button over a view's own turns does: a server's or a hot seat's as at the turn's start.
+    let (mut start, _) = server();
+    stand(&mut start, Pos { x: 12, y: 22, z: 0 });
+    let walk = &mut start.turns[0].walks[0];
+    walk.steps.truncate(5);
+    walk.ends = vec![End {
+        lost: vec![0],
+        ..moved(5)
+    }];
+    start.turns.iter_mut().for_each(|n| n.heroes.clear());
+    for humans in [true, false] {
+        start.host = Some(Hosted {
+            again: true,
+            humans,
+            ..Hosted::default()
+        });
+        let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+        let mut faded = 0;
+        while l.drawn().replaying {
+            assert!(l.now < 5000, "never over");
+            faded += usize::from(l.drawn().fading.is_some());
+            let next = l.now + 1;
+            on_to(&mut l, &Actions::new(), next);
+        }
+        assert_eq!(faded, if humans { 8 * 65 } else { 0 });
+        assert_eq!(l.drawn().left, [0]);
     }
 }
 
@@ -850,6 +882,7 @@ fn a_box_of_the_host_s_waits_for_the_walk_told_before_it() {
         dialog: laid("You are out.", Style::Ok),
         ms: None,
         adds: [0; 7],
+        own: false,
     };
     for word in [true, false] {
         let mut l = to(&half(&start), &actions, 199);

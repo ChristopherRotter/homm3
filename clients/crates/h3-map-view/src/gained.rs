@@ -121,6 +121,22 @@ pub fn completed(
     done
 }
 
+/// `details` without one of each of the artifacts `taken` (E24 L4: a hero that won a battle, as it was
+/// before it took the beaten one's), a worn one first: where it took it to equip.
+#[must_use]
+pub fn without(details: &HeroDetails, taken: &[u16]) -> HeroDetails {
+    let mut before = details.clone();
+    for number in taken {
+        let worn = before.worn.iter_mut();
+        if let Some(place) = { worn }.find(|a| a.is_some_and(|a| a.artifact == *number)) {
+            *place = None;
+        } else if let Some(at) = before.backpack.iter().position(|a| a.artifact == *number) {
+            before.backpack.remove(at);
+        }
+    }
+    before
+}
+
 /// The engine's worn position of a part of combination `whole` on a hero of `details` (the
 /// assembly's: `hero_build_combination` 0x4DBF30 with no position takes one copy of each part, the
 /// highest positions first); none worn, none.
@@ -222,6 +238,15 @@ pub fn pose(answer: &mut Answer, at: usize, ask: impl FnOnce(Answer) -> Question
 /// object taken and its gain the question's answer's.
 pub fn pose_find(found: &mut Found, ask: impl FnOnce(Answer) -> Question) {
     let rest = rest_of(found);
+    found.ask = Some(ask(rest));
+}
+
+/// An event's visit `found` cut before its box `at` (past the last: after them all) by a gain's question
+/// ([`pose_find`]'s, `grant_rewards` giving each artifact before the box that shows it): its boxes from
+/// there the question's answer's too.
+pub fn pose_event(found: &mut Found, at: usize, ask: impl FnOnce(Answer) -> Question) {
+    let mut rest = rest_of(found);
+    rest.boxes = found.first.split_off(at.min(found.first.len()));
     found.ask = Some(ask(rest));
 }
 

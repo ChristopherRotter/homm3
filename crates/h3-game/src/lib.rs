@@ -62,6 +62,7 @@ mod manage;
 mod observe;
 mod ruleset;
 mod rumour;
+mod scenario;
 mod setup;
 mod start;
 mod state;
@@ -76,7 +77,7 @@ mod tests;
 pub use command::{
     Actor, AltarAnswer, Answer, ArenaChoice, ChestChoice, Consent, GameCommand, GameCommandError,
     GameEvent, HillFortAnswer, HireAnswer, MapCastError, MarketAnswer, NoopSink, SchoolChoice,
-    Sink, SkillOffer, TavernAnswer, UniversityAnswer, apply,
+    Sink, SkillOffer, TavernAnswer, UniversityAnswer, VisitRest, apply,
 };
 /// The scenario's conditions as the setup gives them (E10 T10a1; GAM-VIC-001): what a
 /// [`GameSetup`]'s `victory` and `loss` hold; since T10a2b their view
@@ -178,6 +179,7 @@ pub use observe::{
 };
 pub use ruleset::{GameRuleset, RulesetMismatch};
 pub use rumour::{LeaderStatistic, Region, Rumour, rumour};
+pub use scenario::{BegunView, NamedMonster, NamedTown, ScenarioView, scenario};
 pub use setup::{
     Bonus, BonusArtifact, BonusChoice, ComputerKind, DEFAULT_DIFFICULTY, GameHeroSetup,
     GamePrisonerSetup, GameSetup, GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup,

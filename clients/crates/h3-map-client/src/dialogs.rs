@@ -56,6 +56,7 @@ use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key, KeyScan, Window};
 use h3_ui::clock::Clock;
+use h3_view::shell::scenario::Informed;
 
 use crate::paint::Painter;
 use crate::play::Game;
@@ -77,7 +78,7 @@ const POLL_MS: u32 = 10;
 /// How far past the clock the run looks for the map's next change, further on at each pass while
 /// none comes: more than [`WAIT_MS`] (E24 L3: under a dialog the map may stand still, and looking
 /// far ahead held the window up, as `crate::window`'s `ahead`).
-const LOOK_AHEAD_MS: u32 = 1_000;
+pub(crate) const LOOK_AHEAD_MS: u32 = 1_000;
 
 /// The system options' settings (E27 design §4.5: the registry's values the dialog shows and
 /// sets, `settings_names` 0x63FF74), as the host holds them (*provisional*: M5 T2b keeps them in
@@ -269,6 +270,12 @@ pub trait Dialog {
     /// An input at the host's time `now` (ms, the window's clock).
     fn input(&mut self, input: &Input, now: u64);
 
+    /// What it is, for a window's with no display's script (E24, the soak: `h3_sdl::Window::tell`):
+    /// its type's name.
+    fn name(&self) -> &'static str {
+        std::any::type_name::<Self>()
+    }
+
     /// The pass's time at the host's `now` without an input (a press's frame, a popup's):
     /// nothing by default.
     fn tick(&mut self, _now: u64) {}
@@ -377,6 +384,12 @@ pub trait Dialog {
     /// faction's at each load), played as the map's `play_music` (`Cue::Music`). None by default.
     fn music(&mut self) -> Option<String> {
         None
+    }
+
+    /// The cues of a map of its own shown over the map (E24 L8: the others' turns shown again),
+    /// taken; none of another dialog.
+    fn cues(&mut self) -> Vec<Cue> {
+        Vec::new()
     }
 
     /// The volumes' settings as it has them now, the music's and the effects' (0 to 9; E24 M8,
@@ -507,6 +520,20 @@ pub trait Dialogs {
         _now: u64,
     ) -> Result<Box<dyn Dialog + '_>, String> {
         Err("the host keeps no saves".to_owned())
+    }
+
+    /// Whether the host shows the scenario information. Not by default.
+    fn informs(&self) -> bool {
+        false
+    }
+
+    /// The scenario information over the map (E24 L8b, design-last §9.86), telling `informed`.
+    // stub: MCL-STUB-176 (a campaign's own screen)
+    ///
+    /// # Errors
+    /// The host has none.
+    fn information(&mut self, _informed: Informed) -> Result<Box<dyn Dialog + '_>, String> {
+        Err("the host has no scenario information".to_owned())
     }
 
     /// `save`, which the server made of the viewer's game: the one asked under the name last
@@ -726,6 +753,9 @@ fn compose(
     if let Some(message) = dialog.message() {
         painter.box_onto(&mut screen, message)?;
     }
+    if let Some(popup) = dialog.popup() {
+        painter.box_onto(&mut screen, popup)?;
+    }
     if let Some(cursor) = cursor {
         painter.cursor_onto(&mut screen, cursor)?;
     }
@@ -748,6 +778,7 @@ pub(crate) fn cues(dialog: &mut dyn Dialog) -> Vec<Cue> {
     (dialog.ended().into_iter().map(Cue::EffectEnd))
         .chain(sounds.into_iter().map(Cue::effect))
         .chain(dialog.music().map(Cue::Music))
+        .chain(dialog.cues())
         .collect()
 }
 
@@ -824,6 +855,7 @@ pub(crate) fn host(
         enlisted: Vec::new(),
         puzzled: Vec::new(),
     };
+    let name = dialog.name();
     let dialog = &mut Over::new(dialog);
     // The mouse's point the dialog's first input (E27 M5 T7, A3, B4).
     give_mouse(dialog, mouse, win.ticks_ns() / 1_000_000);
@@ -878,6 +910,7 @@ pub(crate) fn host(
         win.set_text_input(dialog.types());
         let due = (dialog.due()).map(|ms| ms.saturating_mul(1_000_000).saturating_sub(now));
         let timeout = wait_ms(next.and_then(|t| clock.until(now, t)), due, dialog.waits());
+        win.tell(name);
         let events = win.wait(timeout);
         let changes = win.focus_changes();
         focus.extend_from_slice(changes);
@@ -906,11 +939,8 @@ pub(crate) fn host(
             replay.enlist(at, gain);
             run.enlisted.push((at, gain));
         }
-        if let Some(open) = dialog.puzzled() {
-            let at = clock.ms(win.ticks_ns());
-            replay.puzzle_over_world(at, open);
-            run.puzzled.push((at, open));
-        }
+        run.puzzled
+            .extend(puzzled(dialog, replay, clock.ms(win.ticks_ns())));
         dialog.tell(painter, host_ms, change.drawn.waiting)?;
         attend(dialog, host_ms);
         if let Some(closed) = dialog.closed() {
@@ -918,9 +948,20 @@ pub(crate) fn host(
             break;
         }
     }
+    // A puzzle map over it that what closed it took with it.
+    run.puzzled
+        .extend(puzzled(dialog, replay, clock.ms(win.ticks_ns())));
     run.pointer = mouse;
     run.told = dialog.lines();
     Ok(run)
+}
+
+/// What `dialog` said of a puzzle map over it since it was last asked, told the map's `replay` at
+/// its ms `at`.
+fn puzzled(dialog: &mut dyn Attended, replay: &mut Replay, at: u32) -> Option<(u32, bool)> {
+    let open = dialog.puzzled()?;
+    replay.puzzle_over_world(at, open);
+    Some((at, open))
 }
 
 /// The host's wait for input, ms (E24 M7 T8b, K2): until the map's next change (`map`, ns from

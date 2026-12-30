@@ -29,6 +29,9 @@ pub struct HostBox {
     /// The resources the bar takes at its close on another player's turn (E24 M6 T9, a gift's;
     /// the viewer's own turn began with them).
     pub adds: [i32; 7],
+    /// A question of the viewer's own (Escape's, E24's last task, §9.77): what the session keeps meanwhile
+    /// closes it with its cancel, as any box he opened (MCL-Q104 (b)).
+    pub own: bool,
 }
 
 /// A box of the host's closed: its place among the ones told, the millisecond, the button.
@@ -63,12 +66,19 @@ impl Loop {
         &self.boxes_closed
     }
 
-    /// Whether a box of the host's is open: one it told over the map, or a hidden battle's (its
-    /// question, its result window); no message the session kept closes it.
+    /// Whether a box of the host's is open: one it told over the map but the viewer's own question
+    /// ([`HostBox::own`]) on a server's waiting view, a hidden battle's (its question, its result window, the boxes after it) or
+    /// one of an attack defended (its cover's, its level-ups'); no message the session kept closes it.
     #[must_use]
     pub fn box_told(&self) -> bool {
-        let of_host =
-            |told: &Told| matches!(told, Told::Host(_) | Told::Hidden(_) | Told::HiddenResult);
+        let boxes = self.host.as_ref().map_or(&[][..], |h| &h.boxes);
+        let of_host = |told: &Told| match told {
+            // (Off a server's waiting view it is one, too: nothing moves under it, a `message_box`'s own
+            // loop, 0x40943A, and no message comes that would close it.)
+            Told::Host(k) => !self.drawn.waiting || boxes.get(*k).is_none_or(|b| !b.own),
+            Told::Hidden(_) | Told::HiddenBox(_) | Told::HiddenResult => true,
+            _ => self.defending.is_some(),
+        };
         self.boxed.as_ref().is_some_and(|b| of_host(&b.told))
     }
 
@@ -124,6 +134,7 @@ impl Loop {
             || self.answer_asked.is_some()
             || self.level_asked.is_some()
             || self.revisit_asked.is_some()
+            || self.learnt_asked.is_some()
             || self.battle_asked.is_some()
             || self.hidden_asked.is_some()
             || self.target_asked.is_some()
@@ -162,11 +173,13 @@ impl Loop {
         true
     }
 
-    /// Whether the host's box open closes by its own time at `t`.
+    /// Whether the host's box open closes by its own time at `t`; not under a text the right button
+    /// holds over it, whose loop no time ends (`popup_run_held` 0x602A40): after its release.
     pub(super) fn host_box_out(&self, t: u32) -> bool {
-        self.boxed.as_ref().is_some_and(|b| {
-            matches!(b.told, Told::Host(_)) && b.deadline.is_some_and(|due| t >= due)
-        })
+        self.describing.is_none()
+            && self.boxed.as_ref().is_some_and(|b| {
+                matches!(b.told, Told::Host(_)) && b.deadline.is_some_and(|due| t >= due)
+            })
     }
 
     /// The warning the host gave the turn's change asked at `t`, opened: whether there was one.

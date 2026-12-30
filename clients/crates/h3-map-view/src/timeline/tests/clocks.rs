@@ -132,6 +132,63 @@ fn the_host_ends_the_turn_and_closes_the_box_open() {
 }
 
 #[test]
+fn a_host_s_box_open_at_the_turn_s_end_is_told_closed() {
+    // R-join-5: Escape's question open as the time runs out: gone with its Cancel, told its asker, who
+    // waited for its close for ever; the expiry's box after it.
+    let mut start = reminded();
+    if let Some(clock) = &mut start.clock {
+        clock.hosted = true;
+    }
+    let mut l = run_to(&start, &BTreeMap::new(), 40_000);
+    l.say_box(HostBox {
+        at: 40_001,
+        after: 0,
+        dialog: laid("Are you sure you want to quit?", Style::OkCancel),
+        ms: None,
+        adds: [0; 7],
+        own: true,
+    });
+    run_on(&mut l, 40_001, 40_001);
+    assert!((l.boxed.as_ref()).is_some_and(|b| b.told == Told::Host(0)));
+    l.expire(41_000);
+    run_on(&mut l, 40_002, 41_000);
+    assert!(l.boxed.as_ref().is_some_and(|b| b.told == Told::Expired));
+    assert_eq!(l.boxes_closed(), [(0, 41_000, boxes::NO)]);
+}
+
+#[test]
+fn what_the_right_button_holds_outlasts_the_turn_s_end() {
+    // R-l3-3 (`popup_run_held` 0x602A40): the host's expiry under a held popup, or a held text over
+    // End Turn's question: the expiry's box after the button's release, the mouse shown.
+    let mut start = reminded();
+    if let Some(clock) = &mut start.clock {
+        clock.hosted = true;
+    }
+    start.host = Some(Hosted {
+        popups: true,
+        ..start.host.take().unwrap_or_default()
+    });
+    let told = |l: &Loop| l.boxed.as_ref().map(|b| b.told.clone());
+    let press = [Action::Pointer([700, 480]), Action::RightPress];
+    let mut held = run_to(&start, &BTreeMap::new(), 40_000);
+    held.run(40_001, &press).unwrap();
+    assert_eq!(told(&held), Some(Told::Popup(40_001)));
+    let mut over = run_to(&start, &end_turn(50_000), 60_000);
+    over.describing = Some((60_000, [0, 0]));
+    over.cursor.shown = false;
+    for (mut l, from) in [(held, 40_002), (over, 60_001)] {
+        let before = told(&l);
+        l.expire(from);
+        run_on(&mut l, from, from + 20_000);
+        assert_eq!(told(&l), before);
+        l.run(from + 20_001, &[Action::RightRelease]).unwrap();
+        run_on(&mut l, from + 20_002, from + 20_002);
+        assert_eq!(told(&l), Some(Told::Expired));
+        assert!(l.cursor.shown && l.describing.is_none());
+    }
+}
+
+#[test]
 fn the_host_s_time_left_places_the_turn_s_start() {
     // 40 s left at 0: started 20 s before, the 30 s warning at the first poll past 10 000.
     let (mut start, ..) = seated("seat-clock");

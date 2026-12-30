@@ -906,6 +906,17 @@ impl Dialogs for Lent<'_, '_> {
         self.take_pokes();
         self.dialogs.save(game, colour, now)
     }
+
+    fn informs(&self) -> bool {
+        self.dialogs.informs()
+    }
+
+    fn information(
+        &mut self,
+        informed: h3_view::shell::scenario::Informed,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
+        self.dialogs.information(informed)
+    }
 }
 
 /// Where the replay's play starts: the recipe's clock (ms), the pointer and the input's step;
@@ -1068,6 +1079,7 @@ pub(crate) fn played(
 /// reaches it, E27 M5 T7, C4).
 const fn requested(end: &End) -> Option<Request> {
     match end {
+        End::NewGame => Some(Request::NewGame),
         End::Load => Some(Request::LoadGame),
         End::MainMenu => Some(Request::MainMenu),
         End::Quit => Some(Request::Quit),
@@ -1080,6 +1092,7 @@ const fn requested(end: &End) -> Option<Request> {
 fn ended(end: &End) -> &'static str {
     match end {
         End::MainMenu => "main-menu",
+        End::NewGame => "new-game",
         End::Load => "load",
         End::Restart(_) => "restart",
         End::Quit => "quit",

@@ -5261,7 +5261,7 @@ dialog's and the town's bars 0x5D4EBF, the meeting's portraits 0x5B00DB). Only D
 - **A computer's gift** to a human ally (its turn's middle, CPU-TWN-015) is told in every game: on this
   machine (both flags, so any hot seat's human) one box with every resource it gives at a time, no
   timeout; to another machine 1074 for each resource. Its **requests** (a share below 0: 1075, GENRLTXT
-  360, or 361 for several, 15 s where a turn timer runs) are read here and not built: `MCL-STUB-152`.
+  360, or 361 for several, 15 s where a turn timer runs) are built since E24 L5b: E24-design-last.md §9.117.
 - **The engine** (`cross-lane`; ADV-MKT-004 amended, protocol v161): `ResourceSent { player, from,
   resource, amount }` after the gain, to the receiver alone. Before, nothing named the giver.
 - **The client:** `h3_map_view::ending`'s `Fact::Sent`, its box by `Words::fact`, `Words::boxes` for who is

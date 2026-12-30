@@ -411,6 +411,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 41,
             query: game::GameQuery::Puzzle,
         },
+        // E24 L8b (v173).
+        ClientMessage::GameQuery {
+            seq: 44,
+            query: game::GameQuery::Scenario,
+        },
         // E24 M6 T5b (v135).
         ClientMessage::GameQuery {
             seq: 42,
@@ -1256,6 +1261,9 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         level: 0,
                     },
                     kind: game::OfferKind::Quest {
+                        // v173: its map's own completion text.
+                        text: Some("You have it?".into()),
+                        experience: 1050,
                         reward: Some(game::Reward {
                             experience: 1000,
                             primary: [0, 2, 0, -1],
@@ -1320,6 +1328,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                             level: 0,
                         },
                         shown: game::QuestText::Proposal,
+                        text: None,
                     },
                 },
                 game::GameEvent::Adventure {
@@ -1626,6 +1635,57 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 7,
             seq: 21,
             answer: game::GameAnswer::Puzzle { puzzle: None },
+        },
+        // E24 L8b (v173): the scenario information with everything it may name, and none.
+        ServerMessage::GameAnswer {
+            n: 7,
+            seq: 44,
+            answer: game::GameAnswer::Scenario {
+                scenario: Some(std::boxed::Box::new(game::Scenario {
+                    map: Some(super::setup::summary()),
+                    difficulty: 3,
+                    players: vec![
+                        game::BegunPlayer {
+                            faction: Some(3),
+                            hero: Some(game::FirstHero {
+                                hero: 4,
+                                hero_type: 60,
+                            }),
+                        },
+                        game::BegunPlayer {
+                            faction: None,
+                            hero: None,
+                        },
+                    ],
+                    victory_town: Some(game::NamedTown {
+                        town: 2,
+                        name: "Steadwick".to_string(),
+                        listed: None,
+                        fortified: true,
+                    }),
+                    loss_town: Some(game::NamedTown {
+                        town: 5,
+                        name: "Beta".to_string(),
+                        listed: Some(game::ListedName {
+                            faction: 1,
+                            index: 15,
+                        }),
+                        fortified: false,
+                    }),
+                    victory_hero: Some(4),
+                    loss_hero: Some(1),
+                    monster: Some(game::NamedMonster {
+                        creature: 83,
+                        direction: 8,
+                        underground: true,
+                    }),
+                })),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 7,
+            seq: 44,
+            answer: game::GameAnswer::Scenario { scenario: None },
         },
         // E24 M6 T5b (v135): a hero's book, and another's hero's none.
         ServerMessage::GameAnswer {

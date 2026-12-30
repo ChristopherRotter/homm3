@@ -237,7 +237,7 @@ pub fn to_writer(
             tiles: tiles(&generated.cells)?,
             objects: laid.extras,
             quests: laid.quests,
-            biographies: BTreeMap::new(),
+            ..Extras::default()
         },
         layout: Layout {
             order: laid.order,

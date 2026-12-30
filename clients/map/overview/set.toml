@@ -145,6 +145,20 @@ mine-held = "A mine: no text."
 flag-held = "A flagged object: no text."
 
 [[run]]
+id = "box-pictures"
+situation = "overview-full"
+steps = [
+    "click:0:skill:0", "rpress:399,346", "shot:skill-picture-held", "rrelease", "shot:skill",
+    "click:ok", "click:0:luck", "rpress:399,346", "shot:luck-picture-held", "rrelease", "click:ok",
+    "shot:closed",
+]
+[run.why]
+skill-picture-held = "A secondary skill's box open, its picture held by the right button (E24 L12, design-last §9.120): its description in a box over it, no cursor."
+skill = "Let go: the box as before."
+luck-picture-held = "The luck's box: what its picture tells, luck's own text without the hero's list."
+closed = "Its OK: the overview."
+
+[[run]]
 id = "creatures"
 situation = "overview-full"
 steps = [

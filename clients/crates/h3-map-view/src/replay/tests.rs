@@ -382,6 +382,10 @@ fn the_host_s_answers_play_the_actions_again_from_before_them() {
     start.moves = Some(Vec::new());
     start.host = Some(Hosted::default());
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    // The others' turns before the viewer's next one are the host's (E24 L8b): of every loop kept.
+    let before = [r.first.clone(), r.l.clone()];
+    r.host_replays(1);
+    assert!(r.first != before[0] && r.l != before[1]);
     // Run ahead, then a click at 10: its reach asked.
     assert!(r.after(0, 400).unwrap().is_some());
     let click = Action::Click(tile(21, 17));

@@ -43,28 +43,30 @@ const BATTLING: [(&str, &str, &str, &str); 4] = [
 ];
 
 /// The monster's tile and the mine's entrance: above the hero's (5, 5).
-const AT: Pos = Pos { x: 5, y: 4, z: 0 };
+pub(super) const AT: Pos = Pos { x: 5, y: 4, z: 0 };
 
 /// The monster or the mine: the map's fifth object (three heroes and a town before it).
-const OBJECT: usize = 4;
+pub(super) const OBJECT: usize = 4;
 
 /// The battle's number (the record's `GameEvents`').
-const BATTLE: u32 = 4;
+pub(super) const BATTLE: u32 = 4;
 
 /// A fight's facts.
 pub(super) fn fight(winner: i32, after: AfterBattle) -> Fight {
     Fight {
-        attacker: 278,
+        attacker: Some(278),
         battle: BATTLE,
         winner,
         after,
         experience: 15,
         object: None,
         army: None,
+        mana: None,
         defender: None,
         defender_levels: Vec::new(),
         defender_wait: None,
         hidden: None,
+        wake: Default::default(),
     }
 }
 
@@ -175,7 +177,7 @@ fn run_to(id: &str, until: u32) -> Loop {
 }
 
 /// The loop of `start` run to `until` with `actions`.
-fn run_start(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, until: u32) -> Loop {
+pub(super) fn run_start(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, until: u32) -> Loop {
     let mut l = Loop::start(rules(Bugs::Original), start).unwrap();
     for t in 1..=until {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
@@ -408,7 +410,7 @@ const BLUE_TOWN: usize = 3;
 
 /// A two humans' sequence's find as the binary builds it from a record: Blue's hero on (11, 12)
 /// beaten (on no object), or Blue's town (its entrance (12, 12)) taken by Red.
-fn defended(id: &str) -> Found {
+pub(super) fn defended(id: &str) -> Found {
     let (at, blocks, defender, after) = if id == "seat-human-hero" {
         (
             Pos { x: 11, y: 12, z: 0 },
@@ -455,7 +457,7 @@ fn defended(id: &str) -> Found {
 }
 
 /// A two humans' sequence's start, its actions, its end and its timeline.
-fn humans(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn humans(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
     let entry = HUMANS.iter().find(|(h, ..)| *h == id).unwrap();
     let (mut start, actions, ms, timeline) = started_by(sequences.get(id).unwrap(), entry);
@@ -577,14 +579,14 @@ fn the_side_a_fight_is_against_is_the_battle_s() {
         Some(Defender::Hero)
     );
     assert_eq!(Defender::of(false, false, Some(town), 0), None);
-    // Taken; beaten; a draw takes both (`MCL-STUB-12`: the attacker leaves); lost; nothing.
+    // Taken; beaten; a draw takes both (E24 L4); lost; nothing.
     assert_eq!(
         Defender::Town(town, 0).after(true, true, false),
         AfterBattle::Captured
     );
     let hero = |beaten, lost: bool| Defender::Hero.after(!lost, beaten, lost);
     assert_eq!(hero(true, false), AfterBattle::Beaten);
-    assert_eq!(hero(true, true), AfterBattle::Lost);
+    assert_eq!(hero(true, true), AfterBattle::Draw);
     assert_eq!(hero(false, true), AfterBattle::Lost);
     assert_eq!(hero(false, false), AfterBattle::Stays);
     // A map garrison (E24 M7's review, item 3): the viewer's once won, else as a hero's defence.
@@ -752,6 +754,21 @@ fn a_town_s_beaten_visitor_leaves_before_the_town_is_taken() {
     assert_eq!(l.kingdom.towns.len(), 1);
 }
 
+/// A town of the viewer's as its choice shows it.
+pub(super) fn first_town() -> ChosenTown {
+    ChosenTown {
+        at: Pos { x: 16, y: 12, z: 0 },
+        status: TownStatus {
+            name: TownName::Record(0),
+            buildings: 0,
+            garrison: false,
+            army: [None; 7],
+            silo: Vec::new(),
+            income: 0,
+        },
+    }
+}
+
 #[test]
 fn a_retreat_s_hero_leaves_and_the_next_is_chosen() {
     // `battle-retreat`: at 810 the hero deselected, drawn nowhere from its dissolve's first step,
@@ -769,23 +786,26 @@ fn a_retreat_s_hero_leaves_and_the_next_is_chosen() {
     let (mut start, actions, _, _) = battling("battle-retreat");
     start.kingdom.heroes.truncate(1);
     start.chosen.heroes.truncate(1);
-    start.chosen.towns = vec![Some(ChosenTown {
-        at: Pos { x: 16, y: 12, z: 0 },
-        status: TownStatus {
-            name: TownName::Record(0),
-            buildings: 0,
-            garrison: false,
-            army: [None; 7],
-            silo: Vec::new(),
-            income: 0,
-        },
-    })];
+    start.chosen.towns = vec![Some(first_town())];
     let l = run_start(&start, &actions, 1330);
     assert_eq!(l.kingdom.selected, Selected::Town(0));
-    // A town chosen disables sleep and cast a spell again (E24 M5 T1a).
+    // A town chosen disables sleep and cast a spell again (E24 M5 T1a); the visit's end lights
+    // sleep's button by the hero gone (E24 L4; 0x4AAB3F).
     let off = panels::disabled(&l.kingdom, l.buttons(), 1);
-    assert!(off.contains(&(panels::id::SLEEP, true)) && off.contains(&(panels::id::CAST, true)));
+    assert!(off.contains(&(panels::id::SLEEP, false)) && off.contains(&(panels::id::CAST, true)));
+    // A monster's battle chooses twice (0x4AC917): of two towns the second.
+    let mut two = start.clone();
+    two.kingdom.towns.push(KingdomTown::default());
+    two.chosen.towns.push(Some(first_town()));
+    if let Some(fight) = &mut two.finds[0].fight {
+        fight.wake.again = true;
+    }
+    let l = run_start(&two, &actions, 1330);
+    assert_eq!(l.kingdom.selected, Selected::Town(1));
     start.chosen.towns.clear();
+    let l = run_start(&start, &actions, 1330);
+    assert_eq!(l.kingdom.selected, Selected::None);
+    start.kingdom.towns.clear();
     let l = run_start(&start, &actions, 1330);
     assert_eq!(l.kingdom.selected, Selected::None);
 }
@@ -899,7 +919,7 @@ fn what_a_battle_s_result_refuses() {
 }
 
 /// A one-tile walk onto `to` as a record gives it, with its battle if any.
-fn record_walk(to: Pos, battle: Option<u32>) -> Move {
+pub(super) fn record_walk(to: Pos, battle: Option<u32>) -> Move {
     Move {
         tiles: vec![to],
         points: vec![Some(1460)],
@@ -918,7 +938,7 @@ fn record_walk(to: Pos, battle: Option<u32>) -> Move {
 
 /// A battle sequence's start as a record's (E24 M4 T6, the reviewer's R5-11): the engine's walks
 /// `moves` with their paths (each one arrow, the destination), no recorded input.
-fn as_record(id: &str, moves: Vec<Move>) -> Start {
+pub(super) fn as_record(id: &str, moves: Vec<Move>) -> Start {
     let (mut start, ..) = battling(id);
     start.paths = moves
         .iter()
@@ -1306,12 +1326,12 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
     }];
     let l = run_start(&leveled, &actions, 2_000);
     assert!(l.drawn().gone.is_empty() && l.drawn().message.is_some());
-    assert!(l.lift_due && l.drawn().lifted.is_none() && l.cursor().shown);
+    assert!(l.chosen_again.is_some() && l.drawn().lifted.is_none() && l.cursor().shown);
     let mut closed = actions.clone();
     closed.insert(2_100, vec![Action::BoxKey(Key::Ok)]);
     closed.insert(2_110, vec![Action::BoxKeyUp(Key::Ok)]);
     let l = run_start(&leveled, &closed, 2_110);
-    assert!(!l.lift_due && l.dissolving.is_some() && l.drawn().message.is_none());
+    assert!(l.chosen_again.is_none() && l.dissolving.is_some() && l.drawn().message.is_none());
     let l = run_start(&leveled, &closed, 3_000);
     assert!(l.drawn().gone.contains(&OBJECT) && l.drawn().lifted.is_some());
     assert!(l.idle());
@@ -1900,6 +1920,8 @@ fn a_guards_battle_s_rest_waits_for_the_winner_s_level_ups() {
     );
     let mut replay = Replay::new(rules(Bugs::Original), &start, BTreeMap::new()).unwrap();
     replay.add_rest(BATTLE, &stale);
+    // The finds of what goes on after a guard's visit (E24 L4).
+    replay.add_finds(&start.finds);
 }
 
 #[test]
@@ -2115,7 +2137,7 @@ use h3_ui::message::Key;
 
 /// A hidden battle's boxes (E24 M8 T6c): a retreat's question and an offer, answered `answers`,
 /// at `asked`, then the result window at `ended` with the win's tune.
-fn hidden(asked: u32, answers: [Option<bool>; 2], ended: Option<u32>) -> Hidden {
+pub(super) fn hidden(asked: u32, answers: [Option<bool>; 2], ended: Option<u32>) -> Hidden {
     let ask = |text: &str, answer| HiddenAsk {
         at: asked,
         dialog: laid(text, Style::OkCancel),
@@ -2132,6 +2154,7 @@ fn hidden(asked: u32, answers: [Option<bool>; 2], ended: Option<u32>) -> Hidden 
             track: "win battle".into(),
             clip: None,
         }),
+        after: Vec::new(),
         over: None,
     }
 }
@@ -2213,6 +2236,43 @@ fn a_record_s_hidden_battle_shows_its_boxes_over_the_map_then_its_result() {
 }
 
 #[test]
+fn a_picture_over_a_hidden_battle_s_box_tells_what_it_is() {
+    // R-join-4: the box of what the hero won after the result window (E24 L4), its picture held by
+    // the right button: the loop's own turn does not run under it.
+    let won = |after| {
+        let mut start = as_record("battle-won", vec![record_walk(AT, Some(BATTLE))]);
+        let boxes = Hidden {
+            asks: Vec::new(),
+            after: vec![after],
+            ..hidden(0, [None, None], Some(0))
+        };
+        start.finds[0].fight = Some(Fight {
+            hidden: Some(boxes),
+            ..fight(0, AfterBattle::Taken)
+        });
+        start
+    };
+    // The record player's times: the result window's OK, then the box's.
+    let walk = Command::Walk { hero: 1, to: AT };
+    let (d, _) = directed(&won(laid("Taken.", Style::Ok)), &[walk]);
+    let pressed: Vec<u32> = (d.actions.iter())
+        .filter(|(_, a)| a.iter().any(|a| matches!(a, Action::BoxKey(_))))
+        .map(|(&t, _)| t)
+        .collect();
+    let [_, open] = pressed[..] else {
+        panic!("{pressed:?}");
+    };
+    let start = won(choices::chosen(Style::Choose, None));
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..open {
+        l.run(t, d.actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    popups::held_late(&mut l, open, [462, 380]);
+    assert!(l.switching.is_some());
+}
+
+#[test]
 fn a_live_hidden_battle_shows_the_host_s_question_and_result_over_the_map() {
     // E24 M8 T6c (design-m8 §8.39): live, the key's step onto the Peasants a hidden battle's: at
     // its visit (100) no switch, the battle asked of the host at once (hidden), the map standing
@@ -2273,6 +2333,7 @@ fn a_live_hidden_battle_shows_the_host_s_question_and_result_over_the_map() {
             hidden: Some(Hidden {
                 asks: Vec::new(),
                 result: boxes.result.clone(),
+                after: Vec::new(),
                 over: None,
             }),
             ..fight(0, AfterBattle::Taken)

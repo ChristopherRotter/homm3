@@ -59,12 +59,14 @@ use h3_adventure::{Holds, ObjectKind, ObjectSetup, ObjectTypeId, Pickup, TileMas
 use h3_game::{GameRuleset, GameSetup};
 use h3_kernel::Handle;
 use h3_kernel::hash::StateHasher;
-use h3_map::model::Body;
+use h3_map::model::{Body, Pos};
 use h3_map::writer::ObjectTemplate;
 use h3_map::{Limits, MAP_IMPORT_VERSION, RawMap};
 use h3_protocol::map::game::manifest;
 use h3_protocol::record::{self, RecordError};
-use h3_protocol::wire::game::{GameObservation, GameRecordHeader, MapIdentity, Object, Town};
+use h3_protocol::wire::game::{
+    GameEvent, GameObservation, GameRecordHeader, MapIdentity, Object, Town,
+};
 use h3_protocol::wire::{ServerMessage, WireU64};
 use h3_protocol::{PROTOCOL_VERSION, RECORD_FORMAT_VERSION};
 use toml::{Table, Value};
@@ -81,17 +83,20 @@ mod after;
 mod changes;
 mod creatures;
 mod dwellings;
+pub mod errands;
 mod gains;
 mod hover;
 mod panels;
 mod played;
 pub mod popups;
+mod resume;
 mod steps;
 pub mod visits;
 
 pub(crate) use changes::word as first_count_of;
 
 pub use after::{others_changed, town_after};
+pub use changes::Grown;
 pub use creatures::{Creatures, NONE};
 pub use dwellings::class_of as dwelling_class;
 pub use gains::Gained;
@@ -100,7 +105,8 @@ pub use panels::{portal_towns, town_at, viewer_towns};
 
 pub use played::{
     Battled, Command, Defended, Held, Leveled, OPENED, OtherEnd, OtherStep, OtherTurn, OtherWalk,
-    Played, REVISIT, Taught, Visit, cut, leveled, pickup, played, played_drawn, told_level,
+    Played, REVISIT, Taught, Visit, cut, fade, follow, follows, leveled, played, played_drawn,
+    rank, told_level,
 };
 
 pub use steps::{StepTold, Walker};
@@ -298,6 +304,53 @@ pub struct Live {
     /// The seed of the client's own picks in play (E24 M5 T4b, `crate::picks`: an unnamed
     /// town's name); none: the picks in turn.
     pub picks: Option<u64>,
+    /// What the host of a game on this machine shows of its computers' turns ([`HostTurn`]), by the
+    /// record's numbers in order; none in a server's game.
+    pub turns: Vec<HostTurn>,
+    /// What the other humans at this machine were told of their own heroes by the commands whose
+    /// events tell a town event's build in the viewer's towns, by those events' message's number
+    /// in the viewer's record (E24 L11, `MCL-STUB-219` lifted: an ally's visitor's gifts of the
+    /// building, [`crate::town::fired::of`]). None over a server.
+    pub lent: Vec<(u32, Vec<GameEvent>)>,
+}
+
+impl Live {
+    /// What this machine's host shows of the computer's command told as the message `n` (E24 L6):
+    /// [`Live::turns`] are in their messages' order.
+    pub(crate) fn turn_at(&self, n: u32) -> Option<&HostTurn> {
+        let at = self.turns.binary_search_by_key(&n, |turn| turn.n).ok()?;
+        self.turns.get(at)
+    }
+
+    /// What is lent of the viewer's message numbered `n`.
+    pub(crate) fn lent_at(&self, n: u32) -> &[GameEvent] {
+        let lent = self.lent.iter().find(|(at, _)| *at == n);
+        lent.map_or(&[], |(_, events)| events)
+    }
+}
+
+/// What the host of a game on this machine shows of a computer's turn beside the record's
+/// `GameEvents` numbered `n`, a command's of that computer (E24 L6, `docs/epics/E24-design-last.md`
+/// §9.61): the original draws it where it plays the computers (`ai_hero_turn` 0x5261F0,
+/// `status_other_turn_step` 0x4536F0), on no other machine of a network game, so no server tells it
+/// and no record holds it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HostTurn {
+    /// The message's number.
+    pub n: u32,
+    /// The hourglass's level before the command (0 to 9, `h3_game::computer::Hourglass`); none: as
+    /// it was told last.
+    pub glass: Option<u8>,
+    /// The heroes chosen before it, in order (`hero_select` 0x52634C): the record's id of one the
+    /// viewer's view holds then, none for one it does not see.
+    pub chosen: Vec<Option<u16>>,
+    /// The level after each of its steps that changes it, by the tile stepped onto.
+    pub steps: Vec<(Pos, u8)>,
+    /// The command moves heroes between a town's entrance and its garrison (`town_visitor_to_garrison`
+    /// 0x4B9FC0, `town_swap_heroes`): the one it hides (`hero_hide` 0x4D76E0) is gone at once, with no
+    /// dissolve and no sound, where a viewer that does not see the garrison is told a hero leaving the
+    /// map as a lost one does.
+    pub garrison: bool,
 }
 
 /// Reads the record `text` of a game on the map file `map` under the viewer's `rules`.
@@ -820,6 +873,12 @@ fn find(
         (0..entries.len()).find(|&k| !taken[k] && test(&entries[k]))
     };
     pick(&|e| is(e, object, None)).or_else(|| pick(&|e| is(e, object, Some(shift))))
+}
+
+/// Whether `object` is one of the import's `entries` ([`find`]).
+fn in_file(entries: &[ObjectSetup], rules: &GameRuleset, object: &Object) -> bool {
+    let shift = |id: Option<ObjectTypeId>| drawn_shift(rules, id);
+    find(entries, &vec![false; entries.len()], object, &shift).is_some()
 }
 
 /// Whether the import's `entry` is the object of the type `object_type` on `anchor`, as an event

@@ -7,14 +7,16 @@
 //! by another's move shows the walks it missed before these boxes (E24 M8, design-m8 §8.64,
 //! *provisional*: it has no turn of its own left to show them at).
 
+use std::sync::Arc;
+
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_map_view::ending::{Fact, Notice, Words};
 use h3_map_view::engine::Creatures;
-use h3_map_view::finds::Told;
 use h3_map_view::replay::Replay;
 use h3_map_view::timeline::{Start, Unplayable};
 use h3_protocol::wire::game::{GameObservation, GameResult};
+use h3_ui::message::MessageBox;
 use h3_ui::text::Args;
 
 use crate::paint::Painter;
@@ -78,13 +80,16 @@ fn words<T>(
     ask: impl FnOnce(&Words<'_>) -> T,
 ) -> Option<T> {
     let view = s.view()?;
-    let viewer = (&view, s.rules(), s.player(), s.online());
-    Some(words_of(viewer, painter, ask))
+    let viewer = (&view, s.rules(), s.player());
+    let game = (s.online(), s.clock().is_some());
+    Some(words_of(viewer, game, painter, ask))
 }
 
-/// [`words`] of the viewer's view, the game's rules, the viewer and whether the game is a server's.
+/// [`words`] of the viewer's view, the game's rules and the viewer; whether the game is a server's and
+/// whether its turns are timed.
 pub(crate) fn words_of<T>(
-    (view, rules, player, online): (&GameObservation, &GameRuleset, PlayerId, bool),
+    (view, rules, player): (&GameObservation, &GameRuleset, PlayerId),
+    (online, timed): (bool, bool),
     painter: &Painter<'_>,
     ask: impl FnOnce(&Words<'_>) -> T,
 ) -> T {
@@ -95,6 +100,7 @@ pub(crate) fn words_of<T>(
         view,
         viewer: player.raw(),
         online,
+        timed,
         name: &|k| painter.named(colour(k)),
         creature: &|handle| creatures.number(handle),
     })
@@ -108,22 +114,20 @@ pub(crate) fn over(s: &mut dyn Session, painter: &Painter<'_>) -> Option<(Fact, 
     Some((fact, notice))
 }
 
-/// `told` laid out and told over the map at `t`, `closes` its own time and what its close adds
+/// `dialog` told over the map at `t`, `closes` its own time and what its close adds
 /// (`h3_map_view::timeline::HostBox`); kept for the headless check.
 fn say(
-    (painter, replay, start): View<'_, '_>,
+    (replay, start): (&mut Replay, &mut Start),
     t: u32,
-    told: &Told,
+    dialog: Arc<MessageBox>,
     closes: (Option<u32>, [i32; 7]),
-) -> Result<(), String> {
-    let dialog = painter.told_box(told)?;
+) {
     let said = replay.say_box(t, dialog, closes);
     start
         .host
         .get_or_insert_with(Default::default)
         .boxes
         .push(said);
-    Ok(())
 }
 
 /// A pass over `s` at the map's `t` (after the change shown; the clock's own millisecond `now`):
@@ -164,12 +168,9 @@ pub(crate) fn pass(
         facts.into_iter().map(told).collect::<Vec<_>>()
     });
     for (notice, fact) in boxes.unwrap_or_default() {
-        say(
-            (&mut *painter, &mut *replay, &mut *start),
-            t,
-            &notice.told,
-            (notice.ms, notice.adds),
-        )?;
+        let dialog = painter.notice_box(&notice)?;
+        let closes = (notice.ms, notice.adds);
+        say((&mut *replay, &mut *start), t, dialog, closes);
         lines.push(format!("{t} ms: told: {fact:?}"));
         did = Pass::Said;
     }
@@ -199,12 +200,8 @@ pub(crate) fn pass(
         let how = if won { "won" } else { "lost" };
         lines.push(format!("{t} ms: the game is over, {how}: {:?}", result.why));
         if let Some(told) = told {
-            say(
-                (&mut *painter, &mut *replay, &mut *start),
-                t,
-                &told,
-                (None, [0; 7]),
-            )?;
+            let dialog = painter.told_box(&told)?;
+            say((&mut *replay, &mut *start), t, dialog, (None, [0; 7]));
             return Ok(Pass::Said);
         }
     }
@@ -260,7 +257,7 @@ pub(crate) fn warned(
         let Some(notice) = words(s, painter, |w| w.fact(&fact)) else {
             continue;
         };
-        let dialog = painter.told_box(&notice.told)?;
+        let dialog = painter.notice_box(&notice)?;
         replay.warn_turns(t, &dialog);
         let host = start.host.get_or_insert_with(Default::default);
         host.warnings.push((t, dialog));

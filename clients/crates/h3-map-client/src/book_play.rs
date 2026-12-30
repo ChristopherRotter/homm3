@@ -474,7 +474,7 @@ impl<'a> Shown<'a> {
     /// Whether the cursor is hidden: a turn's clip or a held box.
     pub(crate) fn hides_cursor(&self) -> bool {
         let turning = self.book.as_ref().and_then(Book::turning).is_some();
-        turning || matches!(self.over(), Some(Over::Held(_)))
+        turning || self.over().is_some_and(Over::holds)
     }
 
     /// The cursor's frame the book set, while no box shows over it.

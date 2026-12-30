@@ -791,8 +791,9 @@ repeat = { count = [4, 1], step = [36, 0] }
 # Another player's turn's status window (E24 M4 T1b2; design §5.1, §5.2, AdStatNx.pcx built by
 # 0x453250, the original's ids 2190 to 2193): the current player's crest (crest58.def, the frame its
 # colour), the sand (HourSand.def) and over it the glass (HourGlas.def), their frames the window's
-# step (status_other_turn_step 0x4536F0). A human current player's two texts (GENRLTXT 631 and the
-# player's name: a hot seat's, M5) are not drawn.
+# step (status_other_turn_step 0x4536F0). A human's turn's two texts (since E24 L11, design-m7 §7.107:
+# 0x453537 to 0x4535F9; the original's without an id): GENRLTXT 631 over the crest, the player's name
+# under it, both in medfont.fnt, colour 1, centred, 176 x 31.
 [status_other]
 place = [614, 400]
 
@@ -823,6 +824,26 @@ id = 2193
 def = "HourGlas.def"
 at = [98, 51]
 size = [58, 64]
+
+[[status_other.items]]
+kind = "label"
+id = 2194
+at = [0, 20]
+size = [176, 31]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[status_other.items]]
+kind = "label"
+id = 2195
+at = [0, 123]
+size = [176, 31]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
 
 # A resource found's status window (the kind 6, E24 M4 T2a2; design §5.3, AdStatOt.pcx built by
 # status_resource_create 0x451220): the text in smalfont.fnt (colour 4) at (10, 10), 156 x 146,

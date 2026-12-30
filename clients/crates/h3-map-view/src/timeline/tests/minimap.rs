@@ -77,6 +77,7 @@ fn a_reveal_on_another_s_turn_is_drawn_on_the_minimap() {
         slot: 0,
         steps: Vec::new(),
         unseen: Vec::new(),
+        out: Vec::new(),
         sea: Vec::new(),
         ends: vec![End {
             told,
@@ -84,6 +85,7 @@ fn a_reveal_on_another_s_turn_is_drawn_on_the_minimap() {
         }],
         seen: None,
         defends: Vec::new(),
+        glass: Vec::new(),
         came: None,
     }];
     let l = waiting(&start);

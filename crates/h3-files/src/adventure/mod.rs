@@ -651,6 +651,10 @@ fn format_answer(answer: Answer) -> String {
             amount,
             to,
         }) => return format!("market transfer {} {amount} {}", resource.raw(), to.raw()),
+        // Format v47 (E24 L5b).
+        Answer::Market(MarketAnswer::Ask { resource, to }) => {
+            return format!("market ask {} {}", resource.raw(), to.raw());
+        }
         Answer::Market(MarketAnswer::Sell { slot, take, lots }) => {
             return format!("market sell {slot} {} {lots}", take.raw());
         }
@@ -727,6 +731,10 @@ fn parse_answer<'w>(mut words: impl Iterator<Item = &'w str>) -> Option<Answer> 
         ("market", Some("transfer")) => Answer::Market(MarketAnswer::Transfer {
             resource: ResourceId::from_raw(words.next()?.parse().ok()?),
             amount: words.next()?.parse().ok()?,
+            to: PlayerId::new(words.next()?.parse().ok()?),
+        }),
+        ("market", Some("ask")) => Answer::Market(MarketAnswer::Ask {
+            resource: ResourceId::from_raw(words.next()?.parse().ok()?),
             to: PlayerId::new(words.next()?.parse().ok()?),
         }),
         ("market", Some("sell")) => Answer::Market(MarketAnswer::Sell {

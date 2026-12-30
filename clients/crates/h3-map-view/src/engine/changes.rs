@@ -22,6 +22,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::{ObjectKind, ObjectTypeId};
 use h3_game::GameRuleset;
+use h3_map::model::Pos;
 use h3_map::writer::ObjectTemplate;
 use h3_protocol::wire::game::{
     AdventureEvent, Boat as WireBoat, GameEvent, GameObservation, LostView, Object, Pos as WirePos,
@@ -30,8 +31,8 @@ use h3_protocol::wire::game::{
 
 use super::played::{live_boat, tile};
 use super::{Creatures, HOLE, MONSTER, dwellings, town_drawn};
-use crate::art::TemplateArt;
 use crate::art::told::ToldArt;
+use crate::art::{MapArt, TemplateArt};
 use crate::hover::SEVERAL;
 use crate::live::Drawn;
 use crate::tables::TownArt;
@@ -45,6 +46,116 @@ pub(crate) struct Drawing<'a> {
     pub(crate) creatures: &'a Creatures,
     pub(crate) templates: &'a [ObjectTemplate],
     pub(crate) towns: Option<&'a TownArt>,
+}
+
+/// An object added in play to a record drawn on its map's file (E24 L12, `MCL-STUB-70` lifted): what the
+/// mouse-over records of it, its index after the file's, its type and anchor as the events name it,
+/// and the game's template it is drawn with.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Grown {
+    /// What the mouse-over records of it.
+    pub added: Added,
+    /// Its type.
+    pub object_type: u16,
+    /// Its anchor.
+    pub anchor: WirePos,
+    /// Its template.
+    pub template: TemplateArt,
+}
+
+/// The objects a record's view is drawn with, which one added in play joins: play's told ones, or its
+/// map's file's (`art`) with those `grown` on it since.
+pub(super) enum Growing<'a> {
+    Told(&'a mut ToldArt),
+    File {
+        art: &'a MapArt,
+        grown: &'a mut Vec<Grown>,
+    },
+}
+
+impl Growing<'_> {
+    /// The object of a type on an anchor by its index: a told one, or one grown on the file (the last
+    /// first: found before one beaten there), else the file's by `find`.
+    fn find(&self, (object_type, anchor): (u16, WirePos), find: Find<'_>) -> Option<usize> {
+        match self {
+            Self::Told(told) => told.find_at((object_type, anchor), &[]),
+            Self::File { grown, .. } => (grown.iter().rev())
+                .find(|g| (g.object_type, g.anchor) == (object_type, anchor))
+                .map(|g| g.added.object)
+                .or_else(|| find(object_type, anchor)),
+        }
+    }
+
+    /// The view's object of a type on an anchor, as the event that adds it names it, added ([`add`]);
+    /// none where the view shows none or the game has no template for it.
+    fn add_named(
+        &mut self,
+        named: (u16, WirePos),
+        observation: &GameObservation,
+        by: Drawing<'_>,
+    ) -> Option<Added> {
+        let mut objects = observation.adventure.objects.iter();
+        let object = objects.find(|o| (o.object_type, o.anchor) == named);
+        object.and_then(|object| match self {
+            Self::Told(told) => add(told, object, by),
+            Self::File { art, grown } => grow((art, grown), object, by),
+        })
+    }
+}
+
+/// The view's object `object`, added in play, grown on a map's file's `art` after those `grown` on it;
+/// none where the game has no template for it.
+fn grow(
+    (art, grown): (&MapArt, &mut Vec<Grown>),
+    object: &Object,
+    by: Drawing<'_>,
+) -> Option<Added> {
+    let at = tile(object.anchor.x, object.anchor.y, object.anchor.level)?;
+    let template = added_template(object, terrain(art, at), by)?;
+    let added = Added {
+        object: art.objects.len().saturating_add(grown.len()),
+        at,
+        class: template.class,
+        subclass: template.subclass,
+    };
+    grown.push(Grown {
+        added,
+        object_type: object.object_type,
+        anchor: object.anchor,
+        template,
+    });
+    Some(added)
+}
+
+/// Whether the view's object is one of the map's file's.
+pub(super) type Held<'a> = &'a dyn Fn(&Object) -> bool;
+
+/// The objects of `objects` (a reveal's) neither the file's (`held`) nor `grown` on it yet, grown
+/// ([`grow`]): one added in play that the view shows only now; what the mouse-over records of each, a
+/// monster's word too.
+pub(super) fn grow_missing(
+    (art, grown): (&MapArt, &mut Vec<Grown>),
+    objects: &[Object],
+    held: Held<'_>,
+    by: Drawing<'_>,
+) -> Sighted {
+    let mut told = Sighted::default();
+    for object in objects {
+        let named = (object.object_type, object.anchor);
+        if !held(object) && !grown.iter().any(|g| (g.object_type, g.anchor) == named) {
+            let added = grow((art, grown), object, by);
+            let words = added.zip(object.monster.as_ref());
+            (told.words).extend(words.map(|(added, m)| (added.object, word(m.count_word))));
+            told.added.extend(added);
+        }
+    }
+    told
+}
+
+/// The terrain of the tile `at` of `art`.
+fn terrain(art: &MapArt, at: Pos) -> u8 {
+    art.tile(i32::from(at.x), i32::from(at.y), at.z)
+        .map_or(0, |t| t.terrain.code)
 }
 
 /// The game's template the object `object`, added in play, is drawn with (E24 M8 T9, R3-7): its
@@ -109,25 +220,8 @@ fn art_of(template: &ObjectTemplate) -> TemplateArt {
 /// the game has no template for it.
 pub(super) fn add(told: &mut ToldArt, object: &Object, by: Drawing<'_>) -> Option<Added> {
     let at = tile(object.anchor.x, object.anchor.y, object.anchor.level)?;
-    let terrain = told
-        .art
-        .tile(i32::from(at.x), i32::from(at.y), at.z)
-        .map_or(0, |t| t.terrain.code);
-    let template = added_template(object, terrain, by)?;
+    let template = added_template(object, terrain(&told.art, at), by)?;
     Some(told.add(object.object_type, at, &template))
-}
-
-/// The view's object of a type on an anchor, as the event that adds it names it, added to `told`
-/// ([`add`]).
-fn add_named(
-    told: &mut ToldArt,
-    named: (u16, WirePos),
-    observation: &GameObservation,
-    by: Drawing<'_>,
-) -> Option<Added> {
-    let mut objects = observation.adventure.objects.iter();
-    let object = objects.find(|o| (o.object_type, o.anchor) == named);
-    object.and_then(|o| add(told, o, by))
 }
 
 /// The objects of `objects` (the view's) not among `told`'s added to it, as [`add`] draws them; what
@@ -178,21 +272,18 @@ pub(super) fn towns_shown(
     }
 }
 
-/// What `event`, folded into `observation`, tells of the map's objects, added to `out`: `told`
-/// play's told objects, which an object added in play joins (none for a record on its map's file,
-/// whose objects `find` names by type and anchor), the players' colours by `colour`.
+/// What `event`, folded into `observation`, tells of the map's objects, added to `out`: `growing` the
+/// objects it is drawn with, which an object added in play joins (a map's file's named by `find`, by
+/// type and anchor), the players' colours by `colour`.
 pub(super) fn object_told(
     event: &GameEvent,
     observation: &GameObservation,
-    told: Option<&mut ToldArt>,
+    mut growing: Growing<'_>,
     (find, colour): (Find<'_>, Colour<'_>),
     by: Drawing<'_>,
     out: &mut Sighted,
 ) {
-    let index = |object_type: u16, anchor: WirePos| match &told {
-        Some(told) => told.find_at((object_type, anchor), &[]),
-        None => find(object_type, anchor),
-    };
+    let index = |object_type: u16, anchor: WirePos| growing.find((object_type, anchor), find);
     let town = |town: u16| {
         let objects = observation.adventure.objects.iter();
         let object = objects.into_iter().find(|o| o.town == Some(town));
@@ -261,9 +352,7 @@ pub(super) fn object_told(
             count_word,
             ..
         } => {
-            // stub: MCL-STUB-70 (a record drawn on its map's file has no picture for it)
-            let added =
-                told.and_then(|told| add_named(told, (object_type, anchor), observation, by));
+            let added = growing.add_named((object_type, anchor), observation, by);
             out.words
                 .extend(added.map(|added| (added.object, word(count_word))));
             out.added.extend(added);
@@ -273,8 +362,7 @@ pub(super) fn object_told(
             at,
             ..
         } => {
-            // stub: MCL-STUB-70
-            let added = told.and_then(|told| add_named(told, (object_type, at), observation, by));
+            let added = growing.add_named((object_type, at), observation, by);
             out.added.extend(added);
         }
         AdventureEvent::BoatSummoned {
@@ -340,10 +428,11 @@ pub(super) fn lost(lost: &LostView, type_of: &dyn Fn(u16) -> Option<u8>, out: &m
         .extend(boats.filter_map(|p| tile(p.x, p.y, p.level)));
 }
 
-/// The looks `came` of the heroes not `known` from the start, each in place of an earlier one of
-/// its hero in `looks`, else after them.
-pub(super) fn look(looks: &mut Vec<(u16, SeenHero)>, known: &[u16], came: &[(u16, SeenHero)]) {
-    for &(id, seen) in came.iter().filter(|(id, _)| !known.contains(id)) {
+/// The looks `came` of heroes come into sight, each in place of an earlier one of its hero in
+/// `looks`, else after them. One the start shows too (E24 L6's review, R-l6-2): the timeline may have
+/// taken it off the map since, and another player may have hired it.
+pub(super) fn look(looks: &mut Vec<(u16, SeenHero)>, came: &[(u16, SeenHero)]) {
+    for &(id, seen) in came {
         match looks.iter_mut().find(|(held, _)| *held == id) {
             Some(held) => held.1 = seen,
             None => looks.push((id, seen)),

@@ -56,6 +56,7 @@ fn a_box_shows_the_mouse_whatever_hid_it() {
                 dialog: laid("Tan has been vanquished.", Style::Ok),
                 ms: Some(200),
                 adds: [0; 7],
+                own: false,
             });
             told = Some(t);
         }
@@ -84,6 +85,7 @@ fn the_box_after_the_viewer_s_last_hero_fell_in_another_s_turn_shows_the_mouse()
         dialog: laid("You have been eliminated.", Style::Ok),
         ms: None,
         adds: [0; 7],
+        own: false,
     });
     l.run(4_001, &[]).unwrap();
     assert!(l.box_told() && l.cursor.shown);
@@ -101,7 +103,7 @@ fn another_s_pickup_in_sight_leaves_the_mouse_as_it_was() {
     let (mut start, actions, ..) = computing("ai-walk");
     takes(
         &mut start.turns[0].walks[0],
-        vec![(Pos { x: 21, y: 24, z: 0 }, 0)],
+        vec![(Pos { x: 21, y: 24, z: 0 }, 0, Fade::Pickup)],
     );
     start.turns.truncate(1);
     start.turns[0].open = true;

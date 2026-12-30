@@ -1564,15 +1564,30 @@ fn a_record_s_space_tells_its_own_visits_one_after_another() {
         ..Found::bare(at(5, 4))
     };
     l.finds = Arc::new(vec![found(2, "THIRD."), found(0, "FIRST.")]);
+    // The Quest Log's button by the logs the session told (E24 L9b): the first visit's, the second
+    // told none, the third's.
+    l.took = Arc::new(Took {
+        logs: vec![
+            (crate::engine::REVISIT, true),
+            (crate::engine::REVISIT + 2, false),
+        ],
+        ..Took::default()
+    });
+    let mut lit = Vec::new();
     let mut shown = Vec::new();
     for t in [1, 10, 20] {
         l.run(t, &[Action::Visit]).unwrap();
         shown.push(l.drawn().message.clone());
-        l.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
-        l.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+        // (With no box open Enter is the map's own: E24 L11.)
+        if l.drawn().message.is_some() {
+            l.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
+            l.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+        }
+        lit.push(l.drawn().kingdom.quests);
     }
     let told = |text: &str| Some(laid(text, Style::Ok));
     assert_eq!(shown, [told("FIRST."), None, told("THIRD.")]);
+    assert_eq!(lit, [true, true, false]);
     // Without a hero it is taken all the same.
     l.hero = None;
     l.run(30, &[Action::Visit]).unwrap();
@@ -1713,7 +1728,7 @@ fn town_closed(start: &Start, after: TownAfter, select: Option<[i32; 3]>) -> Loo
 }
 
 /// [`town_closed`] with the `reaches` the host gave.
-fn town_closed_with(
+pub(super) fn town_closed_with(
     start: &Start,
     after: TownAfter,
     select: Option<[i32; 3]>,
@@ -2004,7 +2019,7 @@ fn a_hero_the_castle_gate_sent_stands_at_the_other_entrance_from_the_close() {
 }
 
 /// A Castle Gate's close (E24 M7 T9): the hero of record `id` at (7, 5) now, both in Red's list.
-fn gate_after(id: u8) -> TownAfter {
+pub(super) fn gate_after(id: u8) -> TownAfter {
     TownAfter {
         heroes: vec![
             (16, row(5), hero_status(16, false, 10)),
@@ -2098,6 +2113,75 @@ fn a_hero_the_castle_gate_alone_selected_is_shown_with_the_buttons_as_they_were(
     // With the visitor in the town shown last the choice draws them at once.
     let shown = town_closed(&town, gate_after(20), select);
     assert!(!shown.buttons.off);
+}
+
+#[test]
+fn the_arrows_shown_before_a_castle_gate_stay_until_the_next_choice() {
+    // E24 L11 (`MCL-STUB-212` lifted, design-m7 §7.98): A's path shown as the town opened, the gate
+    // alone sent it: its arrows and Move Hero stay as they were, the hero standing on the other
+    // entrance (not lifted), nothing asked of its reach.
+    let mut start = town_start();
+    start.host = Some(Hosted {
+        goals: vec![(16, at(5, 3))],
+        ..Hosted::default()
+    });
+    let shown = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    let arrows = shown.state(0).arrows;
+    assert!(!arrows.is_empty() && !shown.strayed());
+    let unshown = TownAfter {
+        unshown: true,
+        ..gate_after(16)
+    };
+    let select = Some([7, 5, 0]);
+    let there = Stand {
+        hero: 0,
+        answers: 1,
+        ..stand(0)
+    };
+    let laid = |to: Pos| Reach {
+        paths: vec![vec![
+            Arrow {
+                at: at(6, 4),
+                arrow: 10,
+            },
+            Arrow { at: to, arrow: 1 },
+        ]],
+        costs: BTreeMap::from([((6, 4), 100), ((i32::from(to.x), i32::from(to.y)), 200)]),
+        ..Reach::default()
+    };
+    let reaches = vec![(there, Arc::new(laid(at(5, 3))))];
+    let sent = town_closed_with(&start, unshown, select, reaches);
+    let s = sent.state(20);
+    assert_eq!(
+        (s.arrows, s.drawn.path.clone()),
+        (arrows.clone(), arrows.clone())
+    );
+    assert_eq!(s.buttons.move_hero, shown.buttons.move_hero);
+    assert!(sent.strayed() && !sent.lifted && sent.reach_asked().is_none());
+    assert_eq!(sent.hero.unwrap().at, at(7, 5));
+    assert!(sent.path_steps().is_empty(), "no walk along them from here");
+    // Their end clicked: the path there from the hero's tile, walked at once (0x40A9CE,
+    // 0x407D4E). Another tile's: its path shown.
+    let end = arrows.iter().find(|a| a.arrow == 1).unwrap().at;
+    let mut l = sent.clone();
+    l.host.as_mut().map(Arc::make_mut).unwrap().routes = true;
+    let path = laid(end).paths[0].clone();
+    let path = in_order(at(7, 5), &path).unwrap();
+    l.show_path(21, end, path.clone());
+    assert!(!l.strayed() && l.walk_asked().is_some());
+    let mut l = sent.clone();
+    l.show_path(21, at(6, 4), path[..1].to_vec());
+    assert!(!l.strayed() && l.walk_asked().is_none());
+    // Move Hero's button: the path made again first, then walked.
+    let mut l = sent.clone();
+    l.host.as_mut().map(Arc::make_mut).unwrap().routes = true;
+    l.command(21, panels::id::MOVE_HERO).unwrap();
+    assert!(!l.strayed() && l.walk_asked().is_some());
+    // The next choice: the path made again from where it stands.
+    let mut l = sent;
+    let chosen = l.chosen_hero(0).cloned().unwrap();
+    l.choose_hero(21, 0, chosen);
+    assert!(!l.strayed() && l.lifted);
 }
 
 #[test]
@@ -2656,6 +2740,48 @@ fn a_town_s_track_plays_on_after_its_close_until_the_map_asks_for_its_own() {
     l.take_cues();
     walk(&mut l);
     assert!(music_lines(&mut l).is_empty());
+}
+
+#[test]
+fn a_hero_back_in_the_town_he_set_out_from_faces_as_he_came() {
+    // E24's soak: the visitor's selection at the town screen's close took the hero the map kept of
+    // his last choice, there with his face to the way he stood then.
+    let mut start = sounded_entry(true);
+    let index = start.index.unwrap();
+    let (lists, ..) = choosing("choose-lists");
+    let mut chosen = lists.chosen.heroes[0].clone().unwrap();
+    (chosen.hero, chosen.path) = (index, Vec::new());
+    start.chosen.heroes = vec![Some(chosen)];
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    let click = Action::Click(tile(21, 17));
+    l.run(1, &[click]).unwrap();
+    l.run(2, &[click]).unwrap();
+    for t in 3..=900 {
+        l.run(t, &[]).unwrap();
+    }
+    let gate = Hero {
+        at: at(21, 17),
+        facing: Direction::East,
+    };
+    assert_eq!(l.hero, Some(gate));
+    l.heroes[index] = Hero {
+        facing: Direction::South,
+        ..gate
+    };
+    let asked = l.town_asked().unwrap();
+    let closing = Closing {
+        at: 950,
+        point: [700, 300],
+        told: None,
+        select: Some([21, 17, 0]),
+        after: None,
+        music: None,
+    };
+    l.close_town(asked.at, Some(closing));
+    for t in 901..=960 {
+        l.run(t, &[]).unwrap();
+    }
+    assert_eq!((l.hero, l.heroes[index]), (Some(gate), gate));
 }
 
 #[test]

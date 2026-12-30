@@ -9,6 +9,7 @@ use alloc::collections::BTreeMap;
 use crate::art::{MapArt, Piece, TileArt};
 use crate::live::{Boat, Calendar, Explored, Facing, Live, LiveBoat, Moment, TurnStatus, Walking};
 use crate::objects::{DrawLists, Shapes};
+use crate::reach::Hosted;
 use crate::replay::{Change, Replay};
 use crate::status::OtherArt;
 
@@ -180,6 +181,7 @@ pub(super) fn computing(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'
             cover: None,
             before: None,
             days: None,
+            warning: None,
         })
         .collect();
     start.points = sequence.points(timeline).unwrap();
@@ -547,10 +549,12 @@ fn a_turns_heroes_and_walks_from_its_facts() {
             slot: 0,
             steps: vec![east(6), east(7)],
             unseen: Vec::new(),
+            out: Vec::new(),
             sea: Vec::new(),
             ends: Vec::new(),
             seen: None,
             defends: Vec::new(),
+            glass: Vec::new(),
         }])
     );
     assert_eq!(
@@ -749,7 +753,7 @@ fn a_computers_turn_s_sounds_and_unseen_steps() {
 }
 
 /// `walk`'s one move's end taking `taken` (E24 M4 T6: [`End`]).
-pub(super) fn takes(walk: &mut Steps, taken: Vec<(Pos, usize)>) {
+pub(super) fn takes(walk: &mut Steps, taken: Vec<(Pos, usize, Fade)>) {
     walk.ends = vec![End {
         after: walk.steps.len(),
         taken,
@@ -766,8 +770,8 @@ fn a_computers_pickup_in_sight_and_out() {
     takes(
         &mut start.turns[0].walks[0],
         vec![
-            (Pos { x: 21, y: 24, z: 0 }, 0),
-            (Pos { x: 1, y: 1, z: 0 }, 1),
+            (Pos { x: 21, y: 24, z: 0 }, 0, Fade::Pickup),
+            (Pos { x: 1, y: 1, z: 0 }, 1, Fade::Killfade),
         ],
     );
     let run = |start: &Start, until: u32| {
@@ -778,13 +782,17 @@ fn a_computers_pickup_in_sight_and_out() {
         }
         l
     };
-    // The walk's end at 1660: the first object's dissolve under way, both off the map.
+    // The walk's end at 1660: the first object's dissolve under way, the second's after it (E24 L6:
+    // each as its visit draws it), then the turn's end.
     let l = run(&start, 1661);
     assert!(l.dissolving.is_some() && l.ai.is_some());
-    assert_eq!(l.drawn.gone.len(), 2);
-    let l = run(&start, 2400);
+    assert_eq!(*l.drawn.gone, [0]);
+    let l = run(&start, 2181);
+    assert!(l.dissolving.is_some() && l.ai.is_some());
+    assert_eq!(*l.drawn.gone, [0, 1]);
+    let l = run(&start, 2700);
     assert!(l.dissolving.is_none() && l.ai.is_none());
-    assert_eq!(l.drawn.gone.len(), 2);
+    assert_eq!(*l.drawn.gone, [0, 1]);
     // Under Blackout Computer both at once, no dissolve (the first not beside the hero: it is
     // not turned to).
     start.computer.blackout = true;
@@ -941,7 +949,7 @@ fn a_computers_next_hero_steps_the_objects() {
     let (mut start, actions, _, _) = computing("ai-walk");
     takes(
         &mut start.turns[0].walks[0],
-        vec![(Pos { x: 21, y: 24, z: 0 }, 0)],
+        vec![(Pos { x: 21, y: 24, z: 0 }, 0, Fade::Pickup)],
     );
     let steps_at = |start: &Start, until: u32| {
         let mut l = Loop::start(rules(Bugs::Original), start).unwrap();
@@ -956,6 +964,7 @@ fn a_computers_next_hero_steps_the_objects() {
     start.turns[0].walks.push(Steps {
         steps: Vec::new(),
         unseen: Vec::new(),
+        out: Vec::new(),
         sea: Vec::new(),
         ends: Vec::new(),
         ..first
@@ -1010,7 +1019,7 @@ fn a_computers_moves_each_end_and_take_after_their_own() {
     walk.ends = vec![
         End {
             after: 2,
-            taken: vec![(Pos { x: 1, y: 1, z: 0 }, 0)],
+            taken: vec![(Pos { x: 1, y: 1, z: 0 }, 0, Fade::Pickup)],
             ..End::default()
         },
         End {
@@ -1031,6 +1040,30 @@ fn a_computers_moves_each_end_and_take_after_their_own() {
     let l = run_from(&start, "ai-walk", 3000);
     assert!(l.ai.is_none() && l.drawn.gone.contains(&0));
     assert_eq!(l.heroes[1].at, Pos { x: 20, y: 24, z: 0 });
+}
+
+#[test]
+fn the_map_is_behind_by_the_first_message_no_walk_reached() {
+    // R-l3-5: a walk of two commands' moves told in the messages 40 and 43, before its turn, under
+    // way and after each move's end; one shown again hides nothing.
+    let (mut start, ..) = computing("ai-walk");
+    let walk = &mut start.turns[0].walks[0];
+    let told = |after, message| End {
+        after,
+        message: Some(message),
+        ..End::default()
+    };
+    walk.ends = vec![told(2, 40), told(walk.steps.len(), 43)];
+    let mut behind: Vec<_> = (1..=3_000)
+        .step_by(100)
+        .map(|t| run_from(&start, "ai-walk", t).behind())
+        .collect();
+    behind.dedup();
+    assert_eq!(behind, [Some(40), Some(43), None]);
+    let mut again = run_from(&start, "ai-walk", 200);
+    assert_eq!(again.behind(), Some(40));
+    again.drawn.replaying = true;
+    assert_eq!(again.behind(), None);
 }
 
 #[test]
@@ -1058,6 +1091,12 @@ fn a_computers_move_end_s_other_changes() {
     start.turns[1].lost = vec![1];
     let l = run_from(&start, "ai-walk", 3000);
     assert!(l.drawn.gone.contains(&2) && l.owners.contains(&(3, Some(1))));
+    assert_eq!(l.drawn.left, [1]);
+    // One come into sight since the start, by its type.
+    let id = start.hover.as_ref().unwrap().facts().heroes[1].0;
+    let turn = &mut start.turns[1];
+    (turn.lost, turn.gone) = (Vec::new(), vec![id]);
+    let l = run_from(&start, "ai-walk", 3000);
     assert_eq!(l.drawn.left, [1]);
 }
 
@@ -1136,6 +1175,43 @@ fn a_computers_hero_come_into_sight_walks_as_a_known_one() {
     let l = run_from(&start, "ai-walk", 3000);
     // Lost at its last walk's end by its type: off the map from the next draw.
     assert_eq!(l.left, [new]);
+}
+
+#[test]
+fn a_hero_hired_where_a_walk_set_out_leaves_its_walker_on_the_map() {
+    // E24's soak: a computer's hero walks off its town's gate and another is hired there, told at the
+    // walk's last end, before the walker's place among the map's heroes is written: he was taken for
+    // one standing under the new hero and left the map for good.
+    let (mut start, ..) = computing("ai-walk");
+    start.turns.truncate(1);
+    start.turns[0].open = true;
+    let walk = &mut start.turns[0].walks[0];
+    let last = walk.steps.last().unwrap().at;
+    let gate = start.heroes[walk.hero].at;
+    let hired = SeenHero {
+        hero: LiveHero {
+            at: gate,
+            class: 2,
+            owner: 1,
+            facing: Facing::Right,
+            boat: None,
+        },
+        id: 98,
+        own_name: false,
+    };
+    walk.ends = vec![End {
+        after: walk.steps.len(),
+        seen: true,
+        told: Sighted {
+            heroes: vec![hired],
+            ..Sighted::default()
+        },
+        ..End::default()
+    }];
+    let l = run_from(&start, "ai-walk", 3000);
+    let new = start.heroes.len();
+    assert_eq!((l.left.len(), l.heroes.len()), (0, new + 1));
+    assert_eq!((l.hero.map(|h| h.at), l.heroes[new].at), (Some(last), gate));
 }
 
 #[test]
@@ -1256,6 +1332,7 @@ fn a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start() {
         }),
         before: None,
         days: None,
+        warning: None,
     };
     start.turns.insert(0, replay);
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
@@ -1284,6 +1361,59 @@ fn a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start() {
     assert_eq!(l.timer_at(), Some(t));
     assert!(t >= 1_600, "{t} ms");
     assert!(s.drawn.cover.is_none() && !s.drawn.computer);
+}
+
+#[test]
+fn a_first_cover_closed_while_the_computers_play_shows_their_turn_as_any_other() {
+    // R-l6-4: a hot seat whose computers play before its first human, who closes his cover while one's
+    // turn is still open: that turn is none he missed. The shield, the busy cursor and the hourglass
+    // stand, its walk is followed step by step, and the system options stay shut (a server's view
+    // would open them: Save in a computer's turn). Once its turn is told whole before the cover closes, a missed one.
+    let (mut start, ..) = computing("ai-walk");
+    start.seat = Some(HandOver {
+        boxes: vec![(0, turns::laid("Red's turn.", h3_ui::message::Style::Ok))],
+        sample: None,
+        timed: false,
+        framed: None,
+    });
+    start.host = Some(Hosted::default());
+    let mut cover = start.turns[1].clone();
+    cover.turn.kingdom = start.kingdom.clone();
+    cover.first = true;
+    cover.cover = Some(Cover {
+        replay: true,
+        ..Cover::default()
+    });
+    start.turns[0].walks[0].seen = Some(true);
+    start.turns.insert(0, cover);
+    let whole = start.turns.clone();
+    for open in [true, false] {
+        start.turns.clone_from(&whole);
+        if open {
+            start.turns.truncate(2);
+            start.turns[1].open = true;
+        }
+        let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+        l.run(1, &[]).unwrap();
+        assert!(l.drawn().cover.is_some() && l.ai.is_none());
+        l.run(2, &[Action::BoxKey(Key::Ok)]).unwrap();
+        l.run(3, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+        assert_eq!(l.missed.is_some(), !open);
+        assert!(l.ai.is_some() && l.drawn().replaying != open);
+        if !open {
+            continue;
+        }
+        assert!(l.drawn().computer && !l.drawn().waiting);
+        assert_eq!(l.cursor.frame, l.rules.busy);
+        l.run(4, &[Action::Key(Hotkey::System)]).unwrap();
+        l.run(5, &[Action::KeyUp(Hotkey::System)]).unwrap();
+        for t in 6..=2_000 {
+            l.run(t, &[]).unwrap();
+            assert!(l.dialog_asked().is_none() && l.boxed.is_none(), "{t} ms");
+        }
+        assert!(l.ai.is_some() && l.idle());
+        assert_eq!(l.hero.map(|h| h.at), Some(Pos { x: 20, y: 24, z: 0 }));
+    }
 }
 
 #[test]
@@ -1407,7 +1537,9 @@ fn a_start_s_grafts_hold_its_grown_turns_as_the_live_view() {
     // computer's screen held until the close came at 4000; without them the turn closed at once
     // (T5c2's run: the viewer's next turn shown from its End Turn on, a waiting view's first turn
     // with its message at 20 ms).
-    let (open, whole) = grown_from(usize::MAX);
+    // (One host's in both, as in play: this machine's, whose hourglass runs while it waits, E24 L6.)
+    let (mut open, whole) = grown_from(usize::MAX);
+    open.host = Some(Hosted::default());
     let (_, actions, _, _) = computing("ai-walk");
     let mut replay = Replay::new(rules(Bugs::Original), &open, actions.clone()).unwrap();
     let mut shown = Vec::new();
@@ -1513,15 +1645,20 @@ fn what_grows_an_open_turn() {
     assert!(grows(&known, &ended));
     known.walks[0].ends[0].after = 2;
     assert!(!grows(&known, &ended));
-    // A step taken unseen and a boat boarded among the known steps keep theirs, the new ones'
+    // A step taken unseen, one into the fog and a boat boarded among the known steps keep theirs, the new ones'
     // own after them.
     let (open, whole) = grown_from(2);
     let (mut known, mut grown) = (open.turns[0].clone(), whole[0].clone());
     grown.walks[0].unseen = vec![1, 3];
+    grown.walks[0].out = vec![0, 2];
     grown.walks[0].sea = vec![(0, Sea::Board(1)), (4, Sea::Board(2))];
     known.walks[0].unseen = vec![1];
+    known.walks[0].out = vec![0];
     known.walks[0].sea = vec![(0, Sea::Board(1))];
     assert!(grows(&known, &grown));
+    let mut stays = known.clone();
+    stays.walks[0].out.clear();
+    assert!(!grows(&stays, &grown));
     known.walks[0].unseen.clear();
     assert!(!grows(&known, &grown));
 }

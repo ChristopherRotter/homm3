@@ -1,0 +1,31 @@
+# E24 L9b (docs/epics/E24-design-last.md §9.98): the map of `errands.window.txt`, the quest objects' and
+# the borders' visits. Red's Cleric at (10, 10) amid a Seer's Hut above it that asks for the Centaur Axe
+# (3 000 experience), the Axe east of him, a closed Border Gate below, a Quest Guard beside the hut with the map's own texts that
+# asks level 3; along the row above, a hut that asks 1 000 gold (ten gems), a hut without a quest, a
+# Keymaster's Tent (not the gate's colour) with its Border Guard east of it. Red's Ranger
+# at (26, 20) with seven stacks under a hut whose quest is met and gives two Archangels: no room. Red's
+# Druid at (20, 28) with ten Pikemen, all that the hut above him asks for (MCL-Q567), beside one that asks for
+# Attack 9 without a deadline (MCL-Q566).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 1, map_army = [[0, 10]] },
+    { at = [26, 20], class = 2, map_army = [[14, 10], [16, 9], [18, 8], [20, 7], [22, 6], [24, 2], [0, 5]] },
+    { at = [20, 28], class = 3, map_army = [[0, 10]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [6, 24], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+objects = [
+    { def = "AVXseer0.def", at = [11, 9], quest = { artifacts = [7] }, deadline = 9, reward = { experience = 3000 } },
+    { def = "AVA0007.def", at = [11, 10] },
+    { def = "AVXbor80.def", at = [9, 9], quest = { level = 3 }, texts = ["Halt! Only the seasoned pass.", "You have not learned enough yet.", "You look seasoned. Do you pass?"] },
+    { def = "AVXseer0.def", at = [12, 9], quest = { resources = [0, 0, 0, 0, 0, 0, 1000] }, reward = { resource = [5, 10] } },
+    { def = "AVXseer0.def", at = [13, 9] },
+    { def = "AVXkey00.def", at = [15, 9] },
+    { def = "AVXbor00.def", at = [16, 9] },
+    { def = "avxbgt10.def", at = [11, 11] },
+    { def = "AVXseer0.def", at = [27, 19], quest = { player = 0 }, reward = { creatures = [13, 2] } },
+    { def = "AVXseer0.def", at = [21, 27], quest = { creatures = [[0, 10]] }, reward = { luck = 1 } },
+    { def = "AVXseer0.def", at = [22, 27], quest = { skills = [9, 0, 0, 0] } },
+]

@@ -305,6 +305,7 @@ fn a_seat_keeps_its_saves_by_flags_and_hosts_one_of_them() {
         key: kept.key.clone(),
         summary: kept.summary.clone(),
         file: std::fs::read(map).unwrap(),
+        lines: Vec::new(),
     }];
     let load = |line: &str| {
         let line = format!("--load {} --name red {line}", friday.display());

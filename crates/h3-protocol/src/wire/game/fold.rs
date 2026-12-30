@@ -43,7 +43,8 @@ use super::{
     Guards, HeroChange, HeroDetails, HeroInfo, HeroQuickView, HiredPart, Known, KnownObject,
     KnownPart, LevelUp, LostView, MapGarrison, MapHero, MeetingPart, Monster, Object, ObjectRef,
     OfferLevels, OwnMapHero, Pictures, Pos, PrimarySkill, QuestLogEntry, RevealedArea,
-    RevealedView, SkillLevel, TavernHero, TavernPart, Tile, TilePicture, Town, TownOwnerFacts,
+    RevealedView, SkillLevel, StepEnd, TavernHero, TavernPart, Tile, TilePicture, Town,
+    TownOwnerFacts,
 };
 use crate::wire::WireU64;
 
@@ -206,6 +207,8 @@ impl GameObservation {
             // Where they join is the rules' (SRV-Q27 (2)): the hero's army comes with the
             // command's `GameArmies` (E24 M8 T3d, [`Self::armies_told`]).
             GameEvent::CreaturesRaised { .. } => {}
+            // What of a visit goes on (E24 L4): its own events tell it.
+            GameEvent::VisitResumed { .. } => {}
             GameEvent::LevelUpOpened {
                 player: _,
                 hero,
@@ -586,7 +589,7 @@ impl GameObservation {
             // An ally's hero's lesson (v166): the hero's details come with the meeting's parts.
             GameEvent::MeetingTaught { .. } => {}
             // Who sent it (v161): its gain came before it.
-            GameEvent::ResourceSent { .. } => {}
+            GameEvent::ResourceSent { .. } | GameEvent::ResourceAsked { .. } => {}
             // The new counts come as the owner's `TownChanged` after it.
             GameEvent::TownCreaturesAdded { .. } => {}
             // E10 T4 (v92, GAM-END-002): the viewer's days, told to it alone. Set to 7 by a
@@ -656,8 +659,10 @@ impl GameObservation {
                 from,
                 to,
                 points: _,
+                unseen,
             } => {
-                self.hero_at(hero, to);
+                // Out of the viewer's sight: held no longer, its tile told all the same (v173).
+                self.hero_at(hero, to.filter(|_| unseen != Some(StepEnd::To)));
                 let facing = from.zip(to).and_then(|(from, to)| step_facing(from, to));
                 if let Some((seen, facing)) = self.adventure.hero_mut(hero).zip(facing) {
                     seen.facing = facing;
@@ -1815,6 +1820,7 @@ impl Adventure {
             (KnownPart::Skill { skill }, _) => Known::Skill { skill },
             (KnownPart::Emptied { emptied }, _) => Known::Emptied { emptied },
             (KnownPart::Visited, _) => Known::Visited,
+            (KnownPart::Seer { seer }, _) => Known::Seer { seer },
             (KnownPart::Offered { skill }, Some(Known::Skills { skills })) => {
                 if !skills.contains(&skill) {
                     skills.push(skill);

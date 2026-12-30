@@ -118,6 +118,19 @@ fn red(view: &GameObservation) -> (u16, &HeroDetails) {
 }
 
 #[test]
+fn a_winner_without_what_it_took_of_the_beaten() {
+    // E24 L4 (design-last §9.43): one of each artifact taken, a worn one first, one it does not
+    // hold left out.
+    let g = game();
+    let (_, details) = red(&g.view);
+    let after = wearing(details, &[(6, LIFE), (9, VIAL)], &[LIFE, HELMET, AXE]);
+    let before = gained::without(&after, &[LIFE, HELMET, VITALITY]);
+    assert_eq!(before, wearing(details, &[(9, VIAL)], &[LIFE, AXE]));
+    let before = gained::without(&after, &[LIFE, LIFE]);
+    assert_eq!(before, wearing(details, &[(9, VIAL)], &[HELMET, AXE]));
+}
+
+#[test]
 fn a_part_gained_and_worn_completes_its_combination_once() {
     let g = game();
     let (id, details) = red(&g.view);
@@ -267,17 +280,19 @@ fn a_reward_s_question_comes_at_its_part_s_gift() {
         ..Gain::default()
     };
     let fight = Fight {
-        attacker: 0,
+        attacker: Some(0),
         battle: 3,
         winner: 0,
         after: h3_map_view::timeline::AfterBattle::of_guards(0, false),
         experience: 0,
         object: None,
         army: None,
+        mana: None,
         defender: None,
         defender_levels: Vec::new(),
         defender_wait: None,
         hidden: None,
+        wake: Default::default(),
     };
     let whole = Answer {
         boxes: vec![
@@ -378,6 +393,37 @@ fn a_find_s_question_comes_before_its_object_is_taken() {
         );
         question()
     });
+}
+
+#[test]
+fn an_event_s_question_comes_before_the_box_that_shows_its_artifact() {
+    // `grant_rewards` 0x49FA90 at an event (0x4A0FAA): the boxes before it the event's, the others the
+    // question's answer's.
+    let at = Tile { x: 3, y: 4, z: 0 };
+    let shows = |mana| Gain {
+        mana,
+        ..Gain::default()
+    };
+    let told = |found: &h3_map_view::timeline::Found| {
+        let boxes = found.first.iter().map(|(_, gain)| gain.mana);
+        boxes.collect::<Vec<_>>()
+    };
+    for (cut, before, after) in [(1, vec![1], vec![2, 3]), (9, vec![1, 2, 3], vec![])] {
+        let mut found = gained::alone(at, 7);
+        found.first = (1..=3)
+            .map(|k| (boxed(k, "artifact.def", 7), shows(k)))
+            .collect();
+        found.gain = shows(4);
+        let mut rest = None;
+        gained::pose_event(&mut found, cut, |left| {
+            rest = Some(left);
+            question()
+        });
+        assert_eq!((told(&found), &found.ask), (before, &Some(question())));
+        let rest = rest.unwrap();
+        let left: Vec<_> = rest.boxes.iter().map(|(_, gain)| gain.mana).collect();
+        assert_eq!((left, rest.gain, rest.taken), (after, shows(4), None));
+    }
 }
 
 /// The gains of a record of `messages` on `g`'s map.

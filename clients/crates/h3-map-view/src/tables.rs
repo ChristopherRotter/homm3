@@ -516,6 +516,11 @@ pub struct LayerArt {
     /// A terrain's step sound (`horse00.wav` …, the manager's +0x360; E24 M2 T5).
     #[serde(default)]
     pub step: Option<String>,
+    /// A terrain's step sound on a road (`horse20.wav` …; E24 L11, MCL-Q11 (c)): the player's
+    /// option's alone ([`crate::sound::Sound::on_roads`]), the original loads none of them. None on
+    /// water.
+    #[serde(default)]
+    pub road_step: Option<String>,
 }
 
 /// A selection's tables, merged.
@@ -701,7 +706,7 @@ impl Tables {
     pub fn sounds(&self) -> BTreeSet<String> {
         self.sound
             .iter()
-            .flat_map(SoundRules::wavs)
+            .flat_map(|rules| [rules.wavs(), rules.road_wavs()].concat())
             .map(|n| {
                 let upper = n.to_ascii_uppercase();
                 upper.strip_suffix(".WAV").unwrap_or(&upper).to_string()
@@ -852,7 +857,7 @@ pub fn load(files: &[TableFile], top: &str) -> Result<Tables, TableError> {
                 if art.cycles.iter().any(|[first, last]| first > last) {
                     return Err(entry(&what, "a cycle's first entry is after its last"));
                 }
-                if !zero && (art.music.is_some() || art.step.is_some()) {
+                if !zero && (art.music.is_some() || art.step.is_some() || art.road_step.is_some()) {
                     return Err(entry(&what, "only a terrain has music and a step sound"));
                 }
                 if into.insert(art.code, art.clone()).is_some() {
@@ -872,7 +877,13 @@ pub fn load(files: &[TableFile], top: &str) -> Result<Tables, TableError> {
             .iter()
             .filter_map(|(code, t)| t.step.clone().map(|m| (*code, m)))
             .collect();
+        let roads = tables
+            .terrains
+            .iter()
+            .filter_map(|(code, t)| t.road_step.clone().map(|m| (*code, m)))
+            .collect();
         let mut rules = SoundRules::new(sound, tables.records.clone(), music, steps)
+            .and_then(|rules| rules.with_roads(roads))
             .map_err(|rule| entry("sound", &rule))?;
         // The sounds played once (E24 M3 T5b2): the day's status window's; since E24 M4 T1a the
         // week's and the month's message's.

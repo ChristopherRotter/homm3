@@ -1,0 +1,9 @@
+# The record's gaps from the original's timeline (E24 L4, design-last §9.40):
+# `h3-map-view sequences after-monolith --record` plays the sequence from its script's engine record
+# and lists its timeline's differences from the recorded one, `- ` the original's line and
+# `+ ` ours, in order; they must be these.
+# The jump's last draw waits for `telptout.wav`'s end (`wait_for_sample` 0x41DC66, past this sequence's);
+# the length is the host's to tell (`reach::Hosted::leaps`, in play), a record's viewer knows none.
+- 1594 screen 8,8,600,552
++ 1594 objects 2
++ 1594 screen 8,8,766,552

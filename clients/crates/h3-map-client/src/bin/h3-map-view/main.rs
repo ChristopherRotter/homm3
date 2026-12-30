@@ -6,8 +6,8 @@ use std::process::ExitCode;
 
 use h3_map_client::{
     altar, army, book, connect, creature, gate, hall, hero, hill_fort, market, meeting, overview,
-    play, quest_log, records, recruit, render, screens, sequences, situation, split, start_gain,
-    tavern, thieves_window, town, town_frames, town_window, university, window, world,
+    play, quest_log, records, recruit, render, screens, sequences, situation, soak, split,
+    start_gain, tavern, thieves_window, town, town_frames, town_window, university, window, world,
 };
 
 const USAGE: &str = "\
@@ -655,6 +655,13 @@ fn main() -> ExitCode {
         },
         Some((command, rest)) if command == "play" => match play::Options::parse(rest) {
             Ok(options) => play::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "soak" => match soak::Options::parse(rest) {
+            Ok(options) => soak::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

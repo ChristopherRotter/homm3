@@ -109,6 +109,11 @@ Other lanes add entries here, the newest first. The client lane turns each into 
   T6c4: in `opt-restart`, `-restart-hot` and `scn-begin-filter` the object under the pointer keeps its hint in the status bar below the box, the original's is empty (222 to 231
   pixels). (3) `scn-load`'s `map`: a save made before any command shows that box again when loaded, the original's does not. (4) The 20th, `opt-blue`, is E24 L6's (the
   epic's log, "The first pull request"). The whole family writes 13 GB of frames: run it by `--group`, delete between.
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, second half, `map-client/e24-last-b`, `cross-lane` with the user's consent; **changed in your crates, for
+  your review**): (1) **the music is decoded as it plays** (`h3_battle_client::tracks`: the map's, the battle's and the shell's; it began about 180 ms late); each battle draws its own
+  start sound and track. (2) The scenario screen has an in-play mode, the scenario information (`h3_view`'s `shell/scenario/informing.rs`, `in_play/informing.rs`). (3) A box's pictures hold
+  their texts over every screen (`h3_ui::message::Open::with_helps`), and a held text ends at either button. (4) A Host the server refuses says why in a box. (5) `settings.toml`:
+  `road_step_sounds`, off by default; `--wait-for-sounds` lies over the file's word alone. (6) A recipe's replay plays the computers in the call.
 - 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in your
   crates; for `CLT-S2`, which can begin**): `MCL-STUB-5` is lifted, so "idle until `MCL-STUB-5`" no longer holds. The save keeps the computers and their
   memories (`Save::computers`, `play::Game::computers`; an older save loads): where a human takes a computer's colour, drop that colour's memory. Load

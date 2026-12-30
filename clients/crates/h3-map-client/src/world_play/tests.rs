@@ -131,6 +131,9 @@ fn the_window_over_a_map() {
     for input in key(Key::P) {
         hosted.input(&input, 1300);
     }
+    // One sample a press (`button_press` 0x4568B8); the window's procedure plays none, and the
+    // puzzle map's own (0x41A874) is the map's (`Hosted::puzzled`).
+    assert_eq!(sounds(&mut hosted), 1);
     assert!(matches!(hosted.over, Some(Over::Leaving(1300))));
     assert_eq!((hosted.due(), hosted.shift), (Some(1350), Some(0)));
     assert!(drawn(&mut hosted) == whole);
@@ -177,6 +180,17 @@ fn the_window_over_a_map() {
     assert_eq!(report(&mut hosted), ["the puzzle map opened over it"]);
     let shown = drawn(&mut hosted);
     assert!(shown != whole && hosted.due().is_none());
+    // The turn over while it shows: the map's loop is told that it is gone, once; not where it
+    // was never told of it.
+    hosted.shut("the turn is over");
+    assert_eq!(hosted.puzzled, Some(false));
+    hosted.puzzled = Some(true);
+    hosted.shut("the turn is over");
+    assert_eq!(
+        (hosted.puzzled.take(), hosted.closed.take()),
+        (None, Some(Closed::Return))
+    );
+    assert_eq!(report(&mut hosted).len(), 2);
     assert_eq!(sounds(&mut hosted), 1);
     for input in key(Key::Return) {
         hosted.input(&input, 2200);

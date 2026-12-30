@@ -30,6 +30,7 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
+use h3_map::model::Pos;
 use h3_protocol::wire::game::{GlanceAnswer, MonsterGlance};
 use h3_ui::message::{self as boxes, MessageBox, MessageLayout};
 use h3_ui::text::{Args, Catalogue};
@@ -163,8 +164,10 @@ pub enum TileOf {
 pub enum TownOf {
     /// A town of the map, by its object in the map's order.
     Map(usize),
-    /// The viewer's town at this place of its town list.
-    Listed(usize),
+    /// The viewer's town at this place of the town list shown, by its entrance: the host's view is
+    /// ahead of the one shown, and a town taken or lost since moves the places
+    /// ([`crate::reach::TownAsked::door`]); none where its choice is not known, the place alone.
+    Listed(usize, Option<Pos>),
 }
 
 /// A popup the host gave: of the press at `asked`, shown from `at` on (the press's millisecond

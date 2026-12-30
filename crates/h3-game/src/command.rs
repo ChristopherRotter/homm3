@@ -286,6 +286,17 @@ pub enum MarketAnswer {
         /// The recipient.
         to: PlayerId,
     },
+    /// Asks a human ally for a resource (screen `Transfer`, ADV-MKT-009; `ai_ally_resource_share`
+    /// 0x4294FB, `MCL-STUB-152`): a computer's alone, beside its gifts (CPU-TWN-015); it moves
+    /// nothing and tells the asked player alone (`ResourceAsked`), whose answer nobody reads.
+    /// Refused (`Recipient`) for an asker that is a human, a recipient that is the actor, no player
+    /// of the game, a defeated one, a computer or no ally.
+    Ask {
+        /// The resource.
+        resource: ResourceId,
+        /// The player asked.
+        to: PlayerId,
+    },
     /// Sells `lots` lots of the creatures in the hero's army's slot `slot` for `take` (screen
     /// `Sell`, ADV-MKT-005): the adventure's check (`h3_adventure::AdventureState::check_sale`:
     /// the slot, the lot, the amount, the army's last creature kept), then the stack lowered
@@ -604,6 +615,20 @@ impl fmt::Display for GameCommandError {
 
 impl core::error::Error for GameCommandError {}
 
+/// What of a visit goes on ([`GameEvent::VisitResumed`], GAM-DEC-007).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VisitRest {
+    /// The visit of the entered object at the hero's tile, after its guard's (ADV-MON-006), or an
+    /// Altar of Sacrifice's return after a sacrifice's level-ups.
+    Object,
+    /// What a won battle against an object's guards, a garrison or a town gives.
+    Won,
+    /// The event on the hero's tile, after its guard's visit (ADV-OBJ-007).
+    Event,
+    /// The jump to a teleporter's exit, after the battle against the hero on it (ADV-TEL-007).
+    Jump,
+}
+
 /// What happened in the game. The game's own events are public facts (whose turn it is and the
 /// day) but a treasury's change and an offer's, which their owner alone sees (E08 T13b, T14b); an
 /// adventure event carries the players who may see it (E08 T8a). An offer is named as the
@@ -687,6 +712,17 @@ pub enum GameEvent {
         resource: ResourceId,
         /// The amount sent (what the treasury gained of it is the gain's own).
         amount: u32,
+    },
+    /// A computer ally asks a human player for a resource (ADV-MKT-009, `MarketAnswer::Ask`; E24
+    /// L5b): the original's box names the asker and the resource, no amount
+    /// (`ai_ally_resource_share` 0x4294FB, `network_gift_asked` 0x406A20). Seen by the player.
+    ResourceAsked {
+        /// The player asked.
+        player: PlayerId,
+        /// The player that asks.
+        from: PlayerId,
+        /// The resource.
+        resource: ResourceId,
     },
     /// A visit's offer opened as a pending decision of its player (GAM-DEC-001, ADV-VIS-001):
     /// its treasury can pay the price, which the object's type gives.
@@ -785,6 +821,18 @@ pub enum GameEvent {
         creature: CreatureTypeId,
         /// How many joined.
         count: u32,
+    },
+    /// A visit goes on once its hero's owner has no open decision (GAM-DEC-007, the visit's rest;
+    /// E24 L4, the map client's sub-lane 1, `cross-lane`): told right before what the rest tells,
+    /// so that a viewer knows where the battle's or the guard's part ends. None for a hero no
+    /// longer its owner's on the map. Seen by the hero's owner.
+    VisitResumed {
+        /// The hero's owner.
+        player: PlayerId,
+        /// The hero.
+        hero: HeroId,
+        /// What goes on.
+        rest: VisitRest,
     },
     /// A hero's level-up with two offers opened as a pending decision of its owner (GAM-DEC-002,
     /// E08 T30): the new level, the primary skill it raises and the two offers, answered `First`

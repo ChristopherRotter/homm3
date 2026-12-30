@@ -459,6 +459,8 @@ pub fn map_pictures(raw: &RawMap) -> Result<MapPictures, h3_map::PicturesError> 
         objects,
         // The texts refuse what the pictures refused already (an object without its template).
         texts: map_texts(h3_map::texts(raw).unwrap_or_default()),
+        // The host's to give, which reads a map as a scenario list does.
+        summary: None,
     })
 }
 
@@ -476,6 +478,9 @@ fn map_texts(texts: h3_map::Texts) -> MapTexts {
                 Kind::Guards => TextKind::Guards,
                 Kind::Sign => TextKind::Sign,
                 Kind::Event => TextKind::Event,
+                Kind::QuestFirst => TextKind::QuestFirst,
+                Kind::QuestNext => TextKind::QuestNext,
+                Kind::QuestDone => TextKind::QuestDone,
             },
             text: o.text,
         })

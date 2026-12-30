@@ -188,6 +188,7 @@ fn live_kingdom(text: &str) -> (Kingdom, Option<Buttons>) {
         next_hero: flags[1] == 1,
         left: false,
         off: false,
+        sleep: false,
     };
     (kingdom, Some(buttons))
 }
@@ -371,6 +372,7 @@ fn the_walks_frames_are_m2_t3bs() {
             "minimap-drag",
             "status-click",
             "walk-queue",
+            "key-enter",
             "walk-stop-key",
             "walk-stop-press",
             "walk-stop-space",
@@ -388,6 +390,12 @@ fn the_walks_frames_are_m2_t3bs() {
             "find-school-visited",
             "find-war-visited",
             "find-tree-visited",
+            "find-maps-bought",
+            "find-maps-dear",
+            "find-school-dear",
+            "find-war-dear",
+            "find-tree-dear",
+            "find-tree-dear-gems",
             "find-idol",
             "find-idol-seventh",
             "find-buoy",
@@ -503,6 +511,10 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-scuttle-failed",
             "cast-scuttle-cancel",
             "cast-portal-list",
+            "cast-portal-ally",
+            "cast-portal-list-ally",
+            "cast-door-afloat",
+            "cast-door-afloat-land",
             "cast-portal-list-cancel",
             "cast-portal-list-own",
             "cast-portal-list-scrolled",
@@ -553,6 +565,20 @@ fn the_walks_frames_are_m2_t3bs() {
             "battle-garrison",
             "battle-garrison-exchange",
             "battle-mine-retreat",
+            "after-order",
+            "after-raised",
+            "after-pile",
+            "after-scroll",
+            "after-artifact",
+            "after-event",
+            "after-event-bare",
+            "after-mine",
+            "after-monolith",
+            "after-join",
+            "after-lost",
+            "after-hidden",
+            "after-hidden-whole",
+            "after-draw",
             "seat-clock-walk",
             "chat-typing",
             "seat-human-hero",
@@ -577,7 +603,43 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-portal-below",
             "cast-portal-list-none",
             "dismiss",
-            "tavern-hire"
+            "gate-arrows",
+            "tavern-hire",
+            "quest-level",
+            "quest-skills",
+            "quest-hero",
+            "quest-monster",
+            "quest-artifacts",
+            "quest-creatures",
+            "quest-resources",
+            "quest-be-hero",
+            "quest-player",
+            "quest-nine",
+            "quest-deadline",
+            "quest-deadline-list",
+            "quest-own",
+            "quest-done-experience",
+            "quest-done-mana",
+            "quest-done-morale",
+            "quest-done-luck",
+            "quest-done-primary",
+            "quest-done-secondary",
+            "quest-done-spell",
+            "quest-done-creatures",
+            "quest-done-resource",
+            "quest-done-artifact",
+            "quest-done-nothing",
+            "quest-done-own",
+            "quest-refused",
+            "quest-at-once",
+            "quest-empty",
+            "quest-expired",
+            "quest-guard",
+            "quest-guard-done",
+            "quest-guard-expired",
+            "border-tent",
+            "border-guard",
+            "border-gate"
         ]
     );
 }
@@ -1824,6 +1886,7 @@ fn move_hero_and_next_hero_through_a_walk() {
         next_hero,
         left: false,
         off: false,
+        sleep: false,
     };
     let walk = |l: &mut Loop| {
         l.run(1, &[Action::Click(tile(21, 17))]).unwrap();
@@ -3362,6 +3425,7 @@ fn a_hotkeys_up_during_a_hold_releases_its_button_in_the_client() {
 }
 
 mod after_casts;
+mod aftermath;
 mod aside;
 mod asks;
 mod battles;
@@ -3378,12 +3442,14 @@ mod defends;
 mod dialogs;
 mod director;
 mod ends;
+mod enter;
 mod finds;
 mod flags;
 mod gates;
 mod goals;
 mod hosted;
 mod leaps;
+mod learnt;
 mod levels;
 mod minimap;
 mod missed;
@@ -3400,7 +3466,9 @@ mod run_outs;
 mod screens;
 mod seats;
 mod shipyards;
+mod shown;
 mod sounding;
+mod strayed;
 mod streamed;
 mod targets;
 mod timeouts;

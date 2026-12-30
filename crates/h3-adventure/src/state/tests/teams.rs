@@ -417,10 +417,13 @@ mod knowledge {
             told(&rules, "t:tomb", &events),
             [(KnownPart::Emptied(false), blue)]
         );
-        // Searched again with room: emptied, but known already: nothing told; the observation
-        // shows it as it stands.
+        // Searched again with room: emptied, which the ally did not know yet (R-l5-3): told, as
+        // the observation shows it.
         let events = accept(&rules, &mut s, tomb, hero());
-        assert_eq!(told(&rules, "t:tomb", &events), []);
+        assert_eq!(
+            told(&rules, "t:tomb", &events),
+            [(KnownPart::Emptied(true), blue)]
+        );
         assert_eq!(
             known(&rules, &s, BLUE),
             [entry(&rules, "t:tomb", Known::Emptied(true))]

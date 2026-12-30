@@ -30,11 +30,12 @@ use h3_battle_client::videos::Videos;
 use h3_battle_client::{boxes, results};
 use h3_game::GameRuleset;
 use h3_map_view::engine::GameRecord;
+use h3_map_view::finds::{ARTIFACT, SPELL, Told};
 use h3_map_view::reach::BattleAsked;
 use h3_map_view::replay::Replay;
 use h3_map_view::timeline::{Fight, Hidden, HiddenAsk, HiddenResult, ResultClip, Start};
 use h3_protocol::wire::game::GameRecordHeader;
-use h3_protocol::wire::{Observation, Outcome, ServerMessage};
+use h3_protocol::wire::{Observation, Outcome, ServerMessage, Side};
 use h3_ui::message::MessageBox;
 use h3_ui::text::Catalogue;
 use h3_view::game_record::GameBattle;
@@ -112,12 +113,22 @@ pub(crate) fn fought_in(s: &dyn Session, battle: u32) -> Result<Option<GameBattl
     Ok(battle_of(&record.header, &record.messages, n))
 }
 
+/// [`fought_in`] from the record of whom its question is asked (`Session::asked_in`).
+///
+/// # Errors
+/// The record does not read.
+fn asks_in(s: &dyn Session, battle: u32) -> Result<Option<GameBattle>, String> {
+    let (record, n) = s.asked_in(battle)?;
+    Ok(battle_of(&record.header, &record.messages, n))
+}
+
 /// The end of the hidden battle whose boxes are `boxes` given with them at the map's `ms` (E24 M8
 /// T6c): its result window as `given` lays it out, else that it has none (E24 L2, R-l2-2: the map
 /// goes on all the same).
 pub(crate) fn end(boxes: &mut Option<Hidden>, given: Option<&Hidden>, ms: u32) {
     if let Some(boxes) = boxes {
-        boxes.result = given.and_then(|given| given.result.clone());
+        // Its end's questions, its window and the boxes after it (E24 L4).
+        *boxes = given.cloned().unwrap_or_default();
         boxes.over = boxes.result.is_none().then_some(ms);
     }
 }
@@ -181,10 +192,36 @@ fn clip(
     }))
 }
 
+/// The boxes `told` of a battle's end after its result window, their pictures of the box's type
+/// `kind` (9 a spell's, 8 an artifact's), laid out over the map (E24 L4: `message_box_pictures`
+/// 0x4F7690, as the shown battle's).
+///
+/// # Errors
+/// A picture's file is in no archive or does not decode.
+fn boxes_after(
+    painter: &mut Painter<'_>,
+    told: &[h3_view::eagle_eye::Told],
+    kind: u32,
+) -> Result<Vec<Arc<MessageBox>>, String> {
+    let number = |frame: u32| i32::try_from(frame).unwrap_or(i32::MAX);
+    (told.iter())
+        .map(|t| {
+            painter.pictured(&Told {
+                text: t.text.clone(),
+                pictures: (t.pictures.iter())
+                    .map(|p| (kind, number(p.frame)))
+                    .collect(),
+            })
+        })
+        .collect()
+}
+
 /// `battle`'s result window over the map at `at` (E24 M8 T6c): the battle client's, laid out from
 /// its first and last snapshot and its result, the creatures' values by `rules`' (none: not
-/// known here), in `framed`'s colours (none: the viewer's), its files decoded, its clip opened ([`clip`]; one that
-/// fails warned of, the slot bare, as the battle client's); none before its end.
+/// known here), in `framed`'s colours (none: the viewer's), its files decoded, its clip opened ([`clip`];
+/// one that fails warned of, the slot bare, as the battle client's), no question; nothing before its
+/// end. Since E24 L4 (design-last §9.43) with the boxes after it: Eagle Eye's message, then the
+/// captured artifacts' (`battle_end` 0x477951, 0x47795D).
 ///
 /// # Errors
 /// A file of it is in no archive or does not decode.
@@ -193,13 +230,13 @@ fn result(
     (tables, layout, catalogue, videos): Sources<'_>,
     (battle, rules): (&GameBattle, Option<&GameRuleset>),
     (at, framed): (u32, Option<u8>),
-) -> Result<Option<HiddenResult>, String> {
+) -> Result<Hidden, String> {
     let (Some(opening), Some(end), Some((_, outcome))) = (
         battle.record.first_snapshot(),
         end_of(battle),
         battle.at.ended,
     ) else {
-        return Ok(None);
+        return Ok(Hidden::default());
     };
     let outcome = results::served(opening, (end, Some(end)), outcome);
     let assets = painter.assets();
@@ -221,12 +258,22 @@ fn result(
         );
         None
     });
-    Ok(Some(HiddenResult {
+    let learned = results::eagle_eye(&laid, opening, &outcome, ("", [0, 0]));
+    let taken = results::captured(&laid, (opening, &outcome), &battle.captured);
+    let mut after = boxes_after(painter, &learned, SPELL)?;
+    after.extend(boxes_after(painter, &taken, ARTIFACT)?);
+    let result = HiddenResult {
         at,
         dialog: Arc::new(window),
         track: tune.file().to_owned(),
         clip: clip.map(Arc::new),
-    }))
+    };
+    Ok(Hidden {
+        asks: Vec::new(),
+        result: Some(result),
+        after,
+        over: None,
+    })
 }
 
 /// A pass of the window over the hidden battle `asked` at the map's millisecond `ms` (E24 M8
@@ -263,9 +310,9 @@ pub(crate) fn pass(
     if told == answered
         && let Some(asked_now) = s.hidden_question()
     {
-        let fought = fought_in(s, battle)?;
+        let asks = asks_in(s, battle)?;
         let framed = viewing(s, battle);
-        let asked = (asked_now, fought.as_ref(), framed);
+        let asked = (asked_now, asks.as_ref(), framed);
         let ask = question(painter, asked, catalogue, (ms, None))?;
         replay.hidden_ask(battle, &ask);
         start.add_hidden_ask(battle, &ask);
@@ -281,7 +328,6 @@ pub(crate) fn pass(
 ///
 /// # Errors
 /// The record does not read; a file of the window is in no archive or does not decode.
-// stub: CLT-STUB-22 (Eagle Eye's and the captured artifacts' boxes after its window)
 pub(crate) fn fought(
     s: &dyn Session,
     painter: &mut Painter<'_>,
@@ -293,11 +339,7 @@ pub(crate) fn fought(
         return Ok(None);
     };
     let framed = viewing(s, battle);
-    let result = result(painter, sources, (&fought, Some(s.rules())), (ms, framed))?;
-    Ok(Some(Hidden {
-        result,
-        ..Hidden::default()
-    }))
+    result(painter, sources, (&fought, Some(s.rules())), (ms, framed)).map(Some)
 }
 
 /// The box of `question` the viewer's hidden battle `battle` of `s` waits on, which its view opened on
@@ -333,20 +375,35 @@ pub(crate) fn ended(
         return Ok(None);
     };
     let result = result(painter, sources, (&fought, Some(s.rules())), (0, None))?;
-    Ok(result.map(|result| result.dialog))
+    Ok(result.result.map(|result| result.dialog))
+}
+
+/// The viewer's hero that won the hidden battle `battle` of the session's record and the artifacts it
+/// took of the hero it beat (E24 L4); none for another end.
+///
+/// # Errors
+/// The record does not read.
+pub(crate) fn spoils(s: &dyn Session, battle: u32) -> Result<Option<(u16, Vec<u16>)>, String> {
+    let won = fought_in(s, battle)?.and_then(|fought| {
+        let viewer = fought.record.first_snapshot()?.viewer;
+        let hero = fought.at.heroes[usize::from(viewer == Side::Defender)]?;
+        Some((hero, fought.captured))
+    });
+    Ok(won.filter(|(_, taken)| !taken.is_empty()))
 }
 
 /// A whole game's record's hidden battles' boxes laid into `start` (E24 M8 T6c, the record
 /// player's): each hidden fight's (a find's, an answer's, a defended walk's) questions and result
-/// window from the record at `path` ([`record_boxes`]), at once.
+/// window from the record's `file` ([`record_boxes`]), at once.
 ///
 /// # Errors
 /// The record or the battle client's sources do not read; a box does not lay out.
 pub(crate) fn record(
     painter: &mut Painter<'_>,
     start: &mut Start,
-    (path, install): (&Path, &Path),
+    file: crate::paint::Record<'_>,
 ) -> Result<(), String> {
+    let path = file.path;
     // The colours a hot seat's defended ones show in (E24 L2, R-l2-4: [`Start::viewing`]).
     let walks = start.turns.iter().flat_map(|t| &t.walks);
     let defended = walks.flat_map(|w| &w.defends).map(|d| d.battle);
@@ -377,17 +434,23 @@ pub(crate) fn record(
         h3_battle_client::assets::ALL,
     )?;
     let layout = layout()?;
-    let texts = catalogue(&tables, install)?;
-    let videos = Videos::open(install);
+    let texts = catalogue(&tables, file.install)?;
+    let videos = Videos::open(file.install);
     let sources = (&tables, &layout, &texts, &videos);
+    // The creatures' values, for the winner's experience in the window (E24 L4).
+    let manifest = &record.header.manifest;
+    let ids: Vec<String> = manifest.packs.iter().map(|p| p.id.clone()).collect();
+    let rules = h3_files::adventure::load_rules(file.packs, &ids, &manifest.profile)
+        .map_err(|e| format!("{}: {e}", file.packs.display()))?;
+    let record = (&record, &rules);
     for fight in fights {
         let battle = (fight.battle, None);
-        fight.hidden = Some(record_boxes(painter, sources, &record, battle)?);
+        fight.hidden = Some(record_boxes(painter, sources, record, battle)?);
     }
     for defend in &mut defends {
         let viewing = viewed.iter().find(|(n, _)| *n == defend.battle);
         let battle = (defend.battle, viewing.map(|&(_, colour)| colour));
-        defend.hidden = Some(record_boxes(painter, sources, &record, battle)?);
+        defend.hidden = Some(record_boxes(painter, sources, record, battle)?);
     }
     Ok(())
 }
@@ -451,7 +514,7 @@ pub(crate) fn asked_in(
 fn record_boxes(
     painter: &mut Painter<'_>,
     sources: Sources<'_>,
-    record: &GameRecord,
+    (record, rules): (&GameRecord, &GameRuleset),
     (n, framed): (u32, Option<u8>),
 ) -> Result<Hidden, String> {
     let fought = battle_of(&record.header, &record.messages, n);
@@ -478,12 +541,8 @@ fn record_boxes(
         )?);
     }
     let result = match &fought {
-        Some(fought) => result(painter, sources, (fought, None), (0, framed))?,
-        None => None,
+        Some(fought) => result(painter, sources, (fought, Some(rules)), (0, framed))?,
+        None => Hidden::default(),
     };
-    Ok(Hidden {
-        asks,
-        result,
-        over: None,
-    })
+    Ok(Hidden { asks, ..result })
 }

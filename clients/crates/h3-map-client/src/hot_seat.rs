@@ -88,7 +88,8 @@
 //! open battle the seat only sees gets none: its messages then go on as before at the next
 //! `GameEvents` or the call's end); a seat's turn, level-up and battle read from its own view.
 
-use std::collections::{BTreeSet, VecDeque};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use h3_battle_client::battle::Remote as _;
 use h3_battle_client::game_seat::{GameSeat, ToHost, TurnTargets};
@@ -96,7 +97,7 @@ use h3_battle_client::live::Question;
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_game::GameSetup;
-use h3_map_view::engine::{GameRecord, Live};
+use h3_map_view::engine::{GameRecord, HostTurn, Live};
 use h3_map_view::hero::Held;
 use h3_map_view::turn::Attacked;
 use h3_protocol::codec;
@@ -375,9 +376,33 @@ pub struct Left {
     pub view: GameObservation,
 }
 
+/// The events `message` tells of a command.
+fn events(message: &ServerMessage) -> &[GameEvent] {
+    match message {
+        ServerMessage::GameEvents { events, .. } => events,
+        _ => &[],
+    }
+}
+
+/// Whether `message` is the first a command tells a player: its answer to who gave it, else its
+/// events.
+fn tells_a_command(message: &ServerMessage) -> bool {
+    matches!(
+        message,
+        ServerMessage::GameAccepted { .. } | ServerMessage::GameEvents { .. }
+    )
+}
+
 /// A frame folded before the seat of `colour` got its first snapshot.
 fn unready(colour: u8) -> String {
     format!("colour {colour}: told the game before its snapshot")
+}
+
+/// The command that a player's message numbered `n` tells of, by the `commands` it was told
+/// ([`Seats::commands`]); 0 for none of them.
+fn command_of(commands: &[(usize, u32)], n: u32) -> usize {
+    let at = commands.binary_search_by_key(&n, |&(_, of)| of);
+    at.map_or(0, |at| commands[at].0)
 }
 
 /// Each hero `messages` bring into sight (`AdventureEvent::HeroSighted`, protocol v104) that
@@ -510,6 +535,9 @@ struct Fight {
     /// waiting for the human's answer.
     may_ask: bool,
     asked: Option<Question>,
+    /// Whom a hidden battle's question was asked of (R-join-3: of two humans of this machine the one
+    /// whose side is to act, whoever's turn runs): its answer is his.
+    whom: Option<PlayerId>,
     /// The number of the request that question answers where a frame alone told it (E24 M8 T8a: told
     /// again after a re-join): put to the battle's seat at its next pass.
     retold: Option<u32>,
@@ -531,6 +559,7 @@ impl Fight {
             handed: 0,
             may_ask: true,
             asked: None,
+            whom: None,
             retold: None,
             asks: None,
         }
@@ -621,13 +650,35 @@ struct Attack {
     /// The human attacked.
     player: PlayerId,
     /// The number of its message that began the battle, and that message's command
-    /// ([`Seats::batches`]) with its `BattleStarted`.
+    /// ([`Seats::commands`]) with its `BattleStarted`.
     n: u32,
     started: (usize, GameEvent),
     /// The command that ended it, with its `BattleEnded`.
     ended: Option<(usize, GameEvent)>,
     /// What is attacked, as the original's box names it.
     kind: Attacked,
+}
+
+/// What the host shows of a computer's command, `turn`, as the view of a player told `events` of it may
+/// hold it (E24 L6: only what it sees): the levels after the steps whose tile they tell; and what
+/// goes with its next message, the level after a last step they do not.
+fn seen_of(mut turn: HostTurn, events: &[GameEvent]) -> (HostTurn, Option<HostTurn>) {
+    let last = turn.steps.last().copied();
+    turn.steps.retain(|&(at, _)| {
+        let at = (u16::from(at.x), u16::from(at.y), at.z);
+        events.iter().any(|event| {
+            matches!(event, GameEvent::Adventure {
+                event: AdventureEvent::HeroStepped { to: Some(to), .. },
+            } if (to.x, to.y, to.level) == at)
+        })
+    });
+    let rest = last
+        .filter(|_| turn.steps.last().copied() != last)
+        .map(|(_, level)| HostTurn {
+            glass: Some(level),
+            ..HostTurn::default()
+        });
+    (turn, rest)
 }
 
 /// What a computer attacks with the battle `key` of the human whose view is `view` (design §5.34:
@@ -681,15 +732,23 @@ pub struct Seats<H> {
     opening: Vec<Option<Opening>>,
     /// How many times a player's messages began anew (E24 M8 T8a, [`Seats::renew`]).
     renewed: u32,
+    /// The view last asked of before a message ([`Seats::view_before`]), by its player, the message's
+    /// number and `renewed` then: a popup asks at every pass of the window.
+    before: RefCell<Option<([u32; 3], GameObservation)>>,
     /// The queries sent and not answered yet (E24 M8 T5a, [`Seats::ask`]), in the order sent (the
     /// host's answers come in it), each by its player and whether it is still wanted (not when
     /// its player commanded since: its answer would tell the state before the command).
     asked: VecDeque<(PlayerId, GameQuery, bool)>,
     /// The answers come for wanted queries and not taken yet, by player.
     answered: Vec<(PlayerId, GameQuery, Option<GameAnswer>)>,
-    /// How many `GameEvents` each player was told, by player (E24 L2): the session tells every
-    /// player one for each command, so the same number names the same command in each record.
-    batches: Vec<usize>,
+    /// The commands whose events each player was told, by player: each by its number among the game's
+    /// (`GameOutbound::command`) with the player's message of them, in order. What names a command in
+    /// two players' records (E24 L2, L11): not their messages' count, since a player who sees nothing
+    /// of a walk's step is told none (L7; R-join-1). Empty over a server, whose client holds one record.
+    commands: Vec<Vec<(usize, u32)>>,
+    /// What this machine's host shows of the computers' turns (E24 L6, [`Told::Turn`]), by player:
+    /// of the command whose events come next, and of those that came, by their messages' numbers.
+    turns: Vec<(Option<HostTurn>, Vec<HostTurn>)>,
     /// The computers' attacks on the humans here ([`Attack`]), in order.
     attacks: Vec<Attack>,
 }
@@ -714,18 +773,22 @@ impl<'r> HotSeat<'r> {
     /// starts no game of the setup, or rejects a command played already (or the re-run differs);
     /// a frame does not read or fold; a computer may not end its turn.
     pub fn start(game: &Game, rules: &'r GameRuleset) -> Result<Self, String> {
-        Self::start_on(game, rules, None)
+        Self::start_on(game, rules, (None, None))
     }
 
     /// [`HotSeat::start`], the computers' turns on threads `threads` starts (E24 L2,
-    /// [`Local::threaded`]): the first human's turn may then not run yet ([`Seats::listen`]).
+    /// [`Local::threaded`]): the first human's turn may then not run yet ([`Seats::listen`]). The
+    /// machine's Quick Combat setting `quick`, if it has one, is given for every human
+    /// ([`Seats::quick_combat`]) before a computer moves: given later, it came between two commands of
+    /// a computer that plays first, which two the clock decided, and the same seed gave different
+    /// games (the review's R-l2-1).
     ///
     /// # Errors
     /// [`HotSeat::start`]'s.
     pub fn start_on(
         game: &Game,
         rules: &'r GameRuleset,
-        threads: Option<Threads<'r>>,
+        (threads, quick): (Option<Threads<'r>>, Option<bool>),
     ) -> Result<Self, String> {
         let mut told = Vec::new();
         let mut host = Local::start(game, rules, &mut told)?;
@@ -751,14 +814,19 @@ impl<'r> HotSeat<'r> {
             given: vec![0; seats.len()],
             opening: vec![None; seats.len()],
             renewed: 0,
+            before: RefCell::default(),
             seats,
             fights: VecDeque::new(),
             asked: VecDeque::new(),
             answered: Vec::new(),
-            batches: vec![0; game.setup.players.len()],
+            commands: vec![Vec::new(); game.setup.players.len()],
+            turns: vec![(None, Vec::new()); game.setup.players.len()],
             attacks: Vec::new(),
         };
         hot.deliver(told)?;
+        if let Some(on) = quick {
+            hot.quick_combat(on)?;
+        }
         hot.settle()?;
         Ok(hot)
     }
@@ -784,6 +852,18 @@ impl<H: Host> Seats<H> {
         self.seats
             .iter()
             .find_map(|s| s.view.as_ref().and_then(|v| v.result))
+    }
+}
+
+impl HotSeat<'_> {
+    /// What the engine shows `player` now (E24, the soak: [`crate::soak`]); none while the
+    /// computers' thread has the game.
+    pub(crate) fn observed(
+        &self,
+        player: PlayerId,
+        rules: &GameRuleset,
+    ) -> Option<GameObservation> {
+        self.host.observed(player, rules)
     }
 }
 
@@ -899,6 +979,20 @@ impl<H: Host> Seats<H> {
                 .find(|s| may(s) && s.acting())
                 .map(|s| s.player)
         })
+    }
+
+    /// The human here whose view shows the game: whose turn runs, though another human's level-up
+    /// holds the game in it (asked in that view, [`Seats::held_over`]; E24 L11: one a town
+    /// event's building gave an ally's hero at the turn's start, whose view had stayed), else who
+    /// may act ([`HotSeat::turn`]).
+    #[must_use]
+    pub fn viewer(&self) -> Option<PlayerId> {
+        let held = self.held().filter(|_| self.host.whole());
+        let other = |held| {
+            let mut humans = self.seats.iter().filter(|s| s.human && s.player != held);
+            humans.find(|s| s.acting()).map(|s| s.player)
+        };
+        held.and_then(other).or_else(|| self.turn())
     }
 
     /// The player whose level-up holds the game (GAM-DEC-002), if one does (E24 M5 T8, F1,
@@ -1485,6 +1579,7 @@ impl<H: Host> Seats<H> {
         let open = |f: &&mut Fight| f.open && f.holds(player);
         if let Some(fight) = self.fights.iter_mut().find(open) {
             (fight.asked, fight.hidden) = (Some(question), true);
+            fight.whom = Some(player);
         }
     }
 
@@ -1524,6 +1619,14 @@ impl<H: Host> Seats<H> {
         fight.asked
     }
 
+    /// The human the question of `player`'s hidden battle was asked of ([`Seats::hidden_question`]): the
+    /// other of its two where that one's side is to act.
+    #[must_use]
+    pub fn hidden_asks(&self, player: PlayerId) -> Option<PlayerId> {
+        let fight = self.fights.front().filter(|f| f.holds(player))?;
+        fight.whom.filter(|_| fight.asked.is_some())
+    }
+
     /// The human `player`'s answer `ok` (its OK, else its Cancel) to its hidden battle's question
     /// or offer (E24 M8 T6c, design-m8 §8.39): played by the host ([`Host::auto`]'s
     /// [`Auto::Answer`], numbered by the host: over the wire the seat's next number), its frames
@@ -1535,14 +1638,11 @@ impl<H: Host> Seats<H> {
     /// The engine takes none of the player's battle commands; a frame does not read or fold; the
     /// connection dropped.
     pub fn answer_hidden(&mut self, player: PlayerId, ok: bool) -> Result<(), String> {
-        let Some(asked) = self
-            .fights
-            .front_mut()
-            .filter(|f| f.holds(player))
-            .and_then(|f| f.asked.take())
-        else {
+        let front = self.fights.front_mut().filter(|f| f.holds(player));
+        let Some((asked, whom)) = front.and_then(|f| Some((f.asked.take()?, f.whom))) else {
             return Ok(());
         };
+        let player = whom.unwrap_or(player);
         let mut told = Vec::new();
         let played = self
             .host
@@ -1701,15 +1801,34 @@ impl<H: Host> Seats<H> {
         (self.answered).retain(|(p, query, _)| *p != player || !which(query));
     }
 
+    /// `player`'s looks at the map's tiles and monsters no longer wanted ([`Self::forget`]): the popup
+    /// they were asked for is gone, and what one asked at a later press tells is the map's as it stands
+    /// then.
+    pub fn forget_looks(&mut self, player: PlayerId) {
+        self.forget(player, |query| {
+            matches!(query, GameQuery::Tile { .. } | GameQuery::Monster { .. })
+        });
+    }
+
     /// The host's clock reads `now`, in milliseconds ([`Host::elapse`]): a turn whose time ran out
     /// ended by the session, its frames folded; the host's own steps after it ([`Host::settle`]:
     /// the unowned battle side's turns, E24 M5 T6a: a human's side the session played for it, and
     /// the computers' turns).
     ///
+    /// On this machine not while a battle of a human's is held, from its start to its return, shown or
+    /// hidden: it pauses the turn's timer (MCL-Q75 (b), the user's; `turn_timer_pause` 0x4AD4AC to
+    /// `turn_timer_resume` 0x4AE942). A walk's time (which reads no clock either) is counted by the
+    /// reading after it: read before the hand-over it ended the turn in the battle, whose human's side
+    /// the session then played (R-join-2). Nor while a level-up holds the game (play's clock stands
+    /// meanwhile): the session runs no turn's timer then and drops what a reading brings (R-last-2).
+    ///
     /// # Errors
     /// A frame does not read or fold; the unowned side's turns do not end; a computer may not end
     /// its turn.
     pub fn elapse(&mut self, now: u64) -> Result<(), String> {
+        if self.host.whole() && (!self.fights.is_empty() || self.held().is_some()) {
+            return self.settle();
+        }
         let mut told = Vec::new();
         let elapsed = self.host.elapse(now, &mut told);
         self.deliver(told)?;
@@ -1775,6 +1894,35 @@ impl<H: Host> Seats<H> {
             })
             .flatten()
             .collect()
+    }
+
+    /// `player`'s view as the messages it was told before the one numbered `n` left it (E24 L3, R-l3-5):
+    /// the game as a map behind what it was told shows it; none where its record begins later. The
+    /// last one asked is kept: its messages are folded once, not at each pass (R-l12-7: about 2 300 of
+    /// them on a small map's day 29).
+    #[must_use]
+    pub fn view_before(&self, player: PlayerId, n: u32) -> Option<GameObservation> {
+        let of = [player.raw().into(), n, self.renewed];
+        if let Some((_, view)) = self.before.borrow().as_ref().filter(|(k, _)| *k == of) {
+            return Some(view.clone());
+        }
+        let view = self.folded_before(player, n)?;
+        *self.before.borrow_mut() = Some((of, view.clone()));
+        Some(view)
+    }
+
+    /// [`Seats::view_before`], folded.
+    fn folded_before(&self, player: PlayerId, n: u32) -> Option<GameObservation> {
+        let told = self.told.get(player.index())?;
+        let later = |m: &ServerMessage| number(m).is_some_and(|k| k >= n);
+        let told = told.split(later).next().unwrap_or_default();
+        let whole = |m: &ServerMessage| matches!(m, ServerMessage::GameSnapshot { .. });
+        let from = told.iter().rposition(whole)?;
+        let mut seat = Seat::new(player, player.raw(), true, None);
+        for message in &told[from..] {
+            seat.fold(message.clone()).ok()?;
+        }
+        seat.view
     }
 
     /// `player`'s record so far (E24 M8 T1b: its header and its frames as delivered, as
@@ -1857,7 +2005,19 @@ impl<H: Host> Seats<H> {
             return false;
         };
         let began = (observation.players.get(player.index())).is_some_and(|p| p.acting);
+        // Something told while its own turn ran, whatever answered it: a restarted server tells its
+        // last round again without a `GameAccepted` (E24 L8b, `GameSession::reopened_told`).
+        let me = player.raw();
+        let starts =
+            |e: &GameEvent| matches!(e, GameEvent::TurnStarted { player } if *player == me);
+        let mut runs = began;
+        let acted = told.iter().skip(1).any(|m| {
+            let within = runs && matches!(m, ServerMessage::GameEvents { .. });
+            runs |= events(m).iter().any(starts);
+            within
+        });
         seat.view.as_ref().map(|v| v.day) == Some(observation.day)
+            && !acted
             && !(told.iter()).any(|m| matches!(m, ServerMessage::GameAccepted { .. }))
             && (seat.acting() || !(began || seat.turns > 0))
     }
@@ -1879,17 +2039,32 @@ impl<H: Host> Seats<H> {
             .told
             .get(player.index())
             .ok_or_else(|| format!("no record of player {}", player.index()))?;
-        let mut header = self.header(player);
-        let picks = Some(self.picks);
         let Some(left) = left else {
             let mut messages = told.clone();
             self.others_attacked(player, &mut messages);
-            let record = GameRecord { header, messages };
-            return Ok((record, Live { picks }));
+            let record = GameRecord {
+                header: self.header(player),
+                messages,
+            };
+            let turns = self.turns[player.index()].1.clone();
+            return Ok((record, self.live(player, turns)));
         };
-        let later = told
-            .iter()
-            .filter(|m| number(m).is_some_and(|n| n > left.n));
+        let later = (told.iter()).position(|m| number(m).is_some_and(|n| n > left.n));
+        self.span(player, left, &told[later.unwrap_or(told.len())..])
+    }
+
+    /// `player`'s record of the messages `later` told it after its view was left at `left`.
+    ///
+    /// # Errors
+    /// `player` is not a player of the game.
+    fn span(
+        &self,
+        player: PlayerId,
+        left: &Left,
+        later: &[ServerMessage],
+    ) -> Result<(GameRecord, Live), String> {
+        let mut header = self.header(player);
+        let later = later.iter().filter(|m| number(m).is_some());
         // A hero another's turn brought into sight since (E24 M5 T11b, design §5.50,
         // *provisional*): its look as the record's `HeroSighted` tells it (protocol v104), folded
         // into the start so that the view lays it out, on the tile it first came into sight on.
@@ -1902,7 +2077,104 @@ impl<H: Host> Seats<H> {
         let mut messages: Vec<_> = core::iter::once(snapshot).chain(later.cloned()).collect();
         self.others_attacked(player, &mut messages);
         header.first = left.n;
-        Ok((GameRecord { header, messages }, Live { picks }))
+        let turns = self.turns[player.index()].1.iter();
+        let turns = turns.filter(|turn| turn.n > left.n).cloned().collect();
+        Ok((GameRecord { header, messages }, self.live(player, turns)))
+    }
+
+    /// What a view of `player`'s start reads beside its record, the shown computers' turns `turns`.
+    fn live(&self, player: PlayerId, turns: Vec<HostTurn>) -> Live {
+        Live {
+            picks: Some(self.picks),
+            turns,
+            lent: self.lent(player),
+        }
+    }
+
+    /// The place in `player`'s record of the message that told its last turn's end; none where the
+    /// record holds none.
+    fn ended(&self, player: PlayerId) -> Option<usize> {
+        let me = player.raw();
+        let mine = |e: &GameEvent| matches!(e, GameEvent::TurnEnded { player } if *player == me);
+        let told = self.told.get(player.index())?;
+        told.iter().rposition(|m| events(m).iter().any(mine))
+    }
+
+    /// `player`'s view once all that the message at `place` of its record began was told, with the
+    /// place of the message after it ([`Left`]). None before its first snapshot.
+    fn stood(&self, player: PlayerId, place: usize) -> Option<(usize, Left)> {
+        let (told, seat) = (self.told.get(player.index())?, self.seat(player)?);
+        let next = place + 1;
+        let rest = told.get(next..)?.iter().position(tells_a_command);
+        let next = rest.map_or(told.len(), |k| next + k);
+        let mut then = Seat::new(player, seat.colour, seat.human, None);
+        for message in &told[..next] {
+            then.fold(message.clone()).ok()?;
+        }
+        Some((
+            next,
+            Left {
+                n: then.n,
+                view: then.view?,
+            },
+        ))
+    }
+
+    /// The others' last turns before `player`'s own that runs, as its record tells them (E24 L8,
+    /// `crate::others_play`): from its last turn's end, or its record's start, to what its own
+    /// turn's start told, for its view that began at `began`. None while its own does not run, where
+    /// its record begins inside it or tells none before it; and where the view has them all: one of
+    /// the whole record (none), or one that began before anything was told after that end.
+    #[must_use]
+    pub fn others(&self, player: PlayerId, began: Option<&Left>) -> Option<(GameRecord, Live)> {
+        let began = began?.n;
+        let (from, left) = self.stood(player, self.ended(player).unwrap_or(0))?;
+        let told = &self.told[player.index()][from..];
+        let before = |m: &ServerMessage| number(m).is_some_and(|n| n <= began);
+        if !told.iter().any(|m| before(m) && !events(m).is_empty()) {
+            return None;
+        }
+        let me = player.raw();
+        let mine = |e: &GameEvent| matches!(e, GameEvent::TurnStarted { player } if *player == me);
+        let start = told.iter().position(|m| events(m).iter().any(mine))?;
+        let rest = told[start + 1..].iter().position(tells_a_command);
+        let last = rest.map_or(told.len(), |k| start + 1 + k);
+        self.span(player, &left, &told[..last]).ok()
+    }
+
+    /// Where the views of the humans of a loaded game begin (E24 L8): the one's whose turn runs as
+    /// its turn now stands, its last `GameTurn` after it; any other's where its last turn left it,
+    /// so that its next begins with all it missed, as in a game played on: at its end, or with the
+    /// computers' turns after it, which its view waited through (E24 L2), as the next human's began.
+    /// By the player.
+    #[must_use]
+    pub fn loaded(&self) -> BTreeMap<usize, Left> {
+        let humans = self.seats.iter().filter(|s| s.human);
+        let left = |seat: &Seat| {
+            if !seat.acting() {
+                let me = seat.player;
+                let human = |p: u8| {
+                    let mut others = self.seats.iter().filter(|s| s.human && s.player != me);
+                    others.any(|s| s.player.raw() == p)
+                };
+                let begins = |e: &GameEvent| matches!(e, GameEvent::TurnStarted { player } if human(*player));
+                let place = self.ended(me).map_or(0, |end| {
+                    let since = self.told[me.index()][end..].iter();
+                    let next = { since }.position(|m| events(m).iter().any(begins));
+                    end + next.unwrap_or(0)
+                });
+                return Some(self.stood(me, place)?.1);
+            }
+            let told = self.told.get(seat.player.index())?;
+            let turn = (told.iter()).rposition(|m| matches!(m, ServerMessage::GameTurn { .. }))?;
+            Some(Left {
+                n: number(&told[turn])?.saturating_sub(1),
+                view: seat.view.clone()?,
+            })
+        };
+        humans
+            .filter_map(|seat| Some((seat.player.index(), left(seat)?)))
+            .collect()
     }
 
     /// The machine's Quick Combat setting `on` (play's `Settings::quick_combat`, E24 M8 T6c,
@@ -1987,13 +2259,18 @@ impl<H: Host> Seats<H> {
         // The players whose record began in these.
         let mut begun = Vec::new();
         for told in told {
-            let (to, message) = match told {
-                Told::Frame(to, message) => (to, message),
+            let (to, message, command) = match told {
+                Told::Frame(to, message, command) => (to, message, command),
                 // The in-process host's question in a hidden battle (E24 M8 T6c): the battle's
                 // asked last, for the human's answer.
                 // stub: MCL-STUB-40 (a hot seat's hidden question is no frame: its record holds none)
                 Told::Asked { player, question } => {
                     self.hidden_asked(player, question);
+                    continue;
+                }
+                // What this machine shows of a computer's command (E24 L6), whose frames follow.
+                Told::Turn(turn) => {
+                    self.turn_shown(&turn);
                     continue;
                 }
                 // A restarted server's (E24 M8 T8a): what it told before is another record.
@@ -2029,8 +2306,16 @@ impl<H: Host> Seats<H> {
                 self.renew(to);
                 begun.push(to);
             }
-            if matches!(message, ServerMessage::GameEvents { .. }) {
-                self.batches[to.index()] += 1;
+            if let ServerMessage::GameEvents { n, events } = &message {
+                if command > 0 {
+                    self.commands[to.index()].push((command, *n));
+                }
+                let (due, kept) = &mut self.turns[to.index()];
+                if let Some(turn) = due.take() {
+                    let (seen, rest) = seen_of(HostTurn { n: *n, ..turn }, events);
+                    kept.push(seen);
+                    *due = rest;
+                }
             }
             if human {
                 self.went_on(to, &message);
@@ -2055,10 +2340,30 @@ impl<H: Host> Seats<H> {
         Ok(())
     }
 
+    /// What the host shows of a computer's next command (E24 L6, `turn`) kept for each human's next
+    /// `GameEvents`, that command's: a hero chosen by its id where the player's view holds it now
+    /// (what it sees), else as one it does not see. One whose command the game refused is told with
+    /// the next's.
+    fn turn_shown(&mut self, turn: &HostTurn) {
+        for (seat, (due, _)) in self.seats.iter().zip(&mut self.turns) {
+            let Some(view) = seat.view.as_ref().filter(|_| seat.human) else {
+                continue;
+            };
+            let seen = |hero: &u16| view.adventure.heroes.iter().any(|h| h.id == *hero);
+            let due = due.get_or_insert_default();
+            due.glass = turn.glass.or(due.glass);
+            due.chosen
+                .extend(turn.chosen.iter().map(|hero| hero.filter(seen)));
+            due.steps.clone_from(&turn.steps);
+            due.garrison = turn.garrison;
+        }
+    }
+
     /// The human `player`'s messages begin anew (E24 M8 T8a: a record cut or told afresh while its
     /// seat was away): the battles held for it dropped, those of its new messages kept as they come.
     fn renew(&mut self, player: PlayerId) {
         self.opening[player.index()] = None;
+        self.commands[player.index()].clear();
         self.seats[player.index()].legal = None;
         self.fights.retain(|f| !f.holds(player));
         self.renewed = self.renewed.wrapping_add(1);
@@ -2165,7 +2470,9 @@ impl<H: Host> Seats<H> {
                     let mut attacks = self.attacks.iter_mut();
                     if let Some(attack) = attacks.find(|a| a.player == player && a.ended.is_none())
                     {
-                        attack.ended = ended_by(message).map(|e| (self.batches[index], e));
+                        let n = number(message).unwrap_or(0);
+                        let command = command_of(&self.commands[index], n);
+                        attack.ended = ended_by(message).map(|e| (command, e));
                     }
                 }
             }
@@ -2225,21 +2532,24 @@ impl<H: Host> Seats<H> {
             return;
         };
         let kind = attacked(view, &opening.key);
-        let batch = self.batches[player.index()];
+        let command = command_of(&self.commands[player.index()], n);
         self.attacks.push(Attack {
             player,
             n,
-            started: (batch, started),
-            ended: ended.filter(|_| opening.over).map(|e| (batch, e)),
+            started: (command, started),
+            ended: ended.filter(|_| opening.over).map(|e| (command, e)),
             kind,
         });
     }
 
-    /// The number of `player`'s message of the command `batch` ([`Seats::batches`]).
-    fn numbered(&self, player: PlayerId, batch: usize) -> Option<u32> {
-        let told = self.told.get(player.index())?.iter();
-        let mut events = told.filter(|m| matches!(m, ServerMessage::GameEvents { .. }));
-        events.nth(batch.checked_sub(1)?).and_then(number)
+    /// The number of `player`'s message of the command `command` ([`Seats::commands`]), and whether it
+    /// was told of it at all: else its last one before it, so that nothing put there is lost. None
+    /// before its first.
+    fn numbered(&self, player: PlayerId, command: usize) -> Option<(u32, bool)> {
+        let told = self.commands.get(player.index())?;
+        let after = told.partition_point(|&(of, _)| of <= command);
+        let &(of, n) = told.get(after.checked_sub(1)?)?;
+        Some((n, of == command))
     }
 
     /// The computer's attack that `viewer`'s record numbers `battle` ([`Seats::since`]): the human
@@ -2249,7 +2559,7 @@ impl<H: Host> Seats<H> {
             let n = if a.player == viewer {
                 Some(a.n)
             } else {
-                self.numbered(viewer, a.started.0)
+                self.numbered(viewer, a.started.0).map(|(n, _)| n)
             };
             n == Some(battle)
         })
@@ -2269,20 +2579,75 @@ impl<H: Host> Seats<H> {
         self.attack_of(viewer, battle).map(|a| (a.player, a.kind))
     }
 
+    /// What the other humans here were told of their heroes by the commands that built a town
+    /// event's buildings in `player`'s towns ([`Live::lent`]; E24 L11, `MCL-STUB-219` lifted), by
+    /// the number of `player`'s message of the command; none over a server, whose client holds its
+    /// own seat's frames alone (`docs/06-security.md`).
+    fn lent(&self, player: PlayerId) -> Vec<(u32, Vec<GameEvent>)> {
+        let builds = |e: &GameEvent| matches!(e, GameEvent::TownBuilt { event: Some(_), .. });
+        let gives = |e: &&GameEvent| {
+            matches!(
+                e,
+                GameEvent::HeroChanged { .. }
+                    | GameEvent::Adventure {
+                        event: AdventureEvent::TimedMarkChanged { .. },
+                    }
+            )
+        };
+        if !self.host.whole() {
+            return Vec::new();
+        }
+        let own = self.told.get(player.index()).into_iter().flatten();
+        let others = || {
+            let others = self.seats.iter().filter(|s| s.human && s.player != player);
+            others.map(|s| s.player)
+        };
+        own.filter_map(|message| {
+            let (command, n, events) = match message {
+                ServerMessage::GameStartEvents { n, events } => (0, *n, events),
+                ServerMessage::GameEvents { n, events } => {
+                    let commands = self.commands.get(player.index())?;
+                    (command_of(commands, *n), *n, events)
+                }
+                _ => return None,
+            };
+            events.iter().any(builds).then(|| {
+                let told = others().flat_map(|other| self.told_by(other, command));
+                (n, told.filter(gives).cloned().collect())
+            })
+        })
+        .collect()
+    }
+
+    /// The events `player` was told by the command `command`, by the game's start with 0; none where it
+    /// was told nothing of it.
+    fn told_by(&self, player: PlayerId, command: usize) -> &[GameEvent] {
+        let n = self
+            .numbered(player, command)
+            .filter(|&(_, told)| told)
+            .map(|(n, _)| n);
+        let mut told = self.told.get(player.index()).into_iter().flatten();
+        let events = told.find_map(|message| match message {
+            ServerMessage::GameStartEvents { events, .. } if command == 0 => Some(events),
+            ServerMessage::GameEvents { n: of, events } if n == Some(*of) => Some(events),
+            _ => None,
+        });
+        events.map_or(&[], Vec::as_slice)
+    }
+
     /// The computers' attacks on the other humans here put into `player`'s record `messages`
     /// (E24 L2): each one's `BattleStarted` last among its command's events, its `BattleEnded` first
     /// among its own, so that the view shows the battle where it came, whoever fights it.
     fn others_attacked(&self, player: PlayerId, messages: &mut [ServerMessage]) {
         for attack in self.attacks.iter().filter(|a| a.player != player) {
-            let ended = attack
-                .ended
-                .iter()
-                .map(|(batch, event)| (*batch, event, true));
+            let begins = self.numbered(player, attack.started.0).map(|(n, _)| n);
+            let ended = attack.ended.iter();
+            let ended = ended.map(|(command, event)| (*command, event, true));
             let started = &attack.started;
-            for (batch, event, first) in
+            for (command, event, ends) in
                 core::iter::once((started.0, &started.1, false)).chain(ended)
             {
-                let Some(n) = self.numbered(player, batch) else {
+                let Some((n, told)) = self.numbered(player, command) else {
                     continue;
                 };
                 let of = messages.iter_mut().find_map(|m| match m {
@@ -2290,8 +2655,8 @@ impl<H: Host> Seats<H> {
                     _ => None,
                 });
                 if let Some(events) = of {
-                    // Over in the command that began it: after its start.
-                    let at = if first && batch != started.0 {
+                    // Over in the command that began it, or in one it was not told of: after its start.
+                    let at = if ends && told && Some(n) != begins {
                         0
                     } else {
                         events.len()
@@ -2324,7 +2689,9 @@ impl<H: Host> Seats<H> {
             given: vec![0; seats.len()],
             opening: vec![None; seats.len()],
             renewed: 0,
-            batches: vec![0; seats.len()],
+            before: RefCell::default(),
+            commands: vec![Vec::new(); seats.len()],
+            turns: vec![(None, Vec::new()); seats.len()],
             attacks: Vec::new(),
             seats,
             fights: VecDeque::new(),
@@ -2356,13 +2723,14 @@ impl<H: Host> Seats<H> {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    mod after;
     mod computers;
     mod fights;
 
     use h3_battle_client::battle::Remote;
     use h3_map_view::engine;
     use h3_protocol::wire::Command;
-    use h3_protocol::wire::game::{AdventureCommand, Pictures, Pos as WirePos, Tile};
+    use h3_protocol::wire::game::{AdventureCommand, Pos as WirePos, Tile};
 
     use h3_protocol::wire::game::EndReason;
 
@@ -2546,33 +2914,11 @@ pub(crate) mod tests {
             let record = engine::parse(&text).unwrap();
             assert_eq!(hot.since(seat.player, None).unwrap().0, record);
             let observed = observe(hot.state(), rules, Viewer::Player(seat.player));
-            // The map's pictures are the session's alone (E24 M8 T2b3a; [`told_as_the_file`]
-            // checks them); since E24 M8 T3c an own hero's facts are told (`GameFacts`). Since E24
-            // M8 T3e1 a view after its battle is its frames' too, so the part the fold leaves as
-            // it was is left out, as the protocol's fold test leaves it: a Cartographer's type
-            // (`SRV-STUB-11`). What a visit taught (E24 L5) is held in the order it was told, not
-            // the map's.
-            let unpictured = |view: &GameObservation| {
-                let mut view = view.clone();
-                view.adventure.pictures = Pictures::default();
-                let at = |p: WirePos| (p.level, p.y, p.x);
-                for hero in &mut view.adventure.heroes {
-                    if let Some(own) = &mut hero.own {
-                        own.marks.sort_by_key(|m| (m.object_type, at(m.anchor)));
-                    }
-                }
-                for hero in &mut view.adventure.garrison_heroes {
-                    let marks = &mut hero.own.marks;
-                    marks.sort_by_key(|m| (m.object_type, at(m.anchor)));
-                }
-                let known = &mut view.adventure.known;
-                known.sort_by_key(|k| (k.object_type, at(k.anchor)));
-                view.adventure.bought.clear();
-                view
-            };
+            // What is not the fold's left out ([`told_as_the_file`] checks the pictures).
+            use crate::soak::truth::comparable;
             assert_eq!(
-                seat.view.as_ref().map(unpictured),
-                Some(unpictured(&observed)),
+                seat.view.as_ref().map(comparable),
+                Some(comparable(&observed)),
                 "colour {}",
                 seat.colour
             );
@@ -2913,6 +3259,123 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_loaded_game_tells_what_the_others_did_since_a_seat_s_last_turn() {
+        // E24 L8 (the review's R-l8-1): the original's save keeps the others' turn records. A loaded
+        // game's seats are told again from the last round on what each command told them: the
+        // others' last turns before the running one the same as in the game played on, each view
+        // beginning where its last turn left it.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("loaded-others", TWO);
+        let game = begin(&file.0, None, (6, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        // On the first day nobody played before Red; before Blue Red did, from the game's start: of
+        // a view that begins inside the running turn.
+        let inside = |hot: &HotSeat<'_>, player| hot.others(player, hot.leave(player).as_ref());
+        assert!(inside(&hot, red).is_none());
+        let started = hot.leave(blue);
+        hot.end_turn().unwrap();
+        assert!(inside(&hot, blue).is_some());
+        assert!(inside(&hot, red).is_none(), "Red's turn does not run");
+        // A view of the whole record, or one begun before Red's turn told anything, has it itself.
+        assert!(hot.others(blue, None).is_none() && hot.others(blue, started.as_ref()).is_none());
+        hot.end_turn().unwrap();
+        let (ours, at) = hero(&hot, red);
+        let east = WirePos { x: at.x + 1, ..at };
+        assert_eq!(hot.play(red, walk(ours, vec![east])).unwrap(), None);
+        hot.end_turn().unwrap();
+        let loaded = hot.saved(&game).unwrap();
+        let again = HotSeat::start(&loaded, &rules).unwrap();
+        assert_eq!(again.turn(), Some(blue));
+        views_are_the_engine_s(&again, &rules);
+        let told = |hot: &HotSeat<'_>| {
+            let (record, _) = inside(hot, blue).unwrap();
+            let Some(ServerMessage::GameSnapshot { observation, .. }) = record.messages.first()
+            else {
+                panic!("{:?}", record.messages.first());
+            };
+            let heroes = observation.adventure.heroes.clone();
+            let events = record.messages.iter().flat_map(events).cloned();
+            (heroes, events.collect::<Vec<_>>())
+        };
+        assert_eq!(told(&again), told(&hot));
+        let ends = |e: &GameEvent| matches!(e, GameEvent::TurnEnded { player: 0 });
+        assert!(told(&again).1.iter().any(ends));
+        // The views: Blue's as its turn stands, its `GameTurn` alone after it; Red's, whose turn is
+        // the next, from its last turn's end.
+        let left = again.loaded();
+        assert_eq!(left.len(), 2);
+        let since = |player: PlayerId| {
+            let (record, _) = again.since(player, left.get(&player.index())).unwrap();
+            record.messages
+        };
+        assert!(matches!(
+            since(blue)[..],
+            [
+                ServerMessage::GameSnapshot { .. },
+                ServerMessage::GameTurn { .. }
+            ]
+        ));
+        assert_eq!(
+            left[&1].view,
+            *again.seat(blue).unwrap().view.as_ref().unwrap()
+        );
+        assert_eq!(since(red).len(), 1);
+        assert_eq!(
+            left[&0].view,
+            *again.seat(red).unwrap().view.as_ref().unwrap()
+        );
+        // A lone human against a computer: the computer's turn before its own.
+        let game = begin(&file.0, Some(&[0]), (6, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        hot.end_turn().unwrap();
+        let again = HotSeat::start(&hot.saved(&game).unwrap(), &rules).unwrap();
+        let (record, _) = inside(&again, red).unwrap();
+        let ends = |e: &GameEvent| matches!(e, GameEvent::TurnEnded { player: 1 });
+        assert!(record.messages.iter().flat_map(events).any(ends));
+    }
+
+    #[test]
+    fn a_human_left_after_a_computer_s_turn_is_told_that_turn_again() {
+        // The review's R-l8b-5: Red and Tan at one machine, Blue between them the computer's. Red's
+        // view waits through Blue's turn and is left as Tan's begins (E24 L2), so Red's next one
+        // begins with Tan's turn alone; the original drops at a turn's start the records of its
+        // player only (0x49D6C0) and shows Red Blue's turn and Tan's. The same in a loaded game.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let three = "size = 36\nterrain = \"grass\"\nview = [0, 0, 0]\n\
+            heroes = [{ at = [3, 3] }, { at = [30, 30], owner = 1 }, { at = [30, 5], owner = 2 }]\n";
+        let file = MapFile::new("loaded-between", three);
+        let game = begin(&file.0, Some(&[0, 2]), (6, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, tan) = (PlayerId::new(0), PlayerId::new(2));
+        hot.end_turn().unwrap();
+        assert_eq!(hot.turn(), Some(tan));
+        let left = hot.leave(red).unwrap();
+        let mut again = HotSeat::start(&hot.saved(&game).unwrap(), &rules).unwrap();
+        assert_eq!(again.turn(), Some(tan));
+        let ours = again.loaded().remove(&red.index()).unwrap();
+        assert_eq!(ours.view, left.view);
+        let ended = |hot: &HotSeat<'_>, left: &Left| {
+            let (record, _) = hot.others(red, Some(left)).unwrap();
+            let ends = |e: &GameEvent| match e {
+                GameEvent::TurnEnded { player } => Some(*player),
+                _ => None,
+            };
+            let told = record.messages.iter().flat_map(events);
+            told.filter_map(ends).collect::<Vec<_>>()
+        };
+        for (hot, left) in [(&mut hot, &left), (&mut again, &ours)] {
+            hot.end_turn().unwrap();
+            assert_eq!(hot.turn(), Some(red));
+            assert_eq!(ended(hot, left), [1, 2]);
+            // The view itself was told Tan's turn alone.
+            let (record, _) = hot.since(red, Some(left)).unwrap();
+            let blue = |e: &GameEvent| matches!(e, GameEvent::TurnEnded { player: 1 });
+            assert!(!record.messages.iter().flat_map(events).any(blue));
+        }
+    }
+
+    #[test]
     fn a_human_walks_through_the_session_and_asks_its_moves() {
         use h3_protocol::wire::game::{AdventureCommand, Pos as WirePos};
         let rules = h3_battle_client::maps::rules().unwrap();
@@ -3199,7 +3662,12 @@ pub(crate) mod tests {
             panic!("{} walks", walked.len());
         };
         assert_eq!(walk.hero, theirs);
-        assert_eq!(walk.steps[0].from, None);
+        // Its step into sight whole, its start in the fog (protocol v173, MCL-Q44 (a)).
+        let into = walk.steps[0];
+        assert_eq!(into.unseen, Some(h3_protocol::wire::game::StepEnd::From));
+        let [from, to] = [into.from, into.to].map(|p| p.map(|p| (u16::from(p.x), p.y)));
+        let y = u8::try_from(first.y).unwrap();
+        assert_eq!((from, to), (Some((first.x + 1, y)), Some((first.x, y))));
         assert!(walk.steps.len() > 1);
         // The whole record's start: the game's, Blue's hero not in it.
         let (whole, _) = hot.since(red, None).unwrap();
@@ -3808,7 +4276,7 @@ pub(crate) mod tests {
         // for Blue alone, yet Red stays the human in turn while the battle is open (its turn runs,
         // its battle held: before, no human was, and play ended); after the battle as before.
         let rules = h3_battle_client::maps::rules().unwrap();
-        let file = MapFile::new("duel-swift", DUEL_SWIFT);
+        let file = MapFile::new("duel-swift-seat", DUEL_SWIFT);
         let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
         let mut hot = HotSeat::start(&game, &rules).unwrap();
         let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
@@ -4186,7 +4654,7 @@ pub(crate) mod tests {
                 format!("{{ def = \"AVA0007.def\", at = [5, 4], {guards} }}"),
                 axe,
                 [5, 7],
-                |s| matches!(s, Spoils::Find(Find::Artifact { artifact: 7 }, _)),
+                |s| matches!(s, Spoils::Prize((7, None), _)),
             ),
             (
                 "pandora",
@@ -4526,7 +4994,7 @@ pub(crate) mod tests {
         for ok in [false, true] {
             let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
             let mut hot = HotSeat::start(&game, &rules).unwrap();
-            hot.host_mut().says_yes();
+            hot.host_mut().says_yes(|_| true);
             let red = PlayerId::new(0);
             // Both humans' (a hot seat's machine setting).
             assert_eq!(hot.quick_combat(true), Ok((2, None)));

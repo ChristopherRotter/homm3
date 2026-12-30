@@ -237,10 +237,7 @@ impl<'a> Kit<'a> {
         let Some((hall, build)) = screen.hall_open() else {
             return Ok(None);
         };
-        let boxed = match &screen.popup {
-            Some(popup) => Some(self.popup(popup, shown, &|_| None)?),
-            None => None,
-        };
+        let boxed = self.boxes(screen, shown, &|_| None)?;
         let players = &self.town.player_palette;
         let draws = hall
             .dialog
@@ -284,10 +281,7 @@ impl<'a> Kit<'a> {
         let Some(window) = screen.window_open().filter(|w| w.whole) else {
             return Ok(None);
         };
-        let boxed = match &screen.popup {
-            Some(popup) => Some(self.popup(popup, shown, &|_| None)?),
-            None => None,
-        };
+        let boxed = self.boxes(screen, shown, &|_| None)?;
         let draws = window
             .dialog
             .draws(window.shown, &self.town.player_palette)
@@ -315,8 +309,8 @@ impl<'a> Kit<'a> {
     }
 
     /// The buttons of the OK box or the question over `screen` (E24 M7 T9: its OK, or its Yes and
-    /// No, for [`Screen::give_box`]), laid out as it draws over the facts `shown`; none without a
-    /// box.
+    /// No, for [`Screen::give_box`]) and its picture's frame (E24 L12, [`Screen::give_help`]), laid out
+    /// as it draws over the facts `shown`; none without a box.
     ///
     /// # Errors
     /// The box does not lay out.
@@ -324,11 +318,17 @@ impl<'a> Kit<'a> {
         &mut self,
         screen: &Screen<'_>,
         shown: &TownShown,
-    ) -> Result<Vec<BoxButton>, String> {
+    ) -> Result<(Vec<BoxButton>, Option<[i32; 4]>), String> {
         let Some(popup) = &screen.popup else {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), None));
         };
-        let (dialog, _) = self.popup(popup, shown, &|_| None)?;
+        let (dialog, state) = self.popup(popup, shown, &|_| None)?;
+        let laid = MessageBox {
+            dialog,
+            shown: state,
+        };
+        let picture = laid.frames().next().map(|(_, frame)| frame);
+        let dialog = laid.dialog;
         let [left, top] = dialog.place;
         let placed = |item: &Item| match item {
             Item::Button(button) => item.area().map(|([x, y], [w, h])| {
@@ -337,7 +337,7 @@ impl<'a> Kit<'a> {
             }),
             _ => None,
         };
-        Ok(dialog.items.iter().filter_map(placed).collect())
+        Ok((dialog.items.iter().filter_map(placed).collect(), picture))
     }
 
     /// The frame count of each group of the DEF `def` (a creature's: E24 M7 T5c2, the fort's
@@ -392,10 +392,7 @@ impl<'a> Kit<'a> {
         (now.list.top, now.list.place) = screen.list();
         let (dialog, mut state) = panel::panel(&self.town, &now, self.texts);
         screen.over(&mut state);
-        let boxed = match &screen.popup {
-            Some(popup) => Some(self.popup(popup, shown, quick)?),
-            None => None,
-        };
+        let boxed = self.boxes(screen, shown, quick)?;
         // The model's window over the town screen (E24 M7 T6a3: the Blacksmith's), under its box.
         let over = screen.window_open().filter(|w| !w.whole);
         let draws = screen
@@ -461,6 +458,7 @@ impl<'a> Kit<'a> {
             || screen.fading_out().is_some()
             || screen.switching()
             || screen.popup.as_ref().is_some_and(|p| p.held)
+            || screen.described().is_some()
             || screen.hall_held()
             || matches!(
                 screen.window(),
@@ -474,6 +472,20 @@ impl<'a> Kit<'a> {
         }
         let frame = usize::from(screen.cursor.frame == sequence::BUSY);
         Some((&self.cursors[frame], at))
+    }
+
+    /// The box over `screen` laid out ([`Self::popup`]), then its picture's text held over it (E24 L12,
+    /// `Screen::described`).
+    fn boxes(
+        &mut self,
+        screen: &Screen<'_>,
+        shown: &TownShown,
+        quick: &dyn Fn(usize) -> Option<QuickView>,
+    ) -> Result<Vec<(Dialog, h3_ui::ui::Shown)>, String> {
+        let popups = screen.popup.iter().chain(screen.described());
+        popups
+            .map(|popup| self.popup(popup, shown, quick))
+            .collect()
     }
 
     /// The popup `popup` laid out over the town of `shown` (a message box of style 4 while held,

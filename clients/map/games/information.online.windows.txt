@@ -1,0 +1,67 @@
+# E24 L8b (docs/epics/E24-design-last.md §9.84, §9.86, §9.87): the first part of `information.online.window.sh`,
+# the lines of its two windows (`h3-client shell --online`) in turn, as `leave.online.windows.txt`'s. Day 1: the
+# scenario information by I on Red's turn in both windows, Red's and Blue's that waits; Red's again from the
+# adventure options (304, 329), a row's town pressed. Blue's hero steps twice in Red's sight; on Red's day 2
+# both leave the running game (Escape, its question's OK): the main menu; both quit (643, 520).
+#
+# What is awaited: as in `leave.online.windows.txt`.
+
+red await 5 5 ad9252 300
+blue await 5 5 ad9252 300
+red await 712 377 c6beb5 60
+red wait 2
+red key i
+red wait 2
+red shot red-01-information
+blue key i
+blue wait 2
+blue shot blue-01-waits
+red key Escape
+red wait 1
+red key a
+red wait 1.5
+red shot red-02-options
+red click 304 329
+red wait 2
+red rdown 215 147
+red wait 1
+red shot red-03-town
+red rup
+red wait 0.5
+red click 682 556
+red wait 1.5
+red key e
+red await 446 341 ffefb5 30
+red key Return
+# Blue's scenario information closes by itself as its turn comes, as every hosted window does
+blue wait 3
+blue shot blue-02-turn
+blue await 712 377 c6beb5 60
+blue wait 1
+blue key Down
+blue wait 2
+blue key Down
+blue wait 2
+blue key e
+blue await 446 341 ffefb5 30
+blue key Return
+# day 2
+red await 774 584 ffffff 60
+red wait 5
+red shot red-04-day2
+# A step in Blue's sight, before Blue's window comes back (its second part)
+red key Down
+red wait 2
+red key Escape
+blue key Escape
+red key Return
+blue key Return
+red report ^main-menu
+blue report ^main-menu
+red await 548 190 ffffb5 60
+blue await 548 190 ffffb5 60
+red click 643 520
+blue click 643 520
+red wait 1
+red key Return
+blue key Return

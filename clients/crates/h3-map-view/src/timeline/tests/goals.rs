@@ -65,6 +65,11 @@ fn field(ends: &[(Pos, Told)]) -> Arc<Field> {
     let origin = ends
         .first()
         .map_or(at(4, 3), |&(_, (from, ..))| at(from, 3));
+    field_from(origin, ends)
+}
+
+/// [`field`] of the ways from `origin`.
+pub(super) fn field_from(origin: Pos, ends: &[(Pos, Told)]) -> Arc<Field> {
     let toward = |from: u8, to: u8| i16::from(to > from) - i16::from(to < from);
     // Each way's last tile, its place among the steps and its day so far.
     let mut heads: Vec<(Pos, usize, u32)> = ends.iter().map(|_| (origin, 0, 0)).collect();

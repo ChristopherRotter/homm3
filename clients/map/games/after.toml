@@ -1,0 +1,70 @@
+# E24 L4 (docs/epics/E24-design-last.md §9.40 to §9.44): the map of `after.window.txt` (over a server too,
+# `visits.online.window.sh after`) and `after-quick.window.txt`: what follows a battle, one kind after another on Red's way. Red's
+# Necromancer at (5, 5) with 10 Titans (no loss; each shot takes a stack) and a Skeleton, Basic
+# Necromancy, 600 experience, wearing the Ring of Vitality (94) and the Vial of Lifeblood (96) of
+# the Elixir of Life (131):
+# - (6, 5) an event with a text and 20 Troglodytes: gold and 500 experience (level 2, after its box);
+# - (9, 5) 160 savage Troglodytes with a treasure (an artifact, wood, gold; level 3 before it);
+# - (10, 5) gold guarded by 20 Troglodytes, fought at once;
+# - (12, 5) a Sawmill's entrance beside 20 savage Troglodytes at (13, 6);
+# - (12, 8) Blue's garrison, 5 Peasants;
+# - (12, 11) Blue's hero with one Skeleton, wearing the Ring of Life (95): the Elixir's last part.
+# Red's Ranger at (5, 14) with seven stacks, an event at (6, 14) with 10 Troglodytes and 5
+# Halberdiers as its reward: no slot for them (the army dialog). Blue keeps a hero far off.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 9, experience = 600, map_army = [[41, 10], [56, 1]], map_secondary = [[12, 1]], worn = [
+        [6, 94], [9, 96],
+    ] },
+    { at = [5, 14], class = 2, experience = 0, map_army = [
+        [41, 3], [0, 5], [2, 5], [4, 5], [6, 5], [8, 5], [10, 5],
+    ], map_secondary = [], worn = [] },
+    { at = [12, 11], owner = 1, class = 6, experience = 0, map_army = [[56, 1]], worn = [[7, 95]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [5, 5]
+view = [0, 0, 0]
+
+[[objects]]
+def = "AVZevnt0.def"
+at = [6, 5]
+rewards = { experience = 500, resources = [0, 0, 0, 0, 0, 0, 1000] }
+guards = { army = [[70, 20]], text = "The road is watched. Someone has been waiting for you here." }
+
+[[objects]]
+def = "AVWtrog0.def"
+at = [9, 5]
+monster = { count = 160, disposition = 4, never_flees = true, treasure = { artifact = 7, resources = [5, 0, 0, 0, 0, 0, 500] } }
+
+[[objects]]
+def = "AVTgold0.def"
+at = [10, 5]
+amount = 5
+guards = { army = [[70, 20]] }
+
+[[objects]]
+def = "AVMsawg0.def"
+at = [13, 5]
+
+[[objects]]
+def = "AVWtrog0.def"
+at = [13, 6]
+monster = { count = 20, disposition = 4, never_flees = true }
+
+[[objects]]
+def = "AVCgar10.def"
+class = 33
+at = [13, 8]
+owner = 1
+guards = { army = [[139, 5]] }
+
+[[objects]]
+def = "AVZevnt0.def"
+at = [6, 14]
+rewards = { creatures = [[1, 5]] }
+guards = { army = [[70, 10]] }

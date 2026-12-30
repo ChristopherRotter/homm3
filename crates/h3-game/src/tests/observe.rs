@@ -119,7 +119,8 @@ fn the_games_events_are_public_and_a_step_shows_to_its_viewers() {
     for event in public {
         assert_eq!(project(&event, Viewer::Player(BLUE)), Some(event));
     }
-    // Red sees the hero on both tiles, blue on the tile it left only.
+    // Red sees the hero on both tiles, blue on the tile it left only: told both, and which it sees
+    // (E24 L6, MCL-Q44 (a)).
     let red = Viewers::NONE.with(RED);
     let both = red.with(BLUE);
     let step = AdventureEvent {
@@ -140,7 +141,7 @@ fn the_games_events_are_public_and_a_step_shows_to_its_viewers() {
             kind: AdventureEventKind::HeroStepped {
                 hero: HeroId::new(0),
                 from: Some(Pos::new(0, 0, 0)),
-                to: None,
+                to: Some(Pos::new(1, 0, 0)),
                 seen_from: Viewers::NONE.with(BLUE),
                 seen_to: Viewers::NONE,
                 points: None,

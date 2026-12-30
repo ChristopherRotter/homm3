@@ -16,6 +16,17 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-30 (the map client's sub-lane 1, E24's soak; **to do, blocks nothing**): two things a seat's folded view holds otherwise than the engine's
+  projection of it, found by games that play themselves (`h3-map-view soak`). (1) A beaten hero in his owner's tavern regains spell points each day; no
+  event tells it, so the view keeps those of the day he came (Irrational Hostility, seed 3021, day 4). Told with the new day's `GameDetails`, or left out
+  of the offer as the day's own. (2) What one ally learns of a creature bank (`ObjectKnown`, v171) is told to him alone, while `observe` gives his
+  team-mate the same knowledge: after a load or a re-join the other sees "visited", before it not (Barbarian BreakoutA, `--humans 2`, seed 7013, day 4,
+  the bank at (19, 22, 1)). Which of the two is meant is the first question (GAM-TEM-004, `docs/06-security.md`).
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, second half, `map-client/e24-last-b`, `cross-lane` with the user's consent; protocol **v173**; **changed in
+  your paths, for your review; nothing to do**): a hero's step names the end its viewer does not see (`HeroStepped`'s `unseen`); a visit that goes on is told
+  (`VisitResumed`); the map's own quest texts come from the session (`session::game::texts`) with `QuestShown` and the completion's question; a computer ally's request
+  (`ResourceAsked`) goes to the asked player alone; `GameQuery::Scenario` answers every player alike (`docs/06-security.md`). A restarted server, and one that hosts a loaded
+  save, tells the last round into its records again without who gave a command (`GameSession::reopened_told`).
 - 2026-12-30 (the map-client lane, E24 M8's close, `map-client/e24-m8-close`, `cross-lane` with the user's consent; **changed in your crate, for
   your review; nothing to do**): MCL-Q130 (b), a newcomer in a setup is seated alone, whatever panel the host shows (`h3_protocol::setup`,
   `Setup::join`, `by_arrival`; design-m8 §8.71): nobody else's colour, town or hero changes by an arrival. No wire message, version, hash

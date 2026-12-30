@@ -13,6 +13,7 @@ use alloc::vec::Vec;
 use h3_adventure::{
     AdventureSetup, AdventureState, COMPUTER_KINDS, HUMAN_KIND, StartParams, StartingResources,
 };
+use h3_content::HeroTypeId;
 use h3_contracts::{HeroId, PlayerId};
 use h3_heroes::{ArtifactPlace, HeroChange, HeroDetails, first_position};
 use h3_kernel::Rng;
@@ -33,6 +34,8 @@ pub(crate) struct Started {
     pub(crate) bonuses: Vec<Option<Bonus>>,
     /// The artifacts they gave, each with its player.
     pub(crate) gifts: Vec<(PlayerId, BonusArtifact)>,
+    /// Each player's first hero with its type (E24 L8; the original's game +0x1F844).
+    pub(crate) first: Vec<Option<(HeroId, HeroTypeId)>>,
 }
 
 /// The heroes and the pool the step reads and changes: the adventure's setup (the heroes'
@@ -68,6 +71,7 @@ pub(crate) fn run(
     let mut treasuries = Vec::with_capacity(setup.players.len());
     let mut bonuses = Vec::with_capacity(setup.players.len());
     let mut gifts = Vec::new();
+    let mut firsts = Vec::with_capacity(setup.players.len());
     for (seat, id) in setup.players.iter().zip((0..=u8::MAX).map(PlayerId::new)) {
         // rule: GAM-SET-005
         // E31 T5h: the original's loop draws a computer's kind before its row
@@ -87,8 +91,10 @@ pub(crate) fn run(
         } else {
             row.computer().to_vec()
         };
+        let first = first_hero(seat, built, id);
+        let details = first.and_then(|hero| built.heroes.get(hero.index()));
+        firsts.push(first.zip(details.map(|details| details.hero_type)));
         let bonus = seat.bonus.zip(params).map(|(choice, params)| {
-            let first = first_hero(seat, built, id);
             // rule: GAM-BON-001
             // D-91 (decision 55): without a first hero Random draws gold or resource only.
             let bonus = match choice {
@@ -123,6 +129,7 @@ pub(crate) fn run(
         treasuries,
         bonuses,
         gifts,
+        first: firsts,
     }
 }
 

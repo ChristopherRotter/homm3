@@ -274,39 +274,39 @@ fn an_edit_s_keys_and_the_ring_are_commands_with_shift_chords() {
     assert_eq!(on(false, "Home"), None);
     assert_eq!(on(true, "Tab"), Some(Command::Ring(true)));
     assert_eq!(on(false, "PageUp"), Some(Command::Ring(false)));
-    // M2's review: an edit's keys are asked before its dialog's, so a chord bound in both is
-    // refused; the menus' are never asked with them.
-    let refused = [
+    // M2's review: an edit's keys are asked before its dialog's, so a chord is never bound in both:
+    // a default one gives way to the file's (E24 L8); the menus' are never asked with them.
+    let taken = [
         (
             "edit-home = [\"Tab\"]",
-            "Tab is bound to both `edit-home` and `hot-seat-next`",
+            "Tab is `edit-home`'s, no longer `hot-seat-next`'s",
         ),
         (
             "edit-end = [\"Escape\"]",
-            "Escape is bound to both `multiplayer-cancel` and `edit-end`",
+            "Escape is `edit-end`'s, no longer `multiplayer-cancel`'s",
         ),
         // The high score's entry's OK (E27 M5 T6b) is asked with an edit's keys too.
         (
             "edit-left = [\"Return\"]",
-            "Return is bound to both `entry-ok` and `edit-left`",
+            "Return is `edit-left`'s, no longer `entry-ok`'s",
         ),
         (
             "edit-left = [\"Return\"]\nentry-ok = [\"F1\"]",
-            "Return is bound to both `host-ok` and `edit-left`",
+            "Return is `edit-left`'s, no longer `host-ok`'s",
         ),
         (
             "edit-left = [\"Return\"]\nentry-ok = [\"F1\"]\nhost-ok = [\"F2\"]",
-            "Return is bound to both `hot-seat-ok` and `edit-left`",
+            "Return is `edit-left`'s, no longer `hot-seat-ok`'s",
         ),
         // A ring's with its dialogs' own (E24 M8 T7c).
         (
             "host-ok = [\"Tab\"]",
-            "Tab is bound to both `host-ok` and `hot-seat-next`",
+            "Tab is `host-ok`'s, no longer `hot-seat-next`'s",
         ),
     ];
-    for (line, message) in refused {
-        let got = Keys::<Command>::with_file(&alloc::format!("[shell]\n{line}\n"));
-        assert_eq!(got, Err(alloc::format!("[shell] {message}")), "{line}");
+    for (line, message) in taken {
+        let keys = Keys::<Command>::with_file(&alloc::format!("[shell]\n{line}\n")).unwrap();
+        assert!(keys.yielded().iter().any(|y| y == message), "{line}");
     }
     let keys = Keys::<Command>::with_file("[shell]\nedit-home = [\"N\"]\n").unwrap();
     assert_eq!(

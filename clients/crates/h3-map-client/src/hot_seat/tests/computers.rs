@@ -34,7 +34,7 @@ fn days(game: &Game, rules: &GameRuleset, days: u32, threaded: bool, pauses: boo
         let threads: Threads<'_> = Box::new(move |job| {
             scope.spawn(job);
         });
-        let mut hot = HotSeat::start_on(game, rules, threaded.then_some(threads)).unwrap();
+        let mut hot = HotSeat::start_on(game, rules, (threaded.then_some(threads), None)).unwrap();
         let mut away = false;
         for _ in 0..days {
             hot.end_turn().unwrap();
@@ -84,6 +84,56 @@ fn the_computers_play_their_turns_the_same_on_a_thread_and_in_the_call() {
     assert!(idle.final_hash != replays[0].final_hash);
 }
 
+/// `game` begun with Quick Combat on, its computers on `threads`, until Blue's first turn; its replay.
+fn first<'r>(game: &Game, rules: &'r GameRuleset, threads: Option<Threads<'r>>) -> Replay {
+    let mut hot = HotSeat::start_on(game, rules, (threads, Some(true))).unwrap();
+    while hot.turn().is_none() {
+        hot.listen().unwrap();
+        std::thread::yield_now();
+    }
+    assert_eq!(hot.turn(), Some(BLUE));
+    // Nothing is left to send as play begins.
+    assert_eq!(hot.quick_combat(true), Ok((0, None)));
+    hot.here().unwrap();
+    hot.replay(game).unwrap()
+}
+
+#[test]
+fn quick_combat_at_the_start_comes_before_a_computer_that_plays_first() {
+    // The review's R-l2-1: Red's computer plays before the humans Blue and Tan (the engine's colour
+    // order, GAM-TRN-001). The machine's Quick Combat comes first of all, whenever the computers'
+    // thread runs: at once and to its end as it is begun, on its own, or in the call.
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let map = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [31, 12] }, { at = [5, 5], owner = 1 }, { at = [5, 30], owner = 2 }]\n\
+        towns = [{ at = [31, 14], faction = 0, owner = 0, buildings = \"castle\" }, \
+        { at = [5, 9], faction = 0, owner = 1, buildings = \"fort\" }, \
+        { at = [5, 34], faction = 0, owner = 2, buildings = \"fort\" }]\n\
+        view = [0, 0, 0]\n";
+    let file = MapFile::with("computers-first", map, &[CASTLE]);
+    let game = game(&file, &[1, 2], Variant::Fair, &rules);
+    let called = first(&game, &rules, None);
+    let on = h3_game::GameCommand::QuickCombat { on: true };
+    for (n, player) in [BLUE, PlayerId::new(2)].into_iter().enumerate() {
+        let given = (h3_game::Actor::Player(player), on.clone());
+        assert_eq!(called.commands[n], given);
+    }
+    let reds = &called.commands[2..];
+    assert!(reds.len() > 1, "Red's computer has work: {reds:?}");
+    assert!((reds.iter()).all(|(actor, _)| *actor == h3_game::Actor::Player(RED)));
+    let at_once = first(&game, &rules, Some(Box::new(|job| job())));
+    let threaded = std::thread::scope(|scope| {
+        let threads: Threads<'_> = Box::new(move |job| {
+            scope.spawn(job);
+        });
+        first(&game, &rules, Some(threads))
+    });
+    for replay in [at_once, threaded] {
+        assert_eq!(replay.commands, called.commands);
+        assert_eq!(replay.final_hash, called.final_hash);
+    }
+}
+
 #[test]
 fn a_game_saved_in_a_human_s_turn_goes_on_as_it_would_have() {
     let rules = h3_battle_client::maps::rules().unwrap();
@@ -121,7 +171,7 @@ fn a_query_asked_while_the_computers_think_is_answered_after_them() {
         let threads: Threads<'_> = Box::new(move |job| {
             scope.spawn(job);
         });
-        let mut hot = HotSeat::start_on(&game, &rules, Some(threads)).unwrap();
+        let mut hot = HotSeat::start_on(&game, &rules, (Some(threads), None)).unwrap();
         let (ours, _) = hero(&hot, RED);
         let moves = GameQuery::Moves { hero: ours };
         let before = hot.ask(RED, moves.clone()).unwrap();
@@ -164,7 +214,7 @@ fn a_computer_s_attack_waits_for_the_human_it_attacks() {
                 scope.spawn(job);
             });
             let threads = threaded.then_some(threads);
-            let mut hot = HotSeat::start_on(&game, &rules, threads).unwrap();
+            let mut hot = HotSeat::start_on(&game, &rules, (threads, None)).unwrap();
             assert_eq!(hot.end_turn().unwrap(), None);
             // (Its frames come before the game is back from the thread.)
             while hot.fighting().is_none() || hot.host.away() {
@@ -267,4 +317,43 @@ fn what_a_computer_attacks_is_named_as_the_original_s_box() {
     view.adventure.garrison_heroes.push(behind);
     assert_eq!(named(&view, Some(visitor.id), door), Attacked::Hero);
     assert_eq!(named(&view, Some(visitor.id + 1), door), Attacked::Town);
+}
+
+#[test]
+fn the_host_tells_that_a_computer_s_hero_goes_into_his_town() {
+    // R-l6-1: Blue's hero stands at his town's entrance in Red's sight with nothing to do and goes into
+    // the garrison, which Red does not see: told as a hero leaving the map (`HeroRemoved`), with the
+    // host's word that the command moved him at a town.
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let map = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [25, 15], class = 2, map_army = [[12, 60]] }, \
+        { at = [29, 14], owner = 1, map_army = [[0, 1]] }]\n\
+        towns = [{ at = [5, 9], faction = 0, owner = 0, buildings = \"fort\" }, \
+        { at = [31, 14], faction = 0, owner = 1, buildings = \"fort\" }]\n\
+        view = [0, 0, 0]\n";
+    let file = MapFile::with("computers-garrison", map, &[CASTLE]);
+    let game = game(&file, &[0], Variant::Fair, &rules);
+    let mut hot = HotSeat::start(&game, &rules).unwrap();
+    for _ in 0..3 {
+        hot.end_turn().unwrap();
+    }
+    let (record, live) = hot.since(RED, None).unwrap();
+    let mut left = 0;
+    for message in &record.messages {
+        let ServerMessage::GameEvents { n, events } = message else {
+            continue;
+        };
+        let removed = events.iter().any(|event| {
+            matches!(
+                event,
+                GameEvent::Adventure {
+                    event: AdventureEvent::HeroRemoved { .. }
+                }
+            )
+        });
+        let turn = live.turns.iter().find(|turn| turn.n == *n);
+        left += u32::from(removed);
+        assert!(!removed || turn.is_some_and(|turn| turn.garrison), "{n}");
+    }
+    assert!(left > 0, "Blue's hero never went in");
 }

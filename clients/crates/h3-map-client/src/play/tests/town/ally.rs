@@ -6,7 +6,11 @@
 
 use h3_contracts::PlayerId;
 use h3_map_view::town::played;
-use h3_protocol::wire::game::{AdventureCommand, AllySeen, Manage, Pos as WirePos, SkillLevel};
+use h3_protocol::wire::ServerMessage;
+use h3_protocol::wire::game::{
+    AdventureCommand, AllySeen, Answer as WireAnswer, HeroChange, Manage, Pos as WirePos,
+    SkillLevel, SkillOffer,
+};
 
 use super::*;
 use crate::hero_play::HeroScreen;
@@ -281,6 +285,40 @@ objects = [
         }
         let lines = screen.report();
         assert!(told(&lines, "opened Quests (1)"), "{lines:?}");
+        // R-l9-1: Red's own hero in the list at the right: its Quest Log is Red's, empty.
+        screen.input(
+            &mut viewed,
+            &Input::Event(Event::Key(Key::Return), None),
+            110,
+        );
+        screen.input(
+            &mut viewed,
+            &Input::Event(Event::KeyUp(Key::Return), None),
+            120,
+        );
+        let own = (699, 110);
+        for event in [
+            Event::Click {
+                down: true,
+                at: own,
+            },
+            Event::Click {
+                down: false,
+                at: own,
+            },
+        ] {
+            screen.input(&mut viewed, &point(own), 130);
+            screen.input(&mut viewed, &Input::Event(event, None), 130);
+        }
+        for event in [Event::Key(Key::Q), Event::KeyUp(Key::Q)] {
+            screen.input(&mut viewed, &Input::Event(event, None), 140);
+        }
+        let lines = screen.report();
+        assert!(
+            told(&lines, &format!("the hero screen shows hero {visitor}")),
+            "{lines:?}"
+        );
+        assert!(told(&lines, "opened Quests (0)"), "{lines:?}");
     });
 }
 
@@ -405,4 +443,55 @@ fn a_hot_seat_s_ally_s_boxes_and_level_up_show_in_the_viewer_s_turn() {
             assert_eq!(info.details.as_ref().unwrap().level, 2);
         });
     }
+}
+
+/// Red's Fenhollow, whose event of Red's on day 2 builds the Academy, Blue's hero (Red's ally's) on
+/// its entrance.
+const ALLY_EVENTS: &str = include_str!("../../../../../../map/town/situations/ally-events.toml");
+
+#[test]
+fn a_hot_seat_s_ally_s_gifts_of_a_town_event_s_building_are_lent_to_the_turn_s_start() {
+    // E24 L11 (`MCL-STUB-219` lifted; design-last §9.118): Red's record of its day-2 start tells the
+    // Academy built and nothing of Blue's hero; what Blue's seat was told of the same command comes
+    // beside it, by Red's message's number. The level it gave holds the game: Blue's to answer.
+    with_drawn(ALLY_EVENTS, "ally-events", |drawn, file| {
+        let duration = (4, hot_seat::UNLIMITED);
+        let game = begin(&file.0, Some(&[0, 1]), duration, drawn.rules).unwrap();
+        let mut hot = HotSeat::start(&game, drawn.rules).unwrap();
+        let blue_s = PlayerId::new(1);
+        assert_eq!(hot.end_turn().unwrap(), Some(blue_s));
+        // Red's turn runs, and Red's view shows it, though Blue alone may act.
+        assert_eq!(hot.end_turn().unwrap(), Some(blue_s));
+        assert_eq!(hot.viewer(), Some(PlayerId::new(0)));
+        let mut kept = Kept::default();
+        let mut viewed = red_view(&mut hot, (&file.0, drawn.rules), &mut kept);
+        let hero = blue(&viewed);
+        let (record, live) = viewed.record().unwrap();
+        let [(n, lent)] = &live.lent[..] else {
+            panic!("{:?}", live.lent);
+        };
+        let gained = |e: &GameEvent| {
+            matches!(e, GameEvent::HeroChanged {
+                hero: h,
+                change: HeroChange::GainExperience { amount: 1000 },
+                ..
+            } if *h == hero)
+        };
+        assert!(lent.iter().any(gained), "{lent:?}");
+        let own = record.messages.iter().find_map(|m| match m {
+            ServerMessage::GameEvents { n: at, events } if at == n => Some(events),
+            _ => None,
+        });
+        let own = own.unwrap();
+        let built = |e: &GameEvent| matches!(e, GameEvent::TownBuilt { event: Some(_), .. });
+        assert!(own.iter().any(built) && !own.iter().any(gained));
+        let (leveled, colour) = viewed.held_level().unwrap();
+        assert_eq!((leveled.up.level, colour), (2, 1));
+        assert!(viewed.decision().is_none());
+        let first = WireAnswer::LevelUp {
+            offer: SkillOffer::First,
+        };
+        assert_eq!(viewed.answer(0, first).unwrap(), None);
+        assert_eq!(viewed.held_level(), None);
+    });
 }

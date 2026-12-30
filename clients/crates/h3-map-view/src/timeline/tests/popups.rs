@@ -7,6 +7,7 @@ use h3_ui::message::Style;
 
 use crate::clock::Said;
 use crate::levels::Offer;
+use crate::live::{ChosenTown, TownName, TownStatus};
 use crate::popup::text::Help;
 use crate::popup::{Popup, PopupAsked, PopupOf, Stand, TileOf, TownOf};
 use crate::replay::Replay;
@@ -354,9 +355,38 @@ fn the_panels_items_tell_their_help_and_the_rows_their_heroes_and_towns() {
     let row = asks(&towns, [771, 260]);
     assert_eq!(
         row,
-        Some((Stand::Row(260), PopupOf::Town(TownOf::Listed(1))))
+        Some((Stand::Row(260), PopupOf::Town(TownOf::Listed(1, None))))
     );
     assert_eq!(asks(&towns, [771, 292]), None);
+}
+
+#[test]
+fn a_town_s_row_is_its_town_s_wherever_it_stands_in_the_view_s_list() {
+    // R-l3-1: the row's town by its entrance, as the list shown has it.
+    let mut start = hosted(true);
+    let listed = |start: &Start, y| match asks(start, [771, y]) {
+        Some((_, PopupOf::Town(TownOf::Listed(place, door)))) => (place, door),
+        other => panic!("{other:?}"),
+    };
+    start.kingdom.towns = vec![KingdomTown::default(); 2];
+    let doors = [tile(18, 20), tile(3, 5)];
+    let of = |at| ChosenTown {
+        at,
+        status: TownStatus {
+            name: TownName::Record(0),
+            buildings: 0,
+            garrison: false,
+            army: [None; 7],
+            silo: Vec::new(),
+            income: 0,
+        },
+    };
+    start.chosen.towns = vec![Some(of(doors[0])), Some(of(doors[1]))];
+    assert_eq!(listed(&start, 228), (0, Some(doors[0])));
+    assert_eq!(listed(&start, 260), (1, Some(doors[1])));
+    start.chosen.towns = vec![Some(of(doors[1])), None];
+    assert_eq!(listed(&start, 228), (0, Some(doors[1])));
+    assert_eq!(listed(&start, 260), (1, None));
 }
 
 /// The recorded run `l` in play from here on, its host taking popups when `taken`.
@@ -366,6 +396,31 @@ fn takes_popups(l: &mut Loop, taken: bool) {
         popups: taken,
         ..Hosted::default()
     }));
+}
+
+/// A right press on `at` at `t` over the box of `l`, its text laid out by the host four milliseconds
+/// later: it shows then, over the box, and goes at the release, the mouse shown again.
+pub(super) fn held_late(l: &mut Loop, t: u32, at: [i32; 2]) {
+    let mut host = l.host.as_deref().cloned().unwrap_or_default();
+    host.popups = true;
+    (l.live, l.host) = (true, Some(Arc::new(host)));
+    let under = l.drawn().message.clone();
+    assert!(under.is_some());
+    l.run(t, &right(at)).unwrap();
+    assert_eq!(l.popup_asked().map(|asked| asked.at), Some(t));
+    let popup = laid("told", Style::Popup);
+    l.give_popup(Popup {
+        asked: t,
+        at: t + 4,
+        laid: Some(popup.clone()),
+    });
+    l.run(t + 3, &[]).unwrap();
+    assert!(l.drawn().described.is_none() && !l.cursor.shown);
+    l.run(t + 4, &[]).unwrap();
+    assert_eq!(l.drawn().described, Some(popup));
+    l.run(t + 5, &[Action::RightRelease]).unwrap();
+    assert!(l.drawn().described.is_none() && l.cursor.shown);
+    assert_eq!(l.drawn().message, under);
 }
 
 #[test]
@@ -459,7 +514,52 @@ fn a_boxes_pictures_hold_their_texts_over_it() {
     let ok = shown.dialog.item(boxes::OK).unwrap().area().unwrap();
     let [x, y] = [0, 1].map(|i| shown.dialog.place[i] + ok.0[i] + ok.1[i] / 2);
     l.run(950, &[Action::Click([462, 380])]).unwrap();
+    // R-l12-1 (CLT-Q39): Enter held as the text opens and let go under it: the OK goes up without
+    // its click, and the mouse can press it again.
+    let down = |l: &Loop| {
+        let message = l.drawn().message.as_ref();
+        message.is_some_and(|m| m.shown.state(boxes::OK).pressed)
+    };
+    l.run(952, &[Action::BoxKey(Key::Ok)]).unwrap();
+    assert!(down(&l));
+    l.run(953, &right([462, 380])).unwrap();
+    l.run(954, &[Action::BoxKeyUp(Key::Cancel)]).unwrap();
+    assert!(down(&l) && l.describing.is_some());
+    l.run(955, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    assert!(!down(&l) && l.describing.is_some());
+    l.run(956, &[Action::RightRelease]).unwrap();
+    assert!(l.describing.is_none());
     l.run(960, &[Action::Press([x, y])]).unwrap();
+    assert!(down(&l));
     l.run(970, &right([462, 380])).unwrap();
     assert!(l.popup_asked().is_none() && l.cursor.shown);
+}
+
+#[test]
+fn an_input_after_a_long_still_box_runs_the_loop_from_just_before_it() {
+    // R-l3-4: the level-up's dialog open a minute with nothing moving.
+    let (start, mut actions, ..) = levelling("level-up");
+    actions.retain(|&t, _| t <= 1200);
+    let new = |actions: &BTreeMap<u32, Vec<Action>>| {
+        Replay::new(rules(Bugs::Original), &start, actions.clone()).unwrap()
+    };
+    let mut replay = new(&actions);
+    let mut still = 0;
+    while let Some(change) = replay.after(still, 2_000).unwrap() {
+        still = change.t;
+    }
+    assert_eq!(replay.after(still, 60_000).unwrap(), None);
+    assert_eq!(replay.behind(), None);
+    let at = still + 59_700;
+    let press = Action::Press([351, 413]);
+    replay.give(at, press);
+    assert!((at - 1_000..at).contains(&replay.ran()));
+    // As known ahead; and from the change itself for one soon after it.
+    actions.insert(at, vec![press]);
+    let mut ahead = new(&actions);
+    assert_eq!(replay.at(at).unwrap(), ahead.at(at).unwrap());
+    replay.give(still + 10, Action::Pointer([390, 300]));
+    assert_eq!(replay.ran(), still);
+    replay.restart();
+    assert_eq!(replay.ran(), 0);
 }

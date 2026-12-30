@@ -1,0 +1,223 @@
+# E24 L8b: the scenario information during a game (docs/epics/E24-design-last.md §9.86, §9.87;
+# scenario_info_players_create 0x567290; h3shell.py, the runbook's "The shell's screens"): the
+# dialog at (18, 7), 763 x 585, over play's map, which the masks leave out all round it. Every
+# item stands at its place on the scenario screen (scenario.toml, advanced.toml) moved by (15, 1):
+# Back (682, 556), a row's town (215, 147 + 50 r), hero (291, 147 + 50 r) and bonus (367, 147 + 50 r),
+# the flags' strip (600, 415), the victory's text (615, 322), the difficulty's buttons.
+#
+# `info-pair`: a hot seat of two whose towns, heroes and bonuses are chosen (as `adv-load-make-two`),
+# so the rows are compared whole. The others: a shipped map each, for every special victory and loss
+# the original words, begun as a single scenario; the rows' towns, heroes and bonuses are masked where
+# the original draws them at the game's start (the viewer plays the game with the engine's seed 0).
+# Their maps but one open with a message on the first day: closed first (`adventure_frame`, the frame
+# no message covers), and the open window checked before its picture (`scenario_information`), since a
+# box still open takes the key and is recorded in its place, twice the same. The town an upgrade asks
+# for has no name of its own on any shipped map: its sentence, with the name drawn, is masked too.
+
+[[recipe]]
+id = "info-pair"
+what = "§9.86: the hot seat's (two names, the handicaps, the towns, heroes and bonuses begun with, 20 minutes, Impossible; accumulate creatures); the popups of a town, a hero, a bonus, the teams and an item; what a press does (Back held and left, a disabled difficulty nothing); Escape; from the adventure options"
+maps = ["A Warm and Familiar Place.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,180", "check:multiplayer",
+  "type:A", "click:578,157", "check:hotseat_names", "key:Tab", "type:B",
+  "click:345,450", "move:790,300", "until:scenario_list", "click:649,478", "click:514,519",
+  "click:135,163", "click:230,145", "click:306,145", "click:382,145",
+  "click:230,195", "click:230,195", "click:306,195", "click:382,195", "click:382,195",
+  "click:66,565", "click:66,565", "click:66,565", "move:790,300",
+  "click-wait:497,555:3000", "until:turn_dialog|adventure", "key:Return", "until-button:ok",
+  "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog",
+  "right:215,147", "shot:town-popup", "right-up", "right:291,147", "shot:hero-popup", "right-up",
+  "right:367,197", "shot:bonus-popup", "right-up", "right:600,415", "shot:teams", "right-up",
+  "right:739,34", "shot:size-popup", "right-up", "right:135,163", "shot:handicap-right", "right-up",
+  "right:40,150", "shot:flag-right", "right-up", "right:600,480", "shot:difficulty-right", "right-up",
+  "right:120,565", "shot:duration-right", "right-up", "right:600,45", "shot:name-right", "right-up",
+  "down:560,485", "shot:difficulty-press", "up",
+  "down:682,556", "shot:back-press", "move:700,300", "up", "shot:back-left",
+  "key:Escape", "unmask",
+  "mask:0,0,600,600", "mask:600,170,800,600", "step:500",
+  "key:a", "step:500", "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:again", "click:682,556",
+]
+
+[[recipe]]
+id = "info-artifact"
+what = "§9.87: acquire an artifact, the standard victory too"
+maps = ["Judgement Day.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-resources"
+what = "§9.87: accumulate a resource"
+maps = ["Dwarven Gold.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-upgrade"
+what = "§9.87: upgrade a town"
+maps = ["Hold the middle.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "mask:466,304,778,338",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-grail"
+what = "§9.87: build the Grail's building in any town"
+maps = ["Search for the Grail.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-hero"
+what = "§9.87: defeat a hero; a day limit"
+maps = ["Good Witch, Bad Witch.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-capture"
+what = "§9.87: capture a castle the map names; lose a hero"
+maps = ["Adventures of Jared Haret.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-town-lost"
+what = "§9.87: the standard victory; lose a town the map names"
+maps = ["Fort Noxis.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-grail-town"
+what = "§9.87: build the Grail in a town the map names, the standard victory too (three messages on its first day)"
+maps = ["Rebellion.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until-button:ok", "press:ok", "until-button:ok", "press:ok",
+  "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-monster"
+what = "§9.87: defeat a monster; a day limit; four teams"
+maps = ["Back For Revenge - Allied.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-below"
+what = "§9.87: defeat a monster underground"
+maps = ["Land of Titans.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-dwellings"
+what = "§9.87: flag every dwelling"
+maps = ["Goblins in the Pantry.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-mines"
+what = "§9.87: flag every mine; eight players"
+maps = ["Manifest Destiny.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-transport"
+what = "§9.87: carry an artifact to a town"
+maps = ["Vial of Life.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-hero-lost"
+what = "§9.87: defeat a hero; the loss of a hero"
+maps = ["Unholy Quest.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]
+
+[[recipe]]
+id = "info-standard"
+what = "§9.87: the standard victory and loss"
+maps = ["Arrogance.h3m"]
+steps = [
+  "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "move:790,300", "until:scenario_list", "settle:8", "click:497,555", "until:adventure_frame",
+  "until-button:ok", "press:ok", "until:adventure", "move:700,300",
+  "mask:0,0,18,600", "mask:781,0,800,600", "mask:18,0,781,7", "mask:18,592,781,600", "mask:185,130,400,535",
+  "key:i", "step:500", "check:scenario_information", "move:700,300", "shot:dialog", "key:Escape",
+]

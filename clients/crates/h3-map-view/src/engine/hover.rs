@@ -24,8 +24,8 @@
 //!   garrison holds an army at the viewer's level 0 (in play the host's reach's
 //!   `crate::reach::Reach::defended`, E24 L5): none written (no guarded tile, no reach, no army).
 //! - **A visited Seer's Hut's and Quest Guard's quest** (E24 L3) from the viewer's quest log
-//!   (ADV-QST-011, ADV-QST-014): the seer, the text's variant and the mission; none once the quest is
-//!   done (MCL-STUB-160).
+//!   (ADV-QST-011, ADV-QST-014): the seer, the text's variant and the mission; of a hut whose quest is
+//!   done, or that never held one, the seer the view knows (ADV-VIS-006, E24 L9b).
 //!   No rule is copied into the client for them (the user, 2026-11-19).
 
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -354,11 +354,17 @@ impl<'a> Seer<'a> {
         );
         if [SEER, QUEST_GUARD].contains(&class) {
             let held = |q: &&QuestLogEntry| place(q.object_type, q.anchor) == key;
-            // stub: MCL-STUB-160 — none for a visited hut whose quest is done: its name alone.
-            if let Some(entry) = self.observation.quests.iter().find(held) {
-                let quest = quest_log::quest(entry, &self.observation.hero_looks, self.creatures);
-                contents.quests.push(quest_row(index, entry.seer, &quest));
-            }
+            let looks = &self.observation.hero_looks;
+            let told = self.observation.quests.iter().find(held).map(|entry| {
+                let quest = quest_log::quest(entry, looks, self.creatures);
+                quest_row(index, entry.seer, Some(&quest))
+            });
+            // The quest done, or a hut that never held one: its seer alone (E24 L9b).
+            let seer = || match known {
+                Some(&Known::Seer { seer }) => Some(quest_row(index, Some(seer), None)),
+                _ => None,
+            };
+            contents.quests.extend(told.or_else(seer));
         }
         Visit {
             known: bonus,
@@ -444,16 +450,31 @@ struct Contents {
     quests: Vec<Value>,
 }
 
-/// The row of the visited object `index`'s `quest`, its hut's `seer` (a Quest Guard's 0, which no
-/// text reads).
-fn quest_row(index: usize, seer: Option<u8>, quest: &Quest) -> Value {
+/// The row of the visited object `index`'s `quest` (none: done, or a hut that never held one), its
+/// hut's `seer` (a Quest Guard's 0, which no text reads).
+fn quest_row(index: usize, seer: Option<u8>, quest: Option<&Quest>) -> Value {
+    let [kind, variant] = quest.map_or([0, 0], |quest| [quest.mission.kind(), quest.variant]);
+    let (values, pairs) = quest.map_or_else(Default::default, |quest| asked(&quest.mission));
+    Value::Array(alloc::vec![
+        Value::Integer(int(index)),
+        Value::Integer(1),
+        Value::Integer(i64::from(seer.unwrap_or_default())),
+        Value::Integer(i64::from(kind)),
+        Value::Integer(i64::from(variant)),
+        row(&values),
+        Value::Array(pairs),
+    ])
+}
+
+/// What `mission` asks for in its row: its values and its pairs (a list of creatures').
+fn asked(mission: &Mission) -> (Vec<i64>, Vec<Value>) {
     let numbers = |values: &[u32]| values.iter().map(|&v| i64::from(v)).collect();
     let hero = |named: Option<(u8, bool)>| {
         let (id, own) = named.map_or((-1, false), |(id, own)| (i64::from(id), own));
         alloc::vec![id, i64::from(own)]
     };
     let mut pairs = Vec::new();
-    let values: Vec<i64> = match &quest.mission {
+    let values: Vec<i64> = match mission {
         Mission::Level(n) | Mission::DefeatMonster(n) => numbers(&[*n]),
         Mission::Skills(skills) => skills.iter().map(|&v| i64::from(v)).collect(),
         Mission::DefeatHero(named) | Mission::BeHero(named) => hero(*named),
@@ -465,15 +486,7 @@ fn quest_row(index: usize, seer: Option<u8>, quest: &Quest) -> Value {
         Mission::Resources(amounts) => amounts.iter().map(|&v| i64::from(v)).collect(),
         Mission::BePlayer(colour) => numbers(&[u32::from(*colour)]),
     };
-    Value::Array(alloc::vec![
-        Value::Integer(int(index)),
-        Value::Integer(1),
-        Value::Integer(i64::from(seer.unwrap_or_default())),
-        Value::Integer(i64::from(quest.mission.kind())),
-        Value::Integer(i64::from(quest.variant)),
-        row(&values),
-        Value::Array(pairs),
-    ])
+    (values, pairs)
 }
 
 impl Contents {

@@ -31,6 +31,7 @@ fn texts() -> Catalogue {
         r#""join-price": "{{amount}} {{creature}}: {{price}} gold.", "#,
         r#""flee": "{{creature}} run.", "pass": "PASS", "maps-sea": "SEA", "#,
         r#""maps-land": "LAND", "maps-underground": "TUNNELS", "open-box": "OPEN?", "#,
+        r#""maps-dear": "SEA?", "school-dear": "SCHOOL?", "war-dear": "WAR?", "#,
         r#""or": "or", "chest": "CHEST", "arena": "ARENA", "school": "SCHOOL", "#,
         r#""school-war": "WAR" }, "#,
         r#""find": { "reward-treasure": "{{hero}}: treasure." }, "#,
@@ -737,6 +738,19 @@ fn a_monster_that_fights() {
     assert_eq!(ask(&seen(54, 139, 114_698)), None);
 }
 
+/// The object `seen` too dear for `visitor` (E24 L5b, [`Ask::Dear`]): its box of style 1 with
+/// `text` alone, entered, no picture, nothing asked, flagged or answered.
+fn dear(seen: &Seen, visitor: &Visitor, text: &str) {
+    let ask = Ask::of(seen, visitor, &art()).unwrap();
+    assert_eq!(Ask::dear(seen.class[0]), Some(ask.clone()));
+    assert!(!ask.asks() && !ask.chooses() && !ask.beside() && !ask.flags());
+    assert_eq!(ask.style(), Style::Ok);
+    let told = ask.told(&texts());
+    assert_eq!((told.text.as_str(), told.pictures), (text, vec![]));
+    assert_eq!(ask.yes(&tables().map.finds, &texts()), None);
+    assert_eq!(ask.second(), None);
+}
+
 #[test]
 fn a_border_guards_passage_and_a_cartographers_maps() {
     // `ask-guard`: its colour's key held, its question, its OK the guard taken with a pickup's
@@ -781,7 +795,7 @@ fn a_border_guards_passage_and_a_cartographers_maps() {
     let texts = texts();
     assert_eq!(ask(&seen(13, 0, 0)).unwrap().told(&texts).text, "SEA");
     assert_eq!(ask(&seen(13, 2, 0)).unwrap().told(&texts).text, "TUNNELS");
-    // Visited, too poor or of a kind past the tables: nothing asked (not built).
+    // Visited (a find's box: `Find::asked`) or of a kind past the tables: nothing asked.
     let visited = Seen {
         visited: true,
         ..seen(13, 1, 0)
@@ -791,8 +805,10 @@ fn a_border_guards_passage_and_a_cartographers_maps() {
         resources: [0; 7],
         ..red()
     };
-    assert_eq!(Ask::of(&seen(13, 1, 0), &poor, &art()), None);
+    // Too dear (E24 L5b, ADVEVENT 28): its box alone.
+    dear(&seen(13, 1, 0), &poor, "SEA?");
     assert_eq!(ask(&seen(13, 3, 0)), None);
+    assert_eq!(Ask::dear(4), None);
     // A price of an unknown resource is paid by nothing.
     let mut odd = art();
     odd.maps_price = [9, 0];
@@ -964,7 +980,8 @@ fn the_arenas_and_a_schools_choices() {
     assert_eq!(gives(&yes), (-1000, [0, 0, 1, 0]));
     assert_eq!(gives(&school.second().unwrap()), (-1000, [0, 0, 0, 1]));
     assert_eq!(school.no(), Some(Reply::default()));
-    // Visited, or the kingdom too poor: not built (ADVEVENT 72, 73).
+    // Visited (a find's box: `Find::asked`); too dear, its box alone (E24 L5b, ADVEVENT 73 and,
+    // the School of War's, 160).
     let visited = Seen {
         visited: true,
         ..seen(47, 0, 0)
@@ -972,7 +989,8 @@ fn the_arenas_and_a_schools_choices() {
     assert_eq!(ask(&visited), None);
     let mut poor = red();
     poor.resources[6] = 999;
-    assert_eq!(Ask::of(&seen(47, 0, 0), &poor, &art()), None);
+    dear(&seen(47, 0, 0), &poor, "SCHOOL?");
+    dear(&seen(107, 0, 0), &poor, "WAR?");
     // A price past the resources: free, nothing paid.
     let odd = AskArt {
         school_price: [9, 0],
@@ -986,6 +1004,7 @@ fn the_arenas_and_a_schools_choices() {
         price: [6, 1000],
         war: true,
     };
+    assert_eq!(ask(&seen(107, 0, 0)), Some(war.clone()));
     let told = war.told(&texts());
     assert_eq!(
         (told.text.as_str(), told.pictures),
@@ -1139,5 +1158,38 @@ fn a_shipyards_dialog_or_its_box() {
         assert_eq!(asked.style(), Style::Ok);
         assert_eq!(asked.told(&texts()).text, text);
         assert_eq!(asked.yes(&tables().map.finds, &texts()), None);
+    }
+}
+
+#[test]
+fn a_quest_s_completion() {
+    // E24 L9b: what `crate::quest_visit` tells of it, a hut's on its entrance, a guard's from
+    // beside; its OK what the quest takes and gives with no box, a guard taken off the map.
+    let told = Told {
+        text: "GIVE?".to_string(),
+        pictures: vec![(5, 10)],
+    };
+    let gain = Gain {
+        resources: [0, 0, 0, 0, 0, 10, -1000],
+        ..Gain::default()
+    };
+    for guard in [false, true] {
+        let ask = Ask::Quest(Box::new(QuestAsk {
+            told: told.clone(),
+            gain,
+            guard,
+        }));
+        assert_eq!(ask.beside(), guard);
+        assert!(ask.asks() && !ask.chooses() && !ask.flags());
+        assert_eq!(ask.style(), Style::OkCancel);
+        assert_eq!(ask.told(&texts()), told);
+        let yes = Reply {
+            gain,
+            taken: guard.then_some(Fade::Pickup),
+            ..Reply::default()
+        };
+        assert_eq!(ask.yes(&tables().map.finds, &texts()), Some(yes));
+        assert_eq!(ask.no(), Some(Reply::default()));
+        assert_eq!(ask.second(), None);
     }
 }

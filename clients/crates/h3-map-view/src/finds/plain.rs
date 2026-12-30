@@ -1,5 +1,6 @@
 //! The visits whose box is its text alone (E24 L1, `docs/epics/E24-design-last.md` §9.16): a
-//! Prison's prisoner freed or not, a Whirlpool's losses, a teleporter that leads nowhere.
+//! Prison's prisoner freed or not, a Whirlpool's losses, a teleporter that leads nowhere; since E24 L9b
+//! (§9.96) a Keymaster's Tent's key, a border closed.
 
 /// A Prison's class (`visit_prison` 0x4A3EB0).
 pub const PRISON: u32 = 62;
@@ -26,16 +27,26 @@ pub enum Plain {
     Exit,
     /// A Subterranean Gate without a pair (ADVEVENT 153).
     Gate,
+    /// A Keymaster's Tent gave its key (ADVEVENT 19: `visit_object`'s case 10).
+    Key,
+    /// A Keymaster's Tent whose key the visitor's owner holds (ADVEVENT 20).
+    KeyHeld,
+    /// A Border Guard or a Border Gate whose key the visitor's owner does not hold (ADVEVENT 18:
+    /// cases 9 and 212).
+    Locked,
 }
 
 /// The boxes' texts (`clients/text/keys.toml`), in [`Plain`]'s order.
-pub const KEYS: [&str; 6] = [
+pub const KEYS: [&str; 9] = [
     "map.find.prison",
     "map.find.prison-crowded",
     "map.find.prison-deserted",
     "map.find.whirlpool",
     "map.find.monolith-exit",
     "map.find.gate-alone",
+    "map.find.key",
+    "map.find.key-held",
+    "map.find.border-closed",
 ];
 
 impl Plain {

@@ -14,7 +14,9 @@ use h3_heroes::{ArtifactInstance, HeroChange, HeroDetails, PrimarySkill, Scholar
 
 use super::draws::{object, rules_with};
 use super::*;
-use crate::command::{Choice, ChoiceKind, HeroGains, Pick, UniversityPlace, UniversityVisit};
+use crate::command::{
+    Choice, ChoiceKind, HeroGains, NothingWhy, Pick, UniversityPlace, UniversityVisit,
+};
 use crate::observe::{Known, KnownObject};
 use crate::ruleset::{
     FindContentDef, FindDef, GiftDef, Gives, ObjectKindDef, ObjectTypeDef, OnceBonus, TurnDef,
@@ -699,7 +701,19 @@ fn a_monsters_treasure_artifact_goes_to_the_hero_with_room_else_it_is_lost() {
         let heroes = store(full(hero()));
         let parts = (&rules.0, &rules.1, &heroes[..]);
         let mut s = treasured(&rules);
-        let won = s.end_monster_battle(parts, (HERO, AT), (&[], true), &mut Vec::new());
+        let mut told = Vec::new();
+        let won = s.end_monster_battle(parts, (HERO, AT), (&[], true), &mut told);
+        // Told to its owner alone (E24 L4).
+        let lost = AdventureEvent {
+            kind: AdventureEventKind::NothingGained {
+                hero: HERO,
+                object_type: monster,
+                anchor: AT,
+                why: NothingWhy::Full,
+            },
+            seen_by: Viewers::NONE.with(RED),
+        };
+        assert_eq!(told.contains(&lost), faithful);
         let kept = if faithful {
             treasure(&[])
         } else {

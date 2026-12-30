@@ -306,7 +306,7 @@ impl Towns {
     /// Names every unnamed town at the game's build (TWN-NAM-001; E09 design §162): in `TownId`
     /// order, each town whose name is [`TownName::None`] draws its place in a record's list from
     /// `rng` ([`crate::TownName`]'s draw: its faction's list, another's once it is used up, every
-    /// list again once all are), the setup stream's last draws, after the Grail's place. A town the
+    /// list again once all are), the setup stream's draws after the Grail's place. A town the
     /// map names keeps it and draws nothing; a part without lists draws nothing. The static parts
     /// are rebuilt, before any fork.
     // rule: TWN-NAM-001

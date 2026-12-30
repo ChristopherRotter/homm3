@@ -32,6 +32,8 @@ use alloc::boxed::Box;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
+use h3_map::model::Pos;
+
 use crate::hover::Hint;
 use crate::live::Covered;
 
@@ -237,17 +239,19 @@ impl Loop {
         }
         let hidden = (self.defending.as_ref()).and_then(|d| d.defend.hidden.clone());
         let fight = Fight {
-            attacker: 0,
+            attacker: None,
             battle,
             winner,
             after: AfterBattle::Defended,
             experience: 0,
             object: None,
             army: None,
+            mana: None,
             defender: None,
             defender_levels: Vec::new(),
             defender_wait: None,
             hidden,
+            wake: super::Wake::default(),
         };
         // A hidden one (E24 M8 T6c, design-m8 §8.39): its boxes over the waiting view.
         if fight.hidden.is_some() {
@@ -303,29 +307,33 @@ impl Loop {
         self.at_once();
     }
 
-    /// What the battle's end changes on the map at `t`, after the defender's level-ups: the flags
-    /// raised; a beaten hero (the first of them on the map) leaving with its dissolve, the
-    /// computer's turn going on at its end; else the turn going on at once.
+    /// What the battle's end changes on the map at `t`, after the defender's level-ups: a beaten hero
+    /// on the map leaving with its dissolve (after a draw the attacker, then the defender, each in
+    /// turn: E24 L4, `adventure_battle` 0x4AE860); then the flags raised (`town_change_owner`
+    /// 0x4C61E0, `garrison_set_owner` 0x4C6960 after the battle's return), the other's turn going
+    /// on.
     pub(super) fn defended_end(&mut self, t: u32) -> Result<(), Unplayable> {
-        let Some((flags, lost)) = self
-            .defending
-            .as_ref()
-            .map(|d| (d.defend.flags.clone(), d.defend.lost.clone()))
-        else {
+        let Some(defend) = self.defending.as_mut().map(|d| &mut d.defend) else {
             return Ok(());
         };
-        for flag in flags {
-            self.raise(Some(flag));
-        }
-        let beaten = lost.iter().find_map(|&at| {
+        let lost = core::mem::take(&mut defend.lost);
+        let on_map = |&at: &Pos| {
             (0..self.heroes.len()).find(|&i| self.heroes[i].at == at && !self.left.contains(&i))
-        });
-        let Some(beaten) = beaten else {
+        };
+        let beaten = (lost.iter().enumerate()).find_map(|(k, at)| on_map(at).map(|i| (k, i)));
+        let Some((k, beaten)) = beaten else {
+            let flags = core::mem::take(&mut defend.flags);
+            if !flags.is_empty() {
+                (flags.into_iter()).for_each(|flag| self.raise(Some(flag)));
+                self.draw_minimap();
+                self.draw_lists();
+            }
             self.defending = None;
             self.defended_sound(t);
             self.fought(t);
             return self.ai_on(t).map(|_| ());
         };
+        defend.lost = lost[k + 1..].to_vec();
         self.step_objects(t);
         if Some(beaten) == self.index {
             self.lifted = false;
@@ -378,16 +386,13 @@ impl Loop {
     }
 
     /// The beaten hero's dissolve ended at `t`: the minimap and the lists drawn, the mouse shown
-    /// (`mouse_show` with 1 at `adventure_battle`'s end, 0x4AE91F), the attack over, the computer's
-    /// turn going on.
+    /// (`mouse_show` with 1 at `adventure_battle`'s end, 0x4AE91F), then the rest of the battle's end
+    /// ([`Loop::defended_end`]).
     pub(super) fn defended_left(&mut self, t: u32) -> Result<(), Unplayable> {
         self.cursor.shown = true;
         self.draw_minimap();
         self.draw_lists();
         self.black_out(t);
-        self.defending = None;
-        self.defended_sound(t);
-        self.fought(t);
-        self.ai_on(t).map(|_| ())
+        self.defended_end(t)
     }
 }

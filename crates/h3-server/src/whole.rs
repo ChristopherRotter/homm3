@@ -402,6 +402,7 @@ pub(crate) fn map_pictures(raw: &h3_map::RawMap) -> Result<MapPictures, h3_map::
         objects,
         // The texts refuse what the pictures refused already (an object without its template).
         texts: map_texts(h3_map::texts(raw).unwrap_or_default()),
+        summary: Some(begin::summary(raw)),
     })
 }
 
@@ -423,6 +424,9 @@ pub(crate) fn map_texts(texts: h3_map::Texts) -> MapTexts {
                 Kind::Guards => TextKind::Guards,
                 Kind::Sign => TextKind::Sign,
                 Kind::Event => TextKind::Event,
+                Kind::QuestFirst => TextKind::QuestFirst,
+                Kind::QuestNext => TextKind::QuestNext,
+                Kind::QuestDone => TextKind::QuestDone,
             },
             text: cut(o.text),
         })
@@ -895,7 +899,8 @@ impl Prepared {
         if session.state().state_hash() != restored.started {
             return Err(String::from("its start is not the one its journal says"));
         }
-        session.reopened(&restored.entries).map_err(why)
+        // Its players' records with the last round, for Replay Opponent Turn (E24 L8).
+        session.reopened_told(&restored.entries).map_err(why)
     }
 
     /// Re-runs a restored game's journal (E16 M5 T9b, as a battle's `game::resume`) and appends

@@ -127,7 +127,7 @@ impl Loop {
         let until = self.sample_until(t, sample.as_ref());
         // The others' walks its view missed at once (E24 M8 T11, the user 2026-12-23), while the
         // cover's sound plays; what is left of the wait after them.
-        if self.replaying() && self.seen_from(self.next_turn) {
+        if self.replaying() && !self.runs_on() && self.seen_from(self.next_turn) {
             self.handing = None;
             self.covered = None;
             self.set_cursor(CURSOR_TYPE, self.rules.arrow);
@@ -197,6 +197,16 @@ impl Loop {
         self.hand_events(t)
     }
 
+    /// Whether the turns after the cover are still played on this machine (R-l6-4: the first human's,
+    /// whose computers play before it): they are none its view missed, and shown as any other of a
+    /// computer's here, with its shield and its hourglass, nothing taking the input.
+    fn runs_on(&self) -> bool {
+        let here = self.host.as_ref().is_some_and(|host| !host.others);
+        let another = |n: &&NextTurn| matches!(n.turn.status, Status::Turn(_));
+        let turns = self.turns.iter().skip(self.next_turn);
+        here && turns.take_while(another).any(|n| n.open)
+    }
+
     /// Whether the hand-over under way is a replay's cover ([`super::Cover::replay`]).
     fn replaying(&self) -> bool {
         self.handing
@@ -264,7 +274,9 @@ impl Loop {
         // week's box gives it back at its close; `adventure_mouse_again` 0x419570 last).
         self.set_cursor(CURSOR_TYPE, self.rules.arrow);
         if next.cover.as_ref().is_some_and(|c| c.replay) {
-            self.misses(t, None);
+            if !self.runs_on() {
+                self.misses(t, None);
+            }
             return self.turn_proceed(t);
         }
         let ended = self.ends.remove(&next.turn.player).unwrap_or_default();
@@ -272,17 +284,8 @@ impl Loop {
         // recorded, three `newday.wav` in the start's millisecond; not read).
         self.choose(t, true);
         self.day_start(t, next, choice, ended);
-        // The game's first day's events after the start's redraw (E24 M7 T6c3, design-m7 §7.47:
-        // `game_main` 0x4EFE70, 0x4EFE7B after the first `newday.wav`, before the turn's clock).
-        let mut started = events
-            .into_iter()
-            .map(|(message, resources)| (message, Told::Started(resources)));
-        if self.boxed.is_none()
-            && let Some((message, told)) = started.next()
-        {
-            self.open_box(message, told);
-        }
-        self.waiting.extend(started);
+        // The game's first day's events after the start's redraw.
+        self.first_boxes(events.into());
         // The messages kept through the wait (E24 M5 T8, F4, R4-4): gone with a box the start
         // opened (the days left's, the week's: it empties the queue as it opens), else given as
         // the queue gives them after a walk ([`Loop::give_queued`]: one that walks puts the rest

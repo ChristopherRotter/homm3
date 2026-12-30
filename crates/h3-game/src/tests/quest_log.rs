@@ -7,7 +7,8 @@
 use alloc::boxed::Box;
 
 use h3_adventure::{
-    Holds, Mission, MissionView, QUEST_VARIANTS, QuestLogEntry, QuestSetup, SEER_NAMES,
+    Holds, Known, KnownObject, Mission, MissionView, QUEST_VARIANTS, QuestLogEntry, QuestSetup,
+    SEER_NAMES,
 };
 
 use super::decisions::{ACCEPT, BLUE, DECLINE, RED, move_hero, play, revisit};
@@ -76,6 +77,17 @@ fn the_log_shows_the_viewer_s_visited_quests_until_anyone_completes_them() {
     play(&mut state, &rules, BLUE, ACCEPT).unwrap();
     assert_eq!(seen(&state, &rules, BLUE).quests, []);
     assert_eq!(seen(&state, &rules, RED).quests, []);
+    // Its seer both still know, whose heroes visited it (ADV-QST-014), and their worlds with them.
+    for player in [RED, BLUE] {
+        let known = seen(&state, &rules, player).adventure.known;
+        let hut = KnownObject {
+            object_type: seer,
+            anchor: AT,
+            known: Known::Seer(words.seer.unwrap()),
+        };
+        assert_eq!(known, [hut]);
+    }
+    world::holds(&state, &rules);
 }
 
 // covers: ADV-QST-011, GAM-HER-006

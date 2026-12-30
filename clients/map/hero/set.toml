@@ -447,6 +447,28 @@ inputs = ["click:40,298"]
 differing = 0
 why = "A secondary skill's picture: its description at Expert, secsk82.def's frame captioned by its level and name."
 
+# E24 L12 (design-last §9.120): a right press on a box's picture, the box open under it.
+[[screen]]
+id = "box-skill-picture-held"
+situation = "hero-skills"
+inputs = ["click:40,298", "rpress:335,339"]
+differing = 0
+why = "The skill's box open, its picture held by the right button: the skill's description at its level in a box of its own, centred over it, no cursor."
+
+[[screen]]
+id = "box-morale-picture-held"
+situation = "hero-knight"
+inputs = ["click:204,206", "rpress:335,300"]
+differing = 0
+why = "Good morale's box open, its picture held: good morale's text without the hero's list."
+
+[[screen]]
+id = "box-assemble-picture-held"
+situation = "hero-parts"
+inputs = ["rclick:466,44", "rpress:336,333"]
+differing = 0
+why = "The combination's question open (yes and no), its picture held: the Admiral's Hat's description over it."
+
 [[screen]]
 id = "box-skill-name-held"
 situation = "hero-skills"

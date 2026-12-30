@@ -130,7 +130,8 @@ pub struct Facts {
     /// original's tests (E24 L1, E24-design-last.md §9.13; a recording's alone: play's refusals are
     /// the visit's own, `crate::engine::visits`): 1 a Shrine without a Spell Book worn, 2 one whose
     /// spell is above its Wisdom, 3 a Witch Hut with eight skills known
-    /// ([`crate::finds::Find::refused`]).
+    /// ([`crate::finds::Find::refused`]); since E24 L5b 4 a Cartographer whose kind the player
+    /// bought ([`Facts::bought`]).
     pub refused: BTreeMap<usize, u8>,
     /// The selected hero's backpack is full (`hero_backpack_count` 0x4D90C0 at 64; E24 L1, a
     /// recording's alone, [`crate::finds::Find::backpack`]).
@@ -139,6 +140,10 @@ pub struct Facts {
     /// §4.12), by object: a mine's, a creature bank's, a Shrine's, a Tree of Knowledge's, a Witch
     /// Hut's, a Seer's Hut's and a Quest Guard's; none for a live part written before.
     pub contents: BTreeMap<usize, Content>,
+    /// The Seer's Huts' and Quest Guards' quests as the selected hero meets them (E24 L9b,
+    /// E24-design-last.md §9.97; a recording's alone: play's visits are the engine's): whether it
+    /// meets the quest, and the entries of its list it lacks, a bit each from the first.
+    pub quest_checks: BTreeMap<usize, (bool, u32)>,
 }
 
 /// What the viewer knows of a map object (E24 M3 T6a2a, design §4.11): the hint's bonus and mark
@@ -219,6 +224,8 @@ struct Written {
     #[serde(default)]
     standing: Option<i32>,
     #[serde(default)]
+    quest_checks: Vec<(usize, u8, u32)>,
+    #[serde(default)]
     refused: Vec<(usize, u8)>,
     #[serde(default)]
     full_backpack: u8,
@@ -242,7 +249,17 @@ enum WrittenName {
     Own(String),
 }
 
+/// A Cartographer's reason among [`Facts::refused`]: its kind bought.
+const BOUGHT: u8 = 4;
+
 impl Facts {
+    /// Whether `object` is a Cartographer whose kind the player bought ([`Facts::refused`]'s 4; a
+    /// recording's alone): no hint of the map tells it (0x4A8A2F).
+    #[must_use]
+    pub fn bought(&self, object: usize) -> bool {
+        self.refused.get(&object) == Some(&BOUGHT)
+    }
+
     /// The guards the contents of object `object` hold kind by kind (E24 L3: `army_add_stack`
     /// 0x44ACE0 brings a kind's stacks together at the first of them): each kind's creature and
     /// count, none for an object without guards.
@@ -306,7 +323,8 @@ impl Facts {
     /// no mark, 1 the object's own, 2 the once-mark `key`'s, 3 the type `key`'s timed mark; left
     /// out, none), since E24 M5 T9c1 `standing` (left out, none), since E24 L1 `refused`
     /// (`[[object, reason], ...]`; left out, none) and `full_backpack` (1; left out, not), since
-    /// T6a2b the contents' lists ([`contents::Written`]; left out, none). None when
+    /// E24 L9b `quest_checks` (`[[object, met, missing], ...]`; left out, none), since T6a2b the
+    /// contents' lists ([`contents::Written`]; left out, none). None when
     /// a part is missing or wrong.
     #[must_use]
     pub fn read(
@@ -329,6 +347,9 @@ impl Facts {
             return None;
         }
         let contents = w.contents.contents(objects)?;
+        let quest_checks = (w.quest_checks.into_iter())
+            .map(|(o, met, missing)| Some((o, (flag(met)?, missing))))
+            .collect::<Option<_>>()?;
         let mut guarded = Explored::all(size, levels, false);
         for (r, row) in w.guarded.iter().enumerate() {
             let (z, y) = (r / size.max(1), r % size.max(1));
@@ -404,6 +425,7 @@ impl Facts {
             refused: w.refused.into_iter().collect(),
             full_backpack: flag(w.full_backpack)?,
             contents,
+            quest_checks,
         })
     }
 }

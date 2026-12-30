@@ -153,6 +153,15 @@ impl Reach {
 /// next levels.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Hosted {
+    /// The view opens in the viewer's own turn: its selected hero lifted off its tile, as the
+    /// turn's start chose it (`hero_select` from 0x40778C and 0x4CCAB4; E24 L11: Enter its screen
+    /// at once). A recording's view, set through the minimap, has it put back.
+    pub lifted: bool,
+    /// The boxes of a turn's start after whose close a level-up may open (E24 L11: an Academy's a
+    /// town event built, [`crate::timeline::Loop::learnt_asked`]).
+    pub learning: Vec<Arc<MessageBox>>,
+    /// The closes of such boxes at which the game held none open.
+    pub unlearnt: Vec<u32>,
     /// The reaches given, by their stands.
     pub reaches: Vec<(Stand, Arc<Reach>)>,
     /// What the hints read of the viewer's game with the hero of each stand as it stands (E24 L1,
@@ -269,6 +278,14 @@ pub struct Hosted {
     /// input). Not taken, the input waits through another's turn for the next human's start, as
     /// a single machine's computer turn (before).
     pub others: bool,
+    /// The loop shows the others' turns it was told of again from its start on, and nothing else
+    /// (E24 L8, `timeline::Loop::again_alone`): Replay Opponent Turn over a view that began after
+    /// them.
+    pub again: bool,
+    /// With [`Self::again`]: the game has other humans, a server's or a hot seat's, whose replay shows
+    /// a battle against the viewer by what it changed and a beaten hero's fade as well (E24 M8,
+    /// design-m8 §8.69; `timeline::Loop::plainly`); a single game's as the original's records.
+    pub humans: bool,
     /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
     /// none is asked again. Since E24 M7 T3a the town screens too.
     pub closed: Vec<u32>,

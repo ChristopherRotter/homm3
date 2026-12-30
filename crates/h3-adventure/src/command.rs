@@ -974,7 +974,8 @@ pub enum MarketError {
     SameResource,
     /// The lots (a transfer's amount) are 0 or above the most.
     Amount(u32),
-    /// A transfer's recipient is the actor or not a player still in the game (the game's).
+    /// A transfer's recipient is the actor or not a player still in the game (the game's); a
+    /// request's is no human ally of the computer that asks (ADV-MKT-009).
     Recipient,
     /// The slot holds no stack of the hero's army.
     Slot(u8),
@@ -984,7 +985,7 @@ pub enum MarketError {
     /// The entry is not one of the Black Market's stock, or it was bought.
     Entry(u8),
     /// No lot or price in the resource: a creature or an artifact of no cost in it, a price that
-    /// rounds to 0, a resource the market does not value.
+    /// rounds to 0, a resource the market does not value; a request for no resource of the game.
     NoPrice,
     /// The hero cannot receive the artifact (A-46 fixed, `ADV-QUIRK-48`: refused before paying).
     NoRoom,
@@ -1463,9 +1464,33 @@ pub enum QuestText {
     /// The quest's first text, at the player's first visit (its proposal).
     Proposal,
     /// The quest's progress text, at a later visit whose hero does not meet the mission.
-    Progress,
+    Progress {
+        /// What of the mission's list the hero does not bring ([`QuestSetup::missing`]).
+        missing: u32,
+    },
     /// A Quest Guard's expired text (E12 T15b).
-    Expired,
+    Expired {
+        /// Its text's variant (ADV-QST-014): no log lists a guard first visited past its deadline.
+        variant: u8,
+    },
+    /// The hero brings all the quest asks and the engine's own rule refuses it, where the original
+    /// goes on to its question (E24 L9b, MCL-Q567 (b)): in the progress text's place, after a first
+    /// visit's proposal. The original has no words for it.
+    Refused {
+        /// Which rule.
+        why: QuestRefusal,
+    },
+}
+
+/// Why the engine refuses a quest whose mission its visitor meets as the original checks it
+/// ([`QuestText::Refused`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum QuestRefusal {
+    /// The creatures asked for are all the hero has: the take would leave none (`ADV-QUIRK-77`).
+    LastCreature,
+    /// The hero cannot be given the reward: an artifact with a full backpack, a secondary skill
+    /// with none free, a spell it cannot learn (`ADV-QUIRK-81`'s fixed side).
+    Reward,
 }
 
 /// Why a Shipyard's visit makes no boat offer (ADV-SHY-002, E08 T84b2; survey `E08-economy.md`
@@ -1555,15 +1580,15 @@ pub enum AdventureEventKind {
     /// hero on the tile it leaves or on the tile it enters: its owner, every player that has
     /// explored the tile, and under `ADV-QUIRK-1` every player with the tile on its fringe
     /// (ADV-FOG-004, ADV-FOG-005). A player that sees the hero on one of the two tiles only is
-    /// told that one only: the other is `None` in its projection (the hero comes into sight, or
-    /// goes out of it).
+    /// told both, and by `seen_from` and `seen_to` which it sees (the hero comes into sight, or goes
+    /// out of it; ADR-0016 point 6 as amended 2026-12-29): the other's place, nothing else of it.
     HeroStepped {
         /// The hero.
         hero: HeroId,
-        /// The tile it left (always given when emitted; `None` in a projection for a viewer that
-        /// does not see the hero there).
+        /// The tile it left (always given when emitted; `None` only in the projection of a garrison
+        /// exit, [`Self::GarrisonLeft`]'s to a viewer not told it by name).
         from: Option<Pos>,
-        /// The tile it entered (likewise).
+        /// The tile it entered (always given).
         to: Option<Pos>,
         /// The players that see the hero on the tile it left (the viewer alone, or none, in a
         /// projection).
@@ -2126,13 +2151,15 @@ pub enum AdventureEventKind {
     /// Warrior's Tomb or a Pyramid is emptied, that a Fountain of Fortune was visited
     /// ([`crate::Known`], part by part: [`crate::KnownPart`]; a price entry by entry, a free one
     /// as one part without an entry). Seen by each of the visitor's allies that did not know it,
-    /// not for what the visitor's owner alone learns (a Corpse, a Lean To, a Magic Spring, a
+    /// or knew it as not emptied before this visit emptied it, not for what the visitor's owner
+    /// alone learns (a Corpse, a Lean To, a Magic Spring, a
     /// University: the original's player record or dialog). Told after the
     /// visit's change of the object (a find's emptying), as it stands then; the observation's
     /// [`crate::AdventureObservation::known`] holds it from there. Since E24 L5 (`SRV-STUB-4`
     /// lifted) after the command ([`OwnHeroes::tell_taught`]) to the visitor's owner too, for all
-    /// it learned, a University's skills one by one ([`crate::KnownPart::Offered`]), and to every
-    /// player that knew a find or a Pyramid a visit since emptied.
+    /// it learned, a University's skills one by one ([`crate::KnownPart::Offered`]). Whether a find
+    /// or a Pyramid is emptied is what the player's team's own last visit left (E24 L5b): that
+    /// another team empties it later is told to nobody, so a host waits for no such event.
     ObjectKnown {
         /// The object's type.
         object_type: ObjectTypeId,
@@ -2252,13 +2279,14 @@ pub enum AdventureEventKind {
 }
 
 /// Why a visit gave nothing ([`AdventureEventKind::NothingGained`]; E08 T115b: a bonus
-/// visitable's; since E24 L5 a once-per-hero gift's, ADV-TCH-001 to -003, MCL-Q42 (a)).
+/// visitable's; since E24 L5 a once-per-hero gift's, ADV-TCH-001 to -003, MCL-Q42 (a), and a
+/// Cartographer's whose kind the player bought, ADV-VIS-001).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NothingWhy {
     /// The hero holds the kind's mark: a once-mark until its next battle, the Magic Well's day
     /// mark, the Stables' week mark with no creature to upgrade; the object's own once-per-hero
     /// mark at a gift (the Learning Stone, the Star Axis, the Library, a School, the Tree of
-    /// Knowledge).
+    /// Knowledge). At a Cartographer the player's: its kind bought.
     Visited,
     /// The hero's spell points are at or above what the object gives: the Magic Well's maximum,
     /// the Spring's twice it.

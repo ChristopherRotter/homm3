@@ -218,7 +218,7 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::Pos;
+use h3_adventure::{AdventureEventKind, Pos};
 use h3_battle::{BattleSide, LegalCommands};
 use h3_contracts::{HeroId, PlayerId};
 use h3_game::computer::{Memory, Variant};
@@ -267,6 +267,12 @@ pub struct GameOutbound {
     pub to: PlayerId,
     /// The frame's text: one message.
     pub frame: String,
+    /// The accepted command it tells of, by its number among the game's
+    /// ([`GameJournal::accepted`]): the same in every player's frames, whoever is told of it (a player
+    /// who sees nothing of a walk's step is told none: a count of one player's messages names no
+    /// command of another's). 0 for a frame that tells what no command did: the game's snapshot, its
+    /// start's events, an acceptance, a turn. The host's alone: no player is told it.
+    pub command: usize,
 }
 
 /// How the host hosts a game (E16 M5 T5b).
@@ -407,6 +413,29 @@ pub enum GameEntry {
     Loaded,
 }
 
+/// Whether `command` ends a turn, a player's word or the system's.
+fn ends_turn(command: &h3_game::GameCommand) -> bool {
+    use h3_game::GameCommand::{EndTurn, System};
+    matches!(command, EndTurn | System(SystemCommand::EndTurn { .. }))
+}
+
+/// Where the last round of `entries` in a game of `players` begins (E24 L8): the last turn's end
+/// of the player whose turn runs, or of the one that ended its last the longest ago; the game's
+/// start before each had one.
+fn last_round(entries: &[GameEntry], players: usize) -> usize {
+    // A seat's own command is never the system's.
+    let ends = |entry: &GameEntry| match entry {
+        GameEntry::Command(_, command) => ends_turn(command),
+        GameEntry::Numbered(_, _, command) => *command == h3_game::GameCommand::EndTurn,
+        _ => false,
+    };
+    let places = entries.iter().enumerate().rev();
+    let first =
+        (places.filter(|(_, entry)| ends(entry)).map(|(at, _)| at)).nth(players.saturating_sub(1));
+    let started = entries.iter().position(|e| *e == GameEntry::Started);
+    first.unwrap_or_else(|| started.map_or(0, |at| at + 1))
+}
+
 /// Why a journal does not restore its game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GameRestoreError {
@@ -525,6 +554,23 @@ struct Viewer {
     holds: held::Holds,
 }
 
+/// The step `event` tells (E24 L6): its hero, the tile stepped onto and the points left.
+fn step_told(event: &h3_game::GameEvent) -> Option<(HeroId, Pos, u32)> {
+    match event {
+        h3_game::GameEvent::Adventure(h3_adventure::AdventureEvent {
+            kind:
+                AdventureEventKind::HeroStepped {
+                    hero,
+                    to: Some(to),
+                    points: Some(points),
+                    ..
+                },
+            ..
+        }) => Some((*hero, *to, *points)),
+        _ => None,
+    }
+}
+
 impl Viewer {
     /// Sends the viewer `to` its next numbered message and records it.
     fn post(
@@ -547,7 +593,11 @@ impl Viewer {
             self.since.saturating_add(frame.len() + 1)
         };
         self.record.push(frame.clone(), snapshot);
-        out.push(GameOutbound { to, frame });
+        out.push(GameOutbound {
+            to,
+            frame,
+            command: 0,
+        });
     }
 
     /// Past half its record's bound since its last snapshot, the viewer `to` gets a fresh one of
@@ -825,6 +875,8 @@ pub struct GameSession<'r> {
     /// Whether the game goes on from a save ([`GameEntry::Loaded`]; E24 M8, v168): its start tells
     /// no first day's events.
     resumes: bool,
+    /// The steps the last command of a player told, whoever sees them ([`Self::walked`]).
+    walked: Vec<(HeroId, Pos, u32)>,
 }
 
 /// The most system steps one [`GameSession::drive`] takes (E16 M5 T20, *provisional*): the rest
@@ -940,6 +992,15 @@ impl<'r> GameSession<'r> {
         self
     }
 
+    /// Every step of a hero in what the last command of a player told ([`Self::play`]), with its tile
+    /// and the points it left (E24 L6), for a host that plays the players nobody watches
+    /// ([`Self::unwatched`]; none kept in any other session): what it shows of their turns (the
+    /// hourglass), never a viewer's.
+    #[must_use]
+    pub fn walked(&self) -> &[(HeroId, Pos, u32)] {
+        &self.walked
+    }
+
     /// Hosts the game of `setup` as [`GameSession::start`] builds it, for connections (E16 M5
     /// T8a): a seat per player of the map, its token `token(player)`'s (the host draws each from
     /// the OS, ADR-0018 point 6), taken by the connections' `GameJoin`s ([`GameSession::handle`]).
@@ -1010,8 +1071,41 @@ impl<'r> GameSession<'r> {
         entries: &[GameEntry],
         out: &mut Vec<GameOutbound>,
     ) -> Result<Self, GameRestoreError> {
-        self.rerun(entries)?;
+        self.rerun(entries, None)?;
         self.open(out);
+        Ok(self)
+    }
+
+    /// [`Self::restored`], every player told the game as it stood when the last round began and
+    /// from there on what each command told it as it was played (E24 L8): so that its record holds
+    /// what the others did since its own last turn, as the original's save does
+    /// (`turn_records_write` 0x49DC60 writes the turn records with every save, `turn_records_read`
+    /// 0x49DAC0 reads them back). No `GameAccepted`: the commands are nobody's of now.
+    ///
+    /// # Errors
+    ///
+    /// As [`GameSession::restore`].
+    pub fn restored_told(
+        self,
+        entries: &[GameEntry],
+        out: &mut Vec<GameOutbound>,
+    ) -> Result<Self, GameRestoreError> {
+        let since = last_round(entries, self.viewers.len());
+        self.restored_since(entries, since, out)
+    }
+
+    /// [`Self::restored_told`] from the entry `since` on; past the entries, the game as it stands
+    /// alone.
+    pub(crate) fn restored_since(
+        mut self,
+        entries: &[GameEntry],
+        since: usize,
+        out: &mut Vec<GameOutbound>,
+    ) -> Result<Self, GameRestoreError> {
+        if since >= entries.len() {
+            return self.restored(entries, out);
+        }
+        self.rerun(entries, Some((since, out)))?;
         Ok(self)
     }
 
@@ -1066,9 +1160,31 @@ impl<'r> GameSession<'r> {
     ///
     /// As [`GameSession::reopen`].
     pub fn reopened(mut self, entries: &[GameEntry]) -> Result<Self, GameRestoreError> {
-        self.rerun(entries)?;
+        self.rerun(entries, None)?;
         if self.started {
             self.open(&mut Vec::new());
+        }
+        Ok(self)
+    }
+
+    /// [`Self::reopened`], its players' records from the last round on as [`Self::restored_told`]'s
+    /// (E24 L8): a seat taken again, or one of a game going on from a save, reads there what the
+    /// others did since its last turn. A seat that heard its player's end before the restart is not
+    /// told it again.
+    ///
+    /// # Errors
+    ///
+    /// As [`GameSession::reopen`].
+    pub fn reopened_told(mut self, entries: &[GameEntry]) -> Result<Self, GameRestoreError> {
+        let since = last_round(entries, self.viewers.len());
+        let plays = |e: &GameEntry| matches!(e, GameEntry::Command(..) | GameEntry::Numbered(..));
+        // Nothing was played yet.
+        if !entries.iter().any(plays) {
+            return self.reopened(entries);
+        }
+        self.rerun(entries, Some((since, &mut Vec::new())))?;
+        for seat in self.taken_mut() {
+            seat.missed = false;
         }
         Ok(self)
     }
@@ -1104,9 +1220,19 @@ impl<'r> GameSession<'r> {
 
     /// Re-runs a journal's `entries` (E16 M5 T5b, T8b): the seats taken, the start
     /// and the commands through the engine, each as its actor's or its seat's. The re-run makes
-    /// its own entries, which the journal must begin; those left undrained are what it lacks.
-    fn rerun(&mut self, entries: &[GameEntry]) -> Result<(), GameRestoreError> {
+    /// its own entries, which the journal must begin; those left undrained are what it lacks. With
+    /// `told` an entry's place and where to tell (E24 L8, [`Self::restored_since`]): the game told
+    /// as it stands before that entry, and each command from there on as it is run.
+    fn rerun(
+        &mut self,
+        entries: &[GameEntry],
+        mut told: Option<(usize, &mut Vec<GameOutbound>)>,
+    ) -> Result<(), GameRestoreError> {
         for (at, entry) in entries.iter().enumerate() {
+            let mut out = (told.as_mut()).filter(|(since, _)| *since <= at);
+            for (_, out) in out.iter_mut().filter(|(since, _)| *since == at) {
+                self.open(out);
+            }
             let (origin, command) = match entry {
                 GameEntry::Command(actor, command) => (Origin::Host(*actor), command),
                 GameEntry::Numbered(player, seq, command) => (Origin::Seat(*player, *seq), command),
@@ -1179,8 +1305,11 @@ impl<'r> GameSession<'r> {
                 // The re-run's own follows its command; the two are compared below.
                 GameEntry::Checkpoint(_) => continue,
             };
-            self.execute(origin, command.clone(), &mut NoopSink)
-                .map_err(|error| GameRestoreError::Rejected { at, error })?;
+            match out {
+                Some((_, out)) => self.run(origin, command.clone(), out),
+                None => self.execute(origin, command.clone(), &mut NoopSink),
+            }
+            .map_err(|error| GameRestoreError::Rejected { at, error })?;
         }
         if !self.entries.starts_with(entries) {
             let same = entries.iter().zip(&self.entries);
@@ -1272,6 +1401,7 @@ impl<'r> GameSession<'r> {
             names: Vec::new(),
             saves: false,
             resumes: false,
+            walked: Vec::new(),
         })
     }
 
@@ -1965,7 +2095,8 @@ impl<'r> GameSession<'r> {
     /// the game); it changes nothing. A puzzle with a map takes the map's pictures of its tiles in
     /// sight from the session's pictures, read at the view's place on the map, which only the
     /// server knows (E09 T81b2, decision 306: `h3_game::puzzle_origin`, `Puzzle::pictures`); a
-    /// rumour of the map's own takes its text from the map's texts (E24 M6 T9).
+    /// rumour of the map's own takes its text from the map's texts (E24 M6 T9), the scenario
+    /// information the map's header the host gave (E24 L8b).
     ///
     /// # Errors
     ///
@@ -1991,6 +2122,16 @@ impl<'r> GameSession<'r> {
             );
             puzzle.pictures = painter.puzzle(puzzle, origin, &opened);
         }
+        // rule: GAM-SCN-001
+        if let (
+            GameAnswer::Scenario {
+                scenario: Some(scenario),
+            },
+            Some(painter),
+        ) = (&mut answer, &self.painter)
+        {
+            scenario.map = painter.summary();
+        }
         // rule: GAM-RUM-002
         if let (
             GameAnswer::Rumour {
@@ -2010,7 +2151,7 @@ impl<'r> GameSession<'r> {
     /// `GameWatched` (E16 M5 T22a; SRV-Q36: every player's view). In-process, none: the host
     /// holds every seat and delivers the frames itself, and nobody watches.
     pub fn route(&mut self, frames: Vec<GameOutbound>, out: &mut Vec<Outbound>) {
-        for GameOutbound { to, frame } in frames {
+        for GameOutbound { to, frame, .. } in frames {
             let holder = self.taken().get(to.index()).and_then(|seat| seat.holder);
             for watcher in &mut self.watchers {
                 out.push(watcher.watched(to, &frame));
@@ -2066,6 +2207,7 @@ impl<'r> GameSession<'r> {
         command: GameCommand,
         out: &mut Vec<GameOutbound>,
     ) -> Result<(), GameReject> {
+        self.walked.clear();
         let applied = self.apply(Origin::Host(Actor::Player(player)), command);
         self.answer(player, seq, applied, out)
     }
@@ -2358,9 +2500,20 @@ impl<'r> GameSession<'r> {
         (actor, command): (Actor, h3_game::GameCommand),
         out: &mut Vec<GameOutbound>,
     ) -> bool {
+        self.run(Origin::Host(actor), command, out).is_ok()
+    }
+
+    /// `origin`'s `command` applied and told; the engine's refusal of it.
+    fn run(
+        &mut self,
+        origin: Origin,
+        command: h3_game::GameCommand,
+        out: &mut Vec<GameOutbound>,
+    ) -> Result<(), GameCommandError> {
         let mut told = Told::of(self.rules, &command);
-        let applied = self.execute(Origin::Host(actor), command, &mut told);
-        applied.map(|()| self.tell(told, out)).is_ok()
+        self.execute(origin, command, &mut told)?;
+        self.tell(told, out);
+        Ok(())
     }
 
     /// Journals each colour's computer's memory the computer player was asked with since it was
@@ -2781,6 +2934,11 @@ impl<'r> GameSession<'r> {
             walker,
             ..
         } = told;
+        let from = out.len();
+        // Where a host plays players nobody watches (E24 L6).
+        if self.viewers.iter().any(|viewer| viewer.unwatched) {
+            self.walked.extend(events.iter().filter_map(step_told));
+        }
         // A seat away at its player's end has not heard it (E24 M8 T8b).
         self.miss(&events);
         for (player, viewer) in players()
@@ -2903,6 +3061,9 @@ impl<'r> GameSession<'r> {
             let fresh = viewer.refresh(player, (&self.state, self.rules, painter), out);
             let clock = self.clock.view(&self.state, player, self.started);
             viewer.tell_clock(player, (clock, self.clock.at), fresh, out);
+        }
+        for told in &mut out[from..] {
+            told.command = self.journal.accepted;
         }
         self.turns(out);
     }

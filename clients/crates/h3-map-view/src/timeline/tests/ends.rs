@@ -22,6 +22,7 @@ fn said(text: &str, (at, after): (u32, usize), ms: Option<u32>) -> HostBox {
         dialog: laid(text, Style::Ok),
         ms,
         adds: [0; 7],
+        own: false,
     }
 }
 
@@ -67,6 +68,24 @@ fn a_box_of_the_host_s_waits_its_turn_and_closes_by_its_ok_or_its_time() {
 }
 
 #[test]
+fn a_box_of_the_host_s_outlasts_its_time_under_a_held_text() {
+    // R-l12-4 (`popup_run_held` 0x602A40): its picture's text held as its hundred milliseconds end:
+    // it closes once the right button lets the text go.
+    let mut l = ended(false, Vec::new(), true);
+    l.say_box(said("Gold", (5, 0), Some(100)));
+    run(&mut l, 0, 60);
+    l.describing = Some((60, [0, 0]));
+    l.cursor.shown = false;
+    run(&mut l, 60, 300);
+    assert_eq!(shown(&l).as_deref(), Some("Gold"));
+    l.run(301, &[Action::RightRelease]).unwrap();
+    run(&mut l, 301, 302);
+    assert_eq!(shown(&l), None);
+    assert!(l.describing.is_none() && l.cursor.shown);
+    assert_eq!(l.boxes_closed().len(), 1);
+}
+
+#[test]
 fn a_box_of_the_host_s_stays_through_a_message_kept_on_another_s_turn() {
     let start = waiting_start();
     let mut l = waiting(&start);
@@ -83,11 +102,26 @@ fn a_box_of_the_host_s_stays_through_a_message_kept_on_another_s_turn() {
     l.run(21, &ENTER).unwrap();
     assert_eq!(shown(&l), None);
     assert!(l.settled(21));
+    // The viewer's own question (R-join-6, MCL-Q104 (b)) goes with its Cancel, as his boxes.
+    l.say_box(HostBox {
+        dialog: laid("Quit?", Style::OkCancel),
+        own: true,
+        ..said("", (22, after), None)
+    });
+    run(&mut l, 21, 22);
+    assert_eq!(shown(&l).as_deref(), Some("Quit?"));
+    assert!(!l.box_told());
+    l.keep(25);
+    run(&mut l, 22, 24);
+    assert_eq!(shown(&l).as_deref(), Some("Quit?"));
+    run(&mut l, 24, 25);
+    assert_eq!((shown(&l), l.boxes_closed().len()), (None, 2));
+    assert_eq!(l.boxes_closed()[1], (1, 25, boxes::NO));
     // Under a dialog of the host's nothing is told over the map.
-    l.say_box(said("Late", (22, after), None));
-    l.dialog_asked = Some(22);
-    assert!(!l.settled(22));
-    run(&mut l, 21, 40);
+    l.say_box(said("Late", (26, after), None));
+    l.dialog_asked = Some(26);
+    assert!(!l.settled(26));
+    run(&mut l, 25, 40);
     assert_eq!(shown(&l), None);
 }
 
@@ -135,6 +169,52 @@ fn a_box_told_after_a_walk_waits_until_the_walk_was_shown() {
         let taken = core::array::from_fn(|r| before[r] + if others { adds[r] } else { 0 });
         assert_eq!(l.drawn().kingdom.resources, taken);
     }
+}
+
+#[test]
+fn the_viewer_s_own_question_holds_the_computers_turn_on_this_machine() {
+    // R-last-1: Escape between two of a computer's walks, the second told under it. The original's
+    // question is a `message_box`, a loop of its own (0x40943A): nothing moves under it, so no box of
+    // the turns takes its place.
+    let (mut start, actions, ..) = computing("ai-walk");
+    start.turns.truncate(1);
+    start.turns[0].open = true;
+    let mut whole = start.turns.clone();
+    let walk = whole[0].walks[0].clone();
+    whole[0].walks.push(walk);
+    start.host = Some(Hosted::default());
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let after = l.told_turns();
+    l.say_box(HostBox {
+        dialog: laid("Quit?", Style::OkCancel),
+        own: true,
+        ..said("", (1, after), None)
+    });
+    let mut opened = None;
+    for t in 1..=6_000 {
+        let given = actions.get(&t).cloned().unwrap_or_default();
+        l.run(t, &given).unwrap();
+        if shown(&l).as_deref() == Some("Quit?") {
+            opened = Some(t);
+            break;
+        }
+    }
+    let opened = opened.unwrap();
+    assert!(l.box_told() && l.ai.as_ref().is_some_and(|ai| ai.begun == 1));
+    l.grow_turns(opened + 10, &whole);
+    for t in opened + 1..=opened + 1_000 {
+        l.run(t, &[]).unwrap();
+        assert!(l.ai_step.is_none(), "{t} ms");
+    }
+    assert_eq!(shown(&l).as_deref(), Some("Quit?"));
+    // Closed, the turn goes on.
+    l.run(opened + 1_001, &ENTER).unwrap();
+    assert_eq!((shown(&l), l.boxes_closed().len()), (None, 1));
+    let steps = (opened + 1_002..=opened + 2_000).any(|t| {
+        l.run(t, &[]).unwrap();
+        l.ai_step.is_some()
+    });
+    assert!(steps);
 }
 
 #[test]
@@ -213,6 +293,12 @@ fn the_replay_tells_the_host_s_boxes_and_a_start_that_holds_them_plays_them_alik
     assert!(at > 100 && id == boxes::OK, "{at}, {id}");
     assert_eq!(replay.box_closed(1, at - 1), None);
     assert_eq!(replay.settled(4_000), Ok(true));
+    // The viewer's own (Escape's): no box of the host's.
+    let own = replay
+        .clone()
+        .ask_box(4_000, laid("Quit?", Style::OkCancel));
+    assert_eq!((own.at, own.ms, own.own), (4_000, None, true));
+    assert!(!one.own && !two.own);
     let change = replay.at(4_000).unwrap();
     // The headless check's: the same start holding them, the same inputs.
     start.host = Some(Hosted {

@@ -39,7 +39,7 @@ window (`h3-map-view connect --window`, `run --connect`).
       --install <dir> --mute --scale 1 --check <s>` (the arguments shell-split: the server's
       address and the seat's, its --drop and --record among them; --map and --humans are play's),
       its window open once the seat's game runs (the other humans joined), its report the same
-      <out>/play.txt, Escape (`quit`) its end with the report and the record's check.
+      <out>/play.txt, Escape and Enter (`quit`) its end with the report and the record's check.
   h3play.py do <command> [--append <commands>]
       One command's line played in the running play's window (the next step found by looking at
       it), and with --append written at the end of the command file.
@@ -77,6 +77,10 @@ A command file's line (`#` starts a comment to the line's end; blank lines skipp
   rdown <x> <y>    the pointer moved there, then the right button pressed and held (E24 M7 T6b4:
                    what a right press holds open, shot before `rup`)
   rup              the right button released
+  drag <x0> <y0> <x1> <y1> <n>
+                   the left button pressed at the first point, the pointer moved to the second in n
+                   moves 10 ms apart, a fifth of a second's rest, then released (E24 L11: the
+                   minimap dragged)
   move <x> <y>     the pointer moved there only
   key <name>       the key (xdotool's name) held 0.3 s
   type <word>      the window focused, then the word typed a key each 0.12 s (E24 M8 T5c3: the
@@ -87,7 +91,7 @@ A command file's line (`#` starts a comment to the line's end; blank lines skipp
                    until the window's point shows that colour, at most <s> seconds (an end the
                    file cannot time: Auto Combat's button enabled, a battle's result window)
   shot <name>      the screen as <out>/<name>.png
-  quit             Escape held 0.3 s: play's quit (MainMenu) with no box open
+  quit             Escape, then Enter, each held 0.3 s: play's quit (MainMenu) with no box open
   over             nothing: the last line of a game that ends in its lines, its view left by itself
                    (E24 M8 T8b)
   expect <text>    checked once play ended (E24 M6 T8): a line of play's report holds the text (the
@@ -165,7 +169,7 @@ def display_up():
 
 # Each verb and its arguments' count.
 VERBS = {"click": 2, "rclick": 2, "rdown": 2, "rup": 0, "move": 2, "key": 1, "type": 1,
-         "wait": 1, "await": 4, "shot": 1, "quit": 0, "over": 0,
+         "drag": 5, "wait": 1, "await": 4, "shot": 1, "quit": 0, "over": 0,
          "expect": None}
 
 # What play's report says of a command or a window that did not go as asked (`h3_map_client`'s hosts
@@ -189,6 +193,11 @@ def parse(line):
         x, y = (int(a) for a in args)
         if not (0 <= x < 800 and 0 <= y < 600):
             raise ValueError(f"`{text}`: outside the window")
+    if verb == "drag":
+        x0, y0, x1, y1, n = (int(a) for a in args)
+        if not (all(0 <= x < 800 for x in (x0, x1)) and all(0 <= y < 600 for y in (y0, y1))
+                and n > 0):
+            raise ValueError(f"`{text}`: two points of the window and a count of moves")
     if verb == "wait" and float(args[0]) < 0:
         raise ValueError(f"`{text}`: a negative wait")
     if verb == "await":
@@ -263,18 +272,28 @@ def command(line, out):
             time.sleep(0.2)
     elif verb == "over":
         pass
+    elif verb == "drag":
+        # One xdotool for the whole of it: the moves come at their pace, no process between.
+        x0, y0, x1, y1, n = (int(a) for a in args)
+        w = window()
+        moves = [("mousemove", "--window", w, str(x0 + (x1 - x0) * k // n),
+                  str(y0 + (y1 - y0) * k // n), "sleep", "0.01") for k in range(1, n + 1)]
+        xdo("mousemove", "--window", w, str(x0), str(y0), "sleep", "0.2", "mousedown", "1",
+            "sleep", "0.05", *(a for move in moves for a in move), "sleep", "0.2", "mouseup", "1")
+        time.sleep(0.2)
     elif verb == "rup":
         xdo("mouseup", "3")
         time.sleep(0.2)
     elif verb in ("key", "quit"):
-        name = args[0] if verb == "key" else "Escape"
         w = window()
-        xdo("keydown", "--window", w, name)
-        time.sleep(0.3)
-        # Quit's window is gone by its release: the release goes to the display.
-        if xdo("keyup", "--window", w, name, check=False).returncode != 0:
-            xdo("keyup", name, check=False)
-        time.sleep(0.2)
+        # Quit's Escape asks (the original's question, play's since E24's last task); Enter is its OK.
+        for name in args[:1] if verb == "key" else ("Escape", "Return"):
+            xdo("keydown", "--window", w, name)
+            time.sleep(0.3)
+            # Quit's window is gone by its release: the release goes to the display.
+            if xdo("keyup", "--window", w, name, check=False).returncode != 0:
+                xdo("keyup", name, check=False)
+            time.sleep(0.2)
     elif verb == "type":
         # E24 M8 T5c3: SDL's text input (the chat's edit) takes the typed text only with the
         # window focused, the keys then sent to the display (TRAPS "Driving the window").
@@ -446,6 +465,12 @@ def ended(play, timeout):
         return 1
 
 
+def at_over(lines):
+    """Whether nothing but `over` is left to play of `lines` (what the file expects may follow it)."""
+    left = [p for p in map(parse, lines) if p and p[0] != "expect"]
+    return left == [("over", [])]
+
+
 def run(opts):
     binary = CLIENTS / "target/release/h3-map-view"
     if not binary.exists():
@@ -483,7 +508,7 @@ def run(opts):
         if (parse(line) or ("expect",))[0] == "expect":
             continue
         if play.poll() is not None:
-            if [p for p in map(parse, lines[k - 1:]) if p] == [("over", [])]:
+            if at_over(lines[k - 1:]):
                 break
             fail(f"play ended before line {k}: {out / 'play.txt'}")
         try:

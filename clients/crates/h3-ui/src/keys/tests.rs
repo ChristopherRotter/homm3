@@ -231,6 +231,32 @@ fn a_users_file_overrides_command_by_command() {
 }
 
 #[test]
+fn a_default_key_gives_way_to_the_users_file() {
+    // E24 L8 (the review's R-l8-7): a file that binds a key the client bound to another command
+    // itself since still reads; that default key goes, the command's others stay, and it is told.
+    let keys = Keys::<Test>::with_file("[battle]\npause = [\"Escape\", \"Return\"]").unwrap();
+    let on = |over, key| keys.command(over, false, key);
+    assert_eq!(on(Over::Nothing, "Escape"), Some(Test::Pause));
+    assert_eq!(on(Over::Dialog, "Return"), Some(Test::Pause));
+    let told = [
+        "Escape is `pause`'s, no longer `quit`'s",
+        "Escape is `pause`'s, no longer `close`'s",
+        "Return is `pause`'s, no longer `close`'s",
+    ];
+    assert_eq!(keys.yielded(), told);
+    assert_eq!(
+        keys.told("keys.toml"),
+        format!("keys.toml; {}", told.join("; "))
+    );
+    // The file's own table alone gives nothing away.
+    assert!(Keys::<Test>::original().yielded().is_empty());
+    assert_eq!(
+        Keys::<Test>::original().told("the defaults"),
+        "the defaults"
+    );
+}
+
+#[test]
 fn a_users_file_is_checked() {
     let cases = [
         ("[battle]\npause = [", None),
@@ -262,17 +288,17 @@ fn a_users_file_is_checked() {
             Some("[battle] `pause`: `` is not a key, or Ctrl+ and a key".to_string()),
         ),
         (
-            "[battle]\npause = [\"Escape\"]",
-            Some("[battle] Escape is bound to both `pause` and `quit`".to_string()),
+            "[battle]\npause = [\"F5\"]\nquit = [\"F5\"]",
+            Some("[battle] F5 is bound to both `pause` and `quit`".to_string()),
         ),
         (
-            "[battle]\ngo-1 = [\"Ctrl+Up\"]",
+            "[battle]\ngo-0 = [\"Ctrl+Up\"]\ngo-1 = [\"Ctrl+Up\"]",
             Some("[battle] Ctrl+Up is bound to both `go-0` and `go-1`".to_string()),
         ),
         // The key without a context and the dialog's.
         (
-            "[battle]\npause = [\"Return\"]",
-            Some("[battle] Return is bound to both `pause` and `close`".to_string()),
+            "[battle]\npause = [\"F5\"]\nclose = [\"F5\"]",
+            Some("[battle] F5 is bound to both `pause` and `close`".to_string()),
         ),
     ];
     for (text, message) in cases {
@@ -400,15 +426,24 @@ impl Command for Typing {
 
 #[test]
 fn contexts_asked_together_share_no_chord() {
-    // The edit's key on the ring's Tab would shadow it: refused, either way round.
+    // The edit's key on the ring's Tab would shadow it: refused, and the default one gives way,
+    // either way round.
     assert_eq!(
-        Keys::<Typing>::with_file("[shell]\nhome = [\"Tab\"]"),
-        Err("[shell] Tab is bound to both `home` and `next`".to_string())
+        Keys::<Typing>::with_file("[shell]\nhome = [\"F5\"]\nnext = [\"F5\"]"),
+        Err("[shell] F5 is bound to both `home` and `next`".to_string())
     );
-    assert_eq!(
-        Keys::<Typing>::with_file("[shell]\nnext = [\"Home\"]"),
-        Err("[shell] Home is bound to both `home` and `next`".to_string())
-    );
+    for (file, taken) in [
+        (
+            "[shell]\nhome = [\"Tab\"]",
+            "Tab is `home`'s, no longer `next`'s",
+        ),
+        (
+            "[shell]\nnext = [\"Home\"]",
+            "Home is `next`'s, no longer `home`'s",
+        ),
+    ] {
+        assert_eq!(Keys::<Typing>::with_file(file).unwrap().yielded(), [taken]);
+    }
     // A menu's key is never asked with the edit's.
     let file = "[shell]\nhome = [\"Escape\"]\nback = [\"Escape\"]";
     let keys = Keys::<Typing>::with_file(file).unwrap();
@@ -489,8 +524,8 @@ fn a_shadowing_context_shares_a_chord_with_an_everywhere_command() {
     assert_eq!(keys.command(Line::Map, false, "F2"), Some(Chatting::Music));
     // A context that does not shadow still shares none with an everywhere command.
     assert_eq!(
-        Keys::<Chatting>::with_file("[map]\nscroll = [\"F2\"]"),
-        Err("[map] F2 is bound to both `scroll` and `music`".to_string())
+        Keys::<Chatting>::with_file("[map]\nscroll = [\"F3\"]\nmusic = [\"F3\"]"),
+        Err("[map] F3 is bound to both `scroll` and `music`".to_string())
     );
     // The chat's and the map's never asked together; the default shadows nothing.
     assert_eq!(
@@ -499,4 +534,18 @@ fn a_shadowing_context_shares_a_chord_with_an_everywhere_command() {
         Ok(Some(Chatting::Scroll))
     );
     assert!(!Test::shadows(Over::Dialog));
+}
+
+#[test]
+fn a_command_taken_out_leaves_its_chord_to_the_next() {
+    // E24's last task: play's battles without the viewers' quit.
+    let keys = Keys::<Test>::original().without(Test::Quit);
+    assert_eq!(keys.command(Over::Nothing, false, "Escape"), None);
+    assert_eq!(
+        keys.command(Over::Dialog, false, "Escape"),
+        Some(Test::Close)
+    );
+    assert!(keys.chords().iter().all(|(c, _)| *c != Test::Quit));
+    let pause = keys.command(Over::Nothing, false, "F5");
+    assert_eq!(pause, Some(Test::Pause));
 }

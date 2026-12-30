@@ -1,0 +1,13 @@
+# `seq-seat-event` taking more than Blue has (E24 L12, design-last §9.121, MCL-Q86;
+# clients/map/sequences.toml `seat-event-loss`): wood and gold beyond the treasury, a little ore; the
+# box tells what the change took (`apply_timed_event` 0x4CD710: an amount below 0 is set to 0).
+size = 36
+terrain = "grass"
+heroes = [{ at = [4, 4], class = 2 }, { at = [30, 30], owner = 1 }]
+towns = [
+    { at = [8, 3], faction = 0, owner = 0, buildings = "fort" },
+    { at = [26, 31], faction = 1, owner = 1, buildings = "fort" },
+]
+bonus = "gold"
+view = [14, 0, 0]
+events = [{ message = "A hot seat's thieves.", resources = [-1000, 0, -2, 0, 0, 0, -1000000], players = [1], day = 1 }]

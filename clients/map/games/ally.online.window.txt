@@ -1,0 +1,38 @@
+# E24 L5b (docs/epics/E24-design-last.md §9.117): a computer ally's gift and its request over a server, on
+# `clients/map/games/ally.toml`'s map, by `clients/map/games/visits.online.window.sh ally`: Red's seat in a window, Blue its
+# ally and Green their enemy the server's computers. Day 1: the emptied treasury's box, Red's End Turn. Day 2: its own
+# box, then Blue's messages, each resource its own box, one after another: its mercury, its gems (1074), then its request
+# for wood and for gold (1075, `network_gift_asked` 0x406A20), closed here by Enter before their 15 s. (Blue's whole turn
+# and Red's next come together from the server's computers, so the day's box is first: MCL-STUB-167.)
+
+# day 1: the emptied treasury; the day's end (the heroes can still move: Enter)
+wait 4
+shot start
+key Return
+wait 1.5
+key e
+wait 1.5
+key Return
+wait 8
+# day 2's box, then Blue's two gifts and its two requests
+shot found
+key Return
+wait 2
+shot given-mercury
+key Return
+wait 2
+shot given-gems
+key Return
+wait 2
+shot asked-wood
+key Return
+wait 3
+shot asked-gold
+key Return
+wait 3
+quit
+# what play tells of it
+expect told: Sent { from: 1, gifts: [(1,
+expect told: Sent { from: 1, gifts: [(5,
+expect told: Asked { from: 1, wanted: [0] }
+expect told: Asked { from: 1, wanted: [6] }

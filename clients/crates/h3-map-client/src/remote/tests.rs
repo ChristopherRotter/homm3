@@ -856,11 +856,11 @@ fn a_seat_s_calls_go_over_the_wire_its_query_answered_its_rejection_told() {
     let played = blue.play(PlayerId::new(1), None, GameCommand::EndTurn {}, &mut told);
     assert!(matches!(played, Ok(Err(_))), "{played:?}");
     assert!(
-        matches!(told.first(), Some(Told::Frame(p, ServerMessage::GameSnapshot { .. })) if p.raw() == 1)
+        matches!(told.first(), Some(Told::Frame(p, ServerMessage::GameSnapshot { .. }, _)) if p.raw() == 1)
     );
     assert!(matches!(
         told.last(),
-        Some(Told::Frame(_, ServerMessage::GameRejected { .. }))
+        Some(Told::Frame(_, ServerMessage::GameRejected { .. }, _))
     ));
     // Not this seat's player; a battle seat's number (E24 M8 T4b: sent in the seat's sequence,
     // its answer the battle seat's number again); Auto Combat; no deadline, no held artifact.
@@ -873,7 +873,7 @@ fn a_seat_s_calls_go_over_the_wire_its_query_answered_its_rejection_told() {
         &mut told,
     );
     assert!(matches!(numbered, Ok(Err(_))), "{numbered:?}");
-    let Some(Told::Frame(_, ServerMessage::GameRejected { seq, .. })) = told.last() else {
+    let Some(Told::Frame(_, ServerMessage::GameRejected { seq, .. }, _)) = told.last() else {
         panic!("{told:?}")
     };
     assert_eq!(
@@ -1254,7 +1254,7 @@ pub(crate) fn blue_turn(blue: &mut Remote) -> bool {
         blue.wait(SILENCE).unwrap();
         blue.settle(&mut told).unwrap();
         let started = told.iter().any(|t| match t {
-            Told::Frame(_, ServerMessage::GameEvents { events, .. }) => events
+            Told::Frame(_, ServerMessage::GameEvents { events, .. }, _) => events
                 .iter()
                 .any(|e| matches!(e, GameEvent::TurnStarted { player: 1 })),
             _ => false,
@@ -1721,9 +1721,11 @@ fn a_quiet_seat_keeps_its_connection_alive() {
     online.host().keep_alive_after(Duration::from_secs(3600));
     online.listen().unwrap();
     assert!(heard(&shared, 1), "one keep-alive");
-    // Its Pong read: no round trip of the chat's.
-    online.host().wait(SILENCE).unwrap();
-    online.listen().unwrap();
+    // Its Pong read, by the drain above already or by one of these: no round trip of the chat's.
+    for _ in 0..40 {
+        std::thread::sleep(Duration::from_millis(5));
+        online.listen().unwrap();
+    }
     assert_eq!(
         crate::play::Hosting::heard(&mut online).1,
         Vec::<u32>::new()

@@ -109,6 +109,7 @@ fn next(turn: Turn) -> NextTurn {
         cover: None,
         before: None,
         days: None,
+        warning: None,
     }
 }
 
@@ -1071,6 +1072,52 @@ fn a_single_game_s_first_day_s_boxes_open_at_its_start() {
     assert!(s.drawn.message.is_none());
     assert_eq!(l.kingdom.resources[6], gold + 100);
     assert_eq!(l.kingdom.resources[0], wood + 5);
+}
+
+#[test]
+fn the_first_human_s_first_day_s_boxes_open_over_his_start_redrawn() {
+    // E24 L6 (recorded: `opt-blue`, Arrogance's human Blue): where computers play before the game's first
+    // human (`MCL-QUIRK-126`), the first day's boxes are none over their turns nor over the window they
+    // left, as a later day's: they open over his start redrawn, each adding its resources, after the
+    // question of a starting bonus's combination.
+    let (mut start, ..) = computers::computing("ai-walk");
+    start.turns[0].first = true;
+    let own = start.turns.len() - 1;
+    let held = start.turns[own].turn.kingdom.resources;
+    let messages = [
+        laid("Assemble?", Style::OkCancel),
+        laid("A timed event.", Style::Ok),
+        laid("A town event.", Style::Ok),
+    ];
+    let given = [[0; 7], [0, 0, 0, 0, 0, 0, 100], [5, 0, 0, 0, 0, 0, 0]];
+    start.turns[own].before = Some(Before {
+        events: messages.iter().cloned().zip(given).collect(),
+        opening: true,
+        ..Before::default()
+    });
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let mut t = 0;
+    while l.ai.is_some() {
+        let s = l.state(t);
+        assert!(s.drawn.message.is_none() && s.drawn.computer, "{t} ms");
+        t += 1;
+        l.run(t, &[]).unwrap();
+        assert!(t < 5_000, "the computer's turn never ends");
+    }
+    let mut want = held;
+    for (message, given) in messages.iter().zip(given) {
+        let shown = l.drawn().message.as_ref();
+        assert!(shown.is_some_and(|m| Arc::ptr_eq(m, message)));
+        assert!(!l.drawn().computer);
+        want[0] += given[0];
+        want[6] += given[6];
+        assert_eq!(l.drawn().kingdom.resources, want);
+        l.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
+        l.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+        t += 2;
+    }
+    assert!(l.boxed.is_none() && l.kingdom.resources == want);
+    assert_eq!(l.start_answers().len(), 1);
 }
 
 #[test]

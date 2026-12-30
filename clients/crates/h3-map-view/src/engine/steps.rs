@@ -15,8 +15,9 @@ use h3_game::GameRuleset;
 use h3_map::model::Pos;
 use h3_map::writer::ObjectTemplate;
 use h3_protocol::wire::ServerMessage;
-use h3_protocol::wire::game::{AdventureEvent, GameEvent, GameObservation, GameReveal};
+use h3_protocol::wire::game::{AdventureEvent, GameEvent, GameObservation, GameReveal, Object};
 
+use super::changes::Grown;
 use super::played::{explored_since, hidden_since, live_boat, looks_of};
 use super::{Creatures, MapFile, Refused, changes};
 use crate::art::MapArt;
@@ -31,16 +32,17 @@ pub(super) type Looks = Vec<(u16, SeenHero)>;
 pub(super) type OfFile<'a> = (&'a MapFile, &'a MapArt, &'a [usize]);
 
 /// What `reveal` shows of the map's objects and heroes, folded into `observation` (E24 M5 T8, R2-10;
-/// E24 M8 T2b3b2, T9): play's (`told`) the objects it tells first, a file's (`file`) by the map's.
-/// `known` the heroes the view's start shows, `looks` those come since, which the reveal's join.
+/// E24 M8 T2b3b2, T9): play's (`told`) the objects it tells first, a file's (`file`) by the map's,
+/// with those added in play grown on it (E24 L12).
+/// `looks` the heroes come into sight since the view's start, which the reveal's join.
 ///
 /// # Errors
 /// Play's pictures do not read; neither art is given.
 pub(super) fn revealed(
     reveal: &GameReveal,
     observation: &mut GameObservation,
-    (told, file): (Option<&mut ToldArt>, Option<OfFile<'_>>),
-    (known, looks): (&[u16], &mut Looks),
+    (told, file): (Option<&mut ToldArt>, Option<(OfFile<'_>, &mut Vec<Grown>)>),
+    looks: &mut Looks,
     by: changes::Drawing<'_>,
 ) -> Result<Sighted, Refused> {
     let before = observation.adventure.explored.clone();
@@ -51,6 +53,7 @@ pub(super) fn revealed(
     // Play's what it told first (E24 M8 T2b3b2).
     let numbers = (by.rules, by.creatures, by.templates);
     let seen = (&*observation, &reveal.adventure.objects[..]);
+    let of_file = file.as_ref().map(|((_, art, _), _)| *art);
     let (mut sighted, told) = match (told, file) {
         (Some(t), _) => {
             let held = (t.reveal(&reveal.adventure.pictures, &observation.adventure))
@@ -63,18 +66,23 @@ pub(super) fn revealed(
             sighted.added = added;
             (sighted, Some(&*t))
         }
-        (None, Some((file, art, kept))) => {
-            let objects = (&file.raw, &file.setup.map.objects[..], kept);
-            let sighted = super::sighted(objects, art, numbers, seen, &before);
+        (None, Some(((file, art, kept), grown))) => {
+            let entries = &file.setup.map.objects[..];
+            let held = |o: &Object| super::in_file(entries, by.rules, o);
+            // One added in play that the view shows only now, on the file's.
+            let new = changes::grow_missing((art, grown), &reveal.adventure.objects, &held, by);
+            let mut sighted =
+                super::sighted((&file.raw, entries, kept), art, numbers, seen, &before);
+            sighted.add(new);
             (sighted, None)
         }
         (None, None) => return Err(Refused::Setup),
     };
-    let art = told.map_or_else(|| file.map(|(_, art, _)| art), |t| Some(&t.art));
+    let art = told.map_or_else(|| of_file, |t| Some(&t.art));
     // The heroes it brings into sight (E24 M5 T12a, MCL-Q94 (a)); since E24 M8 T9 one seen before
     // too, where it stands now.
     let came = looks_of(&reveal.adventure.heroes, observation, by.rules);
-    changes::look(looks, known, &came);
+    changes::look(looks, &came);
     sighted.heroes.extend(came.iter().map(|&(_, seen)| seen));
     // What it hides again (E24 M8 T9, R3-1).
     sighted.hidden = art.map_or_else(Vec::new, |art| hidden_since(observation, art, &before));
@@ -220,7 +228,6 @@ pub struct Walker {
     hero: u16,
     told: ToldArt,
     observation: GameObservation,
-    known: Vec<u16>,
     looks: Looks,
 }
 
@@ -230,13 +237,12 @@ impl Walker {
         hero: u16,
         told: ToldArt,
         observation: GameObservation,
-        (known, looks): (Vec<u16>, Looks),
+        looks: Looks,
     ) -> Self {
         Self {
             hero,
             told,
             observation,
-            known,
             looks,
         }
     }
@@ -289,7 +295,7 @@ impl Walker {
                         reveal,
                         &mut self.observation,
                         (Some(&mut self.told), None),
-                        (&self.known, &mut self.looks),
+                        &mut self.looks,
                         by,
                     )?;
                     step.revealed = explored_since(&self.observation, &self.told.art, &before);

@@ -163,6 +163,8 @@ pub struct SoundRules {
     pub music: BTreeMap<u8, String>,
     /// The step sound's name by terrain code.
     pub steps: BTreeMap<u8, String>,
+    /// The step sound's name on a road by terrain code ([`Sound::on_roads`]).
+    pub roads: BTreeMap<u8, String>,
     /// The flying hero's step sound.
     pub flying: String,
     /// A panel's button's press (E24 M3 T6b1), if the tables name it.
@@ -261,6 +263,7 @@ impl SoundRules {
             loops: art.loops.clone(),
             music,
             steps,
+            roads: BTreeMap::new(),
             flying: art.flying.clone(),
             button: art.button.clone(),
             effects: art.button.iter().cloned().collect(),
@@ -290,8 +293,25 @@ impl SoundRules {
         })
     }
 
+    /// These rules with the terrains' step sounds on a road `roads` (by code; E24 L11, MCL-Q11 (c)).
+    ///
+    /// # Errors
+    /// A name without its extension.
+    pub fn with_roads(mut self, roads: BTreeMap<u8, String>) -> Result<Self, String> {
+        roads.values().try_for_each(|name| wav(name))?;
+        self.roads = roads;
+        Ok(self)
+    }
+
+    /// The step sounds on a road, as named: decoded only where the player's option plays them
+    /// ([`Sound::on_roads`]).
+    #[must_use]
+    pub fn road_wavs(&self) -> Vec<String> {
+        self.roads.values().cloned().collect()
+    }
+
     /// Every WAV the rules name (the loops, the step sounds, since E24 M3 T5b2 the effects), as
-    /// named.
+    /// named, but [`SoundRules::road_wavs`].
     #[must_use]
     pub fn wavs(&self) -> Vec<String> {
         let mut all: Vec<String> = self.loops.clone();
@@ -367,6 +387,8 @@ pub struct TileSounds {
     size: i32,
     levels: i32,
     terrains: Vec<u8>,
+    /// Whether a road runs over each (E24 L11, MCL-Q11 (c)).
+    roads: Vec<bool>,
     sounds: Vec<Option<u8>>,
     /// The tiles where a hero stands (its class, 34, recorded there) but the selected hero's,
     /// which the timeline follows; sorted.
@@ -390,6 +412,7 @@ impl TileSounds {
         let levels = i32::try_from(art.levels).unwrap_or(0);
         let mut terrains = Vec::with_capacity(art.tiles.len());
         let mut sounds = Vec::with_capacity(art.tiles.len());
+        let roads = art.tiles.iter().map(|tile| tile.road.is_some()).collect();
         // The tiles level by level, row by row (`MapArt::tile`'s order).
         let side = art.size.max(1);
         for (i, tile) in art.tiles.iter().enumerate() {
@@ -414,6 +437,7 @@ impl TileSounds {
             size,
             levels,
             terrains,
+            roads,
             sounds,
             heroes,
         }
@@ -432,6 +456,14 @@ impl TileSounds {
     #[must_use]
     pub fn terrain(&self, tile: [i32; 3]) -> Option<u8> {
         self.index(tile).and_then(|i| self.terrains.get(i)).copied()
+    }
+
+    /// Whether a road runs over a tile on the map.
+    #[must_use]
+    pub fn road(&self, tile: [i32; 3]) -> bool {
+        self.index(tile)
+            .and_then(|i| self.roads.get(i))
+            .is_some_and(|&road| road)
     }
 
     /// The ambient sound of a tile on the map: none where a hero stands (`standing`, the selected
@@ -604,6 +636,11 @@ pub struct Sound {
     next: Option<String>,
     /// Whether the walking hero flies ([`Sound::fly`]).
     flying: bool,
+    /// Whether a step on a road sounds as the road's ([`Sound::on_roads`]).
+    on_roads: bool,
+    /// The track a cover's fade closed ([`Sound::fade`]) until one is asked: a visit's end asks for
+    /// it again ([`Sound::visit_end`]).
+    closed: Option<String>,
     cues: Vec<(u32, Cue)>,
 }
 
@@ -629,8 +666,18 @@ impl Sound {
             step: None,
             next: None,
             flying: false,
+            on_roads: false,
+            closed: None,
             cues: Vec::new(),
         }
+    }
+
+    /// Whether a walk's step onto a road sounds as the terrain's faster step sound
+    /// ([`SoundRules::roads`]) from now (E24 L11, MCL-Q11 (c), the user, 2026-12-28): the player's
+    /// option, off unless told, as the original, which plays the terrain's alone whatever the tile
+    /// ([`SoundRules::steps`]), and as every comparison.
+    pub const fn on_roads(&mut self, on: bool) {
+        self.on_roads = on;
     }
 
     /// The tiles' ambient sounds `tiles` in place of these (E24 M8 T2b3b2: play's view told more
@@ -708,9 +755,25 @@ impl Sound {
     pub fn fade(&mut self, t: u32) {
         self.heard = true;
         self.terrain = None;
-        self.asked = None;
+        self.closed = self.asked.take().or_else(|| self.closed.take());
         self.window = false;
         self.cues.push((t, Cue::Fade));
+    }
+
+    /// A human's visit's end (`visit_and_update` 0x4AAB66 to 0x4AAB70, after its redraws; E24 L11):
+    /// where the music's stream stands closed (the sound manager's +0x8C, which a fade-out alone
+    /// clears: `music_stop_fade` 0x59B27F; a track or a tune that ends leaves it) the track the
+    /// music's thread opened last asked for again (`music_resume` 0x59AC00). On the map only a hot
+    /// seat's cover's fade ([`Sound::fade`]) leaves it so with nothing asked after it, and the
+    /// turn's start asks for its terrain's track, so usually nothing; a setting of 0 and a lost
+    /// focus are the player's own (the window's, which asks again as they end).
+    pub fn visit_end(&mut self, t: u32) {
+        if self.heard
+            && let Some(name) = self.closed.take()
+        {
+            self.asks(name.clone());
+            self.cues.push((t, Cue::Music(name)));
+        }
     }
 
     /// A hot seat's cover's sound `name` (E24 M5 T5).
@@ -725,7 +788,7 @@ impl Sound {
     /// Heard on another's turn too (the viewer's defended battle: `adventure_battle` sets the
     /// sound manager's +0x84 before it, 0x4AE1BB).
     pub fn tune(&mut self, t: u32, track: &str) {
-        self.asked = Some(track.into());
+        self.asks(track.into());
         self.cues.push((t, Cue::Music(track.into())));
     }
 
@@ -793,7 +856,7 @@ impl Sound {
         // (A battle's tune may play since the last request: the music's own filter drops a
         // repeat.)
         if let Some(track) = track {
-            self.asked = Some(track.into());
+            self.asks(track.into());
             self.window = false;
             self.cues.push((t, Cue::Music(track.into())));
         }
@@ -819,6 +882,18 @@ impl Sound {
         self.start(t, middle, standing);
     }
 
+    /// Another loop's sound played in this one's place up to `t` (E24 L8b: the others' turns the host
+    /// shows again, a loop of their own, `crate::reach::Hosted::again`; the map's before it): what it
+    /// left in the step's sample and in the ambient slots, which this one does not know, ends.
+    pub fn handed(&mut self, t: u32) {
+        (self.step, self.next) = (None, None);
+        self.cues.push((t, Cue::StepStop));
+        for (i, slot) in self.slots.iter_mut().enumerate() {
+            (slot.sound, slot.distance) = (None, FAR);
+            self.cues.push((t, Cue::LoopStop { slot: i }));
+        }
+    }
+
     /// A window over the map asked for `track` (E24 M7 T8b: the town screen's faction's at its
     /// loads, `play_music` 0x59ACB0, played by the window's host; no cue here): the track the
     /// map's requests compare with from now, as `play_music` drops only the name playing or
@@ -829,7 +904,7 @@ impl Sound {
     /// Nothing on another's turn (its request dropped there: E24 M8, design-m8 §8.53).
     pub fn window_music(&mut self, track: &str) {
         if self.heard {
-            self.asked = Some(track.into());
+            self.asks(track.into());
             self.window = true;
         }
     }
@@ -857,9 +932,15 @@ impl Sound {
         if !self.heard {
             return;
         }
-        self.asked = Some(name.clone());
+        self.asks(name.clone());
         self.window = false;
         self.cues.push((t, Cue::Again(name)));
+    }
+
+    /// `name` the track asked for last, the music's stream open with it.
+    fn asks(&mut self, name: String) {
+        self.asked = Some(name);
+        self.closed = None;
     }
 
     /// The puzzle map's window opened at `t` (E24 L8, design-last §9.82: its constructor's end
@@ -913,16 +994,20 @@ impl Sound {
     /// A step's end (0x48117A to 0x48141B): the walk's `last` stops the step sound; where the
     /// terrain at the view's `middle` differs from the music's, its music and the `hero`'s tile's
     /// step sound, at once at the lifted hero's `frame` 0, else at its wrap; the ambient sounds
-    /// around the middle, the slots kept.
+    /// around the middle, the slots kept. With the player's option ([`Sound::on_roads`]) the step
+    /// sound turns the same way where a road begins or ends on the same terrain.
     pub fn step_end(&mut self, t: u32, middle: [i32; 3], hero: Pos, last: bool, frame: u32) {
         if last {
             self.stop_step(t);
         }
         let terrain = self.tiles.terrain(middle);
-        if terrain != self.terrain {
+        let crossed = terrain != self.terrain;
+        if crossed {
             self.terrain = terrain;
             self.music(t, terrain);
-            let sound = self.step_sound(hero);
+        }
+        let sound = self.step_sound(hero);
+        if crossed || self.turns(sound.as_ref()) {
             if frame == 0 {
                 self.stop_step(t);
                 self.play_step(t, sound);
@@ -948,14 +1033,21 @@ impl Sound {
     }
 
     /// A hero's step sound on `hero`'s tile: a flying one's its own ([`Sound::fly`]), else the
-    /// terrain's.
+    /// terrain's, on a road with the player's option the road's there ([`Sound::on_roads`]).
     fn step_sound(&self, hero: Pos) -> Option<String> {
         if self.flying {
             return Some(self.rules.flying.clone());
         }
-        self.tiles
-            .terrain(at(hero))
-            .and_then(|terrain| self.rules.steps.get(&terrain).cloned())
+        let terrain = self.tiles.terrain(at(hero))?;
+        let road = self.on_roads && self.tiles.road(at(hero));
+        let faster = road.then(|| self.rules.roads.get(&terrain)).flatten();
+        faster.or_else(|| self.rules.steps.get(&terrain)).cloned()
+    }
+
+    /// Whether the step sound playing (the one queued, if any) turns to `sound` on the same terrain:
+    /// a road's begin or end, with the player's option alone ([`Sound::on_roads`]).
+    fn turns(&self, sound: Option<&String>) -> bool {
+        self.on_roads && self.step.is_some() && self.next.as_ref().or(self.step.as_ref()) != sound
     }
 
     fn play_step(&mut self, t: u32, sound: Option<String>) {
@@ -980,9 +1072,10 @@ impl Sound {
             return;
         };
         if self.heard && self.asked.as_ref() != Some(name) {
-            self.asked = Some(name.clone());
+            let name = name.clone();
+            self.asks(name.clone());
             self.window = false;
-            self.cues.push((t, Cue::Music(name.clone())));
+            self.cues.push((t, Cue::Music(name)));
         }
     }
 

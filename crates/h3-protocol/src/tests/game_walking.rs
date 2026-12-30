@@ -12,9 +12,10 @@ use h3_game::{Actor, GameRuleset, GameSetup, GameState, NoopSink, SystemCommand}
 
 use super::game_seats::{MAP, OPTIONS, join, send, to, token};
 use super::game_session::duel;
+use crate::codec::decode_server;
 use crate::map::game::{command, manifest};
 use crate::session::game::{
-    Clock, GameEntry, GameOptions, GameSession, STEP_MS, STEP_MS_LEAST, STEP_MS_MOST,
+    Clock, GameEntry, GameOptions, GameOutbound, GameSession, STEP_MS, STEP_MS_LEAST, STEP_MS_MOST,
 };
 use crate::session::{ConnId, Outbound};
 use crate::wire::game::{
@@ -397,28 +398,51 @@ fn the_in_process_host_steps_its_walks_itself() {
     let mut s =
         GameSession::start(rules, &setup, 3, manifest(rules, MAP), OPTIONS, &mut out).unwrap();
     s.elapse(0, &mut out);
+    // What no command did names none.
+    assert!(!out.is_empty() && out.iter().all(|f| f.command == 0));
+    out.clear();
     let acting = s.state().turn_group()[0];
+    // Whom each frame of a command's events is told, with the command it names (R-join-1).
+    let events = |out: &[GameOutbound]| -> Vec<(PlayerId, usize)> {
+        let read = |f: &GameOutbound| decode_server(f.frame.as_bytes(), usize::MAX).unwrap();
+        let told = |f: &&GameOutbound| matches!(read(f), ServerMessage::GameEvents { .. });
+        out.iter().filter(told).map(|f| (f.to, f.command)).collect()
+    };
     let (hero, path, moved) = path(&s, acting, 4);
     let ClientMessage::GameCommand { seq, command: told } = walk(1, (hero, &path), Some(200))
     else {
         panic!("a command");
     };
     s.play(acting, seq, told, &mut out).unwrap();
+    // The first command, one number for both players.
+    let both = events(&out);
+    assert_eq!(both.len(), 2);
+    assert!(both.iter().all(|&(_, command)| command == 1), "{both:?}");
     assert_eq!(s.deadline(), None);
     s.elapse(10_000, &mut out);
     assert_eq!(at(&s, hero), path[0]);
     let step = command(&h3_game::GameCommand::System(SystemCommand::Step {
         player: acting,
     }));
-    for tile in &path[1..] {
+    for (tile, number) in path[1..].iter().zip(2..) {
         out.clear();
         s.system(step.clone(), &mut out).unwrap();
         assert_eq!(at(&s, hero), *tile);
+        // Each step a command of its own, by its number among the game's, which the other's next
+        // events will name past those he was never told.
+        assert!(events(&out).contains(&(acting, number)));
+        assert!(events(&out).iter().all(|&(_, command)| command == number));
         // Its frames are its owner's alone where nobody else sees the hero.
         assert!(!out.is_empty());
         let others: Vec<_> = out.iter().filter(|f| f.to != acting).collect();
         assert!(Some(tile) == path.last() || others.is_empty(), "{others:?}");
     }
     assert_eq!(s.state().state_hash(), moved.state_hash());
+    out.clear();
     assert_eq!(s.system(step, &mut out), Err(GameReject::NoDecision {}));
+    s.play(acting, seq + 1, GameCommand::EndTurn {}, &mut out)
+        .unwrap();
+    let both = events(&out);
+    assert_eq!(both.len(), 2);
+    assert!(both.iter().all(|&(_, command)| command == 5), "{both:?}");
 }

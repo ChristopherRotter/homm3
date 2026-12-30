@@ -320,8 +320,8 @@ impl Remote {
     }
 
     /// The seat `joined` over `connection`, which has told it what follows its `GameJoined`; what it
-    /// `missed` before is told first. A game begun from its setup (E24 M8 T7b3, [`crate::setup`])
-    /// starts with its `GameJoined`: nothing was missed.
+    /// `missed` before is told first. A new game begun from its setup (E24 M8 T7b3, [`crate::setup`])
+    /// starts with its `GameJoined`: nothing was missed; one loaded there, what [`missed`] fetches.
     pub(crate) fn begun(
         connection: Connection,
         joined: Joined,
@@ -824,7 +824,7 @@ impl Remote {
                 }
                 self.remember(&m);
                 self.over.set(self.over.get() || ends(&m));
-                told.push(Told::Frame(self.player, m));
+                told.push(Told::Frame(self.player, m, 0));
             }
             // A chat line's (E24 M8, the second look): its player is told, nothing else happened.
             ServerMessage::Refused {
@@ -1500,6 +1500,16 @@ fn answer(connection: &Connection) -> Result<ServerMessage, Failed> {
             },
         }
     }
+}
+
+/// What the record of the seat `joined` over `connection` holds as its client begins, with what came
+/// meanwhile (E24 L8b: a game loaded in its setup, whose server told the round before its save into
+/// the records). None where the connection gave none: the seat's first call finds it lost, and what
+/// mends it fetches the record whole.
+pub(crate) fn missed(connection: &Connection, joined: &Joined) -> Vec<ServerMessage> {
+    let seq = joined.last.unwrap_or(0).saturating_add(1);
+    let fetched = fetch(connection, seq, &[]);
+    fetched.map(|fetched| fetched.missed).unwrap_or_default()
 }
 
 /// What a seat's record holds that its client has not ([`fetch`]).

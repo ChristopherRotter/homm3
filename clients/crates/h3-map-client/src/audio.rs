@@ -13,9 +13,11 @@
 //!   any fade-in under way, then the last asked for faded in where its name last faded out. The
 //!   model runs on the frames the device has played, so the fades follow the device's time
 //!   (paused with it), as the original's thread follows real time; it queues a second ahead, and a
-//!   request it takes takes that back. A track is decoded on a thread of its own when first asked
-//!   for (the map's first before the window opens) and added to the host's sound once decoded; the
-//!   music waits for it (the original opens its file at once). Every track is 44.1 kHz stereo (the
+//!   request it takes takes that back. A track is read and decoded on a thread of its own when first
+//!   asked for (the map's first before the window opens), its first part added to the host's sound a
+//!   few milliseconds later, where it begins at once as the original's file does; the rest comes
+//!   while it plays (E24 L11, `h3_battle_client::tracks`; before, the music waited for the whole
+//!   track's decoding). Every track is 44.1 kHz stereo (the
 //!   nine terrain tracks are); one of another format is kept as missing, noted.
 //! - **The step sound** on one stream (category 0's one sample), looping, at 127.
 //! - **The ambient loops**, a stream per slot (4; the original's category 3 takes 8 handles, its
@@ -54,24 +56,23 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::thread::{self, JoinHandle};
 
 use h3_assets::wav::Pcm;
-use h3_battle_client::audio::HostSound;
+use h3_battle_client::audio::{HostSound, MUSIC_CHANNELS, MUSIC_RATE};
+use h3_battle_client::tracks::{self, Decoding};
 use h3_map_view::sound::{Cue, SLOTS, SoundRules};
 use h3_render::Bugs;
 use h3_sdl::Audio;
 use h3_ui::music::FULL;
 use h3_view::options::sound_volume;
 
-use crate::sounds::{self, Music};
+use crate::sounds;
 
-/// The music stream's format: every track's (44.1 kHz stereo, as the nine terrain tracks; the host's
-/// sound keeps a track of another format as missing).
-const MUSIC_RATE: u32 = 44_100;
-const MUSIC_CHANNELS: u16 = 2;
 /// How far ahead a loop is queued, in ms.
 const AHEAD_MS: u64 = 1_000;
+/// How long the window waits at most while a track is being opened, in ms: its first part comes
+/// within a few, and the music begins at the pass after it.
+pub const OPENING_MS: u32 = 5;
 /// The streams of the sounds played once (E24 M5 T9b): category 3's sample handles, 6 to 13
 /// (`sample_channels` 0x684AB8).
 pub const EFFECTS: usize = 8;
@@ -122,10 +123,10 @@ pub struct Library {
     install: PathBuf,
     /// The WAVs by stem, upper-cased.
     clips: BTreeMap<String, Pcm>,
-    /// The tracks decoded and of the music's format, by name (the report's).
+    /// The tracks opened and of the music's format, by name (the report's).
     decoded: Vec<String>,
-    /// The tracks being decoded.
-    decoding: BTreeMap<String, JoinHandle<Result<Music, String>>>,
+    /// The tracks being opened.
+    decoding: BTreeMap<String, Decoding>,
 }
 
 impl Library {
@@ -176,78 +177,75 @@ impl Library {
         self.clip(name)
     }
 
-    /// A track's decoding started on a thread of its own, unless `host` has it or it is being
-    /// decoded.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "an adapter's thread: a track decodes while the window runs (clippy.toml forbids threads in logic)"
-    )]
+    /// A track opened on a thread of its own (`h3_battle_client::tracks`), unless `host` has it or
+    /// it is being opened.
     pub fn request(&mut self, name: &str, host: &HostSound) {
         if host.has_track(name) || self.decoding.contains_key(name) {
             return;
         }
-        let (install, track) = (self.install.clone(), name.to_owned());
-        let handle = thread::spawn(move || sounds::mp3(&install, &track));
-        self.decoding.insert(name.to_owned(), handle);
+        let track = tracks::open(&self.install, name);
+        self.decoding.insert(name.to_owned(), track);
     }
 
-    /// A decoding joined: the track added to `host`, as missing if it did not decode or is not of
+    /// Whether a track is being opened: the window's next pass comes soon then ([`OPENING_MS`]).
+    #[must_use]
+    pub fn opens(&self) -> bool {
+        !self.decoding.is_empty()
+    }
+
+    /// An opening done: the track added to `host`, as missing if it has no audio or is not of
     /// the music stream's format (noted).
     fn join(
         &mut self,
         name: String,
-        handle: JoinHandle<Result<Music, String>>,
+        track: Decoding,
         host: &mut HostSound,
         lines: &mut Vec<String>,
     ) {
-        let music = handle
-            .join()
-            .unwrap_or_else(|_| Err(format!("{name}: its decoding failed")))
-            .and_then(|music| {
-                if (music.0, music.1) == (MUSIC_RATE, MUSIC_CHANNELS) {
-                    Ok(music)
-                } else {
-                    Err(format!(
-                        "{name}: {} Hz, {} channels (the music's stream takes {MUSIC_RATE} Hz, \
-                         {MUSIC_CHANNELS})",
-                        music.0, music.1
-                    ))
-                }
-            })
-            .map_err(|e| lines.push(format!("music: {e}")))
-            .ok();
-        if music.is_some() {
+        let track = track.take().and_then(|track| {
+            let (rate, channels) = track.format();
+            if (rate, channels) == (MUSIC_RATE, MUSIC_CHANNELS) {
+                Ok(track)
+            } else {
+                Err(format!(
+                    "{name}: {rate} Hz, {channels} channels (the music's stream takes \
+                     {MUSIC_RATE} Hz, {MUSIC_CHANNELS})"
+                ))
+            }
+        });
+        let track = track.map_err(|e| lines.push(format!("music: {e}"))).ok();
+        if track.is_some() {
             self.decoded.push(name.clone());
         }
-        host.add_track(&name, music);
+        host.open_track(&name, track);
     }
 
-    /// The decodings that have finished, added to `host` (none waited for).
+    /// The tracks opened since, added to `host` (none waited for).
     fn collect(&mut self, host: &mut HostSound, lines: &mut Vec<String>) {
         let done: Vec<String> = self
             .decoding
-            .iter()
-            .filter(|(_, h)| h.is_finished())
-            .map(|(n, _)| n.clone())
+            .iter_mut()
+            .filter_map(|(name, track)| track.ready().then(|| name.clone()))
             .collect();
         for name in done {
-            if let Some(handle) = self.decoding.remove(&name) {
-                self.join(name, handle, host, lines);
+            if let Some(track) = self.decoding.remove(&name) {
+                self.join(name, track, host, lines);
             }
         }
     }
 
-    /// Every decoding still running waited for and added to `host` (E24 M5 T11c: before the
+    /// Every track still being opened waited for (its first part: a few milliseconds) and added to
+    /// `host` (E24 M5 T11c: before the
     /// host's sound is lent to a battle, which adds no track of the map's: a track still being
-    /// decoded then, asked at the walk's last step, held the music's thread for the whole battle,
+    /// opened then, asked at the walk's last step, held the music's thread for the whole battle,
     /// its combat music never opened).
     fn settle(&mut self, host: &mut HostSound, lines: &mut Vec<String>) {
-        for (name, handle) in core::mem::take(&mut self.decoding) {
-            self.join(name, handle, host, lines);
+        for (name, track) in core::mem::take(&mut self.decoding) {
+            self.join(name, track, host, lines);
         }
     }
 
-    /// The tracks the cues ask for, decoded now and added to `player`'s sound (the map's first,
+    /// The tracks the cues ask for, opened now and added to `player`'s sound (the map's first,
     /// before the window opens).
     pub fn prepare(&mut self, cues: &[(u32, Cue)], player: &mut Player, lines: &mut Vec<String>) {
         let Some(host) = player.host.as_mut() else {
@@ -256,8 +254,8 @@ impl Library {
         for (_, cue) in cues {
             if let Cue::Music(name) = cue {
                 self.request(name, host);
-                if let Some(handle) = self.decoding.remove(name.as_str()) {
-                    self.join(name.clone(), handle, host, lines);
+                if let Some(track) = self.decoding.remove(name.as_str()) {
+                    self.join(name.clone(), track, host, lines);
                 }
             }
         }
@@ -266,7 +264,7 @@ impl Library {
     /// What was loaded, for the report.
     pub fn describe(&self) -> String {
         format!(
-            "sound: {} clips decoded; music decoded: {}",
+            "sound: {} clips decoded; music opened: {}",
             self.clips.len(),
             if self.decoded.is_empty() {
                 "none".to_owned()
@@ -701,7 +699,7 @@ impl Player {
     }
 
     /// The tracks a battle the map hands over later will ask for (`names`: its combat music and
-    /// its end's tunes, `h3_battle_client::window::battle_tracks`), decoded ahead on threads of
+    /// its end's tunes, `h3_battle_client::window::battle_tracks`), opened ahead on threads of
     /// their own and kept by the host's sound (E24 M5 T11c, *provisional*: the hand-over's freeze
     /// of the third hand test, the battle decoding them after the switch's fade in; the
     /// original's `battle_start` loads in the black between its fades). Those the host has
@@ -893,6 +891,7 @@ fn ahead(rate: u32, channels: u16) -> usize {
 mod tests {
     use super::*;
     use h3_ui::music::{Music, Track};
+    use std::thread;
 
     #[test]
     fn the_volumes_are_gains_and_a_second_is_queued_ahead() {

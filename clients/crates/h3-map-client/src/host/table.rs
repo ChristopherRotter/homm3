@@ -18,8 +18,11 @@
 use h3_battle_ai::{Decision as Choice, Leaving, Sight};
 use h3_battle_client::live::Question;
 use h3_contracts::{PlayerId, RetreatFacts};
+use h3_game::computer::Hourglass;
 use h3_game::{Actor, GameRuleset};
 use h3_kernel::{Rng, StreamId};
+use h3_map::model::Pos;
+use h3_map_view::engine::HostTurn;
 use h3_protocol::codec;
 use h3_protocol::map::game::command as wire_of;
 use h3_protocol::record::MAX_LINE;
@@ -60,6 +63,23 @@ struct Kept {
     open: Option<Question>,
 }
 
+/// The hourglass of `player`'s turn on `day` (E24 L6, MCL-Q43 (a); `h3_game::computer::Hourglass`)
+/// and the level told last.
+struct Glass {
+    player: PlayerId,
+    day: u32,
+    hourglass: Hourglass,
+    told: Option<u8>,
+}
+
+impl Glass {
+    /// The level now where it is not the one told last.
+    fn risen(&mut self) -> Option<u8> {
+        let level = self.hourglass.level();
+        (self.told.replace(level) != Some(level)).then_some(level)
+    }
+}
+
 /// The game hosted in-process and what the host keeps of it.
 pub(super) struct Table<'r> {
     pub session: GameSession<'r>,
@@ -83,10 +103,13 @@ pub(super) struct Table<'r> {
     /// (R-l2-8): they are asked again after the next command alone (a human may think for minutes in
     /// a battle or over a level-up in a computer's turn, and each asking builds a world).
     idle: bool,
+    /// The hourglass of the computer's turn under way (E24 L6).
+    glass: Option<Glass>,
     /// The tests' yes of the retreat test in a hidden battle while it may ask (E24 M8 T6c: a
     /// game's sides rarely retreat; the M5 T6d tests' yes put in by hand alike).
+    /// By the player asked.
     #[cfg(test)]
-    pub yes: bool,
+    pub yes: fn(PlayerId) -> bool,
 }
 
 /// The seats of `players` the computers play: each colour no human holds, then a battle's unowned
@@ -132,6 +155,8 @@ impl<'r> Table<'r> {
                         host.remember(PlayerId::new(player), memory);
                     }
                 }
+                // The heroes whose turn comes are shown (E24 L6, MCL-Q45 (a)).
+                host.show(true);
                 Some(host)
             }
         };
@@ -145,8 +170,9 @@ impl<'r> Table<'r> {
             sides: Rng::for_stream(seed, StreamId::AGENT),
             computers: hosted,
             idle: false,
+            glass: None,
             #[cfg(test)]
-            yes: false,
+            yes: |_| false,
         };
         table.reseed();
         table
@@ -253,7 +279,19 @@ impl<'r> Table<'r> {
                 self.side_played(player, h3_protocol::map::command(choice), told)?
             }
             (Actor::Player(player), command) => {
+                let (before, mut turn) = (told.len(), self.shown(player));
+                if let Some(turn) = &mut turn {
+                    turn.garrison = matches!(
+                        command,
+                        h3_game::GameCommand::Town(h3_game::TownCommand::Heroes { .. })
+                    );
+                }
                 let refused = self.play(player, None, wire_of(&command), told)?.err();
+                if let Some(turn) = turn.map(|turn| self.stepped(turn))
+                    && turn != HostTurn::default()
+                {
+                    told.insert(before, Told::Turn(turn));
+                }
                 if let Some(code) = refused {
                     let colour = self.players[player.index()].colour;
                     eprintln!(
@@ -271,6 +309,52 @@ impl<'r> Table<'r> {
         } else {
             Err("a battle side's commands are all refused".into())
         }
+    }
+
+    /// What it shows of the computer `player`'s turn before its next command (E24 L6): the
+    /// hourglass's level where it changed, the heroes it chose since its last one; none out of its
+    /// turn (an answer in another's).
+    fn shown(&mut self, player: PlayerId) -> Option<HostTurn> {
+        let host = self.computers.as_mut()?;
+        let chosen = host.take_selected(player);
+        let state = self.session.state();
+        if !state.is_acting(player) {
+            return None;
+        }
+        let (day, now) = (state.day(), &mut self.glass);
+        match now {
+            Some(glass) if (glass.player, glass.day) == (player, day) => {
+                glass.hourglass.read(state, player, host.memory(player));
+            }
+            _ => {
+                *now = Some(Glass {
+                    player,
+                    day,
+                    hourglass: Hourglass::new(state, self.rules, player),
+                    told: None,
+                });
+            }
+        }
+        Some(HostTurn {
+            glass: now.as_mut().and_then(Glass::risen),
+            chosen: chosen.iter().map(|hero| Some(hero.raw())).collect(),
+            ..HostTurn::default()
+        })
+    }
+
+    /// `turn` with the hourglass's levels after the steps of the command just played.
+    fn stepped(&mut self, mut turn: HostTurn) -> HostTurn {
+        for &(hero, to, left) in self.session.walked() {
+            let risen = self.glass.as_mut().and_then(|glass| {
+                glass.hourglass.stepped(hero, left);
+                glass.risen()
+            });
+            let (x, y) = (u8::try_from(to.x), u8::try_from(to.y));
+            if let (Ok(x), Ok(y), Some(level)) = (x, y, risen) {
+                turn.steps.push((Pos { x, y, z: to.level }, level));
+            }
+        }
+        turn
     }
 
     /// A computer that may act and gave no command: its turn ended, or its open decision answered
@@ -747,7 +831,7 @@ impl<'r> Table<'r> {
         let choice = self.auto_choice(player, true, may_ask);
         #[cfg(test)]
         let choice = match choice {
-            Some(Ok(_)) if self.yes && may_ask => Some(Err(Question::Retreat)),
+            Some(Ok(_)) if (self.yes)(player) && may_ask => Some(Err(Question::Retreat)),
             choice => choice,
         };
         match choice {
@@ -802,7 +886,7 @@ impl<'r> Table<'r> {
     /// # Errors
     /// A frame does not read; it is not a player of the game's.
     pub fn tell(&mut self, out: Vec<GameOutbound>, told: &mut Vec<Told>) -> Result<(), String> {
-        for GameOutbound { to, frame } in out {
+        for GameOutbound { to, frame, command } in out {
             let message = codec::decode_server(frame.as_bytes(), MAX_LINE)
                 .map_err(|e| format!("player {}: a frame does not read: {e:?}", to.index()))?;
             let party = self.players.get_mut(to.index());
@@ -813,13 +897,12 @@ impl<'r> Table<'r> {
                 ServerMessage::GameTurn { legal, .. } => party.legal = Some(legal.clone()),
                 _ => {}
             }
-            told.push(Told::Frame(to, message));
+            told.push(Told::Frame(to, message, command));
         }
         Ok(())
     }
 
-    /// The game's state (the tests' measure of the seats' views).
-    #[cfg(test)]
+    /// The game's state (the measure of the seats' views: the tests', the soak's).
     pub fn state(&self) -> &h3_game::GameState {
         self.session.state()
     }

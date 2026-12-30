@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use h3_contracts::PlayerId;
 use h3_protocol::wire::ServerMessage;
-use h3_protocol::wire::game::{AdventureCommand, Answer, GameCommand, Pos as WirePos};
+use h3_protocol::wire::game::{AdventureCommand, Answer, GameCommand, Pos as WirePos, SkillOffer};
 
 use super::graft::{View, row, waited_for};
 use super::{CASTLE, MapFile, PEASANTS, online_view, viewed};
@@ -323,34 +323,28 @@ fn a_server_tries_the_step_the_points_do_not_pay_on_its_clock() {
     assert_eq!((points(&viewed, ours), viewed.decision()), (0, None));
 }
 
-#[test]
-fn a_walk_s_last_step_into_a_hidden_battle_has_it_fought() {
-    // The soak's find (2026-12-30): under Quick Combat the battle a streamed walk's step began was
-    // never fought, the host taking itself for idle since the walk's first command: the map waited for
-    // ever.
-    let text = "size = 36\nterrain = \"grass\"\n\
-        heroes = [{ at = [5, 5], class = 2, map_army = [[13, 20]] }, \
-        { at = [30, 30], owner = 1 }]\n\
-        objects = [{ def = \"AVWpeas.def\", at = [9, 5], \
-        monster = { count = 3, disposition = 4, never_flees = true } }]\n\
-        view = [0, 0, 0]\n";
-    let file = MapFile::with("walks-hidden", text, &[PEASANTS]);
-    let rules = h3_battle_client::maps::rules().unwrap();
-    let red = PlayerId::new(0);
-    let game = begin(&file.0, None, (0, UNLIMITED), &rules).unwrap();
-    let mut hot = HotSeat::start(&game, &rules).unwrap();
-    hot.quick_combat(true).unwrap();
-    let (ours, at) = hero(&hot, red);
-    let mut kept = Kept::default();
-    let mut viewed = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
-    // Its last tile lies in the monster's zone, which attacks.
-    let refused = viewed.walk_off(0, (ours, east(at, 8)), 150).unwrap();
+/// Red's hero four tiles before three peasants that attack him.
+const GUARDED: &str = "size = 36\nterrain = \"grass\"\n\
+    heroes = [{ at = [5, 5], class = 2, map_army = [[13, 20]] }, \
+    { at = [30, 30], owner = 1 }]\n\
+    objects = [{ def = \"AVWpeas.def\", at = [9, 5], \
+    monster = { count = 3, disposition = 4, never_flees = true } }]\n\
+    view = [0, 0, 0]\n";
+
+/// Its walk to its last tile, in the monster's zone, which attacks: each step taken at once.
+fn attacked(viewed: &mut Viewed<'_, crate::host::Local<'_>>) {
+    let (ours, at) = hero(viewed.hot, viewed.player);
+    let refused = viewed.walk_off(100, (ours, east(at, 8)), 150).unwrap();
     assert_eq!(refused, None);
     let mut read = viewed.last_told();
     while matches!(viewed.stride(read, Some(false)).unwrap(), Strode::On(_)) {
         read = viewed.last_told();
     }
-    assert!(viewed.hot.unseen(red));
+}
+
+/// The hidden battle fought to its end, its question answered with its Cancel, the clock read at `now`.
+fn fought_hidden(viewed: &mut Viewed<'_, crate::host::Local<'_>>, now: u64) {
+    assert!(viewed.hot.unseen(viewed.player));
     for _ in 0..100 {
         if viewed.hidden_question().is_some() {
             viewed.answer_hidden(false).unwrap();
@@ -358,9 +352,98 @@ fn a_walk_s_last_step_into_a_hidden_battle_has_it_fought() {
         if viewed.fight_over() {
             break;
         }
-        assert!(viewed.tick(100).unwrap());
+        assert!(viewed.tick(now).unwrap());
     }
     assert!(viewed.fight_over());
+}
+
+#[test]
+fn a_walk_s_last_step_into_a_hidden_battle_has_it_fought() {
+    // The soak's find (2026-12-30): under Quick Combat the battle a streamed walk's step began was
+    // never fought, the host taking itself for idle since the walk's first command: the map waited for
+    // ever.
+    let file = MapFile::with("walks-hidden", GUARDED, &[PEASANTS]);
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let red = PlayerId::new(0);
+    let game = begin(&file.0, None, (0, UNLIMITED), &rules).unwrap();
+    let mut hot = HotSeat::start(&game, &rules).unwrap();
+    hot.quick_combat(true).unwrap();
+    let mut kept = Kept::default();
+    let mut viewed = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
+    attacked(&mut viewed);
+    fought_hidden(&mut viewed, 100);
     viewed.returned(200).unwrap();
     assert_eq!(viewed.decision(), None);
+}
+
+#[test]
+fn a_turn_s_time_out_in_a_walk_ends_after_the_battle_the_walk_began() {
+    // R-join-2: the walk's whole time fell due between the battle's start and its hand-over, so that
+    // the session ended the turn there: it played the human's side of a shown battle (Defend at each
+    // turn) before its first frame, and a hidden one's result never showed.
+    let file = MapFile::with("walks-timed", GUARDED, &[PEASANTS]);
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+    for quick in [false, true] {
+        // A minute's turn.
+        let game = begin(&file.0, None, (0, 0), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        hot.quick_combat(quick).unwrap();
+        let mut kept = Kept::default();
+        let limit = Some(60_000);
+        let mut viewed = viewed(&mut hot, (&game, &rules), red, limit, &mut kept);
+        assert!(viewed.tick(0).unwrap());
+        attacked(&mut viewed);
+        // The walk took over the minute: the turn runs on, the battle its player's.
+        assert!(viewed.tick(70_000).unwrap());
+        assert_eq!(viewed.hot.turn(), Some(red));
+        if !quick {
+            assert!(viewed.hot.fights_on(red));
+            let began = viewed.hot.began(red).unwrap();
+            let seat = viewed.battle(70_010, began);
+            assert!(seat.is_some_and(|seat| seat.opened()));
+            continue;
+        }
+        assert!(viewed.hidden_battle(70_010));
+        fought_hidden(&mut viewed, 70_020);
+        // Back from it, still in turn; the next reading ends the turn.
+        assert!(viewed.returned(80_000).unwrap());
+        assert!(!viewed.tick(80_010).unwrap());
+        assert_eq!(viewed.hot.turn(), Some(blue));
+    }
+}
+
+#[test]
+fn a_walk_into_a_battle_that_raises_a_level_is_counted_once_that_is_answered() {
+    // R-last-2: the reading at the level-up's answer came with it still open, when no turn's timer runs,
+    // and dropped the walk's whole time: the turn went on with what it had before the walk.
+    let raised = GUARDED.replacen("class = 2,", "class = 2, experience = 999,", 1);
+    let file = MapFile::with("walks-raised", &raised, &[PEASANTS]);
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+    // The walk took over the minute, or half of it: the level-up's own time is no turn's.
+    for (walked, over) in [(70_000, true), (30_000, false)] {
+        let game = begin(&file.0, None, (0, 0), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        hot.quick_combat(true).unwrap();
+        let mut kept = Kept::default();
+        let mut viewed = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);
+        assert!(viewed.tick(0).unwrap());
+        attacked(&mut viewed);
+        assert!(viewed.tick(walked).unwrap());
+        assert!(viewed.hidden_battle(walked));
+        fought_hidden(&mut viewed, walked);
+        assert!(viewed.returned(walked + 10_000).unwrap());
+        assert_eq!(viewed.hot.held(), Some(red));
+        assert!(viewed.tick(walked + 100_000).unwrap());
+        let offer = SkillOffer::First;
+        let answer = Answer::LevelUp { offer };
+        let refused = viewed.answer(walked + 100_000, answer).unwrap();
+        assert_eq!((refused, viewed.hot.held()), (None, None));
+        assert_eq!(viewed.tick(walked + 100_010).unwrap(), !over);
+        assert_eq!(viewed.hot.turn(), Some(if over { blue } else { red }));
+        // What was left runs from the answer on.
+        assert_eq!(viewed.tick(walked + 129_000).unwrap(), !over);
+        assert!(!viewed.tick(walked + 131_000).unwrap());
+    }
 }

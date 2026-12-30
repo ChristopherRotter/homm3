@@ -1,0 +1,15 @@
+# Dimension Door from a boat (E24 L12; clients/map/sequences.toml `cast-door-afloat*`; design-last
+# §9.123): `seq-cast-door`'s lake and hero (Luna, the door alone, mastery None, 30 spell points), beside
+# the shore; the staging's walk boards the empty boat there (it takes the day's points, which the
+# sequences' `points` give back). The view centred on Luna as the book's lift centres it.
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [17, 11], to = [21, 18] }]
+heroes = [
+    { at = [16, 14], class = 17, spells = [8], walk = [[17, 14]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [6, 30], faction = 0, owner = 0, buildings = "fort" }]
+boats = [{ at = [17, 14], kind = 1 }]
+view = [8, 6, 0]
+hidden = [[24, 24, 35, 35]]

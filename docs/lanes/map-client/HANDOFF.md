@@ -12,10 +12,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   every sequence and scripted game as recorded (a viewer change runs `h3map.py drawn` first: the runbook, "Which captures a change
   needs"; the scripted ones need `h3` and `h3-server` in the root's `target/debug`); the network games' runners
   `clients/map/games/*.online*.sh`. **Hand tests** (the user, 2026-12-05): kept to a minimum; a reported issue reproduced and its fix
-  verified here before another kit. **Protocol v172**, game state hash v52, the whole journal's format 3.
+  verified here before another kit. **Protocol v173**, game state hash v52, the whole journal's format 3.
 - **Next: what is left of E24 is "The last task"** (the epic), which runs in the sub-lane **`map-client-sub1`** (the user, 2026-12-28;
-  `docs/08-work-process.md`, "Sub-lanes"; `sub1/HANDOFF.md`, `QUEUE.md`; branches `map-client/e24-last-…`): its second half is built on
-  `map-client/e24-last-l11`, not merged. **L13, M8's stubs, is held by nobody yet:** its cut with the user. E24 closes after both; the lane itself has
+  `docs/08-work-process.md`, "Sub-lanes"; `sub1/HANDOFF.md`, `QUEUE.md`; branches `map-client/e24-last-…`): its second half is
+  joined on `map-client/e24-last-b` (a pull request of its own), five faults of the soak follow on `map-client/e24-soak`. **L13, M8's stubs, is held by nobody yet:** its cut with the user. E24 closes after both; the lane itself has
   no open task. Ids by range: this lane MCL-Q94 to Q199, then Q400 to Q499, MCL-STUB-27 to -99, MCL-QUIRK-1 to -99; sub1 MCL-Q200 to
   Q299, then Q500 to Q599, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; M7's are retired. This queue's inbox stays the one inbox: what
   belongs to the last task is the sub-lane's to take. Quirks: `docs/rules/quirks-map-client.md`.

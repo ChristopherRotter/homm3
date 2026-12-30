@@ -113,7 +113,7 @@ use crate::creature::{self, At, HERO_SCREEN, Sources};
 use crate::hero::{
     self, ArmyClick, Asked, BOOK_AT, CATAPULT_AT, Child, Done, Held, HeroLayout, Kit, Lift, PLACES,
     POSITIONS, Portraits, SKILL_PLACES, Screen, Told, army_click, asked_after, assembly, described,
-    framed, moves, refused, rotation,
+    framed, helped, moves, refused, rotation,
 };
 use crate::split::{self, Shared};
 
@@ -1097,7 +1097,7 @@ pub fn child(
             return Some(if style == Style::Popup {
                 Child::Held(laid)
             } else {
-                Child::Told(message::Open::new(laid))
+                Child::Told(helped(laid, kit.sources.catalogue, told.picture))
             });
         }
         Opening::Split(shared) => {
@@ -2034,7 +2034,7 @@ impl Open {
     }
 
     /// The description `popup` laid out by the host for [`Answer::Described`], held over the
-    /// creature dialog.
+    /// creature dialog or a box.
     pub fn describe(&mut self, popup: MessageBox) -> Answer {
         (self.child.iter_mut()).for_each(|child| child.hold(popup.clone()));
         Answer::Changed

@@ -512,7 +512,6 @@ dependencies = [
  "h3-towns",
  "h3-ui",
  "h3-view",
- "nanomp3",
  "serde",
  "toml 1.1.8+spec-1.1.0",
  "tungstenite",

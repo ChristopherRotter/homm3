@@ -9,8 +9,8 @@ use std::vec;
 use std::vec::Vec;
 
 use h3_adventure::{
-    AdventureEvent, AdventureEventKind as K, AdventureSpell, KnownPart, QuestText, ShipyardBlock,
-    Viewers,
+    AdventureEvent, AdventureEventKind as K, AdventureSpell, KnownPart, QuestRefusal, QuestText,
+    ShipyardBlock, Viewers,
 };
 use h3_battle::BattleSide;
 use h3_content::Formation as EngineFormation;
@@ -19,7 +19,7 @@ use h3_game::{
     ArmyRef, ArmySlot, ArtifactPlace, BuildingId, BuildingSet, DefeatReason, EndReason, GameEvent,
     GameResult, GarrisonStackView, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
     GuildSlots, HeroChange, HireSeen, HireTarget, MonthKind, PlayerKind, Position,
-    ThievesGuildView, TownBuildingsView, Viewer, WeekKind,
+    ThievesGuildView, TownBuildingsView, Viewer, VisitRest, WeekKind,
 };
 use h3_heroes::{ArtifactInstance, OfferLevels, PrimarySkill as EnginePrimary};
 use h3_kernel::handle::Handle;
@@ -157,12 +157,13 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             from,
             to,
             points,
+            unseen,
         } => K::HeroStepped {
             hero: id(hero),
             from: from.map(pos_back),
             to: to.map(pos_back),
-            seen_from: seen(from, alone),
-            seen_to: seen(to, alone),
+            seen_from: seen(from.filter(|_| unseen != Some(w::StepEnd::From)), alone),
+            seen_to: seen(to.filter(|_| unseen != Some(w::StepEnd::To)), alone),
             points,
             owner: if points.is_some() {
                 alone
@@ -257,6 +258,8 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             object_type,
             anchor,
             shown,
+            // The map's own the session's alone (v173).
+            text: _,
         } => K::QuestShown {
             hero: id(hero),
             object_type: ty(object_type),
@@ -264,8 +267,14 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             shown: match shown {
                 w::QuestText::Empty => QuestText::Empty,
                 w::QuestText::Proposal => QuestText::Proposal,
-                w::QuestText::Progress => QuestText::Progress,
-                w::QuestText::Expired => QuestText::Expired,
+                w::QuestText::Progress { missing } => QuestText::Progress { missing },
+                w::QuestText::Expired { variant } => QuestText::Expired { variant },
+                w::QuestText::Refused { why } => QuestText::Refused {
+                    why: match why {
+                        w::QuestRefusal::LastCreature => QuestRefusal::LastCreature,
+                        w::QuestRefusal::Reward => QuestRefusal::Reward,
+                    },
+                },
             },
         },
         A::QuestCompleted {
@@ -480,6 +489,7 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
                 }
                 w::KnownPart::Emptied { emptied } => KnownPart::Emptied(emptied),
                 w::KnownPart::Visited => KnownPart::Visited,
+                w::KnownPart::Seer { seer } => KnownPart::Seer(seer),
                 w::KnownPart::Offered { skill } => KnownPart::Offered(Handle::from_raw(skill)),
             },
         },
@@ -805,6 +815,15 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             resource: Handle::from_raw(resource),
             amount,
         },
+        G::ResourceAsked {
+            player,
+            from,
+            resource,
+        } => GameEvent::ResourceAsked {
+            player: p(player),
+            from: p(from),
+            resource: Handle::from_raw(resource),
+        },
         G::OfferOpened {
             player,
             hero,
@@ -880,6 +899,16 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             hero: id(hero),
             creature: Handle::from_raw(creature),
             count,
+        },
+        G::VisitResumed { player, hero, rest } => GameEvent::VisitResumed {
+            player: p(player),
+            hero: id(hero),
+            rest: match rest {
+                w::VisitRest::Object => VisitRest::Object,
+                w::VisitRest::Won => VisitRest::Won,
+                w::VisitRest::Event => VisitRest::Event,
+                w::VisitRest::Jump => VisitRest::Jump,
+            },
         },
         G::LevelUpOpened {
             player,
@@ -1530,6 +1559,12 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             resource: Handle::from_raw(6),
             amount: 500,
         },
+        // E24 L5b (v173).
+        GameEvent::ResourceAsked {
+            player: P0,
+            from: PlayerId::new(1),
+            resource: Handle::from_raw(0),
+        },
         GameEvent::OfferOpened {
             player: P0,
             hero,
@@ -1570,6 +1605,26 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             hero,
             creature,
             count: 4,
+        },
+        GameEvent::VisitResumed {
+            player: P0,
+            hero,
+            rest: VisitRest::Object,
+        },
+        GameEvent::VisitResumed {
+            player: P0,
+            hero,
+            rest: VisitRest::Won,
+        },
+        GameEvent::VisitResumed {
+            player: P0,
+            hero,
+            rest: VisitRest::Event,
+        },
+        GameEvent::VisitResumed {
+            player: P0,
+            hero,
+            rest: VisitRest::Jump,
         },
         GameEvent::LevelUpOpened {
             player: P0,
@@ -2393,13 +2448,29 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             hero,
             object_type: ty,
             anchor: at,
-            shown: QuestText::Progress,
+            shown: QuestText::Progress { missing: 5 },
         },
         K::QuestShown {
             hero,
             object_type: ty,
             anchor: at,
-            shown: QuestText::Expired,
+            shown: QuestText::Expired { variant: 2 },
+        },
+        K::QuestShown {
+            hero,
+            object_type: ty,
+            anchor: at,
+            shown: QuestText::Refused {
+                why: QuestRefusal::LastCreature,
+            },
+        },
+        K::QuestShown {
+            hero,
+            object_type: ty,
+            anchor: at,
+            shown: QuestText::Refused {
+                why: QuestRefusal::Reward,
+            },
         },
         K::QuestCompleted {
             hero,
@@ -2668,6 +2739,11 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             anchor: at,
             part: KnownPart::Visited,
         },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Seer(47),
+        },
         // E24 L5 (v171): a University's skill, a once-per-hero mark, a flagged object's facts.
         K::ObjectKnown {
             object_type: ty,
@@ -2700,7 +2776,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
 fn every_event_maps_back_for_its_viewers_and_round_trips() {
     let all = every_event();
     let distinct: BTreeSet<String> = all.iter().map(kinds).collect();
-    // The game's 72 kinds of event (the adventure's as one; E08 T114a2: `ExchangeOpened`; T114b:
+    // The game's 73 kinds of event (the adventure's as one; E08 T114a2: `ExchangeOpened`; T114b:
     // `GarrisonChanged`, `GarrisonStackSeen`; E09 T37a: `TavernOffered`, `TavernPartSeen`; T38a1:
     // `HeroHired`, `HiredPartSeen`; T39a: `TavernOpened`; T39b2: `ThievesGuildSeen`,
     // `GuildPartSeen`; E08 T133b: `MarketOpened`; T134a: `AltarOpened`; T134b1:
@@ -2710,8 +2786,8 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`; E12 T32: `HeroGlanced`
     // and `HeroStackGlanced` in `HeroStackSeen`'s place; E24 M8 T6c: `QuickCombatSet`; M7 R6:
     // `TownCreaturesAdded`; M6 T9: `ResourceSent`, `TradeOpened`,
-    // `TradePassed`, `TradeClosed`, `MeetingTaught`).
-    assert_eq!(distinct.len(), 72, "{distinct:?}");
+    // `TradePassed`, `TradeClosed`, `MeetingTaught`; L5b: `ResourceAsked`; L4: `VisitResumed`).
+    assert_eq!(distinct.len(), 74, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);
@@ -2757,18 +2833,22 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
             .collect()
     };
     assert_eq!((slots(P0), slots(P1)), (vec![Some(1)], vec![None]));
-    // A step player 0 sees at one end only: the other is `None` on its wire.
+    // A step player 0 sees at one end only: both tiles on its wire, the other named unseen (v173).
     let mine = events(&all, Viewer::Player(P0));
     let steps: Vec<_> = mine
         .iter()
         .filter_map(|e| match e {
             w::GameEvent::Adventure {
-                event: w::AdventureEvent::HeroStepped { from, to, .. },
-            } => Some((from.is_some(), to.is_some())),
+                event:
+                    w::AdventureEvent::HeroStepped {
+                        from, to, unseen, ..
+                    },
+            } => Some((from.is_some() && to.is_some(), *unseen)),
             _ => None,
         })
         .collect();
-    assert_eq!(steps, [(true, true), (false, true), (true, false)]);
+    let ends = [None, Some(w::StepEnd::From), Some(w::StepEnd::To)];
+    assert_eq!(steps, ends.map(|unseen| (true, unseen)));
 }
 
 #[test]
@@ -2906,7 +2986,7 @@ fn the_events_json_is_serdes_default_form() {
     let text = serde_json::to_string(&wire).unwrap();
     assert_eq!(
         text,
-        r#"[{"DayStarted":{"day":2}},{"Adventure":{"event":{"HeroStepped":{"hero":1,"from":{"x":3,"y":1,"level":0},"to":null,"points":null}}}}]"#
+        r#"[{"DayStarted":{"day":2}},{"Adventure":{"event":{"HeroStepped":{"hero":1,"from":{"x":3,"y":1,"level":0},"to":{"x":4,"y":1,"level":0},"points":null,"unseen":"To"}}}}]"#
     );
     let extra = r#"{"DayStarted":{"day":2,"seen_by":1}}"#;
     assert!(serde_json::from_str::<w::GameEvent>(extra).is_err());
