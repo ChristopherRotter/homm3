@@ -934,3 +934,18 @@ L4, L6, L11, L12, the second halves of L5, L8 and L9, the reviews' findings and 
 - **Built twice:** a game the server does not host said in a box (L11, §9.115; M8's close, #1887, §8.71): M8's stays.
 - **Found by the join and its tests:** two pairs of tests shared a map file's name and one deleted the other's; `remote::tests::a_quiet_seat_keeps_its_connection_alive` failed at
   random (its second drain could take the Pong the third waited 60 s for); `opt-blue` (the shell's recipe): a single human's first day's boxes wait for his own turn now, 7 of 7 exact.
+- **Checks on the final build** (026d47b45; after it documents, scripts and lists alone): `ci-run clients` 52671993836 green (coverage of the pure crates 100 %), `ci-run engine` 52667273275 green on
+  b61ac6022 (replays, bench, coverage, gates; nothing under `crates/` since). Drawn again and the same: the map's 346 sequences but `battle-garrison` (above), its 56 stills and every other
+  family (the town, the hero, the meeting, the book, the market, the armies, the overview, the quest log). The battle screen's 270 sequences and situations: the same.
+  The shell's recipes by groups: menus, information, scores, start, multiplayer and network as recorded; scenario 4 of 19, advanced 2 of 16, options 8 of 9 and end 5 of 30 not, the 19 in-play
+  recipes named above. HD's group (its record from #1884, 30 December): three of seven recipes were not. Drawn with a build of `master` d2f132a87 too, which draws the record: L11's two
+  changes, both meant (§9, "Play's view opens with its hero lifted"): the chosen hero, lifted, is drawn over the one beside him from the game's first day on (`hd-map` start and path, `hd-meeting`
+  path), and the hint is shown again after a closed screen (`hd-windows` system, MCL-Q22 (b)). None of the three shots was the original's pixels before or is now (other causes, the client lane's
+  T1); recorded anew, 7 of 7 as recorded.
+  `cargo xtask verify --scope map-client --summary --with-original-data`: every step passes (the original data too) but `check-lane`, which a
+  cross-lane change fails without its label; `check-lane --cross-lane` passes. The installation's tests of h3-map-client, which GitHub skips: 546 of 547 at the join
+  with `master`'s third look; the one was out of date and is mended (L8b: 16 of 16 of its two files); those touched since were run by their builders.
+  The window games of L4, L8b, L9b and L11 were played whole on the final binaries; those of L5b, L6 and L12 not again on them; R-join-1 and -3 have tests of the session alone.
+- **Open after it, for the third pull request** (`map-client/e24-soak`): the soak on the final build found five faults that stop or falsify a game, older than this branch or in `master` too: a landing
+  from a boat beside a guarding monster (the battle never shown), a turn's timer after its box (being read), the last human of a hot seat whose time runs out, a relic combined from parts with a
+  picture of its own, the hero list's rows after a lost hero.

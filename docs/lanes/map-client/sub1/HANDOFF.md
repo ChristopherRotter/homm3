@@ -1,7 +1,7 @@
 # Map client sub-lane 1 (`map-client-sub1`, E24's last task) — HANDOFF
 
 Read after `docs/HANDOFF.md`, in place of the lane's (`../HANDOFF.md`), whose ownership, writer, engine side, checkpoints and
-autonomy contract bind here: read those four there once. A temporary sub-lane beside the lane, which runs M8
+autonomy contract bind here: read those four there once. A temporary sub-lane beside the lane
 (`docs/08-work-process.md`, "Sub-lanes"): the lane's paths, checks (`--scope map-client`, `check-lane --lane map-client`) and consents, one
 agent at a time. Tasks: `QUEUE.md` here. Traps: `../TRAPS.md`, by area. Budget: the lane HANDOFF's.
 
@@ -11,8 +11,9 @@ agent at a time. Tasks: `QUEUE.md` here. Traps: `../TRAPS.md`, by area. Budget: 
   agents in parallel, by the user's instruction of 2026-12-28. **L1, L2, L3, L5, L7, L8, L9 and L10** are the first pull request, #1881
   (`map-client/e24-last`); **L4, L6, L11, L12, the second halves of L5, L8 and L9 and the reviews' findings** the second (`map-client/e24-last-b`). What each
   did and left: the epic, one line each; the record: `docs/epics/E24-log-last.md`; the design: `E24-design-last.md` (§9.<increment>0 on).
-- **Next step:** the second pull request's comparisons and games on the joined build (the log, "The second pull request"), then both merged by the
-  user. E24 closes after it and M8.
+- **Next step:** the user merges the second pull request; then the third (`map-client/e24-soak`, on top of it): five faults the soak found that stop or
+  falsify a game, older than the last task or in both halves (the second's body names them).
+  M8 is closed (#1887); E24 closes after the third and L13, M8's stubs (the epic; held by nobody yet).
 - **To start:** `scripts/sandbox-setup.sh --lane map-client`, the original data staged (every recording and `drawn` need them; CI has
   none), then `cargo xtask verify --scope map-client --summary`. The harness's runbook: `clients/capture/README.md`.
 - **Branches:** `map-client/e24-last-l<n>`, joined on `map-client/e24-last` and `-b`. An engine, wire or server change is `cross-lane`, consented for the
@@ -30,8 +31,8 @@ agent at a time. Tasks: `QUEUE.md` here. Traps: `../TRAPS.md`, by area. Budget: 
   - The hand kits' sources and the audit of the review lists are on the branch `map-client/e24-m6-t9-review`
     (`docs/lanes/map-client/review-m6/`, not for merging): `m6b/dryrun.py` plays two windows side by side.
 - **Other lanes:** `CLT-S2` (the client lane's queue) can begin: L2 is in, the save holds the computers. What each lane must know is in its inbox
-  (2026-12-29). M8's agent changes `timeline.rs`, `play.rs` and `window.rs` too: merge `master` before each push.
-- **Open pull requests:** the last task's first (#1881, `map-client/e24-last`).
+  (2026-12-29 and -30).
+- **Open pull requests:** the last task's second (`map-client/e24-last-b`; the first, #1881, is merged), and #1890 (ADR-0017's text, for the user).
 
 ## Standing traps
 
