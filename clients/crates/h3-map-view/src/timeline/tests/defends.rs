@@ -623,7 +623,7 @@ fn a_network_game_s_defender_wins_and_levels_up_for_the_host() {
     // Its offer's description held by the right button (R-join-4).
     let dialog = l.drawn().message.clone().unwrap();
     let offer = (205..590).find(|&x| crate::levels::offer_at(&dialog, [x, 413]).is_some());
-    super::popups::held_late(&mut l, 2691, [offer.unwrap(), 413]);
+    popups::held_late(&mut l, 2691, [offer.unwrap(), 413]);
     let l = attacked_to(&given, &actions, 2760);
     assert!(!l.boxed() && l.dissolving.is_some());
     assert_eq!((l.drawn().left.as_slice(), l.index), (&[1][..], None));
