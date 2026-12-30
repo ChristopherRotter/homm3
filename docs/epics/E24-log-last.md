@@ -457,6 +457,8 @@ moved.
   first turn's end**: a screen opened as a walk ended and closed by the turn's time gave the host's answers of its first millisecond then, the
   loop ran again from 0 and its first turn's timer was told as a new one (`timer_told`; `Replay::after` keeps the change before the shown one, so
   that such an answer runs the loop again from there and not through the whole game; it did in each hidden battle of a hot seat's timed turn).
+  **A hidden battle that never ended**: a computer had attacked a human whose view was left already, and that battle, over, stood before the
+  next human's (`Seats::to_front`; met with the computers played at once, as a game with no window plays them).
 - **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
   point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 

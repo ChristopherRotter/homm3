@@ -404,7 +404,8 @@ fn a_turn_s_time_out_in_a_walk_ends_after_the_battle_the_walk_began() {
             assert!(seat.is_some_and(|seat| seat.opened()));
             continue;
         }
-        assert!(viewed.hidden_battle(70_010));
+        let began = viewed.hot.began(red).unwrap();
+        assert!(viewed.hidden_battle(70_010, began));
         fought_hidden(&mut viewed, 70_020);
         // Back from it, still in turn; the next reading ends the turn.
         assert!(viewed.returned(80_000).unwrap());
@@ -431,7 +432,8 @@ fn a_walk_into_a_battle_that_raises_a_level_is_counted_once_that_is_answered() {
         assert!(viewed.tick(0).unwrap());
         attacked(&mut viewed);
         assert!(viewed.tick(walked).unwrap());
-        assert!(viewed.hidden_battle(walked));
+        let began = viewed.hot.began(red).unwrap();
+        assert!(viewed.hidden_battle(walked, began));
         fought_hidden(&mut viewed, walked);
         assert!(viewed.returned(walked + 10_000).unwrap());
         assert_eq!(viewed.hot.held(), Some(red));

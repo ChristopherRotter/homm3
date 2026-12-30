@@ -701,8 +701,9 @@ pub(crate) trait Session {
     /// A hidden battle of the viewer's handed over at the host's `now` (ms; E24 M8 T9, R6-4: none
     /// of its passes calls [`Session::battle`]): whether the session's clock is held until
     /// [`Session::returned`] as through a shown one (a hot seat's, MCL-Q75 (b)); a server's turn's
-    /// timer runs on, the map's clock with it. Not held by default.
-    fn hidden_battle(&mut self, _now: u64) -> bool {
+    /// timer runs on, the map's clock with it. Not held by default. `battle` names it as
+    /// [`Session::battle`]'s.
+    fn hidden_battle(&mut self, _now: u64, _battle: u32) -> bool {
         false
     }
     /// The viewer's hero `hero`'s army as its host tells it now (E24 M5 T6a: after its battle;
@@ -7334,7 +7335,7 @@ pub(crate) fn reported(
                 // Its first pass (E24 M8 T9, R6-4): a hot seat's turn's timer held through it, the
                 // time it had at the hand-over kept for its return.
                 if hidden_since.is_none_or(|(n, _)| n != asked.battle) {
-                    let left = (s.hidden_battle(host_ms(win)))
+                    let left = (s.hidden_battle(host_ms(win), asked.battle))
                         .then(|| replay.timer_rest(asked.at))
                         .flatten();
                     hidden_since = Some((asked.battle, left));

@@ -23,8 +23,9 @@ use h3_game::GameRuleset;
 use h3_sdl::Window;
 
 use crate::computers::Computers;
+use crate::host::Threads;
 use crate::hot_seat::{HotSeat, UNLIMITED};
-use crate::play::{self, Folders};
+use crate::play::{self, Folders, Game};
 use crate::window::{self, watch::Watcher};
 
 mod hand;
@@ -55,6 +56,9 @@ pub struct Options {
     /// The rarer keys too: New Game's and Load Game's questions, the tavern, the puzzle map, the
     /// scenario's information, a dig, and Escape in another player's turn.
     pub wide: bool,
+    /// The computers' turns on a thread of their own, as the program plays them: the human's view waits
+    /// and shows them as they come. A game is then not its seed's alone.
+    pub apart: bool,
     /// A human's turn's time (`h3_game::turn_duration_minutes`' index), unlimited by default.
     pub duration: u8,
     /// Where the findings are written.
@@ -82,6 +86,7 @@ impl Options {
             computers: Computers::default(),
             quick: None,
             wide: false,
+            apart: false,
             duration: UNLIMITED,
             out: PathBuf::from("clients/out/soak"),
             install,
@@ -102,6 +107,7 @@ impl Options {
                 "--computers" => o.computers = Computers::told(value()?)?,
                 "--quick" => o.quick = Some(value()? == "yes"),
                 "--wide" => o.wide = true,
+                "--apart" => o.apart = true,
                 "--duration" => o.duration = u8::try_from(number(value()?)?).unwrap_or(u8::MAX),
                 "--out" => o.out = PathBuf::from(value()?),
                 "--install" => o.install = PathBuf::from(value()?),
@@ -170,7 +176,7 @@ pub(crate) struct Played {
 /// The game does not begin (a map this build does not read).
 pub(crate) fn played(
     (map, humans, seed): (&Path, usize, u64),
-    (days, wide): (u32, bool),
+    (days, wide, apart): (u32, bool, bool),
     (quick, duration, computers): (Option<bool>, u8, &Computers),
     install: &Path,
     rules: &GameRuleset,
@@ -183,21 +189,30 @@ pub(crate) fn played(
     }
     let mut game = play::begin(map, Some(&colours), (seed, duration), rules)?;
     game.computers = computers.clone();
-    let mut hot = HotSeat::start(&game, rules)?;
-    hot.quick_combat(quick.unwrap_or(seed % 2 == 0))?;
-    let soak = Rc::new(RefCell::new(Soak::new(seed, days, wide)));
+    std::thread::scope(|scope| {
+        let threads: Threads<'_> = Box::new(move |job| {
+            scope.spawn(job);
+        });
+        let quick = quick.unwrap_or(seed % 2 == 0);
+        let hot = HotSeat::start_on(&game, rules, (apart.then_some(threads), Some(quick)))?;
+        let options = (map, install, (days, wide, apart));
+        hosted(hot, (&game, rules), options)
+    })
+}
+
+/// The game `hot` hosts played by the player of its seed, as [`played`] says.
+fn hosted(
+    mut hot: HotSeat<'_>,
+    (game, rules): (&Game, &GameRuleset),
+    (map, install, (days, wide, apart)): (&Path, &Path, (u32, bool, bool)),
+) -> Result<Played, String> {
+    let soak = Rc::new(RefCell::new(Soak::new(game.seed, days, wide, apart)));
     let folders = Folders::new(install.to_path_buf());
     let mut options = window::Options::for_play(map, &folders, None, true);
     options.watch = Some(Watcher::new(soak.clone()));
     let mut win = Window::headless(800, 600, 0, Box::new(Hand::new(soak.clone())));
     let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        play::played(
-            &game,
-            rules,
-            &mut hot,
-            (&mut win, &mut None, None),
-            &options,
-        )
+        play::played(game, rules, &mut hot, (&mut win, &mut None, None), &options)
     }));
     // The panic's own borrow is let go as it unwinds.
     let mut soak = soak.borrow_mut();
@@ -221,7 +236,7 @@ pub(crate) fn played(
     }
     let mut played = std::mem::take(&mut soak.played);
     played.ended = (soak.day(), win.ticks_ns() / 1_000_000);
-    let kept = std::panic::AssertUnwindSafe(|| hot.replay(&game));
+    let kept = std::panic::AssertUnwindSafe(|| hot.replay(game));
     if !played.found.is_empty()
         && let Ok(Ok(replay)) = std::panic::catch_unwind(kept)
     {
@@ -299,7 +314,7 @@ fn soak(o: &Options) -> Result<usize, String> {
             .into_owned();
         let played = match played(
             (map, o.humans, seed),
-            (o.days, o.wide),
+            (o.days, o.wide, o.apart),
             of,
             &o.install,
             &rules,

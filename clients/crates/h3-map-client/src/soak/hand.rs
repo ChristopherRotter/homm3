@@ -160,6 +160,10 @@ impl Soak {
                 self.marked(next.mark, shown);
             }
         }
+        // The clock is the player's own: a tenth of its time for a computer that thinks apart.
+        if self.waits {
+            std::thread::sleep(std::time::Duration::from_nanos((waited.now - now) / 10));
+        }
         self.clock = waited.now / 1_000_000;
         self.passed = false;
         self.woke();

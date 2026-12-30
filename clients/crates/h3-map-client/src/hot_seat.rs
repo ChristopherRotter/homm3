@@ -1280,6 +1280,16 @@ impl<H: Host> Seats<H> {
             .flatten()
     }
 
+    /// The hidden battle `player`'s message numbered `n` started put before the battles over that wait
+    /// for another human's view, as the map hands it over (E24's soak): a computer attacks a human whose
+    /// view is left already, and the row's first is then none of `player`'s, whose battle never ended.
+    pub fn to_front(&mut self, player: PlayerId, n: u32) {
+        let at = self.fights.iter().position(|f| f.began(player) == Some(n));
+        if let Some(fight) = at.and_then(|at| self.fights.remove(at)) {
+            self.fights.push_front(fight);
+        }
+    }
+
     /// The number of `player`'s message that started the battle shown (E24 M8 T8a: the battle as
     /// the map's hand-over names it); none without one of its.
     #[must_use]
@@ -4976,6 +4986,18 @@ pub(crate) mod tests {
         assert!(!text.contains("GameRejected"));
         assert_eq!(monsters(&hot, red), []);
         views_are_the_engine_s(&hot, &rules);
+        // Another human's before it, over and not seen yet (E24's soak): Red's comes first as the map
+        // hands it over, the other's stays for its own view.
+        let blue = PlayerId::new(1);
+        let mut seen_by_blue = Fight::new(None, (false, true));
+        seen_by_blue.humans[1] = Some(blue);
+        hot.fights.push_front(seen_by_blue);
+        assert!(!hot.fight_over(red));
+        let n = hot.fights[1].began(red).unwrap();
+        hot.to_front(red, n);
+        assert!(hot.fight_over(red));
+        assert_eq!(hot.returned(), Some(red));
+        assert!(hot.fight_over(blue));
         assert_eq!(hot.returned(), Some(red));
         assert_eq!(hot.quick_combat(false), Ok((1, None)));
         let view = hot.seat(red).unwrap().view.as_ref().unwrap();

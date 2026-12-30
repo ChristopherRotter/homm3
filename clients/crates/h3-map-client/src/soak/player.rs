@@ -86,6 +86,10 @@ pub(crate) struct Soak {
     /// The rarer keys too ([`super::Options::wide`]), and whether another's turn shows already.
     wide: bool,
     others: bool,
+    /// The computers play on a thread of their own ([`super::Options::apart`]), and whether the view
+    /// waits for them now.
+    apart: bool,
+    pub(super) waits: bool,
     /// The act last chosen was an arrow key.
     arrow: bool,
     /// The selected hero by its place among the map's, where he stands and which way he faces.
@@ -156,7 +160,7 @@ fn ran() -> u64 {
 }
 
 impl Soak {
-    pub(super) fn new(seed: u64, days: u32, wide: bool) -> Self {
+    pub(super) fn new(seed: u64, days: u32, wide: bool, apart: bool) -> Self {
         Self {
             rng: seed ^ 0x5350_4C4F_4954_2121,
             until: days,
@@ -185,6 +189,8 @@ impl Soak {
             tail: VecDeque::new(),
             parting: false,
             wide,
+            apart,
+            waits: false,
             others: false,
             arrow: false,
             stood: None,
@@ -663,6 +669,7 @@ impl Watch for Soak {
             self.parting = false;
         }
         self.ms = at.ms;
+        self.waits = self.apart && at.replay.map().drawn().waiting;
         self.report(at.lines.get(self.lines..).unwrap_or_default());
         self.lines = at.lines.len();
         if self.over.is_some() {

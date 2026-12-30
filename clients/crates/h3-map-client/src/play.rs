@@ -1593,7 +1593,8 @@ where
         Some(seat)
     }
 
-    fn hidden_battle(&mut self, now: u64) -> bool {
+    fn hidden_battle(&mut self, now: u64, battle: u32) -> bool {
+        self.hot.to_front(self.player, battle);
         self.kept.fought = self.day().filter(|_| !self.waits);
         // MCL-Q75 (b), as a shown one's ([`window::Session::battle`]).
         let holds = !self.hot.online();

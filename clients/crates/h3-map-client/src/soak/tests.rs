@@ -44,7 +44,7 @@ fn a_short_game_plays_itself_and_finds_nothing() {
     let rules = h3_battle_client::maps::rules().unwrap();
     let play = || {
         let of = (Some(true), UNLIMITED, &Computers::nobody());
-        played((&file.0, 1, 7), (2, false), of, &install, &rules).unwrap()
+        played((&file.0, 1, 7), (2, false, false), of, &install, &rules).unwrap()
     };
     let (first, again) = deep(|| (play(), play()));
     assert_eq!(first.found, []);
