@@ -901,15 +901,19 @@ L1, L2, L3, L5, L7, L8, L9 and L10, each reviewed by a second agent, joined on `
   fail (`a_button_the_left_button_holds…`, `a_held_popup_hides_the_cursor…`, `a_key_let_go_under_a_held_popup…`), on L8's options and puzzle windows, and
   `world_play::tests::the_window_over_a_map` (two sounds at the puzzle map's opening, one expected; L11's run on his branch). The three are mended on L12's branch; the fourth is open, for the second.
 
-## The second pull request (2026-12-29)
+## The second pull request (2026-12-30)
 
-L4, L6, L11, L12, the second halves of L5, L8 and L9 and the reviews' findings, joined on `map-client/e24-last-b`; an integrator's record.
+L4, L6, L11, L12, the second halves of L5, L8 and L9, the reviews' findings and those of the join's own review (R-join-1 to -9), Escape and the soak, joined on
+`map-client/e24-last-b`; an integrator's record.
 
-- **Versions:** protocol **v173**, one entry (L4, L5b, L6, L8b, L9b; the builders' texts said v170 or v171); the computer's policy v46 (L5b's requests and placed artifacts, L9b's
+- **Versions:** protocol **v173**, one entry (L4, L5b, L6, L8b, L9b; M8's third look took v172 meanwhile); the computer's policy v46 (L5b's requests and placed artifacts, L9b's
   visited huts in one step), its memory v27; replay format 47 (the header line of the 189 adventure goldens, no hash moved); game state hash v52 and map import v45 unchanged.
-- **Decided at the join:** the first day's boxes wait for the own turn's start (L6), but in Replay Opponent Turn's view they open at once (L8b); the pickup's sound a recording drew
-  (L9b, `sequence::Drew`) holds for the raised creatures' box too (L4, `Loop::pickup_pick`); a visit that goes on (L4) carries L9b's errand and L12's decision; each end of a computer's
-  walk names its message (L12) beside its dissolves (L6).
-- **Found by the join:** L12's told box under a held text, L6's shown turn, both tests alone; `remote::tests::a_quiet_seat_keeps_its_connection_alive` failed at random (its second
-  drain could take the Pong the third waited 60 s for): every drain may read it now.
-
+- **Decided at the join:**
+  - *What a computer's move takes and beats* (L6) *with the others' walks live* (M8, design-m8 §8.69): where the viewer waits through a turn or is shown it again (`Loop::missed`)
+    all of it comes at once and fades where it lies (`Loop::ai_told`); in a single game one after another, each with its dissolve (`Loop::ai_leaves`).
+  - The first human whose computers still play on this machine (L6, R-l6-4) is no viewer who waited: M8's replay leaves him out (`Loop::runs_on`).
+  - The pickup's sound a recording drew (L9b, `sequence::Drew`) holds for the raised creatures' box too (L4, `Loop::pickup_pick`); a visit that goes on (L4) carries
+    L9b's errand and L12's decision; each end of a computer's walk names its message (L12) beside its dissolves (L6).
+  - M8's ways of a hero asked once a stand (§8.70) serve Move Hero with a Castle Gate's old arrows as well (L11, `Loop::move_strayed`).
+- **Found by the join and its tests:** two pairs of tests shared a map file's name and one deleted the other's; `remote::tests::a_quiet_seat_keeps_its_connection_alive` failed at
+  random (its second drain could take the Pong the third waited 60 s for); `opt-blue` (the shell's recipe): a single human's first day's boxes wait for his own turn now, 7 of 7 exact.
