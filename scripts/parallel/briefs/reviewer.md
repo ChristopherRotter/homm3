@@ -26,3 +26,9 @@ Follow each suspicion through the code to its end before you write it down. No s
 Write `<root>/reviews/<package>.md`: each finding `R-<package>-<n>` with **must fix**, **should fix** or **note**, file and
 line, what happens and when (a concrete case), why it is wrong (source), the smallest fix. Your final message, at most 30
 lines: the counts and one line per finding; say plainly if there is no must-fix.
+
+**The join's review** (`R-join-<n>`), after a large join and before the last: every package has been read alone, nobody has
+read them together. Do not read the diff whole. List the state they share (flags, queues, counters, phases of the window's
+loop: who sets it, who clears it, who waits for it) and walk each pair of features through it to the end: single game, hot
+seat with a computer between, a server's seat, a loaded game, a replayed record; the turn's time running out; the window
+closed or the game saved in the middle. Then what two packages both mended in one function at the merge.

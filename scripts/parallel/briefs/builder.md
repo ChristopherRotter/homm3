@@ -33,7 +33,8 @@ there binds. Start no sub-agents.
   old binaries first.
 - **Notes** in `<root>/notes/<name>.md` at each step boundary: done, next, half-done, ruled out. Your session can restart
   at any moment (jobs started with `bg` live on) and the machine too (files stay, jobs die): then `status`, `git status`,
-  your notes, go on. Delete your old scratch output: the disk is shared.
+  your notes, go on. Delete your old scratch output: the disk is shared. Frames one
+  family at a time, gone when judged; `df` before a large run, and nothing below 4 GB free.
 - **Git:** small commits, `<message form>`, last line `<co-author line>`; `gpush` after every commit, `gfetch <branch>` to
   fetch. Merge `origin/<joined branch>` when the lead says so and before your final checks. Open no pull request, push no
   other branch, never force.

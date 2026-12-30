@@ -67,6 +67,6 @@ another waits. While checks and long builds both wait, one slot runs each. A job
 | `w`: "layer … is missing" | a layer was deleted under a worktree | `newbase`; never delete a layer while a worktree lies on it |
 | A job is gone after a restart | it was a child of the session's process | `bg`, not `&` |
 | `ci-run` ends as `cancelled` | a newer run on the same branch cancels the older | one run per workflow and branch at a time |
-| The disk fills | builders' own artifacts, old frames, scratch directories | `newbase` after a big join (it gave back 16 GB with ten builders); builders delete their scratch output |
+| The disk fills | builders' own artifacts, old frames, scratch directories | `newbase` after a big join (it gave back 16 GB with ten builders); builders delete their scratch output, one family of frames at a time (a video recipe draws 2.4 GB); at 0 bytes everybody's jobs fail without saying why |
 | `original-data/` differs everywhere | it is hard links to one copy | read only, for everyone |
 | A timing looks wrong | hot crates are built with less optimisation here | never measure or benchmark with these builds |

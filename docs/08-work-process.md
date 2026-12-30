@@ -424,7 +424,8 @@ share few files. Without it a lane has one agent, or its runner and one worker. 
   reports and reviews on, asks the user, and builds nothing;
 - a **builder** per package, in its own worktree and branch; afterwards it mends its review's
   findings and takes the next package;
-- a **reviewer** per finished package, fresh, reading only;
+- a **reviewer** per finished package, fresh, reading only, and one for the join: faults between two
+  packages show in neither review;
 - one **integrator**, who joins the packages, folds the versions and prepares the pull request
   that the user merges.
 
