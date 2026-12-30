@@ -184,6 +184,8 @@ fn the_attack_s_cover_box_wait_and_switch() {
     assert_eq!(unseated.viewing(BATTLE), None);
     let l = attacked_to(&start, &actions, 7500);
     assert!(l.boxed() && l.drawn().cover.is_some_and(|c| !c.lists));
+    // (Its loop is the attack's: no message the session kept closes it, R-join-9.)
+    assert!(l.box_told());
     assert!(matches!(l.drawn().kingdom.status, Some(Status::Turn(_))));
     // Tan's walking hero (selected out of sight, lifted) put back on its tile at the attack's
     // start (`adventure_hero_stop`): drawn nowhere but there.

@@ -882,6 +882,7 @@ fn a_box_of_the_host_s_waits_for_the_walk_told_before_it() {
         dialog: laid("You are out.", Style::Ok),
         ms: None,
         adds: [0; 7],
+        own: false,
     };
     for word in [true, false] {
         let mut l = to(&half(&start), &actions, 199);

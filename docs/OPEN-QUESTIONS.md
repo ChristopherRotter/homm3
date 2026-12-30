@@ -506,7 +506,14 @@ Blocks nothing.
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
 
-None open (2026-12-29).
+#### MCL-Q548 — Escape in a server's game: does its OK keep the seat? (L7's soak; blocks nothing)
+
+Escape on the map asks "Are you sure you want to quit?" as the original does, and its OK leads to the main menu. In a
+server's game the original gives the seat up there, as the system options' Main Menu does: the colour is the computer's
+at once. Your answer to MCL-Q149, (a), kept the seat for five minutes on "the window closed, the quit key, a crash or a
+cut line"; the quit key asked nothing then. Now two ways to the main menu differ: the options' gives up, Escape's comes
+back. (a) As built: Escape keeps the seat, a slip can be taken back. (b) Escape gives it up, as the original's and as
+the options'. *Recommendation:* (a).
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

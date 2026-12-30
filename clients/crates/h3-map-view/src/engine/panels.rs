@@ -99,6 +99,26 @@ pub(super) fn kingdom_heroes(observation: &GameObservation) -> Vec<(usize, &MapH
     heroes
 }
 
+/// A hero's spell points, 0 with no details of it.
+fn mana(info: &HeroInfo) -> i64 {
+    i64::from(info.details.as_ref().map_or(0, |d| d.mana))
+}
+
+/// The spell points of a turn's `table` ([`lists`]' kingdom) as `observation` has them now: a new
+/// day's are told after its turn's start (`GameDetails`), which made the table with the day before's
+/// (E24's soak: the list's mana bars a day behind).
+pub(super) fn mana_told(table: &mut Value, observation: &GameObservation) {
+    let kingdom = table.get_mut("kingdom");
+    let rows = kingdom.and_then(|k| k.get_mut("heroes")?.as_array_mut());
+    let told = kingdom_heroes(observation).into_iter().map(|h| mana(h.2));
+    for (row, told) in rows.into_iter().flatten().zip(told) {
+        row.as_array_mut()
+            .and_then(|row| row.last_mut())
+            .into_iter()
+            .for_each(|last| *last = Value::Integer(told));
+    }
+}
+
 /// The panels' keys but the kingdom's window (`kingdom`, `status`, `chosen`), as [`insert`]
 /// inserts them; since E24 M7 T3b2b also a town screen's close's (`super::after`).
 pub(super) fn lists(
@@ -124,14 +144,13 @@ pub(super) fn lists(
         .map(|&(_, hero, info)| {
             let own = hero.own.as_ref();
             let points = own.map_or(0, |o| o.movement);
-            let mana = info.details.as_ref().map_or(0, |d| d.mana);
             row(&[
                 0,
                 // Whether a hero can still move, `hero_can_move`'s (ADV-MOV-018).
                 i64::from(own.is_some_and(|o| o.can_move)),
                 portrait(looks, info),
                 i64::from(points),
-                i64::from(mana),
+                mana(info),
             ])
         })
         .collect();

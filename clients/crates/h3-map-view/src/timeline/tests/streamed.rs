@@ -266,20 +266,27 @@ fn what_a_later_step_shows_comes_with_it() {
 
 #[test]
 fn a_streamed_walk_the_engine_ends_on_the_way_ends_there() {
-    // An event's step, the second: the last of the walk, the hero standing at its end, the rest of
-    // the path left.
-    let mut walk = told(2, false);
-    walk.stops = Some(2);
-    assert_eq!((walk.halted(), walk.open()), (None, false));
-    let mut r = walked(3, walk);
-    assert_eq!(r.at(600).unwrap().drawn.hero.unwrap().at, at(19, 17));
-    assert_eq!((r.map().state(600).arrows.len(), r.step_asked()), (2, None));
-    // The same walk not streamed: drawn alike.
-    let mut whole = east_walk();
-    whole.points = vec![Some(1460), Some(1360), None, None];
-    whole.stops = Some(2);
-    let mut whole = walked(3, whole);
-    assert_eq!(shown(&mut r, 600), shown(&mut whole, 600));
+    // An event's step, the second, or the one before the path's last (the soak's find): the last of the
+    // walk, the hero standing at its end, the rest of the path left.
+    for (stops, halt, x) in [(2, None, 19), (3, Some(Halt::Event), 20)] {
+        let mut walk = told(stops, false);
+        (walk.stops, walk.halt, walk.battle) = (Some(stops), halt, halt.map(|_| 7));
+        assert_eq!((walk.halted(), walk.open()), (None, false));
+        let mut r = walked(3, walk);
+        assert_eq!(r.at(600).unwrap().drawn.hero.unwrap().at, at(x, 17));
+        let left = r.map().state(600).arrows.len();
+        assert_eq!((left, r.step_asked()), (4 - stops, None));
+        // Its guards' battle handed over.
+        assert_eq!(r.battle_asked().map(|b| b.battle), halt.map(|_| 7));
+        // The same walk not streamed: drawn alike.
+        let mut whole = east_walk();
+        whole.points = (0..4)
+            .map(|k| POINTS.get(k).copied().filter(|_| k < stops))
+            .collect();
+        (whole.stops, whole.halt, whole.battle) = (Some(stops), halt, halt.map(|_| 7));
+        let mut whole = walked(3, whole);
+        assert_eq!(shown(&mut r, 600), shown(&mut whole, 600));
+    }
 }
 
 #[test]

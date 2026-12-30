@@ -100,6 +100,8 @@ red wait 2
 red shot red-levelled
 red key Escape
 blue key Escape
+red key Return
+blue key Return
 red report ^main-menu
 blue report ^main-menu
 red await 548 190 ffffb5 60

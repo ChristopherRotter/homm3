@@ -270,6 +270,12 @@ pub trait Dialog {
     /// An input at the host's time `now` (ms, the window's clock).
     fn input(&mut self, input: &Input, now: u64);
 
+    /// What it is, for a window's with no display's script (E24, the soak: `h3_sdl::Window::tell`):
+    /// its type's name.
+    fn name(&self) -> &'static str {
+        std::any::type_name::<Self>()
+    }
+
     /// The pass's time at the host's `now` without an input (a press's frame, a popup's):
     /// nothing by default.
     fn tick(&mut self, _now: u64) {}
@@ -849,6 +855,7 @@ pub(crate) fn host(
         enlisted: Vec::new(),
         puzzled: Vec::new(),
     };
+    let name = dialog.name();
     let dialog = &mut Over::new(dialog);
     // The mouse's point the dialog's first input (E27 M5 T7, A3, B4).
     give_mouse(dialog, mouse, win.ticks_ns() / 1_000_000);
@@ -903,6 +910,7 @@ pub(crate) fn host(
         win.set_text_input(dialog.types());
         let due = (dialog.due()).map(|ms| ms.saturating_mul(1_000_000).saturating_sub(now));
         let timeout = wait_ms(next.and_then(|t| clock.until(now, t)), due, dialog.waits());
+        win.tell(name);
         let events = win.wait(timeout);
         let changes = win.focus_changes();
         focus.extend_from_slice(changes);

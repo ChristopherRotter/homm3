@@ -91,6 +91,7 @@ pub mod sequences;
 pub mod setup;
 mod shipyard_play;
 pub mod situation;
+pub mod soak;
 mod sounds;
 pub mod split;
 pub mod start_gain;

@@ -432,6 +432,17 @@ moved.
   hot seat, a walk of two tiles and more that ended in a fight stopped the map for ever. The host took itself for idle since the walk's
   first command (L2's flag), so no side of the hidden battle a step began was played (`Table::step_walk`); its test
   `play::tests::walks`, `a_walk_s_last_step_into_a_hidden_battle_has_it_fought`.
+- **Mended after the join** (2026-12-30): **R-join-2**, a turn's time out in a walk that ends in a fight: the session read the walk's whole
+  time between the battle's start and its hand-over and ended the turn there (a shown battle fought with Defend alone before its first
+  frame, a hidden one's result never seen); on this machine no clock is read while a battle of a human's is held (`Seats::elapse`; its
+  test `a_turn_s_time_out_in_a_walk_ends_after_the_battle_the_walk_began`). **An event on the tile before a walk's last** (the soak: The
+  Newcomers, seed 3029, day 1): the map took the engine's end there for a visit from beside, walked the hero on, and its guards' battle
+  never showed, so that the turn could not end; in `master` since #1881 too (`Move::ends_short`).
+- **Escape in play and the soak** (§9.77, §9.78): built after the package. The join's review of Escape: R-join-5 (its question gone at the
+  turn's end waited for its close for ever), -6 (it held back the viewer's turn and an attack on him), -7 (asked right after a walk too), -9
+  (play's report told of a box closed that stays: the defended battle's and those after a hidden one). R-join-8: as the user answered
+  MCL-Q149, the seat kept; `MCL-Q548`. **Found by the soak and mended:** the hang above and #1888's; a host's box told in the millisecond of
+  an input (`window.rs`, `after`); the hero list's spell points a day behind for a hero that had cast (told after the turn's start).
 - **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
   point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 
