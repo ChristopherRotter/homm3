@@ -107,8 +107,9 @@ pub(super) struct Table<'r> {
     glass: Option<Glass>,
     /// The tests' yes of the retreat test in a hidden battle while it may ask (E24 M8 T6c: a
     /// game's sides rarely retreat; the M5 T6d tests' yes put in by hand alike).
+    /// By the player asked.
     #[cfg(test)]
-    pub yes: bool,
+    pub yes: fn(PlayerId) -> bool,
 }
 
 /// The seats of `players` the computers play: each colour no human holds, then a battle's unowned
@@ -171,7 +172,7 @@ impl<'r> Table<'r> {
             idle: false,
             glass: None,
             #[cfg(test)]
-            yes: false,
+            yes: |_| false,
         };
         table.reseed();
         table
@@ -830,7 +831,7 @@ impl<'r> Table<'r> {
         let choice = self.auto_choice(player, true, may_ask);
         #[cfg(test)]
         let choice = match choice {
-            Some(Ok(_)) if self.yes && may_ask => Some(Err(Question::Retreat)),
+            Some(Ok(_)) if (self.yes)(player) && may_ask => Some(Err(Question::Retreat)),
             choice => choice,
         };
         match choice {
@@ -885,7 +886,7 @@ impl<'r> Table<'r> {
     /// # Errors
     /// A frame does not read; it is not a player of the game's.
     pub fn tell(&mut self, out: Vec<GameOutbound>, told: &mut Vec<Told>) -> Result<(), String> {
-        for GameOutbound { to, frame } in out {
+        for GameOutbound { to, frame, command } in out {
             let message = codec::decode_server(frame.as_bytes(), MAX_LINE)
                 .map_err(|e| format!("player {}: a frame does not read: {e:?}", to.index()))?;
             let party = self.players.get_mut(to.index());
@@ -896,7 +897,7 @@ impl<'r> Table<'r> {
                 ServerMessage::GameTurn { legal, .. } => party.legal = Some(legal.clone()),
                 _ => {}
             }
-            told.push(Told::Frame(to, message));
+            told.push(Told::Frame(to, message, command));
         }
         Ok(())
     }

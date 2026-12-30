@@ -1078,6 +1078,7 @@ fn a_rejected_command_changes_nothing_and_is_told_to_its_player_alone() {
         vec![GameOutbound {
             to: waiting,
             frame: codec::encode_text(&ServerMessage::GameRejected { n, seq, code }),
+            command: 0,
         }]
     };
     assert_eq!(out, rejected(last(waiting) + 1, 4, code.unwrap_err()));

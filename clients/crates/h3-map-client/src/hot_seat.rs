@@ -398,20 +398,11 @@ fn unready(colour: u8) -> String {
     format!("colour {colour}: told the game before its snapshot")
 }
 
-/// The messages of a player's record `told` that tell a command's events, each with the command's
-/// number ([`Seats::batches`]; the game's start's 0), its own and the events.
-fn batches_of(
-    told: Option<&Vec<ServerMessage>>,
-) -> impl Iterator<Item = (usize, u32, &[GameEvent])> {
-    let mut batch = 0;
-    told.into_iter().flatten().filter_map(move |m| match m {
-        ServerMessage::GameStartEvents { n, events } => Some((0, *n, &events[..])),
-        ServerMessage::GameEvents { n, events } => {
-            batch += 1;
-            Some((batch, *n, &events[..]))
-        }
-        _ => None,
-    })
+/// The command that a player's message numbered `n` tells of, by the `commands` it was told
+/// ([`Seats::commands`]); 0 for none of them.
+fn command_of(commands: &[(usize, u32)], n: u32) -> usize {
+    let at = commands.binary_search_by_key(&n, |&(_, of)| of);
+    at.map_or(0, |at| commands[at].0)
 }
 
 /// Each hero `messages` bring into sight (`AdventureEvent::HeroSighted`, protocol v104) that
@@ -544,6 +535,9 @@ struct Fight {
     /// waiting for the human's answer.
     may_ask: bool,
     asked: Option<Question>,
+    /// Whom a hidden battle's question was asked of (R-join-3: of two humans of this machine the one
+    /// whose side is to act, whoever's turn runs): its answer is his.
+    whom: Option<PlayerId>,
     /// The number of the request that question answers where a frame alone told it (E24 M8 T8a: told
     /// again after a re-join): put to the battle's seat at its next pass.
     retold: Option<u32>,
@@ -565,6 +559,7 @@ impl Fight {
             handed: 0,
             may_ask: true,
             asked: None,
+            whom: None,
             retold: None,
             asks: None,
         }
@@ -655,7 +650,7 @@ struct Attack {
     /// The human attacked.
     player: PlayerId,
     /// The number of its message that began the battle, and that message's command
-    /// ([`Seats::batches`]) with its `BattleStarted`.
+    /// ([`Seats::commands`]) with its `BattleStarted`.
     n: u32,
     started: (usize, GameEvent),
     /// The command that ended it, with its `BattleEnded`.
@@ -746,9 +741,11 @@ pub struct Seats<H> {
     asked: VecDeque<(PlayerId, GameQuery, bool)>,
     /// The answers come for wanted queries and not taken yet, by player.
     answered: Vec<(PlayerId, GameQuery, Option<GameAnswer>)>,
-    /// How many `GameEvents` each player was told, by player (E24 L2): the session tells every
-    /// player one for each command, so the same number names the same command in each record.
-    batches: Vec<usize>,
+    /// The commands whose events each player was told, by player: each by its number among the game's
+    /// (`GameOutbound::command`) with the player's message of them, in order. What names a command in
+    /// two players' records (E24 L2, L11): not their messages' count, since a player who sees nothing
+    /// of a walk's step is told none (L7; R-join-1). Empty over a server, whose client holds one record.
+    commands: Vec<Vec<(usize, u32)>>,
     /// What this machine's host shows of the computers' turns (E24 L6, [`Told::Turn`]), by player:
     /// of the command whose events come next, and of those that came, by their messages' numbers.
     turns: Vec<(Option<HostTurn>, Vec<HostTurn>)>,
@@ -822,7 +819,7 @@ impl<'r> HotSeat<'r> {
             fights: VecDeque::new(),
             asked: VecDeque::new(),
             answered: Vec::new(),
-            batches: vec![0; game.setup.players.len()],
+            commands: vec![Vec::new(); game.setup.players.len()],
             turns: vec![(None, Vec::new()); game.setup.players.len()],
             attacks: Vec::new(),
         };
@@ -1570,6 +1567,7 @@ impl<H: Host> Seats<H> {
         let open = |f: &&mut Fight| f.open && f.holds(player);
         if let Some(fight) = self.fights.iter_mut().find(open) {
             (fight.asked, fight.hidden) = (Some(question), true);
+            fight.whom = Some(player);
         }
     }
 
@@ -1609,6 +1607,14 @@ impl<H: Host> Seats<H> {
         fight.asked
     }
 
+    /// The human the question of `player`'s hidden battle was asked of ([`Seats::hidden_question`]): the
+    /// other of its two where that one's side is to act.
+    #[must_use]
+    pub fn hidden_asks(&self, player: PlayerId) -> Option<PlayerId> {
+        let fight = self.fights.front().filter(|f| f.holds(player))?;
+        fight.whom.filter(|_| fight.asked.is_some())
+    }
+
     /// The human `player`'s answer `ok` (its OK, else its Cancel) to its hidden battle's question
     /// or offer (E24 M8 T6c, design-m8 §8.39): played by the host ([`Host::auto`]'s
     /// [`Auto::Answer`], numbered by the host: over the wire the seat's next number), its frames
@@ -1620,14 +1626,11 @@ impl<H: Host> Seats<H> {
     /// The engine takes none of the player's battle commands; a frame does not read or fold; the
     /// connection dropped.
     pub fn answer_hidden(&mut self, player: PlayerId, ok: bool) -> Result<(), String> {
-        let Some(asked) = self
-            .fights
-            .front_mut()
-            .filter(|f| f.holds(player))
-            .and_then(|f| f.asked.take())
-        else {
+        let front = self.fights.front_mut().filter(|f| f.holds(player));
+        let Some((asked, whom)) = front.and_then(|f| Some((f.asked.take()?, f.whom))) else {
             return Ok(());
         };
+        let player = whom.unwrap_or(player);
         let mut told = Vec::new();
         let played = self
             .host
@@ -2234,8 +2237,8 @@ impl<H: Host> Seats<H> {
         // The players whose record began in these.
         let mut begun = Vec::new();
         for told in told {
-            let (to, message) = match told {
-                Told::Frame(to, message) => (to, message),
+            let (to, message, command) = match told {
+                Told::Frame(to, message, command) => (to, message, command),
                 // The in-process host's question in a hidden battle (E24 M8 T6c): the battle's
                 // asked last, for the human's answer.
                 // stub: MCL-STUB-40 (a hot seat's hidden question is no frame: its record holds none)
@@ -2282,7 +2285,9 @@ impl<H: Host> Seats<H> {
                 begun.push(to);
             }
             if let ServerMessage::GameEvents { n, events } = &message {
-                self.batches[to.index()] += 1;
+                if command > 0 {
+                    self.commands[to.index()].push((command, *n));
+                }
                 let (due, kept) = &mut self.turns[to.index()];
                 if let Some(turn) = due.take() {
                     let (seen, rest) = seen_of(HostTurn { n: *n, ..turn }, events);
@@ -2336,6 +2341,7 @@ impl<H: Host> Seats<H> {
     /// seat was away): the battles held for it dropped, those of its new messages kept as they come.
     fn renew(&mut self, player: PlayerId) {
         self.opening[player.index()] = None;
+        self.commands[player.index()].clear();
         self.seats[player.index()].legal = None;
         self.fights.retain(|f| !f.holds(player));
         self.renewed = self.renewed.wrapping_add(1);
@@ -2442,7 +2448,9 @@ impl<H: Host> Seats<H> {
                     let mut attacks = self.attacks.iter_mut();
                     if let Some(attack) = attacks.find(|a| a.player == player && a.ended.is_none())
                     {
-                        attack.ended = ended_by(message).map(|e| (self.batches[index], e));
+                        let n = number(message).unwrap_or(0);
+                        let command = command_of(&self.commands[index], n);
+                        attack.ended = ended_by(message).map(|e| (command, e));
                     }
                 }
             }
@@ -2502,21 +2510,24 @@ impl<H: Host> Seats<H> {
             return;
         };
         let kind = attacked(view, &opening.key);
-        let batch = self.batches[player.index()];
+        let command = command_of(&self.commands[player.index()], n);
         self.attacks.push(Attack {
             player,
             n,
-            started: (batch, started),
-            ended: ended.filter(|_| opening.over).map(|e| (batch, e)),
+            started: (command, started),
+            ended: ended.filter(|_| opening.over).map(|e| (command, e)),
             kind,
         });
     }
 
-    /// The number of `player`'s message of the command `batch` ([`Seats::batches`]).
-    fn numbered(&self, player: PlayerId, batch: usize) -> Option<u32> {
-        let told = self.told.get(player.index())?.iter();
-        let mut events = told.filter(|m| matches!(m, ServerMessage::GameEvents { .. }));
-        events.nth(batch.checked_sub(1)?).and_then(number)
+    /// The number of `player`'s message of the command `command` ([`Seats::commands`]), and whether it
+    /// was told of it at all: else its last one before it, so that nothing put there is lost. None
+    /// before its first.
+    fn numbered(&self, player: PlayerId, command: usize) -> Option<(u32, bool)> {
+        let told = self.commands.get(player.index())?;
+        let after = told.partition_point(|&(of, _)| of <= command);
+        let &(of, n) = told.get(after.checked_sub(1)?)?;
+        Some((n, of == command))
     }
 
     /// The computer's attack that `viewer`'s record numbers `battle` ([`Seats::since`]): the human
@@ -2526,7 +2537,7 @@ impl<H: Host> Seats<H> {
             let n = if a.player == viewer {
                 Some(a.n)
             } else {
-                self.numbered(viewer, a.started.0)
+                self.numbered(viewer, a.started.0).map(|(n, _)| n)
             };
             n == Some(battle)
         })
@@ -2561,18 +2572,45 @@ impl<H: Host> Seats<H> {
                     }
             )
         };
-        let own = batches_of(self.told.get(player.index()).filter(|_| self.host.whole()));
+        if !self.host.whole() {
+            return Vec::new();
+        }
+        let own = self.told.get(player.index()).into_iter().flatten();
         let others = || {
             let others = self.seats.iter().filter(|s| s.human && s.player != player);
-            others.map(|s| self.told.get(s.player.index()))
+            others.map(|s| s.player)
         };
-        own.filter(|(_, _, events)| events.iter().any(builds))
-            .map(|(batch, n, _)| {
-                let same = |told| batches_of(told).find(|(b, _, _)| *b == batch);
-                let told = others().filter_map(same).flat_map(|(_, _, events)| events);
+        own.filter_map(|message| {
+            let (command, n, events) = match message {
+                ServerMessage::GameStartEvents { n, events } => (0, *n, events),
+                ServerMessage::GameEvents { n, events } => {
+                    let commands = self.commands.get(player.index())?;
+                    (command_of(commands, *n), *n, events)
+                }
+                _ => return None,
+            };
+            events.iter().any(builds).then(|| {
+                let told = others().flat_map(|other| self.told_by(other, command));
                 (n, told.filter(gives).cloned().collect())
             })
-            .collect()
+        })
+        .collect()
+    }
+
+    /// The events `player` was told by the command `command`, by the game's start with 0; none where it
+    /// was told nothing of it.
+    fn told_by(&self, player: PlayerId, command: usize) -> &[GameEvent] {
+        let n = self
+            .numbered(player, command)
+            .filter(|&(_, told)| told)
+            .map(|(n, _)| n);
+        let mut told = self.told.get(player.index()).into_iter().flatten();
+        let events = told.find_map(|message| match message {
+            ServerMessage::GameStartEvents { events, .. } if command == 0 => Some(events),
+            ServerMessage::GameEvents { n: of, events } if n == Some(*of) => Some(events),
+            _ => None,
+        });
+        events.map_or(&[], Vec::as_slice)
     }
 
     /// The computers' attacks on the other humans here put into `player`'s record `messages`
@@ -2580,15 +2618,14 @@ impl<H: Host> Seats<H> {
     /// among its own, so that the view shows the battle where it came, whoever fights it.
     fn others_attacked(&self, player: PlayerId, messages: &mut [ServerMessage]) {
         for attack in self.attacks.iter().filter(|a| a.player != player) {
-            let ended = attack
-                .ended
-                .iter()
-                .map(|(batch, event)| (*batch, event, true));
+            let begins = self.numbered(player, attack.started.0).map(|(n, _)| n);
+            let ended = attack.ended.iter();
+            let ended = ended.map(|(command, event)| (*command, event, true));
             let started = &attack.started;
-            for (batch, event, first) in
+            for (command, event, ends) in
                 core::iter::once((started.0, &started.1, false)).chain(ended)
             {
-                let Some(n) = self.numbered(player, batch) else {
+                let Some((n, told)) = self.numbered(player, command) else {
                     continue;
                 };
                 let of = messages.iter_mut().find_map(|m| match m {
@@ -2596,8 +2633,8 @@ impl<H: Host> Seats<H> {
                     _ => None,
                 });
                 if let Some(events) = of {
-                    // Over in the command that began it: after its start.
-                    let at = if first && batch != started.0 {
+                    // Over in the command that began it, or in one it was not told of: after its start.
+                    let at = if ends && told && Some(n) != begins {
                         0
                     } else {
                         events.len()
@@ -2631,7 +2668,7 @@ impl<H: Host> Seats<H> {
             opening: vec![None; seats.len()],
             renewed: 0,
             before: RefCell::default(),
-            batches: vec![0; seats.len()],
+            commands: vec![Vec::new(); seats.len()],
             turns: vec![(None, Vec::new()); seats.len()],
             attacks: Vec::new(),
             seats,
@@ -4957,7 +4994,7 @@ pub(crate) mod tests {
         for ok in [false, true] {
             let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
             let mut hot = HotSeat::start(&game, &rules).unwrap();
-            hot.host_mut().says_yes();
+            hot.host_mut().says_yes(|_| true);
             let red = PlayerId::new(0);
             // Both humans' (a hot seat's machine setting).
             assert_eq!(hot.quick_combat(true), Ok((2, None)));

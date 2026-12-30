@@ -705,6 +705,16 @@ pub(crate) trait Session {
     fn view(&self) -> Option<GameObservation> {
         None
     }
+    /// The record and the battle's number in it of whom the hidden battle `battle` asks its question
+    /// ([`Session::hidden_question`]; R-join-3: of two humans of this machine the one whose side is to
+    /// act): its hero the text's.
+    ///
+    /// # Errors
+    /// The record does not read.
+    fn asked_in(&self, battle: u32) -> Result<(GameRecord, u32), String> {
+        self.fought(battle)
+    }
+
     /// The viewer's game as the messages before the one numbered `n` left it (E24 L3, R-l3-5: a popup's
     /// over a map behind what it was told, `h3_map_view::timeline::Loop::behind`); none without a
     /// host's record of them.

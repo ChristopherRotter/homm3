@@ -222,7 +222,7 @@ fn play(name: &str, record_bytes: usize, met: &mut Met) {
     let players = session.state().players();
     let mut views: Vec<Option<GameObservation>> = vec![None; players];
     let mut check = |out: &[GameOutbound], at: &str, met: &mut Met| {
-        for GameOutbound { to, frame } in out {
+        for GameOutbound { to, frame, .. } in out {
             let view = &mut views[to.index()];
             match codec::decode_server(frame.as_bytes(), usize::MAX).unwrap() {
                 ServerMessage::GameSnapshot { observation, .. } => {

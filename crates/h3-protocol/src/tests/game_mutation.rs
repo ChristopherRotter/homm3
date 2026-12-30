@@ -333,7 +333,11 @@ fn check_command(
                         other => return Err(TestCaseError::fail(std::format!("{other:?}"))),
                     };
                     let frame = encode_text(&ServerMessage::GameRejected { n, seq: 11, code });
-                    vec![GameOutbound { to: player, frame }]
+                    vec![GameOutbound {
+                        to: player,
+                        frame,
+                        command: 0,
+                    }]
                 }
                 _ => Vec::new(),
             };
