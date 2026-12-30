@@ -818,7 +818,10 @@ MCL-Q49, another builder's.)
   cursor's place under the held text; 25 of 25 screens exact since.
 - `game-asks`: the chest's box with both amounts, 43 frames exact (three differed before by 136 pixels).
 - `seat-defend-town`: Auto Combat enabled as the original's (479 pixels at 12 610 to 12 860 before) and the fade in exact (1 476 to
-  1 658 before); its last two frames differ by some 30 084 pixels as they did (30 083 and 30 085). DEFENDS
+  1 658 before), twice; its last two frames differ by some 30 087 pixels as they did (30 083 and 30 085: the water's phase, MCL-Q81).
+- `seat-defend-level`: all 40 frames exact, for the first time (55 901 pixels in the fade in before); `-garrison`: 38 of 40, its last two
+  the water's again; each once, the original's side having been recorded twice in November. `-hero`, on its new script twice: exact but
+  for 13 130, where the original put the hand-over's cover on the screen in two parts, the second a millisecond later (listed as a gap).
 
 **Mended by the way.**
 - A computer's first command began in the battle's fade in already: its shooter without its count box, 1 586 to 1 818 pixels of
@@ -857,13 +860,7 @@ on f8f497fec (no code of the engine since). Locally: play's tests of the popups 
 the overview, the screens and the grafts 83 of 86, the other three, mended above, passed after it (8 of 8 with the popups'); `check-docs`,
 `check-stubs`, `check-exe-map`, `exe.py check`, `cited`, `sounds --check`, the harness's Python tests.
 
-**Left.** Nothing of L12's list to build; `MCL-STUB-188` is L3's. On the joined build, after which this list goes:
-- `drawn --only dungeon-box-help --record` (exact expected);
-- `seat-defend-town` recorded a second time, both compared (0 expected at 11 910 to 12 010), its frames kept; the integrator's
-  `seat-defend-garrison`, `-level` and `-hero` compared again with `--reuse`;
-- `drawn --record --only` for `game-asks` and `seat-defend-*`: their digests in `drawn.txt` are the old ones;
-- `seat-event-loss` and the other sequences with a timed event drawn again (their box is built anew since R-l12-3; the same expected);
-- both window games of the boxes' pictures.
+**Left.** Nothing of L12's list. `MCL-STUB-188` is L3's.
 
 ## The first pull request (2026-12-29)
 
