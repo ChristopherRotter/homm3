@@ -472,8 +472,8 @@ impl Words<'_> {
     }
 
     /// The names of the team of the player `met` still in the game, and whether they are several
-    /// (`team_names_text` 0x4F1460): one's its name alone, two joined by " & ", more by ", " and
-    /// ", & " where the original puts them (the last two joints both ", & ": MCL-Q174).
+    /// (`team_names_text` 0x4F1460): one's its name alone, two joined by " & ", more by ", " and the
+    /// last by ", & " (MCL-Q174 (b): the original puts ", & " at the last two joints).
     #[must_use]
     pub fn team(&self, met: u8) -> (String, bool) {
         let team = self.team_of(met);
@@ -492,7 +492,7 @@ impl Words<'_> {
             text.push_str(match n {
                 _ if i == n => "",
                 2 => " & ",
-                _ if i < n - 2 => ", ",
+                _ if i < n - 1 => ", ",
                 _ => ", & ",
             });
         }

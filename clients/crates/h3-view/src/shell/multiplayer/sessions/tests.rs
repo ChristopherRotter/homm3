@@ -21,10 +21,12 @@ fn row(game: u32, open: bool) -> Row {
 }
 
 fn sessions(rows: impl IntoIterator<Item = u32>) -> Sessions {
-    let mut s = Sessions::new(
-        parse_layout(LAYOUT).unwrap().multiplayer_sessions,
-        Bugs::Fixed,
-    );
+    sessions_in(Bugs::Fixed, rows)
+}
+
+fn sessions_in(bugs: Bugs, rows: impl IntoIterator<Item = u32>) -> Sessions {
+    let look = parse_layout(LAYOUT).unwrap().multiplayer_sessions;
+    let mut s = Sessions::new(look, bugs);
     s.set_rows(rows.into_iter().map(|g| row(g, true)).collect());
     s
 }
@@ -183,35 +185,46 @@ fn a_row_is_selected_at_its_release() {
 }
 
 #[test]
-fn a_long_list_scrolls_by_the_originals_ticks() {
-    // Twelve rows show; the bar's ticks are the games less twelve (MCL-Q125): thirteen games
-    // have one, so the last is never shown; fifteen have three.
-    let mut s = sessions(1..=13);
-    assert_eq!(s.bar.ticks(), 1);
-    assert_eq!(marks(&s).len(), 12);
+fn a_long_list_scrolls_to_its_last_game() {
+    // Twelve rows show; the bar reaches the last of more (MCL-Q125 (b)); the original's ticks are
+    // the games less twelve, one short.
     let names = |s: &Sessions| -> Vec<String> {
         texts(s).into_iter().step_by(3).map(|(t, _, _)| t).collect()
     };
-    assert_eq!(names(&s).last().unwrap(), "Game 12");
-    s.set_rows((1..=15).map(|g| row(g, true)).collect());
-    assert_eq!(s.bar.ticks(), 3);
-    // The bottom arrow twice: the third row at the top; the list's last still under the foot.
     let foot = [345, 405];
-    for _ in 0..3 {
+    for (bugs, ticks, last) in [
+        (Bugs::Fixed, [2, 4], ["Game 13", "Game 15"]),
+        (Bugs::Original, [1, 3], ["Game 12", "Game 14"]),
+    ] {
+        for (k, games) in [13, 15].into_iter().enumerate() {
+            let mut s = sessions_in(bugs, 1..=games);
+            assert_eq!((s.bar.ticks(), marks(&s).len()), (ticks[k], 12));
+            assert_eq!(names(&s).last().unwrap(), "Game 12");
+            for _ in 0..5 {
+                s.bar.press(foot);
+                s.bar.release();
+            }
+            assert_eq!(s.bar.value(), ticks[k] - 1);
+            assert_eq!(names(&s).last().unwrap(), last[k], "{bugs:?}");
+        }
+        // A list no longer than the shown ones does not scroll.
+        let mut s = sessions_in(bugs, 1..=12);
+        s.bar.press(foot);
+        s.bar.release();
+        assert_eq!((s.bar.value(), names(&s)[0].as_str()), (0, "Game 1"));
+    }
+    // The bottom arrow twice: the third row at the top.
+    let mut s = sessions(1..=15);
+    for _ in 0..2 {
         s.bar.press(foot);
         s.bar.release();
     }
-    assert_eq!(s.bar.value(), 2);
-    let shown = names(&s);
-    assert_eq!(
-        (shown[0].as_str(), shown[11].as_str()),
-        ("Game 3", "Game 14")
-    );
+    assert_eq!((s.bar.value(), names(&s)[0].as_str()), (2, "Game 3"));
     // A row's press takes the game there.
     assert_eq!(pick(&mut s, 0), Some(true));
     assert_eq!(game(&s), Some(3));
     // A shorter list pulls the top back; the selection stays though it left the page.
-    s.set_rows((1..=14).map(|g| row(g, true)).collect());
+    s.set_rows((1..=13).map(|g| row(g, true)).collect());
     assert_eq!(s.bar.value(), 1);
     s.set_rows((1..=3).map(|g| row(g, true)).collect());
     assert_eq!((s.bar.value(), game(&s)), (0, Some(3)));

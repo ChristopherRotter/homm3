@@ -1102,7 +1102,7 @@ impl Replay {
             let open = || Told::Opened(Some(String::from(WINE_ADDRESS)));
             let answers = match ask {
                 Ask::Open => vec![open()],
-                Ask::Host { .. } => vec![Told::NotHosted],
+                Ask::Host { .. } => vec![Told::NotHosted(None)],
                 // No session is listed, so none is joined; the network then opened again.
                 Ask::Search { .. } | Ask::Join { .. } => {
                     vec![Told::Failed(Failure::NotFound), open()]
