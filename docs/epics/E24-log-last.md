@@ -232,12 +232,9 @@ map-import version changed.
   the walk's question; a reward's level-up was asked twice; a joined monster's gold counted twice on the bar, its group shown at the first
   box; a hidden battle's army, spell points and captured skills not shown.
 - **Sounds:** 0x4AE56B built (the pickup's sound before the raised creatures' box, ended with it); the others' rows stand.
-- **Checks:** engine run 52629469412 green (39c685d88). Clients run 52642846045 (889ccbe6c, the joined branch and the review's mends): every
-  test passes, coverage short by four regions, one of them L4's (`dismiss_box`, mended in 68a80ae3a), three L6's (`came`). Run 52645332587
-  (68a80ae3a) stops at a later test of the joined branch's own (`a_walk_s_last_step_into_a_hidden_battle_has_it_fought`), so the mended
-  region's coverage is the joined branch's next run to show. `exe.py check`, `cited`, `sounds --check`, `check-docs`, `check-stubs` pass on
-  68a80ae3a. The digests of the 14 sequences and of the seats' on the joined binary (a3053a116, before the review's mends): the same but
-  `after-lost`'s last frame, where the engine draws other random town names since game format 47 (renewed).
+- **Checks:** on the joined branch with every mend of L4's: clients run 52671993836 green (026d47b45), engine run 52667273275 green
+  (b61ac6022, no engine code changed since); `exe.py check`, `cited`, `sounds --check`, `check-docs`, `check-stubs` pass on 026d47b45. Before
+  the review's mends the digests of the seats' sequences on the joined binary (a3053a116): the same.
 - **The review** (`reviews/l4.md`, 2026-12-29: one must-fix, seven should-fix, five notes; mended, each with a test but -9, a line of the
   window's, and the two stubs):
   R-l4-1 a monster pursued after its join was declined leaves its raised creatures and its treasure; -2 the next choice made twice only after
@@ -246,8 +243,12 @@ map-import version changed.
   the view opened (what its guards left: `MCL-STUB-165`); -7 the turn's time running out under the raised creatures' box (a
   hidden battle's boxes never end so: the original's turn timer stands through the battle, 0x4AD4AC to 0x4AE942, ours waits for them); -8 a prize in the backpack
   taken off no status; -9, -10, -13 as the original's; -11 the version's label; -12 `MCL-STUB-164`. MCL-Q524 answered (b), MCL-Q525 (a).
-- **Left to play and compare with a build that holds the review's mends:** the games `after`, `after-quick` and `after` over a server; ours of
-  `after-hidden`, `after-lost`, `after-draw`; a monster pursued after its join was declined, in the window (its test plays it in the engine).
+- **Played and compared again with the review's mends** (2026-12-30; the joined binaries of 1586da26a, b61ac6022 and 026d47b45): `after`
+  389 of 389 frames, `after-quick` 624 of 624, `after` over a server 396 of 396 with the seat's record the server's, and
+  `after-pursued` 87 of 87 (new: `after-join`'s monster declined, then pursued: fought, its axe and its gold told), each as the headless
+  loop's. Against the recordings `after-hidden` 25 frames without a difference, `after-draw` as listed, `after-lost` as listed but its last
+  frame: 246 pixels of the chosen town's name (the engine's own draw, by chance the original's before game format 47). The 14 digests
+  are the same on 026d47b45.
 - **Left:** `MCL-STUB-125` (a record's battle asks no combination), `MCL-STUB-163` (a map's own text on a monster, an unguarded
   artifact, scroll or pile: the engine tells none). Not recorded, with the reason (a garrison's battle and its
   exchange are M7's review's, `battle-garrison*`): a creature raised after a hidden battle, Eagle Eye's box over the map (the
