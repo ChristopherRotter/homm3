@@ -434,7 +434,7 @@ fn a_monster_that_joins_gives_its_treasure() {
     let bare = answered(vec![removed()], false);
     assert_eq!(visits::joined_treasure(&bare, MONSTER, 0), None);
     // With no slot free (R-l4-4): not before the army dialog, whose close shows it, though the engine told
-    // it with the acceptance.
+    // it, the monster gone, with the acceptance.
     let stack = ArmyStack {
         slot: 0,
         creature: 56,
@@ -445,9 +445,9 @@ fn a_monster_that_joins_gives_its_treasure() {
         hero: 0,
         stack,
     };
-    let mut full = answered(vec![resource(0, 5), dialog], false);
+    let mut full = answered(vec![removed(), resource(0, 5), dialog], false);
     assert_eq!([0, 1].map(|nth| told(&full, nth)), [None, None]);
-    full.answers.push((yes, vec![removed()]));
+    full.answers.push((yes, Vec::new()));
     let shown = Some((treasure, false));
     assert_eq!([0, 1, 2].map(|nth| told(&full, nth)), [None, shown, None]);
 }
