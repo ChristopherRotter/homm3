@@ -1076,6 +1076,15 @@ where
         }
     }
 
+    fn asked_in(&self, battle: u32) -> Result<(GameRecord, u32), String> {
+        let asks = self.hot.hidden_asks(self.fighter());
+        let other = asks.filter(|&player| player != self.player);
+        match other.and_then(|player| Some((player, self.hot.began(player)?))) {
+            Some((player, n)) => Ok((self.hot.since(player, None)?.0, n)),
+            None => self.fought(battle),
+        }
+    }
+
     fn end_turn(&mut self, now: u64) -> Result<Ended, String> {
         // The clock read first (the session's rule): a turn whose time ran out is not ended twice
         // (E24 M5 T8, F1, R1-1). With the viewer's next turn running then (one human against

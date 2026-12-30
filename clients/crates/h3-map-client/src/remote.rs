@@ -824,7 +824,7 @@ impl Remote {
                 }
                 self.remember(&m);
                 self.over.set(self.over.get() || ends(&m));
-                told.push(Told::Frame(self.player, m));
+                told.push(Told::Frame(self.player, m, 0));
             }
             // A chat line's (E24 M8, the second look): its player is told, nothing else happened.
             ServerMessage::Refused {

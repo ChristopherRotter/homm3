@@ -121,7 +121,7 @@ fn check(
     at: &str,
     l: &mut Largest,
 ) {
-    for GameOutbound { to, frame } in out {
+    for GameOutbound { to, frame, .. } in out {
         let len = frame.len();
         let view = &mut views[to.index()];
         match codec::decode_server(frame.as_bytes(), usize::MAX).unwrap() {

@@ -267,6 +267,12 @@ pub struct GameOutbound {
     pub to: PlayerId,
     /// The frame's text: one message.
     pub frame: String,
+    /// The accepted command it tells of, by its number among the game's
+    /// ([`GameJournal::accepted`]): the same in every player's frames, whoever is told of it (a player
+    /// who sees nothing of a walk's step is told none: a count of one player's messages names no
+    /// command of another's). 0 for a frame that tells what no command did: the game's snapshot, its
+    /// start's events, an acceptance, a turn. The host's alone: no player is told it.
+    pub command: usize,
 }
 
 /// How the host hosts a game (E16 M5 T5b).
@@ -587,7 +593,11 @@ impl Viewer {
             self.since.saturating_add(frame.len() + 1)
         };
         self.record.push(frame.clone(), snapshot);
-        out.push(GameOutbound { to, frame });
+        out.push(GameOutbound {
+            to,
+            frame,
+            command: 0,
+        });
     }
 
     /// Past half its record's bound since its last snapshot, the viewer `to` gets a fresh one of
@@ -2141,7 +2151,7 @@ impl<'r> GameSession<'r> {
     /// `GameWatched` (E16 M5 T22a; SRV-Q36: every player's view). In-process, none: the host
     /// holds every seat and delivers the frames itself, and nobody watches.
     pub fn route(&mut self, frames: Vec<GameOutbound>, out: &mut Vec<Outbound>) {
-        for GameOutbound { to, frame } in frames {
+        for GameOutbound { to, frame, .. } in frames {
             let holder = self.taken().get(to.index()).and_then(|seat| seat.holder);
             for watcher in &mut self.watchers {
                 out.push(watcher.watched(to, &frame));
@@ -2924,6 +2934,7 @@ impl<'r> GameSession<'r> {
             walker,
             ..
         } = told;
+        let from = out.len();
         // Where a host plays players nobody watches (E24 L6).
         if self.viewers.iter().any(|viewer| viewer.unwatched) {
             self.walked.extend(events.iter().filter_map(step_told));
@@ -3050,6 +3061,9 @@ impl<'r> GameSession<'r> {
             let fresh = viewer.refresh(player, (&self.state, self.rules, painter), out);
             let clock = self.clock.view(&self.state, player, self.started);
             viewer.tell_clock(player, (clock, self.clock.at), fresh, out);
+        }
+        for told in &mut out[from..] {
+            told.command = self.journal.accepted;
         }
         self.turns(out);
     }
