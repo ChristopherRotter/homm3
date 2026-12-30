@@ -15,8 +15,9 @@ words = [a for a in command[1:] if a[0] not in "+-"]
 short = os.path.basename(command[0]) == "cargo" and words[:1] in (["check"], ["c"])
 _, alone = pqueue.Queue("builds", 2).take("short" if short else "long", command)
 cpus = os.cpu_count() or 2
+# Never niced below Wine and the client windows (`rec`, `play`): builds starved for hours that way.
 sys.exit(pqueue.run(
-    ["nice", "-n", "10", *command],
+    command,
     SLOT_HELD="1",
     CARGO_BUILD_JOBS=str(cpus if alone else max(1, cpus // 2)),
     RUST_TEST_THREADS=os.environ.get("RUST_TEST_THREADS", "2"),

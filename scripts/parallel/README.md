@@ -4,7 +4,7 @@ Tools for a session in which one **lead** runs several **builder** sub-agents at
 their packages and **reviewers** read them. Only on the user's word (`docs/08-work-process.md`, "Many builders on one
 machine"). How the lead works: the skill `homm3-parallel-builders`. The briefs' templates are in `briefs/`.
 
-**State (2026-12-29).** These are the scripts of E24's last run, made general. Tested: the queues, `play`, `bg`, `await`,
+**State (2026-12-30).** These are the scripts of E24's last run, made general. Tested: the queues, `play`, `bg`, `await`,
 `gpush`, `gfetch`, `ci-run` (against a stand-in for `gh`), and `times.py` with a tiny cargo workspace in plain directories.
 **Not run yet in this form:** `setup` past its directories, `w`, `newwt`, `rmwt`, `layer0`, `mklayer`, `newbase`,
 `wine-setup`, `rec`. Try them with two worktrees and one `cargo check` in each before you start builders, then correct this
@@ -67,6 +67,14 @@ another waits. While checks and long builds both wait, one slot runs each. A job
 | `w`: "layer … is missing" | a layer was deleted under a worktree | `newbase`; never delete a layer while a worktree lies on it |
 | A job is gone after a restart | it was a child of the session's process | `bg`, not `&` |
 | `ci-run` ends as `cancelled` | a newer run on the same branch cancels the older | one run per workflow and branch at a time |
+| A build takes hours beside recordings and games | it ran at a lower priority than they did | builds are never niced below `rec` and `play`; both have limits of their own (`REC_LIMIT`, `PLAY_LIMIT`) |
 | The disk fills | builders' own artifacts, old frames, scratch directories | `newbase` after a big join (it gave back 16 GB with ten builders); builders delete their scratch output, one family of frames at a time (a video recipe draws 2.4 GB); at 0 bytes everybody's jobs fail without saying why |
 | `original-data/` differs everywhere | it is hard links to one copy | read only, for everyone |
 | A timing looks wrong | hot crates are built with less optimisation here | never measure or benchmark with these builds |
+
+## The soak
+
+`h3-map-view soak <map> …` plays the client by itself for days of a game (`clients/capture/README.md`, "The soak"). Run it from the
+first join on: one process, `nice -n 19`, outside `play` (it opens no window), many small maps for a week each, hot seats with a
+turn's timer too. In E24's last run it found what no builder's game, no review and no CI had: fights never shown, heroes gone from
+the map, turns that could not end.
