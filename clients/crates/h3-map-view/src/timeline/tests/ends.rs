@@ -116,7 +116,7 @@ fn a_box_of_the_host_s_stays_through_a_message_kept_on_another_s_turn() {
     assert_eq!(shown(&l).as_deref(), Some("Quit?"));
     run(&mut l, 24, 25);
     assert_eq!((shown(&l), l.boxes_closed().len()), (None, 2));
-    assert_eq!(l.boxes_closed()[1], (1, 25, boxes::CANCEL));
+    assert_eq!(l.boxes_closed()[1], (1, 25, boxes::NO));
     // Under a dialog of the host's nothing is told over the map.
     l.say_box(said("Late", (26, after), None));
     l.dialog_asked = Some(26);

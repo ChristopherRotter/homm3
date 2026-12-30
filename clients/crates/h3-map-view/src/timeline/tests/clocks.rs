@@ -153,7 +153,7 @@ fn a_host_s_box_open_at_the_turn_s_end_is_told_closed() {
     l.expire(41_000);
     run_on(&mut l, 40_002, 41_000);
     assert!(l.boxed.as_ref().is_some_and(|b| b.told == Told::Expired));
-    assert_eq!(l.boxes_closed(), [(0, 41_000, boxes::CANCEL)]);
+    assert_eq!(l.boxes_closed(), [(0, 41_000, boxes::NO)]);
 }
 
 #[test]
