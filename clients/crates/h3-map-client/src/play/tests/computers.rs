@@ -215,6 +215,159 @@ fn a_hot_seat_s_view_shows_the_computers_after_it_and_is_left_at_the_next_human_
     });
 }
 
+/// `viewed`'s hero walked along the tiles `path` as the window walks him (L7): each step taken as it is
+/// asked for.
+fn strides(viewed: &mut Viewed<'_, Local<'_>>, path: &[(u16, u16)]) {
+    let (ours, at) = hero(viewed.hot, viewed.player);
+    let path = path.iter().map(|&(x, y)| WirePos { x, y, ..at }).collect();
+    assert_eq!(viewed.walk_off(50, (ours, path), 150).unwrap(), None);
+    let mut read = viewed.last_told();
+    while matches!(viewed.stride(read, Some(false)).unwrap(), Strode::On(_)) {
+        read = viewed.last_told();
+    }
+}
+
+/// The number of the last of `viewed`'s messages that tells of Tan's turn's start.
+fn tans_turn(viewed: &Viewed<'_, Local<'_>>) -> u32 {
+    let (record, _) = viewed.record().unwrap();
+    let begins = |events: &[GameEvent]| events.contains(&GameEvent::TurnStarted { player: 2 });
+    let began = record.messages.iter().rev().find_map(|m| match m {
+        ServerMessage::GameEvents { n, events } if begins(events) => Some(*n),
+        _ => None,
+    });
+    began.unwrap()
+}
+
+#[test]
+fn a_computer_s_attack_on_another_human_is_handed_over_whoever_walked_before_it() {
+    // R-join-1: a step of a walk that the other human does not see is told him by no message, so the
+    // two records no longer count alike. Red's walk and back, then Blue's, each out of the other's sight:
+    // Tan's attack on Red still comes into Blue's view in Tan's turn, under Quick Combat too, and
+    // nothing of it is left held.
+    let file = MapFile::with(
+        "view-walked",
+        &seats("[[0, 60], [0, 60]]", "[[12, 5]]"),
+        &[CASTLE],
+    );
+    let reds_way: [&[(u16, u16)]; 2] = [&[(5, 6), (5, 7), (5, 8)], &[(5, 7), (5, 6), (5, 5)]];
+    let blues_way: [&[(u16, u16)]; 2] = [&[(30, 31), (30, 32)], &[(30, 31), (30, 30)]];
+    for (walks, hidden) in [
+        ([true, false], false),
+        ([false, true], false),
+        ([true, true], true),
+    ] {
+        hosted(&file, &[0, 1], |hot, game, rules| {
+            if hidden {
+                hot.quick_combat(true).unwrap();
+            }
+            let mut kept = Kept::default();
+            let mut reds = viewed(hot, (game, rules), RED, None, &mut kept);
+            for way in reds_way.iter().filter(|_| walks[0]) {
+                strides(&mut reds, way);
+            }
+            reds.end_turn(100).unwrap();
+            let mut blues = viewed(hot, (game, rules), BLUE, None, &mut kept);
+            // (A hot seat's names: an attack's box is one's alone.)
+            blues.seated = Some(Seated {
+                names: vec![(0, None), (1, None)],
+                timed: false,
+                computers: false,
+                framed: None,
+            });
+            for way in blues_way.iter().filter(|_| walks[1]) {
+                strides(&mut blues, way);
+            }
+            assert_eq!(blues.end_turn(200).unwrap(), Ended::Waits);
+            assert_eq!(waited(&mut blues, 200).0, Ended::Waits);
+            assert_eq!(blues.hot.fighting(), Some(RED), "{walks:?}");
+            let began = began(&blues);
+            assert!(began > tans_turn(&blues), "{walks:?}: in Tan's turn");
+            assert_eq!(blues.attacked(began).map(|a| a.colour), Some(0));
+            assert_eq!(blues.hot.fought_as(BLUE, began).0, RED);
+            if hidden {
+                for _ in 0..10_000 {
+                    if blues.fight_over() {
+                        break;
+                    }
+                    if blues.hidden_question().is_some() {
+                        blues.answer_hidden(false).unwrap();
+                    }
+                    blues.waited(300).unwrap();
+                    std::thread::sleep(std::time::Duration::from_millis(1));
+                }
+            } else {
+                let mut seat = blues.battle(300, began).unwrap();
+                fight(&mut seat, |s| served(&mut blues, s), strike);
+            }
+            assert!(blues.fight_over());
+            // Its end in the same record, once.
+            let (record, _) = blues.record().unwrap();
+            let ends = record.messages.iter().filter(|m| {
+                let ended = |e: &GameEvent| matches!(e, GameEvent::BattleEnded { .. });
+                matches!(m, ServerMessage::GameEvents { events, .. } if events.iter().any(ended))
+            });
+            assert_eq!(ends.count(), 1);
+            blues.returned(400).unwrap();
+            assert_eq!(blues.hot.began(RED), None, "nothing held");
+            assert_eq!(waited(&mut blues, 400).0, Ended::Passed);
+        });
+    }
+}
+
+#[test]
+fn a_hidden_battle_of_two_humans_asks_the_one_whose_side_is_to_act() {
+    // R-join-3: Quick Combat on for both, Red attacks Blue's lone Angel, whose retreat test says yes
+    // (put in by hand, its turn first): the question is Blue's though Red's turn runs, its text of
+    // Blue's record, its answer his; either answer has the battle go on to its end.
+    let file = MapFile::with("view-two", &attack("[[0, 200]]", "[[12, 1]]"), &[CASTLE]);
+    let rules = h3_battle_client::maps::rules().unwrap();
+    for ok in [false, true] {
+        let game = begin(&file.0, Some(&[0, 1]), (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        hot.host_mut().says_yes(|player| player == BLUE);
+        hot.quick_combat(true).unwrap();
+        let mut kept = Kept::default();
+        let mut reds = viewed(&mut hot, (&game, &rules), RED, None, &mut kept);
+        strides(&mut reds, &[(6, 5), (7, 5), (8, 5)]);
+        assert!(reds.hot.unseen(RED));
+        let began = began(&reds);
+        assert!(reds.hidden_question().is_some());
+        assert_eq!(reds.hot.hidden_asks(RED), Some(BLUE));
+        let (record, n) = reds.asked_in(began).unwrap();
+        assert_eq!(record.header.player, 1);
+        let battle = crate::hidden::battle_of(&record.header, &record.messages, n).unwrap();
+        let own = battle.record.first_snapshot().unwrap();
+        assert_eq!(own.viewer, h3_protocol::wire::Side::Defender);
+        reds.answer_hidden(ok).unwrap();
+        assert!(reds.fight_over() && reds.hidden_question().is_none());
+        assert_eq!(reds.hot.hidden_asks(RED), None);
+        // (Nobody asked: the viewer's own record.)
+        assert_eq!(reds.asked_in(began).unwrap().0.header.player, 0);
+        let result = battle_result(&reds);
+        let retreat = h3_protocol::wire::Outcome::Retreat {
+            side: h3_protocol::wire::Side::Defender,
+        };
+        assert_eq!(result == retreat, ok, "{result:?}");
+        assert!(reds.returned(300).unwrap());
+    }
+}
+
+/// How the first battle of `viewed`'s record ended.
+fn battle_result(viewed: &Viewed<'_, Local<'_>>) -> h3_protocol::wire::Outcome {
+    let (record, _) = viewed.record().unwrap();
+    let mut events = record.messages.iter().filter_map(|m| match m {
+        ServerMessage::GameEvents { events, .. } => Some(events),
+        _ => None,
+    });
+    let ended = events.find_map(|events| {
+        events.iter().find_map(|e| match e {
+            GameEvent::BattleEnded { result, .. } => Some(*result),
+            _ => None,
+        })
+    });
+    ended.unwrap()
+}
+
 #[test]
 fn another_human_s_level_up_after_a_computer_s_attack_is_asked_in_the_view_shown() {
     // Tan's ten Angels attack Red's fifteen on Blue's view (the computer values a human's army low):

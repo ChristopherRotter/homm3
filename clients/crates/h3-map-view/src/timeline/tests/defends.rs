@@ -620,8 +620,12 @@ fn a_network_game_s_defender_wins_and_levels_up_for_the_host() {
     // Its answer's key its battle's own (E24 L2, R-l2-3).
     let key = (defend::defended_key(NETWORK), 2);
     assert_eq!(given.host.as_ref().unwrap().levels[0].0, key);
-    let l = attacked_to(&given, &actions, 2699);
+    let mut l = attacked_to(&given, &actions, 2690);
     assert!(l.boxed() && l.drawn().left.is_empty() && l.turn_timer.is_none());
+    // Its offer's description held by the right button (R-join-4).
+    let dialog = l.drawn().message.clone().unwrap();
+    let offer = (205..590).find(|&x| crate::levels::offer_at(&dialog, [x, 413]).is_some());
+    popups::held_late(&mut l, 2691, [offer.unwrap(), 413]);
     let l = attacked_to(&given, &actions, 2760);
     assert!(!l.boxed() && l.dissolving.is_some());
     assert_eq!((l.drawn().left.as_slice(), l.index), (&[1][..], None));

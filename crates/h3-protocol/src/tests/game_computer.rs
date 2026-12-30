@@ -206,7 +206,7 @@ fn the_computer_plays_the_unowned_sides_as_the_in_process_host_would() {
                 systems += 1;
             }
         }
-        for GameOutbound { to, frame } in twin_out.drain(..) {
+        for GameOutbound { to, frame, .. } in twin_out.drain(..) {
             told[to.index()].push(frame);
         }
         let next = replay.commands.get(seq + 1);

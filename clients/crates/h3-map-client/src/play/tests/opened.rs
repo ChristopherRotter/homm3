@@ -263,7 +263,8 @@ fn a_level_up_open_as_the_view_opens_shows_its_dialog() {
     // dialog at its view's start, the second at its close, their second offers taken; the headless
     // loop of the view's start with the host's facts shows the same (the window's check). The same
     // where the game was saved with it open (Blue's save, E24 M8's: a save may be made at any moment)
-    // and loaded: its seats' records begin there.
+    // and loaded, whose records hold the round before the save (E24 L8b): its seat's view begins
+    // where the game stands as well.
     crate::script::tests::with_assets(|assets| {
         for loaded in [false, true] {
             let name = if loaded {
@@ -305,9 +306,9 @@ fn level_up_open(assets: &Assets<'_>, name: &str, loaded: bool) {
         (retaken(online), None)
     };
     assert!(view_due(&mut online, RED).unwrap().is_none());
-    // A loaded game's seat stands at its record's start, as a new game's (`online_viewed`).
-    assert_eq!(online.opening(RED), loaded);
-    let from = (!loaded).then(|| online.leave(RED).unwrap());
+    // Neither is in its game's opening: Red walked and fought in the turn that runs (`online_viewed`).
+    assert!(!online.opening(RED));
+    let from = Some(online.leave(RED).unwrap());
     view_begins(&mut online, RED);
     let mut kept = Kept::default();
     let mut viewed = online_view(&mut online, (&path, &rules), (RED, 0), &mut kept);

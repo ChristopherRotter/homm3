@@ -118,8 +118,10 @@ pub enum Told {
     /// A frame for a player, decoded (W). Since E24 M8 T3e1 the only thing a host tells: a
     /// human's view after its battle is its frames' alone (the battle's survivors from its
     /// `GameArmies`, its spoils and level-ups from its `GameDetails`), where the in-process host
-    /// told the engine's projection after it (`Told::Ended`, E24 M5 T6a to M8 T3d).
-    Frame(PlayerId, ServerMessage),
+    /// told the engine's projection after it (`Told::Ended`, E24 M5 T6a to M8 T3d). With the number of
+    /// the command it tells of (`GameOutbound::command`: the same command in every player's frames; 0
+    /// for none, and over the wire, where a client holds one player's alone).
+    Frame(PlayerId, ServerMessage, usize),
     /// The player's messages begin again from number 1 (E24 M8 T8a): a server that restarted told
     /// the restored game afresh, its record beginning there.
     Afresh(PlayerId),
@@ -612,8 +614,8 @@ impl<'r> Local<'r> {
 
     /// The tests' yes of a hidden battle's retreat test ([`Table::yes`]).
     #[cfg(test)]
-    pub(crate) fn says_yes(&mut self) {
-        self.table.as_mut().unwrap().yes = true;
+    pub(crate) fn says_yes(&mut self, asked: fn(PlayerId) -> bool) {
+        self.table.as_mut().unwrap().yes = asked;
     }
 
     /// [`Table::side_played`], for the tests.

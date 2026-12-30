@@ -1086,6 +1086,15 @@ where
         }
     }
 
+    fn asked_in(&self, battle: u32) -> Result<(GameRecord, u32), String> {
+        let asks = self.hot.hidden_asks(self.fighter());
+        let other = asks.filter(|&player| player != self.player);
+        match other.and_then(|player| Some((player, self.hot.began(player)?))) {
+            Some((player, n)) => Ok((self.hot.since(player, None)?.0, n)),
+            None => self.fought(battle),
+        }
+    }
+
     fn truth(&self) -> Option<GameObservation> {
         self.hot.truth(self.player, self.rules)
     }

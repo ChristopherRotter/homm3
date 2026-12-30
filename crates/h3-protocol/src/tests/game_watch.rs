@@ -441,6 +441,7 @@ fn a_watched_frame_is_the_codecs_text_of_its_message() {
     let frames = vec![GameOutbound {
         to: PlayerId::new(1),
         frame: codec::encode_text(&inner),
+        command: 0,
     }];
     let (rules, setup) = duel();
     let mut s = GameSession::new(rules, &setup, 3, manifest(rules, MAP), WATCHED, token).unwrap();

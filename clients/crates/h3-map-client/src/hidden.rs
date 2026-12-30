@@ -113,6 +113,15 @@ pub(crate) fn fought_in(s: &dyn Session, battle: u32) -> Result<Option<GameBattl
     Ok(battle_of(&record.header, &record.messages, n))
 }
 
+/// [`fought_in`] from the record of whom its question is asked (`Session::asked_in`).
+///
+/// # Errors
+/// The record does not read.
+fn asks_in(s: &dyn Session, battle: u32) -> Result<Option<GameBattle>, String> {
+    let (record, n) = s.asked_in(battle)?;
+    Ok(battle_of(&record.header, &record.messages, n))
+}
+
 /// The end of the hidden battle whose boxes are `boxes` given with them at the map's `ms` (E24 M8
 /// T6c): its result window as `given` lays it out, else that it has none (E24 L2, R-l2-2: the map
 /// goes on all the same).
@@ -301,9 +310,9 @@ pub(crate) fn pass(
     if told == answered
         && let Some(asked_now) = s.hidden_question()
     {
-        let fought = fought_in(s, battle)?;
+        let asks = asks_in(s, battle)?;
         let framed = viewing(s, battle);
-        let asked = (asked_now, fought.as_ref(), framed);
+        let asked = (asked_now, asks.as_ref(), framed);
         let ask = question(painter, asked, catalogue, (ms, None))?;
         replay.hidden_ask(battle, &ask);
         start.add_hidden_ask(battle, &ask);

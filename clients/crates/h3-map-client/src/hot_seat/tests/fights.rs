@@ -125,7 +125,7 @@ fn seated(name: &str) -> (Seats<Frames>, ServerMessage) {
 }
 
 fn tell(seats: &mut Seats<Frames>, message: ServerMessage) {
-    seats.deliver(vec![Told::Frame(RED, message)]).unwrap();
+    seats.deliver(vec![Told::Frame(RED, message, 0)]).unwrap();
 }
 
 fn events(seats: &mut Seats<Frames>, events: Vec<GameEvent>) {
@@ -258,7 +258,7 @@ fn a_message_past_the_last_number_is_an_error() {
     tell(&mut hot, ServerMessage::GameSnapshot { n, observation });
     let facts = Vec::new();
     let next = ServerMessage::GameFacts { n: 1, facts };
-    let told = hot.deliver(vec![Told::Frame(RED, next)]);
+    let told = hot.deliver(vec![Told::Frame(RED, next, 0)]);
     assert_eq!(told, Err("colour 0: message 1 after 4294967295".to_owned()));
     assert!(hot.record(RED).is_some());
 }
@@ -369,7 +369,7 @@ fn the_battles_of_a_record_told_whole_that_are_over_are_nobody_s() {
         },
         battle(7),
     ];
-    let frames = told.map(|m| Told::Frame(RED, m));
+    let frames = told.map(|m| Told::Frame(RED, m, 0));
     let afresh = core::iter::once(Told::Afresh(RED)).chain(frames).collect();
     hot.deliver(afresh).unwrap();
     assert_eq!((hot.fights.len(), hot.began(RED)), (1, Some(6)));
