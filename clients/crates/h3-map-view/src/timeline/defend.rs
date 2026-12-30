@@ -383,6 +383,14 @@ impl Loop {
             i - 1 != slot
         });
         self.chosen.heroes.remove(slot);
+        self.unlisted(slot);
+    }
+
+    /// The kingdom's slot `slot` gone from the mouse-over's list too ([`crate::hover::Hover::unlist`]).
+    pub(super) fn unlisted(&mut self, slot: usize) {
+        if let Some(hover) = &mut self.hover {
+            Arc::make_mut(hover).unlist(slot);
+        }
     }
 
     /// The beaten hero's dissolve ended at `t`: the minimap and the lists drawn, the mouse shown

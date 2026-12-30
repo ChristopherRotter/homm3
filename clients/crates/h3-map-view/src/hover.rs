@@ -1225,6 +1225,15 @@ impl Hover {
         }
     }
 
+    /// The hero at `slot` out of the viewing player's list, the slots after it closed up (a battle's
+    /// loser, `hero_leave_game` 0x4D9EC0; E24's soak: until the next day each later slot named the hero
+    /// before it, and the loser's opened no screen).
+    pub fn unlist(&mut self, slot: usize) {
+        if slot < self.facts.hero_list.len() {
+            self.facts.hero_list.remove(slot);
+        }
+    }
+
     /// The viewing player's hero list now `list` (E24 M7 T3b2a: after a town screen's heroes'
     /// moves), each slot's record index and its map hero (the live part's order), whose class and
     /// own name the slot's hint shows ([`Facts::hero_list`]); one no map hero is known for its
