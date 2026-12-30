@@ -13293,8 +13293,11 @@ impl Loop {
     /// the viewer's sight, off the map; without the mouse-over's facts the one standing there.
     fn see(&mut self, seen: &SeenHero) -> usize {
         let at = seen.hero.at;
+        // (The one walking stands where his walk has him, not where it began: a hero hired on the tile a
+        // computer's set out from took him off the map for good, E24's soak.)
+        let walks = |i: usize| self.hero.filter(|_| self.index == Some(i));
         let here: Vec<usize> = (self.heroes.iter().enumerate())
-            .filter(|(i, h)| h.at == at && !self.left.contains(i))
+            .filter(|&(i, h)| walks(i).unwrap_or(*h).at == at && !self.left.contains(&i))
             .map(|(i, _)| i)
             .collect();
         if let (None, Some(&index)) = (&self.hover, here.first()) {
