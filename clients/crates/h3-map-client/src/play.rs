@@ -469,6 +469,7 @@ pub(crate) fn played(
         // From where it was left: another human's moves since are played after its cover (MCL-Q97
         // (b), the user 2026-12-05; design §5.50: T11b's start from where it was last seen undone).
         let from = left.remove(&player.index());
+        kept.handed = None;
         let mut viewed = Viewed {
             from,
             shown: hot.seat(player).map_or(0, hot_seat::Seat::turns),
@@ -938,6 +939,9 @@ struct Kept {
     /// screen's word was said for (E24 M8, design-m8 §8.68: [`window::Session::begun`]).
     fought: Option<u32>,
     worded: u32,
+    /// The human whose battle the map handed over last, until its return: another's here a computer
+    /// attacked, the viewer's own next turn come or not since (E24's soak).
+    handed: Option<PlayerId>,
     /// A server's turn's time left when the viewer's battle was handed over (E24 M8 T6a,
     /// design-m8 §8.35: [`window::Session::battle_ran`]), until its return was told.
     battle_left: Option<u32>,
@@ -1577,6 +1581,7 @@ where
             return None;
         }
         let seat = self.hot.battle_at(player, battle)?;
+        self.kept.handed = Some(player);
         self.kept.fought = self.day().filter(|_| !self.waits);
         if self.hot.online() {
             // A server's turn's timer runs on through the viewer's battle (E24 M8 T6a, design-m8
@@ -1594,7 +1599,9 @@ where
     }
 
     fn hidden_battle(&mut self, now: u64, battle: u32) -> bool {
-        self.hot.to_front(self.player, battle);
+        let (player, battle) = self.hot.fought_as(self.player, battle);
+        self.hot.to_front(player, battle);
+        self.kept.handed = Some(player);
         self.kept.fought = self.day().filter(|_| !self.waits);
         // MCL-Q75 (b), as a shown one's ([`window::Session::battle`]).
         let holds = !self.hot.online();
@@ -2158,6 +2165,7 @@ where
         // end (E24 M8 T6b1: a defender's level-ups among them, which the view lays out next).
         self.hot.await_end()?;
         self.hot.returned();
+        self.kept.handed = None;
         // Over the wire its `GameTurn` comes after the battle's last events (E24 M8 T6a): the
         // turn runs on once it came; a waiting defender's level-up's too (E24 M8 T6b1).
         self.hot.await_turn(self.player)?;
@@ -2758,8 +2766,12 @@ where
     }
 
     /// The human whose battle is shown over the view: its own, or another's here on a computer's
-    /// turn (E24 L2).
+    /// turn (E24 L2); one handed over its own though the viewer's next turn came before the map
+    /// reached the attack (E24's soak: the last other human beaten by it, his battle never ended).
     fn fighter(&self) -> PlayerId {
+        if let Some(handed) = self.kept.handed {
+            return handed;
+        }
         let shown = self
             .hot
             .fighting()

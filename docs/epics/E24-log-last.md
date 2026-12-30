@@ -459,6 +459,9 @@ moved.
   that such an answer runs the loop again from there and not through the whole game; it did in each hidden battle of a hot seat's timed turn).
   **A hidden battle that never ended**: a computer had attacked a human whose view was left already, and that battle, over, stood before the
   next human's (`Seats::to_front`; met with the computers played at once, as a game with no window plays them).
+  **The same in the program itself** (the soak with the computers on their own thread): Quick Combat on, a computer beat the last other
+  human of a hot seat, so the view that waited was its player's next turn's already as the map reached the battle, and looked for a
+  battle of his own (`Kept::handed`).
 - **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
   point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 

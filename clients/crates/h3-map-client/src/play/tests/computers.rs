@@ -476,12 +476,18 @@ fn a_hidden_attack_on_another_human_is_laid_out_from_that_human_s_record() {
         }
         assert!(blues.fight_over());
         let battle = began(&blues);
+        // Blue's next turn come before the map reached the attack (E24's soak): Red's battle still, once
+        // the map hands it over; nobody's after its return.
+        blues.waits = false;
+        assert!(!blues.fight_over());
+        assert!(blues.hidden_battle(350, battle) && blues.fight_over());
         let (own, _) = blues.record().unwrap();
         assert!(crate::hidden::battle_of(&own.header, &own.messages, battle).is_none());
         let fought = crate::hidden::fought_in(&blues, battle).unwrap().unwrap();
         assert!(fought.record.first_snapshot().is_some());
         assert!(fought.at.ended.is_some());
         blues.returned(400).unwrap();
+        assert!(blues.hot.fighting().is_none() && blues.kept.handed.is_none());
     });
 }
 
