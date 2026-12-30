@@ -559,7 +559,8 @@ impl Entrant<'_> {
             return;
         };
         if self.link.list().is_empty() {
-            // Shown, a guest that comes takes the first colour free and nobody else's changes.
+            // Shown, a guest that comes takes the first free colour in colour order, of a save too
+            // (hidden, a save's humans' first); nobody else's changes either way (MCL-Q130 (b)).
             self.link.show_panel(ADVANCED);
             let map = match map {
                 Listed::Map(map) => map,

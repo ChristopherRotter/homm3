@@ -172,6 +172,52 @@ fn a_box_told_after_a_walk_waits_until_the_walk_was_shown() {
 }
 
 #[test]
+fn the_viewer_s_own_question_holds_the_computers_turn_on_this_machine() {
+    // R-last-1: Escape between two of a computer's walks, the second told under it. The original's
+    // question is a `message_box`, a loop of its own (0x40943A): nothing moves under it, so no box of
+    // the turns takes its place.
+    let (mut start, actions, ..) = computing("ai-walk");
+    start.turns.truncate(1);
+    start.turns[0].open = true;
+    let mut whole = start.turns.clone();
+    let walk = whole[0].walks[0].clone();
+    whole[0].walks.push(walk);
+    start.host = Some(Hosted::default());
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let after = l.told_turns();
+    l.say_box(HostBox {
+        dialog: laid("Quit?", Style::OkCancel),
+        own: true,
+        ..said("", (1, after), None)
+    });
+    let mut opened = None;
+    for t in 1..=6_000 {
+        let given = actions.get(&t).cloned().unwrap_or_default();
+        l.run(t, &given).unwrap();
+        if shown(&l).as_deref() == Some("Quit?") {
+            opened = Some(t);
+            break;
+        }
+    }
+    let opened = opened.unwrap();
+    assert!(l.box_told() && l.ai.as_ref().is_some_and(|ai| ai.begun == 1));
+    l.grow_turns(opened + 10, &whole);
+    for t in opened + 1..=opened + 1_000 {
+        l.run(t, &[]).unwrap();
+        assert!(l.ai_step.is_none(), "{t} ms");
+    }
+    assert_eq!(shown(&l).as_deref(), Some("Quit?"));
+    // Closed, the turn goes on.
+    l.run(opened + 1_001, &ENTER).unwrap();
+    assert_eq!((shown(&l), l.boxes_closed().len()), (None, 1));
+    let steps = (opened + 1_002..=opened + 2_000).any(|t| {
+        l.run(t, &[]).unwrap();
+        l.ai_step.is_some()
+    });
+    assert!(steps);
+}
+
+#[test]
 fn the_last_town_s_warning_opens_before_the_turn_s_change() {
     // The End Turn asks the host; its warning given with the next day, the day starts at the box's
     // close; given with none (a hot seat's next human's turn), the change is asked again there.

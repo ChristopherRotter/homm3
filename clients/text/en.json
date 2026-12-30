@@ -13,6 +13,7 @@
     },
     "multiplayer": {
       "running": "{{name}} (running)",
+      "server": "Server:\n{{address}}",
       "reason": {
         "gone": "The game is not open any more.",
         "full": "The game is full.",

@@ -67,13 +67,15 @@ impl Loop {
     }
 
     /// Whether a box of the host's is open: one it told over the map but the viewer's own question
-    /// ([`HostBox::own`]), a hidden battle's (its question, its result window, the boxes after it) or
+    /// ([`HostBox::own`]) on a server's waiting view, a hidden battle's (its question, its result window, the boxes after it) or
     /// one of an attack defended (its cover's, its level-ups'); no message the session kept closes it.
     #[must_use]
     pub fn box_told(&self) -> bool {
         let boxes = self.host.as_ref().map_or(&[][..], |h| &h.boxes);
         let of_host = |told: &Told| match told {
-            Told::Host(k) => boxes.get(*k).is_none_or(|b| !b.own),
+            // (Off a server's waiting view it is one, too: nothing moves under it, a `message_box`'s own
+            // loop, 0x40943A, and no message comes that would close it.)
+            Told::Host(k) => !self.drawn.waiting || boxes.get(*k).is_none_or(|b| !b.own),
             Told::Hidden(_) | Told::HiddenBox(_) | Told::HiddenResult => true,
             _ => self.defending.is_some(),
         };

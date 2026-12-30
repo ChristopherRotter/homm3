@@ -21,6 +21,10 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   (`VisitResumed`); the map's own quest texts come from the session (`session::game::texts`) with `QuestShown` and the completion's question; a computer ally's request
   (`ResourceAsked`) goes to the asked player alone; `GameQuery::Scenario` answers every player alike (`docs/06-security.md`). A restarted server, and one that hosts a loaded
   save, tells the last round into its records again without who gave a command (`GameSession::reopened_told`).
+- 2026-12-30 (the map-client lane, E24 M8's close, `map-client/e24-m8-close`, `cross-lane` with the user's consent; **changed in your crate, for
+  your review; nothing to do**): MCL-Q130 (b), a newcomer in a setup is seated alone, whatever panel the host shows (`h3_protocol::setup`,
+  `Setup::join`, `by_arrival`; design-m8 §8.71): nobody else's colour, town or hero changes by an arrival. No wire message, version, hash
+  or journal change. The point is done of your entry of 2026-12-22 on M8's open questions.
 - 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; protocol **v171**; **changed
   in your paths, for your review; nothing to do**): the server steps a seat's walk on its clock (`session::game::walking`; `Walk`'s `step_ms`;
   ADR-0017 point 13 as amended); a walk's pace is not in the journal, so a restored game's walk goes on at 150 ms a step. `SRV-STUB-4` and `-10` are

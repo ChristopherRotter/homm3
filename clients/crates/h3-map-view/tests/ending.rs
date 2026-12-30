@@ -661,16 +661,16 @@ fn a_special_loss_s_words_for_the_losing_team_alone() {
 }
 
 #[test]
-fn a_team_s_names_as_the_original_joins_them() {
+fn a_team_s_names_joined_by_commas_and_one_last_and() {
     let mut view = teams();
     let names = |view: &GameObservation, met| told(view, 1, true, |w| w.team(met));
     assert_eq!(names(&view, 1), ("Blue".into(), false));
     assert_eq!(names(&view, 0), ("Red & Tan".into(), true));
-    // Three: its last two joints alike (MCL-Q174).
+    // Three and more: the last joint alone with "&" (MCL-Q174 (b)).
     view.players[2].team = 0;
-    assert_eq!(names(&view, 0), ("Red, & Green, & Tan".into(), true));
+    assert_eq!(names(&view, 0), ("Red, Green, & Tan".into(), true));
     view.players[1].team = 0;
-    assert_eq!(names(&view, 0), ("Red, Blue, & Green, & Tan".into(), true));
+    assert_eq!(names(&view, 0), ("Red, Blue, Green, & Tan".into(), true));
     // The defeated aside.
     let why = DefeatReason::NoHeroNoTown;
     for player in 1..4 {
