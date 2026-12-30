@@ -465,6 +465,12 @@ def ended(play, timeout):
         return 1
 
 
+def at_over(lines):
+    """Whether nothing but `over` is left to play of `lines` (what the file expects may follow it)."""
+    left = [p for p in map(parse, lines) if p and p[0] != "expect"]
+    return left == [("over", [])]
+
+
 def run(opts):
     binary = CLIENTS / "target/release/h3-map-view"
     if not binary.exists():
@@ -502,7 +508,7 @@ def run(opts):
         if (parse(line) or ("expect",))[0] == "expect":
             continue
         if play.poll() is not None:
-            if [p for p in map(parse, lines[k - 1:]) if p] == [("over", [])]:
+            if at_over(lines[k - 1:]):
                 break
             fail(f"play ended before line {k}: {out / 'play.txt'}")
         try:

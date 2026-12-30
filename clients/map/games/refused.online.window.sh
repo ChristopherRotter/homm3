@@ -71,7 +71,7 @@ window() {
             continue
         fi
         # shellcheck disable=SC2086 # a command and its words
-        H3PLAY_DISPLAY=$on H3PLAY_TITLE="h3-client shell" \
+        H3PLAY_DISPLAY=$on H3PLAY_TITLE="HoMMage" \
             python3 "$root/clients/capture/h3play.py" do $line --out "$work/shots" \
             || { echo "$name: $line" >&2; cat "$work/$name.txt" >&2; exit 1; }
     done 3< "$root/clients/map/games/refused.online.window.txt"
