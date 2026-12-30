@@ -83,6 +83,9 @@ pub(crate) struct Soak {
     tail: VecDeque<String>,
     /// The quit question is open: its Cancel, not its OK.
     parting: bool,
+    /// The rarer keys too ([`super::Options::wide`]), and whether another's turn shows already.
+    wide: bool,
+    others: bool,
     /// The act last chosen was an arrow key.
     arrow: bool,
     /// The selected hero by its place among the map's, where he stands and which way he faces.
@@ -129,10 +132,11 @@ const AMISS: [&str; 8] = [
     "did not",
     "differs",
 ];
-const FINE: [&str; 3] = [
+const FINE: [&str; 4] = [
     "dialog opened",
     "the dig refused",
     "refused: Town { error: NotStanding }",
+    "refused: the turn's time ran out",
 ];
 
 /// The lines of the report kept with a finding.
@@ -152,7 +156,7 @@ fn ran() -> u64 {
 }
 
 impl Soak {
-    pub(super) fn new(seed: u64, days: u32) -> Self {
+    pub(super) fn new(seed: u64, days: u32, wide: bool) -> Self {
         Self {
             rng: seed ^ 0x5350_4C4F_4954_2121,
             until: days,
@@ -180,6 +184,8 @@ impl Soak {
             windows: 0,
             tail: VecDeque::new(),
             parting: false,
+            wide,
+            others: false,
             arrow: false,
             stood: None,
             known: BTreeSet::new(),
@@ -334,7 +340,7 @@ impl Soak {
             self.tried.clear();
         }
         self.judge(&view, at.ms);
-        self.arrow = false;
+        (self.arrow, self.others, self.parting) = (false, false, false);
         if self.day > self.until {
             self.did(format!("{} ms: the days are played", at.ms));
             self.give(10, Event::Quit);
@@ -392,6 +398,13 @@ impl Soak {
             && hero == Some(id)
         {
             return self.walk(at, (id, to), false);
+        }
+        if self.wide && self.below(100) < 8 {
+            const RARE: [Key; 6] = [Key::N, Key::L, Key::T, Key::P, Key::I, Key::D];
+            let n = usize::try_from(self.below(6)).unwrap_or(0);
+            // New Game's and Load Game's questions, whose OK ends play: as the quit question.
+            self.parting = n < 2;
+            return self.key(ms, RARE[n]);
         }
         match self.below(100) {
             0..6 => {
@@ -698,6 +711,16 @@ impl Soak {
         let others = drawn.waiting || drawn.computer || drawn.replaying;
         if !map.idle() || asks || others || at.replay.step_asked().is_some() {
             self.rests = None;
+            // Escape somewhere in another's turn, once in some of them.
+            if self.wide && others && !self.others {
+                self.others = true;
+                if self.below(3) == 0 {
+                    let after = 50 + self.below(4_000);
+                    self.press(after, Key::Escape);
+                    let ms = at.ms;
+                    return self.did(format!("{ms} ms: Escape in another's turn, {after} ms on"));
+                }
+            }
             if at.ms.saturating_sub(self.rested) > RESTLESS {
                 self.rested = at.ms;
                 let r = &*at.replay;

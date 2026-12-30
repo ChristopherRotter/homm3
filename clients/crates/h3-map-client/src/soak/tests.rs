@@ -16,7 +16,12 @@ fn the_options_read() {
         (o.maps, o.days, o.humans),
         (vec![PathBuf::from("a.h3m")], 3, 2)
     );
-    assert_eq!((o.quick, o.duration), (Some(false), UNLIMITED));
+    assert_eq!(
+        (o.quick, o.duration, o.wide),
+        (Some(false), UNLIMITED, false)
+    );
+    let o = parse(&["a.h3m", "--wide", "--duration", "0"]).unwrap();
+    assert_eq!((o.wide, o.duration), (true, 0));
     assert!(parse(&["--days"]).unwrap_err().contains("no value"));
     assert!(parse(&["--such"]).unwrap_err().contains("no option"));
 }
@@ -38,8 +43,8 @@ fn a_short_game_plays_itself_and_finds_nothing() {
     );
     let rules = h3_battle_client::maps::rules().unwrap();
     let play = || {
-        let of = (2, Some(true), UNLIMITED, &Computers::nobody());
-        played((&file.0, 1, 7), of, &install, &rules).unwrap()
+        let of = (Some(true), UNLIMITED, &Computers::nobody());
+        played((&file.0, 1, 7), (2, false), of, &install, &rules).unwrap()
     };
     let (first, again) = deep(|| (play(), play()));
     assert_eq!(first.found, []);

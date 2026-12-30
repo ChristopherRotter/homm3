@@ -3006,7 +3006,7 @@ after `cargo build --release -p h3-map-client`,
 
 ```
 target/release/h3-map-view soak [<map.h3m or a folder>]... [--from <i>] [--every <n>] [--days 28] [--seed 1]
-    [--humans 1] [--computers fair|faithful|idle] [--quick yes|no] [--duration <0-10>] [--seconds <n>] [--out out/soak] [--install <dir>]
+    [--humans 1] [--computers fair|faithful|idle] [--quick yes|no] [--duration <0-10>] [--wide] [--seconds <n>] [--out out/soak] [--install <dir>]
 ```
 
 plays the installation's maps (or those given) for some weeks each by play's own path: its session, timeline, window
@@ -3019,7 +3019,7 @@ against the engine; a finding is also a line of play's report that tells of a re
 offered that did nothing, a pass of more than 400 ms of the thread's own time, a window or a map that does not come to
 rest, an error, a panic. Each map's findings stand in `<out>/<map>-h<humans>-s<seed>.txt` with the command that plays it
 again, the last lines of play's report by each finding and the steps, its replay beside it (`.toml`) and each human's record
-(`.<colour>.jsonl`, for `h3-map-view record`; some megabytes: delete them after use); `--duration` is a turn's time as `play` has it (0: a minute); `lines-*.txt` counts the kinds of the report's lines. The game is the
+(`.<colour>.jsonl`, for `h3-map-view record`; some megabytes: delete them after use); `--duration` is a turn's time as `play` has it (0: a minute); `--wide` presses the rarer keys too (N, L, T, P, I, D, and Escape in another's turn); `lines-*.txt` counts the kinds of the report's lines. The game is the
 seed's to its end, whatever the machine's speed, so a mended fault is tried by the same command. No original file is
 written; it needs the installation copy.
 
