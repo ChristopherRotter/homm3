@@ -22,6 +22,18 @@ The epic's list, each a branch of the run above. **Status:** in progress.
 
 Other lanes write to the lane's `QUEUE.md`; what belongs to the last task is moved here.
 
+- 2026-12-30 (E24's soak, L7; **three small ones left open, none stops a game or costs the player anything**; how to repeat one: the soak's entry in
+  `clients/capture/README.md`):
+  - **A lost battle leaves the monsters' old size word** on the map (the mouse-over's "a pack of") until the viewer's next walk or turn (Last Chance
+    Allies, `--humans 2 --duration 0`, seed 7024, day 5, the Pegasi at (7, 20, 0)). `MonsterChanged` comes with the battle's end, and `window.rs` reads
+    the record's own-turn facts (`Painter::loose`) only after a walk or a town: after "the battle's result laid out" it should read them too
+    (`town_revealed`), once it is looked at what the map's return dissolves.
+  - **Space at an own mine** (its army dialog): the window lays the open decision a second time over the map while the first asks for its dialog
+    (`opened::over`; `Replay::settled` is true there), and the second's answer is refused `NoDecision` unseen. A line in play's report, nothing on the
+    screen (Judgement Day, `--humans 2 --duration 0`, seed 7005, day 4).
+  - **The visitor chosen again at a town screen's close** (`Loop::dialog_gone`, `hero_select` in `town_screen_open`): found by the tile the map kept of him
+    at his last choice, so one who walked in from elsewhere is not chosen again (his facing where he had set out from the town is mended). What the
+    choice shows there in the original, against `game-town`'s recordings, is not looked at.
 - 2026-12-29 (the last task's integrator; **small, for whoever takes the next step here**): (1) **every record on `e09-travel-36.h3m` is refused by the record
   viewer** (`travel-grail-lost`'s two; L12's review, R-l12-6), since 6 December: the map holds a Grail, which the import takes as the setup's and
   `h3_map_view::engine::kept` still counts as an object. The record player's on a map's file alone. (2) The status bar keeps the hint of the object under
