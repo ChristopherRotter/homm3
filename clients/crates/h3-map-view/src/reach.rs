@@ -159,12 +159,12 @@ pub struct Hosted {
     /// E24-design-last.md §9.15: the visit marks and the contents), given with its reach; none given:
     /// the view's own.
     pub hints: Vec<(Stand, Arc<Learnt>)>,
-    /// The host answers ways (E24 M8, design-m8 §8.62: `GameQuery::Route`): the paths past today's
-    /// reach and the cursor's days ([`crate::timeline::Loop::way_asked`]); not taken, today's reach
-    /// alone, as before.
+    /// The host answers ways (E24 M8, design-m8 §8.62, §8.70: `GameQuery::Ways`): the paths past
+    /// today's reach and the cursor's days ([`crate::timeline::Loop::ways_asked`]); not taken, today's
+    /// reach alone, as before.
     pub routes: bool,
     /// The ways given, by their milliseconds.
-    pub ways: Vec<WayGiven>,
+    pub ways: Ways,
     /// The destinations of the viewer's heroes at the view's start, each by its record's index
     /// ([`crate::timeline::Loop::goals`]: the view's before, a save's).
     pub goals: Vec<(u8, Pos)>,
@@ -322,10 +322,13 @@ pub struct Hosted {
     /// The boxes the host told over the map, in order (E24 M8 T8b, design-m8 §8.50:
     /// [`crate::timeline::Loop::say_box`]).
     pub boxes: Vec<timeline::HostBox>,
-    /// The host's words to show the walks the waiting viewer missed before what it is about to open
-    /// over the map, in order (E24 M8, MCL-Q193: an ally's exchange, the viewer's own end:
+    /// The host's words that it opens something over the map once the others' walks told before are
+    /// shown, in order (E24 M8, MCL-Q193: an ally's exchange, the viewer's own end:
     /// [`crate::timeline::Loop::show_walks`]).
     pub walks: Vec<timeline::HostWalks>,
+    /// The grafts ([`Hosted::grafts`]) laid at once, by their milliseconds: told while a screen of the
+    /// host's lay over the map (E24 M8, design-m8 §8.69: [`crate::timeline::Loop::overtake`]).
+    pub overtaken: Vec<u32>,
     /// The last town's warnings of the viewer's End Turns, each by the millisecond the turn's
     /// change asked the host at (E24 M8 T8b: [`crate::timeline::Loop::warn_turns`]).
     pub warnings: Vec<(u32, Arc<MessageBox>)>,
@@ -828,7 +831,7 @@ fn tile(at: WirePos) -> Option<Pos> {
 }
 
 mod ways;
-pub use ways::{Way, WayAsked, WayGiven, Ways};
+pub use ways::{Field, Looks, Way, Ways, WaysAsked, WaysGiven};
 
 #[cfg(test)]
 mod tests;

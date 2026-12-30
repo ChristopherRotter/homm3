@@ -9,8 +9,10 @@
 //! destination, its days never fall and its today's steps are a walk `apply` accepts (each of
 //! the replays' moves made today: the days past it are `h3-adventure`'s tests').
 
+use std::collections::BTreeMap;
 use std::format;
 use std::string::String;
+use std::string::ToString;
 use std::vec;
 use std::vec::Vec;
 
@@ -36,11 +38,11 @@ use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
     AllyHero, AllyScreen, AllySeen, Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace,
-    ArtifactSale, Formation, GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, GuardKind,
-    HeldDetails, HeldLift, HeldRefusal, HeldStep, HeroFacts, LeaderStatistic, Merchants,
-    MonsterGlance, MovedArtifact, Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour,
-    SkillLevel, SpellTargets, StackFacts, StockEntry, TileGlance, TownArmy, TownOffer,
-    UpgradeOffer,
+    ArtifactSale, DIRECTIONS, Formation, GameAnswer, GameEvent, GameQuery, GameReject,
+    GlanceAnswer, GuardKind, HeldDetails, HeldLift, HeldRefusal, HeldStep, HeroFacts,
+    LeaderStatistic, Merchants, MonsterGlance, MovedArtifact, Moves, Pos, Puzzle, PuzzlePictures,
+    PuzzleTile, Route, Rumour, SkillLevel, SpellTargets, StackFacts, StockEntry, TileGlance,
+    TownArmy, TownOffer, UpgradeOffer, Ways, WaysStep, WaysWriter,
 };
 use crate::wire::{ClientMessage, Query, ServerMessage, WireU64};
 
@@ -330,6 +332,144 @@ fn a_heros_route_on_the_wire_is_the_mouse_search_before_every_move_of_the_golden
         }
     });
     assert!(routes > 1_000, "{routes}");
+}
+
+/// The routes `ways` tells, by their tiles, as [`Route`] tells each.
+fn routes(ways: &Ways) -> BTreeMap<(u16, u16), Route> {
+    let tree = ways.tree().expect("the ways read");
+    let chain = |end: usize| {
+        let mut steps = vec![(tree[end].at, tree[end].day)];
+        let mut before = tree[end].before;
+        while let Some(k) = before.map(|k| k as usize) {
+            steps.push((tree[k].at, tree[k].day));
+            before = tree[k].before;
+        }
+        steps.reverse();
+        steps
+    };
+    let mut routes = BTreeMap::new();
+    for end in (0..tree.len()).filter(|&k| tree[k].end) {
+        let chain = chain(end);
+        let mut from = ways.origin;
+        let mut steps = Vec::new();
+        for &(at, _) in &chain {
+            let by = |(dx, dy): (i8, i8)| {
+                let x = from.x.checked_add_signed(i16::from(dx));
+                (x, from.y.checked_add_signed(i16::from(dy))) == (Some(at.x), Some(at.y))
+            };
+            let direction = DIRECTIONS.iter().position(|&step| by(step)).unwrap();
+            steps.push(u8::try_from(direction).unwrap());
+            from = at;
+        }
+        let route = Route {
+            origin: ways.origin,
+            steps,
+            days: chain.iter().map(|&(_, day)| day).collect(),
+        };
+        assert_eq!(
+            routes.insert((from.x, from.y), route),
+            None,
+            "one route a tile"
+        );
+    }
+    routes
+}
+
+// covers: ADV-MOV-012
+#[test]
+fn a_heros_ways_on_the_wire_are_its_routes_to_every_tile() {
+    let (mut asked, mut seen) = (0, 0);
+    golden(|name, rules, setup, replay| {
+        let mut state = replay.new_game(rules, setup).unwrap();
+        for (k, (actor, command)) in replay.commands.iter().enumerate() {
+            if let EngineCommand::Adventure(EngineAdventure::MoveHero { hero, .. }) = command
+                && k % 160 == 0
+            {
+                let Actor::Player(player) = *actor else {
+                    panic!("{name}: the system moves no hero");
+                };
+                let hero = hero.raw();
+                let told = answer(&state, rules, player, GameQuery::Ways { hero });
+                let GameAnswer::Ways {
+                    hero: of,
+                    ways: Some(ways),
+                } = told
+                else {
+                    panic!("{name}: {told:?}");
+                };
+                assert_eq!(of, hero);
+                let routes = routes(&ways);
+                let map = &setup.map;
+                let level = ways.origin.level;
+                // Every eleventh tile of the hero's level, each its own route's or none.
+                for (x, y) in (0..map.height).flat_map(|y| (0..map.width).map(move |x| (x, y))) {
+                    if (u32::from(x) + 3 * u32::from(y)) % 11 == 0 {
+                        let to = Pos { x, y, level };
+                        let query = GameQuery::Route { hero, to };
+                        let alone = answer(&state, rules, player, query);
+                        let route = routes.get(&(x, y)).cloned();
+                        seen += usize::from(route.is_some());
+                        assert_eq!(alone, GameAnswer::Route { hero, to, route }, "{name}");
+                    }
+                }
+                asked += 1;
+            }
+            apply(&mut state, rules, *actor, command.clone(), &mut NoopSink).unwrap();
+        }
+    });
+    assert!(asked > 10 && seen > 500, "{asked} {seen}");
+}
+
+#[test]
+fn a_client_reads_the_ways_and_refuses_malformed_ones() {
+    // East, then south-east from it; from the second step a day later north, 40 days on.
+    let mut writer = WaysWriter::default();
+    writer.step(0, (2, 0, true));
+    writer.step(1, (3, 0, false));
+    writer.step(2, (0, 1, true));
+    writer.step(2, (4, 41, true));
+    let ways = writer.done(at(5, 5));
+    assert_eq!(ways.steps, "KjA4AAcoB");
+    let step = |x, y, day, before, end| WaysStep {
+        at: at(x, y),
+        day,
+        before,
+        end,
+    };
+    let tree = [
+        step(6, 5, 0, None, true),
+        step(7, 6, 0, Some(0), false),
+        step(7, 5, 1, Some(1), true),
+        step(7, 7, 41, Some(1), true),
+    ];
+    assert_eq!(ways.tree().as_deref(), Some(&tree[..]));
+    let read = |origin, steps: &str| {
+        let steps = steps.to_string();
+        Ways { origin, steps }.tree()
+    };
+    assert_eq!(read(at(5, 5), ""), Some(vec![]));
+    for (text, why) in [
+        ("K!", "no character of it"),
+        ("KjA4A", "no days"),
+        ("Kj", "no step to go on from"),
+        ("KjB", "a step not written yet"),
+        ("KjggggggB", "one far past the last"),
+        ("KjggggggE", "a number past 32 bits"),
+        ("Kjggggggg", "a number without an end"),
+        ("Kj______D", "a step past 32 bits"),
+        ("KjAj______D", "one past them after another"),
+        ("a______D", "a day past 32 bits"),
+        ("a-_____D0AA", "a day past them after the largest"),
+        ("a-_____D0A______D", "a day past them by the days alone"),
+    ] {
+        assert_eq!(read(at(5, 5), text), None, "{why}");
+    }
+    let last = read(at(5, 5), "a-_____D").unwrap();
+    assert_eq!(last[0].day, u32::MAX);
+    // Off the map's range, both ways.
+    for text in ["G", "A"] {
+        assert_eq!(read(at(0, 0), text), None);
+    }
 }
 
 #[test]
@@ -1460,6 +1600,18 @@ fn a_query_takes_no_number_and_is_rejected_outside_a_running_game() {
     assert!(to(&out, B).is_empty());
     assert_eq!(s.record(red), record);
     assert_eq!(s.query(red, moves_of()), Ok(expected));
+    // All its ways, asked twice with nothing told between: the same answer (kept, one search).
+    let ways = |s: &mut GameSession<'_>, seq| {
+        let out = send(s, A, ask(seq, GameQuery::Ways { hero }));
+        let [ServerMessage::GameAnswer { answer, .. }] = &to(&out, A)[..] else {
+            panic!("no answer: {out:?}");
+        };
+        answer.clone()
+    };
+    let now = |s: &GameSession<'_>| answer(s.state(), rules, red, GameQuery::Ways { hero });
+    let first = ways(&mut s, 3);
+    assert!(matches!(&first, GameAnswer::Ways { ways: Some(w), .. } if !w.steps.is_empty()));
+    assert_eq!((ways(&mut s, 3), now(&s)), (first.clone(), first));
     // Blue's question about red's hero is none of its.
     let blue = s.record(PlayerId::new(1)).unwrap();
     let out = send(&mut s, B, ask(1, moves_of()));
@@ -1477,6 +1629,10 @@ fn a_query_takes_no_number_and_is_rejected_outside_a_running_game() {
         s.query(red, moves_of()),
         Ok(GameAnswer::Moves { hero, moves: None })
     );
+    // Nor ways, whatever was kept.
+    let told = ways(&mut s, 5);
+    assert_eq!(told, GameAnswer::Ways { hero, ways: None });
+    assert_eq!(told, now(&s));
 }
 
 #[test]

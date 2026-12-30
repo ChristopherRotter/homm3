@@ -4,7 +4,8 @@
 //! the order the slots came and moved by the host, and Load, which seats everybody in a game of its
 //! own that goes on where the save was made; the old game goes on untouched, a save loads again, a
 //! colour nobody took is the computer's and a computer's can be taken; what is refused, the setup
-//! going on; a restart.
+//! going on; a restart; and the old game left out of the list while a lobby goes on from it and
+//! nobody is in it (the third look, §8.70).
 
 use std::fs;
 
@@ -313,6 +314,67 @@ async fn a_save_is_loaded_in_a_lobby_and_goes_on_as_a_game_of_its_own() {
     ends_turn(&mut bob, 1).await;
     let accepted = |m| matches!(m, ServerMessage::GameAccepted { seq: 1, .. }).then_some(());
     next(&mut bob, accepted).await;
+    running.shutdown().await;
+}
+
+/// Whether the lobby lists the running game `game`, once it says so as `listed` does.
+async fn shows(running: &Running, game: u32, listed: bool) {
+    map_listed_as(running, game, listed.then_some(Phase::Running)).await;
+}
+
+/// The user's third look: Bob, whose machine kept its seat of the game both had left, saw it beside
+/// the lobby that loads its save.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_game_nobody_is_in_is_not_listed_beside_a_lobby_that_loads_it() {
+    let running = start(&loading()).await.unwrap();
+    let (mut a, b, old, [_, t1]) = started_with(&running, "duel-map", None).await;
+    asks(&mut a, 1, "Friday").await;
+    let save = loop {
+        let told = saved(&mut a).await;
+        if told.seq.is_some() {
+            break told;
+        }
+    };
+    // A list that names the game but no save of it the server knows says nothing.
+    let mut forged = save.clone();
+    forged.summary.save.as_mut().unwrap().made_ms.0 += 1;
+    let mut eve = greeted(&running).await;
+    let theirs = lobby(&mut eve, "Eve", &[&forged]).await;
+    let mut ann = greeted(&running).await;
+    lobby(&mut ann, "Ann", &[&save]).await;
+    // Somebody is in it: listed beside the lobby, whoever left.
+    a.close().await;
+    let mut cy = greeted(&running).await;
+    for _ in 0..5 {
+        shows(&running, old, true).await;
+    }
+    // Nobody any more: the lobby alone, no save selected yet; somebody back, both.
+    b.close().await;
+    shows(&running, old, false).await;
+    rejoined(&mut cy, old, (1, &t1)).await;
+    shows(&running, old, true).await;
+    cy.close().await;
+    shows(&running, old, false).await;
+    // The lobby given up: the game lives still, whatever Eve's list says.
+    ann.close().await;
+    shows(&running, old, true).await;
+    // A save opened with its key counts though the list's entry is not the server's; so does the
+    // game that came of it.
+    let select = selects(0, &save.save, &save.key);
+    eve.send(&select).await.unwrap();
+    shows(&running, old, false).await;
+    let mut di = greeted(&running).await;
+    di.join_setup(theirs, "Di").await.unwrap();
+    next(&mut eve, |m| match m {
+        ServerMessage::SetupState { state, .. } => {
+            (state.slots.iter().flatten().count() == 2).then_some(())
+        }
+        _ => None,
+    })
+    .await;
+    eve.send(&ClientMessage::SetupLoad {}).await.unwrap();
+    shows(&running, theirs, true).await;
+    shows(&running, old, false).await;
     running.shutdown().await;
 }
 

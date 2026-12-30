@@ -567,6 +567,7 @@ mod tests {
                 "shell.multiplayer.reason.saves",
                 "shell.multiplayer.reason.seat",
                 "shell.multiplayer.reason.stopped",
+                "shell.multiplayer.running",
                 "shell.scenario.network.save-gone",
                 "shell.scenario.network.save-unreadable",
                 "shell.scenario.network.server",

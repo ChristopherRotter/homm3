@@ -103,7 +103,7 @@ pub use ruleset::{
 };
 pub use search::{
     ComputerSearch, NoAsks, Route, RouteStep, SearchAsks, SearchFog, SearchJumps, SearchMode,
-    SearchNode, SearchStart, SearchWindow,
+    SearchNode, SearchStart, SearchWindow, Way, Ways,
 };
 pub use setup::{
     AdventureSetup, ArmyError, Bans, BoatSetup, COMPUTER_KINDS, EventSetup, GrailSetup, Guards,

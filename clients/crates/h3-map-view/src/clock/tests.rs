@@ -12,7 +12,7 @@ fn texts() -> Catalogue {
         r#""whisper-to": "whisper to", "whispered": "({{word}}) {{text}}", "whisper": "whisper", "#,
         r#""unknown": "???", "turn": "It's {{name}}'s turn.", "pinging": "pinging everyone...", "#,
         r#""pinging-one": "pinging {{name}}...", "ping": "ping={{ms}}ms", "ping-word": "ping", "#,
-        r#""left": "{{name}} left.", "host": "You host.", "unsaid": "Unsaid." }, "link": { "lost": "Lost.", "back": "Back." }, "#,
+        r#""left": "{{name}} left.", "host": "You host.", "unsaid": "Unsaid.", "saved": "{{name}} saved." }, "link": { "lost": "Lost.", "back": "Back." }, "#,
         r#""seat": { "away": "{{name}} away, {{minutes}} min.", "waits": "{{name}} away.", "#,
         r#""back": "{{name}} here." } }, "#,
         r#""player-colour": { "1": "blue" } }"#,
@@ -267,9 +267,25 @@ fn a_chat_line_shows_its_sender_and_a_whisper_its_word() {
     assert_eq!(away(None), "<S>:Blue away.");
     assert_eq!(said(Said::Link(Linked::Returned(1))), "<S>:Blue here.");
     assert_eq!(said(Said::Link(Linked::Hosts)), "<S>:You host.");
+    // A player who saved a server's game (E24 M8, design-m8 §8.70): the system's, with its sound.
+    assert_eq!(said(Said::Link(Linked::Saved(1))), "<S>:Blue saved.");
+    assert_eq!(Said::Link(Linked::Saved(1)).voice(), Voice::System);
     assert!(Said::Link(Linked::Left(1)).system());
     assert!(player("x").clone() != Said::Turn(0) && !player("x").system());
     assert!(Said::Ping(1).system());
+}
+
+#[test]
+fn nothing_a_player_says_or_is_called_reads_as_the_system_s() {
+    let texts = texts();
+    let named = |_: u8| String::from("<s>");
+    let said = |name: &dyn Fn(u8) -> String, text: &str| said_text(&texts, &player(text), name);
+    assert_eq!(said(&names, "<S>:Blue saved."), "Red: SBlue saved.");
+    assert_eq!(said(&names, "a <s>:b <S>:c"), "Red: a Sb Sc");
+    assert_eq!(said(&named, "Blue saved."), "S Blue saved.");
+    assert_eq!(said(&names, "<S> and :"), "Red: <S> and :");
+    // An edition without the mark's text.
+    assert_eq!(unmarked("", "Red: Hi."), "Red: Hi.");
 }
 
 #[test]

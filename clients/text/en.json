@@ -12,6 +12,7 @@
       "load-refused": "{Load Game}\n\nThe saved game cannot be loaded."
     },
     "multiplayer": {
+      "running": "{{name}} (running)",
       "reason": {
         "gone": "The game is not open any more.",
         "full": "The game is full.",

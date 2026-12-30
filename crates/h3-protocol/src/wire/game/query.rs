@@ -36,7 +36,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold,
     Formation, HeldStep, HeroDetails, HeroFacts, Pos, QuestLogEntry, SkillLevel, StackFacts,
-    StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
+    StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy, Ways,
 };
 use crate::wire::{Query, Target, WireU64};
 
@@ -75,6 +75,13 @@ pub enum GameQuery {
         hero: u16,
         /// The destination.
         to: Pos,
+    },
+    /// The routes of the player's hero `hero` to every tile at once (`h3_game::legal_ways`;
+    /// ADV-MOV-012, v172): for each tile what [`Self::Route`] answers now, for a client that shows the
+    /// mouse's cursor without asking for each tile it crosses.
+    Ways {
+        /// The hero.
+        hero: u16,
     },
     /// The player's puzzle map (`h3_game::puzzle`; TWN-PUZ-001, -002, v125): at any time, as
     /// the original's adventure options open it in the player's turn and the projection changes
@@ -211,6 +218,14 @@ pub enum GameAnswer {
         /// hero is not its own on the map, or the search does not reach `to` as a place to stop
         /// (`h3_game::legal_route`).
         route: Option<Route>,
+    },
+    /// A hero's routes to every tile (v172).
+    Ways {
+        /// The hero asked about.
+        hero: u16,
+        /// Its routes; none as [`Self::Route`]'s when the player's turn is not running, it has an
+        /// open decision, or the hero is not its own on the map (`h3_game::legal_ways`).
+        ways: Option<Ways>,
     },
     /// The puzzle map (v125).
     Puzzle {

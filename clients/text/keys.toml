@@ -6953,6 +6953,12 @@ original = [{ at = "GENRLTXT:463" }]
 id = "shell.multiplayer.failure.refused"
 original = [{ at = "GENRLTXT:456" }]
 
+# The row of a game begun that this machine keeps a seat of, which Join takes again (E24 M8's third
+# look, design-m8 §8.70; MCL-Q196 (b)), the client's own.
+[[key]]
+id = "shell.multiplayer.running"
+args = { name = "text" }
+
 # Why a join was refused (E24 M8 T10, design-m8 §8.58), the client's own: the second box of the
 # original's Search holds its network library's error text (`dplay_error_text` 0x497C50), which no
 # refusal of a server has.

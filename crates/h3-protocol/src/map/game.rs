@@ -67,6 +67,7 @@ mod command;
 mod event;
 mod manifest;
 mod query;
+mod ways;
 mod world;
 
 pub(crate) use command::place_to_engine;

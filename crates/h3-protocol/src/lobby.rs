@@ -5,14 +5,17 @@
 //! seats belong to (E16 M3 T3). The games themselves run in their own sessions. Since E16 M5 T9a
 //! it lists the server's map offers and its whole games too, under the same limits and ids, since
 //! E24 M8 T2c2b the server's rules for hosts' maps, and since E24 M8 T7b1 its games in setup
-//! (design-m8 §8.42: counted as a whole game's creation, waiting until Begin).
+//! (design-m8 §8.42: counted as a whole game's creation, waiting until Begin). Since the third look
+//! (§8.70) it knows of which games a lobby in its load mode, or the game that came of one, holds
+//! saves ([`Lobby::loading`], [`Lobby::loads`]): its host leaves such a game out of the list while
+//! nobody is in it.
 //!
 //! Provisional (E16 M2 T1): game ids counted from 1 and never reused; the limits count the games
 //! that are not over, in total and per origin (the host's notion of where a request came from: a
 //! client's address); a game stays listed until the host removes it; a restored game is listed
 //! again without the limits' check (M2 T2).
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -53,6 +56,19 @@ impl Listed {
 struct Entry<O> {
     origin: O,
     info: Listed,
+    /// The games whose saves its load mode's list holds; once it began, the one it goes on from.
+    loads: BTreeSet<u32>,
+}
+
+impl<O> Entry<O> {
+    /// A game listed that loads nothing.
+    const fn new(origin: O, info: Listed) -> Self {
+        Self {
+            origin,
+            info,
+            loads: BTreeSet::new(),
+        }
+    }
 }
 
 /// The server's offers and games; `O` names where a request came from.
@@ -213,7 +229,7 @@ impl<O: Ord> Lobby<O> {
             ladder: None,
         };
         let info = Listed::Battle(info);
-        self.games.insert(game, Entry { origin, info });
+        self.games.insert(game, Entry::new(origin, info));
         Ok((game, index))
     }
 
@@ -251,7 +267,7 @@ impl<O: Ord> Lobby<O> {
             setup: None,
         };
         let info = Listed::Map(info);
-        self.games.insert(game, Entry { origin, info });
+        self.games.insert(game, Entry::new(origin, info));
         Ok((game, index))
     }
 
@@ -283,7 +299,7 @@ impl<O: Ord> Lobby<O> {
             setup: None,
         };
         let info = Listed::Map(info);
-        self.games.insert(game, Entry { origin, info });
+        self.games.insert(game, Entry::new(origin, info));
         Ok(game)
     }
 
@@ -315,7 +331,7 @@ impl<O: Ord> Lobby<O> {
             full: false,
         };
         let info = Listed::Setup(info);
-        self.games.insert(game, Entry { origin, info });
+        self.games.insert(game, Entry::new(origin, info));
         Ok((game, difficulty))
     }
 
@@ -396,7 +412,7 @@ impl<O: Ord> Lobby<O> {
             ladder: Some(String::from(ladder)),
         };
         let info = Listed::Battle(info);
-        self.games.insert(game, Entry { origin, info });
+        self.games.insert(game, Entry::new(origin, info));
         Ok(game)
     }
 
@@ -429,6 +445,19 @@ impl<O: Ord> Lobby<O> {
         }
     }
 
+    /// The game `game`, in setup in its load mode or begun from it, loads saves of the games `loads`
+    /// (E24 M8, the third look): replaces what was said before.
+    pub fn loading(&mut self, game: u32, loads: BTreeSet<u32>) {
+        if let Some(entry) = self.games.get_mut(&game) {
+            entry.loads = loads;
+        }
+    }
+
+    /// Whether a listed game loads a save of game `game` ([`Lobby::loading`]).
+    pub fn loads(&self, game: u32) -> bool {
+        self.games.values().any(|e| e.loads.contains(&game))
+    }
+
     /// The seats of game `game` that belong to accounts, with the accounts' display names (E16 M3
     /// T3), as the host knows them. A whole game is not changed.
     pub fn seat(&mut self, game: u32, seated: Vec<Seated>) {
@@ -452,7 +481,7 @@ impl<O: Ord> Lobby<O> {
         let game = info.game;
         self.last = self.last.max(game);
         let info = Listed::Battle(info);
-        self.games.insert(game, Entry { origin, info });
+        self.games.insert(game, Entry::new(origin, info));
     }
 
     /// Lists again a whole game a restart restored from its journal (E16 M5 T9b), as `origin`
@@ -461,7 +490,7 @@ impl<O: Ord> Lobby<O> {
         let game = info.game;
         self.last = self.last.max(game);
         let info = Listed::Map(info);
-        self.games.insert(game, Entry { origin, info });
+        self.games.insert(game, Entry::new(origin, info));
     }
 
     /// The ids up to `last` were handed out before (E16 M4 T3b: in the server's earlier lives):

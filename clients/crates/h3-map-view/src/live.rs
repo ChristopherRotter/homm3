@@ -1190,6 +1190,10 @@ pub struct Walking {
     /// slide the map under the lifted hero); the lifted hero's places and the corner gems keep
     /// theirs.
     pub offset: [i32; 2],
+    /// The view stands and the lifted hero walks in it (E24 M8, design-m8 §8.69: another's walk while
+    /// the viewer waits; not the original's): its picture on its own tile less the offset, not at the
+    /// view's middle, and the offset moves nothing else.
+    pub aside: bool,
     /// The hero lifted off its tile, drawn at the view's middle (passes 5, 7 and 9); none while
     /// every hero stands on its tile.
     pub lifted: Option<Lifted>,

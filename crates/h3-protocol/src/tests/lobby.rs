@@ -595,6 +595,28 @@ fn a_game_in_setup_begun_is_listed_as_a_whole_game() {
     assert!(lobby.in_setup(3));
 }
 
+/// E24 M8, the third look: which games a lobby in the load mode holds saves of, until it says
+/// otherwise or is gone; the game it became keeps what it says.
+#[test]
+fn a_lobby_loads_saves_of_the_games_it_says() {
+    let mut lobby = lobby(3, 2);
+    let (setup, _) = lobby
+        .create_setup(1, ("custom", "Duel night", "Ann"))
+        .unwrap();
+    let loads = |lobby: &Lobby<u8>| [4, 5, 6].map(|game| lobby.loads(game));
+    assert_eq!(loads(&lobby), [false; 3]);
+    lobby.loading(setup, [4, 5].into());
+    // Not listed: nothing.
+    lobby.loading(9, [6].into());
+    assert_eq!(loads(&lobby), [true, true, false]);
+    lobby.loading(setup, [5].into());
+    let map = maps()[0].clone();
+    lobby.begin_setup(setup, (&map, &[])).unwrap();
+    assert_eq!(loads(&lobby), [false, true, false]);
+    lobby.remove(setup);
+    assert_eq!(loads(&lobby), [false; 3]);
+}
+
 /// E24 M8 T8b: an ended game may stay for an absent seat while fewer older ended ones are listed
 /// than the lobby takes games, in total and of its origin.
 #[test]

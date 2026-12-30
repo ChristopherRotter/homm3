@@ -839,7 +839,12 @@ pub mod wire;
 ///   an echo; a host's `SystemCommand::Step` is told to who sees something of it alone (no empty
 ///   `GameEvents` to the others). A visit from beside and a last step not paid are steps of their own;
 ///   a turn whose time runs out in a walk walks it out.
-pub const PROTOCOL_VERSION: u32 = 171;
+///
+/// v172 (E24 M8, the third look, the map client lane, `cross-lane` server; design-m8 §8.70; the user,
+/// 2026-12-29): `ServerMessage::GameSavedBy`, a named save told every seat, nothing of the save;
+/// `wire::game::GameQuery::Ways`, a hero's routes to every tile in one answer (`wire::game::Ways`:
+/// for each what `GameQuery::Route` answers).
+pub const PROTOCOL_VERSION: u32 = 172;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
