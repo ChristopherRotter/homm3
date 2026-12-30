@@ -356,8 +356,8 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
 - **Compared** (`h3map.py drawn --only`): `game-ai`, `ai-walk`, `-fog`, `-fast`, `-slow`, `-blackout`, `seat-defend-town`,
   `seat-new-day-ai` the same; `game-ai-boat`'s record had no day 3 (a pile taken from beside): its gaps 74 before, 29 now, that turn
   the original's (one step of the objects' animation at its end was left, built with the review's R-l6-8).
-  Against the original's frames, recorded twice more: day 3 differs in 250 to 635 pixels a frame, 321 000 before (each run caught one
-  other frame half drawn, 1480 or 4980; the list takes each from the run that drew it whole).
+  Against the original's frames, recorded three times more: day 3 differs in 635 pixels a frame until its end (the glass, whose level no
+  record tells), 321 000 before, and in none from there on (4980 to 5520, since the review; 250 to 308 before it).
 - **Played** (`h3play.py run`, every frame read back exact, every change the headless loop's): the attack, the six days (twice the same 97
   commands and hash), the hot seat attacked, the replay of an opponent's turn, new `computers-first.window.txt` (twice the same
   31 commands and hash); `computers-saved.window.sh` (saved, loaded: 874 commands each, the same hash and memories; the window's title
@@ -380,9 +380,11 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
     facts of a message found by halves: at 28 days' 5 500 commands 0.4 ms a graft for 82 ms, at 100 days' 2.8 for 1 000 (the search
     alone, timed apart from the game). R-l6-8: a turn without a step seen ends without the objects' step, as recorded.
   - *Note.* R-l6-9: a recipe's replay gives its computers to nobody, so its times never hung on a thread; said so now.
-- **Left:** `h3shell.py drawn` (`opt-blue` first, then every recipe that goes on into play), `game-ai-boat`'s gaps, `computers-first` and
-  `computers-seat` once more with the next joined binaries; a hero that stands still is shown one frame
-  (20 ms: the original shows him as long as its machine thinks, no number to reach).
+- **After the review, with the joined clients:** `opt-blue` 7 of 7 the original's. `h3shell.py drawn` 120 of 123 recipes (the disk was
+  full for the last three, start videos without play): 19 not as recorded, of which 16 were drawn with the client from before the
+  review too and came out the same (`opt-rows`, `-bars` and `-questions` were not); L8's builder has the options'. `computers-first` twice
+  the same 31 commands and hash, `computers-seat`, every frame read back exact. The installation's tests: 31 of 33, then the two others.
+- **Left:** a hero that stands still is shown one frame (20 ms: the original shows him as long as its machine thinks, no number to reach).
 
 ## L7 — A click or a key stops a walk
 
