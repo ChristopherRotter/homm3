@@ -9542,7 +9542,13 @@ impl Loop {
                 if key && !self.can_move_on() {
                     self.stuck(t);
                 }
-                self.walk_end_music(t);
+                // What a walk's end tells on its last tile (E24's soak: a monster that attacks the hero as
+                // he lands, whose battle never showed, so that the turn could not end; an event).
+                if self.find_here().is_some() && self.tell_find(t) {
+                    queued.clear();
+                } else {
+                    self.walk_end_music(t);
+                }
                 self.resume(t, queued)?;
             }
             Then::Summoned(cast, boat) => {
@@ -12813,7 +12819,7 @@ impl Loop {
     /// 0x49E670; design §5.7): the hero out of its boat, its points ([`Loop::moored`]); its
     /// facing the step's way (+0x47 from +0x1F4), its standing group, lifted (+0x1F0 34, +0x1EC 1);
     /// then [`Loop::lose`]: the hero dissolved in on the land, `visit_and_update`'s redraws and the
-    /// walk's end after it (`guard_attack`: none built).
+    /// walk's end after it, a monster's attack there with it (`guard_attack`: [`Then::Landed`]).
     fn land(&mut self, t: u32, key: bool) {
         self.sail(None);
         self.moored(t);
