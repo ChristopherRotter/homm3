@@ -398,6 +398,31 @@ fn takes_popups(l: &mut Loop, taken: bool) {
     }));
 }
 
+/// A right press on `at` at `t` over the box of `l`, its text laid out by the host four milliseconds
+/// later: it shows then, over the box, and goes at the release, the mouse shown again.
+pub(super) fn held_late(l: &mut Loop, t: u32, at: [i32; 2]) {
+    let mut host = l.host.as_deref().cloned().unwrap_or_default();
+    host.popups = true;
+    (l.live, l.host) = (true, Some(Arc::new(host)));
+    let under = l.drawn().message.clone();
+    assert!(under.is_some());
+    l.run(t, &right(at)).unwrap();
+    assert_eq!(l.popup_asked().map(|asked| asked.at), Some(t));
+    let popup = laid("told", Style::Popup);
+    l.give_popup(Popup {
+        asked: t,
+        at: t + 4,
+        laid: Some(popup.clone()),
+    });
+    l.run(t + 3, &[]).unwrap();
+    assert!(l.drawn().described.is_none() && !l.cursor.shown);
+    l.run(t + 4, &[]).unwrap();
+    assert_eq!(l.drawn().described, Some(popup));
+    l.run(t + 5, &[Action::RightRelease]).unwrap();
+    assert!(l.drawn().described.is_none() && l.cursor.shown);
+    assert_eq!(l.drawn().message, under);
+}
+
 #[test]
 fn a_level_ups_offer_holds_its_description_over_the_dialog() {
     let (start, actions, ..) = levelling("level-up");
