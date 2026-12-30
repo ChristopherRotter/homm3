@@ -1,8 +1,11 @@
 //! Each scripted game's and loopback game's seats' running maps against their views (the
 //! review's R3-9): after every turn, on the installation's archives (skipped without them).
 
+use std::sync::Arc;
+
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
+use h3_map_view::live::Drawn;
 use h3_protocol::wire::ServerMessage;
 use h3_protocol::wire::game::{AdventureEvent, GameEvent, StepEnd};
 
@@ -332,6 +335,35 @@ fn a_week_s_growth_and_a_creature_month_s_monsters_show() {
             }
         }
         panic!("no seed's month added a monster in Red's sight");
+    });
+}
+
+#[test]
+fn a_combined_artifact_a_relic_became_is_drawn_where_it_is_uncovered_later() {
+    // E24's soak: its picture of its own (`Drawn::own`, MCL-Q3's fix draws it) had no shape loaded where
+    // the view's start did not show it: play ended with the error.
+    with_assets(|assets| {
+        let map = "size = 36\nterrain = \"grass\"\n\
+            heroes = [{ at = [5, 5] }, { at = [30, 30], owner = 1 }]\n\
+            objects = [{ def = \"AVTgold0.def\", at = [30, 8] }]\n\
+            view = [0, 0, 0]\n";
+        let file = MapFile::of("running-relic", map, assets.templates);
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let game = begin(&file.0, Some(&[0, 1]), (1, UNLIMITED), &rules).unwrap();
+        let hot = HotSeat::start(&game, &rules).unwrap();
+        let (record, live) = hot.since(PlayerId::new(0), None).unwrap();
+        let setup = paint::for_live(assets, (record, &rules, live), "the relic".to_owned());
+        let mut painter = setup.unwrap().0.painter;
+        let own = "AVA0136.def";
+        assert!(painter.shapes.get(own).is_none());
+        let relic = Drawn {
+            def: "AVA0001.def".to_owned(),
+            own: Some(own.to_owned()),
+            class: 5,
+            subclass: 135,
+        };
+        painter.became(&Arc::new(vec![(0, relic)])).unwrap();
+        assert!(painter.shapes.get(own).is_some() && painter.shapes.get("AVA0001.def").is_some());
     });
 }
 

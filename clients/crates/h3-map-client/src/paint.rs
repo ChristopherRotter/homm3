@@ -6130,11 +6130,15 @@ impl<'a> Painter<'a> {
             }
         }
         for (i, drawn) in changed.iter() {
-            if self.shapes.get(&drawn.def).is_none() {
-                let shape = files::load_shape(self.assets.archives, &drawn.def)?;
-                self.shapes.insert(&drawn.def, shape);
+            // (Its own too, which the client's profile draws, MCL-Q3: a combined artifact a relic became,
+            // uncovered later, ended play with no shape for it; E24's soak.)
+            for def in core::iter::once(&drawn.def).chain(&drawn.own) {
+                if self.shapes.get(def).is_none() {
+                    let shape = files::load_shape(self.assets.archives, def)?;
+                    self.shapes.insert(def, shape);
+                }
+                self.add([def.to_ascii_uppercase()])?;
             }
-            self.add([drawn.def.to_ascii_uppercase()])?;
             if let Some(object) = self.live.objects.get_mut(*i) {
                 object.drawn = Some(drawn.clone());
             }
