@@ -382,14 +382,18 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
   - *Should.* R-l6-3: the glass empty until points are used. R-l6-4: a first cover closed while the computers play shows their turn as any
     other (Save could open in it); a hero chosen at once takes the steps told later. R-l6-5: Replay Opponent Turn enabled by what was
     told of the map alone. R-l6-6: `MCL-STUB-224` built (one panel, its crest and glass changed by its step). R-l6-7: the host's
-    facts of a message found by halves: at 28 days' 5 500 commands 0.4 ms a graft for 82 ms, at 100 days' 2.8 for 1 000 (the search
-    alone, timed apart from the game). R-l6-8: a turn without a step seen ends without the objects' step, as recorded.
+    facts of a message found by halves: the search alone, timed apart at the 25 days' 5 293 messages, 0.5 ms a graft for 28; at 19 000
+    messages 2 for 400. In the game it does not show (below). R-l6-8: a turn without a step seen ends without the objects' step, as recorded.
   - *Note.* R-l6-9: a recipe's replay gives its computers to nobody, so its times never hung on a thread; said so now.
 - **After the review, with the joined clients:** `opt-blue` 7 of 7 the original's. `h3shell.py drawn` 120 of 123 recipes (the disk was
   full for the last three, start videos without play): 19 not as recorded, of which 16 were drawn with the client from before the
   review too and came out the same (`opt-rows`, `-bars` and `-questions` were not); L8's builder has the options'. `computers-first` twice
   the same 31 commands and hash, `computers-seat`, every frame read back exact. The installation's tests: 31 of 33, then the two others.
-- **Left:** a hero that stands still is shown one frame (20 ms: the original shows him as long as its machine thinks, no number to reach).
+- **Twenty-five days on `War of the Mighty.h3m`** (seven computers, Quick Combat), with the client before the review and after it: the same
+  5 293 commands and hash; the loop's longest pass without asking for input 185 and 205 ms, on a machine with ten other jobs. Four
+  days had 49 ms at most (L2). So the pause grows with the game, and R-l6-7's search was not what it is made of.
+- **Left:** that growing pause (each graft reads the whole record anew; to be measured by its parts on a quiet machine); a hero that
+  stands still is shown one frame (20 ms: the original shows him as long as its machine thinks, no number to reach).
 
 ## L7 — A click or a key stops a walk
 

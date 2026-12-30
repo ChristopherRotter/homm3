@@ -998,8 +998,8 @@ pub fn played_drawn(
     let mut fired = Vec::new();
     // Its first turn, once it started: the game's first human's (none of an earlier colour).
     let mut first_day = None;
-    let mut begun =
-        !waits || (observation.players.iter().take(usize::from(viewer))).any(|player| player.human);
+    let first = observation.players.iter().position(|player| player.human);
+    let mut begun = !waits || first != Some(usize::from(viewer));
     let mut left = Vec::new();
     let mut lost = Vec::new();
     // The objects added in play to a map's file's (E24 L12).
