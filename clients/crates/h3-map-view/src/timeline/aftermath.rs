@@ -564,10 +564,7 @@ impl Loop {
     /// never go so: the original's turn timer stands from the battle's start to its end, `turn_timer_pause`
     /// 0x4AD4AC to `turn_timer_resume` 0x4AE942; here no clock is read while its switch stands, and the
     /// expiry's box comes after them.)
-    pub(super) fn aftermath_dismissed(&mut self, t: u32, told: &Told) {
-        if !matches!(told, Told::Raised(_)) {
-            return;
-        }
+    pub(super) fn raised_dismissed(&mut self, t: u32) {
         self.raised_closed(t);
         for gain in self.chosen_again.take().unwrap_or_default() {
             self.gain(gain);
