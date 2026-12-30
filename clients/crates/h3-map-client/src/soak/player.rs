@@ -111,6 +111,9 @@ const RESTLESS: u32 = 20 * 60 * 1000;
 /// The acts of a human's day.
 const ACTS: u32 = 24;
 
+/// How often End Turn is pressed after them before the day is one that does not end.
+const ENDS: u32 = 40;
+
 /// Words of the view's report that tell of something amiss, and those of a line that has one of them
 /// and does not: a dialog's facts (its button disabled), a dig the player is told he cannot do.
 const AMISS: [&str; 8] = [
@@ -360,6 +363,15 @@ impl Soak {
             .find(|(_, i)| Some(*i) == selected)
             .map(|i| i.0);
         let hero = hero.filter(|_| matches!(kingdom.selected, Selected::Hero(_)));
+        if self.acts > ACTS + ENDS {
+            let decision = at.session.as_deref().and_then(|s| s.decision());
+            self.finds(format!(
+                "the day does not end by {ENDS} End Turns: the players {:?}, the viewer {}, its \
+                 decision {decision:?}, the map's hint {:?}",
+                view.players, view.adventure.viewer, drawn.hint
+            ));
+            return self.give(10, Event::Quit);
+        }
         if self.acts > ACTS {
             return self.key(ms, Key::E);
         }
