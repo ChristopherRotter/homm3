@@ -6,7 +6,7 @@ use super::*;
 
 use alloc::string::String;
 
-use h3_ui::message::Style;
+use h3_ui::message::{Key, Style};
 
 use crate::adventure_options::{Choice, Enabled};
 use crate::live::Cast;
@@ -15,7 +15,7 @@ use crate::replay::Replay;
 use crate::sound::{Cue, Sound};
 use crate::timeline::Told;
 use crate::timeline::screens::{
-    Dig, DigAsked, Dug, Screen, ScreenAsked, ScreensHost, Shortcut, Shut,
+    Dig, DigAsked, Dug, Leave, Screen, ScreenAsked, ScreensHost, Shortcut, Shut,
 };
 
 use super::casts::casting;
@@ -393,6 +393,41 @@ fn an_obelisk_s_first_visit_shows_the_puzzle_map_before_its_end() {
 }
 
 #[test]
+fn the_game_is_left_for_another_by_a_question_s_ok() {
+    // E24 L11 (`MCL-STUB-184` lifted; `adventure_key_down` 0x409359 and 0x4093C9): N and L, a
+    // question each, the OK alone leaves; Escape goes on.
+    let mut start = hosted();
+    let laid = ["New?", "Load?"].map(|text| laid(text, Style::OkCancel));
+    start.host = Some(Hosted {
+        screens: ScreensHost {
+            leaves: Some(laid.clone()),
+            ..ScreensHost::default()
+        },
+        ..Hosted::default()
+    });
+    for (leave, question) in [Leave::New, Leave::Load].into_iter().zip(laid) {
+        let mut replay = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+        let mut asked = |t: u32, key: Key| {
+            replay.give(t, Action::Shortcut(Shortcut::Leave(leave)));
+            let open = replay.at(t).unwrap().drawn.message.clone();
+            assert_eq!((open.as_ref(), replay.left_for()), (Some(&question), None));
+            replay.give(t + 1, Action::BoxKey(key));
+            replay.give(t + 2, Action::BoxKeyUp(key));
+            assert!(replay.at(t + 2).unwrap().drawn.message.is_none());
+            replay.left_for()
+        };
+        assert_eq!(asked(5, Key::Cancel), None);
+        assert_eq!(asked(10, Key::Ok), Some((12, leave)));
+    }
+    // A multiplayer game has no questions: the keys do nothing.
+    start.host = Some(Hosted::default());
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    l.run(5, &[Action::Shortcut(Shortcut::Leave(Leave::New))])
+        .unwrap();
+    assert!(l.boxed.is_none() && l.left_for().is_none());
+}
+
+#[test]
 fn a_host_without_them_shows_a_notice_or_nothing() {
     let mut start = hosted();
     let notice = laid("NOTICE.", Style::Ok);
@@ -411,7 +446,11 @@ fn a_host_without_them_shows_a_notice_or_nothing() {
     // A recording's refused.
     let (start, ..) = casting("cast-fly");
     let refused = Err(Unplayable::Command(panels::id::ADVENTURE));
-    for key in [Shortcut::Puzzle, Shortcut::Scenario] {
+    for key in [
+        Shortcut::Puzzle,
+        Shortcut::Scenario,
+        Shortcut::Leave(Leave::Load),
+    ] {
         let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
         assert_eq!(l.run(1, &[Action::Shortcut(key)]), refused);
         assert!(Action::Shortcut(key).ends_walk());

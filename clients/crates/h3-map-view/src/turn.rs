@@ -59,12 +59,14 @@ pub struct TurnArt {
 
 /// The string catalogue's keys the turn shows (`clients/text/keys.toml`); the names are the
 /// `week-name`, `month-name` and `creature` families' ([`week_key`], [`month_key`]).
-pub const KEYS: [&str; 10] = [
+pub const KEYS: [&str; 12] = [
     "map.turn.attacked",
     "map.turn.end",
     "map.turn.hand-over",
+    "map.turn.load",
     "map.turn.month",
     "map.turn.month-creature",
+    "map.turn.new",
     "map.turn.plague",
     "map.turn.under-attack",
     "map.turn.week",
@@ -115,6 +117,13 @@ pub fn sound(art: &TurnArt, date: Date) -> &str {
 #[must_use]
 pub fn question(texts: &Catalogue) -> String {
     texts.text("map.turn.end", &Args::new())
+}
+
+/// The questions before the game is left by N and by L, in [`crate::timeline::screens::Leave`]'s order
+/// (E24 L11: GENRLTXT 68 and 69, boxes of style 2).
+#[must_use]
+pub fn leaves(texts: &Catalogue) -> [String; 2] {
+    ["map.turn.new", "map.turn.load"].map(|key| texts.text(key, &Args::new()))
 }
 
 /// A hot seat's hand-over's text (E24 M5 T5, design §5.31: GENRLTXT 14 at 0x4C7807, with the
@@ -349,6 +358,7 @@ pub fn before(turn: &Turn) -> Option<Before> {
         last: None,
         facing,
         events: Vec::new(),
+        opening: false,
     })
 }
 

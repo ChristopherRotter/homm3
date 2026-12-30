@@ -10,7 +10,7 @@ use h3_map_view::finds::HeroShown;
 use h3_map_view::hover::Hover;
 use h3_map_view::reach::Fought;
 use h3_map_view::timeline::{Answer, Fight, Found, LevelBox, Question, Start};
-use h3_protocol::wire::game::Decision;
+use h3_protocol::wire::game::{Artifact, Decision, HeroDetails};
 
 use super::{Session, asks};
 use crate::paint::{self, Painter};
@@ -122,8 +122,20 @@ pub(super) fn rest_of(start: &Start, battle: u32) -> Option<&Answer> {
 
 /// The winner's status `shown` after a level-up of the battle whose rest is `rest`, without what the
 /// prize it leaves raises, which the engine gave already: that shows once its object is gone (recorded,
-/// `after-order` at 3880).
-pub(super) fn before_prize(rest: Option<&Answer>, mut shown: HeroShown) -> HeroShown {
+/// `after-order` at 3880). Nothing of one the hero, of `details` now, carries in the backpack.
+pub(super) fn before_prize(
+    rest: Option<&Answer>,
+    details: Option<&HeroDetails>,
+    mut shown: HeroShown,
+) -> HeroShown {
+    let holds = |a: &Artifact, prize: u16| a.artifact == prize;
+    let worn = |prize: u16| {
+        details.is_some_and(|d| {
+            d.worn.iter().flatten().any(|a| holds(a, prize))
+                && !d.backpack.iter().any(|a| holds(a, prize))
+        })
+    };
+    let rest = rest.filter(|rest| rest.prize.is_some_and(worn));
     let prize = rest.map_or([0; 4], |rest| rest.after.skills);
     for (skill, more) in shown.skills.iter_mut().zip(prize) {
         *skill = skill.saturating_sub(more);
@@ -161,6 +173,7 @@ mod tests {
     use std::sync::Arc;
 
     use h3_map_view::timeline::{AfterBattle, Wake};
+    use h3_protocol::wire::game::OfferLevels;
     use h3_ui::message::MessageBox;
     use h3_ui::ui::{Dialog, Shown};
 
@@ -241,14 +254,39 @@ mod tests {
             morale: 1,
             luck: 0,
         };
+        let hero = |worn: u16, carried: u16| {
+            let artifact = |artifact| Artifact {
+                artifact,
+                spell: None,
+            };
+            HeroDetails {
+                hero_type: 0,
+                level: 1,
+                experience: 0,
+                offered: OfferLevels {
+                    wisdom: 0,
+                    school: 0,
+                },
+                primary: [0; 4],
+                skills: Vec::new(),
+                worn: vec![None, Some(artifact(worn))],
+                backpack: vec![artifact(carried)],
+                spells: Vec::new(),
+                mana: 0,
+            }
+        };
+        let (wears, carries) = (hero(7, 1), hero(1, 7));
         let mut rest = Answer::default();
-        assert_eq!(before_prize(None, shown), shown);
-        assert_eq!(before_prize(Some(&rest), shown), shown);
-        rest.after.skills = [2, 0, 0, 0];
+        assert_eq!(before_prize(None, Some(&wears), shown), shown);
+        assert_eq!(before_prize(Some(&rest), Some(&wears), shown), shown);
+        (rest.after.skills, rest.prize) = ([2, 0, 0, 0], Some(7));
         let before = HeroShown {
             skills: [1, 0, 4, 2],
             ..shown
         };
-        assert_eq!(before_prize(Some(&rest), shown), before);
+        assert_eq!(before_prize(Some(&rest), Some(&wears), shown), before);
+        // In the backpack (R-l4-8: a weapon worn already): the engine's status never had it.
+        assert_eq!(before_prize(Some(&rest), Some(&carries), shown), shown);
+        assert_eq!(before_prize(Some(&rest), None, shown), shown);
     }
 }

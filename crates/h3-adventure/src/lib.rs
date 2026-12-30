@@ -72,7 +72,7 @@ pub use command::{
     BattleStart, Choice, ChoiceKind, Combatant, Defender, Drowned, Exchange, Garrison, HeroGains,
     HillFortError, HillFortVisit, HireDialog, HireError, HireSource, HireTarget, MarketError,
     MarketPlace, MarketVisit, Meeting, Moments, NoRoom, NothingWhy, Offer, OfferKind, OwnHeroes,
-    Pick, PrisonVisit, QuestText, ServiceVisit, ShipyardBlock, Sink, UniversityPlace,
+    Pick, PrisonVisit, QuestRefusal, QuestText, ServiceVisit, ShipyardBlock, Sink, UniversityPlace,
     UniversityVisit, Viewers,
 };
 pub use market::{Lot, MarketParams, MarketParamsError, Trader};
@@ -103,7 +103,7 @@ pub use ruleset::{
 };
 pub use search::{
     ComputerSearch, NoAsks, Route, RouteStep, SearchAsks, SearchFog, SearchJumps, SearchMode,
-    SearchNode, SearchStart, SearchWindow,
+    SearchNode, SearchStart, SearchWindow, Way, Ways,
 };
 pub use setup::{
     AdventureSetup, ArmyError, Bans, BoatSetup, COMPUTER_KINDS, EventSetup, GrailSetup, Guards,

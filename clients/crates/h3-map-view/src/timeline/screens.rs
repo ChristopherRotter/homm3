@@ -46,6 +46,19 @@ pub enum Shortcut {
     Scenario,
     /// D (0x4092D4): the selected hero digs where it stands, on the viewer's own turn.
     Dig,
+    /// N and L (E24 L11): the game left for another after a question, whosever turn it is.
+    Leave(Leave),
+}
+
+/// What a key of the map's leaves the game for once its question's OK is pressed (a box of style 2;
+/// `screen_request` 0x6976D8, as the system options' ends); neither in a multiplayer game
+/// (`game_is_multiplayer` 0x4CEC90: a network game or a hot seat).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Leave {
+    /// N (0x409359, GENRLTXT 68): New Game's menu (101).
+    New,
+    /// L (0x4093C9, GENRLTXT 69): Load Game's (102).
+    Load,
 }
 
 impl Shortcut {
@@ -55,6 +68,8 @@ impl Shortcut {
             Self::Puzzle => 'p',
             Self::Scenario => 'i',
             Self::Dig => 'd',
+            Self::Leave(Leave::New) => 'n',
+            Self::Leave(Leave::Load) => 'l',
         }
     }
 }
@@ -146,9 +161,15 @@ pub struct ScreensHost {
     pub scenarios: bool,
     /// It takes the digs; not taken, nothing.
     pub digs: bool,
-    /// It shows the others' last turns again where the view began inside its own turn after them
-    /// (a loaded game, a seat taken again) and they told the viewer something of the map.
-    pub replays: bool,
+    /// It shows the others' last turns again where the view began after the viewer's last turn's end
+    /// and has not all of them (a loaded game, a seat taken again, a hot seat's view left at a
+    /// computer's turn's end), and they told the viewer something of the map: before which turn of
+    /// the viewer's, by how many of the view's turns began up to it. The view's later turns are the
+    /// loop's own.
+    pub replays: Option<usize>,
+    /// The questions of N and L, by [`Leave`]'s order; none in a multiplayer game, where the keys do
+    /// nothing.
+    pub leaves: Option<[Arc<MessageBox>; 2]>,
     /// The windows it closed, each by the millisecond it was asked at.
     pub shut: Vec<(u32, Shut)>,
     /// The digs it answered, likewise.
@@ -165,6 +186,8 @@ pub(super) struct Screens {
     digging: Option<DigAsked>,
     /// The dig whose boxes show or whose sound is waited for.
     pub(super) dug: Option<Arc<Dig>>,
+    /// What the game is left for, and when its question's OK closed ([`Loop::left_for`]).
+    pub(super) left: Option<(u32, Leave)>,
     /// The others' last turns, for Replay Opponent Turn.
     pub(super) others: Option<Box<super::missed::Kept>>,
     /// Whether the hero was lifted as the adventure options opened: lifted again once what they
@@ -251,7 +274,29 @@ impl Loop {
             Shortcut::Puzzle => self.puzzle_open(t),
             Shortcut::Scenario => self.scenario_open(t),
             Shortcut::Dig => self.dig(t),
+            Shortcut::Leave(leave) => self.ask_leave(leave),
         }
+    }
+
+    /// N's or L's question opened over the map; nothing where the host has none.
+    fn ask_leave(&mut self, leave: Leave) -> Result<(), Unplayable> {
+        let laid = self.host.as_ref().and_then(|h| h.screens.leaves.as_ref());
+        let Some([new, load]) = laid else {
+            return self.unbuilt(Unplayable::Command(panels::id::ADVENTURE));
+        };
+        let question = Arc::clone(match leave {
+            Leave::New => new,
+            Leave::Load => load,
+        });
+        self.open_box(question, Told::Leave(leave));
+        Ok(())
+    }
+
+    /// What the player left the game for by N or L, and the millisecond of the OK: the view ends
+    /// there.
+    #[must_use]
+    pub const fn left_for(&self) -> Option<(u32, Leave)> {
+        self.screens.left
     }
 
     /// The selected hero put back on its tile where it was lifted, the view drawn with it and
@@ -276,7 +321,7 @@ impl Loop {
         let own = !self.drawn.waiting;
         let enabled = Enabled {
             dig: own && self.selected_hero().is_some(),
-            replay: own && (self.replayable() || self.replay_hosted()),
+            replay: own && (self.replay_hosted() || self.replayable()),
         };
         self.ask_screen(t, Screen::Options(enabled));
         Ok(())
@@ -340,7 +385,10 @@ impl Loop {
                 // Their walks chose the music and the surroundings.
                 let (middle, standing) = (self.middle(), self.standing());
                 let sound = self.sound.iter_mut();
-                sound.for_each(|sound| sound.own_turn(t, middle, standing));
+                sound.for_each(|sound| {
+                    sound.handed(t);
+                    sound.own_turn(t, middle, standing);
+                });
                 self.turn_again(t);
                 Ok(())
             }
@@ -357,11 +405,20 @@ impl Loop {
         then.map(|()| true)
     }
 
-    /// Whether Replay Opponent Turn is the host's: the view was told no other's turn since its
-    /// beginning, and the host has those before it.
+    /// Whether Replay Opponent Turn is the host's: before the viewer's turn that runs, the view was
+    /// not told every other's since the viewer's last, and the host has them
+    /// ([`ScreensHost::replays`]).
     pub(super) fn replay_hosted(&self) -> bool {
         let host = self.host.as_ref();
-        self.screens.others.is_none() && host.is_some_and(|h| h.screens.replays)
+        host.is_some_and(|h| h.screens.replays == Some(self.next_turn))
+    }
+
+    /// The host has the others' turns before the viewer's that begins after the view's first `turns`
+    /// ([`ScreensHost::replays`]).
+    pub fn host_replays(&mut self, turns: usize) {
+        if let Some(host) = &mut self.host {
+            Arc::make_mut(host).screens.replays = Some(turns);
+        }
     }
 
     /// The puzzle map closed (0x41AA69 to 0x41AAC8): the whole screen updated and shown

@@ -91,6 +91,12 @@ id = "map.link.back"
 [[key]]
 id = "map.chat.unsaid"
 
+# A server's game saved by a player under a name (E24 M8's third look, design-m8 §8.70, the user's
+# wish): a system line of the chat to everyone; the original tells nobody.
+[[key]]
+id = "map.chat.saved"
+args = { name = "text" }
+
 # Why a server's game was not saved (E24 M8, design-m8 §8.63, *provisional*: the save is the
 # server's): its rules keep no saves, a name it does not take, its bounds reached, its disk, the
 # connection lost before the answer. A box over the map, in GENRLTXT 351's place.
@@ -142,3 +148,19 @@ args = { name = "text" }
 [[key]]
 id = "map.seat.back"
 args = { name = "text" }
+
+# Why the engine refuses a quest whose mission the hero brings (E24 L9b, MCL-Q567 (b): the user, 2026-12-29;
+# docs/epics/E24-design-last.md §9.98; h3_map_view::quest_visit::refused): its last creature would go, or
+# the reward finds no room (an artifact, a secondary skill) or cannot be learnt (a spell). The original
+# takes the one and loses the other, so it has no words for them.
+[[key]]
+id = "map.quest-refused.creature"
+
+[[key]]
+id = "map.quest-refused.artifact"
+
+[[key]]
+id = "map.quest-refused.skill"
+
+[[key]]
+id = "map.quest-refused.spell"

@@ -14,7 +14,9 @@ use h3_game::GameCommand as EngineCommand;
 use h3_map_view::clock::Linked;
 use h3_protocol::session::game::GameEntry;
 use h3_protocol::wire::ServerMessage;
-use h3_protocol::wire::game::{Answer, Decision, GameCommand, Pos as WirePos, SchoolChoice};
+use h3_protocol::wire::game::{
+    AdventureEvent, Answer, Decision, GameCommand, GameEvent, Pos as WirePos, SchoolChoice,
+};
 
 use super::{
     CASTLE, MapFile, PEASANTS, attack, attacked, fought_online, leveled, links, online_view,
@@ -593,6 +595,78 @@ fn a_seat_taken_again_by_its_token_opens_where_the_game_stands() {
         assert_eq!(seat.seat(player).unwrap().view.as_ref().unwrap().day, 2);
         whole(&mut seat, Some(1));
     }
+}
+
+#[test]
+fn a_seat_taken_again_after_a_restart_on_day_1_opens_where_the_game_stands() {
+    // E24 L8b, the review's R-l8b-3: a restarted server tells its last round into the records again
+    // without who gave a command (`GameSession::reopened_told`). A client that has its token alone
+    // still sees that its own turn has begun: its walk is not played to it a second time.
+    let near = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [5, 5] }, { at = [8, 7], owner = 1 }]\nview = [0, 0, 0]\n";
+    let file = MapFile::new("rejoin-restart-day-1", near);
+    let (mut red, blue, host) = uploaded_pair("rejoin-restart-day-1", &file.0, None);
+    let (ours, at) = hero(&red, RED);
+    let south = WirePos { y: at.y + 1, ..at };
+    assert_eq!(red.play(RED, walk(ours, vec![south])).unwrap(), None);
+    let mut blue = blue.seated();
+    host.restart(1);
+    let mut red = retaken(red);
+    let (opening, played) = first_view(&mut red, RED);
+    assert!(!opening && !played.waits);
+    assert_eq!(hero(&red, RED).1, south);
+    // Blue did nothing yet: its first turn is before it, Red's walk in it.
+    blue = retaken(blue);
+    assert!(first_view(&mut blue, BLUE).0);
+    whole(&mut red, Some(1));
+    whole(&mut blue, Some(1));
+}
+
+#[test]
+fn a_seat_taken_again_in_another_s_turn_is_shown_the_whole_of_it() {
+    // The review's R-l8b-2: Blue comes back inside Red's second turn, so its view was told the rest
+    // of it alone; as its own turn runs its host still has Red's whole turn (Replay Opponent Turn).
+    let near = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [5, 5] }, { at = [8, 7], owner = 1 }]\nview = [0, 0, 0]\n";
+    let file = MapFile::new("rejoin-inside", near);
+    let (mut red, blue, _host) = uploaded_pair("rejoin-inside", &file.0, None);
+    let mut blue = blue.seated();
+    assert_eq!(red.play(RED, GameCommand::EndTurn {}).unwrap(), None);
+    waits_for(&mut blue, BLUE);
+    assert_eq!(blue.play(BLUE, GameCommand::EndTurn {}).unwrap(), None);
+    waits_for(&mut red, RED);
+    let (ours, at) = hero(&red, RED);
+    let step = |x: u16| {
+        let to = WirePos { x: at.x + x, ..at };
+        walk(ours, vec![to])
+    };
+    assert_eq!(red.play(RED, step(1)).unwrap(), None);
+    let mut blue = retaken(blue);
+    assert!(!blue.opening(BLUE));
+    let from = blue.leave(BLUE).unwrap();
+    assert!(blue.others(BLUE, Some(&from)).is_none(), "Red's turn runs");
+    assert_eq!(red.play(RED, step(2)).unwrap(), None);
+    assert_eq!(red.play(RED, GameCommand::EndTurn {}).unwrap(), None);
+    waits_for(&mut blue, BLUE);
+    let steps = |record: h3_map_view::engine::GameRecord| {
+        let told = record.messages.into_iter().filter(|m| match m {
+            ServerMessage::GameEvents { events, .. } => {
+                let moved = |e: &GameEvent| {
+                    matches!(
+                        e,
+                        GameEvent::Adventure {
+                            event: AdventureEvent::HeroStepped { .. }
+                        }
+                    )
+                };
+                events.iter().any(moved)
+            }
+            _ => false,
+        });
+        told.count()
+    };
+    assert_eq!(steps(blue.since(BLUE, Some(&from)).unwrap().0), 1);
+    assert_eq!(steps(blue.others(BLUE, Some(&from)).unwrap().0), 2);
 }
 
 /// `online`'s frames read until `player`'s turn runs.

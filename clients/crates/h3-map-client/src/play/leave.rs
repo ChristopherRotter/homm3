@@ -223,6 +223,7 @@ where
                     hosts = player == self.player;
                     None
                 }
+                Presence::Saved(player) => self.colour_of(player).map(Linked::Saved),
             };
             self.kept.link.extend(line);
         }

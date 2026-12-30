@@ -2,8 +2,8 @@
 //! §8.63): the save is the server's (a mark in the game's journal), its player's client keeps where
 //! it is, its key and what a list shows of it.
 //!
-//! - **`SaveGame`** by a seat, in its turn or not: `GameSaved` to that seat alone, nobody else told,
-//!   the game goes on. The server tells each seat its *automatic* save as `GameSaved` without a
+//! - **`SaveGame`** by a seat, in its turn or not: `GameSaved` to that seat alone, `GameSavedBy` to
+//!   every seat (v172: a player saved, nothing of the save), the game goes on. The server tells each seat its *automatic* save as `GameSaved` without a
 //!   number: at the game's start, then at the end of each of its turns.
 //! - **The key** proves that a save is one's own: a named one's is drawn for it, the automatic one's
 //!   is the seat's token. Whoever has it may load the save or drop it (`DropSave`); the server

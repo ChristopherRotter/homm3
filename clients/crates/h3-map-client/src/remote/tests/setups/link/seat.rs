@@ -1,16 +1,23 @@
 //! A begun game's seats handed to play (E24 M8 T7e, `crate::connect::play_seat`'s way up to the
 //! window) against the loopback host.
 
+use super::super::super::{Loopback, uploaded_pair};
+use super::super::Kept;
 use super::*;
 use crate::connect::{self, Taken, Waits};
+use crate::hot_seat::tests::{hero, walk};
 use crate::leaving::Seats;
 use crate::play::End;
 use crate::play::tests::start::{Begun, questions};
 use crate::play::tests::{CASTLE, MapFile, PEASANTS};
 use crate::start_gain;
+use h3_protocol::session::game::GameEntry;
 use h3_protocol::wire::WireU64;
-use h3_protocol::wire::game::{GameCommand, StartBonus};
+use h3_protocol::wire::game::{AdventureEvent, GameCommand, GameEvent, Pos, StartBonus};
 use h3_protocol::wire::save::SavedGame;
+
+const RED: PlayerId = PlayerId::new(0);
+const BLUE: PlayerId = PlayerId::new(1);
 
 /// The players' `names`, red first.
 fn names(names: [&str; 2]) -> [Option<String>; 8] {
@@ -169,43 +176,12 @@ fn a_loaded_game_s_players_are_asked_nothing_at_its_start() {
     let start = include_str!("../../../../../../../map/start/start.toml");
     let file = MapFile::with("load-start-gain", start, &[CASTLE]);
     let bytes = std::fs::read(&file.0).unwrap();
-    let raw = h3_map::read(&bytes, &h3_map::Limits::default()).unwrap();
-    let mut save = SavedGame {
-        name: "Friday".to_owned(),
-        game: 9,
-        made_ms: WireU64(1),
-        began: 2,
-        difficulty: 1,
-        duration: 10,
-        seats: Default::default(),
-    };
+    let mut kept = friday(bytes, Vec::new());
+    let save = kept.summary.save.as_mut().unwrap();
     for seat in &mut save.seats[..2] {
-        seat.human = true;
         seat.record.bonus = SetupBonus::Artifact;
     }
-    let kept = super::super::Kept {
-        id: "9-0-1".to_owned(),
-        key: "key".to_owned(),
-        summary: MapSummary {
-            save: Some(Box::new(save)),
-            ..summary(&maps::entry("start.h3m".to_owned(), &raw, &rules()))
-        },
-        file: bytes,
-    };
-    lock(&shared).setups.saves = vec![kept.clone()];
-    let mut ann = Client::new(&address, "ann", &dir);
-    ann.link.open_setup(RULES, "Again", "Ann", true);
-    ann.until("the setup", |e| matches!(e, Event::Opened(_)));
-    let game = ann.link.view().unwrap().game;
-    ann.link.send_list(vec![kept.summary]);
-    ann.link.select_save(0, &kept.id, &kept.key);
-    ann.shows("the save", |v| v.selection == Some(0));
-    let mut bob = joined(&address, (game, "Bob"), &dir);
-    settle(&mut [&mut ann, &mut bob]);
-    ann.link.load();
-    for client in [&mut ann, &mut bob] {
-        client.until("its seat", |e| matches!(e, Event::Seated { .. }));
-    }
+    let (mut ann, mut bob) = loaded(&address, (&shared, kept), &dir);
     let packs = repo().join("packs");
     let seats = Seats::beside(&dir.join("pins.txt"));
     let home = |name| (packs.as_path(), seats.clone(), name);
@@ -220,6 +196,108 @@ fn a_loaded_game_s_players_are_asked_nothing_at_its_start() {
         // (A new game's player would be asked here.)
         assert_eq!(start_gain::of_seat(online, &compiled, false).len(), 1);
         assert!(loaded && start_gain::of_seat(online, &compiled, loaded).is_empty());
+    }
+}
+
+/// A save of a game of two humans on the map's `file`, its journal's lines so far `lines`.
+fn friday(file: Vec<u8>, lines: Vec<GameEntry>) -> Kept {
+    let raw = h3_map::read(&file, &h3_map::Limits::default()).unwrap();
+    let mut save = SavedGame {
+        name: "Friday".to_owned(),
+        game: 9,
+        made_ms: WireU64(1),
+        began: 2,
+        difficulty: 1,
+        duration: 10,
+        seats: Default::default(),
+    };
+    for seat in &mut save.seats[..2] {
+        seat.human = true;
+    }
+    Kept {
+        id: "9-0-1".to_owned(),
+        key: "key".to_owned(),
+        summary: MapSummary {
+            save: Some(Box::new(save)),
+            ..summary(&maps::entry("start.h3m".to_owned(), &raw, &rules()))
+        },
+        file,
+        lines,
+    }
+}
+
+/// `kept` loaded in a setup of the host `shared` at `address`, each of its two seated: red's client
+/// and blue's.
+fn loaded(address: &str, (shared, kept): (&Mutex<Shared>, Kept), dir: &Path) -> (Client, Client) {
+    lock(shared).setups.saves = vec![kept.clone()];
+    let mut ann = Client::new(address, "ann", dir);
+    ann.link.open_setup(RULES, "Again", "Ann", true);
+    ann.until("the setup", |e| matches!(e, Event::Opened(_)));
+    let game = ann.link.view().unwrap().game;
+    ann.link.send_list(vec![kept.summary]);
+    ann.link.select_save(0, &kept.id, &kept.key);
+    ann.shows("the save", |v| v.selection == Some(0));
+    let mut bob = joined(address, (game, "Bob"), dir);
+    settle(&mut [&mut ann, &mut bob]);
+    ann.link.load();
+    for client in [&mut ann, &mut bob] {
+        client.until("its seat", |e| matches!(e, Event::Seated { .. }));
+    }
+    (ann, bob)
+}
+
+#[test]
+fn a_save_loaded_in_the_setup_gives_its_seats_the_round_before_it() {
+    // E24 L8b, the review's R-l8b-2: the server tells a loaded game's last round into the records
+    // before its seats are taken, so a client that comes from the setup fetches it, as one that joins
+    // does; blue's Replay Opponent Turn shows red's turn before the save.
+    let near = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [5, 5] }, { at = [8, 7], owner = 1 }]\nview = [0, 0, 0]\n";
+    let file = MapFile::new("load-told", near);
+    let (mut red, blue, Loopback(shared)) = uploaded_pair("load-told-before", &file.0, None);
+    let (ours, at) = hero(&red, RED);
+    let east = Pos { x: at.x + 1, ..at };
+    assert_eq!(red.play(RED, walk(ours, vec![east])).unwrap(), None);
+    assert_eq!(red.play(RED, GameCommand::EndTurn {}).unwrap(), None);
+    let journal = lock(&shared).played[&1].2.clone();
+    let kept = friday(std::fs::read(&file.0).unwrap(), journal);
+    drop((red, blue));
+    let dir = scratch("load-told");
+    let address = lock(&shared).address.clone();
+    let (mut ann, mut bob) = loaded(&address, (&shared, kept), &dir);
+    let packs = repo().join("packs");
+    let seats = Seats::beside(&dir.join("pins.txt"));
+    let home = |name| (packs.as_path(), seats.clone(), name);
+    for (link, name) in [(&mut ann.link, "Ann"), (&mut bob.link, "Bob")] {
+        let mut taken = Taken::begun(link, &[], home(name)).unwrap();
+        ready(&mut taken);
+        assert!(taken.shown().loaded);
+        let online = taken.online();
+        let player = online.host().player();
+        assert_eq!(online.turn(), (player == BLUE).then_some(BLUE));
+        // The record from its first message, the server's.
+        assert!(online.first_told(player).is_some());
+        let mut lines = Vec::new();
+        connect::checked(online, &mut lines).unwrap();
+        assert!(lines[0].contains("messages 1 to "), "{lines:?}");
+        let walked = online.others(player, online.leave(player).as_ref());
+        assert_eq!(walked.is_some(), player == BLUE);
+        let told = walked.into_iter().flat_map(|(record, _)| record.messages);
+        let steps = told.filter(|m| match m {
+            ServerMessage::GameEvents { events, .. } => {
+                let moved = |e: &GameEvent| {
+                    matches!(
+                        e,
+                        GameEvent::Adventure {
+                            event: AdventureEvent::HeroStepped { .. }
+                        }
+                    )
+                };
+                events.iter().any(moved)
+            }
+            _ => false,
+        });
+        assert_eq!(steps.count() > 0, player == BLUE);
     }
 }
 

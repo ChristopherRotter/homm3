@@ -278,7 +278,13 @@ impl<'r> Table<'r> {
                 self.side_played(player, h3_protocol::map::command(choice), told)?
             }
             (Actor::Player(player), command) => {
-                let (before, turn) = (told.len(), self.shown(player));
+                let (before, mut turn) = (told.len(), self.shown(player));
+                if let Some(turn) = &mut turn {
+                    turn.garrison = matches!(
+                        command,
+                        h3_game::GameCommand::Town(h3_game::TownCommand::Heroes { .. })
+                    );
+                }
                 let refused = self.play(player, None, wire_of(&command), told)?.err();
                 if let Some(turn) = turn.map(|turn| self.stepped(turn))
                     && turn != HostTurn::default()
@@ -467,6 +473,9 @@ impl<'r> Table<'r> {
         let mut out = Vec::new();
         let stepped = self.session.system(step, &mut out);
         stepped.map_err(|why| format!("the walk takes no step: {why:?}"))?;
+        // A battle it began has sides to play that are no human's hand's (the soak: under Quick Combat
+        // the map waited for ever for a hidden one).
+        self.idle = false;
         self.reseed();
         self.tell(out, told)
     }

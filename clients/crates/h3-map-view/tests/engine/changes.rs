@@ -1170,3 +1170,28 @@ fn a_town_of_the_view_s_by_its_entrance() {
     assert_eq!((town.row.faction, town.row.fort), (0, false));
     assert_eq!(at(tile(0, 0)), None);
 }
+
+#[test]
+fn the_game_s_first_human_s_first_turn_after_computers_begins_as_the_game() {
+    // E24 L6 (`opt-blue`; `MCL-QUIRK-126`): the first turn of a human whom only computers played before,
+    // on the first day: `Played::first_day`, whose boxes open as the game's start's. Not a later day's,
+    // nor one's whose record begins in its own turn.
+    let g = game_on(map_file(MAP));
+    let begins = |player| {
+        events(vec![
+            GameEvent::TurnEnded { player: 1 },
+            GameEvent::TurnStarted { player },
+        ])
+    };
+    let of = |day, waits: bool| {
+        let mut view = first(&g);
+        view.day = day;
+        view.players[0].acting = !waits;
+        view.players[1].acting = waits;
+        (view.players[0].human, view.players[1].human) = (true, false);
+        let messages = vec![begins(0), begins(0)];
+        read(&g, &view, messages).0.first_day
+    };
+    assert_eq!(of(1, true), Some(0));
+    assert_eq!((of(2, true), of(1, false)), (None, None));
+}

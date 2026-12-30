@@ -2639,7 +2639,7 @@ fn a_visit_s_creatures_by_the_original_s_numbers() {
     assert_eq!((gain.emptied, gain.slotted), (0, false));
 }
 
-/// The step `event` with its end `unseen` where the viewer does not see the hero (protocol v172).
+/// The step `event` with its end `unseen` where the viewer does not see the hero (protocol v173).
 fn half_seen(
     mut event: h3_protocol::wire::game::GameEvent,
     end: StepEnd,
@@ -3736,18 +3736,21 @@ fn a_computer_s_turn_is_read_with_what_this_machine_s_host_shows_of_it() {
             glass: Some(3),
             chosen: vec![Some(blue)],
             steps: Vec::new(),
+            garrison: false,
         },
         HostTurn {
             n: 61,
             glass: Some(4),
             chosen: vec![None],
             steps: Vec::new(),
+            garrison: false,
         },
         HostTurn {
             n: 62,
             glass: None,
             chosen: vec![Some(blue + 50), Some(blue)],
             steps: vec![(tile(12, 8), 5)],
+            garrison: false,
         },
     ];
     let commands = vec![
@@ -3788,16 +3791,80 @@ fn a_computer_s_turn_is_read_with_what_this_machine_s_host_shows_of_it() {
         chosen: vec![Some(stranger)],
         ..HostTurn::default()
     }];
+    let sighted_again = sighted.clone();
     let walks = played(vec![vec![sighted], vec![takes(13, 12)]], Some(&chosen));
     let theirs = walks.last().unwrap();
     assert_eq!((theirs.hero, theirs.chosen), (stranger, true));
     let came = theirs.came.unwrap();
     assert_eq!((u16::from(came.id), came.hero.at), (look, tile(12, 9)));
     assert_eq!(theirs.ends[0].taken, [(tile(13, 12), Fade::Pickup)]);
+    // A hero who goes into his town's garrison, or changes places with the one there (R-l6-1): told as
+    // one who leaves the map, gone with what the command told, at once; one lost is the end's, for its
+    // dissolve; so is every one of a player out of the game.
+    let leaves = event(AdventureEvent::HeroRemoved {
+        hero: blue,
+        pos: pos(12, 10),
+    });
+    let of = |hero: u16| {
+        let info = g.observation.heroes.iter().find(|h| h.id == hero);
+        u8::try_from(info.unwrap().hero_type).unwrap()
+    };
+    let into = [HostTurn {
+        n: 60,
+        garrison: true,
+        ..HostTurn::default()
+    }];
+    let out = GameEvent::PlayerDefeated {
+        player: 1,
+        why: h3_protocol::wire::game::DefeatReason::NoHeroNoTown,
+    };
+    let walked = vec![step(pos(12, 10), pos(12, 9))];
+    for (first, shown, hidden) in [
+        (vec![leaves.clone()], &into[..], true),
+        (vec![leaves.clone(), sighted_again.clone()], &into[..], true),
+        (vec![leaves.clone()], &[][..], false),
+        (vec![out, leaves], &[][..], true),
+    ] {
+        let walks = played(vec![first, walked.clone()], Some(shown));
+        let end = &walks[0].ends[0];
+        let (gone, dissolved) = (&end.told.lost, &end.lost);
+        let expected = if hidden {
+            (vec![of(blue)], Vec::new())
+        } else {
+            (Vec::new(), vec![blue])
+        };
+        assert_eq!((gone.clone(), dissolved.clone()), expected);
+        assert!(end.gone.is_empty());
+    }
     // A server's view is told none of it: what is taken with no step is nobody's.
     let walks = played(commands, Some(&[]));
     assert!(walks[0].bare() && walks.iter().all(|w| !w.chosen && w.glass.is_empty()));
     assert!(walks[0].ends.iter().all(|end| end.taken.is_empty()));
+    // One of the start's come into sight again walks with his look now (R-l6-2): what stands of him on
+    // the map is another one by then, or another player's.
+    let again = event(AdventureEvent::HeroSighted {
+        hero: blue,
+        hero_type: None,
+        owner: 1,
+        pos: pos(12, 9),
+        boat: Some(1),
+        facing: 3,
+    });
+    let commands = vec![
+        vec![step(pos(12, 10), pos(12, 9))],
+        vec![again, step(pos(12, 9), pos(12, 8))],
+        vec![takes(13, 12)],
+    ];
+    let chosen = [HostTurn {
+        n: 62,
+        chosen: vec![Some(blue)],
+        ..HostTurn::default()
+    }];
+    let walks = played(commands, Some(&chosen));
+    assert_eq!((walks[0].hero, walks[0].came), (blue, None));
+    let came = walks[1].came.unwrap();
+    assert_eq!((walks[1].hero, came.id), (blue, of(blue)));
+    assert_eq!((came.hero.at, came.hero.owner), (tile(12, 9), 1));
     // A record on its own: a hero that turned to what it takes from beside (`HeroTurned`), in that
     // command alone; again one that turned last or walked.
     let commands = vec![

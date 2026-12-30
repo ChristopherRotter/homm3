@@ -1473,6 +1473,24 @@ pub enum QuestText {
         /// Its text's variant (ADV-QST-014): no log lists a guard first visited past its deadline.
         variant: u8,
     },
+    /// The hero brings all the quest asks and the engine's own rule refuses it, where the original
+    /// goes on to its question (E24 L9b, MCL-Q567 (b)): in the progress text's place, after a first
+    /// visit's proposal. The original has no words for it.
+    Refused {
+        /// Which rule.
+        why: QuestRefusal,
+    },
+}
+
+/// Why the engine refuses a quest whose mission its visitor meets as the original checks it
+/// ([`QuestText::Refused`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum QuestRefusal {
+    /// The creatures asked for are all the hero has: the take would leave none (`ADV-QUIRK-77`).
+    LastCreature,
+    /// The hero cannot be given the reward: an artifact with a full backpack, a secondary skill
+    /// with none free, a spell it cannot learn (`ADV-QUIRK-81`'s fixed side).
+    Reward,
 }
 
 /// Why a Shipyard's visit makes no boat offer (ADV-SHY-002, E08 T84b2; survey `E08-economy.md`

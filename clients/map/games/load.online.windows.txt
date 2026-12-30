@@ -62,7 +62,7 @@ red key Return
 red wait 3
 red shot red-02-saved
 red key Return
-# Bob by his system options while Ann plays; Ann reads nothing of it.
+# Bob by his system options while Ann plays; her chat says it.
 blue click 727 308
 blue await 638 58 f7df7b 30
 blue click 566 378

@@ -79,8 +79,19 @@ fn own_last(
 }
 
 /// When the map is given the facts of its viewer's last own turn: right before the End Turn the
-/// `directed` commands end it with, else at their end.
-fn learnt_at(directed: &director::Directed) -> u32 {
+/// commands `given` end it with, by what the map was `directed`, else at the end (after an earlier End
+/// Turn the last turn is still open: what its walks take would be off the map before them, no box of
+/// theirs opened, and the OK for it the map's own Enter).
+fn learnt_at(directed: &director::Directed, given: &[engine::Command]) -> u32 {
+    let walks = |c: &&engine::Command| {
+        matches!(
+            c,
+            engine::Command::Walk { .. } | engine::Command::Visit { .. } | engine::Command::EndTurn
+        )
+    };
+    if given.iter().rfind(walks) != Some(&engine::Command::EndTurn) {
+        return directed.end;
+    }
     let ends = |given: &[Action]| {
         given
             .iter()
@@ -304,7 +315,7 @@ pub(crate) fn unlike(
     let directed = director::direct(timed.clone(), start, &given, &heroes, PACE, LONGEST)
         .map_err(|(t, why)| format!("at {t} ms: {why}"))?;
     let mut map = Loop::start(timed, start).map_err(|e| e.to_string())?;
-    let at = learnt_at(&directed);
+    let at = learnt_at(&directed, &given);
     // Some redraws past its end: the comparison is of what the view last drew.
     for t in 1..=directed.end + SETTLED {
         let given = directed.actions.get(&t).map_or(&[][..], Vec::as_slice);
@@ -351,7 +362,7 @@ pub(crate) fn unlike_grown(
     });
     let directed = director::direct(timed.clone(), &start, &given, &heroes, PACE, LONGEST)
         .map_err(|(t, why)| format!("at {t} ms: {why}"))?;
-    let at = learnt_at(&directed);
+    let at = learnt_at(&directed, &given);
     let actions = directed.actions;
     let mut replay =
         Replay::new(timed.clone(), &start, actions.clone()).map_err(|e| e.to_string())?;
@@ -384,8 +395,14 @@ pub(crate) fn unlike_grown(
             .at(t)
             .map_err(|(t, why)| format!("message {n}: at {t} ms: {why}"))?;
     }
-    // The walks shown again to their end.
-    while replay.map().drawn().replaying {
+    // The walks shown, or shown again, to their end.
+    let shows = |d: &Draw| d.replaying || d.aside || d.fading.is_some();
+    let begun = t;
+    while shows(replay.map().drawn()) {
+        // (A replay run on by [`Replay::at`] alone keeps each change with its loop.)
+        if t - begun > MOST_WALKED {
+            return Err(format!("at {t} ms: the walks never end"));
+        }
         t += SETTLED;
         replay
             .at(t)
@@ -413,6 +430,9 @@ pub(crate) fn unlike_grown(
     let told = Facts::told(assets, (observation, &told), rules, record)?;
     Ok(running.differences(&told))
 }
+
+/// How long the others' walks show at most, ms.
+const MOST_WALKED: u32 = 600_000;
 
 /// How long the map draws on before it is compared, ms (the objects' redraws come each 180 ms).
 const SETTLED: u32 = 400;

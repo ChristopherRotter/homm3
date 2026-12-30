@@ -133,6 +133,32 @@ shot no-room
 key Return
 wait 1.5
 shot no-room-closed
+# the Druid's hut: its proposal, then that no creature would be left him; again by Space, that alone
+key h
+wait 1.5
+key Up
+wait 1.6
+shot all-his-army-asks
+key Return
+wait 1.2
+shot all-his-army
+key Return
+wait 1.2
+key space
+wait 1.6
+shot all-his-army-again
+key Return
+wait 1.2
+# the skills' hut: its progress text names no days, since it has no deadline
+key Right
+wait 1.6
+key Return
+wait 1.2
+key space
+wait 1.6
+shot skills-wait
+key Return
+wait 1.2
 quit
 # What play's report says of it (h3play.py's `expect`), in order: the hut's quest refused, asked again by
 # Space, taken with its two levels; the guard passed; the gold paid and the gems on the bar at the engine's

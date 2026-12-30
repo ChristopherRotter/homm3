@@ -241,6 +241,15 @@ pub fn pose_find(found: &mut Found, ask: impl FnOnce(Answer) -> Question) {
     found.ask = Some(ask(rest));
 }
 
+/// An event's visit `found` cut before its box `at` (past the last: after them all) by a gain's question
+/// ([`pose_find`]'s, `grant_rewards` giving each artifact before the box that shows it): its boxes from
+/// there the question's answer's too.
+pub fn pose_event(found: &mut Found, at: usize, ask: impl FnOnce(Answer) -> Question) {
+    let mut rest = rest_of(found);
+    rest.boxes = found.first.split_off(at.min(found.first.len()));
+    found.ask = Some(ask(rest));
+}
+
 /// What a gain's question leaves of `found` to its answer: the object taken, the gain.
 fn rest_of(found: &mut Found) -> Answer {
     let gain = core::mem::take(&mut found.gain);

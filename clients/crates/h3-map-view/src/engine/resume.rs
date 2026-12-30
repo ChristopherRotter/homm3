@@ -2,7 +2,7 @@
 //! §9.41; the engine's rests, GAM-DEC-007): a hero that enters an object in a monster's zone meets
 //! the monster first, its offer or its battle, then visits the object (ADV-MON-006), and an event on
 //! the tile fires after it (ADV-OBJ-007). The record tells where the second begins
-//! (`GameEvent::VisitResumed`, protocol v172): it is a visit of its own here, with its own box,
+//! (`GameEvent::VisitResumed`, protocol v173): it is a visit of its own here, with its own box,
 //! question, battle and gains, played at the end of the one before it ([`super::played::follow`]).
 
 use alloc::borrow::Cow;
@@ -12,7 +12,7 @@ use h3_protocol::wire::ServerMessage;
 use h3_protocol::wire::game::{GameEvent, GameObservation, VisitRest};
 
 use super::creatures::Creatures;
-use super::played::{Visit, follow, held, tile};
+use super::played::{OPENED, Visit, follow, held, tile};
 
 /// The hero whose object's visit or event `event` tells goes on.
 const fn goes_on(event: &GameEvent) -> Option<u16> {
@@ -57,7 +57,9 @@ pub(super) fn parts(messages: &[ServerMessage]) -> Vec<(usize, Cow<'_, ServerMes
 }
 
 /// Whether `visit` met a guard: a battle or an offer of its own, which an altar's (it opens again
-/// after a sacrifice's level-ups, the same visit) has not.
+/// after a sacrifice's level-ups, the same visit) has not; one whose decision was open as the record
+/// starts is taken for a guard's, whose battle or offer lies before it.
+// stub: MCL-STUB-165 (what the guards of a battle before the record left is told by no box)
 fn guarded(visit: &Visit) -> bool {
     let offered = |e: &GameEvent| {
         matches!(
@@ -65,7 +67,7 @@ fn guarded(visit: &Visit) -> bool {
             GameEvent::OfferOpened { .. } | GameEvent::OfferRefused { .. }
         )
     };
-    visit.battle.is_some() || visit.events.iter().any(offered)
+    visit.walk == OPENED || visit.battle.is_some() || visit.events.iter().any(offered)
 }
 
 /// The visit that goes on where `events` (a batch's part, [`parts`]) begin with it, after the last of

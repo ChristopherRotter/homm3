@@ -15,8 +15,8 @@ use alloc::vec::Vec;
 use core::ops::RangeInclusive;
 
 use h3_adventure::{
-    AdventureCommand, ArmyCommand, ArmyRef, ArmySlot, Beside, ChoiceKind, MonsterGlance, Pos,
-    Reach, Route, TileGlance,
+    AdventureCommand, AdventureState, ArmyCommand, ArmyRef, ArmySlot, Beside, ChoiceKind,
+    MonsterGlance, Pos, Reach, Route, TileGlance, Ways,
 };
 use h3_battle::LegalCommands;
 use h3_content::{CreatureTypeId, Formation, SpellId};
@@ -366,12 +366,7 @@ pub fn legal_route(
     actor: Actor,
     (hero, to): (HeroId, Pos),
 ) -> Option<Route> {
-    let Actor::Player(player) = actor else {
-        return None;
-    };
-    state.check_ready(player).ok()?;
-    let adventure = state.adventure();
-    adventure.hero(hero).filter(|h| h.owner == player)?;
+    let adventure = own_hero(state, actor, hero)?;
     adventure.route(
         rules.core(),
         rules.adventure(),
@@ -379,6 +374,38 @@ pub fn legal_route(
         (hero, to),
         state.weekday(rules),
     )
+}
+
+/// `actor`'s hero `hero`'s routes to every tile its mouse's search reaches, by one run of it
+/// ([`h3_adventure::AdventureState::ways`]; ADV-MOV-012): for each tile exactly what
+/// [`legal_route`] answers for it now, under its conditions.
+// rule: ADV-MOV-012
+pub fn legal_ways(
+    state: &GameState,
+    rules: &GameRuleset,
+    actor: Actor,
+    hero: HeroId,
+) -> Option<Ways> {
+    let adventure = own_hero(state, actor, hero)?;
+    adventure.ways(
+        rules.core(),
+        rules.adventure(),
+        state.heroes(),
+        hero,
+        state.weekday(rules),
+    )
+}
+
+/// The map as `actor`'s hero `hero` moves on it: none when the actor's turn is not running, it has an
+/// open decision (GAM-DEC-001), or the hero is not its own on the map.
+fn own_hero(state: &GameState, actor: Actor, hero: HeroId) -> Option<&AdventureState> {
+    let Actor::Player(player) = actor else {
+        return None;
+    };
+    state.check_ready(player).ok()?;
+    let adventure = state.adventure();
+    adventure.hero(hero).filter(|h| h.owner == player)?;
+    Some(adventure)
 }
 
 /// What Visions shows `actor` of the wandering monster on `at` by its hero `hero` (E12 T31,

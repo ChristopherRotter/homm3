@@ -1051,7 +1051,8 @@ pub struct Buttons {
     /// Sleep alone drawn enabled with a town chosen (E24 L4, design-last §9.40): the visit in which the
     /// selected hero left the game ends with its button's state (`visit_and_update` 0x4AAB3F, any hero
     /// given; cast a spell's 0x403BF0 leaves an ownerless one's as it was; recorded,
-    /// `after-draw` at 2350), until the next choice. Never in a still or a timeline line.
+    /// `after-draw` at 2350), until the next choice. The original's slip alone (MCL-QUIRK-116): play
+    /// draws it disabled. Never in a still or a timeline line.
     pub sleep: bool,
 }
 
@@ -1196,6 +1197,10 @@ pub struct Walking {
     /// slide the map under the lifted hero); the lifted hero's places and the corner gems keep
     /// theirs.
     pub offset: [i32; 2],
+    /// The view stands and the lifted hero walks in it (E24 M8, design-m8 §8.69: another's walk while
+    /// the viewer waits; not the original's): its picture on its own tile less the offset, not at the
+    /// view's middle, and the offset moves nothing else.
+    pub aside: bool,
     /// The hero lifted off its tile, drawn at the view's middle (passes 5, 7 and 9); none while
     /// every hero stands on its tile.
     pub lifted: Option<Lifted>,

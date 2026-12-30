@@ -136,7 +136,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-167"
 # where  = "clients/crates/h3-map-client/src/play/leave.rs::Viewed::told_facts"
-# reason = "On one machine a computer ally's gift and its request (E24 M6 T9, E24 L5b; design-last section 9.117) are told when the viewer's next turn shows, so after the boxes of that day's start (the map's and the towns' events): the original shows both in the middle of the giver's turn (`ai_ally_resource_share` 0x4294E8, 0x42976A, from `ai_turn_middle` 0x428DD0), before the day changes, and the giver's turn waits for their OK. The boxes themselves are the original's. Lifted with boxes told while a computer's turn is shown (beside E24 L6's view of it; S to M)"
+# reason = "On one machine a computer ally's gift and its request (E24 M6 T9, E24 L5b; design-last section 9.117) are told when the viewer's next turn shows, so after the boxes of that day's start (the map's and the towns' events): the original shows both in the middle of the giver's turn (`ai_ally_resource_share` 0x4294E8, 0x42976A, from `ai_turn_middle` 0x428DD0), before the day changes, and the giver's turn waits for their OK. Over a server the same where the giver's turn and the viewer's next arrive together, as a server's computers' do (`ally.online.window.txt`). The boxes themselves are the original's. Lifted with boxes told while a computer's turn is shown (beside E24 L6's view of it; S to M)"
 # epic   = "E24"
 
 # MCL-STUB-163, a comment for the same reason; its marker `// stub: MCL-STUB-163` is in the code.
@@ -144,6 +144,20 @@ epic   = "E16"
 # id     = "MCL-STUB-163"
 # where  = "clients/crates/h3-map-view/src/engine/visits.rs::warned"
 # reason = "A map's own text on a wandering monster (`monster_visit_decision` 0x4A7740 shows it before the monster's answer, whatever the answer), and on an artifact, a Spell Scroll or a resource pile without guards (`visit_guarded_artifact` 0x49F070, `visit_guarded_scroll` 0x4A5A80, `visit_guarded_resource`: the text in place of the pickup's own), is not shown (E24 L4, design-last section 9.42): the engine does not tell it (its `NothingGained`, `HeroChanged` and offers carry no text; an event's, a box's and guards' questions do). Lifted with the engine telling the visitor's owner the text (an adventure event as `EventFired`'s, `cross-lane`) and the view a box before the visit's own"
+# epic   = "E24"
+
+# MCL-STUB-164, a comment for the same reason; its marker `// stub: MCL-STUB-164` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-164"
+# where  = "clients/crates/h3-map-view/src/timeline/aftermath.rs::Loop::raised_told"
+# reason = "In a network game the boxes after a battle close by themselves after 15 s (`message_box`'s network timeout 0x3A98): the raised creatures' (0x4AE640), Eagle Eye's and the captured artifacts' (0x47784D, 0x477951, 0x47795D; over the battle's screen and, hidden, over the map), and the result window by a deadline of its own (docs/epics/E17-design.md). Ours stand until they are answered or the turn's time runs out. Lifted when the timeline knows that its host is a server and gives these boxes their deadline"
+# epic   = "E24"
+
+# MCL-STUB-165, a comment for the same reason; its marker `// stub: MCL-STUB-165` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-165"
+# where  = "clients/crates/h3-map-view/src/engine/resume.rs::guarded"
+# reason = "A server's seat taken again between a won battle's level-up and what the battle leaves (E24 L4's review, R-l4-6): the level-up open as the view opens is asked, and an object's visit or an event that goes on after it is shown (its jump, its box, its question), but what the guards left (a treasure's, a prize's, a reward's boxes; `VisitRest::Won`) is told by no box, for the battle lies before the record: the army, the bar and the object taken change without a word. Nothing is lost. Lifted when a server tells a seat that comes back the battle its open decision came after"
 # epic   = "E24"
 
 # MCL-STUB-36, a comment for the same reason; its marker `// stub: MCL-STUB-36` is in the code.
@@ -255,22 +269,8 @@ epic   = "E16"
 # reason = "A right press's popup over a map behind what its server told tells the map as the screen shows it (E24 L3, design-last section 9.32: the seat's view before the first message not shown), but what it asks the engine is the game's now: whether the ground can be dug, a mine's or a bank's guards' kinds (`GameQuery::Tile`) and what Visions tell of a monster (`GameQuery::Monster`). For the moment between the message that takes a mine and the map that shows it, its popup names its old owner and no guards. Lifted when the two queries answer for an earlier message of the seat's, or the client drops the walk behind (the host keeps one state)"
 # epic   = "E24"
 
-# MCL-STUB-184, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-184` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-184"
-# where  = "clients/crates/h3-map-view/src/timeline/enter.rs"
-# reason = "Two keys of the map do nothing (E24 L11, design-last section 9.111; `adventure_key_down` 0x408C40): L (scan code 38, 0x4093C9) and N (49, 0x409359), a question each before a game loaded or begun anew, both refused in a multiplayer game. What they lead to is the system options' Load and Restart (E27). Lifted with those asked from the map's keys"
-# epic   = "E24"
-
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # Closed 2026-12-23: what is left of M7 (the epic's "The last task", `map-client-sub1`'s); no new number.
-
-# MCL-STUB-224, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-224` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-224"
-# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::computer_start"
-# reason = "The bottom right panel through several computers' turns (E24 M7's review, item 5; design-m7 section 7.107): in the original one panel serves them all (status_window_other_turn 0x415F20 builds none while one shows) and its step (status_other_turn_step 0x4536F0, every 50 ms at each hero's turn and from its planning) gives it the next computer's crest and an empty glass, the sand going on, so a player sees each crest in turn while the computers think. Ours in a single game and a hot seat shows none of the turns out of sight, as they take no time (MCL-STUB-5), only the last one's under a turn's first boxes; and a computer's turn in sight after another's begins the panel anew (its crest at once, the sand from its first frame). A server's game builds it anew at each turn in the original too (message 1016). Lifted with MCL-STUB-5, when the computers' turns take their time on the map: the panel kept from one to the next, its step changing the crest. Small"
-# epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---
 
@@ -367,6 +367,24 @@ epic   = "E35"
 id     = "WOG-STUB-4"
 where  = "crates/h3-harvest/src/wog/experience.rs::harvest"
 reason = "WoG's stack experience is data alone: the `wog` pack's `wog.toml` has the ranks, the experience they take and what each gives every creature of the pack, and nothing reads the file: no stack gathers experience. The rows of the four Emissaries (160 to 163, WOG-STUB-1) and of a Commander standing on the map as a monster (174 to 191) are left out: no pack has those creatures. Lifted by E35 increment 4 (the stack experience)"
+epic   = "E35"
+
+[[stub]]
+id     = "WOG-STUB-5"
+where  = "crates/h3-harvest/src/wog/objects.rs::dwellings, ::banks"
+reason = "WoG's 21 creature dwellings and 10 creature banks are in the `wog` pack's `adventure.toml` as SoD's are, without what WoG's code does with some of them (survey E35-wog.md section 5.8): the 8th level's nine dwellings have neither their guards nor the creature a week they give a town (`wog.toml` has both, nothing reads it); the Natural Calamity always has the Fire Messenger, not the day's of four, nor its ten guards; the Snowman grows every week, not every day; the four banks of the Emissaries give nothing (no pack has an Emissary, WOG-STUB-1) and turn no hero away. No map of the game's holds one: they come with WoG's maps and WoGification. Lifted by E35 increment 6 (the new creatures), before increment 8 places them"
+epic   = "E35"
+
+[[stub]]
+id     = "WOG-STUB-6"
+where  = "crates/h3-harvest/src/wog/objects.rs::own_objects"
+reason = "WoG's own 30 map objects (the Sphinx, the Arcane Tower, the Death Chamber, the mushrooms, the new treasure chests, the Power Stones, ...) are in the `wog` pack as each is without its WoGify option: nothing happens on one of class 63, a chest is SoD's. The Sphinx, which needs no option, does nothing either. `wog.toml` has their footprints and options, nothing reads it. Lifted object by object with their options by E35 increments 8 (the Sphinx, the Power Stones), 9 and 10"
+epic   = "E35"
+
+[[stub]]
+id     = "WOG-STUB-7"
+where  = "crates/h3-harvest/src/wog/objects.rs::specialties"
+reason = "Nagash and Jeddite keep SoD's specialties in a game with `wog` (350 gold a day, Resurrection); WoG's own, the darkness around the hero and a rebuilt town of any faction, are only named in `wog.toml`. Lifted by E35 increment 7"
 epic   = "E35"
 
 # --- hota (HTA-STUB-<n>) ---

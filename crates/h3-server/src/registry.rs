@@ -32,7 +32,7 @@
 //! ended with `Goodbye { Shutdown }` (its `GameCreated` sent already), the token checked before a
 //! paused game is restored.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::net::{IpAddr, Ipv6Addr};
 use std::path::{Path, PathBuf};
@@ -526,9 +526,29 @@ impl Registry {
         self.hosts.iter().any(|rules| rules.config.id == named)
     }
 
-    /// The answer to `ListGames`, as a frame's text.
+    /// The answer to `ListGames`, as a frame's text. A running game nobody is in is left out while a
+    /// lobby loads a save of it, or the game that came of one runs (E24 M8, the third look; design-m8
+    /// §8.70): who holds a seat of it has the lobby alone to choose.
     pub(crate) fn list(&self, seq: u32) -> String {
-        codec::encode_text(&self.lobby.list(seq))
+        let mut list = self.lobby.list(seq);
+        if let ServerMessage::Games { map_games, .. } = &mut list {
+            map_games.retain(|info| {
+                let left = info.phase == Phase::Running && self.empty(info.game);
+                !(left && self.lobby.loads(info.game))
+            });
+        }
+        codec::encode_text(&list)
+    }
+
+    /// Whether no connection is bound to the hosted game `game`.
+    fn empty(&self, game: u32) -> bool {
+        !matches!(self.games.get(&game), Some(Hosted::Live { bound, .. }) if *bound > 0)
+    }
+
+    /// The game `game`, in setup in its load mode, loads saves of the games `loads`
+    /// (`Lobby::loading`).
+    pub(crate) fn loading(&mut self, game: u32, loads: BTreeSet<u32>) {
+        self.lobby.loading(game, loads);
     }
 
     /// A connection bound to game `game` through the inbox `to` leaves it (a connection bound to
@@ -584,7 +604,7 @@ impl Registry {
     /// Whether the game `game`, which is over, leaves now: once no connection is bound to it. Then
     /// it is gone from the lobby, and its thread ends.
     pub(crate) fn close_if_idle(&mut self, game: u32) -> bool {
-        let idle = !matches!(self.games.get(&game), Some(Hosted::Live { bound, .. }) if *bound > 0);
+        let idle = self.empty(game);
         if idle {
             self.leave(game);
         }
@@ -1001,7 +1021,12 @@ pub(crate) fn load_setup(
     let loaded = whole::Prepared::loaded(&with, (mark, path), made);
     let (prepared, seats) = loaded.map_err(loading::unreadable(game))?;
     let (offer, computers) = prepared.listed(&seats);
-    let turned = lock(shared).lobby.begin_setup(game, (&offer, &computers));
+    let turned = {
+        let mut registry = lock(shared);
+        let turned = registry.lobby.begin_setup(game, (&offer, &computers));
+        registry.loading(game, BTreeSet::from([mark.game]));
+        turned
+    };
     if let Err(reason) = turned {
         prepared.dropped();
         return Err(reason);

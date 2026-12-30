@@ -194,6 +194,10 @@ pub struct Played {
     /// timed events and its towns' events, `crate::town::fired`), with its place among
     /// [`Played::turns`]; the game's first day's are [`Played::opening_fired`].
     pub fired: Vec<(usize, Vec<Fired>)>,
+    /// The place among [`Played::turns`] of the viewer's first turn where it is the game's first
+    /// human's and computers played before it (E24 L6, `MCL-QUIRK-126`): the original's game begins
+    /// there, so its boxes ([`Played::fired`]) open as the game's start's do.
+    pub first_day: Option<usize>,
     /// The window of the player whose turn began last before each of the viewer's turns' starts
     /// (E24 M7, design-m7 §7.107: `turn::window` by the players' colours and seats, public), seen
     /// or not, with its place among [`Played::turns`]; none for one that no other's came before.
@@ -360,7 +364,7 @@ impl OtherWalk {
 }
 
 /// One step of another player's hero (`HeroStepped`): its two tiles, since E24 L6 (MCL-Q44 (a),
-/// protocol v172) both told wherever the viewer sees the hero on one, and what it does with a boat
+/// protocol v173) both told wherever the viewer sees the hero on one, and what it does with a boat
 /// (`Boarded`, `Landed`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OtherStep {
@@ -970,9 +974,9 @@ pub fn played_drawn(
         .filter_map(|h| tile(h.pos.x, h.pos.y, h.pos.level).map(|at| (h.id, at)))
         .collect();
     let known: Vec<u16> = shown.iter().map(|&(id, _)| id).collect();
-    // The heroes the view shows: the start's, then those a reveal brought into sight (E24 M5
-    // T12a), since E24 M8 T5b3 those another player's turn brought too (`HeroSighted`), each of
-    // these with its look as it came ([`OtherWalk::came`]).
+    // The heroes come into sight since the start: those a reveal brought (E24 M5 T12a), since E24
+    // M8 T5b3 those another player's turn brought too (`HeroSighted`), each with its look as it came
+    // ([`OtherWalk::came`]), one of the start's again too (E24 L6).
     let mut looks: Vec<(u16, SeenHero)> = Vec::new();
     let slots = slots(&observation, viewer);
     // Whether the last command accepted is an answer that has begun no battle yet (E24 M4 T5b1).
@@ -992,6 +996,10 @@ pub fn played_drawn(
     let mut armied: Option<usize> = None;
     // What each of the viewer's turns' starts fired (E24 M7 T6c4), and the game's start (T8b).
     let mut fired = Vec::new();
+    // Its first turn, once it started: the game's first human's (none of an earlier colour).
+    let mut first_day = None;
+    let first = observation.players.iter().position(|player| player.human);
+    let mut begun = !waits || first != Some(usize::from(viewer));
     let mut left = Vec::new();
     let mut lost = Vec::new();
     // The objects added in play to a map's file's (E24 L12).
@@ -1187,8 +1195,8 @@ pub fn played_drawn(
                 // Where its start's events begin, and the view before them (E24 M7 T6c4).
                 let mut started = None;
                 // What this machine's host shows of a computer's command before it (E24 L6).
-                let host =
-                    (loaded.live.as_ref()).and_then(|live| live.turns.iter().find(|h| h.n == *n));
+                let host = loaded.live.as_ref().and_then(|live| live.turn_at(*n));
+                let garrison = host.is_some_and(|host| host.garrison);
                 if let Some(o) = &mut other {
                     o.command(*n);
                     if let Some(host) = host {
@@ -1278,6 +1286,7 @@ pub fn played_drawn(
                     }
                     // What it takes away, by the view before it (E24 M8 T9).
                     let leaves = leaver(&observation, event);
+                    let hidden = hides(&observation, event, garrison);
                     let picture = town_art.and_then(|art| town_picture(&observation, event, art));
                     observation.fold(event);
                     // A level-up's facts with the event folded (E24 M6 T3a, MCL-Q66: a
@@ -1303,7 +1312,7 @@ pub fn played_drawn(
                             let came: Vec<MapHero> =
                                 heroes.filter(|h| h.id == *hero).cloned().collect();
                             let came = looks_of(&came, &observation, rules);
-                            changes::look(&mut looks, &known, &came);
+                            changes::look(&mut looks, &came);
                         }
                         let seen = Seen {
                             known: &known,
@@ -1312,7 +1321,10 @@ pub fn played_drawn(
                             rules,
                             levels: host.map_or(&[], |host| &host.steps),
                         };
-                        other_event(o, event, &seen);
+                        // (One hidden leaves with what the command told of the map: below.)
+                        if !hidden {
+                            other_event(o, event, &seen);
+                        }
                     } else if let GameEvent::Adventure {
                         event: AdventureEvent::BoatBuilt { tile: at, .. },
                     } = event
@@ -1365,7 +1377,7 @@ pub fn played_drawn(
                             .cloned()
                             .collect();
                         let came = looks_of(&came, &observation, rules);
-                        changes::look(&mut looks, &known, &came);
+                        changes::look(&mut looks, &came);
                         facts.heroes.extend(came.iter().map(|&(_, seen)| seen));
                     }
                     let removed = matches!(
@@ -1376,7 +1388,7 @@ pub fn played_drawn(
                     );
                     facts
                         .lost
-                        .extend(leaves.filter(|_| !(removed && other.is_some())));
+                        .extend(leaves.filter(|_| hidden || !(removed && other.is_some())));
                     if !facts.is_empty() {
                         match &mut other {
                             Some(o) => o.end().told.add(facts),
@@ -1614,6 +1626,9 @@ pub fn played_drawn(
                             left.push((turns.len() - 1, *days));
                         }
                     }
+                    if !core::mem::replace(&mut begun, true) && observation.day == 1 {
+                        first_day = Some(turns.len() - 1);
+                    }
                     fired.extend(started.take().map(|(k, before)| {
                         let from = (picks, lent);
                         let of = town::fired::of(&events[k..], &before, art, numbers, from);
@@ -1648,7 +1663,7 @@ pub fn played_drawn(
                     reveal,
                     &mut observation,
                     (told.as_mut(), file),
-                    (&known, &mut looks),
+                    &mut looks,
                     by,
                 )?;
                 let art = told.as_ref().map_or(file_art, |t| &t.art);
@@ -1868,9 +1883,10 @@ pub fn played_drawn(
         defended,
         names: super::hero_names(&observation),
         walker: (walking.zip(told.clone()))
-            .map(|(hero, told)| Walker::new(hero, told, observation, (known, looks))),
+            .map(|(hero, told)| Walker::new(hero, told, observation, looks)),
         told,
         fired,
+        first_day,
         before: last_began,
         left,
         lost,
@@ -2256,6 +2272,23 @@ fn leaver(observation: &GameObservation, event: &GameEvent) -> Option<u8> {
     let mut infos = observation.heroes.iter();
     let info = infos.find(|h| theirs && h.id == *hero);
     info.and_then(|h| u8::try_from(h.hero_type).ok())
+}
+
+/// Whether the hero `event` takes off the map is hidden at once (`hero_hide` 0x4D76E0: no dissolve, no
+/// sound), not lost in a battle (`battle_aftermath` 0x4AC930), by the view before it (E24 L6's
+/// review, R-l6-1): it goes into a `garrison` ([`super::HostTurn::garrison`]), or its player is out of
+/// the game (`hero_leave_game` from 0x4F13C6).
+fn hides(observation: &GameObservation, event: &GameEvent, garrison: bool) -> bool {
+    let GameEvent::Adventure {
+        event: AdventureEvent::HeroRemoved { hero, .. },
+    } = event
+    else {
+        return false;
+    };
+    let mut heroes = observation.adventure.heroes.iter();
+    let owner = heroes.find(|h| h.id == *hero).map(|h| h.owner);
+    let player = owner.and_then(|owner| observation.players.get(usize::from(owner)));
+    garrison || player.is_some_and(|player| player.defeated.is_some())
 }
 
 /// The picture of the town `event` changes the view of, by `observation` and the towns' pictures

@@ -16,6 +16,11 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, second half, `map-client/e24-last-b`, `cross-lane` with the user's consent; protocol **v173**; **changed in
+  your paths, for your review; nothing to do**): a hero's step names the end its viewer does not see (`HeroStepped`'s `unseen`); a visit that goes on is told
+  (`VisitResumed`); the map's own quest texts come from the session (`session::game::texts`) with `QuestShown` and the completion's question; a computer ally's request
+  (`ResourceAsked`) goes to the asked player alone; `GameQuery::Scenario` answers every player alike (`docs/06-security.md`). A restarted server, and one that hosts a loaded
+  save, tells the last round into its records again without who gave a command (`GameSession::reopened_told`).
 - 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; protocol **v171**; **changed
   in your paths, for your review; nothing to do**): the server steps a seat's walk on its clock (`session::game::walking`; `Walk`'s `step_ms`;
   ADR-0017 point 13 as amended); a walk's pace is not in the journal, so a restored game's walk goes on at 150 ms a step. `SRV-STUB-4` and `-10` are

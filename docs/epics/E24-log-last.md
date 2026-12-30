@@ -205,7 +205,7 @@ second before the input; a popup told as the screen shows the map, not as the se
 
 **2026-12-29, L4** (one builder, `map-client/e24-last-l4`; design §9.40 to §9.45). `MCL-STUB-12`, `-14`, `-20`, `-22`, `-26`,
 `-155` and `CLT-STUB-22` lifted, `-125` narrowed to a record's battle, `-163` new. `cross-lane`: `h3-game`
-(`GameEvent::VisitResumed`), `h3-protocol` (v172), `h3-adventure` (a treasure's artifact with no room told). No state hash, replay or
+(`GameEvent::VisitResumed`), `h3-protocol` (v173), `h3-adventure` (a treasure's artifact with no room told). No state hash, replay or
 map-import version changed.
 
 - **Read:** `battle_end` 0x477470 and `adventure_battle` 0x4AE2F8 to 0x4AE940 whole for their order (§9.40); `battle_aftermath`,
@@ -221,21 +221,33 @@ map-import version changed.
 - **Recorded** (Wine, `h3map.py frames`, each exact twice, timeline, sounds and every kept frame): `after-order`, `-raised`, `-pile`,
   `-scroll`, `-artifact`, `-event`, `-event-bare`, `-mine`, `-monolith`, `-join`, `-lost`, `-hidden`, `-hidden-whole`, `-draw`. (`after-hidden`'s
   first two passes each split one draw over two milliseconds, `after-draw`'s first kept a half-drawn frame: three passes, two alike.)
-  *Ours against them* from each script's record: no gap in nine (`-order` to `-mine`, `-lost`), the battle's three fades alone in the frames, as
+  *Ours against them* from each script's record: no gap in ten (`-order` to `-mine`, `-lost`, `-hidden`), the battle's three fades alone in the frames, as
   `battle-won`'s; `-draw` the palettes 10 ms late (MCL-Q81), the town's drawn name and the lost hero's spell points; `-monolith` the
-  jump's last draw, which waits for its sound. `-join` and `-hidden-whole` a record cannot show (`MCL-STUB-15`, `-125`).
+  jump's last draw, which waits for its sound; `-hidden` every frame exact. `-join` and `-hidden-whole` a record cannot show (`MCL-STUB-15`, `-125`).
 - **Played** (`h3play.py`, Xvfb, the drawn cursor): `after-seats` (two humans, the defender that wins: level 2 with one offer, level 3
-  with none, in his colours; 72 of 72 frames read back exact, all as the headless loop's); `after` and `after-quick` as far as the event's
-  level-up, `after-join` against its recording. *Found by them and mended, tested:* a decision open after a hidden battle was taken for
+  with none, in his colours; 72 of 72 frames read back exact), `after` (event, monster, pile, mine beside a monster, garrison, Blue's hero
+  with the Elixir's last part; 394 of 394), `after-quick` (the same with every battle hidden; 715 of 715), `after` over a server (394 of
+  394, the seat's record the server's), every frame as the headless loop's; `after-join` against its recording: the boxes exact, then the
+  hero's flag's phase alone. *Found by them and mended, tested:* a decision open after a hidden battle was taken for
   the walk's question; a reward's level-up was asked twice; a joined monster's gold counted twice on the bar, its group shown at the first
   box; a hidden battle's army, spell points and captured skills not shown.
 - **Sounds:** 0x4AE56B built (the pickup's sound before the raised creatures' box, ended with it); the others' rows stand.
-- **Checks:** `ci-run clients` 52601554580 green (1dca4f7f9, before the last merge); `exe.py check`, `cited`, `sounds --check`, `check-docs`,
-  `check-stubs`, the harness's 265 tests. The engine's run 52567922555: all but `bench` (`month-start-xl-144` -2.4 %, the joined branch's own
-  gain) and one random case of `a_viewer_learns_nothing_it_cannot_see` (L5's `ObjectKnown`, mended on the joined branch since).
-- **To do on the joined build:** `after-hidden` compared again (cursor, palettes, experience and skills mended since), `after-join` against
-  its recording, `after` and `after-quick` to their ends, `after` over a server (`visits.online.window.sh after`), the digests of the new
-  sequences in `drawn.txt`, `drawn --only` of the older `battle-*`, `seat-*` and `leap-*`.
+- **Checks:** engine run 52629469412 green (39c685d88). Clients run 52642846045 (889ccbe6c, the joined branch and the review's mends): every
+  test passes, coverage short by four regions, one of them L4's (`dismiss_box`, mended in 68a80ae3a), three L6's (`came`). Run 52645332587
+  (68a80ae3a) stops at a later test of the joined branch's own (`a_walk_s_last_step_into_a_hidden_battle_has_it_fought`), so the mended
+  region's coverage is the joined branch's next run to show. `exe.py check`, `cited`, `sounds --check`, `check-docs`, `check-stubs` pass on
+  68a80ae3a. The digests of the 14 sequences and of the seats' on the joined binary (a3053a116, before the review's mends): the same but
+  `after-lost`'s last frame, where the engine draws other random town names since game format 47 (renewed).
+- **The review** (`reviews/l4.md`, 2026-12-29: one must-fix, seven should-fix, five notes; mended, each with a test but -9, a line of the
+  window's, and the two stubs):
+  R-l4-1 a monster pursued after its join was declined leaves its raised creatures and its treasure; -2 the next choice made twice only after
+  the battles that do so; -3 a yes in another's turn kept for the winner's own, another human of a hot seat asked too; -4 the army dialog
+  before a joined treasure's boxes; -5 the bar and the quest log's button after a loss; -6 the visit that goes on after a level-up open as
+  the view opened (what its guards left: `MCL-STUB-165`); -7 the turn's time running out under the raised creatures' box (a
+  hidden battle's boxes never end so: the original's turn timer stands through the battle, 0x4AD4AC to 0x4AE942, ours waits for them); -8 a prize in the backpack
+  taken off no status; -9, -10, -13 as the original's; -11 the version's label; -12 `MCL-STUB-164`. MCL-Q524 answered (b), MCL-Q525 (a).
+- **Left to play and compare with a build that holds the review's mends:** the games `after`, `after-quick` and `after` over a server; ours of
+  `after-hidden`, `after-lost`, `after-draw`; a monster pursued after its join was declined, in the window (its test plays it in the engine).
 - **Left:** `MCL-STUB-125` (a record's battle asks no combination), `MCL-STUB-163` (a map's own text on a monster, an unguarded
   artifact, scroll or pile: the engine tells none). Not recorded, with the reason (a garrison's battle and its
   exchange are M7's review's, `battle-garrison*`): a creature raised after a hidden battle, Eagle Eye's box over the map (the
@@ -316,13 +328,17 @@ TWN-VEW-009.
   ok; `test_h3map` and `test_h3adv` pass (176).
 - **L5b's review** (no must fix): the contract's texts of what is known emptied (R-l5b-1), a defeated ally and a human's request refused
   in tests (R-l5b-2), the inbox entries that still said a placed artifact is untold (R-l5b-3).
-- **Left:** `MCL-STUB-167` (when the two boxes show). The request over a server is tested in the view alone (`tests/ending.rs`), not played.
+- **On the joined build** (a3053a116, 2026-12-30): the six sequences exact against both recordings, their digests as kept;
+  `ally.window.txt` again, 306 frames exact; and the request **over a server**, `visits.online.window.sh ally`
+  (`ally.online.window.txt`): Red's seat gets Blue's mercury, its gems, its request for wood and for gold each in a box of its own,
+  65 frames exact, the seat's record the server's.
+- **Left:** `MCL-STUB-167` (when the boxes show).
 
 ## L6 — A computer's turn as the original shows it
 
 2026-12-29, builder `l2`, branch `map-client/e24-last-l6`, `cross-lane` (engine, wire, their tests). Design:
 [`E24-design-last.md`](E24-design-last.md) §9.60 to §9.62. MCL-Q43 (a), MCL-Q44 (a), MCL-Q45 (a) and MCL-Q46 (a) built,
-`MCL-STUB-88` lifted. Protocol **v172**'s entry (one for the second pull request); no state hash, no replay, no map import moved.
+`MCL-STUB-88` lifted. Protocol **v173**'s entry (one for the second pull request); no state hash, no replay, no map import moved.
 Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `docs/06-security.md` follows.
 
 - **Read:** `ai_hero_turn` 0x5261F0 for its calls that draw, `hero_move_step` 0x4805E0's sight test (0x4806EA, 0x48070D), its lift
@@ -344,9 +360,9 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
 - **Not built:** `MCL-STUB-157` (an assembly at once in another's turn): weighed with the lead, its line says why.
 - **Compared** (`h3map.py drawn --only`): `game-ai`, `ai-walk`, `-fog`, `-fast`, `-slow`, `-blackout`, `seat-defend-town`,
   `seat-new-day-ai` the same; `game-ai-boat`'s record had no day 3 (a pile taken from beside): its gaps 74 before, 29 now, that turn
-  the original's but one step of the objects' animation at its end (*provisional*, `game-ai-boat-gaps.txt`).
-  Against the original's frames, recorded twice more: day 3 differs in 250 to 635 pixels a frame, 321 000 before (each run caught one
-  other frame half drawn, 1480 or 4980; the list takes each from the run that drew it whole).
+  the original's (one step of the objects' animation at its end was left, built with the review's R-l6-8).
+  Against the original's frames, recorded three times more: day 3 differs in 635 pixels a frame until its end (the glass, whose level no
+  record tells), 321 000 before, and in none from there on (4980 to 5520, since the review; 250 to 308 before it).
 - **Played** (`h3play.py run`, every frame read back exact, every change the headless loop's): the attack, the six days (twice the same 97
   commands and hash), the hot seat attacked, the replay of an opponent's turn, new `computers-first.window.txt` (twice the same
   31 commands and hash); `computers-saved.window.sh` (saved, loaded: 874 commands each, the same hash and memories; the window's title
@@ -356,11 +372,28 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
   21 of 24 at first. A hero who came out of the fog in a boat was drawn on the water without it (mended, a test without the files
   beside it: `a_hero_comes_out_of_the_fog_in_the_boat_he_is_told_in`); two tests were wrong themselves (a battle nobody fought; a
   filter for a walk of no hero). These three green since.
-- **The first day's boxes** (found by the integrator, `opt-blue`): where a computer plays before a single human they opened over its
-  turn; now as his own begins. A recipe's replay plays the computers in the call, its times the same in every run.
-- **Left:** `h3shell.py drawn` (`opt-blue` first, then every recipe that goes on into play) with the joined `h3-client`;
-  `game-ai-boat`, `computers-first` and `computers-seat` once more with the joined binaries; one step of the objects' animation as a
-  computer's turn without a walk ends; how long a hero that stands still is shown (one frame, *provisional*).
+- **The first day's boxes** (found by the integrator, `opt-blue`): where computers play before the game's first human they opened over
+  the last computer's window; now over his own start redrawn, as the original's game begins (`engine::Played::first_day`).
+- **The review** (2026-12-29, `reviews/l6.md`: 2 must-fix, 6 should-fix, a note; all built, each with a test):
+  - *Must.* R-l6-1: a hero who goes into his town's garrison dissolved with the sound of a death: hidden at once now, by the host's word
+    (`HostTurn::garrison`), as are those of a player out of the game. R-l6-2: a hero of the view's start who went into the fog and was
+    found there stood on as a second one, the first invisible: each hero come into sight since carries his look
+    (`OtherWalk::came`), and his next walk is the one's who stands.
+  - *Should.* R-l6-3: the glass empty until points are used. R-l6-4: a first cover closed while the computers play shows their turn as any
+    other (Save could open in it); a hero chosen at once takes the steps told later. R-l6-5: Replay Opponent Turn enabled by what was
+    told of the map alone. R-l6-6: `MCL-STUB-224` built (one panel, its crest and glass changed by its step). R-l6-7: the host's
+    facts of a message found by halves: the search alone, timed apart at the 25 days' 5 293 messages, 0.5 ms a graft for 28; at 19 000
+    messages 2 for 400. In the game it does not show (below). R-l6-8: a turn without a step seen ends without the objects' step, as recorded.
+  - *Note.* R-l6-9: a recipe's replay gives its computers to nobody, so its times never hung on a thread; said so now.
+- **After the review, with the joined clients:** `opt-blue` 7 of 7 the original's. `h3shell.py drawn` 120 of 123 recipes (the disk was
+  full for the last three, start videos without play): 19 not as recorded, of which 16 were drawn with the client from before the
+  review too and came out the same (`opt-rows`, `-bars` and `-questions` were not); L8's builder has the options'. `computers-first` twice
+  the same 31 commands and hash, `computers-seat`, every frame read back exact. The installation's tests: 31 of 33, then the two others.
+- **Twenty-five days on `War of the Mighty.h3m`** (seven computers, Quick Combat), with the client before the review and after it: the same
+  5 293 commands and hash; the loop's longest pass without asking for input 185 and 205 ms, on a machine with ten other jobs. Four
+  days had 49 ms at most (L2). So the pause grows with the game, and R-l6-7's search was not what it is made of.
+- **Left:** that growing pause (each graft reads the whole record anew; to be measured by its parts on a quiet machine); a hero that
+  stands still is shown one frame (20 ms: the original shows him as long as its machine thinks, no number to reach).
 
 ## L7 — A click or a key stops a walk
 
@@ -395,6 +428,10 @@ moved.
   arrow for a frame where the mouse lies on a tile more than a day off as a walk ends (three runs of four on a loaded machine); the way is
   now answered before that change is shown, where the host answers at once (eight runs of eight exact since, and the four walk-stop
   games again on that build; a clicked walk onto a monolith of L1's `leaps.toml` too, on the build before).
+- **Mended after its merge** (2026-12-30, found by a game that plays itself, E24's soak): with Quick Combat on, in a single game or a
+  hot seat, a walk of two tiles and more that ended in a fight stopped the map for ever. The host took itself for idle since the walk's
+  first command (L2's flag), so no side of the hidden battle a step began was played (`Table::step_walk`); its test
+  `play::tests::walks`, `a_walk_s_last_step_into_a_hidden_battle_has_it_fought`.
 - **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
   point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 
@@ -477,7 +514,7 @@ E18):
 - **Read whole:** 0x567290, its rows 0x5693A0, its flags 0x5698C0, its procedure 0x5699C0, the victory's and the loss's
   words 0x5139E0, 0x513800.
 - **The engine** (GAM-SCN-001, `h3_game::scenario`): each player's faction and first hero as begun (kept from the build, not
-  hashed), the towns, the heroes and the monster the conditions name. **The wire:** protocol v172, `GameQuery::Scenario` with the map's header.
+  hashed), the towns, the heroes and the monster the conditions name. **The wire:** protocol v173, `GameQuery::Scenario` with the map's header.
 - **The client:** `h3_view::shell::scenario`'s in-play mode (`informing`), its facts and words
   (`h3_map_view::scenario_information`), lent by the shell as Save's screen (`Dialogs::information`).
 - **Recorded** (`clients/capture/shell/information.toml`, group `information`): the hot seat's window with its popups, its presses
@@ -502,8 +539,32 @@ E18):
   turn came, and so left the game (the line is gone). Replay's first frame measured: §9.84.
 - **The installation tests:** `others_play` (2, a hot seat's cover in it) and `h3-client`'s `in_play::tests::the_scenario_information_shows_over_the_map_until_back` pass on 1f5954f42;
   `ci-run clients` 52616931120 green on it.
-- **Left**, on the joined build: `drawn --group information` compared again after the repairs and `drawn.txt` recorded; the other shell
-  groups' `drawn` unchanged (`scenario`, `advanced`, `options`); both games played whole.
+- **Its own review** (no must-fix, six should-fix; -7, the epic's line, the integrator's):
+  - **R-l8b-1, -8:** the conditions' pictures by the game's settled conditions as their words; a map without a name shows none.
+  - **R-l8b-2, -5:** Replay Opponent Turn shows the whole round wherever a view was told a part of it: a server's save loaded in the
+    setup (its client now fetches the record), a seat taken again in another's turn, a hot seat's human with a computer's turn
+    before the next human's (`Seats::others`, `ScreensHost::replays`). The tests' stand-in server went on from a save without the
+    round told, which hid the first: it now does as `h3-server` (`saves::continued`).
+  - **R-l8b-3:** a client with its token alone sees by the events told in its own turn that it began, after a server's restart too.
+  - **R-l8b-4, -6:** the host's loop and the map's hand the sounds over to each other; it starts from today's panels and view.
+- **The user's answers** (2026-12-29, 23:11, "as recommended"): MCL-Q558 (a) (`MCL-QUIRK-136`), MCL-Q559 (a), MCL-Q560 (a)
+  (`MCL-QUIRK-137`), all as built.
+- **On the joined build** (a3053a116, before its own review's mends): `drawn --group information` **30 of 30 pictures the original's**
+  (three of the single maps 10 ms before the recording's time, whose two runs agreed there), kept in `drawn.txt`. The other shell groups
+  against the program from before the last task (`master` d36454c53, its tree and binary drawn beside): `scenario`, `advanced` and
+  `options` 629 frames the same byte for byte, 39 changed in two places of the map alone, both meant: scenery at the fog's edge that now
+  shows as the original's (0 pixels beside the recording, 19 before: L8's cells) and the hero lifted as the view opens (L11). **Older than
+  the last task, the client lane's:** `drawn.txt`'s lines of 15 recipes are stale where the map shows, since the engine's Random
+  starting bonus for these games became wood and ore (the masks leave out the sulfur of the time), and `opt-blue` waits for a map that
+  opens on Red's computer turn.
+- **Played on the joined build:** `information.window.sh` whole, every expected line met, and yet **the loaded game's replay showed
+  nothing**: one frame, where Blue's two steps are four. The host waits for a window's next change (`Dialog::due`), which the replay
+  told only after its first pass, and so slept its longest wait, 250 ms, through the whole of it (`Kept::show` now looks for it as it
+  opens). The test had stepped every 10 ms and saw all; the game's line asked for "hosted, closed" alone. Both now go by the host's own
+  waits and count the frames.
+- **Left**, on the next build: `information` drawn again (the marks and the name have a new source); `information.window.sh` and
+  `information.online.window.sh` whole (Blue's seat taken again in Red's turn is new in it); `load.online.window.sh` (each record whole
+  after a load in the setup).
 
 ## L9 — The quest log
 
@@ -551,7 +612,7 @@ E18):
 
 ### L9b — The visits of the quest objects and the borders
 
-(2026-12-29, builder `l9`; design-last §9.96 to §9.98; protocol v172, `cross-lane`.)
+(2026-12-29, builder `l9`; design-last §9.96 to §9.98; protocol v173, `cross-lane`.)
 
 - **Read:** `seer_hut_visit` 0x573670 and `quest_guard_visit` 0x572B60 with all they call: the nine quest types' five
   methods, their texts and pictures, the rewards' pictures and gifts, `message_box_pictures` 0x4F7690, the borders' branches of
@@ -567,7 +628,7 @@ E18):
   situation, in the harness too. Lifted: `MCL-STUB-154` (these visits told nothing) and `MCL-STUB-160` (the hint of a hut whose
   quest is done names its seer).
 - **Recorded:** 35 sequences (`clients/map/sequences.toml`, `quest-*` and `border-*`; §9.97 lists them), each exact in two runs
-  under Wine and ours 0 pixels from 33 of them (the other two under Left): the nine types at the first visit and at a later one, the deadline's days, the map's own
+  under Wine and ours 0 pixels from them, their digests in `drawn.txt`: the nine types at the first visit and at a later one, the deadline's days, the map's own
   texts, nine artifacts in two boxes, every reward's picture, yes and no, a hut without a quest and past the deadline, the
   guard asked, passed and past the deadline, the tent twice, a closed guard and a closed gate. Not recorded, with the
   reasons in §9.97: a quest for creatures accepted, the two dialogs after a reward, the empty message's other two texts.
@@ -576,8 +637,8 @@ E18):
 - **Played:** `clients/map/games/errands.window.txt` on `errands.toml`: a quest refused, asked again by Space, given its Axe for two
   levels; a guard with the map's own words, passed at level 3; 1 000 gold for ten gems; Archangels without room; a hut without a
   quest; a tent twice, its guard; a closed gate; the mouse over the first hut with its quest and after it. In a hot seat's
-  window 348 of 348 frames exact, its eight expected lines met; over a server (`visits.online.window.sh errands`) 348 of 348, the
-  seat's record the server's (messages 1 to 126). The record player shows both records whole (R-l9-2: the button as the
+  window 342 of 342 frames exact, its eight expected lines met; over a server (`visits.online.window.sh errands`) 342 of 342, the
+  seat's record the server's (messages 1 to 126); both on the joined build a3053a116. The record player shows both records whole (R-l9-2: the button as the
   log was told, Space's visits among the walks').
 - **Found on the way:** a cast's own number in the status window stayed after a later visit's spell points
   (`Loop::window_mana`); mended for every gain.
@@ -591,15 +652,16 @@ E18):
   visited, so one it finished is worth 0 to it in later weeks too, as to the original's: right, and named in `POLICY_VERSION` 46's entry and
   the ai lane's inbox. A log told in another player's turn is the next walk's in a record. A border's box rests on the visit having
   taken place: streamed walks have none for an unpaid last step (`border`'s words).
-- **Checks:** `ci-run clients` 52607413548 green on d8ddfa0e2 (coverage of the pure crates 100 %), `ci-run engine` 52606476436 green on
-  a8ead262f (coverage, replays, gates, bench; no engine code after it). Locally, since GitHub skips what needs the installation:
-  play's tests of the quest log, the popups and an ally's town (10 of 10); `exe.py check`, `cited` and `sounds --check`; the
-  harness's `test_h3map` and `test_h3quests`.
-- **Questions:** MCL-Q566 (a quest for skills counts the days of a deadline it does not have), MCL-Q567 (what a seer says when
-  the engine's own fix refuses the hero).
-- **Left:** no stub. With the joined build: `quest-empty` and `quest-expired` compared again (ours showed the first of the three
-  messages, the recordings' seed drew the second: `drew`) and `quest-guard-done`'s third sample (its 14 frames are exact);
-  `drawn.txt`'s digests of the 35; both window games once more.
+- **Checks:** `ci-run clients` 52620131396 green on 783db2728 (coverage of the pure crates 100 %; the user's answers after it: the final
+  report names the run), `ci-run engine` 52626949116 green on 0ad9b1667 (coverage, replays, gates, bench). Locally, since GitHub
+  skips what needs the installation: play's tests of the quest log, the popups, an ally's town and the opened questions; the
+  harness's `test_h3map` and `test_h3quests`; `exe.py check`, `cited` and `sounds --check`.
+- **Questions:** MCL-Q566 and MCL-Q567, both answered (b) by the user the same day, 23:11, "as recommended", and built: the days of a quest
+  for skills with a deadline alone in play (`MCL-QUIRK-141`), the engine's own refusals named in our words (`QuestText::Refused`).
+  MCL-Q331's second case stays as built.
+- **Left:** no stub. With the next joined build, what the user's answers changed after a3053a116: `quest-skills` drawn again (its digest
+  the same: the comparison keeps the original's), and `errands.window.txt` with its new last part (a hero whose whole army is asked
+  for, a quest for skills without a deadline), in the window and over a server.
 
 ## L10 — The Kingdom Overview
 
@@ -699,11 +761,15 @@ MCL-Q49, another builder's.)
   destination it is, and Move Hero walks once a server told the way; an Academy's level-up opens right after its box,
   before the building's and the rest of the start, an own hero's too (`timeline/learnt.rs`); `ally-events.window.txt`
   one Enter for each box, with what the report must say; `--wait-for-sounds` leaves the file's roads' steps as they are.
-- **Left, for the joined binary:** (1) `key-enter`'s frames against the viewer's, its `-frames.txt` and `drawn.txt` row;
-  `gate-arrows` and `key-enter-hero` against play's frames (`h3play.py against`); (2) `enter.window.txt` and
-  `ally-events.window.txt` played (the second not yet played as it stands now: the lines it expects are reckoned, not
-  seen); (3) the drag measured anew; (4) a walk on a road with `road_step_sounds` heard in play's cues.
-- **Open:** `MCL-STUB-184` (the map's keys L and N). For the epic: a kept window game that presses Enter where no box is
+- **On the joined build** (`base4`, a3053a116): `enter.window.txt` (76 frames exact), `gate-arrows.window.txt` (97) and
+  `ally-events.window.txt` (101 over its four views) as they expect: the ally's level-up right after the Academy's box, over the cover's
+  screen, in its colours, the building's box after it, five commands (the third team's computer ends its turn too), day 2.
+  `key-enter` against the viewer 0 pixels in 9 frames (its scroll speed is 0, now named in the sequence: the
+  recording had it, the viewer took 1); `key-enter-hero` and `gate-arrows` against play (§9.111, §9.118); the drag
+  (§9.117); a walk on a road with `road_step_sounds` starts `horse22.wav`, without it `horse02.wav`.
+- **After it:** the map's keys N and L (`MCL-STUB-184` lifted, §9.111), read in the code, no recording. **Left:**
+  `leave.window.txt` played on the next build.
+- **For the epic:** a kept window game that presses Enter where no box is
   open now opens the hero's or the town's screen, as the original.
 
 ## L12 — Records, and what was never recorded
@@ -819,3 +885,16 @@ L1, L2, L3, L5, L7, L8, L9 and L10, each reviewed by a second agent, joined on `
 - **Tests that need the installation** (GitHub skips them), run here: `script::tests` pass, Judgement Day's pinned hash with them; three of `play::tests::hosted`
   fail (`a_button_the_left_button_holds…`, `a_held_popup_hides_the_cursor…`, `a_key_let_go_under_a_held_popup…`), on L8's options and puzzle windows, and
   `world_play::tests::the_window_over_a_map` (two sounds at the puzzle map's opening, one expected; L11's run on his branch). The three are mended on L12's branch; the fourth is open, for the second.
+
+## The second pull request (2026-12-29)
+
+L4, L6, L11, L12, the second halves of L5, L8 and L9 and the reviews' findings, joined on `map-client/e24-last-b`; an integrator's record.
+
+- **Versions:** protocol **v173**, one entry (L4, L5b, L6, L8b, L9b; the builders' texts said v170 or v171); the computer's policy v46 (L5b's requests and placed artifacts, L9b's
+  visited huts in one step), its memory v27; replay format 47 (the header line of the 189 adventure goldens, no hash moved); game state hash v52 and map import v45 unchanged.
+- **Decided at the join:** the first day's boxes wait for the own turn's start (L6), but in Replay Opponent Turn's view they open at once (L8b); the pickup's sound a recording drew
+  (L9b, `sequence::Drew`) holds for the raised creatures' box too (L4, `Loop::pickup_pick`); a visit that goes on (L4) carries L9b's errand and L12's decision; each end of a computer's
+  walk names its message (L12) beside its dissolves (L6).
+- **Found by the join:** L12's told box under a held text, L6's shown turn, both tests alone; `remote::tests::a_quiet_seat_keeps_its_connection_alive` failed at random (its second
+  drain could take the Pong the third waited 60 s for): every drain may read it now.
+

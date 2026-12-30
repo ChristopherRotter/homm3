@@ -1,8 +1,8 @@
-//! An ally's hero that meets the waiting viewer's (E24 M8, the user's answer of 2026-12-29, design-m8
-//! §8.64), over the loopback with three seats and drawn by the view's painter: the walks missed before
-//! the exchange, what the ally does there meanwhile, the exchange over before they are, a second
-//! meeting, an attack after it, the connection lost while they show; and the viewer's own end by
-//! another's walk.
+//! An ally's hero that meets the waiting viewer's (E24 M8, the user's answers of 2026-12-29, design-m8
+//! §8.69), over the loopback with three seats and drawn by the view's painter: its walk as it happens,
+//! then the exchange; what the ally does there meanwhile, the exchange over before its walk is, a
+//! second meeting, an attack after it, the connection lost while the walk shows; and the viewer's own
+//! end by another's walk. All of it again at the viewer's own turn.
 
 use std::path::Path;
 use std::time::Duration;
@@ -14,11 +14,12 @@ use h3_protocol::wire::game::{
     Answer, ArmyCommand, ArmyRef, ArmySlot, GameCommand, GameObservation, Manage, Pos as WirePos,
 };
 
-use super::before::{
+use super::attacks::{
     BLUE, PURPLE, RED, STRONG, WEAK, afresh, attacked, battle, seen, tiles, towns, walks,
 };
 use super::graft::{View, row};
 use super::loser::in_turn;
+use super::missed::aside;
 use super::{CASTLE, MapFile, links, online_view, waited_on};
 use h3_ui::message::Key;
 
@@ -57,7 +58,6 @@ fn told(
         waiting.waited(1_000).unwrap();
         if until(waiting) {
             view.graft(waiting).unwrap();
-            view.show(view.t + 2);
             return;
         }
         std::thread::sleep(Duration::from_millis(5));
@@ -65,12 +65,11 @@ fn told(
     panic!("the waiting view was not told");
 }
 
-/// The window's pass for a meeting over the settled map; its lines.
+/// The window's pass for a meeting; its lines.
 fn pass(
     (waiting, view): (&mut Viewed<'_, Remote>, &mut View<'_>),
     met: &mut Option<Met>,
 ) -> (Pass, Vec<String>) {
-    assert_eq!(view.replay.settled(view.t), Ok(true));
     let mut lines = Vec::new();
     let of = (&mut view.painter, &mut view.replay, &mut view.start);
     let at = (view.t + 1, [400, 300], None);
@@ -114,11 +113,11 @@ fn round() -> Vec<WirePos> {
 }
 
 #[test]
-fn the_walks_missed_show_before_an_ally_s_exchange() {
+fn an_ally_s_walk_shows_as_it_happens_then_the_exchange() {
     // Purple waits. Red's hero walks in its sight; Blue's, its ally's, comes to Purple's first hero and
-    // gives him a stack at once: Red's walk and Blue's first, then the map on the hero, then the exchange
-    // with the stack given. Blue closes it, walks on to the second hero: that walk alone, a click ends
-    // it, the exchange. Blue closes it, walks home: at Purple's turn only that.
+    // gives him a stack at once: both walks, then the map on the hero, then the exchange
+    // with the stack given. Blue closes it, walks on to the second hero: that walk, a click ends
+    // it, the exchange. Blue closes it, walks home, ends its turn: at Purple's turn every walk.
     crate::script::tests::with_assets(|assets| {
         let file = map("met-three", &allies(), towns(true));
         let (red, [blue, purple], _host) = uploaded_three("met-three", &file.0);
@@ -143,23 +142,26 @@ fn the_walks_missed_show_before_an_ally_s_exchange() {
         let mut met = None;
         told((&mut waiting, &mut view), |v| v.trade_due().is_some());
         assert_eq!(waiting.trade_due(), Some((1, true)));
-        let stands = view.replay.at(view.t).unwrap().drawn;
-        assert!(stands.waiting && !stands.replaying);
+        assert!(!met::told(&waiting, met.as_ref()));
         let own = purple_s(&waiting.view().unwrap(), 8);
         assert_eq!(counts(&waiting.view().unwrap(), own), [5, 5]);
         let (did, lines) = pass((&mut waiting, &mut view), &mut met);
         assert!(matches!(did, Pass::Said) && lines[0].ends_with("an ally's hero met the viewer's"));
         // Blue gives while they show.
         gives(&mut ally, (second, 1), (own, 4));
+        assert!(met::told(&waiting, met.as_ref()));
         assert_eq!(view.replay.settled(view.t + 5), Ok(false));
         let before = [tiles(0, 5, 7, 9), tiles(1, 4, 7, 5)].concat();
-        assert_eq!(walks(&mut view), before);
+        assert_eq!(aside(&mut view), before);
+        view.show(view.t + 1);
+        assert_eq!(view.replay.settled(view.t), Ok(true));
         let drawn = view.replay.at(view.t).unwrap().drawn;
         assert_eq!(drawn.kingdom.selected, Selected::Hero(0));
         assert_eq!((drawn.view.x, drawn.view.y), (8 - 9, 5 - 8));
         told((&mut waiting, &mut view), |v| {
             counts(&v.view().unwrap(), own).len() == 3
         });
+        view.show(view.t + 2);
         let (did, _) = pass((&mut waiting, &mut view), &mut met);
         let Pass::Opens(opened) = did else {
             panic!("{did:?}");
@@ -178,12 +180,13 @@ fn the_walks_missed_show_before_an_ally_s_exchange() {
         assert_eq!(waiting.trade_due(), Some((2, true)));
         pass((&mut waiting, &mut view), &mut met);
         view.show(view.t + 150);
-        assert!(view.replay.at(view.t).unwrap().drawn.replaying);
+        assert!(view.replay.at(view.t).unwrap().drawn.aside);
         view.replay.give(view.t + 1, Action::Click([300, 300]));
-        view.show(view.t + 2);
+        view.show(view.t + 3);
         let drawn = view.replay.at(view.t).unwrap().drawn;
         assert_eq!(drawn.kingdom.selected, Selected::Hero(1));
-        assert!(drawn.waiting && !drawn.replaying);
+        assert!(drawn.waiting && !drawn.aside);
+        assert_eq!(view.replay.settled(view.t), Ok(true));
         let (did, _) = pass((&mut waiting, &mut view), &mut met);
         assert!(matches!(did, Pass::Opens(_)));
         assert_eq!(ally.answer(5, Answer::Close {}).unwrap(), None);
@@ -191,7 +194,9 @@ fn the_walks_missed_show_before_an_ally_s_exchange() {
         ally.end_turn(7).unwrap();
         waited_on(&mut waiting, 2_000);
         view.graft(&waiting).unwrap();
-        assert_eq!(walks(&mut view), tiles(1, 11, 9, 4));
+        let shown = walks(&mut view);
+        assert_eq!(shown[..before.len()], before);
+        assert_eq!(shown[shown.len() - 2..], tiles(1, 11, 9, 4));
         assert!(!view.replay.at(view.t).unwrap().drawn.waiting);
         assert!(waiting.trade_due().is_none());
         afresh(assets, &mut view);
@@ -204,7 +209,7 @@ fn an_exchange_over_before_its_walks_are_never_opens() {
     // first shows; Purple's connection lost and back meanwhile. The first walk whole, the map on the
     // first hero; the way to the second, its exchange, which changed what the first did too. Blue closes
     // that before Purple's window comes to it: nothing opens, the map told what changed. Then Blue ends,
-    // and Red, no ally, attacks: its walk before the battle.
+    // Purple sees it all again; and Red, no ally, attacks: its walk, then the battle.
     crate::script::tests::with_assets(|assets| {
         let file = map("met-over", &allies(), towns(true));
         let (mut red, [blue, purple], host) = uploaded_three("met-over", &file.0);
@@ -249,16 +254,17 @@ fn an_exchange_over_before_its_walks_are_never_opens() {
             std::thread::sleep(Duration::from_millis(5));
         }
         view.graft(&waiting).unwrap();
-        assert_eq!(walks(&mut view), tiles(1, 4, 7, 5));
-        let drawn = view.replay.at(view.t).unwrap().drawn;
-        assert_eq!(drawn.kingdom.selected, Selected::Hero(0));
-        // (The rest of the turn taken after that draw.)
-        view.show(view.t + 2);
+        // The window told the map of the first meeting; the second told before the way to it shows.
+        assert!(!met::told(&waiting, met.as_ref()));
         let (did, _) = pass((&mut waiting, &mut view), &mut met);
         assert!(matches!(did, Pass::Said));
         gives(&mut ally, (second, 0), (own[1], 4));
+        assert_eq!(aside(&mut view), tiles(1, 4, 7, 5));
+        view.show(view.t + 1);
+        let drawn = view.replay.at(view.t).unwrap().drawn;
+        assert_eq!(drawn.kingdom.selected, Selected::Hero(0));
         let way = tiles(1, 7, 11, 4);
-        assert_eq!(walks(&mut view)[1..], way[1..]);
+        assert_eq!(aside(&mut view)[1..], way[1..]);
         assert_eq!(ally.answer(5, Answer::Close {}).unwrap(), None);
         for _ in 0..2_000 {
             waiting.waited(1_000).unwrap();
@@ -283,10 +289,13 @@ fn an_exchange_over_before_its_walks_are_never_opens() {
         assert_eq!(view.replay.settled(view.t), Ok(true));
         afresh(assets, &mut view);
         ally.end_turn(6).unwrap();
-        // Purple's own turn: nothing left; then Red's attack.
+        // Purple's own turn: both of Blue's walks again; then Red's attack.
         waited_on(&mut waiting, 2_000);
         view.graft(&waiting).unwrap();
-        view.show(view.t + 2_000);
+        let shown = walks(&mut view);
+        assert_eq!(shown[..3], tiles(1, 4, 7, 5));
+        assert_eq!(shown[4..], way[1..]);
+        view.show(view.t + 10);
         let drawn = view.replay.at(view.t).unwrap().drawn;
         assert!(!drawn.waiting && !drawn.replaying);
         view.end_turn(&mut waiting);
@@ -296,7 +305,7 @@ fn an_exchange_over_before_its_walks_are_never_opens() {
         let path = [row(5, 7, 9), row_up(8, 8, 5)].concat();
         assert_eq!(enemy.walk(1, theirs, path).unwrap(), None);
         attacked(&mut waiting, &mut view);
-        assert_eq!(walks(&mut view).len(), 4);
+        assert!(aside(&mut view).len() >= 3);
         battle((&mut waiting, &mut view), (&mut enemy, None), true);
         afresh(assets, &mut view);
     });
@@ -309,13 +318,13 @@ fn row_up(x: u16, from: u16, to: u16) -> Vec<WirePos> {
 }
 
 #[test]
-fn the_walks_missed_show_before_the_viewer_s_own_end() {
+fn the_walk_that_ends_the_viewer_s_game_shows_then_its_box() {
     // Purple dismisses its only hero, its town without a garrison: Red's hero walks in, and Purple is
     // out of the game. The walk first, then the box, then the view left.
     crate::script::tests::with_assets(|assets| {
         let heroes = format!(
             "{{ at = [7, 11], {STRONG} }}, {{ at = [30, 30], owner = 1 }}, \
-             {{ at = [30, 8], owner = 2 }}"
+             {{ at = [14, 14], owner = 2 }}"
         );
         let towns = "towns = [{ at = [25, 20], faction = 0, owner = 0, buildings = \"fort\" }, \
              { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }, \
@@ -364,17 +373,15 @@ fn the_walks_missed_show_before_the_viewer_s_own_end() {
                 let of = (&mut view.painter, &mut view.replay, &mut view.start);
                 leaving::pass(waiting, of, (view.t + 1, view.t), ending, &mut lines).unwrap()
             };
-        assert!(!ending.walked());
         assert_eq!(
             ends(&mut view, &mut waiting, &mut ending),
             leaving::Pass::Said
         );
-        assert!(ending.walked());
-        let shown = walks(&mut view);
+        let shown = aside(&mut view);
         assert_eq!(shown[..3], tiles(0, 7, 10, 11));
         view.show(view.t + 2);
         let drawn = view.replay.at(view.t).unwrap().drawn;
-        assert!(drawn.message.is_some() && !drawn.replaying);
+        assert!(drawn.message.is_some() && !drawn.aside);
         assert_eq!(
             ends(&mut view, &mut waiting, &mut ending),
             leaving::Pass::Ends

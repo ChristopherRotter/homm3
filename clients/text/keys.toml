@@ -2194,6 +2194,16 @@ original = [{ at = "GENRLTXT:392" }]
 id = "map.turn.end"
 original = [{ at = "GENRLTXT:56" }]
 
+# The game left by N or by L on the map (E24 L11, design-last §9.111; adventure_key_down 0x409380 and
+# 0x4093F1: boxes of style 2).
+[[key]]
+id = "map.turn.new"
+original = [{ at = "GENRLTXT:68" }]
+
+[[key]]
+id = "map.turn.load"
+original = [{ at = "GENRLTXT:69" }]
+
 # A hot seat's hand-over (E24 M5 T5; docs/epics/E24-design.md §5.31): the cover's box with the
 # human's hot-seat name (`next_player_turn` 0x4C7807, `adventure_manager_start` 0x40769D).
 [[key]]
@@ -7533,6 +7543,12 @@ original = [{ at = "GENRLTXT:463" }]
 [[key]]
 id = "shell.multiplayer.failure.refused"
 original = [{ at = "GENRLTXT:456" }]
+
+# The row of a game begun that this machine keeps a seat of, which Join takes again (E24 M8's third
+# look, design-m8 §8.70; MCL-Q196 (b)), the client's own.
+[[key]]
+id = "shell.multiplayer.running"
+args = { name = "text" }
 
 # Why a join was refused (E24 M8 T10, design-m8 §8.58), the client's own: the second box of the
 # original's Search holds its network library's error text (`dplay_error_text` 0x497C50), which no

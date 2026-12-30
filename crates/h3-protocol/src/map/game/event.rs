@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::{
     AdventureEvent as EngineAdventure, AdventureEventKind, KnownPart as EnginePart,
-    NothingWhy as Why, QuestText as Quest, ShipyardBlock as Block,
+    NothingWhy as Why, QuestRefusal as Refusal, QuestText as Quest, ShipyardBlock as Block,
 };
 use h3_content::Formation as EngineFormation;
 use h3_game::{GameEvent as EngineEvent, HeroChange as EngineChange, Viewer};
@@ -28,7 +28,7 @@ use super::{
 use crate::map::{from_engine, outcome};
 use crate::wire::game::{
     AdventureEvent, CastFailure, DaySpells, Formation, GameEvent, HeroChange, KnownPart,
-    NothingWhy, OfferLevels, QuestText, ShipyardBlock, StepEnd, VisitRest, WorldView,
+    NothingWhy, OfferLevels, QuestRefusal, QuestText, ShipyardBlock, StepEnd, VisitRest, WorldView,
 };
 
 /// The events `viewer` may see, in order, on the wire (`h3_game::project`); the others are
@@ -823,8 +823,14 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
                 Quest::Proposal => QuestText::Proposal,
                 Quest::Progress { missing } => QuestText::Progress { missing },
                 Quest::Expired { variant } => QuestText::Expired { variant },
+                Quest::Refused { why } => QuestText::Refused {
+                    why: match why {
+                        Refusal::LastCreature => QuestRefusal::LastCreature,
+                        Refusal::Reward => QuestRefusal::Reward,
+                    },
+                },
             },
-            // The map's own the session's (v172).
+            // The map's own the session's (v173).
             text: None,
         },
         K::QuestCompleted {

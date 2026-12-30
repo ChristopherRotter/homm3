@@ -143,6 +143,11 @@ impl Spoils {
         }
     }
 
+    /// `player`'s yes to the combination `whole` on its hero `hero` over a hidden battle's end.
+    pub(crate) fn add(&mut self, player: PlayerId, hero: u16, whole: u32) {
+        self.yes.push((player, hero, whole));
+    }
+
     /// The assemblies `player`'s yes asked for since the last call: hero and combination.
     pub(crate) fn take(&mut self, player: PlayerId) -> Vec<(u16, u32)> {
         let theirs = self.yes.extract_if(.., |(of, ..)| *of == player);
@@ -286,13 +291,13 @@ impl Gains {
         (hero, taken): (u16, &[u16]),
         (battle, told, at): (u32, usize, u32),
     ) -> Result<Vec<HiddenAsk>, String> {
-        let Some(after) = details(&*s, hero).filter(|_| !taken.is_empty()) else {
+        let winner = s.winner(hero).filter(|_| !taken.is_empty());
+        let Some((after, mut remembered)) = winner else {
             return Ok(Vec::new());
         };
-        let mut remembered = s.combinations();
         let before = gained::without(&after, taken);
         let done = gained::completed(s.rules().core(), (&before, &after), &mut remembered);
-        s.remember(remembered);
+        s.winner_asked(hero, remembered);
         // What it took is no gain of the visit's.
         if let Some((_, known)) = self.before.0.as_mut().filter(|(h, _)| *h == hero) {
             *known = after;
@@ -314,21 +319,18 @@ impl Gains {
         Ok(asks)
     }
 
-    /// The answer `asked` of a hidden battle's question of its spoils ([`Gains::spoiled`]) at the
-    /// host's `now`: a yes' assembly played, or kept until the open decision closes; its hero, none
-    /// where the question is another's.
-    ///
-    /// # Errors
-    /// The session's.
+    /// The answer `asked` of a hidden battle's question of its spoils ([`Gains::spoiled`]): a yes' assembly
+    /// kept by the session until its player's own turn ([`Session::spoils`]); whether the question is
+    /// one.
     pub(crate) fn spoil(
         &mut self,
         s: &mut dyn Session,
         asked: &HiddenAsked,
-        (now, lines): (u64, &mut Vec<String>),
-    ) -> Result<Option<u16>, String> {
+        lines: &mut Vec<String>,
+    ) -> bool {
         let of = |q: &Spoil| (q.battle, q.k) == (asked.battle, asked.k);
         let Some(at) = self.spoils.iter().position(of) else {
-            return Ok(None);
+            return false;
         };
         let Spoil { hero, whole, .. } = self.spoils.remove(at);
         lines.push(format!(
@@ -336,10 +338,9 @@ impl Gains {
             if asked.ok { "yes" } else { "no" }
         ));
         if asked.ok {
-            self.assemblies.add(hero, whole);
-            self.assemblies.play(s, now, lines)?;
+            s.winner_assembles(hero, whole);
         }
-        Ok(Some(hero))
+        true
     }
 
     /// The questions of what the command gave, posed in what the view shows of it, `shown`. A
@@ -360,8 +361,10 @@ impl Gains {
         let asked = self.before.asked(s);
         // Each in its gift's order, with the boxes its question comes after.
         let places = match &shown {
+            // An event's rewards as Pandora's (`grant_rewards` 0x49FA90 too, 0x4A0FAA).
+            Shown::Found(found) if found.event => painter.gifts(&found.first, true, asked),
             Shown::Found(_) => asked.into_iter().map(|gain| (0, gain)).collect(),
-            Shown::Answer(answer, granted) => painter.gifts(answer, *granted, asked),
+            Shown::Answer(answer, granted) => painter.gifts(&answer.boxes, *granted, asked),
         };
         let mut place = Some(shown);
         // The boxes shown before the last question posed.
@@ -376,6 +379,7 @@ impl Gains {
                 question
             };
             match (place.take(), self.due.last_mut()) {
+                (Some(Shown::Found(found)), _) if found.event => gained::pose_event(found, at, ask),
                 (Some(Shown::Found(found)), _) => gained::pose_find(found, ask),
                 (Some(Shown::Answer(answer, _)), _) => gained::pose(answer, at, ask),
                 // Another combination of the same command's gain: in what the one before it left,
@@ -406,7 +410,7 @@ impl Gains {
         (mut gone, shown): (Vec<Found>, Option<HeroShown>),
     ) -> Result<Vec<Found>, String> {
         for found in &mut gone {
-            found.gain.shown = shown;
+            found.gain.shown = shown.filter(|_| found.fight.is_none());
             if found.fight.is_none() && found.ask.is_none() {
                 self.pose(painter, s, Shown::Found(found))?;
             }
@@ -481,12 +485,15 @@ impl Gains {
     }
 }
 
-/// Whether the hosted answer of `start` that began `battle` is Pandora's Box's (its rewards the
-/// battle's rest's, [`Painter::grants`]).
+/// Whether what the battle `battle` of `start` leaves is a grant of rewards, whose artifacts are given each
+/// before the box that shows it: Pandora's Box's, whose answer began it ([`Painter::grants`]), or an
+/// event's.
 pub(crate) fn of_battle(start: &Start, battle: u32, painter: &Painter<'_>) -> bool {
     let began = |a: &Answer| a.fight.as_ref().is_some_and(|f| f.battle == battle);
     let answers = start.host.iter().flat_map(|h| &h.answers);
-    (answers.into_iter().find(|(_, a)| began(a)))
-        .and_then(|(key, _)| start.finds.get(key.find))
-        .is_some_and(|found| painter.grants(found))
+    let fired = |f: &Found| f.event && f.fight.as_ref().is_some_and(|f| f.battle == battle);
+    start.finds.iter().any(fired)
+        || (answers.into_iter().find(|(_, a)| began(a)))
+            .and_then(|(key, _)| start.finds.get(key.find))
+            .is_some_and(|found| painter.grants(found))
 }

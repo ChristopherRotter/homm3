@@ -1185,6 +1185,7 @@ fn menus(
         ),
         session: text("shell.multiplayer.host.session"),
         address: around(&catalogue, "shell.multiplayer.address", "address"),
+        running: around(&catalogue, "shell.multiplayer.running", "name"),
         failures: multiplayer::Failure::ALL
             .iter()
             .map(|&(failure, name)| {
@@ -3768,6 +3769,7 @@ fn play_ended(end: &h3_map_client::play::End, lost: bool) -> Ended {
         End::Over(_) if lost => PlayEnd::Lost,
         End::Over(_) => PlayEnd::Won,
         End::MainMenu => PlayEnd::Request(Request::MainMenu),
+        End::NewGame => PlayEnd::Request(Request::NewGame),
         End::Load => PlayEnd::Request(Request::LoadGame),
         End::Restart(_) => PlayEnd::Request(Request::Restart),
         End::Quit => PlayEnd::Request(Request::Quit),
@@ -4101,6 +4103,7 @@ mod tests {
         let setup = Box::new(h3_map::import(&map, &rules).unwrap());
         for (end, screen) in [
             (End::MainMenu, Screen::MainMenu),
+            (End::NewGame, Screen::GameType(Game::New)),
             (End::Load, Screen::GameType(Game::Load)),
             (End::Restart(setup), Screen::Play { restart: true }),
             (End::Quit, Screen::End),

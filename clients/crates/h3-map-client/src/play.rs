@@ -74,8 +74,8 @@ use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Amount, Answer, ArmyStack, ArtifactPlace, BegunScreen, BookSpell, Decision,
     GameAnswer, GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeldStep,
-    HeroFacts, MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour,
-    Scenario, ThievesGuild, TileGlance, TownCommand, TownOffer, TownScreen, TradeHeld,
+    HeroFacts, MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Puzzle, Rumour, Scenario,
+    ThievesGuild, TileGlance, TownCommand, TownOffer, TownScreen, TradeHeld, Ways,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -195,11 +195,13 @@ impl Folders {
     }
 }
 
-/// How play ended: back to the main menu, to the load menu, the scenario begun again, the
+/// How play ended: back to the main menu, to the new game's or the load menu, the scenario begun again, the
 /// program's end, or the game over.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum End {
     MainMenu,
+    /// To New Game's menu (E24 L11, `cross-lane`: the map's key N).
+    NewGame,
     Load,
     /// The scenario begun again (CLT-Q97 (a), CLT-Q178 (a); E27 M5 T1a): the setup to begin it
     /// from, the game's with each player's Random town and drawn starting hero fixed as the engine
@@ -346,9 +348,10 @@ pub fn play(
     // After the host's loading screen's black, a single game's map faded in (E27 M5 T2a, decision
     // 89; `played`'s first view).
     options.fade_in = true;
-    // The computers' turns on threads of play's (E24 L2), which end with it; in the call where a
-    // script's clock drives the window (a recipe's, `h3_client`'s replay): the same game at the same
-    // milliseconds each time, whatever a thread takes.
+    // The computers' turns on threads of play's (E24 L2), which end with it; none where a script's
+    // clock drives the window, so that no game's milliseconds hang on a thread. (The one such caller, the
+    // shell's replay of a recipe, gives the computers to nobody, `Computers::nobody`: their turns end at
+    // once, with or without.)
     let scripted = window.is_headless();
     let (lines, _, end) = std::thread::scope(|scope| {
         let threads: Threads<'_> = Box::new(move |job| {
@@ -1266,11 +1269,10 @@ where
         }))
     }
 
-    fn route(&mut self, hero: u16, to: WirePos) -> Result<Option<Option<Route>>, String> {
-        let query = GameQuery::Route { hero, to };
-        let asked = self.hot.ask(self.player, query)?;
+    fn ways(&mut self, hero: u16) -> Result<Option<Option<Ways>>, String> {
+        let asked = self.hot.ask(self.player, GameQuery::Ways { hero })?;
         Ok(asked.map(|answer| match answer {
-            Some(GameAnswer::Route { route, .. }) => route,
+            Some(GameAnswer::Ways { ways, .. }) => ways,
             _ => None,
         }))
     }
@@ -1893,7 +1895,7 @@ where
     }
 
     fn others(&self) -> Option<(GameRecord, Live)> {
-        self.hot.others(self.player)
+        self.hot.others(self.player, self.from.as_ref())
     }
 
     fn informs(&self) -> bool {
@@ -2038,6 +2040,25 @@ where
             return Vec::new();
         }
         self.kept.spoils.take(self.player)
+    }
+
+    fn winner(&self, hero: u16) -> Option<(h3_protocol::wire::game::HeroDetails, BTreeSet<u32>)> {
+        let player = self.owner_here(hero).filter(|_| self.sod())?;
+        let seat = self.hot.seat(player)?;
+        let details = h3_map_view::gained::details(seat.view.as_ref()?, hero)?;
+        Some((details.clone(), seat.combinations.clone()))
+    }
+
+    fn winner_asked(&mut self, hero: u16, combinations: BTreeSet<u32>) {
+        if let Some(player) = self.owner_here(hero) {
+            self.hot.remember(player, combinations);
+        }
+    }
+
+    fn winner_assembles(&mut self, hero: u16, whole: u32) {
+        if let Some(player) = self.owner_here(hero) {
+            self.kept.spoils.add(player, hero, whole);
+        }
     }
 
     fn notes(&mut self) -> Vec<String> {
@@ -2689,6 +2710,18 @@ where
         shown.unwrap_or(self.player)
     }
 
+    /// The human of this machine whose view tells the details of the hero `hero`: its own.
+    fn owner_here(&self, hero: u16) -> Option<PlayerId> {
+        let every = (0..=u8::MAX).map(PlayerId::new);
+        every
+            .map_while(|player| Some((player, self.hot.seat(player)?)))
+            .find(|(_, seat)| {
+                let view = seat.view.as_ref();
+                view.is_some_and(|v| h3_map_view::gained::details(v, hero).is_some())
+            })
+            .map(|(player, _)| player)
+    }
+
     /// Whether another human's turn of this machine's game runs (E24 L2): its view's, whose cover
     /// follows this one's end.
     fn passed_on(&self) -> bool {
@@ -3280,7 +3313,9 @@ pub(crate) fn online_viewed(
     // Whether the view begins where the seat stands: every view but the first of a seat in its
     // game's opening, which its whole record sets up (E24 M8 T7e). Read before a command of the
     // seat's own.
-    let mut stands = !online.opening(player);
+    // A game loaded from a save goes on where it stood too (E24 L8b: its record holds the round
+    // before the save).
+    let mut stands = shown.loaded || !online.opening(player);
     // What its artifact bonus completed, asked in its first turn (E24 M6, design-m6 §6.70).
     kept.asks = start_gain::of_seat(online, rules, shown.loaded);
     // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,
@@ -3610,7 +3645,7 @@ pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     mod afar;
-    mod before;
+    mod attacks;
     mod computers;
     mod duel;
     mod end;

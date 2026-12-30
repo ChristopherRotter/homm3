@@ -840,7 +840,12 @@ pub mod wire;
 ///   `GameEvents` to the others). A visit from beside and a last step not paid are steps of their own;
 ///   a turn whose time runs out in a walk walks it out.
 ///
-/// v172 (E24's last task, its second half, the map client lane's sub-lane 1, `cross-lane` adventure and
+/// v172 (E24 M8, the third look, the map client lane, `cross-lane` server; design-m8 §8.70; the user,
+/// 2026-12-29): `ServerMessage::GameSavedBy`, a named save told every seat, nothing of the save;
+/// `wire::game::GameQuery::Ways`, a hero's routes to every tile in one answer (`wire::game::Ways`:
+/// for each what `GameQuery::Route` answers).
+///
+/// v173 (E24's last task, its second half, the map client lane's sub-lane 1, `cross-lane` adventure and
 /// server; design-last), its packages' additions together:
 /// - L4 (§9.41): a visit that goes on after its guard's visit or its battle is told so
 ///   (`wire::game::GameEvent::VisitResumed`; GAM-DEC-007), and a monster's treasure whose artifact
@@ -861,10 +866,11 @@ pub mod wire;
 ///   shows them (MCL-Q62 (a)): `AdventureEvent::QuestShown`'s `text`, the proposal or the progress,
 ///   and `OfferKind::Quest`'s, the completion, with the experience its reward gives that hero
 ///   (`experience`); what of the mission's list the hero does not bring
-///   (`wire::game::QuestText::Progress`'s `missing`), an expired guard's variant (`Expired`'s); a
-///   visited Seer's Hut's seer in the view's `known` (`wire::game::Known::Seer`, `KnownPart::Seer`;
+///   (`wire::game::QuestText::Progress`'s `missing`), which of the engine's own rules refuses one whose
+///   mission the hero brings (`QuestText::Refused`'s `why`, `wire::game::QuestRefusal`; MCL-Q567 (b)),
+///   an expired guard's variant (`Expired`'s); a visited Seer's Hut's seer in the view's `known` (`wire::game::Known::Seer`, `KnownPart::Seer`;
 ///   ADV-QST-014, ADV-VIS-006).
-pub const PROTOCOL_VERSION: u32 = 172;
+pub const PROTOCOL_VERSION: u32 = 173;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
