@@ -5,7 +5,7 @@
 # its question's OK: its seat is given up, the others read who left. Red's End Turn, Blue's, Purple's
 # turn the server's computer's. Day 2, Red's turn: Blue saves by its system options
 # (566, 378) while it waits, Red by the key S (E24 M8, design-m8 §8.63): the name, the box, and play
-# goes on, nobody told. Both leave the running game (Escape): the main menu. All quit (643, 520).
+# goes on, nobody told. Both leave the running game (Escape, its question's OK): the main menu. All quit (643, 520).
 #
 # A key or a click a box takes is given once the box shows: awaited by a pixel of its frame (242, 205;
 # (242, 141) and (274, 173) with a crest), a question's Cancel (446, 341), a single OK (412, 338), a
@@ -67,6 +67,8 @@ red wait 1
 blue shot blue-06-not-told
 red key Escape
 blue key Escape
+red key Return
+blue key Return
 red report ^main-menu
 blue report ^main-menu
 red await 548 190 ffffb5 60

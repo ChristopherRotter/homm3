@@ -7574,9 +7574,8 @@ impl Loop {
             return false;
         };
         let at = self.hero.map(|h| h.at);
-        if let Some(direction) = at.and_then(|h| Direction::between(h, anchor)) {
-            self.turn_to(direction);
-        }
+        let towards = at.and_then(|h| Direction::between(h, anchor));
+        (towards.into_iter()).for_each(|direction| self.turn_to(direction));
         self.stand();
         let objects: Vec<usize> = end.taken.iter().map(|&(_, o, _)| o).collect();
         self.take_off(&objects);

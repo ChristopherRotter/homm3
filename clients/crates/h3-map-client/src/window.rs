@@ -129,10 +129,12 @@ mod grafts;
 pub(crate) mod met;
 pub(crate) mod opened;
 pub(crate) mod options;
+mod parting;
 mod strides;
 pub(crate) mod talk;
 mod thinking;
 pub(crate) mod unseen;
+pub(crate) mod watch;
 mod ways;
 use talk::Talk;
 
@@ -159,8 +161,9 @@ pub(crate) const TURN_OVER: &str = "the turn is over";
 /// shows as fast as it draws them), in milliseconds of the window's own clock.
 pub const HOLD_MS: u64 = 20;
 
-/// How long after the others' walks shown again, or the viewer's own, the quit key is still meant for
-/// them, ms (E24 M8 T11, *provisional*: it quits play a moment later).
+/// How long after the others' walks shown again, or the viewer's own, an unattended view's quit key is
+/// still meant for them, ms (E24 M8 T11, *provisional*: it ends the view a moment later). In play the
+/// key asks the original's question, right after a walk too.
 const LATE_MS: u32 = 1_000;
 
 /// The command's options.
@@ -203,6 +206,8 @@ pub struct Options {
     graphics: Graphics,
     /// The sound options (E24 M6 T9), likewise.
     sounds: Sounds,
+    /// Who looks on as the map plays (E24, the soak: [`crate::soak`]), a window's with no display.
+    pub(crate) watch: Option<watch::Watcher>,
 }
 
 /// How long a record may play before it must be at its end (E24 M4 T4c), ms: an hour.
@@ -276,6 +281,7 @@ impl Options {
             by_hand: false,
             fade_in: false,
             graphics: Graphics::default(),
+            watch: None,
             sounds: Sounds::default(),
             keys,
             scale,
@@ -404,6 +410,11 @@ pub(crate) trait Session {
     /// As [`Session::record`].
     fn fought(&self, battle: u32) -> Result<(GameRecord, u32), String> {
         Ok((self.record()?.0, battle))
+    }
+    /// What the engine shows the viewer now (E24, the soak, which compares the seat's view with it);
+    /// none without the engine on this machine.
+    fn truth(&self) -> Option<GameObservation> {
+        None
     }
     /// The viewer's End Turn played at the host's clock `now` (ms; read first: a turn whose time
     /// ran out is not ended again): whether its turn runs again in this view (its next day: the
@@ -705,6 +716,16 @@ pub(crate) trait Session {
     fn view(&self) -> Option<GameObservation> {
         None
     }
+    /// The record and the battle's number in it of whom the hidden battle `battle` asks its question
+    /// ([`Session::hidden_question`]; R-join-3: of two humans of this machine the one whose side is to
+    /// act): its hero the text's.
+    ///
+    /// # Errors
+    /// The record does not read.
+    fn asked_in(&self, battle: u32) -> Result<(GameRecord, u32), String> {
+        self.fought(battle)
+    }
+
     /// The viewer's game as the messages before the one numbered `n` left it (E24 L3, R-l3-5: a popup's
     /// over a map behind what it was told, `h3_map_view::timeline::Loop::behind`); none without a
     /// host's record of them.
@@ -1823,6 +1844,16 @@ fn window_s(command: Option<Command>) -> bool {
     matches!(command, Some(Command::Window(own)) if own != Own::Quit)
 }
 
+/// The first millisecond after the frame `shown` and the player's last input: where a box the host tells
+/// over the map opens at the earliest. One told in an input's own millisecond (a reply that took less, or
+/// none on a script's clock) opened before it, and the walk the input began was never shown (the soak's
+/// find on `Knee Deep in the Dead`).
+fn after(shown: Option<&Frame>, replay: &Replay) -> u32 {
+    let given = replay.actions().keys().next_back().copied().unwrap_or(0);
+    let seen = shown.map_or(0, |f| f.change.t);
+    seen.max(given).saturating_add(1)
+}
+
 /// What a key's down is to the map while the viewer's own hero walks (E24's last task, L7's review,
 /// R-l7-1; [`h3_map_view::timeline::Loop::walks`]), where it is not `command`'s own action: a
 /// message all the same, which ends a path's walk and does nothing more (`hero_move_loop`
@@ -2100,6 +2131,7 @@ impl Options {
             fade_in: false,
             graphics: folders.graphics,
             sounds: folders.sounds,
+            watch: None,
         }
     }
 }
@@ -2914,6 +2946,7 @@ pub(crate) fn reported(
         }
     }
     let mut unseen = session.as_deref().and_then(unseen::Unseen::of);
+    let mut parting = parting::Parting::default();
     let mut asking = ways::Asking::default();
     // The viewer's walk its host takes step by step (E24's last task, L7), and how soon the loop is
     // to look again, ms.
@@ -3330,7 +3363,7 @@ pub(crate) fn reported(
             && s.leaving().is_none()
         {
             let ms = clock.ms(now);
-            let t = ms.max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let t = ms.max(after(shown.as_ref(), &replay));
             let words = hidden_texts.as_ref().zip(result_videos.as_ref());
             let (Some((tables, _)), Some(layout), Some((texts, videos))) =
                 (&army_sources, &result_layout, words)
@@ -3355,12 +3388,20 @@ pub(crate) fn reported(
             }
             polls = true;
         }
+        // The quit question's answer ([`parting`]): OK ends play to the main menu.
+        let t = clock.ms(now);
+        if let Some((at, answer)) = parting.answered(|k| replay.box_closed(k, t)) {
+            lines.push(format!("{at} ms: the quit question answered: {answer:?}"));
+            if answer == parting::Answer::Parts {
+                break 'run;
+            }
+        }
         // What the player is told of the eliminations and of the end (E24 M8 T8b, design-m8
         // §8.50): each a box over the map; the view left once the game is over, or the viewer out
         // of a server's, and all of it was shown.
         if let Some(s) = session.as_deref_mut() {
             let ms = clock.ms(now);
-            let t = ms.max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let t = ms.max(after(shown.as_ref(), &replay));
             let view = (&mut painter, &mut replay, &mut start);
             match leaving::pass(s, view, (t, ms), &mut ending, &mut *lines)? {
                 leaving::Pass::On => {}
@@ -3413,7 +3454,7 @@ pub(crate) fn reported(
         // The viewer's battle's load done on its thread (E24 M5's follow-up, design §5.56): its
         // first frame to the painter, the next frame made again with it (a switch's fade in
         // made ahead while it loaded shows black).
-        if loading.as_ref().is_some_and(battles::Loading::done)
+        if (loading.as_ref()).is_some_and(|l| l.done() || options.watch.is_some())
             && let Some(load) = loading.take()
         {
             ahead = loaded(load, clock.ms(now), &mut painter, &mut *lines)?;
@@ -3454,6 +3495,19 @@ pub(crate) fn reported(
             held.follow(win.held());
             let local = waits && session.as_deref().is_some_and(|s| !s.online());
             thinking.asks(win.ticks_ns(), local);
+            if let Some(watcher) = &options.watch {
+                watcher.pass(&mut watch::At {
+                    assets: &assets,
+                    painter: &mut painter,
+                    replay: &mut replay,
+                    session: session.as_deref_mut(),
+                    ids: &ids,
+                    lines: &*lines,
+                    ms: clock.ms(win.ticks_ns()),
+                    shown: shown.is_some(),
+                });
+                win.tell("the map");
+            }
             let events = win.wait(timeout);
             thinking.woke(win.ticks_ns());
             (events, win.typed().to_vec())
@@ -3461,6 +3515,8 @@ pub(crate) fn reported(
             (std::mem::take(&mut backlog), Vec::new())
         };
         let mut typed = typed.into_iter().peekable();
+        // Escape on play's map ([`parting`]).
+        let mut parts = false;
         for (i, event) in events.into_iter().enumerate() {
             // The characters typed before this event (the chat edit's: what the keyboard prints).
             while let Some((_, c)) = typed.next_if(|&(at, _)| at <= i) {
@@ -3577,6 +3633,12 @@ pub(crate) fn reported(
             }
             match command {
                 _ if repeat => {}
+                // In play the original's question, asked below.
+                Some(Command::Window(Own::Quit))
+                    if session.is_some() && (options.by_hand || !unattended) =>
+                {
+                    parts = true;
+                }
                 // Meant for the walks that ended by themselves right before it (E24 M8 T11), the
                 // viewer's own too (L7's review).
                 Some(Command::Window(Own::Quit))
@@ -3732,6 +3794,15 @@ pub(crate) fn reported(
         }
         input.extend(pointer.map(Action::Pointer));
         let ms = clock.ms(win.ticks_ns());
+        // The quit question asked ([`parting`]), after the change shown as an input.
+        if parts {
+            let t = ms.max(after(shown.as_ref(), &replay));
+            let view = (&mut painter, &mut replay, &mut start);
+            if parting.ask(view, t)? {
+                lines.push(format!("{t} ms: Escape: the quit question"));
+                renew = true;
+            }
+        }
         // The player's input, after the change shown.
         if look.live && !input.is_empty() {
             let t = ms.max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));

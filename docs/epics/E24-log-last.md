@@ -392,6 +392,12 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
 - **Twenty-five days on `War of the Mighty.h3m`** (seven computers, Quick Combat), with the client before the review and after it: the same
   5 293 commands and hash; the loop's longest pass without asking for input 185 and 205 ms, on a machine with ten other jobs. Four
   days had 49 ms at most (L2). So the pause grows with the game, and R-l6-7's search was not what it is made of.
+- **After the join's review** (L2's hot seat): R-join-1, a computer's attack on the human whose view does not show was never handed over
+  once a human had walked by a path: the attack was found in the other's record by counting messages, and L7 tells nothing of an
+  unseen step. The session numbers its commands for the host (`GameOutbound::command`; no wire change); L11's `lent` had the same
+  count. R-join-3, a hidden battle of two humans: the defender's question was answered as the attacker's and play ended with an error; it is his now. Played in a hot seat:
+  `play::tests::computers`, `a_computer_s_attack_on_another_human_is_handed_over_whoever_walked_before_it` (either human's walk, and with
+  Quick Combat), `a_hidden_battle_of_two_humans_asks_the_one_whose_side_is_to_act`.
 - **Left:** that growing pause (each graft reads the whole record anew; to be measured by its parts on a quiet machine); a hero that
   stands still is shown one frame (20 ms: the original shows him as long as its machine thinks, no number to reach).
 
@@ -432,6 +438,17 @@ moved.
   hot seat, a walk of two tiles and more that ended in a fight stopped the map for ever. The host took itself for idle since the walk's
   first command (L2's flag), so no side of the hidden battle a step began was played (`Table::step_walk`); its test
   `play::tests::walks`, `a_walk_s_last_step_into_a_hidden_battle_has_it_fought`.
+- **Mended after the join** (2026-12-30): **R-join-2**, a turn's time out in a walk that ends in a fight: the session read the walk's whole
+  time between the battle's start and its hand-over and ended the turn there (a shown battle fought with Defend alone before its first
+  frame, a hidden one's result never seen); on this machine no clock is read while a battle of a human's is held (`Seats::elapse`; its
+  test `a_turn_s_time_out_in_a_walk_ends_after_the_battle_the_walk_began`). **An event on the tile before a walk's last** (the soak: The
+  Newcomers, seed 3029, day 1): the map took the engine's end there for a visit from beside, walked the hero on, and its guards' battle
+  never showed, so that the turn could not end; in `master` since #1881 too (`Move::ends_short`).
+- **Escape in play and the soak** (§9.77, §9.78): built after the package. The join's review of Escape: R-join-5 (its question gone at the
+  turn's end waited for its close for ever), -6 (it held back the viewer's turn and an attack on him), -7 (asked right after a walk too), -9
+  (play's report told of a box closed that stays: the defended battle's and those after a hidden one). R-join-8: as the user answered
+  MCL-Q149, the seat kept; `MCL-Q548`. **Found by the soak and mended:** the hang above and #1888's; a host's box told in the millisecond of
+  an input (`window.rs`, `after`); the hero list's spell points a day behind for a hero that had cast (told after the turn's start).
 - **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
   point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 
@@ -562,6 +579,8 @@ E18):
   told only after its first pass, and so slept its longest wait, 250 ms, through the whole of it (`Kept::show` now looks for it as it
   opens). The test had stepped every 10 ms and saw all; the game's line asked for "hosted, closed" alone. Both now go by the host's own
   waits and count the frames.
+- **After M8's third look** (design-m8 §8.69): the host's loop of the others alone shows a server's and a hot seat's turns as that look's
+  replay does, battles and fades too, a single game's as the original's records (`reach::Hosted::humans`, read by `Loop::plainly`).
 - **Left**, on the next build: `information` drawn again (the marks and the name have a new source); `information.window.sh` and
   `information.online.window.sh` whole (Blue's seat taken again in Red's turn is new in it); `load.online.window.sh` (each record whole
   after a load in the setup).
@@ -885,15 +904,19 @@ L1, L2, L3, L5, L7, L8, L9 and L10, each reviewed by a second agent, joined on `
   fail (`a_button_the_left_button_holds…`, `a_held_popup_hides_the_cursor…`, `a_key_let_go_under_a_held_popup…`), on L8's options and puzzle windows, and
   `world_play::tests::the_window_over_a_map` (two sounds at the puzzle map's opening, one expected; L11's run on his branch). The three are mended on L12's branch; the fourth is open, for the second.
 
-## The second pull request (2026-12-29)
+## The second pull request (2026-12-30)
 
-L4, L6, L11, L12, the second halves of L5, L8 and L9 and the reviews' findings, joined on `map-client/e24-last-b`; an integrator's record.
+L4, L6, L11, L12, the second halves of L5, L8 and L9, the reviews' findings and those of the join's own review (R-join-1 to -9), Escape and the soak, joined on
+`map-client/e24-last-b`; an integrator's record.
 
-- **Versions:** protocol **v173**, one entry (L4, L5b, L6, L8b, L9b; the builders' texts said v170 or v171); the computer's policy v46 (L5b's requests and placed artifacts, L9b's
+- **Versions:** protocol **v173**, one entry (L4, L5b, L6, L8b, L9b; M8's third look took v172 meanwhile); the computer's policy v46 (L5b's requests and placed artifacts, L9b's
   visited huts in one step), its memory v27; replay format 47 (the header line of the 189 adventure goldens, no hash moved); game state hash v52 and map import v45 unchanged.
-- **Decided at the join:** the first day's boxes wait for the own turn's start (L6), but in Replay Opponent Turn's view they open at once (L8b); the pickup's sound a recording drew
-  (L9b, `sequence::Drew`) holds for the raised creatures' box too (L4, `Loop::pickup_pick`); a visit that goes on (L4) carries L9b's errand and L12's decision; each end of a computer's
-  walk names its message (L12) beside its dissolves (L6).
-- **Found by the join:** L12's told box under a held text, L6's shown turn, both tests alone; `remote::tests::a_quiet_seat_keeps_its_connection_alive` failed at random (its second
-  drain could take the Pong the third waited 60 s for): every drain may read it now.
-
+- **Decided at the join:**
+  - *What a computer's move takes and beats* (L6) *with the others' walks live* (M8, design-m8 §8.69): where the viewer waits through a turn or is shown it again (`Loop::missed`)
+    all of it comes at once and fades where it lies (`Loop::ai_told`); in a single game one after another, each with its dissolve (`Loop::ai_leaves`).
+  - The first human whose computers still play on this machine (L6, R-l6-4) is no viewer who waited: M8's replay leaves him out (`Loop::runs_on`).
+  - The pickup's sound a recording drew (L9b, `sequence::Drew`) holds for the raised creatures' box too (L4, `Loop::pickup_pick`); a visit that goes on (L4) carries
+    L9b's errand and L12's decision; each end of a computer's walk names its message (L12) beside its dissolves (L6).
+  - M8's ways of a hero asked once a stand (§8.70) serve Move Hero with a Castle Gate's old arrows as well (L11, `Loop::move_strayed`).
+- **Found by the join and its tests:** two pairs of tests shared a map file's name and one deleted the other's; `remote::tests::a_quiet_seat_keeps_its_connection_alive` failed at
+  random (its second drain could take the Pong the third waited 60 s for); `opt-blue` (the shell's recipe): a single human's first day's boxes wait for his own turn now, 7 of 7 exact.

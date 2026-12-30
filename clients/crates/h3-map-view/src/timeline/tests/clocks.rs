@@ -132,6 +132,31 @@ fn the_host_ends_the_turn_and_closes_the_box_open() {
 }
 
 #[test]
+fn a_host_s_box_open_at_the_turn_s_end_is_told_closed() {
+    // R-join-5: Escape's question open as the time runs out: gone with its Cancel, told its asker, who
+    // waited for its close for ever; the expiry's box after it.
+    let mut start = reminded();
+    if let Some(clock) = &mut start.clock {
+        clock.hosted = true;
+    }
+    let mut l = run_to(&start, &BTreeMap::new(), 40_000);
+    l.say_box(HostBox {
+        at: 40_001,
+        after: 0,
+        dialog: laid("Are you sure you want to quit?", Style::OkCancel),
+        ms: None,
+        adds: [0; 7],
+        own: true,
+    });
+    run_on(&mut l, 40_001, 40_001);
+    assert!((l.boxed.as_ref()).is_some_and(|b| b.told == Told::Host(0)));
+    l.expire(41_000);
+    run_on(&mut l, 40_002, 41_000);
+    assert!(l.boxed.as_ref().is_some_and(|b| b.told == Told::Expired));
+    assert_eq!(l.boxes_closed(), [(0, 41_000, boxes::NO)]);
+}
+
+#[test]
 fn what_the_right_button_holds_outlasts_the_turn_s_end() {
     // R-l3-3 (`popup_run_held` 0x602A40): the host's expiry under a held popup, or a held text over
     // End Turn's question: the expiry's box after the button's release, the mouse shown.

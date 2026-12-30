@@ -371,6 +371,12 @@ fn a_hidden_battle_s_boxes_come_after_its_window() {
     assert_eq!(at(310), Some("Victory.".into()));
     assert_eq!(at(410), Some("Learned.".into()));
     assert_eq!(at(510), Some("Taken.".into()));
+    // No message the session kept closes any of them (R-join-9: play's report told that one did).
+    let told = |t| run_start(&start, &actions, t).box_told();
+    assert_eq!(
+        [290, 310, 410, 510, 610].map(told),
+        [true, true, true, true, false]
+    );
     // The result window stands under them.
     let under = |t| run_start(&start, &actions, t).drawn().under.is_some();
     assert_eq!([310, 410, 510, 610].map(under), [false, true, true, false]);

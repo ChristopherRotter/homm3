@@ -246,9 +246,16 @@ none, whatever the row GAM-1-8 of the survey says of a siege: the box is a hot s
 - **Another human of the hot seat attacked:** the screen is the last human's (`shown_player`), the battle the attacked
   one's. The engine tells a battle to its sides alone, so the shown human's record lacks it: the seats keep each attack
   (`hot_seat::Attack`) by its command's number and put its `BattleStarted` and `BattleEnded` into the copy of the record the
-  view reads (`Seats::others_attacked`; the kept record stays the session's). Its battle seat, hidden battle's question and
+  view reads (`Seats::others_attacked`; the kept record stays the session's). **The number is the session's**
+  (`GameOutbound::command`, the host's alone: no player is told it), never a count of a player's messages: one who sees nothing
+  of a walk's step is told nothing of it (§9.71, L7), so two humans' counts part with the first walk (R-join-1; `Seats::told_by`
+  for L11's gifts to an ally's hero alike). A command the shown human was not told of has its event put behind his last message
+  before it. Its battle seat, hidden battle's question and
   level-up are the attacked human's (`Seats::fought_as`, `Viewed::fighter`, `Viewed::held_other`), and so is the record a
   hidden battle's boxes are laid out from (`Session::fought`; the shown human's has no snapshot of it).
+- **Two humans of a hot seat in a hidden battle** (Quick Combat, one attacks the other in his own turn): the question is that human's
+  whose side is to act (`Seats::hidden_asks`), its text from his record (`Session::asked_in`), its answer his; the result
+  window and the boxes after it stay the viewer's (R-join-3).
 - **The box** in a hot seat (`Painter::attack_box`): the attacked human's name and crest, framed in the highest human's
   colours, the word by the engine's facts (`hot_seat::attacked`: a town of its at the battle's tile, but a visitor before a
   garrison's hero, fought alone, "Hero").
@@ -832,6 +839,45 @@ record 416 KB): 24 ms, 37 ms and 32 ms at most, so the readings do not grow with
   a window's walk of two tiles and more is `walk` with its `step`s, so the commands are more and **the final hash the script's**.
 - **Sounds:** none new (§9.70).
 
+### 9.77 Escape in play (0x40943A)
+
+- **Found by the soak** (§9.78): the viewers' own quit key (Escape since M2) still held in play. On the bare map it left play at once,
+  unsaved; in a battle it ended the program. The rule "faithful" decides it (the lead, 2026-12-29).
+- **Read:** `adventure_key_down` 0x408C40, scan code 1 (its switch's case 0, 0x40943A), on any player's turn: the videos paused, GENRLTXT
+  70 (`shell.main-menu.quit`, the main menu's Quit's too) in a `message_box` of style 2 (OK, Cancel), the videos on; OK (0x7805) ends play to
+  the main menu (`screen_request` 0x6976D8 = 108, 0x40948C), Cancel goes on. Nothing is saved or offered to be. In a battle
+  `battle_buttons`' key switch (0x4758FB: the codes 20, 33, 63 to 66, 72, 80) has no case for it, and no button of either panel has it for a
+  hotkey: it stops Auto Combat as any key down (0x4741F9) and does nothing else.
+- **Built:** `window/parting.rs`: the question a box of the host's over the map (`Replay::say_box`), its answer read at the next pass; the
+  battle's keys in play without the quit command (`Keys::without`, `battles::play_s`). One window loop, so the shell's games (`h3-client`),
+  `h3-map-view play` and `connect` have it alike. A record's and a still's viewer keep the key; the window's close button ends the program.
+  A walk takes Escape as any key (§9.70).
+- **The question is the viewer's own** (the join's review, R-join-5 to -8; `HostBox::own`): what the session keeps while it is open, his
+  turn or an attack on him, closes it with its Cancel as any box he opened (MCL-Q104 (b)); so does the end of his turn's time, which
+  now tells every host's box closed (`Loop::dismiss_box`: before it Escape did nothing any more in that view). Asked right after a walk
+  too: the second in which the viewers' key was still meant for the walk (M8 T11) holds for an unattended view alone.
+- **In a server's game** its OK keeps the seat for the grace, as the closed window does. MCL-Q149's option (a), the user's choice, names
+  the quit key so, though the original's is a leaving as the options' Main Menu is (design-m8, the leaving's table). That key asked nothing
+  then: `MCL-Q548`.
+- **Not built with it:** L and N, the same shape with GENRLTXT 69 and 68 (`MCL-STUB-184`, L11's).
+- **Sounds:** the box's own.
+
+### 9.78 The soak: a game that plays itself
+
+`h3-map-view soak` (`h3_map_client::soak`; how to run it: `clients/capture/README.md`). Play's own path and nothing beside it: the hot seat's
+session, the timeline, the window's loop, the hosted windows and battles, on `Window::headless`, whose clock moves only in its waits.
+
+- **The joins:** the window tells its script what it shows (`Window::tell`: a dialog's name, a battle, the map), and at each pass of the map's
+  loop one who looks on (`window::watch`) is given the painter, the replay, the session and the report. Neither changes anything of play.
+- **The player** (`soak/player.rs`, `soak/hand.rs`): drawn from the seed; on the map at rest it chooses an act (a walk by two clicks, mostly onto an
+  object reached today, at times stopped or past the day; an arrow key; a panel's key or button; a list's slot; Escape; End Turn), in a window
+  it presses at random and where a press changed that window before, then closes it. A battle's loading thread is waited for, so a game is
+  its seed's, whatever the machine does.
+- **The judge** (`soak/truth.rs`): at rest the seat's folded view is the engine's (`observe`); the running map is that view drawn afresh
+  (`paint::running`, M8 T9's oracle, no test's alone any more); the panels, the hero list with its points, Next Hero, each own hero's tile and
+  facing. Beside it: refusals and failures in play's report, a walk the view offered that did nothing, a pass over 400 ms of the thread's
+  own time, a map, box or window that comes to no rest, errors, panics.
+
 ## L8 — The adventure options, the dig, the puzzle map (§9.80 to §9.89)
 
 ### §9.80 The Adventure Options window (`adventure_options_run` 0x41AB00)
@@ -972,7 +1018,8 @@ record its server had filled before it came (`remote::missed`).
 the buttons beside it stay today's. So the host's loop begins from the kingdom, the buttons and the view the map shows
 (`Kept::over`), and ends without showing the turn again: the map under it does. The sounds are one stream for both loops: the
 second begins by stopping what the first left playing, its step and the four surroundings (`Sound::handed`), and the map's does the
-same as it takes them back.
+same as it takes them back. In a server's or a hot seat's game it is the turn's start's replay, battles and fades too, as the button's
+over a view's own turns (design-m8 §8.69; `reach::Hosted::humans`).
 
 **No wait lies between the click and the replay:** measured in play twice (2026-12-29, each input's time beside the loop's), the walks
 begin with the button's release and their first frame shows within 10 ms, then one each 50 ms. The stretch without a frame before it

@@ -2138,7 +2138,7 @@ seat, `--drop`, `--record`, `--pins`, `--packs`; `--humans` is play's alone), th
 file's lines, its report `<out>/play.txt`. Its window opens once the seat's game runs (the other
 humans joined) and shows black until then: await the view's frame first (`await 5 5 ad9252
 300`). `type <word>` types a word into the focused window (the chat's text after `key Tab`).
-`quit` (Escape) ends the window with the report, its check and the record's against the
+`quit` (Escape, then Enter: the original's quit question and its OK) ends the window with the report, its check and the record's against the
 server's. The kept run: `clients/map/games/judgement-day.online.window.sh [--keep]` (a local
 `h3-server` in 1-minute turns, Red's seat by `judgement-day.online.window.txt`, Blue's headless,
 its expectations checked; the days awaited by the status bar's date). Its battles are played by
@@ -3000,6 +3000,28 @@ team, Tan's hero of another team far off), its records read as Red's; ours shows
 from Red's view while the meeting is open and reads its artifacts after OK's close in its owner's
 view. The ally's combinations' questions (MCL-Q213, a deliberate deviation) are not recorded.
 
+
+**A game that plays itself** (E24's last task, the soak, `map-client-sub1`; `h3_map_client::soak`): from `clients/`,
+after `cargo build --release -p h3-map-client`,
+
+```
+target/release/h3-map-view soak [<map.h3m or a folder>]... [--from <i>] [--every <n>] [--days 28] [--seed 1]
+    [--humans 1] [--computers fair|faithful|idle] [--quick yes|no] [--duration <0-10>] [--seconds <n>] [--out out/soak] [--install <dir>]
+```
+
+plays the installation's maps (or those given) for some weeks each by play's own path: its session, timeline, window
+loop, hosted windows and battles, in a window with no display whose clock moves only in its waits, so a day takes about
+a second. A player drawn from the seed gives the mouse and the keys: two clicks onto what a hero reaches (at times
+stopped, at times past the day), arrow keys, the panels, the lists, every window opened, pressed at where a press changed
+it before and closed again, Escape and its question, Auto Combat or Quick Combat, End Turn. At rest it holds what the map shows against the seat's
+view drawn afresh (tiles, objects, heroes, boats, lists, resources, Next Hero, each own hero's tile and facing) and that
+against the engine; a finding is also a line of play's report that tells of a refusal or a failure, a walk the view
+offered that did nothing, a pass of more than 400 ms of the thread's own time, a window or a map that does not come to
+rest, an error, a panic. Each map's findings stand in `<out>/<map>-h<humans>-s<seed>.txt` with the command that plays it
+again, the last lines of play's report by each finding and the steps, its replay beside it (`.toml`) and each human's record
+(`.<colour>.jsonl`, for `h3-map-view record`; some megabytes: delete them after use); `--duration` is a turn's time as `play` has it (0: a minute); `lines-*.txt` counts the kinds of the report's lines. The game is the
+seed's to its end, whatever the machine's speed, so a mended fault is tried by the same command. No original file is
+written; it needs the installation copy.
 
 **The spell book on the map** (E24 M6 T5c1, `map-client-sub1`; `docs/epics/E24-design-m6.md`
 §6.21): from `clients/`, after `cargo build --release -p h3-map-client`,

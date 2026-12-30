@@ -374,7 +374,7 @@ pub fn play(
 /// view in turn, set up from its record since it was last left, until play ends in one of them;
 /// the views' reports (each headed by its colour), whether every view's check held, and how play
 /// ended.
-fn played(
+pub(crate) fn played(
     game: &Game,
     rules: &GameRuleset,
     hot: &mut HotSeat<'_>,
@@ -633,6 +633,12 @@ pub(crate) trait Hosting {
         Ok(())
     }
 
+    /// What the engine's state shows `player` now (E24, the soak): none for a server's, or while
+    /// the computers' thread has the game.
+    fn truth(&self, _player: PlayerId, _rules: &GameRuleset) -> Option<GameObservation> {
+        None
+    }
+
     /// A chat line said to every other player or whispered `to` one (E24 M8 T5b2c4b, design-m8
     /// §8.30): over a server sent ([`crate::remote::Remote::say`]); a hot seat's lines are shown
     /// only (the original's outside a network game).
@@ -776,6 +782,10 @@ impl Hosting for HotSeat<'_> {
 
     fn at_rest(&mut self) -> Result<(), String> {
         self.here()
+    }
+
+    fn truth(&self, player: PlayerId, rules: &GameRuleset) -> Option<GameObservation> {
+        self.observed(player, rules)
     }
 }
 
@@ -1074,6 +1084,19 @@ where
             (player, _) if player == self.player => Ok((self.record()?.0, battle)),
             (player, n) => Ok((self.hot.since(player, None)?.0, n)),
         }
+    }
+
+    fn asked_in(&self, battle: u32) -> Result<(GameRecord, u32), String> {
+        let asks = self.hot.hidden_asks(self.fighter());
+        let other = asks.filter(|&player| player != self.player);
+        match other.and_then(|player| Some((player, self.hot.began(player)?))) {
+            Some((player, n)) => Ok((self.hot.since(player, None)?.0, n)),
+            None => self.fought(battle),
+        }
+    }
+
+    fn truth(&self) -> Option<GameObservation> {
+        self.hot.truth(self.player, self.rules)
     }
 
     fn end_turn(&mut self, now: u64) -> Result<Ended, String> {
@@ -2517,6 +2540,10 @@ where
         self.dialog.waits()
     }
 
+    fn name(&self) -> &'static str {
+        self.dialog.name()
+    }
+
     fn changed(&self) -> bool {
         self.dialog.changed()
     }
@@ -3662,6 +3689,7 @@ pub(crate) mod tests {
     mod opened;
     mod over;
     mod overview;
+    mod parting;
     mod popups;
     mod quest_log;
     mod rejoin;
@@ -3696,6 +3724,15 @@ pub(crate) mod tests {
 
     /// A writer's map of the situation `text` in a file of its own (`name`), removed when dropped.
     pub(crate) struct MapFile(pub(crate) PathBuf);
+
+    /// `f` on a thread with the stack a program's main one has: the window's whole loop, built for
+    /// tests, needs more than a test's.
+    pub(crate) fn deep<T: Send>(f: impl FnOnce() -> T + Send) -> T {
+        std::thread::scope(|scope| {
+            let thread = std::thread::Builder::new().stack_size(32 << 20);
+            thread.spawn_scoped(scope, f).unwrap().join().unwrap()
+        })
+    }
 
     impl MapFile {
         pub(crate) fn new(name: &str, text: &str) -> Self {
